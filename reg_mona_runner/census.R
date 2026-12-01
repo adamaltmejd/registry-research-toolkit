@@ -716,7 +716,12 @@ separator_measures <- function(padded) {
 period_expr <- function(encoding, type, long = FALSE) {
   expr <- gsub("''", "'", period_key(encoding, type)$expr, fixed = TRUE)
   if (long) {
-    expr <- gsub("@col", "(CASE WHEN LEN(@col) <= 40 THEN CAST(LEFT(@col, 40) AS nvarchar(40)) END)", expr, fixed = TRUE)
+    expr <- gsub(
+      "@col",
+      "(CASE WHEN LEN(LTRIM(@col)) <= 40 THEN CAST(LEFT(LTRIM(@col), 40) AS nvarchar(40)) END)",
+      expr,
+      fixed = TRUE
+    )
   }
   expr
 }
@@ -973,7 +978,7 @@ plan_scan <- function(st, obj, rows, settings, keys) {
   if (!identical(st$delivery, settings$delivery)) {
     return(full("delivery"))
   }
-  if (!identical(st$database, settings$database)) {
+  if (!identical(st$server, settings$server) || !identical(st$database, settings$database)) {
     return(full("database"))
   }
   if (!identical(st$status, "ok")) {
@@ -1149,6 +1154,7 @@ scan_object <- function(con, obj, st, plan, rows, settings, keys) {
     object = obj$table_name[1],
     type = obj$table_type[1],
     delivery = settings$delivery,
+    server = settings$server,
     database = settings$database,
     columns = columns_text(obj),
     rows = rows,
@@ -1333,27 +1339,31 @@ main <- function() {
     say(config)
     return(EXIT[["setup"]])
   }
-  settings <- read_census(config$census)
-  if (is.character(settings)) {
-    say(settings, " (", config$path, ")")
-    return(EXIT[["setup"]])
-  }
   if (!dir.exists(config$base)) {
     say("export root not found: ", config$base)
     return(EXIT[["setup"]])
   }
   out <- file.path(config$base, "census")
+  # As soon as the export root is known, before the settings are checked: a run
+  # that fails or stops leaves no export, so a partial census or a previous run's
+  # files are never exported as this one's. census.csv is written last, after
+  # storage_export.csv.
+  previous <- file.path(out, c(STORAGE_EXPORT, CENSUS_FILE))
+  unlink(previous)
+  if (any(file.exists(previous))) {
+    say("cannot remove the previous census files in ", out)
+    return(EXIT[["setup"]])
+  }
+  settings <- read_census(config$census)
+  if (is.character(settings)) {
+    say(settings, " (", config$path, ")")
+    return(EXIT[["setup"]])
+  }
   state_dir <- file.path(out, STATE_DIR)
   dir.create(state_dir, showWarnings = FALSE, recursive = TRUE)
   if (!dir.exists(state_dir)) {
     say("cannot create ", state_dir)
     return(EXIT[["setup"]])
-  }
-  # As soon as the export root is known: a run that fails or stops leaves no export, so a
-  # partial census or a previous run's files are never exported as this one's.
-  # census.csv is written last, after storage_export.csv.
-  for (name in c(STORAGE_EXPORT, CENSUS_FILE)) {
-    unlink(file.path(out, name))
   }
   con <- tryCatch(config$connect(), error = function(e) e)
   if (inherits(con, "error")) {
@@ -1363,7 +1373,7 @@ main <- function() {
   }
   on.exit(tryCatch(DBI::dbDisconnect(con), error = function(e) NULL))
   listing <- tryCatch(
-    c(list_objects(con), list(database = DBI::dbGetQuery(con, "SELECT DB_NAME() AS db")$db)),
+    c(list_objects(con), DBI::dbGetQuery(con, "SELECT ISNULL(@@SERVERNAME, N'') AS server, DB_NAME() AS db")),
     error = function(e) e
   )
   if (inherits(listing, "error")) {
@@ -1371,7 +1381,8 @@ main <- function() {
     error_block(conditionMessage(listing))
     return(EXIT[["setup"]])
   }
-  settings$database <- listing$database
+  settings$server <- listing$server
+  settings$database <- listing$db
   cols <- select_columns(listing, settings)
   objects <- unique(cols[c("table_schema", "table_name")])
   # Each object's rows of `cols`, in listing order.
@@ -1393,7 +1404,7 @@ main <- function() {
     return(EXIT[["setup"]])
   }
   say(
-    "census   ", listing$database, "   delivery ", settings$delivery, "   ",
+    "census   ", settings$database, "   delivery ", settings$delivery, "   ",
     nrow(objects), " objects   ", nrow(cols), " columns   ", length(settings$keys), " keys"
   )
   paths <- vapply(seq_len(nrow(objects)), function(i) {
@@ -1412,7 +1423,8 @@ main <- function() {
       plan <- list(reason = "row count")
       new <- list(
         schema = obj$table_schema[1], object = obj$table_name[1],
-        delivery = settings$delivery, database = settings$database,
+        delivery = settings$delivery, server = settings$server,
+        database = settings$database,
         status = "failed", sqlstate = sqlstate(rows)
       )
       attr(new, "condition") <- rows
@@ -1458,7 +1470,7 @@ main <- function() {
   header <- list(
     census_version = CENSUS_VERSION,
     delivery = settings$delivery,
-    database = listing$database,
+    database = settings$database,
     storage_export_sha256 = sha256(export)
   )
   for (written in list(

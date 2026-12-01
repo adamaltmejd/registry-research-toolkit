@@ -231,8 +231,9 @@ A `census` object in the steward's `extract-config.json` (`extract.R` ignores it
    for setup (packages, configuration or `census` settings, export root, connection,
    listing, a selection with no object, a key that cannot be checked).
 5. A run that stops (closed session, killed batch) keeps every object it finished:
-   run it again and it resumes. A run removes the previous outputs as soon as it has
-   read its settings and writes them only at its end, `census.csv` last, so a run that
+   run it again and it resumes. A run removes the previous outputs as soon as it
+   knows the export root, before it checks its `census` settings, and writes them only
+   at its end, `census.csv` last, so a run that
    fails at setup or stops leaves none (or, stopped between the two, only
    `storage_export.csv`).
 6. After a run whose last line is `finished … exit 0` (or 8, with the failed objects

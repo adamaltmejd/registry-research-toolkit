@@ -540,8 +540,8 @@ columns, 2026-11-26) and the storage query a coordinator ran by hand.
     in the state only: a length beside a published `rows` could pin a small true count;
   - date encodings, for numeric and text storage `period_key` reads: per encoding (`year`,
     `yyyymm`, `yyyymmdd`, and `date` for text), `not_read:<encoding>`, the non-null
-    values that do not read under it (on a `(max)` column at most 40 characters are read,
-    a longer value reads as nothing: `TRY_CAST` and `TRY_CONVERT` of a `(max)` value
+    values that do not read under it (on a `(max)` column at most 40 characters, after its
+    leading spaces, are read, as `extract.R` trims; a longer value reads as nothing: `TRY_CAST` and `TRY_CONVERT` of a `(max)` value
     over 8000 bytes fail the query). It counts failures, not successes, so a published
     0 says exactly that every value reads: a rounded count of values read could publish
     10 beside 10 non-null values when one of them fails. `extract.R` reads any whole
@@ -597,7 +597,8 @@ columns, 2026-11-26) and the storage query a coordinator ran by hand.
 - **The state holds exact values and stays on the platform.** One JSON file per object
   under `<base>/census/state/`, named by the SHA-256 of its schema and name, never
   exported, printed in part or logged: the fingerprint, the delivery label, the
-  database name (an export root pointed at another database rescans), per column
+  server (`@@SERVERNAME`) and database name (an export root pointed at another server or
+  database rescans), per column
   and measure the exact count and the measure's version, the lengths, the years and the
   keys, and the status. It holds no row value. A file is written through a `.tmp` name
   after its object finishes, as `extract.R` writes its checkpoint ("Resuming"), so a
@@ -611,8 +612,8 @@ columns, 2026-11-26) and the storage query a coordinator ran by hand.
   in order, its `COUNT_BIG(*)`, and for a view the SHA-256 of `OBJECT_DEFINITION`
   (`HASHBYTES`, metadata only; COS ruling 2026-11-27), so a view redefined with the same
   columns and rows is rescanned. On a rerun every selected object is counted; an object
-  whose label, database, fingerprint, measure versions and declared keys match its
-  state is reused; one whose label, database or fingerprint differs, that is new or
+  whose label, server and database, fingerprint, measure versions and declared keys match its
+  state is reused; one whose label, server, database or fingerprint differs, that is new or
   that failed is scanned whole; otherwise only the measures whose version changed are
   counted (their years again if a date measure changed), a measure no longer counted is
   dropped, and only the keys added are checked. An object in the state that
@@ -643,7 +644,8 @@ columns, 2026-11-26) and the storage query a coordinator ran by hand.
   object as failed in the state and goes on. Exit codes: 0, 8 when any object failed or
   a file could not be written, 2 for setup.
 - **The census files are exported.** At the end of a run, and only then (a run removes
-  the previous two as soon as it has read its settings and writes `census.csv` last, so
+  the previous two as soon as it knows the export root, before it checks its `census`
+  settings, and writes `census.csv` last, so
   a run that fails or stops leaves no census and a partial census is never exported),
   two files in `<base>/census/`, which go through the platform's
   normal export review and are committed to the steward repository as pinned inputs:
