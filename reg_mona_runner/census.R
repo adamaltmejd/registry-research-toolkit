@@ -581,9 +581,9 @@ CONVERTS <- function(padded) {
 
 count_where <- function(condition) paste0("COUNT_BIG(CASE WHEN ", condition, " THEN 1 END)")
 
-# The measures of a column stored as `type`, named as census.csv names them.
-# A measure that does not apply to the storage is absent.
-measures_for <- function(type) {
+# The measures of a column stored as `type` (`long`: a (max) text type), named
+# as census.csv names them. A measure that does not apply to the storage is absent.
+measures_for <- function(type, long = FALSE) {
   text <- type %in% STRING_TYPES
   padded <- type %in% c("char", "nchar")
   number <- type %in% c(INTEGER_TYPES, EXACT_TYPES, FLOAT_TYPES)
@@ -608,7 +608,10 @@ measures_for <- function(type) {
   if (type == "bigint") {
     m["digits_16"] <- count_where("@col >= 1000000000000000 OR @col <= -1000000000000000")
   } else if (type %in% c(EXACT_TYPES, FLOAT_TYPES)) {
-    m["digits_16"] <- count_where("ABS(@col) >= 1000000000000000 AND @col = ROUND(@col, 0, 1)")
+    m["digits_16"] <- count_where(
+      # Signed: ABS of the smallest money overflows money.
+      "(@col >= 1000000000000000 OR @col <= -1000000000000000) AND @col = ROUND(@col, 0, 1)"
+    )
   }
   if (text) {
     m["not_bigint"] <- count_where(paste0("@col IS NOT NULL AND ", TEXT_BIGINT, " IS NULL"))
@@ -637,12 +640,12 @@ measures_for <- function(type) {
     m["max_length"] <- "MAX(LEN(@col))"
     m <- c(m, separator_measures(padded))
   }
-  c(m, date_measures(type))
+  c(m, date_measures(type, long))
 }
 
 # Per encoding of extract.R's period reading (period_key), the non-null values
 # that do not read under it; plus the shapes a worklist proposes from.
-date_measures <- function(type) {
+date_measures <- function(type, long) {
   if (!type %in% c(NUMBER_TYPES, TEXT_TYPES)) {
     return(character())
   }
@@ -650,7 +653,7 @@ date_measures <- function(type) {
   m <- character()
   for (encoding in c("year", "yyyymm", "yyyymmdd", if (text) "date")) {
     m[paste0("not_read:", encoding)] <- count_where(
-      paste0("@col IS NOT NULL AND (", period_expr(encoding, type), ") IS NULL")
+      paste0("@col IS NOT NULL AND (", period_expr(encoding, type, long), ") IS NULL")
     )
   }
   if (text) {
@@ -707,18 +710,27 @@ separator_measures <- function(padded) {
 }
 
 # period_key's expression as plain T-SQL (it is written for the inside of an
-# N'...' literal, its quotes doubled).
-period_expr <- function(encoding, type) {
-  gsub("''", "'", period_key(encoding, type)$expr, fixed = TRUE)
+# N'...' literal, its quotes doubled). On a (max) text column (`long`) it reads
+# at most 40 characters, a longer value as NULL (it reads under no encoding):
+# TRY_CAST and TRY_CONVERT of a (max) value over 8000 bytes fail the query.
+period_expr <- function(encoding, type, long = FALSE) {
+  expr <- gsub("''", "'", period_key(encoding, type)$expr, fixed = TRUE)
+  if (long) {
+    expr <- gsub("@col", "(CASE WHEN LEN(@col) <= 40 THEN CAST(LEFT(@col, 40) AS nvarchar(40)) END)", expr, fixed = TRUE)
+  }
+  expr
 }
+
+# Whether a column's declared length is (max).
+is_long <- function(max_length) !is.na(max_length) & max_length == -1L
 
 # The year of a column's values under `encoding` (date for date storage), as
 # plain T-SQL.
-year_expr <- function(encoding, type) {
+year_expr <- function(encoding, type, long = FALSE) {
   if (type %in% DATE_TYPES) {
     return("YEAR(@col)")
   }
-  key <- period_expr(encoding, type)
+  key <- period_expr(encoding, type, long)
   switch(
     encoding,
     date = paste0("YEAR(", key, ")"),
@@ -961,6 +973,9 @@ plan_scan <- function(st, obj, rows, settings, keys) {
   if (!identical(st$delivery, settings$delivery)) {
     return(full("delivery"))
   }
+  if (!identical(st$database, settings$database)) {
+    return(full("database"))
+  }
   if (!identical(st$status, "ok")) {
     return(full("failed before"))
   }
@@ -977,13 +992,15 @@ plan_scan <- function(st, obj, rows, settings, keys) {
   wanted <- expected_measures(obj)
   have <- paste(st$profile$column, st$profile$measure, st$profile$version, sep = "\n")
   pending <- wanted[!paste(wanted$column, wanted$measure, wanted$version, sep = "\n") %in% have, ]
+  # A measure this version no longer counts is dropped from the state.
+  retired <- any(!paste(st$profile$column, st$profile$measure) %in% paste(wanted$column, wanted$measure))
   years <- !identical(as.integer(st$years_version), VERSIONS[["years"]]) ||
     any(grepl("^not_(read|year4)", pending$measure))
   current <- st$keys$identity[st$keys$version == VERSIONS[["keys"]]]
   pending_keys <- Filter(function(k) !k$identity %in% current, keys)
   stale_keys <- !setequal(current, vapply(keys, `[[`, "", "identity"))
   reason <- c(
-    if (nrow(pending) || years) "measure version",
+    if (nrow(pending) || years || retired) "measure version",
     if (length(pending_keys) || stale_keys) "key changed"
   )
   if (!length(reason)) {
@@ -1001,7 +1018,7 @@ plan_scan <- function(st, obj, rows, settings, keys) {
 # Every (column, measure, version) an object's storage gets.
 expected_measures <- function(obj) {
   parts <- lapply(seq_len(nrow(obj)), function(j) {
-    m <- names(measures_for(obj$data_type[j]))
+    m <- names(measures_for(obj$data_type[j], is_long(obj$character_maximum_length[j])))
     data.frame(
       column = rep(obj$column_name[j], length(m)),
       measure = m,
@@ -1019,7 +1036,7 @@ scan_profile <- function(con, obj, pending) {
   j <- match(pending$column, obj$column_name)
   exprs <- vapply(seq_len(nrow(pending)), function(i) {
     type <- obj$data_type[j[i]]
-    template <- measures_for(type)[[pending$measure[i]]]
+    template <- measures_for(type, is_long(obj$character_maximum_length[j[i]]))[[pending$measure[i]]]
     paste0(
       "N', ' + ",
       splice(paste0("CAST(", template, " AS float) AS m", i), column_expr(pending$column[i], type))
@@ -1060,7 +1077,9 @@ scan_years <- function(con, obj, profile, rows) {
   years <- empty_years()
   for (batch in split(seq_len(nrow(chosen)), (seq_len(nrow(chosen)) - 1L) %/% BATCH)) {
     values <- vapply(batch, function(i) {
-      template <- paste0("(", i, ", CAST(", year_expr(chosen$encoding[i], chosen$type[i]), " AS int))")
+      long <- is_long(obj$character_maximum_length[match(chosen$column[i], obj$column_name)])
+      year <- year_expr(chosen$encoding[i], chosen$type[i], long)
+      template <- paste0("(", i, ", CAST(", year, " AS int))")
       splice(template, column_expr(chosen$column[i], chosen$type[i]))
     }, "")
     select <- paste0(
@@ -1087,13 +1106,20 @@ scan_years <- function(con, obj, profile, rows) {
 # the value the delivery holds (key_expr): one scan.
 scan_key <- function(con, obj, key) {
   j <- match(key$columns, obj$column_name)
+  ks <- paste0("k", seq_along(j))
+  # Text compares with its trailing spaces ignored, even under a binary
+  # collation, so other text also groups by its byte length: `A` and `A ` are
+  # two keys in the file.
+  bytes <- !key$lopnr & obj$data_type[j] %in% STRING_TYPES
   parts <- vapply(seq_along(j), function(i) {
-    splice(
-      paste0(key_expr(obj$data_type[j[i]], obj$numeric_precision[j[i]], key$lopnr[i]), " AS k", i),
-      column_expr(key$columns[i], obj$data_type[j[i]])
+    col <- column_expr(key$columns[i], obj$data_type[j[i]])
+    expr <- key_expr(obj$data_type[j[i]], obj$numeric_precision[j[i]], key$lopnr[i])
+    paste0(
+      splice(paste0(expr, " AS ", ks[i]), col),
+      if (bytes[i]) paste0(" + N', ' + ", splice(paste0("DATALENGTH(@col) AS ", ks[i], "b"), col))
     )
   }, "")
-  ks <- paste0("k", seq_along(j))
+  groups <- c(ks, if (any(bytes)) paste0(ks[bytes], "b"))
   inner <- paste0(
     "N'SELECT ' + ", paste(parts, collapse = " + N', ' + "),
     object_from(obj$table_schema[1], obj$table_name[1])
@@ -1104,7 +1130,7 @@ scan_key <- function(con, obj, key) {
     "FROM (SELECT COUNT_BIG(*) AS n, MAX(CASE WHEN ",
     paste0(ks, " IS NULL", collapse = " OR "),
     " THEN 1 ELSE 0 END) AS has_null FROM (' + ", inner,
-    " + N') AS t GROUP BY ", paste(ks, collapse = ", "), ") AS g'"
+    " + N') AS t GROUP BY ", paste(groups, collapse = ", "), ") AS g'"
   )
   counts <- numbers(DBI::dbGetQuery(con, dynamic(select)))
   data.frame(
@@ -1123,6 +1149,7 @@ scan_object <- function(con, obj, st, plan, rows, settings, keys) {
     object = obj$table_name[1],
     type = obj$table_type[1],
     delivery = settings$delivery,
+    database = settings$database,
     columns = columns_text(obj),
     rows = rows,
     definition = obj$definition[1]
@@ -1322,6 +1349,12 @@ main <- function() {
     say("cannot create ", state_dir)
     return(EXIT[["setup"]])
   }
+  # As soon as the export root is known: a run that fails or stops leaves no export, so a
+  # partial census or a previous run's files are never exported as this one's.
+  # census.csv is written last, after storage_export.csv.
+  for (name in c(STORAGE_EXPORT, CENSUS_FILE)) {
+    unlink(file.path(out, name))
+  }
   con <- tryCatch(config$connect(), error = function(e) e)
   if (inherits(con, "error")) {
     say("cannot connect to the database", sqlstate(con))
@@ -1338,6 +1371,7 @@ main <- function() {
     error_block(conditionMessage(listing))
     return(EXIT[["setup"]])
   }
+  settings$database <- listing$database
   cols <- select_columns(listing, settings)
   objects <- unique(cols[c("table_schema", "table_name")])
   # Each object's rows of `cols`, in listing order.
@@ -1357,10 +1391,6 @@ main <- function() {
   if (!is.null(problem)) {
     say(problem, "; correct the census keys (", config$path, ")")
     return(EXIT[["setup"]])
-  }
-  # A stopped run leaves no export, so a partial census is never exported.
-  for (name in c(STORAGE_EXPORT, CENSUS_FILE)) {
-    unlink(file.path(out, name))
   }
   say(
     "census   ", listing$database, "   delivery ", settings$delivery, "   ",
@@ -1382,7 +1412,8 @@ main <- function() {
       plan <- list(reason = "row count")
       new <- list(
         schema = obj$table_schema[1], object = obj$table_name[1],
-        delivery = settings$delivery, status = "failed", sqlstate = sqlstate(rows)
+        delivery = settings$delivery, database = settings$database,
+        status = "failed", sqlstate = sqlstate(rows)
       )
       attr(new, "condition") <- rows
     } else {

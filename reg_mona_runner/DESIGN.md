@@ -540,12 +540,16 @@ columns, 2026-11-26) and the storage query a coordinator ran by hand.
     in the state only: a length beside a published `rows` could pin a small true count;
   - date encodings, for numeric and text storage `period_key` reads: per encoding (`year`,
     `yyyymm`, `yyyymmdd`, and `date` for text), `not_read:<encoding>`, the non-null
-    values that do not read under it. It counts failures, not successes, so a published
+    values that do not read under it (on a `(max)` column at most 40 characters are read,
+    a longer value reads as nothing: `TRY_CAST` and `TRY_CONVERT` of a `(max)` value
+    over 8000 bytes fail the query). It counts failures, not successes, so a published
     0 says exactly that every value reads: a rounded count of values read could publish
     10 beside 10 non-null values when one of them fails. `extract.R` reads any whole
     number as a `year`, so the census also counts `not_year4`, the non-null values that
     are not a whole number of four digits, the shape a worklist can propose from. Plus
     `zero_month` and `zero_day`, eight-digit values with a `00` month or day (#2674).
+    Text read as `date` follows the session's `DATEFORMAT` and language, as
+    `extract.R`'s filter does; both run under the coordinator's login on MONA.
     Date and date-time storage needs no shape: it is its type;
   - separators, for text storage: per candidate separator, named `space`, `comma`,
     `semicolon`, `pipe`, `slash` and `plus`, `contains:<name>`, the values holding it
@@ -583,14 +587,17 @@ columns, 2026-11-26) and the storage query a coordinator ran by hand.
   zeros dropped, a whole decimal or a double below 2^53 as its integer), so stored `001`
   and `1`, distinct in SQL, count as the duplicate they become in the file, and a value
   that reading refuses is NULL there and counts in `key_nulls`; other text byte for
-  byte (`Latin1_General_BIN2`), as `extract.R` writes it, and other storage as stored.
+  byte, as `extract.R` writes it (`Latin1_General_BIN2`, plus its byte length, since
+  SQL Server compares text with trailing spaces ignored even under a binary collation),
+  and other storage as stored.
   A key's identity is its ordered columns with their marks, since a mark changes the
   grouping; `census.csv` writes it as JSON in the column field,
   `[{"name":"LopNr","lopnr":true},{"name":"Ar","lopnr":false}]`, which no column name
   can be mistaken for and a name holding commas does not break.
 - **The state holds exact values and stays on the platform.** One JSON file per object
   under `<base>/census/state/`, named by the SHA-256 of its schema and name, never
-  exported, printed in part or logged: the fingerprint, the delivery label, per column
+  exported, printed in part or logged: the fingerprint, the delivery label, the
+  database name (an export root pointed at another database rescans), per column
   and measure the exact count and the measure's version, the lengths, the years and the
   keys, and the status. It holds no row value. A file is written through a `.tmp` name
   after its object finishes, as `extract.R` writes its checkpoint ("Resuming"), so a
@@ -604,10 +611,11 @@ columns, 2026-11-26) and the storage query a coordinator ran by hand.
   in order, its `COUNT_BIG(*)`, and for a view the SHA-256 of `OBJECT_DEFINITION`
   (`HASHBYTES`, metadata only; COS ruling 2026-11-27), so a view redefined with the same
   columns and rows is rescanned. On a rerun every selected object is counted; an object
-  whose label, fingerprint, measure versions and declared keys match its state is
-  reused; one whose label or fingerprint differs, that is new or that failed is scanned
-  whole; otherwise only the measures whose version changed are counted (their years
-  again if a date measure changed) and only the keys added. An object in the state that
+  whose label, database, fingerprint, measure versions and declared keys match its
+  state is reused; one whose label, database or fingerprint differs, that is new or
+  that failed is scanned whole; otherwise only the measures whose version changed are
+  counted (their years again if a date measure changed), a measure no longer counted is
+  dropped, and only the keys added are checked. An object in the state that
   the selection no longer holds is reported as dropped and its file deleted. The rule's
   known gap is `extract.R`'s: an object rewritten in place with the same columns and row
   count is not noticed. The count costs a scan of each view's query on every run; the
@@ -627,16 +635,17 @@ columns, 2026-11-26) and the storage query a coordinator ran by hand.
   within one delivery (an in-place rewrite suspected) is a new label.
 - **The console says what ran and why.** A header line (database, label, objects,
   columns, keys), then one line per object: `scanned` with its reason (`new`,
-  `delivery`, `failed before`, `columns changed`, `rows changed`, `definition changed`,
-  `measure version`, `key changed`) and its time, or `reused`, then the dropped objects,
+  `delivery`, `database`, `failed before`, `columns changed`, `rows changed`,
+  `definition changed`, `measure version`, `key changed`) and its time, or `reused`, then the dropped objects,
   then the totals and the `finished … exit N` line. It prints no count and no length: the
   exact values are in the state. A query that fails prints its SQLSTATE and the driver's
   message in the error block that stays on the platform ("Row values"), records the
   object as failed in the state and goes on. Exit codes: 0, 8 when any object failed or
   a file could not be written, 2 for setup.
 - **The census files are exported.** At the end of a run, and only then (a run removes
-  the previous two at its start, so a stopped run leaves neither and a partial census is
-  never exported), two files in `<base>/census/`, which go through the platform's
+  the previous two as soon as it has read its settings and writes `census.csv` last, so
+  a run that fails or stops leaves no census and a partial census is never exported),
+  two files in `<base>/census/`, which go through the platform's
   normal export review and are committed to the steward repository as pinned inputs:
   - `storage_export.csv`: the nine `INFORMATION_SCHEMA.COLUMNS` fields the holdings
     reader reads, for the selected objects, so `inputs.storage_export` is unchanged. It

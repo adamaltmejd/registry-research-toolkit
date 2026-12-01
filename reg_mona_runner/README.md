@@ -195,17 +195,19 @@ A `census` object in the steward's `extract-config.json` (`extract.R` ignores it
 
 - `delivery`: a label for the delivery the database holds (1 to 64 ASCII letters,
   digits, `.`, `_`, `-`). Change it when a new delivery arrives: every object is then
-  scanned again, and `census.csv` records the label, which the holdings build checks
-  against this file. Change it also to rescan a delivery that may have been rewritten in
-  place.
+  scanned again, and `census.csv` records the label. The holdings build is to check it
+  against this file (#2680; the build does not read the census yet). Change it also to
+  rescan a delivery that may have been rewritten in place.
 - `schemas` and `types` (`VIEW`, `BASE TABLE`) select the objects, and
   `exclude_prefixes` leaves out objects whose names start with one of them (exact
   case). This is the steward's whole published selection: every selected object is
   held.
 - `keys`, optional: the declared row keys to check for duplicates, copied from the
-  holdings build report's `census_keys`. `lopnr: true` marks an SCB löpnummer, grouped
-  as `extract.R` writes it (`001` and `1` are one key). A key on an object the census
-  does not select, or naming a column it lacks, stops the run with exit 2.
+  holdings build report's `census_keys` once the build reads the census (#2680; until
+  then, written by hand from the steward's `[[table.key]]` entries). `lopnr: true`
+  marks an SCB löpnummer, grouped as `extract.R` writes it (`001` and `1` are one key).
+  A key on an object the census does not select, or naming a column it lacks, stops the
+  run with exit 2.
 
 ### Run it
 
@@ -216,8 +218,8 @@ A `census` object in the steward's `extract-config.json` (`extract.R` ignores it
    DBI, odbc and jsonlite when missing (and digest on R older than 4.5), as `extract.R`
    does.
 3. Read the console. One line per object: `scanned` with the reason (`new`, `delivery`,
-   `failed before`, `columns changed`, `rows changed`, `definition changed`, `measure
-   version`, `key changed`) and the time, or `reused`; then any `dropped` object (no
+   `database`, `failed before`, `columns changed`, `rows changed`, `definition
+   changed`, `measure version`, `key changed`) and the time, or `reused`; then any `dropped` object (no
    longer selected; its state is deleted); then `finished … exit N`. Every object is
    counted (`COUNT_BIG(*)`) on every run, which reads each view's query once. A scanned
    object is read once more per 1,000 measures, once more for the years of its date
@@ -229,11 +231,15 @@ A `census` object in the steward's `extract-config.json` (`extract.R` ignores it
    for setup (packages, configuration or `census` settings, export root, connection,
    listing, a selection with no object, a key that cannot be checked).
 5. A run that stops (closed session, killed batch) keeps every object it finished:
-   run it again and it resumes. Outputs are written only at the end of a run, and the
-   previous ones are removed at its start, so a stopped run leaves none.
-6. Export `<base>\census\storage_export.csv` and `<base>\census\census.csv` through
-   MONA's normal export review and commit both to the steward repository as pinned
-   inputs (`reg-build pin`). Never export `<base>\census\state\`: it holds exact counts.
+   run it again and it resumes. A run removes the previous outputs as soon as it has
+   read its settings and writes them only at its end, `census.csv` last, so a run that
+   fails at setup or stops leaves none (or, stopped between the two, only
+   `storage_export.csv`).
+6. After a run whose last line is `finished … exit 0` (or 8, with the failed objects
+   listed as such), export `<base>\census\storage_export.csv` and
+   `<base>\census\census.csv`, both, through MONA's normal export review, and commit
+   both to the steward repository as pinned inputs (`reg-build pin`). Never export
+   `<base>\census\state\`: it holds exact counts.
 
 ### What the files protect
 
