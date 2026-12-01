@@ -28281,3 +28281,786 @@ kind = "set"
 subject = "var:personnr-opfj"
 fields.identifier = true
 evidence = "Identifier: Operativ företagsledare (person-id i företagstabell, justerad metod) holds a person's personnummer; a variable naming a unit is an identifier (maintainer ruling 2026-11-27, #2677: flag every unit-naming variable, flag-more only). Provider definition: \"Den person som sköter bolagets löpande förvaltning. Personen har enligt styrelsen (om bolaget har en styrelse) rätten att utföra den löpande förvaltningen i den omfattningen att personen inte behöver\""
+
+# LISA backfill (#2704): years SCB's consolidated LISA variable list documents but its
+# Registerinformation export lacks. COS rulings 2026-12-01 on #2704.
+
+[[statement]]
+kind = "assert"
+subject = "individer: MedbGrEg4 @1990,1991,1992,1993,1994,1995,1996,1997,1998,1999,2000,2001,2002,2003,2004,2005,2006,2007,2008,2009,2010,2011,2012 where key = 'v31194'"
+fact = { entity = "occurrence", fields = { spelling = "MedbGrEg4", type = "text", length = 2, identifier = false, sensitive = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A65:F65\nSCB's LISA variable list documents MedbGrEg4 for 1990-2025; SCB's Registerinformation export lacks the column for 1990–2012 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: MedbMan_harledd @1998,1999,2000,2001,2002,2003,2004,2005,2006,2007,2008,2009,2010,2011,2012,2013,2014,2015,2016,2017,2018,2019,2020,2021,2022,2023"
+fact = { entity = "occurrence", fields = { spelling = "MedbMan_harledd", sensitive = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A67:F67\nSCB's LISA variable list documents MedbMan_harledd for 1998-2025; SCB's Registerinformation export lacks the column for 1998–2023 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: HushallsID @2011,2012,2013,2014,2015,2016,2017,2018,2019 where key = 'v29832'"
+fact = { entity = "occurrence", fields = { spelling = "HushallsID", type = "uuid", identifier = true, sensitive = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A71:F71\nSCB's LISA variable list documents HushallsID for 2011-2025; SCB's Registerinformation export lacks the column for 2011–2019 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: Imp_Hushall @2011,2012,2013,2014,2015,2016,2017,2018,2019,2020,2021,2022 where key = 'v35647'"
+fact = { entity = "occurrence", fields = { spelling = "Imp_Hushall", type = "integer", identifier = false, sensitive = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A72:F72\nSCB's LISA variable list documents Imp_Hushall for 2011-2025; SCB's Registerinformation export lacks the column for 2011–2022 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: FamId2 @2011,2012,2013,2014,2015,2016,2017,2018,2019 where key = 'v30353'"
+fact = { entity = "occurrence", fields = { spelling = "FamId2", type = "text", length = 12, identifier = true, sensitive = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A73:F73\nSCB's LISA variable list documents FamId2 for 2011-2025; SCB's Registerinformation export lacks the column for 2011–2019 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: HushallsSt_RTB @2011,2012,2013,2014,2015,2016,2017,2018,2019 where key = 'v29827'"
+fact = { entity = "occurrence", fields = { spelling = "HushallsSt_RTB", type = "integer", length = 3, identifier = false, sensitive = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A74:F74\nSCB's LISA variable list documents HushallsSt_RTB for 2011-2025; SCB's Registerinformation export lacks the column for 2011–2019 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: HushallsTyp_RTB @2011,2012,2013,2014,2015,2016,2017,2018,2019 where key = 'v29339'"
+fact = { entity = "occurrence", fields = { spelling = "HushallsTyp_RTB", type = "text", length = 3, identifier = false, sensitive = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A75:F75\nSCB's LISA variable list documents HushallsTyp_RTB for 2011-2025; SCB's Registerinformation export lacks the column for 2011–2019 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: HushallsSt_IoT @2011,2012,2013,2014,2015,2016,2017,2018,2019 where key = 'v29827'"
+fact = { entity = "occurrence", fields = { spelling = "HushallsSt_IoT", type = "text", length = 2, identifier = false, sensitive = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A76:F76\nSCB's LISA variable list documents HushallsSt_IoT for 2011-2024; SCB's Registerinformation export lacks the column for 2011–2019 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: HushallsTyp_IoT @2011,2012,2013,2014,2015,2016,2017,2018,2019 where key = 'v3188'"
+fact = { entity = "occurrence", fields = { spelling = "HushallsTyp_IoT", type = "text", length = 2, identifier = false, sensitive = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A77:F77\nSCB's LISA variable list documents HushallsTyp_IoT for 2011-2024; SCB's Registerinformation export lacks the column for 2011–2019 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: HushallsSt_IoTVX @2011,2012,2013,2014,2015,2016,2017,2018,2019,2020,2021,2022,2023"
+fact = { entity = "occurrence", fields = { spelling = "HushallsSt_IoTVX", sensitive = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A78:F78\nSCB's LISA variable list documents HushallsSt_IoTVX for 2011-2024; SCB's Registerinformation export lacks the column for 2011–2023 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: HushallsTyp_IoTVX @2011,2012,2013,2014,2015,2016,2017,2018,2019,2020,2021,2022,2023"
+fact = { entity = "occurrence", fields = { spelling = "HushallsTyp_IoTVX", sensitive = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A79:F79\nSCB's LISA variable list documents HushallsTyp_IoTVX for 2011-2024; SCB's Registerinformation export lacks the column for 2011–2023 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: HushallsStorlek @2011,2012,2013,2014,2015,2016,2017,2018,2019,2020,2021,2022 where key = 'v29826'"
+fact = { entity = "occurrence", fields = { spelling = "HushallsStorlek", type = "integer", identifier = false, sensitive = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A80:F80\nSCB's LISA variable list documents HushallsStorlek for 2011-2025; SCB's Registerinformation export lacks the column for 2011–2022 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: KonsViktHB04 @2011,2012,2013,2014,2015,2016,2017,2018,2019 where key = 'v22335'"
+fact = { entity = "occurrence", fields = { spelling = "KonsViktHB04", type = "decimal", length = 5, identifier = false, sensitive = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A81:F81\nSCB's LISA variable list documents KonsViktHB04 for 2011-2024; SCB's Registerinformation export lacks the column for 2011–2019 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: Barn0 @2011,2012,2013,2014,2015,2016,2017,2018,2019 where key = 'v7608'"
+fact = { entity = "occurrence", fields = { spelling = "Barn0", type = "integer", identifier = false, sensitive = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A82:F82\nSCB's LISA variable list documents Barn0 for 2011-2025; SCB's Registerinformation export lacks the column for 2011–2019 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: Barn1 @2011,2012,2013,2014,2015,2016,2017,2018,2019 where key = 'v7618'"
+fact = { entity = "occurrence", fields = { spelling = "Barn1", type = "integer", identifier = false, sensitive = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A83:F83\nSCB's LISA variable list documents Barn1 for 2011-2025; SCB's Registerinformation export lacks the column for 2011–2019 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: Barn2 @2011,2012,2013,2014,2015,2016,2017,2018,2019 where key = 'v7610'"
+fact = { entity = "occurrence", fields = { spelling = "Barn2", type = "integer", identifier = false, sensitive = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A84:F84\nSCB's LISA variable list documents Barn2 for 2011-2025; SCB's Registerinformation export lacks the column for 2011–2019 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: Barn3 @2011,2012,2013,2014,2015,2016,2017,2018,2019 where key = 'v7611'"
+fact = { entity = "occurrence", fields = { spelling = "Barn3", type = "integer", identifier = false, sensitive = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A85:F85\nSCB's LISA variable list documents Barn3 for 2011-2025; SCB's Registerinformation export lacks the column for 2011–2019 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: Barn4 @2011,2012,2013,2014,2015,2016,2017,2018,2019 where key = 'v7612'"
+fact = { entity = "occurrence", fields = { spelling = "Barn4", type = "integer", identifier = false, sensitive = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A86:F86\nSCB's LISA variable list documents Barn4 for 2011-2025; SCB's Registerinformation export lacks the column for 2011–2019 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: Barn5 @2011,2012,2013,2014,2015,2016,2017,2018,2019 where key = 'v7613'"
+fact = { entity = "occurrence", fields = { spelling = "Barn5", type = "integer", identifier = false, sensitive = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A87:F87\nSCB's LISA variable list documents Barn5 for 2011-2025; SCB's Registerinformation export lacks the column for 2011–2019 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: Barn6 @2011,2012,2013,2014,2015,2016,2017,2018,2019 where key = 'v7614'"
+fact = { entity = "occurrence", fields = { spelling = "Barn6", type = "integer", identifier = false, sensitive = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A88:F88\nSCB's LISA variable list documents Barn6 for 2011-2025; SCB's Registerinformation export lacks the column for 2011–2019 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: Barn7 @2011,2012,2013,2014,2015,2016,2017,2018,2019 where key = 'v7615'"
+fact = { entity = "occurrence", fields = { spelling = "Barn7", type = "integer", identifier = false, sensitive = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A89:F89\nSCB's LISA variable list documents Barn7 for 2011-2025; SCB's Registerinformation export lacks the column for 2011–2019 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: Barn8 @2011,2012,2013,2014,2015,2016,2017,2018,2019 where key = 'v7616'"
+fact = { entity = "occurrence", fields = { spelling = "Barn8", type = "integer", identifier = false, sensitive = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A90:F90\nSCB's LISA variable list documents Barn8 for 2011-2025; SCB's Registerinformation export lacks the column for 2011–2019 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: Barn9 @2011,2012,2013,2014,2015,2016,2017,2018,2019 where key = 'v7617'"
+fact = { entity = "occurrence", fields = { spelling = "Barn9", type = "integer", identifier = false, sensitive = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A91:F91\nSCB's LISA variable list documents Barn9 for 2011-2025; SCB's Registerinformation export lacks the column for 2011–2019 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: Barn10 @2011,2012,2013,2014,2015,2016,2017,2018,2019 where key = 'v7609'"
+fact = { entity = "occurrence", fields = { spelling = "Barn10", type = "integer", identifier = false, sensitive = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A92:F92\nSCB's LISA variable list documents Barn10 for 2011-2025; SCB's Registerinformation export lacks the column for 2011–2019 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: Barn11 @2011,2012,2013,2014,2015,2016,2017,2018,2019 where key = 'v7619'"
+fact = { entity = "occurrence", fields = { spelling = "Barn11", type = "integer", identifier = false, sensitive = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A93:F93\nSCB's LISA variable list documents Barn11 for 2011-2025; SCB's Registerinformation export lacks the column for 2011–2019 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: Barn12 @2011,2012,2013,2014,2015,2016,2017,2018,2019 where key = 'v7620'"
+fact = { entity = "occurrence", fields = { spelling = "Barn12", type = "integer", identifier = false, sensitive = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A94:F94\nSCB's LISA variable list documents Barn12 for 2011-2025; SCB's Registerinformation export lacks the column for 2011–2019 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: Barn13 @2011,2012,2013,2014,2015,2016,2017,2018,2019 where key = 'v7621'"
+fact = { entity = "occurrence", fields = { spelling = "Barn13", type = "integer", identifier = false, sensitive = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A95:F95\nSCB's LISA variable list documents Barn13 for 2011-2025; SCB's Registerinformation export lacks the column for 2011–2019 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: Barn14 @2011,2012,2013,2014,2015,2016,2017,2018,2019 where key = 'v7622'"
+fact = { entity = "occurrence", fields = { spelling = "Barn14", type = "integer", identifier = false, sensitive = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A96:F96\nSCB's LISA variable list documents Barn14 for 2011-2025; SCB's Registerinformation export lacks the column for 2011–2019 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: Barn15 @2011,2012,2013,2014,2015,2016,2017,2018,2019 where key = 'v7623'"
+fact = { entity = "occurrence", fields = { spelling = "Barn15", type = "integer", identifier = false, sensitive = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A97:F97\nSCB's LISA variable list documents Barn15 for 2011-2025; SCB's Registerinformation export lacks the column for 2011–2019 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: Barn16 @2011,2012,2013,2014,2015,2016,2017,2018,2019 where key = 'v19617'"
+fact = { entity = "occurrence", fields = { spelling = "Barn16", type = "integer", identifier = false, sensitive = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A98:F98\nSCB's LISA variable list documents Barn16 for 2011-2025; SCB's Registerinformation export lacks the column for 2011–2019 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: Barn17 @2011,2012,2013,2014,2015,2016,2017,2018,2019 where key = 'v19616'"
+fact = { entity = "occurrence", fields = { spelling = "Barn17", type = "integer", identifier = false, sensitive = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A99:F99\nSCB's LISA variable list documents Barn17 for 2011-2025; SCB's Registerinformation export lacks the column for 2011–2019 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: Barn18 @2011,2012,2013,2014,2015,2016,2017,2018,2019 where key = 'v19618'"
+fact = { entity = "occurrence", fields = { spelling = "Barn18", type = "integer", identifier = false, sensitive = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A100:F100\nSCB's LISA variable list documents Barn18 for 2011-2025; SCB's Registerinformation export lacks the column for 2011–2019 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: Barn19 @2011,2012,2013,2014,2015,2016,2017,2018,2019 where key = 'v19619'"
+fact = { entity = "occurrence", fields = { spelling = "Barn19", type = "integer", identifier = false, sensitive = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A101:F101\nSCB's LISA variable list documents Barn19 for 2011-2025; SCB's Registerinformation export lacks the column for 2011–2019 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: Barn20 @2011,2012,2013,2014,2015,2016,2017,2018,2019 where key = 'v19620'"
+fact = { entity = "occurrence", fields = { spelling = "Barn20", type = "integer", identifier = false, sensitive = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A102:F102\nSCB's LISA variable list documents Barn20 for 2011-2025; SCB's Registerinformation export lacks the column for 2011–2019 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: Barn21 @2011,2012,2013,2014,2015,2016,2017,2018,2019 where key = 'v19621'"
+fact = { entity = "occurrence", fields = { spelling = "Barn21", type = "integer", identifier = false, sensitive = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A103:F103\nSCB's LISA variable list documents Barn21 for 2011-2025; SCB's Registerinformation export lacks the column for 2011–2019 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: FamAntalPersoner @1990,1991,1992,1993,1994,1995,1996,1997,1998,1999,2000,2001,2002,2003,2004,2005,2006,2007,2008,2009,2010,2011,2012,2013,2014,2015,2016,2017,2018,2019,2020,2021,2022 where key = 'v392'"
+fact = { entity = "occurrence", fields = { spelling = "FamAntalPersoner", type = "integer", identifier = false, sensitive = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A108:F108\nSCB's LISA variable list documents FamAntalPersoner for 1990-2025; SCB's Registerinformation export lacks the column for 1990–2022 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: ExamKommun @2000,2001,2002,2003,2004,2005,2006,2007,2008,2009,2010,2011 where key = 'v754'"
+fact = { entity = "occurrence", fields = { spelling = "ExamKommun", type = "text", length = 4, identifier = false, sensitive = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A131:F131\nSCB's LISA variable list documents ExamKommun for 2000-2025; SCB's Registerinformation export lacks the column for 2000–2011 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: OpVLedare @2020,2021,2022 where key = 'v49430'"
+fact = { entity = "occurrence", fields = { spelling = "OpVLedare", type = "integer", length = 1, identifier = false, sensitive = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A159:F159\nSCB's LISA variable list documents OpVLedare for 2020-2024; SCB's Registerinformation export lacks the column for 2020–2022 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: JobbByte @1990,1991,1992,1993,1994,1995,1996,1997,1998,1999,2000,2001,2002,2003,2004,2005,2006,2007,2008,2009,2010,2011,2012 where key = 'v23948'"
+fact = { entity = "occurrence", fields = { spelling = "JobbByte", type = "text", length = 2, identifier = false, sensitive = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A168:F168\nSCB's LISA variable list documents JobbByte for 1990-2024; SCB's Registerinformation export lacks the column for 1990–2012 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: SektorKodSReg @2022 where key = 'v1819'"
+fact = { entity = "occurrence", fields = { spelling = "SektorKodSReg", type = "text", length = 2, identifier = false, sensitive = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A179:F179\nSCB's LISA variable list documents SektorKodSReg for 1990-2024; SCB's Registerinformation export lacks the column for 2022 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: YSEG @2001,2002,2003,2004,2005,2006,2007,2008,2009 where key = 'v29960'"
+fact = { entity = "occurrence", fields = { spelling = "YSEG", type = "text", length = 2, identifier = false, sensitive = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A213:F213\nSCB's LISA variable list documents YSEG for 2001-2009; SCB's Registerinformation export lacks the column for 2001–2009 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: ESeG_J16 @2014,2015 where key = 'v35848'"
+fact = { entity = "occurrence", fields = { spelling = "ESeG_J16", type = "text", length = 3, identifier = false, sensitive = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A215:F215\nSCB's LISA variable list documents ESeG_J16 for 2014-2024; SCB's Registerinformation export lacks the column for 2014–2015 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: Tjomf @2001,2002,2003,2004,2005,2006,2007,2008,2009,2010,2011,2012,2013,2014,2015,2016,2017,2018,2019,2020,2021,2022 where key = 'v17528'"
+fact = { entity = "occurrence", fields = { spelling = "Tjomf", type = "decimal", length = 3, identifier = false, sensitive = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A216:F216\nSCB's LISA variable list documents Tjomf for 2001-2024; SCB's Registerinformation export lacks the column for 2001–2022 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: AGI1SektorKod @2022 where key = 'v25621'"
+fact = { entity = "occurrence", fields = { spelling = "AGI1SektorKod", type = "text", length = 2, identifier = false, sensitive = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A241:F241\nSCB's LISA variable list documents AGI1SektorKod for 2019-2024; SCB's Registerinformation export lacks the column for 2022 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: AGI1Tjomf @2019,2020,2021,2022 where key = 'v16248'"
+fact = { entity = "occurrence", fields = { spelling = "AGI1Tjomf", type = "decimal", length = 3, identifier = false, sensitive = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A251:F251\nSCB's LISA variable list documents AGI1Tjomf for 2019-2024; SCB's Registerinformation export lacks the column for 2019–2022 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: KU1Faman @1993,1994,1995,1996,1997,1998,1999,2000,2001,2002,2003,2004,2005,2006 where key = 'v16897'"
+fact = { entity = "occurrence", fields = { spelling = "KU1Faman", type = "integer", identifier = false, sensitive = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A275:F275\nSCB's LISA variable list documents KU1Faman for 1993-2018; SCB's Registerinformation export lacks the column for 1993–2006 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: AGI2SektorKod @2022 where key = 'v31118'"
+fact = { entity = "occurrence", fields = { spelling = "AGI2SektorKod", type = "text", length = 2, identifier = false, sensitive = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A307:F307\nSCB's LISA variable list documents AGI2SektorKod for 2019-2024; SCB's Registerinformation export lacks the column for 2022 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: AGI2Tjomf @2019,2020,2021,2022 where key = 'v4908'"
+fact = { entity = "occurrence", fields = { spelling = "AGI2Tjomf", type = "decimal", length = 3, identifier = false, sensitive = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A316:F316\nSCB's LISA variable list documents AGI2Tjomf for 2019-2024; SCB's Registerinformation export lacks the column for 2019–2022 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: KU2Faman @1993,1994,1995,1996,1997,1998,1999,2000,2001,2002,2003,2004,2005,2006 where key = 'v16897'"
+fact = { entity = "occurrence", fields = { spelling = "KU2Faman", type = "integer", identifier = false, sensitive = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A341:F341\nSCB's LISA variable list documents KU2Faman for 1993-2018; SCB's Registerinformation export lacks the column for 1993–2006 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: AGI3SektorKod @2022 where key = 'v31299'"
+fact = { entity = "occurrence", fields = { spelling = "AGI3SektorKod", type = "text", length = 2, identifier = false, sensitive = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A374:F374\nSCB's LISA variable list documents AGI3SektorKod for 2019-2024; SCB's Registerinformation export lacks the column for 2022 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: KU3Faman @1993,1994,1995,1996,1997,1998,1999,2000,2001,2002,2003,2004,2005,2006 where key = 'v16897'"
+fact = { entity = "occurrence", fields = { spelling = "KU3Faman", type = "integer", identifier = false, sensitive = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A403:F403\nSCB's LISA variable list documents KU3Faman for 1993-2018; SCB's Registerinformation export lacks the column for 1993–2006 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: TTJLONU_BAS @2022,2023"
+fact = { entity = "occurrence", fields = { spelling = "TTJLONU_BAS", sensitive = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A417:F417\nSCB's LISA variable list documents TTJLONU_BAS for 2022-2024; SCB's Registerinformation export lacks the column for 2022–2023 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: TTJLONU_IoT @2011,2012,2013,2014,2015,2016,2017,2018,2019,2020,2021,2022,2023"
+fact = { entity = "occurrence", fields = { spelling = "TTJLONU_IoT", sensitive = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A418:F418\nSCB's LISA variable list documents TTJLONU_IoT for 2011-2024; SCB's Registerinformation export lacks the column for 2011–2023 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: ForPeng_Bdag @2013 where key = 'v37047'"
+fact = { entity = "occurrence", fields = { spelling = "ForPeng_Bdag", type = "integer", identifier = false, sensitive = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A486:F486\nSCB's LISA variable list documents ForPeng_Bdag for 1994-2013; SCB's Registerinformation export lacks the column for 2013 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: ForPeng_Ndag @2013 where key = 'v37049'"
+fact = { entity = "occurrence", fields = { spelling = "ForPeng_Ndag", type = "decimal", length = 6, identifier = false, sensitive = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A487:F487\nSCB's LISA variable list documents ForPeng_Ndag for 1994-2013; SCB's Registerinformation export lacks the column for 2013 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: ForPeng_Belopp @2013 where key = 'v37048'"
+fact = { entity = "occurrence", fields = { spelling = "ForPeng_Belopp", type = "integer", identifier = false, sensitive = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A488:F488\nSCB's LISA variable list documents ForPeng_Belopp for 1994-2013; SCB's Registerinformation export lacks the column for 2013 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: ForPeng_Bdag_MiDAS @2014,2015 where key = 'v37047'"
+fact = { entity = "occurrence", fields = { spelling = "ForPeng_Bdag_MiDAS", type = "integer", identifier = false, sensitive = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A489:F489\nSCB's LISA variable list documents ForPeng_Bdag_MiDAS for 2014-2024; SCB's Registerinformation export lacks the column for 2014–2015 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: ForPeng_Ndag_MiDAS @2014,2015 where key = 'v37049'"
+fact = { entity = "occurrence", fields = { spelling = "ForPeng_Ndag_MiDAS", type = "decimal", length = 6, identifier = false, sensitive = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A490:F490\nSCB's LISA variable list documents ForPeng_Ndag_MiDAS for 2014-2024; SCB's Registerinformation export lacks the column for 2014–2015 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: ForPeng_Belopp_MiDAS @2014,2015 where key = 'v37048'"
+fact = { entity = "occurrence", fields = { spelling = "ForPeng_Belopp_MiDAS", type = "integer", identifier = false, sensitive = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A491:F491\nSCB's LISA variable list documents ForPeng_Belopp_MiDAS for 2014-2024; SCB's Registerinformation export lacks the column for 2014–2015 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: SjukFall_Startade_MiDAS @1994,1995,1996,1997,1998,1999,2000,2001,2002,2003,2004,2005,2006,2007,2008,2009,2010,2011,2012,2013,2014,2015 where key = 'v39135'"
+fact = { entity = "occurrence", fields = { spelling = "SjukFall_Startade_MiDAS", type = "integer", identifier = false, sensitive = true } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A515:F515\nSCB's LISA variable list documents SjukFall_Startade_MiDAS for 1994-2024; SCB's Registerinformation export lacks the column for 1994–2015 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: SjukFall_Avslutade_MiDAS @1994,1995,1996,1997,1998,1999,2000,2001,2002,2003,2004,2005,2006,2007,2008,2009,2010,2011,2012,2013,2014,2015 where key = 'v39136'"
+fact = { entity = "occurrence", fields = { spelling = "SjukFall_Avslutade_MiDAS", type = "integer", identifier = false, sensitive = true } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A516:F516\nSCB's LISA variable list documents SjukFall_Avslutade_MiDAS for 1994-2024; SCB's Registerinformation export lacks the column for 1994–2015 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: SjukFall_Antal_MiDAS @2014 where key = 'v31512'"
+fact = { entity = "occurrence", fields = { spelling = "SjukFall_Antal_MiDAS", type = "integer", identifier = false, sensitive = true } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A517:F517\nSCB's LISA variable list documents SjukFall_Antal_MiDAS for 1994-2024; SCB's Registerinformation export lacks the column for 2014 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: AmPolTyp @2011,2012,2013,2014,2015,2016,2017,2018,2019 where key = 'v31619'"
+fact = { entity = "occurrence", fields = { spelling = "AmPolTyp", type = "integer", identifier = false, sensitive = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A600:F600\nSCB's LISA variable list documents AmPolTyp for 1990-2024; SCB's Registerinformation export lacks the column for 2011–2019 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: SjukErs_Bdag_MiDAS @2003,2004,2005,2006,2007,2008,2009,2010,2011,2012,2013,2014 where key = 'v36228'"
+fact = { entity = "occurrence", fields = { spelling = "SjukErs_Bdag_MiDAS", type = "integer", identifier = false, sensitive = true } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A634:F634\nSCB's LISA variable list documents SjukErs_Bdag_MiDAS for 2003-2024; SCB's Registerinformation export lacks the column for 2003–2014 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: SjukErs_Ndag_MiDAS @2003,2004,2005,2006,2007,2008,2009,2010,2011,2012,2013,2014 where key = 'v36229'"
+fact = { entity = "occurrence", fields = { spelling = "SjukErs_Ndag_MiDAS", type = "decimal", length = 6, identifier = false, sensitive = true } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A635:F635\nSCB's LISA variable list documents SjukErs_Ndag_MiDAS for 2003-2024; SCB's Registerinformation export lacks the column for 2003–2014 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: AktErs_Bdag_MiDAS @2003,2004,2005,2006,2007,2008,2009,2010,2011,2012,2013,2014 where key = 'v36230'"
+fact = { entity = "occurrence", fields = { spelling = "AktErs_Bdag_MiDAS", type = "integer", identifier = false, sensitive = true } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A641:F641\nSCB's LISA variable list documents AktErs_Bdag_MiDAS for 2003-2024; SCB's Registerinformation export lacks the column for 2003–2014 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: AktErs_Ndag_MiDAS @2003,2004,2005,2006,2007,2008,2009,2010,2011,2012,2013,2014 where key = 'v36231'"
+fact = { entity = "occurrence", fields = { spelling = "AktErs_Ndag_MiDAS", type = "decimal", length = 6, identifier = false, sensitive = true } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A642:F642\nSCB's LISA variable list documents AktErs_Ndag_MiDAS for 2003-2024; SCB's Registerinformation export lacks the column for 2003–2014 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: KapInkVinst @2004,2005,2006,2007,2008,2009,2010,2011,2012,2013,2014,2015,2016,2017,2018,2019,2020,2021,2022 where key = 'v49431'"
+fact = { entity = "occurrence", fields = { spelling = "KapInkVinst", type = "integer", identifier = false, sensitive = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A660:F660\nSCB's LISA variable list documents KapInkVinst for 2004-2024; SCB's Registerinformation export lacks the column for 2004–2022 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: SocBidrHB @2011,2012,2013,2014,2015,2016,2017,2018,2019 where key = 'v22349'"
+fact = { entity = "occurrence", fields = { spelling = "SocBidrHB", type = "integer", identifier = false, sensitive = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A721:F721\nSCB's LISA variable list documents SocBidrHB for 2011-2024; SCB's Registerinformation export lacks the column for 2011–2019 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: BostBidrHB @2011,2012,2013,2014,2015,2016,2017,2018,2019 where key = 'v4381'"
+fact = { entity = "occurrence", fields = { spelling = "BostBidrHB", type = "integer", identifier = false, sensitive = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A725:F725\nSCB's LISA variable list documents BostBidrHB for 2011-2024; SCB's Registerinformation export lacks the column for 2011–2019 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: BostTillHB @2011,2012 where key = 'v30826'"
+fact = { entity = "occurrence", fields = { spelling = "BostTillHB", type = "integer", identifier = false, sensitive = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A729:F729\nSCB's LISA variable list documents BostTillHB for 2011-2024; SCB's Registerinformation export lacks the column for 2011–2019 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: DispInkKE04VX @2011,2012,2013,2014,2015,2016,2017,2018,2019,2020,2021,2022,2023"
+fact = { entity = "occurrence", fields = { spelling = "DispInkKE04VX", sensitive = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A752:F752\nSCB's LISA variable list documents DispInkKE04VX for 2011-2024; SCB's Registerinformation export lacks the column for 2011–2023 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: ArbInkNiva @2020,2021 where key = 'v46222'"
+fact = { entity = "occurrence", fields = { spelling = "ArbInkNiva", type = "integer", identifier = false, sensitive = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A767:F767\nSCB's LISA variable list documents ArbInkNiva for 2020-2024; SCB's Registerinformation export lacks the column for 2020–2021 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: InkKalla1_Forv @2020,2021 where key = 'v46235'"
+fact = { entity = "occurrence", fields = { spelling = "InkKalla1_Forv", type = "integer", identifier = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A768:F768\nSCB's LISA variable list documents InkKalla1_Forv for 2020-2024; SCB's Registerinformation export lacks the column for 2020–2021 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: InkKalla2_Arblos @2020,2021 where key = 'v46236'"
+fact = { entity = "occurrence", fields = { spelling = "InkKalla2_Arblos", type = "integer", identifier = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A769:F769\nSCB's LISA variable list documents InkKalla2_Arblos for 2020-2024; SCB's Registerinformation export lacks the column for 2020–2021 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: InkKalla3_Stud @2020,2021 where key = 'v46237'"
+fact = { entity = "occurrence", fields = { spelling = "InkKalla3_Stud", type = "integer", identifier = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A770:F770\nSCB's LISA variable list documents InkKalla3_Stud for 2020-2024; SCB's Registerinformation export lacks the column for 2020–2021 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: InkKalla4_AldPens @2020,2021 where key = 'v46238'"
+fact = { entity = "occurrence", fields = { spelling = "InkKalla4_AldPens", type = "integer", identifier = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A771:F771\nSCB's LISA variable list documents InkKalla4_AldPens for 2020-2024; SCB's Registerinformation export lacks the column for 2020–2021 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: InkKalla5_SjukAkt @2020,2021 where key = 'v46239'"
+fact = { entity = "occurrence", fields = { spelling = "InkKalla5_SjukAkt", type = "integer", identifier = false, sensitive = true } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A772:F772\nSCB's LISA variable list documents InkKalla5_SjukAkt for 2020-2024; SCB's Registerinformation export lacks the column for 2020–2021 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: InkKalla6_Sjuk @2020,2021 where key = 'v46240'"
+fact = { entity = "occurrence", fields = { spelling = "InkKalla6_Sjuk", type = "integer", identifier = false, sensitive = true } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A773:F773\nSCB's LISA variable list documents InkKalla6_Sjuk for 2020-2024; SCB's Registerinformation export lacks the column for 2020–2021 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: InkKalla7_Vard @2020,2021 where key = 'v46241'"
+fact = { entity = "occurrence", fields = { spelling = "InkKalla7_Vard", type = "integer", identifier = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A774:F774\nSCB's LISA variable list documents InkKalla7_Vard for 2020-2024; SCB's Registerinformation export lacks the column for 2020–2021 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: InkKalla8_EkBis @2020,2021 where key = 'v46242'"
+fact = { entity = "occurrence", fields = { spelling = "InkKalla8_EkBis", type = "integer", identifier = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A775:F775\nSCB's LISA variable list documents InkKalla8_EkBis for 2020-2024; SCB's Registerinformation export lacks the column for 2020–2021 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: InkKallaSum @2020,2021 where key = 'v47661'"
+fact = { entity = "occurrence", fields = { spelling = "InkKallaSum", type = "integer", identifier = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A776:F776\nSCB's LISA variable list documents InkKallaSum for 2020-2024; SCB's Registerinformation export lacks the column for 2020–2021 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: AndelInkKalla1_Forv @2020,2021 where key = 'v46252'"
+fact = { entity = "occurrence", fields = { spelling = "AndelInkKalla1_Forv", type = "decimal", length = 53, identifier = false, sensitive = true } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A777:F777\nSCB's LISA variable list documents AndelInkKalla1_Forv for 2020-2024; SCB's Registerinformation export lacks the column for 2020–2021 (#2704). The list marks it \"I vissa fall\", recorded as sensitive like the 2022-2024 occurrences."
+
+[[statement]]
+kind = "assert"
+subject = "individer: AndelInkKalla2_Arblos @2020,2021 where key = 'v46259'"
+fact = { entity = "occurrence", fields = { spelling = "AndelInkKalla2_Arblos", type = "decimal", length = 53, identifier = false, sensitive = true } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A778:F778\nSCB's LISA variable list documents AndelInkKalla2_Arblos for 2020-2024; SCB's Registerinformation export lacks the column for 2020–2021 (#2704). The list marks it \"I vissa fall\", recorded as sensitive like the 2022-2024 occurrences."
+
+[[statement]]
+kind = "assert"
+subject = "individer: AndelInkKalla3_Stud @2020,2021 where key = 'v46258'"
+fact = { entity = "occurrence", fields = { spelling = "AndelInkKalla3_Stud", type = "decimal", length = 53, identifier = false, sensitive = true } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A779:F779\nSCB's LISA variable list documents AndelInkKalla3_Stud for 2020-2024; SCB's Registerinformation export lacks the column for 2020–2021 (#2704). The list marks it \"I vissa fall\", recorded as sensitive like the 2022-2024 occurrences."
+
+[[statement]]
+kind = "assert"
+subject = "individer: AndelInkKalla4_AldPens @2020,2021 where key = 'v46253'"
+fact = { entity = "occurrence", fields = { spelling = "AndelInkKalla4_AldPens", type = "decimal", length = 53, identifier = false, sensitive = true } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A780:F780\nSCB's LISA variable list documents AndelInkKalla4_AldPens for 2020-2024; SCB's Registerinformation export lacks the column for 2020–2021 (#2704). The list marks it \"I vissa fall\", recorded as sensitive like the 2022-2024 occurrences."
+
+[[statement]]
+kind = "assert"
+subject = "individer: AndelInkKalla5_SjukAkt @2020,2021 where key = 'v46254'"
+fact = { entity = "occurrence", fields = { spelling = "AndelInkKalla5_SjukAkt", type = "decimal", length = 53, identifier = false, sensitive = true } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A781:F781\nSCB's LISA variable list documents AndelInkKalla5_SjukAkt for 2020-2024; SCB's Registerinformation export lacks the column for 2020–2021 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: AndelInkKalla6_Sjuk @2020,2021 where key = 'v46255'"
+fact = { entity = "occurrence", fields = { spelling = "AndelInkKalla6_Sjuk", type = "decimal", length = 53, identifier = false, sensitive = true } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A782:F782\nSCB's LISA variable list documents AndelInkKalla6_Sjuk for 2020-2024; SCB's Registerinformation export lacks the column for 2020–2021 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: AndelInkKalla7_Vard @2020,2021 where key = 'v46257'"
+fact = { entity = "occurrence", fields = { spelling = "AndelInkKalla7_Vard", type = "decimal", length = 53, identifier = false, sensitive = true } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A783:F783\nSCB's LISA variable list documents AndelInkKalla7_Vard for 2020-2024; SCB's Registerinformation export lacks the column for 2020–2021 (#2704). The list marks it \"I vissa fall\", recorded as sensitive like the 2022-2024 occurrences."
+
+[[statement]]
+kind = "assert"
+subject = "individer: AndelInkKalla8_EkBis @2020,2021 where key = 'v46256'"
+fact = { entity = "occurrence", fields = { spelling = "AndelInkKalla8_EkBis", type = "decimal", length = 53, identifier = false, sensitive = true } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A784:F784\nSCB's LISA variable list documents AndelInkKalla8_EkBis for 2020-2024; SCB's Registerinformation export lacks the column for 2020–2021 (#2704). The list marks it \"I vissa fall\", recorded as sensitive like the 2022-2024 occurrences."
+
+[[statement]]
+kind = "assert"
+subject = "individer: Raks_Huvudanknytning @2003,2004,2005,2006,2007,2008,2009,2010,2011,2012,2013,2014,2015 where key = 'v37829'"
+fact = { entity = "occurrence", fields = { spelling = "Raks_Huvudanknytning", type = "integer", length = 1, identifier = false, sensitive = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A789:F789\nSCB's LISA variable list documents Raks_Huvudanknytning for 2003-2021; SCB's Registerinformation export lacks the column for 2003–2015 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: Raks_EtablGrad @2003,2004,2005,2006,2007,2008,2009,2010,2011,2012,2013,2014,2015 where key = 'v37814'"
+fact = { entity = "occurrence", fields = { spelling = "Raks_EtablGrad", type = "integer", identifier = false, sensitive = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A790:F790\nSCB's LISA variable list documents Raks_EtablGrad for 2003-2021; SCB's Registerinformation export lacks the column for 2003–2015 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: Raks_EtablGrans @2003,2004,2005,2006,2007,2008,2009,2010,2011,2012,2013,2014,2015 where key = 'v37815'"
+fact = { entity = "occurrence", fields = { spelling = "Raks_EtablGrans", type = "decimal", length = 53, identifier = false, sensitive = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A791:F791\nSCB's LISA variable list documents Raks_EtablGrans for 2003-2021; SCB's Registerinformation export lacks the column for 2003–2015 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: Raks_SumMan @2003,2004,2005,2006,2007,2008,2009,2010,2011,2012,2013,2014,2015 where key = 'v37831'"
+fact = { entity = "occurrence", fields = { spelling = "Raks_SumMan", type = "integer", identifier = false, sensitive = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A792:F792\nSCB's LISA variable list documents Raks_SumMan for 2003-2021; SCB's Registerinformation export lacks the column for 2003–2015 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: Raks_AldPensInk @1993,1994,1995,1996,1997,1998,1999,2000,2001,2002,2003,2004,2005,2006,2007,2008,2009,2010,2011,2012,2013,2014,2015,2017,2018,2019,2020,2021 where key = 'v37809'"
+fact = { entity = "occurrence", fields = { spelling = "Raks_AldPensInk", type = "decimal", length = 53, identifier = false, sensitive = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A795:F795\nSCB's LISA variable list documents Raks_AldPensInk for 1993-2021; SCB's Registerinformation export lacks the column for 1993–2015,2017–2021 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: Raks_UtbBidrInk @1993,1994,1995,1996,1997,1998,1999,2000,2001,2002,2003,2004,2005,2006,2007,2008,2009,2010,2011,2012,2013,2014,2015 where key = 'v37820'"
+fact = { entity = "occurrence", fields = { spelling = "Raks_UtbBidrInk", type = "decimal", length = 53, identifier = false, sensitive = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A797:F797\nSCB's LISA variable list documents Raks_UtbBidrInk for 1993-2021; SCB's Registerinformation export lacks the column for 1993–2015 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: Raks_VardInk @1993,1994,1995,1996,1997,1998,1999,2000,2001,2002,2003,2004,2005,2006,2007,2008,2009 where key = 'v37822'"
+fact = { entity = "occurrence", fields = { spelling = "Raks_VardInk", type = "decimal", length = 53, identifier = false, sensitive = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A798:F798\nSCB's LISA variable list documents Raks_VardInk for 1993-2021; SCB's Registerinformation export lacks the column for 1993–2015 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: Raks_VardInk @2010,2011,2012,2013,2014,2015 where key = 'v37822'"
+fact = { entity = "occurrence", fields = { spelling = "Raks_VardInk", type = "decimal", length = 53, identifier = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A798:F798\nSCB's LISA variable list documents Raks_VardInk for 1993-2021; SCB's Registerinformation export lacks the column for 1993–2015 (#2704). Sensitivity from 2010 comes from the workbook set statement."
+
+[[statement]]
+kind = "assert"
+subject = "individer: Raks_EkBisInk @1993,1994,1995,1996,1997,1998,1999,2000,2001,2002,2003,2004,2005,2006,2007,2008,2009,2010,2011,2012,2013,2014,2015 where key = 'v37812'"
+fact = { entity = "occurrence", fields = { spelling = "Raks_EkBisInk", type = "decimal", length = 53, identifier = false, sensitive = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A800:F800\nSCB's LISA variable list documents Raks_EkBisInk for 1993-2021; SCB's Registerinformation export lacks the column for 1993–2015 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: Raks_Forvink @1993,1994,1995,1996,1997,1998,1999,2000,2001,2002,2003,2004,2005,2006,2007,2008,2009,2010,2011,2012,2013,2014,2015 where key = 'v37816'"
+fact = { entity = "occurrence", fields = { spelling = "Raks_Forvink", type = "decimal", length = 53, identifier = false, sensitive = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A801:F801\nSCB's LISA variable list documents Raks_Forvink for 1993-2021; SCB's Registerinformation export lacks the column for 1993–2015 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: Raks_SummaInk @1993,1994,1995,1996,1997,1998,1999,2000,2001,2002,2003,2004,2005,2006,2007,2008,2009 where key = 'v37830'"
+fact = { entity = "occurrence", fields = { spelling = "Raks_SummaInk", type = "decimal", length = 53, identifier = false, sensitive = true } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A802:F802\nSCB's LISA variable list documents Raks_SummaInk for 1993-2021; SCB's Registerinformation export lacks the column for 1993–2015 (#2704). The list marks it \"I vissa fall\", recorded as sensitive as in the workbook statements for 2010 on."
+
+[[statement]]
+kind = "assert"
+subject = "individer: Raks_SummaInk @2010,2011,2012,2013,2014,2015 where key = 'v37830'"
+fact = { entity = "occurrence", fields = { spelling = "Raks_SummaInk", type = "decimal", length = 53, identifier = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A802:F802\nSCB's LISA variable list documents Raks_SummaInk for 1993-2021; SCB's Registerinformation export lacks the column for 1993–2015 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: Raks_AndelForvink @1993,1994,1995,1996,1997,1998,1999,2000,2001,2002,2003,2004,2005,2006,2007,2008,2009 where key = 'v37817'"
+fact = { entity = "occurrence", fields = { spelling = "Raks_AndelForvink", type = "decimal", length = 53, identifier = false, sensitive = true } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A803:F803\nSCB's LISA variable list documents Raks_AndelForvink for 1993-2021; SCB's Registerinformation export lacks the column for 1993–2015 (#2704). The list marks it \"I vissa fall\", recorded as sensitive as in the workbook statements for 2010 on."
+
+[[statement]]
+kind = "assert"
+subject = "individer: Raks_AndelForvink @2010,2011,2012,2013,2014,2015 where key = 'v37817'"
+fact = { entity = "occurrence", fields = { spelling = "Raks_AndelForvink", type = "decimal", length = 53, identifier = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A803:F803\nSCB's LISA variable list documents Raks_AndelForvink for 1993-2021; SCB's Registerinformation export lacks the column for 1993–2015 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: Raks_AndelStudInk @1993,1994,1995,1996,1997,1998,1999,2000,2001,2002,2003,2004,2005,2006,2007,2008,2009 where key = 'v37819'"
+fact = { entity = "occurrence", fields = { spelling = "Raks_AndelStudInk", type = "decimal", length = 53, identifier = false, sensitive = true } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A804:F804\nSCB's LISA variable list documents Raks_AndelStudInk for 1993-2021; SCB's Registerinformation export lacks the column for 1993–2015 (#2704). The list marks it \"I vissa fall\", recorded as sensitive as in the workbook statements for 2010 on."
+
+[[statement]]
+kind = "assert"
+subject = "individer: Raks_AndelStudInk @2010,2011,2012,2013,2014,2015 where key = 'v37819'"
+fact = { entity = "occurrence", fields = { spelling = "Raks_AndelStudInk", type = "decimal", length = 53, identifier = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A804:F804\nSCB's LISA variable list documents Raks_AndelStudInk for 1993-2021; SCB's Registerinformation export lacks the column for 1993–2015 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: Raks_AndelUtbBidrInk @1993,1994,1995,1996,1997,1998,1999,2000,2001,2002,2003,2004,2005,2006,2007,2008,2009 where key = 'v37821'"
+fact = { entity = "occurrence", fields = { spelling = "Raks_AndelUtbBidrInk", type = "decimal", length = 53, identifier = false, sensitive = true } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A805:F805\nSCB's LISA variable list documents Raks_AndelUtbBidrInk for 1993-2021; SCB's Registerinformation export lacks the column for 1993–2015 (#2704). The list marks it \"I vissa fall\", recorded as sensitive as in the workbook statements for 2010 on."
+
+[[statement]]
+kind = "assert"
+subject = "individer: Raks_AndelUtbBidrInk @2010,2011,2012,2013,2014,2015 where key = 'v37821'"
+fact = { entity = "occurrence", fields = { spelling = "Raks_AndelUtbBidrInk", type = "decimal", length = 53, identifier = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A805:F805\nSCB's LISA variable list documents Raks_AndelUtbBidrInk for 1993-2021; SCB's Registerinformation export lacks the column for 1993–2015 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: Raks_AndelVardInk @1993,1994,1995,1996,1997,1998,1999,2000,2001,2002,2003,2004,2005,2006,2007,2008,2009,2010,2011,2012,2013,2014,2015 where key = 'v37823'"
+fact = { entity = "occurrence", fields = { spelling = "Raks_AndelVardInk", type = "decimal", length = 53, identifier = false, sensitive = true } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A806:F806\nSCB's LISA variable list documents Raks_AndelVardInk for 1993-2021; SCB's Registerinformation export lacks the column for 1993–2015 (#2704). The list marks it \"I vissa fall\", recorded as sensitive as in the workbook statements for 2010 on."
+
+[[statement]]
+kind = "assert"
+subject = "individer: Raks_AndelSjukInk @1993,1994,1995,1996,1997,1998,1999,2000,2001,2002,2003,2004,2005,2006,2007,2008,2009,2010,2011,2012,2013,2014,2015 where key = 'v37818'"
+fact = { entity = "occurrence", fields = { spelling = "Raks_AndelSjukInk", type = "decimal", length = 53, identifier = false, sensitive = true } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A807:F807\nSCB's LISA variable list documents Raks_AndelSjukInk for 1993-2021; SCB's Registerinformation export lacks the column for 1993–2015 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: Raks_AndelArblosInk @1993,1994,1995,1996,1997,1998,1999,2000,2001,2002,2003,2004,2005,2006,2007,2008,2009 where key = 'v37811'"
+fact = { entity = "occurrence", fields = { spelling = "Raks_AndelArblosInk", type = "decimal", length = 53, identifier = false, sensitive = true } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A808:F808\nSCB's LISA variable list documents Raks_AndelArblosInk for 1993-2021; SCB's Registerinformation export lacks the column for 1993–2015 (#2704). The list marks it \"I vissa fall\", recorded as sensitive as in the workbook statements for 2010 on."
+
+[[statement]]
+kind = "assert"
+subject = "individer: Raks_AndelArblosInk @2010,2011,2012,2013,2014,2015 where key = 'v37811'"
+fact = { entity = "occurrence", fields = { spelling = "Raks_AndelArblosInk", type = "decimal", length = 53, identifier = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A808:F808\nSCB's LISA variable list documents Raks_AndelArblosInk for 1993-2021; SCB's Registerinformation export lacks the column for 1993–2015 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: Raks_AndelAldPensInk @1993,1994,1995,1996,1997,1998,1999,2000,2001,2002,2003,2004,2005,2006,2007,2008,2009 where key = 'v37810'"
+fact = { entity = "occurrence", fields = { spelling = "Raks_AndelAldPensInk", type = "decimal", length = 53, identifier = false, sensitive = true } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A809:F809\nSCB's LISA variable list documents Raks_AndelAldPensInk for 1993-2021; SCB's Registerinformation export lacks the column for 1993–2015 (#2704). The list marks it \"I vissa fall\", recorded as sensitive as in the workbook statements for 2010 on."
+
+[[statement]]
+kind = "assert"
+subject = "individer: Raks_AndelAldPensInk @2010,2011,2012,2013,2014,2015 where key = 'v37810'"
+fact = { entity = "occurrence", fields = { spelling = "Raks_AndelAldPensInk", type = "decimal", length = 53, identifier = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A809:F809\nSCB's LISA variable list documents Raks_AndelAldPensInk for 1993-2021; SCB's Registerinformation export lacks the column for 1993–2015 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: Raks_AndelForTidInk @1993,1994,1995,1996,1997,1998,1999,2000,2001,2002,2003,2004,2005,2006,2007,2008,2009,2010,2011,2012,2013,2014,2015 where key = 'v38409'"
+fact = { entity = "occurrence", fields = { spelling = "Raks_AndelForTidInk", type = "decimal", length = 53, identifier = false, sensitive = true } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A810:F810\nSCB's LISA variable list documents Raks_AndelForTidInk for 1993-2021; SCB's Registerinformation export lacks the column for 1993–2015 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: Raks_AndelEkBisInk @1993,1994,1995,1996,1997,1998,1999,2000,2001,2002,2003,2004,2005,2006,2007,2008,2009 where key = 'v37813'"
+fact = { entity = "occurrence", fields = { spelling = "Raks_AndelEkBisInk", type = "decimal", length = 53, identifier = false, sensitive = true } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A811:F811\nSCB's LISA variable list documents Raks_AndelEkBisInk for 1993-2021; SCB's Registerinformation export lacks the column for 1993–2015 (#2704). The list marks it \"I vissa fall\", recorded as sensitive as in the workbook statements for 2010 on."
+
+[[statement]]
+kind = "assert"
+subject = "individer: Raks_AndelEkBisInk @2010,2011,2012,2013,2014,2015 where key = 'v37813'"
+fact = { entity = "occurrence", fields = { spelling = "Raks_AndelEkBisInk", type = "decimal", length = 53, identifier = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A811:F811\nSCB's LISA variable list documents Raks_AndelEkBisInk for 1993-2021; SCB's Registerinformation export lacks the column for 1993–2015 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: Raks_HuvInkKalla @1993,1994,1995,1996,1997,1998,1999,2000,2001,2002,2003,2004,2005,2006,2007,2008,2009,2010,2011,2012,2013,2014,2015 where key = 'v37828'"
+fact = { entity = "occurrence", fields = { spelling = "Raks_HuvInkKalla", type = "integer", identifier = false, sensitive = true } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A812:F812\nSCB's LISA variable list documents Raks_HuvInkKalla for 1993-2021; SCB's Registerinformation export lacks the column for 1993–2015 (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "foretag: PersonNr_OpV @2020,2021,2022 where key = 'v49430'"
+fact = { entity = "occurrence", fields = { spelling = "PersonNr_OpV", type = "text", length = 12, identifier = true, sensitive = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nFöretag!A12:F12\nSCB's LISA variable list documents PersonNr_OpV for 2020-2024; SCB's Registerinformation export lacks the column for 2020–2022 (#2704). The list's Företag and Arbetsställe sheets have no sensitivity column; sensitivity follows SCB's export for the neighbouring years (not sensitive)."
+
+[[statement]]
+kind = "assert"
+subject = "foretag: Org_SektorKod @2022 where key = 'v1819'"
+fact = { entity = "occurrence", fields = { spelling = "Org_SektorKod", type = "text", length = 2, identifier = false, sensitive = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nFöretag!A28:F28\nSCB's LISA variable list documents Org_SektorKod for 2003-2024; SCB's Registerinformation export lacks the column for 2022 (#2704). The list's Företag and Arbetsställe sheets have no sensitivity column; sensitivity follows SCB's export for the neighbouring years (not sensitive)."
+
+[[statement]]
+kind = "assert"
+subject = "arbetsstallen: Ast_SektorKod @2022 where key = 'v1819'"
+fact = { entity = "occurrence", fields = { spelling = "Ast_SektorKod", type = "text", length = 2, identifier = false, sensitive = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nArbetsställe!A12:F12\nSCB's LISA variable list documents Ast_SektorKod for 1990-2024; SCB's Registerinformation export lacks the column for 2022 (#2704). The list's Företag and Arbetsställe sheets have no sensitivity column; sensitivity follows SCB's export for the neighbouring years (not sensitive)."
+
+[[statement]]
+kind = "set"
+subject = "individer: medbman_harledd"
+fields.variable = "harledd-medborgarskapsmanad"
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A67:F67\nThe backfilled 1998–2023 occurrences continue the 2024 column MedbMan_harledd; the selector takes every year so the 2024 occurrence is assigned too, whichever group the ledger anchor reaches first (#2704)."
+
+[[statement]]
+kind = "set"
+subject = "individer: hushallsst_iotvx"
+fields.variable = "hushallsstallning-enligt-iot-med-vaxelvis-boende-barn"
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A78:F78\nThe backfilled 2011–2023 occurrences continue the 2024 column HushallsSt_IoTVX; the selector takes every year so the 2024 occurrence is assigned too, whichever group the ledger anchor reaches first (#2704)."
+
+[[statement]]
+kind = "set"
+subject = "individer: hushallstyp_iotvx"
+fields.variable = "hushallstyp-enligt-iot-med-vaxelvis-boende-barn"
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A79:F79\nThe backfilled 2011–2023 occurrences continue the 2024 column HushallsTyp_IoTVX; the selector takes every year so the 2024 occurrence is assigned too, whichever group the ledger anchor reaches first (#2704)."
+
+[[statement]]
+kind = "set"
+subject = "individer: ttjlonu_bas"
+fields.variable = "utlandskt-beskattad-nordisk-lon-bas"
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A417:F417\nThe backfilled 2022–2023 occurrences continue the 2024 column TTJLONU_BAS; the selector takes every year so the 2024 occurrence is assigned too, whichever group the ledger anchor reaches first (#2704)."
+
+[[statement]]
+kind = "set"
+subject = "individer: ttjlonu_iot"
+fields.variable = "utlandskt-beskattad-nordisk-lon-iot"
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A418:F418\nThe backfilled 2011–2023 occurrences continue the 2024 column TTJLONU_IoT; the selector takes every year so the 2024 occurrence is assigned too, whichever group the ledger anchor reaches first (#2704)."
+
+[[statement]]
+kind = "set"
+subject = "individer: dispinkke04vx"
+fields.variable = "disponibel-inkomst-med-vaxelvis-boende-barn"
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A752:F752\nThe backfilled 2011–2023 occurrences continue the 2024 column DispInkKE04VX; the selector takes every year so the 2024 occurrence is assigned too, whichever group the ledger anchor reaches first (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: KU1Tjomf @2001,2002,2003,2004,2005,2006,2007,2008,2009,2010,2011,2012,2013,2014,2015,2016,2017,2018"
+fact = { entity = "occurrence", fields = { spelling = "KU1Tjomf", label = "Tjänstgöringsomfattning (största förvärvskällan, KU1Tjomf)", definition = "Tjänstgöringsomfattning enligt Yrkesregistret, största förvärvskälla", sensitive = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A282:F282\nSCB's LISA variable list documents KU1Tjomf for 2001-2018; SCB's Registerinformation export has no row for the column in any year (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: KU2Tjomf @2001,2002,2003,2004,2005,2006,2007,2008,2009,2010,2011,2012,2013,2014,2015,2016,2017,2018"
+fact = { entity = "occurrence", fields = { spelling = "KU2Tjomf", label = "Tjänstgöringsomfattning (näst största förvärvskällan, KU2Tjomf)", definition = "Tjänstgöringsomfattning enligt Yrkesregistret, näst största förvärvskälla", sensitive = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A347:F347\nSCB's LISA variable list documents KU2Tjomf for 2001-2018; SCB's Registerinformation export has no row for the column in any year (#2704)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: RAKS_HuvInkKallaAlt @1993,1994,1995,1996,1997,1998,1999,2000,2001,2002,2003,2004,2005,2006,2007,2008,2009,2010,2011,2012,2013,2014,2015,2016,2017,2018,2019,2020,2021"
+fact = { entity = "occurrence", fields = { spelling = "RAKS_HuvInkKallaAlt", label = "Huvudsaklig inkomstkälla, alternativ (RAKS)", definition = "Huvudsaklig inkomstkälla, alternativ", sensitive = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A813:F813\nSCB's LISA variable list documents RAKS_HuvInkKallaAlt for 1993-2021; SCB's Registerinformation export has no row for the column in any year (#2704)."

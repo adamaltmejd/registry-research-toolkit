@@ -902,3 +902,8 @@ public = "lisa"
 "disponibel-inkomst-med-vaxelvis-boende-barn" = ["Individer, 15 år och äldre: DispInkKE04VX"]
 "bortfall-i-resultatrakningen" = ["Företag: Ftg_BortfallRR"]
 "bortfall-i-balansrakningen" = ["Företag: Ftg_BortfallBR"]
+
+# Kolumner i SCB:s LISA-förteckning som Registerinformation saknar (#2704).
+"ku1tjomf" = ["Individer, 15 år och äldre: KU1Tjomf"]
+"ku2tjomf" = ["Individer, 15 år och äldre: KU2Tjomf"]
+"raks-huvinkkallaalt" = ["Individer, 15 år och äldre: RAKS_HuvInkKallaAlt"]
