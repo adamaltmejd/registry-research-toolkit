@@ -1016,6 +1016,12 @@ fact = { entity = "occurrence", fields = { spelling = "DeSO_2018", type = "text"
 evidence = "https://www.scb.se/vara-tjanster/bestall-data-och-statistik/mikrodata/aktuellt/ — 2025-11-14, Arbetsställen: DeSO_2018 för arbetsställens belägenhet, årgång 2023. The notice names the column DeSO_2018 (COS ruling 2026-12-01, #2705: a delivered spelling of DeSO). Sensitivity follows SCB's flag for DeSO (key v37894) on Geografidatabasen's address table (not sensitive)."
 
 [[statement]]
+kind = "set"
+subject = "arbetsstallen-deso: deso_2018 @2023"
+fields.variable = "deso"
+evidence = "DeSO_2018 is SCB's name for the 2023 workplace DeSO column (notice of 2025-11-14). Key v37894 also carries DeSO in the person and address tables in 2023, so the key splits by spelling; this joins the column to the register's DeSO variable (COS ruling 2026-12-01, #2705)."
+
+[[statement]]
 kind = "assert"
 subject = "arbetsstallen-deso: CfarLopNr @1985..2023"
 fact = { entity = "occurrence", fields = { label = "Löpnummer för arbetsställe", type = "text", length = 8, identifier = true, sensitive = false } }
