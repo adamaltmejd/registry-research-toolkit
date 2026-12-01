@@ -861,20 +861,20 @@ evidence = "#2102 same-label cluster 'Universalt unik identitet' (2 variables): 
 [[statement]]
 kind = "assert"
 subject = "table:individer"
-fact = { entity = "table", fields = { name = "Individer", description = "Årsvisa uppgifter från Geografidatabasen för individer: personens demografiska statistikområde (DeSO), 1990–2024. DeSO-indelningen infördes 2018; för tidigare år har SCB tagit fram koderna i efterhand.", coverage = "1990..2024" } }
-evidence = "private:ev-3896"
-caveat = "SCB's Registerinformation export documents no person table in Geografidatabasen. The table rests on SCB's delivery lists and yearly deliveries of it for 1990-2024. The lists do not state which edition of the DeSO division the years before 2018 use."
+fact = { entity = "table", fields = { name = "Individer", description = "Årsvisa uppgifter från Geografidatabasen för individer: personens demografiska statistikområde (DeSO), 1982–2024. DeSO-indelningen infördes 2018; för tidigare år har SCB tagit fram koderna i efterhand.", coverage = "1982..2024" } }
+evidence = "private:ev-3909"
+caveat = "SCB's Registerinformation export documents no person table in Geografidatabasen. The table rests on SCB's order and delivery lists, which document it for 1982-2024, and on yearly deliveries of it from 1985. The lists do not state which edition of the DeSO division the years before 2018 use; SCB's notice of 2025-11-14 corrects person codes for 1982-2017 as DeSO_2018 codes."
 
 [[statement]]
 kind = "assert"
-subject = "individer: PersonNr @1990..2024 where key = 'v57'"
+subject = "individer: PersonNr @1982..2024 where key = 'v57'"
 fact = { "entity" = "occurrence", "fields" = { "label" = "Personnummer", "definition" = "Identitetsbegrepp för personer. Tilldelas av Skattemyndigheten.", "type" = "text", "length" = 12, "sensitive" = false, "identifier" = true } }
 evidence = "private:ev-3897"
 caveat = "The delivery carries the person number pseudonymised as a serial number. Label, definition and length follow SCB's documentation of PersonNr (key v57) on its other registers."
 
 [[statement]]
 kind = "assert"
-subject = "individer: DeSO @1990..2024 where key = 'v37894'"
+subject = "individer: DeSO @1982..2024 where key = 'v37894'"
 fact = { "entity" = "occurrence", "fields" = { "label" = "Demografiska statistikområden (DeSO)", "definition" = "SCB:s demografiska statistikområden som är en rikstäckande indelning som följer läns- och kommungränserna.", "type" = "text", "length" = 9, "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3898"
 caveat = "Label, definition and length follow SCB's documentation of DeSO (key v37894) on Adresser, fastigheter och koordinater, 2018-2023."
@@ -999,20 +999,48 @@ evidence = "Row key: personnr is the table's only identifier and names its unit 
 [[statement]]
 kind = "assert"
 subject = "table:arbetsstallen-deso"
-fact = { entity = "table", fields = { name = "DeSO för arbetsställen", coverage = "2023" } }
-evidence = "https://www.scb.se/vara-tjanster/bestall-data-och-statistik/mikrodata/aktuellt/ — 2025-11-14, Arbetsställen: DeSO_2018 för årgång 2023. Maintainer ruling 2026-11-15: admit workplace DeSO 2023 in scb/gdb."
+fact = { entity = "table", fields = { name = "DeSO för arbetsställen", coverage = "1985..2023" } }
+evidence = "private:ev-3910"
+caveat = "From 2022 the table holds only workplaces with at least one employed person according to BAS."
 
 [[statement]]
 kind = "assert"
-subject = "arbetsstallen-deso: DeSO @2023 where key = 'v37894'"
-fact = { entity = "occurrence", fields = { type = "text", length = 9 } }
-evidence = "https://www.scb.se/vara-tjanster/bestall-data-och-statistik/mikrodata/aktuellt/ — 2025-11-14, Arbetsställen: DeSO_2018 för arbetsställens belägenhet, årgång 2023."
+subject = "arbetsstallen-deso: DeSO @1985..2022 where key = 'v37894'"
+fact = { entity = "occurrence", fields = { type = "text", length = 9, sensitive = false } }
+evidence = "Sensitivity follows SCB's flag for DeSO (key v37894) on Geografidatabasen's address table (not sensitive).\nprivate:ev-3910"
 
 [[statement]]
 kind = "assert"
-subject = "arbetsstallen-deso: CfarLopNr @2023"
-fact = { entity = "occurrence", fields = { label = "Löpnummer för arbetsställe", type = "text", length = 8, identifier = true } }
-evidence = "private:ev-3908"
+subject = "arbetsstallen-deso: DeSO_2018 @2023 where key = 'v37894'"
+fact = { entity = "occurrence", fields = { spelling = "DeSO_2018", type = "text", length = 9, sensitive = false } }
+evidence = "https://www.scb.se/vara-tjanster/bestall-data-och-statistik/mikrodata/aktuellt/ — 2025-11-14, Arbetsställen: DeSO_2018 för arbetsställens belägenhet, årgång 2023. The notice names the column DeSO_2018 (COS ruling 2026-12-01, #2705: a delivered spelling of DeSO). Sensitivity follows SCB's flag for DeSO (key v37894) on Geografidatabasen's address table (not sensitive)."
+
+[[statement]]
+kind = "assert"
+subject = "arbetsstallen-deso: CfarLopNr @1985..2023"
+fact = { entity = "occurrence", fields = { label = "Löpnummer för arbetsställe", type = "text", length = 8, identifier = true, sensitive = false } }
+evidence = "Sensitivity follows SCB's flag for CfarLopNr (key v2179) on LISA's workplace table, 2015-2016 (not sensitive).\nprivate:ev-3910"
+
+[[statement]]
+kind = "assert"
+subject = "arbetsstallen-deso: PeOrgNr @1985..2022 where key = 'v56'"
+fact = { entity = "occurrence", fields = { label = "Person-/organisationsnummer", definition = "Identitetsbegrepp för juridiska enheter. För juridiska personer tilldelas organisationsnummer av Bolagsverket, Skatteverket, Kammarkollegiet, Lantmäteriet, Länsstyrelse eller SCB, beroende på bolagsform. För fysiska personer med näringsverksamhet används personnumret.", type = "text", length = 12, sensitive = false, identifier = true } }
+evidence = "private:ev-3910"
+caveat = "The delivery carries the organisation number pseudonymised as a serial number. Label, definition and length follow SCB's documentation of PeOrgNr (key v56) on LISA's workplace table."
+
+[[statement]]
+kind = "assert"
+subject = "arbetsstallen-deso: AstNr @1985..2022 where key = 'v17'"
+fact = { entity = "occurrence", fields = { label = "Arbetsställenummer", definition = "Identitetsbegrepp för arbetsställe. Arbetsställenumret ger tillsammans med organisationsnummer en identitet för arbetsställe.", type = "text", length = 5, sensitive = false, identifier = true } }
+evidence = "private:ev-3910"
+caveat = "Label, definition and length follow SCB's documentation of AstNr (key v17) on LISA's workplace table."
+
+[[statement]]
+kind = "assert"
+subject = "arbetsstallen-deso: AstKommun @1985..2022 where key = 'v667'"
+fact = { entity = "occurrence", fields = { label = "Kommun för arbetsställe", definition = "Kommun för arbetsställets belägenhet.", type = "text", length = 4, sensitive = false, identifier = false } }
+evidence = "private:ev-3910"
+caveat = "Label, definition and length follow SCB's documentation of AstKommun (key v667) on its other registers."
 
 [[statement]]
 kind = "set"
