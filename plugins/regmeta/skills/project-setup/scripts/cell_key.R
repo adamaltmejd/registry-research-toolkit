@@ -364,7 +364,7 @@ ck_cells <- function(frame, by) {
 #' The p-table's perturbation for each true count (a whole number from 0) and
 #' cell key in [0, 1): the v whose interval holds the key, in the row of the
 #' count (counts above the table's largest i use that row). For a caller that
-#' makes its own cell keys, such as reg_mona_runner/key_check.R.
+#' makes its own cell keys.
 ck_lookup <- function(n_true, cell_key, pt = ck_ptable()) {
   if (length(n_true) != length(cell_key) || !all(is.finite(n_true)) || anyNA(cell_key) ||
       any(n_true < 0 | n_true != round(n_true)) || any(cell_key < 0 | cell_key >= 1)) {

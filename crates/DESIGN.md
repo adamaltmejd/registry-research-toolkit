@@ -2017,9 +2017,8 @@ Every table in the pinned export is held. Selection is the steward's export step
 only structural (which databases, which object kinds or name prefixes the steward
 publishes from); every content decision (preliminary, raw, superseded or old snapshots,
 withheld columns) stays in the authored topology with a reason. The reader config has no
-selection vocabulary. The export step is a query a coordinator runs by hand until the
-planned `census.R` writes the export, with the selection in its settings ("Steward
-facts"). A column's ordinal (`holding_column.ordinal`) is its
+selection vocabulary. The export step is `census.R`, which writes the export with the
+selection in its settings ("Steward facts"). A column's ordinal (`holding_column.ordinal`) is its
 `ordinal_position`, which verify checks against the export. The ordinal does not set
 an order's column order. Materialization sorts a file's columns by source, binding,
 entry and slot index, and uses the ordinal only to break the remaining ties. It also
@@ -3293,7 +3292,7 @@ suite ([runner design](../reg_mona_runner/DESIGN.md), "Tests").
 #2680 (maintainer rulings 2026-11-27). This is the list of every fact the holdings build
 reads from a steward, the field it fills, where the fact comes from and what makes it
 stale. A fact the build needs that is not listed here is a design gap. The census side,
-`census.R` on the platform, is designed in
+`census.R` on the platform, and the census file format are in
 [`reg_mona_runner/DESIGN.md`](../reg_mona_runner/DESIGN.md), "Census".
 
 There are three sources:
@@ -3302,7 +3301,8 @@ There are three sources:
   counts, names and types. A census fact is stale when its object's fingerprint changes
   (columns, types, row count or a view's definition), when the object is new, or when
   the census version of that measure changes; a key check also when the declared key
-  changes.
+  or its löpnummer marks change; every census fact when the steward's delivery label
+  changes (a new delivery).
 - **documents**: the holder's delivery documents and metadata, pinned as evidence in the
   steward repository. Stale when a new delivery or a new document arrives.
 - **ruling**: a reviewed decision by the steward or the maintainer, with its reason in
@@ -3314,7 +3314,7 @@ Configuration that describes no data (`owner`, `scope`, `curation_root`, present
 
 | Fact | Steward field | Source | Stale when | Build step that reads it |
 | --- | --- | --- | --- | --- |
-| Which objects and columns are held, column order, object type, storage type, length, precision, scale | `inputs.storage_export` (nine `INFORMATION_SCHEMA.COLUMNS` fields) | census (it writes the export; until then a hand-run query) | an object is added, dropped or changed | possession, accounting, storage findings, `verify` |
+| Which objects and columns are held, column order, object type, storage type, length, precision, scale | `inputs.storage_export` (nine `INFORMATION_SCHEMA.COLUMNS` fields) | census (it writes the export) | an object is added, dropped or changed | possession, accounting, storage findings, `verify` |
 | Which object kinds, schemas and name prefixes are published | the export's selection | ruling (the census's selection settings) | a new database or schema on the platform | possession |
 | Whether one table name is in several schemas | reader `schema_keyed` | census (read off the export) and ruling | the export gains a schema | table identity |
 | Which schemas share one person key | `[[space]]` in `steward.toml` | documents and ruling | the export gains a schema (refused as `holdings_space_unmapped`) | spaces, orders |
@@ -3348,8 +3348,16 @@ The census names objects and columns only, so a census file read beside another 
 export could lay old counts on a same-named replacement column. The census file
 therefore records the SHA-256 of the storage export its run wrote, and before any check
 below the build compares it with the pinned `inputs.storage_export`: a mismatch refuses
-(`holdings_census_stale`), naming both inputs. A source mapped from other metadata
-records the digest of the export it was written with. The checks:
+(`holdings_census_stale`), naming both inputs. A delivery with an unchanged schema writes
+the same storage export, so the digest alone would let an old census pass beside a new
+delivery: the census file also records the delivery label it was taken under
+(`census.delivery` in the steward's `extract-config.json`, which the coordinator changes
+per delivery), and the build reads that file as a pinned input too
+(`inputs.extract_config`, required with `inputs.census`) and refuses a label that
+differs with the same `holdings_census_stale`. A source mapped from other metadata
+records the digest of the export it was written with and its own label. The census
+file's format is in [`reg_mona_runner/DESIGN.md`](../reg_mona_runner/DESIGN.md),
+"Census". The checks:
 
 - **Contradictions refuse.** An existing `[[lopnr]]` entry whose column the census shows
   failing (a storage `extract.R` refuses, or a published `not_bigint`, `not_whole`,
@@ -3380,14 +3388,17 @@ records the digest of the export it was written with. The checks:
     a year (a numeric `yyyymm` column holding `202013` fails `yyyymm` but reads as a
     year).
   - `delivery`: a dated table whose period column's years (the census's rows per year)
-    disagree with its authored `delivery`. Delivered data wins over documents (ruling
+    disagree with its authored `delivery`, when the census read those years under the
+    declared `period_encoding` (each year measure names its encoding,
+    `year:<encoding>:<yyyy>`; a column read under another encoding is a `period_encoding`
+    item instead, never a delivery proposal). Delivered data wins over documents (ruling
     2026-11-14), so the worklist proposes the data's years. Not for a spell table (one
     with `period_end_column`): its period column is the spell start, so start years miss
     the years a spell runs through (a 2019 to 2021 spell shows 2019 only). Its `delivery`
     stays with the documents, and no correction is proposed from the census.
   - Row keys: a declared `[[table.key]]` whose census shows duplicate or null key rows.
   - Coverage: a `[[packed]]` separator the census does not profile; a held object the
-    census file does not list, or lists as failed or not reached; and a declared key the
+    census file does not list, or lists as failed; and a declared key the
     census file has not checked, or checked on other columns (a key declared since the
     last run is checked on the next).
 - **Keys for the census.** The census checks each table's declared row key, so it must
@@ -3396,8 +3407,10 @@ records the digest of the export it was written with. The checks:
   columns with each one's `[[lopnr]]` mark, the period column where
   `period_key = "column"`; a constant period supplies no column), and the steward copies
   that list into the census settings
-  ([`reg_mona_runner/DESIGN.md`](../reg_mona_runner/DESIGN.md), "Census"). The census
-  file records the columns it checked, which is how the build finds a stale list.
+  ([`reg_mona_runner/DESIGN.md`](../reg_mona_runner/DESIGN.md), "Census"), whose `keys`
+  entries take the same shape (`schema`, `table`, `columns` of `{name, lopnr}`). The
+  census file records the columns and marks it checked, which is how the build finds a
+  stale list.
 
 `reg-build diff --holdings` then shows what changed between two builds: new tables to
 place, new keys, packed columns or encodings to declare, and years that disagree with
