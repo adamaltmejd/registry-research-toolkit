@@ -145,7 +145,9 @@ served by the Rust server. They use the HTTP case shape above, with these additi
 - A download step names the operation whose metadata it downloads (`[[download]]`). The
   `mcp` module replays each operation's listed cases as tool calls, the path's
   parameters (by the operation's route) as arguments; download steps and a parameter
-  sent in both the path and the query have no tool-call spelling and are skipped.
+  sent in both the path and the query have no tool-call spelling and are skipped. A step
+  that leaves out an argument the tool schema gives a `default` (`show`'s `limit`) is
+  compared with the HTTP request that sends it.
 
 ## Release checks
 

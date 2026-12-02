@@ -208,7 +208,7 @@ function useRegisterColumn(
   );
   const sets = node?.sets ?? [];
   const setOf = new Map(
-    sets.flatMap((set) => set.members.map((member) => [member, set])),
+    sets.flatMap((set) => (set.members ?? []).map((member) => [member, set])),
   );
   const filtering = needle.trim() !== "";
   const items = foldGroups(
@@ -225,7 +225,7 @@ function useRegisterColumn(
     : items.length;
   // A member's address shows its group's page, so its group's row is selected.
   const selectedId =
-    sets.find((set) => set.members.includes(selectedFqid ?? ""))?.fqid ??
+    sets.find((set) => set.members?.includes(selectedFqid ?? ""))?.fqid ??
     selectedFqid;
   return {
     rows: node && { total, shown: items.length },

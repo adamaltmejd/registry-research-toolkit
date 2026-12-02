@@ -263,5 +263,25 @@
       "/data/members/1/fqid": "demo/bas/yrke-10",
       "/data/members/2/fqid": "demo/bas/yrke-1"
     }
+  },
+  {
+    "status": 200,
+    "json": {
+      "/data/sets": [
+        {"fqid": "set/demo/bas/inkomst", "name": "Inkomstmått"},
+        {"fqid": "set/demo/bas/person", "name": "person"},
+        {"fqid": "set/demo/bas/yrke", "name": "Yrke"}
+      ]
+    }
+  },
+  {
+    "status": 200,
+    "json": {
+      "/data/sets/*/members": [
+        ["demo/bas/gross-household", "demo/bas/gross-person", "demo/bas/inkomst", "demo/bas/net-household"],
+        ["demo/bas/alder", "demo/bas/kommun"],
+        ["demo/bas/yrke-1", "demo/bas/yrke-10", "demo/bas/yrke-2"]
+      ]
+    }
   }
 ]

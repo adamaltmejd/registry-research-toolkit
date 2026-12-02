@@ -12,6 +12,7 @@
           "description": "Register med två tabeller.",
           "periods": [{"start": "2019-01-01", "end": "2021-01-01"}],
           "table_count": 2,
+          "variable_count": 4,
           "variables": [
             {
               "fqid": "demo/reg2/inkomstbrutto",
@@ -41,6 +42,7 @@
           "description": null,
           "periods": [{"start": "2018-01-01", "end": "2021-01-01"}],
           "table_count": 1,
+          "variable_count": 1,
           "variables": [
             {
               "fqid": "demo/reg3/kon",
@@ -49,9 +51,10 @@
             }
           ]
         }
-      ]
+      ],
+      "/data/next_cursor": null
     },
-    "keys": {"/data": ["fqid", "kind", "name", "registers"]}
+    "keys": {"/data": ["fqid", "kind", "name", "next_cursor", "registers"]}
   },
   {
     "status": 200,
@@ -76,5 +79,21 @@
       "/data/next_cursor": null
     }
   },
-  {"status": 422, "json": {"/error/code": "invalid_cursor"}}
+  {"status": 422, "json": {"/error/code": "invalid_cursor"}},
+  {
+    "status": 200,
+    "json": {
+      "/data/registers/*/variable_count": [4, 1],
+      "/data/registers/0/variables/*/fqid": ["demo/reg2/inkomstbrutto", "demo/reg2/kon", "demo/reg2/lopnr"],
+      "/data/registers/1/variables": []
+    }
+  },
+  {
+    "status": 200,
+    "json": {
+      "/data/registers/0/variables/*/fqid": ["demo/reg2/storlek"],
+      "/data/registers/1/variables/*/fqid": ["demo/reg3/kon"],
+      "/data/next_cursor": null
+    }
+  }
 ]

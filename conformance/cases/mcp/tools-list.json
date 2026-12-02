@@ -457,7 +457,7 @@
   },
   {
     "name": "show",
-    "description": "Describe a provider, register, table, variable, set or classification by id or name (a set only by `set/<provider>/<register>/<slug>`; it carries each member's whole `segments` list, so no `segments` call per member is needed). A classification (`class/<family>`) or one of its versions lists its versions, each with its part and the versions it succeeds, and the variables that use them, each with its rows that carry the classification; `class` lists the classifications with their versions. No `ref` lists the providers, each with its registers. A register lists its variables in fqid order, `limit` at a time from `cursor`, with `variable_count` and `next_cursor`: the MCP tool sends `limit` 100 unless given, and over HTTP no `limit` is the whole list. `search` with `register=<ref>` finds a register's variables by name. Variables show curated metadata, with the provider's text only as a fallback. `evidence=true` adds the provider's original texts, column names, curation locators and linked documents.",
+    "description": "Describe a provider, register, table, variable, set or classification by id or name (a set only by `set/<provider>/<register>/<slug>`; it carries each member's whole `segments` list, so no `segments` call per member is needed). A classification (`class/<family>`) or one of its versions lists its versions, each with its part and the versions it succeeds, and the variables that use them, each with its rows that carry the classification; `class` lists the classifications with their versions. No `ref` lists the providers, each with its registers. A register, and a provider over its registers, lists its variables in fqid order, `limit` at a time from `cursor`, with `variable_count` and `next_cursor`; a paged register leaves out its sets' member lists (`show` of the set has them). The MCP tool sends `limit` 100 unless given; over HTTP no `limit` is the whole list. `search` with `register=<ref>` finds a register's variables by name. Variables show curated metadata, with the provider's text only as a fallback. `evidence=true` adds the provider's original texts, column names, curation locators and linked documents.",
     "inputSchema": {
       "properties": {
         "cursor": {
@@ -1105,6 +1105,13 @@
                 "name": {
                   "type": "string"
                 },
+                "next_cursor": {
+                  "description": "The cursor of the next page of the registers' `variables`; null on the last.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
                 "registers": {
                   "description": "On a data holder's catalog, the holder's own registers too.",
                   "items": {
@@ -1117,6 +1124,7 @@
                 "fqid",
                 "name",
                 "registers",
+                "next_cursor",
                 "kind"
               ],
               "type": "object"
@@ -1771,7 +1779,13 @@
               "minimum": 0,
               "type": "integer"
             },
+            "variable_count": {
+              "description": "How many variables the register serves, over every page.",
+              "minimum": 0,
+              "type": "integer"
+            },
             "variables": {
+              "description": "Its served variables in fqid order: its part of the page asked for, or all without\n`limit`. One page runs over the registers in pid order.",
               "items": {
                 "$ref": "#/$defs/ShowProviderVariable"
               },
@@ -1783,6 +1797,7 @@
             "name",
             "periods",
             "table_count",
+            "variable_count",
             "variables"
           ],
           "type": "object"
@@ -1837,7 +1852,7 @@
               "type": "string"
             },
             "members": {
-              "description": "The members' variable fqids, in public-id order.",
+              "description": "The members' variable fqids, in public-id order. Absent on a paged request (with\n`limit`): `show` of the set lists them.",
               "items": {
                 "type": "string"
               },
@@ -1849,8 +1864,7 @@
           },
           "required": [
             "fqid",
-            "name",
-            "members"
+            "name"
           ],
           "type": "object"
         },
