@@ -79,7 +79,7 @@ src_files <- function() {
   for (e in parse(file.path("src", "pipeline.R"), keep.source = FALSE)) {
     if (
       is.call(e) &&
-        as.character(e[[1]]) %in% c("<-", "=") &&
+        (identical(e[[1]], quote(`<-`)) || identical(e[[1]], quote(`=`))) &&
         identical(e[[2]], quote(SRC_FILES))
     ) {
       return(eval(e[[3]], baseenv()))
@@ -106,7 +106,7 @@ if (length(absent)) {
   )
 }
 # data/ is flat, like src/: the upload form keeps no folders.
-data_files <- list.files("data")
+data_files <- list.files("data", all.files = TRUE, no.. = TRUE)
 if (any(dir.exists(file.path("data", data_files)))) {
   stop("data/ holds a folder: keep its files flat")
 }

@@ -89,10 +89,12 @@ locally from them.
 - **`data/`** holds reference files the project writes itself: a country key, a code
   mapping. Small, nonpersonal, text (CSV), committed, flat, never anything from the
   server. The researcher uploads one to the project's `data/` folder on the server once,
-  and again when it changes. The pipeline reads it as a `format = "file"` target
-  (`file.path("data", "<file>.csv")`) and a reader target, so a change reruns what uses
-  it. Read text with `encoding = "UTF-8"`. The source id covers `data/`: a file on the
-  server that differs from the committed one changes the id.
+  and again when it changes; a file removed from `data/` is deleted there too. The
+  pipeline reads it as a `format = "file"` target (`file.path("data", "<file>.csv")`)
+  and a reader target, so a change reruns what uses it. Read text with
+  `encoding = "UTF-8"`. The source id covers every file in `data/`, hidden ones too: a
+  file on the server that differs from the committed one, or is not in it, changes the
+  id.
 
 ## Packages and data.table
 
@@ -142,9 +144,10 @@ A batch is the committed `src/` and `data/` at one commit.
    `run.R` and every file in `src/` and `data/`, so the real run prints the same id
    when the files on the server are the committed ones.
 3. Tell the researcher what to do, in a few lines: empty `src/` on the server and
-   upload every file in `src/` into it (and a changed `data/` file), submit `run.R`,
-   compare the source id, review, export. On MONA: [mona.md](references/mona.md). On
-   another server: [operator-review.md](references/operator-review.md).
+   upload every file in `src/` into it (and a changed `data/` file; delete one removed
+   from `data/`), submit `run.R`, compare the source id, review, export. On MONA:
+   [mona.md](references/mona.md). On another server:
+   [operator-review.md](references/operator-review.md).
 
 `run.R` is uploaded once. Tell the researcher when a batch needs it again (a changed
 data folder, package list, schema, policy or pin).
