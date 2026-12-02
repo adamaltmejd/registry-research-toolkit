@@ -74,9 +74,10 @@ the staging writer, in this order:
    and comes from `ck_perturb()` in [cell_key.R](../../project-setup/scripts/cell_key.R) (through
    `perturbed_counts()`), from the persons behind the cell, never from a computed count.
    It returns `n_true` (true, check-only) and the perturbed `n_persons`, already `NA`
-   where either is below the floor. Publish no other count: a model's rows or
-   person-years have no column in the default schema, and an exact count beside a
-   perturbed one undoes its noise. A share is one `counts.parquet` row per outcome
+   where either is below the floor. Publish no other count, in any file: a model's rows
+   or person-years have no column in the default schema, and are never written as a
+   `statistics.parquet` value either (the gate cannot tell a count from a mean there,
+   so it would pass). An exact count beside a perturbed one undoes its noise. A share is one `counts.parquet` row per outcome
    category, each perturbed, never a ratio.
 3. **Round** every `double` statistic to 4 significant digits (`signif(x, 4)`).
 

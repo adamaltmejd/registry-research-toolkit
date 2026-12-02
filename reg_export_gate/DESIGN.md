@@ -251,14 +251,17 @@ The shipped files:
     on disclosure control [S] sets thresholds of 3, 5 or 10 (ch. 5.1–5.3), and the SDC
     Outputs handbook [O] gives 3 to 30 (section 5); the maintainer ruled 5, as SCB uses
     (2026-11-05, 2026-11-17).
-  - **Counts are perturbed by the pipeline with the cell key method**, not suppressed:
+  - **Counts are perturbed by the pipeline with the cell key method**:
     per-record keys from a secret key file that stays on MONA, an explicit key epoch,
     and the p-table D = 5, V = 6.5, js = 4 (maintainer, 2026-11-05, for mock-stats; the
     same for this default, 2026-11-17). SCB has used the method since 2022 in place of
-    suppression [S]. It is unbiased, never publishes 1–4
-    (a true 1–4 is published as 0 or as 5 or more) and gives a cell with one person more
-    an unrelated cell key, so differencing two tables does not recover a person. That is
-    why there is no secondary-suppression rule and no count rounding. The toolkit ships
+    suppression [S]. Its noise is unbiased, it never publishes 1–4 (a true 1–4 is
+    published as 0 or as 5 or more) and it gives a cell with one person more an
+    unrelated cell key, so differencing two tables does not recover a person. The one
+    suppression is primary, by the truth (next point): a published count rests on at
+    least 5 true persons. The margins stay perturbed, so differencing a total against
+    its visible cells recovers a null only to within the noise; that is why there is no
+    secondary-suppression rule and no count rounding. The toolkit ships
     the method as `cell_key.R` in the plugin's `project-setup` skill
     (`scripts/`); the mock-stats plan's `mock_stats.R` scaffold is unbuilt.
   - **One count, bounded by its truth** (#2723). Every file publishes one count,
@@ -267,17 +270,20 @@ The shipped files:
     against its true persons: within 5 of them (`count_perturbation_exceeded`) and on
     at least 5 (`count_units_too_small`). A true 1–4 that the p-table publishes as 5
     or more is therefore nulled by `ck_perturb()` as well, so a null stands for a true
-    0–4 or a perturbed 0 (a true 5 one time in six). The gate cannot verify noise, so it
+    1–4 or a perturbed 0 (a true 5 one time in six), and a non-null count for at least 5
+    true persons. The gate cannot verify noise, so it
     keeps the floor of 5 on the published counts too. There is no plain `count`: a
     count of rows (`n_obs`, person-years) beside `n_persons` has persons as its units,
     a different quantity, so no bound holds it, and in a person-level model it equals
     the true persons and undoes their noise. A reader needs the perturbed persons, not
     the rows; a project that must publish rows perturbs them and writes its own schema.
     The gate does not refuse a count equal to its truth: a cell of 10 or more persons
-    draws no noise one time in seven (14%), a smaller one more often, so a rule refusing
-    a file whose counts all equal their truths would refuse a correct one-row table at
-    least one time in seven. That a
-    count was perturbed at all rests on the pipeline (`ck_perturb()`) and the reviewer.
+    draws no noise one time in seven (14%), a cell of 5 to 8 more often, so a rule
+    refusing a file whose counts all equal their truths would refuse a correct one-row
+    table about one time in seven or more. That a count was perturbed at all rests on
+    the pipeline (`ck_perturb()`) and the reviewer, and so does a count written as a
+    statistic: `statistics.parquet` takes any value under a free `statistic` key, so
+    a row `n_obs` holding an exact count passes the gate (see "Known limits").
   - **Every statistic rests on a check-only true count** (`n_true`), never only on the
     published, perturbed `n_persons`: a published 5 can rest on one true person, and a
     mean is not perturbed. So a mean needs 5 true persons.
@@ -305,7 +311,9 @@ The shipped files:
     reviewer checks it ([O] section 5 calls dominance mainly a concern for business
     statistics; maintainer, 2026-11-17: skipped for now). Free string keys (`table`,
     `group_1` to `group_3`, `statistic`, `variable`, `model`, `term`) are an open
-    channel that the backstop and the reviewer cover. Server-mode `export` refuses
+    channel that the backstop and the reviewer cover; a count published as a
+    `statistics.parquet` value (an exact `n_obs`) is one such use, and the reviewer
+    refuses it. Server-mode `export` refuses
     check-only schemas, so this default delivers through MONA's own export only.
 
   Sources: [S] SCB, *Handbok i statistisk röjandekontroll* (2015, updated 2018),
