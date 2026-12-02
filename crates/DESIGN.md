@@ -3444,9 +3444,11 @@ file's format is in [`reg_mona_runner/DESIGN.md`](../reg_mona_runner/DESIGN.md),
   keys to columns. A period
   column declared since the last census run gets its years on the next. A new table has
   no declaration yet: the documents name its period column, or failing that its
-  candidates are the columns whose census `not_read` count under an encoding is 0, and
-  the agent writing its entry asks the user. Without an answer its years lag one census
-  run. The steps are in the runner README, "A new table in a delivery".
+  candidates are the columns whose census `not_read` count under an encoding is 0 (`year`
+  also needs `not_year4` 0; a native date column is a candidate by its type), and the
+  agent writing its entry asks the user. Without an answer its years lag one census run,
+  which then checks the authored `delivery` years. The steps are in the runner README,
+  "A new table in a delivery".
 
 `reg-build diff --holdings` then shows what changed between two builds: new tables to
 place, new keys, packed columns or encodings to declare, and years that disagree with

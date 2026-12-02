@@ -255,17 +255,22 @@ A `census` object in the steward's `extract-config.json` (`extract.R` ignores it
 Years are published only for declared period columns, and a table that is new in a
 delivery has no declaration when the census first runs. If the delivery documents
 already name a new multi-year table and its year column, add it to `periods` before the
-run, and the first run counts its years. Otherwise the run still reports every
-undeclared number or text column under each encoding as `not_read:<encoding>` (the
-count of non-null values that do not read under it), with no values and no years. A
-column with `not_read` 0 under an encoding is a candidate period column.
+run, and the first run counts its years. Otherwise the run still publishes, for every
+undeclared column, its `values` count and, for number columns, `not_read:year`,
+`not_read:yyyymm` and `not_read:yyyymmdd` (text columns add `not_read:date`): the
+non-null values that do not read under that encoding. No years are published. A column
+with `not_read` 0 under an encoding is a candidate period column; for `year` it also
+needs `not_year4` 0, or any whole-number identifier qualifies. A native date or
+datetime column has no `not_read` and is a candidate by its storage type (`date`
+encoding).
 
 The person updating the steward's `holdings.toml` for the new tables asks the user which
 column and encoding hold each new multi-year table's period, suggesting the candidates
 and what the documents say. With that answer and the documents' years the entry is
-complete, and the next census run, with the column added to `periods`, confirms the
-years. Only if neither the user nor the documents know does the entry wait for a second
-run with the column declared.
+complete, and the next census run, with the column added to `periods`, checks the
+documented years against the counted ones. If neither the user nor the documents know
+the column and encoding, a rerun cannot help: the entry waits until someone identifies
+them.
 
 ### What the files protect
 
