@@ -577,7 +577,8 @@ columns, 2026-11-26) and the storage query a coordinator ran by hand.
   before 1000) so the build can tell a stale declaration (a `201201` read
   as `yyyymm` is 2012, as `date` text it is 2020-12-01). A value that does not read is
   left out (its count is `not_read`), and under `year` only a value of four digits is
-  a year label (`not_year4` counts the rest). No column's years are inferred: their
+  a year label (text as written, so `02019` is none; `not_year4` counts the rest, and
+  no value is in both). No column's years are inferred: their
   only consumer is the holdings build's `delivery` and `period_encoding` check of a
   declared period column, and a year label from any other column publishes a value,
   not a period: a birth year, or a code that parses as a month (`202501` in a

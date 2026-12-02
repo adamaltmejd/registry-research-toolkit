@@ -765,8 +765,17 @@ year_expr <- function(encoding, type, long = FALSE) {
   switch(
     encoding,
     date = paste0("YEAR(", key, ")"),
-    # Any whole number reads as a year; only four digits are published as one.
-    year = paste0("(CASE WHEN (", key, ") BETWEEN 1000 AND 9999 THEN ", key, " END)"),
+    # Any whole number reads as a year; only four digits are published as one,
+    # the complement of not_year4 (text as written: 02019 is no year label).
+    year = paste0(
+      "(CASE WHEN ",
+      if (type %in% TEXT_TYPES) {
+        "LTRIM(RTRIM(@col)) COLLATE Latin1_General_BIN2 LIKE N'[0-9][0-9][0-9][0-9]'"
+      } else {
+        paste0("(", key, ") BETWEEN 1000 AND 9999")
+      },
+      " THEN ", key, " END)"
+    ),
     yyyymm = paste0("(", key, ") / 100"),
     yyyymmdd = paste0("(", key, ") / 10000")
   )
