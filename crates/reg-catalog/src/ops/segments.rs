@@ -561,7 +561,9 @@ fn held_rows(
                     })
             })
             .collect();
-        let same_name = |r: &&Row| r.segment.column.eq_ignore_ascii_case(&column);
+        // By name fold, as `HeldClip::served` and `resolve` match names.
+        let folded = reg_core::fold_identity(&column);
+        let same_name = |r: &&Row| reg_core::fold_identity(&r.segment.column) == folded;
         let overlapping: Vec<&Row> = pieces.iter().collect();
         // The same column name wins per interval: a segment named otherwise stays
         // where no same-named one overlaps it (a rename the file did not take).
