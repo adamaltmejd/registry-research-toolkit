@@ -107,6 +107,20 @@ ask.
   description-only commits.
 - Unsure after checking the sources: leave the item open with a located reason. Never guess.
 
+## Adding occurrences or years
+
+Check by identity, not by name, before asserting a year:
+
+- Does the catalog already hold that concept for that table-year under any spelling or
+  variable (same source key, same variable)?
+- Does a steward already map that physical column and year to a global variable (the
+  steward holdings databases from the last release, or the stewards' `curation/` and
+  `holdings.toml`)?
+
+A list or document that names a column differently from the export is a spelling question
+first, not a missing year. A renamed column (`TfForPeng_Bdag` → `TfForPeng_Bdag_MiDAS`)
+is the same column: add no second occurrence under the new spelling (#2716).
+
 ## Review gate
 
 Run all of it before the PR is ready.
@@ -137,6 +151,10 @@ Run all of it before the PR is ready.
    locks. Confirm no diagnostic in the new blocks and that no variable lacks a ledger id.
 5. Before merge: the lock in step 4 has refused any set below two members; the Operator
    runs a build (build-db). CI green and rebased on `origin/main`.
+6. Flags, after that build and before merge (whoever runs it): compare `sensitive` and
+   `identifier` with the previous release's catalog, matching both by FQID and year (catches a respelled column) and by physical table, column and
+   period (catches splits), as a SQL query over the two catalog files. A relaxed flag, or a new occurrence less sensitive than the
+   existing occurrence of the same column-year, needs a cited ruling.
 
 Never run a real-seed `build` as a check inside a lane, and never `pkill` or `killall`.
 
