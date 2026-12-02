@@ -71,3 +71,6 @@ public = "gdb"
 "personnr" = ["individer: PersonNr"]
 
 "lopnummer-for-arbetsstalle" = ["arbetsstallen-deso: CfarLopNr"]
+"person-orgnr" = ["arbetsstallen-deso: PeOrgNr"]
+"arbetsstallenummer" = ["arbetsstallen-deso: AstNr"]
+"kommun-for-arbetsstalle" = ["arbetsstallen-deso: AstKommun"]
