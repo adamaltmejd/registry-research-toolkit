@@ -110062,8 +110062,8 @@ evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintai
 [[statement]]
 kind = "set"
 subject = "var:fa-ekonomin-att-ga-ihop"
-fields = { "description" = "Hur svårt eller lätt urvalspersonen tycker att det är för hushållet att få ekonomin att gå ihop. 2010–2011 härledd från frågan om det är lätt eller svårt att få hushållets ekonomi att gå ihop och, för den som svarar svårt, om det är mycket svårt, svårt eller ganska svårt. Uppgiften avser hushållet." }
-evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nTvå varianter; härledningen 2010–2011 anges med år, det felaktiga ”Om svar= Ja” tolkas som svaret svårt.\ncatalog:variable_text:54813:14610:15340\ncatalog:variable_text:54813:18628:20454"
+fields = { "description" = "Hur svårt eller lätt urvalspersonen tycker att det är för hushållet att få ekonomin att gå ihop. 2002–2003 frågas om urvalspersonen, med hushållets nuvarande inkomst, får ekonomin att gå ihop, med svar från stora svårigheter till mycket lätt. 2010–2011 härledd från frågan om det är lätt eller svårt att få hushållets ekonomi att gå ihop och, för den som svarar svårt, om det är mycket svårt, svårt eller ganska svårt. Uppgiften avser hushållet." }
+evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nTvå varianter; härledningen 2010–2011 anges med år, det felaktiga ”Om svar= Ja” tolkas som svaret svårt.\ncatalog:variable_text:54813:14610:15340\ncatalog:variable_text:54813:18628:20454\n#2709: description reviewed for the merged ULF variable."
 
 [[statement]]
 kind = "set"
@@ -110134,8 +110134,8 @@ evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintai
 [[statement]]
 kind = "set"
 subject = "var:fodelsear-barn-6"
-fields = { "description" = "Födelseår för barn nummer 6 i hushållet, i frågorna om barntillsyn. Frågorna gäller barn 0–12 år, och numreringen av barnen är inte densamma som i frågorna om familj och umgänge, där barn 0–18 år ingår." }
-evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nTre varianter; W1 (2017) säger barn nr 5 i stället för 6 i noten om numreringen, rättat; alla år är från 2006 så inga år behövs.\ncatalog:variable_text:55138:13149:13514\ncatalog:variable_text:55138:17167:17532\ncatalog:variable_text:55138:17897:18628"
+fields = { "description" = "Födelseår för barn nummer 6 i hushållet. Från 2006 ingår uppgiften i frågorna om barntillsyn, som gäller barn 0–12 år. 2006–2017 är numreringen av barnen inte densamma som i frågorna om familj och umgänge, där barn 0–18 år ingår." }
+evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nTre varianter; W1 (2017) säger barn nr 5 i stället för 6 i noten om numreringen, rättat; alla år är från 2006 så inga år behövs.\ncatalog:variable_text:55138:13149:13514\ncatalog:variable_text:55138:17167:17532\ncatalog:variable_text:55138:17897:18628\n#2709: description reviewed for the merged ULF variable."
 
 [[statement]]
 kind = "set"
@@ -110159,7 +110159,7 @@ evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintai
 kind = "set"
 subject = "var:fodelseland-numeriskt"
 fields = { "description" = "Urvalspersonens födelseland med numerisk landkod. 1989 följer klassificeringen variabeln Födelseland i Folk- och bostadsräkningen 1985." }
-evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nTre varianter; FoB-klassificeringen anges för 1989 där den står, ”Årsys” och Riksarkivshänvisningen utelämnas.\ncatalog:variable_text:55157:2922:3652\ncatalog:variable_text:55157:3652:6574\ncatalog:variable_text:55157:6940:7305"
+evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nTre varianter; FoB-klassificeringen anges för 1989 där den står, ”Årsys” och Riksarkivshänvisningen utelämnas.\ncatalog:variable_text:55157:2922:3652\ncatalog:variable_text:55157:3652:6574\ncatalog:variable_text:55157:6940:7305\n#2709: description reviewed for the merged ULF variable."
 
 [[statement]]
 kind = "set"
@@ -110278,14 +110278,14 @@ evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintai
 [[statement]]
 kind = "set"
 subject = "var:fysisk-belastning"
-fields = { "description" = "Index över hur hög fysisk belastning urvalspersonen har i sitt arbete, byggt på ja- och nej-svar på frågor om upprepade och ensidiga rörelser, att vara svettig dagligen, skakningar och vibrationer samt tunga lyft. 2006 ingick även krokiga och vridna arbetsställningar och vissa av frågorna ställdes bara vid direkt intervju. 2008–2011 ingår den som har arbete som huvudsaklig sysselsättning, och den som har svarat ”vet ej” på någon av frågorna får värdet 9." }
-evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nTvå varianter; indexets delfrågor ändras 2008 (värdemängd 0–5 blir 0–4), vilket anges med år, kodningen per delfråga och ”ensiga” utelämnas respektive rättas. Justerad efter granskning: fakta anges med de år texterna anger dem.\ncatalog:variable_text:55506:13149:13514\ncatalog:variable_text:55506:13879:15340"
+fields = { "description" = "Index över hur hög fysisk belastning urvalspersonen har i sitt arbete, byggt på ja- och nej-svar på frågor om upprepade och ensidiga rörelser, att vara svettig dagligen, skakningar och vibrationer samt tunga lyft. Till och med 2006 ingick även krokiga och vridna arbetsställningar och vissa av frågorna ställdes bara vid direkt intervju. 2008–2011 ingår den som har arbete som huvudsaklig sysselsättning, och den som har svarat ”vet ej” på någon av frågorna får värdet 9." }
+evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nTvå varianter; indexets delfrågor ändras 2008 (värdemängd 0–5 blir 0–4), vilket anges med år, kodningen per delfråga och ”ensiga” utelämnas respektive rättas. Justerad efter granskning: fakta anges med de år texterna anger dem.\ncatalog:variable_text:55506:13149:13514\ncatalog:variable_text:55506:13879:15340\n#2709: description reviewed for the merged ULF variable."
 
 [[statement]]
 kind = "set"
 subject = "var:gar-i-skola-barn-6"
-fields = { "description" = "Om barn nummer 6 i hushållet går i skolan, för barn som är 5–12 år. Härledd: för barn 5–7 år från frågan om barnet går i förskoleklass eller har börjat i grundskolan, för barn 8–12 år från frågan om barnet går i skolan. Från 2019 är frågan för barn 5–7 år uppdelad i två: om barnet har börjat i förskoleklass eller årskurs 1, och i så fall vilken av dem." }
-evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nTre varianter; den ändrade frågan för 5–7-åringar från 2019 anges med år.\ncatalog:variable_text:55521:13879:14245\ncatalog:variable_text:55521:17897:18262\ncatalog:variable_text:55521:18262:18628"
+fields = { "description" = "Om barn nummer 6 i hushållet går i skolan. 2000–2004 ställs frågan om barnet går i skola för barn 6–12 år. Från 2008 gäller uppgiften barn 5–12 år och är härledd: för barn 5–7 år från frågan om barnet går i förskoleklass eller har börjat i grundskolan, för barn 8–12 år från frågan om barnet går i skolan. Från 2019 är frågan för barn 5–7 år uppdelad i två: om barnet har börjat i förskoleklass eller årskurs 1, och i så fall vilken av dem." }
+evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nTre varianter; den ändrade frågan för 5–7-åringar från 2019 anges med år.\ncatalog:variable_text:55521:13879:14245\ncatalog:variable_text:55521:17897:18262\ncatalog:variable_text:55521:18262:18628\n#2709: description reviewed for the merged ULF variable."
 
 [[statement]]
 kind = "set"
@@ -110386,8 +110386,8 @@ evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintai
 [[statement]]
 kind = "set"
 subject = "var:hjalp-av-nagon-annan"
-fields = { "description" = "Hur ofta urvalspersonen får hjälp av någon annan med sådant som att städa, laga mat, handla mat, tvätta eller duscha och bada. Till och med 2013 härledd från frågorna om hon eller han får hjälp av någon annan och i så fall hur ofta. Från 2014 en egen fråga till den som har uppgett att hon eller han får hjälp av någon annan." }
-evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nTre varianter; härledningen före 2014 och den nya frågan från 2014 anges med år, uppgiften om 2016 utelämnas eftersom variabeln saknas det året.\ncatalog:variable_text:55932:13879:14975\ncatalog:variable_text:55932:14975:15340\ncatalog:variable_text:55932:16071:16801"
+fields = { "description" = "Hur ofta urvalspersonen får hjälp av någon annan med vardagliga sysslor. 1996–2004 ställs frågan till den som inte bor på institution och behöver hjälp med någon av de sysslor som frågats om, och avser annan hjälp än personlig assistent. 2008–2013 härledd från frågorna om hon eller han får hjälp av någon annan med sådant som att städa, laga mat, handla mat, tvätta eller duscha och bada, och i så fall hur ofta. Från 2014 en egen fråga till den som har uppgett att hon eller han får hjälp av någon annan." }
+evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nTre varianter; härledningen före 2014 och den nya frågan från 2014 anges med år, uppgiften om 2016 utelämnas eftersom variabeln saknas det året.\ncatalog:variable_text:55932:13879:14975\ncatalog:variable_text:55932:14975:15340\ncatalog:variable_text:55932:16071:16801\n#2709: description reviewed for the merged ULF variable."
 
 [[statement]]
 kind = "set"
@@ -110567,13 +110567,13 @@ evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintai
 kind = "set"
 subject = "var:intervju-sluttid"
 fields = { "description" = "Klockslag då intervjun avslutades, angivet som timme och minut." }
-evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nSamma text; ”Se under Definition” och anmärkningen om 1986–1987 (då variabeln saknas) utelämnas, formatuppgiften för 2006 tillför inget väsentligt.\ncatalog:variable_text:56378:1826:3652\ncatalog:variable_text:56378:3652:5844\ncatalog:variable_text:56378:13149:13514"
+evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nSamma text; ”Se under Definition” och anmärkningen om 1986–1987 (då variabeln saknas) utelämnas, formatuppgiften för 2006 tillför inget väsentligt.\ncatalog:variable_text:56378:1826:3652\ncatalog:variable_text:56378:3652:5844\ncatalog:variable_text:56378:13149:13514\n#2709: description reviewed for the merged ULF variable."
 
 [[statement]]
 kind = "set"
 subject = "var:intervju-starttid"
 fields = { "description" = "Klockslag då intervjun började, angivet som timme och minut." }
-evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nSamma text; ”Se under Definition” utelämnas och formatuppgiften för 2006 tillför inget väsentligt.\ncatalog:variable_text:56379:1826:3652\ncatalog:variable_text:56379:3652:6574\ncatalog:variable_text:56379:13149:13514"
+evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nSamma text; ”Se under Definition” utelämnas och formatuppgiften för 2006 tillför inget väsentligt.\ncatalog:variable_text:56379:1826:3652\ncatalog:variable_text:56379:3652:6574\ncatalog:variable_text:56379:13149:13514\n#2709: description reviewed for the merged ULF variable."
 
 [[statement]]
 kind = "set"
@@ -110747,7 +110747,7 @@ evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintai
 kind = "set"
 subject = "var:kortare-langre-veckoarbetstid"
 fields = { "description" = "Om den nuvarande veckoarbetstiden passar urvalspersonen bäst eller om kortare eller längre arbetstid skulle passa bättre, om lönen minskade eller ökade i motsvarande mån. Ställs till anställda; 2010–2011 en fördjupningsfråga till anställda med arbete som huvudsaklig sysselsättning." }
-evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nTvå varianter; frågetexten 2006 sammanfattad, filtret 2010–2011 anges med år, variabelkod utelämnad.\ncatalog:variable_text:56693:13149:13514\ncatalog:variable_text:56693:14610:15340"
+evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nTvå varianter; frågetexten 2006 sammanfattad, filtret 2010–2011 anges med år, variabelkod utelämnad.\ncatalog:variable_text:56693:13149:13514\ncatalog:variable_text:56693:14610:15340\n#2709: description reviewed for the merged ULF variable."
 
 [[statement]]
 kind = "set"
@@ -110837,7 +110837,7 @@ evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintai
 kind = "set"
 subject = "var:medlem-i-annan-forening"
 fields = { "description" = "Om urvalspersonen är medlem i någon annan förening än de som frågats om tidigare. Vilka föreningar som frågas om före denna fråga har ändrats över tid, till exempel ställdes fler föreningsfrågor 2008–2009 än från 2012, och 2010–2011 ställdes inga andra föreningsfrågor före denna, så jämförelser mellan år bör inte göras utan hänsyn till det. 2023 är frågan en nationell fördjupningsfråga." }
-evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nTre varianter; skillnaderna i föregående föreningsfrågor anges med år, uppgiften om 2010–2011 utelämnad eftersom variabeln saknas de åren. Justerad efter granskning: fakta anges med de år texterna anger dem.\ncatalog:variable_text:57055:10957:11323\ncatalog:variable_text:57055:15340:16071\ncatalog:variable_text:57055:19358:19723"
+evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nTre varianter; skillnaderna i föregående föreningsfrågor anges med år, uppgiften om 2010–2011 utelämnad eftersom variabeln saknas de åren. Justerad efter granskning: fakta anges med de år texterna anger dem.\ncatalog:variable_text:57055:10957:11323\ncatalog:variable_text:57055:15340:16071\ncatalog:variable_text:57055:19358:19723\n#2709: description reviewed for the merged ULF variable."
 
 [[statement]]
 kind = "set"
@@ -111118,8 +111118,8 @@ evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintai
 [[statement]]
 kind = "set"
 subject = "var:politiska-diskussioner"
-fields = { "description" = "Vilket av fyra upplästa påståenden som bäst beskriver hur urvalspersonen brukar göra när samtal kommer in på politik: inte bry sig om att lyssna, lyssna men aldrig lägga sig i diskussionen, ibland säga vad hon eller han tycker, eller för det mesta vara med i diskussionen och säga sin åsikt. Från 2021 endast direkt intervjuade." }
-evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nTre varianter av samma fråga; påståendena från 2021 stämmer med den gemensamma värdemängden 2008–2025; direkt intervju anges bara från 2021 och anges med år.\ncatalog:variable_text:57800:13879:15340\ncatalog:variable_text:57800:15340:16801\ncatalog:variable_text:57800:18628:20454"
+fields = { "description" = "Vilket av fyra påståenden som bäst beskriver hur urvalspersonen brukar göra när samtal kommer in på politik: inte bry sig om att lyssna, lyssna men aldrig lägga sig i diskussionen, ibland säga vad hon eller han tycker, eller för det mesta vara med i diskussionen och säga sin åsikt. 1978–2004 och från 2021 endast direkt intervjuade." }
+evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nTre varianter av samma fråga; påståendena från 2021 stämmer med den gemensamma värdemängden 2008–2025; direkt intervju anges bara från 2021 och anges med år.\ncatalog:variable_text:57800:13879:15340\ncatalog:variable_text:57800:15340:16801\ncatalog:variable_text:57800:18628:20454\n#2709: description reviewed for the merged ULF variable."
 
 [[statement]]
 kind = "set"
@@ -111149,7 +111149,7 @@ evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintai
 kind = "set"
 subject = "var:riksomrade"
 fields = { "description" = "Riksområde, en indelning av landet i åtta områden avgränsade på länsnivå, framtagen 1971 av SCB i samarbete med arbetsgruppen ARI." }
-evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nTre varianter; definitionen från W2 (1989) stämmer med de åtta koderna alla år, publikationshänvisningen utelämnad.\ncatalog:variable_text:58029:1826:3652\ncatalog:variable_text:58029:3652:6574\ncatalog:variable_text:58029:6940:7305"
+evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nTre varianter; definitionen från W2 (1989) stämmer med de åtta koderna alla år, publikationshänvisningen utelämnad.\ncatalog:variable_text:58029:1826:3652\ncatalog:variable_text:58029:3652:6574\ncatalog:variable_text:58029:6940:7305\n#2709: description reviewed for the merged ULF variable."
 
 [[statement]]
 kind = "set"
@@ -111382,8 +111382,8 @@ evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintai
 [[statement]]
 kind = "set"
 subject = "var:tillgang-till-dator"
-fields = { "description" = "Om hushållet har tillgång till dator. Från 2021 härledd från frågorna om hushållet har tillgång till dator, om det skulle vilja ha en och om det i så fall saknar dator för att det inte har råd eller av andra skäl. Uppgiften avser hushållet." }
-evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nTvå varianter; härledningen från 2021 (värdemängden delar nej-svaret i har inte råd och annat skäl) anges med år, formulärkoden utelämnas.\ncatalog:variable_text:59068:13149:13514\ncatalog:variable_text:59068:18628:20454"
+fields = { "description" = "Om hushållet har tillgång till dator. 1994–2004 lyder frågan om urvalspersonen har tillgång till dator i bostaden. Från 2021 härledd från frågorna om hushållet har tillgång till dator, om det skulle vilja ha en och om det i så fall saknar dator för att det inte har råd eller av andra skäl." }
+evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nTvå varianter; härledningen från 2021 (värdemängden delar nej-svaret i har inte råd och annat skäl) anges med år, formulärkoden utelämnas.\ncatalog:variable_text:59068:13149:13514\ncatalog:variable_text:59068:18628:20454\n#2709: description reviewed for the merged ULF variable."
 
 [[statement]]
 kind = "set"
@@ -111448,8 +111448,8 @@ evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintai
 [[statement]]
 kind = "set"
 subject = "var:trangbodd-enligt-norm-2"
-fields = { "description" = "Om hushållet är trångbott enligt norm 2, där gränsen är högst två personer per rum, kök och vardagsrum oräknade. Ensamstående räknas aldrig som trångbodda. Härledd från uppgifterna om antal rum och personer i bostaden. 2006–2020 delas trångboddheten i extremt trångbodda (kod 1) och trångbodda (kod 2)." }
-evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nTvå varianter av samma definition; koduppdelningen står i texten för 2006–2020.\ncatalog:variable_text:59344:13149:13514\ncatalog:variable_text:59344:18628:20454"
+fields = { "description" = "Om hushållet är trångbott enligt norm 2, där gränsen är högst två personer per rum, kök och vardagsrum oräknade. Ensamstående (enpersonshushåll) räknas aldrig som trångbodda. Härledd från uppgifterna om antal rum och personer i bostaden. Till och med 2020 delas trångboddheten i extremt trångbodda (kod 1) och trångbodda (kod 2)." }
+evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nTvå varianter av samma definition; koduppdelningen står i texten för 2006–2020.\ncatalog:variable_text:59344:13149:13514\ncatalog:variable_text:59344:18628:20454\n#2709: description reviewed for the merged ULF variable."
 
 [[statement]]
 kind = "set"
@@ -111467,7 +111467,7 @@ evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintai
 kind = "set"
 subject = "var:tunga-lyft-hur-ofta"
 fields = { "description" = "Hur ofta urvalspersonen har tunga lyft i arbetet. Frågan ställs till den som har svarat att arbetet innebär tunga lyft." }
-evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nW0 och W1 skiljer sig bara i namnet på filterfrågan, som skrivs i ord.\ncatalog:variable_text:59374:13149:13514\ncatalog:variable_text:59374:13879:16071"
+evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nW0 och W1 skiljer sig bara i namnet på filterfrågan, som skrivs i ord.\ncatalog:variable_text:59374:13149:13514\ncatalog:variable_text:59374:13879:16071\n#2709: description reviewed for the merged ULF variable."
 
 [[statement]]
 kind = "set"
@@ -111514,8 +111514,8 @@ evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintai
 [[statement]]
 kind = "set"
 subject = "var:ursprung-bakgrund"
-fields = { "description" = "Om urvalspersonen har svensk eller utländsk bakgrund. Bygger på bakgrundsuppgifter och en fråga om någon av föräldrarna är född i ett annat land än Sverige. Från 2014 hämtas uppgifterna för de flesta, omkring 95 procent, från register, och frågan ställs bara när registeruppgifter helt eller delvis saknas." }
-evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nTvå varianter; metodändringen 2014 anges med år, hänvisningen till annan variabel utelämnad.\ncatalog:variable_text:59506:13149:13514\ncatalog:variable_text:59506:16071:16436"
+fields = { "description" = "Om urvalspersonen har svensk eller utländsk bakgrund, efter eget och föräldrarnas födelseland. Till och med 2004 indelad enligt MIS 2002:3. 2006–2013 bygger den på bakgrundsuppgifter och en fråga om någon av föräldrarna är född i ett annat land än Sverige. 2014 hämtas uppgifterna för de flesta, omkring 95 procent, från register, och frågan ställs bara när registeruppgifter helt eller delvis saknas. 1980–1981 avser uppgiften bara personer 16–74 år." }
+evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nTvå varianter; metodändringen 2014 anges med år, hänvisningen till annan variabel utelämnad.\ncatalog:variable_text:59506:13149:13514\ncatalog:variable_text:59506:16071:16436\n#2709: description reviewed for the merged ULF variable."
 
 [[statement]]
 kind = "set"
@@ -111532,8 +111532,8 @@ evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintai
 [[statement]]
 kind = "set"
 subject = "var:utbildning-huvudgrupp"
-fields = { "description" = "Utbildningens huvudgrupp (inriktning) enligt svensk utbildningsnomenklatur (SUN); 2006–2012 enligt SUN2000." }
-evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nFyra varianter av samma text; SUN2000 står i texten för 2006–2012. Klassifikationsversionen byttes men variabeln är densamma.\ncatalog:variable_text:59635:2191:3652\ncatalog:variable_text:59635:3652:4383\ncatalog:variable_text:59635:5113:6574\ncatalog:variable_text:59635:13149:13514"
+fields = { "description" = "Utbildningens huvudgrupp (inriktning) enligt svensk utbildningsnomenklatur (SUN); från 2002 enligt SUN2000, vars huvudgrupper skiljer sig från den äldre indelningen." }
+evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nFyra varianter av samma text; SUN2000 står i texten för 2006–2012. Klassifikationsversionen byttes men variabeln är densamma.\ncatalog:variable_text:59635:2191:3652\ncatalog:variable_text:59635:3652:4383\ncatalog:variable_text:59635:5113:6574\ncatalog:variable_text:59635:13149:13514\n#2709: description reviewed for the merged ULF variable."
 
 [[statement]]
 kind = "set"
@@ -111646,8 +111646,8 @@ evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintai
 [[statement]]
 kind = "set"
 subject = "var:yrkeskod-fob85-arbetslosa"
-fields = { "description" = "Yrkeskod enligt FoB 85 (folk- och bostadsräkningen) för arbetslösa. 1984–1987 och 1989 kodad utifrån frågan om vilken typ av arbete personen betraktar som sitt yrke på grundval av sin yrkesutbildning eller yrkeserfarenhet." }
-evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nTre varianter; frågetexten anges bara 1984–1987 och 1989 och står med år, det obegripliga fragmentet om NYK 80 1990–1991 utelämnat.\ncatalog:variable_text:60041:3652:4383\ncatalog:variable_text:60041:5113:6574\ncatalog:variable_text:60041:6940:7305"
+fields = { "description" = "Yrkeskod enligt FoB 85 (folk- och bostadsräkningen) för arbetslösa. Från 1984 kodad utifrån frågan om vilken typ av arbete personen betraktar som sitt yrke på grundval av sin yrkesutbildning eller yrkeserfarenhet. Kodlistan är inte densamma 1980–1987 och 2002." }
+evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nTre varianter; frågetexten anges bara 1984–1987 och 1989 och står med år, det obegripliga fragmentet om NYK 80 1990–1991 utelämnat.\ncatalog:variable_text:60041:3652:4383\ncatalog:variable_text:60041:5113:6574\ncatalog:variable_text:60041:6940:7305\n#2709: description reviewed for the merged ULF variable."
 
 [[statement]]
 kind = "set"
@@ -111748,8 +111748,8 @@ evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintai
 [[statement]]
 kind = "set"
 subject = "var:antal-barn-0-18-ar"
-fields = { "description" = "Antal barn i hushållet som är 0–18 år. Härledd från uppgifterna om hushållets medlemmar och deras födelseår, 2023–2024 även deras relation." }
-evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nSamma definition; 2023–2024 nämner också relation.\ncatalog:variable_text:53189:13149:13514\ncatalog:variable_text:53189:19358:20089\nAudit (#2322, rounds 1–3): reworded so that facts stated for some years carry those years."
+fields = { "description" = "Antal barn i hushållet som är 0–18 år. Härledd uppgift; från 2006 härledd från hushållsmedlemmarnas födelseår, 2023–2024 även från deras relation. Till och med 2004 har 8 eller fler barn värdet 8." }
+evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nSamma definition; 2023–2024 nämner också relation.\ncatalog:variable_text:53189:13149:13514\ncatalog:variable_text:53189:19358:20089\nAudit (#2322, rounds 1–3): reworded so that facts stated for some years carry those years.\n#2709: description reviewed for the merged ULF variable."
 
 [[statement]]
 kind = "set"
@@ -114850,3 +114850,207 @@ object = "scb/ulf/kursdeltagande"
 at = "2008-01-01.."
 evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP357: Same concept (took part in any course, hobby courses included) and Ja/Nej scale, but the reference period changes from 1 July of the previous year to 30 June to the last two terms."
 caveat = "Från 2008 gäller frågan de två senaste terminerna i stället för perioden 1 juli föregående år till 30 juni."
+
+[[statement]]
+kind = "set"
+subject = "var:forekomst-av-make-maka"
+fields = { "description" = "Om urvalspersonen har make eller maka i hushållet. Härledd från uppgifterna om hushållets medlemmar, från 2006 från antalet personer i hushållet med relationskod 1, make eller maka." }
+evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the SILC transition merge when the question text and the substantive code scale agree. Description reviewed for the merged variable."
+
+[[statement]]
+kind = "set"
+subject = "var:fodd-var"
+fields = { "description" = "Om urvalspersonen är född i Sverige eller utomlands. Till och med 2004 en fråga i intervjun, från 2006 en härledd bakgrundsuppgift." }
+evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the SILC transition merge when the question text and the substantive code scale agree. Description reviewed for the merged variable."
+
+[[statement]]
+kind = "set"
+subject = "var:go0260"
+fields = { "description" = "Om barn nummer 2 i hushållet går i skolan. 1992–2004 ställs frågan om barnet går i skola för barn 6–12 år; 1992–1997 är svaret ja eller nej, och från 1998 skiljs årskurs 1 eller högre från förskoleklass eller annan skolförberedande verksamhet. Från 2006 gäller uppgiften barn 5–12 år och är härledd från frågor om skolgång: för barn 5–7 år om barnet går i förskoleklass eller har börjat i grundskolan, för barn 8–12 år om barnet går i skolan. Från 2019 ställs frågan för barn 5–7 år i två steg: om barnet har börjat i förskoleklass eller årskurs 1, och i så fall vilket." }
+evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the SILC transition merge when the question text and the substantive code scale agree. Description reviewed for the merged variable."
+
+[[statement]]
+kind = "set"
+subject = "var:hustyp"
+fields = { "description" = "Vilken typ av hus urvalspersonen bor i: friliggande villa eller småhus, radhus eller kedjehus, flerbostadshus eller annan typ av bostad. Till och med 2015 delas flerbostadshus efter antal våningsplan, med andra gränser 1975–1979, utom 2004 då de delas efter antal lägenheter; från 2016 delas de inte. 1977–1998 har även ålderdomshem, vårdinstitutioner och andra kollektiva bostäder egna koder. Från 2006 härledd från frågan om bostadstyp; för den som bor i gruppboende, från 2016 även studentboende eller inneboende, avses det hus som boendet ligger i." }
+evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the SILC transition merge when the question text and the substantive code scale agree. Description reviewed for the merged variable."
+
+[[statement]]
+kind = "set"
+subject = "var:go0560"
+fields = { "description" = "Om barn nummer 5 i hushållet går i skolan. 1992–2004 ställs frågan om barnet går i skola för barn 6–12 år; 1992–1997 är svaret ja eller nej, och från 1998 skiljs årskurs 1 eller högre från förskoleklass eller annan skolförberedande verksamhet. Från 2006 gäller uppgiften barn 5–12 år och är härledd från frågor om skolgång: för barn 5–7 år om barnet går i förskoleklass eller har börjat i grundskolan, för barn 8–12 år om barnet går i skolan. Från 2019 ställs frågan för barn 5–7 år i två steg: om barnet har börjat i förskoleklass eller årskurs 1, och i så fall vilket." }
+evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the SILC transition merge when the question text and the substantive code scale agree. Description reviewed for the merged variable."
+
+[[statement]]
+kind = "set"
+subject = "var:partners-fodelsear"
+fields = { "description" = "Födelseår för urvalspersonens make eller maka. Till och med 2006 härledd från hushållstablån, 2008–2014 hämtad från urvalsfilen med uppgifter från RTB." }
+evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the SILC transition merge when the question text and the substantive code scale agree. Description reviewed for the merged variable."
+
+[[statement]]
+kind = "set"
+subject = "var:person-8-fodelsear"
+fields = { "description" = "Födelseår för person 8 i hushållet. Från 2006 räknas personerna utöver urvalspersonen." }
+evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the SILC transition merge when the question text and the substantive code scale agree. Description reviewed for the merged variable."
+
+[[statement]]
+kind = "set"
+subject = "var:person-2-fodelsear"
+fields = { "description" = "Födelseår för person 2 i hushållet. Från 2006 räknas personerna utöver urvalspersonen." }
+evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the SILC transition merge when the question text and the substantive code scale agree. Description reviewed for the merged variable."
+
+[[statement]]
+kind = "set"
+subject = "var:go0460"
+fields = { "description" = "Om barn nummer 4 i hushållet går i skolan. 1992–2004 ställs frågan om barnet går i skola för barn 6–12 år; 1992–1997 är svaret ja eller nej, och från 1998 skiljs årskurs 1 eller högre från förskoleklass eller annan skolförberedande verksamhet. Från 2006 gäller uppgiften barn 5–12 år och är härledd från frågor om skolgång: för barn 5–7 år om barnet går i förskoleklass eller har börjat i grundskolan, för barn 8–12 år om barnet går i skolan. Från 2019 ställs frågan för barn 5–7 år i två steg: om barnet har börjat i förskoleklass eller årskurs 1, och i så fall vilket." }
+evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the SILC transition merge when the question text and the substantive code scale agree. Description reviewed for the merged variable."
+
+[[statement]]
+kind = "set"
+subject = "var:disponibel-inkomst-up"
+fields = { "description" = "Urvalspersonens inkomst efter skatt, i hundratals kronor till och med 2014 och i kronor 2015." }
+evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the SILC transition merge when the question text and the substantive code scale agree. Description reviewed for the merged variable."
+
+[[statement]]
+kind = "set"
+subject = "var:person-4-fodelsear"
+fields = { "description" = "Födelseår för person 4 i hushållet. Från 2006 räknas personerna utöver urvalspersonen." }
+evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the SILC transition merge when the question text and the substantive code scale agree. Description reviewed for the merged variable."
+
+[[statement]]
+kind = "set"
+subject = "var:barntillsynskostnad-manad"
+fields = { "description" = "Urvalspersonens kostnad per månad för barntillsyn, i kronor. 1986–2006 och 2010–2015 anges den sammanlagda kostnaden om flera barn har barntillsyn. 1994–1995 betyder värdet 1 ingen kostnad." }
+evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the SILC transition merge when the question text and the substantive code scale agree. Description reviewed for the merged variable."
+
+[[statement]]
+kind = "set"
+subject = "var:jaktigt"
+fields = { "description" = "Om urvalspersonen tycker att arbetet är jäktigt. 1980–1985 är svarsalternativen ja, för jämnan; ja, ibland; och nej. 2010–2011 är det en fördjupningsfråga till den som har arbete som huvudsaklig sysselsättning." }
+evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the SILC transition merge when the question text and the substantive code scale agree. Description reviewed for the merged variable."
+
+[[statement]]
+kind = "set"
+subject = "var:vark-extremiteter"
+fields = { "description" = "Om urvalspersonen har värk eller smärta i händer, armbågar, ben eller knän, och i så fall om besvären är svåra eller lätta. 2008–2013 härledd från frågorna ”Har du värk eller smärta i händer, armbågar, ben eller knän?” och ”Är det svåra eller lätta besvär?”. Uppgiften finns för direkt intervjuade 1980–2004 och 2008–2013." }
+evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the SILC transition merge when the question text and the substantive code scale agree. Description reviewed for the merged variable."
+
+[[statement]]
+kind = "set"
+subject = "var:astma-allergi"
+fields = { "description" = "Om urvalspersonen har astma eller allergi, och i så fall om besvären är svåra eller lätta. 2008–2011 härledd från frågorna ”Har du astma eller allergi?” och, vid ja, ”Är det svåra eller lätta besvär?”." }
+evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the SILC transition merge when the question text and the substantive code scale agree. Description reviewed for the merged variable."
+
+[[statement]]
+kind = "set"
+subject = "var:person-3-fodelsear"
+fields = { "description" = "Födelseår för person 3 i hushållet. Från 2006 räknas personerna utöver urvalspersonen." }
+evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the SILC transition merge when the question text and the substantive code scale agree. Description reviewed for the merged variable."
+
+[[statement]]
+kind = "set"
+subject = "var:medlem-kulturforening"
+fields = { "description" = "Om urvalspersonen är medlem i någon kultur-, musik-, dans- eller teaterförening. 2008–2009 var frågan en fördjupningsfråga till direkt intervjuade i ULF-urvalet (ej P1–P4), och 2023 en nationell fördjupningsfråga." }
+evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the SILC transition merge when the question text and the substantive code scale agree. Description reviewed for the merged variable."
+
+[[statement]]
+kind = "set"
+subject = "var:person-9-fodelsear"
+fields = { "description" = "Födelseår för person 9 i hushållet. Från 2006 räknas personerna utöver urvalspersonen." }
+evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the SILC transition merge when the question text and the substantive code scale agree. Description reviewed for the merged variable."
+
+[[statement]]
+kind = "set"
+subject = "var:person-5-fodelsear"
+fields = { "description" = "Födelseår för person 5 i hushållet. Från 2006 räknas personerna utöver urvalspersonen." }
+evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the SILC transition merge when the question text and the substantive code scale agree. Description reviewed for the merged variable."
+
+[[statement]]
+kind = "set"
+subject = "var:person-10-fodelsear"
+fields = { "description" = "Födelseår för person 10 i hushållet. Från 2006 räknas personerna utöver urvalspersonen." }
+evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the SILC transition merge when the question text and the substantive code scale agree. Description reviewed for the merged variable."
+
+[[statement]]
+kind = "set"
+subject = "var:enformigt"
+fields = { "description" = "Om urvalspersonen tycker att arbetet är enformigt. 1980–1985 är svarsalternativen ja, för jämnan; ja, ibland; och nej. Från 2022 ingår frågan i en fördjupning vart tredje år." }
+evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the SILC transition merge when the question text and the substantive code scale agree. Description reviewed for the merged variable."
+
+[[statement]]
+kind = "set"
+subject = "var:person-7-fodelsear"
+fields = { "description" = "Födelseår för person 7 i hushållet. Från 2006 räknas personerna utöver urvalspersonen." }
+evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the SILC transition merge when the question text and the substantive code scale agree. Description reviewed for the merged variable."
+
+[[statement]]
+kind = "set"
+subject = "var:go0160"
+fields = { "description" = "Om barn nummer 1 i hushållet går i skolan. 1992–2004 ställs frågan om barnet går i skola för barn 6–12 år; 1992–1997 är svaret ja eller nej, och från 1998 skiljs årskurs 1 eller högre från förskoleklass eller annan skolförberedande verksamhet. Från 2006 gäller uppgiften barn 5–12 år och är härledd från frågor om skolgång: för barn 5–7 år om barnet går i förskoleklass eller har börjat i grundskolan, för barn 8–12 år om barnet går i skolan. Från 2019 ställs frågan för barn 5–7 år i två steg: om barnet har börjat i förskoleklass eller årskurs 1, och i så fall vilket." }
+evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the SILC transition merge when the question text and the substantive code scale agree. Description reviewed for the merged variable."
+
+[[statement]]
+kind = "set"
+subject = "var:kon-person-10"
+fields = { "description" = "Kön för person 10 i hushållet. 2006 räknas personerna utöver urvalspersonen, och intervjuaren fyller i kön för dem som ingår i urvalspersonens familj." }
+evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the SILC transition merge when the question text and the substantive code scale agree. Description reviewed for the merged variable."
+
+[[statement]]
+kind = "set"
+subject = "var:halsotillstand-allmant"
+fields = { "description" = "Urvalspersonens bedömning av hur den egna hälsan är i allmänhet. 2008–2011 ställs frågan även vid indirekt intervju, och svarsalternativen är mycket gott och gott i stället för mycket bra och bra. Från 2012 endast direkt intervjuade. Svaren har sannolikt påverkats av bytet av insamlingsmetod 2022 och bör inte jämföras med tidigare år." }
+evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the SILC transition merge when the question text and the substantive code scale agree. Description reviewed for the merged variable."
+
+[[statement]]
+kind = "set"
+subject = "var:person-6-fodelsear"
+fields = { "description" = "Födelseår för person 6 i hushållet. Från 2006 räknas personerna utöver urvalspersonen." }
+evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the SILC transition merge when the question text and the substantive code scale agree. Description reviewed for the merged variable."
+
+[[statement]]
+kind = "set"
+subject = "var:kon-person-1"
+fields = { "description" = "Kön för person 1 i hushållet. Från 2006 räknas personerna utöver urvalspersonen, och 2006 fyller intervjuaren i kön för dem som ingår i urvalspersonens familj." }
+evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the SILC transition merge when the question text and the substantive code scale agree. Description reviewed for the merged variable."
+
+[[statement]]
+kind = "set"
+subject = "var:go0360"
+fields = { "description" = "Om barn nummer 3 i hushållet går i skolan. 1992–2004 ställs frågan om barnet går i skola för barn 6–12 år; 1992–1997 är svaret ja eller nej, och från 1998 skiljs årskurs 1 eller högre från förskoleklass eller annan skolförberedande verksamhet. Från 2006 gäller uppgiften barn 5–12 år och är härledd från frågor om skolgång: för barn 5–7 år om barnet går i förskoleklass eller har börjat i grundskolan, för barn 8–12 år om barnet går i skolan. Från 2019 ställs frågan för barn 5–7 år i två steg: om barnet har börjat i förskoleklass eller årskurs 1, och i så fall vilket." }
+evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the SILC transition merge when the question text and the substantive code scale agree. Description reviewed for the merged variable."
+
+[[statement]]
+kind = "set"
+subject = "var:disponibel-inkomst-make-maka-sambo"
+fields = { "description" = "Inkomst efter skatt för urvalspersonens maka, make eller sambo, i hundratals kronor till och med 2014 och i kronor 2015." }
+evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the SILC transition merge when the question text and the substantive code scale agree. Description reviewed for the merged variable."
+
+[[statement]]
+kind = "set"
+subject = "var:upprepade-rorelser"
+fields = { "description" = "Om urvalspersonens arbete innebär upprepade och ensidiga rörelser. 1980–1983 är svarsalternativen ja, för jämnan; ja, ibland; och nej. Från 2022 ingår frågan i en fördjupning vart tredje år." }
+evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the SILC transition merge when the question text and the substantive code scale agree. Description reviewed for the merged variable."
+
+[[statement]]
+kind = "set"
+subject = "var:psykisk-anstrangning"
+fields = { "description" = "Om urvalspersonen tycker att arbetet är psykiskt ansträngande. 1980–1985 är svarsalternativen ja, för jämnan; ja, ibland; och nej. 2021 avviker variabeln och är inte jämförbar med andra år. Från 2022 ingår frågan vart tredje år." }
+evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the SILC transition merge when the question text and the substantive code scale agree. Description reviewed for the merged variable."
+
+[[statement]]
+kind = "set"
+subject = "var:person-1-fodelsear"
+fields = { "description" = "Födelseår för person 1 i hushållet. Från 2006 räknas personerna utöver urvalspersonen. 1980–1981 betyder värdet 83 okänt, och 1988–1989 betyder värdet 91 född 1890 eller tidigare; 1990–1991 används 92 och 93 på motsvarande sätt." }
+evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the SILC transition merge when the question text and the substantive code scale agree. Description reviewed for the merged variable."
+
+[[statement]]
+kind = "set"
+subject = "var:forekomst-av-samboende"
+fields = { "description" = "Om det finns en sambo i hushållet. Härledd från uppgifterna om hushållets medlemmar, 2006–2013 från antalet hushållsmedlemmar med relationskod 2, sambo." }
+evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the SILC transition merge when the question text and the substantive code scale agree. Description reviewed for the merged variable."
+
+[[statement]]
+kind = "set"
+subject = "var:sysselsatt-sy0030"
+fields = { "description" = "Om urvalspersonen är sysselsatt. Härledd." }
+evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the SILC transition merge when the question text and the substantive code scale agree. Description reviewed for the merged variable."
