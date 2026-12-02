@@ -381,9 +381,11 @@ pub fn fetch(
 ) -> Result<usize, Vec<Refusal>> {
     // A steward's logical order gives the delivery's spellings in the standard layout's
     // year files, which match no extract (#2726): its mock is the runner's layout only.
-    // A project without a string `catalog` is left to the catalog's own refusal.
+    // A `catalog` that is no steward id (missing, not a slug) is left to the catalog's own
+    // refusal.
     if let (Mode::Order, Some(steward)) = (mode, project["catalog"].as_str())
         && steward != "global"
+        && reg_core::is_slug(steward)
     {
         return Err(vec![Refusal::new(
             "order_on_steward",
