@@ -276,3 +276,19 @@ pub fn spaces() -> Result<u16, String> {
         .clone()?;
     Ok(server::steward_server(&dir, "fixture")?.port)
 }
+
+/// Install the census case (`cases/holdings/census`) in the steward at `root`: its
+/// `census.csv`, bound to the steward's storage export as it stands (the file's
+/// `{storage_export_sha256}` placeholder, so an unrelated storage edit does not stale
+/// the fixture), and its `extract-config.json`. `pin_steward` then pins both.
+pub fn install_census(root: &Path) -> Result<(), String> {
+    let case = holdings_case().join("census");
+    let export = fs::read(root.join("storage.csv")).map_err(|e| e.to_string())?;
+    let census = read(&case.join("census.csv"))?
+        .replace("{storage_export_sha256}", &reg_core::sha256_hex(export));
+    write(&root.join("census.csv"), &census)?;
+    write(
+        &root.join("extract-config.json"),
+        &read(&case.join("extract-config.json"))?,
+    )
+}

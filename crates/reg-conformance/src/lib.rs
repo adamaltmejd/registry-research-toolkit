@@ -415,6 +415,11 @@ pub fn pin_steward(root: &Path) -> Result<(), String> {
             "inputs/reference/codes/kind.csv",
         ]);
     }
+    // A census case (`holdings_census` in the tests) pins its two census inputs.
+    let census = root.join("census.csv").exists();
+    if census {
+        roles.extend(["census.csv", "extract-config.json"]);
+    }
     let mut pins = String::new();
     for role in roles {
         let path = root.join(role);
@@ -437,11 +442,13 @@ pub fn pin_steward(root: &Path) -> Result<(), String> {
         };
         writeln!(pins, "\"{role}\" = \"{digest}\"").expect("write to String");
     }
-    let inputs = if references {
-        "[inputs]\nreference_occurrences = \"reference-occurrences.toml\""
-    } else {
-        "[inputs]"
-    };
+    let mut inputs = String::from("[inputs]");
+    if references {
+        inputs += "\nreference_occurrences = \"reference-occurrences.toml\"";
+    }
+    if census {
+        inputs += "\ncensus = \"census.csv\"\nextract_config = \"extract-config.json\"";
+    }
     let config = format!(
         "owner = \"fixture\"\nscope = \"scope.toml\"\n\
          curation_root = \"curation/registers\"\n\n[presentation]\n\

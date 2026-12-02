@@ -492,6 +492,9 @@ fn holdings_refuse_invalid_authored_inputs() {
             if case["slot_family"] == true {
                 splice_slot_family(&root)?;
             }
+            if case["census"] == true {
+                steward::install_census(&root)?;
+            }
             apply(&root, &case["edit"])?;
             let holdings = pinned_holdings(dir.path())?;
             if let Some(file) = case["assume_unchanged"].as_str() {

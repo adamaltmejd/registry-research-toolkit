@@ -1,0 +1,43 @@
+{
+  "census": {
+    "coverage": [
+      { "schema": "dbo", "table": "Part A", "kind": "object_failed" },
+      { "schema": "dbo", "table": "Part B", "kind": "object_missing" },
+      {
+        "schema": "dbo",
+        "table": "Pool",
+        "kind": "key_unchecked",
+        "columns": [{ "name": "Received_Id", "lopnr": true }, { "name": "Year", "lopnr": false }]
+      }
+    ],
+    "database": "Synthetic",
+    "delivery": [{ "schema": "dbo", "table": "Pool", "authored": "2017..2020", "proposed": "2017..2019" }],
+    "delivery_label": "2026-11",
+    "lopnr": [
+      { "schema": "dbo", "table": "Child", "column": "Id" },
+      { "schema": "dbo", "table": "Child", "column": "ChildId" },
+      { "schema": "dbo", "table": "Owners", "column": "Id" },
+      { "schema": "dbo", "table": "Parent", "column": "Id" }
+    ],
+    "packed": [{ "schema": "dbo", "table": "Pool", "column": "Code", "separator": "," }],
+    "period_encoding": [],
+    "row_keys": [
+      {
+        "schema": "dbo",
+        "table": "Owners",
+        "columns": [{ "name": "Id", "lopnr": false }],
+        "duplicate_rows": 10,
+        "key_nulls": 0
+      }
+    ]
+  },
+  "census_keys": [
+    { "schema": "dbo", "table": "Child", "columns": [{ "name": "Id", "lopnr": false }, { "name": "ChildId", "lopnr": false }] },
+    { "schema": "dbo", "table": "Owners", "columns": [{ "name": "Id", "lopnr": false }] },
+    { "schema": "dbo", "table": "Parent", "columns": [{ "name": "Id", "lopnr": false }] },
+    { "schema": "dbo", "table": "Part A", "columns": [{ "name": "Id", "lopnr": false }] },
+    { "schema": "dbo", "table": "Part B", "columns": [{ "name": "Id", "lopnr": false }] },
+    { "schema": "dbo", "table": "Pool", "columns": [{ "name": "Received_Id", "lopnr": true }, { "name": "Year", "lopnr": false }] }
+  ],
+  "census_periods": [{ "schema": "dbo", "table": "Pool", "column": "Year", "encoding": "year" }]
+}

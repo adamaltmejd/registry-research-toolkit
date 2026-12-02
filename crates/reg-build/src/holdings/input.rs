@@ -53,6 +53,10 @@ pub(super) struct Inputs {
     pub storage_export: String,
     pub holdings: String,
     pub holdings_reader: String,
+    /// The census file and the `extract-config.json` whose `census.delivery` it must
+    /// carry (crates/DESIGN.md, "Steward facts"); only together.
+    pub census: Option<String>,
+    pub extract_config: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -291,7 +295,14 @@ pub(super) fn admit(root: &Path, pin: &Pin, owner: &str) -> Result<Config> {
             "holdings_input_invalid: supplemental inputs must be inside the pinned checkout".into(),
         );
     }
+    if config.inputs.census.is_some() != config.inputs.extract_config.is_some() {
+        return Err(
+            "holdings_config_invalid: inputs.census and inputs.extract_config go together".into(),
+        );
+    }
     consumed.extend(config.inputs.reference_occurrences.iter());
+    consumed.extend(config.inputs.census.iter());
+    consumed.extend(config.inputs.extract_config.iter());
     consumed.extend(manifest.input.iter().map(|input| &input.path));
     for rel in consumed {
         let full = path(root, rel)?;

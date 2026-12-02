@@ -11,6 +11,7 @@ mod api_spec;
 mod build_report;
 mod holdings;
 mod holdings_admission;
+mod holdings_census;
 mod holdings_reference;
 mod ids;
 mod lock;

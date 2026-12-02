@@ -1,0 +1,18 @@
+{
+  "steward": "fixture",
+  "base": "C:/synthetic",
+  "odbc": { "dsn": "synthetic" },
+  "census": {
+    "delivery": "2026-11",
+    "schemas": ["dbo"],
+    "types": ["BASE TABLE"],
+    "keys": [
+      { "schema": "dbo", "table": "Child", "columns": [{ "name": "Id", "lopnr": false }, { "name": "ChildId", "lopnr": false }] },
+      { "schema": "dbo", "table": "Owners", "columns": [{ "name": "Id", "lopnr": false }] },
+      { "schema": "dbo", "table": "Parent", "columns": [{ "name": "Id", "lopnr": false }] }
+    ],
+    "periods": [
+      { "schema": "dbo", "table": "Pool", "column": "Year", "encoding": "year" }
+    ]
+  }
+}
