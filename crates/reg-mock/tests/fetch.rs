@@ -252,3 +252,36 @@ fn fetch_sends_access_headers_only_to_the_steward() {
     );
     assert!(!stderr.contains("s3cret-value"));
 }
+
+/// A steward's project in mode `order` is refused before any call, naming `materialize`
+/// (maintainer, #2726): that mode's standard layout carries the delivery's spellings in
+/// year files no extract writes. Fails if fetch calls the catalog (the URL is a closed
+/// port, so a call is `network`) or stops refusing.
+#[test]
+fn fetch_refuses_order_mode_on_a_steward() {
+    let port = TcpListener::bind("127.0.0.1:0")
+        .expect("a local port")
+        .local_addr()
+        .expect("bound")
+        .port();
+    let out = Path::new(env!("CARGO_TARGET_TMPDIR")).join("reg-mock-fetch-steward");
+    let project = out.with_extension("project.json");
+    std::fs::write(&project, json!({"catalog": "swecov"}).to_string()).expect("the project");
+    let run = Command::new(env!("CARGO_BIN_EXE_reg-mock"))
+        .args([
+            "fetch",
+            "--catalog",
+            &format!("http://127.0.0.1:{port}/mcp"),
+        ])
+        .args(["--mode", "order", "--project"])
+        .arg(&project)
+        .arg("--out")
+        .arg(&out)
+        .output()
+        .expect("runs");
+    assert_eq!(run.status.code(), Some(2));
+    let stderr = String::from_utf8_lossy(&run.stderr);
+    assert!(stderr.contains("\"code\":\"order_on_steward\""), "{stderr}");
+    assert!(stderr.contains("\"at\":\"/catalog\""), "{stderr}");
+    assert!(stderr.contains("--mode materialize"), "{stderr}");
+}
