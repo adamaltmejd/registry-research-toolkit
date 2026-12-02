@@ -113584,33 +113584,15 @@ evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at 
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: UT0591 @2008..2009 where key = 'v49623'"
-fields = { "variable" = "utbildning-1-titel" }
-evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP351: utbildning-1-ledde-till-yrke-eller-titel joins utbildning-1-titel. Same question (did education 1 lead to a specific occupation or title) with the same yes/no categories; the old side's codes 1=Nej/2=Ja (611/12852) versus 1=Ja/2=Nej in 2008 is a code-order swap already present within the old side (1049 in 1980-81), not a change of meaning."
-
-[[statement]]
-kind = "set"
 subject = "individer-16plus-ulf: UT0780 @2008..2009 where key = 'v49627'"
 fields = { "variable" = "utbildning-2-fullbordad" }
 evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP355: utbildning-2-gick-klart joins utbildning-2-fullbordad. Same question for education 2 and the same scale 1=completed, 2=abandoned, 3=ongoing; only label wording and sentinels differ."
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: UT0601 @2008..2009 where key = 'v49624'"
-fields = { "variable" = "utbildning-2-titel" }
-evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP352: utbildning-2-ledde-till-yrke-eller-titel joins utbildning-2-titel. Same question for education 2 with the same yes/no categories; only code order differs (old 1=Nej/2=Ja, 2008 1=Ja/2=Nej), as already within the old side."
-
-[[statement]]
-kind = "set"
 subject = "individer-16plus-ulf: UT0790 @2008..2009 where key = 'v49628'"
 fields = { "variable" = "utbildning-3-fullbordad" }
 evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP356: utbildning-3-gick-klart joins utbildning-3-fullbordad. Same question for education 3 and the same scale 1=completed, 2=abandoned, 3=ongoing; only label wording and sentinels differ."
-
-[[statement]]
-kind = "set"
-subject = "individer-16plus-ulf: UT0611 @2008..2009 where key = 'v49625'"
-fields = { "variable" = "utbildning-3-titel" }
-evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP353: utbildning-3-ledde-till-yrke-eller-titel joins utbildning-3-titel. Same question for education 3 with the same yes/no categories; only code order differs (old 1=Nej/2=Ja, 2008 1=Ja/2=Nej), as already within the old side."
 
 [[statement]]
 kind = "set"
@@ -114895,21 +114877,9 @@ evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at 
 
 [[statement]]
 kind = "set"
-subject = "var:utbildning-2-titel"
-fields = { "description" = "Om den andra utbildning som urvalspersonen har angett ledde till något speciellt yrke eller någon titel." }
-evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the SILC transition merge when the question text and the substantive code scale agree. COS 2026-12-02: a merge must not leave a variable without the description it had; curated description written for the merged variable.\n\nFrågan är densamma alla år; kodordningen ja/nej är omvänd före och efter 2008, vilket framgår av värdemängderna och inte skrivs ut.\ncatalog:variable_text:59791:2557:3652\ncatalog:variable_text:59791:3652:4383\ncatalog:variable_text:59791:5113:6574\ncatalog:variable_text:59791:6940:7305\ncatalog:variable_text:59791:7305:12784\ncatalog:variable_text:59791:13879:14610"
-
-[[statement]]
-kind = "set"
 subject = "var:utbildning-3-fullbordad"
 fields = { "description" = "Om urvalspersonen fullbordade, avbröt eller fortfarande går den tredje utbildning som hon eller han har angett. 2008–2009 gäller frågan utbildningar som ledde till något speciellt yrke eller någon titel." }
 evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the SILC transition merge when the question text and the substantive code scale agree. COS 2026-12-02: a merge must not leave a variable without the description it had; curated description written for the merged variable.\n\nÄldre texter hänvisar bara till en annan variabel; urvalet av utbildningar står bara 2008–2009 och ges med år.\ncatalog:variable_text:59797:1826:2191\ncatalog:variable_text:59797:3287:3652\ncatalog:variable_text:59797:5113:6574\ncatalog:variable_text:59797:8766:12784\ncatalog:variable_text:59797:13879:14610"
-
-[[statement]]
-kind = "set"
-subject = "var:utbildning-3-titel"
-fields = { "description" = "Om den tredje utbildning som urvalspersonen har angett ledde till något speciellt yrke eller någon titel." }
-evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the SILC transition merge when the question text and the substantive code scale agree. COS 2026-12-02: a merge must not leave a variable without the description it had; curated description written for the merged variable.\n\nFrågan är densamma alla år; kodordningen ja/nej är omvänd före och efter 2008, vilket framgår av värdemängderna och inte skrivs ut.\ncatalog:variable_text:59803:2557:3652\ncatalog:variable_text:59803:3652:4383\ncatalog:variable_text:59803:5113:6574\ncatalog:variable_text:59803:6940:7305\ncatalog:variable_text:59803:7305:12784\ncatalog:variable_text:59803:13879:14610"
 
 [[statement]]
 kind = "set"
@@ -115486,3 +115456,66 @@ object = "scb/ulf/ha0995"
 at = "2008-01-01.."
 evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP215 (COS 2026-12-02, review of the merges: the population or definition changes at the boundary, so continues rather than merge): Codex re-review: moved (1996-2004) asks about other help excluding personal assistants; kept (2008-) about help from someone else with no such exclusion."
 caveat = "Från 2008 avser frågan hjälp av någon annan med de sysslor som frågats om, utan undantaget för personlig assistent som gällde 1996–2004."
+
+[[statement]]
+kind = "set"
+subject = "var:utbildning-1-ledde-till-yrke-eller-titel"
+fields = { "sets" = [] }
+evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:52945:13879:14610"
+
+[[statement]]
+kind = "set"
+subject = "var:utbildning-1-ledde-till-yrke-eller-titel"
+fields = { "tags" = ["education"] }
+evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:52945:13879:14610"
+
+[[statement]]
+kind = "set"
+subject = "var:utbildning-2-ledde-till-yrke-eller-titel"
+fields = { "sets" = [] }
+evidence = "UT0601 är en opak källkod; utbildning 2 och 3 har motsvarande mått.\ncatalog:variable_text:52946:13879:14610\ncatalog:variable_text:52947:13879:14610"
+
+[[statement]]
+kind = "set"
+subject = "var:utbildning-2-ledde-till-yrke-eller-titel"
+fields = { "tags" = ["education"] }
+evidence = "UT0601 är en opak källkod; utbildning 2 och 3 har motsvarande mått.\ncatalog:variable_text:52946:13879:14610\ncatalog:variable_text:52947:13879:14610"
+
+[[statement]]
+kind = "set"
+subject = "var:utbildning-3-ledde-till-yrke-eller-titel"
+fields = { "sets" = [] }
+evidence = "UT0611 är en opak källkod; utbildning 2 och 3 har motsvarande mått.\ncatalog:variable_text:52946:13879:14610\ncatalog:variable_text:52947:13879:14610"
+
+[[statement]]
+kind = "set"
+subject = "var:utbildning-3-ledde-till-yrke-eller-titel"
+fields = { "tags" = ["education"] }
+evidence = "UT0611 är en opak källkod; utbildning 2 och 3 har motsvarande mått.\ncatalog:variable_text:52946:13879:14610\ncatalog:variable_text:52947:13879:14610"
+
+[[statement]]
+kind = "link"
+subject = "var:utbildning-1-ledde-till-yrke-eller-titel"
+relation = "continues"
+object = "scb/ulf/utbildning-1-titel"
+at = "2008-01-01.."
+evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP351 (COS ruling 2026-12-02, maintainer delegated: reversed yes/no codes at the boundary are continues with a caveat, not a merge): the 2008-2009 value set codes 1=Ja, 2=Nej; the last editions before (value set 12852) code 1=Nej, 2=Ja. Same question."
+caveat = "Från 2008 betyder kod 1 ja och kod 2 nej; i de flesta år till och med 2004 betydde kod 1 nej och kod 2 ja."
+
+[[statement]]
+kind = "link"
+subject = "var:utbildning-2-ledde-till-yrke-eller-titel"
+relation = "continues"
+object = "scb/ulf/utbildning-2-titel"
+at = "2008-01-01.."
+evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP352 (COS ruling 2026-12-02, maintainer delegated: reversed yes/no codes at the boundary are continues with a caveat, not a merge): the 2008-2009 value set codes 1=Ja, 2=Nej; the last editions before (value set 12852) code 1=Nej, 2=Ja. Same question."
+caveat = "Från 2008 betyder kod 1 ja och kod 2 nej; i de flesta år till och med 2004 betydde kod 1 nej och kod 2 ja."
+
+[[statement]]
+kind = "link"
+subject = "var:utbildning-3-ledde-till-yrke-eller-titel"
+relation = "continues"
+object = "scb/ulf/utbildning-3-titel"
+at = "2008-01-01.."
+evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP353 (COS ruling 2026-12-02, maintainer delegated: reversed yes/no codes at the boundary are continues with a caveat, not a merge): the 2008-2009 value set codes 1=Ja, 2=Nej; the last editions before (value set 12852) code 1=Nej, 2=Ja. Same question."
+caveat = "Från 2008 betyder kod 1 ja och kod 2 nej; i de flesta år till och med 2004 betydde kod 1 nej och kod 2 ja."
