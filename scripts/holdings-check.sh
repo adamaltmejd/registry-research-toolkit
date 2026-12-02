@@ -6,7 +6,7 @@
 #
 #     bash scripts/holdings-check.sh <base reg_meta.db> <steward> <steward clone> <out dir>
 #
-# The steward clone (`~/stewards/<name>`, or a worktree of it) must be clean, on the commit
+# The steward clone (`/work/stewards/<name>`, or a worktree of it) must be clean, on the commit
 # to check, with an `origin` remote that names the steward repository: the pin and the previous release come
 # from it. It holds `steward.toml`. Set REG_BUILD to use another `reg-build` binary.
 # Exit status: 0 when all three steps pass and the holdings do not differ from the previous

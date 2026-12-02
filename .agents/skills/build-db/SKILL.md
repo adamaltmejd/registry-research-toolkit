@@ -25,11 +25,11 @@ public repository holds code and authored curation (`curation/`) only.
 `curation/inputs.toml` pins the inputs repository, its commit, and each input with its
 reader. Run every build against a checkout of the inputs repository at exactly that
 commit, never its default branch, and never edit it in place. Make it a `--shared`
-clone of `~/inputs` under `/tmp/<name>` (an explicit path, not `$TMPDIR`): it borrows that repository's objects, so it downloads
+clone of `/work/inputs` under `/tmp/<name>` (an explicit path, not `$TMPDIR`): it borrows that repository's objects, so it downloads
 nothing and its `.git` is a few hundred KB.
 
 ```sh
-git clone --shared --no-checkout ~/inputs /tmp/<name>/inputs
+git clone --shared --no-checkout /work/inputs /tmp/<name>/inputs
 git -C /tmp/<name>/inputs cat-file -e <commit>^{commit}
 git -C /tmp/<name>/inputs fetch https://github.com/<inputs-repo>.git <commit>
 git -C /tmp/<name>/inputs checkout --detach <commit>
@@ -103,7 +103,7 @@ processes and compare database bytes. Overlapping builds are not performance ben
 ## Steward holdings
 
 Holdings builds run in the steward repository (swecov-steward's `steward-release`
-skill), not here. A local real-seed pair test uses any clean steward checkout (`~/stewards/<name>`) against
+skill), not here. A local real-seed pair test uses any clean steward checkout (`/work/stewards/<name>`) against
 a complete `--release` base:
 
 ```sh
