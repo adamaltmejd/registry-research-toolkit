@@ -42416,8 +42416,8 @@ evidence = "Identitetsfaktet kräver jämförelse med efterföljande variabel.\n
 [[statement]]
 kind = "set"
 subject = "var:for-mycket-arbete-vid-bildskarm"
-fields = { "tags" = ["employment","health"] }
-evidence = "Identitetsfaktet kräver jämförelse med efterföljande variabel.\ncatalog:occurrence:496109\ncatalog:occurrence:498446\n#2709: tags are the union of the merged ULF variables."
+fields = { "tags" = ["employment"] }
+evidence = "Identitetsfaktet kräver jämförelse med efterföljande variabel.\ncatalog:occurrence:496109\ncatalog:occurrence:498446"
 
 [[statement]]
 kind = "set"
@@ -110284,8 +110284,8 @@ evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintai
 [[statement]]
 kind = "set"
 subject = "var:gar-i-skola-barn-6"
-fields = { "description" = "Om barn nummer 6 i hushållet går i skolan. 2000–2004 ställs frågan om barnet går i skola för barn 6–12 år. Från 2008 gäller uppgiften barn 5–12 år och är härledd: för barn 5–7 år från frågan om barnet går i förskoleklass eller har börjat i grundskolan, för barn 8–12 år från frågan om barnet går i skolan. Från 2019 är frågan för barn 5–7 år uppdelad i två: om barnet har börjat i förskoleklass eller årskurs 1, och i så fall vilken av dem." }
-evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nTre varianter; den ändrade frågan för 5–7-åringar från 2019 anges med år.\ncatalog:variable_text:55521:13879:14245\ncatalog:variable_text:55521:17897:18262\ncatalog:variable_text:55521:18262:18628\n#2709: description reviewed for the merged ULF variable."
+fields = { "description" = "Om barn nummer 6 i hushållet går i skolan, för barn som är 5–12 år. Härledd: för barn 5–7 år från frågan om barnet går i förskoleklass eller har börjat i grundskolan, för barn 8–12 år från frågan om barnet går i skolan. Från 2019 är frågan för barn 5–7 år uppdelad i två: om barnet har börjat i förskoleklass eller årskurs 1, och i så fall vilken av dem." }
+evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nTre varianter; den ändrade frågan för 5–7-åringar från 2019 anges med år.\ncatalog:variable_text:55521:13879:14245\ncatalog:variable_text:55521:17897:18262\ncatalog:variable_text:55521:18262:18628"
 
 [[statement]]
 kind = "set"
@@ -112534,12 +112534,6 @@ evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at 
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: EK0050 @2010..2011 where key = 'v49138'"
-fields = { "variable" = "arv-gavobelopp" }
-evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP129: arv-eller-gavor-belopp joins arv-gavobelopp. Both are the approximate amount in kronor received in inheritance or gifts over the last 10 years, asked as the follow-up to EK0040; same quantity, unit and reference period. The filter question EK0040 (P128) is judged continues, so the curator may want the same caveat here."
-
-[[statement]]
-kind = "set"
 subject = "individer-16plus-ulf: HA0767 @2006,2008..2011 where key = 'v49174'"
 fields = { "variable" = "astma-allergi" }
 evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP213: astma-allergi-svara-latta-besvar joins astma-allergi. Both ask whether the person has asthma or allergy and whether the troubles are severe or mild; same scale 1=svåra, 2=lätta, 3=nej."
@@ -112627,18 +112621,6 @@ kind = "set"
 subject = "individer-16plus-ulf: HA0642 @2008..2013 where key = 'v48073'"
 fields = { "variable" = "besvar-svarighetsgrad-6" }
 evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP195: ha0642 joins besvar-svarighetsgrad-6. Same severity scale 1-4 for illness 6, direct interviews only; A's 'bygger på HA0642 och HA0631' note is editorial."
-
-[[statement]]
-kind = "set"
-subject = "individer-16plus-ulf: AM0911 @2006 where key = 'v49730'"
-fields = { "variable" = "bildskarmsarbete" }
-evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP18: bildskarm-dator joins bildskarmsarbete. Same question (work at a display screen: terminal, PC, word processor) and yes/no scale; a's text states it is the same variable as the 1980s 'Bildskärmsarbete'. Asking all employed instead of direct interviewees only does not block."
-
-[[statement]]
-kind = "set"
-subject = "individer-16plus-ulf: AM0913 @2006 where key = 'v49732'"
-fields = { "variable" = "for-mycket-arbete-vid-bildskarm" }
-evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP19: bildskarm-dator-besvar joins for-mycket-arbete-vid-bildskarm. Same follow-up (bothered by too much screen work) with the identical value set 9602; a's text states it is the same variable as 'För mycket tid vid bildskärm'."
 
 [[statement]]
 kind = "set"
@@ -112798,21 +112780,9 @@ evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at 
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: UT0530 @2008..2009 where key = 'v49618'"
-fields = { "variable" = "examen-universitet" }
-evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP349: examen-universitet-hogskola joins examen-universitet. Same question (has a degree from university or college) and Ja/Nej scale; the 2008 filter (asked of those who studied at university) is the natural filter for this question, and the old side already notes it was not asked of everyone."
-
-[[statement]]
-kind = "set"
 subject = "individer-16plus-ulf: BA0035 @2008 where key = 'v49674'"
 fields = { "variable" = "familjehushallsvikt-nya" }
 evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP30: familjehushallsvikt-1996-2008 joins familjehushallsvikt-nya. Same family-household weight BA0035: a's text says BA0035 was created 1986 and exists 1986-2008, matching b's 1986-2004 columns; unit is expansion factor in both."
-
-[[statement]]
-kind = "set"
-subject = "individer-16plus-ulf: BO0930 @2006,2008..2020 where key = 'v35770'"
-fields = { "variable" = "familjetyp-barn-18ar" }
-evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP122: familjetyp-barn-under-18-ar joins familjetyp-barn-18ar. Both are the derived family type with children under 18, identical 8-category set (9580/10857 same codes)."
 
 [[statement]]
 kind = "set"
@@ -112900,81 +112870,9 @@ evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at 
 
 [[statement]]
 kind = "set"
-subject = "individer-16-84-ar-ulf: GO0661 @2000..2001 where key = 'v10892'"
-fields = { "variable" = "gar-i-skola-barn-6" }
-evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP158: go0661 joins gar-i-skola-barn-6. Child 6 school attendance. B's 2000-2004 scale (VS 409) matches A's 2008+ VS 12899 apart from sentinels. The 6-12 vs 5-12 age note is likely stale, as in P147 (child 7's 2000-2003 text says 5-12). Here A is the later side."
-
-[[statement]]
-kind = "set"
-subject = "individer-16plus-ulf: GO0661 @2002..2004 where key = 'v10892'"
-fields = { "variable" = "gar-i-skola-barn-6" }
-evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP158: go0661 joins gar-i-skola-barn-6. Child 6 school attendance. B's 2000-2004 scale (VS 409) matches A's 2008+ VS 12899 apart from sentinels. The 6-12 vs 5-12 age note is likely stale, as in P147 (child 7's 2000-2003 text says 5-12). Here A is the later side."
-
-[[statement]]
-kind = "set"
 subject = "individer-16plus-ulf: GO0761 @2015 where key = 'v47788'"
 fields = { "variable" = "gar-i-skola-barn-7" }
 evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP160: gar-i-skola-barn-7-2 joins gar-i-skola-barn-7. Child 7 school attendance for ages 5-12 in both. A's VS 409 matches B's VS 12899 apart from sentinels. B's definition says 'barn nummer 2', but its label and column say child 7, so this is a copy error."
-
-[[statement]]
-kind = "set"
-subject = "individer-16plus-ulf: GO0161R @2019..2020 where key = 'v42866'"
-fields = { "variable" = "go0160" }
-evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP147: go0161 joins go0160. Child 1 school attendance. A's 1998-2004 scale (1 grade 1+, 2 förskoleklass, 3 Nej; VS 409) matches B's 2006+ scale apart from the 8/9 sentinels. A's yes/no 1992-97 era is internal to A. A's text says ages 6-12 and B's says 5-12, but the parallel child-7 variable (GO0761, 2000-2003) already says 5-12, so A's '6-12' looks like stale 1992 text. Curator should confirm."
-
-[[statement]]
-kind = "set"
-subject = "individer-16plus-ulf: GO0161 @2006,2008..2018 where key = 'v42866'"
-fields = { "variable" = "go0160" }
-evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP147: go0161 joins go0160. Child 1 school attendance. A's 1998-2004 scale (1 grade 1+, 2 förskoleklass, 3 Nej; VS 409) matches B's 2006+ scale apart from the 8/9 sentinels. A's yes/no 1992-97 era is internal to A. A's text says ages 6-12 and B's says 5-12, but the parallel child-7 variable (GO0761, 2000-2003) already says 5-12, so A's '6-12' looks like stale 1992 text. Curator should confirm."
-
-[[statement]]
-kind = "set"
-subject = "individer-16plus-ulf: GO0261R @2019..2020 where key = 'v42867'"
-fields = { "variable" = "go0260" }
-evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP149: go0261 joins go0260. Child 2 version of P147. The 1998-2004 scale (VS 409) matches B's VS 12899 apart from sentinels. The age-range note (6-12 vs 5-12) is likely stale, as in P147."
-
-[[statement]]
-kind = "set"
-subject = "individer-16plus-ulf: GO0261 @2006,2008..2018 where key = 'v42867'"
-fields = { "variable" = "go0260" }
-evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP149: go0261 joins go0260. Child 2 version of P147. The 1998-2004 scale (VS 409) matches B's VS 12899 apart from sentinels. The age-range note (6-12 vs 5-12) is likely stale, as in P147."
-
-[[statement]]
-kind = "set"
-subject = "individer-16plus-ulf: GO0361R @2019..2020 where key = 'v42868'"
-fields = { "variable" = "go0360" }
-evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP151: go0361 joins go0360. Child 3 version of P147. The 1998-2004 scale (VS 409) matches B's VS 12899 apart from sentinels. The age-range note (6-12 vs 5-12) is likely stale, as in P147."
-
-[[statement]]
-kind = "set"
-subject = "individer-16plus-ulf: GO0361 @2006,2008..2018 where key = 'v42868'"
-fields = { "variable" = "go0360" }
-evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP151: go0361 joins go0360. Child 3 version of P147. The 1998-2004 scale (VS 409) matches B's VS 12899 apart from sentinels. The age-range note (6-12 vs 5-12) is likely stale, as in P147."
-
-[[statement]]
-kind = "set"
-subject = "individer-16plus-ulf: GO0461R @2019..2020 where key = 'v42869'"
-fields = { "variable" = "go0460" }
-evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP153: go0461 joins go0460. Child 4 version of P147. The 1998-2004 scale (VS 409) matches B's VS 12899 apart from sentinels. The age-range note (6-12 vs 5-12) is likely stale, as in P147."
-
-[[statement]]
-kind = "set"
-subject = "individer-16plus-ulf: GO0461 @2006,2008..2018 where key = 'v42869'"
-fields = { "variable" = "go0460" }
-evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP153: go0461 joins go0460. Child 4 version of P147. The 1998-2004 scale (VS 409) matches B's VS 12899 apart from sentinels. The age-range note (6-12 vs 5-12) is likely stale, as in P147."
-
-[[statement]]
-kind = "set"
-subject = "individer-16plus-ulf: GO0561R @2019..2020 where key = 'v42870'"
-fields = { "variable" = "go0560" }
-evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP155: go0561 joins go0560. Child 5 version of P147. The 1998-2004 scale (VS 409) matches B's VS 12899 apart from sentinels. The age-range note (6-12 vs 5-12) is likely stale, as in P147."
-
-[[statement]]
-kind = "set"
-subject = "individer-16plus-ulf: GO0561 @2006,2008..2012,2015..2018 where key = 'v42870'"
-fields = { "variable" = "go0560" }
-evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP155: go0561 joins go0560. Child 5 version of P147. The 1998-2004 scale (VS 409) matches B's VS 12899 apart from sentinels. The age-range note (6-12 vs 5-12) is likely stale, as in P147."
 
 [[statement]]
 kind = "set"
@@ -113053,36 +112951,6 @@ kind = "set"
 subject = "individer-16plus-ulf: HA0995 @2002..2004 where key = 'v14540'"
 fields = { "variable" = "hjalp-av-nagon-annan" }
 evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP215: ha0995 joins hjalp-av-nagon-annan. Both ask how often the person gets help from someone else (other help) with daily tasks; frequency codes 1-3 agree, B's 4=Aldrig matches A's 4=Ingen hjälp; B's 2014 move to a separate question is within B."
-
-[[statement]]
-kind = "set"
-subject = "individer-16plus-ulf: HA1009 @2008..2013 where key = 'v48100'"
-fields = { "variable" = "inkop-av-livsmedel" }
-evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP216: ha1009 joins inkop-av-livsmedel. Both record whether the person needs help with grocery shopping or manages alone, asked of a selection with impaired mobility/sight or high age; same two categories (code order 1/2 already flips within the old span)."
-
-[[statement]]
-kind = "set"
-subject = "individer-16plus-ulf: HA1029 @2008..2013 where key = 'v48101'"
-fields = { "variable" = "matlagning" }
-evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP217: ha1029 joins matlagning. Both record whether the person needs help with cooking or manages alone, same selection type as HA1009; same two categories (code order already flips within the old span)."
-
-[[statement]]
-kind = "set"
-subject = "individer-16plus-ulf: HA1049 @2008..2013 where key = 'v48103'"
-fields = { "variable" = "tvatt" }
-evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP218: ha1049 joins tvatt. Both record whether the person needs help with laundry or manages alone; same two categories (code order already flips within the old span)."
-
-[[statement]]
-kind = "set"
-subject = "individer-16plus-ulf: HA1069 @2008..2013 where key = 'v48102'"
-fields = { "variable" = "stadning" }
-evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP219: ha1069 joins stadning. Both record whether the person needs help with cleaning or manages alone; same two categories (code order already flips within the old span)."
-
-[[statement]]
-kind = "set"
-subject = "individer-16plus-ulf: HA1089 @2008..2013 where key = 'v48106'"
-fields = { "variable" = "stiga-upp" }
-evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP220: ha1089 joins stiga-upp. Calibration HA1089 merge: both ask whether the person needs help getting up and going to bed, asked of those needing help with all the earlier tasks; same two categories."
 
 [[statement]]
 kind = "set"
@@ -113308,12 +113176,6 @@ evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at 
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: HA0150 @2008..2013 where key = 'v47997'"
-fields = { "variable" = "svara-besvar-plaga" }
-evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP164: langvarig-kronisk-sjukdom-svara-besvar joins svara-besvar-plaga. Both are 0/1 flags for severe or very severe problems from long-term illness. The 2008 text is thinner and does not restate the frequency condition ('hela tiden/ofta/då och då'). The 2008 change to the illness base (P162) may also affect this flag; the curator should check."
-
-[[statement]]
-kind = "set"
 subject = "individer-16plus-ulf: ZP0020 @2006,2008..2014 where key = 'v47913'"
 fields = { "variable" = "lopnummer-individ" }
 evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP360: personunikt-lopnummer joins lopnummer-individ. Both are a person-unique sequence number for the ULF respondent (1980-1989 vs 2006-2014), with no value set; same meaning. The merge does not imply that the numbers link across the two eras."
@@ -113377,12 +113239,6 @@ kind = "set"
 subject = "ulf-2021: PSMA0609 @2023 where key = 'v46960'"
 fields = { "variable" = "medlem-kulturforening" }
 evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP246: medlem-kultur-musik-dansforening joins medlem-kulturforening. Same question (member of a culture, music, dance or theatre association, B's 1992 wording lists the same four types) and same yes/no scale; A's 2008-09 and 2023 notes are routing notes."
-
-[[statement]]
-kind = "set"
-subject = "ulf-2021: PL100A @2021..2025 where key = 'v21959'"
-fields = { "variable" = "mer-an-ett-arbete-up" }
-evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP264: mer-an-ett-arbete joins mer-an-ett-arbete-up. Same question (does a person whose main activity is work have more than one job) and same yes/no scale; A's added rows for other household members do not change the item."
 
 [[statement]]
 kind = "set"
@@ -113599,12 +113455,6 @@ kind = "set"
 subject = "individer-16plus-ulf: HA0180 @2008..2013 where key = 'v48175'"
 fields = { "variable" = "rorelsehindrade" }
 evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP167: rorelsehindrad joins rorelsehindrade. Identical derivation: cannot run 100 m AND cannot board a bus and/or take a short walk. 0/1 in both, plus a 9 sentinel in 2008."
-
-[[statement]]
-kind = "set"
-subject = "individer-16plus-ulf: HA1702 @2009..2013 where key = 'v48153'"
-fields = { "variable" = "rullstol-svart-i-bostad" }
-evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP227: rullstol-i-bostad joins rullstol-svart-i-bostad. Same question (is the dwelling hard to use a wheelchair or rollator in) with the same yes/no scale; calibration pair HA1702 rullstol-svart-i-bostad / rullstol-i-bostad is ruled merge."
 
 [[statement]]
 kind = "set"
@@ -114865,20 +114715,8 @@ evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at 
 
 [[statement]]
 kind = "set"
-subject = "var:go0260"
-fields = { "description" = "Om barn nummer 2 i hushållet går i skolan. 1992–2004 ställs frågan om barnet går i skola för barn 6–12 år; 1992–1997 är svaret ja eller nej, och från 1998 skiljs årskurs 1 eller högre från förskoleklass eller annan skolförberedande verksamhet. Från 2006 gäller uppgiften barn 5–12 år och är härledd från frågor om skolgång: för barn 5–7 år om barnet går i förskoleklass eller har börjat i grundskolan, för barn 8–12 år om barnet går i skolan. Från 2019 ställs frågan för barn 5–7 år i två steg: om barnet har börjat i förskoleklass eller årskurs 1, och i så fall vilket." }
-evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the SILC transition merge when the question text and the substantive code scale agree. Description reviewed for the merged variable."
-
-[[statement]]
-kind = "set"
 subject = "var:hustyp"
 fields = { "description" = "Vilken typ av hus urvalspersonen bor i: friliggande villa eller småhus, radhus eller kedjehus, flerbostadshus eller annan typ av bostad. Till och med 2015 delas flerbostadshus efter antal våningsplan, med andra gränser 1975–1979, utom 2004 då de delas efter antal lägenheter; från 2016 delas de inte. 1977–1998 har även ålderdomshem, vårdinstitutioner och andra kollektiva bostäder egna koder. Från 2006 härledd från frågan om bostadstyp; för den som bor i gruppboende, från 2016 även studentboende eller inneboende, avses det hus som boendet ligger i." }
-evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the SILC transition merge when the question text and the substantive code scale agree. Description reviewed for the merged variable."
-
-[[statement]]
-kind = "set"
-subject = "var:go0560"
-fields = { "description" = "Om barn nummer 5 i hushållet går i skolan. 1992–2004 ställs frågan om barnet går i skola för barn 6–12 år; 1992–1997 är svaret ja eller nej, och från 1998 skiljs årskurs 1 eller högre från förskoleklass eller annan skolförberedande verksamhet. Från 2006 gäller uppgiften barn 5–12 år och är härledd från frågor om skolgång: för barn 5–7 år om barnet går i förskoleklass eller har börjat i grundskolan, för barn 8–12 år om barnet går i skolan. Från 2019 ställs frågan för barn 5–7 år i två steg: om barnet har börjat i förskoleklass eller årskurs 1, och i så fall vilket." }
 evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the SILC transition merge when the question text and the substantive code scale agree. Description reviewed for the merged variable."
 
 [[statement]]
@@ -114897,12 +114735,6 @@ evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at 
 kind = "set"
 subject = "var:person-2-fodelsear"
 fields = { "description" = "Födelseår för person 2 i hushållet. Från 2006 räknas personerna utöver urvalspersonen." }
-evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the SILC transition merge when the question text and the substantive code scale agree. Description reviewed for the merged variable."
-
-[[statement]]
-kind = "set"
-subject = "var:go0460"
-fields = { "description" = "Om barn nummer 4 i hushållet går i skolan. 1992–2004 ställs frågan om barnet går i skola för barn 6–12 år; 1992–1997 är svaret ja eller nej, och från 1998 skiljs årskurs 1 eller högre från förskoleklass eller annan skolförberedande verksamhet. Från 2006 gäller uppgiften barn 5–12 år och är härledd från frågor om skolgång: för barn 5–7 år om barnet går i förskoleklass eller har börjat i grundskolan, för barn 8–12 år om barnet går i skolan. Från 2019 ställs frågan för barn 5–7 år i två steg: om barnet har börjat i förskoleklass eller årskurs 1, och i så fall vilket." }
 evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the SILC transition merge when the question text and the substantive code scale agree. Description reviewed for the merged variable."
 
 [[statement]]
@@ -114985,12 +114817,6 @@ evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at 
 
 [[statement]]
 kind = "set"
-subject = "var:go0160"
-fields = { "description" = "Om barn nummer 1 i hushållet går i skolan. 1992–2004 ställs frågan om barnet går i skola för barn 6–12 år; 1992–1997 är svaret ja eller nej, och från 1998 skiljs årskurs 1 eller högre från förskoleklass eller annan skolförberedande verksamhet. Från 2006 gäller uppgiften barn 5–12 år och är härledd från frågor om skolgång: för barn 5–7 år om barnet går i förskoleklass eller har börjat i grundskolan, för barn 8–12 år om barnet går i skolan. Från 2019 ställs frågan för barn 5–7 år i två steg: om barnet har börjat i förskoleklass eller årskurs 1, och i så fall vilket." }
-evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the SILC transition merge when the question text and the substantive code scale agree. Description reviewed for the merged variable."
-
-[[statement]]
-kind = "set"
 subject = "var:kon-person-10"
 fields = { "description" = "Kön för person 10 i hushållet. 2006 räknas personerna utöver urvalspersonen, och intervjuaren fyller i kön för dem som ingår i urvalspersonens familj." }
 evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the SILC transition merge when the question text and the substantive code scale agree. Description reviewed for the merged variable."
@@ -115011,12 +114837,6 @@ evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at 
 kind = "set"
 subject = "var:kon-person-1"
 fields = { "description" = "Kön för person 1 i hushållet. Från 2006 räknas personerna utöver urvalspersonen, och 2006 fyller intervjuaren i kön för dem som ingår i urvalspersonens familj." }
-evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the SILC transition merge when the question text and the substantive code scale agree. Description reviewed for the merged variable."
-
-[[statement]]
-kind = "set"
-subject = "var:go0360"
-fields = { "description" = "Om barn nummer 3 i hushållet går i skolan. 1992–2004 ställs frågan om barnet går i skola för barn 6–12 år; 1992–1997 är svaret ja eller nej, och från 1998 skiljs årskurs 1 eller högre från förskoleklass eller annan skolförberedande verksamhet. Från 2006 gäller uppgiften barn 5–12 år och är härledd från frågor om skolgång: för barn 5–7 år om barnet går i förskoleklass eller har börjat i grundskolan, för barn 8–12 år om barnet går i skolan. Från 2019 ställs frågan för barn 5–7 år i två steg: om barnet har börjat i förskoleklass eller årskurs 1, och i så fall vilket." }
 evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the SILC transition merge when the question text and the substantive code scale agree. Description reviewed for the merged variable."
 
 [[statement]]
@@ -115135,12 +114955,6 @@ evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at 
 
 [[statement]]
 kind = "set"
-subject = "var:familjetyp-barn-18ar"
-fields = { "description" = "Hushållets familjetyp: om urvalspersonen är ensamstående eller samboende och har inga, ett, två eller tre eller fler barn. Till och med 2004 räknas barn 18 år eller yngre, från 2006 barn under 18 år. Från 2006 härleds typen från uppgifterna om antal personer i bostaden, partner och övriga hushållsmedlemmar samt deras kön, ålder och relation till urvalspersonen." }
-evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the SILC transition merge when the question text and the substantive code scale agree. COS 2026-12-02: a merge must not leave a variable without the description it had; curated description written for the merged variable.\n\nTexterna skiljer sig i åldersgräns (<= 18 år till 2004, under 18 år från 2006); skillnaden anges med år i stället för att jämnas ut.\ncatalog:variable_text:55313:1826:3652\ncatalog:variable_text:55313:3652:6574\ncatalog:variable_text:55313:6940:7305\ncatalog:variable_text:55313:7305:12784\ncatalog:variable_text:55313:13149:13514\ncatalog:variable_text:55313:13879:18628"
-
-[[statement]]
-kind = "set"
 subject = "var:foraldrar-till-up-sambo"
 fields = { "description" = "Antal föräldrar och svärföräldrar, från noll till fyra, som bor i urvalspersonens hushåll. Antalet härleds från uppgifterna om hushållsmedlemmarna och deras relation till urvalspersonen." }
 evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the SILC transition merge when the question text and the substantive code scale agree. COS 2026-12-02: a merge must not leave a variable without the description it had; curated description written for the merged variable.\n\nÄldre texter anger antal föräldrar till urvalspersonen och sambon, nyare om föräldrarna bor i hushållet; värdemängden 0–4 föräldrar/svärföräldrar binder ihop dem.\ncatalog:variable_text:55505:1826:3652\ncatalog:variable_text:55505:3652:6574\ncatalog:variable_text:55505:6940:7305\ncatalog:variable_text:55505:7305:12784\ncatalog:variable_text:55505:13149:13514\ncatalog:variable_text:55505:13879:18628"
@@ -115168,12 +114982,6 @@ kind = "set"
 subject = "var:kommunal-utdebitering"
 fields = { "description" = "Kommunal utdebitering, det vill säga den kommunala skattesatsen, i urvalspersonens kommun. Från 2006 lagras skattesatsen som heltal: dividera med 100 för att få procentsatsen med två decimaler." }
 evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the SILC transition merge when the question text and the substantive code scale agree. COS 2026-12-02: a merge must not leave a variable without the description it had; curated description written for the merged variable.\n\nLagringen som heltal gånger 100 står 2006–2011 och ges med år; enheten före 2006 anges inte i texterna.\ncatalog:variable_text:56755:2922:3652\ncatalog:variable_text:56755:3652:6574\ncatalog:variable_text:56755:6940:7305\ncatalog:variable_text:56755:7305:12784\ncatalog:variable_text:56755:13149:13514\ncatalog:variable_text:56755:13879:15340"
-
-[[statement]]
-kind = "set"
-subject = "var:svara-besvar-plaga"
-fields = { "description" = "Om urvalspersonen har svåra eller mycket svåra besvär av sjukdom. Till och med 2004 gäller det besvär hela tiden, ofta eller då och då av någon angiven diagnos; 2008–2013 besvär av långvarig eller kronisk sjukdom, bedömt utifrån frågorna om besvärens svårighetsgrad." }
-evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the SILC transition merge when the question text and the substantive code scale agree. COS 2026-12-02: a merge must not leave a variable without the description it had; curated description written for the merged variable.\n\nFrekvensvillkoret står bara till och med 2004 och 'långvarig/kronisk sjukdom' bara 2008–2013; båda ges med år.\ncatalog:variable_text:59015:1826:2191\ncatalog:variable_text:59015:2557:2922\ncatalog:variable_text:59015:3287:3652\ncatalog:variable_text:59015:3652:4383\ncatalog:variable_text:59015:5844:6574\ncatalog:variable_text:59015:6940:7305\ncatalog:variable_text:59015:7305:12784\ncatalog:variable_text:59015:13879:16071"
 
 [[statement]]
 kind = "set"
@@ -115210,3 +115018,432 @@ kind = "set"
 subject = "var:utbildning-3-titel"
 fields = { "description" = "Om den tredje utbildning som urvalspersonen har angett ledde till något speciellt yrke eller någon titel." }
 evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the SILC transition merge when the question text and the substantive code scale agree. COS 2026-12-02: a merge must not leave a variable without the description it had; curated description written for the merged variable.\n\nFrågan är densamma alla år; kodordningen ja/nej är omvänd före och efter 2008, vilket framgår av värdemängderna och inte skrivs ut.\ncatalog:variable_text:59803:2557:3652\ncatalog:variable_text:59803:3652:4383\ncatalog:variable_text:59803:5113:6574\ncatalog:variable_text:59803:6940:7305\ncatalog:variable_text:59803:7305:12784\ncatalog:variable_text:59803:13879:14610"
+
+[[statement]]
+kind = "set"
+subject = "var:arv-eller-gavor-belopp"
+fields = { "sets" = [] }
+evidence = "Samma beloppsmått är uppdelat mellan perioder med scb/ulf/arv-gavobelopp.\ncatalog:occurrence:496388\ncatalog:occurrence:501035"
+
+[[statement]]
+kind = "set"
+subject = "var:arv-eller-gavor-belopp"
+fields = { "tags" = ["wealth"] }
+evidence = "Samma beloppsmått är uppdelat mellan perioder med scb/ulf/arv-gavobelopp.\ncatalog:occurrence:496388\ncatalog:occurrence:501035"
+
+[[statement]]
+kind = "set"
+subject = "var:bildskarm-dator"
+fields = { "sets" = [] }
+evidence = "The counterpart measures the same screen work in a separate period.\ncatalog:occurrence:496107\ncatalog:occurrence:498444\ncatalog:variable_text:46812:13149:13514"
+
+[[statement]]
+kind = "set"
+subject = "var:bildskarm-dator"
+fields = { "tags" = ["digital", "employment"] }
+evidence = "The counterpart measures the same screen work in a separate period.\ncatalog:occurrence:496107\ncatalog:occurrence:498444\ncatalog:variable_text:46812:13149:13514"
+
+[[statement]]
+kind = "set"
+subject = "var:bildskarm-dator-besvar"
+fields = { "sets" = [] }
+evidence = "The source column has another owner in an earlier release.\ncatalog:occurrence:496109\ncatalog:occurrence:498446"
+
+[[statement]]
+kind = "set"
+subject = "var:bildskarm-dator-besvar"
+fields = { "tags" = ["employment", "health"] }
+evidence = "The source column has another owner in an earlier release.\ncatalog:occurrence:496109\ncatalog:occurrence:498446"
+
+[[statement]]
+kind = "set"
+subject = "var:examen-universitet-hogskola"
+fields = { "sets" = [] }
+evidence = "Both owners measure university or higher education qualifications in separate periods.\ncatalog:occurrence:498337\ncatalog:occurrence:499842\ncatalog:variable_text:47316:8401:12784\ncatalog:variable_text:47317:13879:14610"
+
+[[statement]]
+kind = "set"
+subject = "var:examen-universitet-hogskola"
+fields = { "tags" = ["education"] }
+evidence = "Both owners measure university or higher education qualifications in separate periods.\ncatalog:occurrence:498337\ncatalog:occurrence:499842\ncatalog:variable_text:47316:8401:12784\ncatalog:variable_text:47317:13879:14610"
+
+[[statement]]
+kind = "set"
+subject = "var:familjetyp-barn-under-18-ar"
+fields = { "sets" = [] }
+evidence = "The earlier owner uses a different stated age boundary.\ncatalog:occurrence:497508\ncatalog:occurrence:498663\ncatalog:variable_text:47330:8401:12784\ncatalog:variable_text:47331:13149:13514"
+
+[[statement]]
+kind = "set"
+subject = "var:familjetyp-barn-under-18-ar"
+fields = { "tags" = ["family-household"] }
+evidence = "The earlier owner uses a different stated age boundary.\ncatalog:occurrence:497508\ncatalog:occurrence:498663\ncatalog:variable_text:47330:8401:12784\ncatalog:variable_text:47331:13149:13514"
+
+[[statement]]
+kind = "set"
+subject = "var:go0161"
+fields = { "description" = "Om barn nummer 1 i hushållet går i skolan, för barn 5–12 år. Härledd från frågor om skolgång: för barn 5–7 år om barnet går i förskoleklass eller har börjat i grundskolan, för barn 8–12 år om barnet går i skolan. Från 2019 ställs frågan för barn 5–7 år i två steg: om barnet har börjat i förskoleklass eller årskurs 1, och i så fall vilket." }
+evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nTre varianter; frågan för 5–7-åringar delades upp 2019, vilket anges med år.\ncatalog:variable_text:55555:13149:13514\ncatalog:variable_text:55555:17897:18262\ncatalog:variable_text:55555:18262:18628"
+
+[[statement]]
+kind = "set"
+subject = "var:go0161"
+fields = { "sets" = [] }
+evidence = "Katalogen anger en perioduppdelning mot go0160; motpartens definition finns inte i paketet.\ncatalog:occurrence:497614\ncatalog:occurrence:498788"
+
+[[statement]]
+kind = "set"
+subject = "var:go0161"
+fields = { "tags" = ["education"] }
+evidence = "Katalogen anger en perioduppdelning mot go0160; motpartens definition finns inte i paketet.\ncatalog:occurrence:497614\ncatalog:occurrence:498788"
+
+[[statement]]
+kind = "set"
+subject = "var:go0261"
+fields = { "description" = "Om barn nummer 2 i hushållet går i skolan, för barn 5–12 år. Härledd från frågor om skolgång: för barn 5–7 år om barnet går i förskoleklass eller har börjat i grundskolan, för barn 8–12 år om barnet går i skolan. Från 2019 ställs frågan för barn 5–7 år i två steg: om barnet har börjat i förskoleklass eller årskurs 1, och i så fall vilket." }
+evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nTre varianter; frågan för 5–7-åringar delades upp 2019, vilket anges med år.\ncatalog:variable_text:55558:13149:13514\ncatalog:variable_text:55558:17897:18262\ncatalog:variable_text:55558:18262:18628"
+
+[[statement]]
+kind = "set"
+subject = "var:go0261"
+fields = { "sets" = [] }
+evidence = "Källkolumnen har en annan ägare i föregående observerade period.\ncatalog:occurrence:497625\ncatalog:occurrence:498795"
+
+[[statement]]
+kind = "set"
+subject = "var:go0261"
+fields = { "tags" = ["education"] }
+evidence = "Källkolumnen har en annan ägare i föregående observerade period.\ncatalog:occurrence:497625\ncatalog:occurrence:498795"
+
+[[statement]]
+kind = "set"
+subject = "var:go0361"
+fields = { "description" = "Om barn nummer 3 i hushållet går i skolan, för barn 5–12 år. Härledd från frågor om skolgång: för barn 5–7 år om barnet går i förskoleklass eller har börjat i grundskolan, för barn 8–12 år om barnet går i skolan. Från 2019 ställs frågan för barn 5–7 år i två steg: om barnet har börjat i förskoleklass eller årskurs 1, och i så fall vilket." }
+evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nTre varianter; frågan för 5–7-åringar delades upp 2019, vilket anges med år.\ncatalog:variable_text:55561:13149:13514\ncatalog:variable_text:55561:17897:18262\ncatalog:variable_text:55561:18262:18628"
+
+[[statement]]
+kind = "set"
+subject = "var:go0361"
+fields = { "sets" = [] }
+evidence = "Källkolumnen har en annan ägare i föregående observerade period.\ncatalog:occurrence:497636\ncatalog:occurrence:498801"
+
+[[statement]]
+kind = "set"
+subject = "var:go0361"
+fields = { "tags" = ["education"] }
+evidence = "Källkolumnen har en annan ägare i föregående observerade period.\ncatalog:occurrence:497636\ncatalog:occurrence:498801"
+
+[[statement]]
+kind = "set"
+subject = "var:go0461"
+fields = { "description" = "Om barn nummer 4 i hushållet går i skolan, för barn 5–12 år. Härledd från frågor om skolgång: för barn 5–7 år om barnet går i förskoleklass eller har börjat i grundskolan, för barn 8–12 år om barnet går i skolan. Från 2019 ställs frågan för barn 5–7 år i två steg: om barnet har börjat i förskoleklass eller årskurs 1, och i så fall vilket." }
+evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nTre varianter; frågan för 5–7-åringar delades upp 2019, vilket anges med år.\ncatalog:variable_text:55563:13149:13514\ncatalog:variable_text:55563:17897:18262\ncatalog:variable_text:55563:18262:18628"
+
+[[statement]]
+kind = "set"
+subject = "var:go0461"
+fields = { "sets" = [] }
+evidence = "Motpartens betydelse framgår inte av identitetsfaktet.\ncatalog:occurrence:497647\ncatalog:occurrence:498805\ncatalog:variable_text:48359:18262:18628"
+
+[[statement]]
+kind = "set"
+subject = "var:go0461"
+fields = { "tags" = ["education"] }
+evidence = "Motpartens betydelse framgår inte av identitetsfaktet.\ncatalog:occurrence:497647\ncatalog:occurrence:498805\ncatalog:variable_text:48359:18262:18628"
+
+[[statement]]
+kind = "set"
+subject = "var:go0561"
+fields = { "description" = "Om barn nummer 5 i hushållet går i skolan, för barn 5–12 år. Härledd från frågor om skolgång: för barn 5–7 år om barnet går i förskoleklass eller har börjat i grundskolan, för barn 8–12 år om barnet går i skolan. Från 2019 ställs frågan för barn 5–7 år i två steg: om barnet har börjat i förskoleklass eller årskurs 1, och i så fall vilket." }
+evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nTre varianter; frågan för 5–7-åringar delades upp 2019, vilket anges med år.\ncatalog:variable_text:55565:13149:13514\ncatalog:variable_text:55565:17897:18262\ncatalog:variable_text:55565:18262:18628"
+
+[[statement]]
+kind = "set"
+subject = "var:go0561"
+fields = { "sets" = [] }
+evidence = "Samma källkolumn har olika ägare i observerade perioder.\ncatalog:occurrence:497658\ncatalog:occurrence:498809"
+
+[[statement]]
+kind = "set"
+subject = "var:go0561"
+fields = { "tags" = ["education"] }
+evidence = "Samma källkolumn har olika ägare i observerade perioder.\ncatalog:occurrence:497658\ncatalog:occurrence:498809"
+
+[[statement]]
+kind = "set"
+subject = "var:go0661"
+fields = { "sets" = [] }
+evidence = "Samma källkolumn har olika ägare i skilda observerade perioder.\ncatalog:occurrence:497667\ncatalog:occurrence:499363\ncatalog:variable_text:48413:10957:12784"
+
+[[statement]]
+kind = "set"
+subject = "var:go0661"
+fields = { "tags" = ["education"] }
+evidence = "Samma källkolumn har olika ägare i skilda observerade perioder.\ncatalog:occurrence:497667\ncatalog:occurrence:499363\ncatalog:variable_text:48413:10957:12784"
+
+[[statement]]
+kind = "set"
+subject = "var:ha1009"
+fields = { "sets" = [] }
+evidence = "Identitetsfaktet kräver samordnad granskning.\ncatalog:occurrence:497934\ncatalog:occurrence:499477"
+
+[[statement]]
+kind = "set"
+subject = "var:ha1009"
+fields = { "tags" = ["disability"] }
+evidence = "Identitetsfaktet kräver samordnad granskning.\ncatalog:occurrence:497934\ncatalog:occurrence:499477"
+
+[[statement]]
+kind = "set"
+subject = "var:ha1029"
+fields = { "sets" = [] }
+evidence = "Identitetsfaktet kräver samordnad granskning.\ncatalog:occurrence:497935\ncatalog:occurrence:499478"
+
+[[statement]]
+kind = "set"
+subject = "var:ha1029"
+fields = { "tags" = ["disability"] }
+evidence = "Identitetsfaktet kräver samordnad granskning.\ncatalog:occurrence:497935\ncatalog:occurrence:499478"
+
+[[statement]]
+kind = "set"
+subject = "var:ha1049"
+fields = { "sets" = [] }
+evidence = "Identitetsfaktum anger samma källkolumn med annan ägare i en tidigare period.\ncatalog:occurrence:497936\ncatalog:occurrence:499479"
+
+[[statement]]
+kind = "set"
+subject = "var:ha1049"
+fields = { "tags" = ["disability"] }
+evidence = "Identitetsfaktum anger samma källkolumn med annan ägare i en tidigare period.\ncatalog:occurrence:497936\ncatalog:occurrence:499479"
+
+[[statement]]
+kind = "set"
+subject = "var:ha1069"
+fields = { "sets" = [] }
+evidence = "Identitetsfaktum anger samma källkolumn med annan ägare i en tidigare period.\ncatalog:occurrence:497937\ncatalog:occurrence:499480"
+
+[[statement]]
+kind = "set"
+subject = "var:ha1069"
+fields = { "tags" = ["disability"] }
+evidence = "Identitetsfaktum anger samma källkolumn med annan ägare i en tidigare period.\ncatalog:occurrence:497937\ncatalog:occurrence:499480"
+
+[[statement]]
+kind = "set"
+subject = "var:ha1089"
+fields = { "sets" = [] }
+evidence = "Identitetsfaktum anger samma källkolumn med annan ägare i en tidigare period.\ncatalog:occurrence:497938\ncatalog:occurrence:499481"
+
+[[statement]]
+kind = "set"
+subject = "var:ha1089"
+fields = { "tags" = ["disability"] }
+evidence = "Identitetsfaktum anger samma källkolumn med annan ägare i en tidigare period.\ncatalog:occurrence:497938\ncatalog:occurrence:499481"
+
+[[statement]]
+kind = "set"
+subject = "var:langvarig-kronisk-sjukdom-svara-besvar"
+fields = { "sets" = [] }
+evidence = "Motpartens definition saknas.\ncatalog:occurrence:497758\ncatalog:occurrence:499366"
+
+[[statement]]
+kind = "set"
+subject = "var:langvarig-kronisk-sjukdom-svara-besvar"
+fields = { "tags" = ["health"] }
+evidence = "Motpartens definition saknas.\ncatalog:occurrence:497758\ncatalog:occurrence:499366"
+
+[[statement]]
+kind = "set"
+subject = "var:mer-an-ett-arbete"
+fields = { "sets" = [] }
+evidence = "Flera arbeten.\ncatalog:variable_text:50648:18628:20454"
+
+[[statement]]
+kind = "set"
+subject = "var:mer-an-ett-arbete"
+fields = { "tags" = ["employment"] }
+evidence = "Flera arbeten.\ncatalog:variable_text:50648:18628:20454"
+
+[[statement]]
+kind = "set"
+subject = "var:rullstol-i-bostad"
+fields = { "sets" = [] }
+evidence = "Frågan om svårighet att använda rullstol i bostaden är uppdelad efter period.\ncatalog:occurrence:498031\ncatalog:occurrence:500356"
+
+[[statement]]
+kind = "set"
+subject = "var:rullstol-i-bostad"
+fields = { "tags" = ["disability", "housing"] }
+evidence = "Frågan om svårighet att använda rullstol i bostaden är uppdelad efter period.\ncatalog:occurrence:498031\ncatalog:occurrence:500356"
+
+[[statement]]
+kind = "link"
+subject = "var:arv-eller-gavor-belopp"
+relation = "continues"
+object = "scb/ulf/arv-gavobelopp"
+at = "2010-01-01.."
+evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP129 (COS 2026-12-02, review of the merges: the population or definition changes at the boundary, so continues rather than merge): Moved opdef (2010-11) filters on an inheritance of at least 40 000 kr (EK0040); kept filters on any inheritance or gift per EK0040 with no amount; a filter threshold carried into the follow-up amount, and EK0040 itself is judged continues (P128). Sweep caveat reworded: the old threshold is not stated, so it is not asserted."
+caveat = "Från 2010 ställs frågan bara till den som fått arv på minst 40 000 kronor under de senaste 10 åren; till och med 2003 ställdes den till den som fått arv eller gåvor enligt filterfrågan EK0040."
+
+[[statement]]
+kind = "link"
+subject = "var:bildskarm-dator"
+relation = "continues"
+object = "scb/ulf/bildskarmsarbete"
+at = "2006-01-01.."
+evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP18 (COS 2026-12-02, review of the merges: the population or definition changes at the boundary, so continues rather than merge): Kept text: 'Endast direkt intervjuade. Från år 2006 har alla sysselsatta fått frågan'; the population asked widens exactly at the 2003/2006 boundary."
+caveat = "Till och med 2003 ställdes frågan bara till sysselsatta som intervjuades direkt; från 2006 ställs den till alla sysselsatta."
+
+[[statement]]
+kind = "link"
+subject = "var:bildskarm-dator-besvar"
+relation = "continues"
+object = "scb/ulf/for-mycket-arbete-vid-bildskarm"
+at = "2006-01-01.."
+evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP19 (COS 2026-12-02, review of the merges: the population or definition changes at the boundary, so continues rather than merge): Kept text: 'Endast direkt intervjuade. Från år 2006 har alla sysselsatta fått frågan'; same widening as its filter AM0911, at the boundary."
+caveat = "Till och med 2003 ställdes frågan bara till direkt intervjuade som arbetar vid bildskärm; från 2006 ställs den till alla sysselsatta som arbetar vid bildskärm."
+
+[[statement]]
+kind = "link"
+subject = "var:examen-universitet-hogskola"
+relation = "continues"
+object = "scb/ulf/examen-universitet"
+at = "2008-01-01.."
+evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP349 (COS 2026-12-02, review of the merges: the population or definition changes at the boundary, so continues rather than merge): Moved opdef: UTB012 asked only if the person studied at university; kept asks 'Har Ni examen från universitet?' with only the 2000-2001 exception noted; non-students go from asked (Nej) to not asked at 2008."
+caveat = "Från 2008 ställs frågan bara till den som har läst vid universitet eller högskola; till och med 2004 ställdes den till alla, utom under delar av 2000–2001."
+
+[[statement]]
+kind = "link"
+subject = "var:familjetyp-barn-under-18-ar"
+relation = "continues"
+object = "scb/ulf/familjetyp-barn-18ar"
+at = "2006-01-01.."
+evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP122 (COS 2026-12-02, review of the merges: the population or definition changes at the boundary, so continues rather than merge): Kept 1975-2004 'Familjetyp barn <= 18 år'; moved 2006+ 'där barnen är under 18 år'; the child age boundary moves although the code set is identical."
+caveat = "Från 2006 räknas barn under 18 år, till och med 2004 barn upp till och med 18 år."
+
+[[statement]]
+kind = "link"
+subject = "var:gar-i-skola-barn-6"
+relation = "continues"
+object = "scb/ulf/go0661"
+at = "2008-01-01.."
+evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP158 (COS 2026-12-02, review of the merges: the population or definition changes at the boundary, so continues rather than merge): Moved 2000-2004 'För barn 6-12 år'; kept 2008+ '5-12 år' with a separate 5-7 question; the writer's 'likely stale' has no source."
+caveat = "Från 2008 gäller frågan barn 5–12 år, 2000–2004 barn 6–12 år."
+
+[[statement]]
+kind = "link"
+subject = "var:go0161"
+relation = "continues"
+object = "scb/ulf/go0160"
+at = "2006-01-01.."
+evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP147 (COS 2026-12-02, review of the merges: the population or definition changes at the boundary, so continues rather than merge): Kept 1992-2004 'För barn 6-12 år'; moved 2006+ '5-12 år'; the writer's 'stale text' rests on another child's variable, not on this one's source."
+caveat = "Från 2006 gäller frågan barn 5–12 år, till och med 2004 barn 6–12 år."
+
+[[statement]]
+kind = "link"
+subject = "var:go0261"
+relation = "continues"
+object = "scb/ulf/go0260"
+at = "2006-01-01.."
+evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP149 (COS 2026-12-02, review of the merges: the population or definition changes at the boundary, so continues rather than merge): Kept 1992-2004 'För barn 6-12 år'; moved 2006+ '5-12 år'; 'likely stale' is unsourced."
+caveat = "Från 2006 gäller frågan barn 5–12 år, till och med 2004 barn 6–12 år."
+
+[[statement]]
+kind = "link"
+subject = "var:go0361"
+relation = "continues"
+object = "scb/ulf/go0360"
+at = "2006-01-01.."
+evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP151 (COS 2026-12-02, review of the merges: the population or definition changes at the boundary, so continues rather than merge): Kept 1992-2004 'För barn 6-12 år'; moved 2006+ '5-12 år'; 'likely stale' is unsourced."
+caveat = "Från 2006 gäller frågan barn 5–12 år, till och med 2004 barn 6–12 år."
+
+[[statement]]
+kind = "link"
+subject = "var:go0461"
+relation = "continues"
+object = "scb/ulf/go0460"
+at = "2006-01-01.."
+evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP153 (COS 2026-12-02, review of the merges: the population or definition changes at the boundary, so continues rather than merge): Kept 1992-2004 'För barn 6-12 år'; moved 2006+ '5-12 år'; 'likely stale' is unsourced."
+caveat = "Från 2006 gäller frågan barn 5–12 år, till och med 2004 barn 6–12 år."
+
+[[statement]]
+kind = "link"
+subject = "var:go0561"
+relation = "continues"
+object = "scb/ulf/go0560"
+at = "2006-01-01.."
+evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP155 (COS 2026-12-02, review of the merges: the population or definition changes at the boundary, so continues rather than merge): Kept 1992-2004 'För barn 6-12 år'; moved 2006+ '5-12 år'; 'likely stale' is unsourced."
+caveat = "Från 2006 gäller frågan barn 5–12 år, till och med 2004 barn 6–12 år."
+
+[[statement]]
+kind = "link"
+subject = "var:ha1009"
+relation = "continues"
+object = "scb/ulf/inkop-av-livsmedel"
+at = "2008-01-01.."
+evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP216 (COS 2026-12-02, review of the merges: the population or definition changes at the boundary, so continues rather than merge): Kept filter (1994-2004 text): impaired sight (HA0192), mobility (HA0684/HA0686) or age 75-84; moved 2008+ adds HA0165 (help due to illness), HA801 (carrying), HA800 (gripping) and 75+ with no upper bound; the population asked widens."
+caveat = "Från 2008 ställs frågan även till den som behöver hjälp på grund av sjukdom eller har svårt att bära eller gripa, inte bara till den som har nedsatt syn eller rörelseförmåga eller är 75–84 år."
+
+[[statement]]
+kind = "link"
+subject = "var:ha1029"
+relation = "continues"
+object = "scb/ulf/matlagning"
+at = "2008-01-01.."
+evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP217 (COS 2026-12-02, review of the merges: the population or definition changes at the boundary, so continues rather than merge): Kept 'Se var HA1009' (sight/mobility/75-84 selection); moved 2008+ filter adds illness, carrying and gripping conditions."
+caveat = "Från 2008 ställs frågan även till den som behöver hjälp på grund av sjukdom eller har svårt att bära eller gripa, inte bara till den som har nedsatt syn eller rörelseförmåga eller är 75–84 år."
+
+[[statement]]
+kind = "link"
+subject = "var:ha1049"
+relation = "continues"
+object = "scb/ulf/tvatt"
+at = "2008-01-01.."
+evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP218 (COS 2026-12-02, review of the merges: the population or definition changes at the boundary, so continues rather than merge): Kept 'Se var HA1009' (sight/mobility/75-84 selection); moved 2008+ filter adds illness, carrying and gripping conditions."
+caveat = "Från 2008 ställs frågan även till den som behöver hjälp på grund av sjukdom eller har svårt att bära eller gripa, inte bara till den som har nedsatt syn eller rörelseförmåga eller är 75–84 år."
+
+[[statement]]
+kind = "link"
+subject = "var:ha1069"
+relation = "continues"
+object = "scb/ulf/stadning"
+at = "2008-01-01.."
+evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP219 (COS 2026-12-02, review of the merges: the population or definition changes at the boundary, so continues rather than merge): Kept 'Se var HA1009' (sight/mobility/75-84 selection); moved 2008+ filter adds illness, carrying and gripping conditions."
+caveat = "Från 2008 ställs frågan även till den som behöver hjälp på grund av sjukdom eller har svårt att bära eller gripa, inte bara till den som har nedsatt syn eller rörelseförmåga eller är 75–84 år."
+
+[[statement]]
+kind = "link"
+subject = "var:ha1089"
+relation = "continues"
+object = "scb/ulf/stiga-upp"
+at = "2008-01-01.."
+evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP220 (COS 2026-12-02, review of the merges: the population or definition changes at the boundary, so continues rather than merge): Kept: asked if help needed with all of HA1069/1009/1029/1049, but in 2002, 2003 and Q3-4 2004 with at least 1 of the 4; moved 2008+: all five incl. shower/bath on the widened HA1069 selection. Sweep caveat's 'oftast' made precise."
+caveat = "Från 2008 ställs frågan bara till den som behöver hjälp med alla fem sysslorna städning, matinköp, matlagning, tvätt och dusch eller bad; 2002, 2003 och andra halvåret 2004 räckte hjälp med en av fyra sysslor, övriga år krävdes alla fyra."
+
+[[statement]]
+kind = "link"
+subject = "var:langvarig-kronisk-sjukdom-svara-besvar"
+relation = "continues"
+object = "scb/ulf/svara-besvar-plaga"
+at = "2008-01-01.."
+evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP164 (COS 2026-12-02, review of the merges: the population or definition changes at the boundary, so continues rather than merge): Kept defines the case as frequency 'hela tiden/ofta/då och då' plus severity for any stated diagnosis; moved defines it on long-term/chronic illness by severity only, and the illness base changed in 2008 (P162). Sweep caveat reworded to state each side's definition rather than assert the condition was dropped."
+caveat = "Från 2008 avser flaggan svåra eller mycket svåra besvär av långvarig eller kronisk sjukdom; till och med 2004 avsåg den besvär som fanns hela tiden, ofta eller då och då och var svåra eller mycket svåra för någon angiven diagnos."
+
+[[statement]]
+kind = "link"
+subject = "var:mer-an-ett-arbete"
+relation = "continues"
+object = "scb/ulf/mer-an-ett-arbete-up"
+at = "2021-01-01.."
+evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP264 (COS 2026-12-02, review of the merges: the population or definition changes at the boundary, so continues rather than merge): Moved opdef (2021-) includes values for the respondent and each household member 16+; kept (2008-2020) is the respondent only; the population covered changes at 2021."
+caveat = "Från 2021 innehåller variabeln uppgifter för urvalspersonen och varje hushållsmedlem 16 år och äldre, till och med 2020 bara för urvalspersonen."
+
+[[statement]]
+kind = "link"
+subject = "var:rullstol-i-bostad"
+relation = "continues"
+object = "scb/ulf/rullstol-svart-i-bostad"
+at = "2009-01-01.."
+evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP227 (COS 2026-12-02, review of the merges: the population or definition changes at the boundary, so continues rather than merge): Both sides state their filter: kept 'Om ja på någon av HA1691-HA1700, HA0692, HA0693'; moved: 65+ AND HA0690=1 AND (HA0684A=2 OR HA0686=2); the population asked changes. The calibration ruling cited by the writer should be rechecked against this."
+caveat = "Från 2009 ställs frågan bara till den som är 65 år eller äldre, använder hjälpmedel inomhus och inte kan stiga på en buss eller gå en kortare promenad; 1996–2004 ställdes den till den som svarat ja på någon av frågorna HA1691–HA1700, HA0692 eller HA0693."
