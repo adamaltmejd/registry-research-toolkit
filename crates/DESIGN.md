@@ -1210,9 +1210,11 @@ Rules:
   `{"items": [...], "next_cursor": ...}`. A list bounded by the request or the entity is
   a plain array. Cursors bind to the generation, so a stale cursor fails loudly. No
   offsets.
-  One exception (#2708): `show` pages a register's `variables`, and a provider's as one
-  list over its registers, lists bounded by the entity that the SPA needs whole (it
-  filters them client-side), and ULF alone has over 7,000. Over HTTP no `limit` is the whole list; the MCP tool sends `limit` 100
+  One exception (#2708): `show` pages a register's `variables`, a list bounded by the
+  register that the SPA needs whole (it filters it client-side), and ULF alone has over
+  7,000. With `limit` a provider lists each register briefly (fqid, name, one period
+  string, `table_count`, `variable_count`) instead of whole with its variables. Over
+  HTTP no `limit` is the whole summary; the MCP tool sends `limit` 100
   when the agent gives none, declared on the parameter (`Param::mcp_default`) and
   published as the tool schema's `default`. The operation is one implementation; only
   the absent value differs by transport. `variable_count` gives the whole count.

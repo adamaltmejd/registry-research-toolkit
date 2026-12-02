@@ -185,6 +185,16 @@ type RootShow = Extract<ShowNode, { kind: "root" }>;
 
 export type ProviderShow = Extract<ShowNode, { kind: "provider" }>;
 
+type ProviderRegister = RustSchemas["ShowProviderRegister"];
+
+/** A provider's registers, each whole with its variables: the SPA never sends
+ * `limit`, which turns them into brief entries (#2708). */
+export function wholeRegisters(provider: ProviderShow): ProviderRegister[] {
+  return provider.registers.filter(
+    (register): register is ProviderRegister => "variables" in register,
+  );
+}
+
 export type RegisterShow = Extract<ShowNode, { kind: "register" }>;
 
 export type TableShow = Extract<ShowNode, { kind: "table" }>;

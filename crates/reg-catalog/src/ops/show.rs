@@ -30,14 +30,15 @@ pub const OPERATIONS: &[Operation] = &[Operation {
         (`class/<family>`) or one of its versions lists its versions, each with its part \
         and the versions it succeeds, and the variables that use them, each with its rows \
         that carry the classification; `class` lists the classifications with their \
-        versions. No `ref` lists the providers, each with its registers. A register, and a \
-        provider over its registers, lists its variables in fqid order, `limit` at a time \
-        from `cursor`, with `variable_count` and `next_cursor`; a paged register leaves out \
-        its sets' member lists (`show` of the set has them). The MCP tool sends `limit` 100 \
-        unless given; over HTTP no `limit` is the whole list. `search` with \
-        `register=<ref>` finds a register's variables by name. Variables show curated \
-        metadata, with the provider's text only as a fallback. `evidence=true` adds the provider's original texts, column names, curation \
-        locators and linked documents.",
+        versions. No `ref` lists the providers, each with its registers. A register lists its \
+        variables in fqid order, `limit` at a time from `cursor`, with `variable_count` and \
+        `next_cursor`; with `limit` it leaves out its sets' member lists (`show` of the set \
+        has them). With `limit` a provider lists each register briefly (fqid, name, period, \
+        `table_count`, `variable_count`); `show` the register for its variables. The MCP \
+        tool sends `limit` 100 unless given; over HTTP no `limit` is the whole summary. \
+        `search` with `register=<ref>` finds a register's variables by name. Variables show \
+        curated metadata, with the provider's text only as a fallback. `evidence=true` adds \
+        the provider's original texts, column names, curation locators and linked documents.",
     params: &[
         Param::optional("ref", Type::Ref),
         Param::optional("evidence", Type::Boolean),
@@ -148,11 +149,9 @@ pub enum Show {
     Provider {
         fqid: String,
         name: String,
-        /// On a data holder's catalog, the holder's own registers too.
-        registers: Vec<ShowProviderRegister>,
-        /// The cursor of the next page of the registers' `variables`; null on the last.
-        #[schema(required = true)]
-        next_cursor: Option<String>,
+        /// On a data holder's catalog, the holder's own registers too. Each is whole
+        /// without `limit` (the SPA), and brief on a paged request (an agent's).
+        registers: Vec<ShowProviderEntry>,
     },
     Register {
         fqid: String,
@@ -384,6 +383,31 @@ pub struct ShowRegisterRef {
     not_orderable: bool,
 }
 
+/// A register in a provider's list: whole without `limit`, brief with it.
+#[derive(Serialize, ToSchema)]
+#[serde(untagged)]
+pub enum ShowProviderEntry {
+    Whole(ShowProviderRegister),
+    Brief(ShowProviderRegisterBrief),
+}
+
+/// A register in a paged provider list: what an agent needs to pick one; its own `show`
+/// pages its variables.
+#[derive(Serialize, ToSchema)]
+pub struct ShowProviderRegisterBrief {
+    fqid: String,
+    name: String,
+    /// The years its dated tables are delivered, in the period grammar (`2001..2019`,
+    /// comma-joined across gaps); `_default` when it has only timeless tables.
+    period: String,
+    /// As on the whole entry.
+    table_count: usize,
+    variable_count: usize,
+    /// As on `ShowRegisterRef`.
+    #[serde(skip_serializing_if = "super::is_false")]
+    not_orderable: bool,
+}
+
 /// A provider's register with its variables, so the provider alone lists every
 /// variable of its registers.
 #[derive(Serialize, ToSchema)]
@@ -397,10 +421,8 @@ pub struct ShowProviderRegister {
     /// How many of its tables deliver a listed variable: the tables its own `show`
     /// offers as a filter.
     table_count: usize,
-    /// How many variables the register serves, over every page.
+    /// How many variables the register serves.
     variable_count: usize,
-    /// Its served variables in fqid order: its part of the page asked for, or all without
-    /// `limit`. One page runs over the registers in pid order.
     variables: Vec<ShowProviderVariable>,
     /// As on `ShowRegisterRef`.
     #[serde(skip_serializing_if = "super::is_false")]
@@ -514,7 +536,11 @@ pub struct ShowSetFacet {
 
 fn show(server: &Server, params: &Params) -> Result<Value, Error> {
     let evidence = flag(params, "evidence")?;
+    let paging = Paging::of(server, params)?;
     if params.get("ref").is_some_and(|r| *r == "class") {
+        if params.get("cursor").is_some() {
+            return Err(Error::invalid_parameter("cursor"));
+        }
         let families = class_families(server)?;
         return Ok(serde_json::to_value(Show::ClassFamilies { families }).expect("Show serializes"));
     }
@@ -539,8 +565,8 @@ fn show(server: &Server, params: &Params) -> Result<Value, Error> {
         Some(value) => {
             let entity = refs::resolve(&conn, value)?;
             match entity.kind.as_str() {
-                "provider" => provider(server, params, &conn, &entity)?,
-                "register" => register(server, params, &conn, &entity)?,
+                "provider" => provider(server, &paging, &conn, &entity)?,
+                "register" => register(server, params, &paging, &conn, &entity)?,
                 "table" => table(server, &conn, &entity)?,
                 "variable" => variable(server, &conn, &entity, evidence)?,
                 "set" => set(server, &conn, &entity)?,
@@ -554,11 +580,8 @@ fn show(server: &Server, params: &Params) -> Result<Value, Error> {
             }
         }
     };
-    // Only a register and a provider have a variable list to page. `limit` elsewhere
-    // bounds nothing (the MCP tool always sends one), but a cursor there continues nothing.
-    if params.get("cursor").is_some()
-        && !matches!(shown, Show::Register { .. } | Show::Provider { .. })
-    {
+    // Only a register has a list to page; a cursor elsewhere continues nothing.
+    if params.get("cursor").is_some() && !matches!(shown, Show::Register { .. }) {
         return Err(Error::invalid_parameter("cursor"));
     }
     Ok(serde_json::to_value(shown).expect("Show serializes"))
@@ -642,14 +665,10 @@ fn union_by_fqid<T>(base: &mut Vec<T>, extra: Vec<T>, fqid: impl Fn(&T) -> &Stri
     base.sort_by(|a, b| fqid(a).cmp(fqid(b)));
 }
 
-/// A register's delivered periods: in steward mode the years it is held, else the merged
+/// A register's delivered spans, merged: in steward mode the years it is held, else the merged
 /// spans of its dated (not timeless) tables.
-fn register_periods(
-    server: &Server,
-    conn: &Connection,
-    register: &str,
-) -> Result<Vec<Period>, Error> {
-    let spans: Vec<reg_core::days::Span> = match server.catalog.held_spans("register", register) {
+fn register_spans(server: &Server, conn: &Connection, register: &str) -> Result<Vec<Span>, Error> {
+    let spans: Vec<Span> = match server.catalog.held_spans("register", register) {
         Some(held) => held.to_vec(),
         None => rows(
             conn,
@@ -660,15 +679,15 @@ fn register_periods(
             |row| Ok((row.get(0)?, row.get(1)?)),
         )?,
     };
-    Ok(reg_core::days::merge(spans)
-        .into_iter()
-        .map(|(start, end)| server.period(start, end))
-        .collect())
+    Ok(reg_core::days::merge(spans))
 }
 
+/// A provider and its registers: each whole without `limit` (the SPA's page and
+/// variable column), brief on a paged request, where the register's own `show` pages
+/// its variables.
 fn provider(
     server: &Server,
-    params: &Params,
+    paging: &Paging,
     conn: &Connection,
     entity: &Entity,
 ) -> Result<Show, Error> {
@@ -678,55 +697,60 @@ fn provider(
         |row| row.get(0),
     )?;
     let extra = server.catalog.connect_holdings()?;
-    let mut registers: Vec<ShowProviderRegister> =
-        served_registers(server, conn, extra.as_ref(), Some(&entity.pid))?
-            .remove(&entity.pid)
-            .unwrap_or_default()
-            .into_iter()
-            .map(|register| {
-                let variables = served_variables(server, conn, extra.as_ref(), &register.fqid)?;
-                // The register page's table filter offers the served tables a served
-                // variable sits in (`served_variables` keeps only those memberships).
-                let tables: BTreeSet<&String> = variables.iter().flat_map(|v| &v.tables).collect();
-                Ok(ShowProviderRegister {
-                    description: register_description(conn, extra.as_ref(), &register.fqid)?,
-                    table_count: tables.len(),
+    let registers = served_registers(server, conn, extra.as_ref(), Some(&entity.pid))?
+        .remove(&entity.pid)
+        .unwrap_or_default()
+        .into_iter()
+        .map(|register| {
+            let variables = served_variables(server, conn, extra.as_ref(), &register.fqid)?;
+            // The register page's table filter offers the served tables a served
+            // variable sits in (`served_variables` keeps only those memberships).
+            let table_count = variables
+                .iter()
+                .flat_map(|v| &v.tables)
+                .collect::<BTreeSet<_>>()
+                .len();
+            let spans = register_spans(server, conn, &register.fqid)?;
+            if paging.limit.is_some() {
+                return Ok(ShowProviderEntry::Brief(ShowProviderRegisterBrief {
+                    period: if spans.is_empty() {
+                        "_default".to_owned()
+                    } else {
+                        server.period_text(&spans)
+                    },
+                    table_count,
                     variable_count: variables.len(),
-                    variables: variables
-                        .into_iter()
-                        .map(|v| ShowProviderVariable {
-                            fqid: v.fqid,
-                            name: v.name,
-                            period: v.period,
-                        })
-                        .collect(),
-                    periods: register_periods(server, conn, &register.fqid)?,
                     not_orderable: register.not_orderable,
                     fqid: register.fqid,
                     name: register.name,
-                })
-            })
-            .collect::<Result<_, Error>>()?;
-    // One list over the registers in pid order, each register's variables in fqid order;
-    // each register keeps its slice of the page.
-    let listed: Vec<(usize, ShowProviderVariable)> = registers
-        .iter_mut()
-        .enumerate()
-        .flat_map(|(i, register)| {
-            std::mem::take(&mut register.variables)
-                .into_iter()
-                .map(move |v| (i, v))
+                }));
+            }
+            Ok(ShowProviderEntry::Whole(ShowProviderRegister {
+                description: register_description(conn, extra.as_ref(), &register.fqid)?,
+                table_count,
+                variable_count: variables.len(),
+                variables: variables
+                    .into_iter()
+                    .map(|v| ShowProviderVariable {
+                        fqid: v.fqid,
+                        name: v.name,
+                        period: v.period,
+                    })
+                    .collect(),
+                periods: spans
+                    .into_iter()
+                    .map(|(start, end)| server.period(start, end))
+                    .collect(),
+                not_orderable: register.not_orderable,
+                fqid: register.fqid,
+                name: register.name,
+            }))
         })
-        .collect();
-    let (listed, next_cursor) = page(server, params, listed)?;
-    for (i, variable) in listed {
-        registers[i].variables.push(variable);
-    }
+        .collect::<Result<_, Error>>()?;
     Ok(Show::Provider {
         fqid: entity.pid.clone(),
         name,
         registers,
-        next_cursor,
     })
 }
 
@@ -757,6 +781,7 @@ fn register_description(
 fn register(
     server: &Server,
     params: &Params,
+    paging: &Paging,
     conn: &Connection,
     entity: &Entity,
 ) -> Result<Show, Error> {
@@ -772,7 +797,7 @@ fn register(
     let extra = server.catalog.connect_holdings()?;
     let variables = served_variables(server, conn, extra.as_ref(), &entity.pid)?;
     let variable_count = variables.len();
-    let (variables, next_cursor) = page(server, params, variables)?;
+    let (variables, next_cursor) = paging.page(server, params, variables);
     let (mut sets, mut tags) = groupings(conn, &entity.pid)?;
     // Steward mode: tables the steward defines inside a reference register join it;
     // a pid both origins define keeps the reference row.
@@ -791,7 +816,7 @@ fn register(
     // request (`limit`) drops the member lists: the SPA, which folds the list by them,
     // reads the whole list, and an agent reads members on the set's `show`.
     tables.retain(|t| server.catalog.shows("table", &t.fqid));
-    let paged = params.get("limit").is_some();
+    let paged = paging.limit.is_some();
     for set in &mut sets {
         set.members = set.members.take().filter(|_| !paged).map(|mut members| {
             members.retain(|member| server.catalog.serves("variable", member));
@@ -831,26 +856,48 @@ fn register(
     })
 }
 
-/// A page of a register's or provider's variables from `cursor`, `limit` long, and the
-/// cursor of the next one; without `limit` the rest of the list (the SPA reads it whole).
-fn page<T>(
-    server: &Server,
-    params: &Params,
-    variables: Vec<T>,
-) -> Result<(Vec<T>, Option<String>), Error> {
-    let limit = params
-        .get("limit")
-        .map(|_| super::limit(params))
-        .transpose()?;
-    let offset = cursor::start(server, params, "cursor", "", usize::MAX)?.map_or(0, |(o, _)| o);
-    let Some(limit) = limit else {
-        return Ok((variables.into_iter().skip(offset).collect(), None));
-    };
-    let mut page: Vec<_> = variables.into_iter().skip(offset).take(limit + 1).collect();
-    let next_cursor = cursor::next(&mut page, limit, |_| {
-        Some(cursor::token(server, params, "", offset + limit, ""))
-    });
-    Ok((page, next_cursor))
+/// A `show` request's `limit` (absent: the whole list, as the SPA reads it) and the offset
+/// its `cursor` continues from. Read before the ref resolves, so a cursor from another
+/// generation is `stale_cursor` even when its register is gone, and checked on every
+/// kind, though only a register's `variables` are paged.
+struct Paging {
+    limit: Option<usize>,
+    offset: usize,
+}
+
+/// What `show`'s cursors add to their request context, so another operation's cursor
+/// over the same ref is not one of `show`'s.
+const CURSOR_SCOPE: &str = "show";
+
+impl Paging {
+    fn of(server: &Server, params: &Params) -> Result<Self, Error> {
+        let limit = params
+            .get("limit")
+            .map(|_| super::limit(params))
+            .transpose()?;
+        let offset = cursor::start(server, params, "cursor", CURSOR_SCOPE, usize::MAX)?
+            .map_or(0, |(o, _)| o);
+        Ok(Self { limit, offset })
+    }
+
+    /// The page of `items` and the cursor of the next one; without `limit` the rest.
+    fn page<T>(&self, server: &Server, params: &Params, items: Vec<T>) -> (Vec<T>, Option<String>) {
+        let rest = items.into_iter().skip(self.offset);
+        let Some(limit) = self.limit else {
+            return (rest.collect(), None);
+        };
+        let mut page: Vec<_> = rest.take(limit + 1).collect();
+        let next_cursor = cursor::next(&mut page, limit, |_| {
+            Some(cursor::token(
+                server,
+                params,
+                CURSOR_SCOPE,
+                self.offset + limit,
+                "",
+            ))
+        });
+        (page, next_cursor)
+    }
 }
 
 /// A register's sets and its variables' tags in one origin, by the register's public

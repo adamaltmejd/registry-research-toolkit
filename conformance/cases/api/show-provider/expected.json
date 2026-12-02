@@ -51,10 +51,9 @@
             }
           ]
         }
-      ],
-      "/data/next_cursor": null
+      ]
     },
-    "keys": {"/data": ["fqid", "kind", "name", "next_cursor", "registers"]}
+    "keys": {"/data": ["fqid", "kind", "name", "registers"]}
   },
   {
     "status": 200,
@@ -83,17 +82,16 @@
   {
     "status": 200,
     "json": {
-      "/data/registers/*/variable_count": [4, 1],
-      "/data/registers/0/variables/*/fqid": ["demo/reg2/inkomstbrutto", "demo/reg2/kon", "demo/reg2/lopnr"],
-      "/data/registers/1/variables": []
-    }
+      "/data/registers": [
+        {"fqid": "demo/reg2", "name": "Andra registret", "period": "2019..2020", "table_count": 2, "variable_count": 4},
+        {"fqid": "demo/reg3", "name": "Tredje registret", "period": "2018..2020", "table_count": 1, "variable_count": 1}
+      ]
+    },
+    "keys": {"/data": ["fqid", "kind", "name", "registers"]}
   },
   {
-    "status": 200,
-    "json": {
-      "/data/registers/0/variables/*/fqid": ["demo/reg2/storlek"],
-      "/data/registers/1/variables/*/fqid": ["demo/reg3/kon"],
-      "/data/next_cursor": null
-    }
+    "status": 409,
+    "json": {"/error/code": "stale_cursor"},
+    "keys": {"/error/fields": ["generation"]}
   }
 ]

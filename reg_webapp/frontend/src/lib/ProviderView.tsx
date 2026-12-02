@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { Context, ProviderShow } from "./api";
+import { type Context, type ProviderShow, wholeRegisters } from "./api";
 import styles from "./CatalogNodeView.module.css";
 import { catalogHref, leafSlug, rankFilter, sortedRegisters } from "./catalog";
 import { segmentYears } from "./catalog_period";
@@ -30,7 +30,7 @@ export function ProviderView({
   const study = studyWindow(draft);
   const catalogBounds = windowBounds(context);
   const bounds = [catalogBounds.min, catalogBounds.max] as const;
-  const registers = sortedRegisters(node.registers).map((register) => ({
+  const registers = sortedRegisters(wholeRegisters(node)).map((register) => ({
     register,
     years: datedYearRuns(
       register.periods.map((period) => ({ period })),

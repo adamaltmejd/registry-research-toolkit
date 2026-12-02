@@ -1,5 +1,5 @@
 import { type ComponentProps, useCallback, useMemo, useState } from "react";
-import type { RegisterShow } from "./api";
+import { type RegisterShow, wholeRegisters } from "./api";
 import styles from "./CatalogNodeView.module.css";
 import {
   catalogHref,
@@ -275,7 +275,7 @@ function useProviderColumn(
   // virtualizer's layout cache, on every render (4,378 rows on /catalog/scb).
   const sections = useMemo(
     (): ColumnSection[] =>
-      sortedRegisters(provider?.registers ?? []).map((node) => {
+      sortedRegisters(provider ? wholeRegisters(provider) : []).map((node) => {
         const variables = sortedVariables(node);
         const items = variableItems(
           variables,
@@ -287,7 +287,7 @@ function useProviderColumn(
     [provider, needle],
   );
   if (providerFqid === null) return null;
-  const size = (provider?.registers ?? []).reduce(
+  const size = (provider ? wholeRegisters(provider) : []).reduce(
     (sum, node) => sum + node.variables.length,
     0,
   );

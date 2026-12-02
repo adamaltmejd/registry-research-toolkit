@@ -11,7 +11,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Describe a provider, register, table, variable, set or classification by id or name (a set only by `set/<provider>/<register>/<slug>`; it carries each member's whole `segments` list, so no `segments` call per member is needed). A classification (`class/<family>`) or one of its versions lists its versions, each with its part and the versions it succeeds, and the variables that use them, each with its rows that carry the classification; `class` lists the classifications with their versions. No `ref` lists the providers, each with its registers. A register, and a provider over its registers, lists its variables in fqid order, `limit` at a time from `cursor`, with `variable_count` and `next_cursor`; a paged register leaves out its sets' member lists (`show` of the set has them). The MCP tool sends `limit` 100 unless given; over HTTP no `limit` is the whole list. `search` with `register=<ref>` finds a register's variables by name. Variables show curated metadata, with the provider's text only as a fallback. `evidence=true` adds the provider's original texts, column names, curation locators and linked documents. */
+        /** @description Describe a provider, register, table, variable, set or classification by id or name (a set only by `set/<provider>/<register>/<slug>`; it carries each member's whole `segments` list, so no `segments` call per member is needed). A classification (`class/<family>`) or one of its versions lists its versions, each with its part and the versions it succeeds, and the variables that use them, each with its rows that carry the classification; `class` lists the classifications with their versions. No `ref` lists the providers, each with its registers. A register lists its variables in fqid order, `limit` at a time from `cursor`, with `variable_count` and `next_cursor`; with `limit` it leaves out its sets' member lists (`show` of the set has them). With `limit` a provider lists each register briefly (fqid, name, period, `table_count`, `variable_count`); `show` the register for its variables. The MCP tool sends `limit` 100 unless given; over HTTP no `limit` is the whole summary. `search` with `register=<ref>` finds a register's variables by name. Variables show curated metadata, with the provider's text only as a fallback. `evidence=true` adds the provider's original texts, column names, curation locators and linked documents. */
         get: operations["show_without_ref"];
         put?: never;
         post?: never;
@@ -28,7 +28,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Describe a provider, register, table, variable, set or classification by id or name (a set only by `set/<provider>/<register>/<slug>`; it carries each member's whole `segments` list, so no `segments` call per member is needed). A classification (`class/<family>`) or one of its versions lists its versions, each with its part and the versions it succeeds, and the variables that use them, each with its rows that carry the classification; `class` lists the classifications with their versions. No `ref` lists the providers, each with its registers. A register, and a provider over its registers, lists its variables in fqid order, `limit` at a time from `cursor`, with `variable_count` and `next_cursor`; a paged register leaves out its sets' member lists (`show` of the set has them). The MCP tool sends `limit` 100 unless given; over HTTP no `limit` is the whole list. `search` with `register=<ref>` finds a register's variables by name. Variables show curated metadata, with the provider's text only as a fallback. `evidence=true` adds the provider's original texts, column names, curation locators and linked documents. */
+        /** @description Describe a provider, register, table, variable, set or classification by id or name (a set only by `set/<provider>/<register>/<slug>`; it carries each member's whole `segments` list, so no `segments` call per member is needed). A classification (`class/<family>`) or one of its versions lists its versions, each with its part and the versions it succeeds, and the variables that use them, each with its rows that carry the classification; `class` lists the classifications with their versions. No `ref` lists the providers, each with its registers. A register lists its variables in fqid order, `limit` at a time from `cursor`, with `variable_count` and `next_cursor`; with `limit` it leaves out its sets' member lists (`show` of the set has them). With `limit` a provider lists each register briefly (fqid, name, period, `table_count`, `variable_count`); `show` the register for its variables. The MCP tool sends `limit` 100 unless given; over HTTP no `limit` is the whole summary. `search` with `register=<ref>` finds a register's variables by name. Variables show curated metadata, with the provider's text only as a fallback. `evidence=true` adds the provider's original texts, column names, curation locators and linked documents. */
         get: operations["show"];
         put?: never;
         post?: never;
@@ -1290,10 +1290,11 @@ export interface components {
             /** @enum {string} */
             kind: "provider";
             name: string;
-            /** @description The cursor of the next page of the registers' `variables`; null on the last. */
-            next_cursor: string | null;
-            /** @description On a data holder's catalog, the holder's own registers too. */
-            registers: components["schemas"]["ShowProviderRegister"][];
+            /**
+             * @description On a data holder's catalog, the holder's own registers too. Each is whole
+             *     without `limit` (the SPA), and brief on a paged request (an agent's).
+             */
+            registers: components["schemas"]["ShowProviderEntry"][];
         } | {
             description: string | null;
             fqid: string;
@@ -1465,6 +1466,8 @@ export interface components {
             fqid: string;
             name: string;
         };
+        /** @description A register in a provider's list: whole without `limit`, brief with it. */
+        ShowProviderEntry: components["schemas"]["ShowProviderRegister"] | components["schemas"]["ShowProviderRegisterBrief"];
         /**
          * @description A root provider, with its registers as its provider summary lists them, so the
          *     root alone draws the whole register list (#2232).
@@ -1492,13 +1495,27 @@ export interface components {
              *     offers as a filter.
              */
             table_count: number;
-            /** @description How many variables the register serves, over every page. */
+            /** @description How many variables the register serves. */
             variable_count: number;
-            /**
-             * @description Its served variables in fqid order: its part of the page asked for, or all without
-             *     `limit`. One page runs over the registers in pid order.
-             */
             variables: components["schemas"]["ShowProviderVariable"][];
+        };
+        /**
+         * @description A register in a paged provider list: what an agent needs to pick one; its own `show`
+         *     pages its variables.
+         */
+        ShowProviderRegisterBrief: {
+            fqid: string;
+            name: string;
+            /** @description As on `ShowRegisterRef`. */
+            not_orderable?: boolean;
+            /**
+             * @description The years its dated tables are delivered, in the period grammar (`2001..2019`,
+             *     comma-joined across gaps); `_default` when it has only timeless tables.
+             */
+            period: string;
+            /** @description As on the whole entry. */
+            table_count: number;
+            variable_count: number;
         };
         /**
          * @description A variable in a provider's register list: what the list shows (the name, and the
