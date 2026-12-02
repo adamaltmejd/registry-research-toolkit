@@ -31,6 +31,7 @@ Everything the project writes on MONA stays inside it.
   run.R                 uploaded once; submitted to the batch runner
   run.Rout              the batch log; stays on MONA
   src\                  every file from the local src/, replaced by each batch
+  data\                 every file from the local data/, uploaded when it changes
   output\
     export\             only after a gate pass: the schema's files and receipt.json
     review\             the same tables as CSV, to read on MONA; not exported
@@ -53,8 +54,11 @@ Everything the project writes on MONA stays inside it.
 3. **A batch.** The agent finishes the batch locally: a mock run from a clean commit
    that ends in a gate pass and prints a source id. The researcher uploads every file
    in `src/`, empties the project's `src\` on MONA and moves the uploaded files from the
-   inbox into it (and `run.R` beside it, the first time), then submits `run.R`. Emptying
-   first matters: every R file in `src\` is loaded, a removed one included.
+   inbox into it (and `run.R` beside it, the first time; a new or changed file from
+   `data/` into `data\`, and a file removed from `data/` deleted from `data\`), then
+   submits `run.R`. Emptying first matters: a run stops on a file in `src\` that
+   `SRC_FILES` in `src/pipeline.R` does not list, a removed one included. The source id
+   covers every file in `data\`, a retired one too.
 4. **The run** reads `PXXXX_Data`, creates or extends the cell keys, builds the
    pipeline and ends with the export gate ([export-gate.md](export-gate.md)).
    Any failure, a refused gate included, leaves no `export\`. The researcher tells the

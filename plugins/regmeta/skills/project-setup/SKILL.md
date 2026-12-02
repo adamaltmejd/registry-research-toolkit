@@ -60,6 +60,7 @@ Add no remote and push nothing unless the user asks.
 AGENTS.md  RESEARCH.md  project_data.json  run.R
 rproject.toml  rv/  .Rprofile  air.toml  jarl.toml    local R tooling
 src/       flat, text only: what runs on the server
+data/      flat, text only: reference files the project writes (when it has one)
 tests/     local tests on small fixtures
 output/    a run's export, review copies, manifest and diagnostics (ignored)
 results/   approved real exports, by date
@@ -116,7 +117,9 @@ theirs to write (`references/export-gate.md` in the `research` skill, "A Python 
 Do the same steps around the code that is there, in dialogue with the user:
 
 1. List the code files and what each does. Propose where each goes: what runs on the
-   server into `src/` (flat, no subfolders), tests into `tests/`, the rest left alone.
+   server into `src/` (flat, no subfolders; one file per question, a few shared area
+   files, each listed in `SRC_FILES` in `src/pipeline.R`), reference files the project
+   wrote into `data/`, tests into `tests/`, the rest left alone.
 2. Agree on the plan before moving anything. Move one group at a time, fix the paths the
    move breaks, and commit each step.
 3. Do not rewrite an analysis. Wiring existing code into `src/pipeline.R` and the

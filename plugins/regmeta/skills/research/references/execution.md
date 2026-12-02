@@ -49,11 +49,12 @@ bytes. A Python pipeline runs the gate as a separate `Rscript` step after it
 ([export-gate.md](export-gate.md)). What leaves is the zip of `output/export/` (the
 schema's Parquet files and `receipt.json`), never `.diagnostics/`, the review copies or
 staging. Verify accepted formats and runtime before claiming compatibility; do not
-concatenate modules into one file. Small nonpersonal lookup files the pipeline needs
-go in `src/` as text.
+concatenate modules into one file. Small nonpersonal reference files the project writes
+(a country key) go in `data/` as text, uploaded once to the project folder's `data\`
+and again when one changes; never in `src/`.
 
-There is no Git on MONA. The run writes the hash of `run.R` and of every file in `src/`
-to `output/run_manifest.json` and prints a short source id. A mock run from a clean
+There is no Git on MONA. The run writes the hash of `run.R` and of every file in `src/` and
+`data/` to `output/run_manifest.json` and prints a short source id. A mock run from a clean
 local checkout prints the same id for the same files, which names the commit that ran.
 Missing packages install from MONA's own mirror in the run's preparation step; nothing
 else is downloaded during a run.
