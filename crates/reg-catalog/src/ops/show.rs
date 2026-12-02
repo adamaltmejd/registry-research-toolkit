@@ -15,7 +15,7 @@ use reg_core::days::Span;
 
 use super::{
     Cache, HeldClip, HeldSpace, HeldSpan, Operation, Param, Params, Period, Server, Type,
-    component, flag,
+    component, cursor, flag,
 };
 use crate::holdings::NotOrderable;
 use crate::{Error, rows};
@@ -30,12 +30,20 @@ pub const OPERATIONS: &[Operation] = &[Operation {
         (`class/<family>`) or one of its versions lists its versions, each with its part \
         and the versions it succeeds, and the variables that use them, each with its rows \
         that carry the classification; `class` lists the classifications with their \
-        versions. No `ref` lists the providers, each with its registers. Variables show curated metadata, with the provider's text only as a \
-        fallback. `evidence=true` adds the provider's original texts, column names, curation \
-        locators and linked documents.",
+        versions. No `ref` lists the providers, each with its registers. A register lists its \
+        variables in fqid order, `limit` at a time from `cursor`, with `variable_count` and \
+        `next_cursor`; with `limit` it leaves out its sets' member lists (`show` of the set \
+        has them). With `limit` a provider lists each register briefly (fqid, name, period, \
+        `table_count`, `variable_count`); `show` the register for its variables. The MCP \
+        tool sends `limit` 100 unless given; over HTTP no `limit` is the whole summary. \
+        `search` with `register=<ref>` finds a register's variables by name. Variables show \
+        curated metadata, with the provider's text only as a fallback. `evidence=true` adds \
+        the provider's original texts, column names, curation locators and linked documents.",
     params: &[
         Param::optional("ref", Type::Ref),
         Param::optional("evidence", Type::Boolean),
+        Param::optional("limit", Type::Limit).mcp_default("100"),
+        Param::optional("cursor", Type::Cursor),
     ],
     cache: Cache::Minute,
     run: show,
@@ -141,8 +149,9 @@ pub enum Show {
     Provider {
         fqid: String,
         name: String,
-        /// On a data holder's catalog, the holder's own registers too.
-        registers: Vec<ShowProviderRegister>,
+        /// On a data holder's catalog, the holder's own registers too. Each is whole
+        /// without `limit` (the SPA), and brief on a paged request (an agent's).
+        registers: Vec<ShowProviderEntry>,
     },
     Register {
         fqid: String,
@@ -151,7 +160,13 @@ pub enum Show {
         description: Option<String>,
         period: Period,
         tables: Vec<ShowTable>,
+        /// The served variables in fqid order: the page asked for, or all without `limit`.
         variables: Vec<ShowVariableRef>,
+        /// How many variables the register serves, over every page.
+        variable_count: usize,
+        /// The cursor of the next page of `variables`; null on the last.
+        #[schema(required = true)]
+        next_cursor: Option<String>,
         /// The register's curated sets (groups), in id order.
         sets: Vec<ShowRegisterSet>,
         /// The union of its variables' tags, in public-id order.
@@ -368,6 +383,31 @@ pub struct ShowRegisterRef {
     not_orderable: bool,
 }
 
+/// A register in a provider's list: whole without `limit`, brief with it.
+#[derive(Serialize, ToSchema)]
+#[serde(untagged)]
+pub enum ShowProviderEntry {
+    Whole(ShowProviderRegister),
+    Brief(ShowProviderRegisterBrief),
+}
+
+/// A register in a paged provider list: what an agent needs to pick one; its own `show`
+/// pages its variables.
+#[derive(Serialize, ToSchema)]
+pub struct ShowProviderRegisterBrief {
+    fqid: String,
+    name: String,
+    /// The years its dated tables are delivered, in the period grammar (`2001..2019`,
+    /// comma-joined across gaps); `_default` when it has only timeless tables.
+    period: String,
+    /// As on the whole entry.
+    table_count: usize,
+    variable_count: usize,
+    /// As on `ShowRegisterRef`.
+    #[serde(skip_serializing_if = "super::is_false")]
+    not_orderable: bool,
+}
+
 /// A provider's register with its variables, so the provider alone lists every
 /// variable of its registers.
 #[derive(Serialize, ToSchema)]
@@ -381,6 +421,8 @@ pub struct ShowProviderRegister {
     /// How many of its tables deliver a listed variable: the tables its own `show`
     /// offers as a filter.
     table_count: usize,
+    /// How many variables the register serves.
+    variable_count: usize,
     variables: Vec<ShowProviderVariable>,
     /// As on `ShowRegisterRef`.
     #[serde(skip_serializing_if = "super::is_false")]
@@ -454,8 +496,11 @@ pub struct ShowMembership {
 pub struct ShowRegisterSet {
     fqid: String,
     name: String,
-    /// The members' variable fqids, in public-id order.
-    members: Vec<String>,
+    /// The members' variable fqids, in public-id order. Absent on a paged request (with
+    /// `limit`): `show` of the set lists them.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[schema(nullable = false)]
+    members: Option<Vec<String>>,
 }
 
 /// A set's distinguishing axis, in curated order.
@@ -491,16 +536,33 @@ pub struct ShowSetFacet {
 
 fn show(server: &Server, params: &Params) -> Result<Value, Error> {
     let evidence = flag(params, "evidence")?;
+    // `limit` is checked on every kind, though only a register's `variables` are paged
+    // and a provider turns brief under it. A cursor continues a register only: elsewhere
+    // it is invalid_parameter, once its generation is checked before the ref resolves
+    // (a cursor whose register a later generation dropped is stale_cursor).
+    let limit = params
+        .get("limit")
+        .map(|_| super::limit(params))
+        .transpose()?;
+    let cursor = params.get("cursor").is_some();
+    let refuse_cursor = || Err(Error::invalid_parameter("cursor"));
     if params.get("ref").is_some_and(|r| *r == "class") {
+        if cursor {
+            return refuse_cursor();
+        }
         let families = class_families(server)?;
         return Ok(serde_json::to_value(Show::ClassFamilies { families }).expect("Show serializes"));
     }
+    cursor::fresh(server, params, "cursor")?;
     let conn = match params.get("ref") {
         Some(value) => server.catalog.connect_for_shown_ref(value)?,
         None => server.catalog.connect()?,
     };
     let shown = match params.get("ref") {
         None => {
+            if cursor {
+                return refuse_cursor();
+            }
             let extra = server.catalog.connect_holdings()?;
             let mut providers = provider_refs(&conn)?;
             if let Some(extra) = &extra {
@@ -515,9 +577,16 @@ fn show(server: &Server, params: &Params) -> Result<Value, Error> {
         }
         Some(value) => {
             let entity = refs::resolve(&conn, value)?;
+            if cursor && entity.kind != "register" {
+                return refuse_cursor();
+            }
             match entity.kind.as_str() {
-                "provider" => provider(server, &conn, &entity)?,
-                "register" => register(server, &conn, &entity)?,
+                "provider" => provider(server, limit.is_some(), &conn, &entity)?,
+                "register" => {
+                    let offset = cursor::start(server, params, "cursor", CURSOR_SCOPE, usize::MAX)?
+                        .map_or(0, |(o, _)| o);
+                    register(server, params, &Paging { limit, offset }, &conn, &entity)?
+                }
                 "table" => table(server, &conn, &entity)?,
                 "variable" => variable(server, &conn, &entity, evidence)?,
                 "set" => set(server, &conn, &entity)?,
@@ -612,14 +681,10 @@ fn union_by_fqid<T>(base: &mut Vec<T>, extra: Vec<T>, fqid: impl Fn(&T) -> &Stri
     base.sort_by(|a, b| fqid(a).cmp(fqid(b)));
 }
 
-/// A register's delivered periods: in steward mode the years it is held, else the merged
+/// A register's delivered spans, merged: in steward mode the years it is held, else the merged
 /// spans of its dated (not timeless) tables.
-fn register_periods(
-    server: &Server,
-    conn: &Connection,
-    register: &str,
-) -> Result<Vec<Period>, Error> {
-    let spans: Vec<reg_core::days::Span> = match server.catalog.held_spans("register", register) {
+fn register_spans(server: &Server, conn: &Connection, register: &str) -> Result<Vec<Span>, Error> {
+    let spans: Vec<Span> = match server.catalog.held_spans("register", register) {
         Some(held) => held.to_vec(),
         None => rows(
             conn,
@@ -630,13 +695,18 @@ fn register_periods(
             |row| Ok((row.get(0)?, row.get(1)?)),
         )?,
     };
-    Ok(reg_core::days::merge(spans)
-        .into_iter()
-        .map(|(start, end)| server.period(start, end))
-        .collect())
+    Ok(reg_core::days::merge(spans))
 }
 
-fn provider(server: &Server, conn: &Connection, entity: &Entity) -> Result<Show, Error> {
+/// A provider and its registers: each whole without `limit` (the SPA's page and
+/// variable column), brief on a paged request, where the register's own `show` pages
+/// its variables.
+fn provider(
+    server: &Server,
+    brief: bool,
+    conn: &Connection,
+    entity: &Entity,
+) -> Result<Show, Error> {
     let name = conn.query_row(
         "SELECT n.body FROM provider p JOIN text n ON n.id = p.name_text WHERE p.id = ?",
         [entity.id],
@@ -648,13 +718,33 @@ fn provider(server: &Server, conn: &Connection, entity: &Entity) -> Result<Show,
         .unwrap_or_default()
         .into_iter()
         .map(|register| {
-            let variables = served_variables(server, conn, extra.as_ref(), &register.fqid)?;
+            let variables = served_variables(server, conn, extra.as_ref(), &register.fqid, None)?;
             // The register page's table filter offers the served tables a served
             // variable sits in (`served_variables` keeps only those memberships).
-            let tables: BTreeSet<&String> = variables.iter().flat_map(|v| &v.tables).collect();
-            Ok(ShowProviderRegister {
+            let table_count = variables
+                .iter()
+                .flat_map(|v| &v.tables)
+                .collect::<BTreeSet<_>>()
+                .len();
+            let spans = register_spans(server, conn, &register.fqid)?;
+            if brief {
+                return Ok(ShowProviderEntry::Brief(ShowProviderRegisterBrief {
+                    period: if spans.is_empty() {
+                        "_default".to_owned()
+                    } else {
+                        server.period_text(&spans)
+                    },
+                    table_count,
+                    variable_count: variables.len(),
+                    not_orderable: register.not_orderable,
+                    fqid: register.fqid,
+                    name: register.name,
+                }));
+            }
+            Ok(ShowProviderEntry::Whole(ShowProviderRegister {
                 description: register_description(conn, extra.as_ref(), &register.fqid)?,
-                table_count: tables.len(),
+                table_count,
+                variable_count: variables.len(),
                 variables: variables
                     .into_iter()
                     .map(|v| ShowProviderVariable {
@@ -663,11 +753,14 @@ fn provider(server: &Server, conn: &Connection, entity: &Entity) -> Result<Show,
                         period: v.period,
                     })
                     .collect(),
-                periods: register_periods(server, conn, &register.fqid)?,
+                periods: spans
+                    .into_iter()
+                    .map(|(start, end)| server.period(start, end))
+                    .collect(),
                 not_orderable: register.not_orderable,
                 fqid: register.fqid,
                 name: register.name,
-            })
+            }))
         })
         .collect::<Result<_, Error>>()?;
     Ok(Show::Provider {
@@ -701,7 +794,13 @@ fn register_description(
     })
 }
 
-fn register(server: &Server, conn: &Connection, entity: &Entity) -> Result<Show, Error> {
+fn register(
+    server: &Server,
+    params: &Params,
+    paging: &Paging,
+    conn: &Connection,
+    entity: &Entity,
+) -> Result<Show, Error> {
     let (name, description, start, end): (String, Option<String>, i64, i64) = conn.query_row(
         "SELECT n.body, d.body, r.start, r.end
          FROM register r JOIN text n ON n.id = r.name_text
@@ -712,7 +811,20 @@ fn register(server: &Server, conn: &Connection, entity: &Entity) -> Result<Show,
     )?;
     let mut tables = register_tables(server, conn, &entity.pid)?;
     let extra = server.catalog.connect_holdings()?;
-    let variables = served_variables(server, conn, extra.as_ref(), &entity.pid)?;
+    // Page the served ids, then load only the page's rows: the page is one pid range.
+    let pids = served_pids(server, conn, extra.as_ref(), &entity.pid)?;
+    let variable_count = pids.len();
+    let (page, next_cursor) = paging.page(server, params, pids);
+    let variables = match (page.first(), page.last()) {
+        (Some(first), Some(last)) => served_variables(
+            server,
+            conn,
+            extra.as_ref(),
+            &entity.pid,
+            Some((first, last)),
+        )?,
+        _ => vec![],
+    };
     let (mut sets, mut tags) = groupings(conn, &entity.pid)?;
     // Steward mode: tables the steward defines inside a reference register join it;
     // a pid both origins define keeps the reference row.
@@ -727,11 +839,16 @@ fn register(server: &Server, conn: &Connection, entity: &Entity) -> Result<Show,
         union_by_fqid(&mut tags, steward_tags, |t| &t.fqid);
     }
     // Steward mode lists only what the steward holds (`Catalog::serves`); a set
-    // keeps its held members and goes when fewer than two are held (#2410).
+    // keeps its held members and goes when fewer than two are held (#2410). A paged
+    // request (`limit`) drops the member lists: the SPA, which folds the list by them,
+    // reads the whole list, and an agent reads members on the set's `show`.
     tables.retain(|t| server.catalog.shows("table", &t.fqid));
+    let paged = paging.limit.is_some();
     for set in &mut sets {
-        set.members
-            .retain(|member| server.catalog.serves("variable", member));
+        set.members = set.members.take().filter(|_| !paged).map(|mut members| {
+            members.retain(|member| server.catalog.serves("variable", member));
+            members
+        });
     }
     sets.retain(|set| server.catalog.serves("set", &set.fqid));
     // Unplaced names are the provider's releases, not the steward's files
@@ -757,11 +874,45 @@ fn register(server: &Server, conn: &Connection, entity: &Entity) -> Result<Show,
         period: server.hull("register", &entity.pid, start, end),
         tables,
         variables,
+        variable_count,
+        next_cursor,
         sets,
         tags,
         unplaced,
         series_breaks: series_breaks(server, conn, "register", entity.id)?,
     })
+}
+
+/// A register `show`'s `limit` (absent: the whole list, as the SPA reads it) and the offset
+/// its `cursor` continues from.
+struct Paging {
+    limit: Option<usize>,
+    offset: usize,
+}
+
+/// What `show`'s cursors add to their request context, so another operation's cursor
+/// over the same ref is not one of `show`'s.
+const CURSOR_SCOPE: &str = "show";
+
+impl Paging {
+    /// The page of `items` and the cursor of the next one; without `limit` the rest.
+    fn page<T>(&self, server: &Server, params: &Params, items: Vec<T>) -> (Vec<T>, Option<String>) {
+        let rest = items.into_iter().skip(self.offset);
+        let Some(limit) = self.limit else {
+            return (rest.collect(), None);
+        };
+        let mut page: Vec<_> = rest.take(limit + 1).collect();
+        let next_cursor = cursor::next(&mut page, limit, |_| {
+            Some(cursor::token(
+                server,
+                params,
+                CURSOR_SCOPE,
+                self.offset + limit,
+                "",
+            ))
+        });
+        (page, next_cursor)
+    }
 }
 
 /// A register's sets and its variables' tags in one origin, by the register's public
@@ -787,11 +938,11 @@ fn groupings(
     })? {
         let (fqid, name, member) = row?;
         match sets.last_mut() {
-            Some(set) if set.fqid == fqid => set.members.push(member),
+            Some(set) if set.fqid == fqid => set.members.get_or_insert_default().push(member),
             _ => sets.push(ShowRegisterSet {
                 fqid,
                 name,
-                members: vec![member],
+                members: Some(vec![member]),
             }),
         }
     }
@@ -813,22 +964,51 @@ fn groupings(
     Ok((sets, tags))
 }
 
+/// A register's served variable ids in pid order, both origins merged: what
+/// `served_variables` lists, without loading its rows.
+fn served_pids(
+    server: &Server,
+    conn: &Connection,
+    extra: Option<&Connection>,
+    register: &str,
+) -> Result<Vec<String>, Error> {
+    let query = |conn: &Connection| -> Result<Vec<String>, Error> {
+        Ok(rows(
+            conn,
+            "SELECT v.pid FROM variable v JOIN register r ON r.id = v.register_id
+             WHERE r.pid = ?",
+            [register],
+            |row| row.get(0),
+        )?)
+    };
+    let mut pids = query(conn)?;
+    if let Some(extra) = extra {
+        pids.extend(query(extra)?);
+    }
+    pids.sort();
+    pids.dedup();
+    pids.retain(|pid| server.catalog.serves("variable", pid));
+    Ok(pids)
+}
+
 /// A register's served variables, both origins merged: a pid both define keeps the
 /// reference row but gains the tables the steward attests it in (a membership the
 /// reference member list omits). Steward mode lists only what the steward holds
-/// (`Catalog::serves`).
+/// (`Catalog::serves`). With `range`, only the variables whose pid is in it (inclusive).
 fn served_variables(
     server: &Server,
     conn: &Connection,
     extra: Option<&Connection>,
     register: &str,
+    range: Option<(&str, &str)>,
 ) -> Result<Vec<ShowVariableRef>, Error> {
-    let mut variables = register_variables(server, conn, register)?;
+    let mut variables = register_variables(server, conn, register, range)?;
     if let Some(extra) = extra {
-        let mut steward_variables: BTreeMap<_, _> = register_variables(server, extra, register)?
-            .into_iter()
-            .map(|v| (v.fqid.clone(), v))
-            .collect();
+        let mut steward_variables: BTreeMap<_, _> =
+            register_variables(server, extra, register, range)?
+                .into_iter()
+                .map(|v| (v.fqid.clone(), v))
+                .collect();
         for variable in &mut variables {
             if let Some(steward) = steward_variables.remove(&variable.fqid) {
                 variable.tables.extend(steward.tables);
@@ -895,16 +1075,21 @@ fn register_variables(
     server: &Server,
     conn: &Connection,
     register: &str,
+    range: Option<(&str, &str)>,
 ) -> Result<Vec<ShowVariableRef>, Error> {
+    let (first, last) = range.unzip();
     let mut members: BTreeMap<String, Vec<String>> = BTreeMap::new();
     for row in conn
         .prepare(
             "SELECT DISTINCT v.pid, t.pid FROM segment s
              JOIN variable v ON v.id = s.variable_id JOIN tbl t ON t.id = s.table_id
              JOIN register r ON r.id = v.register_id
-             WHERE r.pid = ? ORDER BY v.pid, t.pid",
+             WHERE r.pid = ?1 AND (?2 IS NULL OR v.pid BETWEEN ?2 AND ?3)
+             ORDER BY v.pid, t.pid",
         )?
-        .query_map([register], |row| Ok((row.get(0)?, row.get(1)?)))?
+        .query_map(rusqlite::params![register, first, last], |row| {
+            Ok((row.get(0)?, row.get(1)?))
+        })?
     {
         let (variable, table) = row?;
         members.entry(variable).or_default().push(table);
@@ -914,8 +1099,8 @@ fn register_variables(
         "SELECT v.pid, l.body, v.start, v.end
              FROM variable v JOIN register r ON r.id = v.register_id
                JOIN text l ON l.id = v.label_text
-             WHERE r.pid = ? ORDER BY v.pid",
-        [register],
+             WHERE r.pid = ?1 AND (?2 IS NULL OR v.pid BETWEEN ?2 AND ?3) ORDER BY v.pid",
+        rusqlite::params![register, first, last],
         |row| {
             let fqid: String = row.get(0)?;
             Ok(ShowVariableRef {

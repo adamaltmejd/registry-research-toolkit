@@ -12,6 +12,7 @@
           "description": "Register med två tabeller.",
           "periods": [{"start": "2019-01-01", "end": "2021-01-01"}],
           "table_count": 2,
+          "variable_count": 4,
           "variables": [
             {
               "fqid": "demo/reg2/inkomstbrutto",
@@ -41,6 +42,7 @@
           "description": null,
           "periods": [{"start": "2018-01-01", "end": "2021-01-01"}],
           "table_count": 1,
+          "variable_count": 1,
           "variables": [
             {
               "fqid": "demo/reg3/kon",
@@ -52,5 +54,44 @@
       ]
     },
     "keys": {"/data": ["fqid", "kind", "name", "registers"]}
+  },
+  {
+    "status": 200,
+    "json": {
+      "/data/variables/*/fqid": ["demo/reg2/inkomstbrutto", "demo/reg2/kon", "demo/reg2/lopnr"],
+      "/data/variable_count": 4
+    }
+  },
+  {
+    "status": 200,
+    "json": {
+      "/data/variables/*/fqid": ["demo/reg2/storlek"],
+      "/data/variable_count": 4,
+      "/data/next_cursor": null
+    }
+  },
+  {
+    "status": 200,
+    "json": {
+      "/data/variables/*/fqid": ["demo/reg2/inkomstbrutto", "demo/reg2/kon", "demo/reg2/lopnr", "demo/reg2/storlek"],
+      "/data/variable_count": 4,
+      "/data/next_cursor": null
+    }
+  },
+  {"status": 422, "json": {"/error/code": "invalid_cursor"}},
+  {
+    "status": 200,
+    "json": {
+      "/data/registers": [
+        {"fqid": "demo/reg2", "name": "Andra registret", "period": "2019..2020", "table_count": 2, "variable_count": 4},
+        {"fqid": "demo/reg3", "name": "Tredje registret", "period": "2018..2020", "table_count": 1, "variable_count": 1}
+      ]
+    },
+    "keys": {"/data": ["fqid", "kind", "name", "registers"]}
+  },
+  {
+    "status": 409,
+    "json": {"/error/code": "stale_cursor"},
+    "keys": {"/error/fields": ["generation"]}
   }
 ]

@@ -300,7 +300,7 @@ fn equivalent(operation: &str, cases: &[&str]) -> Result<(), String> {
         )?;
         let steps = request["requests"].as_array().ok_or("requests is a list")?;
         let ports = case_ports(&request).map_err(at)?;
-        let http = run_http_requests(steps, &ports).map_err(at)?;
+        let http = run_http_requests(&with_defaults(steps, operation, tool), &ports).map_err(at)?;
         let mut documents: BTreeMap<usize, Value> = BTreeMap::new();
         for (index, step) in steps.iter().enumerate() {
             let at = |why: String| format!("{name} step {index}: {why}");
@@ -383,6 +383,36 @@ fn source(from: &Value) -> Result<(usize, &str), String> {
 /// The step's tool-call arguments, or `None` when it has no tool-call spelling: a
 /// step of another operation, a download, a parameter sent in both the path and the
 /// query, or raw body bytes.
+/// `steps` as the HTTP requests their tool calls stand for: a step of `operation` that leaves
+/// out an argument the tool schema gives a `default` (`Param::mcp_default`, which `/mcp`
+/// sends) sends that default.
+fn with_defaults(steps: &[Value], operation: &str, tool: &Value) -> Vec<Value> {
+    let defaults: Map<String, Value> = tool["inputSchema"]["properties"]
+        .as_object()
+        .into_iter()
+        .flatten()
+        .filter_map(|(name, schema)| Some((name.clone(), schema.get("default")?.clone())))
+        .collect();
+    steps
+        .iter()
+        .map(|step| {
+            let mut step = step.clone();
+            if step["operation"] == operation
+                && let Some(step) = step.as_object_mut()
+                && let Some(query) = step
+                    .entry("query")
+                    .or_insert_with(|| json!({}))
+                    .as_object_mut()
+            {
+                for (name, value) in &defaults {
+                    query.entry(name.clone()).or_insert_with(|| value.clone());
+                }
+            }
+            step
+        })
+        .collect()
+}
+
 fn tool_arguments(call: &Call) -> Result<Option<Value>, String> {
     let step = call.step;
     let query = step

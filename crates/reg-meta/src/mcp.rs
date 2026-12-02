@@ -75,7 +75,12 @@ fn tool(openapi: &Value, name: &'static str, ops: &[&Operation]) -> Tool {
             let content = &entry["requestBody"]["content"]["application/json"];
             params.push((body.name, content["schema"].clone()));
         }
-        for (name, schema) in params {
+        for (name, mut schema) in params {
+            if let Some(param) = op.params.iter().find(|p| p.name == name)
+                && let Some(value) = param.mcp_default
+            {
+                schema["default"] = argument(param.ty, value);
+            }
             let previous = properties.insert(name.to_owned(), schema.clone());
             assert!(
                 previous.is_none_or(|previous| previous == schema),
@@ -185,7 +190,8 @@ fn operation(
 /// `evidence: true` is `evidence=true`), an array parameter's non-empty array of
 /// strings as one parameter per string, as HTTP repeats its key, and the body
 /// parameter's object as its JSON text; any other value, an array for another
-/// parameter or a non-object body included, is `invalid_parameter`.
+/// parameter or a non-object body included, is `invalid_parameter`. An absent parameter
+/// with an MCP default (`Param::mcp_default`) takes it.
 fn query(op: &Operation, arguments: JsonObject) -> Result<Vec<(String, String)>, Error> {
     let body = op.body().map(|param| param.name);
     let mut query = Vec::new();
@@ -222,7 +228,22 @@ fn query(op: &Operation, arguments: JsonObject) -> Result<Vec<(String, String)>,
             _ => return Err(Error::invalid_parameter(&name)),
         }
     }
+    for param in op.params {
+        if let Some(value) = param.mcp_default
+            && !query.iter().any(|(name, _)| name == param.name)
+        {
+            query.push((param.name.to_owned(), value.to_owned()));
+        }
+    }
     Ok(query)
+}
+
+/// A parameter's HTTP spelling `value` as the JSON argument `query` reads back to it.
+fn argument(ty: Type, value: &str) -> Value {
+    match ty {
+        Type::Limit => json!(value.parse::<u64>().expect("a numeric limit default")),
+        _ => json!(value),
+    }
 }
 
 impl ServerHandler for Tools {

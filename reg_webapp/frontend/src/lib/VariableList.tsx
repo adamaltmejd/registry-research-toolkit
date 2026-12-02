@@ -1,5 +1,5 @@
 import { type ComponentProps, useCallback, useMemo, useState } from "react";
-import type { RegisterShow } from "./api";
+import { type RegisterShow, wholeRegisters } from "./api";
 import styles from "./CatalogNodeView.module.css";
 import {
   catalogHref,
@@ -208,7 +208,7 @@ function useRegisterColumn(
   );
   const sets = node?.sets ?? [];
   const setOf = new Map(
-    sets.flatMap((set) => set.members.map((member) => [member, set])),
+    sets.flatMap((set) => (set.members ?? []).map((member) => [member, set])),
   );
   const filtering = needle.trim() !== "";
   const items = foldGroups(
@@ -225,7 +225,7 @@ function useRegisterColumn(
     : items.length;
   // A member's address shows its group's page, so its group's row is selected.
   const selectedId =
-    sets.find((set) => set.members.includes(selectedFqid ?? ""))?.fqid ??
+    sets.find((set) => set.members?.includes(selectedFqid ?? ""))?.fqid ??
     selectedFqid;
   return {
     rows: node && { total, shown: items.length },
@@ -275,7 +275,7 @@ function useProviderColumn(
   // virtualizer's layout cache, on every render (4,378 rows on /catalog/scb).
   const sections = useMemo(
     (): ColumnSection[] =>
-      sortedRegisters(provider?.registers ?? []).map((node) => {
+      sortedRegisters(provider ? wholeRegisters(provider) : []).map((node) => {
         const variables = sortedVariables(node);
         const items = variableItems(
           variables,
@@ -287,7 +287,7 @@ function useProviderColumn(
     [provider, needle],
   );
   if (providerFqid === null) return null;
-  const size = (provider?.registers ?? []).reduce(
+  const size = (provider ? wholeRegisters(provider) : []).reduce(
     (sum, node) => sum + node.variables.length,
     0,
   );

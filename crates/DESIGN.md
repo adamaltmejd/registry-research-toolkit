@@ -1210,6 +1210,14 @@ Rules:
   `{"items": [...], "next_cursor": ...}`. A list bounded by the request or the entity is
   a plain array. Cursors bind to the generation, so a stale cursor fails loudly. No
   offsets.
+  One exception (#2708): `show` pages a register's `variables`, a list bounded by the
+  register that the SPA needs whole (it filters it client-side), and ULF alone has over
+  7,000. With `limit` a provider lists each register briefly (fqid, name, one period
+  string, `table_count`, `variable_count`) instead of whole with its variables. Over
+  HTTP no `limit` is the whole summary; the MCP tool sends `limit` 100
+  when the agent gives none, declared on the parameter (`Param::mcp_default`) and
+  published as the tool schema's `default`. The operation is one implementation; only
+  the absent value differs by transport. `variable_count` gives the whole count.
 - **One parameter per concept and one result shape per operation**, independent of
   result count.
 - **Errors** are `{error, meta}` with
@@ -3851,8 +3859,9 @@ the members' tags in public-id order. The summary contains curated presentation 
 source evidence remains on the individual variables.
 
 `show` at a register lists its `sets` (`fqid`, `name`, member variable `fqid`s, each in
-public-id order) for the register page's grouping, and `tags`, the union of its
-variables' tags in public-id order. Register tags are derived, not curated: a register
+public-id order) for the register page's grouping (a paged request, with `limit`, leaves
+the member lists out, #2708), and `tags`, the union of its variables' tags in public-id
+order. Register tags are derived, not curated: a register
 carries a tag iff one of its variables does. The 12 legacy curated register tags and
 their ranks are not ported; derivation reproduces each where the register's variables
 carry that tag.

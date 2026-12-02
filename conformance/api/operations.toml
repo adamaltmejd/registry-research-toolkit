@@ -84,12 +84,23 @@ identity is in every response's `meta`."""
 name = "show"
 http = ["GET /api/catalog", "GET /api/catalog/{ref}"]
 tool = "show"
-params = { ref = "ref?", evidence = "boolean?" }
+params = { ref = "ref?", evidence = "boolean?", limit = "limit?", cursor = "cursor?" }
 result = "Show"
-errors = ["invalid_ref", "not_found", "retired_ref", "ambiguous_ref"]
+errors = ["invalid_ref", "not_found", "retired_ref", "ambiguous_ref", "invalid_cursor", "stale_cursor"]
 note = """The summary for any ref; no ref is the catalog root. A provider lists its \
 registers each with its variables, as the register's own summary lists them, so the \
-provider alone lists every variable of its registers. Sets require \
+provider alone lists every variable of its registers. A register pages its \
+variables (#2708): `limit` and `cursor` page them in fqid order, with `variable_count` \
+over every page and `next_cursor`; with `limit` a provider lists each register briefly \
+(fqid, name, `period` as one string in the period grammar, `table_count`, \
+`variable_count`, no description or variables). Cursors bind to `show` and decode \
+before the ref resolves, so a cursor of an earlier generation is stale_cursor even when \
+its register is gone. Without `limit` both are whole over HTTP, since the SPA filters \
+them client-side; the MCP tool \
+sends `limit` 100 unless given (`Param::mcp_default`), the one operation default that \
+differs by transport. `limit` is validated on every kind but bounds only these; a `cursor` on \
+any other kind, the class index included, is invalid_parameter. A paged register (`limit`) omits its sets' member lists, which \
+`show` of the set has; without `limit` they stay, as the SPA folds its list by them. Sets require \
 set/<provider>/<register>/<slug>; malformed set refs are invalid_ref. Heavy parts are other operations: a variable's segments \
 (`segments`), relations (`graph`), codes (`values`) and coverage \
 (`coverage`). Variable summaries show the curated description, the coverage hull, and \
