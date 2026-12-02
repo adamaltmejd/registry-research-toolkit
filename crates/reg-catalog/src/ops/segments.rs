@@ -12,7 +12,7 @@ use super::shape::{self, Release, ValueSetRef};
 use super::show_evidence;
 use super::{
     Cache, Operation, Param, Params, Period, Server, Type, component, cursor, days, flag, limit,
-    refs,
+    refs, same_name_wins,
 };
 use crate::holdings::NotOrderable;
 use crate::{Error, rows};
@@ -548,41 +548,26 @@ fn held_rows(
                 .collect::<Vec<_>>(),
             release.as_deref(),
         );
-        let pieces: Vec<Row> = in_table
+        let read: Vec<Vec<reg_core::days::Span>> = lanes
             .iter()
-            .zip(lanes)
-            .flat_map(|(r, lane)| {
-                reg_core::days::overlap(&lane, &[(start, end)])
-                    .into_iter()
-                    .map(|(lo, hi)| Row {
-                        start: lo,
-                        end: hi,
-                        ..(*r).clone()
-                    })
-            })
+            .map(|lane| reg_core::days::overlap(lane, &[(start, end)]))
             .collect();
-        // By name fold, as `HeldClip::served` and `resolve` match names.
-        let folded = reg_core::fold_identity(&column);
-        let same_name = |r: &&Row| reg_core::fold_identity(&r.segment.column) == folded;
-        let overlapping: Vec<&Row> = pieces.iter().collect();
-        // The same column name wins per interval: a segment named otherwise stays
-        // where no same-named one overlaps it (a rename the file did not take).
-        let candidates: Vec<&Row> = overlapping
+        // The same column name wins per day, by name fold, as `HeldClip::served` holds.
+        let folds: Vec<String> = in_table
             .iter()
-            .copied()
-            .filter(|r| {
-                same_name(r)
-                    || !overlapping
-                        .iter()
-                        .any(|o| same_name(o) && o.start < r.end && r.start < o.end)
-            })
+            .map(|r| reg_core::fold_identity(&r.segment.column))
             .collect();
-        let mut parts: Vec<Row> = candidates
+        let folds: Vec<&str> = folds.iter().map(String::as_str).collect();
+        let held = same_name_wins(read, &folds, &reg_core::fold_identity(&column));
+        let mut parts: Vec<Row> = in_table
             .iter()
-            .map(|r| Row {
-                start: r.start.max(start),
-                end: r.end.min(end),
-                ..(*r).clone()
+            .zip(held)
+            .flat_map(|(r, days)| {
+                days.into_iter().map(|(start, end)| Row {
+                    start,
+                    end,
+                    ..(*r).clone()
+                })
             })
             .collect();
         // Held years no catalog segment covers state only the role: another

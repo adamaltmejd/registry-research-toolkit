@@ -593,7 +593,7 @@ fn held_lines(held: &mut HeldClip<'_>, segments: Vec<Line>) -> Result<Vec<Line>,
             .iter()
             .map(|s| ((s.start, s.end), s.release.as_deref(), s.folded.as_str()))
             .collect();
-        let served = held.served_days(&table, &variable, &spans, None)?;
+        let served = held.served_days(&table, &variable, &spans)?;
         for (mut segment, days) in group.into_iter().zip(served) {
             if let (Some(first), Some(last)) = (days.first(), days.last()) {
                 segment.start = first.0;

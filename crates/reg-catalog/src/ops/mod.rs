@@ -145,8 +145,8 @@ pub(crate) type HeldSpan = (Option<HeldSpace>, reg_core::days::Span);
 pub(crate) type HeldSegment<'a> = (reg_core::days::Span, Option<&'a str>, &'a str);
 
 /// Steward mode: the days of a variable's segments in a table that the steward's files
-/// place (crates/DESIGN.md, "A steward deployment serves its holdings only"). `resolve`,
-/// `schema` lines and `show` table variables clip through it.
+/// place (crates/DESIGN.md, "A steward deployment serves its holdings only"). `schema`
+/// lines and `show` table variables clip through it.
 pub(crate) struct HeldClip<'c> {
     by_file: rusqlite::Statement<'c>,
 }
@@ -175,15 +175,12 @@ impl<'c> HeldClip<'c> {
     /// column name wins). So a file of one release, or a releaseless file that delivered
     /// one spelling, never holds another spelling of a day two releases share. Gaps
     /// between placements survive, each span with its database on a steward with
-    /// several. With `delivered_as` (a name fold), only the placements of a held column
-    /// of that name count: what a file delivered under another name was not delivered
-    /// under this one.
+    /// several.
     pub(crate) fn served(
         &mut self,
         table: &str,
         variable: &str,
         segments: &[HeldSegment<'_>],
-        delivered_as: Option<&str>,
     ) -> Result<Vec<Vec<HeldSpan>>, Error> {
         let placements = self
             .by_file
@@ -206,27 +203,13 @@ impl<'c> HeldClip<'c> {
         let mut out = vec![Vec::new(); segments.len()];
         for (release, column, span, space) in placements {
             let column = reg_core::fold_identity(&column);
-            if delivered_as.is_some_and(|name| name != column) {
-                continue;
-            }
             let read: Vec<Vec<reg_core::days::Span>> =
                 reg_core::days::shadow(&lines, release.as_deref())
                     .iter()
                     .map(|lane| reg_core::days::overlap(lane, &[span]))
                     .collect();
-            let named: Vec<reg_core::days::Span> = reg_core::days::merge(
-                read.iter()
-                    .zip(segments)
-                    .filter(|(_, (_, _, fold))| *fold == column)
-                    .flat_map(|(days, _)| days.iter().copied())
-                    .collect(),
-            );
-            for ((held, days), (_, _, fold)) in out.iter_mut().zip(read).zip(segments) {
-                let days = if *fold == column {
-                    days
-                } else {
-                    reg_core::days::minus(&days, &named)
-                };
+            let folds: Vec<&str> = segments.iter().map(|&(_, _, fold)| fold).collect();
+            for (held, days) in out.iter_mut().zip(same_name_wins(read, &folds, &column)) {
                 held.extend(days.into_iter().map(|days| (space.clone(), days)));
             }
         }
@@ -239,14 +222,42 @@ impl<'c> HeldClip<'c> {
         table: &str,
         variable: &str,
         segments: &[HeldSegment<'_>],
-        delivered_as: Option<&str>,
     ) -> Result<Vec<Vec<reg_core::days::Span>>, Error> {
         Ok(self
-            .served(table, variable, segments, delivered_as)?
+            .served(table, variable, segments)?
             .into_iter()
             .map(|held| reg_core::days::merge(held.into_iter().map(|(_, span)| span).collect()))
             .collect())
     }
+}
+
+/// The days a file whose column name folds to `column` holds of each segment it reads
+/// (`read`, aligned with the segments' name `folds`): the same column name wins per
+/// day, so a segment named otherwise keeps only the days no same-named one is read (a
+/// rename the file did not take). [`HeldClip::served`] and `segments`' held rows place
+/// by it.
+pub(crate) fn same_name_wins(
+    read: Vec<Vec<reg_core::days::Span>>,
+    folds: &[&str],
+    column: &str,
+) -> Vec<Vec<reg_core::days::Span>> {
+    let named = reg_core::days::merge(
+        read.iter()
+            .zip(folds)
+            .filter(|&(_, fold)| *fold == column)
+            .flat_map(|(days, _)| days.iter().copied())
+            .collect(),
+    );
+    read.into_iter()
+        .zip(folds)
+        .map(|(days, fold)| {
+            if *fold == column {
+                days
+            } else {
+                reg_core::days::minus(&days, &named)
+            }
+        })
+        .collect()
 }
 
 pub use reg_core::issue::Period;
