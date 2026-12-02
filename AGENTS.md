@@ -183,8 +183,8 @@ The `run-reg-webapp` skill has the flags and modes.
 Skill bodies live in `.agents/skills/<name>/`; `.claude/skills/<name>` is a symlink to
 the body.
 
-The private inputs repository is checked out at `~/inputs`, steward repositories in
-`~/stewards/<name>`, and scratch goes in `/tmp`.
+The private inputs repository is checked out at `/work/inputs`, steward repositories in
+`/work/stewards/<name>`, and scratch goes in `/tmp`.
 
 # Lint and test
 
@@ -245,7 +245,7 @@ enforced by `crates/xtask/tests/skill_gh_reads.rs`.
 - One worktree per PR, made with `git worktree add` under `.claude/worktrees/`; the COS
   removes it after the merge. Anything that must outlive the PR (release evidence,
   briefs, design notes, scratch worth keeping) goes in the main checkout's `.local/`
-  (`/project/.local/`), never inside the worktree. Disposable output (`target/`,
+  (`/work/registry-research-toolkit/.local/`), never inside the worktree. Disposable output (`target/`,
   throwaway scratch) stays in the worktree and goes with it.
 - Renovate (`renovate.json`) opens the routine dependency PRs: tools, CI and the SPA's
   deps nightly; every Cargo manifest weekly, plus a separate weekly lockfile-maintenance
