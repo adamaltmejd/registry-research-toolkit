@@ -155,6 +155,8 @@ regen() {
 		run env REG_META_BLESS=1 cargo test -p reg-meta --test openapi_snapshot &&
 		# Cut from the committed openapi.json, so it runs after that file is blessed.
 		run env REG_META_BLESS=1 cargo test -p xtask --test project_schema_snapshot &&
+		# The MONA runner scripts' copies of reg_mona_runner/shared.R.
+		run env REG_META_BLESS=1 cargo test -p xtask --test runner_shared &&
 		# The MCP `tools/list` golden, as `/mcp` lists it.
 		run env REG_META_BLESS=1 cargo test -p reg-conformance --test conformance \
 			--locked tools_list_matches_golden

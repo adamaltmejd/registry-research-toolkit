@@ -1,7 +1,7 @@
-# Drives extract.R as the data manager does, as a process: an export root with
-# orders/ in, exit code, CSVs and logs out. The only input besides the orders is the
-# steward configuration file (REG_EXTRACT_CONFIG), naming the export root and a DSN
-# that never connects: no test reaches the database.
+# Drives extract.R and census.R as the data manager does, as a process: an export
+# root with orders/ in, exit code, CSVs and logs out. The only input besides the
+# orders is the steward configuration file (REG_EXTRACT_CONFIG), naming the export
+# root and a DSN that never connects: no test reaches the database.
 
 runner_dir <- normalizePath(file.path(testthat::test_path(), "..", ".."))
 repo_dir <- dirname(runner_dir)
@@ -46,11 +46,11 @@ export_root <- function(text = list()) {
   base
 }
 
-run_runner <- function(base) {
+run_runner <- function(base, script = "extract.R") {
   output <- tempfile("runner-", fileext = ".log")
   status <- system2(
     file.path(R.home("bin"), "Rscript"),
-    shQuote(file.path(runner_dir, "extract.R")),
+    shQuote(file.path(runner_dir, script)),
     # system2 pastes env into a shell command: quote the values.
     env = paste0(
       "REG_EXTRACT_CONFIG=",

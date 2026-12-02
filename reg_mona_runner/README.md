@@ -6,6 +6,8 @@ ordered columns into that sub-project's export folder, in the format the researc
 chose for the project: Parquet, Stata `.dta` or CSV. Run it by hand in
 MONA. Use the copy at the `reg_meta` tag the steward pins:
 `https://raw.githubusercontent.com/adamaltmejd/registry-research-toolkit/reg_meta/vX.Y.Z/reg_mona_runner/extract.R`.
+`census.R` ("Census" below) collects the database facts the steward's holdings build
+reads, once per delivery.
 
 ## Steward configuration
 
@@ -38,6 +40,9 @@ compress better and read faster. Larger fetches cost memory: the runner holds a 
 fetch in R and, while writing it, its converted copy, so peak memory grows with
 `fetch_rows` times the width of the widest file. Size it for the machine the runner
 runs on (on MONA, a batch server has far more memory than an interactive session).
+
+`census`, optional, holds `census.R`'s settings ("Census" below); `extract.R` ignores
+it.
 
 ## Folders
 
@@ -153,91 +158,106 @@ or screenshot that block off MONA.
 ## Tests
 
 The automated suite (testthat, run by hand) covers only the refusals and validation that
-fire before the database, and needs no database. Extraction itself is verified by a
-manual run on MONA with real code.
+fire before the database, and the rounding of the census's published counts; it needs
+no database. Extraction and the census's SQL are verified by a manual run on MONA.
 
-## Key check
+## Census
 
-`key_check.R` checks, before a steward marks its SCB löpnummer columns (its `[[lopnr]]`
-entries) for int64 delivery, that every such key converts, and shows what the other
-key-like columns (holders' own serials, `…id` columns) look like. It counts only; no
-value leaves the database.
+`census.R` collects, once per delivery, every database fact the steward's holdings build
+reads: the storage export (which objects and columns are held, with their types) and a
+profile of every column of every selected object: nulls, the int64 key shape
+`extract.R` needs for an SCB löpnummer, date encodings and the years a declared period
+column holds, candidate separators of packed codes, and duplicates of each declared row key.
+It writes two files to export, `storage_export.csv` and `census.csv`, with names, types
+and rounded counts only. Exact results stay in a state folder on MONA, and a rerun
+scans only what changed. Design and the `census.csv` format: [DESIGN.md](DESIGN.md),
+"Census". Use the copy at the `reg_meta` tag the steward pins, as for `extract.R`.
 
-A planned `census.R` will replace this script and the hand-run storage query
-([DESIGN.md](DESIGN.md), "Census"; #2680), which also profiles views. Until it ships,
-`key_check.R` runs as described below.
+### Settings
 
-1. Upload `key_check.R` to a folder on MONA.
-2. Edit the settings at the top of the script: `SCB_KEY_NAMES`, `SCB_KEY_PREFIXES` and
-   `SCB_KEY_COLUMNS` as the steward's `[[lopnr]]` entries name them (exact names, name
-   prefixes such as `P1234_LopNr_`, and one column of one table, the table by name in
-   every schema; ASCII case ignored and physical names trimmed, as the holdings reader
-   matches them; an empty entry stops the run with exit 2),
-   `OTHER_KEY_PATTERNS` for the other key-like names, and optionally `SCHEMAS` and
-   `TABLE_PATTERN`. Only base tables are scanned, never views.
-3. Run it from that folder beside the steward's `extract-config.json` (only its `odbc`
-   connection is used; the connection's database is the one checked): `Rscript
-   key_check.R`, `R CMD BATCH key_check.R`, or `source("key_check.R")`. It installs DBI,
-   odbc and jsonlite when missing, as `extract.R` does.
-4. A key selector that matches no column of any base table (before `SCHEMAS` and
-   `TABLE_PATTERN` apply) stops the run with exit 2, naming the selector, as the
-   holdings reader refuses an unused `[[lopnr]]`. If `SCHEMAS` and `TABLE_PATTERN` then
-   leave no table, it stops with exit 2 naming both filters, before `key_check.csv` is
-   opened, so a previous report is never replaced by an empty one.
-5. Each table is read once, in one `SELECT` for all its matched columns; on a large
-   table that is a full scan. The console prints one line per table (rows, columns,
-   time, and `int64 conversion check (true counts, console only):` then `all convert`
-   or `FAILS` naming the SCB key columns `extract.R` would refuse, and `CHANGES
-   REPRESENTATION, possible collision` naming those with leading zeros or `-0`, which it
-   writes without them), then each column's value lengths. A table whose query fails prints
-   `FAILED (SQLSTATE …)` and the driver's message in an error block that stays on MONA;
-   the run goes on with the next table. The last line is `finished … exit N`: 0, 8 when
-   any table failed or `key_check.csv` could not be written after the first table, 2 for
-   a setup failure (packages, configuration, a selector or filters that match nothing,
-   connection, the column listing, opening `key_check.csv`).
+A `census` object in the steward's `extract-config.json` (`extract.R` ignores it):
 
-The int64 conversion check uses the true counts, stays on MONA (the console or the
-batch run's `.Rout`) and is never written to the CSV; the CSV's zeros give the same
-answer ("What the CSV protects"). It is what `extract.R` needs to write a key as
-int64. A `.dta` order also refuses a key at or above 2^53 (9,007,199,254,740,992),
-which the check does not test; the console's lengths show whether any key has 16 or
-more digits, the only ones that can reach it.
+```json
+"census": {
+  "delivery": "2026-11",
+  "schemas": ["dbo"],
+  "types": ["VIEW"],
+  "exclude_prefixes": ["x_"],
+  "keys": [
+    {
+      "schema": "dbo",
+      "table": "<table>",
+      "columns": [{ "name": "<column>", "lopnr": true }, { "name": "<column>" }]
+    }
+  ],
+  "periods": [
+    { "schema": "dbo", "table": "<table>", "column": "<column>", "encoding": "year" }
+  ]
+}
+```
 
-It writes `key_check.csv` (in R's working directory) after every table: a few `#`
-comment lines, then one row per column with `schema`, `table`, `column`, `group`
-(`scb_key` or `other_key`), `sql_type`, `status` (`ok` or `failed: SQLSTATE …`) and:
+- `delivery`: a label for the delivery the database holds (1 to 64 ASCII letters,
+  digits, `.`, `_`, `-`). Change it when a new delivery arrives: every object is then
+  scanned again, and `census.csv` records the label. The holdings build is to check it
+  against this file (#2680; the build does not read the census yet). Change it also to
+  rescan a delivery that may have been rewritten in place.
+- `schemas` and `types` (`VIEW`, `BASE TABLE`) select the objects, and
+  `exclude_prefixes` leaves out objects whose names start with one of them (exact
+  case). This is the steward's whole published selection: every selected object is
+  held.
+- `keys`, optional: the declared row keys to check for duplicates, copied from the
+  holdings build report's `census_keys` once the build reads the census (#2680; until
+  then, written by hand from the steward's `[[table.key]]` entries). `lopnr: true`
+  marks an SCB löpnummer, grouped as `extract.R` writes it (`001` and `1` are one key).
+  A key on an object the census does not select, or naming a column it lacks, stops the
+  run with exit 2.
+- `periods`, optional: the declared period columns, each with its `encoding` (`year`,
+  `yyyymm`, `yyyymmdd` or `date`, as in an order), copied from the holdings build
+  report's `census_periods` (#2680; until then, written by hand from the steward's
+  `period_column` and `period_encoding`). Only these columns get rows per year in
+  `census.csv`, read under the declared encoding. One the census does not select, a
+  missing column, or an encoding its storage cannot be read under stops the run with
+  exit 2.
 
-  | Count           | Storage            | Counts the non-null values that …                                         |
-  | --------------- | ------------------ | ---------------------------------------------------------------------------- |
-  | `rows`, `nulls` | any                | (the table's rows; the column's NULLs)                                       |
-  | `not_bigint`    | numbers, text      | `TRY_CAST(… AS bigint)` cannot convert (text over 40 digits counts)          |
-  | `not_whole`     | decimal, float     | have a fraction                                                              |
-  | `beyond_exact`  | float, real        | are at or beyond 2^53 (real: 2^24), where distinct keys may have merged      |
-  | `leading_zeros` | text               | convert and start with `0` or `-0` and another digit, or are `-0` (`012` becomes `12`) |
-  | `spaces`        | text               | have a leading space, or a trailing one in `varchar`/`nvarchar`              |
-  | `not_digits`    | text               | are empty or not ASCII digits (after one leading `-`), spaces trimmed        |
+### Run it
 
-A count that does not apply to the storage is empty. Legacy `text` and `ntext` columns
-are checked as text. The value lengths (the characters of a text value, trailing spaces
-excluded, or the digits of a number that converts to bigint) are on the console only.
+1. Set `delivery` for the delivery, and upload `census.R` and `extract-config.json` to
+   MONA.
+2. In R on MONA, with the working directory holding `extract-config.json`:
+   `Rscript census.R`, `R CMD BATCH census.R`, or `source("census.R")`. It installs
+   DBI, odbc and jsonlite when missing (and digest on R older than 4.5), as `extract.R`
+   does.
+3. Read the console. One line per object: `scanned` with the reason (`new`, `delivery`,
+   `database`, `failed before`, `columns changed`, `rows changed`, `definition
+   changed`, `definition unreadable`, `measure version`, `period changed`, `key changed`) and the time, or `reused`; then any `dropped` object (no
+   longer selected; its state is deleted); then `finished … exit N`. Every object is
+   counted (`COUNT_BIG(*)`) on every run, which reads each view's query once. A scanned
+   object is read once more per 1,000 measures, once more for the years of its declared
+   period columns and once more per declared key.
+4. An object whose query fails prints `FAILED (SQLSTATE …)` and the driver's message in
+   an error block that may quote a value: keep it, and screenshots of it, on MONA. The
+   run goes on, the object is listed as failed in `census.csv`, and the next run scans
+   it again. Exit codes: 0, 8 when an object failed or a file could not be written, 2
+   for setup (packages, configuration or `census` settings, export root, connection,
+   listing, a selection with no object, a key or period column that cannot be checked).
+5. A run that stops (closed session, killed batch) keeps every object it finished:
+   run it again and it resumes. A run removes the previous outputs as soon as it
+   knows the export root, before it checks its `census` settings, and writes them only
+   at its end, `census.csv` last, so a run that
+   fails at setup or stops leaves none (or, stopped between the two, only
+   `storage_export.csv`).
+6. After a run whose last line is `finished … exit 0` (or 8, with the failed objects
+   listed as such), export `<base>\census\storage_export.csv` and
+   `<base>\census\census.csv`, both, through MONA's normal export review, and commit
+   both to the steward repository as pinned inputs (`reg-build pin`). Never export
+   `<base>\census\state\`: it holds exact counts.
 
-An SCB key converts under `extract.R` when `not_bigint`, `not_whole`, `beyond_exact`,
-`spaces` and `not_digits` are all 0 and its storage is one `extract.R` takes for a key
-(an integer other than `bit`, `decimal`, `numeric`, `float` other than `real`, or text;
-`bit`, `money`, `smallmoney`, `real` and dates are refused). `leading_zeros` above 0
-means some keys change representation (`012` becomes `12`), so a collision with another
-key is possible: the console reports it as `CHANGES REPRESENTATION`, apart from `FAILS`,
-which is a value `extract.R` refuses.
+### What the files protect
 
-**What the CSV protects.** It holds names, SQL types and counts only, with no value, no
-minimum or maximum of values and no lengths. Every count, `rows` included, is rounded up
-to the next multiple of 10, and a true 0 is published as 0 (maintainer ruling
-2026-11-27, #2680): 0 means none, 10 means 1 to 10. A count that does not apply to
-the storage is blank. So an `scb_key` row converts, the console's answer, when its
-`status` is `ok`, its `sql_type` is one `extract.R` takes for a key (above), and every
-failure field that applies to it (`not_bigint`, `not_whole`, `beyond_exact`, `spaces`,
-`not_digits`) is 0; a blank field does not apply. There is no cell key and no salt. The
-counts describe the shape of key values, not people. The research output that the
-export gate checks keeps the cell key (`reg_export_gate/DESIGN.md`). The CSV still goes
-through MONA's normal export review. The console's error block, like `extract.R`'s, may
-quote a value and stays on MONA.
+They hold names, SQL types and counts, no value, no minimum or maximum, no length.
+Every count is rounded up to the next multiple of 10, and a true 0 is published as 0
+(maintainer ruling 2026-11-27, #2680): 0 means none, 10 means 1 to 10. There is no cell
+key and no salt. The counts describe columns and value shapes; rows per year are
+published only for the declared period columns, so a year is a table's delivery period,
+never a person's date. The research output that the export
+gate checks keeps the cell key (`reg_export_gate/DESIGN.md`).
