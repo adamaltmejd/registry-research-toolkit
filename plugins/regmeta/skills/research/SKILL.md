@@ -94,8 +94,8 @@ Rscript run.R
 The project's `.Rprofile` sets `REGMETA_MOCK`, so a local run is a mock run. Without
 that file: `REGMETA_MOCK=1 Rscript run.R`.
 
-The run checks the mode, the input folder, the packages, the pinned files and that the
-code is ASCII, builds the pipeline (unchanged steps are skipped), writes staging and ends
+The run checks the mode, that the code is ASCII, the input folder, the packages and the
+pinned files, builds the pipeline (unchanged steps are skipped), writes staging and ends
 with the export gate. A step that warns stops a mock run; read its warnings with the
 `targets::tar_meta` call the error names and fix the cause (a real run only lists the
 steps that warned). A pass leaves `output/export/`, CSV copies in `output/review/` and

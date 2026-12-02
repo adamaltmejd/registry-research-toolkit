@@ -58,8 +58,8 @@ local checkout prints the same id for the same files, which names the commit tha
 Missing packages install from MONA's own mirror in the run's preparation step; nothing
 else is downloaded during a run.
 
-`run.R` checks the mode, the input folder, the packages, the pinned files and that the
-code is ASCII before any expensive work, and lists the pipeline steps that produced
+`run.R` checks the mode, that the code is ASCII, the input folder, the packages and the
+pinned files before any expensive work, and lists the pipeline steps that produced
 warnings, by name only, in the log and the manifest; a mock run stops on one.
 Diagnostics are not exported: the gate's report stays in `output/.diagnostics/` on MONA.
 The batch log (`run.Rout`) also stays on MONA; it may be verbose, and it is never

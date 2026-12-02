@@ -71,6 +71,58 @@ if (any(file.exists(c(export, review, manifest)))) {
   stop("could not remove the previous run's output")
 }
 
+# MONA's batch R reads a file in code page 1252, not UTF-8, so a non-ASCII character in
+# code changes on the real run only (DATA_DIR included). Code is ASCII: text in code is
+# written with \uXXXX escapes ("V\u00e5rd"); a comment may hold any text.
+non_ascii_lines <- function(path) {
+  bytes <- readBin(path, "raw", file.size(path))
+  if (all(bytes < as.raw(0x80))) {
+    return(integer())
+  }
+  # Each run of non-ASCII bytes becomes a word that is not in the file and is valid in
+  # a name, a string and a comment alike, so the parser places it whatever the file's
+  # encoding.
+  text <- rawToChar(bytes)
+  mark <- "NONASCIIxMARK"
+  while (grepl(mark, text, fixed = TRUE, useBytes = TRUE)) {
+    mark <- paste0(mark, "x")
+  }
+  text <- gsub("[\x80-\xff]+", mark, text, useBytes = TRUE)
+  marked <- function(text) grep(mark, strsplit(text, "\n")[[1]], fixed = TRUE)
+  tokens <- tryCatch(
+    utils::getParseData(parse(text = text, keep.source = TRUE)),
+    error = function(e) NULL
+  )
+  if (is.null(tokens)) {
+    return(marked(text)) # not valid R: every line that holds one
+  }
+  code <- tokens[tokens$terminal & tokens$token != "COMMENT", ]
+  # getParseText, not $text: a long string's $text is a placeholder. A token that
+  # spans lines (a string) counts from its first.
+  hits <- Map(
+    function(first, text) first - 1L + marked(text),
+    code$line1,
+    utils::getParseText(code, code$id)
+  )
+  sort(unique(unlist(hits)))
+}
+non_ascii <- character()
+for (path in c("run.R", list.files("src", "[.][Rr]$", full.names = TRUE))) {
+  lines <- non_ascii_lines(path)
+  if (length(lines)) {
+    lines <- paste(lines, collapse = ", ")
+    non_ascii <- c(non_ascii, paste(path, "line", lines))
+  }
+}
+if (length(non_ascii)) {
+  stop(
+    "non-ASCII characters in code, which MONA's R reads as code page 1252: ",
+    paste(non_ascii, collapse = "; "),
+    ". Write them as \\uXXXX escapes, e.g. \"V\\u00e5rd\""
+  )
+}
+say("code: ASCII")
+
 data_dir <- if (mock) file.path(".regmeta", "mock-data") else DATA_DIR
 if (!nzchar(data_dir) || !dir.exists(data_dir)) {
   stop(
@@ -141,49 +193,6 @@ for (name in names(PINS)) {
 }
 say("pinned files: ok")
 
-# MONA's batch R reads a file in code page 1252, not UTF-8, so a non-ASCII character in
-# code changes on the real run only. Code is ASCII: text in code is written with
-# \uXXXX escapes ("V\u00e5rd"); a comment may hold any text.
-non_ascii_lines <- function(path) {
-  bytes <- readBin(path, "raw", file.size(path))
-  if (all(bytes < as.raw(0x80))) {
-    return(integer())
-  }
-  # Each run of non-ASCII bytes becomes a word that is valid in a name, a string and a
-  # comment alike, so the parser places it whatever the file's encoding.
-  mark <- "NONASCIIxMARK"
-  text <- gsub("[\x80-\xff]+", mark, rawToChar(bytes), useBytes = TRUE)
-  tokens <- tryCatch(
-    utils::getParseData(parse(text = text, keep.source = TRUE)),
-    error = function(e) NULL
-  )
-  if (is.null(tokens)) {
-    # Not valid R: every line that holds one.
-    return(grep(mark, strsplit(text, "\n", fixed = TRUE)[[1]], fixed = TRUE))
-  }
-  code <- tokens$terminal & tokens$token != "COMMENT"
-  # getParseText, not $text: a long string's $text is a placeholder.
-  hit <- grepl(mark, utils::getParseText(tokens, tokens$id), fixed = TRUE)
-  sort(unique(tokens$line1[code & hit]))
-}
-non_ascii <- character()
-for (path in c("run.R", list.files("src", "[.][Rr]$", full.names = TRUE))) {
-  lines <- non_ascii_lines(path)
-  if (length(lines)) {
-    lines <- paste(lines, collapse = ", ")
-    non_ascii <- c(non_ascii, paste(path, "line", lines))
-  }
-}
-if (length(non_ascii)) {
-  stop(
-    "non-ASCII characters in code, which MONA's R reads as code page 1252: ",
-    paste(non_ascii, collapse = "; "),
-    ". Write them as \\uXXXX escapes, e.g. \"V\\u00e5rd\""
-  )
-}
-say("code: ASCII")
-
-
 # ---- Pipeline ----
 # src/pipeline.R declares the steps as targets and ends in the target `release`: the
 # disclosure-treated tables, named by the schema's file names. Unchanged steps are
@@ -199,10 +208,13 @@ say("pipeline: start")
 targets::tar_make(script = file.path("src", "pipeline.R"), store = store)
 # The steps whose result came with warnings, a skipped step's from its last build. By
 # name only: a warning's text can hold row values.
-meta <- targets::tar_meta(fields = "warnings", targets_only = TRUE, store = store)
-warned <- meta$name[
-  !is.na(meta$warnings) & meta$name %in% targets::tar_progress(store = store)$name
-]
+meta <- targets::tar_meta(
+  fields = "warnings",
+  targets_only = TRUE,
+  store = store
+)
+ran <- targets::tar_progress(store = store)$name
+warned <- meta$name[!is.na(meta$warnings) & meta$name %in% ran]
 warned <- sort(warned, method = "radix")
 warned_text <- if (length(warned)) {
   paste0(length(warned), " (", paste(warned, collapse = ", "), ")")
