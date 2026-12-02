@@ -148,6 +148,7 @@ pub(crate) type HeldSpan = (Option<HeldSpace>, reg_core::days::Span);
 pub(crate) struct HeldClip<'c> {
     hull: rusqlite::Statement<'c>,
     each: rusqlite::Statement<'c>,
+    by_file: rusqlite::Statement<'c>,
 }
 
 impl<'c> HeldClip<'c> {
@@ -167,6 +168,14 @@ impl<'c> HeldClip<'c> {
                      AND (SELECT count(*) FROM holding_space) > 1
                  WHERE m.table_pid = ?1 AND m.variable_pid = ?2
                    AND m.start < ?4 AND ?3 < m.end",
+            )?,
+            by_file: holdings.prepare(
+                "SELECT h.id, h.release, m.start, m.end
+                 FROM holding_mapping m
+                   JOIN holding_column c ON c.id = m.column_id
+                   JOIN holding_table h ON h.id = c.holding_id
+                 WHERE m.table_pid = ?1 AND m.variable_pid = ?2
+                 ORDER BY h.id",
             )?,
         })
     }
@@ -213,6 +222,38 @@ impl<'c> HeldClip<'c> {
             spans.push((space, (start.max(first), end.min(last))));
         }
         Ok(spans)
+    }
+
+    /// The held days of each of one variable's segments in one table (each a span and
+    /// its release), aligned with `segments` and merged. A file places a segment's days
+    /// only where release shadowing lets the file's release read it
+    /// (`reg_core::days::shadow`, crates/DESIGN.md, "Concurrent releases"), so on a day
+    /// two releases share, a file of one never holds the other's spelling.
+    pub(crate) fn served(
+        &mut self,
+        table: &str,
+        variable: &str,
+        segments: &[(reg_core::days::Span, Option<&str>)],
+    ) -> Result<Vec<Vec<reg_core::days::Span>>, Error> {
+        let rows = self
+            .by_file
+            .query_map(rusqlite::params![table, variable], |row| {
+                Ok((
+                    row.get::<_, i64>(0)?,
+                    row.get::<_, Option<String>>(1)?,
+                    (row.get::<_, i64>(2)?, row.get::<_, i64>(3)?),
+                ))
+            })?
+            .collect::<rusqlite::Result<Vec<_>>>()?;
+        let mut out = vec![Vec::new(); segments.len()];
+        for file in rows.chunk_by(|a, b| a.0 == b.0) {
+            let placed: Vec<_> = file.iter().map(|(_, _, span)| *span).collect();
+            let lanes = reg_core::days::shadow(segments, file[0].1.as_deref());
+            for (held, lane) in out.iter_mut().zip(lanes) {
+                held.extend(reg_core::days::overlap(&lane, &placed));
+            }
+        }
+        Ok(out.into_iter().map(reg_core::days::merge).collect())
     }
 }
 

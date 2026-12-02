@@ -94,17 +94,23 @@ fn resolve(server: &Server, params: &Params) -> Result<Value, Error> {
         } else {
             None
         };
-        // One row per segment delivered under the name's fold: the spelling's days,
-        // not the variable's whole span.
+        // One row per segment of the variable in each table that delivers it under the
+        // name's fold, flagged when it is that fold's own: the spelling's days, not the
+        // variable's whole span. Its siblings are what a steward's release shadowing
+        // reads ([`HeldClip::served`]).
         lookups.push((
             origin.prepare(
-                "SELECT v.pid, l.body, r.pid, a.kind, t.pid, s.start, s.end
+                "SELECT v.pid, l.body, r.pid, a.kind, t.pid, s.start, s.end, n.body,
+                s.fold_id = f.id
          FROM name_fold f JOIN alias a ON a.fold_id = f.id
            JOIN variable v ON v.id = a.variable_id
            JOIN text l ON l.id = v.label_text
            JOIN register r ON r.id = v.register_id
-           LEFT JOIN segment s ON s.variable_id = v.id AND s.fold_id = f.id
+           LEFT JOIN segment s ON s.variable_id = v.id AND s.table_id IN (
+             SELECT o.table_id FROM segment o WHERE o.variable_id = v.id AND o.fold_id = f.id)
            LEFT JOIN tbl t ON t.id = s.table_id
+           LEFT JOIN release rl ON rl.id = s.release_id
+           LEFT JOIN text n ON n.id = rl.name_text
          WHERE f.folded = ?1 AND (?2 IS NULL OR v.register_id = ?2)",
             )?,
             local_register,
@@ -126,6 +132,10 @@ fn resolve(server: &Server, params: &Params) -> Result<Value, Error> {
     Ok(serde_json::to_value(Resolved { columns }).expect("Resolved serializes"))
 }
 
+/// A segment of a matched variable in a table that delivers it under the name: its
+/// days, its release, and whether it is the name's own.
+type Line = (Span, Option<String>, bool);
+
 /// The variables `column` names over every origin's lookup, by fqid, so a variable in
 /// both origins is one match, each with its tables' periods under that name. In
 /// steward mode only held days count, and a variable held under this name in none of
@@ -136,11 +146,14 @@ fn matches(
     mut held: Option<&mut HeldClip<'_>>,
     column: &str,
 ) -> Result<Vec<ResolvedMatch>, Error> {
-    let mut found: BTreeMap<String, (ResolvedMatch, BTreeMap<String, Vec<Span>>)> = BTreeMap::new();
+    let mut found: BTreeMap<String, (ResolvedMatch, BTreeMap<String, Vec<Line>>)> = BTreeMap::new();
     for (lookup, local_register) in lookups {
         let rows = lookup.query_map((reg_core::fold_identity(column), *local_register), |row| {
-            let segment = match row.get::<_, Option<String>>(4)? {
-                Some(table) => Some((table, (row.get(5)?, row.get(6)?))),
+            let line = match row.get::<_, Option<String>>(4)? {
+                Some(table) => Some((
+                    table,
+                    ((row.get(5)?, row.get(6)?), row.get(7)?, row.get(8)?),
+                )),
                 None => None,
             };
             Ok((
@@ -151,50 +164,57 @@ fn matches(
                     alias: row.get(3)?,
                     tables: Vec::new(),
                 },
-                segment,
+                line,
             ))
         })?;
         for row in rows {
-            let (resolved, segment) = row?;
+            let (resolved, line) = row?;
             // Steward mode: a variable the steward does not hold is not served.
             if !server.catalog.serves("variable", &resolved.fqid) {
                 continue;
             }
-            let fqid = resolved.fqid.clone();
             let (_, tables) = found
-                .entry(fqid.clone())
+                .entry(resolved.fqid.clone())
                 .or_insert_with(|| (resolved, BTreeMap::new()));
-            let Some((table, span)) = segment else {
-                continue;
-            };
-            // Steward mode: only the days the variable is held in that table.
-            let spans = match held.as_deref_mut() {
-                Some(held) => held
-                    .clip_each(&table, &fqid, span)?
-                    .into_iter()
-                    .map(|(_, span)| span)
-                    .collect(),
-                None => vec![span],
-            };
-            if !spans.is_empty() {
-                tables.entry(table).or_default().extend(spans);
+            if let Some((table, line)) = line {
+                tables.entry(table).or_default().push(line);
             }
         }
     }
-    let steward = held.is_some();
-    Ok(found
-        .into_values()
+    let mut out = Vec::new();
+    for (fqid, (mut resolved, tables)) in found {
+        for (table, lines) in tables {
+            let own: Vec<Span> = match held.as_deref_mut() {
+                // Steward mode: only the days a file of the table holds.
+                Some(held) => {
+                    let segments: Vec<_> = lines
+                        .iter()
+                        .map(|(span, release, _)| (*span, release.as_deref()))
+                        .collect();
+                    held.served(&table, &fqid, &segments)?
+                        .into_iter()
+                        .zip(&lines)
+                        .filter(|(_, (_, _, own))| *own)
+                        .flat_map(|(spans, _)| spans)
+                        .collect()
+                }
+                None => lines
+                    .iter()
+                    .filter(|(_, _, own)| *own)
+                    .map(|(span, _, _)| *span)
+                    .collect(),
+            };
+            if !own.is_empty() {
+                resolved.tables.push(ResolvedTable {
+                    fqid: table,
+                    period: server.period_text(&merge(own)),
+                });
+            }
+        }
         // Steward mode: a variable never held under this name is not a match.
-        .filter(|(_, tables)| !(steward && tables.is_empty()))
-        .map(|(mut resolved, tables)| {
-            resolved.tables = tables
-                .into_iter()
-                .map(|(fqid, spans)| ResolvedTable {
-                    fqid,
-                    period: server.period_text(&merge(spans)),
-                })
-                .collect();
-            resolved
-        })
-        .collect())
+        if !(held.is_some() && resolved.tables.is_empty()) {
+            out.push(resolved);
+        }
+    }
+    Ok(out)
 }
