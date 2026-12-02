@@ -1098,7 +1098,10 @@ export interface components {
         };
         ResolvedTable: {
             fqid: string;
-            /** @description In the period grammar, comma-joined (`2002..2003,2010`). */
+            /**
+             * @description In the period grammar, comma-joined (`2002..2003,2010`); `_default` for a
+             *     timeless table, an open end left blank (`2019..`).
+             */
             period: string;
         };
         /**

@@ -4476,7 +4476,7 @@
               "type": "string"
             },
             "period": {
-              "description": "In the period grammar, comma-joined (`2002..2003,2010`).",
+              "description": "In the period grammar, comma-joined (`2002..2003,2010`); `_default` for a\ntimeless table, an open end left blank (`2019..`).",
               "type": "string"
             }
           },

@@ -62,7 +62,8 @@ pub struct ResolvedMatch {
 #[derive(Serialize, ToSchema)]
 pub struct ResolvedTable {
     fqid: String,
-    /// In the period grammar, comma-joined (`2002..2003,2010`).
+    /// In the period grammar, comma-joined (`2002..2003,2010`); `_default` for a
+    /// timeless table, an open end left blank (`2019..`).
     period: String,
 }
 

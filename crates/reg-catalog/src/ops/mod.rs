@@ -86,14 +86,18 @@ impl Server {
     }
 
     /// Ascending, disjoint day spans `[start, end)` in the period grammar,
-    /// comma-joined ([`reg_core::render`]), an open end left blank as curation spells
-    /// it (`..2009`, `2019..`; crates/DESIGN.md, "Days").
+    /// comma-joined ([`reg_core::render`]). Open time is `_default`, a timeless table's
+    /// project period; a half-open span leaves its open end blank as curation period
+    /// sets do (`..2009`, `2019..`; crates/DESIGN.md, "Curation").
     #[must_use]
     pub fn period_text(&self, spans: &[reg_core::days::Span]) -> String {
+        if spans == [self.open] {
+            return "_default".to_owned();
+        }
         spans
             .iter()
             .map(|&(start, end)| {
-                let text = reg_core::render(&[(iso_day(start), iso_day(end - 1))]);
+                let text = reg_core::render(&[interval(start, end)]);
                 let (open_start, open_end) = (start == self.open.0, end == self.open.1);
                 match text.split_once("..") {
                     Some((from, to)) if open_start || open_end => format!(
@@ -214,6 +218,11 @@ impl<'c> HeldClip<'c> {
 
 pub use reg_core::issue::Period;
 use reg_core::issue::iso_day;
+
+/// The inclusive ISO interval of the day numbers `[start, end)`.
+fn interval(start: i64, end: i64) -> reg_core::Interval {
+    (iso_day(start), iso_day(end - 1))
+}
 
 /// A parameter: a query parameter, or a path parameter when the route names it as
 /// `{name}`.
