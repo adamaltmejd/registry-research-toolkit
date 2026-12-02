@@ -48,18 +48,19 @@ Its `mock/` is a project's `.regmeta/mock/`.
    that pools years has no year name and maps its own `year` column) and its stored
    column names by the project's names, from the order answer or the data
    summary (`project-data` skill). A file's year is never parsed from its name.
-2. **Analysis** (a new file in `src/`). A function from input rows to person-level
-   rows, never counts or statistics. Put the data assertions in it (`stopifnot` on
-   keys, ranges, uniqueness): they run on mock and real data alike.
-3. **Disclosure** (the same file, or `src/disclosure.R`). One function turns the rows
-   into the schema's tables, in this order: suppress, perturb counts
-   (`perturbed_counts()`: every published count, with its true `n_true`), round.
-   Nothing else makes a publishable number
-   ([export-gate.md](references/export-gate.md), "The disclosure policy").
-4. **Pipeline** (`src/pipeline.R`). Per input, a `format = "file"` target for its files
-   that always runs, and one that reads them; then one target per analysis and per
-   disclosed result, and each result named in `release_tables()`. Every disclosure step
-   takes `cell_keys`, so a new key epoch runs it again.
+2. **Analysis** (the question's file, `src/q<NNN>.R`, named by the ticket's id). A
+   function from input rows to person-level rows, never counts or statistics. Put the
+   data assertions in it (`stopifnot` on keys, ranges, uniqueness): they run on mock
+   and real data alike.
+3. **Disclosure** (the end of the same file). One function turns the rows into the
+   schema's tables, in this order: suppress, perturb counts (`perturbed_counts()`: every
+   published count, with its true `n_true`), round. Nothing else makes a publishable
+   number ([export-gate.md](references/export-gate.md), "The disclosure policy").
+4. **Pipeline** (`src/pipeline.R`). Add the question's file to `SRC_FILES`. Per input,
+   a `format = "file"` target for its files that always runs, and one that reads them;
+   then one target per analysis and per disclosed result, and each result named in
+   `release_tables()`. Every disclosure step takes `cell_keys`, so a new key epoch runs
+   it again.
 
 Code is ASCII. MONA's R reads a file in code page 1252, not UTF-8, so a column name
 or label with å, ä or ö typed into code changes on the real run only. Write such text
@@ -67,10 +68,31 @@ with `\uXXXX` escapes (`"V\u00e5rd"` for Vård); comments may hold any text. Eve
 checks `run.R` and the R files in `src/` and stops, naming file and line, on a non-ASCII
 character outside a comment.
 
+## Files
+
 `src/` is flat and holds only text files that run on the server: no subfolders, no
 tests, no notes. `run.R` (but for `PACKAGES`), `src/staging.R` and the four pinned
-files (`export_gate.R`, `cell_key.R`, the schema and the policy) are not edited. The export is the schema's
-Parquet files and `receipt.json`; tables and figures are made locally from them.
+files (`export_gate.R`, `cell_key.R`, the schema and the policy) are not edited. The
+export is the schema's Parquet files and `receipt.json`; tables and figures are made
+locally from them.
+
+- **A few stable files.** Steps several questions share (reading, cleaning, a cohort)
+  go in a few area files named by what they hold (`src/cohort.R`). Each question is one
+  file, `src/q<NNN>.R`: its analysis, then its tables. A file is never renamed or split
+  for tidiness: the server keeps a file a batch no longer uploads. Moving a function
+  between files reruns no target, so move code freely and keep the names.
+- **`SRC_FILES`** in `src/pipeline.R` lists the files the pipeline sources, in order.
+  Every run, mock runs too, stops on a file in `src/` that it does not list (other than
+  `pipeline.R`, `staging.R` and the pinned files), naming it, and on a listed file that
+  is missing. A file that goes stays out of the list, and the researcher removes it on
+  the server.
+- **`data/`** holds reference files the project writes itself: a country key, a code
+  mapping. Small, nonpersonal, text (CSV), committed, flat, never anything from the
+  server. The researcher uploads one to the project's `data/` folder on the server once,
+  and again when it changes. The pipeline reads it as a `format = "file"` target
+  (`file.path("data", "<file>.csv")`) and a reader target, so a change reruns what uses
+  it. Read text with `encoding = "UTF-8"`. The source id covers `data/`: a file on the
+  server that differs from the committed one changes the id.
 
 ## Packages and data.table
 
@@ -112,20 +134,35 @@ the gate refuses a bad file: the gate's own cases cover it.
 
 ## A batch
 
-A batch is the committed `src/` at one commit.
+A batch is the committed `src/` and `data/` at one commit.
 
 1. `air format .` and `jarl check .`, then commit. From the clean checkout, run the
    tests and a mock run that ends in a pass.
 2. Write the commit and the printed source id in the ticket. The id is a hash of
-   `run.R` and every file in `src/`, so the real run prints the same id when the
-   uploaded files are the committed ones.
-3. Tell the researcher what to do, in a few lines: upload every file in `src/`, submit
-   `run.R`, compare the source id, review, export. On MONA:
-   [mona.md](references/mona.md). On another server:
-   [operator-review.md](references/operator-review.md).
+   `run.R` and every file in `src/` and `data/`, so the real run prints the same id
+   when the files on the server are the committed ones.
+3. Tell the researcher what to do, in a few lines: empty `src/` on the server and
+   upload every file in `src/` into it (and a changed `data/` file), submit `run.R`,
+   compare the source id, review, export. On MONA: [mona.md](references/mona.md). On
+   another server: [operator-review.md](references/operator-review.md).
 
 `run.R` is uploaded once. Tell the researcher when a batch needs it again (a changed
 data folder, package list, schema, policy or pin).
+
+A real batch can take hours (one took 5 h 40 min, mostly matching), and the researcher
+starts each one. Spend them with care:
+
+- The real run's cache stays on the server, so a batch rebuilds only what changed.
+  Changing a function reruns every target that calls it and everything after them, so
+  an edit to an early, expensive step (reading, matching, a cohort) reruns the whole
+  pipeline. Batch such edits together, and check them on mock data first.
+- To look into a real result, add a diagnostic as a new target on the cached results
+  (`<rows>` of an existing step); leave the expensive step as it is, so the batch
+  reruns only the new target.
+- What the agent learns from a real run comes as a small diagnostic table through the
+  gate, disclosed like any other (counts by a few groups, a share missing), which the
+  researcher reviews and exports. Never ask for the log or for values read off the
+  screen.
 
 ## Results
 

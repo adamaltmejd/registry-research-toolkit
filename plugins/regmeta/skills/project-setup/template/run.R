@@ -7,6 +7,7 @@ options(echo = FALSE) # the batch runner: keep the code out of the .Rout
 # A run is real unless REGMETA_MOCK is set. Order: prepare -> pipeline (src/) ->
 # staging -> export gate, with only the review copies and the manifest after it.
 # Each batch uploads every file in src/; this file does not change between batches.
+# data/ holds the project's own reference files, uploaded when one changes.
 
 # ---- Settings (written by project-setup; nothing here is edited on MONA) ----
 DATA_DIR <- "" # the delivered files' absolute folder on the server that holds them
@@ -70,6 +71,46 @@ unlink(c(export, review, manifest), recursive = TRUE)
 if (any(file.exists(c(export, review, manifest)))) {
   stop("could not remove the previous run's output")
 }
+
+# src/ holds exactly the files a run uses: SRC_FILES in src/pipeline.R (the files the
+# pipeline sources), pipeline.R, staging.R and the pinned files. A file a batch did not
+# upload (renamed or removed locally, still on the server) stops the run, mock runs too.
+src_files <- function() {
+  for (e in parse(file.path("src", "pipeline.R"), keep.source = FALSE)) {
+    if (
+      is.call(e) &&
+        as.character(e[[1]]) %in% c("<-", "=") &&
+        identical(e[[2]], quote(SRC_FILES))
+    ) {
+      return(eval(e[[3]], baseenv()))
+    }
+  }
+  stop("src/pipeline.R does not set SRC_FILES, the files it sources")
+}
+listed <- src_files()
+used <- c(listed, "pipeline.R", "staging.R", names(PINS))
+unlisted <- setdiff(list.files("src"), used)
+if (length(unlisted)) {
+  stop(
+    "src/ holds files that SRC_FILES in src/pipeline.R does not list: ",
+    paste(unlisted, collapse = ", "),
+    ". List them, or remove them (on the server: empty src/ before each upload)"
+  )
+}
+absent <- setdiff(used, list.files("src"))
+if (length(absent)) {
+  stop(
+    "not in src/: ",
+    paste(absent, collapse = ", "),
+    ". Upload every file in src/"
+  )
+}
+# data/ is flat, like src/: the upload form keeps no folders.
+data_files <- list.files("data")
+if (any(dir.exists(file.path("data", data_files)))) {
+  stop("data/ holds a folder: keep its files flat")
+}
+say("src/ and data/: ok")
 
 # MONA's batch R reads a file in code page 1252, not UTF-8, so a non-ASCII character in
 # code changes on the real run only (DATA_DIR included). Code is ASCII: text in code is
@@ -183,11 +224,7 @@ file_hash <- function(path) {
   sha256(bytes[bytes != as.raw(13)])
 }
 for (name in names(PINS)) {
-  path <- file.path("src", name)
-  if (!file.exists(path)) {
-    stop("src/", name, " is missing: upload every file in src/")
-  }
-  if (file_hash(path) != PINS[[name]]) {
+  if (file_hash(file.path("src", name)) != PINS[[name]]) {
     stop("src/", name, " is not the pinned file")
   }
 }
@@ -257,10 +294,12 @@ tryCatch(
         row.names = FALSE
       )
     }
-    # Sorted by bytes, so the id does not depend on the machine's locale.
+    # Sorted by bytes, so the id does not depend on the machine's locale. data/ counts:
+    # a reference file that differs from the committed one changes the id.
     ran <- c(
       "run.R",
-      file.path("src", sort(list.files("src"), method = "radix"))
+      file.path("src", sort(list.files("src"), method = "radix")),
+      file.path("data", sort(data_files, method = "radix"))
     )
     hashes <- vapply(ran, file_hash, "")
     source_id <- substr(

@@ -42,7 +42,7 @@ commit. Do not export raw paths, IDs, values or exception dumps as provenance.
 Machine-specific paths can remain in private local configuration.
 
 Execution source must be committed. Transfer only declared sources from the recorded
-commit (on MONA, every file in `src/`) and verify runtime/dependencies rather than importing untracked helpers. The run
+commit (on MONA, every file in `src/` and `data/`) and verify runtime/dependencies rather than importing untracked helpers. The run
 and later ticket answer can be different commits. Keep execution commits reachable in
 history or a retained batch tag.
 

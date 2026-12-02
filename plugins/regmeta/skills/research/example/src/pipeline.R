@@ -1,10 +1,12 @@
 # The pipeline's steps, as targets (run.R builds them; unchanged steps are skipped).
 # One target per input, one per analysis, one per disclosed result, and `release`
 # last: every disclosed result, bound into the schema's files.
-for (f in setdiff(
-  list.files("src", pattern = "\\.R$"),
-  c("pipeline.R", "export_gate.R")
-)) {
+
+# The files this pipeline sources, in order: a literal list, never computed. A run stops
+# on a file in src/ that is not listed here, run.R's own aside (pipeline.R, staging.R
+# and the pinned files). A file keeps its name: list a new one, never rename one.
+SRC_FILES <- c("cell_key.R", "inputs.R", "disclosure.R", "q001.R")
+for (f in SRC_FILES) {
   source(file.path("src", f))
 }
 
