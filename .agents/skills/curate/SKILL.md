@@ -145,16 +145,17 @@ Run all of it before the PR is ready.
      (unsupported claim, wrong Swedish, a missing axis in a set that meets the axis bar).
 3. `codex -C <worktree> review --base origin/main`. It rarely finds anything in
    curation TOML; it checks the ledger and lock.
-4. Flags: for every variable the pass touches, compare `sensitive` and `identifier` with
-   the previous release's catalog (a SQL query over the two catalog files, joined by
-   FQID). A relaxed flag, or a new occurrence less sensitive than the existing
-   occurrence of the same column-year, needs a cited ruling.
-5. Lock. `reg-build lock <registers…> --inputs <inputs> --assets <assets> --curation curation`
+4. Lock. `reg-build lock <registers…> --inputs <inputs> --assets <assets> --curation curation`
    reads the whole corpus, so run one at a time (a mutex directory taken with `mkdir`
    and released by `trap`). Batch locks: one at the end of a batch. Commit the refreshed
    locks. Confirm no diagnostic in the new blocks and that no variable lacks a ledger id.
-6. Before merge: the lock in step 5 has refused any set below two members; the Operator
+5. Before merge: the lock in step 4 has refused any set below two members; the Operator
    runs a build (build-db). CI green and rebased on `origin/main`.
+6. Flags, after that build and before merge (whoever runs it): compare `sensitive` and
+   `identifier` with the previous release's catalog, matching by physical table, column
+   (spelling) and period, not by FQID alone, so splits are covered (a SQL query over the
+   two catalog files). A relaxed flag, or a new occurrence less sensitive than the
+   existing occurrence of the same column-year, needs a cited ruling.
 
 Never run a real-seed `build` as a check inside a lane, and never `pkill` or `killall`.
 
