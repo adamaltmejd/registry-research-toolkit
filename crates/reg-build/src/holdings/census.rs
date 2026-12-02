@@ -7,7 +7,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use reg_readers::census::{Census, KeyColumn, SEPARATORS};
-use reg_readers::holdings::Table;
+use reg_readers::holdings::{Storage, Table, lopnr_storage, packed_storage};
 use rusqlite::Connection;
 use serde_json::{Value, json};
 
@@ -167,10 +167,12 @@ fn held(db: &Connection) -> Result<Vec<Held>> {
 }
 
 /// Each held table's declared row keys as physical columns: per unheld key its entity
-/// then time variables' mapped columns by ordinal, then the period column where the key
-/// reads it. Identical lists in one table are one.
-// simplify: a table whose keys differ by period gets one list per key, each checked by
-// the census over the whole object; split by period if those false duplicates show up.
+/// then time variables' columns mapped over the key's period (all its mappings without
+/// one) by ordinal, then the period column where the key reads it. Identical lists in
+/// one table are one.
+// simplify: the census checks a period-scoped key's list over the whole object, rows of
+// the table's other periods included; scope the check by period if those false
+// duplicates show up.
 fn keys(db: &Connection, table: i64) -> Result<Vec<Vec<KeyColumn>>> {
     let (stored, period): (String, Option<(String, bool)>) = db.query_row(
         "SELECT t.key_requirements,c.name,c.lopnr FROM holding_table t
@@ -183,22 +185,32 @@ fn keys(db: &Connection, table: i64) -> Result<Vec<Vec<KeyColumn>>> {
     )?;
     let stored: Vec<Value> = serde_json::from_str(&stored)?;
     let mut mapped = db.prepare(
-        "SELECT c.name,c.lopnr FROM holding_column c WHERE c.holding_id=?1 AND EXISTS
-           (SELECT 1 FROM holding_mapping m WHERE m.column_id=c.id AND m.variable_pid=?2)
-         ORDER BY c.ordinal",
+        "SELECT c.name,c.lopnr,m.start,m.end FROM holding_column c
+         JOIN holding_mapping m ON m.column_id=c.id
+         WHERE c.holding_id=?1 AND m.variable_pid=?2 ORDER BY c.ordinal,m.start",
     )?;
     let mut out: Vec<Vec<KeyColumn>> = Vec::new();
     for key in stored.iter().filter(|k| k["hold"].is_null()) {
+        let scope = key["period"]
+            .as_str()
+            .map(super::compile::periods)
+            .transpose()?;
         let mut columns: Vec<KeyColumn> = Vec::new();
         for variable in reg_core::placement::key_variables(key) {
-            for column in mapped.query_map(rusqlite::params![table, variable], |r| {
-                Ok(KeyColumn {
-                    name: r.get(0)?,
-                    lopnr: r.get(1)?,
-                })
+            for row in mapped.query_map(rusqlite::params![table, variable], |r| {
+                Ok((
+                    KeyColumn {
+                        name: r.get(0)?,
+                        lopnr: r.get(1)?,
+                    },
+                    (r.get::<_, i64>(2)?, r.get::<_, i64>(3)?),
+                ))
             })? {
-                let column = column?;
-                if !columns.contains(&column) {
+                let (column, span) = row?;
+                let in_scope = scope
+                    .as_ref()
+                    .is_none_or(|scope| !reg_core::days::overlap(&[span], scope).is_empty());
+                if in_scope && !columns.contains(&column) {
                     columns.push(column);
                 }
             }
@@ -341,12 +353,20 @@ pub(super) fn worklist(db: &Connection, base: &Connection, admitted: &Admitted) 
             push("coverage", with(json!({"kind": "object_failed"})));
             continue;
         }
-        let columns: Vec<(i64, String, String, bool, Option<String>)> = rows(
+        let columns: Vec<(i64, String, Storage, bool, Option<String>)> = rows(
             db,
-            "SELECT id,name,lower(storage_type),lopnr,packed FROM holding_column
+            "SELECT id,name,storage_type,length,precision,scale,lopnr,packed FROM holding_column
              WHERE holding_id=? ORDER BY ordinal",
             [table.id],
-            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)),
+            |r| {
+                let storage = Storage {
+                    data_type: r.get(2)?,
+                    length: r.get(3)?,
+                    precision: r.get(4)?,
+                    scale: r.get(5)?,
+                };
+                Ok((r.get(0)?, r.get(1)?, storage, r.get(6)?, r.get(7)?))
+            },
         )?;
         for (id, name, storage, lopnr, packed) in &columns {
             let Some(measures) = object.columns.get(name) else {
@@ -357,8 +377,12 @@ pub(super) fn worklist(db: &Connection, base: &Connection, admitted: &Admitted) 
                 continue;
             };
             let count = |m: &str| measures.get(m).copied();
+            // A packed column without its separator's `empty_token` has no evidence
+            // either way: a separator the census does not profile, or a census mapped
+            // from another source that lacks the measure.
             if let Some(separator) = packed
-                && separator_name(Some(separator)).is_none()
+                && separator_name(Some(separator))
+                    .is_none_or(|n| count(&format!("empty_token:{n}")).is_none())
             {
                 push(
                     "coverage",
@@ -368,15 +392,13 @@ pub(super) fn worklist(db: &Connection, base: &Connection, admitted: &Admitted) 
             let (identifier, coded) = flags(db, base, *id)?;
             if !lopnr
                 && identifier
+                && lopnr_storage(storage)
                 && count("not_bigint").is_some()
                 && LOPNR_FAILS.iter().all(|m| count(m).is_none_or(|n| n == 0))
             {
                 push("lopnr", with(json!({"column": name})));
             }
-            if packed.is_none()
-                && coded
-                && matches!(storage.as_str(), "char" | "varchar" | "nchar" | "nvarchar")
-            {
+            if packed.is_none() && coded && packed_storage(storage) {
                 let holding: Vec<_> = SEPARATORS
                     .iter()
                     .filter(|(n, _)| count(&format!("contains:{n}")).is_some_and(|c| c > 0))

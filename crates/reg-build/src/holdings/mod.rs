@@ -263,9 +263,11 @@ fn write(
         let (keys, periods) = census::settings(&db)?;
         amend_report(path, "census_keys", keys)?;
         amend_report(path, "census_periods", periods)?;
-        if let Some(census) = &census {
-            let worklist = census::worklist(&db, &base_db, census)?;
-            eprintln!("{}", census::summary(&worklist));
+    }
+    if let Some(census) = &census {
+        let worklist = census::worklist(&db, &base_db, census)?;
+        eprintln!("{}", census::summary(&worklist));
+        if let Some(path) = report {
             amend_report(path, "census", worklist)?;
         }
     }

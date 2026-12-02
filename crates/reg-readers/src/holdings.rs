@@ -43,7 +43,8 @@ struct Lopnr {
 /// The SQL storage an SCB löpnummer may have: exactly what the runner converts, its
 /// `LOPNR_TYPES` and `lopnr_storage_ok` in `reg_mona_runner/extract.R`. Single precision
 /// (`real`, `float(1..24)`) is refused: above 2^24 it has already merged distinct keys.
-fn lopnr_storage(storage: &Storage) -> bool {
+#[must_use]
+pub fn lopnr_storage(storage: &Storage) -> bool {
     match storage.data_type.to_ascii_lowercase().as_str() {
         "tinyint" | "smallint" | "int" | "bigint" | "decimal" | "numeric" | "char" | "varchar"
         | "nchar" | "nvarchar" | "text" | "ntext" => true,
@@ -167,7 +168,8 @@ impl Selector<'_> {
 }
 
 /// The SQL storage a packed column may have: text the runner matches with `LIKE`.
-fn packed_storage(storage: &Storage) -> bool {
+#[must_use]
+pub fn packed_storage(storage: &Storage) -> bool {
     matches!(
         storage.data_type.to_ascii_lowercase().as_str(),
         "char" | "varchar" | "nchar" | "nvarchar"

@@ -3380,8 +3380,8 @@ file's format is in [`reg_mona_runner/DESIGN.md`](../reg_mona_runner/DESIGN.md),
   rule: a refused key otherwise surfaces as exit 8 in a researcher's order.
 - **Proposals are a worklist** in the build report, committed by a reviewed steward PR,
   never applied (ruling 5):
-  - `[[lopnr]]`: a column placed on a catalog identifier variable whose census shows
-    every value converts, in the one-column form. Whether SCB pseudonymised it stays the
+  - `[[lopnr]]`: a column placed on a catalog identifier variable, in a storage the
+    reader admits for the mark, whose census shows every value converts, in the one-column form. Whether SCB pseudonymised it stays the
     steward's ruling; the worklist only says which candidates convert.
   - `[[packed]]`: a text column placed on a coded variable whose values contain one
     candidate separator and all split cleanly on it, in the one-column form with that
@@ -3403,7 +3403,8 @@ file's format is in [`reg_mona_runner/DESIGN.md`](../reg_mona_runner/DESIGN.md),
     the years a spell runs through (a 2019 to 2021 spell shows 2019 only). Its `delivery`
     stays with the documents, and no correction is proposed from the census.
   - Row keys: a declared `[[table.key]]` whose census shows duplicate or null key rows.
-  - Coverage: a `[[packed]]` separator the census does not profile; a held object the
+  - Coverage: a `[[packed]]` column without its separator's `empty_token` measure (a
+    separator the census does not profile, or a mapped census without the measure); a held object the
     census file does not list, or lists as failed; a column of a listed object it has no
     row for; a declared key the census file has not checked, or checked on other columns
     or marks (a key declared since the last run is checked on the next); and a declared
@@ -3423,11 +3424,11 @@ file's format is in [`reg_mona_runner/DESIGN.md`](../reg_mona_runner/DESIGN.md),
   ([`reg_mona_runner/DESIGN.md`](../reg_mona_runner/DESIGN.md), "Census"), whose `keys`
   entries take the same shape (`schema`, `table`, `columns` of `{name, lopnr}`). The
   census file records the columns and marks it checked, which is how the build finds a
-  stale list. A key's columns are its entity then time variables' mapped columns by
-  ordinal, then the period column; identical lists of one table are one entry. A table
-  whose keys differ by period gets one entry per distinct list, each checked over the
-  whole object, so a period's key may show duplicates it would not have alone (a
-  `simplify:` ceiling in `holdings/census.rs`).
+  stale list. A key's columns are its entity then time variables' columns mapped over the
+  key's period, by ordinal, then the period column; identical lists of one table are one
+  entry. The census checks a period-scoped key's list over the whole object, so it may
+  show duplicates from the table's other periods (a `simplify:` ceiling in
+  `holdings/census.rs`).
 - **Period columns for the census** (COS 2026-12-02). The census publishes years only
   for declared period columns: a year label from any other column publishes a value (a
   birth year, a code that parses as a month or a year), not a period. The build report
