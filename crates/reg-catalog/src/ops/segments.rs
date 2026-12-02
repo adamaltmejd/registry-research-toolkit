@@ -511,7 +511,7 @@ fn held_rows(
         extra,
         &format!(
             "SELECT m.table_pid, c.name, m.start, m.end, {}, m.role,
-               CASE WHEN (SELECT count(*) FROM holding_space) > 1 THEN h.space END
+               CASE WHEN (SELECT count(*) FROM holding_space) > 1 THEN h.space END, h.release
              FROM holding_mapping m
                JOIN holding_column c ON c.id = m.column_id
                JOIN holding_table h ON h.id = c.holding_id
@@ -528,21 +528,41 @@ fn held_rows(
                 row.get::<_, String>(4)?,
                 row.get::<_, String>(5)?,
                 row.get::<_, Option<String>>(6)?,
+                row.get::<_, Option<String>>(7)?,
             ))
         },
     )?;
     let mut out = Vec::new();
-    for (table, column, start, end, file, role, space) in placements {
+    for (table, column, start, end, file, role, space, release) in placements {
         let in_table: Vec<&Row> = catalog
             .iter()
             .filter(|r| r.segment.table == table)
             .collect();
-        let same_name = |r: &&Row| r.segment.column.eq_ignore_ascii_case(&column);
-        let overlapping: Vec<&Row> = in_table
+        // The file reads its table's segments under release shadowing with its release
+        // as the lane (crates/DESIGN.md, "Concurrent releases"): on a day two releases
+        // share, a file of one never holds the other's segment.
+        let lanes = reg_core::days::shadow(
+            &in_table
+                .iter()
+                .map(|r| ((r.start, r.end), r.segment.release.as_deref()))
+                .collect::<Vec<_>>(),
+            release.as_deref(),
+        );
+        let pieces: Vec<Row> = in_table
             .iter()
-            .copied()
-            .filter(|r| r.start < end && start < r.end)
+            .zip(lanes)
+            .flat_map(|(r, lane)| {
+                reg_core::days::overlap(&lane, &[(start, end)])
+                    .into_iter()
+                    .map(|(lo, hi)| Row {
+                        start: lo,
+                        end: hi,
+                        ..(*r).clone()
+                    })
+            })
             .collect();
+        let same_name = |r: &&Row| r.segment.column.eq_ignore_ascii_case(&column);
+        let overlapping: Vec<&Row> = pieces.iter().collect();
         // The same column name wins per interval: a segment named otherwise stays
         // where no same-named one overlaps it (a rename the file did not take).
         let candidates: Vec<&Row> = overlapping

@@ -133,127 +133,91 @@ impl Server {
     }
 }
 
-/// Steward mode: days `[start, end)` of a variable in a table, clipped to the hull of
-/// the placements of that pair that overlap them; `None` when none does (crates/DESIGN.md,
-/// "A steward deployment serves its holdings only"). `schema` lines and `show` row keys
-/// clip through it. `clip` stays a hull (one span per segment, gaps included) because
-/// those consumers need one span; `clip_each` keeps the gaps and names each span's
-/// database.
-/// A steward's database, as `clip_each` names it: its config order, then its id.
+/// A steward's database, as [`HeldClip::served`] names it: its config order, then its
+/// id.
 pub(crate) type HeldSpace = (i64, String);
 
 /// A placed span, with its database on a steward with several.
 pub(crate) type HeldSpan = (Option<HeldSpace>, reg_core::days::Span);
 
+/// Steward mode: the days of a variable's segments in a table that the steward's files
+/// place (crates/DESIGN.md, "A steward deployment serves its holdings only"). `resolve`,
+/// `schema` lines and `show` table variables clip through it.
 pub(crate) struct HeldClip<'c> {
-    hull: rusqlite::Statement<'c>,
-    each: rusqlite::Statement<'c>,
     by_file: rusqlite::Statement<'c>,
 }
 
 impl<'c> HeldClip<'c> {
     pub(crate) fn new(holdings: &'c rusqlite::Connection) -> Result<Self, Error> {
         Ok(Self {
-            hull: holdings.prepare(
-                "SELECT min(start), max(end) FROM holding_mapping
-                 WHERE table_pid = ?1 AND variable_pid = ?2 AND start < ?4 AND ?3 < end",
-            )?,
             // A single-space steward states no space (`segments`' rule).
-            each: holdings.prepare(
-                "SELECT m.start, m.end, s.ord, s.id
+            by_file: holdings.prepare(
+                "SELECT h.id, h.release, m.start, m.end, s.ord, s.id
                  FROM holding_mapping m
                    JOIN holding_column c ON c.id = m.column_id
                    JOIN holding_table h ON h.id = c.holding_id
                    LEFT JOIN holding_space s ON s.id = h.space
                      AND (SELECT count(*) FROM holding_space) > 1
                  WHERE m.table_pid = ?1 AND m.variable_pid = ?2
-                   AND m.start < ?4 AND ?3 < m.end",
-            )?,
-            by_file: holdings.prepare(
-                "SELECT h.id, h.release, m.start, m.end
-                 FROM holding_mapping m
-                   JOIN holding_column c ON c.id = m.column_id
-                   JOIN holding_table h ON h.id = c.holding_id
-                 WHERE m.table_pid = ?1 AND m.variable_pid = ?2
                  ORDER BY h.id",
             )?,
         })
     }
 
-    pub(crate) fn clip(
-        &mut self,
-        table: &str,
-        variable: &str,
-        (start, end): (i64, i64),
-    ) -> Result<Option<(i64, i64)>, Error> {
-        let (first, last): (Option<i64>, Option<i64>) = self
-            .hull
-            .query_row(rusqlite::params![table, variable, start, end], |row| {
-                Ok((row.get(0)?, row.get(1)?))
-            })?;
-        Ok(first
-            .zip(last)
-            .map(|(first, last)| (start.max(first), end.min(last))))
-    }
-
-    /// Every overlapping placement's intersection with the segment, so gaps between
-    /// disjoint placements survive (table variable periods), each with its database
-    /// (config order, id) on a steward with several.
-    pub(crate) fn clip_each(
-        &mut self,
-        table: &str,
-        variable: &str,
-        (start, end): (i64, i64),
-    ) -> Result<Vec<HeldSpan>, Error> {
-        let placed =
-            self.each
-                .query_map(rusqlite::params![table, variable, start, end], |row| {
-                    let space: Option<i64> = row.get(2)?;
-                    Ok((
-                        (row.get::<_, i64>(0)?, row.get::<_, i64>(1)?),
-                        space
-                            .map(|ord| row.get(3).map(|id| (ord, id)))
-                            .transpose()?,
-                    ))
-                })?;
-        let mut spans = Vec::new();
-        for placement in placed {
-            let ((first, last), space) = placement?;
-            spans.push((space, (start.max(first), end.min(last))));
-        }
-        Ok(spans)
-    }
-
     /// The held days of each of one variable's segments in one table (each a span and
-    /// its release), aligned with `segments` and merged. A file places a segment's days
-    /// only where release shadowing lets the file's release read it
+    /// its release), aligned with `segments`: per file, its placements' days the file
+    /// reads under release shadowing with its release as the lane
     /// (`reg_core::days::shadow`, crates/DESIGN.md, "Concurrent releases"), so on a day
-    /// two releases share, a file of one never holds the other's spelling.
+    /// two releases share, a file of one never holds the other's segment. Gaps between
+    /// placements survive, each span with its database on a steward with several.
     pub(crate) fn served(
         &mut self,
         table: &str,
         variable: &str,
         segments: &[(reg_core::days::Span, Option<&str>)],
-    ) -> Result<Vec<Vec<reg_core::days::Span>>, Error> {
+    ) -> Result<Vec<Vec<HeldSpan>>, Error> {
         let rows = self
             .by_file
             .query_map(rusqlite::params![table, variable], |row| {
+                let space: Option<i64> = row.get(4)?;
                 Ok((
                     row.get::<_, i64>(0)?,
                     row.get::<_, Option<String>>(1)?,
                     (row.get::<_, i64>(2)?, row.get::<_, i64>(3)?),
+                    space
+                        .map(|ord| row.get(5).map(|id| (ord, id)))
+                        .transpose()?,
                 ))
             })?
             .collect::<rusqlite::Result<Vec<_>>>()?;
         let mut out = vec![Vec::new(); segments.len()];
         for file in rows.chunk_by(|a, b| a.0 == b.0) {
-            let placed: Vec<_> = file.iter().map(|(_, _, span)| *span).collect();
-            let lanes = reg_core::days::shadow(segments, file[0].1.as_deref());
+            let (_, release, _, space) = &file[0];
+            let placed: Vec<_> = file.iter().map(|(_, _, span, _)| *span).collect();
+            let lanes = reg_core::days::shadow(segments, release.as_deref());
             for (held, lane) in out.iter_mut().zip(lanes) {
-                held.extend(reg_core::days::overlap(&lane, &placed));
+                held.extend(
+                    reg_core::days::overlap(&lane, &placed)
+                        .into_iter()
+                        .map(|span| (space.clone(), span)),
+                );
             }
         }
-        Ok(out.into_iter().map(reg_core::days::merge).collect())
+        Ok(out)
+    }
+
+    /// [`Self::served`] without databases, each segment's days merged.
+    pub(crate) fn served_days(
+        &mut self,
+        table: &str,
+        variable: &str,
+        segments: &[(reg_core::days::Span, Option<&str>)],
+    ) -> Result<Vec<Vec<reg_core::days::Span>>, Error> {
+        Ok(self
+            .served(table, variable, segments)?
+            .into_iter()
+            .map(|held| reg_core::days::merge(held.into_iter().map(|(_, span)| span).collect()))
+            .collect())
     }
 }
 

@@ -191,7 +191,7 @@ fn matches(
                         .iter()
                         .map(|(span, release, _)| (*span, release.as_deref()))
                         .collect();
-                    held.served(&table, &fqid, &segments)?
+                    held.served_days(&table, &fqid, &segments)?
                         .into_iter()
                         .zip(&lines)
                         .filter(|(_, (_, _, own))| *own)

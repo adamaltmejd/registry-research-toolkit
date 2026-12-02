@@ -14,7 +14,8 @@ use super::show_evidence::{self, VariableEvidence};
 use reg_core::days::Span;
 
 use super::{
-    Cache, HeldClip, HeldSpace, Operation, Param, Params, Period, Server, Type, component, flag,
+    Cache, HeldClip, HeldSpace, HeldSpan, Operation, Param, Params, Period, Server, Type,
+    component, flag,
 };
 use crate::holdings::NotOrderable;
 use crate::{Error, rows};
@@ -1010,29 +1011,47 @@ fn table_variables(
     let spans = |conn: &Connection| {
         rows(
             conn,
-            "SELECT v.pid, s.start, s.end
+            "SELECT v.pid, s.start, s.end,
+                    (SELECT n.body FROM release r JOIN text n ON n.id = r.name_text
+                     WHERE r.id = s.release_id)
                  FROM segment s JOIN variable v ON v.id = s.variable_id
                    JOIN tbl t ON t.id = s.table_id
                  WHERE t.pid = ?",
             [pid],
-            |row| Ok((row.get::<_, String>(0)?, row.get(1)?, row.get(2)?)),
+            |row| {
+                Ok((
+                    row.get::<_, String>(0)?,
+                    ((row.get(1)?, row.get(2)?), row.get::<_, Option<String>>(3)?),
+                ))
+            },
         )
     };
-    let mut found: Vec<(String, i64, i64)> = spans(conn)?;
+    let mut found: BTreeMap<String, Vec<(Span, Option<String>)>> = BTreeMap::new();
     let extra = server.catalog.connect_holdings()?;
-    if let Some(extra) = &extra {
-        found.extend(spans(extra)?);
+    for origin in std::iter::once(conn).chain(extra.as_ref()) {
+        for (fqid, segment) in spans(origin)? {
+            found.entry(fqid).or_default().push(segment);
+        }
     }
     let mut held = extra.as_ref().map(HeldClip::new).transpose()?;
     let mut spans_of: BTreeMap<String, Vec<Span>> = BTreeMap::new();
     let mut by_space: BTreeMap<String, BTreeMap<HeldSpace, Vec<Span>>> = BTreeMap::new();
-    for (fqid, start, end) in found {
+    for (fqid, segments) in found {
         if !server.catalog.serves_in(&fqid, pid) {
             continue;
         }
-        let days = match held.as_mut() {
-            Some(held) => held.clip_each(pid, &fqid, (start, end))?,
-            None => vec![(None, (start, end))],
+        let days: Vec<HeldSpan> = match held.as_mut() {
+            Some(held) => {
+                let lines: Vec<_> = segments
+                    .iter()
+                    .map(|(span, release)| (*span, release.as_deref()))
+                    .collect();
+                held.served(pid, &fqid, &lines)?
+                    .into_iter()
+                    .flatten()
+                    .collect()
+            }
+            None => segments.into_iter().map(|(span, _)| (None, span)).collect(),
         };
         for (space, days) in days {
             if let Some(space) = space {
