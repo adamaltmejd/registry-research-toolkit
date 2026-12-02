@@ -51,6 +51,19 @@ pub(super) fn start(
         .transpose()
 }
 
+/// Whether the request's cursor parameter `name`, when sent, is of this generation: the
+/// check an operation makes before it resolves the ref the cursor continues, so a
+/// cursor whose entity a later generation dropped is `stale_cursor`, not `not_found`.
+///
+/// # Errors
+///
+/// `stale_cursor`, or `invalid_cursor` for one that does not decode.
+pub(super) fn fresh(server: &Server, params: &Params, name: &str) -> Result<(), Error> {
+    params.get(name).map_or(Ok(()), |token| {
+        issued(token, server.catalog.generation()).map(|_| ())
+    })
+}
+
 /// The cursor for the page that starts at `offset` after the row at `position`.
 pub(super) fn token(
     server: &Server,
@@ -109,6 +122,20 @@ fn decode(
     context: &str,
     depth: usize,
 ) -> Result<(usize, String), Error> {
+    let (issued_for, offset, after) = issued(cursor, generation)?;
+    if issued_for != sha256_hex(context) {
+        return Err(invalid("Cursor was issued for other parameters."));
+    }
+    let offset = offset
+        .parse()
+        .ok()
+        .filter(|o| (1..=depth).contains(o))
+        .ok_or_else(|| invalid("Cursor is malformed."))?;
+    Ok((offset, after))
+}
+
+/// The cursor's request hash, offset and position, once its generation is `generation`.
+fn issued(cursor: &str, generation: &str) -> Result<(String, String, String), Error> {
     let malformed = || invalid("Cursor is malformed.");
     let bytes = (0..cursor.len())
         .step_by(2)
@@ -133,13 +160,5 @@ fn decode(
             vec![generation.into()],
         ));
     }
-    if issued_for != sha256_hex(context) {
-        return Err(invalid("Cursor was issued for other parameters."));
-    }
-    let offset = offset
-        .parse()
-        .ok()
-        .filter(|o| (1..=depth).contains(o))
-        .ok_or_else(malformed)?;
-    Ok((offset, after.to_owned()))
+    Ok((issued_for.to_owned(), offset.to_owned(), after.to_owned()))
 }

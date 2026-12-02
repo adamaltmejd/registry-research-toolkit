@@ -536,20 +536,33 @@ pub struct ShowSetFacet {
 
 fn show(server: &Server, params: &Params) -> Result<Value, Error> {
     let evidence = flag(params, "evidence")?;
-    let paging = Paging::of(server, params)?;
+    // `limit` is checked on every kind, though only a register's `variables` are paged
+    // and a provider turns brief under it. A cursor continues a register only: elsewhere
+    // it is invalid_parameter, once its generation is checked before the ref resolves
+    // (a cursor whose register a later generation dropped is stale_cursor).
+    let limit = params
+        .get("limit")
+        .map(|_| super::limit(params))
+        .transpose()?;
+    let cursor = params.get("cursor").is_some();
+    let refuse_cursor = || Err(Error::invalid_parameter("cursor"));
     if params.get("ref").is_some_and(|r| *r == "class") {
-        if params.get("cursor").is_some() {
-            return Err(Error::invalid_parameter("cursor"));
+        if cursor {
+            return refuse_cursor();
         }
         let families = class_families(server)?;
         return Ok(serde_json::to_value(Show::ClassFamilies { families }).expect("Show serializes"));
     }
+    cursor::fresh(server, params, "cursor")?;
     let conn = match params.get("ref") {
         Some(value) => server.catalog.connect_for_shown_ref(value)?,
         None => server.catalog.connect()?,
     };
     let shown = match params.get("ref") {
         None => {
+            if cursor {
+                return refuse_cursor();
+            }
             let extra = server.catalog.connect_holdings()?;
             let mut providers = provider_refs(&conn)?;
             if let Some(extra) = &extra {
@@ -564,9 +577,16 @@ fn show(server: &Server, params: &Params) -> Result<Value, Error> {
         }
         Some(value) => {
             let entity = refs::resolve(&conn, value)?;
+            if cursor && entity.kind != "register" {
+                return refuse_cursor();
+            }
             match entity.kind.as_str() {
-                "provider" => provider(server, &paging, &conn, &entity)?,
-                "register" => register(server, params, &paging, &conn, &entity)?,
+                "provider" => provider(server, limit.is_some(), &conn, &entity)?,
+                "register" => {
+                    let offset = cursor::start(server, params, "cursor", CURSOR_SCOPE, usize::MAX)?
+                        .map_or(0, |(o, _)| o);
+                    register(server, params, &Paging { limit, offset }, &conn, &entity)?
+                }
                 "table" => table(server, &conn, &entity)?,
                 "variable" => variable(server, &conn, &entity, evidence)?,
                 "set" => set(server, &conn, &entity)?,
@@ -580,10 +600,6 @@ fn show(server: &Server, params: &Params) -> Result<Value, Error> {
             }
         }
     };
-    // Only a register has a list to page; a cursor elsewhere continues nothing.
-    if params.get("cursor").is_some() && !matches!(shown, Show::Register { .. }) {
-        return Err(Error::invalid_parameter("cursor"));
-    }
     Ok(serde_json::to_value(shown).expect("Show serializes"))
 }
 
@@ -687,7 +703,7 @@ fn register_spans(server: &Server, conn: &Connection, register: &str) -> Result<
 /// its variables.
 fn provider(
     server: &Server,
-    paging: &Paging,
+    brief: bool,
     conn: &Connection,
     entity: &Entity,
 ) -> Result<Show, Error> {
@@ -702,7 +718,7 @@ fn provider(
         .unwrap_or_default()
         .into_iter()
         .map(|register| {
-            let variables = served_variables(server, conn, extra.as_ref(), &register.fqid)?;
+            let variables = served_variables(server, conn, extra.as_ref(), &register.fqid, None)?;
             // The register page's table filter offers the served tables a served
             // variable sits in (`served_variables` keeps only those memberships).
             let table_count = variables
@@ -711,7 +727,7 @@ fn provider(
                 .collect::<BTreeSet<_>>()
                 .len();
             let spans = register_spans(server, conn, &register.fqid)?;
-            if paging.limit.is_some() {
+            if brief {
                 return Ok(ShowProviderEntry::Brief(ShowProviderRegisterBrief {
                     period: if spans.is_empty() {
                         "_default".to_owned()
@@ -795,9 +811,20 @@ fn register(
     )?;
     let mut tables = register_tables(server, conn, &entity.pid)?;
     let extra = server.catalog.connect_holdings()?;
-    let variables = served_variables(server, conn, extra.as_ref(), &entity.pid)?;
-    let variable_count = variables.len();
-    let (variables, next_cursor) = paging.page(server, params, variables);
+    // Page the served ids, then load only the page's rows: the page is one pid range.
+    let pids = served_pids(server, conn, extra.as_ref(), &entity.pid)?;
+    let variable_count = pids.len();
+    let (page, next_cursor) = paging.page(server, params, pids);
+    let variables = match (page.first(), page.last()) {
+        (Some(first), Some(last)) => served_variables(
+            server,
+            conn,
+            extra.as_ref(),
+            &entity.pid,
+            Some((first, last)),
+        )?,
+        _ => vec![],
+    };
     let (mut sets, mut tags) = groupings(conn, &entity.pid)?;
     // Steward mode: tables the steward defines inside a reference register join it;
     // a pid both origins define keeps the reference row.
@@ -856,10 +883,8 @@ fn register(
     })
 }
 
-/// A `show` request's `limit` (absent: the whole list, as the SPA reads it) and the offset
-/// its `cursor` continues from. Read before the ref resolves, so a cursor from another
-/// generation is `stale_cursor` even when its register is gone, and checked on every
-/// kind, though only a register's `variables` are paged.
+/// A register `show`'s `limit` (absent: the whole list, as the SPA reads it) and the offset
+/// its `cursor` continues from.
 struct Paging {
     limit: Option<usize>,
     offset: usize,
@@ -870,16 +895,6 @@ struct Paging {
 const CURSOR_SCOPE: &str = "show";
 
 impl Paging {
-    fn of(server: &Server, params: &Params) -> Result<Self, Error> {
-        let limit = params
-            .get("limit")
-            .map(|_| super::limit(params))
-            .transpose()?;
-        let offset = cursor::start(server, params, "cursor", CURSOR_SCOPE, usize::MAX)?
-            .map_or(0, |(o, _)| o);
-        Ok(Self { limit, offset })
-    }
-
     /// The page of `items` and the cursor of the next one; without `limit` the rest.
     fn page<T>(&self, server: &Server, params: &Params, items: Vec<T>) -> (Vec<T>, Option<String>) {
         let rest = items.into_iter().skip(self.offset);
@@ -949,22 +964,51 @@ fn groupings(
     Ok((sets, tags))
 }
 
+/// A register's served variable ids in pid order, both origins merged: what
+/// `served_variables` lists, without loading its rows.
+fn served_pids(
+    server: &Server,
+    conn: &Connection,
+    extra: Option<&Connection>,
+    register: &str,
+) -> Result<Vec<String>, Error> {
+    let query = |conn: &Connection| -> Result<Vec<String>, Error> {
+        Ok(rows(
+            conn,
+            "SELECT v.pid FROM variable v JOIN register r ON r.id = v.register_id
+             WHERE r.pid = ?",
+            [register],
+            |row| row.get(0),
+        )?)
+    };
+    let mut pids = query(conn)?;
+    if let Some(extra) = extra {
+        pids.extend(query(extra)?);
+    }
+    pids.sort();
+    pids.dedup();
+    pids.retain(|pid| server.catalog.serves("variable", pid));
+    Ok(pids)
+}
+
 /// A register's served variables, both origins merged: a pid both define keeps the
 /// reference row but gains the tables the steward attests it in (a membership the
 /// reference member list omits). Steward mode lists only what the steward holds
-/// (`Catalog::serves`).
+/// (`Catalog::serves`). With `range`, only the variables whose pid is in it (inclusive).
 fn served_variables(
     server: &Server,
     conn: &Connection,
     extra: Option<&Connection>,
     register: &str,
+    range: Option<(&str, &str)>,
 ) -> Result<Vec<ShowVariableRef>, Error> {
-    let mut variables = register_variables(server, conn, register)?;
+    let mut variables = register_variables(server, conn, register, range)?;
     if let Some(extra) = extra {
-        let mut steward_variables: BTreeMap<_, _> = register_variables(server, extra, register)?
-            .into_iter()
-            .map(|v| (v.fqid.clone(), v))
-            .collect();
+        let mut steward_variables: BTreeMap<_, _> =
+            register_variables(server, extra, register, range)?
+                .into_iter()
+                .map(|v| (v.fqid.clone(), v))
+                .collect();
         for variable in &mut variables {
             if let Some(steward) = steward_variables.remove(&variable.fqid) {
                 variable.tables.extend(steward.tables);
@@ -1031,16 +1075,21 @@ fn register_variables(
     server: &Server,
     conn: &Connection,
     register: &str,
+    range: Option<(&str, &str)>,
 ) -> Result<Vec<ShowVariableRef>, Error> {
+    let (first, last) = range.unzip();
     let mut members: BTreeMap<String, Vec<String>> = BTreeMap::new();
     for row in conn
         .prepare(
             "SELECT DISTINCT v.pid, t.pid FROM segment s
              JOIN variable v ON v.id = s.variable_id JOIN tbl t ON t.id = s.table_id
              JOIN register r ON r.id = v.register_id
-             WHERE r.pid = ? ORDER BY v.pid, t.pid",
+             WHERE r.pid = ?1 AND (?2 IS NULL OR v.pid BETWEEN ?2 AND ?3)
+             ORDER BY v.pid, t.pid",
         )?
-        .query_map([register], |row| Ok((row.get(0)?, row.get(1)?)))?
+        .query_map(rusqlite::params![register, first, last], |row| {
+            Ok((row.get(0)?, row.get(1)?))
+        })?
     {
         let (variable, table) = row?;
         members.entry(variable).or_default().push(table);
@@ -1050,8 +1099,8 @@ fn register_variables(
         "SELECT v.pid, l.body, v.start, v.end
              FROM variable v JOIN register r ON r.id = v.register_id
                JOIN text l ON l.id = v.label_text
-             WHERE r.pid = ? ORDER BY v.pid",
-        [register],
+             WHERE r.pid = ?1 AND (?2 IS NULL OR v.pid BETWEEN ?2 AND ?3) ORDER BY v.pid",
+        rusqlite::params![register, first, last],
         |row| {
             let fqid: String = row.get(0)?;
             Ok(ShowVariableRef {
