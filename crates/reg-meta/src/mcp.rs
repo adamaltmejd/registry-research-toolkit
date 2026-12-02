@@ -180,8 +180,9 @@ fn operation(
         .ok_or_else(|| Error::invalid_parameter("operation"))
 }
 
-/// The tool arguments as the request's parameters: a string as is, a number in its
-/// JSON spelling (`limit: 5` is `limit=5`), an array parameter's non-empty array of
+/// The tool arguments as the request's parameters: a string as is, a number for a `limit`
+/// and a boolean for a boolean parameter in their JSON spelling (`limit: 5` is `limit=5`,
+/// `evidence: true` is `evidence=true`), an array parameter's non-empty array of
 /// strings as one parameter per string, as HTTP repeats its key, and the body
 /// parameter's object as its JSON text; any other value, an array for another
 /// parameter or a non-object body included, is `invalid_parameter`.
@@ -201,9 +202,15 @@ fn query(op: &Operation, arguments: JsonObject) -> Result<Vec<(String, String)>,
             query.push((name, text));
             continue;
         }
+        let ty = op.params.iter().find(|p| p.name == name).map(|p| p.ty);
         match value {
             Value::String(text) => query.push((name, text)),
-            Value::Number(number) => query.push((name, number.to_string())),
+            Value::Number(number) if matches!(ty, Some(Type::Limit)) => {
+                query.push((name, number.to_string()));
+            }
+            Value::Bool(flag) if matches!(ty, Some(Type::Boolean)) => {
+                query.push((name, flag.to_string()));
+            }
             Value::Array(items) if is_array && !items.is_empty() => {
                 for item in items {
                     let Value::String(text) = item else {
