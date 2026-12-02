@@ -774,9 +774,14 @@ year_expr <- function(encoding, type, long = FALSE) {
 
 # The value a key column groups by: an SCB lopnummer by extract.R's int64
 # reading (lopnr_digits; NULL where that reading refuses it), any other column as
-# stored, text byte for byte, as extract.R writes it.
+# stored, text byte for byte, as extract.R writes it. Text is compared as
+# Unicode, as extract.R reads it: a binary collation applied to varchar first
+# converts to its code page, which can merge characters a UTF-8 collation holds.
 key_expr <- function(type, precision, lopnr) {
   if (!lopnr) {
+    if (type %in% c("char", "varchar", "text")) {
+      return("CAST(@col AS nvarchar(max)) COLLATE Latin1_General_BIN2")
+    }
     return(if (type %in% STRING_TYPES) "@col COLLATE Latin1_General_BIN2" else "@col")
   }
   if (!lopnr_storage_ok(type, precision)) {
@@ -1012,6 +1017,11 @@ plan_scan <- function(st, obj, rows, settings, keys, periods) {
     return(full("rows changed"))
   }
   definition <- obj$definition[1]
+  # A view whose definition this login cannot see (OBJECT_DEFINITION is NULL)
+  # could have been redefined unnoticed: it is never reused.
+  if (obj$table_type[1] == "VIEW" && is.na(definition)) {
+    return(full("definition unreadable"))
+  }
   if (!identical(if (is.null(st$definition)) NA_character_ else st$definition, definition)) {
     return(full("definition changed"))
   }
@@ -1295,7 +1305,7 @@ object_rows <- function(obj, st) {
       }
       y <- st$years[st$years$column == column, ]
       if (nrow(y)) {
-        counts <- c(counts, stats::setNames(y$count, paste0("year:", y$encoding, ":", y$year)))
+        counts <- c(counts, stats::setNames(y$count, paste0("year:", y$encoding, ":", sprintf("%04d", as.integer(y$year)))))
       }
       order <- sort(names(counts), method = "radix")
       add(column, order, unname(counts[order]))

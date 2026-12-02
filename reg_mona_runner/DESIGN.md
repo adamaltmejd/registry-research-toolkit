@@ -573,7 +573,8 @@ columns, 2026-11-26) and the storage query a coordinator ran by hand.
   the years a period column holds; COS 2026-12-02). The census publishes rows per year
   only for the columns its `periods` settings declare, read under the declared
   encoding through `period_key`, one measure per year present, named
-  `year:<encoding>:<yyyy>` so the build can tell a stale declaration (a `201201` read
+  `year:<encoding>:<yyyy>` (four digits, zero-padded: `date` storage holds years
+  before 1000) so the build can tell a stale declaration (a `201201` read
   as `yyyymm` is 2012, as `date` text it is 2020-12-01). A value that does not read is
   left out (its count is `not_read`), and under `year` only a value of four digits is
   a year label (`not_year4` counts the rest). No column's years are inferred: their
@@ -600,7 +601,9 @@ columns, 2026-11-26) and the storage query a coordinator ran by hand.
   zeros dropped, a whole decimal or a double below 2^53 as its integer), so stored `001`
   and `1`, distinct in SQL, count as the duplicate they become in the file, and a value
   that reading refuses is NULL there and counts in `key_nulls`; other text byte for
-  byte, as `extract.R` writes it (`Latin1_General_BIN2`, plus its byte length, since
+  byte, as `extract.R` writes it (as Unicode under `Latin1_General_BIN2`: a binary
+  collation on `varchar` first converts to its code page, which can merge characters a
+  UTF-8 collation holds; plus its byte length, since
   SQL Server compares text with trailing spaces ignored even under a binary collation),
   and other storage as stored.
   A key's identity is its ordered columns with their marks, since a mark changes the
@@ -625,7 +628,9 @@ columns, 2026-11-26) and the storage query a coordinator ran by hand.
   fingerprint is its columns with their storage types (type, length, precision, scale),
   in order, its `COUNT_BIG(*)`, and for a view the SHA-256 of `OBJECT_DEFINITION`
   (`HASHBYTES`, metadata only; COS ruling 2026-11-27), so a view redefined with the same
-  columns and rows is rescanned. On a rerun every selected object is counted; an object
+  columns and rows is rescanned. A view whose definition the login cannot see
+  (`OBJECT_DEFINITION` is NULL) is never reused: it is scanned whole on every run, with
+  the reason `definition unreadable`. On a rerun every selected object is counted; an object
   whose label, server and database, fingerprint, measure versions, declared keys and
   declared period columns match its
   state is reused; one whose label, server, database or fingerprint differs, that is new or
@@ -653,7 +658,7 @@ columns, 2026-11-26) and the storage query a coordinator ran by hand.
 - **The console says what ran and why.** A header line (database, label, objects,
   columns, keys, periods), then one line per object: `scanned` with its reason (`new`,
   `delivery`, `database`, `failed before`, `columns changed`, `rows changed`,
-  `definition changed`, `measure version`, `period changed`, `key changed`) and its time, or `reused`, then the dropped objects,
+  `definition changed`, `definition unreadable`, `measure version`, `period changed`, `key changed`) and its time, or `reused`, then the dropped objects,
   then the totals and the `finished … exit N` line. It prints no count and no length: the
   exact values are in the state. A query that fails prints its SQLSTATE and the driver's
   message in the error block that stays on the platform ("Row values"), records the

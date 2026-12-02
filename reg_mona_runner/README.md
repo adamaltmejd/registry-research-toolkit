@@ -229,7 +229,7 @@ A `census` object in the steward's `extract-config.json` (`extract.R` ignores it
    does.
 3. Read the console. One line per object: `scanned` with the reason (`new`, `delivery`,
    `database`, `failed before`, `columns changed`, `rows changed`, `definition
-   changed`, `measure version`, `period changed`, `key changed`) and the time, or `reused`; then any `dropped` object (no
+   changed`, `definition unreadable`, `measure version`, `period changed`, `key changed`) and the time, or `reused`; then any `dropped` object (no
    longer selected; its state is deleted); then `finished … exit N`. Every object is
    counted (`COUNT_BIG(*)`) on every run, which reads each view's query once. A scanned
    object is read once more per 1,000 measures, once more for the years of its declared
