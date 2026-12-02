@@ -152,9 +152,8 @@ Run all of it before the PR is ready.
 5. Before merge: the lock in step 4 has refused any set below two members; the Operator
    runs a build (build-db). CI green and rebased on `origin/main`.
 6. Flags, after that build and before merge (whoever runs it): compare `sensitive` and
-   `identifier` with the previous release's catalog, matching by physical table, column
-   (spelling) and period, not by FQID alone, so splits are covered (a SQL query over the
-   two catalog files). A relaxed flag, or a new occurrence less sensitive than the
+   `identifier` with the previous release's catalog, matching both by FQID and year (catches a respelled column) and by physical table, column and
+   period (catches splits), as a SQL query over the two catalog files. A relaxed flag, or a new occurrence less sensitive than the
    existing occurrence of the same column-year, needs a cited ruling.
 
 Never run a real-seed `build` as a check inside a lane, and never `pkill` or `killall`.
