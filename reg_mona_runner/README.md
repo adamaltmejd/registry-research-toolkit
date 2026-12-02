@@ -198,23 +198,21 @@ A `census` object in the steward's `extract-config.json` (`extract.R` ignores it
 
 - `delivery`: a label for the delivery the database holds (1 to 64 ASCII letters,
   digits, `.`, `_`, `-`). Change it when a new delivery arrives: every object is then
-  scanned again, and `census.csv` records the label. The holdings build is to check it
-  against this file (#2680; the build does not read the census yet). Change it also to
+  scanned again, and `census.csv` records the label. The holdings build checks it against
+  this file (`inputs.extract_config` in the steward config). Change it also to
   rescan a delivery that may have been rewritten in place.
 - `schemas` and `types` (`VIEW`, `BASE TABLE`) select the objects, and
   `exclude_prefixes` leaves out objects whose names start with one of them (exact
   case). This is the steward's whole published selection: every selected object is
   held.
 - `keys`, optional: the declared row keys to check for duplicates, copied from the
-  holdings build report's `census_keys` once the build reads the census (#2680; until
-  then, written by hand from the steward's `[[table.key]]` entries). `lopnr: true`
+  holdings build report's `census_keys`. `lopnr: true`
   marks an SCB löpnummer, grouped as `extract.R` writes it (`001` and `1` are one key).
   A key on an object the census does not select, or naming a column it lacks, stops the
   run with exit 2.
 - `periods`, optional: the declared period columns, each with its `encoding` (`year`,
   `yyyymm`, `yyyymmdd` or `date`, as in an order), copied from the holdings build
-  report's `census_periods` (#2680; until then, written by hand from the steward's
-  `period_column` and `period_encoding`). Only these columns get rows per year in
+  report's `census_periods`. Only these columns get rows per year in
   `census.csv`, read under the declared encoding. One the census does not select, a
   missing column, or an encoding its storage cannot be read under stops the run with
   exit 2.

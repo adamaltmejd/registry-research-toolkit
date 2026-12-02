@@ -1,5 +1,6 @@
 //! Steward compilation after the immutable reference catalog. The ordinary semantic
 //! pipeline emits the supplemental part; this stage adds possession facts only.
+mod census;
 mod compile;
 mod cumulative;
 mod input;
@@ -240,6 +241,7 @@ fn write(
         &input::path(root, &config.inputs.storage_export)?,
         &input::path(root, &config.inputs.holdings_reader)?,
     )?;
+    let census = census::admit(root, config, &held.tables)?;
     let spaces = spaces::resolve(root, config, &held.tables)?;
     let mut db = Connection::open(scratch)?;
     db.execute_batch("PRAGMA foreign_keys=ON;")?;
@@ -256,6 +258,19 @@ fn write(
             "INSERT INTO holding_blocked VALUES (?,?)",
             params![holding, reason],
         )?;
+    }
+    if let Some(path) = report {
+        let (keys, periods) = census::settings(&db)?;
+        amend_report(path, "census_keys", keys)?;
+        amend_report(path, "census_periods", periods)?;
+        if let Some(census) = &census {
+            let worklist = census::worklist(&db, &base_db, census)?;
+            eprintln!("{}", census::summary(&worklist));
+            amend_report(path, "census", worklist)?;
+        }
+    }
+    for line in census.iter().flat_map(|c| &c.warnings) {
+        eprintln!("{line}");
     }
     let mut generation = crate::sha256_file(&input::path(root, &pin.config)?)?.0;
     for part in [
@@ -387,6 +402,8 @@ fn compiler_digest() -> String {
         include_str!("../schema.sql"),
         include_str!("../checks.sql"),
         include_str!("lopnr.rs"),
+        include_str!("census.rs"),
+        include_str!("../../../reg-readers/src/census.rs"),
     ];
     reg_core::sha256_hex(env!("CARGO_PKG_VERSION").to_owned() + &sources.concat())
 }

@@ -12,8 +12,10 @@
 //! - [`docs`]: the `markdown` and `pdf-list` readers, parsed texts and pinned PDFs with
 //!   their subjects;
 //! - [`frame`]: the frame as JSONL, written by hand (conformance fixtures);
-//! - [`private_evidence`]: the private evidence file, read for its keys only.
+//! - [`private_evidence`]: the private evidence file, read for its keys only;
+//! - [`census`]: a steward's census file, rounded counts from the platform.
 
+pub mod census;
 pub mod classification;
 pub mod curation;
 pub mod docs;

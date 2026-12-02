@@ -54,6 +54,7 @@ fn sources(
         &input::path(root, &config.inputs.storage_export)?,
         &input::path(root, &config.inputs.holdings_reader)?,
     )?;
+    super::census::admit(root, &config, &held.tables)?;
     let spaces = super::spaces::resolve(root, &config, &held.tables)?;
     let stored: Vec<(i64, String, String)> = rows(
         db,

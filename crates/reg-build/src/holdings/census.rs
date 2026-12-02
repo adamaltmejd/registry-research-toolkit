@@ -1,0 +1,492 @@
+//! The steward's census in the holdings build (crates/DESIGN.md, "Steward facts"): the
+//! binding of the census file to the pinned storage export and delivery label, the
+//! refusals of `[[lopnr]]` and `[[packed]]` entries the census contradicts, the
+//! worklist of proposals for review, and the `census_keys` / `census_periods` lists the
+//! coordinator copies into the census settings. Nothing here authors an entry.
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::Path;
+
+use reg_readers::census::{Census, KeyColumn, SEPARATORS};
+use reg_readers::holdings::Table;
+use rusqlite::Connection;
+use serde_json::{Value, json};
+
+use super::input;
+use crate::error::{Result, rows};
+
+/// The census measures that show a value `extract.R`'s int64 reading refuses.
+const LOPNR_FAILS: [&str; 5] = [
+    "not_bigint",
+    "not_whole",
+    "beyond_exact",
+    "spaces",
+    "not_digits",
+];
+/// The encodings a period proposal tries, most specific first.
+const ENCODINGS: [&str; 4] = ["date", "yyyymmdd", "yyyymm", "year"];
+
+/// The pinned census, bound to its storage export and delivery, with no contradicted
+/// entry.
+pub(super) struct Admitted {
+    census: Census,
+    /// One line per `[[lopnr]]` column whose values convert but lose a leading zero.
+    pub warnings: Vec<String>,
+}
+
+/// Read and bind the pinned census, refusing a stale one or an entry it contradicts.
+/// `None` without a census input. Called by the build and by `verify`, which so
+/// re-derives every refusal from the pinned files.
+pub(super) fn admit(
+    root: &Path,
+    config: &input::Config,
+    tables: &[Table],
+) -> Result<Option<Admitted>> {
+    let (Some(census), Some(extract_config)) =
+        (&config.inputs.census, &config.inputs.extract_config)
+    else {
+        return Ok(None);
+    };
+    let census = reg_readers::census::read(&input::path(root, census)?)?;
+    let settings: Value = serde_json::from_str(
+        &std::fs::read_to_string(input::path(root, extract_config)?)
+            .map_err(|_| "holdings_extract_config_invalid: unreadable")?,
+    )
+    .map_err(|_| "holdings_extract_config_invalid: malformed JSON")?;
+    let Some(label) = settings["census"]["delivery"]
+        .as_str()
+        .filter(|s| !s.is_empty())
+    else {
+        return Err(
+            "holdings_extract_config_invalid: census.delivery is not a non-empty string".into(),
+        );
+    };
+    let export = crate::sha256_file(&input::path(root, &config.inputs.storage_export)?)?.0;
+    if census.storage_export_sha256 != export {
+        return Err("holdings_census_stale: the census was taken beside another storage export than inputs.storage_export".into());
+    }
+    if census.delivery != label {
+        return Err("holdings_census_stale: the census's delivery label differs from census.delivery in inputs.extract_config".into());
+    }
+    let held: BTreeSet<(&str, &str)> = tables
+        .iter()
+        .map(|t| (t.storage_schema.as_str(), t.name.as_str()))
+        .collect();
+    if let Some(object) = census
+        .objects
+        .iter()
+        .find(|((s, o), _)| !held.contains(&(s.as_str(), o.as_str())))
+        .map(|(_, object)| object)
+    {
+        return Err(format!(
+            "census: row={}: holdings_census_stale: an object the storage export does not hold",
+            object.row
+        )
+        .into());
+    }
+    let mut warnings = Vec::new();
+    for table in tables {
+        let Some(object) = census
+            .objects
+            .get(&(table.storage_schema.clone(), table.name.clone()))
+            .filter(|o| o.ok)
+        else {
+            continue;
+        };
+        for column in &table.columns {
+            let Some(measures) = object.columns.get(&column.name) else {
+                continue;
+            };
+            let positive = |m: &str| measures.get(m).is_some_and(|&n| n > 0);
+            if let Some(n) = column.lopnr {
+                if LOPNR_FAILS.iter().any(|m| positive(m)) {
+                    return Err(format!(
+                        "config:lopnr={n}: holdings_lopnr_census: the census shows values of a column the entry marks that do not convert to int64"
+                    )
+                    .into());
+                }
+                if positive("leading_zeros") {
+                    warnings.push(format!(
+                        "warning: config:lopnr={n}: holdings_lopnr_leading_zeros: the census shows values of a marked column written with a leading zero, which convert without it; two keys may collide"
+                    ));
+                }
+            }
+            if let (Some(n), Some(name)) = (
+                column.packed_entry,
+                separator_name(column.packed.as_deref()),
+            ) && positive(&format!("empty_token:{name}"))
+            {
+                return Err(format!(
+                        "config:packed={n}: holdings_packed_census: the census shows values of a column the entry marks with an empty code between, before or after its separator"
+                    )
+                    .into());
+            }
+        }
+    }
+    Ok(Some(Admitted { census, warnings }))
+}
+
+/// The census's name of a packed separator; `None` for one it does not profile.
+fn separator_name(separator: Option<&str>) -> Option<&'static str> {
+    SEPARATORS
+        .iter()
+        .find(|(_, s)| Some(*s) == separator)
+        .map(|(name, _)| *name)
+}
+
+/// One held table as the census lists read it.
+struct Held {
+    id: i64,
+    schema: String,
+    table: String,
+    delivery: Option<String>,
+    period: Option<(String, String)>,
+    spell: bool,
+}
+
+fn held(db: &Connection) -> Result<Vec<Held>> {
+    rows(
+        db,
+        "SELECT t.id,t.schema_name,t.physical_name,t.delivery,c.name,t.period_encoding,
+                t.period_end_column_id IS NOT NULL
+         FROM holding_table t LEFT JOIN holding_column c ON c.id=t.period_column_id
+         ORDER BY t.schema_name,t.physical_name",
+        [],
+        |r| {
+            let column: Option<String> = r.get(4)?;
+            let encoding: Option<String> = r.get(5)?;
+            Ok(Held {
+                id: r.get(0)?,
+                schema: r.get(1)?,
+                table: r.get(2)?,
+                delivery: r.get(3)?,
+                period: column.zip(encoding),
+                spell: r.get(6)?,
+            })
+        },
+    )
+}
+
+/// Each held table's declared row keys as physical columns: per unheld key its entity
+/// then time variables' mapped columns by ordinal, then the period column where the key
+/// reads it. Identical lists in one table are one.
+// simplify: a table whose keys differ by period gets one list per key, each checked by
+// the census over the whole object; split by period if those false duplicates show up.
+fn keys(db: &Connection, table: i64) -> Result<Vec<Vec<KeyColumn>>> {
+    let (stored, period): (String, Option<(String, bool)>) = db.query_row(
+        "SELECT t.key_requirements,c.name,c.lopnr FROM holding_table t
+         LEFT JOIN holding_column c ON c.id=t.period_column_id WHERE t.id=?",
+        [table],
+        |r| {
+            let name: Option<String> = r.get(1)?;
+            Ok((r.get(0)?, name.zip(r.get::<_, Option<bool>>(2)?)))
+        },
+    )?;
+    let stored: Vec<Value> = serde_json::from_str(&stored)?;
+    let mut mapped = db.prepare(
+        "SELECT c.name,c.lopnr FROM holding_column c WHERE c.holding_id=?1 AND EXISTS
+           (SELECT 1 FROM holding_mapping m WHERE m.column_id=c.id AND m.variable_pid=?2)
+         ORDER BY c.ordinal",
+    )?;
+    let mut out: Vec<Vec<KeyColumn>> = Vec::new();
+    for key in stored.iter().filter(|k| k["hold"].is_null()) {
+        let mut columns: Vec<KeyColumn> = Vec::new();
+        for variable in reg_core::placement::key_variables(key) {
+            for column in mapped.query_map(rusqlite::params![table, variable], |r| {
+                Ok(KeyColumn {
+                    name: r.get(0)?,
+                    lopnr: r.get(1)?,
+                })
+            })? {
+                let column = column?;
+                if !columns.contains(&column) {
+                    columns.push(column);
+                }
+            }
+        }
+        if reg_core::placement::key_reads_period_column(key)
+            && let Some((name, lopnr)) = &period
+        {
+            let column = KeyColumn {
+                name: name.clone(),
+                lopnr: *lopnr,
+            };
+            if !columns.contains(&column) {
+                columns.push(column);
+            }
+        }
+        if !columns.is_empty() && !out.contains(&columns) {
+            out.push(columns);
+        }
+    }
+    Ok(out)
+}
+
+fn key_json(columns: &[KeyColumn]) -> Value {
+    columns
+        .iter()
+        .map(|c| json!({"name": c.name, "lopnr": c.lopnr}))
+        .collect()
+}
+
+/// `census_keys` and `census_periods`, in the shapes of `census.keys` and
+/// `census.periods` in `extract-config.json`, so the coordinator copies them in.
+pub(super) fn settings(db: &Connection) -> Result<(Value, Value)> {
+    let mut keys_out = Vec::new();
+    let mut periods = Vec::new();
+    for table in held(db)? {
+        for columns in keys(db, table.id)? {
+            keys_out.push(json!({
+                "schema": table.schema,
+                "table": table.table,
+                "columns": key_json(&columns),
+            }));
+        }
+        if let (Some((column, encoding)), Some(_)) = (&table.period, &table.delivery) {
+            periods.push(json!({
+                "schema": table.schema,
+                "table": table.table,
+                "column": column,
+                "encoding": encoding,
+            }));
+        }
+    }
+    Ok((Value::Array(keys_out), Value::Array(periods)))
+}
+
+/// Whether any segment of a column's mappings, in the supplemental part (`db`) or the
+/// reference catalog (`base`), is a catalog identifier, and whether any is coded.
+fn flags(db: &Connection, base: &Connection, column: i64) -> Result<(bool, bool)> {
+    let mappings: Vec<(String, String)> = rows(
+        db,
+        "SELECT DISTINCT table_pid,variable_pid FROM holding_mapping WHERE column_id=?",
+        [column],
+        |r| Ok((r.get(0)?, r.get(1)?)),
+    )?;
+    let sql = "SELECT COALESCE(MAX(s.identifier IS 1),0),COALESCE(MAX(s.coded='yes'),0)
+               FROM segment s JOIN tbl t ON t.id=s.table_id JOIN variable v ON v.id=s.variable_id
+               WHERE t.pid=?1 AND v.pid=?2";
+    let mut out = (false, false);
+    for (table, variable) in &mappings {
+        for part in [db, base] {
+            let (identifier, coded): (bool, bool) =
+                part.query_row(sql, [table, variable], |r| Ok((r.get(0)?, r.get(1)?)))?;
+            out = (out.0 || identifier, out.1 || coded);
+        }
+    }
+    Ok(out)
+}
+
+/// The years an authored delivery touches.
+fn delivery_years(delivery: &str) -> Result<BTreeSet<i32>> {
+    let mut years = BTreeSet::new();
+    for token in delivery.split(',') {
+        let (lo, hi) = token
+            .trim()
+            .parse::<reg_core::Period>()
+            .map_err(|_| "inventory_window_invalid: invalid period spelling")?
+            .iso_bounds();
+        let year = |iso: &str| iso.get(..4).and_then(|y| y.parse::<i32>().ok());
+        let (Some(lo), Some(hi)) = (year(&lo), year(&hi)) else {
+            return Err("inventory_window_invalid: invalid period spelling".into());
+        };
+        years.extend(lo..=hi);
+    }
+    Ok(years)
+}
+
+/// Years rendered in the delivery grammar, consecutive years as one range.
+fn render_years(years: &BTreeSet<i32>) -> String {
+    reg_core::render(&reg_core::merge(
+        years
+            .iter()
+            .map(|y| (format!("{y:04}-01-01"), format!("{y:04}-12-31")))
+            .collect(),
+    ))
+}
+
+/// The census worklist for the build report (ruling 5: proposals for a reviewed steward
+/// PR, never applied), in table then column order.
+#[allow(clippy::too_many_lines)]
+pub(super) fn worklist(db: &Connection, base: &Connection, admitted: &Admitted) -> Result<Value> {
+    let census = &admitted.census;
+    let mut out: BTreeMap<&str, Vec<Value>> = [
+        "lopnr",
+        "packed",
+        "period_encoding",
+        "delivery",
+        "row_keys",
+        "coverage",
+    ]
+    .into_iter()
+    .map(|k| (k, Vec::new()))
+    .collect();
+    let mut push = |list: &'static str, item: Value| out.get_mut(list).expect("list").push(item);
+    for table in held(db)? {
+        let at = json!({"schema": table.schema, "table": table.table});
+        let with = |extra: Value| {
+            let mut item = at.clone();
+            item.as_object_mut()
+                .expect("object")
+                .extend(extra.as_object().expect("object").clone());
+            item
+        };
+        let Some(object) = census
+            .objects
+            .get(&(table.schema.clone(), table.table.clone()))
+        else {
+            push("coverage", with(json!({"kind": "object_missing"})));
+            continue;
+        };
+        if !object.ok {
+            push("coverage", with(json!({"kind": "object_failed"})));
+            continue;
+        }
+        let columns: Vec<(i64, String, String, bool, Option<String>)> = rows(
+            db,
+            "SELECT id,name,lower(storage_type),lopnr,packed FROM holding_column
+             WHERE holding_id=? ORDER BY ordinal",
+            [table.id],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)),
+        )?;
+        for (id, name, storage, lopnr, packed) in &columns {
+            let Some(measures) = object.columns.get(name) else {
+                push(
+                    "coverage",
+                    with(json!({"kind": "column_missing", "column": name})),
+                );
+                continue;
+            };
+            let count = |m: &str| measures.get(m).copied();
+            if let Some(separator) = packed
+                && separator_name(Some(separator)).is_none()
+            {
+                push(
+                    "coverage",
+                    with(json!({"kind": "separator_unprofiled", "column": name})),
+                );
+            }
+            let (identifier, coded) = flags(db, base, *id)?;
+            if !lopnr
+                && identifier
+                && count("not_bigint").is_some()
+                && LOPNR_FAILS.iter().all(|m| count(m).is_none_or(|n| n == 0))
+            {
+                push("lopnr", with(json!({"column": name})));
+            }
+            if packed.is_none()
+                && coded
+                && matches!(storage.as_str(), "char" | "varchar" | "nchar" | "nvarchar")
+            {
+                let holding: Vec<_> = SEPARATORS
+                    .iter()
+                    .filter(|(n, _)| count(&format!("contains:{n}")).is_some_and(|c| c > 0))
+                    .collect();
+                if let [(n, separator)] = holding[..]
+                    && count(&format!("not_split:{n}")) == Some(0)
+                {
+                    push(
+                        "packed",
+                        with(json!({"column": name, "separator": separator})),
+                    );
+                }
+            }
+        }
+        if let Some((column, encoding)) = &table.period
+            && let Some(measures) = object.columns.get(column)
+        {
+            period_items(&table, column, encoding, measures, &mut push, &with)?;
+        }
+        for key in keys(db, table.id)? {
+            match object.keys.get(&key) {
+                None => push(
+                    "coverage",
+                    with(json!({"kind": "key_unchecked", "columns": key_json(&key)})),
+                ),
+                Some(&(duplicate_rows, key_nulls)) if duplicate_rows > 0 || key_nulls > 0 => push(
+                    "row_keys",
+                    with(json!({
+                        "columns": key_json(&key),
+                        "duplicate_rows": duplicate_rows,
+                        "key_nulls": key_nulls,
+                    })),
+                ),
+                Some(_) => {}
+            }
+        }
+    }
+    let mut report = serde_json::Map::new();
+    report.insert("delivery_label".into(), json!(census.delivery));
+    report.insert("database".into(), json!(census.database));
+    for (list, items) in out {
+        report.insert(list.into(), Value::Array(items));
+    }
+    Ok(Value::Object(report))
+}
+
+/// A declared period column's encoding proposal, its delivery years and their coverage.
+fn period_items(
+    table: &Held,
+    column: &str,
+    encoding: &str,
+    measures: &BTreeMap<String, u64>,
+    push: &mut impl FnMut(&'static str, Value),
+    with: &impl Fn(Value) -> Value,
+) -> Result<()> {
+    let count = |m: &str| measures.get(m).copied();
+    if count(&format!("not_read:{encoding}")).is_some_and(|n| n > 0) {
+        // `extract.R` reads any whole number as a year, so `year` also needs the shape.
+        let proposed = ENCODINGS.iter().find(|&&e| {
+            e != encoding
+                && count(&format!("not_read:{e}")) == Some(0)
+                && (e != "year" || count("not_year4") == Some(0))
+        });
+        push(
+            "period_encoding",
+            with(json!({"column": column, "encoding": encoding, "proposed": proposed})),
+        );
+    }
+    let prefix = format!("year:{encoding}:");
+    let years: BTreeSet<i32> = measures
+        .iter()
+        .filter(|(_, n)| **n > 0)
+        .filter_map(|(m, _)| m.strip_prefix(&prefix)?.parse().ok())
+        .collect();
+    if years.is_empty() {
+        // No years under the declared encoding from a column with values: the census
+        // settings' periods list predates the declaration.
+        if count("values").is_none_or(|n| n > 0) {
+            push(
+                "coverage",
+                with(
+                    json!({"kind": "period_years_unread", "column": column, "encoding": encoding}),
+                ),
+            );
+        }
+        return Ok(());
+    }
+    // A spell table's period column is the spell start: its years miss the years a
+    // spell runs through, so its delivery stays with the documents.
+    if let (false, Some(delivery)) = (table.spell, &table.delivery)
+        && delivery_years(delivery)? != years
+    {
+        push(
+            "delivery",
+            with(json!({"authored": delivery, "proposed": render_years(&years)})),
+        );
+    }
+    Ok(())
+}
+
+/// The worklist's counts as one warning line, beside the orderability warnings.
+pub(super) fn summary(worklist: &Value) -> String {
+    let n = |list: &str| worklist[list].as_array().map_or(0, Vec::len);
+    format!(
+        "warning: holdings: census worklist: lopnr {}, packed {}, period_encoding {}, delivery {}, row_keys {}, coverage {}",
+        n("lopnr"),
+        n("packed"),
+        n("period_encoding"),
+        n("delivery"),
+        n("row_keys"),
+        n("coverage")
+    )
+}

@@ -238,6 +238,9 @@ pub struct Column {
     pub lopnr: Option<usize>,
     /// The separator of a packed column by the config's `[[packed]]`.
     pub packed: Option<String>,
+    /// The 1-based position of the first `[[packed]]` entry that marks the column, as
+    /// [`Column::lopnr`] for diagnostics.
+    pub packed_entry: Option<usize>,
 }
 
 pub struct Storage {
@@ -348,7 +351,7 @@ pub fn read(storage_export: &Path, config_path: &Path) -> Result<ReadOutput, Rea
                 "holdings_lopnr_storage: a [[lopnr]] column is stored neither as an integer, a decimal, a double-precision float nor as text",
             ));
         }
-        let packed = packed(&config.packed, &mut packed_used, &fact, row)?;
+        let (packed, packed_entry) = packed(&config.packed, &mut packed_used, &fact, row)?;
         table.columns.push(Column {
             name: fact.column,
             ordinal: fact.ordinal,
@@ -356,6 +359,7 @@ pub fn read(storage_export: &Path, config_path: &Path) -> Result<ReadOutput, Rea
             storage: fact.storage,
             lopnr,
             packed,
+            packed_entry,
         });
     }
     if let Some(n) = packed_used.iter().position(Option::is_none) {
@@ -411,16 +415,18 @@ fn marks_valid(config: &Config) -> Result<(), ReadError> {
 }
 
 /// The separator the `[[packed]]` entries give the export row's column, marking each
-/// entry that selects it as used.
+/// entry that selects it as used, with the position of the first.
 fn packed(
     entries: &[Packed],
     used: &mut [Option<String>],
     fact: &Fact,
     row: usize,
-) -> Result<Option<String>, ReadError> {
+) -> Result<(Option<String>, Option<usize>), ReadError> {
     let mut packed: Option<&str> = None;
-    for (used, p) in used.iter_mut().zip(entries) {
+    let mut first = None;
+    for (n, (used, p)) in (1..).zip(used.iter_mut().zip(entries)) {
         if p.selector().mark(used, fact, row)? {
+            first.get_or_insert(n);
             if packed.is_some_and(|s| s != p.separator) {
                 return Err(at(
                     row,
@@ -436,7 +442,7 @@ fn packed(
             "holdings_packed_storage: a [[packed]] column is stored otherwise than as char, varchar, nchar or nvarchar",
         ));
     }
-    Ok(packed.map(str::to_owned))
+    Ok((packed.map(str::to_owned), first))
 }
 
 /// The header positions of [`REQUIRED`], refusing a duplicate or missing header.

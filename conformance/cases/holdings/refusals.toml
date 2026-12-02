@@ -10,7 +10,8 @@
 # removes the lines containing it, `append` adds text. `after_pin` edits run after the
 # pin (an unpinned dirty checkout); `assume_unchanged` hides that file's edit from
 # `git status` first. `slot_family = true` starts from Pool's documented slot family
-# 1, 2, 10 (`slot-family/`).
+# 1, 2, 10 (`slot-family/`); `census = true` installs the census case (`census/`)
+# before the edits.
 #
 # A location names the edited held table (`holdings:table=N` counts the storage
 # export's tables in name order: Child 1, Excluded 2, Lookup 3, Owners 4, Parent 5, Part A 6,
@@ -178,3 +179,37 @@ edit = [{ file = "curation/readers/holdings.toml", from = 'evidence = "Synthetic
 name = "lopnr-not-identifier"
 located = ["config:lopnr=2: holdings_lopnr_not_identifier: steward/slots/slot2"]
 edit = [{ file = "curation/readers/holdings.toml", append = "\n[[lopnr]]\ntable = \"pool\"\ncolumn = \"slot2\"\nevidence = \"Synthetic: marks one column of one table.\"\n" }]
+
+# The census cases (`census = true`) install `census/` first: a census.csv bound to the
+# storage export and the extract-config.json whose `census.delivery` it carries. That
+# census compiles, so the installed steward is their allowed twin
+# (`holdings_census.rs`).
+#
+# A census taken under another delivery label refuses, although the storage export,
+# unchanged by the new delivery, still matches the census's digest. Fails if the build
+# binds the census to the export digest only, which lets an old census pass beside a
+# same-schema delivery.
+[[refusal]]
+name = "census-stale-delivery"
+census = true
+located = ["holdings_census_stale: the census's delivery label differs"]
+edit = [{ file = "extract-config.json", from = '"delivery": "2026-11"', to = '"delivery": "2026-12"' }]
+
+# A `[[lopnr]]` column the census shows holding values with spaces refuses, naming the
+# entry by position, though every other key measure of it is 0 (it is all digits and
+# converts). Fails if the check reads only `not_bigint` or `not_digits`.
+[[refusal]]
+name = "lopnr-census"
+census = true
+located = ["config:lopnr=2: holdings_lopnr_census:"]
+edit = [{ file = "curation/readers/holdings.toml", append = "\n[[lopnr]]\ntable = \"Pool\"\ncolumn = \"Unknown\"\nevidence = \"Synthetic: marks a text column.\"\n" }]
+
+# A `[[packed]]` column the census shows with an empty code at its separator refuses.
+# Its twin in the installed census, `not_split` above 0 with `empty_token` 0, compiles:
+# a catalog code may hold punctuation. Fails if `not_split` refuses or `empty_token` is
+# ignored.
+[[refusal]]
+name = "packed-census"
+census = true
+located = ["config:packed=1: holdings_packed_census:"]
+edit = [{ file = "census.csv", from = "dbo,Pool,Late,empty_token:space,0", to = "dbo,Pool,Late,empty_token:space,10" }]

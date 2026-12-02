@@ -3355,7 +3355,11 @@ delivery: the census file also records the delivery label it was taken under
 per delivery), and the build reads that file as a pinned input too
 (`inputs.extract_config`, required with `inputs.census`) and refuses a label that
 differs with the same `holdings_census_stale`. A source mapped from other metadata
-records the digest of the export it was written with and its own label. The census
+records the digest of the export it was written with and its own label. A census object
+the storage export does not hold refuses too, located by its census row: the files are
+from different runs. The census file is read closed (an unknown measure or header field
+refuses), and a count that is not 0 or a multiple of 10 is refused as malformed, since
+the rounding rule is part of the format. The census
 file's format is in [`reg_mona_runner/DESIGN.md`](../reg_mona_runner/DESIGN.md),
 "Census". The checks:
 
@@ -3400,10 +3404,16 @@ file's format is in [`reg_mona_runner/DESIGN.md`](../reg_mona_runner/DESIGN.md),
     stays with the documents, and no correction is proposed from the census.
   - Row keys: a declared `[[table.key]]` whose census shows duplicate or null key rows.
   - Coverage: a `[[packed]]` separator the census does not profile; a held object the
-    census file does not list, or lists as failed; and a declared key the
-    census file has not checked, or checked on other columns (a key declared since the
-    last run is checked on the next); and a declared period column whose census years
-    are under another encoding.
+    census file does not list, or lists as failed; a column of a listed object it has no
+    row for; a declared key the census file has not checked, or checked on other columns
+    or marks (a key declared since the last run is checked on the next); and a declared
+    period column with values but no years under its declared encoding (a stale
+    `census_periods` list).
+
+  The worklist is the report's `census` object, one list per item kind above (`lopnr`,
+  `packed`, `period_encoding`, `delivery`, `row_keys`, `coverage`), in table then column
+  order, with the census's delivery label and database; the build prints one warning line
+  with the list sizes, and one per `leading_zeros` warning.
 - **Keys for the census.** The census checks each table's declared row key, so it must
   know the key's physical columns, which only the build resolves (a key names
   variables). The build report lists them per table (`census_keys`: schema, table,
@@ -3413,15 +3423,20 @@ file's format is in [`reg_mona_runner/DESIGN.md`](../reg_mona_runner/DESIGN.md),
   ([`reg_mona_runner/DESIGN.md`](../reg_mona_runner/DESIGN.md), "Census"), whose `keys`
   entries take the same shape (`schema`, `table`, `columns` of `{name, lopnr}`). The
   census file records the columns and marks it checked, which is how the build finds a
-  stale list.
+  stale list. A key's columns are its entity then time variables' mapped columns by
+  ordinal, then the period column; identical lists of one table are one entry. A table
+  whose keys differ by period gets one entry per distinct list, each checked over the
+  whole object, so a period's key may show duplicates it would not have alone (a
+  `simplify:` ceiling in `holdings/census.rs`).
 - **Period columns for the census** (COS 2026-12-02). The census publishes years only
   for declared period columns: a year label from any other column publishes a value (a
   birth year, a code that parses as a month or a year), not a period. The build report
   lists them per dated table (`census_periods`: schema, table, the `period_column`'s
   physical name and its `period_encoding`; a spell table's start column too), in the
   census settings' `periods` shape, and the steward copies the list in beside
-  `census_keys`. Building that list is PR 2's (a report section or a `reg-build`
-  subcommand that prints it); until then the steward writes it by hand. A period
+  `census_keys`. Both lists are in every holdings build report, with or without a census
+  input, so the first run has them; a subcommand would need its own compile to resolve
+  keys to columns. A period
   column declared since the last census run gets its years on the next.
 
 `reg-build diff --holdings` then shows what changed between two builds: new tables to
