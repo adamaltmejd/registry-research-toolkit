@@ -11,6 +11,7 @@
         { "name": "group_1", "type": "string", "values": [] },
         { "name": "group_2", "type": "string", "values": [] },
         { "name": "group_3", "type": "string", "values": [] },
+        { "name": "n_true", "type": "int64", "values": [] },
         { "name": "n_persons", "type": "int64", "values": [] }
       ]
     },
@@ -51,7 +52,6 @@
         { "name": "n_true", "type": "int64", "values": [9, 9] },
         { "name": "k_true", "type": "int64", "values": [4, 5] },
         { "name": "n_persons", "type": "int64", "values": [9, 9] },
-        { "name": "n_obs", "type": "int64", "values": [36, 36] },
         { "name": "estimate", "type": "double", "values": [312000, 0.08] },
         { "name": "std_error", "type": "double", "values": [4567, 0.1] }
       ]

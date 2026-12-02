@@ -29,9 +29,10 @@ key_state <- function() {
   paste(ck_keys_read(keys)$key_epoch[[1]], made)
 }
 
-# Perturbed person counts by `by`, from person-level rows. The key file is made on the
-# first run and gains keys for new persons; existing keys never change, and a new key
-# epoch is only ever the researcher's decision. `n_true` is check-only.
+# Perturbed person counts by `by`, from person-level rows: every published count comes
+# from here, `n_persons` with its check-only `n_true`, NA where either is below the
+# floor. The key file is made on the first run and gains keys for new persons; existing
+# keys never change, and a new key epoch is only ever the researcher's decision.
 perturbed_counts <- function(persons, by, id = "person_id") {
   keys <- Sys.getenv("REGMETA_KEYS")
   ids <- unique(persons[[id]])

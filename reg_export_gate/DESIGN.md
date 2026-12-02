@@ -239,7 +239,7 @@ The shipped files:
   the sum of each unit's rows, δ = 0.1, maintainer, 2026-11-05), so it is not a whole
   number. Its protection is the 50 units it rests on and its 3 digits; a small value
   over 50 units is not a small cell.
-- `schemas/aggregates.schema.json` and `schemas/aggregates.policy.json`, the toolkit's
+- `schemas/aggregates.schema.json` and `schemas/aggregates.policy.json` (version 2), the toolkit's
   default for a real project's aggregate results (maintainer, 2026-11-17), in long form
   so one schema fits any project. A project may replace it with its own. Its schema
   sets `min_support` 10 on the median, so a project policy pairing with it must keep
@@ -258,10 +258,26 @@ The shipped files:
     suppression [S]. It is unbiased, never publishes 1–4
     (a true 1–4 is published as 0 or as 5 or more) and gives a cell with one person more
     an unrelated cell key, so differencing two tables does not recover a person. That is
-    why there is no secondary-suppression rule and no count rounding. The gate cannot
-    verify noise, so it keeps the floor of 5 on the published counts. The toolkit ships
+    why there is no secondary-suppression rule and no count rounding. The toolkit ships
     the method as `cell_key.R` in the plugin's `project-setup` skill
     (`scripts/`); the mock-stats plan's `mock_stats.R` scaffold is unbuilt.
+  - **One count, bounded by its truth** (#2723). Every file publishes one count,
+    `n_persons`, a `person_count` with `units` `n_true` and `perturbation` 5 (D), and
+    the policy sets `count_units_required`, so the gate tests every published count
+    against its true persons: within 5 of them (`count_perturbation_exceeded`) and on
+    at least 5 (`count_units_too_small`). A true 1–4 that the p-table publishes as 5
+    or more is therefore nulled by `ck_perturb()` as well, so a null stands for a true
+    0–4 or a perturbed 0 (a true 5 one time in six). The gate cannot verify noise, so it
+    keeps the floor of 5 on the published counts too. There is no plain `count`: a
+    count of rows (`n_obs`, person-years) beside `n_persons` has persons as its units,
+    a different quantity, so no bound holds it, and in a person-level model it equals
+    the true persons and undoes their noise. A reader needs the perturbed persons, not
+    the rows; a project that must publish rows perturbs them and writes its own schema.
+    The gate does not refuse a count equal to its truth: a cell of 10 or more persons
+    draws no noise one time in seven (14%), a smaller one more often, so a rule refusing
+    a file whose counts all equal their truths would refuse a correct one-row table at
+    least one time in seven. That a
+    count was perturbed at all rests on the pipeline (`ck_perturb()`) and the reviewer.
   - **Every statistic rests on a check-only true count** (`n_true`), never only on the
     published, perturbed `n_persons`: a published 5 can rest on one true person, and a
     mean is not perturbed. So a mean needs 5 true persons.

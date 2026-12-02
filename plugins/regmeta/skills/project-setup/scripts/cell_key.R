@@ -27,7 +27,7 @@
 # returned with every result (attribute "key_epoch"); the pipeline writes it to
 # the project's run record on MONA, never to the export.
 
-CELL_KEY_VERSION <- "0.2.0"
+CELL_KEY_VERSION <- "0.3.0"
 
 CK_MODULUS <- 2^26
 
@@ -387,8 +387,9 @@ ck_lookup <- function(n_true, cell_key, pt = ck_ptable()) {
 #' a cell counts distinct persons); `id` names its person-id column; `keys` is
 #' the key file's path. Returns one row per non-empty cell: the `by` columns,
 #' `n_true` (the true distinct persons, check-only: never published) and
-#' `n_persons` (perturbed; NA where it falls below `min_cell_count`, which the
-#' gate refuses, a perturbed 0 included). Attribute "key_epoch": write it to
+#' `n_persons` (perturbed; NA where it or `n_true` falls below
+#' `min_cell_count`, both of which the gate refuses: a perturbed 0, and a true 1
+#' to 4 the p-table publishes as 5 or more). Attribute "key_epoch": write it to
 #' the run record.
 #'
 #' `min_cell_count` is the policy's (5 in aggregates-min5); pass the project
@@ -432,7 +433,7 @@ ck_perturb <- function(data, by, id, keys, min_cell_count = 5L) {
     CK_MODULUS
 
   published <- n_true + ck_lookup(n_true, cell_key, pt)
-  published[published < min_cell_count] <- NA_integer_
+  published[published < min_cell_count | n_true < min_cell_count] <- NA_integer_
 
   out$n_true <- as.integer(n_true)
   out$n_persons <- as.integer(published)

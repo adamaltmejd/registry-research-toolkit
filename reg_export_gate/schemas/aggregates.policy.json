@@ -2,9 +2,10 @@
   "format": "reg-export-gate/policy",
   "format_version": 1,
   "name": "aggregates-min5",
-  "version": 1,
-  "description": "The toolkit's default policy for a project's aggregates; a project may set its own. Every published count is at least 5 or null, and every statistic rests on at least 5 true persons (the floor of 5 SCB uses); a regression term singles out 0 or at least 5 true persons, and leaves 0 or at least 5 beside it. Counts are cell-key perturbed by the pipeline (D 5, V 6.5, js 4), which the gate cannot verify, so it keeps the floor. Statistics have at most 4 significant digits. Known limit: no dominance rule, so a magnitude statistic over firms is the reviewer's to check. Rationale and sources: reg_export_gate/DESIGN.md.",
-  "schema": { "name": "aggregates", "version": 1 },
+  "version": 2,
+  "description": "The toolkit's default policy for a project's aggregates; a project may set its own. Every published count is at least 5 or null, and every statistic rests on at least 5 true persons (the floor of 5 SCB uses); a regression term singles out 0 or at least 5 true persons, and leaves 0 or at least 5 beside it. Every count names its true units (count_units_required) and is cell-key perturbed by the pipeline (D 5, V 6.5, js 4): the gate holds it within 5 of its truth and refuses it where the truth is below 5, but cannot verify the noise, so it keeps the floor on the published count too. Statistics have at most 4 significant digits. Known limit: no dominance rule, so a magnitude statistic over firms is the reviewer's to check. Rationale and sources: reg_export_gate/DESIGN.md.",
+  "schema": { "name": "aggregates", "version": 2 },
   "min_cell_count": 5,
+  "count_units_required": true,
   "statistic_significant_digits": 4
 }

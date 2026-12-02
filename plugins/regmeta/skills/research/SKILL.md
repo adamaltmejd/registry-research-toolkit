@@ -49,7 +49,8 @@ Its `mock/` is a project's `.regmeta/mock/`.
    keys, ranges, uniqueness): they run on mock and real data alike.
 3. **Disclosure** (the same file, or `src/disclosure.R`). One function turns the rows
    into the schema's tables, in this order: suppress, perturb counts
-   (`perturbed_counts()`), round. Nothing else makes a publishable number
+   (`perturbed_counts()`: every published count, with its true `n_true`), round.
+   Nothing else makes a publishable number
    ([export-gate.md](references/export-gate.md), "The disclosure policy").
 4. **Pipeline** (`src/pipeline.R`). Per input, a `format = "file"` target for its files
    that always runs, and one that reads them; then one target per analysis and per

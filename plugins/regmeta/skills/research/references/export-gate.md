@@ -11,11 +11,13 @@ pinned copy of its bytes and never a variant.
 `reg_meta` tag the project's `reg_meta_version` names (0.6.0 is in `reg_meta/v0.87.3` and
 later):
 `https://raw.githubusercontent.com/adamaltmejd/registry-research-toolkit/reg_meta/vX.Y.Z/reg_export_gate/export_gate.R`.
-Check the version line in the copy; its SHA-256 goes in `PINS` in `run.R`. In `reg_meta/v0.87.3` the file
-is `51d6f810ef0c93faccb69f748382b6cdce93243af838788f9165e094a103869a`, the default
-`aggregates` schema `8160f4cb2250b5d22e609bf0a58935a221bd61ec407dd0403e2ccdd0537f1f93`
-and its policy (internal name `aggregates-min5`)
-`e3c0835c7963efa39f035216087c08b7558ab5f3887c3ae7bbae2ed0f0098f5c`. A newer gate
+Check the version line in the copy; its SHA-256 goes in `PINS` in `run.R`. In `reg_meta/v0.87.3` and
+later the file is `51d6f810ef0c93faccb69f748382b6cdce93243af838788f9165e094a103869a`. The default
+`aggregates` schema, version 2, is
+`4e6e88b602200f7dbf7b7e9f3bffceebcbef5cbd2fdc7d4495b6ffcba28ffe86` and its policy (internal
+name `aggregates-min5`), version 2,
+`68ea2bdf238fd0d303ac2535982f63b9112b9960aa616edeae031e648d021204`, in the first `reg_meta`
+release after `v0.95.0` and later. A newer gate
 version is a deliberate update of this pin, not something to pick up silently.
 
 The R file imitates the Rust gate (`crates/reg-export-gate`), which is the reference and
@@ -48,8 +50,10 @@ ships cited defaults, and every disclosure parameter is configurable per project
 default policy (`schemas/aggregates.policy.json`, named `aggregates-min5`) sets:
 
 - a floor of 5, for every published count and every statistic's true support;
-- cell-key perturbation of counts (D 5, V 6.5, js 4), applied by the pipeline; the gate
-  is told it was done and cannot verify the noise, so it keeps the floor;
+- cell-key perturbation of every published count (D 5, V 6.5, js 4), applied by the
+  pipeline. Each count names its true persons (`n_true`, check-only), and the gate
+  refuses a count further than 5 from them or resting on fewer than 5. It cannot verify
+  the noise itself, so it keeps the floor on the published count too;
 - at most 4 significant digits for every statistic (coefficients and standard errors
   included);
 - a regression small-group check: a term describes 0 or at least 5 true persons, and
@@ -66,28 +70,27 @@ the staging writer, in this order:
    (50, 20, 10, 20, 50) in `quantiles.parquet`. In `coefficients.parquet`, set
    `estimate` and `std_error` to `NA` where `n_true` is below 5, or where `k_true` or
    `n_true - k_true` is 1 to 4.
-2. **Perturb.** Every published person count (`n_persons` in all four files) comes from
-   `ck_perturb()` in [cell_key.R](../../project-setup/scripts/cell_key.R), from the persons behind the
-   cell, never from a computed count. It returns `n_true` (true, check-only) and the
-   perturbed `n_persons`, already `NA` below the floor. A share is one `counts.parquet`
-   row per outcome category, each perturbed, never a ratio.
+2. **Perturb.** Every published count is a person count, `n_persons` in all four files,
+   and comes from `ck_perturb()` in [cell_key.R](../../project-setup/scripts/cell_key.R) (through
+   `perturbed_counts()`), from the persons behind the cell, never from a computed count.
+   It returns `n_true` (true, check-only) and the perturbed `n_persons`, already `NA`
+   where either is below the floor. Publish no other count: a model's rows or
+   person-years have no column in the default schema, and an exact count beside a
+   perturbed one undoes its noise. A share is one `counts.parquet` row per outcome
+   category, each perturbed, never a ratio.
 3. **Round** every `double` statistic to 4 significant digits (`signif(x, 4)`).
 
 `n_true` and `k_true` stay true and unperturbed: the gate tests them and never exports
 them.
 
-Stage exactly the columns the schema declares for each file, nothing more:
-
-- Under the default `aggregates` schema, `counts.parquet` has no `n_true`. Write
-  `ck_perturb()`'s `n_persons` and drop its `n_true`, or the gate refuses the file as
-  `structure` (`extra_column`). `statistics.parquet`, `quantiles.parquet` and
-  `coefficients.parquet` declare `n_true`, so they keep it.
-- A project schema that gives a count `"units": "n_true"` checks the true count too. Set
-  `n_persons` to `NA` wherever `n_true` is below `min_cell_count` as well: otherwise a
-  true 1 perturbed to 5 passes the published floor and is refused as `disclosure`
-  (`count_units_too_small`). Such a count also needs `"perturbation": 5` (D): without
-  it, the bound is 0 and any perturbed count is refused as
-  `count_perturbation_exceeded`.
+Stage exactly the columns the schema declares for each file, nothing more (the
+template's `src/staging.R` does). Every file of the default `aggregates` schema declares
+`n_true` beside `n_persons` (`"units": "n_true"`, `"perturbation": 5`), so each keeps
+`ck_perturb()`'s `n_true`. A count whose `n_true` is missing is refused as
+`disclosure` (`unsupported_count`), one off its truth by more than 5 as
+`count_perturbation_exceeded`, and one on fewer than 5 true persons as
+`count_units_too_small`. A project schema that adds a count gives it `units` and
+`perturbation` the same way: its policy's `count_units_required` refuses one without.
 
 `cell_key.R` is the toolkit's helper, shipped with the `project-setup` skill and copied
 unchanged into the project as `src/cell_key.R`, pinned in `run.R` beside the gate's
