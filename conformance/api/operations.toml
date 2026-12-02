@@ -223,9 +223,11 @@ note = """Delivered column names to variables (at most 200 names), through \
 `name_fold` → `alias` → `variable` (schema §2.1, "Header lookup"). Not ref resolution, \
 which every operation does. Each match lists, per table, the periods its segments carry \
 that name (by fold), merged and in the period grammar: the spelling's years, not the \
-variable's whole span. In steward mode only the held days count, and a variable with no \
-held day under that name is no match (nor counts toward `ambiguous`). A name that matches \
-nothing is not an error: each column has a status."""
+variable's whole span. In steward mode only the days a held file delivers the variable \
+in a column of that name (by fold) count, and a variable with none is no match (nor \
+counts toward `ambiguous`). A steward column name that is no catalog alias is not \
+looked up (#2717). A name that matches nothing is not an error: each column has a \
+status."""
 
 [[operation]]
 name = "validate"

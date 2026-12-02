@@ -1050,7 +1050,7 @@ fn table_variables(
                     .iter()
                     .map(|(span, release, fold)| (*span, release.as_deref(), fold.as_str()))
                     .collect();
-                held.served(pid, &fqid, &lines)?
+                held.served(pid, &fqid, &lines, None)?
                     .into_iter()
                     .flatten()
                     .collect()

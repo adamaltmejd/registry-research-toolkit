@@ -19,8 +19,9 @@ pub const OPERATIONS: &[Operation] = &[Operation {
     tool: Some("resolve"),
     description: "Find the variables behind column names (up to 200), optionally in one \
         register. Each match lists the tables that deliver it under that name and the years \
-        they do. On a steward catalog only held years count, and a variable never held under \
-        that name is not a match. Names that match nothing are reported as unmatched.",
+        they do. On a steward catalog only the years a held file delivers it under that name \
+        count, and a variable never so delivered is not a match. Names that match nothing \
+        are reported as unmatched.",
     params: &[
         Param::required("columns", Type::Strings),
         Param::optional("register", Type::Ref),
@@ -138,8 +139,8 @@ type Line = (Span, Option<String>, String);
 
 /// The variables `column` names over every origin's lookup, by fqid, so a variable in
 /// both origins is one match, each with its tables' periods under that name. In
-/// steward mode only held days count, and a variable held under this name in none of
-/// its tables is no match.
+/// steward mode only the days a held column of this name delivers count, and a variable
+/// so held in none of its tables is no match.
 fn matches(
     server: &Server,
     lookups: &mut [(rusqlite::Statement<'_>, Option<i64>)],
@@ -192,7 +193,7 @@ fn matches(
                         .iter()
                         .map(|(span, release, named)| (*span, release.as_deref(), named.as_str()))
                         .collect();
-                    held.served_days(&table, &fqid, &segments)?
+                    held.served_days(&table, &fqid, &segments, Some(&fold))?
                         .into_iter()
                         .zip(&lines)
                         .filter(|(_, (_, _, named))| *named == fold)

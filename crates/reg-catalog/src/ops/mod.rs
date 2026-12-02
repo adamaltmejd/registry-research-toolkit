@@ -175,12 +175,15 @@ impl<'c> HeldClip<'c> {
     /// column name wins). So a file of one release, or a releaseless file that delivered
     /// one spelling, never holds another spelling of a day two releases share. Gaps
     /// between placements survive, each span with its database on a steward with
-    /// several.
+    /// several. With `delivered_as` (a name fold), only the placements of a held column
+    /// of that name count: what a file delivered under another name was not delivered
+    /// under this one.
     pub(crate) fn served(
         &mut self,
         table: &str,
         variable: &str,
         segments: &[HeldSegment<'_>],
+        delivered_as: Option<&str>,
     ) -> Result<Vec<Vec<HeldSpan>>, Error> {
         let placements = self
             .by_file
@@ -203,6 +206,9 @@ impl<'c> HeldClip<'c> {
         let mut out = vec![Vec::new(); segments.len()];
         for (release, column, span, space) in placements {
             let column = reg_core::fold_identity(&column);
+            if delivered_as.is_some_and(|name| name != column) {
+                continue;
+            }
             let read: Vec<Vec<reg_core::days::Span>> =
                 reg_core::days::shadow(&lines, release.as_deref())
                     .iter()
@@ -233,9 +239,10 @@ impl<'c> HeldClip<'c> {
         table: &str,
         variable: &str,
         segments: &[HeldSegment<'_>],
+        delivered_as: Option<&str>,
     ) -> Result<Vec<Vec<reg_core::days::Span>>, Error> {
         Ok(self
-            .served(table, variable, segments)?
+            .served(table, variable, segments, delivered_as)?
             .into_iter()
             .map(|held| reg_core::days::merge(held.into_iter().map(|(_, span)| span).collect()))
             .collect())
