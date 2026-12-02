@@ -42,7 +42,8 @@ results/           approved real exports, by date
 2. The researcher uploads every file in `src/`, empties `src\` in
    `<MONA code folder, e.g. //micro.intra/projekt/P1234$/P1234_Gem/project>`, moves the
    uploaded files into it and submits `run.R` to the batch runner.
-3. The source id in the log equals the mock run's. The researcher reviews
+3. The source id in the log equals the mock run's, and the researcher reports the
+   `TARGETS WITH WARNINGS` line below it (names only). The researcher reviews
    `output\review\`, zips `output\export\` and exports it.
 
 ## Pins

@@ -554,7 +554,7 @@ The Rust binary and the R file are two implementations of one check, an exceptio
 "one implementation per contract". One case corpus (schema and candidate folder →
 expected pass or refusal code) runs against both, so their agreement is the oracle. The
 binary is the reference; `EXPORT_GATE_VERSION` in the R file is its pin, in every
-receipt: it names the binary version the R file imitates (0.6.0 today, the binary's own;
+receipt: it names the binary version the R file imitates (0.6.1 today, the binary's own;
 `crates/reg-export-gate/DESIGN.md`, "The R gate follows"). The R file may lag the
 binary; the corpus marks a case with `gate_min`, and the R run skips a case past its
 version.
@@ -564,6 +564,10 @@ version.
 - **Base R (>= 4.2), jsonlite and arrow (>= 9.0.0).** SHA-256 comes from
   `tools::sha256sum` (R >= 4.5) or else the `digest` package. Both hash the bytes in
   memory.
+- **UTF-8 whatever the native encoding.** MONA's R runs in code page 1252, not UTF-8
+  (#2727). The file is ASCII; a schema, policy or receipt is read as bytes and parsed
+  with its text marked UTF-8 (jsonlite converts unmarked text from the native encoding
+  first, which would garble any non-ASCII text), and JSON is written from `enc2utf8()`.
 - **It installs its own packages.** MONA has its own CRAN mirror and library path in R's
   options, and a batch server can lack the packages the user has elsewhere. So
   `export_gate()` first installs whichever of jsonlite, arrow (missing or below 9.0.0)

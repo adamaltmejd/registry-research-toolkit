@@ -24,6 +24,10 @@ with `mock-data` before writing the analysis.
   `inventory`, `structure`, `disclosure`, `backstop`). A real run that fails before the
   gate is reported by the step it stopped in (packages, pins, pipeline and which
   target), never by the log's text. Reproduce either on mock data.
+- A real run that passes is reported by its source id and its `TARGETS WITH WARNINGS`
+  line: the names of the steps that warned, never the warnings' text. A warned step's
+  result is suspect: find the cause from the code and mock data (shape mock data to
+  provoke it), and fix it or rule it harmless before the export is used.
 - A mock run shows that the code runs. It is never a result.
 
 ## A question
@@ -57,6 +61,12 @@ Its `mock/` is a project's `.regmeta/mock/`.
    disclosed result, and each result named in `release_tables()`. Every disclosure step
    takes `cell_keys`, so a new key epoch runs it again.
 
+Code is ASCII. MONA's R reads a file in code page 1252, not UTF-8, so a column name
+or label with å, ä or ö typed into code changes on the real run only. Write such text
+with `\uXXXX` escapes (`"V\u00e5rd"` for Vård); comments may hold any text. Every run
+checks `run.R` and the R files in `src/` and stops, naming file and line, on a non-ASCII
+character outside a comment.
+
 `src/` is flat and holds only text files that run on the server: no subfolders, no
 tests, no notes. `run.R` (but for `PACKAGES`), `src/staging.R` and the four pinned
 files (`export_gate.R`, `cell_key.R`, the schema and the policy) are not edited. The export is the schema's
@@ -84,9 +94,11 @@ Rscript run.R
 The project's `.Rprofile` sets `REGMETA_MOCK`, so a local run is a mock run. Without
 that file: `REGMETA_MOCK=1 Rscript run.R`.
 
-The run checks the mode, the input folder, the packages and the pinned files, builds the
-pipeline (unchanged steps are skipped), writes staging and ends with the export gate. A
-pass leaves `output/export/`, CSV copies in `output/review/` and
+The run checks the mode, the input folder, the packages, the pinned files and that the
+code is ASCII, builds the pipeline (unchanged steps are skipped), writes staging and ends
+with the export gate. A step that warns stops a mock run; read its warnings with the
+`targets::tar_meta` call the error names and fix the cause (a real run only lists the
+steps that warned). A pass leaves `output/export/`, CSV copies in `output/review/` and
 `output/run_manifest.json`, and prints a source id. A refusal leaves no export; its
 report is `output/.diagnostics/export_gate_report.json`, readable on a mock run. Fix the
 analysis or the disclosure stage. Never change the policy to make a run pass.

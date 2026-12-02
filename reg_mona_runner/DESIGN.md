@@ -10,10 +10,14 @@ with the orders. Run steps are in [README.md](README.md).
 ## Shape
 
 - **One file, base R plus DBI, odbc and jsonlite, and a writer per format.** R is >=
-  4.2, so the native encoding is UTF-8. jsonlite parses the manifest; a hand-written
-  JSON parser would be more code to trust than the dependency. haven writes `.dta` and
-  arrow writes `.parquet`: both formats are binary with type metadata, which no
-  hand-written writer should reproduce.
+  4.2, but on MONA it runs in code page 1252, not UTF-8 (R 4.6.2 ucrt, probed
+  2026-12-02, #2727), so nothing assumes the native encoding: the script is ASCII, a
+  name reaches SQL Server as `NCHAR()` code points ("SQL"), and the JSON and CSV it
+  reads and writes are UTF-8 bytes, read with their strings marked UTF-8 and written
+  from `enc2utf8()`. jsonlite parses the manifest; a hand-written JSON parser would be
+  more code to trust than the dependency. haven writes `.dta` and arrow writes
+  `.parquet`: both formats are binary with type metadata, which no hand-written writer
+  should reproduce.
 - **It installs its own packages.** A batch server can lack them, and MONA's CRAN mirror
   and library path are already in R's options. So the run starts by installing whichever
   of DBI, odbc and jsonlite is missing, with plain `install.packages(pkg)` into R's

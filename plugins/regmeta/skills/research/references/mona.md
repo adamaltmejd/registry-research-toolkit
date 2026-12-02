@@ -13,7 +13,8 @@ code, catalog metadata and mock data. Everything on MONA is done by the research
   Server, data source `PXXXX`; the template reads files only.
 - A batch runner. It starts one script with no arguments and no terminal, and writes the
   log beside it (`run.R` gives `run.Rout`). The log may show values: it never leaves
-  MONA and is never pasted to the agent.
+  MONA and is never pasted to the agent. Its R (4.6 for Windows) runs in code page
+  1252, not UTF-8, and reads `.R` files in it, so code is ASCII (`run.R` checks).
 - Upload through a web form: several files at once, text files only, no folders, no
   archives. Every uploaded file lands in one inbox folder.
 - No Git and no internet. R packages install from MONA's own mirror.
@@ -62,8 +63,10 @@ Everything the project writes on MONA stays inside it.
    log.
 5. **Review and export.** On a pass the researcher compares the source id at the end of
    `run.Rout` with the one the local mock run printed: equal ids mean the uploaded files
-   are the committed ones. They read the tables in `output\review\`, zip `output\export\`
-   and send it out through MONA's own export. Nothing else leaves.
+   are the committed ones. The line after it names the steps that produced warnings, if
+   any; the researcher tells the agent those names, never the warnings' text. They read
+   the tables in `output\review\`, zip `output\export\` and send it out through MONA's
+   own export. Nothing else leaves.
 6. **Import.** Outside MONA the import checks each file against `receipt.json`
    ([export-gate.md](export-gate.md), "Importing an export"). The agent sees the files
    only after the researcher has approved them for model access.
@@ -90,5 +93,4 @@ extracted; they are added by hand. The project holds none of the steward's tools
 The template is verified locally, under `Rscript` and `R CMD BATCH`. A first real batch
 is a trial of: how the batch runner starts `run.R` and from which folder; whether the
 web upload changes line endings (file hashes ignore carriage returns); creating and
-locking the key file on the network share; installing packages from MONA's mirror;
-`targets` under the batch runner.
+locking the key file on the network share; installing packages from MONA's mirror.

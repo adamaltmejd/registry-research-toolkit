@@ -23,7 +23,7 @@
 #
 # Fixed toolkit code: copy it unchanged. Its version is in every receipt.
 
-EXPORT_GATE_VERSION <- "0.6.0"
+EXPORT_GATE_VERSION <- "0.6.1"
 
 export_gate <- local({
   RECEIPT <- "receipt.json"
@@ -138,7 +138,11 @@ export_gate <- local({
     tryCatch(
       {
         bytes <- read_bytes(path)
-        doc <- jsonlite::parse_json(rawToChar(bytes), simplifyVector = FALSE)
+        # Marked UTF-8: unmarked text is native, which jsonlite converts to
+        # UTF-8 first, and on MONA native is code page 1252.
+        text <- rawToChar(bytes)
+        Encoding(text) <- "UTF-8"
+        doc <- jsonlite::parse_json(text, simplifyVector = FALSE)
         list(doc = doc, sha256 = sha256(bytes))
       },
       error = function(e) NULL,
