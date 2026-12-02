@@ -369,15 +369,33 @@ fn catalog_refusals(at: &str, document: &Value) -> Vec<Refusal> {
 ///
 /// # Errors
 ///
-/// The first call's refusals, `answer_invalid` for an answer of the wrong shape, `io`,
-/// or `load_answers`'s refusal for the saved set (`mixed_generations` when the catalog
-/// was redeployed during the fetch).
+/// `order_on_steward` before any call for mode `order` on a steward's project, the
+/// first call's refusals, `answer_invalid` for an answer of the wrong shape, `io`, or
+/// `load_answers`'s refusal for the saved set (`mixed_generations` when the catalog was
+/// redeployed during the fetch).
 pub fn fetch(
     catalog: &Catalog,
     project: &Value,
     mode: Mode,
     out: &Path,
 ) -> Result<usize, Vec<Refusal>> {
+    // A steward's logical order gives the delivery's spellings in the standard layout's
+    // year files, which match no extract (#2726): its mock is the runner's layout only.
+    // A `catalog` that is no steward id (missing, not a slug) is left to the catalog's own
+    // refusal.
+    if let (Mode::Order, Some(steward)) = (mode, project["catalog"].as_str())
+        && steward != "global"
+        && reg_core::is_slug(steward)
+    {
+        return Err(vec![Refusal::new(
+            "order_on_steward",
+            "/catalog",
+            format!(
+                "this project orders from the {steward} catalog, whose mock follows its order \
+                 file: fetch with --mode materialize (--mode order is for the global catalog)"
+            ),
+        )]);
+    }
     fetch_answers(catalog, project, mode, out).map_err(|r| catalog.redacted(r))
 }
 

@@ -87,10 +87,15 @@ saves into `DIR` every answer compile reads (below), each a `tools/call`'s
 `structuredContent` (the document the HTTP operation returns), written pretty-printed
 with sorted keys so a re-fetch of an unchanged catalog is byte-identical and its diff
 reviewable. `URL` is a catalog's MCP endpoint, the plugin's `catalog_url`: mode `order`
-works on any catalog, `materialize` on a steward's, which knows the delivery's names.
-It sends only the project document and reads metadata only. A URL serving another
-catalog than the project's `catalog` fails the fetch with the server's
-`catalog_mismatch`; fetch has no check of its own.
+for the global catalog, `materialize` for a steward's, which knows the delivery's names.
+A project whose `catalog` is a steward's is refused in mode `order` before any call
+(`order_on_steward`, at `/catalog`, maintainer 2026-12-02, #2726): a steward's logical
+order carries the delivery's spellings, so its standard layout would put them in year
+files no extract writes (a 2015 KSJU file with both `P1105_LopNr_FallId` and
+`P1105_LopNr_Id`, where the runner writes one quarterly file per spelling). The mock of
+a steward's project is the runner's layout only. It sends only the project document and
+reads metadata only. A URL serving another catalog than the project's `catalog` fails
+the fetch with the server's `catalog_mismatch`; fetch has no check of its own.
 
 - **Calls** (`fetch.rs`): the order answer; `segments` once per table with up to 200 of
   the variables the order reads there, and once per row-key (materialize: unbound)
@@ -115,7 +120,7 @@ catalog than the project's `catalog` fails the fetch with the server's
   `values/`) are replaced only once every answer has arrived, and the saved set is then
   read as compile reads it, so a catalog redeployed during the fetch is refused there
   (`mixed_generations`), not at compile.
-- **Refusals**: the catalog's error as `catalog_refused`, its code and message first,
+- **Refusals**: `order_on_steward` (above); the catalog's error as `catalog_refused`, its code and message first,
   then one per error-level item of its `issues` (`project_invalid`) or `findings`
   (`order_blocked`), at its project path; `network` for a failed request;
   `catalog_unreadable` for a reply that is not a tool result (a wrong URL, a proxy's

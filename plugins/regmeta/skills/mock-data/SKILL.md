@@ -30,7 +30,8 @@ catalog's answers, write the rules and compile them into `mock_spec.json`, gener
   names, over MCP (a server for another catalog refuses with `catalog_mismatch`):
   - a steward's catalog (the project's `steward-catalog` server,
     `https://<steward-host>/mcp`) with mode `materialize`, which gives the delivery's
-    own file and column names;
+    own file and column names, file by file as the extract writes them. Mode `order` on
+    a steward's project is refused (`order_on_steward`);
   - the global catalog (`https://reg-meta.vqv.uk/mcp`) with mode `order`. Files then
     follow the standard names: the table's public id with `_` for `/` and `-`, one file
     per year (`scb_lsum_individer_sociala_agi_ku_2019`).
