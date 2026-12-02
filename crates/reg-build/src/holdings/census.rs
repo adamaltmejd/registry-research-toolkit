@@ -6,6 +6,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
+use reg_core::days::{self, Span};
 use reg_readers::census::{Census, KeyColumn, SEPARATORS};
 use reg_readers::holdings::{Storage, Table, lopnr_storage, packed_storage};
 use rusqlite::Connection;
@@ -22,6 +23,20 @@ const LOPNR_FAILS: [&str; 5] = [
     "spaces",
     "not_digits",
 ];
+/// The conversion measures census.R counts for a storage the reader admits for
+/// `[[lopnr]]` (`measures_for` in `reg_mona_runner/census.R`): a proposal needs every one
+/// published, and 0.
+fn lopnr_measures(data_type: &str) -> &'static [&'static str] {
+    match data_type.to_ascii_lowercase().as_str() {
+        "tinyint" | "smallint" | "int" | "bigint" => &["not_bigint"],
+        "decimal" | "numeric" => &["not_bigint", "not_whole"],
+        "float" => &["not_bigint", "not_whole", "beyond_exact"],
+        "char" | "varchar" | "nchar" | "nvarchar" | "text" | "ntext" => {
+            &["not_bigint", "spaces", "not_digits"]
+        }
+        _ => &[],
+    }
+}
 /// The encodings a period proposal tries, most specific first.
 const ENCODINGS: [&str; 4] = ["date", "yyyymmdd", "yyyymm", "year"];
 
@@ -141,13 +156,15 @@ struct Held {
     delivery: Option<String>,
     period: Option<(String, String)>,
     spell: bool,
+    /// The primary release of a table with concurrent releases.
+    release: Option<String>,
 }
 
 fn held(db: &Connection) -> Result<Vec<Held>> {
     rows(
         db,
         "SELECT t.id,t.schema_name,t.physical_name,t.delivery,c.name,t.period_encoding,
-                t.period_end_column_id IS NOT NULL
+                t.period_end_column_id IS NOT NULL,t.release
          FROM holding_table t LEFT JOIN holding_column c ON c.id=t.period_column_id
          ORDER BY t.schema_name,t.physical_name",
         [],
@@ -161,17 +178,20 @@ fn held(db: &Connection) -> Result<Vec<Held>> {
                 delivery: r.get(3)?,
                 period: column.zip(encoding),
                 spell: r.get(6)?,
+                release: r.get(7)?,
             })
         },
     )
 }
 
-/// Each held table's declared row keys as physical columns: per unheld key its entity
-/// then time variables' columns mapped over the key's period (all its mappings without
-/// one) by ordinal, then the period column where the key reads it. Identical lists in
-/// one table are one.
-// simplify: the census checks a period-scoped key's list over the whole object, rows of
-// the table's other periods included; scope the check by period if those false
+/// Each held table's declared row keys as physical columns. Per unheld key, and per
+/// stretch of its period (all of its mappings' days without one) over which the same
+/// columns supply it: its entity then time variables' columns mapped there, by
+/// ordinal, then the period column where the key reads it. So a key whose variable
+/// moves from one column to another (a rename between deliveries) is one list per
+/// column, never a composite of both. Identical lists in one table are one.
+// simplify: the census checks each list over the whole object, rows of the days other
+// columns supply included; scope the check by period if those false nulls or
 // duplicates show up.
 fn keys(db: &Connection, table: i64) -> Result<Vec<Vec<KeyColumn>>> {
     let (stored, period): (String, Option<(String, bool)>) = db.query_row(
@@ -185,9 +205,9 @@ fn keys(db: &Connection, table: i64) -> Result<Vec<Vec<KeyColumn>>> {
     )?;
     let stored: Vec<Value> = serde_json::from_str(&stored)?;
     let mut mapped = db.prepare(
-        "SELECT c.name,c.lopnr,m.start,m.end FROM holding_column c
+        "SELECT c.ordinal,c.name,c.lopnr,m.start,m.end FROM holding_column c
          JOIN holding_mapping m ON m.column_id=c.id
-         WHERE c.holding_id=?1 AND m.variable_pid=?2 ORDER BY c.ordinal,m.start",
+         WHERE c.holding_id=?1 AND m.variable_pid=?2",
     )?;
     let mut out: Vec<Vec<KeyColumn>> = Vec::new();
     for key in stored.iter().filter(|k| k["hold"].is_null()) {
@@ -195,39 +215,56 @@ fn keys(db: &Connection, table: i64) -> Result<Vec<Vec<KeyColumn>>> {
             .as_str()
             .map(super::compile::periods)
             .transpose()?;
-        let mut columns: Vec<KeyColumn> = Vec::new();
-        for variable in reg_core::placement::key_variables(key) {
+        // (variable position, ordinal, column, the days it supplies the key).
+        let mut supplied: Vec<(usize, i64, KeyColumn, Span)> = Vec::new();
+        for (position, variable) in reg_core::placement::key_variables(key).iter().enumerate() {
             for row in mapped.query_map(rusqlite::params![table, variable], |r| {
                 Ok((
+                    r.get::<_, i64>(0)?,
                     KeyColumn {
-                        name: r.get(0)?,
-                        lopnr: r.get(1)?,
+                        name: r.get(1)?,
+                        lopnr: r.get(2)?,
                     },
-                    (r.get::<_, i64>(2)?, r.get::<_, i64>(3)?),
+                    (r.get::<_, i64>(3)?, r.get::<_, i64>(4)?),
                 ))
             })? {
-                let (column, span) = row?;
-                let in_scope = scope
-                    .as_ref()
-                    .is_none_or(|scope| !reg_core::days::overlap(&[span], scope).is_empty());
-                if in_scope && !columns.contains(&column) {
-                    columns.push(column);
+                let (ordinal, column, span) = row?;
+                let spans = match &scope {
+                    Some(scope) => days::overlap(&[span], scope),
+                    None => vec![span],
+                };
+                for span in spans {
+                    supplied.push((position, ordinal, column.clone(), span));
                 }
             }
         }
-        if reg_core::placement::key_reads_period_column(key)
-            && let Some((name, lopnr)) = &period
-        {
-            let column = KeyColumn {
-                name: name.clone(),
-                lopnr: *lopnr,
-            };
-            if !columns.contains(&column) {
-                columns.push(column);
+        supplied.sort_by_key(|s| (s.0, s.1));
+        let bounds: BTreeSet<i64> = supplied.iter().flat_map(|s| [s.3.0, s.3.1]).collect();
+        let bounds: Vec<i64> = bounds.into_iter().collect();
+        for stretch in bounds.windows(2) {
+            let mut columns: Vec<KeyColumn> = Vec::new();
+            for (_, _, column, span) in &supplied {
+                if span.0 <= stretch[0] && stretch[1] <= span.1 && !columns.contains(column) {
+                    columns.push(column.clone());
+                }
             }
-        }
-        if !columns.is_empty() && !out.contains(&columns) {
-            out.push(columns);
+            if columns.is_empty() {
+                continue;
+            }
+            if reg_core::placement::key_reads_period_column(key)
+                && let Some((name, lopnr)) = &period
+            {
+                let column = KeyColumn {
+                    name: name.clone(),
+                    lopnr: *lopnr,
+                };
+                if !columns.contains(&column) {
+                    columns.push(column);
+                }
+            }
+            if !out.contains(&columns) {
+                out.push(columns);
+            }
         }
     }
     Ok(out)
@@ -265,27 +302,41 @@ pub(super) fn settings(db: &Connection) -> Result<(Value, Value)> {
     Ok((Value::Array(keys_out), Value::Array(periods)))
 }
 
-/// Whether any segment of a column's mappings, in the supplemental part (`db`) or the
-/// reference catalog (`base`), is a catalog identifier, and whether any is coded.
-fn flags(db: &Connection, base: &Connection, column: i64) -> Result<(bool, bool)> {
-    let mappings: Vec<(String, String)> = rows(
+/// Whether every catalog segment a column's mappings cover (their days, and the
+/// holding's primary release where it has one), in the supplemental part (`db`) or the
+/// reference catalog (`base`), is an identifier, and whether every one is coded. A
+/// column with no covered segment is neither.
+fn flags(
+    db: &Connection,
+    base: &Connection,
+    column: i64,
+    release: Option<&str>,
+) -> Result<(bool, bool)> {
+    let mappings: Vec<(String, String, i64, i64)> = rows(
         db,
-        "SELECT DISTINCT table_pid,variable_pid FROM holding_mapping WHERE column_id=?",
+        "SELECT table_pid,variable_pid,start,end FROM holding_mapping WHERE column_id=?",
         [column],
-        |r| Ok((r.get(0)?, r.get(1)?)),
+        |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
     )?;
-    let sql = "SELECT COALESCE(MAX(s.identifier IS 1),0),COALESCE(MAX(s.coded='yes'),0)
+    let sql = "SELECT COUNT(*),COALESCE(MIN(s.identifier IS 1),1),COALESCE(MIN(s.coded='yes'),1)
                FROM segment s JOIN tbl t ON t.id=s.table_id JOIN variable v ON v.id=s.variable_id
-               WHERE t.pid=?1 AND v.pid=?2";
-    let mut out = (false, false);
-    for (table, variable) in &mappings {
+               LEFT JOIN release r ON r.id=s.release_id LEFT JOIN text n ON n.id=r.name_text
+               WHERE t.pid=?1 AND v.pid=?2 AND s.start<?4 AND s.end>?3
+                 AND (?5 IS NULL OR s.release_id IS NULL OR n.body=?5)";
+    let (mut covered, mut identifier, mut coded) = (0_i64, true, true);
+    for (table, variable, start, end) in &mappings {
         for part in [db, base] {
-            let (identifier, coded): (bool, bool) =
-                part.query_row(sql, [table, variable], |r| Ok((r.get(0)?, r.get(1)?)))?;
-            out = (out.0 || identifier, out.1 || coded);
+            let (n, all_identifier, all_coded): (i64, bool, bool) = part.query_row(
+                sql,
+                rusqlite::params![table, variable, start, end, release],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+            )?;
+            covered += n;
+            identifier &= all_identifier;
+            coded &= all_coded;
         }
     }
-    Ok(out)
+    Ok((covered > 0 && identifier, covered > 0 && coded))
 }
 
 /// The years an authored delivery touches.
@@ -389,12 +440,13 @@ pub(super) fn worklist(db: &Connection, base: &Connection, admitted: &Admitted) 
                     with(json!({"kind": "separator_unprofiled", "column": name})),
                 );
             }
-            let (identifier, coded) = flags(db, base, *id)?;
+            let (identifier, coded) = flags(db, base, *id, table.release.as_deref())?;
             if !lopnr
                 && identifier
                 && lopnr_storage(storage)
-                && count("not_bigint").is_some()
-                && LOPNR_FAILS.iter().all(|m| count(m).is_none_or(|n| n == 0))
+                && lopnr_measures(&storage.data_type)
+                    .iter()
+                    .all(|m| count(m) == Some(0))
             {
                 push("lopnr", with(json!({"column": name})));
             }
