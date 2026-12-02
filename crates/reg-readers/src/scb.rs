@@ -1,24 +1,25 @@
 //! The SCB metadata export: a zip of pipe-delimited, double-quoted CSVs in CP1252,
 //! each with a header row, read from the archive as pinned.
 //!
-//! - `Registerinformation.csv`: one row per register version (a delivery), population
+//! - `MonaMetaPlusReg.csv`: one row per register version (a delivery), population
 //!   and variable. A register (`RegisterId`) has variants (`RegVarID`, the tables) and
 //!   versions (`RegVerID`, the releases); a version's name places it in time through
 //!   the delivery-name grammar. Rows that differ only by population are one
 //!   occurrence: the release lists its populations, the occurrence every row. A row
 //!   with no `Kolumnnamn` documents the variable in that version without a column (a
 //!   gap marker).
-//! - `Vardemangder.csv`: the value sets, one row per (`CVID`, item); an item
+//! - `MonaMetaPlusVM.csv`: the value sets, one row per (`CVID`, item); an item
 //!   (`ItemId`) is a code and label of a value-set version (`Värdemängdsversion`) at a
-//!   level. Each row of `Registerinformation` names its `CVID`.
-//! - `VardemangderValidDates.csv`: validity intervals per item. An item whose
+//!   level. Each row of `MonaMetaPlusReg` names its `CVID`.
+//! - `vMonaMetaPlusValueDates.csv`: validity intervals per item. An item whose
 //!   intervals are all closed, the latest `ValidTo` before its release's first day, is
 //!   dropped (`ValidFrom` is ignored); undated items stay, and a set that would be
 //!   left empty stands whole.
-//! - `UnikaRegisterOchVariabler.csv`: per register, variant, variable and column name,
+//! - `UnikaRegisterVariabler.csv`: per register, variant, variable and column name,
 //!   whether the column is sensitive (always or sometimes) and an identifier.
-//! - `Identifierare.csv`: the `VarId`s that are identifiers wherever they occur.
-//! - `Timeseries.csv`: events (`Handelse`) on one entity (`Entitet`) named by `ID1`, and
+//! - `vMonaMetaPlusIdentifieringsvariabler.csv`: the `VarId`s that are identifiers
+//!   wherever they occur.
+//! - `vMPTimeseries.csv`: events (`Handelse`) on one entity (`Entitet`) named by `ID1`, and
 //!   for a succession the entity `ID2` names. The config's `[timeseries]` maps each
 //!   event to a series break, a notice or a succession and each entity to its endpoint
 //!   kind; a
@@ -51,12 +52,12 @@ use serde::Deserialize;
 use crate::names::Grammar;
 use crate::{ReadError, ReadOutput, config, derived_from, error, nonblank};
 
-const REGISTERINFORMATION: &str = "Registerinformation.csv";
-const VARDEMANGDER: &str = "Vardemangder.csv";
-const UNIKA: &str = "UnikaRegisterOchVariabler.csv";
-const IDENTIFIERS: &str = "Identifierare.csv";
-const VALID_DATES: &str = "VardemangderValidDates.csv";
-const TIMESERIES: &str = "Timeseries.csv";
+const REGISTER_ROWS: &str = "MonaMetaPlusReg.csv";
+const VALUE_SETS: &str = "MonaMetaPlusVM.csv";
+const UNIKA: &str = "UnikaRegisterVariabler.csv";
+const IDENTIFIERS: &str = "vMonaMetaPlusIdentifieringsvariabler.csv";
+const VALID_DATES: &str = "vMonaMetaPlusValueDates.csv";
+const TIMESERIES: &str = "vMPTimeseries.csv";
 
 /// `curation/readers/scb.toml`.
 #[derive(Debug, Deserialize)]
@@ -71,8 +72,8 @@ pub struct Config {
     pub timeseries: Timeseries,
 }
 
-/// `[timeseries]`: how a `Timeseries.csv` row reads. A row whose event or entity is
-/// not mapped is left out and counted.
+/// `[timeseries]`: how a `vMPTimeseries.csv` row reads. A row whose event or entity
+/// is not mapped is left out and counted.
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Timeseries {
@@ -105,7 +106,7 @@ pub struct Entity {
     /// What a succession between two such entities becomes.
     pub succession: Succession,
     /// The id is a `CVID` instead (a `variable` only): the variable of the one
-    /// `Registerinformation` row set that names it, in that row's register.
+    /// `MonaMetaPlusReg` row set that names it, in that row's register.
     #[serde(default)]
     pub cvid: bool,
 }
@@ -168,11 +169,11 @@ pub fn read(
     config: &Config,
 ) -> Result<ReadOutput, ReadError> {
     let mut out = ReadOutput::default();
-    let input = format!("{name}/{REGISTERINFORMATION}");
+    let input = format!("{name}/{REGISTER_ROWS}");
     let file = std::fs::File::open(path).map_err(|e| error(name, e.to_string()))?;
     let mut archive = zip::ZipArchive::new(file).map_err(|e| error(name, e.to_string()))?;
     let member = archive
-        .by_name(REGISTERINFORMATION)
+        .by_name(REGISTER_ROWS)
         .map_err(|e| error(&input, e.to_string()))?;
     let (mut reader, col) = open(member, &input)?;
     out.files.push(input.clone());
@@ -437,7 +438,7 @@ pub fn read(
     let needed: BTreeSet<u64> = cvids.values().flatten().map(|&(_, c)| c).collect();
     let validity = valid_dates(&mut archive, name, &mut out)?;
     let lists = members(&mut archive, name, &needed, &mut out)?;
-    let vs_input = format!("{name}/{VARDEMANGDER}");
+    let vs_input = format!("{name}/{VALUE_SETS}");
     let mut sets: BTreeMap<Vec<u32>, Option<ValueSet>> = BTreeMap::new();
     let mut duplicated: BTreeSet<String> = BTreeSet::new();
     let mut expired = 0;
@@ -614,9 +615,10 @@ pub fn read(
     Ok(out)
 }
 
-/// The sensitivity and identifier flags. `UnikaRegisterOchVariabler` states them per
+/// The sensitivity and identifier flags. `UnikaRegisterVariabler` states them per
 /// register, variant, variable and column by name: a column is sensitive when it is
-/// always or sometimes so. `Identifierare` adds its identifiers.
+/// always or sometimes so. `vMonaMetaPlusIdentifieringsvariabler` adds its
+/// identifiers.
 fn flags(
     archive: &mut zip::ZipArchive<std::fs::File>,
     name: &str,
@@ -702,7 +704,8 @@ fn flags(
     identifiers(archive, name, occurrences, out)
 }
 
-/// `Identifierare`: the `VarId`s that are identifiers wherever they occur.
+/// `vMonaMetaPlusIdentifieringsvariabler`: the `VarId`s that are identifiers wherever
+/// they occur.
 fn identifiers(
     archive: &mut zip::ZipArchive<std::fs::File>,
     name: &str,
@@ -736,7 +739,7 @@ fn identifiers(
     out.files.push(input.clone());
     if found.len() < keys.len() {
         out.warnings.push(format!(
-            "{input}: {} VarIDs Registerinformation does not document",
+            "{input}: {} VarIDs MonaMetaPlusReg does not document",
             keys.len() - found.len()
         ));
     }
@@ -758,8 +761,9 @@ fn endpoint(
     }
 }
 
-/// The export's entities by their ids, for `Timeseries`. `RegVarID` and `RegVerID` are
-/// unique across the export; a `VarId` is documented in each register that holds it.
+/// The export's entities by their ids, for `vMPTimeseries`. `RegVarID` and `RegVerID`
+/// are unique across the export; a `VarId` is documented in each register that holds
+/// it.
 struct Surface<'a> {
     provider: &'a str,
     /// `RegisterId` → register.
@@ -887,7 +891,7 @@ impl<'a> Surface<'a> {
     }
 }
 
-/// `Timeseries`: notices and successions, as `[timeseries]` maps them.
+/// `vMPTimeseries`: notices and successions, as `[timeseries]` maps them.
 #[allow(clippy::too_many_lines)]
 fn timeseries(
     archive: &mut zip::ZipArchive<std::fs::File>,
@@ -1029,7 +1033,7 @@ fn timeseries(
     }
     if unknown > 0 {
         out.warnings.push(format!(
-            "{input}: {unknown} rows name an id Registerinformation does not document as their Entitet; left out"
+            "{input}: {unknown} rows name an id MonaMetaPlusReg does not document as their Entitet; left out"
         ));
     }
     if unpaired > 0 {
@@ -1131,16 +1135,16 @@ struct Lists {
     cvids: BTreeMap<u64, Vec<u32>>,
 }
 
-/// Stream `Vardemangder`, keeping the rows of the `needed` `CVID`s.
+/// Stream `MonaMetaPlusVM`, keeping the rows of the `needed` `CVID`s.
 fn members(
     archive: &mut zip::ZipArchive<std::fs::File>,
     name: &str,
     needed: &BTreeSet<u64>,
     out: &mut ReadOutput,
 ) -> Result<Lists, ReadError> {
-    let input = format!("{name}/{VARDEMANGDER}");
+    let input = format!("{name}/{VALUE_SETS}");
     let member = archive
-        .by_name(VARDEMANGDER)
+        .by_name(VALUE_SETS)
         .map_err(|e| error(&input, e.to_string()))?;
     let (mut reader, col) = open(member, &input)?;
     let (version, level, code, label, cvid, item) = (
@@ -1209,7 +1213,7 @@ fn members(
         .count();
     if missing > 0 {
         out.warnings.push(format!(
-            "{input}: {missing} CVIDs Registerinformation names have no rows"
+            "{input}: {missing} CVIDs MonaMetaPlusReg names have no rows"
         ));
     }
     for members in lists.cvids.values_mut() {
