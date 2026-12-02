@@ -1,7 +1,11 @@
 {
-  "note": "Fails if a provider's registers are not listed in pid order with their descriptions, the periods their dated tables are delivered and how many tables deliver a variable (two tables, one description, beside a one-table register with none), or the provider summary gains or loses a field.",
+  "note": "Fails if a provider's registers are not listed in pid order with their descriptions, the periods their dated tables are delivered and how many tables deliver a variable (two tables, one description, beside a one-table register with none), or the provider summary gains or loses a field. Steps 2 to 4 page demo/reg2's four variables (#2708): `limit` 3 gives the first three in fqid order with the whole count, the cursor gives the fourth and no further cursor, and no `limit` gives all four, the list the SPA's register page filters. Fails if a page repeats or skips a variable, the count is the page's, the last page carries a cursor, or a request without `limit` is paged; step 5 if reg2's cursor continues reg3's list instead of being invalid_cursor.",
   "fixture": "entities",
   "requests": [
-    {"operation": "show", "path": "/api/catalog/demo"}
+    {"operation": "show", "path": "/api/catalog/demo"},
+    {"operation": "show", "path": "/api/catalog/demo/reg2", "query": {"limit": 3}},
+    {"operation": "show", "path": "/api/catalog/demo/reg2", "query": {"limit": 3}, "cursor_from": [1, "/data/next_cursor"]},
+    {"operation": "show", "path": "/api/catalog/demo/reg2"},
+    {"operation": "show", "path": "/api/catalog/demo/reg3", "query": {"limit": 3}, "cursor_from": [1, "/data/next_cursor"]}
   ]
 }

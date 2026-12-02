@@ -15,7 +15,7 @@ use reg_core::days::Span;
 
 use super::{
     Cache, HeldClip, HeldSpace, HeldSpan, Operation, Param, Params, Period, Server, Type,
-    component, flag,
+    component, cursor, flag,
 };
 use crate::holdings::NotOrderable;
 use crate::{Error, rows};
@@ -30,12 +30,18 @@ pub const OPERATIONS: &[Operation] = &[Operation {
         (`class/<family>`) or one of its versions lists its versions, each with its part \
         and the versions it succeeds, and the variables that use them, each with its rows \
         that carry the classification; `class` lists the classifications with their \
-        versions. No `ref` lists the providers, each with its registers. Variables show curated metadata, with the provider's text only as a \
+        versions. No `ref` lists the providers, each with its registers. A register lists its \
+        variables in fqid order, `limit` at a time from `cursor`, with `variable_count` and \
+        `next_cursor`: the MCP tool sends `limit` 100 unless given, and over HTTP no `limit` \
+        is the whole list. `search` with `register=<ref>` finds a register's variables by \
+        name. Variables show curated metadata, with the provider's text only as a \
         fallback. `evidence=true` adds the provider's original texts, column names, curation \
         locators and linked documents.",
     params: &[
         Param::optional("ref", Type::Ref),
         Param::optional("evidence", Type::Boolean),
+        Param::optional("limit", Type::Limit).mcp_default("100"),
+        Param::optional("cursor", Type::Cursor),
     ],
     cache: Cache::Minute,
     run: show,
@@ -151,7 +157,13 @@ pub enum Show {
         description: Option<String>,
         period: Period,
         tables: Vec<ShowTable>,
+        /// The served variables in fqid order: the page asked for, or all without `limit`.
         variables: Vec<ShowVariableRef>,
+        /// How many variables the register serves, over every page.
+        variable_count: usize,
+        /// The cursor of the next page of `variables`; null on the last.
+        #[schema(required = true)]
+        next_cursor: Option<String>,
         /// The register's curated sets (groups), in id order.
         sets: Vec<ShowRegisterSet>,
         /// The union of its variables' tags, in public-id order.
@@ -517,7 +529,7 @@ fn show(server: &Server, params: &Params) -> Result<Value, Error> {
             let entity = refs::resolve(&conn, value)?;
             match entity.kind.as_str() {
                 "provider" => provider(server, &conn, &entity)?,
-                "register" => register(server, &conn, &entity)?,
+                "register" => register(server, params, &conn, &entity)?,
                 "table" => table(server, &conn, &entity)?,
                 "variable" => variable(server, &conn, &entity, evidence)?,
                 "set" => set(server, &conn, &entity)?,
@@ -531,6 +543,11 @@ fn show(server: &Server, params: &Params) -> Result<Value, Error> {
             }
         }
     };
+    // Only a register has a list to page. `limit` elsewhere bounds nothing (the MCP
+    // tool always sends one), but a cursor continues a register's list only.
+    if params.get("cursor").is_some() && !matches!(shown, Show::Register { .. }) {
+        return Err(Error::invalid_parameter("cursor"));
+    }
     Ok(serde_json::to_value(shown).expect("Show serializes"))
 }
 
@@ -701,7 +718,12 @@ fn register_description(
     })
 }
 
-fn register(server: &Server, conn: &Connection, entity: &Entity) -> Result<Show, Error> {
+fn register(
+    server: &Server,
+    params: &Params,
+    conn: &Connection,
+    entity: &Entity,
+) -> Result<Show, Error> {
     let (name, description, start, end): (String, Option<String>, i64, i64) = conn.query_row(
         "SELECT n.body, d.body, r.start, r.end
          FROM register r JOIN text n ON n.id = r.name_text
@@ -713,6 +735,8 @@ fn register(server: &Server, conn: &Connection, entity: &Entity) -> Result<Show,
     let mut tables = register_tables(server, conn, &entity.pid)?;
     let extra = server.catalog.connect_holdings()?;
     let variables = served_variables(server, conn, extra.as_ref(), &entity.pid)?;
+    let variable_count = variables.len();
+    let (variables, next_cursor) = page(server, params, variables)?;
     let (mut sets, mut tags) = groupings(conn, &entity.pid)?;
     // Steward mode: tables the steward defines inside a reference register join it;
     // a pid both origins define keeps the reference row.
@@ -757,11 +781,35 @@ fn register(server: &Server, conn: &Connection, entity: &Entity) -> Result<Show,
         period: server.hull("register", &entity.pid, start, end),
         tables,
         variables,
+        variable_count,
+        next_cursor,
         sets,
         tags,
         unplaced,
         series_breaks: series_breaks(server, conn, "register", entity.id)?,
     })
+}
+
+/// A page of a register's variables from `cursor`, `limit` long, and the cursor of the next
+/// one; without `limit` the rest of the list (the SPA filters the whole list).
+fn page(
+    server: &Server,
+    params: &Params,
+    variables: Vec<ShowVariableRef>,
+) -> Result<(Vec<ShowVariableRef>, Option<String>), Error> {
+    let limit = params
+        .get("limit")
+        .map(|_| super::limit(params))
+        .transpose()?;
+    let offset = cursor::start(server, params, "cursor", "", usize::MAX)?.map_or(0, |(o, _)| o);
+    let Some(limit) = limit else {
+        return Ok((variables.into_iter().skip(offset).collect(), None));
+    };
+    let mut page: Vec<_> = variables.into_iter().skip(offset).take(limit + 1).collect();
+    let next_cursor = cursor::next(&mut page, limit, |_| {
+        Some(cursor::token(server, params, "", offset + limit, ""))
+    });
+    Ok((page, next_cursor))
 }
 
 /// A register's sets and its variables' tags in one origin, by the register's public

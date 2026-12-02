@@ -274,6 +274,11 @@ pub struct Param {
     pub name: &'static str,
     pub ty: Type,
     pub required: bool,
+    /// The value, in its HTTP spelling, the MCP tool sends when the argument is absent,
+    /// where an agent needs a bound that an HTTP caller must be able to leave off
+    /// (`show`'s `limit`: the SPA reads a register's whole variable list). The tool
+    /// schema publishes it as the argument's `default`.
+    pub mcp_default: Option<&'static str>,
 }
 
 impl Param {
@@ -283,6 +288,7 @@ impl Param {
             name,
             ty,
             required: true,
+            mcp_default: None,
         }
     }
 
@@ -292,6 +298,15 @@ impl Param {
             name,
             ty,
             required: false,
+            mcp_default: None,
+        }
+    }
+
+    #[must_use]
+    pub const fn mcp_default(self, value: &'static str) -> Self {
+        Self {
+            mcp_default: Some(value),
+            ..self
         }
     }
 }

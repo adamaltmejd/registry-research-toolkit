@@ -457,11 +457,20 @@
   },
   {
     "name": "show",
-    "description": "Describe a provider, register, table, variable, set or classification by id or name (a set only by `set/<provider>/<register>/<slug>`; it carries each member's whole `segments` list, so no `segments` call per member is needed). A classification (`class/<family>`) or one of its versions lists its versions, each with its part and the versions it succeeds, and the variables that use them, each with its rows that carry the classification; `class` lists the classifications with their versions. No `ref` lists the providers, each with its registers. Variables show curated metadata, with the provider's text only as a fallback. `evidence=true` adds the provider's original texts, column names, curation locators and linked documents.",
+    "description": "Describe a provider, register, table, variable, set or classification by id or name (a set only by `set/<provider>/<register>/<slug>`; it carries each member's whole `segments` list, so no `segments` call per member is needed). A classification (`class/<family>`) or one of its versions lists its versions, each with its part and the versions it succeeds, and the variables that use them, each with its rows that carry the classification; `class` lists the classifications with their versions. No `ref` lists the providers, each with its registers. A register lists its variables in fqid order, `limit` at a time from `cursor`, with `variable_count` and `next_cursor`: the MCP tool sends `limit` 100 unless given, and over HTTP no `limit` is the whole list. `search` with `register=<ref>` finds a register's variables by name. Variables show curated metadata, with the provider's text only as a fallback. `evidence=true` adds the provider's original texts, column names, curation locators and linked documents.",
     "inputSchema": {
       "properties": {
+        "cursor": {
+          "type": "string"
+        },
         "evidence": {
           "type": "boolean"
+        },
+        "limit": {
+          "default": 100,
+          "maximum": 200,
+          "minimum": 1,
+          "type": "integer"
         },
         "ref": {
           "type": "string"
@@ -1132,6 +1141,13 @@
                 "name": {
                   "type": "string"
                 },
+                "next_cursor": {
+                  "description": "The cursor of the next page of `variables`; null on the last.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
                 "not_orderable": {
                   "description": "As on `ShowRegisterRef`.",
                   "type": "boolean"
@@ -1173,7 +1189,13 @@
                   },
                   "type": "array"
                 },
+                "variable_count": {
+                  "description": "How many variables the register serves, over every page.",
+                  "minimum": 0,
+                  "type": "integer"
+                },
                 "variables": {
+                  "description": "The served variables in fqid order: the page asked for, or all without `limit`.",
                   "items": {
                     "$ref": "#/$defs/ShowVariableRef"
                   },
@@ -1187,6 +1209,8 @@
                 "period",
                 "tables",
                 "variables",
+                "variable_count",
+                "next_cursor",
                 "sets",
                 "tags",
                 "unplaced",

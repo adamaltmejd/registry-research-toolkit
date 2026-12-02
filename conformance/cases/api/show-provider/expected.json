@@ -52,5 +52,29 @@
       ]
     },
     "keys": {"/data": ["fqid", "kind", "name", "registers"]}
-  }
+  },
+  {
+    "status": 200,
+    "json": {
+      "/data/variables/*/fqid": ["demo/reg2/inkomstbrutto", "demo/reg2/kon", "demo/reg2/lopnr"],
+      "/data/variable_count": 4
+    }
+  },
+  {
+    "status": 200,
+    "json": {
+      "/data/variables/*/fqid": ["demo/reg2/storlek"],
+      "/data/variable_count": 4,
+      "/data/next_cursor": null
+    }
+  },
+  {
+    "status": 200,
+    "json": {
+      "/data/variables/*/fqid": ["demo/reg2/inkomstbrutto", "demo/reg2/kon", "demo/reg2/lopnr", "demo/reg2/storlek"],
+      "/data/variable_count": 4,
+      "/data/next_cursor": null
+    }
+  },
+  {"status": 422, "json": {"/error/code": "invalid_cursor"}}
 ]
