@@ -3446,8 +3446,9 @@ file's format is in [`reg_mona_runner/DESIGN.md`](../reg_mona_runner/DESIGN.md),
   no declaration yet: the documents name its period column, or failing that its
   candidates are the columns whose census `not_read` count under an encoding is 0 (`year`
   also needs `not_year4` 0; a native date column is a candidate by its type), and the
-  agent writing its entry asks the user. Without an answer its years lag one census run,
-  which then checks the authored `delivery` years. The steps are in the runner README,
+  agent writing its entry asks the user. Once the column and encoding are declared in
+  `periods`, the next census run counts its years; without an answer a rerun cannot help.
+  The holdings build then checks the authored `delivery` years. The steps are in the runner README,
   "A new table in a delivery".
 
 `reg-build diff --holdings` then shows what changed between two builds: new tables to

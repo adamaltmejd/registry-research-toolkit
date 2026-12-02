@@ -267,8 +267,10 @@ encoding).
 The person updating the steward's `holdings.toml` for the new tables asks the user which
 column and encoding hold each new multi-year table's period, suggesting the candidates
 and what the documents say. With that answer and the documents' years the entry is
-complete, and the next census run, with the column added to `periods`, checks the
-documented years against the counted ones. If neither the user nor the documents know
+complete, and the next census run, with the column added to `periods`, counts the
+years, and the holdings build after that rerun compares them with the authored delivery
+years. Spell tables are skipped: the census counts spell start years and a spell can
+cover later years. If neither the user nor the documents know
 the column and encoding, a rerun cannot help: the entry waits until someone identifies
 them.
 
