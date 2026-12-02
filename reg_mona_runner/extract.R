@@ -18,15 +18,17 @@ options(echo = FALSE) # R CMD BATCH: keep the script out of the .Rout (non-inter
 # The contract it reads is crates/DESIGN.md, "MONA order file"; the rationale and
 # the exit codes are reg_mona_runner/DESIGN.md.
 #
-# Packages: base R (>= 4.2, UTF-8 native), DBI, odbc and jsonlite, plus haven for
+# Packages: base R (>= 4.2), DBI, odbc and jsonlite, plus haven for
 # a .dta order and arrow for a .parquet one; any missing is installed into R's
 # default library first (haven and arrow when an order needs them). Files under
 # export_data/ hold no row values beyond the extract itself. The console does: a
 # failure prints the full R or driver message in a marked error block, since the
 # console stays on MONA (reg_mona_runner/DESIGN.md, "Row values").
 #
-# This file is ASCII only: a non-ASCII name reaches SQL Server as NCHAR() code
-# points, never as R string bytes (non-ASCII identifiers sent as text fail on MONA).
+# R on MONA runs in code page 1252, not UTF-8. This file is ASCII only: a
+# non-ASCII name reaches SQL Server as NCHAR() code points, never as R string
+# bytes (non-ASCII identifiers sent as text fail on MONA), and every file read or
+# written is UTF-8 bytes, never native text.
 
 # ---- shared.R: begin ------------------------------------------------------------
 # reg_mona_runner/shared.R: the helpers and rules extract.R and census.R share.

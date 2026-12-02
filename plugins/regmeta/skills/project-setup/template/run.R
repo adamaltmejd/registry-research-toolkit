@@ -1,3 +1,5 @@
+options(echo = FALSE) # the batch runner: keep the code out of the .Rout
+
 # The runner. Submit this file as it is: it takes no arguments.
 #   On MONA:  upload it once to the project folder, submit it to the batch runner.
 #   Locally:  Rscript run.R   (mock data: the project's .Rprofile sets REGMETA_MOCK;
@@ -12,7 +14,7 @@ SCHEMA <- "aggregates.schema.json" # in src/
 POLICY <- "aggregates.policy.json" # in src/
 # The pinned files in src/: SHA-256 of each, line endings normalized to LF.
 PINS <- c(
-  "export_gate.R" = "51d6f810ef0c93faccb69f748382b6cdce93243af838788f9165e094a103869a",
+  "export_gate.R" = "de7ab3329fec35164c1a4c0bc5af7973c047e9bb58e1d70b214e17674e610817",
   "aggregates.schema.json" = "4e6e88b602200f7dbf7b7e9f3bffceebcbef5cbd2fdc7d4495b6ffcba28ffe86",
   "aggregates.policy.json" = "68ea2bdf238fd0d303ac2535982f63b9112b9960aa616edeae031e648d021204",
   "cell_key.R" = "5a5cb88bbd5ab8f1ea4d89c75b2f64ce831c8efdc26eca53566d2c943c10bf8a"
@@ -68,6 +70,58 @@ unlink(c(export, review, manifest), recursive = TRUE)
 if (any(file.exists(c(export, review, manifest)))) {
   stop("could not remove the previous run's output")
 }
+
+# MONA's batch R reads a file in code page 1252, not UTF-8, so a non-ASCII character in
+# code changes on the real run only (DATA_DIR included). Code is ASCII: text in code is
+# written with \uXXXX escapes ("V\u00e5rd"); a comment may hold any text.
+non_ascii_lines <- function(path) {
+  bytes <- readBin(path, "raw", file.size(path))
+  if (all(bytes < as.raw(0x80))) {
+    return(integer())
+  }
+  # Each run of non-ASCII bytes becomes a word that is not in the file and is valid in
+  # a name, a string and a comment alike, so the parser places it whatever the file's
+  # encoding.
+  text <- rawToChar(bytes)
+  mark <- "NONASCIIxMARK"
+  while (grepl(mark, text, fixed = TRUE, useBytes = TRUE)) {
+    mark <- paste0(mark, "x")
+  }
+  text <- gsub("[\x80-\xff]+", mark, text, useBytes = TRUE)
+  marked <- function(text) grep(mark, strsplit(text, "\n")[[1]], fixed = TRUE)
+  tokens <- tryCatch(
+    utils::getParseData(parse(text = text, keep.source = TRUE)),
+    error = function(e) NULL
+  )
+  if (is.null(tokens)) {
+    return(marked(text)) # not valid R: every line that holds one
+  }
+  code <- tokens[tokens$terminal & tokens$token != "COMMENT", ]
+  # getParseText, not $text: a long string's $text is a placeholder. A token that
+  # spans lines (a string) counts from its first.
+  hits <- Map(
+    function(first, text) first - 1L + marked(text),
+    code$line1,
+    utils::getParseText(code, code$id)
+  )
+  sort(unique(unlist(hits)))
+}
+non_ascii <- character()
+for (path in c("run.R", list.files("src", "[.][Rr]$", full.names = TRUE))) {
+  lines <- non_ascii_lines(path)
+  if (length(lines)) {
+    lines <- paste(lines, collapse = ", ")
+    non_ascii <- c(non_ascii, paste(path, "line", lines))
+  }
+}
+if (length(non_ascii)) {
+  stop(
+    "non-ASCII characters in code, which MONA's R reads as code page 1252: ",
+    paste(non_ascii, collapse = "; "),
+    ". Write them as \\uXXXX escapes, e.g. \"V\\u00e5rd\""
+  )
+}
+say("code: ASCII")
 
 data_dir <- if (mock) file.path(".regmeta", "mock-data") else DATA_DIR
 if (!nzchar(data_dir) || !dir.exists(data_dir)) {
@@ -139,7 +193,6 @@ for (name in names(PINS)) {
 }
 say("pinned files: ok")
 
-
 # ---- Pipeline ----
 # src/pipeline.R declares the steps as targets and ends in the target `release`: the
 # disclosure-treated tables, named by the schema's file names. Unchanged steps are
@@ -153,8 +206,31 @@ Sys.setenv(
 store <- file.path(".regmeta", "targets", mode)
 say("pipeline: start")
 targets::tar_make(script = file.path("src", "pipeline.R"), store = store)
+# The steps whose result came with warnings, a skipped step's from its last build. By
+# name only: a warning's text can hold row values.
+meta <- targets::tar_meta(
+  fields = "warnings",
+  targets_only = TRUE,
+  store = store
+)
+ran <- targets::tar_progress(store = store)$name
+warned <- meta$name[!is.na(meta$warnings) & meta$name %in% ran]
+warned <- sort(warned, method = "radix")
+warned_text <- if (length(warned)) {
+  paste0(length(warned), " (", paste(warned, collapse = ", "), ")")
+} else {
+  "none"
+}
+say("pipeline: done; targets with warnings:", warned_text)
+if (mock && length(warned)) {
+  stop(
+    "a mock run stops on target warnings. Read them with targets::tar_meta(",
+    "fields = warnings, store = \"",
+    store,
+    "\")"
+  )
+}
 release <- targets::tar_read_raw("release", store = store)
-say("pipeline: done")
 
 source(file.path("src", "staging.R"))
 source(file.path("src", "cell_key.R"))
@@ -201,6 +277,7 @@ tryCatch(
         files = as.list(hashes),
         export_gate = EXPORT_GATE_VERSION,
         cell_key = CELL_KEY_VERSION,
+        target_warnings = as.list(warned),
         r = as.character(getRversion()),
         packages = lapply(setNames(nm = PACKAGES), function(p) {
           as.character(packageVersion(p))
@@ -223,3 +300,4 @@ tryCatch(
 )
 say("export:", export, "| reading copies:", review)
 say("==== SOURCE ID:", source_id, "====")
+say("==== TARGETS WITH WARNINGS:", warned_text, "====")

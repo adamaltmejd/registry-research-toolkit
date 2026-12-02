@@ -21,8 +21,10 @@ options(echo = FALSE) # R CMD BATCH: keep the script out of the .Rout (non-inter
 # installed first when missing. Rationale and the census.csv format:
 # reg_mona_runner/DESIGN.md, "Census".
 #
-# This file is ASCII only: a non-ASCII name reaches SQL Server as NCHAR() code
-# points, never as R string bytes (non-ASCII identifiers sent as text fail on MONA).
+# R on MONA runs in code page 1252, not UTF-8. This file is ASCII only: a
+# non-ASCII name reaches SQL Server as NCHAR() code points, never as R string
+# bytes (non-ASCII identifiers sent as text fail on MONA), and every file read or
+# written is UTF-8 bytes, never native text.
 
 # ---- shared.R: begin ------------------------------------------------------------
 # reg_mona_runner/shared.R: the helpers and rules extract.R and census.R share.
