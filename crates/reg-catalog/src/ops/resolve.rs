@@ -95,13 +95,12 @@ fn resolve(server: &Server, params: &Params) -> Result<Value, Error> {
             None
         };
         // One row per segment of the variable in each table that delivers it under the
-        // name's fold, flagged when it is that fold's own: the spelling's days, not the
-        // variable's whole span. Its siblings are what a steward's release shadowing
+        // name's fold, with its own fold: the spelling's days are those of the name's, not
+        // the variable's whole span. Its siblings are what a steward's release shadowing
         // reads ([`HeldClip::served`]).
         lookups.push((
             origin.prepare(
-                "SELECT v.pid, l.body, r.pid, a.kind, t.pid, s.start, s.end, n.body,
-                s.fold_id = f.id
+                "SELECT v.pid, l.body, r.pid, a.kind, t.pid, s.start, s.end, n.body, sf.folded
          FROM name_fold f JOIN alias a ON a.fold_id = f.id
            JOIN variable v ON v.id = a.variable_id
            JOIN text l ON l.id = v.label_text
@@ -109,6 +108,7 @@ fn resolve(server: &Server, params: &Params) -> Result<Value, Error> {
            LEFT JOIN segment s ON s.variable_id = v.id AND s.table_id IN (
              SELECT o.table_id FROM segment o WHERE o.variable_id = v.id AND o.fold_id = f.id)
            LEFT JOIN tbl t ON t.id = s.table_id
+           LEFT JOIN name_fold sf ON sf.id = s.fold_id
            LEFT JOIN release rl ON rl.id = s.release_id
            LEFT JOIN text n ON n.id = rl.name_text
          WHERE f.folded = ?1 AND (?2 IS NULL OR v.register_id = ?2)",
@@ -133,8 +133,8 @@ fn resolve(server: &Server, params: &Params) -> Result<Value, Error> {
 }
 
 /// A segment of a matched variable in a table that delivers it under the name: its
-/// days, its release, and whether it is the name's own.
-type Line = (Span, Option<String>, bool);
+/// days, its release and its name fold.
+type Line = (Span, Option<String>, String);
 
 /// The variables `column` names over every origin's lookup, by fqid, so a variable in
 /// both origins is one match, each with its tables' periods under that name. In
@@ -146,9 +146,10 @@ fn matches(
     mut held: Option<&mut HeldClip<'_>>,
     column: &str,
 ) -> Result<Vec<ResolvedMatch>, Error> {
+    let fold = reg_core::fold_identity(column);
     let mut found: BTreeMap<String, (ResolvedMatch, BTreeMap<String, Vec<Line>>)> = BTreeMap::new();
     for (lookup, local_register) in lookups {
-        let rows = lookup.query_map((reg_core::fold_identity(column), *local_register), |row| {
+        let rows = lookup.query_map((&fold, *local_register), |row| {
             let line = match row.get::<_, Option<String>>(4)? {
                 Some(table) => Some((
                     table,
@@ -189,18 +190,18 @@ fn matches(
                 Some(held) => {
                     let segments: Vec<_> = lines
                         .iter()
-                        .map(|(span, release, _)| (*span, release.as_deref()))
+                        .map(|(span, release, named)| (*span, release.as_deref(), named.as_str()))
                         .collect();
                     held.served_days(&table, &fqid, &segments)?
                         .into_iter()
                         .zip(&lines)
-                        .filter(|(_, (_, _, own))| *own)
+                        .filter(|(_, (_, _, named))| *named == fold)
                         .flat_map(|(spans, _)| spans)
                         .collect()
                 }
                 None => lines
                     .iter()
-                    .filter(|(_, _, own)| *own)
+                    .filter(|(_, _, named)| *named == fold)
                     .map(|(span, _, _)| *span)
                     .collect(),
             };

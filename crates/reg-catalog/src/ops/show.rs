@@ -1013,20 +1013,24 @@ fn table_variables(
             conn,
             "SELECT v.pid, s.start, s.end,
                     (SELECT n.body FROM release r JOIN text n ON n.id = r.name_text
-                     WHERE r.id = s.release_id)
+                     WHERE r.id = s.release_id), f.folded
                  FROM segment s JOIN variable v ON v.id = s.variable_id
-                   JOIN tbl t ON t.id = s.table_id
+                   JOIN tbl t ON t.id = s.table_id JOIN name_fold f ON f.id = s.fold_id
                  WHERE t.pid = ?",
             [pid],
             |row| {
                 Ok((
                     row.get::<_, String>(0)?,
-                    ((row.get(1)?, row.get(2)?), row.get::<_, Option<String>>(3)?),
+                    (
+                        (row.get(1)?, row.get(2)?),
+                        row.get::<_, Option<String>>(3)?,
+                        row.get::<_, String>(4)?,
+                    ),
                 ))
             },
         )
     };
-    let mut found: BTreeMap<String, Vec<(Span, Option<String>)>> = BTreeMap::new();
+    let mut found: BTreeMap<String, Vec<(Span, Option<String>, String)>> = BTreeMap::new();
     let extra = server.catalog.connect_holdings()?;
     for origin in std::iter::once(conn).chain(extra.as_ref()) {
         for (fqid, segment) in spans(origin)? {
@@ -1044,14 +1048,17 @@ fn table_variables(
             Some(held) => {
                 let lines: Vec<_> = segments
                     .iter()
-                    .map(|(span, release)| (*span, release.as_deref()))
+                    .map(|(span, release, fold)| (*span, release.as_deref(), fold.as_str()))
                     .collect();
                 held.served(pid, &fqid, &lines)?
                     .into_iter()
                     .flatten()
                     .collect()
             }
-            None => segments.into_iter().map(|(span, _)| (None, span)).collect(),
+            None => segments
+                .into_iter()
+                .map(|(span, _, _)| (None, span))
+                .collect(),
         };
         for (space, days) in days {
             if let Some(space) = space {

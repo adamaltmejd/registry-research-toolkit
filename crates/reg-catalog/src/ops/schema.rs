@@ -591,7 +591,7 @@ fn held_lines(held: &mut HeldClip<'_>, segments: Vec<Line>) -> Result<Vec<Line>,
     for ((table, variable), group) in groups {
         let spans: Vec<_> = group
             .iter()
-            .map(|s| ((s.start, s.end), s.release.as_deref()))
+            .map(|s| ((s.start, s.end), s.release.as_deref(), s.folded.as_str()))
             .collect();
         let served = held.served_days(&table, &variable, &spans)?;
         for (mut segment, days) in group.into_iter().zip(served) {

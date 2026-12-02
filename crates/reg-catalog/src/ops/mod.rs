@@ -140,6 +140,10 @@ pub(crate) type HeldSpace = (i64, String);
 /// A placed span, with its database on a steward with several.
 pub(crate) type HeldSpan = (Option<HeldSpace>, reg_core::days::Span);
 
+/// A catalog segment as [`HeldClip::served`] reads it: its days, its release and its
+/// name fold.
+pub(crate) type HeldSegment<'a> = (reg_core::days::Span, Option<&'a str>, &'a str);
+
 /// Steward mode: the days of a variable's segments in a table that the steward's files
 /// place (crates/DESIGN.md, "A steward deployment serves its holdings only"). `resolve`,
 /// `schema` lines and `show` table variables clip through it.
@@ -152,55 +156,72 @@ impl<'c> HeldClip<'c> {
         Ok(Self {
             // A single-space steward states no space (`segments`' rule).
             by_file: holdings.prepare(
-                "SELECT h.id, h.release, m.start, m.end, s.ord, s.id
+                "SELECT h.id, h.release, c.name, m.start, m.end, s.ord, s.id
                  FROM holding_mapping m
                    JOIN holding_column c ON c.id = m.column_id
                    JOIN holding_table h ON h.id = c.holding_id
                    LEFT JOIN holding_space s ON s.id = h.space
                      AND (SELECT count(*) FROM holding_space) > 1
-                 WHERE m.table_pid = ?1 AND m.variable_pid = ?2
-                 ORDER BY h.id",
+                 WHERE m.table_pid = ?1 AND m.variable_pid = ?2",
             )?,
         })
     }
 
-    /// The held days of each of one variable's segments in one table (each a span and
-    /// its release), aligned with `segments`: per file, its placements' days the file
-    /// reads under release shadowing with its release as the lane
-    /// (`reg_core::days::shadow`, crates/DESIGN.md, "Concurrent releases"), so on a day
-    /// two releases share, a file of one never holds the other's segment. Gaps between
-    /// placements survive, each span with its database on a steward with several.
+    /// The held days of each of one variable's segments in one table, aligned with
+    /// `segments`. A placement holds a segment's days where its file reads the segment
+    /// under release shadowing, its release as the lane (`reg_core::days::shadow`,
+    /// crates/DESIGN.md, "Concurrent releases"), and, on days a segment of the placed
+    /// column's own name fold is read, only that segment's (`segments`' rule: the same
+    /// column name wins). So a file of one release, or a releaseless file that delivered
+    /// one spelling, never holds another spelling of a day two releases share. Gaps
+    /// between placements survive, each span with its database on a steward with
+    /// several.
     pub(crate) fn served(
         &mut self,
         table: &str,
         variable: &str,
-        segments: &[(reg_core::days::Span, Option<&str>)],
+        segments: &[HeldSegment<'_>],
     ) -> Result<Vec<Vec<HeldSpan>>, Error> {
-        let rows = self
+        let placements = self
             .by_file
             .query_map(rusqlite::params![table, variable], |row| {
-                let space: Option<i64> = row.get(4)?;
+                let space: Option<i64> = row.get(5)?;
                 Ok((
-                    row.get::<_, i64>(0)?,
                     row.get::<_, Option<String>>(1)?,
-                    (row.get::<_, i64>(2)?, row.get::<_, i64>(3)?),
+                    row.get::<_, String>(2)?,
+                    (row.get::<_, i64>(3)?, row.get::<_, i64>(4)?),
                     space
-                        .map(|ord| row.get(5).map(|id| (ord, id)))
+                        .map(|ord| row.get(6).map(|id| (ord, id)))
                         .transpose()?,
                 ))
             })?
             .collect::<rusqlite::Result<Vec<_>>>()?;
+        let lines: Vec<_> = segments
+            .iter()
+            .map(|&(span, release, _)| (span, release))
+            .collect();
         let mut out = vec![Vec::new(); segments.len()];
-        for file in rows.chunk_by(|a, b| a.0 == b.0) {
-            let (_, release, _, space) = &file[0];
-            let placed: Vec<_> = file.iter().map(|(_, _, span, _)| *span).collect();
-            let lanes = reg_core::days::shadow(segments, release.as_deref());
-            for (held, lane) in out.iter_mut().zip(lanes) {
-                held.extend(
-                    reg_core::days::overlap(&lane, &placed)
-                        .into_iter()
-                        .map(|span| (space.clone(), span)),
-                );
+        for (release, column, span, space) in placements {
+            let column = reg_core::fold_identity(&column);
+            let read: Vec<Vec<reg_core::days::Span>> =
+                reg_core::days::shadow(&lines, release.as_deref())
+                    .iter()
+                    .map(|lane| reg_core::days::overlap(lane, &[span]))
+                    .collect();
+            let named: Vec<reg_core::days::Span> = reg_core::days::merge(
+                read.iter()
+                    .zip(segments)
+                    .filter(|(_, (_, _, fold))| *fold == column)
+                    .flat_map(|(days, _)| days.iter().copied())
+                    .collect(),
+            );
+            for ((held, days), (_, _, fold)) in out.iter_mut().zip(read).zip(segments) {
+                let days = if *fold == column {
+                    days
+                } else {
+                    reg_core::days::minus(&days, &named)
+                };
+                held.extend(days.into_iter().map(|days| (space.clone(), days)));
             }
         }
         Ok(out)
@@ -211,7 +232,7 @@ impl<'c> HeldClip<'c> {
         &mut self,
         table: &str,
         variable: &str,
-        segments: &[(reg_core::days::Span, Option<&str>)],
+        segments: &[HeldSegment<'_>],
     ) -> Result<Vec<Vec<reg_core::days::Span>>, Error> {
         Ok(self
             .served(table, variable, segments)?
