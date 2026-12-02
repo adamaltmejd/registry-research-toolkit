@@ -285,13 +285,58 @@ sqlstate <- function(e) {
 # A name as a T-SQL expression quoting it as an identifier.
 sql_quoted <- function(name) paste0("QUOTENAME(", sql_text(name), ")")
 
-# A template's fixed text as N'...' literals around the quoted column at each
+# Dynamic SQL is assembled server-side from terms: a character vector of T-SQL
+# nvarchar expressions (N'...' literals, quoted names) whose concatenation is the
+# statement's text. sql_batch() appends them to @sql SQL_TERMS per statement:
+# one expression joining them all is a `+` chain as deep as the terms are many,
+# and a wide table's SELECT reached SQL Server's stack limit (SQLSTATE 42000,
+# MONA 2026-12-02). A term's own depth is bounded by its name's 128 units.
+SQL_TERMS <- 50L
+
+# The term vectors of `items` with the term vector `sep` between each two.
+sql_join <- function(items, sep) {
+  unlist(lapply(seq_along(items), function(i) c(if (i > 1L) sep, items[[i]])), use.names = FALSE)
+}
+
+# A template's fixed text as N'...' literals around the column's terms at each
 # @col. The templates are the scripts' constants, never input text, and are
 # written for the inside of an N'...' literal: a quote in them is already doubled.
 sql_splice <- function(template, col) {
   parts <- strsplit(paste0(template, " "), "@col", fixed = TRUE)[[1]]
   parts[length(parts)] <- sub(" $", "", parts[length(parts)])
-  paste(paste0("N'", parts, "'"), collapse = paste0(" + ", col, " + "))
+  sql_join(as.list(paste0("N'", parts, "'")), col)
+}
+
+# The batch that builds the text of `terms` in @sql and runs it by sp_executesql
+# with `declared` parameters bound from R. @sql is nvarchar(max) and leads each
+# chain, so no partial concatenation is cut at 4,000 characters.
+sql_batch <- function(terms, declared = character(), params = list()) {
+  exec <- if (length(params)) {
+    paste0(
+      "EXEC sp_executesql @sql, N'",
+      paste(declared, collapse = ", "),
+      "', ",
+      paste0(sub(" .*", "", declared), " = ?", collapse = ", "),
+      ";"
+    )
+  } else {
+    "EXEC sp_executesql @sql;"
+  }
+  groups <- split(terms, (seq_along(terms) - 1L) %/% SQL_TERMS)
+  list(
+    sql = paste0(
+      "SET NOCOUNT ON; DECLARE @sql nvarchar(max) = N'';",
+      paste0(
+        " SET @sql = @sql + ",
+        vapply(groups, paste, "", collapse = " + "),
+        ";",
+        collapse = ""
+      ),
+      " ",
+      exec
+    ),
+    params = params
+  )
 }
 
 # ---- Period reading --------------------------------------------------------------
@@ -816,31 +861,26 @@ key_expr <- function(type, precision, lopnr) {
 # A plain T-SQL template around the quoted column, for the dynamic SQL.
 splice <- function(template, col) sql_splice(gsub("'", "''", template, fixed = TRUE), col)
 
-# The column as T-SQL text; legacy text and ntext as varchar(max) and
-# nvarchar(max), which LEN, LTRIM, CHARINDEX and TRY_CAST take.
+# The column's terms; legacy text and ntext as varchar(max) and nvarchar(max),
+# which LEN, LTRIM, CHARINDEX and TRY_CAST take.
 column_expr <- function(name, type) {
   wide <- c(text = "varchar(max)", ntext = "nvarchar(max)")[type]
   if (is.na(wide)) {
     return(sql_quoted(name))
   }
-  paste0("N'CAST(' + ", sql_quoted(name), " + N' AS ", wide, ")'")
+  c("N'CAST('", sql_quoted(name), paste0("N' AS ", wide, ")'"))
 }
 
 object_from <- function(schema, object) {
-  paste0(" + N' FROM ' + ", sql_quoted(schema), " + N'.' + ", sql_quoted(object))
+  c("N' FROM '", sql_quoted(schema), "N'.'", sql_quoted(object))
 }
 
-# A dynamic SELECT (the expression building its text) as a batch for dbGetQuery.
-dynamic <- function(select) {
-  paste0(
-    "SET NOCOUNT ON; DECLARE @sql nvarchar(max) = CAST(N'' AS nvarchar(max)) + ",
-    select,
-    "; EXEC sp_executesql @sql;"
-  )
+# The first row of the SELECT `terms` build, as numbers (the connection returns
+# bigint as text).
+query_numbers <- function(con, terms) {
+  result <- DBI::dbGetQuery(con, sql_batch(terms)$sql)
+  vapply(result, function(x) as.numeric(x[1]), 0)
 }
-
-# One result row's values as numbers (the connection returns bigint as text).
-numbers <- function(result) vapply(result, function(x) as.numeric(x[1]), 0)
 
 # Every column of every object, in the database's own order of schema, object
 # and ordinal (the order of the steward's pinned storage export), with each
@@ -1086,22 +1126,22 @@ scan_profile <- function(con, obj, pending) {
     return(empty_profile())
   }
   j <- match(pending$column, obj$column_name)
-  exprs <- vapply(seq_len(nrow(pending)), function(i) {
+  exprs <- lapply(seq_len(nrow(pending)), function(i) {
     type <- obj$data_type[j[i]]
     template <- measures_for(type, is_long(obj$character_maximum_length[j[i]]))[[pending$measure[i]]]
-    paste0(
-      "N', ' + ",
+    c(
+      "N', '",
       splice(paste0("CAST(", template, " AS float) AS m", i), column_expr(pending$column[i], type))
     )
-  }, "")
+  })
   counts <- numeric(nrow(pending))
   for (batch in split(seq_along(exprs), (seq_along(exprs) - 1L) %/% BATCH)) {
-    select <- paste0(
-      "N'SELECT CAST(COUNT_BIG(*) AS float) AS m0' + ",
-      paste(exprs[batch], collapse = " + "),
+    select <- c(
+      "N'SELECT CAST(COUNT_BIG(*) AS float) AS m0'",
+      unlist(exprs[batch], use.names = FALSE),
       object_from(obj$table_schema[1], obj$table_name[1])
     )
-    counts[batch] <- numbers(DBI::dbGetQuery(con, dynamic(select)))[-1L]
+    counts[batch] <- query_numbers(con, select)[-1L]
   }
   data.frame(
     column = pending$column,
@@ -1123,20 +1163,20 @@ scan_years <- function(con, obj, periods) {
   )
   years <- empty_years()
   for (batch in split(seq_len(nrow(chosen)), (seq_len(nrow(chosen)) - 1L) %/% BATCH)) {
-    values <- vapply(batch, function(i) {
+    values <- lapply(batch, function(i) {
       long <- is_long(obj$character_maximum_length[match(chosen$column[i], obj$column_name)])
       year <- year_expr(chosen$encoding[i], chosen$type[i], long)
       template <- paste0("(", i, ", CAST(", year, " AS int))")
       splice(template, column_expr(chosen$column[i], chosen$type[i]))
-    }, "")
-    select <- paste0(
+    })
+    select <- c(
       "N'SELECT v.k AS k, v.y AS y, CAST(COUNT_BIG(*) AS float) AS n'",
       object_from(obj$table_schema[1], obj$table_name[1]),
-      " + N' CROSS APPLY (VALUES ' + ",
-      paste(values, collapse = " + N', ' + "),
-      " + N') AS v(k, y) WHERE v.y IS NOT NULL GROUP BY v.k, v.y'"
+      "N' CROSS APPLY (VALUES '",
+      sql_join(values, "N', '"),
+      "N') AS v(k, y) WHERE v.y IS NOT NULL GROUP BY v.k, v.y'"
     )
-    result <- DBI::dbGetQuery(con, dynamic(select))
+    result <- DBI::dbGetQuery(con, sql_batch(select)$sql)
     k <- as.integer(result$k)
     years <- rbind(years, data.frame(
       column = chosen$column[k],
@@ -1158,28 +1198,27 @@ scan_key <- function(con, obj, key) {
   # collation, so other text also groups by its byte length: `A` and `A ` are
   # two keys in the file.
   bytes <- !key$lopnr & obj$data_type[j] %in% STRING_TYPES
-  parts <- vapply(seq_along(j), function(i) {
+  parts <- lapply(seq_along(j), function(i) {
     col <- column_expr(key$columns[i], obj$data_type[j[i]])
     expr <- key_expr(obj$data_type[j[i]], obj$numeric_precision[j[i]], key$lopnr[i])
-    paste0(
+    c(
       splice(paste0(expr, " AS ", ks[i]), col),
-      if (bytes[i]) paste0(" + N', ' + ", splice(paste0("DATALENGTH(@col) AS ", ks[i], "b"), col))
+      if (bytes[i]) c("N', '", splice(paste0("DATALENGTH(@col) AS ", ks[i], "b"), col))
     )
-  }, "")
+  })
   groups <- c(ks, if (any(bytes)) paste0(ks[bytes], "b"))
-  inner <- paste0(
-    "N'SELECT ' + ", paste(parts, collapse = " + N', ' + "),
+  inner <- c(
+    "N'SELECT '", sql_join(parts, "N', '"),
     object_from(obj$table_schema[1], obj$table_name[1])
   )
-  select <- paste0(
+  select <- c(paste0(
     "N'SELECT CAST(COALESCE(SUM(CASE WHEN g.has_null = 0 AND g.n > 1 THEN g.n ELSE 0 END), 0) AS float) AS duplicate_rows, ",
     "CAST(COALESCE(SUM(CASE WHEN g.has_null = 1 THEN g.n ELSE 0 END), 0) AS float) AS key_nulls ",
     "FROM (SELECT COUNT_BIG(*) AS n, MAX(CASE WHEN ",
     paste0(ks, " IS NULL", collapse = " OR "),
-    " THEN 1 ELSE 0 END) AS has_null FROM (' + ", inner,
-    " + N') AS t GROUP BY ", paste(groups, collapse = ", "), ") AS g'"
-  )
-  counts <- numbers(DBI::dbGetQuery(con, dynamic(select)))
+    " THEN 1 ELSE 0 END) AS has_null FROM ('"
+  ), inner, paste0("N') AS t GROUP BY ", paste(groups, collapse = ", "), ") AS g'"))
+  counts <- query_numbers(con, select)
   data.frame(
     identity = key$identity,
     version = VERSIONS[["keys"]],
@@ -1241,11 +1280,11 @@ scan_object <- function(con, obj, st, plan, rows, settings, keys, periods) {
 
 # The object's exact row count, COUNT_BIG(*) (a scan of a view's query).
 count_rows <- function(con, obj) {
-  select <- paste0(
+  select <- c(
     "N'SELECT CAST(COUNT_BIG(*) AS float) AS n'",
     object_from(obj$table_schema[1], obj$table_name[1])
   )
-  numbers(DBI::dbGetQuery(con, dynamic(select)))[[1]]
+  query_numbers(con, select)[[1]]
 }
 
 # ---- Output -------------------------------------------------------------------------
