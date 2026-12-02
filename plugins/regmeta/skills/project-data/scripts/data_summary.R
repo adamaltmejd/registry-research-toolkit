@@ -48,16 +48,20 @@ columns <- function(path, type) {
   } else {
     # Delimited text: types are guessed from the first 1000 rows; rows are lines - 1.
     first <- readLines(path, n = 1, warn = FALSE)
-    sep <- if (grepl("\t", first)) {
+    sep <- if (grepl("\t", first, fixed = TRUE, useBytes = TRUE)) {
       "\t"
-    } else if (grepl(";", first)) {
+    } else if (grepl(";", first, fixed = TRUE, useBytes = TRUE)) {
       ";"
     } else {
       ","
     }
+    # The header's encoding, never the session's: MONA's R runs in code page 1252,
+    # not UTF-8. A header that is not valid UTF-8 is read as Latin-1.
+    utf8 <- validUTF8(first)
     head <- utils::read.table(
       path,
       sep = sep,
+      encoding = if (utf8) "UTF-8" else "latin1",
       header = TRUE,
       nrows = 1000,
       quote = "\"",
@@ -121,11 +125,23 @@ other <- data.frame(
   ordinal_position = blank(NA_integer_),
   row_count = blank(NA_real_)
 )
-utils::write.csv(
-  rbind(summary, other),
-  out,
-  row.names = FALSE,
-  na = "",
-  fileEncoding = "UTF-8"
+# As UTF-8 bytes: write.csv goes through the native encoding, which on MONA is code
+# page 1252 and has no Polish l-stroke. Text quoted, numbers bare, NA empty.
+rows <- rbind(summary, other)
+quoted <- function(x) {
+  paste0("\"", gsub("\"", "\"\"", enc2utf8(x), fixed = TRUE), "\"")
+}
+cells <- lapply(rows, function(x) {
+  text <- if (is.character(x)) {
+    quoted(x)
+  } else {
+    format(x, scientific = FALSE, trim = TRUE)
+  }
+  ifelse(is.na(x), "", text)
+})
+lines <- c(
+  paste(quoted(names(rows)), collapse = ","),
+  do.call(paste, c(cells, sep = ","))
 )
+writeBin(charToRaw(enc2utf8(paste0(lines, "\n", collapse = ""))), out)
 cat("wrote", out, "\n")
