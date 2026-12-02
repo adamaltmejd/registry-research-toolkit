@@ -565,13 +565,20 @@ columns, 2026-11-26) and the storage query a coordinator ran by hand.
   A count that does not apply to the storage is absent. Observed values, minimums,
   maximums and value sets are never collected (ruling 2026-11-14: they go to project
   enrichment and mock data, never the public catalog).
-- **Years present** (maintainer ruling 2026-11-27). For a column that reads cleanly the
-  census publishes its rows per year, one measure per year present, named
+- **Years present** (maintainer ruling 2026-11-27). For a period column the census
+  publishes its rows per year, one measure per year present, named
   `year:<encoding>:<yyyy>` so the worklist knows which reading the years came from (a
-  `201201` read as `yyyymm` is 2012, as `date` text it is no day): date and date-time
-  storage always, as `date`; numeric or text storage under the finest of `yyyymmdd`,
-  `date`, `yyyymm` and `year` whose exact `not_read` is 0 (and, for `year`, `not_year4`
-  too), and none when the column holds no value. The years are not known before the
+  `201201` read as `yyyymm` is 2012, as `date` text it would be 2020-12-01): date and
+  date-time storage always, as `date`; numeric or text storage under the first of
+  `yyyymmdd`, `yyyymm` and `date` whose exact `not_read` is 0, and none when the column
+  holds no value. `date` text also needs every value to hold a non-digit
+  (`not_digits` equal to `values`): SQL Server reads digits as a date too (`201201` as
+  2020-12-01, `1280` as the year 1280), so digits count as a period only through the
+  digit encodings, which check a month or a day. `year` is never inferred: every
+  whole number of four digits reads as one, so the years of an identifier or a code
+  column (a kommun's `1280`) would publish its values. A column read only as `year`
+  gets no years: the census reads no holdings declaration, and a `delivery` check of a
+  `year` period column needs one. The years are not known before the
   column is read, so after the profile query one more query per object counts them: an
   unpivot, `CROSS APPLY (VALUES (1, <year of column 1>), (2, …)) AS v(k, y)`, grouped by
   `v.k, v.y`, at most 1,000 columns per query. It is one scan per batch, with a long

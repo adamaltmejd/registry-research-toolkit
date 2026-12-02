@@ -3391,7 +3391,8 @@ file's format is in [`reg_mona_runner/DESIGN.md`](../reg_mona_runner/DESIGN.md),
     disagree with its authored `delivery`, when the census read those years under the
     declared `period_encoding` (each year measure names its encoding,
     `year:<encoding>:<yyyy>`; a column read under another encoding is a `period_encoding`
-    item instead, never a delivery proposal). Delivered data wins over documents (ruling
+    item instead, never a delivery proposal; a `year` period column has no census years,
+    since the census infers no `year` reading). Delivered data wins over documents (ruling
     2026-11-14), so the worklist proposes the data's years. Not for a spell table (one
     with `period_end_column`): its period column is the spell start, so start years miss
     the years a spell runs through (a 2019 to 2021 spell shows 2019 only). Its `delivery`

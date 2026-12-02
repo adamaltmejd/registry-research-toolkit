@@ -739,28 +739,33 @@ year_expr <- function(encoding, type, long = FALSE) {
   switch(
     encoding,
     date = paste0("YEAR(", key, ")"),
-    year = key,
     yyyymm = paste0("(", key, ") / 100"),
     yyyymmdd = paste0("(", key, ") / 10000")
   )
 }
 
-# The encoding whose years a column publishes, from its exact counts: date
-# storage always; numeric or text storage under the finest encoding every
-# non-null value reads under (a year also needs every value a whole number of
-# four digits, since extract.R reads any whole number as a year). NA when none,
-# or when the column holds no value.
+# The encoding whose years a column publishes, from its exact counts, only for
+# a column that holds periods (maintainer ruling 2026-11-27: the years a period
+# column holds): date storage always; numeric or text storage under a calendar
+# encoding every non-null value reads under, checked as a month or a day, in
+# the order yyyymmdd, yyyymm, date. `date` text also needs no value to be bare
+# digits: SQL Server reads 201201 as the day 2020-12-01 and 1280 as a year, so
+# digits are read only by the digit encodings, and a six-digit 201201 is the
+# month yyyymm reads. `year` is never chosen: any whole number of four digits
+# reads as a year, so an identifier or a code (a kommun's 1280) would publish
+# its values as years. NA when none, or when the column holds no value.
 year_encoding <- function(type, counts, rows) {
-  if (!is.finite(rows) || rows - counts[["nulls"]] <= 0) {
+  values <- rows - counts[["nulls"]]
+  if (!is.finite(rows) || values <= 0) {
     return(NA_character_)
   }
   if (type %in% DATE_TYPES) {
     return("date")
   }
-  for (encoding in c("yyyymmdd", "date", "yyyymm", "year")) {
+  for (encoding in c("yyyymmdd", "yyyymm", "date")) {
     measure <- paste0("not_read:", encoding)
     clean <- measure %in% names(counts) && counts[[measure]] == 0 &&
-      (encoding != "year" || counts[["not_year4"]] == 0)
+      (encoding != "date" || counts[["not_digits"]] == values)
     if (clean) {
       return(encoding)
     }
