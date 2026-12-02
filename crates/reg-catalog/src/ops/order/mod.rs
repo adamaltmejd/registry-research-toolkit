@@ -43,7 +43,9 @@ use utoipa::openapi::{RefOr, Schema};
 use serde_json::Value;
 
 use super::refs::{Named, Names};
-use super::{Cache, Operation, Param, Params, Period, Server, Type, component, iso_day, refs};
+use super::{
+    Cache, Operation, Param, Params, Period, Server, Type, component, interval, iso_day, refs,
+};
 use crate::{Code, Error, rows};
 
 pub const OPERATIONS: &[Operation] = &[
@@ -1467,11 +1469,6 @@ pub(super) fn days(v: &[Interval]) -> Vec<(i64, i64)> {
 /// The day number of an ISO day.
 fn day(iso: &str) -> i64 {
     reg_core::iso_day_number(iso).expect("an ISO day")
-}
-
-/// The inclusive ISO interval of the day numbers `[start, end)`.
-fn interval(start: i64, end: i64) -> Interval {
-    (iso_day(start), iso_day(end - 1))
 }
 
 /// A result period of an inclusive ISO interval.

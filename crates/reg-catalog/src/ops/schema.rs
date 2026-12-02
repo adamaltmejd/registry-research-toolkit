@@ -310,22 +310,12 @@ fn lines(
                 })
             })?;
             for segment in found {
-                let mut segment = segment?;
-                if let Some(held) = held.as_mut() {
-                    let Some((start, end)) = held.clip(
-                        &segment.table,
-                        &segment.variable,
-                        (segment.start, segment.end),
-                    )?
-                    else {
-                        continue;
-                    };
-                    segment.start = start;
-                    segment.end = end;
-                }
-                segments.push(segment);
+                segments.push(segment?);
             }
         }
+    }
+    if let Some(held) = held.as_mut() {
+        segments = held_lines(held, segments)?;
     }
     segments.sort_by(|a, b| {
         (&a.table, &a.release, &a.variable, &a.folded, a.start).cmp(&(
@@ -584,4 +574,33 @@ fn diff(server: &Server, params: &Params) -> Result<Value, Error> {
         tables,
     })
     .expect("Diff serializes"))
+}
+
+/// Steward mode: each segment clipped to the hull of the days its table's files hold
+/// of it under release shadowing ([`HeldClip::served`]); one a file holds on no day is
+/// dropped. A hull, one span per segment, because a line needs one span.
+fn held_lines(held: &mut HeldClip<'_>, segments: Vec<Line>) -> Result<Vec<Line>, Error> {
+    let mut groups: BTreeMap<(String, String), Vec<Line>> = BTreeMap::new();
+    for segment in segments {
+        groups
+            .entry((segment.table.clone(), segment.variable.clone()))
+            .or_default()
+            .push(segment);
+    }
+    let mut out = Vec::new();
+    for ((table, variable), group) in groups {
+        let spans: Vec<_> = group
+            .iter()
+            .map(|s| ((s.start, s.end), s.release.as_deref(), s.folded.as_str()))
+            .collect();
+        let served = held.served_days(&table, &variable, &spans)?;
+        for (mut segment, days) in group.into_iter().zip(served) {
+            if let (Some(first), Some(last)) = (days.first(), days.last()) {
+                segment.start = first.0;
+                segment.end = last.1;
+                out.push(segment);
+            }
+        }
+    }
+    Ok(out)
 }

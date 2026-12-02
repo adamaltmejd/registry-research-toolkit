@@ -265,7 +265,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Find the variables behind column names (up to 200), optionally in one register. Names that match nothing are reported as unmatched. */
+        /** @description Find the variables behind column names (up to 200), optionally in one register. Each match lists the tables that deliver it under that name and the years they do. On a steward catalog only the years a held file delivers it under that name count, and a variable never so delivered is not a match. Names that match nothing are reported as unmatched. */
         get: operations["resolve"];
         put?: never;
         post?: never;
@@ -1090,6 +1090,19 @@ export interface components {
             name: string;
             /** @description The register's fqid. */
             register: string;
+            /**
+             * @description The tables that deliver the variable under this column name, by fqid, each with
+             *     the periods it does so: not the variable's whole span when its name changed.
+             */
+            tables: components["schemas"]["ResolvedTable"][];
+        };
+        ResolvedTable: {
+            fqid: string;
+            /**
+             * @description In the period grammar, comma-joined (`2002..2003,2010`); `_default` for a
+             *     timeless table, an open end left blank (`2019..`).
+             */
+            period: string;
         };
         /**
          * @description Keep a row whose period value lies in any range; for a spell table, a row whose

@@ -85,6 +85,33 @@ impl Server {
         Period::new(self.open, start, end)
     }
 
+    /// Ascending, disjoint day spans `[start, end)` in the period grammar,
+    /// comma-joined ([`reg_core::render`]). Open time is `_default`, a timeless table's
+    /// project period; a half-open span leaves its open end blank as curation period
+    /// sets do (`..2009`, `2019..`; crates/DESIGN.md, "Curation").
+    #[must_use]
+    pub fn period_text(&self, spans: &[reg_core::days::Span]) -> String {
+        if spans == [self.open] {
+            return "_default".to_owned();
+        }
+        spans
+            .iter()
+            .map(|&(start, end)| {
+                let text = reg_core::render(&[interval(start, end)]);
+                let (open_start, open_end) = (start == self.open.0, end == self.open.1);
+                match text.split_once("..") {
+                    Some((from, to)) if open_start || open_end => format!(
+                        "{}..{}",
+                        if open_start { "" } else { from },
+                        if open_end { "" } else { to }
+                    ),
+                    _ => text,
+                }
+            })
+            .collect::<Vec<_>>()
+            .join(",")
+    }
+
     /// A shown table's files no order can draw on yet, each with the years it holds.
     #[must_use]
     pub fn not_orderable(&self, table: &str) -> Vec<crate::holdings::NotOrderable> {
@@ -106,91 +133,140 @@ impl Server {
     }
 }
 
-/// Steward mode: days `[start, end)` of a variable in a table, clipped to the hull of
-/// the placements of that pair that overlap them; `None` when none does (crates/DESIGN.md,
-/// "A steward deployment serves its holdings only"). `schema` lines and `show` row keys
-/// clip through it. `clip` stays a hull (one span per segment, gaps included) because
-/// those consumers need one span; `clip_each` keeps the gaps and names each span's
-/// database.
-/// A steward's database, as `clip_each` names it: its config order, then its id.
+/// A steward's database, as [`HeldClip::served`] names it: its config order, then its
+/// id.
 pub(crate) type HeldSpace = (i64, String);
 
 /// A placed span, with its database on a steward with several.
 pub(crate) type HeldSpan = (Option<HeldSpace>, reg_core::days::Span);
 
+/// A catalog segment as [`HeldClip::served`] reads it: its days, its release and its
+/// name fold.
+pub(crate) type HeldSegment<'a> = (reg_core::days::Span, Option<&'a str>, &'a str);
+
+/// Steward mode: the days of a variable's segments in a table that the steward's files
+/// place (crates/DESIGN.md, "A steward deployment serves its holdings only"). `schema`
+/// lines and `show` table variables clip through it.
 pub(crate) struct HeldClip<'c> {
-    hull: rusqlite::Statement<'c>,
-    each: rusqlite::Statement<'c>,
+    by_file: rusqlite::Statement<'c>,
 }
 
 impl<'c> HeldClip<'c> {
     pub(crate) fn new(holdings: &'c rusqlite::Connection) -> Result<Self, Error> {
         Ok(Self {
-            hull: holdings.prepare(
-                "SELECT min(start), max(end) FROM holding_mapping
-                 WHERE table_pid = ?1 AND variable_pid = ?2 AND start < ?4 AND ?3 < end",
-            )?,
             // A single-space steward states no space (`segments`' rule).
-            each: holdings.prepare(
-                "SELECT m.start, m.end, s.ord, s.id
+            by_file: holdings.prepare(
+                "SELECT h.id, h.release, c.name, m.start, m.end, s.ord, s.id
                  FROM holding_mapping m
                    JOIN holding_column c ON c.id = m.column_id
                    JOIN holding_table h ON h.id = c.holding_id
                    LEFT JOIN holding_space s ON s.id = h.space
                      AND (SELECT count(*) FROM holding_space) > 1
-                 WHERE m.table_pid = ?1 AND m.variable_pid = ?2
-                   AND m.start < ?4 AND ?3 < m.end",
+                 WHERE m.table_pid = ?1 AND m.variable_pid = ?2",
             )?,
         })
     }
 
-    pub(crate) fn clip(
+    /// The held days of each of one variable's segments in one table, aligned with
+    /// `segments`. A placement holds a segment's days where its file reads the segment
+    /// under release shadowing, its release as the lane (`reg_core::days::shadow`,
+    /// crates/DESIGN.md, "Concurrent releases"), and, on days a segment of the placed
+    /// column's own name fold is read, only that segment's (`segments`' rule: the same
+    /// column name wins). So a file of one release, or a releaseless file that delivered
+    /// one spelling, never holds another spelling of a day two releases share. Gaps
+    /// between placements survive, each span with its database on a steward with
+    /// several.
+    pub(crate) fn served(
         &mut self,
         table: &str,
         variable: &str,
-        (start, end): (i64, i64),
-    ) -> Result<Option<(i64, i64)>, Error> {
-        let (first, last): (Option<i64>, Option<i64>) = self
-            .hull
-            .query_row(rusqlite::params![table, variable, start, end], |row| {
-                Ok((row.get(0)?, row.get(1)?))
-            })?;
-        Ok(first
-            .zip(last)
-            .map(|(first, last)| (start.max(first), end.min(last))))
+        segments: &[HeldSegment<'_>],
+    ) -> Result<Vec<Vec<HeldSpan>>, Error> {
+        let placements = self
+            .by_file
+            .query_map(rusqlite::params![table, variable], |row| {
+                let space: Option<i64> = row.get(5)?;
+                Ok((
+                    row.get::<_, Option<String>>(1)?,
+                    row.get::<_, String>(2)?,
+                    (row.get::<_, i64>(3)?, row.get::<_, i64>(4)?),
+                    space
+                        .map(|ord| row.get(6).map(|id| (ord, id)))
+                        .transpose()?,
+                ))
+            })?
+            .collect::<rusqlite::Result<Vec<_>>>()?;
+        let lines: Vec<_> = segments
+            .iter()
+            .map(|&(span, release, _)| (span, release))
+            .collect();
+        let mut out = vec![Vec::new(); segments.len()];
+        for (release, column, span, space) in placements {
+            let column = reg_core::fold_identity(&column);
+            let read: Vec<Vec<reg_core::days::Span>> =
+                reg_core::days::shadow(&lines, release.as_deref())
+                    .iter()
+                    .map(|lane| reg_core::days::overlap(lane, &[span]))
+                    .collect();
+            let folds: Vec<&str> = segments.iter().map(|&(_, _, fold)| fold).collect();
+            for (held, days) in out.iter_mut().zip(same_name_wins(read, &folds, &column)) {
+                held.extend(days.into_iter().map(|days| (space.clone(), days)));
+            }
+        }
+        Ok(out)
     }
 
-    /// Every overlapping placement's intersection with the segment, so gaps between
-    /// disjoint placements survive (table variable periods), each with its database
-    /// (config order, id) on a steward with several.
-    pub(crate) fn clip_each(
+    /// [`Self::served`] without databases, each segment's days merged.
+    pub(crate) fn served_days(
         &mut self,
         table: &str,
         variable: &str,
-        (start, end): (i64, i64),
-    ) -> Result<Vec<HeldSpan>, Error> {
-        let placed =
-            self.each
-                .query_map(rusqlite::params![table, variable, start, end], |row| {
-                    let space: Option<i64> = row.get(2)?;
-                    Ok((
-                        (row.get::<_, i64>(0)?, row.get::<_, i64>(1)?),
-                        space
-                            .map(|ord| row.get(3).map(|id| (ord, id)))
-                            .transpose()?,
-                    ))
-                })?;
-        let mut spans = Vec::new();
-        for placement in placed {
-            let ((first, last), space) = placement?;
-            spans.push((space, (start.max(first), end.min(last))));
-        }
-        Ok(spans)
+        segments: &[HeldSegment<'_>],
+    ) -> Result<Vec<Vec<reg_core::days::Span>>, Error> {
+        Ok(self
+            .served(table, variable, segments)?
+            .into_iter()
+            .map(|held| reg_core::days::merge(held.into_iter().map(|(_, span)| span).collect()))
+            .collect())
     }
+}
+
+/// The days a file whose column name folds to `column` holds of each segment it reads
+/// (`read`, aligned with the segments' name `folds`): the same column name wins per
+/// day, so a segment named otherwise keeps only the days no same-named one is read (a
+/// rename the file did not take). [`HeldClip::served`] and `segments`' held rows place
+/// by it.
+pub(crate) fn same_name_wins(
+    read: Vec<Vec<reg_core::days::Span>>,
+    folds: &[&str],
+    column: &str,
+) -> Vec<Vec<reg_core::days::Span>> {
+    let named = reg_core::days::merge(
+        read.iter()
+            .zip(folds)
+            .filter(|&(_, fold)| *fold == column)
+            .flat_map(|(days, _)| days.iter().copied())
+            .collect(),
+    );
+    read.into_iter()
+        .zip(folds)
+        .map(|(days, fold)| {
+            if *fold == column {
+                days
+            } else {
+                reg_core::days::minus(&days, &named)
+            }
+        })
+        .collect()
 }
 
 pub use reg_core::issue::Period;
 use reg_core::issue::iso_day;
+
+/// The inclusive ISO interval of the day numbers `[start, end)`.
+fn interval(start: i64, end: i64) -> reg_core::Interval {
+    (iso_day(start), iso_day(end - 1))
+}
 
 /// A parameter: a query parameter, or a path parameter when the route names it as
 /// `{name}`.

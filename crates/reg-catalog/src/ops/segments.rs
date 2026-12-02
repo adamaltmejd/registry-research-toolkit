@@ -12,7 +12,7 @@ use super::shape::{self, Release, ValueSetRef};
 use super::show_evidence;
 use super::{
     Cache, Operation, Param, Params, Period, Server, Type, component, cursor, days, flag, limit,
-    refs,
+    refs, same_name_wins,
 };
 use crate::holdings::NotOrderable;
 use crate::{Error, rows};
@@ -511,7 +511,7 @@ fn held_rows(
         extra,
         &format!(
             "SELECT m.table_pid, c.name, m.start, m.end, {}, m.role,
-               CASE WHEN (SELECT count(*) FROM holding_space) > 1 THEN h.space END
+               CASE WHEN (SELECT count(*) FROM holding_space) > 1 THEN h.space END, h.release
              FROM holding_mapping m
                JOIN holding_column c ON c.id = m.column_id
                JOIN holding_table h ON h.id = c.holding_id
@@ -528,39 +528,46 @@ fn held_rows(
                 row.get::<_, String>(4)?,
                 row.get::<_, String>(5)?,
                 row.get::<_, Option<String>>(6)?,
+                row.get::<_, Option<String>>(7)?,
             ))
         },
     )?;
     let mut out = Vec::new();
-    for (table, column, start, end, file, role, space) in placements {
+    for (table, column, start, end, file, role, space, release) in placements {
         let in_table: Vec<&Row> = catalog
             .iter()
             .filter(|r| r.segment.table == table)
             .collect();
-        let same_name = |r: &&Row| r.segment.column.eq_ignore_ascii_case(&column);
-        let overlapping: Vec<&Row> = in_table
+        // The file reads its table's segments under release shadowing with its release
+        // as the lane (crates/DESIGN.md, "Concurrent releases"): on a day two releases
+        // share, a file of one never holds the other's segment.
+        let lanes = reg_core::days::shadow(
+            &in_table
+                .iter()
+                .map(|r| ((r.start, r.end), r.segment.release.as_deref()))
+                .collect::<Vec<_>>(),
+            release.as_deref(),
+        );
+        let read: Vec<Vec<reg_core::days::Span>> = lanes
             .iter()
-            .copied()
-            .filter(|r| r.start < end && start < r.end)
+            .map(|lane| reg_core::days::overlap(lane, &[(start, end)]))
             .collect();
-        // The same column name wins per interval: a segment named otherwise stays
-        // where no same-named one overlaps it (a rename the file did not take).
-        let candidates: Vec<&Row> = overlapping
+        // The same column name wins per day, by name fold, as `HeldClip::served` holds.
+        let folds: Vec<String> = in_table
             .iter()
-            .copied()
-            .filter(|r| {
-                same_name(r)
-                    || !overlapping
-                        .iter()
-                        .any(|o| same_name(o) && o.start < r.end && r.start < o.end)
-            })
+            .map(|r| reg_core::fold_identity(&r.segment.column))
             .collect();
-        let mut parts: Vec<Row> = candidates
+        let folds: Vec<&str> = folds.iter().map(String::as_str).collect();
+        let held = same_name_wins(read, &folds, &reg_core::fold_identity(&column));
+        let mut parts: Vec<Row> = in_table
             .iter()
-            .map(|r| Row {
-                start: r.start.max(start),
-                end: r.end.min(end),
-                ..(*r).clone()
+            .zip(held)
+            .flat_map(|(r, days)| {
+                days.into_iter().map(|(start, end)| Row {
+                    start,
+                    end,
+                    ..(*r).clone()
+                })
             })
             .collect();
         // Held years no catalog segment covers state only the role: another
