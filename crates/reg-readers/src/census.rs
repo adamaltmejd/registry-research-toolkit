@@ -9,6 +9,7 @@ use std::path::Path;
 
 use serde::Deserialize;
 
+use crate::holdings::physical_name;
 use crate::{ReadError, error};
 
 const ROLE: &str = "census";
@@ -187,8 +188,14 @@ pub fn read(path: &Path) -> Result<Census, ReadError> {
         if record.len() != 5 {
             return Err(at(row, "not five fields"));
         }
-        let (schema, object, column, measure, count) =
-            (&record[0], &record[1], &record[2], &record[3], &record[4]);
+        // Names read as the storage export's are, so the two match.
+        let (schema, object, column, measure, count) = (
+            physical_name(&record[0]),
+            physical_name(&record[1]),
+            physical_name(&record[2]),
+            &record[3],
+            &record[4],
+        );
         if schema.is_empty() || object.is_empty() {
             return Err(at(row, "empty schema or object"));
         }
@@ -253,6 +260,14 @@ pub fn read(path: &Path) -> Result<Census, ReadError> {
             Kind::Key => {
                 let key: Vec<KeyColumn> = serde_json::from_str(column)
                     .ok()
+                    .map(|k: Vec<KeyColumn>| {
+                        k.into_iter()
+                            .map(|c| KeyColumn {
+                                name: physical_name(&c.name).to_owned(),
+                                lopnr: c.lopnr,
+                            })
+                            .collect()
+                    })
                     .filter(|k: &Vec<KeyColumn>| {
                         !k.is_empty() && k.iter().all(|c| !c.name.is_empty())
                     })

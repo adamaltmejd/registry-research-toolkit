@@ -469,9 +469,17 @@ fn indices(csv: &mut csv::Reader<std::fs::File>) -> Result<Vec<usize>, ReadError
         .collect()
 }
 
+/// A schema, object or column name as the holdings read it from an export field: trimmed.
+/// Every reader of physical names (the census too) goes through this, so a name matches
+/// across inputs.
+#[must_use]
+pub fn physical_name(field: &str) -> &str {
+    field.trim()
+}
+
 /// One export row, trimmed and checked.
 fn fact(record: &csv::StringRecord, indices: &[usize], row: usize) -> Result<Fact, ReadError> {
-    let value = |n: usize| record[indices[n]].trim();
+    let value = |n: usize| physical_name(&record[indices[n]]);
     if (0..5).any(|n| value(n).is_empty()) {
         return Err(at(row, "missing required storage identifier/type"));
     }
