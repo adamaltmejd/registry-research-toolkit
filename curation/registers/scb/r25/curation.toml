@@ -29457,23 +29457,23 @@ evidence = "Identifier: Samtaxerad personnummer make/maka holds a person's perso
 [[statement]]
 kind = "assert"
 subject = "individer-och-dodsbon: INSJOR @1990-01-01..1990-12-31 where key = 'v39897' and release = 'r13817'"
-fact = { "entity" = "occurrence", "fields" = { "label" = "Inkomst av jordbruksfastighet (totalt)", "definition" = "För att en intäkt skall tas upp i inkomstslaget jordbruksfastighet krävs att fastigheten till sin beskattningsnatur är en jordbruksfastighet", "type" = "decimal", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "definition" = "För att en intäkt skall tas upp i inkomstslaget jordbruksfastighet krävs att fastigheten till sin beskattningsnatur är en jordbruksfastighet", "type" = "decimal", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3911"
-caveat = "SCB's Registerinformation export lists INSJOR on IoT only to 1989. Income year 1990 rests on a delivery of IoT that carries the column under this name in 1990. Label, definition and type follow the export's 1989 edition."
+caveat = "SCB's Registerinformation export lists INSJOR on IoT only to 1989. Income year 1990 rests on a delivery of IoT that carries the column under this name in 1990. Definition and type follow the export's 1989 edition; the label is the variable's curated one."
 
 [[statement]]
 kind = "assert"
 subject = "individer-och-dodsbon: INSROR @1990-01-01..1990-12-31 where key = 'v40056' and release = 'r13817'"
-fact = { "entity" = "occurrence", "fields" = { "label" = "Inkomst av rörelse (totalt)", "definition" = "Inkomst av rörelse", "type" = "decimal", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "definition" = "Inkomst av rörelse", "type" = "decimal", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3911"
-caveat = "SCB's Registerinformation export lists INSROR on IoT only to 1989. Income year 1990 rests on a delivery of IoT that carries the column under this name in 1990. Label, definition and type follow the export's 1989 edition."
+caveat = "SCB's Registerinformation export lists INSROR on IoT only to 1989. Income year 1990 rests on a delivery of IoT that carries the column under this name in 1990. Definition and type follow the export's 1989 edition; the label is the variable's curated one."
 
 [[statement]]
 kind = "assert"
 subject = "individer-och-dodsbon: ATPBEL @1990-01-01..1990-12-31 where key = 'v2509' and release = 'r13817'"
-fact = { "entity" = "occurrence", "fields" = { "label" = "Tilläggspension (ATPBEL)", "definition" = "Tilläggspension", "type" = "decimal", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "definition" = "Tilläggspension", "type" = "decimal", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3911"
-caveat = "SCB's Registerinformation export lists ATPBEL on IoT only to 1989. Income year 1990 rests on a delivery of IoT that carries the column under this name in 1990. Label, definition and type follow the export's 1989 edition."
+caveat = "SCB's Registerinformation export lists ATPBEL on IoT only to 1989. Income year 1990 rests on a delivery of IoT that carries the column under this name in 1990. Definition and type follow the export's 1989 edition; the label is the variable's curated one."
 
 [[statement]]
 kind = "assert"
@@ -29492,9 +29492,9 @@ caveat = "SCB's Registerinformation export lists ATPSJUK on IoT only to 1989. In
 [[statement]]
 kind = "assert"
 subject = "individer-och-dodsbon: FOLKBEL @1990-01-01..1990-12-31 where key = 'v5650' and release = 'r13817'"
-fact = { "entity" = "occurrence", "fields" = { "label" = "Summa folkpensionsbelopp (summa av FP1 och FP2)", "definition" = "Summa folkpensionsbelopp.", "type" = "decimal", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "definition" = "Summa folkpensionsbelopp.", "type" = "decimal", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3911"
-caveat = "SCB's Registerinformation export lists FOLKBEL on IoT only to 1989. Income year 1990 rests on a delivery of IoT that carries the column under this name in 1990. Label, definition and type follow the export's 1989 edition."
+caveat = "SCB's Registerinformation export lists FOLKBEL on IoT only to 1989. Income year 1990 rests on a delivery of IoT that carries the column under this name in 1990. Definition and type follow the export's 1989 edition; the label is the variable's curated one."
 
 [[statement]]
 kind = "assert"
@@ -29555,16 +29555,16 @@ caveat = "SCB's Registerinformation export lists DIST on IoT only to 1989. Incom
 [[statement]]
 kind = "assert"
 subject = "individer-och-dodsbon: INKBESK @1990-01-01..1990-12-31 where key = 'v40075' and release = 'r13817'"
-fact = { "entity" = "occurrence", "fields" = { "label" = "Kommunalt beskattningsbar inkomst (INKBESK)", "definition" = "Kommunalt beskattningsbar inkomst", "type" = "decimal", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "definition" = "Kommunalt beskattningsbar inkomst", "type" = "decimal", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3911"
-caveat = "SCB's Registerinformation export lists INKBESK on IoT only to 1989. Income year 1990 rests on a delivery of IoT that carries the column under this name in 1990. Label, definition and type follow the export's 1989 edition."
+caveat = "SCB's Registerinformation export lists INKBESK on IoT only to 1989. Income year 1990 rests on a delivery of IoT that carries the column under this name in 1990. Definition and type follow the export's 1989 edition; the label is the variable's curated one."
 
 [[statement]]
 kind = "assert"
 subject = "individer-och-dodsbon: INSBESK @1990-01-01..1990-12-31 where key = 'v40073' and release = 'r13817'"
-fact = { "entity" = "occurrence", "fields" = { "label" = "Statligt beskattningsbar inkomst (aktuellt år, INSBESK)", "definition" = "Statligt beskattningsbar inkomst", "type" = "decimal", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "definition" = "Statligt beskattningsbar inkomst", "type" = "decimal", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3911"
-caveat = "SCB's Registerinformation export lists INSBESK on IoT only to 1989. Income year 1990 rests on a delivery of IoT that carries the column under this name in 1990. Label, definition and type follow the export's 1989 edition."
+caveat = "SCB's Registerinformation export lists INSBESK on IoT only to 1989. Income year 1990 rests on a delivery of IoT that carries the column under this name in 1990. Definition and type follow the export's 1989 edition; the label is the variable's curated one."
 
 [[statement]]
 kind = "assert"
@@ -29583,9 +29583,9 @@ caveat = "SCB's Registerinformation export lists KBTF on IoT only to 1989. Incom
 [[statement]]
 kind = "assert"
 subject = "individer-och-dodsbon: KULON3 @1990-01-01..1990-12-31 where key = 'v1172' and release = 'r13817'"
-fact = { "entity" = "occurrence", "fields" = { "label" = "Kontant bruttolön (kontrolluppgift punkt 3)", "definition" = "Kontant bruttolön.", "type" = "integer", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "definition" = "Kontant bruttolön.", "type" = "integer", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3911"
-caveat = "SCB's Registerinformation export lists KULON3 on IoT only to 1989. Income year 1990 rests on a delivery of IoT that carries the column under this name in 1990. Label, definition and type follow the export's 1989 edition."
+caveat = "SCB's Registerinformation export lists KULON3 on IoT only to 1989. Income year 1990 rests on a delivery of IoT that carries the column under this name in 1990. Definition and type follow the export's 1989 edition; the label is the variable's curated one."
 
 [[statement]]
 kind = "assert"
@@ -29604,37 +29604,37 @@ caveat = "SCB's Registerinformation export lists SEVH on IoT only to 1989. Incom
 [[statement]]
 kind = "assert"
 subject = "individer-och-dodsbon: CDISP @1990-01-01..1990-12-31 where key = 'v1304' and release = 'r13817'"
-fact = { "entity" = "occurrence", "fields" = { "label" = "Delkomponent till disponibel inkomst (CDISP)", "definition" = "Individens disponibla inkomst, som utgör en delkomponent vid beräkning av familjens disponibla inkomst.", "type" = "decimal", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "definition" = "Individens disponibla inkomst, som utgör en delkomponent vid beräkning av familjens disponibla inkomst.", "type" = "decimal", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3911"
-caveat = "SCB's Registerinformation export lists CDISP on IoT only to 1989. Income year 1990 rests on a delivery of IoT that carries the column under this name in 1990. Label, definition and type follow the export's 1989 edition."
+caveat = "SCB's Registerinformation export lists CDISP on IoT only to 1989. Income year 1990 rests on a delivery of IoT that carries the column under this name in 1990. Definition and type follow the export's 1989 edition; the label is the variable's curated one."
 
 [[statement]]
 kind = "assert"
 subject = "individer-och-dodsbon: CDISPH @1990-01-01..1990-12-31 where key = 'v1305' and release = 'r13817'"
-fact = { "entity" = "occurrence", "fields" = { "label" = "Disponibel inkomst, familj (CDISPH)", "definition" = "Disponibel inkomst är summan av alla inkomster och positiva transfereringar (t.ex. barn- social och bostadsbidrag) minus slutlig skatt.", "type" = "decimal", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "definition" = "Disponibel inkomst är summan av alla inkomster och positiva transfereringar (t.ex. barn- social och bostadsbidrag) minus slutlig skatt.", "type" = "decimal", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3911"
-caveat = "SCB's Registerinformation export lists CDISPH on IoT only to 1989. Income year 1990 rests on a delivery of IoT that carries the column under this name in 1990. Label, definition and type follow the export's 1989 edition."
+caveat = "SCB's Registerinformation export lists CDISPH on IoT only to 1989. Income year 1990 rests on a delivery of IoT that carries the column under this name in 1990. Definition and type follow the export's 1989 edition; the label is the variable's curated one."
 
 [[statement]]
 kind = "assert"
 subject = "individer-och-dodsbon: CSFVI @1990-01-01..1990-12-31 where key = 'v99' and release = 'r13817'"
-fact = { "entity" = "occurrence", "fields" = { "label" = "Sammanräknad förvärvsinkomst (individ)", "definition" = "Beräknad inkomst av tjänst och näringsverksamhet i deklarationen.", "type" = "decimal", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "definition" = "Beräknad inkomst av tjänst och näringsverksamhet i deklarationen.", "type" = "decimal", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3911"
-caveat = "SCB's Registerinformation export lists CSFVI on IoT only to 1989. Income year 1990 rests on a delivery of IoT that carries the column under this name in 1990. Label, definition and type follow the export's 1989 edition."
+caveat = "SCB's Registerinformation export lists CSFVI on IoT only to 1989. Income year 1990 rests on a delivery of IoT that carries the column under this name in 1990. Definition and type follow the export's 1989 edition; the label is the variable's curated one."
 
 [[statement]]
 kind = "assert"
 subject = "individer-och-dodsbon: SSLUT @1990-01-01..1990-12-31 where key = 'v105' and release = 'r13817'"
-fact = { "entity" = "occurrence", "fields" = { "label" = "Slutlig skatt (SSLUT)", "definition" = "Slutlig skatt exkl. avdragsgilla skatter.", "type" = "decimal", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "definition" = "Slutlig skatt exkl. avdragsgilla skatter.", "type" = "decimal", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3911"
-caveat = "SCB's Registerinformation export lists SSLUT on IoT only to 1989. Income year 1990 rests on a delivery of IoT that carries the column under this name in 1990. Label, definition and type follow the export's 1989 edition."
+caveat = "SCB's Registerinformation export lists SSLUT on IoT only to 1989. Income year 1990 rests on a delivery of IoT that carries the column under this name in 1990. Definition and type follow the export's 1989 edition; the label is the variable's curated one."
 
 [[statement]]
 kind = "assert"
 subject = "individer-och-dodsbon: TLONT @1990-01-01..1990-12-31 where key = 'v1198' and release = 'r13817'"
-fact = { "entity" = "occurrence", "fields" = { "label" = "Löneinkomst (individ)", "definition" = "Löneinkomst", "type" = "decimal", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "definition" = "Löneinkomst", "type" = "decimal", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3911"
-caveat = "SCB's Registerinformation export lists TLONT on IoT only to 1989. Income year 1990 rests on a delivery of IoT that carries the column under this name in 1990. Label, definition and type follow the export's 1989 edition."
+caveat = "SCB's Registerinformation export lists TLONT on IoT only to 1989. Income year 1990 rests on a delivery of IoT that carries the column under this name in 1990. Definition and type follow the export's 1989 edition; the label is the variable's curated one."
 
 [[statement]]
 kind = "assert"
