@@ -19,7 +19,8 @@ pub const OPERATIONS: &[Operation] = &[Operation {
     tool: Some("resolve"),
     description: "Find the variables behind column names (up to 200), optionally in one \
         register. Each match lists the tables that deliver it under that name and the years \
-        they do. Names that match nothing are reported as unmatched.",
+        they do. On a steward catalog only held years count, and a variable never held under \
+        that name is not a match. Names that match nothing are reported as unmatched.",
     params: &[
         Param::required("columns", Type::Strings),
         Param::optional("register", Type::Ref),
@@ -126,7 +127,9 @@ fn resolve(server: &Server, params: &Params) -> Result<Value, Error> {
 }
 
 /// The variables `column` names over every origin's lookup, by fqid, so a variable in
-/// both origins is one match, each with its tables' periods under that name.
+/// both origins is one match, each with its tables' periods under that name. In
+/// steward mode only held days count, and a variable held under this name in none of
+/// its tables is no match.
 fn matches(
     server: &Server,
     lookups: &mut [(rusqlite::Statement<'_>, Option<i64>)],
@@ -178,8 +181,11 @@ fn matches(
             }
         }
     }
+    let steward = held.is_some();
     Ok(found
         .into_values()
+        // Steward mode: a variable never held under this name is not a match.
+        .filter(|(_, tables)| !(steward && tables.is_empty()))
         .map(|(mut resolved, tables)| {
             resolved.tables = tables
                 .into_iter()
