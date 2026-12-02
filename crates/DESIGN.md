@@ -3320,7 +3320,7 @@ Configuration that describes no data (`owner`, `scope`, `curation_root`, present
 | Which schemas share one person key | `[[space]]` in `steward.toml` | documents and ruling | the export gains a schema (refused as `holdings_space_unmapped`) | spaces, orders |
 | What a table is: dated, timeless, lookup, excluded, unknown, and why | `[[table]]` `disposition`, `reason` | documents and ruling | a new table | possession, orderability |
 | Which provider tables it delivers, and which primary release | `table_pids`, `release` | documents | a new table or delivery document | routing |
-| The days a dated table holds | `delivery` | documents; census (rows per year of a period column), which wins where they disagree | a new or changed table | periods, clipping, cumulative dating |
+| The days a dated table holds | `delivery` | documents; census (rows per year of a declared period column), which wins where they disagree | a new or changed table | periods, clipping, cumulative dating |
 | Partition label, projection parent and token | `partition`, `projection_of`, `projection_token` | documents and ruling | a new table | placement, duplicate rule |
 | Which column carries the row's period, and how it is encoded | `period_column`, `period_end_column`, `period_encoding` | documents name the column; census confirms the encoding reads every non-null value | a changed table | row filters, row keys with `period_key = "column"`, spell overlap |
 | What a received row is (entity and time components) | `[[table.key]]` | documents and ruling; census (duplicate keys among the declared components) | a new or changed table or document | row keys, orderability |
@@ -3390,9 +3390,10 @@ file's format is in [`reg_mona_runner/DESIGN.md`](../reg_mona_runner/DESIGN.md),
   - `delivery`: a dated table whose period column's years (the census's rows per year)
     disagree with its authored `delivery`, when the census read those years under the
     declared `period_encoding` (each year measure names its encoding,
-    `year:<encoding>:<yyyy>`; a column read under another encoding is a `period_encoding`
-    item instead, never a delivery proposal; a `year` period column has no census years,
-    since the census infers no `year` reading). Delivered data wins over documents (ruling
+    `year:<encoding>:<yyyy>`; the census reads years only for the period columns its
+    settings declare, under the encoding declared there, so years under another encoding
+    come from a stale `census_periods` list and are a coverage item, never a delivery
+    proposal). Delivered data wins over documents (ruling
     2026-11-14), so the worklist proposes the data's years. Not for a spell table (one
     with `period_end_column`): its period column is the spell start, so start years miss
     the years a spell runs through (a 2019 to 2021 spell shows 2019 only). Its `delivery`
@@ -3401,7 +3402,8 @@ file's format is in [`reg_mona_runner/DESIGN.md`](../reg_mona_runner/DESIGN.md),
   - Coverage: a `[[packed]]` separator the census does not profile; a held object the
     census file does not list, or lists as failed; and a declared key the
     census file has not checked, or checked on other columns (a key declared since the
-    last run is checked on the next).
+    last run is checked on the next); and a declared period column whose census years
+    are under another encoding.
 - **Keys for the census.** The census checks each table's declared row key, so it must
   know the key's physical columns, which only the build resolves (a key names
   variables). The build report lists them per table (`census_keys`: schema, table,
@@ -3412,6 +3414,15 @@ file's format is in [`reg_mona_runner/DESIGN.md`](../reg_mona_runner/DESIGN.md),
   entries take the same shape (`schema`, `table`, `columns` of `{name, lopnr}`). The
   census file records the columns and marks it checked, which is how the build finds a
   stale list.
+- **Period columns for the census** (COS 2026-12-02). The census publishes years only
+  for declared period columns: a year label from any other column publishes a value (a
+  birth year, a code that parses as a month or a year), not a period. The build report
+  lists them per dated table (`census_periods`: schema, table, the `period_column`'s
+  physical name and its `period_encoding`; a spell table's start column too), in the
+  census settings' `periods` shape, and the steward copies the list in beside
+  `census_keys`. Building that list is PR 2's (a report section or a `reg-build`
+  subcommand that prints it); until then the steward writes it by hand. A period
+  column declared since the last census run gets its years on the next.
 
 `reg-build diff --holdings` then shows what changed between two builds: new tables to
 place, new keys, packed columns or encodings to declare, and years that disagree with

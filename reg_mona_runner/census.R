@@ -6,7 +6,7 @@ options(echo = FALSE) # R CMD BATCH: keep the script out of the .Rout (non-inter
 # Lists the objects the steward's settings select (views first) from
 # INFORMATION_SCHEMA, and profiles every column of every selected object by its
 # storage type: nulls, the int64 key shape extract.R needs, date encodings and
-# the years a clean date column holds, separators, and the duplicate rows of
+# the years of each declared period column, separators, and the duplicate rows of
 # each declared row key. Exact results go to a state folder that stays on
 # MONA; a rerun scans only what changed. It writes two files to export:
 # storage_export.csv (the nine INFORMATION_SCHEMA.COLUMNS fields the holdings
@@ -423,8 +423,9 @@ is_names <- function(x, empty_ok = FALSE) {
 # The config's `census` object, checked and normalized, or a message. Closed:
 # `delivery` (a label the coordinator sets once per delivery), `schemas` and
 # `types` (the objects selected), optional `exclude_prefixes` (object names
-# left out) and `keys` (declared row keys, copied from the holdings build
-# report's census_keys).
+# left out), `keys` (declared row keys, copied from the holdings build
+# report's census_keys) and `periods` (declared period columns with their
+# encodings, from its census_periods).
 read_census <- function(census) {
   bad <- function(...) paste0("census settings: ", ...)
   if (is.null(census)) {
@@ -433,7 +434,7 @@ read_census <- function(census) {
   if (!is_object(census) || anyDuplicated(names(census))) {
     return(bad("\"census\" is not a JSON object"))
   }
-  known <- c("delivery", "schemas", "types", "exclude_prefixes", "keys")
+  known <- c("delivery", "schemas", "types", "exclude_prefixes", "keys", "periods")
   unknown <- setdiff(names(census), known)
   if (length(unknown)) {
     return(bad("unknown field(s) ", paste(unknown, collapse = ", ")))
@@ -496,13 +497,38 @@ read_census <- function(census) {
   if (anyDuplicated(ids)) {
     return(bad("a key is declared twice for one table"))
   }
+  periods <- if (is.null(census$periods)) list() else census$periods
+  if (!is_array(periods)) {
+    return(bad("\"periods\" is not a list"))
+  }
+  declared <- empty_periods()
+  for (i in seq_along(periods)) {
+    p <- periods[[i]]
+    if (!is_object(p) || !setequal(names(p), names(declared)) || anyDuplicated(names(p)) ||
+      !is_name(p$schema) || !is_name(p$table) || !is_name(p$column) ||
+      !is_string(p$encoding) || !p$encoding %in% ENCODINGS) {
+      return(bad(
+        "period ", i, ": not {\"schema\": name, \"table\": name, \"column\": name, ",
+        "\"encoding\": one of ", paste(ENCODINGS, collapse = ", "), "}"
+      ))
+    }
+    declared[i, ] <- p[names(declared)]
+  }
+  if (anyDuplicated(declared[c("schema", "table", "column")])) {
+    return(bad("a period column is declared twice"))
+  }
   list(
     delivery = census$delivery,
     schemas = unlist(census$schemas),
     types = types,
     exclude_prefixes = as.character(unlist(prefixes)),
-    keys = parsed
+    keys = parsed,
+    periods = declared
   )
+}
+
+empty_periods <- function() {
+  data.frame(schema = character(), table = character(), column = character(), encoding = character())
 }
 
 # A key's identity, as census.csv writes it in the column field: its columns in
@@ -730,7 +756,7 @@ period_expr <- function(encoding, type, long = FALSE) {
 is_long <- function(max_length) !is.na(max_length) & max_length == -1L
 
 # The year of a column's values under `encoding` (date for date storage), as
-# plain T-SQL.
+# plain T-SQL; NULL for a value that does not read.
 year_expr <- function(encoding, type, long = FALSE) {
   if (type %in% DATE_TYPES) {
     return("YEAR(@col)")
@@ -739,38 +765,11 @@ year_expr <- function(encoding, type, long = FALSE) {
   switch(
     encoding,
     date = paste0("YEAR(", key, ")"),
+    # Any whole number reads as a year; only four digits are published as one.
+    year = paste0("(CASE WHEN (", key, ") BETWEEN 1000 AND 9999 THEN ", key, " END)"),
     yyyymm = paste0("(", key, ") / 100"),
     yyyymmdd = paste0("(", key, ") / 10000")
   )
-}
-
-# The encoding whose years a column publishes, from its exact counts, only for
-# a column that holds periods (maintainer ruling 2026-11-27: the years a period
-# column holds): date storage always; numeric or text storage under a calendar
-# encoding every non-null value reads under, checked as a month or a day, in
-# the order yyyymmdd, yyyymm, date. `date` text also needs no value to be bare
-# digits: SQL Server reads 201201 as the day 2020-12-01 and 1280 as a year, so
-# digits are read only by the digit encodings, and a six-digit 201201 is the
-# month yyyymm reads. `year` is never chosen: any whole number of four digits
-# reads as a year, so an identifier or a code (a kommun's 1280) would publish
-# its values as years. NA when none, or when the column holds no value.
-year_encoding <- function(type, counts, rows) {
-  values <- rows - counts[["nulls"]]
-  if (!is.finite(rows) || values <= 0) {
-    return(NA_character_)
-  }
-  if (type %in% DATE_TYPES) {
-    return("date")
-  }
-  for (encoding in c("yyyymmdd", "yyyymm", "date")) {
-    measure <- paste0("not_read:", encoding)
-    clean <- measure %in% names(counts) && counts[[measure]] == 0 &&
-      (encoding != "date" || counts[["not_digits"]] == values)
-    if (clean) {
-      return(encoding)
-    }
-  }
-  NA_character_
 }
 
 # The value a key column groups by: an SCB lopnummer by extract.R's int64
@@ -878,10 +877,27 @@ select_columns <- function(listing, settings) {
   cols
 }
 
-# Why the declared keys cannot be checked (a key on an object the census does
-# not select, or a column it lacks), or NULL.
-key_problem <- function(keys, cols) {
-  for (k in keys) {
+# Why the declared keys or period columns cannot be checked (one on an object
+# the census does not select, a column it lacks, or a period encoding its
+# storage cannot be read under, as extract.R refuses it), or NULL.
+declared_problem <- function(settings, cols) {
+  periods <- settings$periods
+  for (i in seq_len(nrow(periods))) {
+    p <- periods[i, ]
+    where <- paste0("census period on ", p$schema, ".", p$table)
+    at <- which(cols$table_schema == p$schema & cols$table_name == p$table)
+    if (!length(at)) {
+      return(paste0(where, ": no selected object of that name"))
+    }
+    at <- at[cols$column_name[at] == p$column]
+    if (!length(at)) {
+      return(paste0(where, ": no column ", p$column))
+    }
+    if (is.null(period_key(p$encoding, cols$data_type[at]))) {
+      return(paste0(where, ": ", p$column, " (", cols$data_type[at], ") cannot be read as ", p$encoding))
+    }
+  }
+  for (k in settings$keys) {
     mine <- cols$table_schema == k$schema & cols$table_name == k$table
     where <- paste0("census key on ", k$schema, ".", k$table)
     if (!any(mine)) {
@@ -971,7 +987,7 @@ write_state <- function(path, st) {
 # What a rerun must scan for an object: everything, with the reason; or the
 # profile measures, years and keys whose version or identity changed; or
 # nothing (reused).
-plan_scan <- function(st, obj, rows, settings, keys) {
+plan_scan <- function(st, obj, rows, settings, keys, periods) {
   full <- function(reason) list(reason = reason, full = TRUE)
   fp <- columns_text(obj)
   if (is.null(st)) {
@@ -1004,13 +1020,14 @@ plan_scan <- function(st, obj, rows, settings, keys) {
   pending <- wanted[!paste(wanted$column, wanted$measure, wanted$version, sep = "\n") %in% have, ]
   # A measure this version no longer counts is dropped from the state.
   retired <- any(!paste(st$profile$column, st$profile$measure) %in% paste(wanted$column, wanted$measure))
-  years <- !identical(as.integer(st$years_version), VERSIONS[["years"]]) ||
-    any(grepl("^not_(read|year4)", pending$measure))
+  years_version <- !identical(as.integer(st$years_version), VERSIONS[["years"]])
+  years_for <- !identical(st$years_for, periods_text(periods))
   current <- st$keys$identity[st$keys$version == VERSIONS[["keys"]]]
   pending_keys <- Filter(function(k) !k$identity %in% current, keys)
   stale_keys <- !setequal(current, vapply(keys, `[[`, "", "identity"))
   reason <- c(
-    if (nrow(pending) || years || retired) "measure version",
+    if (nrow(pending) || years_version || retired) "measure version",
+    if (years_for) "period changed",
     if (length(pending_keys) || stale_keys) "key changed"
   )
   if (!length(reason)) {
@@ -1020,9 +1037,15 @@ plan_scan <- function(st, obj, rows, settings, keys) {
     reason = paste(reason, collapse = ", "),
     full = FALSE,
     measures = pending,
-    years = years,
+    years = years_version || years_for,
     keys = pending_keys
   )
+}
+
+# An object's declared period columns as its state records them: the years
+# were read for exactly these.
+periods_text <- function(periods) {
+  paste(periods$column, periods$encoding, sep = "\t", collapse = "\n")
 }
 
 # Every (column, measure, version) an object's storage gets.
@@ -1069,21 +1092,16 @@ scan_profile <- function(con, obj, pending) {
   )
 }
 
-# The rows per year of each column whose values read cleanly, one scan per
-# BATCH columns: an unpivot of the columns' years (CROSS APPLY VALUES), grouped
-# by column and year. Not GROUPING SETS, whose rows would need GROUPING() to tell
-# a NULL year from another set's row.
-scan_years <- function(con, obj, profile, rows) {
-  chosen <- data.frame(column = character(), encoding = character(), type = character())
-  for (j in seq_len(nrow(obj))) {
-    mine <- profile[profile$column == obj$column_name[j], ]
-    counts <- stats::setNames(mine$count, mine$measure)
-    if (!"nulls" %in% names(counts)) next
-    encoding <- year_encoding(obj$data_type[j], counts, rows)
-    if (!is.na(encoding)) {
-      chosen[nrow(chosen) + 1L, ] <- list(obj$column_name[j], encoding, obj$data_type[j])
-    }
-  }
+# The rows per year of each declared period column, read under its declared
+# encoding, one scan per BATCH columns: an unpivot of the columns' years (CROSS
+# APPLY VALUES), grouped by column and year. Not GROUPING SETS, whose rows would
+# need GROUPING() to tell a NULL year from another set's row.
+scan_years <- function(con, obj, periods) {
+  chosen <- data.frame(
+    column = periods$column,
+    encoding = periods$encoding,
+    type = obj$data_type[match(periods$column, obj$column_name)]
+  )
   years <- empty_years()
   for (batch in split(seq_len(nrow(chosen)), (seq_len(nrow(chosen)) - 1L) %/% BATCH)) {
     values <- vapply(batch, function(i) {
@@ -1153,7 +1171,7 @@ scan_key <- function(con, obj, key) {
 
 # Scan one object as `plan` says and return its new state; a query that fails
 # returns a failed state, its condition attached.
-scan_object <- function(con, obj, st, plan, rows, settings, keys) {
+scan_object <- function(con, obj, st, plan, rows, settings, keys, periods) {
   base <- list(
     schema = obj$table_schema[1],
     object = obj$table_name[1],
@@ -1169,7 +1187,7 @@ scan_object <- function(con, obj, st, plan, rows, settings, keys) {
     {
       if (plan$full) {
         profile <- scan_profile(con, obj, expected_measures(obj))
-        years <- scan_years(con, obj, profile, rows)
+        years <- scan_years(con, obj, periods)
         key_rows <- do.call(rbind, c(list(empty_keys()), lapply(keys, function(k) scan_key(con, obj, k))))
       } else {
         fresh <- scan_profile(con, obj, plan$measures)
@@ -1177,7 +1195,7 @@ scan_object <- function(con, obj, st, plan, rows, settings, keys) {
         old <- st$profile[!paste(st$profile$column, st$profile$measure) %in% paste(fresh$column, fresh$measure), ]
         profile <- rbind(old, fresh)
         profile <- profile[paste(profile$column, profile$measure) %in% paste(wanted$column, wanted$measure), ]
-        years <- if (plan$years) scan_years(con, obj, profile, rows) else st$years
+        years <- if (plan$years) scan_years(con, obj, periods) else st$years
         identities <- vapply(keys, `[[`, "", "identity")
         kept <- st$keys[st$keys$identity %in% identities & st$keys$version == VERSIONS[["keys"]], ]
         key_rows <- do.call(rbind, c(list(kept), lapply(plan$keys, function(k) scan_key(con, obj, k))))
@@ -1186,6 +1204,7 @@ scan_object <- function(con, obj, st, plan, rows, settings, keys) {
         status = "ok",
         profile = profile,
         years_version = VERSIONS[["years"]],
+        years_for = periods_text(periods),
         years = years,
         keys = key_rows
       ))
@@ -1403,14 +1422,15 @@ main <- function() {
     )
     return(EXIT[["setup"]])
   }
-  problem <- key_problem(settings$keys, cols)
+  problem <- declared_problem(settings, cols)
   if (!is.null(problem)) {
-    say(problem, "; correct the census keys (", config$path, ")")
+    say(problem, "; correct the census settings (", config$path, ")")
     return(EXIT[["setup"]])
   }
   say(
     "census   ", settings$database, "   delivery ", settings$delivery, "   ",
-    nrow(objects), " objects   ", nrow(cols), " columns   ", length(settings$keys), " keys"
+    nrow(objects), " objects   ", nrow(cols), " columns   ", length(settings$keys), " keys   ",
+    nrow(settings$periods), " periods"
   )
   paths <- vapply(seq_len(nrow(objects)), function(i) {
     state_path(state_dir, objects$table_schema[i], objects$table_name[i])
@@ -1421,6 +1441,11 @@ main <- function() {
     obj <- cols[members[[i]], ]
     label <- paste0(obj$table_schema[1], ".", obj$table_name[1])
     keys <- Filter(function(k) k$schema == obj$table_schema[1] && k$table == obj$table_name[1], settings$keys)
+    periods <- settings$periods[
+      settings$periods$schema == obj$table_schema[1] & settings$periods$table == obj$table_name[1],
+      c("column", "encoding")
+    ]
+    periods <- periods[order(periods$column, method = "radix"), , drop = FALSE]
     started <- Sys.time()
     st <- read_state(paths[i])
     rows <- tryCatch(count_rows(con, obj), error = function(e) e, warning = function(w) w)
@@ -1434,8 +1459,8 @@ main <- function() {
       )
       attr(new, "condition") <- rows
     } else {
-      plan <- plan_scan(st, obj, rows, settings, keys)
-      new <- if (is.null(plan$reason)) st else scan_object(con, obj, st, plan, rows, settings, keys)
+      plan <- plan_scan(st, obj, rows, settings, keys, periods)
+      new <- if (is.null(plan$reason)) st else scan_object(con, obj, st, plan, rows, settings, keys, periods)
     }
     elapsed <- clock_text(as.numeric(difftime(Sys.time(), started, units = "secs")))
     if (!identical(new$status, "ok")) {

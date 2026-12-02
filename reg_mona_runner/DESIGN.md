@@ -500,11 +500,15 @@ columns, 2026-11-26) and the storage query a coordinator ran by hand.
   `sp_executesql`, never spliced into SQL.
 - **Settings.** The `census` object is closed: `delivery` (below), `schemas` and
   `types` (`VIEW`, `BASE TABLE`), optional `exclude_prefixes` (object names left out,
-  matched exactly, such as SWECOV's archived `x_` views) and optional `keys`, the
+  matched exactly, such as SWECOV's archived `x_` views), optional `keys`, the
   declared row keys as physical columns per table, each column with its `lopnr` mark,
-  which the holdings build report lists (`census_keys`, "Steward facts" in the crates
-  design) and the steward copies in. A malformed object, or a key on an object the
-  selection does not hold or naming a column it lacks, is exit 2 before any scan.
+  and optional `periods`, the declared period columns, each `{schema, table, column,
+  encoding}` with one of `extract.R`'s encodings. The holdings build report lists both
+  (`census_keys`, `census_periods`, "Steward facts" in the crates design) and the
+  steward copies them in. A malformed object, a key or period column on an object the
+  selection does not hold or naming a column it lacks, or a period encoding the
+  column's storage cannot be read under (`extract.R`'s refusal), is exit 2 before any
+  scan.
   Output goes under `<base>/census/`, so the census needs no path setting of its own.
 - **Views first, no lineage** (ruling 2). The census profiles the objects researchers
   order: the views, and a base table only where no view covers it. That is the steward's
@@ -565,26 +569,28 @@ columns, 2026-11-26) and the storage query a coordinator ran by hand.
   A count that does not apply to the storage is absent. Observed values, minimums,
   maximums and value sets are never collected (ruling 2026-11-14: they go to project
   enrichment and mock data, never the public catalog).
-- **Years present** (maintainer ruling 2026-11-27). For a period column the census
-  publishes its rows per year, one measure per year present, named
-  `year:<encoding>:<yyyy>` so the worklist knows which reading the years came from (a
-  `201201` read as `yyyymm` is 2012, as `date` text it would be 2020-12-01): date and
-  date-time storage always, as `date`; numeric or text storage under the first of
-  `yyyymmdd`, `yyyymm` and `date` whose exact `not_read` is 0, and none when the column
-  holds no value. `date` text also needs every value to hold a non-digit
-  (`not_digits` equal to `values`): SQL Server reads digits as a date too (`201201` as
-  2020-12-01, `1280` as the year 1280), so digits count as a period only through the
-  digit encodings, which check a month or a day. `year` is never inferred: every
-  whole number of four digits reads as one, so the years of an identifier or a code
-  column (a kommun's `1280`) would publish its values. A column read only as `year`
-  gets no years: the census reads no holdings declaration, and a `delivery` check of a
-  `year` period column needs one. The years are not known before the
+- **Years present, for declared period columns only** (maintainer ruling 2026-11-27,
+  the years a period column holds; COS 2026-12-02). The census publishes rows per year
+  only for the columns its `periods` settings declare, read under the declared
+  encoding through `period_key`, one measure per year present, named
+  `year:<encoding>:<yyyy>` so the build can tell a stale declaration (a `201201` read
+  as `yyyymm` is 2012, as `date` text it is 2020-12-01). A value that does not read is
+  left out (its count is `not_read`), and under `year` only a value of four digits is
+  a year label (`not_year4` counts the rest). No column's years are inferred: their
+  only consumer is the holdings build's `delivery` and `period_encoding` check of a
+  declared period column, and a year label from any other column publishes a value,
+  not a period: a birth year, or a code that parses as a month (`202501` in a
+  codebook) or a year (a kommun's `1280`). Declared, a year label is the table's
+  delivery period, not an attribute of a person. A spell table's declared column is
+  its spell start (the start-year caveat is in "Steward facts"). Undeclared columns
+  keep their shape counts (`not_read` per encoding, `not_year4`, `zero_month`,
+  `zero_day`), which name no value. The years are not known before the
   column is read, so after the profile query one more query per object counts them: an
   unpivot, `CROSS APPLY (VALUES (1, <year of column 1>), (2, …)) AS v(k, y)`, grouped by
   `v.k, v.y`, at most 1,000 columns per query. It is one scan per batch, with a long
   `(column, year, rows)` result; `GROUPING SETS` would need `GROUPING()` per column to
-  tell a NULL year from another set's row. The year is taken through `period_key` of the
-  chosen encoding. An object with no such column gets no extra scan.
+  tell a NULL year from another set's row. An object with no declared period column
+  gets no extra scan.
 - **Declared keys** (maintainer ruling 2026-11-27). Per declared key,
   `duplicate_rows`, the rows whose key tuple occurs more than once among rows with no
   NULL component, and `key_nulls`, the rows with a NULL component: a `GROUP BY` of the
@@ -606,7 +612,8 @@ columns, 2026-11-26) and the storage query a coordinator ran by hand.
   exported, printed in part or logged: the fingerprint, the delivery label, the
   server (`@@SERVERNAME`) and database name (an export root pointed at another server or
   database rescans), per column
-  and measure the exact count and the measure's version, the lengths, the years and the
+  and measure the exact count and the measure's version, the lengths, the years (with the
+  declared period columns they were read for) and the
   keys, and the status. It holds no row value. A file is written through a `.tmp` name
   after its object finishes, as `extract.R` writes its checkpoint ("Resuming"), so a
   run of many hours that stops resumes after the last finished object. One file per
@@ -619,11 +626,13 @@ columns, 2026-11-26) and the storage query a coordinator ran by hand.
   in order, its `COUNT_BIG(*)`, and for a view the SHA-256 of `OBJECT_DEFINITION`
   (`HASHBYTES`, metadata only; COS ruling 2026-11-27), so a view redefined with the same
   columns and rows is rescanned. On a rerun every selected object is counted; an object
-  whose label, server and database, fingerprint, measure versions and declared keys match its
+  whose label, server and database, fingerprint, measure versions, declared keys and
+  declared period columns match its
   state is reused; one whose label, server, database or fingerprint differs, that is new or
   that failed is scanned whole; otherwise only the measures whose version changed are
-  counted (their years again if a date measure changed), a measure no longer counted is
-  dropped, and only the keys added are checked. An object in the state that
+  counted, a measure no longer counted is dropped, only the keys added are checked,
+  and the years are read again when the object's declared period columns or the
+  years' version changed. An object in the state that
   the selection no longer holds is reported as dropped and its file deleted. The rule's
   known gap is `extract.R`'s: an object rewritten in place with the same columns and row
   count is not noticed. The count costs a scan of each view's query on every run; the
@@ -642,9 +651,9 @@ columns, 2026-11-26) and the storage query a coordinator ran by hand.
   for the delivery refuses the build until that delivery's census is committed. A rescan
   within one delivery (an in-place rewrite suspected) is a new label.
 - **The console says what ran and why.** A header line (database, label, objects,
-  columns, keys), then one line per object: `scanned` with its reason (`new`,
+  columns, keys, periods), then one line per object: `scanned` with its reason (`new`,
   `delivery`, `database`, `failed before`, `columns changed`, `rows changed`,
-  `definition changed`, `measure version`, `key changed`) and its time, or `reused`, then the dropped objects,
+  `definition changed`, `measure version`, `period changed`, `key changed`) and its time, or `reused`, then the dropped objects,
   then the totals and the `finished … exit N` line. It prints no count and no length: the
   exact values are in the state. A query that fails prints its SQLSTATE and the driver's
   message in the error block that stays on the platform ("Row values"), records the
@@ -683,9 +692,12 @@ columns, 2026-11-26) and the storage query a coordinator ran by hand.
   the next multiple of 10, and a true 0 publishes as 0: 0 means none, 10 means 1 to 10.
   No cell key, no p-table, no salt. The counts describe values and columns (key shape,
   date shapes, separators), not people, and row and null counts are coarsened by the
-  rounding. Rows per year describe a delivery's coverage; on a person-level date (a
-  birth or death date) they are a yearly row count of the population, rounded, the kind
-  of aggregate the platform's export review passes. So a published 0 is exact, which is
+  rounding. Rows per year are published only for declared period columns ("Years
+  present"), so a year label is a table's delivery period, not an attribute of a
+  person, and one view adding a person to another cannot reveal that person's birth
+  year. What remains is the rounding rule's accepted residual: on an object of a few
+  known rows a positive count (`duplicate_rows` on a two-row view) still says
+  something about those rows. So a published 0 is exact, which is
   what a verdict needs: under the cell key a true 1 to 5 could publish as 0, and a 0 did
   not establish that no key failed (the 2026-11-26 key check). For the same reason
   overlapping objects (a view and the base table it reads, or a UNION ALL view and its
@@ -712,7 +724,7 @@ columns, 2026-11-26) and the storage query a coordinator ran by hand.
    contradicts refuses the build. Everything else is a worklist: proposed `[[lopnr]]` and
    `[[packed]]` entries, period encodings that do not read, years that disagree with
    `delivery`, duplicate keys, objects without a current profile and keys not yet
-   checked, with the `census_keys` list to copy into the settings ("Steward facts" in the
+   checked, with the `census_keys` and `census_periods` lists to copy into the settings ("Steward facts" in the
    crates design). A reviewed steward PR commits the entries it accepts; nothing is
    applied automatically (ruling 5).
 5. `reg-build diff --holdings` against the previous build shows what changed.

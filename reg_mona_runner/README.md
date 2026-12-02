@@ -166,8 +166,8 @@ no database. Extraction and the census's SQL are verified by a manual run on MON
 `census.R` collects, once per delivery, every database fact the steward's holdings build
 reads: the storage export (which objects and columns are held, with their types) and a
 profile of every column of every selected object: nulls, the int64 key shape
-`extract.R` needs for an SCB löpnummer, date encodings and the years a date column
-holds, candidate separators of packed codes, and duplicates of each declared row key.
+`extract.R` needs for an SCB löpnummer, date encodings and the years a declared period
+column holds, candidate separators of packed codes, and duplicates of each declared row key.
 It writes two files to export, `storage_export.csv` and `census.csv`, with names, types
 and rounded counts only. Exact results stay in a state folder on MONA, and a rerun
 scans only what changed. Design and the `census.csv` format: [DESIGN.md](DESIGN.md),
@@ -189,6 +189,9 @@ A `census` object in the steward's `extract-config.json` (`extract.R` ignores it
       "table": "<table>",
       "columns": [{ "name": "<column>", "lopnr": true }, { "name": "<column>" }]
     }
+  ],
+  "periods": [
+    { "schema": "dbo", "table": "<table>", "column": "<column>", "encoding": "year" }
   ]
 }
 ```
@@ -208,6 +211,13 @@ A `census` object in the steward's `extract-config.json` (`extract.R` ignores it
   marks an SCB löpnummer, grouped as `extract.R` writes it (`001` and `1` are one key).
   A key on an object the census does not select, or naming a column it lacks, stops the
   run with exit 2.
+- `periods`, optional: the declared period columns, each with its `encoding` (`year`,
+  `yyyymm`, `yyyymmdd` or `date`, as in an order), copied from the holdings build
+  report's `census_periods` (#2680; until then, written by hand from the steward's
+  `period_column` and `period_encoding`). Only these columns get rows per year in
+  `census.csv`, read under the declared encoding. One the census does not select, a
+  missing column, or an encoding its storage cannot be read under stops the run with
+  exit 2.
 
 ### Run it
 
@@ -219,17 +229,17 @@ A `census` object in the steward's `extract-config.json` (`extract.R` ignores it
    does.
 3. Read the console. One line per object: `scanned` with the reason (`new`, `delivery`,
    `database`, `failed before`, `columns changed`, `rows changed`, `definition
-   changed`, `measure version`, `key changed`) and the time, or `reused`; then any `dropped` object (no
+   changed`, `measure version`, `period changed`, `key changed`) and the time, or `reused`; then any `dropped` object (no
    longer selected; its state is deleted); then `finished … exit N`. Every object is
    counted (`COUNT_BIG(*)`) on every run, which reads each view's query once. A scanned
-   object is read once more per 1,000 measures, once more for the years of its date
-   columns and once more per declared key.
+   object is read once more per 1,000 measures, once more for the years of its declared
+   period columns and once more per declared key.
 4. An object whose query fails prints `FAILED (SQLSTATE …)` and the driver's message in
    an error block that may quote a value: keep it, and screenshots of it, on MONA. The
    run goes on, the object is listed as failed in `census.csv`, and the next run scans
    it again. Exit codes: 0, 8 when an object failed or a file could not be written, 2
    for setup (packages, configuration or `census` settings, export root, connection,
-   listing, a selection with no object, a key that cannot be checked).
+   listing, a selection with no object, a key or period column that cannot be checked).
 5. A run that stops (closed session, killed batch) keeps every object it finished:
    run it again and it resumes. A run removes the previous outputs as soon as it
    knows the export root, before it checks its `census` settings, and writes them only
@@ -247,6 +257,7 @@ A `census` object in the steward's `extract-config.json` (`extract.R` ignores it
 They hold names, SQL types and counts, no value, no minimum or maximum, no length.
 Every count is rounded up to the next multiple of 10, and a true 0 is published as 0
 (maintainer ruling 2026-11-27, #2680): 0 means none, 10 means 1 to 10. There is no cell
-key and no salt. The counts describe columns and value shapes; rows per year of a
-person-level date are a rounded yearly row count. The research output that the export
+key and no salt. The counts describe columns and value shapes; rows per year are
+published only for the declared period columns, so a year is a table's delivery period,
+never a person's date. The research output that the export
 gate checks keeps the cell key (`reg_export_gate/DESIGN.md`).
