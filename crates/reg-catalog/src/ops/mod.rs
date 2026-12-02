@@ -85,6 +85,29 @@ impl Server {
         Period::new(self.open, start, end)
     }
 
+    /// Ascending, disjoint day spans `[start, end)` in the period grammar,
+    /// comma-joined ([`reg_core::render`]), an open end left blank as curation spells
+    /// it (`..2009`, `2019..`; crates/DESIGN.md, "Days").
+    #[must_use]
+    pub fn period_text(&self, spans: &[reg_core::days::Span]) -> String {
+        spans
+            .iter()
+            .map(|&(start, end)| {
+                let text = reg_core::render(&[(iso_day(start), iso_day(end - 1))]);
+                let (open_start, open_end) = (start == self.open.0, end == self.open.1);
+                match text.split_once("..") {
+                    Some((from, to)) if open_start || open_end => format!(
+                        "{}..{}",
+                        if open_start { "" } else { from },
+                        if open_end { "" } else { to }
+                    ),
+                    _ => text,
+                }
+            })
+            .collect::<Vec<_>>()
+            .join(",")
+    }
+
     /// A shown table's files no order can draw on yet, each with the years it holds.
     #[must_use]
     pub fn not_orderable(&self, table: &str) -> Vec<crate::holdings::NotOrderable> {

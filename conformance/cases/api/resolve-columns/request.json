@@ -1,11 +1,11 @@
 {
-  "note": "Fails if a delivered name stops matching its case twins and every variable that carries it (Kon, KON: one per register, ambiguous), a `register` filter stops narrowing to that register's variables, a name that matches nothing becomes an error instead of `unmatched`, rows lose request order, or a `register` that is a bare ambiguous name, a table or an unknown id stops being refused (409, 422, 404), or a missing `columns` is answered instead of refused.",
+  "note": "Fails if a delivered name stops matching its case twins and every variable that carries it (Kon, KON: one per register, ambiguous), a match stops listing per table the years it is delivered under that name, merged across releases (Lopnr: hus 2020, ind 2019..2020), or lists the variable's whole span instead of the spelling's (Inkomst is inkomstbrutto's 2019 name, InkomstBrutto its 2020 one: entities.jsonl), a `register` filter stops narrowing to that register's variables, a name that matches nothing becomes an error instead of `unmatched`, rows lose request order, or a `register` that is a bare ambiguous name, a table or an unknown id stops being refused (409, 422, 404), or a missing `columns` is answered instead of refused.",
   "fixture": "entities",
   "requests": [
     {
       "operation": "resolve",
       "path": "/api/resolve",
-      "query": {"columns": ["Kon", "KON", "Lopnr", "Nope"]}
+      "query": {"columns": ["Kon", "KON", "Lopnr", "Inkomst", "Nope"]}
     },
     {
       "operation": "resolve",
