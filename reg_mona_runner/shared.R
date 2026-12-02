@@ -258,13 +258,58 @@ sqlstate <- function(e) {
 # A name as a T-SQL expression quoting it as an identifier.
 sql_quoted <- function(name) paste0("QUOTENAME(", sql_text(name), ")")
 
-# A template's fixed text as N'...' literals around the quoted column at each
+# Dynamic SQL is assembled server-side from terms: a character vector of T-SQL
+# nvarchar expressions (N'...' literals, quoted names) whose concatenation is the
+# statement's text. sql_batch() appends them to @sql SQL_TERMS per statement:
+# one expression joining them all is a `+` chain as deep as the terms are many,
+# and a wide table's SELECT reached SQL Server's stack limit (SQLSTATE 42000,
+# MONA 2026-12-02). A term's own depth is bounded by its name's 128 units.
+SQL_TERMS <- 50L
+
+# The term vectors of `items` with the term vector `sep` between each two.
+sql_join <- function(items, sep) {
+  unlist(lapply(seq_along(items), function(i) c(if (i > 1L) sep, items[[i]])), use.names = FALSE)
+}
+
+# A template's fixed text as N'...' literals around the column's terms at each
 # @col. The templates are the scripts' constants, never input text, and are
 # written for the inside of an N'...' literal: a quote in them is already doubled.
 sql_splice <- function(template, col) {
   parts <- strsplit(paste0(template, " "), "@col", fixed = TRUE)[[1]]
   parts[length(parts)] <- sub(" $", "", parts[length(parts)])
-  paste(paste0("N'", parts, "'"), collapse = paste0(" + ", col, " + "))
+  sql_join(as.list(paste0("N'", parts, "'")), col)
+}
+
+# The batch that builds the text of `terms` in @sql and runs it by sp_executesql
+# with `declared` parameters bound from R. @sql is nvarchar(max) and leads each
+# chain, so no partial concatenation is cut at 4,000 characters.
+sql_batch <- function(terms, declared = character(), params = list()) {
+  exec <- if (length(params)) {
+    paste0(
+      "EXEC sp_executesql @sql, N'",
+      paste(declared, collapse = ", "),
+      "', ",
+      paste0(sub(" .*", "", declared), " = ?", collapse = ", "),
+      ";"
+    )
+  } else {
+    "EXEC sp_executesql @sql;"
+  }
+  groups <- split(terms, (seq_along(terms) - 1L) %/% SQL_TERMS)
+  list(
+    sql = paste0(
+      "SET NOCOUNT ON; DECLARE @sql nvarchar(max) = N'';",
+      paste0(
+        " SET @sql = @sql + ",
+        vapply(groups, paste, "", collapse = " + "),
+        ";",
+        collapse = ""
+      ),
+      " ",
+      exec
+    ),
+    params = params
+  )
 }
 
 # ---- Period reading --------------------------------------------------------------

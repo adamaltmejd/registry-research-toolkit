@@ -219,7 +219,10 @@ The script is ASCII. Non-ASCII identifiers sent as R string bytes fail on MONA, 
 name reaches SQL Server as an `nvarchar` expression of `N'...'` runs and `NCHAR(n)` code
 units, which is a value and never SQL text. The `SELECT` is assembled server-side from
 `QUOTENAME()`d names and run by `sp_executesql`; the filter bounds are its parameters,
-bound from R.
+bound from R. Its text is appended to the batch's `@sql` a few terms per statement
+(`shared.R`, `SQL_TERMS`), for both scripts: one expression joining every term is a `+`
+chain as deep as the terms are many, and a wide table's census `SELECT` reached SQL
+Server's stack limit (SQLSTATE 42000, MONA 2026-12-02).
 
 A filter keeps a row whose period value lies in any range (OR), comparing at the
 encoding's grain:

@@ -289,13 +289,58 @@ sqlstate <- function(e) {
 # A name as a T-SQL expression quoting it as an identifier.
 sql_quoted <- function(name) paste0("QUOTENAME(", sql_text(name), ")")
 
-# A template's fixed text as N'...' literals around the quoted column at each
+# Dynamic SQL is assembled server-side from terms: a character vector of T-SQL
+# nvarchar expressions (N'...' literals, quoted names) whose concatenation is the
+# statement's text. sql_batch() appends them to @sql SQL_TERMS per statement:
+# one expression joining them all is a `+` chain as deep as the terms are many,
+# and a wide table's SELECT reached SQL Server's stack limit (SQLSTATE 42000,
+# MONA 2026-12-02). A term's own depth is bounded by its name's 128 units.
+SQL_TERMS <- 50L
+
+# The term vectors of `items` with the term vector `sep` between each two.
+sql_join <- function(items, sep) {
+  unlist(lapply(seq_along(items), function(i) c(if (i > 1L) sep, items[[i]])), use.names = FALSE)
+}
+
+# A template's fixed text as N'...' literals around the column's terms at each
 # @col. The templates are the scripts' constants, never input text, and are
 # written for the inside of an N'...' literal: a quote in them is already doubled.
 sql_splice <- function(template, col) {
   parts <- strsplit(paste0(template, " "), "@col", fixed = TRUE)[[1]]
   parts[length(parts)] <- sub(" $", "", parts[length(parts)])
-  paste(paste0("N'", parts, "'"), collapse = paste0(" + ", col, " + "))
+  sql_join(as.list(paste0("N'", parts, "'")), col)
+}
+
+# The batch that builds the text of `terms` in @sql and runs it by sp_executesql
+# with `declared` parameters bound from R. @sql is nvarchar(max) and leads each
+# chain, so no partial concatenation is cut at 4,000 characters.
+sql_batch <- function(terms, declared = character(), params = list()) {
+  exec <- if (length(params)) {
+    paste0(
+      "EXEC sp_executesql @sql, N'",
+      paste(declared, collapse = ", "),
+      "', ",
+      paste0(sub(" .*", "", declared), " = ?", collapse = ", "),
+      ";"
+    )
+  } else {
+    "EXEC sp_executesql @sql;"
+  }
+  groups <- split(terms, (seq_along(terms) - 1L) %/% SQL_TERMS)
+  list(
+    sql = paste0(
+      "SET NOCOUNT ON; DECLARE @sql nvarchar(max) = N'';",
+      paste0(
+        " SET @sql = @sql + ",
+        vapply(groups, paste, "", collapse = " + "),
+        ";",
+        collapse = ""
+      ),
+      " ",
+      exec
+    ),
+    params = params
+  )
 }
 
 # ---- Period reading --------------------------------------------------------------
@@ -1294,36 +1339,7 @@ filter_key <- function(file, types, end = FALSE) {
 }
 
 sql_from <- function(file) {
-  paste0(
-    " + N' FROM ' + ",
-    sql_quoted(file$schema),
-    " + N'.' + ",
-    sql_quoted(file$table)
-  )
-}
-
-# `select` run by sp_executesql with `declared` parameters bound from R.
-sql_batch <- function(select, declared, params) {
-  exec <- if (length(params)) {
-    paste0(
-      "EXEC sp_executesql @sql, N'",
-      paste(declared, collapse = ", "),
-      "', ",
-      paste0(sub(" .*", "", declared), " = ?", collapse = ", "),
-      ";"
-    )
-  } else {
-    "EXEC sp_executesql @sql;"
-  }
-  list(
-    sql = paste0(
-      "SET NOCOUNT ON; DECLARE @sql nvarchar(max) = CAST(N'' AS nvarchar(max)) + ",
-      select,
-      "; ",
-      exec
-    ),
-    params = params
-  )
+  c("N' FROM '", sql_quoted(file$schema), "N'.'", sql_quoted(file$table))
 }
 
 # The file's row filter as T-SQL text to append to a SELECT (empty for an
@@ -1339,7 +1355,9 @@ filter_where <- function(file, types) {
     declared <<- c(declared, paste(name, type))
     name
   }
-  clauses <- character()
+  # `items` (term vectors) joined by the operator `op`, in parentheses.
+  joined <- function(items, op) c("N'('", sql_join(items, paste0("N' ", op, " '")), "N')'")
+  clauses <- list()
   f <- file$filter
   if (!is.null(f)) {
     key <- filter_key(file, types)
@@ -1348,45 +1366,26 @@ filter_where <- function(file, types) {
     # unreadable end reads as NULL, an open spell, and is kept; a NULL start is
     # dropped as for any filtered file. Each bound is still bound once.
     end <- if (!is.null(f$end_column)) filter_key(file, types, end = TRUE)
-    terms <- character()
+    ranges <- list()
     for (r in f$ranges) {
-      parts <- character()
+      parts <- list()
       for (side in c("from", "to")) {
         if (is.null(r[[side]])) {
           next
         }
         name <- bind(bound(r[[side]], f$encoding), key$type)
-        parts <- c(
-          parts,
-          if (side == "from" && !is.null(end)) {
-            paste0(
-              "N'(' + ", end$sql, " + N' IS NULL OR ' + ", end$sql,
-              " + N' >= ", name, ")'"
-            )
-          } else {
-            paste0(
-              key$sql,
-              " + N' ",
-              if (side == "from") ">=" else "<=",
-              " ",
-              name,
-              "'"
-            )
-          }
-        )
+        parts[[length(parts) + 1L]] <- if (side == "from" && !is.null(end)) {
+          c("N'('", end$sql, "N' IS NULL OR '", end$sql, paste0("N' >= ", name, ")'"))
+        } else {
+          c(key$sql, paste0("N' ", if (side == "from") ">=" else "<=", " ", name, "'"))
+        }
       }
       if (!length(parts) || (!is.null(end) && is.null(r$to))) {
-        parts <- c(paste0(key$sql, " + N' IS NOT NULL'"), parts)
+        parts <- c(list(c(key$sql, "N' IS NOT NULL'")), parts)
       }
-      terms <- c(
-        terms,
-        paste0("N'(' + ", paste(parts, collapse = " + N' AND ' + "), " + N')'")
-      )
+      ranges[[length(ranges) + 1L]] <- joined(parts, "AND")
     }
-    clauses <- c(
-      clauses,
-      paste0("N'(' + ", paste(terms, collapse = " + N' OR ' + "), " + N')'")
-    )
+    clauses[[length(clauses) + 1L]] <- joined(ranges, "OR")
   }
   codes <- file$codes
   if (!is.null(codes)) {
@@ -1398,71 +1397,65 @@ filter_where <- function(file, types) {
     } else {
       packed_terms(codes, col, stored, type, bind)
     }
-    clauses <- c(
-      clauses,
-      paste0("N'(' + ", paste(terms, collapse = " + N' OR ' + "), " + N')'")
-    )
+    clauses[[length(clauses) + 1L]] <- joined(terms, "OR")
   }
-  where <- if (length(clauses)) {
-    paste0(" + N' WHERE ' + ", paste(clauses, collapse = " + N' AND ' + "))
-  } else {
-    ""
-  }
+  where <- if (length(clauses)) c("N' WHERE '", sql_join(clauses, "N' AND '"))
   list(sql = where, declared = declared, params = params)
 }
 
 # A LIKE pattern's text with its own wildcards escaped.
 like_escaped <- function(x) gsub("([\\[%_])", "[\\1]", x, perl = TRUE)
 
-# The terms of a code filter on an ordinary column: each code compared exactly, in
-# a parameter of the column's own kind so an index on the column serves it (bound
-# as text, which SQL Server converts exactly to bigint for an integer column), each
-# prefix as a LIKE pattern.
+# The terms of a code filter on an ordinary column, each a term vector: each code
+# compared exactly, in a parameter of the column's own kind so an index on the
+# column serves it (bound as text, which SQL Server converts exactly to bigint for
+# an integer column), each prefix as a LIKE pattern.
 code_terms <- function(codes, col, type, bind) {
-  terms <- character()
+  terms <- list()
   for (code in codes$codes) {
-    terms <- c(terms, paste0(col, " + N' = ", bind(code, type), "'"))
+    terms[[length(terms) + 1L]] <- c(col, paste0("N' = ", bind(code, type), "'"))
   }
   for (prefix in codes$prefixes) {
     pattern <- paste0(like_escaped(prefix), "%")
-    terms <- c(terms, paste0(col, " + N' LIKE ", bind(pattern, type), "'"))
+    terms[[length(terms) + 1L]] <- c(col, paste0("N' LIKE ", bind(pattern, type), "'"))
   }
   terms
 }
 
 # The terms of a code filter on a packed column (crates/DESIGN.md, "Row filters by
-# code", "Packed columns"): each entry matches any code of the value. With the
-# separator s bound once, a code c is `CAST(@s AS max) + v + @s + N'.' LIKE
-# '%' s c s '%'` and a prefix p `CAST(@s AS max) + v LIKE '%' s p '%'`, where v is
-# the column, RTRIM()ed when it is char or nchar: their padding would otherwise end
-# the last code with blanks, while a varchar value keeps its own trailing blank. The
-# CAST to a max type keeps a full-width value whole: concatenating short strings
-# truncates the result at 8,000 bytes. The N'.' keeps the separator after the last
-# code, since LIKE ignores the trailing blanks of the expression it matches. No index
-# serves a pattern that starts with %.
+# code", "Packed columns"), each a term vector: each entry matches any code of the
+# value. With the separator s bound once, a code c is `CAST(@s AS max) + v + @s +
+# N'.' LIKE '%' s c s '%'` and a prefix p `CAST(@s AS max) + v LIKE '%' s p '%'`,
+# where v is the column, RTRIM()ed when it is char or nchar: their padding would
+# otherwise end the last code with blanks, while a varchar value keeps its own
+# trailing blank. The CAST to a max type keeps a full-width value whole:
+# concatenating short strings truncates the result at 8,000 bytes. The N'.' keeps
+# the separator after the last code, since LIKE ignores the trailing blanks of the
+# expression it matches. No index serves a pattern that starts with %.
 packed_terms <- function(codes, col, stored, type, bind) {
   sep <- codes$packed
   s <- bind(sep, type)
   long <- if (type == "varchar(8000)") "varchar(max)" else "nvarchar(max)"
   around <- if (stored %in% c("char", "nchar")) {
-    paste0("N'CAST(", s, " AS ", long, ") + RTRIM(' + ", col, " + N')'")
+    c(paste0("N'CAST(", s, " AS ", long, ") + RTRIM('"), col, "N')'")
   } else {
-    paste0("N'CAST(", s, " AS ", long, ") + ' + ", col)
+    c(paste0("N'CAST(", s, " AS ", long, ") + '"), col)
   }
-  terms <- character()
+  terms <- list()
   for (code in codes$codes) {
     pattern <- paste0("%", like_escaped(sep), like_escaped(code), like_escaped(sep), "%")
-    terms <- c(
-      terms,
-      paste0(around, " + N' + ", s, " + N''.'' LIKE ", bind(pattern, type), "'")
+    terms[[length(terms) + 1L]] <- c(
+      around,
+      paste0("N' + ", s, " + N''.'' LIKE ", bind(pattern, type), "'")
     )
   }
   for (prefix in codes$prefixes) {
     pattern <- paste0("%", like_escaped(sep), like_escaped(prefix), "%")
-    terms <- c(terms, paste0(around, " + N' LIKE ", bind(pattern, type), "'"))
+    terms[[length(terms) + 1L]] <- c(around, paste0("N' LIKE ", bind(pattern, type), "'"))
   }
   terms
 }
+
 
 # The parameter type a code filter binds its entries in, for the column's SQL
 # type: varchar or nvarchar like the column (the entries are ASCII), or bigint for
@@ -1533,7 +1526,7 @@ select_batch <- function(file, types) {
   n <- length(file$columns)
   long <- fetched_long(types$type[seq_len(n)], types$max_length[seq_len(n)])
   fetched <- c(which(!long), which(long))
-  selected <- vapply(
+  selected <- lapply(
     seq_along(file$columns),
     function(j) {
       # A marked int is fetched as a bigint, as text: R's integer reads
@@ -1544,17 +1537,11 @@ select_batch <- function(file, types) {
         select_expr(types$type[j], types$max_length[j])
       }
       sql_splice(expr, sql_quoted(file$columns[j]))
-    },
-    ""
+    }
   )
   where <- filter_where(file, types)
   batch <- sql_batch(
-    paste0(
-      "N'SELECT ' + ",
-      paste(selected[fetched], collapse = " + N', ' + "),
-      sql_from(file),
-      where$sql
-    ),
+    c("N'SELECT '", sql_join(selected[fetched], "N', '"), sql_from(file), where$sql),
     where$declared,
     where$params
   )
@@ -1567,11 +1554,7 @@ select_batch <- function(file, types) {
 count_batch <- function(file, types) {
   where <- filter_where(file, types)
   sql_batch(
-    paste0(
-      "N'SELECT CAST(COUNT_BIG(*) AS float) AS n'",
-      sql_from(file),
-      where$sql
-    ),
+    c("N'SELECT CAST(COUNT_BIG(*) AS float) AS n'", sql_from(file), where$sql),
     where$declared,
     where$params
   )
@@ -1583,16 +1566,12 @@ null_period_batch <- function(file, types) {
   # Rows the code filter drops are gone whatever their period, so only rows it
   # keeps are counted.
   codes <- filter_where(modifyList(file, list(filter = NULL)), types)
-  missing <- paste0(filter_key(file, types)$sql, " + N' IS NULL'")
+  missing <- c(filter_key(file, types)$sql, "N' IS NULL'")
   sql_batch(
-    paste0(
+    c(
       "N'SELECT CAST(COUNT_BIG(*) AS float) AS n'",
       sql_from(file),
-      if (nzchar(codes$sql)) {
-        paste0(codes$sql, " + N' AND ' + ", missing)
-      } else {
-        paste0(" + N' WHERE ' + ", missing)
-      }
+      if (length(codes$sql)) c(codes$sql, "N' AND '", missing) else c("N' WHERE '", missing)
     ),
     codes$declared,
     codes$params
