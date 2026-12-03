@@ -170,10 +170,8 @@ fn refuse_invalid_extensions(dir: &Path, root: &Path) {
         true,
     )
     .unwrap();
-    // simplify: the builder does not locate this refusal (both collisions say the
-    // same), so either case passes on the other's guard; pin a locator here once the
-    // builder names the colliding id.
-    relocked_compile(dir, "timeless.db").refused(&["holdings_semantic_collision"]);
+    relocked_compile(dir, "timeless.db")
+        .refused(&["holdings:id=demo/projected: holdings_semantic_collision"]);
     restore(&files);
     // Fails if an overlay register also admits an undeclared variable id: a steward
     // variable may join a reference register, never take one of its variable ids.
@@ -184,5 +182,6 @@ fn refuse_invalid_extensions(dir: &Path, root: &Path) {
     )
     .unwrap();
     append(&projected_ledger, "amount = [\"Amount\"]\n").unwrap();
-    relocked_compile(dir, "collision.db").refused(&["holdings_semantic_collision"]);
+    relocked_compile(dir, "collision.db")
+        .refused(&["holdings:id=demo/projected/amount: holdings_semantic_collision"]);
 }
