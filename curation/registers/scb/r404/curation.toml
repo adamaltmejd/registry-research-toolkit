@@ -3963,8 +3963,8 @@ evidence = "https://www.scb.se/vara-tjanster/bestall-data-och-statistik/mikrodat
 [[statement]]
 kind = "set"
 subject = "var:deso-2025"
-fields = { label = "Demografiska statistikområden (DeSO 2025)", description = "Demografiskt statistikområde enligt SCB:s DeSO-indelning från 2025 (DeSO_2025). SCB tog fram indelningen eftersom flera av DeSO-områdena från 2018 inte längre följde de standarder som satts upp för indelningen.", tags = ["geography"] }
-evidence = "https://www.scb.se/vara-tjanster/bestall-data-och-statistik/mikrodata/aktuellt/ — 2025-11-14: SCB har tagit fram en ny DeSO-indelning (DeSO_2025) då fler faktorer har bidragit till att de DeSO-områden som skapades 2018 inte längre följer de standarder som var uppsatta.\nThe label names the division so the variable reads apart from DeSO (2018) (COS ruling 2026-12-03)."
+fields = { label = "Demografiska statistikområden (DeSO 2025)", description = "Demografiskt statistikområde enligt SCB:s DeSO-indelning från 2025, en rikstäckande indelning som följer läns- och kommungränserna. Den ersätter indelningen från 2018, vars områden inte längre följde de standarder som satts upp.", tags = ["geography"] }
+evidence = "https://www.scb.se/vara-tjanster/bestall-data-och-statistik/mikrodata/aktuellt/ — 2025-11-14: SCB har tagit fram en ny DeSO-indelning (DeSO_2025) då fler faktorer har bidragit till att de DeSO-områden som skapades 2018 inte längre följer de standarder som var uppsatta.\nSCB:s definition av DeSO_2025 (key v37894, BAS Årsuppgifter 2024): SCB:s demografiska statistikområden som är en rikstäckande indelning som följer läns- och kommungränserna.\nThe label names the division so the variable reads apart from DeSO (2018) (COS ruling 2026-12-03)."
 
 [[statement]]
 kind = "link"
