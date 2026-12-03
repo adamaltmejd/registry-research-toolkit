@@ -722,7 +722,10 @@ version.
   be writable, and the new folder is on its volume. On any failure the gate removes its
   own new folder whole. Staging is never moved or changed. The report and the review go
   the same way: a new file of a random name beside them, renamed over the entry, so a
-  link planted at their name is replaced, never written through.
+  link planted at their name is replaced, never written through. Both are written or
+  removed only where staging resolves and `.diagnostics` is not a link and lies neither
+  in nor around staging or the output, the Rust gate's rule: so no report on
+  `staging_missing`, as in Rust.
 - **No values in output.** Rules, schema file and column names and positions only. An
   unexpected R error is reported by its condition class, and an R warning refuses
   (`internal_warning`) rather than printing, since R and Arrow messages can quote a

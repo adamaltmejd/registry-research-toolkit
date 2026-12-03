@@ -1,6 +1,6 @@
 {
   "gate_min": "0.7.0",
-  "description": "Rows are matched on their dimension columns, not their position: a key the approved export lacks (2021, north) is new, one only it holds (2020, south) is removed (by its row there), and the two keys both hold are unchanged though they moved.",
+  "description": "Rows are matched on their dimension columns, not their position: a key the approved export lacks (2021, north) is new, one only it holds (2020, south) is removed (by its row there), and the two keys both hold are unchanged though they moved. A file written with zero rows (as the aggregates schema writes one a project does not use) has no row to call new, and its approved row is removed.",
   "schema": "../../../schemas/trial.schema.json",
   "policy": "../../../schemas/trial.policy.json",
   "baseline": {
@@ -100,23 +100,17 @@
         {
           "name": "year",
           "type": "int32",
-          "values": [
-            2020
-          ]
+          "values": []
         },
         {
           "name": "n_persons",
           "type": "int64",
-          "values": [
-            37
-          ]
+          "values": []
         },
         {
           "name": "mean_value",
           "type": "double",
-          "values": [
-            41.5
-          ]
+          "values": []
         }
       ]
     }
@@ -143,10 +137,12 @@
         },
         {
           "name": "summary_by_year.parquet",
-          "status": "unchanged",
+          "status": "changed",
           "new": [],
           "changed": [],
-          "removed": []
+          "removed": [
+            1
+          ]
         }
       ]
     }

@@ -887,7 +887,7 @@ export_gate <- local({
 
   # Best effort: a report that cannot be written does not change the result.
   write_report <- function(dir, result, code, findings) {
-    if (!requireNamespace("jsonlite", quietly = TRUE)) {
+    if (is.null(dir) || !requireNamespace("jsonlite", quietly = TRUE)) {
       return(invisible(FALSE))
     }
     tryCatch(
@@ -993,6 +993,16 @@ export_gate <- local({
     }
   }
 
+  # A path as on disk: resolved if it exists, else its resolved folder and name.
+  resolved <- function(path) {
+    if (file.exists(path)) {
+      normalizePath(path, winslash = "/")
+    } else {
+      file.path(normalizePath(dirname(path), winslash = "/"), basename(path))
+    }
+  }
+  inside <- function(a, b) a == b || startsWith(a, paste0(b, "/"))
+
   check_paths <- function(staging, output) {
     if (!is_string(staging) || !dir.exists(staging)) {
       refuse("setup", list(finding("staging_missing")))
@@ -1013,10 +1023,31 @@ export_gate <- local({
         basename(output)
       )
     }
-    inside <- function(a, b) a == b || startsWith(a, paste0(b, "/"))
     if (inside(o, s) || inside(s, o)) {
       refuse("setup", list(finding("paths_overlap")))
     }
+  }
+
+  # Whether the report and the review may be written or removed in `dir`, the
+  # diagnostics folder: staging resolves, and `dir` is not a link and is
+  # neither in nor around staging or the output. The Rust gate's rule.
+  diagnostics_apart <- function(staging, output, dir) {
+    if (
+      is.null(dir) ||
+        !is_string(staging) ||
+        !dir.exists(staging) ||
+        !dir.exists(dirname(dir))
+    ) {
+      return(FALSE)
+    }
+    link <- Sys.readlink(dir)
+    if (!is.na(link) && nzchar(link)) {
+      return(FALSE)
+    }
+    s <- normalizePath(staging, winslash = "/")
+    d <- resolved(dir)
+    o <- resolved(output)
+    !(inside(d, s) || inside(s, d) || inside(d, o) || inside(o, d))
   }
 
   # The version R would use: a loaded namespace's own, else the installed one's,
@@ -1191,7 +1222,8 @@ export_gate <- local({
       as.vector(arr$cast(arrow::utf8()))
     }
     nulls <- is_null(arr)
-    token <- paste0(nchar(text, type = "bytes"), ":", text)
+    # recycle0: a zero-row column gives no token, not one ":".
+    token <- paste0(nchar(text, type = "bytes"), ":", text, recycle0 = TRUE)
     token[nulls] <- "N"
     token
   }
@@ -1207,7 +1239,7 @@ export_gate <- local({
     dims <- vapply(spec$columns, function(col) col$role == "dimension", NA)
     n <- if (length(tokens)) length(tokens[[1L]]) else 0L
     keys <- if (any(dims)) {
-      do.call(paste, c(unname(tokens[dims]), sep = "|"))
+      do.call(paste, c(unname(tokens[dims]), sep = "|", recycle0 = TRUE))
     } else {
       rep("", n)
     }
@@ -1363,12 +1395,18 @@ export_gate <- local({
       }
     )
     stopped <- if (is.null(outcome$written)) outcome
+    # Checked after the run, when the output is as it will stay.
+    report_dir <- if (
+      isTRUE(quiet(diagnostics_apart(staging, output, diagnostics)))
+    ) {
+      diagnostics
+    }
     written <- outcome$written
     if (is.null(stopped)) {
-      write_report(diagnostics, "pass", NULL, list())
+      write_report(report_dir, "pass", NULL, list())
       # Apart from the check: no review, or a review that fails, changes a pass.
       write_review(
-        diagnostics,
+        report_dir,
         tryCatch(
           review(
             output,
@@ -1385,8 +1423,8 @@ export_gate <- local({
       say("  written with receipt.json to ", output)
       return(invisible("pass"))
     }
-    write_report(diagnostics, "refused", stopped$code, stopped$findings)
-    write_review(diagnostics, NULL)
+    write_report(report_dir, "refused", stopped$code, stopped$findings)
+    write_review(report_dir, NULL)
     say("export gate ", EXPORT_GATE_VERSION, ": refused (", stopped$code, ")")
     for (f in stopped$findings) {
       say(
