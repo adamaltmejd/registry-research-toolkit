@@ -977,13 +977,11 @@ subject = "var:utrikesfott-hushall"
 fields = { "tags" = ["demographics", "family-household"] }
 evidence = "Hh är en bokstavskod för hushåll; etiketten anger utrikesfött hushåll.\ncatalog:variable_text:7323:13149:13514"
 
-
 [[statement]]
 kind = "set"
 subject = "var:antpers"
 fields = { "description" = "Antal personer i biståndshushållet. Beräknas från antalet angivna personer över 15 år och antalet barn under 16 år." }
 evidence = "Maintainer ruling 2026-11-02: one variable, one description.\n\nTar bort en upprepad felskrivning.\ncatalog:variable_text:7268:13149:13514\n\nDescription measurement review 2026-11-02: rel070-base/reg_meta.db:occurrence:54416:opdef_text. One variable, one description."
-
 
 [[statement]]
 kind = "set"
@@ -1038,12 +1036,6 @@ kind = "set"
 subject = "set:socialbidragsbelopp"
 fields = { "label" = "Socialbidragsbelopp" }
 evidence = "#2100 group name: a member label slugifies to the group slug; kept on review."
-
-[[statement]]
-kind = "set"
-subject = "release:ekonomiskt-bistand/r1025"
-fields = { "period" = "1994.." }
-evidence = "SCB Registerinformation, RegVerID 1025 \"Ekonomiskt bistånd, kvartal\": the release name states no period, so its documented columns had no period. The release is a series by reference year: its column Ar is \"Det kalenderår de lämnade/redovisade uppgifterna avser\". SCB Timeseries.csv, RegisterVersion 1025: \"Fr.o.m. 1994 delas det utbetalda beloppet upp i tre delar\" (ekonomiskt bistånd till ej flyktingar, till flyktingar, introduktionsersättning), and those three parts are documented columns of this release (SbeloppEjFlyktKv1–4, SbeloppFlyktKv1–4, IntroduktionsersKv1–4). So the documented column set holds from 1994. No end year is stated anywhere (the documentation was approved 2010-06-17); the end stays open (maintainer rule 2026-10-16)."
 
 [[statement]]
 kind = "set"

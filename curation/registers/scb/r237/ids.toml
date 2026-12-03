@@ -7203,7 +7203,3 @@ public = "ulf"
 "medlem-hum-hjalporganisation" = ["Individer 16-84 år (ULF): MA0648"]
 "medlem-frivill-forsvarsorg" = ["Individer 16-84 år (ULF): MA0654"]
 "medlem-ordenssallskap" = ["Individer 16-84 år (ULF): MA0666"]
-"simulerade-bostadskostn-enl-socialst" = ["individer-16plus-ulf-1989-old: KH1121"]
-"sjukpenning-skattefri-ip" = ["individer-16plus-ulf-1989-old: KI0620"]
-"sjukpenning-skattepliktig-ip" = ["individer-16plus-ulf-1989-old: KI0630"]
-"sjukpenning-skattefri-make" = ["individer-16plus-ulf-1989-old: KM0620"]
