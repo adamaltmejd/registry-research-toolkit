@@ -539,24 +539,29 @@ After a pass the gate writes `.diagnostics/export_gate_review.json` beside the r
 (gate 0.7.0, #2725). It tells the human reviewer what changed since an approved export,
 the baseline, so they read only what is new or changed. It never changes a pass or a
 refusal: the gate reads the baseline only after a full check of all of staging, and an
-unchanged table is checked like any other. A refusal leaves no review, and each run
-removes the previous one, so a review that is there belongs to the export whose receipt
-hash it names.
+unchanged table is checked like any other. Every run that writes a report first removes
+the previous review, and writes a new one only on a pass. A review that is there
+therefore names, by its receipt hash, the export it describes, and a reader checks that
+hash against the export.
 
 The caller names the baseline as an export folder plus the SHA-256 of the
 `receipt.json` that was approved: `export_gate(..., baseline = DIR, baseline_receipt =
 HEX)` in R, `check ... --baseline DIR --baseline-receipt HEX` in Rust. Without them the
 review has no baseline. In R, a baseline without its hash, or a hash without a baseline,
-refuses as `setup` (`baseline_invalid`); in Rust it is a usage error. The baseline
-verifies when the folder is exactly a gate export:
+refuses as `setup` (`baseline_invalid`); in Rust it is a usage error. A receipt value that
+is not a hash only fails to verify. The baseline verifies when the folder is exactly a
+gate export:
 - `receipt.json` hashes to the named value and is a gate receipt;
-- the folder holds exactly the receipt and the files it lists, all regular files, with no
-  link;
+- the folder holds exactly the receipt and the files it lists, all regular files, none a
+  symbolic link;
 - each file hashes to the value the receipt lists.
 
-Every file is read once, under the byte cap, never through a link. To pass as the
-baseline, a folder must be byte for byte the export that was approved. A baseline that
-does not verify (missing, changed, wrong hash) is reported as such, and every row is
+Each entry is read under the byte cap, never through a symbolic link and never blocking.
+R cannot see a file's type, so it checks every entry before reading any, and an empty
+entry does not verify: a FIFO or device reports size 0, and no file of a gate export is
+empty. A hard link is a regular file, and its bytes are hashed like any other. To pass as
+the baseline, a folder must be byte for byte the export that was approved. A baseline
+that does not verify (missing, changed, wrong hash) is reported as such, and every row is
 `new`. A bad baseline therefore means reviewing everything, never skipping something.
 
 Rows are compared on decoded values, not bytes. Bytes vary with the arrow release, and

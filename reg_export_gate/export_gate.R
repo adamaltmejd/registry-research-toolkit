@@ -897,14 +897,15 @@ export_gate <- local({
   # The review of this pass beside the report, and no other run's: removed
   # first, and written only when there is one. Best effort, as the report.
   write_review <- function(dir, review) {
-    if (is.null(dir) || !requireNamespace("jsonlite", quietly = TRUE)) {
+    if (is.null(dir)) {
       return(invisible(FALSE))
     }
     path <- file.path(dir, REVIEW)
     tryCatch(
       {
         unlink(path)
-        if (!is.null(review)) {
+        # Removed first, even where jsonlite is missing.
+        if (!is.null(review) && requireNamespace("jsonlite", quietly = TRUE)) {
           write_json(review, path)
         }
         invisible(TRUE)
@@ -1084,10 +1085,32 @@ export_gate <- local({
   # gate export whose receipt.json hashes to `receipt`, each file to the hash
   # the receipt lists; else NULL.
   verify_baseline <- function(folder, receipt) {
+    # `link/` would resolve through a link; the plain spelling does not.
+    folder <- sub("(.)[/\\\\]+$", "\\1", folder)
     if (
       !grepl(SHA256_HEX, receipt) ||
         !dir.exists(folder) ||
         nzchar(Sys.readlink(folder))
+    ) {
+      return(NULL)
+    }
+    # Every entry before any is read: a regular file, no link. R has no file
+    # type, so a FIFO or device (whose read would block) is told by its size
+    # of 0, which no file of a gate export has.
+    present <- list.files(
+      folder,
+      all.files = TRUE,
+      no.. = TRUE,
+      include.dirs = TRUE
+    )
+    paths <- file.path(folder, present)
+    size <- file.size(paths)
+    if (
+      !RECEIPT %in% present ||
+        any(dir.exists(paths)) ||
+        any(nzchar(Sys.readlink(paths))) ||
+        anyNA(size) ||
+        any(size == 0)
     ) {
       return(NULL)
     }
@@ -1121,19 +1144,7 @@ export_gate <- local({
       return(NULL)
     }
     names <- vapply(listed, function(f) f$name, "")
-    present <- list.files(
-      folder,
-      all.files = TRUE,
-      no.. = TRUE,
-      include.dirs = TRUE
-    )
-    paths <- file.path(folder, present)
-    if (
-      anyDuplicated(names) ||
-        !setequal(present, c(RECEIPT, names)) ||
-        any(dir.exists(paths)) ||
-        any(nzchar(Sys.readlink(paths)))
-    ) {
+    if (anyDuplicated(names) || !setequal(present, c(RECEIPT, names))) {
       return(NULL)
     }
     files <- list()
@@ -1203,27 +1214,20 @@ export_gate <- local({
     cur <- current$keys
     base <- baseline$keys
     unmatched <- union(cur[duplicated(cur)], base[duplicated(base)])
-    new <- integer()
-    changed <- list()
-    for (i in seq_len(n)) {
-      b <- match(cur[[i]], base)
-      if (is.na(b) || cur[[i]] %in% unmatched) {
-        new <- c(new, i)
-        next
-      }
-      differ <- vapply(
-        names(current$values),
-        function(col) current$values[[col]][[i]] != baseline$values[[col]][[b]],
-        NA
-      )
-      if (any(differ)) {
-        changed[[length(changed) + 1L]] <- list(
-          row = i,
-          baseline_row = b,
-          columns = as.list(names(current$values)[differ])
-        )
-      }
-    }
+    b <- match(cur, base)
+    b[cur %in% unmatched] <- NA
+    matched <- which(!is.na(b))
+    # Per value column, the matched rows where it differs.
+    differs <- lapply(names(current$values), function(col) {
+      current$values[[col]][matched] != baseline$values[[col]][b[matched]]
+    })
+    any_differs <- Reduce(`|`, differs, logical(length(matched)))
+    changed <- lapply(which(any_differs), function(j) {
+      cols <- names(current$values)[vapply(differs, `[[`, NA, j)]
+      i <- matched[[j]]
+      list(row = i, baseline_row = b[[i]], columns = as.list(cols))
+    })
+    new <- which(is.na(b))
     removed <- which(!base %in% cur | base %in% unmatched)
     out$status <- if (length(new) || length(changed) || length(removed)) {
       "changed"

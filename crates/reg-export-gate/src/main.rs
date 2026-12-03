@@ -85,7 +85,9 @@ fn parse(mut args: impl Iterator<Item = OsString>) -> Option<Command> {
         (None, None) => None,
         (Some(folder), Some(receipt)) => Some(Baseline {
             folder: folder.into(),
-            receipt: receipt.into_string().ok().filter(|r| is_sha256(r))?,
+            // Any text: a hash that is not one only fails to verify, so the
+            // review input never decides whether the check runs.
+            receipt: receipt.into_string().ok()?,
         }),
         _ => return None,
     };

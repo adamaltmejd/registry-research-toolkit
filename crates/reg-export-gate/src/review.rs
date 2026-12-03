@@ -244,7 +244,9 @@ fn compare(name: &str, current: &Rows, baseline: Option<&Rows>) -> FileReview {
 /// The baseline's receipt and files, if the folder is exactly a gate export
 /// whose `receipt.json` hashes to `receipt`, each file to the hash it lists.
 fn verify(baseline: &Baseline) -> Option<(Value, HashMap<String, Vec<u8>>)> {
-    let folder = Path::new(&baseline.folder);
+    // Rebuilt from its components: `link/` would make the OS follow a link.
+    let folder: PathBuf = Path::new(&baseline.folder).components().collect();
+    let folder = folder.as_path();
     let Outcome::Ok(bytes) = structure::read(&folder.join(RECEIPT)) else {
         return None;
     };

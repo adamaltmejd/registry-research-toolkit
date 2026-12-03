@@ -94,8 +94,8 @@ specific to the Rust implementation, which is the reference: the R gate imitates
 - `reg-export-gate check --staging DIR --output DIR [--schema FILE] [--policy FILE]
   [--baseline DIR --baseline-receipt SHA256]`: the gate as the R gate's `export_gate()`
   runs it, for the corpus and for a researcher running it by hand. The baseline is the
-  approved export the review compares with; one flag without the other, or a receipt
-  that is not 64 lowercase hex digits, is a usage error.
+  approved export the review compares with; one flag without the other is a usage
+  error. A receipt that is not a hash only fails to verify, as in R.
 - `reg-export-gate check --project NAME --staging DIR`: server mode (below).
 - `reg-export-gate export --project NAME --receipt SHA256`: the reviewer's export of a
   server-mode output (below). `SHA256` is 64 lowercase hex digits, as `sha256sum` prints
