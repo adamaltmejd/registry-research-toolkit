@@ -1,0 +1,44 @@
+{
+  "format": "reg-export-gate/schema",
+  "format_version": 1,
+  "name": "trial-v0",
+  "version": 1,
+  "description": "The trial schema before its summary file had a mean.",
+  "files": [
+    {
+      "name": "persons_by_year_group.parquet",
+      "columns": [
+        {
+          "name": "year",
+          "type": "integer",
+          "role": "dimension"
+        },
+        {
+          "name": "group",
+          "type": "string",
+          "role": "dimension"
+        },
+        {
+          "name": "n_persons",
+          "type": "integer",
+          "role": "person_count"
+        }
+      ]
+    },
+    {
+      "name": "summary_by_year.parquet",
+      "columns": [
+        {
+          "name": "year",
+          "type": "integer",
+          "role": "dimension"
+        },
+        {
+          "name": "n_persons",
+          "type": "integer",
+          "role": "person_count"
+        }
+      ]
+    }
+  ]
+}

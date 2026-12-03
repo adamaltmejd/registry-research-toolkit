@@ -76,26 +76,6 @@ fn writer(dir: &Path) -> Result<u32, Refusal> {
     uid.ok_or_else(|| setup("internal_error"))
 }
 
-/// The output folder's entries, each read once without following a link, or
-/// `None` unless it is a real folder holding exactly `names`, all regular
-/// files.
-fn read_output(output: &Path, names: &[&str]) -> Option<HashMap<String, Outcome<Vec<u8>>>> {
-    if !std::fs::symlink_metadata(output).ok()?.is_dir() {
-        return None;
-    }
-    let mut files = HashMap::new();
-    for entry in std::fs::read_dir(output).ok()? {
-        let entry = entry.ok()?;
-        let name = entry.file_name().into_string().ok()?;
-        if !entry.file_type().ok()?.is_file() || !names.contains(&name.as_str()) {
-            return None;
-        }
-        let bytes = structure::read(&output.join(&name));
-        files.insert(name, bytes);
-    }
-    (files.len() == names.len()).then_some(files)
-}
-
 /// Whether `folder` is a real folder holding exactly `files`, each with the
 /// same SHA-256.
 fn holds(folder: &Path, files: &[(String, Vec<u8>)]) -> bool {
@@ -143,8 +123,8 @@ pub(crate) fn export(config_dir: &Path, name: &str, receipt: &str) -> Result<Pat
     // receipt the one named.
     let mut names: Vec<&str> = schema.files.iter().map(|f| f.name.as_str()).collect();
     names.push(crate::RECEIPT);
-    let mut files =
-        read_output(&project.output, &names).ok_or_else(|| delivery("receipt_mismatch"))?;
+    let mut files = structure::read_folder(&project.output, &names)
+        .ok_or_else(|| delivery("receipt_mismatch"))?;
     let Some(Outcome::Ok(receipt_bytes)) = files.remove(RECEIPT) else {
         return Err(delivery("receipt_mismatch"));
     };

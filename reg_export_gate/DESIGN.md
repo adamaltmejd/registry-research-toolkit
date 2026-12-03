@@ -443,12 +443,12 @@ of the author's; the version string means byte identity holds per arrow release,
 across releases.
 
 A failed check tells the agent only the refusal category code. Each export is checked
-alone in v1; differencing against earlier approved exports comes later. The format-1
-The format-1 policy has no secondary suppression, dominance rule or check across files (a
-suppressed cell recoverable from a margin in another file passes). A policy that
-perturbs counts with the cell key method, as the aggregates default does, needs no
-secondary suppression; the human review covers dominance and, under a policy that
-suppresses, recovery across files.
+alone: the review ("Review") lists what changed since an approved export for the human,
+but no rule tests one export against another. The format-1 policy has no secondary
+suppression, dominance rule or check across files (a suppressed cell recoverable from a
+margin in another file passes). A policy that perturbs counts with the cell key method,
+as the aggregates default does, needs no secondary suppression; the human review covers
+dominance and, under a policy that suppresses, recovery across files.
 
 ### Refusal codes and rules
 
@@ -463,7 +463,9 @@ The code is the category; the rule locates the finding. Both are stable.
   only: `config_missing`, `config_invalid`, `config_writable`
   (`crates/reg-export-gate/DESIGN.md`, "Server mode"), and in its `export` only,
   `check_only_unsupported`. In the R gate only: `jsonlite_missing`, `arrow_missing`,
-  `arrow_too_old`, `sha256_missing`, `internal_warning`, `internal_error:<R condition class>`.
+  `arrow_too_old`, `sha256_missing`, `internal_warning`,
+  `internal_error:<R condition class>`, and from 0.7.0 `baseline_invalid` (the Rust
+  binary: a usage error).
 - `inventory`: `missing_file`, `extra_file`, `hidden_file`, `not_a_file`,
   `reserved_name`.
 - `structure`: `unreadable`, `too_large`, `missing_column`, `extra_column`,
@@ -529,7 +531,94 @@ Reports, logs and diagnostics go in a `.diagnostics/` folder beside the output f
 and are never exported. The MONA check writes one,
 `.diagnostics/export_gate_report.json`: the gate version, `result` (`pass` or
 `refused`), `code` and `findings` (`file`, `column`, `position`, `rule`, each but `rule`
-null where it does not apply).
+null where it does not apply). On a pass the review goes beside it ("Review").
+
+### Review
+
+After a pass the gate writes `.diagnostics/export_gate_review.json` beside the report
+(gate 0.7.0, #2725). It tells the human reviewer what changed since an approved export,
+the baseline, so they read only what is new or changed. It never changes a pass or a
+refusal: the gate reads the baseline only after a full check of all of staging, and an
+unchanged table is checked like any other. A refusal leaves no review, and each run
+removes the previous one, so a review that is there belongs to the export whose receipt
+hash it names.
+
+The caller names the baseline as an export folder plus the SHA-256 of the
+`receipt.json` that was approved: `export_gate(..., baseline = DIR, baseline_receipt =
+HEX)` in R, `check ... --baseline DIR --baseline-receipt HEX` in Rust. Without them the
+review has no baseline. In R, a baseline without its hash, or a hash without a baseline,
+refuses as `setup` (`baseline_invalid`); in Rust it is a usage error. The baseline
+verifies when the folder is exactly a gate export:
+- `receipt.json` hashes to the named value and is a gate receipt;
+- the folder holds exactly the receipt and the files it lists, all regular files, with no
+  link;
+- each file hashes to the value the receipt lists.
+
+Every file is read once, under the byte cap, never through a link. To pass as the
+baseline, a folder must be byte for byte the export that was approved. A baseline that
+does not verify (missing, changed, wrong hash) is reported as such, and every row is
+`new`. A bad baseline therefore means reviewing everything, never skipping something.
+
+Rows are compared on decoded values, not bytes. Bytes vary with the arrow release, and
+the R and Rust gates write different bytes. A row's key is its `dimension` cells. A row
+whose key has one row in each export is `unchanged` if every other published cell is
+equal, or else `changed`, naming the columns that differ. A key absent from the baseline
+is `new`, and a key only the baseline holds is `removed`. A key on more than one row on
+either side cannot be matched, so its rows are `new` and the baseline's are `removed`.
+
+Equality is exact:
+- doubles by value (`-0` equals `0`);
+- null equals null (Arrow's validity);
+- there is no tolerance band. A cell-key count is the same for the same persons and key
+  epoch, and any other count is a different population.
+
+A file whose decoded columns differ from the current schema's published columns (a
+schema change) is `new`, with every row new. The file's `status` is `new`, `changed` or
+`unchanged`.
+
+```json
+{
+  "format": "reg-export-gate/review",
+  "format_version": 1,
+  "gate": { "implementation": "rust", "version": "0.7.0" },
+  "receipt": "<SHA-256 of this export's receipt.json>",
+  "baseline": {
+    "receipt": "…", "verified": true, "same_schema": true, "same_policy": true
+  },
+  "files": [
+    {
+      "name": "statistics.parquet",
+      "status": "changed",
+      "new": [4],
+      "changed": [{ "row": 2, "baseline_row": 2, "columns": ["value"] }],
+      "removed": [7]
+    }
+  ]
+}
+```
+
+Rows are 1-based row numbers: `new` and `changed` number rows in this export, and
+`removed` and `baseline_row` number rows in the baseline. `baseline` is null when none
+was given. `same_schema` and `same_policy` compare the baseline receipt's hashes with
+this run's, and are null when the baseline does not verify. The review holds no value,
+only row numbers, schema column names and hashes, so it is no more disclosive than the
+report. The consumer pairs it with the two exports to show values.
+
+The review JSON is the contract, so the comparison lives in the gate as one module
+(`review.rs` in the Rust library, the "Review" section of `export_gate.R`), not in
+project code. The pipeline's review copies read it today. The maintainer plans a
+reviewer's interface on the data server that shows diffs and records approval; that
+interface would read the same JSON.
+
+The receipt does not change. It stays a pure function of the export, which Rust `export`
+re-derives byte for byte. The baseline is recorded data-side, in the review.
+
+Out of v1:
+- Comparing against more than the one named baseline.
+- A server-mode baseline taken from the destination's last delivered folder (#2739).
+- A disclosure rule across exports. A changed statistic whose truth moved by 1 to 4
+  persons can be differenced against the approved one. The review lists every changed
+  cell for the reviewer, but no rule refuses it (maintainer, 2026-12-03).
 
 ## Output format
 
@@ -554,7 +643,7 @@ The Rust binary and the R file are two implementations of one check, an exceptio
 "one implementation per contract". One case corpus (schema and candidate folder →
 expected pass or refusal code) runs against both, so their agreement is the oracle. The
 binary is the reference; `EXPORT_GATE_VERSION` in the R file is its pin, in every
-receipt: it names the binary version the R file imitates (0.6.2 today, the binary's own;
+receipt: it names the binary version the R file imitates (0.7.0 today, the binary's own;
 `crates/reg-export-gate/DESIGN.md`, "The R gate follows"). The R file may lag the
 binary; the corpus marks a case with `gate_min`, and the R run skips a case past its
 version.
@@ -595,9 +684,10 @@ version.
 - **Two names.** Sourcing defines `EXPORT_GATE_VERSION` and `export_gate()`; the helpers
   live in the function's closure, so the file does not clutter the pipeline's
   environment.
-- **`export_gate(staging, output, schema, policy)`** returns `"pass"` invisibly, or
-  signals an error of class `export_gate_refusal` with `$code`, so a refused gate fails
-  the pipeline. The console shows the code and the findings (rules, files, columns). The
+- **`export_gate(staging, output, schema, policy, baseline = NULL, baseline_receipt =
+  NULL)`** returns `"pass"` invisibly, or signals an error of class
+  `export_gate_refusal` with `$code`, so a refused gate fails the pipeline. The console
+  shows the code and the findings (rules, files, columns). The
   `.diagnostics/` folder is `dirname(output)/.diagnostics`.
 - **Each file is read once,** into memory (at most the byte cap plus one byte), and
   parsed from that raw vector, so no file handle stays open in staging. The structure
@@ -617,7 +707,7 @@ version.
   - The rewrite cap is checked on the files written into the new folder, so a folder
     that cannot be created is `export_not_writable` before `too_large`; the binary
     checks the rewrite in memory first.
-  - Links in staging go unseen on Windows (`Sys.readlink()`).
+  - Links in staging and in a review baseline go unseen on Windows (`Sys.readlink()`).
   - Integer truth rules compare in Arrow's `decimal128`, R's stand-in for `i128`,
     verified on arrow 25; arrow 9 has decimal subtraction and comparison, untested
     here. A `perturbation` past 2^53 arrives from jsonlite as an inexact double.
@@ -653,6 +743,14 @@ version.
   is how many times its `values` follow one another. Other entries are
   `{"text": "...", "repeat": n}` (raw bytes, `repeat` optional) or `{"folder": true}`.
 - `output_before`: the output folder before the run, in the same form (optional).
+- `baseline` (optional, gate 0.7.0): an approved export to review against,
+  `{"candidate": {...}, "schema", "policy", "tamper"}`. The runner first passes its
+  `candidate` through the same gate (under its own `schema` and `policy`, paths
+  relative to the case folder, else the case's) into a folder beside the output, then
+  names that folder and its receipt's hash as the case run's baseline. The hash is the
+  gate's own: R and Rust write different bytes. `tamper` names a file that gets one
+  byte more after that run, so the baseline no longer verifies. The two runs share the
+  diagnostics folder, so a refused case also shows that no earlier review is left.
 - `gate_min` (optional): the oldest gate version that implements the behavior the case
   pins. The Rust runner fails a case whose `gate_min` is above its own version, since the
   reference implements every case. The R runner skips it while `gate_min` is above
@@ -666,17 +764,21 @@ version.
 - `expect`: `{"result": "pass"}`, or
   `{"result": "refused", "code", "findings": [{"file", "column", "position", "rule"}]}`
   (an absent key is null) with `"output": "unchanged"` when the output folder is not the
-  gate's to clear.
+  gate's to clear. A pass with a `baseline` also gives
+  `"review": {"baseline": {"verified", "same_schema", "same_policy"}, "files": [...]}`:
+  the review less what differs by gate (the hashes, the implementation).
 
 Every case asserts that the report holds no string value, no metadata or inner bytes,
 and no file or column name the schema does not declare, and that staging is left as it
-was. A refusal asserts the code, the exact findings and no export. A pass asserts the
-output folder holding exactly the schema's files and `receipt.json`, no key-value
-metadata and none of the candidate's metadata or inner bytes in the exported files, the
-receipt's hashes recomputed from the files as they landed, and a second run writing the
-same receipt. The Rust runner also holds the report, the receipt and the binary's stdout
-to their goldens exactly (no field beyond those the format names), and checks that each
-exported file decodes to exactly the schema's columns less its check-only ones.
+was. A refusal asserts the code, the exact findings, no export and no review. A pass
+asserts the output folder holding exactly the schema's files and `receipt.json`, no
+key-value metadata and none of the candidate's metadata or inner bytes in the exported
+files, the receipt's hashes recomputed from the files as they landed, and a second run
+writing the same receipt. It also asserts the review: its `expect.review`, or, with no
+baseline, every row of every file `new`; the receipt it names is the export's. The Rust
+runner also holds the report, the receipt, the review and the binary's stdout to their
+goldens exactly (no field beyond those the format names), and checks that each exported
+file decodes to exactly the schema's columns less its check-only ones.
 
 ## Out of scope
 
@@ -684,7 +786,8 @@ exported file decodes to exactly the schema's columns less its check-only ones.
   (`crates/reg-mock/DESIGN.md`).
 - Changes to the MONA extract runner.
 - Carrying code into the data VM (the first stop of the education-returns flow).
-- Differencing against earlier approved exports.
+- A disclosure rule across exports (differencing a changed figure against an approved
+  one); the review only lists the change ("Review").
 - Signing the receipt.
 
 ## Future direction

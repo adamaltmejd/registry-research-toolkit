@@ -23,6 +23,7 @@ use crate::{
 
 const RECEIPT_FORMAT: &str = "reg-export-gate/receipt";
 const REPORT: &str = "export_gate_report.json";
+const REVIEW: &str = "export_gate_review.json";
 const DIAGNOSTICS: &str = ".diagnostics";
 /// The rows per row group the gate writes, as the R gate does.
 const ROW_GROUP_ROWS: usize = 1_048_576;
@@ -325,7 +326,7 @@ struct Receipt<'a> {
     files: Vec<Written>,
 }
 
-fn json_bytes<T: Serialize>(value: &T) -> Vec<u8> {
+pub(crate) fn json_bytes<T: Serialize>(value: &T) -> Vec<u8> {
     let mut bytes = serde_json::to_vec_pretty(value).expect("serializable");
     bytes.push(b'\n');
     bytes
@@ -407,14 +408,16 @@ pub(crate) fn place(target: &Path, files: &[(String, Vec<u8>)]) -> Result<(), Re
     written
 }
 
-/// Writes the checked tables and the receipt as `output`.
+/// Writes the checked tables and the receipt as `output`, and gives them.
 pub(crate) fn export(
     output: &Path,
     schema: &Schema,
     policy: &Policy,
     candidates: &[Candidate],
-) -> Result<(), Refusal> {
-    place(output, &rewritten(schema, policy, candidates)?)
+) -> Result<Vec<(String, Vec<u8>)>, Refusal> {
+    let files = rewritten(schema, policy, candidates)?;
+    place(output, &files)?;
+    Ok(files)
 }
 
 #[derive(Serialize)]
@@ -434,8 +437,9 @@ struct Report<'a> {
 }
 
 /// Writes `.diagnostics/export_gate_report.json` beside `output`, never into
-/// it. Best effort: a report that cannot be written does not change the
-/// result. It is written only where it cannot touch staging, the export or a
+/// it, and `export_gate_review.json` beside it when there is a review (a
+/// pass). Best effort: a report that cannot be written does not change the
+/// result. Each is written only where it cannot touch staging, the export or a
 /// server-mode root (the paths check's rule, applied again since that check
 /// may be what refused), into a real folder, as a new file: a planted link or
 /// hard link named like the report is unlinked, never written through.
@@ -444,6 +448,7 @@ pub(crate) fn write_report(
     output: &Path,
     roots: &[&Path],
     refusal: Option<&Refusal>,
+    review: Option<&[u8]>,
 ) {
     // Only beside a staging folder that resolves: a path that does not (absent,
     // a dangling link) could come to name the diagnostics folder once it is
@@ -481,4 +486,10 @@ pub(crate) fn write_report(
     let path = dir.join(REPORT);
     let _ = std::fs::remove_file(&path);
     let _ = write_new(&path, &json_bytes(&report));
+    // The review of this pass, and no other run's: removed first, as the report.
+    let path = dir.join(REVIEW);
+    let _ = std::fs::remove_file(&path);
+    if let Some(review) = review {
+        let _ = write_new(&path, review);
+    }
 }

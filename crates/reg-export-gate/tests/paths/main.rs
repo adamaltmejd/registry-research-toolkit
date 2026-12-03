@@ -43,7 +43,7 @@ fn output_named_like_the_diagnostics_folder_refuses() {
     for name in [".diagnostics", ".DIAGNOSTICS"] {
         let (root, staging, schema, policy) = trial(&format!("diagnostics-output{name}"));
         let output = root.join(name);
-        let result = export_gate(&staging, &output, Some(&schema), Some(&policy));
+        let result = export_gate(&staging, &output, Some(&schema), Some(&policy), None);
         assert_eq!(
             result,
             Err(Refusal {
@@ -70,9 +70,9 @@ fn the_report_never_lands_in_an_export_whose_name_folds_to_diagnostics() {
     let (root, staging, schema, policy) = trial("folded-diagnostics");
     let aliased = root.join(".diagno\u{17f}tics");
     let other = root.join("other");
-    let _ = export_gate(&staging, &aliased, Some(&schema), Some(&policy));
+    let _ = export_gate(&staging, &aliased, Some(&schema), Some(&policy), None);
     assert_eq!(
-        export_gate(&staging, &other, Some(&schema), Some(&policy)),
+        export_gate(&staging, &other, Some(&schema), Some(&policy), None),
         Ok(2)
     );
     for entry in std::fs::read_dir(&root).expect("the root") {
@@ -97,7 +97,7 @@ fn a_planted_report_link_is_never_written_through() {
     std::fs::hard_link(&target, dir.join("export_gate_report.json")).expect("a hard link");
     let output = root.join("output");
     assert_eq!(
-        export_gate(&staging, &output, Some(&schema), Some(&policy)),
+        export_gate(&staging, &output, Some(&schema), Some(&policy), None),
         Ok(2)
     );
     assert_eq!(std::fs::read(&target).expect("still there"), before);
@@ -120,10 +120,11 @@ fn an_output_that_is_a_link_is_not_cleared() {
             &elsewhere.join("export"),
             Some(&schema),
             Some(&policy),
+            None,
         );
         assert_eq!(first, Ok(2));
         std::os::unix::fs::symlink(elsewhere.join("export"), root.join("output")).expect("a link");
-        let result = export_gate(&staging, &root.join(spelling), Some(&schema), None);
+        let result = export_gate(&staging, &root.join(spelling), Some(&schema), None, None);
         assert_eq!(
             result.map_err(|r| (r.code, r.findings[0].rule)),
             Err((Code::Setup, "output_not_gate_export")),
@@ -148,7 +149,7 @@ fn an_output_linked_from_inside_staging_leaves_staging_alone() {
     std::fs::create_dir(root.join("elsewhere")).expect("a folder");
     let output = staging.join("output");
     std::os::unix::fs::symlink(root.join("elsewhere"), &output).expect("a link");
-    let result = export_gate(&staging, &output, Some(&schema), Some(&policy));
+    let result = export_gate(&staging, &output, Some(&schema), Some(&policy), None);
     assert_eq!(
         result.map_err(|r| (r.code, r.findings[0].rule)),
         Err((Code::Setup, "paths_overlap"))

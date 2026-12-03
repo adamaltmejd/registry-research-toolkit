@@ -1,0 +1,158 @@
+{
+  "gate_min": "0.7.0",
+  "description": "One statistic differs from the approved export (41.5 to 41.7, its count the same): its row is changed and names that column alone, with the approved row beside it; the other file is unchanged.",
+  "schema": "../../../schemas/trial.schema.json",
+  "policy": "../../../schemas/trial.policy.json",
+  "baseline": {
+    "candidate": {
+      "persons_by_year_group.parquet": {
+        "columns": [
+          {
+            "name": "year",
+            "type": "int32",
+            "values": [
+              2020,
+              2020,
+              2020
+            ]
+          },
+          {
+            "name": "group",
+            "type": "string",
+            "values": [
+              "north",
+              null,
+              "south"
+            ]
+          },
+          {
+            "name": "n_persons",
+            "type": "int64",
+            "values": [
+              10,
+              15,
+              12
+            ]
+          }
+        ]
+      },
+      "summary_by_year.parquet": {
+        "columns": [
+          {
+            "name": "year",
+            "type": "int32",
+            "values": [
+              2020
+            ]
+          },
+          {
+            "name": "n_persons",
+            "type": "int64",
+            "values": [
+              37
+            ]
+          },
+          {
+            "name": "mean_value",
+            "type": "double",
+            "values": [
+              41.5
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "candidate": {
+    "persons_by_year_group.parquet": {
+      "columns": [
+        {
+          "name": "year",
+          "type": "int32",
+          "values": [
+            2020,
+            2020,
+            2020
+          ]
+        },
+        {
+          "name": "group",
+          "type": "string",
+          "values": [
+            "north",
+            null,
+            "south"
+          ]
+        },
+        {
+          "name": "n_persons",
+          "type": "int64",
+          "values": [
+            10,
+            15,
+            12
+          ]
+        }
+      ]
+    },
+    "summary_by_year.parquet": {
+      "columns": [
+        {
+          "name": "year",
+          "type": "int32",
+          "values": [
+            2020
+          ]
+        },
+        {
+          "name": "n_persons",
+          "type": "int64",
+          "values": [
+            37
+          ]
+        },
+        {
+          "name": "mean_value",
+          "type": "double",
+          "values": [
+            41.7
+          ]
+        }
+      ]
+    }
+  },
+  "expect": {
+    "result": "pass",
+    "review": {
+      "baseline": {
+        "verified": true,
+        "same_schema": true,
+        "same_policy": true
+      },
+      "files": [
+        {
+          "name": "persons_by_year_group.parquet",
+          "status": "unchanged",
+          "new": [],
+          "changed": [],
+          "removed": []
+        },
+        {
+          "name": "summary_by_year.parquet",
+          "status": "changed",
+          "new": [],
+          "changed": [
+            {
+              "row": 1,
+              "baseline_row": 1,
+              "columns": [
+                "mean_value"
+              ]
+            }
+          ],
+          "removed": []
+        }
+      ]
+    }
+  }
+}

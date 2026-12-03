@@ -1,0 +1,12 @@
+{
+  "format": "reg-export-gate/policy",
+  "format_version": 1,
+  "name": "trial-v0-min5",
+  "version": 1,
+  "description": "The trial policy, for schema-v0.json.",
+  "schema": {
+    "name": "trial-v0",
+    "version": 1
+  },
+  "min_cell_count": 5
+}

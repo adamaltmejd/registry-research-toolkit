@@ -76,15 +76,26 @@ specific to the Rust implementation, which is the reference: the R gate imitates
   report on `staging_missing`). It goes into a real folder, as a new file (`O_NOFOLLOW`,
   never over an existing one; a planted link or hard link named like the report is
   unlinked first). The export's own files are written the same way.
+- **The review** (`reg_export_gate/DESIGN.md`, "Review") is its own module,
+  `review.rs`, which takes the files the gate wrote and the named baseline, and gives
+  the review JSON. That JSON is the contract and the module the boundary: a reviewer's
+  interface on the server, which the maintainer plans, would read the same review.
+  `gate()` computes it after a pass, apart from the check (a panic there means no
+  review, never a refusal), and writes it beside the report. It decodes both exports
+  with the structure step's `decode`, against the schema's published columns, so a
+  baseline file of other columns or types is not comparable. Server-mode `check` passes
+  no baseline yet (#2739).
 - **Setup loading is stricter than R** on toolkit files: `1.0` is not the integer 1, a
   non-string `description` is invalid, and a duplicate JSON key is `schema_invalid` or
   `policy_invalid`.
 
 ## The binary
 
-- `reg-export-gate check --staging DIR --output DIR [--schema FILE] [--policy FILE]`:
-  the gate as the R gate's `export_gate()` runs it, for the corpus and for a researcher
-  running it by hand.
+- `reg-export-gate check --staging DIR --output DIR [--schema FILE] [--policy FILE]
+  [--baseline DIR --baseline-receipt SHA256]`: the gate as the R gate's `export_gate()`
+  runs it, for the corpus and for a researcher running it by hand. The baseline is the
+  approved export the review compares with; one flag without the other, or a receipt
+  that is not 64 lowercase hex digits, is a usage error.
 - `reg-export-gate check --project NAME --staging DIR`: server mode (below).
 - `reg-export-gate export --project NAME --receipt SHA256`: the reviewer's export of a
   server-mode output (below). `SHA256` is 64 lowercase hex digits, as `sha256sum` prints
@@ -229,3 +240,7 @@ statistic's `group` (`group_cell_too_small`). The share and group rules share on
 `small_split`. Integer truth rules compare in `i128` here; R has no `i128`, so it
 widens to Arrow's `decimal128`, where an `int64` difference cannot overflow, and no
 overflow reaches `internal_error`.
+
+0.7.0 adds the review (#2725) to both, in one PR: Rust compares cells as typed values,
+R as exact text tokens from Arrow casts (a double by its bits), which are equal exactly
+when the values are.

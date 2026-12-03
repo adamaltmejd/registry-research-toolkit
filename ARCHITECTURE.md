@@ -251,7 +251,7 @@ This is the complete list of boundaries a test may assert at.
   | Project + artifact → logical order       | the order cases in `conformance/cases/order/`: project + fixture → expected logical order or `order_blocked`         |
   | Catalog MCP → saved mock answers         | `crates/reg-mock/tests/fixtures/fetch_catalog.json`: a stub catalog's calls and documents → the saved answer files   |
   | Mock spec → mock files                   | `crates/reg-mock/tests/fixtures/*.spec.json` → repeated `generate` bytes                                             |
-  | Candidate output → export gate result    | `reg_export_gate/tests/cases/`: schema, policy and candidate folder → pass and receipt, or refusal code and findings |
+  | Candidate output → export gate result    | `reg_export_gate/tests/cases/`: schema, policy, candidate, baseline → pass, receipt, review, or refusal and findings   |
   | Curation TOML → load or located failure  | committed TOML must load; malformed cases name the locator                                                           |
   | FQID / period grammars, interval algebra | input → expected cases and round-trip snapshots in `crates/reg-core/tests/`                                          |
   | Real artifact ↔ accepted inputs          | conformance artifact checks and explicit accepted-input table/cell census, spec and authored mappings                |

@@ -16,6 +16,14 @@
 # and a rule, never a value; they go to .diagnostics/export_gate_report.json
 # beside `output`, never into it.
 #
+# After a pass it writes .diagnostics/export_gate_review.json: which rows are
+# new, changed or removed since an approved export, named by
+#
+#   export_gate(staging, output, schema, policy,
+#     baseline = <that export folder>, baseline_receipt = <its receipt SHA-256>)
+#
+# by row numbers and column names, never a value. It never changes the result.
+#
 # Rationale, the schema and policy formats and the refusal codes:
 # reg_export_gate/DESIGN.md. Packages: base R (>= 4.2), jsonlite and arrow (>= 9),
 # plus SHA-256 from tools::sha256sum (R >= 4.5) or else the digest package. A
@@ -23,12 +31,13 @@
 #
 # Fixed toolkit code: copy it unchanged. Its version is in every receipt.
 
-EXPORT_GATE_VERSION <- "0.6.2"
+EXPORT_GATE_VERSION <- "0.7.0"
 
 export_gate <- local({
   RECEIPT <- "receipt.json"
   ARROW_FLOOR <- "9.0.0"
   REPORT <- "export_gate_report.json"
+  REVIEW <- "export_gate_review.json"
   # The size caps (maintainer, 2026-11-04), the Rust gate's: a staging file and
   # its rewrite are at most 8 MiB, a staging file at most 100,000 rows.
   MAX_FILE_BYTES <- 8 * 1024 * 1024
@@ -437,6 +446,19 @@ export_gate <- local({
     if (length(findings)) refuse("inventory", findings)
   }
 
+  quiet <- function(expr) {
+    tryCatch(expr, error = function(e) NULL, warning = function(w) NULL)
+  }
+
+  # A file's bytes, at most the byte cap plus one, or NULL if unreadable.
+  read_capped <- function(path) {
+    quiet({
+      con <- file(path, "rb")
+      on.exit(close(con))
+      readBin(con, "raw", n = MAX_FILE_BYTES + 1)
+    })
+  }
+
   # Each schema file, read once into memory (at most the byte cap plus one
   # byte) and parsed from those bytes, so no file handle stays open in staging.
   # The order is the Rust gate's: the byte cap, the footer's row count, the
@@ -444,18 +466,15 @@ export_gate <- local({
   # result is a candidate with its columns (one per schema column, in schema
   # order) or its structure findings.
   read_candidate <- function(staging, spec) {
+    decode_candidate(spec, read_capped(file.path(staging, spec$name)))
+  }
+
+  # The candidate decoded from a file's bytes (NULL: unreadable).
+  decode_candidate <- function(spec, bytes) {
     file <- spec$name
     fail <- function(rule) {
       list(spec = spec, findings = list(finding(rule, file)))
     }
-    quiet <- function(expr) {
-      tryCatch(expr, error = function(e) NULL, warning = function(w) NULL)
-    }
-    bytes <- quiet({
-      con <- file(file.path(staging, file), "rb")
-      on.exit(close(con))
-      readBin(con, "raw", n = MAX_FILE_BYTES + 1)
-    })
     if (is.null(bytes)) {
       return(fail("unreadable"))
     }
@@ -875,6 +894,26 @@ export_gate <- local({
     )
   }
 
+  # The review of this pass beside the report, and no other run's: removed
+  # first, and written only when there is one. Best effort, as the report.
+  write_review <- function(dir, review) {
+    if (is.null(dir) || !requireNamespace("jsonlite", quietly = TRUE)) {
+      return(invisible(FALSE))
+    }
+    path <- file.path(dir, REVIEW)
+    tryCatch(
+      {
+        unlink(path)
+        if (!is.null(review)) {
+          write_json(review, path)
+        }
+        invisible(TRUE)
+      },
+      error = function(e) invisible(FALSE),
+      warning = function(w) invisible(FALSE)
+    )
+  }
+
   # The data file names a gate receipt lists, or NULL if `path` is not one.
   receipt_files <- function(path) {
     r <- read_json_file(path)$doc
@@ -1032,7 +1071,226 @@ export_gate <- local({
     }
   }
 
-  run <- function(staging, output, schema_path, policy_path) {
+  # ---- Review ---------------------------------------------------------------
+
+  # The review compares a passing export with an approved one, the baseline,
+  # verified against the receipt hash the caller names: row numbers and column
+  # names only, never a value. It never changes a pass or a refusal.
+  # reg_export_gate/DESIGN.md, "Review"; the Rust gate's review.rs.
+
+  SHA256_HEX <- "^[0-9a-f]{64}$"
+
+  # The baseline's receipt and files (raw, by name), if `folder` is exactly a
+  # gate export whose receipt.json hashes to `receipt`, each file to the hash
+  # the receipt lists; else NULL.
+  verify_baseline <- function(folder, receipt) {
+    if (
+      !grepl(SHA256_HEX, receipt) ||
+        !dir.exists(folder) ||
+        nzchar(Sys.readlink(folder))
+    ) {
+      return(NULL)
+    }
+    bytes <- read_capped(file.path(folder, RECEIPT))
+    if (is.null(bytes) || length(bytes) > MAX_FILE_BYTES) {
+      return(NULL)
+    }
+    if (sha256(bytes) != receipt) {
+      return(NULL)
+    }
+    text <- rawToChar(bytes)
+    Encoding(text) <- "UTF-8"
+    doc <- quiet(jsonlite::parse_json(text, simplifyVector = FALSE))
+    if (
+      !is_object(doc) ||
+        !identical(doc$format, "reg-export-gate/receipt") ||
+        !is_array(doc$files)
+    ) {
+      return(NULL)
+    }
+    listed <- doc$files
+    ok <- vapply(
+      listed,
+      function(f) {
+        is_object(f) && is_string(f$name) && grepl(FILE_NAME, f$name) &&
+          is_string(f$sha256)
+      },
+      NA
+    )
+    if (!all(ok)) {
+      return(NULL)
+    }
+    names <- vapply(listed, function(f) f$name, "")
+    present <- list.files(
+      folder,
+      all.files = TRUE,
+      no.. = TRUE,
+      include.dirs = TRUE
+    )
+    paths <- file.path(folder, present)
+    if (
+      anyDuplicated(names) ||
+        !setequal(present, c(RECEIPT, names)) ||
+        any(dir.exists(paths)) ||
+        any(nzchar(Sys.readlink(paths)))
+    ) {
+      return(NULL)
+    }
+    files <- list()
+    for (f in listed) {
+      b <- read_capped(file.path(folder, f$name))
+      if (is.null(b) || length(b) > MAX_FILE_BYTES || sha256(b) != f$sha256) {
+        return(NULL)
+      }
+      files[[f$name]] <- b
+    }
+    list(doc = doc, files = files)
+  }
+
+  # Each cell of a column as a self-delimiting token, equal exactly when the
+  # cells are: "N" for null (Arrow's validity), else the value's byte length,
+  # ":" and its exact text (a double by its bits, -0 as 0).
+  cell_tokens <- function(column) {
+    arr <- do.call(
+      arrow::concat_arrays,
+      c(column$chunks, list(type = column$type))
+    )
+    text <- if (arr$type$ToString() == "double") {
+      bits <- as.vector(arr$View(arrow::int64())$cast(arrow::utf8()))
+      bits[bits == "-9223372036854775808"] <- "0"
+      bits
+    } else {
+      as.vector(arr$cast(arrow::utf8()))
+    }
+    nulls <- is_null(arr)
+    token <- paste0(nchar(text, type = "bytes"), ":", text)
+    token[nulls] <- "N"
+    token
+  }
+
+  # An export file's rows (keys: its dimension cells; values: one token vector
+  # per other column), or NULL unless its bytes decode to exactly `spec`.
+  export_rows <- function(spec, bytes) {
+    cand <- decode_candidate(spec, bytes)
+    if (length(cand$findings)) {
+      return(NULL)
+    }
+    tokens <- lapply(cand$columns, cell_tokens)
+    dims <- vapply(spec$columns, function(col) col$role == "dimension", NA)
+    n <- if (length(tokens)) length(tokens[[1L]]) else 0L
+    keys <- if (any(dims)) {
+      do.call(paste, c(unname(tokens[dims]), sep = "|"))
+    } else {
+      rep("", n)
+    }
+    list(keys = keys, values = tokens[!dims])
+  }
+
+  # One file compared; rows are 1-based. A key on more than one row on either
+  # side cannot be matched: its rows are new and the baseline's removed.
+  compare_rows <- function(name, current, baseline) {
+    n <- length(current$keys)
+    out <- list(
+      name = name,
+      status = "new",
+      new = as.list(seq_len(n)),
+      changed = list(),
+      removed = list()
+    )
+    if (is.null(baseline)) {
+      return(out)
+    }
+    cur <- current$keys
+    base <- baseline$keys
+    unmatched <- union(cur[duplicated(cur)], base[duplicated(base)])
+    new <- integer()
+    changed <- list()
+    for (i in seq_len(n)) {
+      b <- match(cur[[i]], base)
+      if (is.na(b) || cur[[i]] %in% unmatched) {
+        new <- c(new, i)
+        next
+      }
+      differ <- vapply(
+        names(current$values),
+        function(col) current$values[[col]][[i]] != baseline$values[[col]][[b]],
+        NA
+      )
+      if (any(differ)) {
+        changed[[length(changed) + 1L]] <- list(
+          row = i,
+          baseline_row = b,
+          columns = as.list(names(current$values)[differ])
+        )
+      }
+    }
+    removed <- which(!base %in% cur | base %in% unmatched)
+    out$status <- if (length(new) || length(changed) || length(removed)) {
+      "changed"
+    } else {
+      "unchanged"
+    }
+    out$new <- as.list(new)
+    out$changed <- changed
+    out$removed <- as.list(removed)
+    out
+  }
+
+  # The review of the export in `output` against the baseline (NULL: none).
+  review <- function(output, schema, policy, baseline, baseline_receipt) {
+    verified <- if (!is.null(baseline)) {
+      verify_baseline(baseline, baseline_receipt)
+    }
+    pinned <- function(key, sha) {
+      if (!is.null(verified)) identical(verified$doc[[key]]$sha256, sha)
+    }
+    state <- if (!is.null(baseline)) {
+      list(
+        receipt = if (grepl(SHA256_HEX, baseline_receipt)) baseline_receipt,
+        verified = !is.null(verified),
+        same_schema = pinned("schema", schema$sha256),
+        same_policy = pinned("policy", policy$sha256)
+      )
+    }
+    files <- lapply(schema$files, function(spec) {
+      published <- function(col) col$role != "check_only"
+      spec$columns <- Filter(published, spec$columns)
+      current <- export_rows(spec, read_capped(file.path(output, spec$name)))
+      if (is.null(current)) {
+        stop("the gate's own export does not decode")
+      }
+      prior <- verified$files[[spec$name]]
+      if (!is.null(prior)) {
+        prior <- export_rows(spec, prior)
+      }
+      compare_rows(spec$name, current, prior)
+    })
+    list(
+      format = "reg-export-gate/review",
+      format_version = 1L,
+      gate = list(implementation = "R", version = EXPORT_GATE_VERSION),
+      receipt = sha256(read_bytes(file.path(output, RECEIPT))),
+      baseline = state,
+      files = files
+    )
+  }
+
+  run <- function(
+    staging,
+    output,
+    schema_path,
+    policy_path,
+    baseline,
+    receipt
+  ) {
+    # A baseline comes with its receipt hash, both strings, or neither. (The
+    # Rust binary refuses this as a usage error.)
+    if (
+      !identical(is.null(baseline), is.null(receipt)) ||
+        (!is.null(baseline) && !(is_string(baseline) && is_string(receipt)))
+    ) {
+      refuse("setup", list(finding("baseline_invalid")))
+    }
     check_paths(staging, output)
     check_packages()
     clear_output(output)
@@ -1043,16 +1301,32 @@ export_gate <- local({
     check_disclosure(candidates, policy)
     check_backstop(candidates)
     export(output, schema, policy, candidates)
-    length(candidates)
+    list(n = length(candidates), schema = schema, policy = policy)
   }
 
-  function(staging, output, schema, policy) {
+  function(
+    staging,
+    output,
+    schema,
+    policy,
+    baseline = NULL,
+    baseline_receipt = NULL
+  ) {
     diagnostics <- if (is_string(output)) {
       file.path(dirname(output), ".diagnostics")
     }
     outcome <- tryCatch(
       withCallingHandlers(
-        list(written = run(staging, output, schema, policy)),
+        list(
+          written = run(
+            staging,
+            output,
+            schema,
+            policy,
+            baseline,
+            baseline_receipt
+          )
+        ),
         # An R warning can quote a value: it refuses instead of printing.
         warning = function(w) {
           refuse("setup", list(finding("internal_warning")))
@@ -1071,11 +1345,27 @@ export_gate <- local({
     written <- outcome$written
     if (is.null(stopped)) {
       write_report(diagnostics, "pass", NULL, list())
-      say("export gate ", EXPORT_GATE_VERSION, ": pass, ", written, " files")
+      # Apart from the check: no review, or a review that fails, changes a pass.
+      write_review(
+        diagnostics,
+        tryCatch(
+          review(
+            output,
+            written$schema,
+            written$policy,
+            baseline,
+            baseline_receipt
+          ),
+          error = function(e) NULL,
+          warning = function(w) NULL
+        )
+      )
+      say("export gate ", EXPORT_GATE_VERSION, ": pass, ", written$n, " files")
       say("  written with receipt.json to ", output)
       return(invisible("pass"))
     }
     write_report(diagnostics, "refused", stopped$code, stopped$findings)
+    write_review(diagnostics, NULL)
     say("export gate ", EXPORT_GATE_VERSION, ": refused (", stopped$code, ")")
     for (f in stopped$findings) {
       say(

@@ -1,7 +1,9 @@
 //! `reg-export-gate`: the export gate's binary (this crate's DESIGN.md).
 //!
-//! - `check --staging DIR --output DIR [--schema FILE] [--policy FILE]`: the
-//!   gate as the R gate's `export_gate()` runs it.
+//! - `check --staging DIR --output DIR [--schema FILE] [--policy FILE]
+//!   [--baseline DIR --baseline-receipt SHA256]`: the gate as the R gate's
+//!   `export_gate()` runs it; the baseline is the approved export its review
+//!   compares with.
 //! - `check --project NAME --staging DIR`: server mode; the schema, policy and
 //!   output come from the project's config in [`CONFIG_DIR`].
 //! - `export --project NAME --receipt SHA256`: the reviewer's export of the
@@ -18,11 +20,14 @@ use std::io::Write as _;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use reg_export_gate::{CONFIG_DIR, Code, Refusal, check_project, export_gate, export_project};
+use reg_export_gate::{
+    Baseline, CONFIG_DIR, Code, Refusal, check_project, export_gate, export_project,
+};
 
 /// Fixed text: an argument is never echoed, since the pipeline chose it.
 const USAGE: &str = "usage:
   reg-export-gate check --staging DIR --output DIR [--schema FILE] [--policy FILE]
+                        [--baseline DIR --baseline-receipt SHA256]
   reg-export-gate check --project NAME --staging DIR
   reg-export-gate export --project NAME --receipt SHA256
 ";
@@ -33,6 +38,7 @@ enum Command {
         output: PathBuf,
         schema: Option<PathBuf>,
         policy: Option<PathBuf>,
+        baseline: Option<Baseline>,
     },
     CheckProject {
         project: String,
@@ -52,12 +58,13 @@ fn is_sha256(s: &str) -> bool {
 }
 
 /// The command, or `None` for anything else: an unknown mode or flag, a flag
-/// given twice, without a value or not of its mode, or flags of the two
-/// `check` forms mixed.
+/// given twice, without a value or not of its mode, flags of the two `check`
+/// forms mixed, or a baseline without its receipt (or the reverse).
 fn parse(mut args: impl Iterator<Item = OsString>) -> Option<Command> {
     let mode = args.next()?;
     let (mut staging, mut output, mut schema, mut policy, mut project, mut receipt) =
         (None, None, None, None, None, None);
+    let (mut baseline, mut baseline_receipt) = (None, None);
     while let Some(flag) = args.next() {
         let slot = match flag.to_str()? {
             "--staging" => &mut staging,
@@ -66,14 +73,29 @@ fn parse(mut args: impl Iterator<Item = OsString>) -> Option<Command> {
             "--policy" => &mut policy,
             "--project" => &mut project,
             "--receipt" => &mut receipt,
+            "--baseline" => &mut baseline,
+            "--baseline-receipt" => &mut baseline_receipt,
             _ => return None,
         };
         if slot.replace(args.next()?).is_some() {
             return None;
         }
     }
+    let baseline = match (baseline, baseline_receipt) {
+        (None, None) => None,
+        (Some(folder), Some(receipt)) => Some(Baseline {
+            folder: folder.into(),
+            receipt: receipt.into_string().ok().filter(|r| is_sha256(r))?,
+        }),
+        _ => return None,
+    };
     if mode == "export" {
-        if staging.is_some() || output.is_some() || schema.is_some() || policy.is_some() {
+        if staging.is_some()
+            || output.is_some()
+            || schema.is_some()
+            || policy.is_some()
+            || baseline.is_some()
+        {
             return None;
         }
         let receipt = receipt?.into_string().ok().filter(|r| is_sha256(r))?;
@@ -87,7 +109,9 @@ fn parse(mut args: impl Iterator<Item = OsString>) -> Option<Command> {
     }
     let staging = PathBuf::from(staging?);
     match project {
-        Some(project) if output.is_none() && schema.is_none() && policy.is_none() => {
+        Some(project)
+            if output.is_none() && schema.is_none() && policy.is_none() && baseline.is_none() =>
+        {
             Some(Command::CheckProject {
                 project: project.into_string().ok()?,
                 staging,
@@ -99,6 +123,7 @@ fn parse(mut args: impl Iterator<Item = OsString>) -> Option<Command> {
             output: output?.into(),
             schema: schema.map(PathBuf::from),
             policy: policy.map(PathBuf::from),
+            baseline,
         }),
     }
 }
@@ -110,7 +135,14 @@ fn run(command: &Command) -> Result<usize, Refusal> {
             output,
             schema,
             policy,
-        } => export_gate(staging, output, schema.as_deref(), policy.as_deref()),
+            baseline,
+        } => export_gate(
+            staging,
+            output,
+            schema.as_deref(),
+            policy.as_deref(),
+            baseline.as_ref(),
+        ),
         Command::CheckProject { project, staging } => {
             check_project(Path::new(CONFIG_DIR), project, staging)
         }
