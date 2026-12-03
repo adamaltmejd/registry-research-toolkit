@@ -1029,9 +1029,9 @@ evidence = "Sensitivity follows SCB's flag for CfarLopNr (key v2179) on LISA's w
 
 [[statement]]
 kind = "assert"
-subject = "arbetsstallen-deso: PeOrgNr @1985..2022 where key = 'v56'"
+subject = "arbetsstallen-deso: PeOrgNr @1985..2023 where key = 'v56'"
 fact = { entity = "occurrence", fields = { label = "Person-/organisationsnummer", definition = "Identitetsbegrepp för juridiska enheter. För juridiska personer tilldelas organisationsnummer av Bolagsverket, Skatteverket, Kammarkollegiet, Lantmäteriet, Länsstyrelse eller SCB, beroende på bolagsform. För fysiska personer med näringsverksamhet används personnumret.", type = "text", length = 12, sensitive = false, identifier = true } }
-evidence = "private:ev-3910"
+evidence = "SCB's order list documents the column for 1985-2022; the delivered 2023 workplace files carry it too (COS ruling 2026-12-03, curation brief: delivered data is ground truth for a documented table-year).\nprivate:ev-3910"
 caveat = "The delivery carries the organisation number pseudonymised as a serial number. Label, definition and length follow SCB's documentation of PeOrgNr (key v56) on LISA's workplace table."
 
 [[statement]]
