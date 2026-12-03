@@ -29076,3 +29076,56 @@ kind = "set"
 subject = "foretag: org_sektorkod @2022,2024"
 fields = { role = "code" }
 evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nFöretag!A28:F28\nOrg_SektorKod is the company's institutional sector code (classification class/sektor/sektorkod), coded in every year SCB's Registerinformation export documents. The 2022 and 2024 occurrences, asserted from SCB's LISA variable list without a code list (#2704, #2716), defaulted to role measure; a sector code is a code (COS ruling 2026-12-03)."
+
+# LISA 2022 and 2024 occurrences asserted from SCB's variable list without a code list
+# (#2493, #2716) defaulted to role measure and carry no classification binding. Each
+# column below is coded in its neighbouring years, which SCB's Registerinformation export
+# documents, and SCB's list documents it in one row spanning those years.
+
+[[statement]]
+kind = "set"
+subject = "individer: {agi1sektorkod,agi2sektorkod,agi3sektorkod,sektorkodsreg} @2022,2024"
+fields = { role = "code" }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A241, A307, A374, A179 (in subject order)\nAGI1SektorKod, AGI2SektorKod, AGI3SektorKod and SektorKodSReg are institutional sector codes (class/sektor/sektorkod), role code in every year SCB's Registerinformation export documents, 2023 included. The 2022 occurrences were asserted from SCB's LISA variable list (#2716), the 2024 ones from its 2024 layout (#2493), without a code list, so they defaulted to role measure. COS ruling 2026-12-03: a LISA 2022 or 2024 occurrence asserted without a code list takes the role and classification of the same column in its neighbouring years when SCB's list documents it as that column."
+
+[[statement]]
+kind = "set"
+subject = "individer: {agi1astkommun,agi1astlan,agi1astsni2007,agi1astsni2007g,agi1astsni2007u,agi1instkod10,agi1jobbyrk,agi1longarant,agi1sektorgrp,agi1ssyk3_2012,agi1ssyk4_2012,agi1ssykar,agi1ssykstatus,agi2astkommun,agi2astlan,agi2astsni2007,agi2astsni2007g,agi2astsni2007u,agi2instkod10,agi2jobbyrk,agi2longarant,agi2sektorgrp,agi2ssyk3_2012,agi2ssyk4_2012,agi2ssykar,agi3astkommun,agi3astlan,agi3astsni2007,agi3astsni2007g,agi3astsni2007u,agi3instkod10,agi3jobbyrk,agi3longarant,agi3sektorgrp,aktersgarand,aktersinkand,aktersviland,aldtjptyp,alkod,ampoltyp,arbinkniva,arblostyp,arbsoknov,astkommun,astlan,astsni2007,astsni2007g,astsni2007u,asystyp,bas,basalt,blongar,bnordink,btfranv,byrkstalln,civil,distriktskod,eseg_j16,examar,examkommun,famstf,famtypf,fodelselan,fodelt,fortidtyp,garpensand,gmutyp,hsdelt,hushallsst_iot,hushallsst_rtb,hushallstyp_iot,hushallstyp_rtb,huvinkkalla,huvinkkallaalt,iakod,inkpensand,inkpenstilland,instkod10,jobbbyte,jobbyrk,kallkod,kommun,kon,lan,medbgreg,medbgreg2,medbgreg3,medbgreg4,medbgreg5,prempensand,rehabtyp,sektorgrp,sjukersgarand,sjukersinkand,sjukersviland,sjuktyp,socbidrtypf,ssyk3_2012_j16,ssyk4_2012_j16,ssykar_j16,ssykstatus_j16,studdelt,studdelttyp,studtyp,sun2020grp,sun2020grp_detalj,sun2020inr,sun2020niva,sun2020niva_old,tillpensand,yrkarbtyp} @2024"
+fields = { role = "code" }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A238, A239, A243, A245, A244, A240, A237, A220, A242, A247, A248, A249, A250, A304, A305, A309, A311, A310, A306, A303, A286, A308, A313, A314, A315, A371, A372, A376, A378, A377, A373, A370, A353, A375, A628, A629, A630, A692, A582, A600, A767, A579, A581, A169, A171, A192, A194, A193, A610, A145, A146, A410, A147, A150, A157, A56, A51, A215, A130, A131, A58, A107, A60, A135, A646, A679, A472, A136, A76, A74, A77, A75, A785, A786, A608, A671, A673, A178, A168, A155, A132, A49, A47, A48, A62, A63, A64, A65, A66, A677, A510, A181, A624, A625, A626, A508, A722, A205, A208, A210, A212, A133, A134, A466, A124, A125, A123, A122, A121, A675, A707 (in subject order)\nEach column is role code in 2023 (and 2022 where delivered) in SCB's Registerinformation export, and SCB's LISA variable list documents it in one row whose years include 2023 and 2024. The 2024 occurrences, asserted from the list's 2024 layout without a code list (#2493), defaulted to role measure. COS ruling 2026-12-03: a LISA 2022 or 2024 occurrence asserted without a code list takes the role and classification of the same column in its neighbouring years when SCB's list documents it as that column."
+
+[[statement]]
+kind = "set"
+subject = "foretag: {org_belkommun,org_instkod10,org_satekommun,org_sektorgrp,org_sni2007,org_sni2007g,org_sni2007u,org_typ,org_typbas} @2024"
+fields = { role = "code" }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nFöretag!A13, A27, A14, A29, A21, A22, A23, A30, A31 (in subject order)\nEach column is role code in 2023 (and 2022 where delivered) in SCB's Registerinformation export, and SCB's LISA variable list documents it in one row whose years include 2023 and 2024. The 2024 occurrences, asserted from the list's 2024 layout without a code list (#2493), defaulted to role measure. COS ruling 2026-12-03: a LISA 2022 or 2024 occurrence asserted without a code list takes the role and classification of the same column in its neighbouring years when SCB's list documents it as that column."
+
+[[statement]]
+kind = "set"
+subject = "arbetsstallen: {ast_ftgtyp,ast_kommun,ast_sektorgrp,ast_sni2007,ast_sni2007g,ast_sni2007u} @2024"
+fields = { role = "code" }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nArbetsställe!A24, A14, A13, A21, A22, A23 (in subject order)\nEach column is role code in 2022 and 2023 in SCB's Registerinformation export, and SCB's LISA variable list documents it in one row whose years include 2022 to 2024. The 2024 occurrences, asserted from the list's 2024 layout without a code list (#2493), defaulted to role measure. COS ruling 2026-12-03: a LISA 2022 or 2024 occurrence asserted without a code list takes the role and classification of the same column in its neighbouring years when SCB's list documents it as that column."
+
+[[statement]]
+kind = "set"
+subject = "arbetsstallen: ast_sektorkod @2022,2024"
+fields = { classification = "class/sektor/sektorkod" }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nArbetsställe!A12:F12\nAst_SektorKod is bound to class/sektor/sektorkod in 1993-2021 and 2023, and Org_SektorKod, the same company sector code (Företag!A28), in every year. SCB's list documents Ast_SektorKod in one row for 1990-2024; the 2022 and 2024 occurrences, asserted from it without a code list (#2493, #2716), carry no binding. COS ruling 2026-12-03: a LISA 2022 or 2024 occurrence asserted without a code list takes the role and classification of the same column in its neighbouring years when SCB's list documents it as that column."
+
+[[statement]]
+kind = "set"
+subject = "individer: {agi1astkommun,agi1astlan,agi2astkommun,agi2astlan,agi3astkommun,agi3astlan,astkommun,astlan,kommun,lan} @2024"
+fields = { classification = "class/lkf/lkf2025" }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A238, A239, A304, A305, A371, A372, A169, A171, A49, A48 (in subject order)\nEvery other year Y of these LISA municipality and county columns is bound to the LKF version of 1 January Y+1 (2023: class/lkf/lkf2024). The 2024 occurrences, asserted from SCB's LISA variable list without a code list (#2493), carry no binding; SCB's list documents each in one row whose years include 2023 and 2024. COS ruling 2026-12-03: a LISA 2022 or 2024 occurrence asserted without a code list takes the role and classification of the same column in its neighbouring years when SCB's list documents it as that column."
+
+[[statement]]
+kind = "set"
+subject = "foretag: {org_belkommun,org_satekommun} @2024"
+fields = { classification = "class/lkf/lkf2025" }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nFöretag!A13, A14 (in subject order)\nEvery other year Y of these LISA municipality columns is bound to the LKF version of 1 January Y+1 (2023: class/lkf/lkf2024). The 2024 occurrences, asserted from SCB's LISA variable list without a code list (#2493), carry no binding; SCB's list documents each in one row for 1990-2024. COS ruling 2026-12-03: a LISA 2022 or 2024 occurrence asserted without a code list takes the role and classification of the same column in its neighbouring years when SCB's list documents it as that column."
+
+[[statement]]
+kind = "set"
+subject = "arbetsstallen: ast_kommun @2024"
+fields = { classification = "class/lkf/lkf2025" }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nArbetsställe!A14:F14\nEvery other year Y of Ast_Kommun is bound to the LKF version of 1 January Y+1 (2023: class/lkf/lkf2024). The 2024 occurrence, asserted from SCB's LISA variable list without a code list (#2493), carries no binding; SCB's list documents the column in one row for 1990-2024. COS ruling 2026-12-03: a LISA 2022 or 2024 occurrence asserted without a code list takes the role and classification of the same column in its neighbouring years when SCB's list documents it as that column."
