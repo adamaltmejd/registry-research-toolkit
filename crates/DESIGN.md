@@ -940,10 +940,10 @@ anything derived from all of them lives no longer than its phase.**
   (#2431).
 - **NFC.** CP1252 decodes to precomposed characters only, so the fold needs no
   normalization step for the SCB export.
-- **SCB value sets.** A row's `CVID` names its value set in `Vardemangder.csv`. Items
+- **SCB value sets.** A row's `CVID` names its value set in `MonaMetaPlusVM.csv`. Items
   are interned by `ItemId` and text: the export reuses one `ItemId` for different codes,
   even within one `CVID` (a third of its ids carry more than one text). Rows without an
-  `ItemId` are told apart by their text and are undated. `VardemangderValidDates`
+  `ItemId` are told apart by their text and are undated. `vMonaMetaPlusValueDates`
   applies only the end of a code's validity (D30: at read time only; B2 ruling,
   2026-10-27). An item drops from a placed release's set only when it has dated
   intervals (all of its `ItemId`'s), none open, and the latest `ValidTo` is before the
@@ -963,24 +963,25 @@ anything derived from all of them lives no longer than its phase.**
   population whose rows disagree gets each as an alternative; resolve reports either as
   F6. A row's "no codes" beside another row's set is not an alternative (the set
   stands), and a set named by a row without a population is left out with a warning.
-- **SCB flags.** `UnikaRegisterOchVariabler` states a column's flags by register,
+- **SCB flags.** `UnikaRegisterVariabler` states a column's flags by register,
   variant, variable and column name (register names are one-to-one with `RegisterId`);
   they apply to every occurrence of that column, whatever its release (its version range
   is not used), and a column stated twice is flagged if either statement flags it. A
   column is sensitive when it is always or sometimes so (`KansligVariabel`,
   `KansligVariabelIbland`); a stated `0` is a statement, an unstated flag stays unknown.
-  `Identifierare` makes every occurrence of a listed `VarId` an identifier, beside the
-  summary's own identifiers. In any provider, a segment is sensitive or an identifier if
-  any occurrence covering it says so; under-flagging is the dangerous direction.
+  `vMonaMetaPlusIdentifieringsvariabler` makes every occurrence of a listed `VarId` an
+  identifier, beside the summary's own identifiers. In any provider, a segment is
+  sensitive or an identifier if any occurrence covering it says so; under-flagging is
+  the dangerous direction.
   Occurrences that state a flag differently raise one F6 per key. `identifier` is
   information (shown, used for disclosure); it never makes a column a row key ("Row
   keys").
-- **SCB `Timeseries` is read in C.** Its rows are series breaks, ends and replacements
+- **SCB `vMPTimeseries` is read in C.** Its rows are series breaks, ends and replacements
   of registers, variants, releases and variables: links and document references, which
   no B table holds. `Entitet` fixes what `ID1` and `ID2` are (`Register` a `RegisterId`,
   `RegisterVariant` a `RegVarID`, `RegisterVersion` a `RegVerID`, `Variabel` a `VarId`,
   `AktuellVariabel` a `CVID`; each row's `Namn` is `ID1`'s name). A `CVID` is joined by
-  id to Registerinformation's `CVID` column: the rows carrying it are one occurrence
+  id to MonaMetaPlusReg's `CVID` column: the rows carrying it are one occurrence
   (several rows differ only in population), one column of one `VarId` in one release
   (`RegVerID`) of one variant (`RegVarID`). The event is on the variable that occurrence
   resolves to, not on every piece of the `VarId` (one `VarId` can be many columns,

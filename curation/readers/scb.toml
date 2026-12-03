@@ -196,9 +196,9 @@ period = "year"
 pattern = "utjämningsår {year}"
 period = "year"
 
-# `Timeseries.csv`: events on the entity `ID1` names. A row whose `Handelse` or `Entitet`
-# is not listed here is left out and counted. Read from the 2026-03 export: `Namn` is
-# always `ID1`'s name, and each `Ersätter` row has a mirror `Ersatt av` row.
+# `vMPTimeseries.csv`: events on the entity `ID1` names. A row whose `Handelse` or
+# `Entitet` is not listed here is left out and counted. Read from the 2026-03 export:
+# `Namn` is always `ID1`'s name, and each `Ersätter` row has a mirror `Ersatt av` row.
 [timeseries.events]
 # A series break on `ID1`'s entity, published: its Beskrivning, none where that only
 # repeats the row's Namn. A notice on `ID1`'s entity, a build finding:
@@ -213,7 +213,7 @@ Avslutad = "notice"
 # RegVarID, release = RegVerID, variable = VarId) and what a succession between two of
 # them becomes: a `continues` link, or a notice on the newer one, since a release is
 # never a relation end. `cvid = true` reads the ids as a `CVID` instead: the variable of
-# the one occurrence (column of a `VarId` in one release) whose Registerinformation rows
+# the one occurrence (column of a `VarId` in one release) whose MonaMetaPlusReg rows
 # carry it; a CVID no row carries, or carried by several occurrences, is left out and
 # counted. Not
 # mapped: `Population`, `PopContext` and `VS_Class` (the export gives them no id).

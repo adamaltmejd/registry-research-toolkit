@@ -3988,21 +3988,21 @@ evidence = "SCB Registerinformation, RegVerID 7: the release is named \"Läsåre
 
 [[statement]]
 kind = "set"
-subject = "release:grundutbildning-1993/r20173"
-fields = { "period" = "LA1993..LA2024" }
-evidence = "SCB Registerinformation, RegVerID 20173: the release is named \"Läsåren 1993/1994 - 2024/2025\", a span of academic years the delivery-name grammar does not read, which left all 46 documented columns (Ar, Termin, KursKod, HskodUppg, ...) without a period."
+subject = "release:grundutbildning-1993/r20645"
+fields = { "period" = "LA1993..LA2025" }
+evidence = "SCB MonaMetaPlusReg (December 2026 export), RegVerID 20645: the release is named \"Läsåren 1993/1994 - 2025/2026\", a span of academic years the delivery-name grammar does not read, which left all 46 documented columns (Ar, Termin, KursKod, HskodUppg, ...) without a period."
 
 [[statement]]
 kind = "set"
-subject = "release:grundutbildning-poang/r20174"
-fields = { "period" = "LA1993..LA2024" }
-evidence = "SCB Registerinformation, RegVerID 20174: the release is named \"Läsåren 1993/1994 - 2024/2025\", a span of academic years the delivery-name grammar does not read, which left all 32 documented columns without a period."
+subject = "release:grundutbildning-poang/r20712"
+fields = { "period" = "LA1993..LA2025" }
+evidence = "SCB MonaMetaPlusReg (December 2026 export), RegVerID 20712: the release is named \"Läsåren 1993/1994 - 2025/2026\", a span of academic years the delivery-name grammar does not read, which left all 32 documented columns without a period."
 
 [[statement]]
 kind = "set"
-subject = "release:grundutbildning-examina/r20158"
-fields = { "period" = "LA1977..LA2024" }
-evidence = "SCB Registerinformation, RegVerID 20158: the release is named \"Läsåren 1977/1978 - 2024/2025\", a span of academic years the delivery-name grammar does not read, which left all 23 documented columns (Kar, HsKod, Namnare, ...) without a period."
+subject = "release:grundutbildning-examina/r20652"
+fields = { "period" = "LA1977..LA2025" }
+evidence = "SCB MonaMetaPlusReg (December 2026 export), RegVerID 20652: the release is named \"Läsåren 1977/1978 - 2025/2026\", a span of academic years the delivery-name grammar does not read, which left all 23 documented columns (Kar, HsKod, Namnare, ...) without a period."
 
 [[statement]]
 kind = "set"
