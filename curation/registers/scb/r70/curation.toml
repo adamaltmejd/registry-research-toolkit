@@ -1063,16 +1063,16 @@ evidence = "Maintainer ruling 2026-11-17 (#2513, relayed by the Operator): one c
 [[statement]]
 kind = "assert"
 subject = "individer: DeSO_2025 @2023..2024 where key = 'v37894'"
-fact = { entity = "occurrence", fields = { spelling = "DeSO_2025", label = "Demografiska statistikområden (DeSO)", definition = "SCB:s demografiska statistikområden som är en rikstäckande indelning som följer läns- och kommungränserna.", type = "text", length = 9, sensitive = false, identifier = false } }
+fact = { entity = "occurrence", fields = { spelling = "DeSO_2025", definition = "SCB:s demografiska statistikområden som är en rikstäckande indelning som följer läns- och kommungränserna.", type = "text", length = 9, sensitive = false, identifier = false } }
 evidence = "private:ev-3912"
-caveat = "The delivered person files carry DeSO_2025 beside the 2018 DeSO column. Label, definition, type and length follow SCB's documentation of DeSO_2025 (key v37894) on BAS Årsuppgifter 2024."
+caveat = "The delivered person files carry DeSO_2025 beside the 2018 DeSO column. Definition, type and length follow SCB's documentation of DeSO_2025 (key v37894) on BAS Årsuppgifter 2024."
 
 [[statement]]
 kind = "assert"
 subject = "arbetsstallen-deso: DeSO_2025 @2023 where key = 'v37894'"
-fact = { entity = "occurrence", fields = { spelling = "DeSO_2025", label = "Demografiska statistikområden (DeSO)", definition = "SCB:s demografiska statistikområden som är en rikstäckande indelning som följer läns- och kommungränserna.", type = "text", length = 9, sensitive = false, identifier = false } }
+fact = { entity = "occurrence", fields = { spelling = "DeSO_2025", definition = "SCB:s demografiska statistikområden som är en rikstäckande indelning som följer läns- och kommungränserna.", type = "text", length = 9, sensitive = false, identifier = false } }
 evidence = "private:ev-3912"
-caveat = "The delivered 2023 workplace files carry DeSO_2025 beside the 2018 DeSO column. Label, definition, type and length follow SCB's documentation of DeSO_2025 (key v37894) on BAS Årsuppgifter 2024."
+caveat = "The delivered 2023 workplace files carry DeSO_2025 beside the 2018 DeSO column. Definition, type and length follow SCB's documentation of DeSO_2025 (key v37894) on BAS Årsuppgifter 2024."
 
 [[statement]]
 kind = "set"
