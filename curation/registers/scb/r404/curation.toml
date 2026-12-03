@@ -3965,3 +3965,11 @@ kind = "set"
 subject = "var:deso-2025"
 fields = { label = "Demografiska statistikområden (DeSO 2025)", description = "Demografiskt statistikområde enligt SCB:s DeSO-indelning från 2025 (DeSO_2025). SCB tog fram indelningen eftersom flera av DeSO-områdena från 2018 inte längre följde de standarder som satts upp för indelningen.", tags = ["geography"] }
 evidence = "https://www.scb.se/vara-tjanster/bestall-data-och-statistik/mikrodata/aktuellt/ — 2025-11-14: SCB har tagit fram en ny DeSO-indelning (DeSO_2025) då fler faktorer har bidragit till att de DeSO-områden som skapades 2018 inte längre följer de standarder som var uppsatta.\nThe label names the division so the variable reads apart from DeSO (2018) (COS ruling 2026-12-03)."
+
+[[statement]]
+kind = "link"
+subject = "var:deso-2025"
+relation = "continues"
+object = "scb/bas/deso"
+at = "2024-01-01.."
+evidence = "BAS Årsuppgifter: SCB's export documents DeSO (2018 division) 2020-2023 and DeSO_2025 (2025 division) from 2024 under the same key v37894, one column per year: the 2025 division succeeds the 2018 one in this table. In Geografidatabasen the two are parallel columns and get no edge (COS ruling 2026-12-03, Q1-Q2; crates/DESIGN.md, temporal succession uses continues)."
