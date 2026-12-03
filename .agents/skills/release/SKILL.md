@@ -76,9 +76,9 @@ version, receipts record it and `export` relies on byte identity per version, so
 different binaries must never ship under one version. Unchanged: leave it, and the
 release ships the same version again.
 
-If `reg_export_gate/export_gate.R` changed since the previous `reg_meta/v*`, set its
-`EXPORT_GATE_VERSION` to the Rust gate's version in the same bump, so the R file never
-ships under a version it already carried.
+If `reg_export_gate/export_gate.R` changed since the previous `reg_meta/v*`, the gate
+changed: bump `crates/reg-export-gate` too even when its sources did not, and set
+`EXPORT_GATE_VERSION` to that new version, so neither gate ships a version it already carried.
 
 **Schema version check.** Compare the DDL and the single version authority with the
 previous release:
