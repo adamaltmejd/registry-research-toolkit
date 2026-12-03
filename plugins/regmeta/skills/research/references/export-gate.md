@@ -8,16 +8,16 @@ and the design in `DESIGN.md`. There is one copy of the check, there; a project 
 pinned copy of its bytes and never a variant.
 
 **Pinned version: `EXPORT_GATE_VERSION <- "0.6.1"`.** Take `export_gate.R` from the
-`reg_meta` tag the project's `reg_meta_version` names (0.6.1 is in the first `reg_meta`
-release after `v0.95.0` and later):
+`reg_meta` tag the project's `reg_meta_version` names (0.6.1 is in `reg_meta`
+`v0.96.0` and later):
 `https://raw.githubusercontent.com/adamaltmejd/registry-research-toolkit/reg_meta/vX.Y.Z/reg_export_gate/export_gate.R`.
 Check the version line in the copy; its SHA-256 goes in `PINS` in `run.R`. In that release the
 file is `de7ab3329fec35164c1a4c0bc5af7973c047e9bb58e1d70b214e17674e610817`. The default
 `aggregates` schema, version 2, is
 `4e6e88b602200f7dbf7b7e9f3bffceebcbef5cbd2fdc7d4495b6ffcba28ffe86` and its policy (internal
 name `aggregates-min5`), version 2,
-`68ea2bdf238fd0d303ac2535982f63b9112b9960aa616edeae031e648d021204`, in the first `reg_meta`
-release after `v0.95.0` and later. A newer gate
+`68ea2bdf238fd0d303ac2535982f63b9112b9960aa616edeae031e648d021204`, in `reg_meta`
+`v0.96.0` and later. A newer gate
 version is a deliberate update of this pin, not something to pick up silently.
 
 The R file imitates the Rust gate (`crates/reg-export-gate`), which is the reference and
