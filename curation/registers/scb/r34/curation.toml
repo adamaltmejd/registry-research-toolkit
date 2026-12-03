@@ -29064,3 +29064,15 @@ kind = "assert"
 subject = "individer: RAKS_HuvInkKallaAlt @1993,1994,1995,1996,1997,1998,1999,2000,2001,2002,2003,2004,2005,2006,2007,2008,2009,2010,2011,2012,2013,2014,2015,2016,2017,2018,2019,2020,2021"
 fact = { entity = "occurrence", fields = { spelling = "RAKS_HuvInkKallaAlt", label = "Huvudsaklig inkomstkälla, alternativ (RAKS)", definition = "Huvudsaklig inkomstkälla, alternativ", sensitive = false } }
 evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A813:F813\nSCB's LISA variable list documents RAKS_HuvInkKallaAlt for 1993-2021; SCB's Registerinformation export has no row for the column in any year (#2704)."
+
+[[statement]]
+kind = "set"
+subject = "arbetsstallen: ast_sektorkod @2022,2024"
+fields = { role = "code" }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nArbetsställe!A12:F12\nAst_SektorKod is the workplace's institutional sector code (classification class/sektor/sektorkod), coded in every year SCB's Registerinformation export documents. The 2022 and 2024 occurrences, asserted from SCB's LISA variable list without a code list (#2704, #2716), defaulted to role measure; a sector code is a code (COS ruling 2026-12-03)."
+
+[[statement]]
+kind = "set"
+subject = "foretag: org_sektorkod @2022,2024"
+fields = { role = "code" }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nFöretag!A28:F28\nOrg_SektorKod is the company's institutional sector code (classification class/sektor/sektorkod), coded in every year SCB's Registerinformation export documents. The 2022 and 2024 occurrences, asserted from SCB's LISA variable list without a code list (#2704, #2716), defaulted to role measure; a sector code is a code (COS ruling 2026-12-03)."
