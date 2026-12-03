@@ -554,7 +554,7 @@ The Rust binary and the R file are two implementations of one check, an exceptio
 "one implementation per contract". One case corpus (schema and candidate folder →
 expected pass or refusal code) runs against both, so their agreement is the oracle. The
 binary is the reference; `EXPORT_GATE_VERSION` in the R file is its pin, in every
-receipt: it names the binary version the R file imitates (0.6.1 today, the binary's own;
+receipt: it names the binary version the R file imitates (0.6.2 today, the binary's own;
 `crates/reg-export-gate/DESIGN.md`, "The R gate follows"). The R file may lag the
 binary; the corpus marks a case with `gate_min`, and the R run skips a case past its
 version.

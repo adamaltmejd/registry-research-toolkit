@@ -76,6 +76,10 @@ version, receipts record it and `export` relies on byte identity per version, so
 different binaries must never ship under one version. Unchanged: leave it, and the
 release ships the same version again.
 
+If `reg_export_gate/export_gate.R` changed since the previous `reg_meta/v*`, the gate
+changed: bump `crates/reg-export-gate` too even when its sources did not, and set
+`EXPORT_GATE_VERSION` to that new version, so neither gate ships a version it already carried.
+
 **Schema version check.** Compare the DDL and the single version authority with the
 previous release:
 
@@ -444,6 +448,9 @@ If the release changed `export_gate.R`, the `aggregates` schema or policy, or th
 plugin's `cell_key.R`, set their hashes in `PINS` in
 `plugins/regmeta/skills/project-setup/template/run.R` and in the `research` skill's
 `references/export-gate.md` in the same PR.
+
+The plugin's gate `PINS` and the first release it names move only here, after the tag
+exists: the plugin downloads these files from that tag, so never repin before it.
 
 ## Error recovery
 
