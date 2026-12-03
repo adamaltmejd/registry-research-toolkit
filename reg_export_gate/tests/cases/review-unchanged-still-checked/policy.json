@@ -1,0 +1,12 @@
+{
+  "format": "reg-export-gate/policy",
+  "format_version": 1,
+  "name": "trial-min11",
+  "version": 1,
+  "description": "The trial policy with a minimum of 11.",
+  "schema": {
+    "name": "trial",
+    "version": 1
+  },
+  "min_cell_count": 11
+}

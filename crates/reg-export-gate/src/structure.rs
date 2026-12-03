@@ -7,6 +7,7 @@
 //! from the Parquet types alone.
 
 use std::cell::Cell;
+use std::collections::HashMap;
 use std::fs::OpenOptions;
 use std::io::Read as _;
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -121,7 +122,7 @@ fn quiet_decoder_panics() {
 /// counted again and with their decoded size summed as they come. Anything that
 /// is not readable Parquet, a decoder panic included, is `unreadable`, with no
 /// error text kept.
-fn decode(spec: &File, bytes: Bytes) -> Result<Vec<ArrayRef>, Vec<Finding>> {
+pub(crate) fn decode(spec: &File, bytes: Bytes) -> Result<Vec<ArrayRef>, Vec<Finding>> {
     let file = spec.name.as_str();
     let refuse = |rule| Err(vec![Finding::file(rule, file)]);
     quiet_decoder_panics();
@@ -244,4 +245,27 @@ pub(crate) fn check_read(
             findings,
         })
     }
+}
+
+/// A folder's entries, each read once as staging files are (never through a
+/// link, under the byte cap), or `None` unless `folder` is a real folder
+/// holding exactly `names`, all regular files.
+pub(crate) fn read_folder(
+    folder: &Path,
+    names: &[&str],
+) -> Option<HashMap<String, Outcome<Vec<u8>>>> {
+    if !std::fs::symlink_metadata(folder).ok()?.is_dir() {
+        return None;
+    }
+    let mut files = HashMap::new();
+    for entry in std::fs::read_dir(folder).ok()? {
+        let entry = entry.ok()?;
+        let name = entry.file_name().into_string().ok()?;
+        if !entry.file_type().ok()?.is_file() || !names.contains(&name.as_str()) {
+            return None;
+        }
+        let bytes = read(&folder.join(&name));
+        files.insert(name, bytes);
+    }
+    (files.len() == names.len()).then_some(files)
 }

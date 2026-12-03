@@ -8,6 +8,7 @@ mod deliver;
 mod disclosure;
 mod export;
 mod inventory;
+mod review;
 mod schema;
 mod structure;
 
@@ -17,6 +18,7 @@ use sha2::{Digest, Sha256};
 
 pub use backstop::identifier_shape;
 pub use config::CONFIG_DIR;
+pub use review::Baseline;
 pub use schema::{Column, ColumnType, File, Policy, Role, Schema, SchemaRef};
 pub use structure::{MAX_DECODED_BYTES, MAX_FILE_BYTES, MAX_ROWS};
 
@@ -133,13 +135,20 @@ pub(crate) fn sha256_hex(bytes: &[u8]) -> String {
         })
 }
 
+/// A pass: what the review needs.
+struct Exported {
+    schema: Schema,
+    policy: Policy,
+    files: Vec<(String, Vec<u8>)>,
+}
+
 fn run(
     staging: &Path,
     output: &Path,
     schema: Option<&Path>,
     policy: Option<&Path>,
     apart_from: &[&Path],
-) -> Result<usize, Refusal> {
+) -> Result<Exported, Refusal> {
     export::check_paths(staging, output, apart_from)?;
     export::clear_output(output)?;
     let schema = schema::load_schema(schema)?;
@@ -148,8 +157,12 @@ fn run(
     let candidates = structure::check(staging, &schema)?;
     disclosure::check(&candidates, &policy)?;
     backstop::check(&candidates)?;
-    export::export(output, &schema, &policy, &candidates)?;
-    Ok(candidates.len())
+    let files = export::export(output, &schema, &policy, &candidates)?;
+    Ok(Exported {
+        schema,
+        policy,
+        files,
+    })
 }
 
 /// A panic is `internal_error`, with no message kept.
@@ -163,6 +176,7 @@ fn gate(
     output: &Path,
     schema: Option<&Path>,
     policy: Option<&Path>,
+    baseline: Option<&Baseline>,
     apart_from: &[&Path],
 ) -> Result<usize, Refusal> {
     // `out/` names the same folder as `out`, but a trailing separator makes
@@ -171,11 +185,24 @@ fn gate(
         .file_name()
         .map_or_else(|| output.to_path_buf(), |n| export::parent(output).join(n));
     let result = caught(|| run(staging, output, schema, policy, apart_from));
+    // Apart from the check: no review, or a review that fails, changes a pass.
+    let review = result.as_ref().ok().and_then(|e| {
+        caught(|| Ok(review::review(&e.schema, &e.policy, &e.files, baseline)))
+            .ok()
+            .flatten()
+            .map(|r| export::json_bytes(&r))
+    });
     let _ = caught(|| {
-        export::write_report(staging, output, apart_from, result.as_ref().err());
+        export::write_report(
+            staging,
+            output,
+            apart_from,
+            result.as_ref().err(),
+            review.as_deref(),
+        );
         Ok(())
     });
-    result
+    result.map(|e| e.files.len() - 1)
 }
 
 /// The whole gate over the complete candidate output in `staging`: the paths,
@@ -187,8 +214,10 @@ fn gate(
 /// after the paths check leaves no `output` folder (unless it held something
 /// not the gate's to clear); a refusal of the paths themselves leaves `output`
 /// as it was. The report goes to `.diagnostics/` beside `output` wherever that
-/// touches neither it nor staging, and only if staging resolves. Staging is
-/// left as it was. A panic is `internal_error`.
+/// touches neither it nor staging, and only if staging resolves; on a pass,
+/// the review beside it compares the export with `baseline`, if given
+/// (`reg_export_gate/DESIGN.md`, "Review"). The baseline never changes the
+/// result. Staging is left as it was. A panic is `internal_error`.
 ///
 /// # Errors
 ///
@@ -198,8 +227,9 @@ pub fn export_gate(
     output: &Path,
     schema: Option<&Path>,
     policy: Option<&Path>,
+    baseline: Option<&Baseline>,
 ) -> Result<usize, Refusal> {
-    gate(staging, output, schema, policy, &[])
+    gate(staging, output, schema, policy, baseline, &[])
 }
 
 /// The gate in server mode: the schema, policy and output come from the
@@ -220,6 +250,7 @@ pub fn check_project(config_dir: &Path, project: &str, staging: &Path) -> Result
         &project.output,
         Some(&project.schema),
         Some(&project.policy),
+        None,
         &[config_dir, &project.destination],
     )
 }

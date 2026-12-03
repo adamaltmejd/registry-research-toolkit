@@ -185,11 +185,25 @@ finding_keys <- function(findings) {
 
 # The gate under test: "R" (export_gate.R) or the path of a reg-export-gate
 # binary. Gives "pass" or the refusal code.
-run_gate <- function(gate_bin, staging, output, schema, policy) {
+run_gate <- function(
+  gate_bin,
+  staging,
+  output,
+  schema,
+  policy,
+  baseline = NULL
+) {
   if (identical(gate_bin, "R")) {
     return(tryCatch(
       {
-        utils::capture.output(gate$export_gate(staging, output, schema, policy))
+        utils::capture.output(gate$export_gate(
+          staging,
+          output,
+          schema,
+          policy,
+          baseline = baseline$folder,
+          baseline_receipt = baseline$receipt
+        ))
         "pass"
       },
       export_gate_refusal = function(e) e$code
@@ -202,9 +216,47 @@ run_gate <- function(gate_bin, staging, output, schema, policy) {
   if (!is.null(policy)) {
     args <- c(args, "--policy", policy)
   }
+  if (!is.null(baseline)) {
+    args <- c(
+      args,
+      "--baseline",
+      baseline$folder,
+      "--baseline-receipt",
+      baseline$receipt
+    )
+  }
   line <- system2(gate_bin, shQuote(args), stdout = TRUE, stderr = FALSE)
   # A refusal exits non-zero, which system2() records as an attribute.
   sub("^refused: ", "", as.vector(line))
+}
+
+# The case's approved export: its `candidate` passed through the same gate
+# (under its own `schema` and `policy`, else the case's) into `baseline/`,
+# beside the case's output, so the two runs share one diagnostics folder and a
+# refused case shows that no earlier review is left there. `tamper` names a
+# file that then gets one byte more. Hashes differ between the gates, so the
+# receipt named is the one this gate wrote.
+make_baseline <- function(gate_bin, root, case_dir, spec, schema, policy) {
+  staging <- file.path(root, "baseline-staging")
+  folder <- file.path(root, "baseline")
+  materialize(staging, spec$candidate)
+  own <- function(path, default) {
+    if (is.null(path)) default else file.path(case_dir, path)
+  }
+  code <- suppressWarnings(run_gate(
+    gate_bin,
+    staging,
+    folder,
+    own(spec$schema, schema),
+    own(spec$policy, policy)
+  ))
+  stopifnot(identical(code, "pass"))
+  receipt <- unname(tools::sha256sum(file.path(folder, "receipt.json")))
+  if (!is.null(spec$tamper)) {
+    path <- file.path(folder, spec$tamper)
+    writeBin(c(read_raw(path), as.raw(0L)), path)
+  }
+  list(folder = folder, receipt = receipt)
 }
 
 run_case <- function(name, gate_bin = "R") {
@@ -220,9 +272,15 @@ run_case <- function(name, gate_bin = "R") {
   }
   schema <- case_path(case_dir, case$schema)
   policy <- case_path(case_dir, case$policy)
+  baseline <- if (!is.null(case$baseline)) {
+    make_baseline(gate_bin, root, case_dir, case$baseline, schema, policy)
+  }
   staged <- file_hashes(staging)
-  code <- suppressWarnings(run_gate(gate_bin, staging, output, schema, policy))
+  code <- suppressWarnings(
+    run_gate(gate_bin, staging, output, schema, policy, baseline)
+  )
   report_path <- file.path(root, ".diagnostics", "export_gate_report.json")
+  review_path <- file.path(root, ".diagnostics", "export_gate_review.json")
   list(
     case = case,
     code = code,
@@ -231,6 +289,8 @@ run_case <- function(name, gate_bin = "R") {
     output = output,
     schema = schema,
     policy = policy,
+    baseline = baseline,
+    review_path = review_path,
     report = jsonlite::read_json(report_path),
     report_text = readChar(report_path, file.size(report_path), useBytes = TRUE)
   )
@@ -248,6 +308,61 @@ file_hashes <- function(dir) {
   tools::md5sum(paths[!dir.exists(paths)])
 }
 
+# Named lists with their names sorted, at every depth: the JSON's key order
+# is not compared.
+canonical <- function(x) {
+  if (!is.list(x)) {
+    return(x)
+  }
+  if (!is.null(names(x))) {
+    x <- x[order(names(x))]
+  }
+  lapply(x, canonical)
+}
+
+# The review is exactly its golden: the case's `expect.review` (its baseline
+# state, with the receipt the runner named, and its files), or, for a case
+# with no baseline, no baseline and every row of every file new. Its receipt
+# is the hash of the export's receipt as it landed. The golden holds row
+# numbers, schema column names and hashes only, so no value can ride in it.
+expect_review <- function(run, gate_bin, declared) {
+  expect_true(file.exists(run$review_path))
+  want <- run$case$expect$review
+  files <- if (is.null(want)) {
+    lapply(declared, function(name) {
+      path <- file.path(run$output, name)
+      n <- arrow::read_parquet(path, as_data_frame = FALSE)$num_rows
+      list(
+        name = name,
+        status = "new",
+        new = as.list(seq_len(n)),
+        changed = list(),
+        removed = list()
+      )
+    })
+  } else {
+    want$files
+  }
+  golden <- list(
+    format = "reg-export-gate/review",
+    format_version = 1L,
+    gate = list(
+      implementation = if (gate_bin == "R") "R" else "rust",
+      version = gate$EXPORT_GATE_VERSION
+    ),
+    receipt = unname(tools::sha256sum(file.path(run$output, "receipt.json"))),
+    baseline = if (!is.null(want$baseline)) {
+      c(list(receipt = run$baseline$receipt), want$baseline)
+    },
+    files = files
+  )
+  json <- jsonlite::toJSON(golden, auto_unbox = TRUE, null = "null")
+  expect_identical(
+    canonical(jsonlite::read_json(run$review_path)),
+    canonical(jsonlite::parse_json(json))
+  )
+}
+
 expect_case <- function(name, gate_bin = "R") {
   run <- run_case(name, gate_bin)
   expect <- run$case$expect
@@ -261,6 +376,10 @@ expect_case <- function(name, gate_bin = "R") {
   sentinels <- as.numeric(unlist(run$case$sentinels))
   for (n in sentinels) {
     expect_false(grepl(sprintf("%.0f", n), run$report_text, fixed = TRUE))
+    if (file.exists(run$review_path)) {
+      review <- read_raw(run$review_path)
+      expect_length(grepRaw(sprintf("%.0f", n), review, fixed = TRUE), 0L)
+    }
   }
   # Pass or refusal, staging is left as it was.
   expect_identical(listing(run$staging), sort(names(run$case$candidate)))
@@ -271,6 +390,7 @@ expect_case <- function(name, gate_bin = "R") {
   if (expect$result == "refused") {
     expect_identical(run$code, expect$code)
     expect_identical(run$report$code, expect$code)
+    expect_false(file.exists(run$review_path))
     expect_identical(
       finding_keys(run$report$findings),
       finding_keys(expect$findings)
@@ -291,6 +411,7 @@ expect_case <- function(name, gate_bin = "R") {
     ""
   )
   expect_identical(listing(run$output), sort(c(declared, "receipt.json")))
+  expect_review(run, gate_bin, declared)
   # Each exported file holds exactly the schema's columns less its check-only
   # ones, and no file the gate wrote holds a sentinel, as decimal text or as
   # little-endian int64 bytes.

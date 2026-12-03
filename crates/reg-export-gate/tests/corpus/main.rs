@@ -13,7 +13,7 @@ use std::process::{Command, Output};
 
 use bytes::Bytes;
 use parquet::file::reader::{FileReader, SerializedFileReader};
-use reg_export_gate::{Finding, RECEIPT, Refusal, VERSION, export_gate};
+use reg_export_gate::{Baseline, Finding, RECEIPT, Refusal, VERSION, export_gate};
 use serde_json::{Map, Value};
 use sha2::{Digest, Sha256};
 
@@ -213,6 +213,7 @@ struct Run {
     output: PathBuf,
     schema: Option<PathBuf>,
     policy: Option<PathBuf>,
+    baseline: Option<Baseline>,
     result: Result<usize, Refusal>,
     staged: Vec<(String, Option<Vec<u8>>)>,
 }
@@ -236,6 +237,9 @@ fn prepare(name: &str, case_dir: &Path, case: &Value, attempt: u32) -> Run {
     }
     let path = |key: &str| case[key].as_str().map(|p| case_dir.join(p));
     let (schema, policy) = (path("schema"), path("policy"));
+    let baseline = case
+        .get("baseline")
+        .map(|b| make_baseline(&root, case_dir, b, schema.as_deref(), policy.as_deref()));
     let staged = snapshot(&staging);
     Run {
         root,
@@ -243,9 +247,51 @@ fn prepare(name: &str, case_dir: &Path, case: &Value, attempt: u32) -> Run {
         output,
         schema,
         policy,
+        baseline,
         result: Ok(0),
         staged,
     }
+}
+
+/// The case's approved export: its `candidate` passed through this gate (under
+/// its own `schema` and `policy`, else the case's) into `baseline/`, beside the
+/// case's output, so the two runs share one diagnostics folder and a refused
+/// case shows that no earlier review is left there. `tamper` names a file that
+/// then gets one byte more. Hashes differ between the gates, so the receipt
+/// named is the one this gate wrote.
+fn make_baseline(
+    root: &Path,
+    case_dir: &Path,
+    spec: &Value,
+    schema: Option<&Path>,
+    policy: Option<&Path>,
+) -> Baseline {
+    let path = |key: &str| spec[key].as_str().map(|p| case_dir.join(p));
+    let (own_schema, own_policy) = (path("schema"), path("policy"));
+    let staging = root.join("baseline-staging");
+    let folder = root.join("baseline");
+    materialize::materialize(
+        &staging,
+        spec["candidate"].as_object().expect("a baseline candidate"),
+    );
+    let passed = export_gate(
+        &staging,
+        &folder,
+        own_schema.as_deref().or(schema),
+        own_policy.as_deref().or(policy),
+        None,
+    );
+    assert!(
+        passed.is_ok(),
+        "the baseline candidate is refused: {passed:?}"
+    );
+    let receipt = sha256(&std::fs::read(folder.join(RECEIPT)).expect("a receipt"));
+    if let Some(file) = spec["tamper"].as_str() {
+        let mut bytes = std::fs::read(folder.join(file)).expect("a baseline file");
+        bytes.push(0);
+        std::fs::write(folder.join(file), bytes).expect("tampered");
+    }
+    Baseline { folder, receipt }
 }
 
 fn run_case(name: &str, case_dir: &Path, case: &Value, attempt: u32) -> Run {
@@ -255,6 +301,7 @@ fn run_case(name: &str, case_dir: &Path, case: &Value, attempt: u32) -> Run {
         &run.output,
         run.schema.as_deref(),
         run.policy.as_deref(),
+        run.baseline.as_ref(),
     );
     run
 }
@@ -275,6 +322,13 @@ fn run_binary(name: &str, case_dir: &Path, case: &Value) -> (Run, Output) {
     }
     if let Some(policy) = &run.policy {
         command.arg("--policy").arg(policy);
+    }
+    if let Some(baseline) = &run.baseline {
+        command
+            .arg("--baseline")
+            .arg(&baseline.folder)
+            .arg("--baseline-receipt")
+            .arg(&baseline.receipt);
     }
     let out = command.output().expect("the binary runs");
     (run, out)
@@ -320,6 +374,11 @@ fn expect_binary(f: &mut Failures, name: &str, case_dir: &Path, case: &Value, li
     f.check(report(&run.root) == report(&library.root), || {
         "binary report differs".into()
     });
+    let review =
+        |root: &Path| std::fs::read(root.join(".diagnostics/export_gate_review.json")).ok();
+    f.check(review(&run.root) == review(&library.root), || {
+        "binary review differs".into()
+    });
     f.check(
         output_snapshot(&run.output) == output_snapshot(&library.output),
         || "binary output differs".into(),
@@ -349,6 +408,58 @@ fn kv_metadata_free(bytes: Vec<u8>) -> bool {
         .file_metadata()
         .key_value_metadata()
         .is_none()
+}
+
+fn row_count(bytes: Vec<u8>) -> usize {
+    let reader = SerializedFileReader::new(Bytes::from(bytes)).expect("an exported Parquet file");
+    usize::try_from(reader.metadata().file_metadata().num_rows()).expect("a row count")
+}
+
+/// The review is exactly its golden: the case's `expect.review` (its baseline
+/// state, with the receipt the runner named, and its files), or, for a case
+/// with no baseline, no baseline and every row of every file new. Its receipt
+/// is the hash of the export's receipt as it landed.
+/// The golden holds row numbers, schema column names and hashes only, so no
+/// value can ride in the review (a substring check would match its keys).
+fn expect_review(f: &mut Failures, case: &Value, run: &Run, declared: &[String], text: &str) {
+    let Ok(review) = serde_json::from_str::<Value>(text) else {
+        f.0.push("no review".into());
+        return;
+    };
+    let want = &case["expect"]["review"];
+    let baseline = match (&want["baseline"], &run.baseline) {
+        (Value::Object(state), Some(b)) => {
+            let mut state = state.clone();
+            state.insert("receipt".into(), b.receipt.clone().into());
+            Value::Object(state)
+        }
+        _ => Value::Null,
+    };
+    let files = if want.is_null() {
+        declared
+            .iter()
+            .map(|name| {
+                let rows = row_count(std::fs::read(run.output.join(name)).expect("a file"));
+                serde_json::json!({
+                    "name": name, "status": "new",
+                    "new": (1..=rows).collect::<Vec<_>>(), "changed": [], "removed": [],
+                })
+            })
+            .collect()
+    } else {
+        want["files"].clone()
+    };
+    let golden = serde_json::json!({
+        "format": "reg-export-gate/review",
+        "format_version": 1,
+        "gate": { "implementation": "rust", "version": VERSION },
+        "receipt": sha256(&std::fs::read(run.output.join(RECEIPT)).expect("a receipt")),
+        "baseline": baseline,
+        "files": files,
+    });
+    f.check(review == golden, || {
+        format!("review not its golden: {text}")
+    });
 }
 
 /// Collects a case's failures.
@@ -415,6 +526,7 @@ fn expect_pass(
     case: &Value,
     run: &Run,
     report: &Value,
+    review: &str,
 ) {
     if let Err(refusal) = &run.result {
         f.0.push(format!("refused {refusal:?}"));
@@ -440,6 +552,7 @@ fn expect_pass(
     f.check(listing(&run.output) == want, || {
         format!("output holds {:?}", listing(&run.output))
     });
+    expect_review(f, case, run, &declared, review);
     // The export holds the checked data only: no key-value metadata and none
     // of the bytes the candidate carried beside its values.
     let hidden = hidden_strings(case["candidate"].as_object().expect("a candidate"));
@@ -526,6 +639,11 @@ fn expect_case(name: &str, case_dir: &Path, case: &Value) -> Vec<String> {
         .join("export_gate_report.json");
     let report_text = std::fs::read_to_string(report_path).unwrap_or_default();
     let report: Value = serde_json::from_str(&report_text).unwrap_or(Value::Null);
+    let review_path = run
+        .root
+        .join(".diagnostics")
+        .join("export_gate_review.json");
+    let review_text = std::fs::read_to_string(&review_path).unwrap_or_default();
     for value in author_strings(candidate, run.schema.as_deref())
         .into_iter()
         .chain(hidden_strings(candidate))
@@ -555,15 +673,18 @@ fn expect_case(name: &str, case_dir: &Path, case: &Value) -> Vec<String> {
         || format!("report not its golden: {report_text}"),
     );
     // Sentinel truths reach neither the report nor any file the gate wrote.
-    let written: Vec<(String, Vec<u8>)> =
-        std::iter::once(("report".to_owned(), report_text.clone().into_bytes()))
-            .chain(
-                output_snapshot(&run.output)
-                    .into_iter()
-                    .flatten()
-                    .filter_map(|(name, bytes)| bytes.map(|b| (name, b))),
-            )
-            .collect();
+    let written: Vec<(String, Vec<u8>)> = [
+        ("report".to_owned(), report_text.clone().into_bytes()),
+        ("review".to_owned(), review_text.clone().into_bytes()),
+    ]
+    .into_iter()
+    .chain(
+        output_snapshot(&run.output)
+            .into_iter()
+            .flatten()
+            .filter_map(|(name, bytes)| bytes.map(|b| (name, b))),
+    )
+    .collect();
     for (value, needles) in sentinel_needles(case) {
         for (name, bytes) in &written {
             f.check(!needles.iter().any(|n| holds(bytes, n)), || {
@@ -577,8 +698,9 @@ fn expect_case(name: &str, case_dir: &Path, case: &Value) -> Vec<String> {
     });
     if refused {
         expect_refused(&mut f, case, &run, &report);
+        f.check(!review_path.exists(), || "a review on a refusal".into());
     } else {
-        expect_pass(&mut f, name, case_dir, case, &run, &report);
+        expect_pass(&mut f, name, case_dir, case, &run, &report, &review_text);
     }
     expect_binary(&mut f, name, case_dir, case, &run);
     f.0

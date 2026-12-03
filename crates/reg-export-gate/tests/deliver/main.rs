@@ -124,6 +124,7 @@ fn a_file_replaced_after_the_check_refuses() {
             &other,
             Some(&schemas.join("trial.schema.json")),
             Some(&schemas.join("trial.policy.json")),
+            None,
         ),
         Ok(2)
     );
@@ -168,6 +169,7 @@ fn an_output_configured_inside_the_destination_overlaps() {
             &output,
             Some(&schemas.join("trial.schema.json")),
             Some(&schemas.join("trial.policy.json")),
+            None,
         ),
         Ok(2)
     );
