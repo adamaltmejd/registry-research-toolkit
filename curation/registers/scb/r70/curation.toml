@@ -1059,3 +1059,35 @@ kind = "set"
 subject = "set:geografiska-koordinater"
 fields = { "description" = "Nordlig och östlig koordinat för fastigheter och adresser. Koordinaterna anges i koordinatsystemet RT90 (2003–2007) respektive Sweref 99 TM (2018–2023)." }
 evidence = "Maintainer ruling 2026-11-17 (#2513, relayed by the Operator): one curated set-level description covers a set; a member gets a short addition only where it really differs; set members get no generated default description.\n\nMedlemmarna är nord- och östkoordinater för fastighet eller adress; koordinatsystemet byts från RT90 till Sweref 99 TM.\ncatalog:variable_text:28983:12053:12054\ncatalog:variable_text:28984:12053:12054\ncatalog:variable_text:29003:17532:17533\ncatalog:variable_text:29004:17532:17533"
+
+[[statement]]
+kind = "assert"
+subject = "individer: DeSO_2025 @2023..2024 where key = 'v37894'"
+fact = { entity = "occurrence", fields = { spelling = "DeSO_2025", label = "Demografiska statistikområden (DeSO)", definition = "SCB:s demografiska statistikområden som är en rikstäckande indelning som följer läns- och kommungränserna.", type = "text", length = 9, sensitive = false, identifier = false } }
+evidence = "private:ev-3912"
+caveat = "The delivered person files carry DeSO_2025 beside the 2018 DeSO column. Label, definition, type and length follow SCB's documentation of DeSO_2025 (key v37894) on BAS Årsuppgifter 2024."
+
+[[statement]]
+kind = "assert"
+subject = "arbetsstallen-deso: DeSO_2025 @2023 where key = 'v37894'"
+fact = { entity = "occurrence", fields = { spelling = "DeSO_2025", label = "Demografiska statistikområden (DeSO)", definition = "SCB:s demografiska statistikområden som är en rikstäckande indelning som följer läns- och kommungränserna.", type = "text", length = 9, sensitive = false, identifier = false } }
+evidence = "private:ev-3912"
+caveat = "The delivered 2023 workplace files carry DeSO_2025 beside the 2018 DeSO column. Label, definition, type and length follow SCB's documentation of DeSO_2025 (key v37894) on BAS Årsuppgifter 2024."
+
+[[statement]]
+kind = "set"
+subject = "individer: deso_2025 @2023..2024"
+fields.variable = "deso-2025"
+evidence = "DeSO_2025 is SCB's 2025 DeSO division, a different division from DeSO (2018), and it sits beside the 2018 column in the same table-year, so it is its own variable (COS ruling 2026-12-03, Q1).\nprivate:ev-3912"
+
+[[statement]]
+kind = "set"
+subject = "arbetsstallen-deso: deso_2025 @2023"
+fields.variable = "deso-2025"
+evidence = "DeSO_2025 is SCB's 2025 DeSO division, a different division from DeSO (2018), and it sits beside the 2018 column in the same table-year, so it is its own variable (COS ruling 2026-12-03, Q1).\nprivate:ev-3912"
+
+[[statement]]
+kind = "set"
+subject = "var:deso-2025"
+fields = { label = "Demografiska statistikområden (DeSO 2025)", description = "Demografiskt statistikområde enligt SCB:s DeSO-indelning från 2025 (DeSO_2025). SCB tog fram indelningen eftersom flera av DeSO-områdena från 2018 inte längre följde de standarder som satts upp för indelningen.", tags = ["geography"] }
+evidence = "https://www.scb.se/vara-tjanster/bestall-data-och-statistik/mikrodata/aktuellt/ — 2025-11-14: SCB har tagit fram en ny DeSO-indelning (DeSO_2025) då fler faktorer har bidragit till att de DeSO-områden som skapades 2018 inte längre följer de standarder som var uppsatta.\nThe label names the division so the variable reads apart from DeSO (2018) (COS ruling 2026-12-03)."

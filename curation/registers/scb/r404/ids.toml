@@ -65,6 +65,7 @@ public = "bas"
 "bsyssstat-fel" = ["Preliminära månadsuppgifter: BSyssStat_Fel"]
 "cfar-nummer" = ["Preliminära månadsuppgifter: CfarNr"]
 "deso" = ["Årsuppgifter: DeSO"]
+"deso-2025" = ["Årsuppgifter: DeSO_2025"]
 "ekonomiskt-bistand" = ["Preliminära månadsuppgifter: ISOCB"]
 "ekonomiskt-stod" = ["Preliminära månadsuppgifter: InkKalla8"]
 "enskild-naringsverksamhet-overskott" = ["Slutliga månadsuppgifter: NOVERSK"]

@@ -3953,3 +3953,15 @@ kind = "set"
 subject = "var:foretagets-namn"
 fields.identifier = true
 evidence = "Identifier: Företagets namn names a firm or other organisation (legal unit, employer, owner or respondent); a variable naming a unit is an identifier (maintainer ruling 2026-11-27, #2677: flag every unit-naming variable, flag-more only). Provider definition: \"Företagets namn enl FDB\""
+
+[[statement]]
+kind = "set"
+subject = "arsuppgifter: deso_2025 @2024"
+fields.variable = "deso-2025"
+evidence = "https://www.scb.se/vara-tjanster/bestall-data-och-statistik/mikrodata/aktuellt/ — 2025-11-14: SCB har tagit fram en ny DeSO-indelning (DeSO_2025) då fler faktorer har bidragit till att de DeSO-områden som skapades 2018 inte längre följer de standarder som var uppsatta.\nSCB's export documents DeSO_2025 on Årsuppgifter 2024 under the same key (v37894) as DeSO 2020-2023, but it is SCB's 2025 division, a different division from DeSO (2018): the same division is the same variable in every register, so it leaves deso, which ends at 2023 (COS ruling 2026-12-03, Q2)."
+
+[[statement]]
+kind = "set"
+subject = "var:deso-2025"
+fields = { label = "Demografiska statistikområden (DeSO 2025)", description = "Demografiskt statistikområde enligt SCB:s DeSO-indelning från 2025 (DeSO_2025). SCB tog fram indelningen eftersom flera av DeSO-områdena från 2018 inte längre följde de standarder som satts upp för indelningen.", tags = ["geography"] }
+evidence = "https://www.scb.se/vara-tjanster/bestall-data-och-statistik/mikrodata/aktuellt/ — 2025-11-14: SCB har tagit fram en ny DeSO-indelning (DeSO_2025) då fler faktorer har bidragit till att de DeSO-områden som skapades 2018 inte längre följer de standarder som var uppsatta.\nThe label names the division so the variable reads apart from DeSO (2018) (COS ruling 2026-12-03)."
