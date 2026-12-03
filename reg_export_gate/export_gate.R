@@ -1423,7 +1423,12 @@ export_gate <- local({
       say("  written with receipt.json to ", output)
       return(invisible("pass"))
     }
-    write_report(report_dir, "refused", stopped$code, stopped$findings)
+    reported <- write_report(
+      report_dir,
+      "refused",
+      stopped$code,
+      stopped$findings
+    )
     write_review(report_dir, NULL)
     say("export gate ", EXPORT_GATE_VERSION, ": refused (", stopped$code, ")")
     for (f in stopped$findings) {
@@ -1441,8 +1446,13 @@ export_gate <- local({
         message = paste0(
           "export gate refused (",
           stopped$code,
-          "); report in ",
-          file.path(diagnostics, REPORT)
+          ")",
+          # Only a report this run wrote: an older one may sit there.
+          if (isTRUE(reported)) {
+            paste0("; report in ", file.path(diagnostics, REPORT))
+          } else {
+            "; no report written"
+          }
         ),
         call = NULL,
         code = stopped$code
