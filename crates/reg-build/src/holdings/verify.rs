@@ -331,7 +331,10 @@ pub(super) fn distinct(
         for id in query.query_map([], |r| r.get::<_, String>(0))? {
             let id = id?;
             if ids.contains(&id) && !allowed.contains(&id) {
-                return Err("holdings_semantic_collision: supplemental public id overwrites reference entity".into());
+                return Err(format!(
+                    "holdings:id={id}: holdings_semantic_collision: supplemental public id overwrites reference entity"
+                )
+                .into());
             }
         }
     }
