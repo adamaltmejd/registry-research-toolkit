@@ -7,12 +7,12 @@ is the `reg_export_gate/` folder of the toolkit repository
 and the design in `DESIGN.md`. There is one copy of the check, there; a project holds a
 pinned copy of its bytes and never a variant.
 
-**Pinned version: `EXPORT_GATE_VERSION <- "0.6.1"`.** Take `export_gate.R` from the
-`reg_meta` tag the project's `reg_meta_version` names (0.6.1 is in `reg_meta`
+**Pinned version: `EXPORT_GATE_VERSION <- "0.6.2"`.** Take `export_gate.R` from the
+`reg_meta` tag the project's `reg_meta_version` names (0.6.2 is in `reg_meta`
 `v0.96.0` and later):
 `https://raw.githubusercontent.com/adamaltmejd/registry-research-toolkit/reg_meta/vX.Y.Z/reg_export_gate/export_gate.R`.
 Check the version line in the copy; its SHA-256 goes in `PINS` in `run.R`. In that release the
-file is `de7ab3329fec35164c1a4c0bc5af7973c047e9bb58e1d70b214e17674e610817`. The default
+file is `b021e9da84e9c0483452d3085a51b9ad9577f719412e0923a2b446a8dc2654b1`. The default
 `aggregates` schema, version 2, is
 `4e6e88b602200f7dbf7b7e9f3bffceebcbef5cbd2fdc7d4495b6ffcba28ffe86` and its policy (internal
 name `aggregates-min5`), version 2,
@@ -23,7 +23,7 @@ version is a deliberate update of this pin, not something to pick up silently.
 The R file imitates the Rust gate (`crates/reg-export-gate`), which is the reference and
 can be ahead of it. A schema or policy that uses a field a gate predates is refused as
 `setup` (`schema_invalid`, `policy_invalid`), so on MONA use only pairs the R version
-accepts: 0.6.1 accepts everything the shipped schemas and policies use.
+accepts: 0.6.2 accepts everything the shipped schemas and policies use.
 
 ## What the project holds
 
