@@ -868,6 +868,23 @@ export_gate <- local({
     done <- TRUE
   }
 
+  # Writes `x` as JSON to `path` without writing through what is there: into a
+  # new file of a random name beside it, which then replaces the entry at
+  # `path` (a planted link is replaced, never followed). Stops on failure.
+  write_json_beside <- function(x, path) {
+    fresh <- tempfile(".export-gate-", tmpdir = dirname(path))
+    # Sys.readlink() is NA for no entry, "" for one that is not a link.
+    link <- Sys.readlink(fresh)
+    if (file.exists(fresh) || (!is.na(link) && nzchar(link))) {
+      stop("temporary name taken")
+    }
+    on.exit(unlink(fresh))
+    write_json(x, fresh)
+    if (!file.rename(fresh, path)) {
+      stop("not replaced")
+    }
+  }
+
   # Best effort: a report that cannot be written does not change the result.
   write_report <- function(dir, result, code, findings) {
     if (!requireNamespace("jsonlite", quietly = TRUE)) {
@@ -876,7 +893,7 @@ export_gate <- local({
     tryCatch(
       {
         dir.create(dir, showWarnings = FALSE)
-        write_json(
+        write_json_beside(
           list(
             gate_version = EXPORT_GATE_VERSION,
             result = result,
@@ -906,7 +923,7 @@ export_gate <- local({
         unlink(path)
         # Removed first, even where jsonlite is missing.
         if (!is.null(review) && requireNamespace("jsonlite", quietly = TRUE)) {
-          write_json(review, path)
+          write_json_beside(review, path)
         }
         invisible(TRUE)
       },

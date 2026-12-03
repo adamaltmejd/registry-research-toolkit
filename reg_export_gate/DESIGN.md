@@ -720,7 +720,9 @@ version.
   folder `.export-gate-<random>` (hidden on Unix only) the gate creates beside `output`,
   which one `file.rename()` turns into `output`; so only the output folder's parent must
   be writable, and the new folder is on its volume. On any failure the gate removes its
-  own new folder whole. Staging is never moved or changed.
+  own new folder whole. Staging is never moved or changed. The report and the review go
+  the same way: a new file of a random name beside them, renamed over the entry, so a
+  link planted at their name is replaced, never written through.
 - **No values in output.** Rules, schema file and column names and positions only. An
   unexpected R error is reported by its condition class, and an R warning refuses
   (`internal_warning`) rather than printing, since R and Arrow messages can quote a

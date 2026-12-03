@@ -250,7 +250,15 @@ fn verify(baseline: &Baseline) -> Option<(Value, HashMap<String, Vec<u8>>)> {
     let Outcome::Ok(bytes) = structure::read(&folder.join(RECEIPT)) else {
         return None;
     };
+    // The hash first: nothing the receipt says is read before it is the one
+    // approved.
+    if sha256_hex(&bytes) != baseline.receipt {
+        return None;
+    }
     let doc: Value = serde_json::from_slice(&bytes).ok()?;
+    if doc.get("format").and_then(Value::as_str) != Some("reg-export-gate/receipt") {
+        return None;
+    }
     let listed: Vec<(String, String)> = doc
         .get("files")?
         .as_array()?
@@ -266,18 +274,14 @@ fn verify(baseline: &Baseline) -> Option<(Value, HashMap<String, Vec<u8>>)> {
     if names.iter().collect::<HashSet<_>>().len() != names.len() {
         return None;
     }
-    // Read again, as one listing: the receipt that names the files is the
+    // Read again, as one listing: the receipt beside the files must be the
     // one hashed.
     let mut read = structure::read_folder(folder, &names)?;
     let mut ok = |name: &str| match read.remove(name) {
         Some(Outcome::Ok(bytes)) => Some(bytes),
         _ => None,
     };
-    let receipt = ok(RECEIPT)?;
-    if sha256_hex(&receipt) != baseline.receipt || receipt != bytes {
-        return None;
-    }
-    if doc.get("format").and_then(Value::as_str) != Some("reg-export-gate/receipt") {
+    if ok(RECEIPT)? != bytes {
         return None;
     }
     let mut files = HashMap::new();
