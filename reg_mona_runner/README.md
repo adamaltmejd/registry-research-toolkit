@@ -19,18 +19,24 @@ working directory or from the path in `REG_EXTRACT_CONFIG`:
 {
   "steward": "<the steward id, as in the order's provenance.steward>",
   "base": "<the export root>",
-  "odbc": { "dsn": "<DSN>" },
+  "odbc": {
+    "Driver": "ODBC Driver 18 for SQL Server",
+    "Server": "MONASQL",
+    "Database": "P1105",
+    "Trusted_Connection": "Yes"
+  },
   "fetch_rows": 1000000
 }
 ```
 
 `odbc` holds the `DBI::dbConnect(odbc::odbc(), ...)` arguments, all strings; the script
-adds `encoding = "UTF-8"` and `bigint = "character"`. Name either a DSN, as above, or a
-driver and server, as in `{ "Driver": "<driver>", "Server": "<server>", "Database":
-"<database>", "Trusted_Connection": "Yes" }`, never both: a DSN takes precedence, and a
-`Driver` beside it is ignored. The driver must be installed where the runner runs, which
-on MONA can be another machine than the interactive session (`odbc::odbcListDrivers()`
-under the same `Rscript` or `R CMD BATCH` shows which). A missing or malformed file stops
+adds `encoding = "UTF-8"` and `bigint = "character"`. The runners need Microsoft's
+"ODBC Driver 18 for SQL Server" or later and refuse any other driver with exit code 2,
+naming the driver they got. Name the driver as above, not a `dsn`: MONA's DSNs name the
+legacy "SQL Server" driver, and a DSN takes precedence over a `Driver` beside it. The
+driver must be installed where the runner runs, which on MONA can be another machine
+than the interactive session (`odbc::odbcListDrivers()` under the same `Rscript` or
+`R CMD BATCH` shows which). A missing or malformed file stops
 the run with exit code 2 before any order.
 
 `fetch_rows`, optional, is how many rows the runner fetches at a time (100,000 when

@@ -42,6 +42,16 @@ with the orders. Run steps are in [README.md](README.md).
   default waits for a lock forever, and a census query blocked behind another session's
   lock ran 90 hours on MONA (2026-12) with no output. A query blocked longer fails like
   any other (error 1222); a long scan that is running is never cut short.
+- **ODBC Driver 18 for SQL Server or later** (maintainer, 2026-12-07). A connection
+  through another driver is refused at connect (exit 2), naming the driver, its
+  version and the `odbc` setting to change (`DBI::dbGetInfo()`: the driver library
+  must be `msodbcsql`, major version 18 or more). The legacy Windows "SQL Server"
+  driver that MONA's DSNs name failed a row whose long column (`varchar(max)` and the
+  like) came before an ordinary one (SQLSTATE 07009, P1105 2026-11-24), and describes
+  `date`, `datetime2` and `varchar(max)` as down-level types (`nvarchar(10)`,
+  `nvarchar(19)`, `text`), which hides real view metadata drift. Driver 18 connects
+  on MONA with its defaults (encryption on, no `TrustServerCertificate`; probe
+  2026-12-07). There is no legacy path before v1.
 - **One copy of what the scripts share** (#2680). `extract.R` and `census.R` are each
   uploaded alone, so neither can source a helper file on MONA. Their shared helpers
   (configuration, console, package install, SQL quoting) and the rules the census reads
@@ -371,21 +381,15 @@ Choices behind the table:
 - **A decimal goes by its declared precision**, a schema fact, so a column's Stata type
   never depends on its rows: up to 15 digits fit a double, a wider decimal stays exact
   as text. Parquet keeps decimal128 at the column's own precision and scale.
-- **Dates and date-times are fetched as ISO text** (`CONVERT` styles 23 and 121), so
-  every driver returns them alike. The legacy Windows "SQL Server" driver, which a
-  DSN may name, returns `datetime2` and `date` as text of its own, and a `CAST` of
-  `datetime` to text is `Jan  1 2026  4:33PM`. The runner then reads the text: a
-  date-time is a time of no zone, written as UTC. A `.dta` `%tc` value is whole
+- **Dates and date-times are fetched as ISO text** (`CONVERT` styles 23 and 121).
+  Read raw, ODBC Driver 18 returns a `datetime` as an R date-time whose fraction
+  carries float error (`13:45:06.787` as `13:45:06.786999`, MONA probe 2026-12-07),
+  and a `CAST` of `datetime` to text is `Jan  1 2026  4:33PM`. The runner reads the
+  text: a date-time is a time of no zone, written as UTC. A `.dta` `%tc` value is whole
   milliseconds since 1960, computed exactly. CSV keeps every digit, trailing zeros
-  dropped (found on MONA, 2026-11-23: the DSN's driver returned `datetime2` as text,
-  which Arrow refused as a UTC timestamp).
-- **Long text columns are selected last.** The legacy driver reads a long value
-  (`nvarchar(max)`, `ntext`; a `char`/`varchar`/`text` column fetched as
-  `nvarchar(max)`; in a CSV order also `xml`, `image` and `varbinary(max)`) only after
-  every other column of the row, and a SELECT with one
-  before an ordinary column fails with SQLSTATE 07009, Invalid Descriptor Index. The
-  extract selects them last and puts each fetched chunk back in the order's column
-  order (found on MONA, 2026-11-24: P1105's `swecov_sos_dors`, `ULORSAK varchar(max)`).
+  dropped. Likewise text is fetched as `nvarchar` (read raw, `varchar` holding a
+  Latin-1 `Å` arrives as an invalid string) and `decimal` as text (read raw, a
+  `decimal(18,0)` arrives as a double and loses digits).
 - **A time finer than the format holds is cut, and the console says so.** `datetime2`
   holds 100 ns and system timestamps usually fill all seven digits; Parquet's
   timestamp holds a microsecond and Stata's `%tc` a millisecond. Refusing them would

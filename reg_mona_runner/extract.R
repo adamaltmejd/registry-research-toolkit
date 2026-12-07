@@ -45,7 +45,7 @@ options(echo = FALSE) # R CMD BATCH: keep the script out of the .Rout (non-inter
 # names. Closed keys: `steward` (the manifest's provenance.steward this deployment
 # serves), `base` (the export root holding orders/, orders/archive/ and
 # export_data/, and census.R's census/) and `odbc` (the DBI::dbConnect arguments
-# for odbc::odbc(), all strings, such as dsn, Driver, Server and Database), and
+# for odbc::odbc(), all strings: Driver, Server, Database, Trusted_Connection), and
 # optionally `fetch_rows` (rows per fetch, and so per Parquet row group;
 # FETCH_ROWS when absent) and `census` (census.R's settings, which census.R
 # checks; extract.R ignores them). Read in main(), once the packages are in place.
@@ -96,7 +96,10 @@ read_config <- function() {
       )
     )
     tryCatch(
-      DBI::dbExecute(con, paste("SET LOCK_TIMEOUT", LOCK_TIMEOUT_MS)),
+      {
+        driver_check(DBI::dbGetInfo(con), path)
+        DBI::dbExecute(con, paste("SET LOCK_TIMEOUT", LOCK_TIMEOUT_MS))
+      },
       error = function(e) {
         try(DBI::dbDisconnect(con), silent = TRUE)
         stop(e)
@@ -105,6 +108,45 @@ read_config <- function() {
     con
   }
   cfg
+}
+
+# The runners read through Microsoft's "ODBC Driver 18 for SQL Server" or later
+# (maintainer, 2026-12-07; no legacy support before v1). The legacy Windows "SQL
+# Server" driver, which a DSN on MONA names, fails a row whose long column comes
+# before an ordinary one (SQLSTATE 07009) and describes date, datetime2 and
+# varchar(max) as down-level types. `info` is DBI::dbGetInfo() of the connection:
+# drivername is the driver's library (msodbcsql18.dll, libmsodbcsql-18.so) and
+# driver.version its version ("18.07.0002"). A refusal is a "runner_driver"
+# condition, whose message the caller prints as the headline (connect_failure).
+driver_check <- function(info, path) {
+  name <- if (is_string(info$drivername)) info$drivername else "unknown"
+  version <- if (is_string(info$driver.version)) info$driver.version else ""
+  major <- suppressWarnings(as.integer(sub("[.].*", "", version)))
+  if (grepl("msodbcsql", name, ignore.case = TRUE) && !is.na(major) && major >= 18L) {
+    return(invisible())
+  }
+  stop(structure(
+    class = c("runner_driver", "error", "condition"),
+    list(
+      message = paste0(
+        "the ODBC driver is ", name, if (nzchar(version)) paste0(" ", version),
+        "; the runner needs \"ODBC Driver 18 for SQL Server\" or later: in ", path,
+        " set \"odbc\" to {\"Driver\": \"ODBC Driver 18 for SQL Server\", \"Server\": ...,",
+        " \"Database\": ..., \"Trusted_Connection\": \"Yes\"}, without \"dsn\""
+      ),
+      call = NULL
+    )
+  ))
+}
+
+# The console headline of a failed connection: a driver refusal's own message,
+# otherwise the SQLSTATE only (the driver's message goes to the error block).
+connect_failure <- function(e) {
+  if (inherits(e, "runner_driver")) {
+    conditionMessage(e)
+  } else {
+    paste0("cannot connect to the database", sqlstate(e))
+  }
 }
 
 # Rows per fetch when the steward configuration names no `fetch_rows`.
@@ -1292,14 +1334,16 @@ check_format <- function(file, types, format) {
   }
 }
 
-# A selected column as T-SQL text around `@col`. Text the client would fetch in
-# its code page (char, varchar, text) is fetched as nvarchar, so it arrives as
-# UTF-8 whatever MONA's code page; decimal and numeric are fetched as text, so
-# an 18-digit id never passes through a double. Dates and date-times are fetched
-# as ISO text in an explicit style (23: YYYY-MM-DD; 121: YYYY-MM-DD HH:MM:SS and
-# the type's fractional digits, none for datetime2(0)), so every driver returns
-# them alike: the legacy "SQL Server" driver returns datetime2 and date as text
-# of its own, and a plain CAST of datetime gives "Jan  1 2026  4:33PM".
+# A selected column as T-SQL text around `@col`. Each form is needed under ODBC
+# Driver 18 too (probed on MONA, 2026-12-07). Text the client would fetch in its
+# code page (char, varchar, text) is fetched as nvarchar, so it arrives as UTF-8
+# whatever MONA's code page: read raw, a Latin-1 "A-ring" arrives as an invalid
+# string. decimal and numeric are fetched as text: read raw, a decimal(18,0) is a
+# double and an 18-digit id loses digits. Dates and date-times are fetched as ISO
+# text in an explicit style (23: YYYY-MM-DD; 121: YYYY-MM-DD HH:MM:SS and the
+# type's fractional digits, none for datetime2(0)): read raw, a datetime is a
+# POSIXct whose fraction carries float error (.787 as .786999), and a plain CAST
+# of datetime gives "Jan  1 2026  4:33PM".
 select_expr <- function(type, max_length) {
   if (type == "date") {
     return("CONVERT(nvarchar(10), @col, 23) AS @col")
@@ -1525,26 +1569,8 @@ check_codes <- function(file, types) {
 
 # One batch per file: the SELECT is assembled server-side from QUOTENAME()d
 # identifiers and run by sp_executesql with the filter bounds as parameters,
-# bound from R.
-# Whether a column is fetched as a long value: nvarchar(max) or ntext, and in a
-# CSV order xml, image and varbinary(max), which the legacy driver exposes as
-# ntext and image. That driver reads such a column only after every other column
-# of the row, so a SELECT with one before an ordinary column fails with SQLSTATE
-# 07009, Invalid Descriptor Index (P1105 on MONA, 2026-11-24). A max length reads
-# as -1 (CHARACTER_MAXIMUM_LENGTH), text, ntext and image as 2^31 - 1.
-fetched_long <- function(type, max_length) {
-  unbounded <- is.na(max_length) | max_length < 0L
-  type %in% c("text", "ntext", "xml", "image") |
-    (type %in% STRING_TYPES & (unbounded | max_length > 4000L)) |
-    (type == "varbinary" & unbounded)
-}
-
-# The extract's SELECT, its long columns last (fetched_long); `fetched` is the
-# order's column positions in SELECT order, which extract_file() undoes.
+# bound from R. Columns come in the order's order.
 select_batch <- function(file, types) {
-  n <- length(file$columns)
-  long <- fetched_long(types$type[seq_len(n)], types$max_length[seq_len(n)])
-  fetched <- c(which(!long), which(long))
   selected <- lapply(
     seq_along(file$columns),
     function(j) {
@@ -1559,13 +1585,11 @@ select_batch <- function(file, types) {
     }
   )
   where <- filter_where(file, types)
-  batch <- sql_batch(
-    c("N'SELECT '", sql_join(selected[fetched], "N', '"), sql_from(file), where$sql),
+  sql_batch(
+    c("N'SELECT '", sql_join(selected, "N', '"), sql_from(file), where$sql),
     where$declared,
     where$params
   )
-  batch$fetched <- fetched
-  batch
 }
 
 # The count of the rows the extract of `file` will write: its own filter, one
@@ -2049,8 +2073,6 @@ extract_file <- function(con, file, types, format, out, progress) {
     if (ncol(chunk) != n) {
       refuse("extract", what, " returned an unexpected column count")
     }
-    # Back to the order's column order.
-    chunk <- chunk[order(batch$fetched)]
     for (j in which(file$lopnr)) {
       chunk[[j]] <- lopnr_digits(chunk[[j]], types$type[j], file$columns[j], what, rows)
     }
@@ -2452,8 +2474,8 @@ connection <- function(db) {
       refuse("setup", db$failed, detail = db$failed_detail)
     }
     db$con <- tryCatch(config$connect(), error = function(e) {
-      db$failed <- paste0("cannot connect to the database", sqlstate(e))
-      db$failed_detail <- conditionMessage(e)
+      db$failed <- connect_failure(e)
+      db$failed_detail <- if (!inherits(e, "runner_driver")) conditionMessage(e)
       refuse("setup", db$failed, detail = db$failed_detail)
     })
   }
