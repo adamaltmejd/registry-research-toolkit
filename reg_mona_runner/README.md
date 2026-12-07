@@ -220,7 +220,15 @@ A `census` object in the steward's `extract-config.json` (`extract.R` ignores it
   holdings build report's `census_keys`. `lopnr: true`
   marks an SCB löpnummer, grouped as `extract.R` writes it (`001` and `1` are one key).
   A key on an object the census does not select, or naming a column it lacks, stops the
-  run with exit 2.
+  run with exit 2. The key's columns are profiled for the int64 key shape.
+- `lopnr` and `packed`, optional: the columns the steward's `[[lopnr]]` and `[[packed]]`
+  entries mark, copied from the build report's `census_lopnr` (`{schema, table,
+  column}`) and `census_packed` (the same plus `separator`). Only these columns (and
+  key columns) get the int64 key shape, and only `packed` columns the separator
+  profile, for their own separator: the census looks for no other key or packed
+  column. A marked column missing from both lists shows in the build's worklist as
+  unprofiled. One the census does not select, or a missing column, stops the run with
+  exit 2.
 - `periods`, optional: the declared period columns, each with its `encoding` (`year`,
   `yyyymm`, `yyyymmdd` or `date`, as in an order), copied from the holdings build
   report's `census_periods`. Only these columns get rows per year in
@@ -270,18 +278,12 @@ A `census` object in the steward's `extract-config.json` (`extract.R` ignores it
 Years are published only for declared period columns, and a table that is new in a
 delivery has no declaration when the census first runs. If the delivery documents
 already name a new multi-year table and its year column, add it to `periods` before the
-run, and the first run counts its years. Otherwise the run still publishes, for every
-undeclared column, its `values` count and, for number columns, `not_read:year`,
-`not_read:yyyymm` and `not_read:yyyymmdd` (text columns add `not_read:date`): the
-non-null values that do not read under that encoding. No years are published. A column
-with `not_read` 0 under an encoding is a candidate period column; for `year` it also
-needs `not_year4` 0, or any whole-number identifier qualifies. A native date or
-datetime column has no `not_read` and is a candidate by its storage type (`date`
-encoding).
+run, and the first run counts its years. Otherwise the census publishes nothing that
+points to the period column: it profiles date shapes on declared period columns only.
 
 The person updating the steward's `holdings.toml` for the new tables asks the user which
-column and encoding hold each new multi-year table's period, suggesting the candidates
-and what the documents say. With that answer and the documents' years the entry is
+column and encoding hold each new multi-year table's period, with what the documents
+say. With that answer and the documents' years the entry is
 complete, and the next census run, with the column added to `periods`, counts the
 years, and the holdings build after that rerun compares them with the authored delivery
 years. Spell tables are skipped: the census counts spell start years and a spell can

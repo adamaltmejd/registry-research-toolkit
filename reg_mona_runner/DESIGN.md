@@ -519,11 +519,17 @@ columns, 2026-11-26) and the storage query a coordinator ran by hand.
   selected schemas whose objects the holder never redefines in place ("Fingerprint and
   reuse"; steward knowledge, such as SCB's `dbo` in P1105), optional `keys`, the
   declared row keys as physical columns per table, each column with its `lopnr` mark,
-  and optional `periods`, the declared period columns, each `{schema, table, column,
-  encoding}` with one of `extract.R`'s encodings. The holdings build report lists both
-  (`census_keys`, `census_periods`, "Steward facts" in the crates design) and the
-  steward copies them in. A malformed object, a key or period column on an object the
-  selection does not hold or naming a column it lacks, or a period encoding the
+  optional `periods`, the declared period columns, each `{schema, table, column,
+  encoding}` with one of `extract.R`'s encodings, optional `lopnr`, the columns the
+  steward's `[[lopnr]]` entries mark, each `{schema, table, column}`, and optional
+  `packed`, the columns its `[[packed]]` entries mark, each `{schema, table, column,
+  separator}`. The holdings build report lists all four (`census_keys`,
+  `census_periods`, `census_lopnr`, `census_packed`, "Steward facts" in the crates
+  design) and the steward copies them in. `keys` alone does not cover the marks: a
+  key lists the columns of a declared row key only, and a `[[lopnr]]` column outside
+  every row key (SWECOV's workplace and organisation keys beside the person key) is
+  in `lopnr` alone. A malformed object, a key, period, lopnr or packed column on an
+  object the selection does not hold or naming a column it lacks, or a period encoding the
   column's storage cannot be read under (`extract.R`'s refusal), is exit 2 before any
   scan.
   Output goes under `<base>/census/`, so the census needs no path setting of its own.
@@ -544,17 +550,23 @@ columns, 2026-11-26) and the storage query a coordinator ran by hand.
   text columns grew from 24 to 49, `Hreg_Reg_1993_2022`, 42 million rows, 6:14). So **only what the holdings build reads is
   counted** ("Steward facts" in the crates design); a fact for a later consumer (#2674's
   text-date field, a `.dta` order's 16-digit check) adds its measures when that consumer
-  is built, and the next run counts them as a new measure version. Per column:
+  is built, and the next run counts them as a new measure version. And a column is
+  profiled only for what the steward has declared of it (maintainer, 2026-12-07): the
+  census discovers no key and no packed column. Which columns are SCB löpnummer keys
+  is the catalog's identifier flags and the steward's `[[lopnr]]` ruling; whether a
+  column holds several codes is the documents' (a comma does not tell text from a
+  separator), and packed columns are rare (mostly Socialstyrelsen's). Per column:
   - every storage: `nulls`, and in `census.csv` `values`, the non-null values, from the
     exact `rows` and `nulls` (a published 0 there means the column is empty, which
     `rows` and `nulls`, each rounded, cannot show);
-  - numeric storage: `not_bigint`, values `TRY_CAST(… AS bigint)` refuses (on integer
+  - on a key column (`keys`) or a `[[lopnr]]` one (`lopnr`), the int64 key shape.
+    Numeric storage: `not_bigint`, values `TRY_CAST(… AS bigint)` refuses (on integer
     storage, `bit` to `bigint`, it is 0 by the type and recorded without SQL); `not_whole`
     (`decimal`, `numeric`, `money`, `float`, `real`), values with a fraction;
     `beyond_exact`, only on approximate storage (`float`, `real`), values at or beyond
     2^53 (2^24 for `real`), where distinct keys may have merged (an exact `bigint` or
     `decimal` beyond 2^53 is a valid int64);
-  - text storage (legacy `text` and `ntext` read as `(max)`): `not_digits`,
+    Text storage (legacy `text` and `ntext` read as `(max)`): `not_digits`,
     `leading_zeros`, `spaces` and `not_bigint`, `extract.R`'s int64 rule under
     `Latin1_General_BIN2` (so `[0-9]` is ASCII only and no collation reads a full-width
     hyphen as a minus): text is cast to bigint from at most 40 characters, a signed
@@ -575,17 +587,17 @@ columns, 2026-11-26) and the storage query a coordinator ran by hand.
     Text read as `date` follows the session's `DATEFORMAT` and language, as
     `extract.R`'s filter does; both run under the coordinator's login on MONA.
     Date and date-time storage needs no shape: it is its type;
-  - separators, for text storage where two codes and a separator fit (a declared
-    length of 3 or more, or `(max)`): per candidate separator, named `space`, `comma`,
-    `semicolon`, `pipe`, `slash` and `plus`, `contains:<name>`, the values holding it
+  - separators, on a `[[packed]]` column of text storage (`packed`), for its own
+    separator if it is a candidate the census names (`space`, `comma`, `semicolon`,
+    `pipe`, `slash`, `plus`; another is not profiled, and the build lists the column
+    as unprofiled): `contains:<name>`, the values holding it
     (a `char` value without its padding); `empty_token:<name>`, those holding it at the
     start or end or twice in a row (an empty code, which breaks the separator contract
     whatever the codes are); and `not_split:<name>`, the non-null values that do not
     split on it into nonempty tokens of ASCII letters and digits (an empty token, or
-    another character; a single token splits cleanly). `not_split` is a heuristic for
-    proposals only: catalog codes may hold punctuation (`A.1`), which it counts as a
-    failure. The census reads no catalog, so it counts this shape, and the holdings
-    build judges the variable.
+    another character; a single token splits cleanly). The build refuses the entry on
+    a positive `empty_token`; `not_split` is a heuristic for review only, since catalog
+    codes may hold punctuation (`A.1`), which it counts as a failure.
 
   A count that does not apply to the storage is absent. Observed values, minimums,
   maximums and value sets are never collected (ruling 2026-11-14: they go to project
@@ -673,7 +685,9 @@ columns, 2026-11-26) and the storage query a coordinator ran by hand.
   read again when the declared period columns or the years' version changed. A measure
   no longer counted (fewer wanted than the state holds, such as a state from before the
   2026-12 measure cut) is dropped from the state without a scan, so an older census's
-  finished objects are reused. An object in the state that
+  finished objects are reused. A column newly declared (a key, a period, a `lopnr`
+  or `packed` mark) adds its measures through the same partial scan, unless the state
+  already holds them. An object in the state that
   the selection no longer holds is reported as dropped and its file deleted. A row
   count is read only when the rule needs it: a whole scan takes it from its own
   profile query, which selects `COUNT_BIG(*)` beside the measures.
@@ -776,10 +790,11 @@ columns, 2026-11-26) and the storage query a coordinator ran by hand.
 3. The storage export and the census file pass the platform's export review and are
    committed to the steward repository with the new label, pinned (`reg-build pin`).
 4. The holdings build reads them. An existing `[[lopnr]]` or `[[packed]]` entry the census
-   contradicts refuses the build. Everything else is a worklist: proposed `[[lopnr]]` and
-   `[[packed]]` entries, period encodings that do not read, years that disagree with
-   `delivery`, duplicate keys, objects without a current profile and keys not yet
-   checked, with the `census_keys` and `census_periods` lists to copy into the settings ("Steward facts" in the
+   contradicts refuses the build. Everything else is a worklist: period encodings that
+   do not read, years that disagree with `delivery`, duplicate keys, objects without a
+   current profile, keys not yet checked and marked columns not yet profiled, with the
+   `census_keys`, `census_periods`, `census_lopnr` and `census_packed` lists to copy
+   into the settings ("Steward facts" in the
    crates design). A reviewed steward PR commits the entries it accepts; nothing is
    applied automatically (ruling 5).
 5. `reg-build diff --holdings` against the previous build shows what changed.

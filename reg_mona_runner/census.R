@@ -5,9 +5,10 @@ options(echo = FALSE) # R CMD BATCH: keep the script out of the .Rout (non-inter
 #
 # Lists the objects the steward's settings select (views first) from
 # INFORMATION_SCHEMA, and profiles every column of every selected object by its
-# storage type: nulls, the int64 key shape extract.R needs and separators; the
-# date encodings and years of each declared period column; and the duplicate
-# rows of each declared row key. Exact results go to a state folder that stays on
+# storage type: nulls of every column; the int64 key shape extract.R needs on
+# key and [[lopnr]] columns, the separator profile on [[packed]] columns, the
+# date encodings and years on declared period columns; and the duplicate rows of
+# each declared row key. Exact results go to a state folder that stays on
 # MONA; a rerun scans only what changed. It writes two files to export:
 # storage_export.csv (the nine INFORMATION_SCHEMA.COLUMNS fields the holdings
 # build reads) and census.csv (names, measures and counts, every count rounded
@@ -529,8 +530,11 @@ is_names <- function(x, empty_ok = FALSE) {
 # `types` (the objects selected), optional `exclude_prefixes` (object names
 # left out), `stable_schemas` (selected schemas whose objects the holder never
 # redefines in place, "Fingerprint and reuse" in DESIGN.md), `keys` (declared
-# row keys, copied from the holdings build report's census_keys) and `periods`
-# (declared period columns with their encodings, from its census_periods).
+# row keys, copied from the holdings build report's census_keys), `periods`
+# (declared period columns with their encodings, from its census_periods),
+# `lopnr` (the columns the steward's [[lopnr]] entries mark, from census_lopnr)
+# and `packed` (the columns its [[packed]] entries mark, with their separators,
+# from census_packed).
 read_census <- function(census) {
   bad <- function(...) paste0("census settings: ", ...)
   if (is.null(census)) {
@@ -539,7 +543,10 @@ read_census <- function(census) {
   if (!is_object(census) || anyDuplicated(names(census))) {
     return(bad("\"census\" is not a JSON object"))
   }
-  known <- c("delivery", "schemas", "types", "exclude_prefixes", "stable_schemas", "keys", "periods")
+  known <- c(
+    "delivery", "schemas", "types", "exclude_prefixes", "stable_schemas", "keys", "periods",
+    "lopnr", "packed"
+  )
   unknown <- setdiff(names(census), known)
   if (length(unknown)) {
     return(bad("unknown field(s) ", paste(unknown, collapse = ", ")))
@@ -626,6 +633,13 @@ read_census <- function(census) {
   if (anyDuplicated(declared[c("schema", "table", "column")])) {
     return(bad("a period column is declared twice"))
   }
+  lopnr <- marked_columns(census$lopnr, "lopnr", character())
+  packed <- marked_columns(census$packed, "packed", "separator")
+  for (problem in list(lopnr, packed)) {
+    if (is.character(problem)) {
+      return(bad(problem))
+    }
+  }
   list(
     delivery = census$delivery,
     schemas = unlist(census$schemas),
@@ -633,8 +647,38 @@ read_census <- function(census) {
     exclude_prefixes = as.character(unlist(prefixes)),
     stable_schemas = as.character(unlist(stable)),
     keys = parsed,
-    periods = declared
+    periods = declared,
+    lopnr = lopnr,
+    packed = packed
   )
+}
+
+# A settings list of marked columns, {"schema", "table", "column"} plus the
+# `extra` string fields (a packed column's one-character "separator"), as a
+# data frame, or a message.
+marked_columns <- function(x, field, extra) {
+  fields <- c("schema", "table", "column", extra)
+  out <- as.data.frame(stats::setNames(rep(list(character()), length(fields)), fields))
+  x <- if (is.null(x)) list() else x
+  if (!is_array(x)) {
+    return(paste0("\"", field, "\" is not a list"))
+  }
+  for (i in seq_along(x)) {
+    m <- x[[i]]
+    if (!is_object(m) || !setequal(names(m), fields) || anyDuplicated(names(m)) ||
+      !is_name(m$schema) || !is_name(m$table) || !is_name(m$column) ||
+      !all(vapply(m[extra], function(s) is_string(s) && nchar(s, "chars") == 1L, TRUE))) {
+      return(paste0(
+        field, " ", i, ": not {", paste0("\"", fields, "\"", collapse = ", "), "}",
+        if (length(extra)) " with a one-character separator"
+      ))
+    }
+    out[i, ] <- m[fields]
+  }
+  if (anyDuplicated(out[c("schema", "table", "column")])) {
+    return(paste0("a ", field, " column is listed twice"))
+  }
+  out
 }
 
 empty_periods <- function() {
@@ -721,30 +765,34 @@ count_where <- function(condition) paste0("COUNT_BIG(CASE WHEN ", condition, " T
 ZERO <- "0"
 
 # The measures of a column stored as `type`, of declared `max_length` (-1: a (max)
-# type), named as census.csv names them. Only measures the holdings build reads
-# are counted (crates/reg-build/src/holdings/census.rs); a measure that does not
-# apply to the storage is absent. The date shapes are counted on a declared
-# period column only (`period`), the one column the build reads them for; the
-# separators only where two codes and a separator fit (a declared length of 3
-# or more).
-measures_for <- function(type, max_length = NA_integer_, period = FALSE) {
+# type), named as census.csv names them. Only what the holdings build reads is
+# counted (crates/reg-build/src/holdings/census.rs), and only on the columns the
+# steward has declared it for: the date shapes on a declared period column
+# (`period`), the int64 key shape on a key column or a [[lopnr]]-marked one
+# (`id`), the separator profile of a [[packed]] column's own separator
+# (`separator`). No column is profiled to discover a key or a packed column: the
+# catalog's identifier flags say which columns are keys, and a comma does not
+# tell text from a separator. A measure that does not apply to the storage is
+# absent.
+measures_for <- function(type, max_length = NA_integer_, period = FALSE, id = FALSE,
+                         separator = NA_character_) {
   text <- type %in% STRING_TYPES
   padded <- type %in% c("char", "nchar")
   m <- c(nulls = count_where("@col IS NULL"))
-  if (type %in% INTEGER_TYPES) {
+  if (id && type %in% INTEGER_TYPES) {
     # TRY_CAST of an integer to bigint never fails.
     m["not_bigint"] <- ZERO
-  } else if (type %in% c(EXACT_TYPES, FLOAT_TYPES)) {
+  } else if (id && type %in% c(EXACT_TYPES, FLOAT_TYPES)) {
     m["not_bigint"] <- count_where("@col IS NOT NULL AND TRY_CAST(@col AS bigint) IS NULL")
     m["not_whole"] <- count_where("@col <> ROUND(@col, 0, 1)")
   }
-  if (type %in% FLOAT_TYPES) {
+  if (id && type %in% FLOAT_TYPES) {
     # At or beyond 2^53 (2^24 for real) distinct keys may have merged.
     m["beyond_exact"] <- count_where(
       if (type == "real") "ABS(@col) >= 16777216E0" else "ABS(@col) >= 9007199254740992E0"
     )
   }
-  if (text) {
+  if (id && text) {
     m["not_bigint"] <- count_where(paste0("@col IS NOT NULL AND ", TEXT_BIGINT, " IS NULL"))
     # A value that converts but changes representation: extract.R reads a
     # leading zero or -0 away. A value it refuses (01X) is no change, only a
@@ -766,9 +814,11 @@ measures_for <- function(type, max_length = NA_integer_, period = FALSE) {
     m["not_digits"] <- count_where(paste0(
       UNSIGNED, " COLLATE Latin1_General_BIN2 LIKE N'%[^0-9]%' OR ", UNSIGNED, " = N''"
     ))
-    if (is.na(max_length) || max_length < 0L || max_length >= 3L) {
-      m <- c(m, separator_measures(padded))
-    }
+  }
+  # A separator the census has no name for is not profiled: the build lists the
+  # column as unprofiled.
+  if (text && !is.na(separator) && separator %in% SEPARATORS) {
+    m <- c(m, separator_measures(padded, names(SEPARATORS)[match(separator, SEPARATORS)]))
   }
   if (period) c(m, date_measures(type, is_long(max_length))) else m
 }
@@ -796,15 +846,16 @@ date_measures <- function(type, long) {
   m
 }
 
-# Per candidate separator, for text: the values holding it, those with an empty
-# token (the separator at the start or end, or twice in a row), and the non-null
-# values that do not split on it into tokens of ASCII letters and digits (a
-# heuristic for proposals only). A char value is read without its padding.
-separator_measures <- function(padded) {
+# Per separator named in `which` (a packed column's own), for text: the values
+# holding it, those with an empty token (the separator at the start or end, or
+# twice in a row; the build refuses the [[packed]] entry on any), and the
+# non-null values that do not split on it into tokens of ASCII letters and
+# digits (a heuristic, for review only). A char value is read without its padding.
+separator_measures <- function(padded, which) {
   v <- if (padded) "RTRIM(@col)" else "@col"
   bin <- function(x) paste0(x, " COLLATE Latin1_General_BIN2")
   m <- character()
-  for (name in names(SEPARATORS)) {
+  for (name in which) {
     s <- SEPARATORS[[name]]
     code <- utf8ToInt(s)
     holds <- paste0("CHARINDEX(N'", s, "', ", bin(v), ") > 0")
@@ -980,9 +1031,9 @@ select_columns <- function(listing, settings) {
   cols
 }
 
-# Why the declared keys or period columns cannot be checked (one on an object
-# the census does not select, a column it lacks, or a period encoding its
-# storage cannot be read under, as extract.R refuses it), or NULL.
+# Why the declared keys, period, lopnr or packed columns cannot be checked (one
+# on an object the census does not select, a column it lacks, or a period
+# encoding its storage cannot be read under, as extract.R refuses it), or NULL.
 declared_problem <- function(settings, cols) {
   periods <- settings$periods
   for (i in seq_len(nrow(periods))) {
@@ -998,6 +1049,20 @@ declared_problem <- function(settings, cols) {
     }
     if (is.null(period_key(p$encoding, cols$data_type[at]))) {
       return(paste0(where, ": ", p$column, " (", cols$data_type[at], ") cannot be read as ", p$encoding))
+    }
+  }
+  for (field in c("lopnr", "packed")) {
+    marked <- settings[[field]]
+    for (i in seq_len(nrow(marked))) {
+      m <- marked[i, ]
+      where <- paste0("census ", field, " on ", m$schema, ".", m$table)
+      at <- cols$table_schema == m$schema & cols$table_name == m$table
+      if (!any(at)) {
+        return(paste0(where, ": no selected object of that name"))
+      }
+      if (!m$column %in% cols$column_name[at]) {
+        return(paste0(where, ": no column ", m$column))
+      }
     }
   }
   for (k in settings$keys) {
@@ -1179,9 +1244,27 @@ expected_measures <- function(obj, periods) {
   do.call(rbind, c(list(data.frame(column = character(), measure = character(), version = integer())), parts))
 }
 
-# The measure templates of the object's column `j`.
+# The measure templates of the object's column `j`, by its declarations
+# (mark_columns).
 column_measures <- function(obj, j, periods) {
-  measures_for(obj$data_type[j], obj$character_maximum_length[j], obj$column_name[j] %in% periods$column)
+  measures_for(
+    obj$data_type[j], obj$character_maximum_length[j],
+    period = obj$column_name[j] %in% periods$column, id = obj$id[j], separator = obj$separator[j]
+  )
+}
+
+# The object's columns with what the settings declare of each: `id`, a column of
+# a declared key or marked [[lopnr]]; `separator`, a [[packed]] column's
+# separator (NA otherwise).
+mark_columns <- function(obj, settings, keys) {
+  mine <- function(marked) {
+    marked[marked$schema == obj$table_schema[1] & marked$table == obj$table_name[1], , drop = FALSE]
+  }
+  key_columns <- unlist(lapply(keys, `[[`, "columns"))
+  obj$id <- obj$column_name %in% c(key_columns, mine(settings$lopnr)$column)
+  packed <- mine(settings$packed)
+  obj$separator <- packed$separator[match(obj$column_name, packed$column)]
+  obj
 }
 
 # The exact counts of `pending` (column, measure) pairs, one scan per BATCH,
@@ -1632,8 +1715,9 @@ main <- function() {
   states <- vector("list", nrow(objects))
   for (i in seq_len(nrow(objects))) {
     obj <- cols[members[[i]], ]
-    label <- paste0(obj$table_schema[1], ".", obj$table_name[1])
     keys <- Filter(function(k) k$schema == obj$table_schema[1] && k$table == obj$table_name[1], settings$keys)
+    obj <- mark_columns(obj, settings, keys)
+    label <- paste0(obj$table_schema[1], ".", obj$table_name[1])
     periods <- settings$periods[
       settings$periods$schema == obj$table_schema[1] & settings$periods$table == obj$table_name[1],
       c("column", "encoding")

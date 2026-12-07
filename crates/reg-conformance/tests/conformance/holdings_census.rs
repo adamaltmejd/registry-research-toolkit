@@ -10,14 +10,14 @@ use crate::common::steward::{edit, install_census, locked_copy};
 
 #[test]
 fn census_worklist_and_settings_lists() {
-    // Fails if the report's `census` worklist, `census_keys` or `census_periods` change
-    // shape or content (the coordinator copies the two lists into extract-config.json,
-    // and a reviewed steward PR works from the worklist), or if verify refuses a census
-    // the build admitted. `expected.json` is derived by hand from the fixture:
-    // identifier columns that convert and are unmarked (Received_Id is marked), Pool's
-    // Code as the one coded text column with one clean separator, Pool's years 2017 to
-    // 2019 against its authored 2017..2020, Owners' duplicate key, Pool's key the census
-    // has not checked, Part A failed and Part B absent.
+    // Fails if the report's `census` worklist or its four settings lists change shape or
+    // content (the coordinator copies the lists into extract-config.json, and a reviewed
+    // steward PR works from the worklist), if the worklist proposes `[[lopnr]]` or
+    // `[[packed]]` entries again, or if verify refuses a census the build admitted.
+    // `expected.json` is derived by hand from the fixture: Pool's years 2017 to 2019
+    // against its authored 2017..2020, Owners' duplicate key, Pool's key the census has
+    // not checked, Part A failed and Part B absent; the one marked column, Pool's
+    // Received_Id, and the one packed column, Pool's Late (space).
     let dir = Scratch::new("holdings-census").unwrap();
     let root = locked_copy(dir.path()).unwrap();
     // Code as text, so the coded column can be packed.
@@ -43,7 +43,13 @@ fn census_worklist_and_settings_lists() {
     .ok();
     let expected = read_json(&holdings_case().join("census/expected.json")).unwrap();
     let report = read_json(&report).unwrap();
-    for key in ["census", "census_keys", "census_periods"] {
+    for key in [
+        "census",
+        "census_keys",
+        "census_periods",
+        "census_lopnr",
+        "census_packed",
+    ] {
         assert_eq!(report[key], expected[key], "{key}");
     }
     verify_holdings(&out, &holdings.base, &holdings.root).ok();
