@@ -395,16 +395,26 @@ impl ResolvedOccurrence {
 
 /// Split used occurrences with classification windows into parts (#2749). The parts of
 /// one column must stay apart in its segments, so every used occurrence of the same
-/// table, release and folded column that overlaps them is cut at the same days, and at
-/// each other's bounds: a segment then holds whole parts that agree or disagree on each
-/// day alone, and an overlapping unbound listing does not join the editions into one
-/// unclassified segment.
-fn split_classification_windows(resolved: Vec<ResolvedOccurrence>) -> Vec<ResolvedOccurrence> {
+/// table, delivery ([`Deliveries::of`], the grouping segments use) and folded column that
+/// overlaps them is cut at the same days, and at each other's bounds: a segment then
+/// holds whole parts that agree or disagree on each day alone, and an overlapping
+/// unbound listing does not join the editions into one unclassified segment.
+fn split_classification_windows(
+    resolved: Vec<ResolvedOccurrence>,
+    delivered: &Deliveries,
+    tables: &[ResolvedTable],
+) -> Vec<ResolvedOccurrence> {
     let mut groups: BTreeMap<(usize, Option<usize>, String), Vec<usize>> = BTreeMap::new();
     for (i, r) in resolved.iter().enumerate() {
         if r.status == "used" {
+            // The delivery segment construction groups by, so a listing it puts beside
+            // a windowed one is cut with it.
             groups
-                .entry((r.table, r.release, fold_identity(&r.occurrence.column)))
+                .entry((
+                    r.table,
+                    delivered.of(tables, r),
+                    fold_identity(&r.occurrence.column),
+                ))
                 .or_default()
                 .push(i);
         }
@@ -440,8 +450,12 @@ fn split_classification_windows(resolved: Vec<ResolvedOccurrence>) -> Vec<Resolv
                             .map(|w| w.period.clone()),
                     );
                     for (start, last) in bounds {
+                        // An open end has no next day to cut at.
+                        let next = next_iso_day(&last);
+                        if next != last {
+                            days.insert(next);
+                        }
                         days.insert(start);
-                        days.insert(next_iso_day(&last));
                     }
                 }
                 for &j in &component {
@@ -900,7 +914,7 @@ fn resolve_pass(
         }
         resolved.push(entry);
     }
-    let mut resolved = split_classification_windows(resolved);
+    let mut resolved = split_classification_windows(resolved, &delivered, &tables);
     for (i, t) in tables.iter_mut().enumerate() {
         t.spans = match bound(&t.table) {
             Some(b) => vec![b],
@@ -1936,7 +1950,7 @@ impl Deliveries {
         }
         let mut containing = self.primaries[r.table]
             .iter()
-            .filter(|(p, _)| covers(p, span(r)))
+            .filter(|(p, _)| covers(p, whole_span(r)))
             .map(|(_, x)| *x);
         match (containing.next(), containing.next()) {
             (Some(x), None) => Some(x),

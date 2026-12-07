@@ -3824,16 +3824,17 @@ occurrence (`classification_windows`); a frame input that states them is refused
 one that states `classification` is, and the field stage merges the lists of
 independent window statements. Resolve then publishes the occurrence as one part per
 window and per unbound remainder of its period (after the T1 clamp, whose cut days take
-no part), in time order. Every used occurrence of the same table, release and folded
-column that overlaps a windowed one is cut at the same days, and all of them at each
-other's bounds, so an overlapping listing that spans a switch cannot join the editions
-into one segment: each segment then holds parts that agree or disagree on its days
-alone. Each part keeps the source occurrence's identity, locator and every other field,
-so assignments, ledger anchors, statements and provenance still address the whole
-occurrence, and rules that rank or contest occurrences (the latest occurrence, the
-neighbouring owner, the default description, T1) see the whole one. A part's published
-period carries the rule `classification-window` with the source period as the losing
-value, and its classification the claim of the window that holds it. Segments split
+no part), in time order. Every used occurrence of the same table, delivery and folded
+column (the grouping segments use) that overlaps a windowed one is cut at the same
+days, and all of them at each other's bounds, so an overlapping listing that spans a
+switch cannot join the editions into one segment: each segment then holds parts that
+agree or disagree on its days alone. Each part keeps the source occurrence's identity,
+locator and every other field, so assignments, ledger anchors, statements and
+provenance still address the whole occurrence, and rules that rank or contest
+occurrences (the latest occurrence, the neighbouring owner, the default description,
+T1) see the whole one. A part's published period carries the rule
+`classification-window` with the source period as the losing value, and its
+classification the claim of the window that holds it. Segments split
 where the version changes, so `segments` shows a per-period classification, and an
 order gets one entry per run of one version (an edition that recurs in disjoint runs
 gets one per run), each naming its version. A switch that changes only the
