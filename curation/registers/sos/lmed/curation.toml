@@ -1513,3 +1513,11 @@ kind = "set"
 subject = "set:specialistutbildningskod"
 fields = { "description" = "Kod från registret över legitimerad hälso- och sjukvårdspersonal (HOSP) som anger förskrivarens specialistkompetens. Koderna 1, 2 och 3 anger förskrivarens senast, näst senast respektive tredje senast genomförda specialistutbildning." }
 evidence = "Maintainer ruling 2026-11-17 (#2513, relayed by the Operator): one curated set-level description covers a set; a member gets a short addition only where it really differs; set members get no generated default description.\n\nGemensam definition; ordningen avgör vilken utbildning koden avser.\ncatalog:variable_text:63877:12965:2932897\ncatalog:variable_text:63878:12965:2932897\ncatalog:variable_text:63879:12965:2932897"
+
+# Classification bindings (#2556).
+
+[[statement]]
+kind = "set"
+subject = "lmed-vara: atc"
+fields = { classification = "class/atc/atc" }
+evidence = "catalog/source/Socialstyrelsen/Metadata Läkemedelsregistret (LMED)_webb.xlsx: Metadata_variabler row 62\nThe definition reads 'ATC-kod enligt Världshälsoorganisationen, WHO. Klassifikationskod för gruppering av läkemedel i fem nivåer'.\nApplicability comes only from occurrence set classification statements naming exact versions (crates/DESIGN.md, Value sets and classifications); #2556 binds Socialstyrelsen occurrences that lie wholly within one edition (COS 2026-12-07: whole occurrences only)."
