@@ -2977,3 +2977,25 @@ kind = "set"
 subject = "var:fastnr"
 fields.identifier = true
 evidence = "Identifier: Fastighetsnummer identifies a property or dwelling (maintainer ruling 2026-11-28, #2677: property and dwelling keys are identifiers; flag-more only). Provider definition: \"Lopnr till fastighet\""
+
+# Classification bindings (#2556): whole occurrences within one edition. ULORSAK,
+# MORSAK1-12 and KAP17 span ICD editions; MORSAK13-48 and the covid ULORSAK and ICDKODER
+# are coded in the ICD of the year with ICD-11 declared from 2027. They stay unbound (#2749).
+
+[[statement]]
+kind = "set"
+subject = "dors: kap19"
+fields = { classification = "class/icd/icd-10-se" }
+evidence = "catalog/source/Socialstyrelsen/Metadata_Dödsorsaksregistret (DORS)_webb.xlsx: 'Metadata - Variabelnivå' row 17\nKAP19 holds a code from chapter 19 of ICD-10 and starts 1997; the link column names WHO's ICD-10 browser. KAP22 (ICD-11 chapter 22) takes over from 2027.\nSocialstyrelsen, Dödsorsaker 2008 (art.nr 2010-4-31, https://www.socialstyrelsen.se/contentassets/f9e7f32bb38b448280a3259028b563f9/2010-4-31.pdf) p.68-69: causes of death from 1997 are coded in ICD-10. DORS is coded centrally, so the switch has no regional exception. The workbook notes (ULORSAK) that DORS does not use the Swedish ICD-10 extension codes: its codes are WHO base codes, a subset of ICD-10-SE (#1908).\nApplicability comes only from occurrence set classification statements naming exact versions (crates/DESIGN.md, Value sets and classifications); #2556 binds Socialstyrelsen occurrences that lie wholly within one edition (COS 2026-12-07: whole occurrences only)."
+
+[[statement]]
+kind = "set"
+subject = "cov-dors-hermes: kap19"
+fields = { classification = "class/icd/icd-10-se" }
+evidence = "catalog/source/Socialstyrelsen/Metadata_Dödsorsaksregistret (DORS)_webb.xlsx: 'Metadata - Variabelnivå' row 232\nThe covid-19 subset starts 2020; KAP19 holds a code from chapter 19 of ICD-10 and links WHO's ICD-10 browser.\nSocialstyrelsen, Dödsorsaker 2008 (art.nr 2010-4-31, https://www.socialstyrelsen.se/contentassets/f9e7f32bb38b448280a3259028b563f9/2010-4-31.pdf) p.68-69: causes of death from 1997 are coded in ICD-10. DORS is coded centrally, so the switch has no regional exception. The workbook notes (ULORSAK) that DORS does not use the Swedish ICD-10 extension codes: its codes are WHO base codes, a subset of ICD-10-SE (#1908).\nApplicability comes only from occurrence set classification statements naming exact versions (crates/DESIGN.md, Value sets and classifications); #2556 binds Socialstyrelsen occurrences that lie wholly within one edition (COS 2026-12-07: whole occurrences only)."
+
+[[statement]]
+kind = "set"
+subject = "dors: kap22"
+fields = { classification = "class/icd/icd-11-se" }
+evidence = "catalog/source/Socialstyrelsen/Metadata_Dödsorsaksregistret (DORS)_webb.xlsx: 'Metadata - Variabelnivå' row 18\nKAP22 holds a code from chapter 22 of ICD-11 (injuries and poisonings) when the underlying cause is external; its Data från cell is 2027 with no end, and its link names WHO's ICD releases. The source declares the column ahead of the switch, as KAP19 (ICD-10, from 1997) followed KAP17 (to 1996).\nApplicability comes only from occurrence set classification statements naming exact versions (crates/DESIGN.md, Value sets and classifications); #2556 binds Socialstyrelsen occurrences that lie wholly within one edition (COS 2026-12-07: whole occurrences only)."

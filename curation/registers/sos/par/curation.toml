@@ -1885,3 +1885,59 @@ kind = "set"
 subject = "par-ov-lakemedel: var:sekvensnr-lt"
 fields.row_key = true
 evidence = "Row key (COS ruling 2026-11-17, DESIGN Row keys): a par-ov-lakemedel row is one drug administration of one care contact. IDNR identifies the contact (PAR_OV row 38: link variable of the flerfil files) and SEKVENSNR_LT numbers the drug administrations within it (PAR_OV row 66: sekvensnummer i flerfil), so the two together identify a row.\ncatalog/source/Socialstyrelsen/Metadata_Patientregistret (PAR)_webb.xlsx: 'Metadata - Variabelnivå' rows 38, 66."
+
+# Classification bindings (#2556): whole occurrences within one edition.
+
+[[statement]]
+kind = "set"
+subject = "par-ov: {hdia,ekod1,ekod2}"
+fields = { classification = "class/icd/icd-10-se" }
+evidence = "catalog/source/Socialstyrelsen/Metadata_Patientregistret (PAR)_webb.xlsx: 'Metadata - Variabelnivå' rows 36, 22, 23 (in subject order)\nThe link column names Socialstyrelsen's ICD-10 page for each; every occurrence starts 1997. The öppen vård ICD column (row 37, 1997-2000) holds only 10 (ICD-10) and 0 (no main diagnosis), so these years carry no other edition. DIAGNOS (row 17) is a string that can also hold ATC codes and stays unbound (#2749).\nApplicability comes only from occurrence set classification statements naming exact versions (crates/DESIGN.md, Value sets and classifications); #2556 binds Socialstyrelsen occurrences that lie wholly within one edition (COS 2026-12-07: whole occurrences only)."
+
+[[statement]]
+kind = "set"
+subject = "par-ov: {ekod,ekod3,ekod4,ekod5,ekod6,ekod7}"
+fields = { classification = "class/icd/icd-10-se" }
+evidence = "catalog/source/Socialstyrelsen/Metadata_Patientregistret (PAR)_webb.xlsx: 'Metadata - Variabelnivå' rows 21, 24, 25, 26, 27, 28 (in subject order)\nThe link column names Socialstyrelsen's ICD-10 page for each; every occurrence starts 2009 or 2013, after ICD-10 replaced ICD-9 everywhere (1998 in Skåne, PAR_SV ICD row 108).\nApplicability comes only from occurrence set classification statements naming exact versions (crates/DESIGN.md, Value sets and classifications); #2556 binds Socialstyrelsen occurrences that lie wholly within one edition (COS 2026-12-07: whole occurrences only)."
+
+[[statement]]
+kind = "set"
+subject = "par-sv: {ekod,ekod3,ekod4,ekod5}"
+fields = { classification = "class/icd/icd-10-se" }
+evidence = "catalog/source/Socialstyrelsen/Metadata_Patientregistret (PAR)_webb.xlsx: 'Metadata - Variabelnivå' rows 94, 97, 98, 99 (in subject order)\nThe link column names Socialstyrelsen's ICD-10 page for each; every occurrence starts 2009 to 2013, after ICD-10 replaced ICD-9 everywhere (1998 in Skåne, ICD row 108). HDIA, DIAGNOS and EKOD1 (from 1964) and EKOD2 (from 1997, Skåne coded ICD-9 that year) span editions and stay unbound.\nApplicability comes only from occurrence set classification statements naming exact versions (crates/DESIGN.md, Value sets and classifications); #2556 binds Socialstyrelsen occurrences that lie wholly within one edition (COS 2026-12-07: whole occurrences only)."
+
+[[statement]]
+kind = "set"
+subject = "par-ov: {atc,atco}"
+fields = { classification = "class/atc/atc" }
+evidence = "catalog/source/Socialstyrelsen/Metadata_Patientregistret (PAR)_webb.xlsx: 'Metadata - Variabelnivå' rows 7, 9 (in subject order)\nATC codes complementing a diagnosis or external-cause code and a procedure code; the link column names FASS's ATC register. The flerfil flags of the same names (rows 8, 10), moved to the flerfil tables above, are binary and stay unbound.\nApplicability comes only from occurrence set classification statements naming exact versions (crates/DESIGN.md, Value sets and classifications); #2556 binds Socialstyrelsen occurrences that lie wholly within one edition (COS 2026-12-07: whole occurrences only)."
+
+[[statement]]
+kind = "set"
+subject = "par-sv: {atc,atco}"
+fields = { classification = "class/atc/atc" }
+evidence = "catalog/source/Socialstyrelsen/Metadata_Patientregistret (PAR)_webb.xlsx: 'Metadata - Variabelnivå' rows 81, 82 (in subject order)\nATC codes complementing a diagnosis or external-cause code and a procedure code; the link column names FASS's ATC register. The flerfil flags of the same names (rows 80, 83), moved to the flerfil tables above, are binary and stay unbound.\nApplicability comes only from occurrence set classification statements naming exact versions (crates/DESIGN.md, Value sets and classifications); #2556 binds Socialstyrelsen occurrences that lie wholly within one edition (COS 2026-12-07: whole occurrences only)."
+
+[[statement]]
+kind = "set"
+subject = "par-ov-lakemedel: lt_atc"
+fields = { classification = "class/atc/atc" }
+evidence = "catalog/source/Socialstyrelsen/Metadata_Patientregistret (PAR)_webb.xlsx: 'Metadata - Variabelnivå' row 49\nATC code for a drug administration; the link column names FASS's ATC register.\nApplicability comes only from occurrence set classification statements naming exact versions (crates/DESIGN.md, Value sets and classifications); #2556 binds Socialstyrelsen occurrences that lie wholly within one edition (COS 2026-12-07: whole occurrences only)."
+
+[[statement]]
+kind = "set"
+subject = "par-sv-lakemedel: lt_atc"
+fields = { classification = "class/atc/atc" }
+evidence = "catalog/source/Socialstyrelsen/Metadata_Patientregistret (PAR)_webb.xlsx: 'Metadata - Variabelnivå' row 122\nATC code for a drug administration; the link column names FASS's ATC register.\nApplicability comes only from occurrence set classification statements naming exact versions (crates/DESIGN.md, Value sets and classifications); #2556 binds Socialstyrelsen occurrences that lie wholly within one edition (COS 2026-12-07: whole occurrences only)."
+
+[[statement]]
+kind = "set"
+subject = "par-ov: mdc"
+fields = { classification = "class/drg/mdc" }
+evidence = "catalog/source/Socialstyrelsen/Metadata_Patientregistret (PAR)_webb.xlsx: 'Metadata - Variabelnivå' row 53\nMajor Diagnostic Categories; the link column names Socialstyrelsen's DRG codes and definitions page, whose MDC list is the NordDRG top level.\nApplicability comes only from occurrence set classification statements naming exact versions (crates/DESIGN.md, Value sets and classifications); #2556 binds Socialstyrelsen occurrences that lie wholly within one edition (COS 2026-12-07: whole occurrences only)."
+
+[[statement]]
+kind = "set"
+subject = "par-sv: mdc"
+fields = { classification = "class/drg/mdc" }
+evidence = "catalog/source/Socialstyrelsen/Metadata_Patientregistret (PAR)_webb.xlsx: 'Metadata - Variabelnivå' row 126\nMajor Diagnostic Categories; the link column names Socialstyrelsen's DRG codes and definitions page, whose MDC list is the NordDRG top level.\nApplicability comes only from occurrence set classification statements naming exact versions (crates/DESIGN.md, Value sets and classifications); #2556 binds Socialstyrelsen occurrences that lie wholly within one edition (COS 2026-12-07: whole occurrences only)."

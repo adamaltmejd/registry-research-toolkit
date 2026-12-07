@@ -3180,3 +3180,23 @@ kind = "set"
 subject = "set:tidigare-kejsarsnitt"
 fields = { "description" = "Tidigare kejsarsnitt hos den förlösta: om hon har haft ett eller flera, och året för det senaste. Beräknas med hjälp av moderns tidigare förlossningar i MFR samt uppgift i förlossningsjournal 1 (FV1)." }
 evidence = "Maintainer ruling 2026-11-17 (#2513, relayed by the Operator): one curated set-level description covers a set; a member gets a short addition only where it really differs; set members get no generated default description.\n\nBåda beräknas på samma underlag.\ncatalog:variable_text:64289:1096:2932897\ncatalog:variable_text:64381:1096:2932897"
+
+# Classification bindings (#2556): whole occurrences within one edition.
+
+[[statement]]
+kind = "set"
+subject = "mfr: {mdiag5,mdiag6,mdiag7,mdiag8,mdiag9,mdiag10,mdiag11,mdiag12,bdiag8,bdiag9,bdiag10,bdiag11,bdiag12}"
+fields = { classification = "class/icd/icd-10-se" }
+evidence = "catalog/source/Socialstyrelsen/Metadata_Medicinska födelseregistret (MFR)_webb.xlsx: 'Metadata - Variabelnivå' rows 131-135, 125-127, 25, 26, 16-18\nDiagnosis codes of the delivered woman and the child, from 1999. The ICD columns (rows 106, 263) code ICD-10 from 1997, 1998 in Skåne, so occurrences from 1999 carry one edition. Diagnosis columns from 1965 or 1973 span ICD-7 to ICD-10 and stay unbound.\nApplicability comes only from occurrence set classification statements naming exact versions (crates/DESIGN.md, Value sets and classifications); #2556 binds Socialstyrelsen occurrences that lie wholly within one edition (COS 2026-12-07: whole occurrences only)."
+
+[[statement]]
+kind = "set"
+subject = "mfr-fok: {bdiag9,bdiag10,bdiag11,bdiag12,bdiag13,bdiag14,bdiag15,bdiag16,bdiag17,bdiag18,bdiag19,bdiag20}"
+fields = { classification = "class/icd/icd-10-se" }
+evidence = "catalog/source/Socialstyrelsen/Metadata_Medicinska födelseregistret (MFR)_webb.xlsx: 'Metadata - Variabelnivå' rows 240, 222-231, 233\nThe child's diagnosis codes 'enligt svenska versionen av ICD', from 1999 or 2016. The ICD columns (rows 106, 263) code ICD-10 from 1997, 1998 in Skåne, so occurrences from 1999 carry one edition. Diagnosis columns from 1965 or 1973 span ICD-7 to ICD-10 and stay unbound.\nApplicability comes only from occurrence set classification statements naming exact versions (crates/DESIGN.md, Value sets and classifications); #2556 binds Socialstyrelsen occurrences that lie wholly within one edition (COS 2026-12-07: whole occurrences only)."
+
+[[statement]]
+kind = "set"
+subject = "mfr-lmed: atc"
+fields = { classification = "class/atc/atc" }
+evidence = "catalog/source/Socialstyrelsen/Metadata_Medicinska födelseregistret (MFR)_webb.xlsx: 'Metadata - Variabelnivå' row 291\nATC code of a drug used in pregnancy; the link column names FASS.\nApplicability comes only from occurrence set classification statements naming exact versions (crates/DESIGN.md, Value sets and classifications); #2556 binds Socialstyrelsen occurrences that lie wholly within one edition (COS 2026-12-07: whole occurrences only)."
