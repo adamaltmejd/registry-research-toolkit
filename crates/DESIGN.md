@@ -3134,7 +3134,9 @@ A packed column (the order file's `packed`) draws one to three codes joined by i
 separator, as many as its held width holds, from its code list or, without one, as
 synthetic four-letter codes; in a filtered file a row passes when any of them is
 admitted, and the drawn codes are the admitted ones, so every row passes. A project type
-override on it must be text (`packed_type` otherwise) and keeps the held width.
+override on it must be written as text (`packed_type` otherwise) and keeps the held width;
+no code may contain the separator (`packed_code`). A column also marked `lopnr` is a
+löpnummer, written as int64.
 
 **Out of scope** (ruling 6): cohort filters (a key list on MONA), a steward refusing a large unfiltered order, more than
 one filtered variable per source, ranges and negation.

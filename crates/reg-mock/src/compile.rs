@@ -273,18 +273,22 @@ fn decode_answer<T: DeserializeOwned>(
 }
 
 /// Carry a packed column's separator onto its spec column; false (refused,
-/// `packed_type`) when the project overrides it to a type other than text, which cannot
-/// be drawn as joined codes. A text override keeps the held width.
+/// `packed_type`) when the project overrides it to a type not written as text (an
+/// `identifier` is written as int64), which cannot be drawn as joined codes. A text
+/// override keeps the held width. A löpnummer is written as int64 whatever its marks
+/// (#2648), so its separator is dropped: no filter may use it.
 fn packed(
     column: &manifest::Column,
     refs: &[Column<'_>],
+    format: ExtractFormat,
     spec_column: &mut SpecColumn,
     refusals: &mut Vec<Refusal>,
 ) -> bool {
-    if column.packed.is_none() {
+    if column.packed.is_none() || column.lopnr {
         return true;
     }
-    if spec_column.dtype.storage_family() != Some(StorageFamily::Text) {
+    spec_column.length = column.storage.length.or(spec_column.length);
+    if !packed_text(spec_column, format) {
         let r = refs
             .iter()
             .find(|r| r.binding.is_some())
@@ -300,9 +304,13 @@ fn packed(
         ));
         return false;
     }
-    spec_column.length = column.storage.length.or(spec_column.length);
     spec_column.packed.clone_from(&column.packed);
     true
+}
+
+/// Whether a packed column is written as text, the only kind joined codes are drawn in.
+fn packed_text(column: &SpecColumn, format: ExtractFormat) -> bool {
+    crate::generate::Kind::of(column, format) == Ok(crate::generate::Kind::Text)
 }
 
 /// The type a mock column is drawn and written in (#2071, G8/G10): the project's
@@ -465,7 +473,7 @@ pub fn compile(project: &Value, rules: &Rules, answers: &Answers) -> Result<Spec
         }
     }
     let null_rate = rules.null_rate.unwrap_or(DEFAULT_NULL_RATE);
-    check_files(&files, null_rate, &mut refusals);
+    check_files(&files, null_rate, format, &mut refusals);
     if !refusals.is_empty() {
         return Err(refusals);
     }
@@ -715,7 +723,7 @@ impl Context<'_> {
                     continue;
                 };
                 spec_column.stata_name.clone_from(&column.stata_name);
-                if !packed(column, &refs, &mut spec_column, refusals) {
+                if !packed(column, &refs, self.format, &mut spec_column, refusals) {
                     continue;
                 }
                 spec_column.label = column.stata_name.as_ref().map(|_| column.name.clone());
@@ -1449,14 +1457,50 @@ fn apply_rules(
 #[must_use]
 pub fn check_spec(spec: &Spec) -> Vec<Refusal> {
     let mut refusals = Vec::new();
-    check_files(&spec.files, spec.null_rate, &mut refusals);
+    check_files(&spec.files, spec.null_rate, spec.format, &mut refusals);
     refusals
+}
+
+/// A packed column is written as text (`packed_type`), and none of its codes contains
+/// its separator (`packed_code`), which would draw one code that a filter reads as two.
+fn check_packed(
+    file: &SpecFile,
+    column: &SpecColumn,
+    separator: &str,
+    format: ExtractFormat,
+    refusals: &mut Vec<Refusal>,
+) {
+    let at = || format!("{}/{}", file.name, column.name);
+    if !packed_text(column, format) {
+        refusals.push(Refusal::new(
+            "packed_type",
+            at(),
+            "a packed column holds several codes in one text value: its type must be \
+             written as text",
+        ));
+    }
+    if let Some(code) = column.codes.iter().find(|c| c.code.contains(separator)) {
+        refusals.push(Refusal::new(
+            "packed_code",
+            at(),
+            format!(
+                "the code {:?} contains the column's separator {separator:?}, so it would \
+                 be read as several codes: give the column its codes in the rules",
+                code.code
+            ),
+        ));
+    }
 }
 
 /// File names the runner would accept, unique ignoring case; rates in `[0, 1]`, rows
 /// per unit above 0, an age range not reversed, a value map only on an attribute, a
-/// code filter on a column of its file.
-fn check_files(files: &[SpecFile], null_rate: f64, refusals: &mut Vec<Refusal>) {
+/// code filter on a column of its file, a packed column's type and codes.
+fn check_files(
+    files: &[SpecFile],
+    null_rate: f64,
+    format: ExtractFormat,
+    refusals: &mut Vec<Refusal>,
+) {
     let rate_ok = |rate: f64| (0.0..=1.0).contains(&rate);
     if !rate_ok(null_rate) {
         refusals.push(Refusal::new(
@@ -1523,6 +1567,9 @@ fn check_files(files: &[SpecFile], null_rate: f64, refusals: &mut Vec<Refusal>) 
                     format!("{}/{}", file.name, column.name),
                     "a rate is between 0 and 1",
                 ));
+            }
+            if let Some(separator) = &column.packed {
+                check_packed(file, column, separator, format, refusals);
             }
         }
     }

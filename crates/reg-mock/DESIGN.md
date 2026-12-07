@@ -259,7 +259,10 @@ draws only the codes the filter admits and is never missing, so few rows are dro
 packed column (the order file's `packed`) draws one to three codes joined by its
 separator, as many as its held width holds, from its code list or, without one, as
 synthetic four-letter codes; a filtered file keeps a row when any of them is admitted. A
-type override on it must be text (`packed_type`) and keeps the held width; the size
+type override on it must be written as text (`packed_type`; not `identifier`, written as
+int64) and keeps the held width, which every code drawn fits (`code_invalid`); no code
+may contain the separator (`packed_code`). A column both packed and a löpnummer is a
+löpnummer, written as int64, not as joined codes. The size
 estimate counts three joined codes. A timeless file is drawn in the window's last year, and a
 spec with only timeless files in 2024.
 
