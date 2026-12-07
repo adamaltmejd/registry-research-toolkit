@@ -87,7 +87,7 @@ read_config <- function() {
   cfg$path <- path
   cfg$fetch_rows <- as.integer(if (is.null(cfg$fetch_rows)) FETCH_ROWS else cfg$fetch_rows)
   cfg$connect <- function() {
-    do.call(
+    con <- do.call(
       DBI::dbConnect,
       c(
         list(odbc::odbc()),
@@ -95,12 +95,29 @@ read_config <- function() {
         list(encoding = "UTF-8", bigint = "character")
       )
     )
+    tryCatch(
+      DBI::dbExecute(con, paste("SET LOCK_TIMEOUT", LOCK_TIMEOUT_MS)),
+      error = function(e) {
+        try(DBI::dbDisconnect(con), silent = TRUE)
+        stop(e)
+      }
+    )
+    con
   }
   cfg
 }
 
 # Rows per fetch when the steward configuration names no `fetch_rows`.
 FETCH_ROWS <- 100000L
+
+# How long a statement waits for any one lock before it fails (SQL Server error
+# 1222) and is reported like any other query failure. SQL Server's default is to
+# wait forever: on MONA (2026-12) a census query blocked behind another session's
+# lock ran 90 hours with no output. Ten minutes is far beyond a lock a reader of a
+# delivered database meets in normal use and bounds what an object being reloaded
+# costs; a rerun scans the failed object again. It limits only waiting for a lock,
+# never a long scan that is running.
+LOCK_TIMEOUT_MS <- 600000L
 
 # ---- Storage types ---------------------------------------------------------------
 
