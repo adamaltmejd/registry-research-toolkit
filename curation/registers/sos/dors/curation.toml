@@ -2978,9 +2978,7 @@ subject = "var:fastnr"
 fields.identifier = true
 evidence = "Identifier: Fastighetsnummer identifies a property or dwelling (maintainer ruling 2026-11-28, #2677: property and dwelling keys are identifiers; flag-more only). Provider definition: \"Lopnr till fastighet\""
 
-# Classification bindings (#2556): whole occurrences within one edition. ULORSAK,
-# MORSAK1-12 and KAP17 span ICD editions; MORSAK13-48 and the covid ULORSAK and ICDKODER
-# are coded in the ICD of the year with ICD-11 declared from 2027. They stay unbound (#2749).
+# Classification bindings (#2556): whole occurrences within one edition.
 
 [[statement]]
 kind = "set"
@@ -2999,3 +2997,41 @@ kind = "set"
 subject = "dors: kap22"
 fields = { classification = "class/icd/icd-11-se" }
 evidence = "catalog/source/Socialstyrelsen/Metadata_Dödsorsaksregistret (DORS)_webb.xlsx: 'Metadata - Variabelnivå' row 18\nKAP22 holds a code from chapter 22 of ICD-11 (injuries and poisonings) when the underlying cause is external; its Data från cell is 2027 with no end, and its link names WHO's ICD releases. The source declares the column ahead of the switch, as KAP19 (ICD-10, from 1997) followed KAP17 (to 1996).\nApplicability comes only from occurrence set classification statements naming exact versions (crates/DESIGN.md, Value sets and classifications); #2556 binds Socialstyrelsen occurrences that lie wholly within one edition (COS 2026-12-07: whole occurrences only)."
+
+# Year windows inside occurrences (#2749): ULORSAK, MORSAK1-48 and KAP17 by DORS's
+# national switch years; the covid subset's ULORSAK and ICDKODER to the ICD-11 switch.
+
+[[statement]]
+kind = "set"
+subject = "dors: {ulorsak,kap17,morsak1,morsak2,morsak3,morsak4,morsak5,morsak6} @1969..1986"
+fields = { classification = "class/icd/icd-8-ks68" }
+evidence = "catalog/source/Socialstyrelsen/Metadata_Dödsorsaksregistret (DORS)_webb.xlsx: 'Metadata - Variabelnivå' rows 16, 52, 62-67 (in subject order)\nULORSAK and MORSAK1-6 are code strings in the international ICD of each year, from 1952, 1960 or 1961; KAP17 holds the chapter XVII code of ICD-9 and earlier, 1952-1996. The ICD column (row 15) states the edition per record: 6, 7, 8, 9 or 10.\nSocialstyrelsen, Dödsorsaker 2008 (art.nr 2010-4-31, https://www.socialstyrelsen.se/contentassets/f9e7f32bb38b448280a3259028b563f9/2010-4-31.pdf): DORS is coded centrally, and the national switch years are ICD-8 1969, ICD-9 1987 and ICD-10 1997 (#1908, #1914), with no regional exception.\nYear windows inside an occurrence (#2749, maintainer rulings 2026-12-07): each window lies within its occurrence; the years before 1969 (ICD-6 and ICD-7, row 15) have no catalogued edition and stay unbound."
+caveat = "DORS codes follow WHO's international ICD of each year without Swedish extension codes (row 16); the bound edition is Socialstyrelsen's Swedish version of the same revision."
+
+[[statement]]
+kind = "set"
+subject = "dors: {ulorsak,kap17,morsak1,morsak2,morsak3,morsak4,morsak5,morsak6,morsak7,morsak8,morsak9,morsak10,morsak11,morsak12} @1987..1996"
+fields = { classification = "class/icd/icd-9-ks87" }
+evidence = "catalog/source/Socialstyrelsen/Metadata_Dödsorsaksregistret (DORS)_webb.xlsx: 'Metadata - Variabelnivå' rows 16, 52, 62-73 (in subject order)\nULORSAK and MORSAK1-12 are code strings in the international ICD of each year; MORSAK7-12 start 1987. KAP17 holds the chapter XVII code of ICD-9 and earlier and ends 1996.\nSocialstyrelsen, Dödsorsaker 2008 (art.nr 2010-4-31, https://www.socialstyrelsen.se/contentassets/f9e7f32bb38b448280a3259028b563f9/2010-4-31.pdf): DORS is coded centrally, and the national switch years are ICD-8 1969, ICD-9 1987 and ICD-10 1997 (#1908, #1914), with no regional exception.\nYear windows inside an occurrence (#2749, maintainer rulings 2026-12-07): each window lies within its occurrence; the years before 1969 (ICD-6 and ICD-7, row 15) have no catalogued edition and stay unbound."
+caveat = "DORS codes follow WHO's international ICD of each year without Swedish extension codes (row 16); the bound edition is Socialstyrelsen's Swedish version of the same revision."
+
+[[statement]]
+kind = "set"
+subject = "dors: {ulorsak,morsak1,morsak2,morsak3,morsak4,morsak5,morsak6,morsak7,morsak8,morsak9,morsak10,morsak11,morsak12,morsak13,morsak14,morsak15,morsak16,morsak17,morsak18,morsak19,morsak20,morsak21,morsak22,morsak23,morsak24,morsak25,morsak26,morsak27,morsak28,morsak29,morsak30,morsak31,morsak32,morsak33,morsak34,morsak35,morsak36,morsak37,morsak38,morsak39,morsak40,morsak41,morsak42,morsak43,morsak44,morsak45,morsak46,morsak47,morsak48} @1997..2026"
+fields = { classification = "class/icd/icd-10-se" }
+evidence = "catalog/source/Socialstyrelsen/Metadata_Dödsorsaksregistret (DORS)_webb.xlsx: 'Metadata - Variabelnivå' rows 16, 62-109 (in subject order)\nULORSAK and MORSAK1-48 are code strings in the international ICD of each year and link WHO's ICD-10 browser; MORSAK13-48 start 1997. KAP19 (row 17, ICD-10 chapter 19) runs from 1997 and KAP22 (row 18, ICD-11 chapter 22) from 2027, so ICD-10 ends with 2026.\nSocialstyrelsen, Dödsorsaker 2008 (art.nr 2010-4-31, https://www.socialstyrelsen.se/contentassets/f9e7f32bb38b448280a3259028b563f9/2010-4-31.pdf): DORS is coded centrally, and the national switch years are ICD-8 1969, ICD-9 1987 and ICD-10 1997 (#1908, #1914), with no regional exception.\nYear windows inside an occurrence (#2749, maintainer rulings 2026-12-07): each window lies within its occurrence; the years before 1969 (ICD-6 and ICD-7, row 15) have no catalogued edition and stay unbound."
+caveat = "DORS codes follow WHO's international ICD of each year without Swedish extension codes (row 16); the bound edition is Socialstyrelsen's Swedish version of the same revision."
+
+[[statement]]
+kind = "set"
+subject = "dors: {ulorsak,morsak1,morsak2,morsak3,morsak4,morsak5,morsak6,morsak7,morsak8,morsak9,morsak10,morsak11,morsak12,morsak13,morsak14,morsak15,morsak16,morsak17,morsak18,morsak19,morsak20,morsak21,morsak22,morsak23,morsak24,morsak25,morsak26,morsak27,morsak28,morsak29,morsak30,morsak31,morsak32,morsak33,morsak34,morsak35,morsak36,morsak37,morsak38,morsak39,morsak40,morsak41,morsak42,morsak43,morsak44,morsak45,morsak46,morsak47,morsak48} @2027.."
+fields = { classification = "class/icd/icd-11-se" }
+evidence = "catalog/source/Socialstyrelsen/Metadata_Dödsorsaksregistret (DORS)_webb.xlsx: 'Metadata - Variabelnivå' rows 16, 18, 62-109 (in subject order)\nULORSAK and MORSAK1-48 are code strings in the ICD of each year and have no end year. The workbook declares ICD-11 from 2027: KAP22 (row 18) holds the ICD-11 chapter 22 code from 2027, taking over from KAP19 (ICD-10).\nYear windows inside an occurrence (#2749, maintainer rulings 2026-12-07): each window lies within its occurrence; the years before 1969 (ICD-6 and ICD-7, row 15) have no catalogued edition and stay unbound."
+caveat = "DORS codes follow WHO's international ICD of each year without Swedish extension codes (row 16); the bound edition is Socialstyrelsen's Swedish version of the same revision. The ICD-11 years are declared ahead of delivery."
+
+[[statement]]
+kind = "set"
+subject = "cov-dors-hermes: {ulorsak,icdkoder} @2020..2026"
+fields = { classification = "class/icd/icd-10-se" }
+evidence = "catalog/source/Socialstyrelsen/Metadata_Dödsorsaksregistret (DORS)_webb.xlsx: 'Metadata - Variabelnivå' rows 230, 231 (in subject order)\nThe covid-19 subset starts 2020. ULORSAK is a code string in the international ICD of each year and links WHO's ICD-10 browser; ICDKODER holds all classified causes of death in one ICD string. The subset declares no ICD-11 column, so its years from 2027 stay unbound; DORS declares ICD-11 from 2027 (row 18).\nSocialstyrelsen, Dödsorsaker 2008 (art.nr 2010-4-31, https://www.socialstyrelsen.se/contentassets/f9e7f32bb38b448280a3259028b563f9/2010-4-31.pdf): DORS is coded centrally, and the national switch years are ICD-8 1969, ICD-9 1987 and ICD-10 1997 (#1908, #1914), with no regional exception.\nYear windows inside an occurrence (#2749, maintainer rulings 2026-12-07): each window lies within its occurrence; the years before 1969 (ICD-6 and ICD-7, row 15) have no catalogued edition and stay unbound."
+caveat = "DORS codes follow WHO's international ICD of each year without Swedish extension codes (row 16); the bound edition is Socialstyrelsen's Swedish version of the same revision."

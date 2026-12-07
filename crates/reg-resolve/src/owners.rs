@@ -145,7 +145,9 @@ fn meets(
                 Some(l) => vec![lane_index.get(l).copied()],
                 None => delivered.primaries[table]
                     .iter()
-                    .filter(|(p, _)| reg_core::intersect(p, span(&resolved[i])).is_some())
+                    .filter(|(p, _)| {
+                        reg_core::intersect(p, crate::whole_span(&resolved[i])).is_some()
+                    })
                     .map(|(_, x)| lane_index.get(x).copied())
                     .collect(),
             };
@@ -250,7 +252,8 @@ impl Column<'_> {
                 .claims
                 .iter()
                 .filter(|&&(g, i)| {
-                    g != owner && reg_core::intersect(span(&resolved[i]), &run).is_some()
+                    g != owner
+                        && reg_core::intersect(crate::whole_span(&resolved[i]), &run).is_some()
                 })
                 .map(|&(_, i)| i)
                 .collect();
@@ -271,7 +274,11 @@ impl Column<'_> {
                 continue;
             }
             // A losing listing that reaches past the run would take its sole days too.
-            if !losing.is_empty() && losing.iter().all(|&i| covers(&run, span(&resolved[i]))) {
+            if !losing.is_empty()
+                && losing
+                    .iter()
+                    .all(|&i| covers(&run, crate::whole_span(&resolved[i])))
+            {
                 decisions.push((losing, run));
             }
         }

@@ -1,0 +1,5 @@
+[tables]
+t = "t"
+
+[variables]
+diag = ["t: DIAG"]

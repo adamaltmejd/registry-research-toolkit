@@ -1,0 +1,11 @@
+[[statement]]
+kind = "set"
+subject = "t: DIAG @2012..2015"
+fields = { classification = "class/kind/v1" }
+evidence = "The first edition applies 2012-2015; 2010-2011 has no catalogued edition."
+
+[[statement]]
+kind = "set"
+subject = "t: DIAG @2016..2021"
+fields = { classification = "class/kind/v2" }
+evidence = "The second edition would apply one year past the occurrence."

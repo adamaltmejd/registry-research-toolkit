@@ -328,8 +328,67 @@ pub struct ResolvedOccurrence {
     pub variable: Option<usize>,
     /// Index into the variable's segments, when used.
     pub segment: Option<usize>,
+    /// For one part of an occurrence split by classification windows, the whole
+    /// occurrence's period.
+    pub whole: Option<Interval>,
     /// `used`, `shadowed`, `rejected`, `withheld`, `gap_marker` or `unplaced`.
     pub status: &'static str,
+}
+
+impl ResolvedOccurrence {
+    /// The period that identifies the source occurrence: before the T1 clamp, and whole
+    /// for a part split by classification windows.
+    #[must_use]
+    pub fn source_period(&self) -> Option<Interval> {
+        self.stated
+            .clone()
+            .or_else(|| self.whole.clone())
+            .or_else(|| self.period.clone())
+    }
+
+    /// A used occurrence with classification windows, as one part per window and per
+    /// unbound remainder of its period, in time order (#2749). Each part keeps the source
+    /// occurrence's identity and takes its window's version.
+    fn classification_parts(self) -> Vec<Self> {
+        let whole = self.period.clone().expect("a used occurrence is placed");
+        let mut parts: Vec<(Interval, Option<String>)> = self
+            .occurrence
+            .classification_windows
+            .iter()
+            .filter_map(|w| intersect(&w.period, &whole).map(|p| (p, Some(w.version.clone()))))
+            .collect();
+        let unbound = reg_core::gaps(
+            std::slice::from_ref(&whole),
+            parts.iter().map(|(p, _)| p.clone()).collect(),
+        );
+        parts.extend(
+            unbound
+                .into_iter()
+                .map(|p| (p, self.occurrence.classification.clone())),
+        );
+        parts.sort();
+        parts
+            .into_iter()
+            .map(|(period, classification)| {
+                let mut occurrence = self.occurrence.clone();
+                occurrence.classification = classification;
+                occurrence.classification_windows.clear();
+                Self {
+                    occurrence,
+                    table: self.table,
+                    release: self.release,
+                    period: Some(period),
+                    stated: self.stated.clone(),
+                    stated_dtype: self.stated_dtype.clone(),
+                    preliminary: self.preliminary,
+                    variable: self.variable,
+                    segment: self.segment,
+                    whole: Some(whole.clone()),
+                    status: self.status,
+                }
+            })
+            .collect()
+    }
 }
 
 /// Days a subject is not covered inside its hull, with the reason (T5).
@@ -722,6 +781,7 @@ fn resolve_pass(
             preliminary,
             variable: None,
             segment: None,
+            whole: None,
             status: "used",
         };
         if unplaced {
@@ -764,7 +824,11 @@ fn resolve_pass(
             entry.stated = stated_period;
             entry.status = status;
         }
-        resolved.push(entry);
+        if entry.status == "used" && !entry.occurrence.classification_windows.is_empty() {
+            resolved.extend(entry.classification_parts());
+        } else {
+            resolved.push(entry);
+        }
     }
     for (i, t) in tables.iter_mut().enumerate() {
         t.spans = match bound(&t.table) {
@@ -1662,14 +1726,18 @@ fn resolve_pass(
         });
     }
 
-    // T1 findings.
+    // T1 findings, one per source occurrence: on a split one, at its first part.
     for (i, r) in resolved.iter().enumerate() {
-        if r.stated.is_some() {
+        if r.stated.is_some()
+            && r.whole
+                .as_ref()
+                .is_none_or(|w| r.period.as_ref().is_some_and(|p| p.0 == w.0))
+        {
             findings.push(Finding {
                 code: "T1:clamp",
                 severity: "notice",
                 subject: Subject::Occurrence(i),
-                period: r.period.clone(),
+                period: r.whole.clone().or_else(|| r.period.clone()),
                 message: if r.status == "used" {
                     "documented past its table's years; cut to them".to_owned()
                 } else {
@@ -1826,6 +1894,12 @@ pub(crate) fn span(r: &ResolvedOccurrence) -> &Interval {
     r.period.as_ref().expect("a placed occurrence")
 }
 
+/// A placed occurrence's period, whole for a classification-window part: rules that rank or
+/// contest source occurrences see the occurrence, not its parts.
+pub(crate) fn whole_span(r: &ResolvedOccurrence) -> &Interval {
+    r.whole.as_ref().unwrap_or_else(|| span(r))
+}
+
 /// The latest of `set`, by [`order`].
 fn latest(resolved: &[ResolvedOccurrence], set: &[usize]) -> Option<usize> {
     set.iter()
@@ -1842,9 +1916,13 @@ fn asserted(o: &Occurrence) -> bool {
 }
 
 /// The ordering that makes an occurrence "latest": later start, then later end, then
-/// its locator.
-fn order(r: &ResolvedOccurrence) -> (&Option<Interval>, &Locator) {
-    (&r.period, &r.occurrence.locator)
+/// its locator. A classification-window part ranks as its whole occurrence, so a split
+/// changes no precedence.
+fn order(r: &ResolvedOccurrence) -> (Option<&Interval>, &Locator) {
+    (
+        r.whole.as_ref().or(r.period.as_ref()),
+        &r.occurrence.locator,
+    )
 }
 
 /// Per key, the (fold, type) pairs a release documents.

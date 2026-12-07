@@ -895,30 +895,34 @@ fn bound_sentinels(records: &[Record], applied: &mut Applied) -> Result<Vec<Stri
         let Record::Occurrence(occurrence) = record else {
             continue;
         };
-        let Some(class) = occurrence.classification.as_deref() else {
-            continue;
-        };
-        let statements = std::iter::once(&occurrence.locator)
-            .chain(&occurrence.also)
-            .filter_map(|at| bindings.get(&(at, class)))
-            .flatten()
-            .copied()
-            .collect::<BTreeSet<_>>();
-        for hash in occurrence
-            .valueset
+        let classes = occurrence
+            .classification
             .iter()
-            .chain(occurrence.population_valuesets.iter().map(|p| &p.valueset))
-        {
-            if statements.is_empty() {
-                return Err(format!(
+            .chain(occurrence.classification_windows.iter().map(|w| &w.version));
+        for class in classes {
+            let class = class.as_str();
+            let statements = std::iter::once(&occurrence.locator)
+                .chain(&occurrence.also)
+                .filter_map(|at| bindings.get(&(at, class)))
+                .flatten()
+                .copied()
+                .collect::<BTreeSet<_>>();
+            for hash in occurrence
+                .valueset
+                .iter()
+                .chain(occurrence.population_valuesets.iter().map(|p| &p.valueset))
+            {
+                if statements.is_empty() {
+                    return Err(format!(
                     "{}:{}: classification-sentinel-binding-missing: {class} has no curated binding statement",
                     occurrence.locator.input, occurrence.locator.at
                 ).into());
+                }
+                bound
+                    .entry((class, hash.as_str()))
+                    .or_default()
+                    .extend(statements.iter().copied());
             }
-            bound
-                .entry((class, hash.as_str()))
-                .or_default()
-                .extend(statements.iter().copied());
         }
     }
     let rows = applied
@@ -1389,6 +1393,15 @@ fn merge_fields(current: &Record, delta: &FieldDelta) -> Result<Record> {
                         .contains(field)
                 });
             }
+        } else if field == "classification_windows" {
+            // Each window statement adds its windows to the same snapshot's list; overlapping
+            // windows were already refused as conflicting statements.
+            let mut windows: Vec<reg_frame::ClassificationWindow> =
+                serde_json::from_value(current[field].take()).unwrap_or_default();
+            windows.extend(serde_json::from_value::<Vec<_>>(value.clone())?);
+            windows.sort();
+            windows.dedup();
+            current[field] = serde_json::to_value(windows)?;
         } else {
             current[field] = value.clone();
         }

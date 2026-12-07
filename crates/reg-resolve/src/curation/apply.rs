@@ -674,7 +674,8 @@ pub fn apply(
             }
         }
         Statement::Set { fields, .. } => {
-            apply_fields(records, fields, at, premise, &context, &mut out)?;
+            let window = super::classification_window_scope(statement);
+            apply_fields(records, fields, window, at, premise, &context, &mut out)?;
         }
         Statement::Assert { subject, fact, .. } => {
             let register = records
@@ -1280,6 +1281,7 @@ fn source_period(record: &Record, context: &crate::OccurrenceContext<'_>) -> Opt
 fn apply_fields(
     records: &[Record],
     fields: &reg_frame::statement::SetFields,
+    window: Option<&PeriodSet>,
     at: &Locator,
     premise: &Premise,
     context: &crate::OccurrenceContext<'_>,
@@ -1334,8 +1336,39 @@ fn apply_fields(
             }
         }
         let mut after = before.clone();
+        // The parts of a dated selector inside the occurrence, when they are not all of it.
+        let windows: Vec<Interval> = match (window, record) {
+            (Some(scope), Record::Occurrence(_)) => {
+                let whole = source_period(record, context).ok_or_else(|| {
+                    "a classification window cannot select an unplaced occurrence".to_owned()
+                })?;
+                let parts: Vec<_> = scope
+                    .intervals()
+                    .iter()
+                    .filter_map(|s| reg_core::intersect(s, &whole))
+                    .collect();
+                if parts == [whole] { Vec::new() } else { parts }
+            }
+            _ => Vec::new(),
+        };
         for (field, winning) in &fields {
             match field.as_str() {
+                "classification" if !windows.is_empty() => {
+                    let Record::Occurrence(row) = record else {
+                        unreachable!("windows apply only to occurrences")
+                    };
+                    let mut bound = row.classification_windows.clone();
+                    bound.extend(
+                        windows
+                            .iter()
+                            .map(|period| reg_frame::ClassificationWindow {
+                                period: period.clone(),
+                                version: winning.as_str().expect("typed reference").to_owned(),
+                            }),
+                    );
+                    bound.sort();
+                    after["classification_windows"] = json!(bound);
+                }
                 "sets" | "tags" => {
                     if winning
                         .as_array()
@@ -1469,6 +1502,19 @@ fn apply_fields(
         };
         let first_change = out.changes.len();
         for (field, winning) in &fields {
+            if field == "classification" && !windows.is_empty() {
+                for part in &windows {
+                    out.changes.push(change(
+                        context,
+                        &after,
+                        field,
+                        winning,
+                        &before["classification"],
+                        Some(part.clone()),
+                    )?);
+                }
+                continue;
+            }
             let (winning, losing) = if field == "coverage" {
                 (
                     json!([after["from"], after["to"]]),
