@@ -90,7 +90,7 @@ RUN --mount=type=secret,id=gh_token,required=true,env=GH_TOKEN \
 # workspace manifest names every crate under crates/ as a member, so all of them
 # are copied; only `reg-meta` and its dependencies are built. `--locked` asserts
 # Cargo.lock is current (CI parity).
-FROM rust:1.100.0-slim-trixie@sha256:e9d95b74296f7126a83ae3d041aeaba1ff4c478f13abc5cc034fcf7c131c3d4a AS server
+FROM rust:1.100.1-slim-trixie@sha256:391b75c3f92c9be38199a8c5b93a4e05394f1b33e288aac99f327706f918a578 AS server
 WORKDIR /build
 COPY Cargo.toml Cargo.lock ./
 COPY crates/ ./crates/
