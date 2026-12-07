@@ -281,6 +281,11 @@ pub fn finalize(
                             occurrence.source_period(),
                         ))
                         && (occurrence.period.is_some() || claim.change.field != "period")
+                        // A part takes the classification claim of the window that holds it.
+                        && (claim.change.field != "classification"
+                            || occurrence.whole.is_none()
+                            || claim.change.period.as_ref().zip(occurrence.period.as_ref())
+                                .is_some_and(|(window, part)| crate::covers(window, part)))
                 });
             let mut current = serde_json::to_value(source).expect("occurrence serializes");
             // Serialization skips an unset classification; a part a window leaves unbound

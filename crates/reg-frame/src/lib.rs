@@ -206,7 +206,7 @@ pub struct Occurrence {
     pub classification: Option<String>,
     /// Curated versions bound to year windows inside the occurrence, in time order and
     /// disjoint (#2749). Resolve publishes one part of the occurrence per window and per
-    /// unbound remainder; readers leave this empty.
+    /// unbound remainder; readers leave this empty, and the frame reader refuses it.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub classification_windows: Vec<ClassificationWindow>,
     /// Value sets that differ by population, in place of `valueset`.

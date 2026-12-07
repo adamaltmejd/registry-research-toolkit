@@ -54,6 +54,11 @@ pub fn read(root: &Path, rel: &str) -> Result<ReadOutput, ReadError> {
                     return Err(located(&format!("{field} is curated; use set {field}")));
                 }
             }
+            if object.contains_key("classification_windows") {
+                return Err(located(
+                    "classification_windows is curated; use set classification on a dated selector",
+                ));
+            }
             let locator = Locator {
                 input: path.clone(),
                 at: format!("line={n}"),

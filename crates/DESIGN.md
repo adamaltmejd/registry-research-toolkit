@@ -3820,21 +3820,30 @@ cover it whole or lie within it; one that straddles its start or end refuses wit
 clipped silently to its occurrence. Two windows on one occurrence must not overlap, or
 both statements refuse as overlapping field changes (`curation-overlap`), as a window
 and a whole-occurrence binding do. The windows are a curated list on the frame
-occurrence (`classification_windows`), and the field stage merges the lists of
+occurrence (`classification_windows`); a frame input that states them is refused, as
+one that states `classification` is, and the field stage merges the lists of
 independent window statements. Resolve then publishes the occurrence as one part per
 window and per unbound remainder of its period (after the T1 clamp, whose cut days take
-no part), in time order. Each part keeps the source occurrence's identity, locator and
-every other field, so assignments, ledger anchors, statements and provenance still
-address the whole occurrence, and rules that rank or contest occurrences (the latest
-occurrence, the neighbouring owner, the default description, T1) see the whole one; a
-part's published period carries the rule `classification-window` with the source
-period as the losing value. Segments split where the version changes, so `segments` shows a per-period
-classification and an order gets one entry per version, each naming it (`form_change`
-names only code-list changes, #2602). Days a window leaves unbound stay unbound: a
-period whose edition is not catalogued (ICD-7, TÅL), or a transition year whose
-edition differs by region and is stated per record (PAR and MFR 1997, Skåne coding
-ICD-9 that year; the row's `ICD` column is the pointer). A column whose string mixes
-classifications (PAR's `DIAGNOS` with ATC codes) takes no binding at all.
+no part), in time order. Every used occurrence of the same table, release and folded
+column that overlaps a windowed one is cut at the same days, and all of them at each
+other's bounds, so an overlapping listing that spans a switch cannot join the editions
+into one segment: each segment then holds parts that agree or disagree on its days
+alone. Each part keeps the source occurrence's identity, locator and every other field,
+so assignments, ledger anchors, statements and provenance still address the whole
+occurrence, and rules that rank or contest occurrences (the latest occurrence, the
+neighbouring owner, the default description, T1) see the whole one. A part's published
+period carries the rule `classification-window` with the source period as the losing
+value, and its classification the claim of the window that holds it. Segments split
+where the version changes, so `segments` shows a per-period classification, and an
+order gets one entry per run of one version (an edition that recurs in disjoint runs
+gets one per run), each naming its version. A switch that changes only the
+classification gives no `form_change`, which names column name, type and code-list
+changes (#2602). Days a window leaves unbound stay unbound: a period whose edition is
+not catalogued (ICD-7, TÅL), or a transition year whose edition differs by region (PAR
+and MFR 1997, Skåne coding ICD-9 that year). MFR's `ICD` columns state each record's
+edition, ICD-9 included; PAR's documents only ICD-10 and no main diagnosis, so the
+source evidence for PAR 1997 is the documented regional switch. A column whose string
+mixes classifications (PAR's `DIAGNOS` with ATC codes) takes no binding at all.
 
 `show` at `class` lists the classifications, each with its description, its versions
 (`fqid`, `name`, `period`, `part`, in start order), its version count and the span from

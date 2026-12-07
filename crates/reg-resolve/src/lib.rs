@@ -346,32 +346,34 @@ impl ResolvedOccurrence {
             .or_else(|| self.period.clone())
     }
 
-    /// A used occurrence with classification windows, as one part per window and per
-    /// unbound remainder of its period, in time order (#2749). Each part keeps the source
-    /// occurrence's identity and takes its window's version.
-    fn classification_parts(self) -> Vec<Self> {
+    /// The occurrence cut at `cuts` (first days of new parts) inside its period, each part
+    /// taking the version of the window that holds it, else the whole-occurrence binding.
+    /// Each part keeps the source occurrence's identity (#2749).
+    fn cut_at(self, cuts: &BTreeSet<String>) -> Vec<Self> {
         let whole = self.period.clone().expect("a used occurrence is placed");
-        let mut parts: Vec<(Interval, Option<String>)> = self
-            .occurrence
-            .classification_windows
+        let mut starts: Vec<&String> = cuts
             .iter()
-            .filter_map(|w| intersect(&w.period, &whole).map(|p| (p, Some(w.version.clone()))))
+            .filter(|day| whole.0 < **day && **day <= whole.1)
             .collect();
-        let unbound = reg_core::gaps(
-            std::slice::from_ref(&whole),
-            parts.iter().map(|(p, _)| p.clone()).collect(),
-        );
-        parts.extend(
-            unbound
-                .into_iter()
-                .map(|p| (p, self.occurrence.classification.clone())),
-        );
-        parts.sort();
-        parts
-            .into_iter()
-            .map(|(period, classification)| {
+        if starts.is_empty() && self.occurrence.classification_windows.is_empty() {
+            return vec![self];
+        }
+        starts.insert(0, &whole.0);
+        let mut ends: Vec<String> = starts[1..].iter().map(|day| prev_iso_day(day)).collect();
+        ends.push(whole.1.clone());
+        starts
+            .iter()
+            .zip(ends)
+            .map(|(start, end)| {
+                let period = ((*start).clone(), end);
                 let mut occurrence = self.occurrence.clone();
-                occurrence.classification = classification;
+                if let Some(window) = occurrence
+                    .classification_windows
+                    .iter()
+                    .find(|w| covers(&w.period, &period))
+                {
+                    occurrence.classification = Some(window.version.clone());
+                }
                 occurrence.classification_windows.clear();
                 Self {
                     occurrence,
@@ -389,6 +391,78 @@ impl ResolvedOccurrence {
             })
             .collect()
     }
+}
+
+/// Split used occurrences with classification windows into parts (#2749). The parts of
+/// one column must stay apart in its segments, so every used occurrence of the same
+/// table, release and folded column that overlaps them is cut at the same days, and at
+/// each other's bounds: a segment then holds whole parts that agree or disagree on each
+/// day alone, and an overlapping unbound listing does not join the editions into one
+/// unclassified segment.
+fn split_classification_windows(resolved: Vec<ResolvedOccurrence>) -> Vec<ResolvedOccurrence> {
+    let mut groups: BTreeMap<(usize, Option<usize>, String), Vec<usize>> = BTreeMap::new();
+    for (i, r) in resolved.iter().enumerate() {
+        if r.status == "used" {
+            groups
+                .entry((r.table, r.release, fold_identity(&r.occurrence.column)))
+                .or_default()
+                .push(i);
+        }
+    }
+    let mut cuts: BTreeMap<usize, BTreeSet<String>> = BTreeMap::new();
+    for mut members in groups.into_values() {
+        if members
+            .iter()
+            .all(|&i| resolved[i].occurrence.classification_windows.is_empty())
+        {
+            continue;
+        }
+        members.sort_by(|&a, &b| span(&resolved[a]).cmp(span(&resolved[b])));
+        let mut component: Vec<usize> = Vec::new();
+        let mut end = String::new();
+        for i in members.into_iter().chain(std::iter::once(usize::MAX)) {
+            if i != usize::MAX && !component.is_empty() && span(&resolved[i]).0 <= end {
+                end = end.max(span(&resolved[i]).1.clone());
+                component.push(i);
+                continue;
+            }
+            if component
+                .iter()
+                .any(|&j| !resolved[j].occurrence.classification_windows.is_empty())
+            {
+                let mut days = BTreeSet::new();
+                for &j in &component {
+                    let r = &resolved[j];
+                    let bounds = std::iter::once(span(r).clone()).chain(
+                        r.occurrence
+                            .classification_windows
+                            .iter()
+                            .map(|w| w.period.clone()),
+                    );
+                    for (start, last) in bounds {
+                        days.insert(start);
+                        days.insert(next_iso_day(&last));
+                    }
+                }
+                for &j in &component {
+                    cuts.insert(j, days.clone());
+                }
+            }
+            if i == usize::MAX {
+                break;
+            }
+            end.clone_from(&span(&resolved[i]).1);
+            component = vec![i];
+        }
+    }
+    resolved
+        .into_iter()
+        .enumerate()
+        .flat_map(|(i, r)| match cuts.get(&i) {
+            Some(days) => r.cut_at(days),
+            None => vec![r],
+        })
+        .collect()
 }
 
 /// Days a subject is not covered inside its hull, with the reason (T5).
@@ -824,12 +898,9 @@ fn resolve_pass(
             entry.stated = stated_period;
             entry.status = status;
         }
-        if entry.status == "used" && !entry.occurrence.classification_windows.is_empty() {
-            resolved.extend(entry.classification_parts());
-        } else {
-            resolved.push(entry);
-        }
+        resolved.push(entry);
     }
+    let mut resolved = split_classification_windows(resolved);
     for (i, t) in tables.iter_mut().enumerate() {
         t.spans = match bound(&t.table) {
             Some(b) => vec![b],
