@@ -260,12 +260,12 @@ fn write(
         )?;
     }
     if let Some(path) = report {
-        let (keys, periods) = census::settings(&db)?;
-        amend_report(path, "census_keys", keys)?;
-        amend_report(path, "census_periods", periods)?;
+        for (key, list) in census::settings(&db)? {
+            amend_report(path, key, list)?;
+        }
     }
     if let Some(census) = &census {
-        let worklist = census::worklist(&db, &base_db, census)?;
+        let worklist = census::worklist(&db, census)?;
         eprintln!("{}", census::summary(&worklist));
         if let Some(path) = report {
             amend_report(path, "census", worklist)?;

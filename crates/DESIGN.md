@@ -3307,7 +3307,8 @@ There are three sources:
 
 - **census**: the database, read on the platform by `census.R` and exported as rounded
   counts, names and types. A census fact is stale when its object's fingerprint changes
-  (columns, types, row count or a view's definition), when the object is new, or when
+  (columns, types and row count; outside the steward's stable schemas also a view's
+  definition or run-time types), when the object is new, or when
   the census version of that measure changes; a key check also when the declared key
   or its löpnummer marks change; every census fact when the steward's delivery label
   changes (a new delivery).
@@ -3336,15 +3337,16 @@ Configuration that describes no data (`owner`, `scope`, `curation_root`, present
 | Whether a column is empty in a table | the reason of an `unmap` or `hold` | census (`values` published as 0) | a changed table | column decisions |
 | Physical spellings that differ from the documented ones | reader `[[rename]]`, `[[rewrite]]` | census (the names) and documents (what they mean) | a new physical name | matching |
 | Which columns are SCB löpnummer, and that every value converts to int64 | reader `[[lopnr]]` | ruling (which columns SCB pseudonymised); census (every value converts; a leading zero warns) | a changed table, or a new table with such a column | `holding_column.lopnr`, int64 delivery |
-| Which columns hold several codes, and the separator | reader `[[packed]]` | documents (several codes per value); census (the separator profile) | a changed table | `holding_column.packed`, code filters |
+| Which columns hold several codes, and the separator | reader `[[packed]]` | documents (several codes per value); census (empty codes under the declared separator) | a changed table | `holding_column.packed`, code filters |
 | Years a steward holds that the catalog does not document | `inputs.reference_occurrences` | documents and the export's storage facts (the five conditions, "Physical possession") | a new table or a changed column type | reference occurrences |
 | Whether a table is cumulative | global curation `cumulative` | documents | a new delivery document | cumulative dating |
 | Steward-only definitions, code lists and slots | supplemental curation, transcriptions | documents | a new document | supplemental semantic part |
 
-The census also measures two facts the build does not read yet. The encoding of a text
-date column is for #2674's catalog field, by steward curation. Integer keys of 16 digits
-or more are what a `.dta` order refuses at 2^53, which `extract.R` finds only at extract
-time.
+The census counts only what this table's build steps read (its cost is per row and
+per measure; `reg_mona_runner/DESIGN.md`, "Census"). Two later consumers add their
+measures when they are built: the encoding of a text date column on undeclared columns
+(#2674's catalog field, by steward curation), and integer keys of 16 digits or more,
+which a `.dta` order refuses at 2^53 and `extract.R` finds only at extract time.
 
 **From census files to entries** (maintainer and COS rulings 2026-11-27). The build reads
 the pinned census file as one more steward input (`inputs.census`). A steward whose
@@ -3379,24 +3381,21 @@ file's format is in [`reg_mona_runner/DESIGN.md`](../reg_mona_runner/DESIGN.md),
   instead: the key converts, but is written without its zeros, so two keys may collide.
   An existing `[[packed]]` entry refuses with `config:packed=N: holdings_packed_census`
   only on evidence that its separator contract is broken: `empty_token` above 0 for its
-  separator (an empty code). `not_split` never refuses, since a catalog code may hold
-  punctuation (`A.1`) that the runner matches exactly. A separator the census does not
+  separator (an empty code), the one separator measure the census counts. A separator the census does not
   profile has no evidence either way and is listed under coverage (the census adds a
   candidate in a new measure version). Each names the
   entry by position, never a physical name, and `reg-build verify` re-derives both from
   the pinned census file. Failing at the build, not at extract time, is the fail-fast
   rule: a refused key otherwise surfaces as exit 8 in a researcher's order.
 - **Proposals are a worklist** in the build report, committed by a reviewed steward PR,
-  never applied (ruling 5):
-  - `[[lopnr]]`: a column whose every catalog segment its mappings cover (their days,
-    and the table's primary release where it states one) is an identifier, in a
-    storage the reader admits for the mark, whose census publishes every conversion
-    measure of that storage as 0 (an absent one is no evidence), in the one-column form.
-    Whether SCB pseudonymised it stays the steward's ruling; the worklist only says
-    which candidates convert.
-  - `[[packed]]`: a text column whose every covered segment is coded, whose values
-    contain one candidate separator and all split cleanly on it, in the one-column form
-    with that separator.
+  never applied (ruling 5). It proposes no `[[lopnr]]` or `[[packed]]` entry
+  (maintainer, 2026-12-07): the census profiles only the columns those entries already
+  mark, so it discovers neither. Which columns are keys is the catalog's identifier
+  flags (a marked column whose variable is no identifier already refuses,
+  `holdings_lopnr_not_identifier`) and the steward's ruling that SCB pseudonymised it;
+  which columns hold several codes is the documents'. A comma in values does not tell
+  text from a separator, and the per-row text profile of every column was most of the
+  census's cost.
   - `period_encoding`: a declared period column whose census `not_read` under the
     declared encoding is above 0, with an encoding whose `not_read` is 0, if one is. A
     `year` proposal also needs `not_year4` 0, since `extract.R` reads any whole number as
@@ -3415,15 +3414,18 @@ file's format is in [`reg_mona_runner/DESIGN.md`](../reg_mona_runner/DESIGN.md),
     stays with the documents, and no correction is proposed from the census.
   - Row keys: a declared `[[table.key]]` whose census shows duplicate or null key rows.
   - Coverage: a `[[packed]]` column without its separator's `empty_token` measure (a
-    separator the census does not profile, or a mapped census without the measure); a held object the
+    separator the census does not profile, a column missing from the census settings'
+    `packed`, or a mapped census without the measure); a `[[lopnr]]` column without
+    `not_bigint` (`lopnr_unprofiled`: missing from the settings' `lopnr` and from every
+    declared key); a held object the
     census file does not list, or lists as failed; a column of a listed object it has no
     row for; a declared key the census file has not checked, or checked on other columns
     or marks (a key declared since the last run is checked on the next); and a declared
     period column with values but no years under its declared encoding (a stale
     `census_periods` list).
 
-  The worklist is the report's `census` object, one list per item kind above (`lopnr`,
-  `packed`, `period_encoding`, `delivery`, `row_keys`, `coverage`), in table then column
+  The worklist is the report's `census` object, one list per item kind above
+  (`period_encoding`, `delivery`, `row_keys`, `coverage`), in table then column
   order, with the census's delivery label and database; the build prints one warning line
   with the list sizes, and one per `leading_zeros` warning.
 - **Keys for the census.** The census checks each table's declared row key, so it must
@@ -3447,14 +3449,21 @@ file's format is in [`reg_mona_runner/DESIGN.md`](../reg_mona_runner/DESIGN.md),
   lists them per dated table (`census_periods`: schema, table, the `period_column`'s
   physical name and its `period_encoding`; a spell table's start column too), in the
   census settings' `periods` shape, and the steward copies the list in beside
-  `census_keys`. Both lists are in every holdings build report, with or without a census
+  `census_keys`.
+- **Marked columns for the census** (maintainer 2026-12-07). The census profiles a
+  column as a key only on a declared key's columns and the `[[lopnr]]`-marked ones, and
+  as packed codes only on the `[[packed]]` ones. The build report lists the marks as
+  physical columns (`census_lopnr`: schema, table, column; `census_packed`: the same
+  and the separator), in the census settings' `lopnr` and `packed` shapes, and the
+  steward copies them in beside `census_keys`.
+
+  All four lists are in every holdings build report, with or without a census
   input, so the first run has them; a subcommand would need its own compile to resolve
   keys to columns. A period
   column declared since the last census run gets its years on the next. A new table has
-  no declaration yet: the documents name its period column, or failing that its
-  candidates are the columns whose census `not_read` count under an encoding is 0 (`year`
-  also needs `not_year4` 0; a native date column is a candidate by its type), and the
-  agent writing its entry asks the user. Once the column and encoding are declared in
+  no declaration yet: the documents name its period column, or the agent writing its
+  entry asks the user. The census does not profile undeclared columns for date shapes
+  (2026-12-07), so it suggests no candidate. Once the column and encoding are declared in
   `periods`, the next census run counts its years; without an answer a rerun cannot help.
   The holdings build then checks the authored `delivery` years. The steps are in the runner README,
   "A new table in a delivery".

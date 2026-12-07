@@ -171,9 +171,10 @@ no database. Extraction and the census's SQL are verified by a manual run on MON
 
 `census.R` collects, once per delivery, every database fact the steward's holdings build
 reads: the storage export (which objects and columns are held, with their types) and a
-profile of every column of every selected object: nulls, the int64 key shape
-`extract.R` needs for an SCB löpnummer, date encodings and the years a declared period
-column holds, candidate separators of packed codes, and duplicates of each declared row key.
+profile of every column of every selected object: nulls of every column, the int64 key
+shape `extract.R` needs for an SCB löpnummer on key and `[[lopnr]]` columns, date
+encodings and the years a declared period column holds, empty codes in `[[packed]]`
+columns, and duplicates of each declared row key.
 It writes two files to export, `storage_export.csv` and `census.csv`, with names, types
 and rounded counts only. Exact results stay in a state folder on MONA, and a rerun
 scans only what changed. Design and the `census.csv` format: [DESIGN.md](DESIGN.md),
@@ -211,11 +212,24 @@ A `census` object in the steward's `extract-config.json` (`extract.R` ignores it
   `exclude_prefixes` leaves out objects whose names start with one of them (exact
   case). This is the steward's whole published selection: every selected object is
   held.
+- `stable_schemas`, optional: the selected schemas whose objects the holder never
+  redefines in place (new data comes as a new object under a new name), such as SCB's
+  `dbo` in P1105. An object there that an earlier run finished is reused while its
+  columns, their types and its row count are unchanged, without checking a view's
+  definition. Leave out a schema whose views can be redefined in place.
 - `keys`, optional: the declared row keys to check for duplicates, copied from the
   holdings build report's `census_keys`. `lopnr: true`
   marks an SCB löpnummer, grouped as `extract.R` writes it (`001` and `1` are one key).
   A key on an object the census does not select, or naming a column it lacks, stops the
-  run with exit 2.
+  run with exit 2. The key's columns are profiled for the int64 key shape.
+- `lopnr` and `packed`, optional: the columns the steward's `[[lopnr]]` and `[[packed]]`
+  entries mark, copied from the build report's `census_lopnr` (`{schema, table,
+  column}`) and `census_packed` (the same plus `separator`). Only these columns (and
+  key columns) get the int64 key shape, and only `packed` columns a count of empty
+  codes under their own separator: the census looks for no other key or packed
+  column. A marked column missing from both lists shows in the build's worklist as
+  unprofiled. One the census does not select, or a missing column, stops the run with
+  exit 2.
 - `periods`, optional: the declared period columns, each with its `encoding` (`year`,
   `yyyymm`, `yyyymmdd` or `date`, as in an order), copied from the holdings build
   report's `census_periods`. Only these columns get rows per year in
@@ -233,11 +247,15 @@ A `census` object in the steward's `extract-config.json` (`extract.R` ignores it
    does.
 3. Read the console. One line per object: `scanned` with the reason (`new`, `delivery`,
    `database`, `failed before`, `columns changed`, `rows changed`, `definition
-   changed`, `definition unreadable`, `measure version`, `period changed`, `key changed`) and the time, or `reused`; then any `dropped` object (no
-   longer selected; its state is deleted); then `finished … exit N`. Every object is
-   counted (`COUNT_BIG(*)`) on every run, which reads each view's query once. A scanned
-   object is read once more per 1,000 measures, once more for the years of its declared
-   period columns and once more per declared key.
+   changed`, `runtime types`, `measure version`, `period changed`, `key changed`) and the time, or `reused`; then any `dropped` object (no
+   longer selected; its state is deleted); then `finished … exit N`. An object that an
+   earlier run finished is counted (`COUNT_BIG(*)`) to decide whether it changed, which
+   reads a view's query once. A scanned object is read once
+   per 4,000 measures (once, for every SWECOV object), once more for the years of its
+   declared period columns and once more per declared key. A view whose declared
+   columns no longer match what it returns fails with `view metadata stale: <column>
+   declared <type>, returns <type>; the holder runs sp_refreshview`, without a scan:
+   ask the holder to refresh the view, then run the census again.
 4. An object whose query fails prints `FAILED (SQLSTATE …)` and the driver's message in
    an error block that may quote a value: keep it, and screenshots of it, on MONA. The
    run goes on, the object is listed as failed in `census.csv`, and the next run scans
@@ -261,18 +279,12 @@ A `census` object in the steward's `extract-config.json` (`extract.R` ignores it
 Years are published only for declared period columns, and a table that is new in a
 delivery has no declaration when the census first runs. If the delivery documents
 already name a new multi-year table and its year column, add it to `periods` before the
-run, and the first run counts its years. Otherwise the run still publishes, for every
-undeclared column, its `values` count and, for number columns, `not_read:year`,
-`not_read:yyyymm` and `not_read:yyyymmdd` (text columns add `not_read:date`): the
-non-null values that do not read under that encoding. No years are published. A column
-with `not_read` 0 under an encoding is a candidate period column; for `year` it also
-needs `not_year4` 0, or any whole-number identifier qualifies. A native date or
-datetime column has no `not_read` and is a candidate by its storage type (`date`
-encoding).
+run, and the first run counts its years. Otherwise the census publishes nothing that
+points to the period column: it profiles date shapes on declared period columns only.
 
 The person updating the steward's `holdings.toml` for the new tables asks the user which
-column and encoding hold each new multi-year table's period, suggesting the candidates
-and what the documents say. With that answer and the documents' years the entry is
+column and encoding hold each new multi-year table's period, with what the documents
+say. With that answer and the documents' years the entry is
 complete, and the next census run, with the column added to `periods`, counts the
 years, and the holdings build after that rerun compares them with the authored delivery
 years. Spell tables are skipped: the census counts spell start years and a spell can

@@ -1,14 +1,15 @@
 //! The steward's census in the holdings build (crates/DESIGN.md, "Steward facts"): the
 //! binding of the census file to the pinned storage export and delivery label, the
 //! refusals of `[[lopnr]]` and `[[packed]]` entries the census contradicts, the
-//! worklist of proposals for review, and the `census_keys` / `census_periods` lists the
-//! coordinator copies into the census settings. Nothing here authors an entry.
+//! worklist of proposals for review, and the `census_keys`, `census_periods`,
+//! `census_lopnr` and `census_packed` lists the coordinator copies into the census
+//! settings. Nothing here authors an entry.
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use reg_core::days::{self, Span};
 use reg_readers::census::{Census, KeyColumn, SEPARATORS};
-use reg_readers::holdings::{Storage, Table, lopnr_storage, packed_storage};
+use reg_readers::holdings::Table;
 use rusqlite::Connection;
 use serde_json::{Value, json};
 
@@ -23,20 +24,6 @@ const LOPNR_FAILS: [&str; 5] = [
     "spaces",
     "not_digits",
 ];
-/// The conversion measures census.R counts for a storage the reader admits for
-/// `[[lopnr]]` (`measures_for` in `reg_mona_runner/census.R`): a proposal needs every one
-/// published, and 0.
-fn lopnr_measures(data_type: &str) -> &'static [&'static str] {
-    match data_type.to_ascii_lowercase().as_str() {
-        "tinyint" | "smallint" | "int" | "bigint" => &["not_bigint"],
-        "decimal" | "numeric" => &["not_bigint", "not_whole"],
-        "float" => &["not_bigint", "not_whole", "beyond_exact"],
-        "char" | "varchar" | "nchar" | "nvarchar" | "text" | "ntext" => {
-            &["not_bigint", "spaces", "not_digits"]
-        }
-        _ => &[],
-    }
-}
 /// The encodings a period proposal tries, most specific first.
 const ENCODINGS: [&str; 4] = ["date", "yyyymmdd", "yyyymm", "year"];
 
@@ -156,15 +143,13 @@ struct Held {
     delivery: Option<String>,
     period: Option<(String, String)>,
     spell: bool,
-    /// The primary release of a table with concurrent releases.
-    release: Option<String>,
 }
 
 fn held(db: &Connection) -> Result<Vec<Held>> {
     rows(
         db,
         "SELECT t.id,t.schema_name,t.physical_name,t.delivery,c.name,t.period_encoding,
-                t.period_end_column_id IS NOT NULL,t.release
+                t.period_end_column_id IS NOT NULL
          FROM holding_table t LEFT JOIN holding_column c ON c.id=t.period_column_id
          ORDER BY t.schema_name,t.physical_name",
         [],
@@ -178,7 +163,6 @@ fn held(db: &Connection) -> Result<Vec<Held>> {
                 delivery: r.get(3)?,
                 period: column.zip(encoding),
                 spell: r.get(6)?,
-                release: r.get(7)?,
             })
         },
     )
@@ -277,9 +261,12 @@ fn key_json(columns: &[KeyColumn]) -> Value {
         .collect()
 }
 
-/// `census_keys` and `census_periods`, in the shapes of `census.keys` and
-/// `census.periods` in `extract-config.json`, so the coordinator copies them in.
-pub(super) fn settings(db: &Connection) -> Result<(Value, Value)> {
+/// The census settings lists, by build report key: `census_keys`, `census_periods`,
+/// `census_lopnr` and `census_packed`, in the shapes of `census.keys`, `census.periods`,
+/// `census.lopnr` and `census.packed` in `extract-config.json`, so the coordinator copies
+/// them in. The last two are the marked columns, the only ones the census profiles as
+/// keys or packed codes.
+pub(super) fn settings(db: &Connection) -> Result<Vec<(&'static str, Value)>> {
     let mut keys_out = Vec::new();
     let mut periods = Vec::new();
     for table in held(db)? {
@@ -299,44 +286,31 @@ pub(super) fn settings(db: &Connection) -> Result<(Value, Value)> {
             }));
         }
     }
-    Ok((Value::Array(keys_out), Value::Array(periods)))
-}
-
-/// Whether every catalog segment a column's mappings cover (their days, and the
-/// holding's primary release where it has one), in the supplemental part (`db`) or the
-/// reference catalog (`base`), is an identifier, and whether every one is coded. A
-/// column with no covered segment is neither.
-fn flags(
-    db: &Connection,
-    base: &Connection,
-    column: i64,
-    release: Option<&str>,
-) -> Result<(bool, bool)> {
-    let mappings: Vec<(String, String, i64, i64)> = rows(
-        db,
-        "SELECT table_pid,variable_pid,start,end FROM holding_mapping WHERE column_id=?",
-        [column],
-        |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
+    let marked = |sql: &str| -> Result<Vec<Value>> {
+        rows(db, sql, [], |r| {
+            let mut item = json!({"schema": r.get::<_, String>(0)?, "table": r.get::<_, String>(1)?, "column": r.get::<_, String>(2)?});
+            if let Some(separator) = r.get::<_, Option<String>>(3)? {
+                item["separator"] = json!(separator);
+            }
+            Ok(item)
+        })
+    };
+    let lopnr = marked(
+        "SELECT t.schema_name,t.physical_name,c.name,NULL FROM holding_column c
+         JOIN holding_table t ON t.id=c.holding_id WHERE c.lopnr
+         ORDER BY t.schema_name,t.physical_name,c.ordinal",
     )?;
-    let sql = "SELECT COUNT(*),COALESCE(MIN(s.identifier IS 1),1),COALESCE(MIN(s.coded='yes'),1)
-               FROM segment s JOIN tbl t ON t.id=s.table_id JOIN variable v ON v.id=s.variable_id
-               LEFT JOIN release r ON r.id=s.release_id LEFT JOIN text n ON n.id=r.name_text
-               WHERE t.pid=?1 AND v.pid=?2 AND s.start<?4 AND s.end>?3
-                 AND (?5 IS NULL OR s.release_id IS NULL OR n.body=?5)";
-    let (mut covered, mut identifier, mut coded) = (0_i64, true, true);
-    for (table, variable, start, end) in &mappings {
-        for part in [db, base] {
-            let (n, all_identifier, all_coded): (i64, bool, bool) = part.query_row(
-                sql,
-                rusqlite::params![table, variable, start, end, release],
-                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
-            )?;
-            covered += n;
-            identifier &= all_identifier;
-            coded &= all_coded;
-        }
-    }
-    Ok((covered > 0 && identifier, covered > 0 && coded))
+    let packed = marked(
+        "SELECT t.schema_name,t.physical_name,c.name,c.packed FROM holding_column c
+         JOIN holding_table t ON t.id=c.holding_id WHERE c.packed IS NOT NULL
+         ORDER BY t.schema_name,t.physical_name,c.ordinal",
+    )?;
+    Ok(vec![
+        ("census_keys", Value::Array(keys_out)),
+        ("census_periods", Value::Array(periods)),
+        ("census_lopnr", Value::Array(lopnr)),
+        ("census_packed", Value::Array(packed)),
+    ])
 }
 
 /// The years an authored delivery touches.
@@ -368,21 +342,16 @@ fn render_years(years: &BTreeSet<i32>) -> String {
 }
 
 /// The census worklist for the build report (ruling 5: proposals for a reviewed steward
-/// PR, never applied), in table then column order.
-#[allow(clippy::too_many_lines)]
-pub(super) fn worklist(db: &Connection, base: &Connection, admitted: &Admitted) -> Result<Value> {
+/// PR, never applied), in table then column order. No `[[lopnr]]` or `[[packed]]`
+/// proposal: the census profiles only the columns those entries already mark
+/// (maintainer 2026-12-07), and which columns are keys is the catalog's identifier flag.
+pub(super) fn worklist(db: &Connection, admitted: &Admitted) -> Result<Value> {
     let census = &admitted.census;
-    let mut out: BTreeMap<&str, Vec<Value>> = [
-        "lopnr",
-        "packed",
-        "period_encoding",
-        "delivery",
-        "row_keys",
-        "coverage",
-    ]
-    .into_iter()
-    .map(|k| (k, Vec::new()))
-    .collect();
+    let mut out: BTreeMap<&str, Vec<Value>> =
+        ["period_encoding", "delivery", "row_keys", "coverage"]
+            .into_iter()
+            .map(|k| (k, Vec::new()))
+            .collect();
     let mut push = |list: &'static str, item: Value| out.get_mut(list).expect("list").push(item);
     for table in held(db)? {
         let at = json!({"schema": table.schema, "table": table.table});
@@ -404,22 +373,13 @@ pub(super) fn worklist(db: &Connection, base: &Connection, admitted: &Admitted) 
             push("coverage", with(json!({"kind": "object_failed"})));
             continue;
         }
-        let columns: Vec<(i64, String, Storage, bool, Option<String>)> = rows(
+        let columns: Vec<(String, bool, Option<String>)> = rows(
             db,
-            "SELECT id,name,storage_type,length,precision,scale,lopnr,packed FROM holding_column
-             WHERE holding_id=? ORDER BY ordinal",
+            "SELECT name,lopnr,packed FROM holding_column WHERE holding_id=? ORDER BY ordinal",
             [table.id],
-            |r| {
-                let storage = Storage {
-                    data_type: r.get(2)?,
-                    length: r.get(3)?,
-                    precision: r.get(4)?,
-                    scale: r.get(5)?,
-                };
-                Ok((r.get(0)?, r.get(1)?, storage, r.get(6)?, r.get(7)?))
-            },
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
         )?;
-        for (id, name, storage, lopnr, packed) in &columns {
+        for (name, lopnr, packed) in &columns {
             let Some(measures) = object.columns.get(name) else {
                 push(
                     "coverage",
@@ -440,29 +400,13 @@ pub(super) fn worklist(db: &Connection, base: &Connection, admitted: &Admitted) 
                     with(json!({"kind": "separator_unprofiled", "column": name})),
                 );
             }
-            let (identifier, coded) = flags(db, base, *id, table.release.as_deref())?;
-            if !lopnr
-                && identifier
-                && lopnr_storage(storage)
-                && lopnr_measures(&storage.data_type)
-                    .iter()
-                    .all(|m| count(m) == Some(0))
-            {
-                push("lopnr", with(json!({"column": name})));
-            }
-            if packed.is_none() && coded && packed_storage(storage) {
-                let holding: Vec<_> = SEPARATORS
-                    .iter()
-                    .filter(|(n, _)| count(&format!("contains:{n}")).is_some_and(|c| c > 0))
-                    .collect();
-                if let [(n, separator)] = holding[..]
-                    && count(&format!("not_split:{n}")) == Some(0)
-                {
-                    push(
-                        "packed",
-                        with(json!({"column": name, "separator": separator})),
-                    );
-                }
+            // Likewise a marked key without `not_bigint`, which census.R counts on every
+            // storage it profiles as a key: it is not in the census settings' `lopnr`.
+            if *lopnr && count("not_bigint").is_none() {
+                push(
+                    "coverage",
+                    with(json!({"kind": "lopnr_unprofiled", "column": name})),
+                );
             }
         }
         if let Some((column, encoding)) = &table.period
@@ -555,9 +499,7 @@ fn period_items(
 pub(super) fn summary(worklist: &Value) -> String {
     let n = |list: &str| worklist[list].as_array().map_or(0, Vec::len);
     format!(
-        "warning: holdings: census worklist: lopnr {}, packed {}, period_encoding {}, delivery {}, row_keys {}, coverage {}",
-        n("lopnr"),
-        n("packed"),
+        "warning: holdings: census worklist: period_encoding {}, delivery {}, row_keys {}, coverage {}",
         n("period_encoding"),
         n("delivery"),
         n("row_keys"),

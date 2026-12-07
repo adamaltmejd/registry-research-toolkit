@@ -13,13 +13,6 @@
     "database": "Synthetic",
     "delivery": [{ "schema": "dbo", "table": "Pool", "authored": "2017..2020", "proposed": "2017..2019" }],
     "delivery_label": "2026-11",
-    "lopnr": [
-      { "schema": "dbo", "table": "Child", "column": "Id" },
-      { "schema": "dbo", "table": "Child", "column": "ChildId" },
-      { "schema": "dbo", "table": "Owners", "column": "Id" },
-      { "schema": "dbo", "table": "Parent", "column": "Id" }
-    ],
-    "packed": [{ "schema": "dbo", "table": "Pool", "column": "Code", "separator": "," }],
     "period_encoding": [],
     "row_keys": [
       {
@@ -39,5 +32,7 @@
     { "schema": "dbo", "table": "Part B", "columns": [{ "name": "Id", "lopnr": false }] },
     { "schema": "dbo", "table": "Pool", "columns": [{ "name": "Received_Id", "lopnr": true }, { "name": "Year", "lopnr": false }] }
   ],
-  "census_periods": [{ "schema": "dbo", "table": "Pool", "column": "Year", "encoding": "year" }]
+  "census_periods": [{ "schema": "dbo", "table": "Pool", "column": "Year", "encoding": "year" }],
+  "census_lopnr": [{ "schema": "dbo", "table": "Pool", "column": "Received_Id" }],
+  "census_packed": [{ "schema": "dbo", "table": "Pool", "column": "Late", "separator": " " }]
 }

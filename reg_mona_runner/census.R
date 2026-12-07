@@ -5,8 +5,9 @@ options(echo = FALSE) # R CMD BATCH: keep the script out of the .Rout (non-inter
 #
 # Lists the objects the steward's settings select (views first) from
 # INFORMATION_SCHEMA, and profiles every column of every selected object by its
-# storage type: nulls, the int64 key shape extract.R needs, date encodings and
-# the years of each declared period column, separators, and the duplicate rows of
+# storage type: nulls of every column; the int64 key shape extract.R needs on
+# key and [[lopnr]] columns, empty codes on [[packed]] columns, the
+# date encodings and years on declared period columns; and the duplicate rows of
 # each declared row key. Exact results go to a state folder that stays on
 # MONA; a rerun scans only what changed. It writes two files to export:
 # storage_export.csv (the nine INFORMATION_SCHEMA.COLUMNS fields the holdings
@@ -467,25 +468,20 @@ CENSUS_VERSION <- 1L
 
 # The version of each measure (by its name before any ":"), and of the years
 # and key checks. A census release that changes how one is counted bumps its
-# version, and the next run rescans that measure only.
+# version, and the next run rescans that measure only. A measure no longer
+# counted (digits_16, zero_month, zero_day, min_length, max_length, contains
+# and not_split until 2026-12) is dropped from a state without a rescan.
 VERSIONS <- c(
   nulls = 1L,
   not_bigint = 1L,
   not_whole = 1L,
   beyond_exact = 1L,
-  digits_16 = 1L,
   leading_zeros = 1L,
   spaces = 1L,
   not_digits = 1L,
-  min_length = 1L,
-  max_length = 1L,
   not_read = 1L,
   not_year4 = 1L,
-  zero_month = 1L,
-  zero_day = 1L,
-  contains = 1L,
   empty_token = 1L,
-  not_split = 1L,
   years = 1L,
   keys = 1L
 )
@@ -499,10 +495,11 @@ FLOAT_TYPES <- c("float", "real")
 
 OBJECT_TYPES <- c("VIEW", "BASE TABLE")
 
-# simplify: a fixed 1,000 expressions per query (profile aggregates, or years
-# columns), well under SQL Server's 4,096 select-list limit; a wider object
-# costs one more scan per 1,000. Raise it if those extra scans cost too much.
-BATCH <- 1000L
+# Expressions per query (profile aggregates, or years columns): one scan per
+# object up to 4,000 measures, under SQL Server's 4,096 select-list limit with
+# a margin for the row count beside them. The scan's cost is mostly per row
+# (DESIGN.md, "Census"), so a wider object pays one more scan per 4,000.
+BATCH <- 4000L
 
 # Under <base>/census/.
 STATE_DIR <- "state"
@@ -529,9 +526,13 @@ is_names <- function(x, empty_ok = FALSE) {
 # The config's `census` object, checked and normalized, or a message. Closed:
 # `delivery` (a label the coordinator sets once per delivery), `schemas` and
 # `types` (the objects selected), optional `exclude_prefixes` (object names
-# left out), `keys` (declared row keys, copied from the holdings build
-# report's census_keys) and `periods` (declared period columns with their
-# encodings, from its census_periods).
+# left out), `stable_schemas` (selected schemas whose objects the holder never
+# redefines in place, "Fingerprint and reuse" in DESIGN.md), `keys` (declared
+# row keys, copied from the holdings build report's census_keys), `periods`
+# (declared period columns with their encodings, from its census_periods),
+# `lopnr` (the columns the steward's [[lopnr]] entries mark, from census_lopnr)
+# and `packed` (the columns its [[packed]] entries mark, with their separators,
+# from census_packed).
 read_census <- function(census) {
   bad <- function(...) paste0("census settings: ", ...)
   if (is.null(census)) {
@@ -540,7 +541,10 @@ read_census <- function(census) {
   if (!is_object(census) || anyDuplicated(names(census))) {
     return(bad("\"census\" is not a JSON object"))
   }
-  known <- c("delivery", "schemas", "types", "exclude_prefixes", "keys", "periods")
+  known <- c(
+    "delivery", "schemas", "types", "exclude_prefixes", "stable_schemas", "keys", "periods",
+    "lopnr", "packed"
+  )
   unknown <- setdiff(names(census), known)
   if (length(unknown)) {
     return(bad("unknown field(s) ", paste(unknown, collapse = ", ")))
@@ -563,6 +567,10 @@ read_census <- function(census) {
   prefixes <- if (is.null(census$exclude_prefixes)) list() else census$exclude_prefixes
   if (!is_names(prefixes, empty_ok = TRUE)) {
     return(bad("\"exclude_prefixes\" is not a list of distinct non-empty names"))
+  }
+  stable <- if (is.null(census$stable_schemas)) list() else census$stable_schemas
+  if (!is_names(stable, empty_ok = TRUE) || !all(unlist(stable) %in% unlist(census$schemas))) {
+    return(bad("\"stable_schemas\" is not a list of distinct names among \"schemas\""))
   }
   keys <- if (is.null(census$keys)) list() else census$keys
   if (!is_array(keys)) {
@@ -623,14 +631,52 @@ read_census <- function(census) {
   if (anyDuplicated(declared[c("schema", "table", "column")])) {
     return(bad("a period column is declared twice"))
   }
+  lopnr <- marked_columns(census$lopnr, "lopnr", character())
+  packed <- marked_columns(census$packed, "packed", "separator")
+  for (problem in list(lopnr, packed)) {
+    if (is.character(problem)) {
+      return(bad(problem))
+    }
+  }
   list(
     delivery = census$delivery,
     schemas = unlist(census$schemas),
     types = types,
     exclude_prefixes = as.character(unlist(prefixes)),
+    stable_schemas = as.character(unlist(stable)),
     keys = parsed,
-    periods = declared
+    periods = declared,
+    lopnr = lopnr,
+    packed = packed
   )
+}
+
+# A settings list of marked columns, {"schema", "table", "column"} plus the
+# `extra` string fields (a packed column's one-character "separator"), as a
+# data frame, or a message.
+marked_columns <- function(x, field, extra) {
+  fields <- c("schema", "table", "column", extra)
+  out <- as.data.frame(stats::setNames(rep(list(character()), length(fields)), fields))
+  x <- if (is.null(x)) list() else x
+  if (!is_array(x)) {
+    return(paste0("\"", field, "\" is not a list"))
+  }
+  for (i in seq_along(x)) {
+    m <- x[[i]]
+    if (!is_object(m) || !setequal(names(m), fields) || anyDuplicated(names(m)) ||
+      !is_name(m$schema) || !is_name(m$table) || !is_name(m$column) ||
+      !all(vapply(m[extra], function(s) is_string(s) && nchar(s, "chars") == 1L, TRUE))) {
+      return(paste0(
+        field, " ", i, ": not {", paste0("\"", fields, "\"", collapse = ", "), "}",
+        if (length(extra)) " with a one-character separator"
+      ))
+    }
+    out[i, ] <- m[fields]
+  }
+  if (anyDuplicated(out[c("schema", "table", "column")])) {
+    return(paste0("a ", field, " column is listed twice"))
+  }
+  out
 }
 
 empty_periods <- function() {
@@ -713,39 +759,38 @@ CONVERTS <- function(padded) {
 
 count_where <- function(condition) paste0("COUNT_BIG(CASE WHEN ", condition, " THEN 1 END)")
 
-# The measures of a column stored as `type` (`long`: a (max) text type), named
-# as census.csv names them. A measure that does not apply to the storage is absent.
-measures_for <- function(type, long = FALSE) {
+# A measure the storage alone decides: 0 on every row, counted without SQL.
+ZERO <- "0"
+
+# The measures of a column stored as `type`, of declared `max_length` (-1: a (max)
+# type), named as census.csv names them. Only what the holdings build reads is
+# counted (crates/reg-build/src/holdings/census.rs), and only on the columns the
+# steward has declared it for: the date shapes on a declared period column
+# (`period`), the int64 key shape on a key column or a [[lopnr]]-marked one
+# (`id`), the empty codes of a [[packed]] column under its own separator
+# (`separator`). No column is profiled to discover a key or a packed column: the
+# catalog's identifier flags say which columns are keys, and a comma does not
+# tell text from a separator. A measure that does not apply to the storage is
+# absent.
+measures_for <- function(type, max_length = NA_integer_, period = FALSE, id = FALSE,
+                         separator = NA_character_) {
   text <- type %in% STRING_TYPES
   padded <- type %in% c("char", "nchar")
-  number <- type %in% c(INTEGER_TYPES, EXACT_TYPES, FLOAT_TYPES)
   m <- c(nulls = count_where("@col IS NULL"))
-  if (number) {
+  if (id && type %in% INTEGER_TYPES) {
+    # TRY_CAST of an integer to bigint never fails.
+    m["not_bigint"] <- ZERO
+  } else if (id && type %in% c(EXACT_TYPES, FLOAT_TYPES)) {
     m["not_bigint"] <- count_where("@col IS NOT NULL AND TRY_CAST(@col AS bigint) IS NULL")
-    # Digits only: a negative number's minus is not counted.
-    digits <- "LEN(REPLACE(CONVERT(varchar(20), TRY_CAST(@col AS bigint)), '-', ''))"
-    m["min_length"] <- paste0("MIN(", digits, ")")
-    m["max_length"] <- paste0("MAX(", digits, ")")
-  }
-  if (type %in% c(EXACT_TYPES, FLOAT_TYPES)) {
     m["not_whole"] <- count_where("@col <> ROUND(@col, 0, 1)")
   }
-  if (type %in% FLOAT_TYPES) {
+  if (id && type %in% FLOAT_TYPES) {
     # At or beyond 2^53 (2^24 for real) distinct keys may have merged.
     m["beyond_exact"] <- count_where(
       if (type == "real") "ABS(@col) >= 16777216E0" else "ABS(@col) >= 9007199254740992E0"
     )
   }
-  # Whole values of 16 digits or more: a .dta order refuses a key at 2^53.
-  if (type == "bigint") {
-    m["digits_16"] <- count_where("@col >= 1000000000000000 OR @col <= -1000000000000000")
-  } else if (type %in% c(EXACT_TYPES, FLOAT_TYPES)) {
-    m["digits_16"] <- count_where(
-      # Signed: ABS of the smallest money overflows money.
-      "(@col >= 1000000000000000 OR @col <= -1000000000000000) AND @col = ROUND(@col, 0, 1)"
-    )
-  }
-  if (text) {
+  if (id && text) {
     m["not_bigint"] <- count_where(paste0("@col IS NOT NULL AND ", TEXT_BIGINT, " IS NULL"))
     # A value that converts but changes representation: extract.R reads a
     # leading zero or -0 away. A value it refuses (01X) is no change, only a
@@ -767,16 +812,17 @@ measures_for <- function(type, long = FALSE) {
     m["not_digits"] <- count_where(paste0(
       UNSIGNED, " COLLATE Latin1_General_BIN2 LIKE N'%[^0-9]%' OR ", UNSIGNED, " = N''"
     ))
-    m["digits_16"] <- count_where(paste0(DIGIT_STRING, " AND LEN(", STRIPPED, ") >= 16"))
-    m["min_length"] <- "MIN(LEN(@col))"
-    m["max_length"] <- "MAX(LEN(@col))"
-    m <- c(m, separator_measures(padded))
   }
-  c(m, date_measures(type, long))
+  # A separator the census has no name for is not profiled: the build lists the
+  # column as unprofiled.
+  if (text && !is.na(separator) && separator %in% SEPARATORS) {
+    m <- c(m, separator_measures(padded, names(SEPARATORS)[match(separator, SEPARATORS)]))
+  }
+  if (period) c(m, date_measures(type, is_long(max_length))) else m
 }
 
 # Per encoding of extract.R's period reading (period_key), the non-null values
-# that do not read under it; plus the shapes a worklist proposes from.
+# that do not read under it; and not_year4, the shape a `year` proposal needs.
 date_measures <- function(type, long) {
   if (!type %in% c(NUMBER_TYPES, TEXT_TYPES)) {
     return(character())
@@ -788,57 +834,32 @@ date_measures <- function(type, long) {
       paste0("@col IS NOT NULL AND (", period_expr(encoding, type, long), ") IS NULL")
     )
   }
-  if (text) {
-    trimmed <- "LTRIM(RTRIM(@col))"
-    eight <- paste0(
-      "LEN(", trimmed, ") = 8 AND ", trimmed, " COLLATE Latin1_General_BIN2 NOT LIKE N'%[^0-9]%'"
-    )
-    m["not_year4"] <- count_where(paste0(
-      "@col IS NOT NULL AND ", trimmed,
-      " COLLATE Latin1_General_BIN2 NOT LIKE N'[0-9][0-9][0-9][0-9]'"
-    ))
-    m["zero_month"] <- count_where(paste0(eight, " AND SUBSTRING(", trimmed, ", 5, 2) = N'00'"))
-    m["zero_day"] <- count_where(paste0(eight, " AND SUBSTRING(", trimmed, ", 7, 2) = N'00'"))
-  } else {
-    n <- "TRY_CAST(@col AS bigint)"
-    eight <- "@col = ROUND(@col, 0, 1) AND @col >= 10000000 AND @col <= 99999999"
-    m["not_year4"] <- count_where(
+  m["not_year4"] <- count_where(
+    if (text) {
+      "@col IS NOT NULL AND LTRIM(RTRIM(@col)) COLLATE Latin1_General_BIN2 NOT LIKE N'[0-9][0-9][0-9][0-9]'"
+    } else {
       "@col IS NOT NULL AND NOT (@col = ROUND(@col, 0, 1) AND @col >= 1000 AND @col <= 9999)"
-    )
-    m["zero_month"] <- count_where(paste0(eight, " AND (", n, " / 100) % 100 = 0"))
-    m["zero_day"] <- count_where(paste0(eight, " AND ", n, " % 100 = 0"))
-  }
+    }
+  )
   m
 }
 
-# Per candidate separator, for text: the values holding it, those with an empty
-# token (the separator at the start or end, or twice in a row), and the non-null
-# values that do not split on it into tokens of ASCII letters and digits (a
-# heuristic for proposals only). A char value is read without its padding.
-separator_measures <- function(padded) {
+# For a packed column's separator `name`, on text: `empty_token:<name>`, the
+# values holding it at the start or end or twice in a row (an empty code), on
+# which the build refuses the [[packed]] entry. A char value is read without its
+# padding.
+separator_measures <- function(padded, name) {
   v <- if (padded) "RTRIM(@col)" else "@col"
-  bin <- function(x) paste0(x, " COLLATE Latin1_General_BIN2")
-  m <- character()
-  for (name in names(SEPARATORS)) {
-    s <- SEPARATORS[[name]]
-    code <- utf8ToInt(s)
-    holds <- paste0("CHARINDEX(N'", s, "', ", bin(v), ") > 0")
-    empty <- paste0(
+  s <- SEPARATORS[[name]]
+  code <- utf8ToInt(s)
+  holds <- paste0("CHARINDEX(N'", s, "', ", v, " COLLATE Latin1_General_BIN2) > 0")
+  stats::setNames(
+    count_where(paste0(
       holds, " AND (UNICODE(", v, ") = ", code, " OR UNICODE(RIGHT(", v, ", 1)) = ", code,
-      " OR CHARINDEX(N'", s, s, "', ", bin(v), ") > 0)"
-    )
-    other <- paste0(
-      bin(v), " LIKE N'%[^A-Za-z0-9", s, "]%'",
-      # LIKE ignores a value's trailing spaces: a space is no token character.
-      if (s != " ") paste0(" OR DATALENGTH(", v, ") > DATALENGTH(RTRIM(", v, "))")
-    )
-    m[paste0("contains:", name)] <- count_where(holds)
-    m[paste0("empty_token:", name)] <- count_where(empty)
-    m[paste0("not_split:", name)] <- count_where(paste0(
-      "@col IS NOT NULL AND (DATALENGTH(", v, ") = 0 OR ", other, " OR (", empty, "))"
-    ))
-  }
-  m
+      " OR CHARINDEX(N'", s, s, "', ", v, " COLLATE Latin1_General_BIN2) > 0)"
+    )),
+    paste0("empty_token:", name)
+  )
 }
 
 # period_key's expression as plain T-SQL (it is written for the inside of an
@@ -945,7 +966,7 @@ query_numbers <- function(con, terms) {
 
 # Every column of every object, in the database's own order of schema, object
 # and ordinal (the order of the steward's pinned storage export), with each
-# view's definition hash.
+# view's object_id and definition hash.
 list_objects <- function(con) {
   cols <- DBI::dbGetQuery(
     con,
@@ -965,7 +986,7 @@ list_objects <- function(con) {
   views <- DBI::dbGetQuery(
     con,
     paste0(
-      "SELECT SCHEMA_NAME(v.schema_id) AS table_schema, v.name AS table_name, ",
+      "SELECT SCHEMA_NAME(v.schema_id) AS table_schema, v.name AS table_name, v.object_id AS object_id, ",
       "CONVERT(varchar(64), HASHBYTES('SHA2_256', OBJECT_DEFINITION(v.object_id)), 2) AS definition ",
       "FROM sys.views AS v"
     )
@@ -973,8 +994,9 @@ list_objects <- function(con) {
   list(cols = cols, views = views)
 }
 
-# The selected columns, in listing order, with a `definition` per row (NA for
-# a base table, or a view whose definition is not readable).
+# The selected columns, in listing order, with a view's `object_id` and
+# `definition` per row (NA for a base table; the definition NA too for a view
+# whose definition is not readable).
 select_columns <- function(listing, settings) {
   cols <- listing$cols
   keep <- cols$table_schema %in% settings$schemas & cols$table_type %in% settings$types
@@ -987,14 +1009,16 @@ select_columns <- function(listing, settings) {
     paste(cols$table_schema, cols$table_name, sep = "\n"),
     paste(views$table_schema, views$table_name, sep = "\n")
   )
-  cols$definition <- ifelse(cols$table_type == "VIEW", views$definition[at], NA_character_)
+  view <- cols$table_type == "VIEW"
+  cols$object_id <- ifelse(view, as.integer(views$object_id[at]), NA_integer_)
+  cols$definition <- ifelse(view, views$definition[at], NA_character_)
   rownames(cols) <- NULL
   cols
 }
 
-# Why the declared keys or period columns cannot be checked (one on an object
-# the census does not select, a column it lacks, or a period encoding its
-# storage cannot be read under, as extract.R refuses it), or NULL.
+# Why the declared keys, period, lopnr or packed columns cannot be checked (one
+# on an object the census does not select, a column it lacks, or a period
+# encoding its storage cannot be read under, as extract.R refuses it), or NULL.
 declared_problem <- function(settings, cols) {
   periods <- settings$periods
   for (i in seq_len(nrow(periods))) {
@@ -1010,6 +1034,20 @@ declared_problem <- function(settings, cols) {
     }
     if (is.null(period_key(p$encoding, cols$data_type[at]))) {
       return(paste0(where, ": ", p$column, " (", cols$data_type[at], ") cannot be read as ", p$encoding))
+    }
+  }
+  for (field in c("lopnr", "packed")) {
+    marked <- settings[[field]]
+    for (i in seq_len(nrow(marked))) {
+      m <- marked[i, ]
+      where <- paste0("census ", field, " on ", m$schema, ".", m$table)
+      at <- cols$table_schema == m$schema & cols$table_name == m$table
+      if (!any(at)) {
+        return(paste0(where, ": no selected object of that name"))
+      }
+      if (!m$column %in% cols$column_name[at]) {
+        return(paste0(where, ": no column ", m$column))
+      }
     }
   }
   for (k in settings$keys) {
@@ -1101,10 +1139,15 @@ write_state <- function(path, st) {
 
 # What a rerun must scan for an object: everything, with the reason; or the
 # profile measures, years and keys whose version or identity changed; or
-# nothing (reused).
-plan_scan <- function(st, obj, rows, settings, keys, periods) {
+# nothing (reused). `facts(what)` reads the object's exact row count ("rows")
+# or a view's run-time column types ("runtime") from the database, called only
+# when the rule needs it. Every object's columns and exact row count must
+# match its state. In a stable schema that is all; elsewhere a view's
+# definition hash (NA where the login cannot read it) and its run-time types
+# must match too. `wanted` is the measures the object gets now: a state holding others
+# (an older census's) is pruned, not rescanned.
+plan_scan <- function(st, obj, settings, keys, periods, facts) {
   full <- function(reason) list(reason = reason, full = TRUE)
-  fp <- columns_text(obj)
   if (is.null(st)) {
     return(full("new"))
   }
@@ -1120,38 +1163,38 @@ plan_scan <- function(st, obj, rows, settings, keys, periods) {
   if (!identical(st$status, "ok")) {
     return(full("failed before"))
   }
-  if (!identical(st$columns, fp)) {
+  if (!identical(st$columns, columns_text(obj))) {
     return(full("columns changed"))
   }
-  if (!identical(as.numeric(st$rows), rows)) {
+  if (!identical(as.numeric(st$rows), facts("rows"))) {
     return(full("rows changed"))
   }
-  definition <- obj$definition[1]
-  # A view whose definition this login cannot see (OBJECT_DEFINITION is NULL)
-  # could have been redefined unnoticed: it is never reused.
-  if (obj$table_type[1] == "VIEW" && is.na(definition)) {
-    return(full("definition unreadable"))
+  if (!obj$table_schema[1] %in% settings$stable_schemas) {
+    definition <- obj$definition[1]
+    if (!identical(if (is.null(st$definition)) NA_character_ else st$definition, definition)) {
+      return(full("definition changed"))
+    }
+    # A view's run-time types too, readable definition or not: an unchanged
+    # definition over a changed base table returns other types.
+    if (obj$table_type[1] == "VIEW" && !identical(st$runtime, facts("runtime"))) {
+      return(full("runtime types"))
+    }
   }
-  if (!identical(if (is.null(st$definition)) NA_character_ else st$definition, definition)) {
-    return(full("definition changed"))
-  }
-  wanted <- expected_measures(obj)
+  wanted <- expected_measures(obj, periods)
   have <- paste(st$profile$column, st$profile$measure, st$profile$version, sep = "\n")
   pending <- wanted[!paste(wanted$column, wanted$measure, wanted$version, sep = "\n") %in% have, ]
-  # A measure this version no longer counts is dropped from the state.
-  retired <- any(!paste(st$profile$column, st$profile$measure) %in% paste(wanted$column, wanted$measure))
   years_version <- !identical(as.integer(st$years_version), VERSIONS[["years"]])
   years_for <- !identical(st$years_for, periods_text(periods))
   current <- st$keys$identity[st$keys$version == VERSIONS[["keys"]]]
   pending_keys <- Filter(function(k) !k$identity %in% current, keys)
   stale_keys <- !setequal(current, vapply(keys, `[[`, "", "identity"))
   reason <- c(
-    if (nrow(pending) || years_version || retired) "measure version",
+    if (nrow(pending) || years_version) "measure version",
     if (years_for) "period changed",
     if (length(pending_keys) || stale_keys) "key changed"
   )
   if (!length(reason)) {
-    return(list(reason = NULL))
+    return(list(reason = NULL, wanted = wanted))
   }
   list(
     reason = paste(reason, collapse = ", "),
@@ -1162,16 +1205,22 @@ plan_scan <- function(st, obj, rows, settings, keys, periods) {
   )
 }
 
+# The profile rows of `wanted` measures: a measure no longer counted is dropped.
+keep_wanted <- function(profile, wanted) {
+  profile[paste(profile$column, profile$measure) %in% paste(wanted$column, wanted$measure), , drop = FALSE]
+}
+
 # An object's declared period columns as its state records them: the years
 # were read for exactly these.
 periods_text <- function(periods) {
   paste(periods$column, periods$encoding, sep = "\t", collapse = "\n")
 }
 
-# Every (column, measure, version) an object's storage gets.
-expected_measures <- function(obj) {
+# Every (column, measure, version) an object's storage gets, the date shapes on
+# its declared period columns only.
+expected_measures <- function(obj, periods) {
   parts <- lapply(seq_len(nrow(obj)), function(j) {
-    m <- names(measures_for(obj$data_type[j], is_long(obj$character_maximum_length[j])))
+    m <- names(column_measures(obj, j, periods))
     data.frame(
       column = rep(obj$column_name[j], length(m)),
       measure = m,
@@ -1181,35 +1230,118 @@ expected_measures <- function(obj) {
   do.call(rbind, c(list(data.frame(column = character(), measure = character(), version = integer())), parts))
 }
 
-# The exact counts of `pending` (column, measure) pairs, one scan per BATCH.
-scan_profile <- function(con, obj, pending) {
-  if (!nrow(pending)) {
-    return(empty_profile())
+# The measure templates of the object's column `j`, by its declarations
+# (mark_columns).
+column_measures <- function(obj, j, periods) {
+  measures_for(
+    obj$data_type[j], obj$character_maximum_length[j],
+    period = obj$column_name[j] %in% periods$column, id = obj$id[j], separator = obj$separator[j]
+  )
+}
+
+# The object's columns with what the settings declare of each: `id`, a column of
+# a declared key or marked [[lopnr]]; `separator`, a [[packed]] column's
+# separator (NA otherwise).
+mark_columns <- function(obj, settings, keys) {
+  mine <- function(marked) {
+    marked[marked$schema == obj$table_schema[1] & marked$table == obj$table_name[1], , drop = FALSE]
   }
+  key_columns <- unlist(lapply(keys, `[[`, "columns"))
+  obj$id <- obj$column_name %in% c(key_columns, mine(settings$lopnr)$column)
+  packed <- mine(settings$packed)
+  obj$separator <- packed$separator[match(obj$column_name, packed$column)]
+  obj
+}
+
+# The exact counts of `pending` (column, measure) pairs, one scan per BATCH,
+# and the object's rows as the first scan counted them (attribute "rows", NA
+# when no scan ran).
+scan_profile <- function(con, obj, pending, periods) {
+  profile <- data.frame(
+    column = pending$column,
+    measure = pending$measure,
+    version = pending$version,
+    count = numeric(nrow(pending))
+  )
+  attr(profile, "rows") <- NA_real_
   j <- match(pending$column, obj$column_name)
-  exprs <- lapply(seq_len(nrow(pending)), function(i) {
-    type <- obj$data_type[j[i]]
-    template <- measures_for(type, is_long(obj$character_maximum_length[j[i]]))[[pending$measure[i]]]
+  templates <- vapply(seq_len(nrow(pending)), function(i) {
+    column_measures(obj, j[i], periods)[[pending$measure[i]]]
+  }, "")
+  queried <- which(templates != ZERO)
+  exprs <- lapply(queried, function(i) {
     c(
       "N', '",
-      splice(paste0("CAST(", template, " AS float) AS m", i), column_expr(pending$column[i], type))
+      splice(paste0("CAST(", templates[i], " AS float) AS m", i), column_expr(pending$column[i], obj$data_type[j[i]]))
     )
   })
-  counts <- numeric(nrow(pending))
-  for (batch in split(seq_along(exprs), (seq_along(exprs) - 1L) %/% BATCH)) {
+  for (batch in split(seq_along(queried), (seq_along(queried) - 1L) %/% BATCH)) {
     select <- c(
       "N'SELECT CAST(COUNT_BIG(*) AS float) AS m0'",
       unlist(exprs[batch], use.names = FALSE),
       object_from(obj$table_schema[1], obj$table_name[1])
     )
-    counts[batch] <- query_numbers(con, select)[-1L]
+    counts <- query_numbers(con, select)
+    profile$count[queried[batch]] <- counts[-1L]
+    if (is.na(attr(profile, "rows"))) {
+      attr(profile, "rows") <- counts[[1L]]
+    }
   }
-  data.frame(
-    column = pending$column,
-    measure = pending$measure,
-    version = pending$version,
-    count = counts
-  )
+  profile
+}
+
+# A view's columns as SQL Server compiles it now (sys.dm_exec_describe_first_result_set
+# of SELECT * from the view, built server-side from its object_id, so no name
+# passes through R), as text the state keeps: name and system type per column.
+# A view is not schema-bound: when its base changes and the holder does not run
+# sp_refreshview, its declared columns (INFORMATION_SCHEMA, sys.columns) no
+# longer describe what it returns (MONA 2026-12: dbo.CIS2020 NgS1 declared
+# varchar(200), returns float). Such a view fails here, a "runner_stale"
+# condition naming the column, instead of deep in a measure's SQL.
+describe_view <- function(con, obj) {
+  d <- DBI::dbGetQuery(con, paste0(
+    "SELECT CAST(d.column_ordinal AS int) AS ordinal, d.name AS name, ",
+    "d.system_type_name AS runtime, d.error_message AS error, ",
+    "CASE WHEN c.column_id IS NULL",
+    " OR c.name COLLATE Latin1_General_BIN2 <> d.name COLLATE Latin1_General_BIN2",
+    " OR c.system_type_id <> d.system_type_id OR c.max_length <> d.max_length",
+    " OR c.precision <> d.precision OR c.scale <> d.scale THEN 1 ELSE 0 END AS drift ",
+    "FROM sys.views AS v CROSS APPLY sys.dm_exec_describe_first_result_set(",
+    "N'SELECT * FROM ' + QUOTENAME(SCHEMA_NAME(v.schema_id)) + N'.' + QUOTENAME(v.name), NULL, 0) AS d ",
+    "LEFT JOIN sys.columns AS c ON c.object_id = v.object_id AND c.column_id = d.column_ordinal ",
+    "WHERE v.object_id = ", as.integer(obj$object_id[1]), " ORDER BY d.column_ordinal"
+  ))
+  stale <- function(...) {
+    stop(structure(
+      class = c("runner_stale", "error", "condition"),
+      list(message = paste0("view metadata stale: ", ..., "; the holder runs sp_refreshview"), call = NULL)
+    ))
+  }
+  if (any(!is.na(d$error))) {
+    stop("the view cannot be described: ", d$error[!is.na(d$error)][1])
+  }
+  if (nrow(d) != nrow(obj)) {
+    stale(nrow(obj), " columns declared, ", nrow(d), " returned")
+  }
+  drift <- which(as.integer(d$drift) == 1L)
+  if (length(drift)) {
+    k <- drift[1]
+    stale(obj$column_name[k], " declared ", declared_type(obj[k, ]), ", returns ", d$runtime[k])
+  }
+  paste(d$name, d$runtime, sep = "\t", collapse = "\n")
+}
+
+# A column's declared storage as SQL Server spells a type: varchar(200),
+# nvarchar(max), decimal(18,0).
+declared_type <- function(col) {
+  length <- col$character_maximum_length
+  if (!is.na(length)) {
+    return(paste0(col$data_type, "(", if (length == -1L) "max" else length, ")"))
+  }
+  if (col$data_type %in% c("decimal", "numeric")) {
+    return(paste0(col$data_type, "(", col$numeric_precision, ",", col$numeric_scale, ")"))
+  }
+  col$data_type
 }
 
 # The rows per year of each declared period column, read under its declared
@@ -1289,8 +1421,10 @@ scan_key <- function(con, obj, key) {
 }
 
 # Scan one object as `plan` says and return its new state; a query that fails
-# returns a failed state, its condition attached.
-scan_object <- function(con, obj, st, plan, rows, settings, keys, periods) {
+# returns a failed state, its condition attached. `rows` is the row count if
+# planning counted it (else the profile scan's own count, or for a partial scan
+# without one the state's) and `runtime` a view's run-time types (describe_view).
+scan_object <- function(con, obj, st, plan, rows, runtime, settings, keys, periods) {
   base <- list(
     schema = obj$table_schema[1],
     object = obj$table_name[1],
@@ -1299,25 +1433,34 @@ scan_object <- function(con, obj, st, plan, rows, settings, keys, periods) {
     server = settings$server,
     database = settings$database,
     columns = columns_text(obj),
-    rows = rows,
-    definition = obj$definition[1]
+    rows = if (is.null(rows)) NA_real_ else rows,
+    definition = obj$definition[1],
+    runtime = runtime
   )
   result <- tryCatch(
     {
       if (plan$full) {
-        profile <- scan_profile(con, obj, expected_measures(obj))
+        profile <- scan_profile(con, obj, expected_measures(obj, periods), periods)
+        counted <- attr(profile, "rows")
         years <- scan_years(con, obj, periods)
         key_rows <- do.call(rbind, c(list(empty_keys()), lapply(keys, function(k) scan_key(con, obj, k))))
       } else {
-        fresh <- scan_profile(con, obj, plan$measures)
-        wanted <- expected_measures(obj)
+        fresh <- scan_profile(con, obj, plan$measures, periods)
+        counted <- attr(fresh, "rows")
+        if (is.na(counted)) {
+          counted <- as.numeric(st$rows)
+        }
+        attr(fresh, "rows") <- NULL
         old <- st$profile[!paste(st$profile$column, st$profile$measure) %in% paste(fresh$column, fresh$measure), ]
-        profile <- rbind(old, fresh)
-        profile <- profile[paste(profile$column, profile$measure) %in% paste(wanted$column, wanted$measure), ]
+        profile <- keep_wanted(rbind(old, fresh), expected_measures(obj, periods))
         years <- if (plan$years) scan_years(con, obj, periods) else st$years
         identities <- vapply(keys, `[[`, "", "identity")
         kept <- st$keys[st$keys$identity %in% identities & st$keys$version == VERSIONS[["keys"]], ]
         key_rows <- do.call(rbind, c(list(kept), lapply(plan$keys, function(k) scan_key(con, obj, k))))
+      }
+      attr(profile, "rows") <- NULL
+      if (is.null(rows)) {
+        base$rows <- counted
       }
       c(base, list(
         status = "ok",
@@ -1558,8 +1701,9 @@ main <- function() {
   states <- vector("list", nrow(objects))
   for (i in seq_len(nrow(objects))) {
     obj <- cols[members[[i]], ]
-    label <- paste0(obj$table_schema[1], ".", obj$table_name[1])
     keys <- Filter(function(k) k$schema == obj$table_schema[1] && k$table == obj$table_name[1], settings$keys)
+    obj <- mark_columns(obj, settings, keys)
+    label <- paste0(obj$table_schema[1], ".", obj$table_name[1])
     periods <- settings$periods[
       settings$periods$schema == obj$table_schema[1] & settings$periods$table == obj$table_name[1],
       c("column", "encoding")
@@ -1567,27 +1711,63 @@ main <- function() {
     periods <- periods[order(periods$column, method = "radix"), , drop = FALSE]
     started <- Sys.time()
     st <- read_state(paths[i])
-    # Before the row count, so a run that stalls names the object it stalls on.
+    # Before any query, so a run that stalls names the object it stalls on.
     say("  scanning  ", label, " ...")
-    rows <- tryCatch(count_rows(con, obj), error = function(e) e, warning = function(w) w)
-    if (inherits(rows, "condition")) {
-      plan <- list(reason = "row count")
+    # The row count and a view's run-time types, each read at most once and only
+    # when planning or the scan needs it.
+    known <- new.env()
+    facts <- function(what) {
+      if (is.null(known[[what]])) {
+        known$step <- what
+        known[[what]] <- switch(what, rows = count_rows(con, obj), runtime = describe_view(con, obj))
+      }
+      known[[what]]
+    }
+    plan <- tryCatch(
+      {
+        p <- plan_scan(st, obj, settings, keys, periods, facts)
+        # Every view scanned is checked for stale metadata first.
+        if (!is.null(p$reason) && obj$table_type[1] == "VIEW") {
+          facts("runtime")
+        }
+        p
+      },
+      error = function(e) e,
+      warning = function(w) w
+    )
+    if (inherits(plan, "condition")) {
+      failure <- plan
+      plan <- list(reason = if (inherits(failure, "runner_stale")) {
+        conditionMessage(failure)
+      } else if (is.null(known$step)) {
+        "planning"
+      } else {
+        c(rows = "row count", runtime = "view types")[[known$step]]
+      })
       new <- list(
         schema = obj$table_schema[1], object = obj$table_name[1],
         delivery = settings$delivery, server = settings$server,
         database = settings$database,
-        status = "failed", sqlstate = sqlstate(rows)
+        status = "failed", sqlstate = sqlstate(failure)
       )
-      attr(new, "condition") <- rows
+      if (!inherits(failure, "runner_stale")) {
+        attr(new, "condition") <- failure
+      }
+    } else if (is.null(plan$reason)) {
+      new <- st
+      if (!all(paste(st$profile$column, st$profile$measure) %in% paste(plan$wanted$column, plan$wanted$measure))) {
+        new$profile <- keep_wanted(st$profile, plan$wanted)
+      }
     } else {
-      plan <- plan_scan(st, obj, rows, settings, keys, periods)
-      new <- if (is.null(plan$reason)) st else scan_object(con, obj, st, plan, rows, settings, keys, periods)
+      new <- scan_object(con, obj, st, plan, known$rows, known$runtime, settings, keys, periods)
     }
     elapsed <- clock_text(as.numeric(difftime(Sys.time(), started, units = "secs")))
     if (!identical(new$status, "ok")) {
       tally[["failed"]] <- tally[["failed"]] + 1L
       say("  FAILED", new$sqlstate, "   ", label, "   ", plan$reason, "   ", elapsed)
-      error_block(conditionMessage(attr(new, "condition")))
+      if (!is.null(attr(new, "condition"))) {
+        error_block(conditionMessage(attr(new, "condition")))
+      }
       attr(new, "condition") <- NULL
     } else if (is.null(plan$reason)) {
       tally[["reused"]] <- tally[["reused"]] + 1L
