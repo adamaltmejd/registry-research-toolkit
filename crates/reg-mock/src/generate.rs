@@ -559,11 +559,19 @@ fn fits(column: &SpecColumn, value: &Cell) -> bool {
     if let (Cell::Int(n), Some((min, max))) = (value, int_range(column)) {
         return (min..=max).contains(n);
     }
-    let width = column.storage.as_ref().and_then(|s| s.length);
-    if let (Cell::Text(text), Some(width)) = (value, width)
-        && width > 0
-    {
-        return text.chars().count() <= usize::try_from(width).unwrap_or(usize::MAX);
+    // A packed column's width also holds under a text override, and covers its sentinels.
+    let width = if column.packed.is_some() {
+        packed_width(column)
+    } else {
+        column
+            .storage
+            .as_ref()
+            .and_then(|s| s.length)
+            .filter(|w| *w > 0)
+            .and_then(|w| usize::try_from(w).ok())
+    };
+    if let (Cell::Text(text), Some(width)) = (value, width) {
+        return text.chars().count() <= width;
     }
     true
 }
