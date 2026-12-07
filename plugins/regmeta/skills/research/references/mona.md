@@ -34,12 +34,13 @@ Everything the project writes on MONA stays inside it.
   data\                 every file from the local data/, uploaded when it changes
   output\
     export\             only after a gate pass: the schema's files and receipt.json
-    review\             the same tables as CSV, to read on MONA; not exported
+    review\             what changed since the last approved export, as CSV; not exported
     run_manifest.json   what ran: file hashes, source id, versions; not exported
-    .diagnostics\       the gate's report; not exported
+    .diagnostics\       the gate's report and review; not exported
   .regmeta\
     keys\               the cell-key file; never leaves, never opened by the agent
     staging\, targets\  the run's working files
+    exports\            each export that passed, by receipt hash; never leaves
 ```
 
 ## The order of work
@@ -68,12 +69,26 @@ Everything the project writes on MONA stays inside it.
 5. **Review and export.** On a pass the researcher compares the source id at the end of
    `run.Rout` with the one the local mock run printed: equal ids mean the uploaded files
    are the committed ones. The line after it names the steps that produced warnings, if
-   any; the researcher tells the agent those names, never the warnings' text. They read
-   the tables in `output\review\`, zip `output\export\` and send it out through MONA's
-   own export. Nothing else leaves.
+   any; the researcher tells the agent those names, never the warnings' text. Then:
+   - The `BASELINE` line names the export this one is compared with: the last one sent
+     out, by its source id and run time. If it names one they did not send out, they
+     review every row. `BASELINE: none` or `review everything` means every row is new.
+     `KEY EPOCH CHANGED` (or `... UNKNOWN`) means every count has new noise.
+     `REVIEW COPIES NOT WRITTEN` means reading the tables in `output\export\` whole;
+     `NOT ARCHIVED` means the next run reviews everything. The export stands either way.
+   - `output\review\_changes.csv` lists each file and table as new, changed or
+     unchanged, with row counts. The researcher reads the new and changed rows in
+     `output\review\<file>.csv` (beside each changed value, the approved one) and the
+     removed rows in `<file>.removed.csv`; `unchanged\` holds the rest. Unchanged means
+     equal to an export already sent out, not approved again.
+   - They zip `output\export\` and send it out through MONA's own export. Nothing else
+     leaves. The archive in `.regmeta\exports\` stays.
 6. **Import.** Outside MONA the import checks each file against `receipt.json`
    ([export-gate.md](export-gate.md), "Importing an export"). The agent sees the files
-   only after the researcher has approved them for model access.
+   only after the researcher has approved them for model access. With the
+   baseline-aware `run.R` ([export-gate.md](export-gate.md), "The review"), the
+   receipt's SHA-256 goes on a new line of `src/approved.txt`, which the next batch
+   uploads with `src/`: that run reviews against this export.
 
 ## A steward's delivery
 

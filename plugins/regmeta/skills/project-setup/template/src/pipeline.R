@@ -3,8 +3,9 @@
 # last: every disclosed result, bound into the schema's files.
 
 # The files this pipeline sources, in order: a literal list, never computed. A run stops
-# on a file in src/ that is not listed here, run.R's own aside (pipeline.R, staging.R
-# and the pinned files). A file keeps its name: list a new one, never rename one.
+# on a file in src/ that is not listed here, run.R's own aside (pipeline.R, staging.R,
+# review.R, approved.txt and the pinned files). A file keeps its name: list a new one,
+# never rename one.
 SRC_FILES <- c("cell_key.R", "inputs.R", "disclosure.R")
 for (f in SRC_FILES) {
   source(file.path("src", f))

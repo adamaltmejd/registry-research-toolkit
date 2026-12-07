@@ -7,12 +7,12 @@ is the `reg_export_gate/` folder of the toolkit repository
 and the design in `DESIGN.md`. There is one copy of the check, there; a project holds a
 pinned copy of its bytes and never a variant.
 
-**Pinned version: `EXPORT_GATE_VERSION <- "0.6.1"`.** Take `export_gate.R` from the
-`reg_meta` tag the project's `reg_meta_version` names (0.6.1 is in `reg_meta`
-`v0.96.0` and later):
+**Pinned version: `EXPORT_GATE_VERSION <- "0.7.0"`.** Take `export_gate.R` from the
+`reg_meta` tag the project's `reg_meta_version` names (0.7.0 is in `reg_meta`
+`v0.97.0` and later):
 `https://raw.githubusercontent.com/adamaltmejd/registry-research-toolkit/reg_meta/vX.Y.Z/reg_export_gate/export_gate.R`.
 Check the version line in the copy; its SHA-256 goes in `PINS` in `run.R`. In that release the
-file is `de7ab3329fec35164c1a4c0bc5af7973c047e9bb58e1d70b214e17674e610817`. The default
+file is `d42fa37015117a7bd2f724cae4eb6d5acb091d8368461415177c359b130d407a`. The default
 `aggregates` schema, version 2, is
 `4e6e88b602200f7dbf7b7e9f3bffceebcbef5cbd2fdc7d4495b6ffcba28ffe86` and its policy (internal
 name `aggregates-min5`), version 2,
@@ -23,7 +23,7 @@ version is a deliberate update of this pin, not something to pick up silently.
 The R file imitates the Rust gate (`crates/reg-export-gate`), which is the reference and
 can be ahead of it. A schema or policy that uses a field a gate predates is refused as
 `setup` (`schema_invalid`, `policy_invalid`), so on MONA use only pairs the R version
-accepts: 0.6.1 accepts everything the shipped schemas and policies use.
+accepts: 0.7.0 accepts everything the shipped schemas and policies use.
 
 ## What the project holds
 
@@ -137,13 +137,15 @@ export_gate(
   staging = ".regmeta/staging",
   output = "output/export",
   schema = "src/<name>.schema.json",
-  policy = "src/<name>.policy.json"
+  policy = "src/<name>.policy.json",
+  baseline = ".regmeta/exports/<hash16>/export", # the last approved export, if any
+  baseline_receipt = "<its receipt SHA-256>"
 )
 ```
 
-After a pass `run.R` writes each exported table again as CSV in `output/review/`, read
-back from `output/export/`, for the researcher to read on MONA, and the manifest. Only
-`output/export/` leaves.
+After a pass `run.R` writes the review copies in `output/review/` and the manifest, and
+archives the export. Only `output/export/` leaves. A Python pipeline's `run_gate.R`
+leaves out the baseline arguments.
 
 - The output files are Parquet, one per schema file; column types as the schema says (R
   `integer` for counts); a suppressed cell is `NA` (null), never `0`, `NaN` or `Inf`.
@@ -164,6 +166,56 @@ back from `output/export/`, for the researcher to read on MONA, and the manifest
   declare is located by its `position` in the sorted listing or column order, never by
   name. It stays on the data side: never exported, synced or shown to the agent. The
   agent learns a refusal's category code from the user, nothing more.
+
+## The review
+
+The researcher reads only what changed since the last export they sent out, the
+*baseline*. The gate checks every table on every run either way: an unchanged table is
+checked like any other, and the review never changes a pass or a refusal.
+
+This needs the template's baseline-aware `run.R` (gate 0.7.0 or later: it sets
+`APPROVED` and sources `src/review.R`). A project with an older `run.R`, or a Python
+pipeline's `run_gate.R`, has no baseline and keeps no `src/approved.txt` (an older
+`run.R` stops on it as an unlisted file); its reviewer reads every row. Moving a
+project to it is a deliberate re-pin, with `run.R` uploaded again.
+
+- **The archive.** After each pass `run.R` copies `output/export/` and
+  `run_manifest.json` into `.regmeta/exports/<hash16>/` (`export/` and the manifest),
+  named by the first 16 hex of the SHA-256 of its `receipt.json`. It stays on the
+  server, like the rest of `.regmeta/`, and is never uploaded or committed.
+- **The approval.** At import ("Importing an export") the agent appends the receipt's
+  SHA-256 to `src/approved.txt`, one hash per line, newest last, and commits it. The
+  next batch uploads it with the rest of `src/`, and the source id covers it.
+- **The comparison.** `run.R` names the last hash and its archive folder to the gate.
+  The gate uses the folder only if it is byte for byte that export, and writes
+  `output/.diagnostics/export_gate_review.json`: per file, which rows are new, changed
+  (and in which columns) or removed, by row number, never a value. Rows are matched on
+  the schema's `dimension` columns, and cells compare exactly: a perturbed count is the
+  same only for the same persons and key epoch. No `approved.txt`, a hash with no
+  archive (the server folder was deleted), or a changed archive: every row is new.
+- **The copies.** `run.R` renders the review as CSV in `output/review/`:
+  `_changes.csv` (per file, and per value of the `table` column: status and counts of
+  new, changed, removed and unchanged rows), `<file>.csv` (the new and changed rows,
+  with `review.change`, `review.changed_columns` and the approved value in
+  `<column>.approved` beside each changed column; a dot never occurs in a schema
+  column name), `<file>.removed.csv` and `unchanged/<file>.csv`.
+- **The console.** After the source id, `BASELINE: <hash16>, source id …, run …`
+  names the baseline by the source id and time of the run that made it, or says
+  `review everything`. `KEY EPOCH CHANGED` follows when the key epoch differs from the
+  baseline's: every count has new noise, and two exports under two epochs can be
+  differenced. `KEY EPOCH OF THE BASELINE UNKNOWN` means the archived manifest does
+  not say: treat it the same way. Both appear also when the review falls back to
+  every row new. The manifest records `receipt`, `baseline` and `baseline_verified`.
+- **Failures.** A passed export stays whatever happens to the review or the archive.
+  A baseline whose review cannot be written gives `BASELINE: ... review everything`
+  and copies with every row new; copies that cannot be written at all give
+  `REVIEW COPIES NOT WRITTEN`, and an archive that cannot be written gives
+  `NOT ARCHIVED`: a later run then reviews everything. Only a manifest that cannot be
+  written removes the export, as before.
+
+"Unchanged" means equal to an export already sent out, not approved again: a changed
+statistic beside its approved value can reveal the few persons who moved it, which the
+reviewer judges. The agent sees nothing of the review.
 
 ## A Python pipeline
 
@@ -228,6 +280,11 @@ Before reading an export, check each file's SHA-256 against `receipt.json` (it h
 the files the gate wrote), and the receipt's gate version and schema and policy hashes
 against the project's pins. A mismatch is a rejected import. The receipt is unsigned: it
 shows integrity, not that the gate ran.
+
+In a project with the baseline-aware `run.R` ("The review"), an accepted import
+appends the SHA-256 of its `receipt.json`, as received, to `src/approved.txt` (a new
+line, newest last), so the next run on the server reviews against it. Only an export
+the researcher sent out goes there.
 
 ## Other servers
 

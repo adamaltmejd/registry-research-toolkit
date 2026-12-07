@@ -71,10 +71,11 @@ character outside a comment.
 ## Files
 
 `src/` is flat and holds only text files that run on the server: no subfolders, no
-tests, no notes. `run.R` (but for `PACKAGES`), `src/staging.R` and the four pinned
-files (`export_gate.R`, `cell_key.R`, the schema and the policy) are not edited. The
-export is the schema's Parquet files and `receipt.json`; tables and figures are made
-locally from them.
+tests, no notes. `run.R` (but for `PACKAGES`), `src/staging.R`, `src/review.R` and the
+four pinned files (`export_gate.R`, `cell_key.R`, the schema and the policy) are not
+edited. `src/approved.txt` changes only at import ("Results"). The export is the
+schema's Parquet files and `receipt.json`; tables and figures are made locally from
+them.
 
 - **A few stable files.** Steps several questions share (reading, cleaning, a cohort)
   go in a few area files named by what they hold (`src/cohort.R`). Each question is one
@@ -83,9 +84,9 @@ locally from them.
   between files reruns no target, so move code freely and keep the names.
 - **`SRC_FILES`** in `src/pipeline.R` lists the files the pipeline sources, in order.
   Every run, mock runs too, stops on a file in `src/` that it does not list (other than
-  `pipeline.R`, `staging.R` and the pinned files), naming it, and on a listed file that
-  is missing. A file that goes stays out of the list, and the researcher removes it on
-  the server.
+  `pipeline.R`, `staging.R`, `review.R`, `approved.txt` and the pinned files), naming
+  it, and on a listed file that is missing. A file that goes stays out of the list, and
+  the researcher removes it on the server.
 - **`data/`** holds reference files the project writes itself: a country key, a code
   mapping. Small, nonpersonal, text (CSV), committed, flat, never anything from the
   server. The researcher uploads one to the project's `data/` folder on the server once,
@@ -122,10 +123,12 @@ The run checks the mode, that the code is ASCII, the input folder, the packages 
 pinned files, builds the pipeline (unchanged steps are skipped), writes staging and ends
 with the export gate. A step that warns stops a mock run; read its warnings with the
 `targets::tar_meta` call the error names and fix the cause (a real run only lists the
-steps that warned). A pass leaves `output/export/`, CSV copies in `output/review/` and
-`output/run_manifest.json`, and prints a source id. A refusal leaves no export; its
-report is `output/.diagnostics/export_gate_report.json`, readable on a mock run. Fix the
-analysis or the disclosure stage. Never change the policy to make a run pass.
+steps that warned). A pass leaves `output/export/`, the review copies in
+`output/review/` (what changed since the last approved export) and
+`output/run_manifest.json`, and prints a source id and a `BASELINE` line. A refusal
+leaves no export; its report is `output/.diagnostics/export_gate_report.json`, readable
+on a mock run. Fix the analysis or the disclosure stage. Never change the policy to
+make a run pass.
 
 The project's first mock run is also its first check of the tooling. A failure before
 the pipeline starts (packages, pins, the mock folder) is a setup fault: fix it there.
@@ -177,7 +180,12 @@ model access. Then:
    `receipt.json`, and the receipt against the pins in `run.R`
    ([export-gate.md](references/export-gate.md), "Importing an export"). A mismatch is
    a rejected import.
-2. Keep the export unchanged in `results/<date>/` and commit it.
+2. Keep the export unchanged in `results/<date>/` and commit it. If the project's
+   `run.R` is baseline-aware (it sets `APPROVED`;
+   [export-gate.md](references/export-gate.md), "The review"), append the SHA-256 of
+   its `receipt.json` to `src/approved.txt` as a new last line and commit it with the
+   export: the next run on the server then shows the researcher only what changed since
+   this export. Otherwise skip this.
 3. Write the answer in the ticket, with the commit, the source id and the result folder.
    A suppressed cell stays missing: never zero, never rebuilt from margins.
 
