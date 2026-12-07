@@ -73,7 +73,9 @@ Everything the project writes on MONA stays inside it.
    - The `BASELINE` line names the export this one is compared with: the last one sent
      out, by its source id and run time. If it names one they did not send out, they
      review every row. `BASELINE: none` or `review everything` means every row is new.
-     `KEY EPOCH CHANGED` means every count has new noise.
+     `KEY EPOCH CHANGED` means every count has new noise. `REVIEW COPIES NOT WRITTEN`
+     means reading the tables in `output\export\` whole; `NOT ARCHIVED` means the next
+     run reviews everything. The export stands either way.
    - `output\review\_changes.csv` lists each file and table as new, changed or
      unchanged, with row counts. The researcher reads the new and changed rows in
      `output\review\<file>.csv` (beside each changed value, the approved one) and the
@@ -83,9 +85,10 @@ Everything the project writes on MONA stays inside it.
      leaves. The archive in `.regmeta\exports\` stays.
 6. **Import.** Outside MONA the import checks each file against `receipt.json`
    ([export-gate.md](export-gate.md), "Importing an export"). The agent sees the files
-   only after the researcher has approved them for model access. The receipt's SHA-256
-   goes on a new line of `src/approved.txt`, which the next batch uploads with `src/`:
-   that run reviews against this export.
+   only after the researcher has approved them for model access. With the
+   baseline-aware `run.R` ([export-gate.md](export-gate.md), "The review"), the
+   receipt's SHA-256 goes on a new line of `src/approved.txt`, which the next batch
+   uploads with `src/`: that run reviews against this export.
 
 ## A steward's delivery
 

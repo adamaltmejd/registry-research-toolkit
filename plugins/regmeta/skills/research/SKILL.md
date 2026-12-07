@@ -180,10 +180,12 @@ model access. Then:
    `receipt.json`, and the receipt against the pins in `run.R`
    ([export-gate.md](references/export-gate.md), "Importing an export"). A mismatch is
    a rejected import.
-2. Keep the export unchanged in `results/<date>/`. Append the SHA-256 of its
-   `receipt.json` to `src/approved.txt` as a new last line, and commit both. The next
-   run on the server then shows the researcher only what changed since this export
-   ([export-gate.md](references/export-gate.md), "The review").
+2. Keep the export unchanged in `results/<date>/` and commit it. If the project's
+   `run.R` is baseline-aware (it sets `APPROVED`;
+   [export-gate.md](references/export-gate.md), "The review"), append the SHA-256 of
+   its `receipt.json` to `src/approved.txt` as a new last line and commit it with the
+   export: the next run on the server then shows the researcher only what changed since
+   this export. Otherwise skip this.
 3. Write the answer in the ticket, with the commit, the source id and the result folder.
    A suppressed cell stays missing: never zero, never rebuilt from margins.
 

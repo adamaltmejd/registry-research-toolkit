@@ -173,6 +173,12 @@ The researcher reads only what changed since the last export they sent out, the
 *baseline*. The gate checks every table on every run either way: an unchanged table is
 checked like any other, and the review never changes a pass or a refusal.
 
+This needs the template's baseline-aware `run.R` (gate 0.7.0 or later: it sets
+`APPROVED` and sources `src/review.R`). A project with an older `run.R`, or a Python
+pipeline's `run_gate.R`, has no baseline and keeps no `src/approved.txt` (an older
+`run.R` stops on it as an unlisted file); its reviewer reads every row. Moving a
+project to it is a deliberate re-pin, with `run.R` uploaded again.
+
 - **The archive.** After each pass `run.R` copies `output/export/` and
   `run_manifest.json` into `.regmeta/exports/<hash16>/` (`export/` and the manifest),
   named by the first 16 hex of the SHA-256 of its `receipt.json`. It stays on the
@@ -190,13 +196,20 @@ checked like any other, and the review never changes a pass or a refusal.
 - **The copies.** `run.R` renders the review as CSV in `output/review/`:
   `_changes.csv` (per file, and per value of the `table` column: status and counts of
   new, changed, removed and unchanged rows), `<file>.csv` (the new and changed rows,
-  with `change`, `changed_columns` and the approved value in `<column>_approved` beside
-  each changed column), `<file>.removed.csv` and `unchanged/<file>.csv`.
+  with `review.change`, `review.changed_columns` and the approved value in
+  `<column>.approved` beside each changed column; a dot never occurs in a schema
+  column name), `<file>.removed.csv` and `unchanged/<file>.csv`.
 - **The console.** After the source id, `BASELINE: <hash16>, source id …, run …`
   names the baseline by the source id and time of the run that made it, or says
   `review everything`. `KEY EPOCH CHANGED` follows when the key epoch differs from the
   baseline's: every count has new noise, and two exports under two epochs can be
   differenced. The manifest records `receipt`, `baseline` and `baseline_verified`.
+- **Failures.** A passed export stays whatever happens to the review or the archive.
+  A baseline whose review cannot be written gives `BASELINE: ... review everything`
+  and copies with every row new; copies that cannot be written at all give
+  `REVIEW COPIES NOT WRITTEN`, and an archive that cannot be written gives
+  `NOT ARCHIVED`: a later run then reviews everything. Only a manifest that cannot be
+  written removes the export, as before.
 
 "Unchanged" means equal to an export already sent out, not approved again: a changed
 statistic beside its approved value can reveal the few persons who moved it, which the
@@ -266,9 +279,10 @@ the files the gate wrote), and the receipt's gate version and schema and policy 
 against the project's pins. A mismatch is a rejected import. The receipt is unsigned: it
 shows integrity, not that the gate ran.
 
-An accepted import appends the SHA-256 of its `receipt.json`, as received, to
-`src/approved.txt` (a new line, newest last), so the next run on the server reviews
-against it ("The review"). Only an export the researcher sent out goes there.
+In a project with the baseline-aware `run.R` ("The review"), an accepted import
+appends the SHA-256 of its `receipt.json`, as received, to `src/approved.txt` (a new
+line, newest last), so the next run on the server reviews against it. Only an export
+the researcher sent out goes there.
 
 ## Other servers
 

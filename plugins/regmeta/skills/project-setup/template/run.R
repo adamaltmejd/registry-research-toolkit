@@ -304,81 +304,131 @@ export_gate(
   baseline_receipt = if (baseline_ok) baseline
 )
 
-# ---- After a pass: reading copies, the record of what ran, the archive. ----
-# None of it leaves. A failure here removes the export too: a run that did not finish
-# leaves nothing.
+# ---- After a pass: the record of what ran, the reading copies, the archive. ----
+# None of it leaves. The record must be written: if it fails, the export goes too, so a
+# run that did not finish leaves nothing. The review copies and the archive only help
+# the reviewer: a failure in either is reported and the export stays. A baseline that
+# cannot be used means reviewing everything.
 or <- function(x, y) if (is.null(x)) y else x
-tryCatch(
+or_remove_export <- function(expr) {
+  tryCatch(expr, error = function(e) {
+    unlink(c(export, review, manifest), recursive = TRUE)
+    stop(e)
+  })
+}
+
+or_remove_export({
+  receipt_path <- file.path(export, "receipt.json")
+  receipt <- sha256(readBin(receipt_path, "raw", file.size(receipt_path)))
+  # Sorted by bytes, so the id does not depend on the machine's locale. data/ counts:
+  # a reference file that differs from the committed one changes the id.
+  ran <- c(
+    "run.R",
+    file.path("src", sort(list.files("src"), method = "radix")),
+    file.path("data", sort(data_files, method = "radix"))
+  )
+  hashes <- vapply(ran, file_hash, "")
+  source_id <- substr(
+    sha256(charToRaw(paste0(ran, ":", hashes, collapse = "\n"))),
+    1,
+    8
+  )
+  keys <- Sys.getenv("REGMETA_KEYS")
+  key_epoch <- if (file.exists(keys)) {
+    ck_keys_read(keys)$key_epoch[[1]]
+  } else {
+    NA
+  }
+})
+
+# The gate's review of this export against this baseline: rows and columns only.
+# Without one, every row is new.
+reviewed <- tryCatch(
   {
-    receipt_path <- file.path(export, "receipt.json")
-    receipt <- sha256(readBin(receipt_path, "raw", file.size(receipt_path)))
-    # The gate's review of this export against this baseline: rows and columns only.
-    # Without one, every row is new.
-    reviewed <- if (file.exists(gate_review)) jsonlite::read_json(gate_review)
-    if (
-      !identical(reviewed$receipt, receipt) ||
-        !identical(reviewed$baseline$receipt, if (baseline_ok) baseline)
-    ) {
-      reviewed <- NULL
-    }
-    verified <- isTRUE(reviewed$baseline$verified)
-    prior_manifest <- if (verified) {
+    found <- if (file.exists(gate_review)) jsonlite::read_json(gate_review)
+    same <- identical(found$receipt, receipt) &&
+      identical(found$baseline$receipt, if (baseline_ok) baseline)
+    if (same) found
+  },
+  error = function(e) NULL
+)
+verified <- isTRUE(reviewed$baseline$verified)
+# The baseline's record names it on the console; without it, "unknown".
+prior_manifest <- if (verified) {
+  tryCatch(
+    {
       path <- file.path(baseline_dir, "run_manifest.json")
       if (file.exists(path)) jsonlite::read_json(path)
+    },
+    error = function(e) NULL
+  )
+}
+render <- function(baseline_export, reviewed) {
+  tryCatch(
+    {
+      unlink(review, recursive = TRUE)
+      write_review_copies(
+        export,
+        baseline_export,
+        reviewed,
+        file.path("src", SCHEMA),
+        review
+      )
+      TRUE
+    },
+    error = function(e) {
+      unlink(review, recursive = TRUE)
+      FALSE
     }
-    write_review_copies(
-      export,
-      if (verified) file.path(baseline_dir, "export"),
-      reviewed,
-      file.path("src", SCHEMA),
-      review
-    )
-    # Sorted by bytes, so the id does not depend on the machine's locale. data/ counts:
-    # a reference file that differs from the committed one changes the id.
-    ran <- c(
-      "run.R",
-      file.path("src", sort(list.files("src"), method = "radix")),
-      file.path("data", sort(data_files, method = "radix"))
-    )
-    hashes <- vapply(ran, file_hash, "")
-    source_id <- substr(
-      sha256(charToRaw(paste0(ran, ":", hashes, collapse = "\n"))),
-      1,
-      8
-    )
-    keys <- Sys.getenv("REGMETA_KEYS")
-    key_epoch <- if (file.exists(keys)) {
-      ck_keys_read(keys)$key_epoch[[1]]
-    } else {
-      NA
-    }
-    jsonlite::write_json(
-      list(
-        mode = mode,
-        time = format(Sys.time(), tz = "UTC", usetz = TRUE),
-        source_id = source_id,
-        files = as.list(hashes),
-        export_gate = EXPORT_GATE_VERSION,
-        cell_key = CELL_KEY_VERSION,
-        target_warnings = as.list(warned),
-        r = as.character(getRversion()),
-        packages = lapply(setNames(nm = PACKAGES), function(p) {
-          as.character(packageVersion(p))
-        }),
-        key_epoch = key_epoch,
-        receipt = receipt,
-        baseline = or(baseline, NA),
-        baseline_verified = if (is.null(baseline)) NA else verified
-      ),
-      manifest,
-      auto_unbox = TRUE,
-      pretty = TRUE
-    )
-    # An export already archived keeps its first copy: the run that made it first.
-    dir.create(archive, recursive = TRUE, showWarnings = FALSE)
-    archived <- file.path(archive, substr(receipt, 1, 16))
-    if (!dir.exists(archived)) {
-      new <- tempfile("new-", tmpdir = archive)
+  )
+}
+review_failed <- !render(
+  if (verified) file.path(baseline_dir, "export"),
+  reviewed
+)
+copies_ok <- !review_failed
+if (review_failed) {
+  # Against no baseline: every row new.
+  reviewed <- NULL
+  verified <- FALSE
+  prior_manifest <- NULL
+  copies_ok <- render(NULL, NULL)
+}
+
+or_remove_export(
+  jsonlite::write_json(
+    list(
+      mode = mode,
+      time = format(Sys.time(), tz = "UTC", usetz = TRUE),
+      source_id = source_id,
+      files = as.list(hashes),
+      export_gate = EXPORT_GATE_VERSION,
+      cell_key = CELL_KEY_VERSION,
+      target_warnings = as.list(warned),
+      r = as.character(getRversion()),
+      packages = lapply(setNames(nm = PACKAGES), function(p) {
+        as.character(packageVersion(p))
+      }),
+      key_epoch = key_epoch,
+      receipt = receipt,
+      baseline = or(baseline, NA),
+      baseline_verified = if (is.null(baseline)) NA else verified
+    ),
+    manifest,
+    auto_unbox = TRUE,
+    pretty = TRUE
+  )
+)
+
+# An export already archived keeps its first copy: the run that made it first. A new
+# one is copied into a temporary folder and renamed, so a half-written copy never
+# stands under the hash.
+archived <- file.path(archive, substr(receipt, 1, 16))
+archived_ok <- dir.exists(archived) || {
+  new <- file.path(archive, paste0("new-", substr(receipt, 1, 16)))
+  ok <- tryCatch(
+    {
+      unlink(new, recursive = TRUE)
       dir.create(file.path(new, "export"), recursive = TRUE)
       copied <- c(
         file.copy(
@@ -387,17 +437,16 @@ tryCatch(
         ),
         file.copy(manifest, new)
       )
-      if (!all(copied) || !file.rename(new, archived)) {
-        unlink(new, recursive = TRUE)
-        stop("could not archive the export in ", archived)
-      }
-    }
-  },
-  error = function(e) {
-    unlink(c(export, review, manifest), recursive = TRUE)
-    stop(e)
+      all(copied) && file.rename(new, archived)
+    },
+    error = function(e) FALSE
+  )
+  if (!ok) {
+    unlink(new, recursive = TRUE)
   }
-)
+  ok
+}
+
 short <- substr(or(baseline, ""), 1, 16)
 baseline_text <- if (is.null(baseline)) {
   "none, review everything"
@@ -407,6 +456,8 @@ baseline_text <- if (is.null(baseline)) {
     APPROVED,
     " is not a SHA-256, review everything"
   )
+} else if (review_failed) {
+  paste0(short, ", but its review could not be written: review everything")
 } else if (is.null(reviewed)) {
   paste0(short, ", but the gate wrote no review: review everything")
 } else if (!verified) {
@@ -438,4 +489,14 @@ if (
     epoch(key_epoch),
     "): every count has new noise ===="
   ))
+}
+if (!copies_ok) {
+  say("==== REVIEW COPIES NOT WRITTEN: read the tables in", export, "====")
+}
+if (!archived_ok) {
+  say(
+    "==== NOT ARCHIVED in",
+    archived,
+    ": a later run cannot review against this export ===="
+  )
 }

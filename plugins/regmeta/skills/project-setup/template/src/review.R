@@ -3,8 +3,9 @@
 # rows and columns only; the values come from the export and the approved baseline.
 #   _changes.csv          per file, and per value of a `table` dimension: status and
 #                         row counts (new, changed, removed, unchanged)
-#   <file>.csv            the new and changed rows; beside each changed column, its
-#                         approved value in <column>_approved
+#   <file>.csv            the new and changed rows (review.change,
+#                         review.changed_columns); beside each changed column, its
+#                         approved value in <column>.approved
 #   <file>.removed.csv    the baseline's rows this export no longer has
 #   unchanged/<file>.csv  rows equal to the approved export's
 # Without a review (`review` NULL) every row is new. `baseline` is the verified baseline
@@ -37,26 +38,28 @@ write_review_copies <- function(export, baseline, review, schema, dir) {
     change[changed] <- "changed"
     shown <- sort(c(new, changed))
     if (length(shown)) {
-      out <- current[shown, , drop = FALSE]
       listed <- rep("", nrow(current))
       listed[changed] <- vapply(changed_columns, paste, "", collapse = " ")
       at <- match(changed, shown)
-      for (col in intersect(names(current), unlist(changed_columns))) {
-        approved <- prior[[col]][rep(NA_integer_, length(shown))]
-        approved[at] <- prior[[col]][approved_rows]
-        out[[paste0(col, "_approved")]] <- approved
-      }
-      # Each <column>_approved right after its column.
-      placed <- unlist(lapply(names(current), function(col) {
-        intersect(c(col, paste0(col, "_approved")), names(out))
-      }))
-      out <- data.frame(
-        change = change[shown],
-        changed_columns = listed[shown],
-        out[placed],
-        check.names = FALSE
+      # A schema column name is [a-z0-9_] only, so a name with a dot never collides
+      # with a published column.
+      out <- list(
+        review.change = change[shown],
+        review.changed_columns = listed[shown]
       )
-      write.csv(out, file.path(dir, paste0(stem, ".csv")), row.names = FALSE)
+      for (col in names(current)) {
+        out[[col]] <- current[[col]][shown]
+        if (col %in% unlist(changed_columns)) {
+          approved <- prior[[col]][rep(NA_integer_, length(shown))]
+          approved[at] <- prior[[col]][approved_rows]
+          out[[paste0(col, ".approved")]] <- approved
+        }
+      }
+      write.csv(
+        data.frame(out, check.names = FALSE),
+        file.path(dir, paste0(stem, ".csv")),
+        row.names = FALSE
+      )
     }
     if (length(removed)) {
       write.csv(
