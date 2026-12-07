@@ -37,7 +37,11 @@ with the orders. Run steps are in [README.md](README.md).
   install, so every steward runs the released `extract.R` unchanged (SWECOV move, R11).
   A missing or malformed file is exit code 2 before any order. The tests write their own
   file; there is no other override. The file's optional `census` object is `census.R`'s
-  ("Census"), which `extract.R` accepts and ignores.
+  ("Census"), which `extract.R` accepts and ignores. Each connection sets
+  `SET LOCK_TIMEOUT` to ten minutes (`LOCK_TIMEOUT_MS`, `shared.R`): SQL Server's
+  default waits for a lock forever, and a census query blocked behind another session's
+  lock ran 90 hours on MONA (2026-12) with no output. A query blocked longer fails like
+  any other (error 1222); a long scan that is running is never cut short.
 - **One copy of what the scripts share** (#2680). `extract.R` and `census.R` are each
   uploaded alone, so neither can source a helper file on MONA. Their shared helpers
   (configuration, console, package install, SQL quoting) and the rules the census reads
@@ -664,13 +668,16 @@ columns, 2026-11-26) and the storage query a coordinator ran by hand.
   for the delivery refuses the build until that delivery's census is committed. A rescan
   within one delivery (an in-place rewrite suspected) is a new label.
 - **The console says what ran and why.** A header line (database, label, objects,
-  columns, keys, periods), then one line per object: `scanned` with its reason (`new`,
+  columns, keys, periods), then per object `scanning <schema.object> ...` before its row
+  count, so a run that stalls names the object it stalls on (MONA, 2026-12: 90 hours
+  with no line after the last finished object), and once it is done one line: `scanned` with its reason (`new`,
   `delivery`, `database`, `failed before`, `columns changed`, `rows changed`,
   `definition changed`, `definition unreadable`, `measure version`, `period changed`, `key changed`) and its time, or `reused`, then the dropped objects,
   then the totals and the `finished … exit N` line. It prints no count and no length: the
   exact values are in the state. A query that fails prints its SQLSTATE and the driver's
   message in the error block that stays on the platform ("Row values"), records the
-  object as failed in the state and goes on. Exit codes: 0, 8 when any object failed or
+  object as failed in the state and goes on; so does a query that waited ten minutes
+  for a lock ("Shape", `SET LOCK_TIMEOUT`). Exit codes: 0, 8 when any object failed or
   a file could not be written, 2 for setup.
 - **The census files are exported.** At the end of a run, and only then (a run removes
   the previous two as soon as it knows the export root, before it checks its `census`
