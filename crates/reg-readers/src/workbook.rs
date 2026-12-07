@@ -467,6 +467,7 @@ impl Context<'_> {
                 format: None,
                 valueset,
                 classification: None,
+                classification_windows: Vec::new(),
                 population_valuesets: Vec::new(),
                 coded: None,
                 code_system,

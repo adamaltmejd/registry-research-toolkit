@@ -350,6 +350,7 @@ pub fn read(
             format: None,
             valueset: None,
             classification: None,
+            classification_windows: Vec::new(),
             population_valuesets: Vec::new(),
             coded: None,
             code_system: None,

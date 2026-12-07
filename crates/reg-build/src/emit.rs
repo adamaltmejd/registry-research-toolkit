@@ -419,10 +419,7 @@ fn stage(mut catalog: Catalog, scratch: &Path, staged: &Path) -> Result<()> {
                     x.label.clone(),
                     x.locator.clone(),
                     // Preserve existing row order; use full source identity on ties.
-                    reg_resolve::OccurrenceIdentity::new(
-                        x,
-                        occ.stated.clone().or_else(|| occ.period.clone()),
-                    ),
+                    reg_resolve::OccurrenceIdentity::new(x, occ.source_period()),
                 ),
                 (ri, o),
             ));

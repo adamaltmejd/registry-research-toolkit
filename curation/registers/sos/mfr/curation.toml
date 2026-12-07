@@ -3187,16 +3187,63 @@ evidence = "Maintainer ruling 2026-11-17 (#2513, relayed by the Operator): one c
 kind = "set"
 subject = "mfr: {mdiag5,mdiag6,mdiag7,mdiag8,mdiag9,mdiag10,mdiag11,mdiag12,bdiag8,bdiag9,bdiag10,bdiag11,bdiag12}"
 fields = { classification = "class/icd/icd-10-se" }
-evidence = "catalog/source/Socialstyrelsen/Metadata_Medicinska födelseregistret (MFR)_webb.xlsx: 'Metadata - Variabelnivå' rows 131-135, 125-127, 25, 26, 16-18\nDiagnosis codes of the delivered woman and the child, from 1999. The ICD columns (rows 106, 263) code ICD-10 from 1997, 1998 in Skåne, so occurrences from 1999 carry one edition. Diagnosis columns from 1965 or 1973 span ICD-7 to ICD-10 and stay unbound.\nApplicability comes only from occurrence set classification statements naming exact versions (crates/DESIGN.md, Value sets and classifications); #2556 binds Socialstyrelsen occurrences that lie wholly within one edition (COS 2026-12-07: whole occurrences only)."
+evidence = "catalog/source/Socialstyrelsen/Metadata_Medicinska födelseregistret (MFR)_webb.xlsx: 'Metadata - Variabelnivå' rows 131-135, 125-127, 25, 26, 16-18\nDiagnosis codes of the delivered woman and the child, from 1999. The ICD columns (rows 106, 263) code ICD-10 from 1997, 1998 in Skåne, so occurrences from 1999 carry one edition. Diagnosis columns from 1965, 1973 or 1982 span ICD-7 to ICD-10 and take year windows below (#2749).\nApplicability comes only from occurrence set classification statements naming exact versions (crates/DESIGN.md, Value sets and classifications); #2556 binds Socialstyrelsen occurrences that lie wholly within one edition (COS 2026-12-07: whole occurrences only)."
 
 [[statement]]
 kind = "set"
 subject = "mfr-fok: {bdiag9,bdiag10,bdiag11,bdiag12,bdiag13,bdiag14,bdiag15,bdiag16,bdiag17,bdiag18,bdiag19,bdiag20}"
 fields = { classification = "class/icd/icd-10-se" }
-evidence = "catalog/source/Socialstyrelsen/Metadata_Medicinska födelseregistret (MFR)_webb.xlsx: 'Metadata - Variabelnivå' rows 240, 222-231, 233\nThe child's diagnosis codes 'enligt svenska versionen av ICD', from 1999 or 2016. The ICD columns (rows 106, 263) code ICD-10 from 1997, 1998 in Skåne, so occurrences from 1999 carry one edition. Diagnosis columns from 1965 or 1973 span ICD-7 to ICD-10 and stay unbound.\nApplicability comes only from occurrence set classification statements naming exact versions (crates/DESIGN.md, Value sets and classifications); #2556 binds Socialstyrelsen occurrences that lie wholly within one edition (COS 2026-12-07: whole occurrences only)."
+evidence = "catalog/source/Socialstyrelsen/Metadata_Medicinska födelseregistret (MFR)_webb.xlsx: 'Metadata - Variabelnivå' rows 240, 222-231, 233\nThe child's diagnosis codes 'enligt svenska versionen av ICD', from 1999 or 2016. The ICD columns (rows 106, 263) code ICD-10 from 1997, 1998 in Skåne, so occurrences from 1999 carry one edition. Diagnosis columns from 1965, 1973 or 1982 span ICD-7 to ICD-10 and take year windows below (#2749).\nApplicability comes only from occurrence set classification statements naming exact versions (crates/DESIGN.md, Value sets and classifications); #2556 binds Socialstyrelsen occurrences that lie wholly within one edition (COS 2026-12-07: whole occurrences only)."
 
 [[statement]]
 kind = "set"
 subject = "mfr-lmed: atc"
 fields = { classification = "class/atc/atc" }
 evidence = "catalog/source/Socialstyrelsen/Metadata_Medicinska födelseregistret (MFR)_webb.xlsx: 'Metadata - Variabelnivå' row 291\nATC code of a drug used in pregnancy; the link column names FASS.\nApplicability comes only from occurrence set classification statements naming exact versions (crates/DESIGN.md, Value sets and classifications); #2556 binds Socialstyrelsen occurrences that lie wholly within one edition (COS 2026-12-07: whole occurrences only)."
+
+# Year windows inside occurrences (#2749): the diagnosis codes by the edition years their
+# tables' ICD columns state, outside the 1997 transition year.
+
+[[statement]]
+kind = "set"
+subject = "mfr: {mdiag1,mdiag2,mdiag3,mdiag4,bdiag1,bdiag2,bdiag3,bdiag4,mdiagnos,bdiagnos} @1973..1986"
+fields = { classification = "class/icd/icd-8-ks68" }
+evidence = "catalog/source/Socialstyrelsen/Metadata_Medicinska födelseregistret (MFR)_webb.xlsx: 'Metadata - Variabelnivå' rows 124, 128-130, 15, 19-21, 136, 27 (in subject order)\nDiagnosis codes of the delivered woman and the child from 1973, each a code or a string of codes 'enligt den svenska versionen av ICD'. The ICD column (row 106), stating each record's edition: 'ICD8 = ICD-version 8 (1973-1986)'.\nYear windows inside an occurrence (#2749, maintainer rulings 2026-12-07): each window lies within its occurrence."
+
+[[statement]]
+kind = "set"
+subject = "mfr: {bdiag5,bdiag6,bdiag7} @1982..1986"
+fields = { classification = "class/icd/icd-8-ks68" }
+evidence = "catalog/source/Socialstyrelsen/Metadata_Medicinska födelseregistret (MFR)_webb.xlsx: 'Metadata - Variabelnivå' rows 22-24 (in subject order)\nThe child's diagnosis codes 5-7 from 1982, 'enligt den svenska versionen av ICD'. The ICD column (row 106): 'ICD8 = ICD-version 8 (1973-1986)'.\nYear windows inside an occurrence (#2749, maintainer rulings 2026-12-07): each window lies within its occurrence."
+
+[[statement]]
+kind = "set"
+subject = "mfr: {mdiag1,mdiag2,mdiag3,mdiag4,bdiag1,bdiag2,bdiag3,bdiag4,bdiag5,bdiag6,bdiag7,mdiagnos,bdiagnos} @1987..1996"
+fields = { classification = "class/icd/icd-9-ks87" }
+evidence = "catalog/source/Socialstyrelsen/Metadata_Medicinska födelseregistret (MFR)_webb.xlsx: 'Metadata - Variabelnivå' rows 124, 128-130, 15, 19-24, 136, 27 (in subject order)\nDiagnosis codes 'enligt den svenska versionen av ICD'. The ICD column (row 106): 'ICD9 = ICD-version 9 (1987-1996, samt 1997 i Skåne)'.\nYear windows inside an occurrence (#2749, maintainer rulings 2026-12-07): each window lies within its occurrence."
+
+[[statement]]
+kind = "set"
+subject = "mfr: {mdiag1,mdiag2,mdiag3,mdiag4,bdiag1,bdiag2,bdiag3,bdiag4,bdiag5,bdiag6,bdiag7,mdiagnos,bdiagnos} @1998.."
+fields = { classification = "class/icd/icd-10-se" }
+evidence = "catalog/source/Socialstyrelsen/Metadata_Medicinska födelseregistret (MFR)_webb.xlsx: 'Metadata - Variabelnivå' rows 124, 128-130, 15, 19-24, 136, 27 (in subject order)\nDiagnosis codes 'enligt den svenska versionen av ICD'. The ICD column (row 106): 'ICD10 = ICD-version 10 (1997 och framåt. För Skåne 1998 och framåt)'.\nYear windows inside an occurrence (#2749, maintainer rulings 2026-12-07): each window lies within its occurrence."
+caveat = "1997 stays unbound: Skåne coded ICD-9 that year and the rest of the country ICD-10 (rows 106, 263). The record's ICD column states which edition its codes use."
+
+[[statement]]
+kind = "set"
+subject = "mfr-fok: {bdiag1,bdiag2,bdiag3,bdiag4,bdiag5,bdiag6,bdiag7,bdiag8} @1968..1986"
+fields = { classification = "class/icd/icd-8-ks68" }
+evidence = "catalog/source/Socialstyrelsen/Metadata_Medicinska födelseregistret (MFR)_webb.xlsx: 'Metadata - Variabelnivå' rows 221, 232, 234-239 (in subject order)\nThe child's diagnosis codes from 1965 'enligt svenska versionen av ICD'. This table's ICD column (row 263) states each record's edition: ICD-7 1965-1967 and ICD-8 1968-1986. ICD-7 has no catalogued edition, so 1965-1967 stays unbound.\nYear windows inside an occurrence (#2749, maintainer rulings 2026-12-07): each window lies within its occurrence."
+
+[[statement]]
+kind = "set"
+subject = "mfr-fok: {bdiag1,bdiag2,bdiag3,bdiag4,bdiag5,bdiag6,bdiag7,bdiag8} @1987..1996"
+fields = { classification = "class/icd/icd-9-ks87" }
+evidence = "catalog/source/Socialstyrelsen/Metadata_Medicinska födelseregistret (MFR)_webb.xlsx: 'Metadata - Variabelnivå' rows 221, 232, 234-239 (in subject order)\nThe child's diagnosis codes 'enligt svenska versionen av ICD'. The ICD column (row 263): ICD-9 1987-1996, and 1997 in Skåne.\nYear windows inside an occurrence (#2749, maintainer rulings 2026-12-07): each window lies within its occurrence."
+
+[[statement]]
+kind = "set"
+subject = "mfr-fok: {bdiag1,bdiag2,bdiag3,bdiag4,bdiag5,bdiag6,bdiag7,bdiag8} @1998.."
+fields = { classification = "class/icd/icd-10-se" }
+evidence = "catalog/source/Socialstyrelsen/Metadata_Medicinska födelseregistret (MFR)_webb.xlsx: 'Metadata - Variabelnivå' rows 221, 232, 234-239 (in subject order)\nThe child's diagnosis codes 'enligt svenska versionen av ICD'. The ICD column (row 263): ICD-10 from 1997, in Skåne from 1998.\nYear windows inside an occurrence (#2749, maintainer rulings 2026-12-07): each window lies within its occurrence."
+caveat = "1997 stays unbound: Skåne coded ICD-9 that year and the rest of the country ICD-10 (rows 106, 263). The record's ICD column states which edition its codes use."

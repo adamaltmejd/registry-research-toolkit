@@ -724,3 +724,22 @@ fn unrelated_code_list_uses_keep_the_premise() {
     )
     .ok();
 }
+
+#[test]
+fn classification_windows_lie_within_their_occurrence() {
+    // Maintainer ruling 2026-12-07 (#2749): `set classification` may bind a year window
+    // inside an occurrence, but each window lies within it. The allowed twin's last
+    // window ends on the occurrence's last day; the refused one reaches a year past it.
+    // Fails if a window that cuts an occurrence still refuses as a partial selection, or
+    // if one reaching outside is clipped silently instead of refused at its line.
+    let case = cases().join("lock/classification-window");
+    let expected = read_json(&case.join("expected.json")).unwrap();
+    let dir = scratch("classification-window");
+    let curation = curation_copy(&case, dir.path());
+    let statements = curation.join("registers/demo/window/curation.toml");
+    let inputs = case.join("inputs");
+    fs::copy(case.join("allowed.toml"), &statements).unwrap();
+    curated("lock", &inputs, &curation, &[]).ok();
+    fs::copy(case.join("refused.toml"), &statements).unwrap();
+    curated("lock", &inputs, &curation, &[]).refused(&[expected["refused"].as_str().unwrap()]);
+}

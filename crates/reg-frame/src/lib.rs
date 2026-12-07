@@ -204,6 +204,11 @@ pub struct Occurrence {
     /// Exact curated version; readers leave this unset. Existence is checked by curation.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub classification: Option<String>,
+    /// Curated versions bound to year windows inside the occurrence, in time order and
+    /// disjoint (#2749). Resolve publishes one part of the occurrence per window and per
+    /// unbound remainder; readers leave this empty, and the frame reader refuses it.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub classification_windows: Vec<ClassificationWindow>,
     /// Value sets that differ by population, in place of `valueset`.
     #[serde(default)]
     pub population_valuesets: Vec<PopulationValueSet>,
@@ -234,6 +239,14 @@ pub struct Occurrence {
     /// unset; `identifier` never implies it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub row_key: Option<bool>,
+}
+
+/// A classification version bound to the inclusive days `period` of an occurrence.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ClassificationWindow {
+    pub period: reg_core::Interval,
+    pub version: String,
 }
 
 /// One code of a value set; `parent` is another item's code.

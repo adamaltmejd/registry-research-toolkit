@@ -51,9 +51,7 @@ fn occurrence_address(r: &Resolved, o: &ResolvedOccurrence) -> Option<Address> {
         });
     }
     let periods = o
-        .stated
-        .as_ref()
-        .or(o.period.as_ref())
+        .source_period()
         .map(|(lo, hi)| format!("{lo}..{hi}").parse())
         .transpose()
         .ok()?;

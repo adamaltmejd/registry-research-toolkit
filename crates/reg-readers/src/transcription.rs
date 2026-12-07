@@ -155,6 +155,7 @@ pub fn read(
                     format: None,
                     valueset: valueset.clone(),
                     classification: None,
+                    classification_windows: Vec::new(),
                     population_valuesets: Vec::new(),
                     coded: None,
                     code_system: field(&row, "code_system"),

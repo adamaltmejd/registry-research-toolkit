@@ -1,0 +1,3 @@
+{"kind":"register","provider":"demo","register":"window","name":"Classification windows"}
+{"kind":"table","provider":"demo","register":"window","table":"t","name":"T"}
+{"kind":"occurrence","provider":"demo","register":"window","table":"t","column":"DIAG","source_key":"diag","label":"Diagnosis code","dtype":"char","from":"2010-01-01","to":"2020-12-31"}

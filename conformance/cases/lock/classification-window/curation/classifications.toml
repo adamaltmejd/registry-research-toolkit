@@ -1,0 +1,20 @@
+[[classification]]
+family = "kind"
+version = "v1"
+name = "First synthetic edition"
+family_name = "Synthetic kinds"
+publisher = "Fixture publisher"
+value_set = "codes/kind.csv"
+period = "2010..2015"
+evidence = "Synthetic first edition."
+
+[[classification]]
+family = "kind"
+version = "v2"
+name = "Second synthetic edition"
+family_name = "Synthetic kinds"
+publisher = "Fixture publisher"
+succeeds = ["class/kind/v1"]
+value_set = "codes/kind.csv"
+period = "2016.."
+evidence = "Synthetic second edition."

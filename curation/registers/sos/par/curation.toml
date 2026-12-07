@@ -1904,7 +1904,7 @@ evidence = "catalog/source/Socialstyrelsen/Metadata_Patientregistret (PAR)_webb.
 kind = "set"
 subject = "par-sv: {ekod,ekod3,ekod4,ekod5}"
 fields = { classification = "class/icd/icd-10-se" }
-evidence = "catalog/source/Socialstyrelsen/Metadata_Patientregistret (PAR)_webb.xlsx: 'Metadata - Variabelnivå' rows 94, 97, 98, 99 (in subject order)\nThe link column names Socialstyrelsen's ICD-10 page for each; every occurrence starts 2009 to 2013, after ICD-10 replaced ICD-9 everywhere (1998 in Skåne, ICD row 108). HDIA, DIAGNOS and EKOD1 (from 1964) and EKOD2 (from 1997, Skåne coded ICD-9 that year) span editions and stay unbound.\nApplicability comes only from occurrence set classification statements naming exact versions (crates/DESIGN.md, Value sets and classifications); #2556 binds Socialstyrelsen occurrences that lie wholly within one edition (COS 2026-12-07: whole occurrences only)."
+evidence = "catalog/source/Socialstyrelsen/Metadata_Patientregistret (PAR)_webb.xlsx: 'Metadata - Variabelnivå' rows 94, 97, 98, 99 (in subject order)\nThe link column names Socialstyrelsen's ICD-10 page for each; every occurrence starts 2009 to 2013, after ICD-10 replaced ICD-9 everywhere (1998 in Skåne, ICD row 108). HDIA and EKOD1 (from 1964) and EKOD2 (from 1997, Skåne coded ICD-9 that year) span editions and take year windows below (#2749); DIAGNOS also holds ATC codes (row 90) and stays unbound.\nApplicability comes only from occurrence set classification statements naming exact versions (crates/DESIGN.md, Value sets and classifications); #2556 binds Socialstyrelsen occurrences that lie wholly within one edition (COS 2026-12-07: whole occurrences only)."
 
 [[statement]]
 kind = "set"
@@ -1941,3 +1941,25 @@ kind = "set"
 subject = "par-sv: mdc"
 fields = { classification = "class/drg/mdc" }
 evidence = "catalog/source/Socialstyrelsen/Metadata_Patientregistret (PAR)_webb.xlsx: 'Metadata - Variabelnivå' row 126\nMajor Diagnostic Categories; the link column names Socialstyrelsen's DRG codes and definitions page, whose MDC list is the NordDRG top level.\nApplicability comes only from occurrence set classification statements naming exact versions (crates/DESIGN.md, Value sets and classifications); #2556 binds Socialstyrelsen occurrences that lie wholly within one edition (COS 2026-12-07: whole occurrences only)."
+
+# Year windows inside occurrences (#2749): the sluten vård diagnosis and external-cause
+# codes by the national edition years, outside the 1997 transition year.
+
+[[statement]]
+kind = "set"
+subject = "par-sv: {hdia,ekod1} @1969..1986"
+fields = { classification = "class/icd/icd-8-ks68" }
+evidence = "catalog/source/Socialstyrelsen/Metadata_Patientregistret (PAR)_webb.xlsx: 'Metadata - Variabelnivå' rows 107, 95 (in subject order)\nThe value set cell of HDIA and EKOD1 (both from 1964): '1969-1986: ICD-8 i Klassifikation av sjukdomar m.m. 1968' (for EKOD1 its E series).\nYear windows inside an occurrence (#2749, maintainer rulings 2026-12-07): each window lies within its occurrence. 1964-1968 (ICD-7) has no catalogued edition and stays unbound. DIAGNOS (row 90) and OP (row 129) can also hold ATC codes and stay unbound."
+
+[[statement]]
+kind = "set"
+subject = "par-sv: {hdia,ekod1} @1987..1996"
+fields = { classification = "class/icd/icd-9-ks87" }
+evidence = "catalog/source/Socialstyrelsen/Metadata_Patientregistret (PAR)_webb.xlsx: 'Metadata - Variabelnivå' rows 107, 95 (in subject order)\nThe value set cell of HDIA and EKOD1: '1987-1996: ICD-9 i Klassifikation av sjukdomar 1987' (for EKOD1 its E series).\nYear windows inside an occurrence (#2749, maintainer rulings 2026-12-07): each window lies within its occurrence. 1964-1968 (ICD-7) has no catalogued edition and stays unbound. DIAGNOS (row 90) and OP (row 129) can also hold ATC codes and stay unbound."
+
+[[statement]]
+kind = "set"
+subject = "par-sv: {hdia,ekod1,ekod2} @1998.."
+fields = { classification = "class/icd/icd-10-se" }
+evidence = "catalog/source/Socialstyrelsen/Metadata_Patientregistret (PAR)_webb.xlsx: 'Metadata - Variabelnivå' rows 107, 95, 96 (in subject order)\nThe value set cell of HDIA and EKOD1: '1997-: året för vårdkontakten gällande version av kapitel XX (20) i ICD-10-SE', HDIA adding '(Skåne från 1998)'; EKOD2 starts 1997 with the ICD-10-SE version of the year.\nYear windows inside an occurrence (#2749, maintainer rulings 2026-12-07): each window lies within its occurrence. 1964-1968 (ICD-7) has no catalogued edition and stays unbound. DIAGNOS (row 90) and OP (row 129) can also hold ATC codes and stay unbound."
+caveat = "1997 stays unbound: Skåne coded ICD-9 that year and the rest of the country ICD-10 (row 107: 'Skåne från 1998'). Row 108 describes the record's ICD column as the edition of HDIA, but documents only the codes 0 (no main diagnosis) and 10 (ICD-10), so the documented code list does not mark a 1997 ICD-9 record."

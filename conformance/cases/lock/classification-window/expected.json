@@ -1,0 +1,3 @@
+{
+  "refused": "registers/demo/window/curation.toml:7: classification-window-outside: selector period 2016-01-01..2021-12-31 reaches outside occurrence frame/window.jsonl:line=3 (2010-01-01..2020-12-31)"
+}

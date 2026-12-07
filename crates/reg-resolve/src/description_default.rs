@@ -26,6 +26,8 @@ pub fn apply(resolved: &mut Resolved) {
         else {
             continue;
         };
+        // A classification-window part ranks as its whole occurrence.
+        let period = occurrence.whole.as_ref().unwrap_or(period);
         let row = &occurrence.occurrence;
         let Some(text) = reg_core::provider_wording(
             row.definition.as_deref(),

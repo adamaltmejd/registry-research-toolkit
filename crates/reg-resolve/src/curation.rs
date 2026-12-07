@@ -472,6 +472,49 @@ fn whole_occurrences(matches: &[Match], view: &[Source]) -> Result<(), String> {
     Ok(())
 }
 
+/// A `set classification` stated alone on a dated occurrence selector may bind a year
+/// window inside an occurrence (#2749); every other statement selects whole occurrences.
+pub(crate) fn classification_window_scope(statement: &Statement) -> Option<&PeriodSet> {
+    match statement {
+        Statement::Set {
+            subject:
+                Address::Occurrence {
+                    periods: Some(scope),
+                    ..
+                },
+            fields,
+            ..
+        } if fields.classification.is_some() && stated_fields(fields).len() == 1 => Some(scope),
+        _ => None,
+    }
+}
+
+/// Each selector period that meets a selected occurrence covers it whole (a binding of the
+/// whole occurrence) or lies within it (a window); one that straddles its start or end
+/// refuses.
+fn windows_within(scope: &PeriodSet, matches: &[Match], view: &[Source]) -> Result<(), String> {
+    for matched in matches {
+        let source = &view[matched.source];
+        let Some(period) = &source.period else {
+            continue;
+        };
+        if let Some(window) = scope.intervals().iter().find(|s| {
+            intersect(s, period).is_some() && !crate::covers(period, s) && !crate::covers(s, period)
+        }) {
+            return Err(format!(
+                "classification-window-outside: selector period {}..{} reaches outside occurrence {}:{} ({}..{}); a classification window lies within its occurrence",
+                window.0,
+                window.1,
+                source.locators[0].input,
+                source.locators[0].at,
+                period.0,
+                period.1
+            ));
+        }
+    }
+    Ok(())
+}
+
 fn overlaps(a: &Match, b: &Match) -> bool {
     !reg_core::overlap(&a.spans, &b.spans).is_empty()
 }
@@ -1663,7 +1706,11 @@ pub fn resolve(
     for (statement_index, statement) in statements.iter().enumerate() {
         let address = subject(statement);
         let mut matches = index.select(address, &view, variables);
-        let whole = whole_occurrences(&matches, &view);
+        let whole = if let Some(scope) = classification_window_scope(statement) {
+            windows_within(scope, &matches, &view)
+        } else {
+            whole_occurrences(&matches, &view)
+        };
         if variable_membership_field(statement).is_some() {
             let names = matches
                 .iter()
@@ -2053,13 +2100,7 @@ pub fn apply_metadata(
     let mut descriptions = BTreeMap::<usize, (&str, &Locator)>::new();
     for (index, occurrence) in resolved.occurrences.iter().enumerate() {
         let row = &occurrence.occurrence;
-        let identity = crate::OccurrenceIdentity::new(
-            row,
-            occurrence
-                .stated
-                .clone()
-                .or_else(|| occurrence.period.clone()),
-        );
+        let identity = crate::OccurrenceIdentity::new(row, occurrence.source_period());
         let mut notice = None;
         for at in std::iter::once(&row.locator).chain(&row.also) {
             let key = crate::OccurrenceKey::new(identity.clone(), at);

@@ -278,14 +278,19 @@ pub fn finalize(
                     claim.change.identity.as_ref()
                         == Some(&crate::OccurrenceIdentity::new(
                             source,
-                            occurrence
-                                .stated
-                                .clone()
-                                .or_else(|| occurrence.period.clone()),
+                            occurrence.source_period(),
                         ))
                         && (occurrence.period.is_some() || claim.change.field != "period")
+                        // A part takes the classification claim of the window that holds it.
+                        && (claim.change.field != "classification"
+                            || occurrence.whole.is_none()
+                            || claim.change.period.as_ref().zip(occurrence.period.as_ref())
+                                .is_some_and(|(window, part)| crate::covers(window, part)))
                 });
             let mut current = serde_json::to_value(source).expect("occurrence serializes");
+            // Serialization skips an unset classification; a part a window leaves unbound
+            // must not take that window's claim.
+            current["classification"] = serde_json::json!(source.classification);
             current["variable"] = Value::String(occurrence.variable.map_or_else(
                 || "none".to_owned(),
                 |index| resolved.variables[index].slug.clone(),
@@ -314,7 +319,10 @@ pub fn finalize(
             let mut mask = values
                 .iter()
                 .fold(0, |mask, value| mask | override_bit(&value.field));
-            if occurrence.stated.is_some() && occurrence.status == "used" {
+            if occurrence.stated.is_some()
+                && occurrence.status == "used"
+                && (occurrence.whole.is_none() || occurrence.whole == occurrence.period)
+            {
                 if mask & override_bit("period") == 0 {
                     let render = |p: &Interval| reg_core::render(std::slice::from_ref(p));
                     values.push(FinalValue {
@@ -325,6 +333,20 @@ pub fn finalize(
                         origin: Origin::Rule("T1"),
                     });
                 }
+                mask |= override_bit("period");
+            }
+            if occurrence.whole.is_some()
+                && occurrence.whole != occurrence.period
+                && mask & override_bit("period") == 0
+            {
+                let render = |p: &Interval| reg_core::render(std::slice::from_ref(p));
+                values.push(FinalValue {
+                    subject: subject.clone(),
+                    field: "period".into(),
+                    value: occurrence.period.as_ref().map(render),
+                    source_value: occurrence.source_period().as_ref().map(render),
+                    origin: Origin::Rule("classification-window"),
+                });
                 mask |= override_bit("period");
             }
             if let Some(stated) = &occurrence.stated_dtype
