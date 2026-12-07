@@ -3337,7 +3337,7 @@ Configuration that describes no data (`owner`, `scope`, `curation_root`, present
 | Whether a column is empty in a table | the reason of an `unmap` or `hold` | census (`values` published as 0) | a changed table | column decisions |
 | Physical spellings that differ from the documented ones | reader `[[rename]]`, `[[rewrite]]` | census (the names) and documents (what they mean) | a new physical name | matching |
 | Which columns are SCB löpnummer, and that every value converts to int64 | reader `[[lopnr]]` | ruling (which columns SCB pseudonymised); census (every value converts; a leading zero warns) | a changed table, or a new table with such a column | `holding_column.lopnr`, int64 delivery |
-| Which columns hold several codes, and the separator | reader `[[packed]]` | documents (several codes per value); census (the separator profile) | a changed table | `holding_column.packed`, code filters |
+| Which columns hold several codes, and the separator | reader `[[packed]]` | documents (several codes per value); census (empty codes under the declared separator) | a changed table | `holding_column.packed`, code filters |
 | Years a steward holds that the catalog does not document | `inputs.reference_occurrences` | documents and the export's storage facts (the five conditions, "Physical possession") | a new table or a changed column type | reference occurrences |
 | Whether a table is cumulative | global curation `cumulative` | documents | a new delivery document | cumulative dating |
 | Steward-only definitions, code lists and slots | supplemental curation, transcriptions | documents | a new document | supplemental semantic part |
@@ -3381,8 +3381,7 @@ file's format is in [`reg_mona_runner/DESIGN.md`](../reg_mona_runner/DESIGN.md),
   instead: the key converts, but is written without its zeros, so two keys may collide.
   An existing `[[packed]]` entry refuses with `config:packed=N: holdings_packed_census`
   only on evidence that its separator contract is broken: `empty_token` above 0 for its
-  separator (an empty code). `not_split` never refuses, since a catalog code may hold
-  punctuation (`A.1`) that the runner matches exactly. A separator the census does not
+  separator (an empty code), the one separator measure the census counts. A separator the census does not
   profile has no evidence either way and is listed under coverage (the census adds a
   candidate in a new measure version). Each names the
   entry by position, never a physical name, and `reg-build verify` re-derives both from

@@ -590,14 +590,11 @@ columns, 2026-11-26) and the storage query a coordinator ran by hand.
   - separators, on a `[[packed]]` column of text storage (`packed`), for its own
     separator if it is a candidate the census names (`space`, `comma`, `semicolon`,
     `pipe`, `slash`, `plus`; another is not profiled, and the build lists the column
-    as unprofiled): `contains:<name>`, the values holding it
-    (a `char` value without its padding); `empty_token:<name>`, those holding it at the
-    start or end or twice in a row (an empty code, which breaks the separator contract
-    whatever the codes are); and `not_split:<name>`, the non-null values that do not
-    split on it into nonempty tokens of ASCII letters and digits (an empty token, or
-    another character; a single token splits cleanly). The build refuses the entry on
-    a positive `empty_token`; `not_split` is a heuristic for review only, since catalog
-    codes may hold punctuation (`A.1`), which it counts as a failure.
+    as unprofiled): `empty_token:<name>`, the values holding it at the start or end or
+    twice in a row (a `char` value without its padding): an empty code, which breaks
+    the separator contract whatever the codes are, and on which the build refuses the
+    entry. Nothing else is counted: `contains` and `not_split` (until 2026-12) served
+    only the dropped `[[packed]]` proposals.
 
   A count that does not apply to the storage is absent. Observed values, minimums,
   maximums and value sets are never collected (ruling 2026-11-14: they go to project
@@ -670,14 +667,17 @@ columns, 2026-11-26) and the storage query a coordinator ran by hand.
     rewritten in place with the same columns and row count, until the next delivery
     label rescans it.
   - **Other schemas** (a steward's own views) are reused when, for a view, its
-    definition is unchanged too: the SHA-256 of
-    `OBJECT_DEFINITION` (`HASHBYTES`, metadata only; COS ruling 2026-11-27), so a view
-    redefined with the same columns and rows is rescanned. Where the login cannot see
-    the definition (`OBJECT_DEFINITION` is NULL, as for SCB's views on MONA), the view's
-    run-time column types stand in for it (option A, maintainer 2026-12-07): its
-    columns as SQL Server compiles it now (below), which the state keeps. A view
-    redefined to other values with the same columns, types and row count is missed
-    until the next delivery label.
+    definition and its run-time column types are unchanged too. The definition is the
+    SHA-256 of `OBJECT_DEFINITION` (`HASHBYTES`, metadata only; COS ruling 2026-11-27),
+    so a view redefined with the same columns and rows is rescanned; where the login
+    cannot see it (`OBJECT_DEFINITION` is NULL, as for SCB's views on MONA) it is
+    recorded as none, and the types carry the check (option A, maintainer 2026-12-07).
+    The run-time types are the view's columns as SQL Server compiles it now (below),
+    which the state keeps: an unchanged definition over a changed base table returns
+    other types. A view redefined to other values with the same columns, types and row
+    count is missed when its definition cannot be read, until the next delivery label.
+    A state from before 2026-12 has no run-time types, so such a view is scanned once
+    more (`runtime types`).
 
   A reused object whose measure versions, declared keys and declared period columns
   match its state needs no query; otherwise only the measures whose version changed or
@@ -696,7 +696,7 @@ columns, 2026-11-26) and the storage query a coordinator ran by hand.
   `sp_refreshview`, its declared columns (`INFORMATION_SCHEMA`, `sys.columns`) no longer
   say what it returns, and a measure chosen by the declared type fails deep in its SQL
   (`dbo.CIS2020`'s `NgS1`, declared `varchar(200)`, returns `float`). So before any
-  scan of a view, and when its run-time types decide its reuse, the census describes it:
+  scan of a view, and before a view outside the stable schemas is reused, the census describes it:
   `sys.dm_exec_describe_first_result_set` of `SELECT *` from the view, the text built
   server-side from its `object_id` (no name passes through R), joined to its
   `sys.columns` by ordinal. A column whose name, type, length, precision or scale

@@ -171,9 +171,10 @@ no database. Extraction and the census's SQL are verified by a manual run on MON
 
 `census.R` collects, once per delivery, every database fact the steward's holdings build
 reads: the storage export (which objects and columns are held, with their types) and a
-profile of every column of every selected object: nulls, the int64 key shape
-`extract.R` needs for an SCB löpnummer, date encodings and the years a declared period
-column holds, candidate separators of packed codes, and duplicates of each declared row key.
+profile of every column of every selected object: nulls of every column, the int64 key
+shape `extract.R` needs for an SCB löpnummer on key and `[[lopnr]]` columns, date
+encodings and the years a declared period column holds, empty codes in `[[packed]]`
+columns, and duplicates of each declared row key.
 It writes two files to export, `storage_export.csv` and `census.csv`, with names, types
 and rounded counts only. Exact results stay in a state folder on MONA, and a rerun
 scans only what changed. Design and the `census.csv` format: [DESIGN.md](DESIGN.md),
@@ -224,8 +225,8 @@ A `census` object in the steward's `extract-config.json` (`extract.R` ignores it
 - `lopnr` and `packed`, optional: the columns the steward's `[[lopnr]]` and `[[packed]]`
   entries mark, copied from the build report's `census_lopnr` (`{schema, table,
   column}`) and `census_packed` (the same plus `separator`). Only these columns (and
-  key columns) get the int64 key shape, and only `packed` columns the separator
-  profile, for their own separator: the census looks for no other key or packed
+  key columns) get the int64 key shape, and only `packed` columns a count of empty
+  codes under their own separator: the census looks for no other key or packed
   column. A marked column missing from both lists shows in the build's worklist as
   unprofiled. One the census does not select, or a missing column, stops the run with
   exit 2.

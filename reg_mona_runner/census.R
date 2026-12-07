@@ -6,7 +6,7 @@ options(echo = FALSE) # R CMD BATCH: keep the script out of the .Rout (non-inter
 # Lists the objects the steward's settings select (views first) from
 # INFORMATION_SCHEMA, and profiles every column of every selected object by its
 # storage type: nulls of every column; the int64 key shape extract.R needs on
-# key and [[lopnr]] columns, the separator profile on [[packed]] columns, the
+# key and [[lopnr]] columns, empty codes on [[packed]] columns, the
 # date encodings and years on declared period columns; and the duplicate rows of
 # each declared row key. Exact results go to a state folder that stays on
 # MONA; a rerun scans only what changed. It writes two files to export:
@@ -469,8 +469,8 @@ CENSUS_VERSION <- 1L
 # The version of each measure (by its name before any ":"), and of the years
 # and key checks. A census release that changes how one is counted bumps its
 # version, and the next run rescans that measure only. A measure no longer
-# counted (digits_16, zero_month, zero_day, min_length and max_length until
-# 2026-12) is dropped from a state without a rescan.
+# counted (digits_16, zero_month, zero_day, min_length, max_length, contains
+# and not_split until 2026-12) is dropped from a state without a rescan.
 VERSIONS <- c(
   nulls = 1L,
   not_bigint = 1L,
@@ -481,9 +481,7 @@ VERSIONS <- c(
   not_digits = 1L,
   not_read = 1L,
   not_year4 = 1L,
-  contains = 1L,
   empty_token = 1L,
-  not_split = 1L,
   years = 1L,
   keys = 1L
 )
@@ -769,7 +767,7 @@ ZERO <- "0"
 # counted (crates/reg-build/src/holdings/census.rs), and only on the columns the
 # steward has declared it for: the date shapes on a declared period column
 # (`period`), the int64 key shape on a key column or a [[lopnr]]-marked one
-# (`id`), the separator profile of a [[packed]] column's own separator
+# (`id`), the empty codes of a [[packed]] column under its own separator
 # (`separator`). No column is profiled to discover a key or a packed column: the
 # catalog's identifier flags say which columns are keys, and a comma does not
 # tell text from a separator. A measure that does not apply to the storage is
@@ -846,35 +844,22 @@ date_measures <- function(type, long) {
   m
 }
 
-# Per separator named in `which` (a packed column's own), for text: the values
-# holding it, those with an empty token (the separator at the start or end, or
-# twice in a row; the build refuses the [[packed]] entry on any), and the
-# non-null values that do not split on it into tokens of ASCII letters and
-# digits (a heuristic, for review only). A char value is read without its padding.
-separator_measures <- function(padded, which) {
+# For a packed column's separator `name`, on text: `empty_token:<name>`, the
+# values holding it at the start or end or twice in a row (an empty code), on
+# which the build refuses the [[packed]] entry. A char value is read without its
+# padding.
+separator_measures <- function(padded, name) {
   v <- if (padded) "RTRIM(@col)" else "@col"
-  bin <- function(x) paste0(x, " COLLATE Latin1_General_BIN2")
-  m <- character()
-  for (name in which) {
-    s <- SEPARATORS[[name]]
-    code <- utf8ToInt(s)
-    holds <- paste0("CHARINDEX(N'", s, "', ", bin(v), ") > 0")
-    empty <- paste0(
+  s <- SEPARATORS[[name]]
+  code <- utf8ToInt(s)
+  holds <- paste0("CHARINDEX(N'", s, "', ", v, " COLLATE Latin1_General_BIN2) > 0")
+  stats::setNames(
+    count_where(paste0(
       holds, " AND (UNICODE(", v, ") = ", code, " OR UNICODE(RIGHT(", v, ", 1)) = ", code,
-      " OR CHARINDEX(N'", s, s, "', ", bin(v), ") > 0)"
-    )
-    other <- paste0(
-      bin(v), " LIKE N'%[^A-Za-z0-9", s, "]%'",
-      # LIKE ignores a value's trailing spaces: a space is no token character.
-      if (s != " ") paste0(" OR DATALENGTH(", v, ") > DATALENGTH(RTRIM(", v, "))")
-    )
-    m[paste0("contains:", name)] <- count_where(holds)
-    m[paste0("empty_token:", name)] <- count_where(empty)
-    m[paste0("not_split:", name)] <- count_where(paste0(
-      "@col IS NOT NULL AND (DATALENGTH(", v, ") = 0 OR ", other, " OR (", empty, "))"
-    ))
-  }
-  m
+      " OR CHARINDEX(N'", s, s, "', ", v, " COLLATE Latin1_General_BIN2) > 0)"
+    )),
+    paste0("empty_token:", name)
+  )
 }
 
 # period_key's expression as plain T-SQL (it is written for the inside of an
@@ -1158,8 +1143,8 @@ write_state <- function(path, st) {
 # or a view's run-time column types ("runtime") from the database, called only
 # when the rule needs it. Every object's columns and exact row count must
 # match its state. In a stable schema that is all; elsewhere a view's
-# definition hash must match too, or where the login cannot read the
-# definition, its run-time types. `wanted` is the measures the object gets now: a state holding others
+# definition hash (NA where the login cannot read it) and its run-time types
+# must match too. `wanted` is the measures the object gets now: a state holding others
 # (an older census's) is pruned, not rescanned.
 plan_scan <- function(st, obj, settings, keys, periods, facts) {
   full <- function(reason) list(reason = reason, full = TRUE)
@@ -1186,12 +1171,13 @@ plan_scan <- function(st, obj, settings, keys, periods, facts) {
   }
   if (!obj$table_schema[1] %in% settings$stable_schemas) {
     definition <- obj$definition[1]
-    if (obj$table_type[1] == "VIEW" && is.na(definition)) {
-      if (!identical(st$runtime, facts("runtime"))) {
-        return(full("runtime types"))
-      }
-    } else if (!identical(if (is.null(st$definition)) NA_character_ else st$definition, definition)) {
+    if (!identical(if (is.null(st$definition)) NA_character_ else st$definition, definition)) {
       return(full("definition changed"))
+    }
+    # A view's run-time types too, readable definition or not: an unchanged
+    # definition over a changed base table returns other types.
+    if (obj$table_type[1] == "VIEW" && !identical(st$runtime, facts("runtime"))) {
+      return(full("runtime types"))
     }
   }
   wanted <- expected_measures(obj, periods)
