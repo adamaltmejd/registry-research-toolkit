@@ -48,16 +48,17 @@ export_root <- function(text = list()) {
 
 run_runner <- function(base, script = "extract.R") {
   output <- tempfile("runner-", fileext = ".log")
-  status <- system2(
-    file.path(R.home("bin"), "Rscript"),
-    shQuote(file.path(runner_dir, script)),
-    # system2 pastes env into a shell command: quote the values.
-    env = paste0(
-      "REG_EXTRACT_CONFIG=",
-      shQuote(file.path(base, "extract-config.json"))
-    ),
-    stdout = output,
-    stderr = output
+  # Inherited from this process, not passed as system2(env =): on Windows
+  # system2 puts env entries before the script, and Rscript reads the first as
+  # the script's name.
+  status <- withr::with_envvar(
+    c(REG_EXTRACT_CONFIG = file.path(base, "extract-config.json")),
+    system2(
+      file.path(R.home("bin"), "Rscript"),
+      shQuote(file.path(runner_dir, script)),
+      stdout = output,
+      stderr = output
+    )
   )
   list(status = status, output = readLines(output, warn = FALSE))
 }

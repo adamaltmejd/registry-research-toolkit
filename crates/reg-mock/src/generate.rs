@@ -453,8 +453,14 @@ pub(crate) fn packed_width(column: &SpecColumn) -> Option<usize> {
 
 /// A packed column's value: one to three codes joined by its separator, as many as its
 /// held width holds (one at least). The codes come from its list, or without one are
-/// synthetic letter codes no wider than [`PACKED_TOKEN`].
-fn packed_value(column: &SpecColumn, separator: &str, pool: &Pool<'_>, rng: &mut Rng) -> String {
+/// synthetic letter codes no wider than [`PACKED_TOKEN`]. `None` when a code from the
+/// list is itself wider than the held width.
+fn packed_value(
+    column: &SpecColumn,
+    separator: &str,
+    pool: &Pool<'_>,
+    rng: &mut Rng,
+) -> Option<String> {
     let width = packed_width(column).unwrap_or(usize::MAX);
     let code = |rng: &mut Rng| -> String {
         if pool.codes.is_empty() {
@@ -465,17 +471,21 @@ fn packed_value(column: &SpecColumn, separator: &str, pool: &Pool<'_>, rng: &mut
             pool.codes[pick(rng, pool.codes.len())].to_owned()
         }
     };
+    let chars = |s: &str| s.chars().count();
     let n = 1 + pick(rng, 3);
     let mut value = code(rng);
+    if chars(&value) > width {
+        return None;
+    }
     for _ in 1..n {
         let next = code(rng);
-        if value.len() + separator.len() + next.len() > width {
+        if chars(&value) + chars(separator) + chars(&next) > width {
             break;
         }
         value.push_str(separator);
         value.push_str(&next);
     }
-    value
+    Some(value)
 }
 
 /// A cell and, when it was drawn as one of the column's codes, that code.
@@ -513,7 +523,7 @@ fn cell<'a>(
         return Ok((value, None));
     }
     if let Some(separator) = &column.packed {
-        let value = packed_value(column, separator, pool, rng);
+        let value = packed_value(column, separator, pool, rng).ok_or_else(|| not_numeric(at()))?;
         return Ok((
             from_text(&value, kind).ok_or_else(|| not_numeric(at()))?,
             None,
@@ -549,11 +559,19 @@ fn fits(column: &SpecColumn, value: &Cell) -> bool {
     if let (Cell::Int(n), Some((min, max))) = (value, int_range(column)) {
         return (min..=max).contains(n);
     }
-    let width = column.storage.as_ref().and_then(|s| s.length);
-    if let (Cell::Text(text), Some(width)) = (value, width)
-        && width > 0
-    {
-        return text.chars().count() <= usize::try_from(width).unwrap_or(usize::MAX);
+    // A packed column's width also holds under a text override, and covers its sentinels.
+    let width = if column.packed.is_some() {
+        packed_width(column)
+    } else {
+        column
+            .storage
+            .as_ref()
+            .and_then(|s| s.length)
+            .filter(|w| *w > 0)
+            .and_then(|w| usize::try_from(w).ok())
+    };
+    if let (Cell::Text(text), Some(width)) = (value, width) {
+        return text.chars().count() <= width;
     }
     true
 }

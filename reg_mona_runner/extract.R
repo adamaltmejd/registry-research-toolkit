@@ -1706,11 +1706,12 @@ csv_time <- function(x, column, what) {
 }
 
 # One CSV field per value: numbers in fixed notation to 15 significant digits
-# (no 1e+15 for a numeric id), text (dates and times as fetched, csv_time) as
-# UTF-8, NULL as an empty field.
+# (no 1e+15 for a numeric id) with a "." decimal mark (formatC otherwise takes
+# OutDec, and a Swedish setup's "," would split the field), text (dates and
+# times as fetched, csv_time) as UTF-8, NULL as an empty field.
 csv_field <- function(x) {
   out <- if (is.double(x)) {
-    formatC(x, digits = 15L, format = "fg", width = 1L)
+    formatC(x, digits = 15L, format = "fg", width = 1L, decimal.mark = ".")
   } else if (is.character(x) || is.factor(x)) {
     csv_text(x)
   } else if (is.logical(x)) {
