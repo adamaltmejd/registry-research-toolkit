@@ -528,7 +528,7 @@ is_names <- function(x, empty_ok = FALSE) {
 # `delivery` (a label the coordinator sets once per delivery), `schemas` and
 # `types` (the objects selected), optional `exclude_prefixes` (object names
 # left out), `stable_schemas` (selected schemas whose objects the holder never
-# changes in place, "Fingerprint and reuse" in DESIGN.md), `keys` (declared
+# redefines in place, "Fingerprint and reuse" in DESIGN.md), `keys` (declared
 # row keys, copied from the holdings build report's census_keys) and `periods`
 # (declared period columns with their encodings, from its census_periods).
 read_census <- function(census) {
@@ -1091,10 +1091,10 @@ write_state <- function(path, st) {
 # profile measures, years and keys whose version or identity changed; or
 # nothing (reused). `facts(what)` reads the object's exact row count ("rows")
 # or a view's run-time column types ("runtime") from the database, called only
-# when the rule needs it. An object in a stable schema is trusted unchanged
-# while its columns are; elsewhere its row count must match too, and a view's
-# definition hash, or where the login cannot read the definition, its run-time
-# types. `wanted` is the measures the object gets now: a state holding others
+# when the rule needs it. Every object's columns and exact row count must
+# match its state. In a stable schema that is all; elsewhere a view's
+# definition hash must match too, or where the login cannot read the
+# definition, its run-time types. `wanted` is the measures the object gets now: a state holding others
 # (an older census's) is pruned, not rescanned.
 plan_scan <- function(st, obj, settings, keys, periods, facts) {
   full <- function(reason) list(reason = reason, full = TRUE)
@@ -1116,10 +1116,10 @@ plan_scan <- function(st, obj, settings, keys, periods, facts) {
   if (!identical(st$columns, columns_text(obj))) {
     return(full("columns changed"))
   }
+  if (!identical(as.numeric(st$rows), facts("rows"))) {
+    return(full("rows changed"))
+  }
   if (!obj$table_schema[1] %in% settings$stable_schemas) {
-    if (!identical(as.numeric(st$rows), facts("rows"))) {
-      return(full("rows changed"))
-    }
     definition <- obj$definition[1]
     if (obj$table_type[1] == "VIEW" && is.na(definition)) {
       if (!identical(st$runtime, facts("runtime"))) {

@@ -516,7 +516,7 @@ columns, 2026-11-26) and the storage query a coordinator ran by hand.
 - **Settings.** The `census` object is closed: `delivery` (below), `schemas` and
   `types` (`VIEW`, `BASE TABLE`), optional `exclude_prefixes` (object names left out,
   matched exactly, such as SWECOV's archived `x_` views), optional `stable_schemas`,
-  selected schemas whose objects the holder never changes in place ("Fingerprint and
+  selected schemas whose objects the holder never redefines in place ("Fingerprint and
   reuse"; steward knowledge, such as SCB's `dbo` in P1105), optional `keys`, the
   declared row keys as physical columns per table, each column with its `lopnr` mark,
   and optional `periods`, the declared period columns, each `{schema, table, column,
@@ -648,17 +648,17 @@ columns, 2026-11-26) and the storage query a coordinator ran by hand.
 - **Fingerprint and reuse** (ruling 3; maintainer ruling 2026-12-07). A rerun reads
   each selected object's state. An object that is new, whose state was taken under
   another label, server or database, that failed, or whose columns with their storage
-  types (name, type, length, precision, scale, in order) changed, is scanned whole.
-  Otherwise the rule depends on the schema:
-  - **Stable schemas** (`stable_schemas`) are reused on their columns alone: no row
-    count, no definition. It trusts the holder's practice that an object there is
-    never changed in place: new data arrives as a new object under a new name (SCB's
-    `dbo` in P1105). What it misses is an object rewritten or redefined in place with
-    the same columns, until the next delivery label rescans it. It costs no query per
-    reused object, where the other rule costs a scan of the view's query for its row
-    count (SWECOV's 1,833 objects are views).
-  - **Other schemas** (a steward's own views) are reused when their exact
-    `COUNT_BIG(*)` is unchanged too, and for a view, its definition: the SHA-256 of
+  types (name, type, length, precision, scale, in order) or exact `COUNT_BIG(*)`
+  changed, is scanned whole. The count, a scan of a view's query, runs only for an
+  object whose state passed the checks before it. Otherwise the rule depends on the schema (maintainer, 2026-12-07):
+  - **Stable schemas** (`stable_schemas`) are reused on their columns and row count
+    alone, with no definition or run-time-type check. It trusts the holder's practice
+    that an object there is never redefined in place: new data arrives as a new object
+    under a new name (SCB's `dbo` in P1105). What it misses is an object redefined or
+    rewritten in place with the same columns and row count, until the next delivery
+    label rescans it.
+  - **Other schemas** (a steward's own views) are reused when, for a view, its
+    definition is unchanged too: the SHA-256 of
     `OBJECT_DEFINITION` (`HASHBYTES`, metadata only; COS ruling 2026-11-27), so a view
     redefined with the same columns and rows is rescanned. Where the login cannot see
     the definition (`OBJECT_DEFINITION` is NULL, as for SCB's views on MONA), the view's
