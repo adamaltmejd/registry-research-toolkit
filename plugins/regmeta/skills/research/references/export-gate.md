@@ -203,7 +203,9 @@ project to it is a deliberate re-pin, with `run.R` uploaded again.
   names the baseline by the source id and time of the run that made it, or says
   `review everything`. `KEY EPOCH CHANGED` follows when the key epoch differs from the
   baseline's: every count has new noise, and two exports under two epochs can be
-  differenced. The manifest records `receipt`, `baseline` and `baseline_verified`.
+  differenced. `KEY EPOCH OF THE BASELINE UNKNOWN` means the archived manifest does
+  not say: treat it the same way. Both appear also when the review falls back to
+  every row new. The manifest records `receipt`, `baseline` and `baseline_verified`.
 - **Failures.** A passed export stays whatever happens to the review or the archive.
   A baseline whose review cannot be written gives `BASELINE: ... review everything`
   and copies with every row new; copies that cannot be written at all give

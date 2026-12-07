@@ -73,9 +73,9 @@ Everything the project writes on MONA stays inside it.
    - The `BASELINE` line names the export this one is compared with: the last one sent
      out, by its source id and run time. If it names one they did not send out, they
      review every row. `BASELINE: none` or `review everything` means every row is new.
-     `KEY EPOCH CHANGED` means every count has new noise. `REVIEW COPIES NOT WRITTEN`
-     means reading the tables in `output\export\` whole; `NOT ARCHIVED` means the next
-     run reviews everything. The export stands either way.
+     `KEY EPOCH CHANGED` (or `... UNKNOWN`) means every count has new noise.
+     `REVIEW COPIES NOT WRITTEN` means reading the tables in `output\export\` whole;
+     `NOT ARCHIVED` means the next run reviews everything. The export stands either way.
    - `output\review\_changes.csv` lists each file and table as new, changed or
      unchanged, with row counts. The researcher reads the new and changed rows in
      `output\review\<file>.csv` (beside each changed value, the approved one) and the

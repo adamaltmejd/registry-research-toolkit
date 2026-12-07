@@ -353,16 +353,32 @@ reviewed <- tryCatch(
   error = function(e) NULL
 )
 verified <- isTRUE(reviewed$baseline$verified)
-# The baseline's record names it on the console; without it, "unknown".
-prior_manifest <- if (verified) {
-  tryCatch(
-    {
-      path <- file.path(baseline_dir, "run_manifest.json")
-      if (file.exists(path)) jsonlite::read_json(path)
-    },
-    error = function(e) NULL
+# The verified baseline's archived record, for the console: its source id, run time and
+# key epoch, each "unknown" where the file or the field is missing or not one value.
+# A key epoch that is null there was "none" (no key file).
+prior <- c(source_id = "unknown", time = "unknown", key_epoch = "unknown")
+if (verified) {
+  doc <- tryCatch(
+    jsonlite::read_json(file.path(baseline_dir, "run_manifest.json")),
+    error = function(e) NULL,
+    warning = function(w) NULL
   )
+  if (is.list(doc) && !is.null(names(doc))) {
+    for (key in names(prior)) {
+      x <- doc[[key]]
+      if (key == "key_epoch" && key %in% names(doc) && is.null(x)) {
+        prior[[key]] <- "none"
+      } else if (
+        (is.character(x) || is.numeric(x)) && length(x) == 1 && !is.na(x)
+      ) {
+        prior[[key]] <- format(x)
+      }
+    }
+  }
 }
+# Whether this run is compared with an approved export, for the key epoch warning: it
+# stays when the review falls back to every row new.
+compared <- verified
 render <- function(baseline_export, reviewed) {
   tryCatch(
     {
@@ -391,7 +407,6 @@ if (review_failed) {
   # Against no baseline: every row new.
   reviewed <- NULL
   verified <- FALSE
-  prior_manifest <- NULL
   copies_ok <- render(NULL, NULL)
 }
 
@@ -466,9 +481,9 @@ baseline_text <- if (is.null(baseline)) {
   paste0(
     short,
     ", source id ",
-    or(prior_manifest$source_id, "unknown"),
+    prior[["source_id"]],
     ", run ",
-    or(prior_manifest$time, "unknown")
+    prior[["time"]]
   )
 }
 say("export:", export, "| reading copies:", review)
@@ -478,13 +493,16 @@ say("==== BASELINE:", baseline_text, "====")
 # A new key epoch draws new noise for every count, so the baseline's counts and these
 # can be differenced.
 epoch <- function(x) if (is.null(x) || is.na(x)) "none" else format(x)
-if (
-  !is.null(prior_manifest) &&
-    epoch(prior_manifest$key_epoch) != epoch(key_epoch)
-) {
+if (compared && prior[["key_epoch"]] == "unknown") {
+  say(paste0(
+    "==== KEY EPOCH OF THE BASELINE UNKNOWN (now ",
+    epoch(key_epoch),
+    "): treat every count as new noise ===="
+  ))
+} else if (compared && prior[["key_epoch"]] != epoch(key_epoch)) {
   say(paste0(
     "==== KEY EPOCH CHANGED since the baseline (",
-    epoch(prior_manifest$key_epoch),
+    prior[["key_epoch"]],
     " -> ",
     epoch(key_epoch),
     "): every count has new noise ===="
