@@ -4,5 +4,6 @@ output/
 .regmeta/cell_keys.made
 .regmeta/staging/
 .regmeta/targets/
+.regmeta/exports/
 .envrc
 *.Rout

@@ -15,7 +15,7 @@ SCHEMA <- "aggregates.schema.json" # in src/
 POLICY <- "aggregates.policy.json" # in src/
 # The pinned files in src/: SHA-256 of each, line endings normalized to LF.
 PINS <- c(
-  "export_gate.R" = "de7ab3329fec35164c1a4c0bc5af7973c047e9bb58e1d70b214e17674e610817",
+  "export_gate.R" = "d42fa37015117a7bd2f724cae4eb6d5acb091d8368461415177c359b130d407a",
   "aggregates.schema.json" = "4e6e88b602200f7dbf7b7e9f3bffceebcbef5cbd2fdc7d4495b6ffcba28ffe86",
   "aggregates.policy.json" = "68ea2bdf238fd0d303ac2535982f63b9112b9960aa616edeae031e648d021204",
   "cell_key.R" = "5a5cb88bbd5ab8f1ea4d89c75b2f64ce831c8efdc26eca53566d2c943c10bf8a"
@@ -58,6 +58,12 @@ staging <- file.path(".regmeta", "staging")
 export <- file.path("output", "export")
 review <- file.path("output", "review")
 manifest <- file.path("output", "run_manifest.json")
+gate_review <- file.path("output", ".diagnostics", "export_gate_review.json")
+# Every export that passed, by the first 16 hex of its receipt's SHA-256: the export
+# and its manifest. Data-side: never uploaded, committed or exported.
+archive <- file.path(".regmeta", "exports")
+# The receipt SHA-256 of each export imported after review, newest last.
+APPROVED <- "approved.txt"
 dir.create(
   file.path(".regmeta", "keys"),
   recursive = TRUE,
@@ -73,8 +79,9 @@ if (any(file.exists(c(export, review, manifest)))) {
 }
 
 # src/ holds exactly the files a run uses: SRC_FILES in src/pipeline.R (the files the
-# pipeline sources), pipeline.R, staging.R and the pinned files. A file a batch did not
-# upload (renamed or removed locally, still on the server) stops the run, mock runs too.
+# pipeline sources), pipeline.R, staging.R, review.R, the pinned files and, once an
+# export is approved, approved.txt. A file a batch did not upload (renamed or removed
+# locally, still on the server) stops the run, mock runs too.
 src_files <- function() {
   for (e in parse(file.path("src", "pipeline.R"), keep.source = FALSE)) {
     if (
@@ -88,8 +95,8 @@ src_files <- function() {
   stop("src/pipeline.R does not set SRC_FILES, the files it sources")
 }
 listed <- src_files()
-used <- c(listed, "pipeline.R", "staging.R", names(PINS))
-unlisted <- setdiff(list.files("src"), used)
+used <- c(listed, "pipeline.R", "staging.R", "review.R", names(PINS))
+unlisted <- setdiff(list.files("src"), c(used, APPROVED))
 if (length(unlisted)) {
   stop(
     "src/ holds files that SRC_FILES in src/pipeline.R does not list: ",
@@ -270,30 +277,62 @@ if (mock && length(warned)) {
 release <- targets::tar_read_raw("release", store = store)
 
 source(file.path("src", "staging.R"))
+source(file.path("src", "review.R"))
 source(file.path("src", "cell_key.R"))
 source(file.path("src", "export_gate.R"))
 write_staging(release, file.path("src", SCHEMA), staging)
+
+# ---- The baseline: the last approved export, as archived on this server ----
+# The last line of src/approved.txt names it by its receipt's SHA-256. The gate verifies
+# the archived copy against that hash; a missing or changed one, or none, only means
+# that every row is reviewed as new. It never changes a pass or a refusal.
+approved <- if (file.exists(file.path("src", APPROVED))) {
+  lines <- trimws(readLines(file.path("src", APPROVED), warn = FALSE))
+  lines[nzchar(lines)]
+}
+baseline <- if (length(approved)) approved[[length(approved)]]
+baseline_ok <- !is.null(baseline) && grepl("^[0-9a-f]{64}$", baseline)
+baseline_dir <- if (baseline_ok) file.path(archive, substr(baseline, 1, 16))
 
 # ---- Export gate: the last step. A refusal stops the run here. ----
 export_gate(
   staging = staging,
   output = export,
   schema = file.path("src", SCHEMA),
-  policy = file.path("src", POLICY)
+  policy = file.path("src", POLICY),
+  baseline = if (baseline_ok) file.path(baseline_dir, "export"),
+  baseline_receipt = if (baseline_ok) baseline
 )
 
-# ---- After a pass: reading copies and the record of what ran. Neither leaves. ----
-# A failure here removes the export too: a run that did not finish leaves nothing.
+# ---- After a pass: reading copies, the record of what ran, the archive. ----
+# None of it leaves. A failure here removes the export too: a run that did not finish
+# leaves nothing.
+or <- function(x, y) if (is.null(x)) y else x
 tryCatch(
   {
-    dir.create(review)
-    for (file in list.files(export, pattern = "\\.parquet$")) {
-      write.csv(
-        arrow::read_parquet(file.path(export, file)),
-        file.path(review, sub("\\.parquet$", ".csv", file)),
-        row.names = FALSE
-      )
+    receipt_path <- file.path(export, "receipt.json")
+    receipt <- sha256(readBin(receipt_path, "raw", file.size(receipt_path)))
+    # The gate's review of this export against this baseline: rows and columns only.
+    # Without one, every row is new.
+    reviewed <- if (file.exists(gate_review)) jsonlite::read_json(gate_review)
+    if (
+      !identical(reviewed$receipt, receipt) ||
+        !identical(reviewed$baseline$receipt, if (baseline_ok) baseline)
+    ) {
+      reviewed <- NULL
     }
+    verified <- isTRUE(reviewed$baseline$verified)
+    prior_manifest <- if (verified) {
+      path <- file.path(baseline_dir, "run_manifest.json")
+      if (file.exists(path)) jsonlite::read_json(path)
+    }
+    write_review_copies(
+      export,
+      if (verified) file.path(baseline_dir, "export"),
+      reviewed,
+      file.path("src", SCHEMA),
+      review
+    )
     # Sorted by bytes, so the id does not depend on the machine's locale. data/ counts:
     # a reference file that differs from the committed one changes the id.
     ran <- c(
@@ -308,6 +347,11 @@ tryCatch(
       8
     )
     keys <- Sys.getenv("REGMETA_KEYS")
+    key_epoch <- if (file.exists(keys)) {
+      ck_keys_read(keys)$key_epoch[[1]]
+    } else {
+      NA
+    }
     jsonlite::write_json(
       list(
         mode = mode,
@@ -321,22 +365,77 @@ tryCatch(
         packages = lapply(setNames(nm = PACKAGES), function(p) {
           as.character(packageVersion(p))
         }),
-        key_epoch = if (file.exists(keys)) {
-          ck_keys_read(keys)$key_epoch[[1]]
-        } else {
-          NA
-        }
+        key_epoch = key_epoch,
+        receipt = receipt,
+        baseline = or(baseline, NA),
+        baseline_verified = if (is.null(baseline)) NA else verified
       ),
       manifest,
       auto_unbox = TRUE,
       pretty = TRUE
     )
+    # An export already archived keeps its first copy: the run that made it first.
+    dir.create(archive, recursive = TRUE, showWarnings = FALSE)
+    archived <- file.path(archive, substr(receipt, 1, 16))
+    if (!dir.exists(archived)) {
+      new <- tempfile("new-", tmpdir = archive)
+      dir.create(file.path(new, "export"), recursive = TRUE)
+      copied <- c(
+        file.copy(
+          list.files(export, full.names = TRUE),
+          file.path(new, "export")
+        ),
+        file.copy(manifest, new)
+      )
+      if (!all(copied) || !file.rename(new, archived)) {
+        unlink(new, recursive = TRUE)
+        stop("could not archive the export in ", archived)
+      }
+    }
   },
   error = function(e) {
     unlink(c(export, review, manifest), recursive = TRUE)
     stop(e)
   }
 )
+short <- substr(or(baseline, ""), 1, 16)
+baseline_text <- if (is.null(baseline)) {
+  "none, review everything"
+} else if (!baseline_ok) {
+  paste0(
+    "the last line of src/",
+    APPROVED,
+    " is not a SHA-256, review everything"
+  )
+} else if (is.null(reviewed)) {
+  paste0(short, ", but the gate wrote no review: review everything")
+} else if (!verified) {
+  paste0(short, " is not archived here or has changed, review everything")
+} else {
+  paste0(
+    short,
+    ", source id ",
+    or(prior_manifest$source_id, "unknown"),
+    ", run ",
+    or(prior_manifest$time, "unknown")
+  )
+}
 say("export:", export, "| reading copies:", review)
 say("==== SOURCE ID:", source_id, "====")
 say("==== TARGETS WITH WARNINGS:", warned_text, "====")
+say("==== BASELINE:", baseline_text, "====")
+# A new key epoch draws new noise for every count, so the baseline's counts and these
+# can be differenced.
+epoch <- function(x) if (is.null(x) || is.na(x)) "none" else format(x)
+if (
+  !is.null(prior_manifest) &&
+    epoch(prior_manifest$key_epoch) != epoch(key_epoch)
+) {
+  say(paste0(
+    "==== KEY EPOCH CHANGED since the baseline (",
+    epoch(prior_manifest$key_epoch),
+    " -> ",
+    epoch(key_epoch),
+    "): every count has new noise ===="
+  ))
+}

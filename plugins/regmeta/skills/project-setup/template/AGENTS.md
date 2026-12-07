@@ -25,7 +25,7 @@ tests/             local tests on small fixtures
 questions/         one ticket per research question
 output/            a run's export/, review/, run_manifest.json (ignored)
 results/           approved real exports, by date
-.regmeta/          mock/ (rules, committed); mock-data/, keys/, staging/, targets/ (ignored)
+.regmeta/          mock/ (rules, committed); mock-data/, keys/, staging/, targets/, exports/ (ignored)
 ```
 
 ## Commands
@@ -46,13 +46,16 @@ results/           approved real exports, by date
    `data\` a file removed from `data/`) and submits `run.R` to the batch runner. A run
    stops on a file in `src/` that `SRC_FILES` in `src/pipeline.R` does not list.
 3. The source id in the log equals the mock run's, and the researcher reports the
-   `TARGETS WITH WARNINGS` line below it (names only). The researcher reviews
-   `output\review\`, zips `output\export\` and exports it.
+   `TARGETS WITH WARNINGS` line below it (names only). The researcher checks the
+   `BASELINE` line, reviews `output\review\` (`_changes.csv` first), zips
+   `output\export\` and exports it.
+4. At import, the receipt's SHA-256 goes on a new line of `src/approved.txt`: the next
+   run reviews only what changed since that export.
 
 ## Pins
 
 - Catalog: <global | steward host>, release `reg_meta/v<X.Y.Z>`; `reg-mock` the same.
-- Export gate 0.6.1, schema `aggregates`, policy `aggregates-min5`, cell key 0.3.0.
+- Export gate 0.7.0, schema `aggregates`, policy `aggregates-min5`, cell key 0.3.0.
   Their hashes are `PINS` in `run.R`; a run stops on a file that differs.
 
 ## Skills (plugin `regmeta`)

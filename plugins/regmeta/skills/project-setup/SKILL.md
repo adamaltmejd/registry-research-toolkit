@@ -64,7 +64,7 @@ data/      flat, text only: reference files the project writes (when it has one)
 tests/     local tests on small fixtures
 output/    a run's export, review copies, manifest and diagnostics (ignored)
 results/   approved real exports, by date
-.regmeta/  mock rules (committed); mock data, keys, staging, cache (ignored)
+.regmeta/  mock rules (committed); mock data, keys, staging, cache, exports (ignored)
 ```
 
 1. **`RESEARCH.md`**, from [template/RESEARCH.md](template/RESEARCH.md): the user's
@@ -72,9 +72,10 @@ results/   approved real exports, by date
 2. **The catalog.** For a data steward's host, follow the `catalog-search` skill's
    `references/data-stewards.md`. The global catalog needs nothing.
 3. **The pipeline**, copied unchanged from [template/](template/): `run.R` and
-   `src/pipeline.R`, `src/inputs.R`, `src/disclosure.R`, `src/staging.R`. Set `DATA_DIR`
-   in `run.R` to the absolute folder from the answer to question 4, with forward
-   slashes (never a relative path), or leave it empty until the data is delivered.
+   `src/pipeline.R`, `src/inputs.R`, `src/disclosure.R`, `src/staging.R`,
+   `src/review.R`. Set `DATA_DIR` in `run.R` to the absolute folder from the answer to
+   question 4, with forward slashes (never a relative path), or leave it empty until the
+   data is delivered.
    Later only `PACKAGES` changes, when the project adds a package.
 4. **The pinned files**, in `src/`: `cell_key.R` copied from
    [scripts/cell_key.R](scripts/cell_key.R), and `export_gate.R`,
