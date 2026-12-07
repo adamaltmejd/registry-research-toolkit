@@ -1890,9 +1890,9 @@ evidence = "Row key (COS ruling 2026-11-17, DESIGN Row keys): a par-ov-lakemedel
 
 [[statement]]
 kind = "set"
-subject = "par-ov: {hdia,diagnos,ekod1,ekod2}"
+subject = "par-ov: {hdia,ekod1,ekod2}"
 fields = { classification = "class/icd/icd-10-se" }
-evidence = "catalog/source/Socialstyrelsen/Metadata_Patientregistret (PAR)_webb.xlsx: 'Metadata - Variabelnivå' rows 36, 17, 22, 23 (in subject order)\nThe link column names Socialstyrelsen's ICD-10 page for each; every occurrence starts 1997. The öppen vård ICD column (row 37, 1997-2000) holds only 10 (ICD-10) and 0 (no main diagnosis), so these years carry no other edition.\nApplicability comes only from occurrence set classification statements naming exact versions (crates/DESIGN.md, Value sets and classifications); #2556 binds Socialstyrelsen occurrences that lie wholly within one edition (COS 2026-12-07: whole occurrences only)."
+evidence = "catalog/source/Socialstyrelsen/Metadata_Patientregistret (PAR)_webb.xlsx: 'Metadata - Variabelnivå' rows 36, 22, 23 (in subject order)\nThe link column names Socialstyrelsen's ICD-10 page for each; every occurrence starts 1997. The öppen vård ICD column (row 37, 1997-2000) holds only 10 (ICD-10) and 0 (no main diagnosis), so these years carry no other edition. DIAGNOS (row 17) is a string that can also hold ATC codes and stays unbound (#2749).\nApplicability comes only from occurrence set classification statements naming exact versions (crates/DESIGN.md, Value sets and classifications); #2556 binds Socialstyrelsen occurrences that lie wholly within one edition (COS 2026-12-07: whole occurrences only)."
 
 [[statement]]
 kind = "set"
@@ -1929,12 +1929,6 @@ kind = "set"
 subject = "par-sv-lakemedel: lt_atc"
 fields = { classification = "class/atc/atc" }
 evidence = "catalog/source/Socialstyrelsen/Metadata_Patientregistret (PAR)_webb.xlsx: 'Metadata - Variabelnivå' row 122\nATC code for a drug administration; the link column names FASS's ATC register.\nApplicability comes only from occurrence set classification statements naming exact versions (crates/DESIGN.md, Value sets and classifications); #2556 binds Socialstyrelsen occurrences that lie wholly within one edition (COS 2026-12-07: whole occurrences only)."
-
-[[statement]]
-kind = "set"
-subject = "par-ov: op"
-fields = { classification = "class/kva/kva" }
-evidence = "catalog/source/Socialstyrelsen/Metadata_Patientregistret (PAR)_webb.xlsx: 'Metadata - Variabelnivå' row 56\nProcedure codes from 1997; the link column names Socialstyrelsen's KVÅ page. The sluten vård OP (row 129, from 1964) spans the earlier operation classifications and stays unbound.\nApplicability comes only from occurrence set classification statements naming exact versions (crates/DESIGN.md, Value sets and classifications); #2556 binds Socialstyrelsen occurrences that lie wholly within one edition (COS 2026-12-07: whole occurrences only)."
 
 [[statement]]
 kind = "set"
