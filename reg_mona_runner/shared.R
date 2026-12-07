@@ -12,7 +12,7 @@
 # names. Closed keys: `steward` (the manifest's provenance.steward this deployment
 # serves), `base` (the export root holding orders/, orders/archive/ and
 # export_data/, and census.R's census/) and `odbc` (the DBI::dbConnect arguments
-# for odbc::odbc(), all strings, such as dsn, Driver, Server and Database), and
+# for odbc::odbc(), all strings: Driver, Server, Database, Trusted_Connection), and
 # optionally `fetch_rows` (rows per fetch, and so per Parquet row group;
 # FETCH_ROWS when absent) and `census` (census.R's settings, which census.R
 # checks; extract.R ignores them). Read in main(), once the packages are in place.
@@ -63,7 +63,10 @@ read_config <- function() {
       )
     )
     tryCatch(
-      DBI::dbExecute(con, paste("SET LOCK_TIMEOUT", LOCK_TIMEOUT_MS)),
+      {
+        driver_check(DBI::dbGetInfo(con), path)
+        DBI::dbExecute(con, paste("SET LOCK_TIMEOUT", LOCK_TIMEOUT_MS))
+      },
       error = function(e) {
         try(DBI::dbDisconnect(con), silent = TRUE)
         stop(e)
@@ -72,6 +75,45 @@ read_config <- function() {
     con
   }
   cfg
+}
+
+# The runners read through Microsoft's "ODBC Driver 18 for SQL Server" or later
+# (maintainer, 2026-12-07; no legacy support before v1). The legacy Windows "SQL
+# Server" driver, which a DSN on MONA names, fails a row whose long column comes
+# before an ordinary one (SQLSTATE 07009) and describes date, datetime2 and
+# varchar(max) as down-level types. `info` is DBI::dbGetInfo() of the connection:
+# drivername is the driver's library (msodbcsql18.dll, libmsodbcsql-18.so) and
+# driver.version its version ("18.07.0002"). A refusal is a "runner_driver"
+# condition, whose message the caller prints as the headline (connect_failure).
+driver_check <- function(info, path) {
+  name <- if (is_string(info$drivername)) info$drivername else "unknown"
+  version <- if (is_string(info$driver.version)) info$driver.version else ""
+  major <- suppressWarnings(as.integer(sub("[.].*", "", version)))
+  if (grepl("msodbcsql", name, ignore.case = TRUE) && !is.na(major) && major >= 18L) {
+    return(invisible())
+  }
+  stop(structure(
+    class = c("runner_driver", "error", "condition"),
+    list(
+      message = paste0(
+        "the ODBC driver is ", name, if (nzchar(version)) paste0(" ", version),
+        "; the runner needs \"ODBC Driver 18 for SQL Server\" or later: in ", path,
+        " set \"odbc\" to {\"Driver\": \"ODBC Driver 18 for SQL Server\", \"Server\": ...,",
+        " \"Database\": ..., \"Trusted_Connection\": \"Yes\"}, without \"dsn\""
+      ),
+      call = NULL
+    )
+  ))
+}
+
+# The console headline of a failed connection: a driver refusal's own message,
+# otherwise the SQLSTATE only (the driver's message goes to the error block).
+connect_failure <- function(e) {
+  if (inherits(e, "runner_driver")) {
+    conditionMessage(e)
+  } else {
+    paste0("cannot connect to the database", sqlstate(e))
+  }
 }
 
 # Rows per fetch when the steward configuration names no `fetch_rows`.
