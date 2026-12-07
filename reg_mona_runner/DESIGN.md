@@ -515,7 +515,9 @@ columns, 2026-11-26) and the storage query a coordinator ran by hand.
   `sp_executesql`, never spliced into SQL.
 - **Settings.** The `census` object is closed: `delivery` (below), `schemas` and
   `types` (`VIEW`, `BASE TABLE`), optional `exclude_prefixes` (object names left out,
-  matched exactly, such as SWECOV's archived `x_` views), optional `keys`, the
+  matched exactly, such as SWECOV's archived `x_` views), optional `stable_schemas`,
+  selected schemas whose objects the holder never changes in place ("Fingerprint and
+  reuse"; steward knowledge, such as SCB's `dbo` in P1105), optional `keys`, the
   declared row keys as physical columns per table, each column with its `lopnr` mark,
   and optional `periods`, the declared period columns, each `{schema, table, column,
   encoding}` with one of `extract.R`'s encodings. The holdings build report lists both
@@ -533,19 +535,25 @@ columns, 2026-11-26) and the storage query a coordinator ran by hand.
   takes a fact from the base column it reads: each object is profiled as researchers
   see it. On SWECOV all 1,833 exported objects are views.
 - **A profile per column, chosen by storage type, never by name.** An object's
-  measures are `COUNT_BIG(CASE …)` aggregates in one `SELECT`. SQL Server allows 4,096
-  expressions in a select list; the census puts at most 1,000 in one query, so an object
-  with more costs one more scan per 1,000 (a `simplify:` constant). Per column:
+  measures are `COUNT_BIG(CASE …)` aggregates in one `SELECT` beside its
+  `COUNT_BIG(*)`. SQL Server allows 4,096 expressions in a select list; the census puts
+  at most 4,000 in one query, so every SWECOV object is one scan and a wider one costs
+  one more scan per 4,000. A scan's cost is per row: each measure is evaluated for every
+  row, and the text measures are long string expressions (on MONA, 2026-12, about 10 to
+  17 µs per text column per row: LISA's `Individ` views took 0:14 to 1:24 each as their
+  text columns grew from 24 to 49, `Hreg_Reg_1993_2022`, 42 million rows, 6:14). So **only what the holdings build reads is
+  counted** ("Steward facts" in the crates design); a fact for a later consumer (#2674's
+  text-date field, a `.dta` order's 16-digit check) adds its measures when that consumer
+  is built, and the next run counts them as a new measure version. Per column:
   - every storage: `nulls`, and in `census.csv` `values`, the non-null values, from the
     exact `rows` and `nulls` (a published 0 there means the column is empty, which
     `rows` and `nulls`, each rounded, cannot show);
-  - numeric storage: `not_bigint`, values `TRY_CAST(… AS bigint)` refuses; `not_whole`
+  - numeric storage: `not_bigint`, values `TRY_CAST(… AS bigint)` refuses (on integer
+    storage, `bit` to `bigint`, it is 0 by the type and recorded without SQL); `not_whole`
     (`decimal`, `numeric`, `money`, `float`, `real`), values with a fraction;
     `beyond_exact`, only on approximate storage (`float`, `real`), values at or beyond
     2^53 (2^24 for `real`), where distinct keys may have merged (an exact `bigint` or
-    `decimal` beyond 2^53 is a valid int64); `digits_16` (`bigint`, exact and
-    approximate storage), whole values of 16 digits or more, the separate signal for a
-    `.dta` order's 2^53 limit;
+    `decimal` beyond 2^53 is a valid int64);
   - text storage (legacy `text` and `ntext` read as `(max)`): `not_digits`,
     `leading_zeros`, `spaces` and `not_bigint`, `extract.R`'s int64 rule under
     `Latin1_General_BIN2` (so `[0-9]` is ASCII only and no collation reads a full-width
@@ -553,11 +561,9 @@ columns, 2026-11-26) and the storage query a coordinator ran by hand.
     digit string with its leading zeros dropped (`TRY_CAST` of a (max) value over 8000
     bytes would fail the query), `spaces` ignores a `char` column's padding, which
     `extract.R` trims, and `leading_zeros` counts values that convert but are written
-    without a leading zero (or `-0` as `0`), so two keys may collide; and `digits_16`,
-    digit strings of 16 digits or more;
-  - lengths (`min_length`, `max_length`: characters of text, digits of a number), kept
-    in the state only: a length beside a published `rows` could pin a small true count;
-  - date encodings, for numeric and text storage `period_key` reads: per encoding (`year`,
+    without a leading zero (or `-0` as `0`), so two keys may collide;
+  - date encodings, on a declared period column (`periods`) only, the one column the
+    build reads them for, of numeric or text storage `period_key` reads: per encoding (`year`,
     `yyyymm`, `yyyymmdd`, and `date` for text), `not_read:<encoding>`, the non-null
     values that do not read under it (on a `(max)` column at most 40 characters, after its
     leading spaces, are read, as `extract.R` trims; a longer value reads as nothing: `TRY_CAST` and `TRY_CONVERT` of a `(max)` value
@@ -565,12 +571,12 @@ columns, 2026-11-26) and the storage query a coordinator ran by hand.
     0 says exactly that every value reads: a rounded count of values read could publish
     10 beside 10 non-null values when one of them fails. `extract.R` reads any whole
     number as a `year`, so the census also counts `not_year4`, the non-null values that
-    are not a whole number of four digits, the shape a worklist can propose from. Plus
-    `zero_month` and `zero_day`, eight-digit values with a `00` month or day (#2674).
+    are not a whole number of four digits, the shape a worklist can propose from.
     Text read as `date` follows the session's `DATEFORMAT` and language, as
     `extract.R`'s filter does; both run under the coordinator's login on MONA.
     Date and date-time storage needs no shape: it is its type;
-  - separators, for text storage: per candidate separator, named `space`, `comma`,
+  - separators, for text storage where two codes and a separator fit (a declared
+    length of 3 or more, or `(max)`): per candidate separator, named `space`, `comma`,
     `semicolon`, `pipe`, `slash` and `plus`, `contains:<name>`, the values holding it
     (a `char` value without its padding); `empty_token:<name>`, those holding it at the
     start or end or twice in a row (an empty code, which breaks the separator contract
@@ -599,12 +605,10 @@ columns, 2026-11-26) and the storage query a coordinator ran by hand.
   not a period: a birth year, or a code that parses as a month (`202501` in a
   codebook) or a year (a kommun's `1280`). Declared, a year label is the table's
   delivery period, not an attribute of a person. A spell table's declared column is
-  its spell start (the start-year caveat is in "Steward facts"). Undeclared columns
-  keep their shape counts (`not_read` per encoding, `not_year4`, `zero_month`,
-  `zero_day`), which name no value. The years are not known before the
+  its spell start (the start-year caveat is in "Steward facts"). The years are not known before the
   column is read, so after the profile query one more query per object counts them: an
   unpivot, `CROSS APPLY (VALUES (1, <year of column 1>), (2, …)) AS v(k, y)`, grouped by
-  `v.k, v.y`, at most 1,000 columns per query. It is one scan per batch, with a long
+  `v.k, v.y`, at most 4,000 columns per query. It is one scan per batch, with a long
   `(column, year, rows)` result; `GROUPING SETS` would need `GROUPING()` per column to
   tell a NULL year from another set's row. An object with no declared period column
   gets no extra scan.
@@ -631,7 +635,8 @@ columns, 2026-11-26) and the storage query a coordinator ran by hand.
   exported, printed in part or logged: the fingerprint, the delivery label, the
   server (`@@SERVERNAME`) and database name (an export root pointed at another server or
   database rescans), per column
-  and measure the exact count and the measure's version, the lengths, the years (with the
+  and measure the exact count and the measure's version, a view's run-time column
+  types where it was described (below), the years (with the
   declared period columns they were read for) and the
   keys, and the status. It holds no row value. A file is written through a `.tmp` name
   after its object finishes, as `extract.R` writes its checkpoint ("Resuming"), so a
@@ -640,25 +645,51 @@ columns, 2026-11-26) and the storage query a coordinator ran by hand.
   each of SWECOV's 1,833 objects writes on the order of the square of its size. Exact
   values for every column, not only the ones a steward asked about, are what answer a
   later question (the 2026-11-26 prefix verdict) without a rescan.
-- **Fingerprint and reuse: `extract.R`'s resume rule** (ruling 3). An object's
-  fingerprint is its columns with their storage types (type, length, precision, scale),
-  in order, its `COUNT_BIG(*)`, and for a view the SHA-256 of `OBJECT_DEFINITION`
-  (`HASHBYTES`, metadata only; COS ruling 2026-11-27), so a view redefined with the same
-  columns and rows is rescanned. A view whose definition the login cannot see
-  (`OBJECT_DEFINITION` is NULL) is never reused: it is scanned whole on every run, with
-  the reason `definition unreadable`. On a rerun every selected object is counted; an object
-  whose label, server and database, fingerprint, measure versions, declared keys and
-  declared period columns match its
-  state is reused; one whose label, server, database or fingerprint differs, that is new or
-  that failed is scanned whole; otherwise only the measures whose version changed are
-  counted, a measure no longer counted is dropped, only the keys added are checked,
-  and the years are read again when the object's declared period columns or the
-  years' version changed. An object in the state that
-  the selection no longer holds is reported as dropped and its file deleted. The rule's
-  known gap is `extract.R`'s: an object rewritten in place with the same columns and row
-  count is not noticed. The count costs a scan of each view's query on every run; the
-  cheaper catalog-view counts (`sys.dm_db_partition_stats`) and
-  `sys.objects.modify_date` are probed later only if runtime hurts.
+- **Fingerprint and reuse** (ruling 3; maintainer ruling 2026-12-07). A rerun reads
+  each selected object's state. An object that is new, whose state was taken under
+  another label, server or database, that failed, or whose columns with their storage
+  types (name, type, length, precision, scale, in order) changed, is scanned whole.
+  Otherwise the rule depends on the schema:
+  - **Stable schemas** (`stable_schemas`) are reused on their columns alone: no row
+    count, no definition. It trusts the holder's practice that an object there is
+    never changed in place: new data arrives as a new object under a new name (SCB's
+    `dbo` in P1105). What it misses is an object rewritten or redefined in place with
+    the same columns, until the next delivery label rescans it. It costs no query per
+    reused object, where the other rule costs a scan of the view's query for its row
+    count (SWECOV's 1,833 objects are views).
+  - **Other schemas** (a steward's own views) are reused when their exact
+    `COUNT_BIG(*)` is unchanged too, and for a view, its definition: the SHA-256 of
+    `OBJECT_DEFINITION` (`HASHBYTES`, metadata only; COS ruling 2026-11-27), so a view
+    redefined with the same columns and rows is rescanned. Where the login cannot see
+    the definition (`OBJECT_DEFINITION` is NULL, as for SCB's views on MONA), the view's
+    run-time column types stand in for it (option A, maintainer 2026-12-07): its
+    columns as SQL Server compiles it now (below), which the state keeps. A view
+    redefined to other values with the same columns, types and row count is missed
+    until the next delivery label.
+
+  A reused object whose measure versions, declared keys and declared period columns
+  match its state needs no query; otherwise only the measures whose version changed or
+  that are new to it are counted, only the keys added are checked, and the years are
+  read again when the declared period columns or the years' version changed. A measure
+  no longer counted (fewer wanted than the state holds, such as a state from before the
+  2026-12 measure cut) is dropped from the state without a scan, so an older census's
+  finished objects are reused. An object in the state that
+  the selection no longer holds is reported as dropped and its file deleted. A row
+  count is read only when the rule needs it: a whole scan takes it from its own
+  profile query, which selects `COUNT_BIG(*)` beside the measures.
+- **Stale view metadata fails the object** (MONA, 2026-12). A view is not
+  schema-bound: when its base table changes and the holder does not run
+  `sp_refreshview`, its declared columns (`INFORMATION_SCHEMA`, `sys.columns`) no longer
+  say what it returns, and a measure chosen by the declared type fails deep in its SQL
+  (`dbo.CIS2020`'s `NgS1`, declared `varchar(200)`, returns `float`). So before any
+  scan of a view, and when its run-time types decide its reuse, the census describes it:
+  `sys.dm_exec_describe_first_result_set` of `SELECT *` from the view, the text built
+  server-side from its `object_id` (no name passes through R), joined to its
+  `sys.columns` by ordinal. A column whose name, type, length, precision or scale
+  differs fails the object with `view metadata stale: <column> declared <type>, returns
+  <type>; the holder runs sp_refreshview` and no scan. This needs ODBC Driver 18 ("Shape"):
+  under the legacy driver the described types were down-level (`date` as
+  `nvarchar(10)`), which would fail hundreds of sound views.
 - **The delivery label forces the rescan** (COS, 2026-12-01; it replaces the
   `REG_CENSUS_RESCAN=1` flag of the merged design). `delivery` names the delivery the
   database holds, and the coordinator changes it when a new one arrives. Each profile
@@ -672,11 +703,11 @@ columns, 2026-11-26) and the storage query a coordinator ran by hand.
   for the delivery refuses the build until that delivery's census is committed. A rescan
   within one delivery (an in-place rewrite suspected) is a new label.
 - **The console says what ran and why.** A header line (database, label, objects,
-  columns, keys, periods), then per object `scanning <schema.object> ...` before its row
-  count, so a run that stalls names the object it stalls on (MONA, 2026-12: 90 hours
+  columns, keys, periods), then per object `scanning <schema.object> ...` before its first
+  query, so a run that stalls names the object it stalls on (MONA, 2026-12: 90 hours
   with no line after the last finished object), and once it is done one line: `scanned` with its reason (`new`,
   `delivery`, `database`, `failed before`, `columns changed`, `rows changed`,
-  `definition changed`, `definition unreadable`, `measure version`, `period changed`, `key changed`) and its time, or `reused`, then the dropped objects,
+  `definition changed`, `runtime types`, `measure version`, `period changed`, `key changed`) and its time, or `reused`, then the dropped objects,
   then the totals and the `finished … exit N` line. It prints no count and no length: the
   exact values are in the state. A query that fails prints its SQLSTATE and the driver's
   message in the error block that stays on the platform ("Row values"), records the

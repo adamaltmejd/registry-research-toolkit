@@ -211,6 +211,11 @@ A `census` object in the steward's `extract-config.json` (`extract.R` ignores it
   `exclude_prefixes` leaves out objects whose names start with one of them (exact
   case). This is the steward's whole published selection: every selected object is
   held.
+- `stable_schemas`, optional: the selected schemas whose objects the holder never
+  changes in place (new data comes as a new object under a new name), such as SCB's
+  `dbo` in P1105. An object there that an earlier run finished is reused while its
+  columns and their types are unchanged, without counting its rows. Leave out a schema
+  whose objects can be reloaded in place.
 - `keys`, optional: the declared row keys to check for duplicates, copied from the
   holdings build report's `census_keys`. `lopnr: true`
   marks an SCB löpnummer, grouped as `extract.R` writes it (`001` and `1` are one key).
@@ -233,11 +238,15 @@ A `census` object in the steward's `extract-config.json` (`extract.R` ignores it
    does.
 3. Read the console. One line per object: `scanned` with the reason (`new`, `delivery`,
    `database`, `failed before`, `columns changed`, `rows changed`, `definition
-   changed`, `definition unreadable`, `measure version`, `period changed`, `key changed`) and the time, or `reused`; then any `dropped` object (no
-   longer selected; its state is deleted); then `finished … exit N`. Every object is
-   counted (`COUNT_BIG(*)`) on every run, which reads each view's query once. A scanned
-   object is read once more per 1,000 measures, once more for the years of its declared
-   period columns and once more per declared key.
+   changed`, `runtime types`, `measure version`, `period changed`, `key changed`) and the time, or `reused`; then any `dropped` object (no
+   longer selected; its state is deleted); then `finished … exit N`. An object outside
+   `stable_schemas` that an earlier run finished is counted (`COUNT_BIG(*)`) to decide
+   whether it changed, which reads a view's query once. A scanned object is read once
+   per 4,000 measures (once, for every SWECOV object), once more for the years of its
+   declared period columns and once more per declared key. A view whose declared
+   columns no longer match what it returns fails with `view metadata stale: <column>
+   declared <type>, returns <type>; the holder runs sp_refreshview`, without a scan:
+   ask the holder to refresh the view, then run the census again.
 4. An object whose query fails prints `FAILED (SQLSTATE …)` and the driver's message in
    an error block that may quote a value: keep it, and screenshots of it, on MONA. The
    run goes on, the object is listed as failed in `census.csv`, and the next run scans

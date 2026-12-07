@@ -3307,7 +3307,8 @@ There are three sources:
 
 - **census**: the database, read on the platform by `census.R` and exported as rounded
   counts, names and types. A census fact is stale when its object's fingerprint changes
-  (columns, types, row count or a view's definition), when the object is new, or when
+  (columns and types; outside the steward's stable schemas also the row count and a
+  view's definition or run-time types), when the object is new, or when
   the census version of that measure changes; a key check also when the declared key
   or its löpnummer marks change; every census fact when the steward's delivery label
   changes (a new delivery).
@@ -3341,10 +3342,11 @@ Configuration that describes no data (`owner`, `scope`, `curation_root`, present
 | Whether a table is cumulative | global curation `cumulative` | documents | a new delivery document | cumulative dating |
 | Steward-only definitions, code lists and slots | supplemental curation, transcriptions | documents | a new document | supplemental semantic part |
 
-The census also measures two facts the build does not read yet. The encoding of a text
-date column is for #2674's catalog field, by steward curation. Integer keys of 16 digits
-or more are what a `.dta` order refuses at 2^53, which `extract.R` finds only at extract
-time.
+The census counts only what this table's build steps read (its cost is per row and
+per measure; `reg_mona_runner/DESIGN.md`, "Census"). Two later consumers add their
+measures when they are built: the encoding of a text date column on undeclared columns
+(#2674's catalog field, by steward curation), and integer keys of 16 digits or more,
+which a `.dta` order refuses at 2^53 and `extract.R` finds only at extract time.
 
 **From census files to entries** (maintainer and COS rulings 2026-11-27). The build reads
 the pinned census file as one more steward input (`inputs.census`). A steward whose
