@@ -224,3 +224,24 @@
 {"kind":"release","provider":"demo","register":"sam","table":"","release":"s2","name":"2011 - 2012","from":"2011-01-01","to":"2012-12-31","grain":"year","edition":"final"}
 {"kind":"occurrence","provider":"demo","register":"sam","table":"","release":"s1","column":"Belopp","source_key":"k1","label":"Belopp","dtype":"int"}
 {"kind":"occurrence","provider":"demo","register":"sam","table":"","release":"s2","column":"Belopp","source_key":"k1","label":"Belopp","dtype":"int"}
+{"kind":"register","provider":"demo","register":"fore","name":"Föregångarregistret"}
+{"kind":"release","provider":"demo","register":"fore","table":"","release":"g2019","name":"Före 2019","from":"2019-01-01","to":"2019-12-31","grain":"year","edition":"final"}
+{"kind":"occurrence","provider":"demo","register":"fore","table":"","release":"g2019","column":"Gammal","source_key":"k1","label":"Gammal","dtype":"int"}
+{"kind":"register","provider":"demo","register":"efter","name":"Efterföljarregistret"}
+{"kind":"release","provider":"demo","register":"efter","table":"","release":"e2020q1","name":"Efter 2020 kv1","from":"2020-01-01","to":"2020-03-31","grain":"quarter","edition":"final"}
+{"kind":"release","provider":"demo","register":"efter","table":"","release":"e2020q2","name":"Efter 2020 kv2","from":"2020-04-01","to":"2020-06-30","grain":"quarter","edition":"final"}
+{"kind":"release","provider":"demo","register":"efter","table":"","release":"e2020q3","name":"Efter 2020 kv3","from":"2020-07-01","to":"2020-09-30","grain":"quarter","edition":"final"}
+{"kind":"release","provider":"demo","register":"efter","table":"","release":"e2020q4","name":"Efter 2020 kv4","from":"2020-10-01","to":"2020-12-31","grain":"quarter","edition":"final"}
+{"kind":"occurrence","provider":"demo","register":"efter","table":"","release":"e2020q1","column":"Mellan","source_key":"k1","label":"Mellan","dtype":"int"}
+{"kind":"occurrence","provider":"demo","register":"efter","table":"","release":"e2020q2","column":"Annan","source_key":"k2","label":"Annan","dtype":"int"}
+{"kind":"occurrence","provider":"demo","register":"efter","table":"","release":"e2020q3","column":"Ny","source_key":"k3","label":"Ny","dtype":"int"}
+{"kind":"occurrence","provider":"demo","register":"efter","table":"","release":"e2020q4","column":"Ny","source_key":"k3","label":"Ny","dtype":"int"}
+{"kind":"link","relation":"continues","subject":{"kind":"variable","provider":"demo","register":"efter","key":"k1"},"object":{"kind":"variable","provider":"demo","register":"fore","key":"k1"},"at":"2020-01-01"}
+{"kind":"link","relation":"continues","subject":{"kind":"variable","provider":"demo","register":"efter","key":"k3"},"object":{"kind":"variable","provider":"demo","register":"efter","key":"k1"},"at":"2020-07-01"}
+{"kind":"register","provider":"demo","register":"over","name":"Överlappsregistret"}
+{"kind":"release","provider":"demo","register":"over","table":"","release":"o2020h1","name":"Över 2020 halvår 1","from":"2020-01-01","to":"2020-06-30","grain":"half","edition":"final"}
+{"kind":"release","provider":"demo","register":"over","table":"","release":"o2020q2","name":"Över 2020 kv2","from":"2020-04-01","to":"2020-06-30","grain":"quarter","edition":"final"}
+{"kind":"release","provider":"demo","register":"over","table":"","release":"o2020h2","name":"Över 2020 halvår 2","from":"2020-07-01","to":"2020-12-31","grain":"half","edition":"final"}
+{"kind":"occurrence","provider":"demo","register":"over","table":"","release":"o2020h1","column":"Annan","source_key":"k2","label":"Annan","dtype":"int"}
+{"kind":"occurrence","provider":"demo","register":"over","table":"","release":"o2020q2","column":"Kod","source_key":"k1","label":"Kod","dtype":"int"}
+{"kind":"occurrence","provider":"demo","register":"over","table":"","release":"o2020h2","column":"Kod","source_key":"k1","label":"Kod","dtype":"int"}

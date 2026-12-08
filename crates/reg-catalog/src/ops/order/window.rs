@@ -2,6 +2,7 @@
 //! segments in the serving tables. The request minus the segments is the clip; the rest, split by merged form, is the binding's entries; the
 //! window findings come from the segments the entries cover.
 
+use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
 use reg_core::project::{CatalogBinding, CatalogSource};
@@ -253,20 +254,28 @@ fn held_class_version(conn: &Connection, pin: &str) -> Result<Option<String>, Er
 /// One binding over its source's serving tables, with its `variable_absent_from_files`
 /// findings against the whole binding's clips.
 pub(super) fn binding(scope: &Scope, b: usize, binding: &CatalogBinding) -> Result<Outcome, Error> {
-    let mut out = check(scope, b, binding, false)?;
+    let mut out = check(scope, b, binding, None)?;
     let missing = std::mem::take(&mut out.missing);
-    out.findings
-        .extend(super::absent::findings(scope, b, &missing, &out.removed));
+    let delivered = super::entry_days(scope.server, &out.entries);
+    out.findings.extend(super::absent::findings(
+        scope,
+        b,
+        &missing,
+        &out.removed,
+        &delivered,
+    ));
     Ok(out)
 }
 
-/// [`binding`] before its file findings: a followed binding's hops run this with `hop`,
-/// whose clips are not final until the whole chain is checked.
+/// [`binding`] before its file findings. A followed binding's hops run this with `hop`,
+/// since their clips are not final until the whole chain is checked: the requested days
+/// past the variable's own end and before its successor starts (#2613). Those days order
+/// nothing; only the hop's files are read on them.
 pub(super) fn check(
     scope: &Scope,
     b: usize,
     binding: &CatalogBinding,
-    hop: bool,
+    hop: Option<&[Interval]>,
 ) -> Result<Outcome, Error> {
     let (variable, findings) = refs(
         scope.conn,
@@ -326,9 +335,11 @@ fn materialize(
     binding: &CatalogBinding,
     variable: &Variable,
     mut outcome: Outcome,
-    hop: bool,
+    hop: Option<&[Interval]>,
 ) -> Result<Outcome, Error> {
     let at = Located { scope, b, variable };
+    // The days the variable may be ordered on: a hop's tail only has its files read.
+    let orderable = gaps(scope.requested, hop.unwrap_or_default().to_vec());
     let mut pieces = Vec::new();
     let mut blocked = Vec::new();
     let mut lanes = Vec::new();
@@ -340,7 +351,9 @@ fn materialize(
     }
     // A blocked day (`release_ambiguous`, at the source) is neither served nor clipped.
     let wanted = gaps(scope.requested, blocked);
-    if let Some(version) = &variable.classification {
+    if let Some(version) = &variable.classification
+        && !orderable.is_empty()
+    {
         // Ambiguous windows must still block: their unresolved version is not a clip.
         pieces.retain(|p| p.state == "ambiguous" || p.class_version.as_ref() == Some(version));
         let mut compatible = !pieces.is_empty();
@@ -363,7 +376,7 @@ fn materialize(
                 IssueLevel::Error,
                 "classification_incompatible",
                 scope.table,
-                Some(&hull(scope.requested)),
+                Some(&hull(&orderable)),
                 format!(
                     "{} has no codes from {} over the requested period.",
                     variable.pid,
@@ -382,8 +395,8 @@ fn materialize(
         outcome.findings.extend(replaced(&at)?);
         return Ok(outcome);
     }
-    if ordered.is_empty() {
-        let requested = hull(scope.requested);
+    if ordered.is_empty() && !orderable.is_empty() {
+        let requested = hull(&orderable);
         outcome.findings.push(at.issue(
             IssueLevel::Error,
             "outside_availability",
@@ -414,13 +427,16 @@ fn materialize(
                 scope.table,
                 span(scope.server, days)
             );
-            outcome
-                .findings
-                .push(at.clipped(days, message, covering(&at, days, None, hop)?, ""));
+            outcome.findings.push(at.clipped(
+                days,
+                message,
+                covering(&at, days, None, hop.is_some())?,
+                "",
+            ));
         }
     }
     // An ordinary binding's clips are final here, so their files need no lookup.
-    let settled = if hop {
+    let settled = if hop.is_some() {
         ordered.clone()
     } else {
         merge([ordered.as_slice(), removed.as_slice()].concat())
@@ -450,7 +466,7 @@ fn materialize(
             outcome.findings.push(at.clipped(
                 days,
                 message,
-                covering(&at, days, Some(name), hop)?,
+                covering(&at, days, Some(name), hop.is_some())?,
                 "this release of ",
             ));
         }
@@ -1125,31 +1141,62 @@ fn entries(
         .iter()
         .find(|(lane, _)| lane.is_none())
         .map_or(&[], |(_, m)| m);
-    let mut timelines: Vec<Vec<&Merged>> = by_lane
+    let mut timelines: Vec<(Option<&String>, Vec<&Merged>)> = by_lane
         .iter()
         .filter(|(lane, _)| lane.is_some())
-        .map(|(_, own)| {
+        .map(|(lane, own)| {
             let mut line: Vec<&Merged> = unshared.iter().chain(own).collect();
             line.sort_by(|a, b| a.days.cmp(&b.days));
-            line
+            (*lane, line)
         })
         .collect();
     if timelines.is_empty() {
-        timelines.push(unshared.iter().collect());
+        timelines.push((None, unshared.iter().collect()));
     }
-    // By boundary day, each once: two releases' time lines share their unshared days.
-    let mut changes: Vec<(&String, String)> = Vec::new();
-    for line in &timelines {
+    // By boundary day, each statement once with the releases whose time lines make it:
+    // two releases' time lines share their unshared days. A statement some time line
+    // through that day does not make names its releases, since it does not hold for the
+    // others (#2614).
+    let mut by_day: BTreeMap<&String, BTreeMap<String, Vec<&String>>> = BTreeMap::new();
+    for (lane, line) in &timelines {
         for pair in line.windows(2) {
             let from = &pair[1].days.0;
-            if let Some(text) = changed(pair[0].last, pair[1].last, from) {
-                changes.push((from, text));
+            if let Some(what) = changed(pair[0].last, pair[1].last) {
+                let lanes = by_day.entry(from).or_default().entry(what).or_default();
+                lanes.extend(*lane);
             }
         }
     }
-    changes.sort();
-    changes.dedup();
-    let changes: Vec<String> = changes.into_iter().map(|(_, text)| text).collect();
+    let mut changes: Vec<String> = Vec::new();
+    for (from, said) in &by_day {
+        let when = words::plain_start(from);
+        let through = timelines
+            .iter()
+            .filter(|(_, line)| {
+                line.iter()
+                    .any(|m| m.days.0 <= **from && **from <= m.days.1)
+            })
+            .count();
+        for (what, lanes) in said {
+            if !lanes.is_empty() && lanes.len() < through {
+                let names: Vec<String> = lanes.iter().map(|n| format!("\"{n}\"")).collect();
+                let release = if names.len() == 1 {
+                    "release"
+                } else {
+                    "releases"
+                };
+                let names = match names.split_last() {
+                    Some((last, rest)) if !rest.is_empty() => {
+                        format!("{} and {last}", rest.join(", "))
+                    }
+                    _ => names.concat(),
+                };
+                changes.push(format!("From {when}, in the {release} {names}, {what}."));
+            } else {
+                changes.push(format!("From {when}, {what}."));
+            }
+        }
+    }
     let mut all: Vec<(Option<&String>, &Merged)> = by_lane
         .iter()
         .flat_map(|(lane, merged)| merged.iter().map(move |m| (*lane, m)))
@@ -1196,12 +1243,11 @@ fn entries(
     (entries, change)
 }
 
-/// What changes between two adjacent forms from day `from`, as a plain sentence (column
-/// name, type, codes), or `None` when spelling, type and value set agree. A type stated
-/// on one side only reads as stated or not stated from that day, which needs no
-/// knowledge of years outside the request (#2603).
-fn changed(before: &Piece, after: &Piece, from: &str) -> Option<String> {
-    let when = words::plain_start(from);
+/// What changes between two adjacent forms, as a plain clause (column name, type,
+/// codes), or `None` when spelling, type and value set agree. A type stated on one side
+/// only reads as stated or not stated from that day, which needs no knowledge of years
+/// outside the request (#2603).
+fn changed(before: &Piece, after: &Piece) -> Option<String> {
     let mut what = Vec::new();
     if before.spelling != after.spelling {
         what.push(format!(
@@ -1218,7 +1264,7 @@ fn changed(before: &Piece, after: &Piece, from: &str) -> Option<String> {
     if before.valueset != after.valueset {
         what.push("the codes change".to_owned());
     }
-    (!what.is_empty()).then(|| format!("From {when}, {}.", what.join(", ")))
+    (!what.is_empty()).then(|| what.join(", "))
 }
 
 /// The result periods of inclusive ISO intervals.

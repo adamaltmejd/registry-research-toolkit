@@ -1,0 +1,93 @@
+{
+  "catalog": {
+    "catalog_version": "dev",
+    "schema_version": "18"
+  },
+  "clips": [],
+  "entries": [
+    {
+      "binding": 0,
+      "classification": null,
+      "delivered_table": "Överlappsregistret",
+      "display_name": null,
+      "length": null,
+      "period": {
+        "end": "2020-07-01",
+        "start": "2020-04-01"
+      },
+      "provider": "demo",
+      "register": "demo/over",
+      "release": "Över 2020 kv2",
+      "source": "s",
+      "spelling": "Kod",
+      "table": "demo/over",
+      "table_name": "Överlappsregistret",
+      "type": "integer",
+      "value_set": null,
+      "variable": "demo/over/kod",
+      "variable_name": "Kod"
+    },
+    {
+      "binding": 0,
+      "classification": null,
+      "delivered_table": "Överlappsregistret",
+      "display_name": null,
+      "length": null,
+      "period": {
+        "end": "2021-01-01",
+        "start": "2020-07-01"
+      },
+      "provider": "demo",
+      "register": "demo/over",
+      "release": null,
+      "source": "s",
+      "spelling": "Kod",
+      "table": "demo/over",
+      "table_name": "Överlappsregistret",
+      "type": "integer",
+      "value_set": null,
+      "variable": "demo/over/kod",
+      "variable_name": "Kod"
+    }
+  ],
+  "findings": [
+    {
+      "code": "variable_absent_from_files",
+      "level": "info",
+      "message": "There is no data on demo/over/kod in the files of demo/over for January to March 2020.",
+      "path": "/sources/0/bindings/0",
+      "period": {
+        "end": "2021-01-01",
+        "start": "2020-01-01"
+      },
+      "source": "s",
+      "successor_fqid": null,
+      "successor_name": null,
+      "table": "demo/over",
+      "table_name": "Överlappsregistret",
+      "variable": "demo/over/kod",
+      "variable_name": "Kod"
+    },
+    {
+      "code": "row_key_undeclared",
+      "level": "info",
+      "message": "demo/over has no stated row identifier, so its file carries only the columns you choose",
+      "path": "/sources/0",
+      "period": null,
+      "source": "s",
+      "successor_fqid": null,
+      "successor_name": null,
+      "table": "demo/over",
+      "table_name": "Överlappsregistret",
+      "variable": null,
+      "variable_name": null
+    }
+  ],
+  "manual": [],
+  "project": {
+    "name": "Order case",
+    "reg_meta_version": "0.92.0",
+    "schema_version": "8.1.0"
+  },
+  "row_keys": []
+}

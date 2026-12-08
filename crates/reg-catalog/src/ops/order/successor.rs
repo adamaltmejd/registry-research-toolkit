@@ -66,10 +66,22 @@ pub(super) fn binding(scope: &Scope, b: usize, binding: &CatalogBinding) -> Resu
             |row| Ok((row.get(0)?, row.get(1)?)),
         )?;
         let needs_next = end < until && !successors.is_empty();
-        let stop = if needs_next { end } else { until };
+        // A dated successor starting past this variable's end leaves days no hop orders:
+        // they are this hop's tail, where it reads its files only (#2613), so a file
+        // missing there is named, and its tables and releases are this hop's own.
+        let stop = match successors.as_slice() {
+            [(_, Some(at))] if needs_next => end.max(*at).min(until),
+            _ if needs_next => end,
+            _ => until,
+        };
         let requested = overlap(scope.requested, &[interval(lower, stop.max(lower + 1))]);
+        let tail = if needs_next && stop > end.max(lower) {
+            overlap(&requested, &[interval(end.max(lower), stop)])
+        } else {
+            Vec::new()
+        };
         if lower < stop && !requested.is_empty() {
-            materialize(scope, b, &current, id, first, &requested, &mut out)?;
+            materialize(scope, b, &current, id, first, &requested, &tail, &mut out)?;
         }
         if !needs_next {
             break;
@@ -88,9 +100,6 @@ pub(super) fn binding(scope: &Scope, b: usize, binding: &CatalogBinding) -> Resu
             out.findings.push(finding);
             break;
         };
-        // simplify: no hop reads the files between this hop's end and the successor's
-        // start, so a file missing there gets no `variable_absent_from_files`; check them
-        // when a hop can route days its variable has no segment on.
         lower = end.max(*at).max(lower);
         current.variable.clone_from(successor);
         first = false;
@@ -102,6 +111,9 @@ pub(super) fn binding(scope: &Scope, b: usize, binding: &CatalogBinding) -> Resu
     Ok(out)
 }
 
+/// One hop over its `requested` days, the last of them its `tail` (days it orders nothing
+/// on and reads only its files, see [`binding`]).
+#[allow(clippy::too_many_arguments)]
 fn materialize(
     scope: &Scope,
     b: usize,
@@ -109,20 +121,12 @@ fn materialize(
     id: i64,
     first: bool,
     requested: &[Interval],
+    tail: &[Interval],
     out: &mut Outcome,
 ) -> Result<(), Error> {
-    let serving = if first {
-        scope
-            .serving
-            .iter()
-            .filter_map(|s| {
-                let requested = overlap(&s.requested, requested);
-                (!requested.is_empty()).then(|| Serving {
-                    table: s.table.clone(),
-                    requested,
-                })
-            })
-            .collect()
+    let (serving, routed) = if first {
+        let serving = within(scope.serving, requested);
+        (serving.clone(), serving)
     } else {
         tables(
             scope,
@@ -130,15 +134,17 @@ fn materialize(
             id,
             &current.variable,
             requested,
+            tail,
             &mut out.findings,
         )?
     };
     let chain: Vec<i64> = if first {
         scope.chain.to_vec()
     } else {
-        serving.iter().map(|s| s.table.id).collect()
+        routed.iter().map(|s| s.table.id).collect()
     };
-    if !first && serving.is_empty() {
+    let own = gaps(requested, tail.to_vec());
+    if !first && serving.is_empty() && !own.is_empty() {
         out.findings.push(refusal(
             scope,
             b,
@@ -146,17 +152,15 @@ fn materialize(
             "outside_availability",
             "The successor has no column that can be ordered over this period.",
         ));
-    } else {
+    } else if first || !routed.is_empty() {
         let part = Scope {
-            serving: &serving,
+            serving: &routed,
             chain: &chain,
             requested,
-            table: serving
-                .first()
-                .map_or(scope.table, |s| s.table.pid.as_str()),
+            table: routed.first().map_or(scope.table, |s| s.table.pid.as_str()),
             ..*scope
         };
-        let checked = window::check(&part, b, current, true)?;
+        let checked = window::check(&part, b, current, Some(tail))?;
         out.findings.extend(checked.findings);
         out.missing.extend(checked.missing);
         out.entries.extend(checked.entries);
@@ -171,20 +175,7 @@ fn materialize(
 fn finish(scope: &Scope, b: usize, binding: &CatalogBinding, out: &mut Outcome) {
     out.entries
         .sort_by_key(|e| (e.period.start.clone(), e.table.clone(), e.variable.clone()));
-    let ordered = merge(
-        out.entries
-            .iter()
-            .map(|e| {
-                (
-                    e.period
-                        .start
-                        .clone()
-                        .unwrap_or_else(|| super::iso_day(scope.server.open.0)),
-                    super::iso_day(e.period.end.as_deref().map_or(scope.server.open.1, day) - 1),
-                )
-            })
-            .collect(),
-    );
+    let ordered = super::entry_days(scope.server, &out.entries);
     // Ordinary per-hop checks already report local clips; this records the full
     // binding, including any gap between the predecessor's end and the edge's date.
     let removed = reported_intervals(
@@ -220,16 +211,25 @@ fn finish(scope: &Scope, b: usize, binding: &CatalogBinding, out: &mut Outcome) 
     }
 }
 
-/// Use the source's explicit table chain when it contains the successor. Across
-/// registers (or outside that chain), require a unique serving table on every day.
+/// The hop's serving tables, as (`serving`, `routed`). `serving` holds each table's
+/// requested days the successor has a segment on: its row keys, and every other day of
+/// the hop's own (not `tail`) blocks with `outside_availability`. Use the source's
+/// explicit table chain when it contains the successor. Across registers (or outside
+/// that chain), require a unique serving table on every day. `routed` is the days the
+/// hop reads in each table, so a file the successor is missing from is named (#2613):
+/// with the source's chain, the source's own routing; else each table from its first to
+/// its last segment day less the other tables' segment days, the table of the last
+/// segment day on through the hop's last requested day.
+#[allow(clippy::type_complexity)]
 fn tables(
     scope: &Scope,
     b: usize,
     variable: i64,
     pid: &str,
     requested: &[Interval],
+    tail: &[Interval],
     findings: &mut Vec<Issue>,
-) -> Result<Vec<Serving>, Error> {
+) -> Result<(Vec<Serving>, Vec<Serving>), Error> {
     // Explicit-chain membership must not change when the requested period changes.
     let in_source = window::in_chain(scope, variable)?;
     let rows: Vec<(String, i64, i64)> = rows(
@@ -242,22 +242,24 @@ fn tables(
         [variable],
         |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
     )?;
-    let mut serving: Vec<Serving> = Vec::new();
+    // Every table the successor has a segment in, with all its segment days.
+    let mut held: Vec<(super::Table, Vec<Interval>)> = Vec::new();
     for (table, start, end) in rows {
-        let days = overlap(requested, &[interval(start, end)]);
-        if days.is_empty() {
-            continue;
-        }
-        if let Some(last) = serving.last_mut().filter(|s| s.table.pid == table) {
-            last.requested.extend(days);
-            last.requested = merge(std::mem::take(&mut last.requested));
+        let days = interval(start, end);
+        if let Some(last) = held.last_mut().filter(|(t, _)| t.pid == table) {
+            last.1.push(days);
         } else if let Ok(table) = table_ref(scope.conn, &table)? {
-            serving.push(Serving {
-                table,
-                requested: days,
-            });
+            held.push((table, vec![days]));
         }
     }
+    let mut serving: Vec<Serving> = held
+        .iter()
+        .map(|(table, days)| Serving {
+            table: table.clone(),
+            requested: merge(overlap(requested, days)),
+        })
+        .filter(|s| !s.requested.is_empty())
+        .collect();
     if in_source {
         serving.retain(|s| scope.chain.contains(&s.table.id));
         for s in &mut serving {
@@ -278,13 +280,13 @@ fn tables(
         {
             findings.push(refusal(scope, b, pid, "ambiguous_window",
                 "The successor is available in several tables for the same days; name the table in the source."));
-            return Ok(vec![]);
+            return Ok((vec![], vec![]));
         }
     }
     // Withheld occurrences have no variable id. Uncovered days cannot be
     // distinguished safely from withheld successor data, so fail closed.
     let covered = merge(serving.iter().flat_map(|s| s.requested.clone()).collect());
-    for days in gaps(requested, covered) {
+    for days in gaps(&gaps(requested, tail.to_vec()), covered) {
         let mut finding = refusal(
             scope,
             b,
@@ -295,7 +297,58 @@ fn tables(
         finding.period = Some(period(scope.server, &days));
         findings.push(finding);
     }
-    Ok(serving)
+    let routed = if in_source {
+        within(scope.serving, requested)
+    } else {
+        spans(&held, requested)
+    };
+    Ok((serving, routed))
+}
+
+/// The serving tables' days inside `requested`, each table with some.
+fn within(serving: &[Serving], requested: &[Interval]) -> Vec<Serving> {
+    serving
+        .iter()
+        .filter_map(|s| {
+            let requested = overlap(&s.requested, requested);
+            (!requested.is_empty()).then(|| Serving {
+                table: s.table.clone(),
+                requested,
+            })
+        })
+        .collect()
+}
+
+/// [`tables`]' `routed` outside the source's chain: each table `held` names, from its
+/// first to its last segment day less the other tables' segment days, the table of the
+/// last segment day on through the end of `requested`, inside `requested`.
+fn spans(held: &[(super::Table, Vec<Interval>)], requested: &[Interval]) -> Vec<Serving> {
+    let last = held
+        .iter()
+        .flat_map(|(_, days)| days.iter().map(|d| d.1.clone()))
+        .max();
+    held.iter()
+        .enumerate()
+        .filter_map(|(i, (table, days))| {
+            let (lo, mut hi) = reg_core::hull(days)?;
+            if Some(&hi) == last.as_ref()
+                && let Some((_, end)) = reg_core::hull(requested)
+            {
+                hi = hi.max(end);
+            }
+            let others: Vec<Interval> = held
+                .iter()
+                .enumerate()
+                .filter(|&(j, _)| j != i)
+                .flat_map(|(_, (_, d))| d.clone())
+                .collect();
+            let requested = gaps(&overlap(requested, &[(lo, hi)]), others);
+            (!requested.is_empty()).then(|| Serving {
+                table: table.clone(),
+                requested,
+            })
+        })
+        .collect()
 }
 
 fn refusal(scope: &Scope, b: usize, variable: &str, code: &str, message: &str) -> Issue {
