@@ -7,12 +7,12 @@ is the `reg_export_gate/` folder of the toolkit repository
 and the design in `DESIGN.md`. There is one copy of the check, there; a project holds a
 pinned copy of its bytes and never a variant.
 
-**Pinned version: `EXPORT_GATE_VERSION <- "0.7.0"`.** Take `export_gate.R` from the
-`reg_meta` tag the project's `reg_meta_version` names (0.7.0 is in `reg_meta`
-`v0.97.0` and later):
+**Pinned version: `EXPORT_GATE_VERSION <- "0.8.0"`.** Take `export_gate.R` from the
+`reg_meta` tag the project's `reg_meta_version` names (0.8.0 is in `reg_meta`
+`v0.99.0` and later):
 `https://raw.githubusercontent.com/adamaltmejd/registry-research-toolkit/reg_meta/vX.Y.Z/reg_export_gate/export_gate.R`.
 Check the version line in the copy; its SHA-256 goes in `PINS` in `run.R`. In that release the
-file is `d42fa37015117a7bd2f724cae4eb6d5acb091d8368461415177c359b130d407a`. The default
+file is `a8ad392e5f95e6ec2be7c2a4b62f1ebe4e2011bc1d362effb6a5234424215774`. The default
 `aggregates` schema, version 2, is
 `4e6e88b602200f7dbf7b7e9f3bffceebcbef5cbd2fdc7d4495b6ffcba28ffe86` and its policy (internal
 name `aggregates-min5`), version 2,
@@ -23,7 +23,7 @@ version is a deliberate update of this pin, not something to pick up silently.
 The R file imitates the Rust gate (`crates/reg-export-gate`), which is the reference and
 can be ahead of it. A schema or policy that uses a field a gate predates is refused as
 `setup` (`schema_invalid`, `policy_invalid`), so on MONA use only pairs the R version
-accepts: 0.7.0 accepts everything the shipped schemas and policies use.
+accepts: 0.8.0 accepts everything the shipped schemas and policies use.
 
 ## What the project holds
 
@@ -84,8 +84,8 @@ the staging writer, in this order:
    `round_statistic(x, 4)` (`src/disclosure.R`). It rounds through the gate's own check
    (`sprintf("%.*e")` read back by C's `strtod`), so its values pass on every platform.
    Never `signif()`: on MONA's Windows R it can land one unit in the last place off, which
-   the gate refuses as `statistic_not_rounded` (with `detail=one_ulp` in a gate after
-   0.7.0).
+   the gate refuses as `statistic_not_rounded` (with `detail=one_ulp` from gate
+   0.8.0).
 
 `n_true` and `k_true` stay true and unperturbed: the gate tests them and never exports
 them.
@@ -263,7 +263,7 @@ whole-number part of a double (`backstop`, `identifier_pattern`). Under a policy
 sets them, a statistic resting on too small a support is `disclosure`
 (`statistic_support_too_small`), and a `double` statistic with more significant digits
 than allowed is `disclosure` (`statistic_not_rounded`): round it with `round_statistic()`
-before writing. From a gate after 0.7.0, the finding's `detail=one_ulp` says a value
+before writing. From gate 0.8.0, the finding's `detail=one_ulp` says a value
 is one unit in the last place from its rounding: most likely rounded in another precision
 (`signif()`), or not rounded at all.
 
@@ -299,9 +299,9 @@ the researcher sent out goes there.
 
 A Linux x86_64 server that can run executables uses the `reg-export-gate` binary, an
 asset of each `reg_meta/v*` release named by the gate's own version
-(`reg-export-gate-<version>-x86_64-unknown-linux-gnu`; in `reg_meta/v0.87.3`,
-`reg-export-gate-0.6.0-x86_64-unknown-linux-gnu`, SHA-256
-`d1c4330b58d1bf99244ddf6c2abf1961a021f646dec45602cbec18e20233157f`). Its `export`
+(`reg-export-gate-<version>-x86_64-unknown-linux-gnu`; in `reg_meta/v0.99.0`,
+`reg-export-gate-0.8.0-x86_64-unknown-linux-gnu`, SHA-256
+`4de3221788543a225b4af45c4ff4d08fa06981a59dfa8a4b749f808c9e860d60`). Its `export`
 step refuses a schema with check-only columns, which the default `aggregates` schema
 has, so that schema is delivered through MONA's own export. The pipeline's last step runs
 `reg-export-gate check --project NAME --staging DIR`, with the schema, policy and folders

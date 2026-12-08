@@ -15,7 +15,7 @@ SCHEMA <- "aggregates.schema.json" # in src/
 POLICY <- "aggregates.policy.json" # in src/
 # The pinned files in src/: SHA-256 of each, line endings normalized to LF.
 PINS <- c(
-  "export_gate.R" = "d42fa37015117a7bd2f724cae4eb6d5acb091d8368461415177c359b130d407a",
+  "export_gate.R" = "a8ad392e5f95e6ec2be7c2a4b62f1ebe4e2011bc1d362effb6a5234424215774",
   "aggregates.schema.json" = "4e6e88b602200f7dbf7b7e9f3bffceebcbef5cbd2fdc7d4495b6ffcba28ffe86",
   "aggregates.policy.json" = "68ea2bdf238fd0d303ac2535982f63b9112b9960aa616edeae031e648d021204",
   "cell_key.R" = "9e58a00d22dbf061cab27ca091b9a1e924cc091fc69786b83ec1647490fc2e07"
