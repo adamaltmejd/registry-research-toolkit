@@ -75,41 +75,57 @@ export default {
       }
       const gated = await sitePassword(request, env.SITE_PASSWORD);
       if (gated instanceof Response) return gated;
-      request = gated;
+      return privateCache(await route(gated, env));
     }
-    const url = new URL(request.url);
-    const steward = env.STEWARD ?? "unknown";
-    if (env.ASSETS && EVENT_PATH.test(url.pathname)) {
-      return recordPick(env.USAGE, steward, request);
-    }
-    const mcp = MCP_PATH.test(url.pathname);
-    const api = env.ASSETS && ORIGIN_PATHS.some((re) => re.test(url.pathname));
-    const toOrigin = mcp || api;
-    if (toOrigin) {
-      if (!env.EDGE_TOKEN) {
-        return new Response("Edge misconfigured: EDGE_TOKEN is not set", {
-          status: 503,
-          headers: { "cache-control": "no-store" },
-        });
-      }
-      if (api) url.searchParams.set(VERSION_PARAM, env.DEPLOY_VERSION!);
-      const forwarded = api ? new Request(url, request) : new Request(request);
-      forwarded.headers.set("x-edge-token", env.EDGE_TOKEN);
-      const started = Date.now();
-      const response = await fetch(forwarded);
-      return recordRequest(env.USAGE, steward, request, url, response, started);
-    }
-    if (!env.ASSETS) return notFound();
-    const response = await env.ASSETS.fetch(request);
-    if (
-      ASSETS_PATH.test(url.pathname) &&
-      response.headers.get("content-type")?.startsWith("text/html")
-    ) {
-      return notFound();
-    }
-    return response;
+    return route(request, env);
   },
 } satisfies ExportedHandler<Env>;
+
+async function route(request: Request, env: Env): Promise<Response> {
+  const url = new URL(request.url);
+  const steward = env.STEWARD ?? "unknown";
+  if (env.ASSETS && EVENT_PATH.test(url.pathname)) {
+    return recordPick(env.USAGE, steward, request);
+  }
+  const mcp = MCP_PATH.test(url.pathname);
+  const api = env.ASSETS && ORIGIN_PATHS.some((re) => re.test(url.pathname));
+  const toOrigin = mcp || api;
+  if (toOrigin) {
+    if (!env.EDGE_TOKEN) {
+      return new Response("Edge misconfigured: EDGE_TOKEN is not set", {
+        status: 503,
+        headers: { "cache-control": "no-store" },
+      });
+    }
+    if (api) url.searchParams.set(VERSION_PARAM, env.DEPLOY_VERSION!);
+    const forwarded = api ? new Request(url, request) : new Request(request);
+    forwarded.headers.set("x-edge-token", env.EDGE_TOKEN);
+    const started = Date.now();
+    const response = await fetch(forwarded);
+    return recordRequest(env.USAGE, steward, request, url, response, started);
+  }
+  if (!env.ASSETS) return notFound();
+  const response = await env.ASSETS.fetch(request);
+  if (
+    ASSETS_PATH.test(url.pathname) &&
+    response.headers.get("content-type")?.startsWith("text/html")
+  ) {
+    return notFound();
+  }
+  return response;
+}
+
+// Behind the password an answer is for signed-in clients only: `public` becomes `private`,
+// so a shared cache between the browser and the edge (a corporate proxy) cannot replay
+// it to anyone else. The zone cache has already answered or stored it by then, inside
+// `fetch` (/api/*), and the assets binding is no cache.
+function privateCache(response: Response): Response {
+  const cacheControl = response.headers.get("cache-control");
+  if (!cacheControl?.includes("public")) return response;
+  const copy = new Response(response.body, response);
+  copy.headers.set("cache-control", cacheControl.replace(/\bpublic\b/, "private"));
+  return copy;
+}
 
 function notFound(): Response {
   return new Response("Not found", { status: 404, headers: { "cache-control": "no-store" } });

@@ -548,7 +548,9 @@ the password before anything else.
   request gets a `no-store` 503, never the open site.
 - **It stays at the edge.** The worker deletes `Authorization` and its own cookie (only
   that one) before it forwards, so the origin and the zone cache never see either, and
-  the `/api/*` cache works as on a public site.
+  the `/api/*` cache works as on a public site. What goes back to the browser says
+  `private` where the origin or the assets said `public`, so a shared cache in between
+  (a proxy) cannot replay it to someone without the password.
 - **Constant time, no rate limit.** The password is SHA-256 hashed on both sides and
   compared with `timingSafeEqual`. Nothing limits guesses at `/__login` or with a Bearer
   header, so the password is a long generated one, not a word, of printable ASCII
@@ -560,7 +562,8 @@ the password before anything else.
 - **Deploy probes.** Without the password, `/`, `/index.html`, the `.wasm`,
   `/api/context` and `/mcp` answer 401, and a navigation to `/` gets the sign-in page
   without `WWW-Authenticate`; a POST of the password to `/__login` sets the cookie, and
-  `/` with it answers 200.
+  `/` with it answers 200. Before the deploy, the config must parse with
+  `assets.run_worker_first` set to `true` (whole-line `//` comments only).
 
 ## Cost protection (`crates/reg-meta/src/limit.rs`)
 

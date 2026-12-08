@@ -65,8 +65,8 @@ async function login(request: Request, url: URL, password: string): Promise<Resp
   if (!type.startsWith("application/x-www-form-urlencoded")) {
     return plain(415, "Sign-in takes a form-encoded password");
   }
-  const body = await request.text();
-  if (body.length > MAX_FORM_BYTES) return plain(413, "Sign-in form too large");
+  const body = await readBounded(request, MAX_FORM_BYTES);
+  if (body === null) return plain(413, "Sign-in form too large");
   const form = new URLSearchParams(body);
   const next = safeNext(form.get("next"), url);
   if (!(await equalSecret(form.get("password") ?? "", password))) {
@@ -89,7 +89,23 @@ function safeNext(next: string | null, url: URL): string {
   if (!next || !/^\/(?![/\\])/.test(next) || /[\u0000-\u001f\u007f]/.test(next)) return "/";
   const resolved = new URL(next, url.origin);
   if (resolved.origin !== url.origin || resolved.pathname === LOGIN_PATH) return "/";
-  return resolved.pathname + resolved.search;
+  // Resolving can collapse a path into `//host` (`/.//host`): check what is sent.
+  const path = resolved.pathname + resolved.search;
+  return /^\/(?![/\\])/.test(path) ? path : "/";
+}
+
+// The body as text, or null past `limit` bytes, read no further than that.
+async function readBounded(request: Request, limit: number): Promise<string | null> {
+  if (Number(request.headers.get("content-length") ?? 0) > limit) return null;
+  if (!request.body) return "";
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for await (const chunk of request.body) {
+    size += chunk.byteLength;
+    if (size > limit) return null;
+    chunks.push(chunk);
+  }
+  return new Blob(chunks).text();
 }
 
 async function bearerGiven(request: Request, password: string): Promise<boolean> {
