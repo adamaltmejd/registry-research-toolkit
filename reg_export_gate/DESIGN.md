@@ -17,8 +17,9 @@ the R check imitates. Trial steps for MONA are in [README.md](README.md).
   released as an asset of each `reg_meta/v*` release. It runs the whole disclosure check
   (`check`), and, when the human has reviewed the checked output, re-derives it and
   delivers the approved bytes to the agent VM (`export`). An agent calls it; it never
-  reimplements it. The name says what it does: the check is disclosure control on
-  aggregates, not only PII detection, so "pii" is avoided.
+  reimplements it. On a private server the runner calls it instead, and `export` goes
+  ("Private-server runner"). The name says what it does: the check is disclosure control
+  on aggregates, not only PII detection, so "pii" is avoided.
 - **Schemas and policy.** Fixed, versioned JSON files supplied by the toolkit, each with
   a policy file beside it, in `schemas/`. Choosing or adding a schema is a deliberate
   user configuration step. An agent never writes or edits a schema or a policy.
@@ -43,6 +44,9 @@ setup, not by instructions to the agent. The procedure and its checks are in [th
 crate's DESIGN.md](../crates/reg-export-gate/DESIGN.md), "Export and delivery". The gate
 records the SHA-256 of each file it writes and verifies it on delivery. A changed byte
 voids the approval and needs a new check.
+
+Server mode and `export` are replaced by the runner's flow in gate 0.9.0 ("Private-server
+runner"); this section describes them until then.
 
 The prior art is the education-returns `server.sh` (adamaltmejd/education-returns#18).
 It stops three times: before code reaches the data server, before checked output is
@@ -74,12 +78,13 @@ in the same commit. So schemas and policy are toolkit files, never project code.
 The choice of schema is configuration, kept in two places by mode:
 
 - **MONA.** It lives with the project, since MONA mode has no separate app.
-- **Server.** The app has its own config directory outside the project repo, for example
-  `~/.config/reg-export-gate/`.
+- **Server.** The runner's server configuration, outside any repo an agent can write;
+  the project's `runner.toml` pins the files by name, version and SHA-256 ("Private-server
+  runner").
 
 Wherever the choice lives, the schema and policy files are toolkit files: on MONA the
-project setup copies them in with the R file, and on the server they live in the app's config
-directory, outside any repo the agent can write. A policy change loosens or tightens
+project setup copies them in with the R file, and on the server they live in the runner's
+configuration, outside any repo the agent can write. A policy change loosens or tightens
 disclosure, so it is a human, reviewed step.
 
 ### Schema format (`format_version` 1)
@@ -314,7 +319,8 @@ The shipped files:
     channel that the backstop and the reviewer cover; a count published as a
     `statistics.parquet` value (an exact `n_obs`) is one such use, and the reviewer
     refuses it. Server-mode `export` refuses
-    check-only schemas, so this default delivers through MONA's own export only.
+    check-only schemas, so this default delivers through MONA's own export only (until the
+    runner, "Private-server runner").
 
   Sources: [S] SCB, *Handbok i statistisk röjandekontroll* (2015, updated 2018),
   <https://www.scb.se/contentassets/0cd92207266d40eb8829244d51d90b94/handbok_i_statistisk_rojandekontroll_2015_uppdaterad_2018.pdf>,
@@ -624,7 +630,8 @@ re-derives byte for byte. The baseline is recorded data-side, in the review.
 
 Out of v1:
 - Comparing against more than the one named baseline.
-- A server-mode baseline taken from the destination's last delivered folder (#2739).
+- A server-mode baseline taken from the destination's last delivered folder (#2739); moot
+  once the runner's approval records name the baseline ("Private-server runner").
 - A disclosure rule across exports. A changed statistic whose truth moved by 1 to 4
   persons can be differenced against the approved one. The review lists every changed
   cell for the reviewer, but no rule refuses it (maintainer, 2026-12-03).
@@ -793,6 +800,286 @@ baseline, every row of every file `new`; the receipt it names is the export's. T
 runner also holds the report, the receipt, the review and the binary's stdout to their
 goldens exactly (no field beyond those the format names), and checks that each exported
 file decodes to exactly the schema's columns less its check-only ones.
+
+## Private-server runner (planned, gate 0.9.0)
+
+The toolkit's runner, `reg-run` (its design note is the runner's own), runs a project's
+pipeline on a private research server that holds register data, with a human review
+before anything is released. This section is the gate's side of that change: who calls
+the gate there, `aggregates` version 3, and the rendered review. The binary's side
+(the `review` subcommand, the platforms, what server mode's deletion removes) is in
+[the crate's DESIGN.md](../crates/reg-export-gate/DESIGN.md), "Planned: the runner's
+gate". When the change lands, its text replaces the sections it supersedes and this
+heading goes.
+
+MONA is unchanged: `export_gate.R`, its pipeline step and MONA's own export stay as they
+are, and no agent runs there.
+
+### Where the gate sits on a runner server
+
+The runner, not the pipeline, calls the gate. After a job has ended and all its
+processes have exited, the runner runs `reg-export-gate check` on the server, with the
+run's staging folder, a new output folder of its own for the run, and the schema and
+policy files the server's configuration names. The project's committed `runner.toml`
+pins those by name, version and SHA-256 (the policy by its own name, `aggregates-min5`
+for the default); the runner compares the pins with the configured files before the job
+starts, and refuses the run on a mismatch. The job never names the gate's files or
+folders and never sees the output.
+
+That makes the check the guard, where server-mode `check` was advisory (the pipeline
+ran it and owned the output folder, so `export` had to check again). The rest of server
+mode's job moves to the runner:
+
+- **Sealing replaces `export`.** The runner records the SHA-256 of the gate's
+  `receipt.json` when the gate passes. Review, approval and release refer to that hash,
+  and the released package is built only from the receipt and the files it lists, each
+  verified against it on the server before it is shown or served. The bytes released
+  are the bytes reviewed, which is what `export`'s copy, hash and re-derivation
+  procedure secured.
+- **The approval record replaces the destination folder.** The runner keeps every
+  approved package; the agent fetches one through the runner's API and checks it against
+  the receipt and the approved hash. Nothing is written to a folder an agent can read.
+- **The baseline is the job's latest approved release on any branch**, from the
+  runner's approval records (the MONA template keeps its `src/approved.txt`). The
+  server-mode baseline from the destination's last delivery (#2739) is moot.
+- **Check-only schemas work on the server.** `export` refused them, since it could
+  re-check only published figures. The runner's one `check` reads staging, so the
+  `aggregates` default, whose every count and statistic rests on check-only truths, runs
+  there as on MONA.
+
+The trust boundaries stay: the agent receives a status code, and an approved package
+only after a human approves it. The report, the review and the rendered review are the
+human's, on the server or in the runner's review page.
+
+### `aggregates` version 3
+
+Version 2 has no place for what a regression-discontinuity or instrumental-variable
+study reports: p-values and confidence intervals, a comparison group's mean, fit and
+test statistics, and the estimator's design parameters, and its estimates have two keys
+(`model`, `term`). Version 3 extends the default in place: one schema, same name, a new
+version, with a policy of version 3 naming it. Version 2 stays in git history; a MONA
+project keeps the copy it pinned until it bumps the pin.
+
+Version 3 needs no new gate rule. Every column below uses a role, reference and rule
+the gate has had since 0.6.0 (`check_only`, `units` and `perturbation`, `support`,
+`group`, the `share` role), so the R gate reads it unchanged. The policy's parameters
+are version 2's: floor 5, `count_units_required`, 4 significant digits.
+
+`counts.parquet`, `statistics.parquet` and `quantiles.parquet` are unchanged.
+`coefficients.parquet` gains keys and columns, and one file is new.
+
+**`coefficients.parquet`**: one estimate per row, a regression term or a comparison of
+two groups (a difference in means, a discontinuity, a first stage):
+
+```json
+{ "name": "table", "type": "string", "role": "dimension" },
+{ "name": "model", "type": "string", "role": "dimension" },
+{ "name": "outcome", "type": "string", "role": "dimension" },
+{ "name": "group_1", "type": "string", "role": "dimension" },
+{ "name": "group_2", "type": "string", "role": "dimension" },
+{ "name": "group_3", "type": "string", "role": "dimension" },
+{ "name": "term", "type": "string", "role": "dimension" },
+{ "name": "n_true", "type": "integer", "role": "check_only" },
+{ "name": "k_true", "type": "integer", "role": "check_only" },
+{ "name": "control_n_true", "type": "integer", "role": "check_only" },
+{ "name": "control_k_true", "type": "integer", "role": "check_only" },
+{ "name": "n_persons", "type": "integer", "role": "person_count", "units": "n_true", "perturbation": 5 },
+{ "name": "n_group", "type": "integer", "role": "person_count", "units": "k_true", "perturbation": 5 },
+{ "name": "estimate", "type": "double", "role": "statistic", "support": "n_true", "group": "k_true" },
+{ "name": "std_error", "type": "double", "role": "statistic", "support": "n_true", "group": "k_true" },
+{ "name": "p_value", "type": "double", "role": "statistic", "support": "n_true", "group": "k_true" },
+{ "name": "ci_lower", "type": "double", "role": "statistic", "support": "n_true", "group": "k_true" },
+{ "name": "ci_upper", "type": "double", "role": "statistic", "support": "n_true", "group": "k_true" },
+{ "name": "control_mean", "type": "double", "role": "statistic", "support": "control_n_true" },
+{ "name": "control_share", "type": "double", "role": "share", "support": "control_n_true",
+  "numerator": "control_k_true", "denominator": "control_n_true" }
+```
+
+**`models.parquet`** (new): one model-level figure per row, under the model's keys
+(`table`, `model`, `outcome`, `group_1` to `group_3`) and a free `statistic` name, with
+`n_true` (check-only), `n_persons` (as above) and `value` (a `statistic` on `n_true`).
+It holds three kinds of rows, each named in `statistic`:
+
+- **Fit statistics.** The standard set is `r_squared` (one R², the one the model
+  reports) and `first_stage_f` (for an instrumented model, one form of the first-stage
+  F: the Kleibergen-Paap rk Wald F under clustered or robust errors).
+- **Joint tests.** `wald_chi2` and `wald_p`, under the test's name in `model`: the Wald
+  statistic and its p-value from the χ² reference.
+- **Design parameters**: the estimator's settings, such as `cutoff`, `bandwidth` (or
+  `bandwidth_left` and `bandwidth_right`), `polynomial_order`, or a test's
+  `restrictions`. A categorical setting (the kernel, the bandwidth selector) is part of
+  the `model` name, not a value.
+
+**Design parameters are statistics.** A design parameter is a `double` `statistic` row
+resting on the model's true persons, with the rounding and support rules of any other
+statistic. There is no role exempt from them: a data-driven parameter, such as an
+optimal bandwidth, is a function of the persons near the cutoff, and an exempt numeric
+column would be a channel no rule covers. A fixed setting passes the same rules at no
+cost (a cutoff of 0, an order of 1 are already rounded). They are rows rather than
+fixed columns because each estimator has its own.
+
+**Support counts for difference rows.** A comparison of two groups rests on both. Its
+`k_true` is one group (the treated side, the persons above the cutoff) and `n_true` both,
+so the existing `group` rule refuses a side of 1 to 4 true persons, on the estimate and
+on every inference column. `n_persons` publishes both sides together and `n_group` the
+first side, each cell-key perturbed from its own persons; the reader gets the other side
+as their difference, within the noise. `n_group` is null on a row that is not a
+comparison. Neither needs a new rule: `n_group` is a person count bounded by its truth
+like `n_persons`.
+
+**Binary control means as shares.** A comparison row may report the comparison group's
+mean outcome. A continuous outcome's mean is `control_mean`, a statistic on the control
+group's true persons. A binary outcome's mean is a share, `control_share`, with the
+control group's true persons and true persons with the outcome as check-only
+denominator and numerator, so `share_cell_too_small` refuses 1 to 4 persons with, or
+without, the outcome. The published share is the ratio of the two cell-key perturbed
+counts, never of the true ones (next part).
+
+### Each new field against the others released with it
+
+Disclosure model as in version 2: counts are perturbed with the cell key method
+(D 5) from the project's one key store, and checked against their check-only truths;
+nothing is rounded to 10 (that rule is the census's, not research output's). The
+check-only columns (`n_true`, `k_true`, `control_n_true`, `control_k_true`) are
+verified, then dropped in the rewrite, and reach no exported file, receipt, report,
+review or rendered review.
+
+Two published figures that differ only by a known function of the true sample size
+reveal it, and 4 significant digits do not hide it in the small samples where it
+matters: the ratio of two 4-digit figures can pin a sample of hundreds, for some pairs
+thousands, to the person. An exact N undoes `n_persons`' noise and can be differenced
+against another table. So, field by field:
+
+- **Keys** (`table`, `outcome`, `group_1` to `group_3`, `term`, `model`,
+  `statistic`): free strings, the open channel version 2 already has; the backstop and
+  the reviewer cover them.
+- **`n_group`**: a perturbed count. Beside `n_persons` it gives the other side within
+  the noise. The same persons draw the same cell key, so a group that equals a
+  `counts.parquet` cell publishes the same figure there, and differencing gains
+  nothing.
+- **`p_value`, `ci_lower`, `ci_upper`**: functions of the estimate, its standard error
+  and a reference distribution. Under a t or F reference they carry the residual
+  degrees of freedom, and those plus the model's rank (readable off its rows) are the
+  exact N. They are computed from the normal reference, or with degrees of freedom from
+  the published `n_persons`. A robust bias-corrected interval is not centred on the
+  estimate: it carries a corrected estimate and a robust standard error of the same
+  persons, under the same rules.
+- **Degrees of freedom and rank** are not published, for the same reason; a reader who
+  needs them takes them from `n_persons` and the model's terms.
+- **`control_share`**: a true ratio k/n at 4 digits, beside any published count near n,
+  is usually the only fraction in its rounding interval with a denominator that close,
+  so it gives the true n and the exact numerator. The ratio of the perturbed counts
+  gives neither. (The intercept of a model of only a binary outcome and dummies is such
+  a true ratio; that is the categorical case version 2 already leaves to the `group`
+  rule and the reviewer.)
+- **`control_mean`**: a mean on the control group's truth, as in `statistics.parquet`.
+- **`r_squared`**: alone it gives no count. With the adjusted R², or with the model's
+  F, it gives the exact N, so neither is published. Root mean squared error, with R²
+  and the outcome's standard deviation, gives N; log-likelihoods and information
+  criteria do too (the BIC less the AIC is a function of the rank and N). None is in
+  the standard set.
+- **`first_stage_f`**: with one instrument it is the square of the first-stage
+  coefficient over its standard error, except for finite-sample factors in N, so it is
+  computed without them or with `n_persons`.
+- **`wald_chi2`, `wald_p`**: functions of the estimates and their covariance. An F
+  version's p-value needs the residual degrees of freedom; the χ² reference needs only
+  the number of restrictions, a design parameter.
+- **Design parameters**: statistics (above). A data-driven bandwidth beside perturbed
+  counts by bins of the running variable differences only perturbed figures.
+
+The gate cannot tell how a figure was computed: which reference a p-value used, whether
+a share is a ratio of perturbed counts, whether a fit statistic outside the standard set
+was written under a free name (`statistics.parquet` and `models.parquet` take any name,
+as version 2's `statistics.parquet` does). Those rules rest on the template's
+disclosure stage, which computes them, and on the reviewer, and the research skill's
+export-gate reference states them beside the existing steps. A cluster count, which a
+few-cluster t reference needs, is not published: whether an exact count of clusters
+(not persons) may be is open for the maintainer.
+
+### Worked example: a regression-discontinuity study
+
+The first project on the runner publishes 16 exports. Five fit version 2 with small
+changes. The other eleven are discontinuity estimates and one joint test, which do not:
+too few keys, and no place for p-values, intervals, a first-stage F, binary control
+means or degrees of freedom. Under version 3:
+
+- The five descriptive exports keep version 2's files.
+- Each discontinuity estimate is a `coefficients.parquet` row: `table` the paper's
+  table, `outcome`, `group_1` to `group_3` for the sample, the horizon and the
+  specification, `model` the estimator (kernel and bandwidth selector in its name),
+  `term` the jump (and for a fuzzy design the first stage, reduced form and instrumented
+  estimate as their own terms). `estimate`, `std_error`, the robust `p_value` and
+  interval, `n_persons` for both sides within the bandwidth and `n_group` for the side
+  above the cutoff. `k_true` is the persons above the cutoff and `n_true` both sides.
+  The mean below the cutoff is `control_mean`, or `control_share` for a binary
+  outcome, with the persons below the cutoff as its truth.
+- The bandwidths, cutoff and polynomial order are design rows in `models.parquet`; a
+  fuzzy design's first-stage strength is its `first_stage_f` row.
+- The joint test is `wald_chi2` and `wald_p` rows under its name, with its
+  `restrictions`.
+- Degrees of freedom are not published. Robust discontinuity inference usually takes the
+  normal reference, which needs none; an estimate on a t reference takes its degrees of
+  freedom from `n_persons`.
+
+### The R gate and the corpus
+
+`export_gate.R` needs no change for version 3: every construct it uses is in the R
+gate since 0.6.0. The schema and policy are shared files, so a MONA project can move to
+version 3 by bumping its pin. Gate 0.9.0 changes no check behavior (the rendered review
+and the deletion are the binary's), so the R file stays at 0.8.0.
+
+The shipped schema is tested directly: the `pass-aggregates` case moves to version 3,
+with a row in every file, a comparison row whose sides are exactly 5 true persons each,
+a `control_share` whose numerator is exactly 5, and sentinel truths asserted absent
+from every file the gate writes. It runs through both gates. Each rule version 3 relies
+on already has its refusal case.
+
+### The rendered review
+
+The review JSON holds row numbers, not values, and the gate's Parquet reader is its own.
+So the gate renders: `reg-export-gate review` (the crate's DESIGN.md) takes a sealed
+export, its receipt hash, the schema and optionally a baseline export and its receipt
+hash, compares them as the review does, and prints the review with each row's values.
+The runner shows it and never reads Parquet itself. It is computed when the page is
+shown, so a baseline that another approval has moved is compared afresh.
+
+```json
+{
+  "format": "reg-export-gate/review-render",
+  "format_version": 1,
+  "gate": { "implementation": "rust", "version": "0.9.0" },
+  "receipt": "<SHA-256 of the export's receipt.json>",
+  "baseline": { "receipt": "…", "verified": true, "same_schema": true, "same_policy": true },
+  "files": [
+    {
+      "name": "coefficients.parquet",
+      "status": "changed",
+      "columns": [{ "name": "table", "type": "string", "role": "dimension" }],
+      "rows": [
+        { "status": "unchanged", "row": 1, "values": ["…"] },
+        { "status": "changed", "row": 2, "baseline_row": 2, "columns": ["estimate"],
+          "values": ["…"], "baseline_values": ["…"] },
+        { "status": "new", "row": 3, "values": ["…"] },
+        { "status": "removed", "baseline_row": 7, "baseline_values": ["…"] }
+      ]
+    }
+  ]
+}
+```
+
+- `baseline`, the file and row statuses, the row numbers and the changed columns are
+  exactly what the review JSON gives for the same two exports: the render is the review
+  plus values, from the same module.
+- `columns` are the schema's published columns in order, with type and role. `rows`
+  holds every row of the export in order, then the baseline's removed rows in theirs,
+  so the page shows the whole export as well as the change.
+- A value is `null`, a JSON string of decimal digits for an `integer` (no reader loses
+  an `int64`), a JSON number for a `double` (its shortest decimal that reads back to the
+  same double), a string, a boolean, or a `date` as `YYYY-MM-DD`.
+
+It never carries a true figure. Its inputs are sealed exports, the gate's rewrites,
+which hold no check-only column; it takes no staging folder. Its values are what the
+export releases and what an earlier approval released.
 
 ## Out of scope
 
