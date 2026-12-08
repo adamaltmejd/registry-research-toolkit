@@ -183,7 +183,7 @@ function htmlEscape(s: string): string {
 function loginPage(host: string, next: string, wrong: boolean): Response {
   const h = htmlEscape(host);
   const error = wrong
-    ? `<p class="error" role="alert" id="error"><span aria-hidden="true">✕</span> <span>Wrong password. Check it against the one your data steward sent and try again.</span></p>`
+    ? `<p class="error" role="alert" id="error"><span aria-hidden="true">✕</span> <span>Wrong password.</span></p>`
     : "";
   const html = `<!doctype html>
 <html lang="en">
@@ -198,7 +198,6 @@ function loginPage(host: string, next: string, wrong: boolean): Response {
   --border: #dadcd9; --accent: #0f6e5c; --accent-hover: #0c5c4d; --accent-fg: #ffffff;
   --accent-bg: #dcefe9; --err: #b3261e; --err-bg: #fbe9e7; --err-border: #f0a8a8;
   --font-ui: "Schibsted Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
   --focus-ring: 0 0 0 2px var(--accent-bg), 0 0 0 3px var(--accent);
   color-scheme: light;
 }
@@ -212,9 +211,8 @@ main {
   max-width: 24rem; margin: 0 auto; padding: 1rem;
   background: var(--surface); border: 1px solid var(--border); border-radius: 4px;
 }
-h1 { margin: 0 0 0.5rem; font-size: 1.625rem; font-weight: 700; line-height: 1.1; letter-spacing: -0.03em; }
+h1 { margin: 0 0 1rem; font-size: 1.625rem; font-weight: 700; line-height: 1.1; letter-spacing: -0.03em; }
 p { margin: 0 0 1rem; color: var(--text-muted); }
-code { font-family: var(--font-mono); font-size: 0.92em; color: var(--text); }
 label { display: block; margin-bottom: 0.25rem; font-weight: 500; }
 input[type="password"] {
   width: 100%; margin-bottom: 1rem; padding: 0.25rem 0.5rem;
@@ -246,13 +244,12 @@ button:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 </head>
 <body>
 <main>
-<h1>Sign in</h1>
-<p>Enter the site password for <code>${h}</code>. Your data steward gives it to the researchers who use this site.</p>
+<h1>Enter password</h1>
 ${error}
 <form method="post" action="${LOGIN_PATH}?next=${htmlEscape(encodeURIComponent(next))}">
 <input class="visually-hidden" type="text" name="username" autocomplete="username" value="${h}" readonly tabindex="-1" aria-hidden="true">
 <input type="hidden" name="next" value="${htmlEscape(next)}">
-<label for="password">Site password</label>
+<label for="password" class="visually-hidden">Password</label>
 <input type="password" id="password" name="password" autocomplete="current-password" required autofocus${wrong ? ' aria-invalid="true" aria-describedby="error"' : ""}>
 <button type="submit">Sign in</button>
 </form>
