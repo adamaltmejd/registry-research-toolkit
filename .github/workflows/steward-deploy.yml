@@ -42,7 +42,7 @@ name: Steward deploy
 # before the deploy); the deploy sets the worker's ACCESS to `password` and uploads the
 # caller's SITE_PASSWORD secret. The probes send it, and also require a request without
 # it to get 401 on the page, an asset, the API and MCP, so a deploy that would serve the
-# site openly fails.
+# site openly fails, and sign in through the sign-in page once.
 # The caller's Fly app sets REG_META_EDGE_TOKEN to the worker's EDGE_TOKEN, and its Fly
 # config's HTTP check reads `/healthz`: with the token set, the origin refuses any other
 # request without it, Fly's check included (reg_webapp/DESIGN.md, "Origin lock").
@@ -357,9 +357,13 @@ jobs:
             sleep "$interval"
           done
       # Behind a password, the page, an asset, the API and MCP each answer 401 without
-      # it. Runs after the .wasm probe, so the new worker version is live.
+      # it, and a browser's navigation gets the login page, never the Basic prompt.
+      # Signing in through the login form sets the session cookie, which opens `/`.
+      # Runs after the .wasm probe, so the new worker version is live.
       - name: Password lock probe
         if: inputs.access == 'password'
+        env:
+          SITE_PASSWORD: ${{ secrets.SITE_PASSWORD }}
         run: |
           set -euo pipefail
           wasm=$(cd spa && ls assets/*.wasm)
@@ -368,6 +372,21 @@ jobs:
             echo "$path without the password: $code"
             [ "$code" = 401 ] || { echo "FATAL: $EDGE_HOST$path answered $code without the password, expected 401" >&2; exit 1; }
           done
+          nav=(-H "Sec-Fetch-Mode: navigate" -H "Accept: text/html")
+          headers=$(curl -m 15 -A reg-meta-ci-smoke -sS "${nav[@]}" -o "$RUNNER_TEMP/login.html" -D - "https://$EDGE_HOST/")
+          head -n1 <<<"$headers" | grep -q ' 401' || { echo "FATAL: a navigation to / without the password did not answer 401" >&2; exit 1; }
+          ! grep -qi '^www-authenticate:' <<<"$headers" || { echo "FATAL: the login page carries WWW-Authenticate, which raises the browser's prompt over it" >&2; exit 1; }
+          grep -q 'autocomplete="current-password"' "$RUNNER_TEMP/login.html" || { echo "FATAL: a navigation to / without the password did not get the login page" >&2; exit 1; }
+          # The password goes on stdin, without a newline, so it is in no process's argv.
+          headers=$(printf %s "$SITE_PASSWORD" | curl -m 15 -A reg-meta-ci-smoke -sS -o /dev/null -D - \
+            -H "Origin: https://$EDGE_HOST" --data-urlencode "password@-" --data-urlencode "next=/" \
+            "https://$EDGE_HOST/__login")
+          head -n1 <<<"$headers" | grep -q ' 303' || { echo "FATAL: signing in with the password did not answer 303" >&2; exit 1; }
+          session=$(sed -n 's/^[Ss]et-[Cc]ookie: \(__Host-site_session=[^;]*\);.*/\1/p' <<<"$headers")
+          [ -n "$session" ] || { echo "FATAL: signing in set no __Host-site_session cookie" >&2; exit 1; }
+          code=$(curl -m 15 -A reg-meta-ci-smoke -so /dev/null -w '%{http_code}' "${nav[@]}" -H "Cookie: $session" "https://$EDGE_HOST/")
+          echo "/ with the session cookie: $code"
+          [ "$code" = 200 ] || { echo "FATAL: / answered $code with the session cookie, expected 200" >&2; exit 1; }
       # The /api/* Cache Rule and the ETag contract are zone state: a search read must
       # reach a young HIT under this DEPLOY_VERSION and revalidate with an edge 304.
       # Not asserted behind Access.

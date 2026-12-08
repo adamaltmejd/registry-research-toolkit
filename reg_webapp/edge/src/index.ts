@@ -9,6 +9,7 @@
 // origin's ETag/Cache-Control contract governs API
 // caching exactly as a classic proxied origin (#220).
 
+import { sitePassword } from "./site_password";
 import { recordPick, recordRequest, type UsageDataset } from "./usage";
 
 interface Env {
@@ -72,18 +73,9 @@ export default {
           headers: { "cache-control": "no-store" },
         });
       }
-      if (!(await passwordGiven(request, env.SITE_PASSWORD))) {
-        return new Response("Password required", {
-          status: 401,
-          headers: {
-            "cache-control": "no-store",
-            "www-authenticate": 'Basic realm="data", charset="UTF-8"',
-          },
-        });
-      }
-      // The password stays at the edge: neither the origin nor the cache key sees it.
-      request = new Request(request);
-      request.headers.delete("authorization");
+      const gated = await sitePassword(request, env.SITE_PASSWORD);
+      if (gated instanceof Response) return gated;
+      request = gated;
     }
     const url = new URL(request.url);
     const steward = env.STEWARD ?? "unknown";
@@ -118,31 +110,6 @@ export default {
     return response;
   },
 } satisfies ExportedHandler<Env>;
-
-// The password as `Authorization: Bearer <password>` (MCP clients, scripts) or as
-// Basic auth with any user name (the browser's own prompt). Both sides are hashed
-// first, so the comparison is constant-time over equal lengths.
-async function passwordGiven(request: Request, password: string): Promise<boolean> {
-  const header = request.headers.get("authorization") ?? "";
-  const [scheme, value = ""] = header.split(" ", 2);
-  let given: string | undefined;
-  if (scheme.toLowerCase() === "bearer") {
-    given = value;
-  } else if (scheme.toLowerCase() === "basic") {
-    try {
-      const decoded = new TextDecoder().decode(
-        Uint8Array.from(atob(value), (c) => c.charCodeAt(0)),
-      );
-      given = decoded.slice(decoded.indexOf(":") + 1);
-    } catch {
-      return false;
-    }
-  }
-  if (given === undefined) return false;
-  const digest = (s: string) => crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
-  const [a, b] = await Promise.all([digest(given), digest(password)]);
-  return crypto.subtle.timingSafeEqual(a, b);
-}
 
 function notFound(): Response {
   return new Response("Not found", { status: 404, headers: { "cache-control": "no-store" } });

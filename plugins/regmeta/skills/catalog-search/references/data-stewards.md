@@ -151,8 +151,9 @@ project.
 
 Some stewards protect their deployment. `/api/context` then answers instead of JSON:
 
-- **A password**: `401`, and a browser shows its own login prompt. The user asks the
-  steward for the site's password.
+- **A password**: `401`, and a browser shows the site's sign-in page, which keeps the
+  browser signed in for 30 days. The user asks the steward for the site's password; an
+  agent and `reg-mock` send it as `Authorization: Bearer`.
 - **Cloudflare Access**: a redirect to a `cloudflareaccess.com` sign-in page, or `403`.
   The user asks the steward for a Cloudflare Access service token for an agent (a client
   id and a client secret).
