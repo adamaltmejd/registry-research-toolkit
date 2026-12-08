@@ -540,7 +540,8 @@ the password before anything else.
   `Sec-Fetch-Site`), so another site cannot sign a visitor in. A right password sets
   `__Host-site_session` (`Secure; HttpOnly; SameSite=Lax; Path=/`, 30 days) and answers
   303 to `next`, a path on the same site (one leading `/`, never `//` or `/\`, else `/`):
-  no open redirect. A wrong one answers the page again, 401, with the error.
+  no open redirect. A wrong one answers the page again, 401, with the error; a GET of
+  `/__login` (a reload of that page) goes on to `next`.
 - **The session.** The cookie is the expiry and an HMAC-SHA256 of it keyed by the
   password, checked in constant time and then against the clock. Rotating the password
   ends every session; nothing else can end one early (there is no sign-out).

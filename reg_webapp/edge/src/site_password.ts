@@ -20,7 +20,11 @@ export async function sitePassword(
 ): Promise<Request | Response> {
   const url = new URL(request.url);
   if (url.pathname === LOGIN_PATH) {
-    return request.method === "POST" ? login(request, url, password) : redirect("/");
+    // A GET (a reload or a bookmark of the page after a wrong password) goes on to `next`,
+    // which shows the page again or, signed in, the site.
+    return request.method === "POST"
+      ? login(request, url, password)
+      : redirect(safeNext(url.searchParams.get("next"), url));
   }
   if (!(await bearerGiven(request, password)) && !(await sessionGiven(request, password))) {
     if (isNavigation(request)) {
@@ -205,7 +209,7 @@ body {
   font-family: var(--font-ui); font-size: 0.875rem; line-height: 1.5;
 }
 main {
-  max-width: 24rem; margin: 0 auto; padding: 1.5rem;
+  max-width: 24rem; margin: 0 auto; padding: 1rem;
   background: var(--surface); border: 1px solid var(--border); border-radius: 4px;
 }
 h1 { margin: 0 0 0.5rem; font-size: 1.625rem; font-weight: 700; line-height: 1.1; letter-spacing: -0.03em; }
@@ -213,9 +217,9 @@ p { margin: 0 0 1rem; color: var(--text-muted); }
 code { font-family: var(--font-mono); font-size: 0.92em; color: var(--text); }
 label { display: block; margin-bottom: 0.25rem; font-weight: 500; }
 input[type="password"] {
-  width: 100%; margin-bottom: 1rem; padding: 0.5rem 0.5rem;
+  width: 100%; margin-bottom: 1rem; padding: 0.25rem 0.5rem;
   border: 1px solid var(--border); border-radius: 3px;
-  background: var(--surface); color: var(--text); font: inherit;
+  background: var(--surface); color: var(--text); font: inherit; font-size: 0.8125rem;
 }
 input[type="password"]:focus-visible { outline: none; border-color: var(--accent); box-shadow: var(--focus-ring); }
 button {
@@ -227,10 +231,11 @@ button {
 button:hover { background: var(--accent-hover); }
 button:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .error {
-  display: flex; gap: 0.5rem; align-items: baseline; margin: 0 0 1rem; padding: 6px 10px;
+  display: flex; flex-wrap: wrap; gap: 0.25rem 0.5rem; align-items: baseline; margin: 0 0 1rem; padding: 6px 10px;
   border: 1px solid var(--err-border); border-radius: 4px;
   background: var(--err-bg); color: var(--err); font-size: 0.8125rem; line-height: 1.45;
 }
+.error > span:last-child { flex: 1 1 14rem; min-width: 0; }
 .visually-hidden {
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
   overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
@@ -244,7 +249,7 @@ button:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 <h1>Sign in</h1>
 <p>Enter the site password for <code>${h}</code>. Your data steward gives it to the researchers who use this site.</p>
 ${error}
-<form method="post" action="${LOGIN_PATH}">
+<form method="post" action="${LOGIN_PATH}?next=${htmlEscape(encodeURIComponent(next))}">
 <input class="visually-hidden" type="text" name="username" autocomplete="username" value="${h}" readonly tabindex="-1" aria-hidden="true">
 <input type="hidden" name="next" value="${htmlEscape(next)}">
 <label for="password">Site password</label>
