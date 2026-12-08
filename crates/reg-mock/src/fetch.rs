@@ -373,11 +373,17 @@ fn catalog_refusals(at: &str, document: &Value) -> Vec<Refusal> {
 /// first call's refusals, `answer_invalid` for an answer of the wrong shape, `io`, or
 /// `load_answers`'s refusal for the saved set (`mixed_generations` when the catalog was
 /// redeployed during the fetch).
+///
+/// With `order_file` (mode `materialize` only), the order file itself, the answer's
+/// `data`, is also written there once the answers are saved and checked: the file the
+/// steward's extract runner reads, which the saved answer, wrapped with its `meta`, is
+/// not (#2679). `order_file_in_answers` when it would land inside `out`.
 pub fn fetch(
     catalog: &Catalog,
     project: &Value,
     mode: Mode,
     out: &Path,
+    order_file: Option<&Path>,
 ) -> Result<usize, Vec<Refusal>> {
     // A steward's logical order gives the delivery's spellings in the standard layout's
     // year files, which match no extract (#2726): its mock is the runner's layout only.
@@ -396,7 +402,7 @@ pub fn fetch(
             ),
         )]);
     }
-    fetch_answers(catalog, project, mode, out).map_err(|r| catalog.redacted(r))
+    fetch_answers(catalog, project, mode, out, order_file).map_err(|r| catalog.redacted(r))
 }
 
 fn fetch_answers(
@@ -404,6 +410,7 @@ fn fetch_answers(
     project: &Value,
     mode: Mode,
     out: &Path,
+    order_file: Option<&Path>,
 ) -> Result<usize, Vec<Refusal>> {
     let mut saved: Vec<(PathBuf, Value)> = Vec::new();
     let order = catalog.call(
@@ -414,6 +421,8 @@ fn fetch_answers(
         Mode::Order => logical_refs(&parse::<LogicalOrder>(&order, mode.file())?),
         Mode::Materialize => delivery_refs(&parse::<Manifest>(&order, mode.file())?),
     };
+    // The order file the runner reads is the answer's `data`, unwrapped.
+    let bare = order_file.map(|path| (path, format!("{:#}\n", order["data"])));
     saved.push((PathBuf::from(mode.file()), order));
 
     let mut calls: Vec<(&str, Map<String, Value>)> = Vec::new();
@@ -458,6 +467,25 @@ fn fetch_answers(
             e.to_string(),
         )]
     };
+    // The order file is no answer: inside `out` it could replace one (the saved
+    // `manifest.json`), or be read as a stray answer later. Refused before any write.
+    if let Some((path, _)) = &bare {
+        std::fs::create_dir_all(out).map_err(|e| io(out, e))?;
+        let dir = match path.parent() {
+            Some(p) if !p.as_os_str().is_empty() => p,
+            _ => Path::new("."),
+        };
+        if let (Ok(dir), Ok(out)) = (dir.canonicalize(), out.canonicalize())
+            && dir.starts_with(&out)
+        {
+            return Err(vec![Refusal::new(
+                "order_file_in_answers",
+                path.display().to_string(),
+                "write the order file outside the answers directory (--out), e.g. \
+                 order_file.json in the project folder",
+            )]);
+        }
+    }
     for stale in ["order.json", "manifest.json", "segments", "values"] {
         let path = out.join(stale);
         let removed = if path.is_dir() {
@@ -480,6 +508,9 @@ fn fetch_answers(
         std::fs::write(&path, text).map_err(|e| io(&path, e))?;
     }
     load_answers(out).map_err(|r| vec![r])?;
+    if let Some((path, text)) = bare {
+        std::fs::write(path, text).map_err(|e| io(path, e))?;
+    }
     Ok(count)
 }
 

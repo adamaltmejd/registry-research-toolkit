@@ -82,7 +82,7 @@ What `compile` and `generate` hold to; each rule names its one place in the code
 
 ## Fetch
 
-`reg-mock fetch --catalog URL --project FILE --mode order|materialize --out DIR` (#2446)
+`reg-mock fetch --catalog URL --project FILE --mode order|materialize --out DIR [--order-file FILE]` (#2446)
 saves into `DIR` every answer compile reads (below), each a `tools/call`'s
 `structuredContent` (the document the HTTP operation returns), written pretty-printed
 with sorted keys so a re-fetch of an unchanged catalog is byte-identical and its diff
@@ -116,6 +116,14 @@ the fetch with the server's `catalog_mismatch`; fetch has no check of its own.
   JSON-escaped. A reply is refused as `access_required` only on Access evidence (a
   redirect to `*.cloudflareaccess.com`, a `cf-access-*` response header, or a 403 to a
   credentialed call); any other non-JSON reply stays `catalog_unreadable`.
+- **Order file** (#2679): with `--order-file FILE` (mode `materialize` only, a usage
+  error otherwise), fetch also writes the order answer's `data` to `FILE`, the order file
+  a steward's extract runner reads, once the answers are saved and checked. The saved
+  `manifest.json` stays the answer as the catalog sent it, wrapped with its `meta` (the
+  catalog generation `compile` checks), which the runner refuses; the order file is the
+  one a project hands over. An order file inside `DIR` is refused before any write
+  (`order_file_in_answers`): it could replace `manifest.json`. A steward's site makes the same file ("Download order file",
+  `reg_webapp/DESIGN.md`).
 - **All or nothing**: the earlier answers (`order.json`, `manifest.json`, `segments/`,
   `values/`) are replaced only once every answer has arrived, and the saved set is then
   read as compile reads it, so a catalog redeployed during the fetch is refused there

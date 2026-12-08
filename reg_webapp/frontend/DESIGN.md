@@ -1265,14 +1265,16 @@ grow new visual language meanwhile.
   change no verdict and get no link.
 - **Project page** (`/project`, maintainer ruling Q1, 2026-11-04): the `h1` "Project"
   with no breadcrumb repeating it, the name field, then "Download project_data.json",
-  "Open a project file…" and a ghost "Discard"; opening over a project and discarding
+  on a steward site "Download order file" (maintainer, 2026-12-08, #2679: the order file
+  the steward's extract runner reads, `order_file.json`), "Open a project file…" and a
+  ghost "Discard"; opening over a project and discarding
   ask first in a `Dialog`. A steward with several databases, each with its own person
   key (maintainer ruling 2026-11-06: on this page only, and only then), adds a
   **Database** `Select` under the name field: an order draws from one database, so a
   project names one (`linkage.database`), and with one database nothing is shown. Until
   one is chosen the Select reads "Choose a database", an `info` `StatusRow` above the
-  verdict reads "Choose the database your data comes from", and Download is inert and
-  points at that row; the server's `database_required` and `database_unknown` are not
+  verdict reads "Choose the database your data comes from", and both downloads are inert and
+  point at that row; the server's `database_required` and `database_unknown` are not
   listed again, and while nothing else is wrong that row is the only one: a choice not
   yet made is no error verdict (maintainer, #2345); while the check after a choice runs,
   the verdict reads Checking. A column the chosen database does not have is the server's
@@ -1311,8 +1313,17 @@ grow new visual language meanwhile.
   provider's tables (each provider table's name with its years, the name an order uses;
   absent otherwise), "Deliveries" where the project names releases for years they share
   (each named release with the shared years it delivers, so a year delivered twice reads
-  so; new rule, proposed by the implementer), and the "Row identifier" columns. There is no order-file download: the
-  steward's instructions say how to order. With no project the page is one `EmptyState`,
+  so; new rule, proposed by the implementer), and the "Row identifier" columns.
+  "Download order file" is inert and points at the verdict row while the check refuses
+  the project or has not answered (Checking, Has problems, Can't download yet, Check did
+  not run). Pressed, it reads "Making the order file…" until the file downloads. A
+  refusal is an `err` `StatusRow` under the buttons: "The order file was not made" with
+  the blocking findings listed in full as under the verdict, or "The order file was not
+  made." and the server's message for any other refusal. What only the order file needs
+  (a name, a catalog table) is left to that message. An answer for a project changed
+  since the press is dropped, and a refusal row stays only while the project is the one
+  it was made from (new rule, proposed by the implementer). The steward's instructions
+  say how to order. With no project the page is one `EmptyState`,
   "No project yet", with "Create a project" and "Open a project file…". Below
   `breakpoint-narrow` a column's row on a card stacks: its name and Remove, its spans,
   then Type. On a table whose releases share years within the card's years, the card
