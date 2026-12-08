@@ -31,7 +31,7 @@
 #
 # Fixed toolkit code: copy it unchanged. Its version is in every receipt.
 
-EXPORT_GATE_VERSION <- "0.7.0"
+EXPORT_GATE_VERSION <- "0.8.0"
 
 export_gate <- local({
   RECEIPT <- "receipt.json"
