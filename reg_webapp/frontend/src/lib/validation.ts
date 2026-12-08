@@ -211,6 +211,8 @@ export function issueRefs(
         issue.variable,
         issue.table,
         issue.successor_fqid,
+        // The variables a `period_clipped` names as having data there (#2616).
+        ...(issue.related_fqids ?? []),
       ].filter((ref): ref is string => Boolean(ref)),
     ),
   ];

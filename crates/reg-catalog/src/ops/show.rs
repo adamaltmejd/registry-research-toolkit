@@ -462,6 +462,10 @@ pub struct ShowTable {
     /// Absent when none.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     series_breaks: Vec<ShowSeriesBreak>,
+    /// As the table's `show` has them. An implicit table's only route: its fqid is
+    /// the register's, which `show` answers with the register. Absent when none.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    shared_release_days: Vec<ShowSharedDays>,
     /// On a data holder's catalog, the files the holder holds this table in that no order
     /// can draw on yet, and why. Absent when none.
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -1056,6 +1060,7 @@ fn register_tables(
                     timeless: row.get(4)?,
                     cadence: row.get(5)?,
                     series_breaks: Vec::new(),
+                    shared_release_days: Vec::new(),
                 },
             ))
         },
@@ -1064,6 +1069,7 @@ fn register_tables(
         .into_iter()
         .map(|(id, mut table)| {
             table.series_breaks = series_breaks(server, conn, "table", id)?;
+            table.shared_release_days = shared_days(server, conn, id)?;
             Ok(table)
         })
         .collect()
@@ -1171,18 +1177,23 @@ fn table(server: &Server, conn: &Connection, entity: &Entity) -> Result<Show, Er
         },
         // The release names an order must give (`releases`), so a steward serves
         // them too, unlike the releases themselves.
-        shared_release_days: super::order::releases::sharing(conn, entity.id)?
-            .into_iter()
-            .map(|((lo, hi), releases)| ShowSharedDays {
-                period: server.period(lo, hi),
-                releases,
-            })
-            .collect(),
+        shared_release_days: shared_days(server, conn, entity.id)?,
         row_keys,
         variables,
         series_breaks: series_breaks(server, conn, "table", entity.id)?,
         not_orderable: server.not_orderable(&entity.pid),
     })
+}
+
+/// The days two or more of table `id`'s primary releases share, with those releases.
+fn shared_days(server: &Server, conn: &Connection, id: i64) -> Result<Vec<ShowSharedDays>, Error> {
+    Ok(super::order::releases::sharing(conn, id)?
+        .into_iter()
+        .map(|((lo, hi), releases)| ShowSharedDays {
+            period: server.period(lo, hi),
+            releases,
+        })
+        .collect())
 }
 
 /// A table's variables, each over the merged periods its segments here hold, from

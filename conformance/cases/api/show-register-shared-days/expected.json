@@ -1,0 +1,14 @@
+[
+  {
+    "status": 200,
+    "json": {
+      "/data/tables/*/fqid": ["demo/conc/t", "demo/conc/u"],
+      "/data/tables/0/shared_release_days": [
+        {
+          "period": {"start": "2004-01-01", "end": "2005-01-01"},
+          "releases": ["2003 - 2004", "2004 - 2005"]
+        }
+      ]
+    }
+  }
+]

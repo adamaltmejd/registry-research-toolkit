@@ -1495,6 +1495,8 @@ the order check's to state in its own tests; the rules that shape them:
   same delivered column (the folded column name) in that table. Each is named with the
   days the order would read it there (`served`: release selection and shadowing), which
   may be only part of the clip; a named release's own clip names those in that release.
+  The finding lists their fqids in `related_fqids`, so a reader resolves their names
+  as it does `variable`'s (#2616).
   Nothing is guessed from similar names (COS ruling 2026-11-20, #2603). A followed
   binding (`follow_successor`) rebuilds its clips over the whole chain and names none,
   and a steward's server names none: what a steward holds is decided per database and
@@ -4078,7 +4080,8 @@ period and qualifier), and the catalog keeps every release's own columns.
   differently on one day are not a change. Names resolve against the source's table
   only, not a predecessor's in a table succession (`releases.rs`, `simplify:`: no
   concurrent table is in one on 0.86.0). `show` lists a table's shared days and the
-  releases sharing each (`shared_release_days`); `schema` gives each line its
+  releases sharing each (`shared_release_days`), on the table and on its register's
+  `tables` row, an implicit table's only route (its fqid is the register's); `schema` gives each line its
   `release`.
 - **Holdings.** A physical table that is one release's file states it: `release` in
   the topology, a primary release of a routed table matched as an order matches

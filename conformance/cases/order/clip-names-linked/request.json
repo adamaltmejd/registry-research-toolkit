@@ -1,5 +1,5 @@
 {
-  "note": "In `byt`, column `Ers` is `ers` for 2018-2019 and `ers-2` in 2020 (the same delivered column); `status` continues `ers` by an undated `continues` edge; `annan` is delivered in 2020 too but is not linked. Ordering `ers` over 2018..2020 clips 2020, and the `period_clipped` names the two linked variables with the days they have there, not `Annan` (#2603). Fails if a linked variable goes unnamed or the unlinked one is named. Oracle: the fixture's JSONL and crates/DESIGN.md (order findings, #2603).",
+  "note": "In `byt`, column `Ers` is `ers` for 2018-2019 and `ers-2` in 2020 (the same delivered column); `status` continues `ers` by an undated `continues` edge; `annan` is delivered in 2020 too but is not linked. Ordering `ers` over 2018..2020 clips 2020, and the `period_clipped` names the two linked variables with the days they have there, in prose and in `related_fqids` (#2616), not `Annan` (#2603). Fails if a linked variable goes unnamed or the unlinked one is named, in either. Oracle: the fixture's JSONL and crates/DESIGN.md (order findings, #2603).",
   "fixture": "orders",
   "project": {
     "schema_version": "8.1.0",

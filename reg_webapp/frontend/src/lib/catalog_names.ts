@@ -298,20 +298,16 @@ const sharedDaysKey = (ref: string) => `shared-days:${ref}`;
 
 /** The days two or more of a table's releases share, with those releases: where a
  * project source names the releases it takes. An implicit table has its register's
- * address, which `show` answers with the register, and no read serves such a
- * table's shared days.
- * simplify: an implicit table reads as sharing no days, true of every one in the
- * 0.90.0 catalog; if one gets concurrent releases the order still refuses with
- * `release_ambiguous`, and the server must then serve its shared days (#2592). */
+ * address, which `show` answers with the register: its `tables` row carries them. */
 function sharedDaysRead(ref: string): Read<SharedDays> {
   return read(sharedDaysKey(ref), async () => {
     const node = await getShow(ref);
     if (node.kind === "table") return node.shared_release_days ?? [];
-    if (
-      node.kind === "register" &&
-      node.tables.some((table) => table.implicit && table.fqid === ref)
-    )
-      return [];
+    const implicit =
+      node.kind === "register"
+        ? node.tables.find((table) => table.implicit && table.fqid === ref)
+        : undefined;
+    if (implicit) return implicit.shared_release_days ?? [];
     throw new Error(`${ref} is not a table`);
   });
 }
