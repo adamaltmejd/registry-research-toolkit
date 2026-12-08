@@ -36,12 +36,13 @@ catalog's answers, write the rules and compile them into `mock_spec.json`, gener
     follow the standard names: the table's public id with `_` for `/` and `-`, one file
     per year (`scb_lsum_individer_sociala_agi_ku_2019`).
 - `reg-mock fetch` calls the catalog itself; it does not use the agent's MCP servers.
-  For a steward behind Cloudflare Access it reads `CF_ACCESS_HOST` (the steward's host
-  name), `CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET` from the environment, the
-  project's Git-ignored `.envrc` (`catalog-search` skill,
-  `references/data-stewards.md`), and sends the pair only to that host, only over https.
-  Without them such a steward is refused as `access_required`; a half-set or unsendable
-  pair as `access_credentials`.
+  For a steward behind a sign-in it reads `STEWARD_HOST` (the steward's host name) and
+  either `STEWARD_PASSWORD` or the Access pair `CF_ACCESS_CLIENT_ID` and
+  `CF_ACCESS_CLIENT_SECRET` from the environment, the project's Git-ignored `.envrc`
+  (`catalog-search` skill, `references/data-stewards.md`), and sends the credential only
+  to that host, only over https. Without it such a steward is refused as
+  `access_required`; a half-set, doubled or unsendable credential as
+  `access_credentials`.
 - The project must validate first (`project-data` skill).
 
 ## 1. Save the answers

@@ -25,10 +25,15 @@ interface Env {
   // worker refuses every forward: the origin would put every edge client in the
   // Fly proxy's one bucket.
   EDGE_TOKEN?: string;
+  // `password` (the steward's wrangler config) puts every path behind SITE_PASSWORD;
+  // anything else serves the site openly (or behind Cloudflare Access, in front).
+  ACCESS?: string;
+  // Secret, uploaded by steward-deploy.yml from the steward's Actions secret.
+  SITE_PASSWORD?: string;
 }
 
 // LOCKSTEP: must match assets.run_worker_first in every steward repository's wrangler
-// config (swecov-steward `deploy/wrangler.jsonc`; same set, glob syntax there): the
+// config (same set, glob syntax there; `true` on a steward behind a password): the
 // paths `reg-meta serve` answers. `/mcp` is MCP_PATH: a POST
 // (never a navigation) reaches the worker even without run_worker_first.
 const ORIGIN_PATHS = [/^\/api(\/|$)/, /^\/openapi\.json$/];
@@ -59,6 +64,26 @@ export default {
         status: 503,
         headers: { "cache-control": "no-store" },
       });
+    }
+    if (env.ACCESS === "password") {
+      if (!env.SITE_PASSWORD) {
+        return new Response("Edge misconfigured: SITE_PASSWORD is not set", {
+          status: 503,
+          headers: { "cache-control": "no-store" },
+        });
+      }
+      if (!(await passwordGiven(request, env.SITE_PASSWORD))) {
+        return new Response("Password required", {
+          status: 401,
+          headers: {
+            "cache-control": "no-store",
+            "www-authenticate": 'Basic realm="data", charset="UTF-8"',
+          },
+        });
+      }
+      // The password stays at the edge: neither the origin nor the cache key sees it.
+      request = new Request(request);
+      request.headers.delete("authorization");
     }
     const url = new URL(request.url);
     const steward = env.STEWARD ?? "unknown";
@@ -93,6 +118,31 @@ export default {
     return response;
   },
 } satisfies ExportedHandler<Env>;
+
+// The password as `Authorization: Bearer <password>` (MCP clients, scripts) or as
+// Basic auth with any user name (the browser's own prompt). Both sides are hashed
+// first, so the comparison is constant-time over equal lengths.
+async function passwordGiven(request: Request, password: string): Promise<boolean> {
+  const header = request.headers.get("authorization") ?? "";
+  const [scheme, value = ""] = header.split(" ", 2);
+  let given: string | undefined;
+  if (scheme.toLowerCase() === "bearer") {
+    given = value;
+  } else if (scheme.toLowerCase() === "basic") {
+    try {
+      const decoded = new TextDecoder().decode(
+        Uint8Array.from(atob(value), (c) => c.charCodeAt(0)),
+      );
+      given = decoded.slice(decoded.indexOf(":") + 1);
+    } catch {
+      return false;
+    }
+  }
+  if (given === undefined) return false;
+  const digest = (s: string) => crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
+  const [a, b] = await Promise.all([digest(given), digest(password)]);
+  return crypto.subtle.timingSafeEqual(a, b);
+}
 
 function notFound(): Response {
   return new Response("Not found", { status: 404, headers: { "cache-control": "no-store" } });

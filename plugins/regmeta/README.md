@@ -72,8 +72,9 @@ has the steps it follows:
 A steward runs the toolkit release it pins, which can be older than the global
 catalog's; the project, `reg-mock`, `extract.R` and the export gate follow that release.
 
-Some stewards sit behind Cloudflare Access: `/api/context` then redirects to a sign-in
-page or answers `403`. Ask the steward for a service token and keep it in a Git-ignored
+Some stewards sit behind a sign-in: `/api/context` then answers `401` (a password),
+or redirects to a Cloudflare Access sign-in page or answers `403`. Ask the steward for
+the password or a service token and keep it in a Git-ignored
 file in that project, loaded into the environment the agent starts from, never in your
 shell profile or a committed file (the reference has the configuration).
 

@@ -405,6 +405,9 @@ lists its inputs and an example call.
   cache, `/api/context`, hosted MCP). It deploys a holdings release by tag, so rollback
   is a redeploy of an older tag. `access: cloudflare-access` serves a host behind
   Cloudflare Access: the probes send a service token, and the cache probe is skipped.
+  `access: password` serves a host behind one shared password (Site password, below):
+  each deploy uploads the caller's `SITE_PASSWORD` secret to the worker, the probes
+  send it, and a probe without it must get 401 on `/`, `/api/context` and `/mcp`.
   `dry_run` builds and runs the image and stops there.
 - `steward-bump.yml`: when a newer `reg_meta/v*` release exists, re-locks the curation
   against its base, refreshes the config's `[pins]` digests (`reg-build pin`, which adds
@@ -508,7 +511,32 @@ conformance suite).
   `flyctl secrets set REG_META_EDGE_TOKEN=…`) to one new value. Between the two, the
   edge gets 403; set the worker right after the Fly secret (which restarts the machine).
 - **Not auth.** It proves a request came through the worker, nothing about the person.
-  Who may use a private steward site is Cloudflare Access's decision, at the edge.
+  Who may use a private steward site is decided at the edge: Cloudflare Access, or the
+  site password (below).
+
+## Site password (`edge/src/index.ts`)
+
+A steward with more users than Cloudflare Access's free plan seats (50 per account,
+shared by every Access site; SWECOV has about 130 participants, maintainer 2026-12-08)
+puts its site behind one shared password instead. Its wrangler config sets
+`"ACCESS": "password"` and `"run_worker_first": true`, so every path, the SPA shell
+included, runs the worker, which then requires the password before anything else.
+
+- **Two forms.** `Authorization: Bearer <password>` for MCP clients and scripts, or
+  Basic auth with any user name, which a browser asks for with its own prompt (a 401
+  with `WWW-Authenticate: Basic`, `no-store`).
+- **Fail closed.** With `ACCESS` at `password` and no `SITE_PASSWORD` secret, every
+  request gets a `no-store` 503, never the open site.
+- **It stays at the edge.** The worker deletes `Authorization` before it forwards, so
+  the origin and the zone cache never see the password, and the `/api/*` cache works as
+  on a public site.
+- **Constant time.** Both sides are SHA-256 hashed and compared with
+  `timingSafeEqual`. Nothing limits guesses on static paths, so the password is a
+  generated one, not a word.
+- **One secret, in the steward repository.** `SITE_PASSWORD` is an Actions secret there;
+  `steward-deploy.yml` uploads it with each deploy (`wrangler deploy --secrets-file`), so
+  rotation is a new secret value and a redeploy. It names no person and cannot be
+  revoked for one: anyone who should lose access needs a new password for everyone.
 
 ## Cost protection (`crates/reg-meta/src/limit.rs`)
 

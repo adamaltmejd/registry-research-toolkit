@@ -37,6 +37,11 @@ name: Steward deploy
 # Cloudflare by the maintainer, not here). The probes then send the service token
 # (CF_ACCESS_CLIENT_ID / CF_ACCESS_CLIENT_SECRET) and skip the edge-cache probe, whose
 # HIT is not asserted behind Access; with no token they skip with a notice.
+# `access: password` is for a site behind one shared password, checked by the worker
+# itself: the caller's wrangler config sets `"ACCESS": "password"` and
+# `"run_worker_first": true`, and its SITE_PASSWORD secret is uploaded to the worker with
+# each deploy. The probes send it, and also require a request without it to get 401, so
+# a deploy that would serve the site openly fails.
 # The caller's Fly app sets REG_META_EDGE_TOKEN to the worker's EDGE_TOKEN, and its Fly
 # config's HTTP check reads `/healthz`: with the token set, the origin refuses any other
 # request without it, Fly's check included (reg_webapp/DESIGN.md, "Origin lock").
@@ -79,7 +84,7 @@ on:
         required: true
         type: string
       access:
-        description: "`public`, or `cloudflare-access` for a host behind Cloudflare Access."
+        description: "`public`, `cloudflare-access` for a host behind Cloudflare Access, or `password` for one shared password."
         default: public
         type: string
       dry_run:
@@ -96,6 +101,8 @@ on:
       CF_ACCESS_CLIENT_ID:
         required: false
       CF_ACCESS_CLIENT_SECRET:
+        required: false
+      SITE_PASSWORD:
         required: false
 
 env:
@@ -130,11 +137,13 @@ jobs:
           DRY_RUN: ${{ inputs.dry_run }}
           FLY_TOKEN_SET: ${{ secrets.FLY_API_TOKEN != '' }}
           CF_TOKEN_SET: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
+          PASSWORD_SET: ${{ secrets.SITE_PASSWORD != '' }}
         run: |
           [[ "$STEWARD" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]] || { echo "::error::steward '$STEWARD' is not a slug"; exit 1; }
           [[ "$TAG" =~ ^reg_meta/v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::reg_meta_tag '$TAG' is not reg_meta/vX.Y.Z"; exit 1; }
-          case "$ACCESS" in public | cloudflare-access) ;; *) echo "::error::access '$ACCESS' is not public or cloudflare-access"; exit 1 ;; esac
+          case "$ACCESS" in public | cloudflare-access | password) ;; *) echo "::error::access '$ACCESS' is not public, cloudflare-access or password"; exit 1 ;; esac
           if [ "$DRY_RUN" != true ]; then
+            [ "$ACCESS" != password ] || [ "$PASSWORD_SET" = true ] || { echo "::error::SITE_PASSWORD is required with access: password"; exit 1; }
             [ "$FLY_TOKEN_SET" = true ] || { echo "::error::FLY_API_TOKEN is required to deploy"; exit 1; }
             [ "$CF_TOKEN_SET" = true ] || { echo "::error::CLOUDFLARE_API_TOKEN is required to deploy"; exit 1; }
           fi
@@ -237,6 +246,7 @@ jobs:
       ACCESS: ${{ inputs.access }}
       CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
       CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+      SITE_PASSWORD: ${{ secrets.SITE_PASSWORD }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -288,19 +298,30 @@ jobs:
           count=$(curl -sS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
             "https://api.cloudflare.com/client/v4/zones?name=$ZONE" | jq '.result | length')
           [ "$count" = 1 ] || { echo "::error::CLOUDFLARE_API_TOKEN cannot see zone $ZONE: add it to the token's Zone Resources" >&2; exit 1; }
-      - run: >-
-          bunx wrangler@4.169.1 deploy --config "$WRANGLER_CONFIG"
-          --var "DEPLOY_VERSION:$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+      # With `access: password` the version carries SITE_PASSWORD, from a file that only
+      # this step reads.
+      - run: |
+          set -euo pipefail
+          secrets=()
+          if [ "$ACCESS" = password ]; then
+            file="$RUNNER_TEMP/edge-secrets.json"
+            (umask 077 && jq -n '{SITE_PASSWORD: env.SITE_PASSWORD}' > "$file")
+            secrets=(--secrets-file "$file")
+          fi
+          bunx wrangler@4.169.1 deploy --config "$WRANGLER_CONFIG" \
+            --var "DEPLOY_VERSION:$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" "${secrets[@]}"
+          rm -f "$RUNNER_TEMP/edge-secrets.json"
         env:
           WRANGLER_CONFIG: ${{ inputs.wrangler_config }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || env.DEFAULT_CLOUDFLARE_ACCOUNT_ID }}
       # Behind Cloudflare Access every probe sends the service token; without one the
-      # probes cannot pass Access and are skipped.
+      # probes cannot pass Access and are skipped. Behind a password every probe sends
+      # it (the check step required it).
       - name: Probe headers
         id: probe
         run: |
-          if [ "$ACCESS" = public ]; then
+          if [ "$ACCESS" = public ] || [ "$ACCESS" = password ]; then
             echo "run=true" >> "$GITHUB_OUTPUT"
           elif [ -n "$CF_ACCESS_CLIENT_ID" ] && [ -n "$CF_ACCESS_CLIENT_SECRET" ]; then
             echo "run=true" >> "$GITHUB_OUTPUT"
@@ -314,7 +335,10 @@ jobs:
         if: steps.probe.outputs.run == 'true'
         run: |
           auth=()
-          [ "$ACCESS" = public ] || auth=(-H "CF-Access-Client-Id: $CF_ACCESS_CLIENT_ID" -H "CF-Access-Client-Secret: $CF_ACCESS_CLIENT_SECRET")
+          case "$ACCESS" in
+            cloudflare-access) auth=(-H "CF-Access-Client-Id: $CF_ACCESS_CLIENT_ID" -H "CF-Access-Client-Secret: $CF_ACCESS_CLIENT_SECRET") ;;
+            password) auth=(-H "Authorization: Bearer $SITE_PASSWORD") ;;
+          esac
           window=180 interval=10
           wasm=$(cd spa && ls assets/*.wasm)
           deadline=$((SECONDS + window))
@@ -325,17 +349,30 @@ jobs:
             [ "$SECONDS" -lt "$deadline" ] || { echo "FATAL: expected this build's $wasm as 200 application/wasm within ${window}s, last saw $code $type" >&2; exit 1; }
             sleep "$interval"
           done
+      # Behind a password, the page, the API and MCP each answer 401 without it. Runs
+      # after the .wasm probe, so the new worker version is live.
+      - name: Password lock probe
+        if: inputs.access == 'password'
+        run: |
+          set -euo pipefail
+          for path in / /api/context /mcp; do
+            code=$(curl -m 15 -A reg-meta-ci-smoke -so /dev/null -w '%{http_code}' "https://$EDGE_HOST$path")
+            echo "$path without the password: $code"
+            [ "$code" = 401 ] || { echo "FATAL: $EDGE_HOST$path answered $code without the password, expected 401" >&2; exit 1; }
+          done
       # The /api/* Cache Rule and the ETag contract are zone state: a search read must
       # reach a young HIT under this DEPLOY_VERSION and revalidate with an edge 304.
       # Not asserted behind Access.
       - name: Edge cache probe
-        if: steps.probe.outputs.run == 'true' && inputs.access == 'public'
+        if: steps.probe.outputs.run == 'true' && inputs.access != 'cloudflare-access'
         run: |
+          auth=()
+          [ "$ACCESS" = public ] || auth=(-H "Authorization: Bearer $SITE_PASSWORD")
           window=180 interval=10
           url="https://$EDGE_HOST/api/search?q=inkomst"
           deadline=$((SECONDS + window))
           while :; do
-            IFS='|' read -r code status age < <(curl -m 15 -A reg-meta-ci-smoke -so /dev/null -w '%{http_code}|%header{cf-cache-status}|%header{age}\n' "$url")
+            IFS='|' read -r code status age < <(curl -m 15 "${auth[@]}" -A reg-meta-ci-smoke -so /dev/null -w '%{http_code}|%header{cf-cache-status}|%header{age}\n' "$url")
             echo "$code cf-cache-status: $status, age: ${age:-0}s"
             [ "$status" = HIT ] && [ "${age:-0}" -le 600 ] && break
             if [ "$SECONDS" -ge "$deadline" ]; then
@@ -350,8 +387,8 @@ jobs:
           # together, bounded to about a minute (#2543). A failed transfer or an empty
           # ETag is a failed try, never a pass.
           for try in 1 2 3 4 5; do
-            if etag=$(curl -m 15 -A reg-meta-ci-smoke -sfo /dev/null -w '%header{etag}' "$url") && [ -n "$etag" ]; then
-              code=$(curl -m 15 -A reg-meta-ci-smoke -so /dev/null -w '%{http_code}' -H "If-None-Match: $etag" "$url") || code=curl-failed
+            if etag=$(curl -m 15 "${auth[@]}" -A reg-meta-ci-smoke -sfo /dev/null -w '%header{etag}' "$url") && [ -n "$etag" ]; then
+              code=$(curl -m 15 "${auth[@]}" -A reg-meta-ci-smoke -so /dev/null -w '%{http_code}' -H "If-None-Match: $etag" "$url") || code=curl-failed
             else
               code=no-etag
             fi
@@ -368,7 +405,10 @@ jobs:
         run: |
           set -euo pipefail
           auth=()
-          [ "$ACCESS" = public ] || auth=(-H "CF-Access-Client-Id: $CF_ACCESS_CLIENT_ID" -H "CF-Access-Client-Secret: $CF_ACCESS_CLIENT_SECRET")
+          case "$ACCESS" in
+            cloudflare-access) auth=(-H "CF-Access-Client-Id: $CF_ACCESS_CLIENT_ID" -H "CF-Access-Client-Secret: $CF_ACCESS_CLIENT_SECRET") ;;
+            password) auth=(-H "Authorization: Bearer $SITE_PASSWORD") ;;
+          esac
           curl -sfS "${auth[@]}" -A reg-meta-ci-smoke "https://$EDGE_HOST/api/context" \
             | jq -e '.data.steward_config.presentation' > /dev/null
           rpc() {

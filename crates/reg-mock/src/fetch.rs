@@ -47,38 +47,50 @@ const BATCH: usize = 200;
 const ATTEMPTS: u32 = 30;
 const MAX_ANSWER_BYTES: u64 = 256 * 1024 * 1024;
 
-/// A Cloudflare Access service token, sent only to the one steward host it was issued
-/// for. No `Debug` or `Display`: the secret must reach nothing but the request header.
-struct Access {
-    id: String,
-    secret: String,
+/// A steward's credential, sent only to the one steward host it was issued for: a
+/// Cloudflare Access service token, or the site's shared password. No `Debug` or
+/// `Display`: the secret must reach nothing but the request headers.
+enum Credential {
+    Access { id: String, secret: String },
+    Password(String),
 }
 
-impl Access {
+impl Credential {
     const ID: &'static str = "CF_ACCESS_CLIENT_ID";
     const SECRET: &'static str = "CF_ACCESS_CLIENT_SECRET";
-    const HOST: &'static str = "CF_ACCESS_HOST";
+    const PASSWORD: &'static str = "STEWARD_PASSWORD";
+    const HOST: &'static str = "STEWARD_HOST";
 
-    /// The token from `CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET` (environment
-    /// variables, not flags, so the secret stays out of shell history), for the catalog
-    /// at `url`. `None` when no token is set, or when `url`'s host is not the one named
-    /// by `CF_ACCESS_HOST`: a token exported for one steward never goes to another host.
+    /// The credential from the environment (variables, not flags, so the secret stays
+    /// out of shell history), for the catalog at `url`: the Access pair
+    /// `CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET`, or `STEWARD_PASSWORD`.
+    /// `None` when none is set, or when `url`'s host is not the one named by
+    /// `STEWARD_HOST`: a credential exported for one steward never goes to another host.
     ///
     /// # Errors
     ///
-    /// `access_credentials` when only one of the pair is set, a value is not a valid
-    /// header value, or the token would go to `url` over plain http (anything but a
-    /// loopback host) or with user-info in the URL. The error names the variable, never
-    /// its value.
+    /// `access_credentials` when only one of the pair is set, both kinds are set, a value
+    /// is not a valid header value, or the credential would go to `url` over plain http
+    /// (anything but a loopback host) or with user-info in the URL. The error names the
+    /// variable, never its value.
     fn from_env(url: &str) -> Result<Option<Self>, Refusal> {
         Self::from_vars(url, |name| std::env::var(name).ok())
     }
 
     fn from_vars(url: &str, var: impl Fn(&str) -> Option<String>) -> Result<Option<Self>, Refusal> {
         let refuse = |message: String| Refusal::new("access_credentials", url, message);
-        let (id, secret) = match (var(Self::ID), var(Self::SECRET)) {
-            (None, None) => return Ok(None),
-            (Some(id), Some(secret)) => (id, secret),
+        let credential = match (var(Self::ID), var(Self::SECRET), var(Self::PASSWORD)) {
+            (None, None, None) => return Ok(None),
+            (Some(id), Some(secret), None) => Self::Access { id, secret },
+            (None, None, Some(password)) => Self::Password(password),
+            (_, _, Some(_)) => {
+                return Err(refuse(format!(
+                    "set {} or the pair {} and {}, not both",
+                    Self::PASSWORD,
+                    Self::ID,
+                    Self::SECRET
+                )));
+            }
             _ => {
                 return Err(refuse(format!(
                     "set both {} and {}, or neither",
@@ -87,7 +99,7 @@ impl Access {
                 )));
             }
         };
-        for (name, value) in [(Self::ID, &id), (Self::SECRET, &secret)] {
+        for (name, value) in credential.values() {
             if value.is_empty() || !value.bytes().all(|b| (0x21..=0x7e).contains(&b)) {
                 return Err(refuse(format!(
                     "{name} is empty or has characters a header cannot carry"
@@ -104,7 +116,7 @@ impl Access {
         let https = uri.scheme_str() == Some("https");
         if !https && !is_loopback(host) {
             return Err(refuse(
-                "the catalog URL must be https when an Access token is sent".to_owned(),
+                "the catalog URL must be https when a steward credential is sent".to_owned(),
             ));
         }
         if uri.authority().is_some_and(|a| a.as_str().contains('@')) {
@@ -112,23 +124,42 @@ impl Access {
                 "the catalog URL must not carry user-info".to_owned(),
             ));
         }
-        Ok(Some(Self { id, secret }))
+        Ok(Some(credential))
     }
 
-    /// `text` with the token's id and secret removed, raw and as JSON-escaped, so no
-    /// diagnostic echoed back by an endpoint can print them.
+    /// Each secret value with the variable it came from.
+    fn values(&self) -> Vec<(&'static str, &str)> {
+        match self {
+            Self::Access { id, secret } => vec![(Self::ID, id), (Self::SECRET, secret)],
+            Self::Password(password) => vec![(Self::PASSWORD, password)],
+        }
+    }
+
+    /// The request headers that carry the credential.
+    fn headers(&self) -> Vec<(&'static str, String)> {
+        match self {
+            Self::Access { id, secret } => vec![
+                ("CF-Access-Client-Id", id.clone()),
+                ("CF-Access-Client-Secret", secret.clone()),
+            ],
+            Self::Password(password) => vec![("Authorization", format!("Bearer {password}"))],
+        }
+    }
+
+    /// `text` with the credential removed, raw and as JSON-escaped, so no diagnostic
+    /// echoed back by an endpoint can print it.
     fn redact(&self, text: &str) -> String {
         let mut text = text.to_owned();
-        for value in [&self.id, &self.secret] {
-            let escaped = Value::from(value.as_str()).to_string();
+        for (_, value) in self.values() {
+            let escaped = Value::from(value).to_string();
             text = text
                 .replace(&escaped[1..escaped.len() - 1], "[redacted]")
-                .replace(value.as_str(), "[redacted]");
+                .replace(value, "[redacted]");
         }
         text
     }
 
-    /// Every refusal with the token removed from its location and message.
+    /// Every refusal with the credential removed from its location and message.
     fn redacted(&self, refusals: &[Refusal]) -> Vec<Refusal> {
         refusals
             .iter()
@@ -145,25 +176,25 @@ fn is_loopback(host: &str) -> bool {
 pub struct Catalog {
     agent: ureq::Agent,
     url: String,
-    access: Option<Access>,
+    credential: Option<Credential>,
 }
 
 impl Catalog {
-    /// A catalog at `url`, with the Access token from the environment when it applies
-    /// to that URL (`Access::from_env`).
+    /// A catalog at `url`, with the steward credential from the environment when it
+    /// applies to that URL (`Credential::from_env`).
     ///
     /// # Errors
     ///
-    /// `access_credentials`, as `Access::from_env`.
+    /// `access_credentials`, as `Credential::from_env`.
     pub fn from_env(url: &str) -> Result<Self, Refusal> {
-        Ok(Self::new(url, Access::from_env(url)?))
+        Ok(Self::new(url, Credential::from_env(url)?))
     }
 
-    /// The token is resolved from the same `url` the calls go to, so it cannot be paired
-    /// with another one.
-    fn new(url: &str, access: Option<Access>) -> Self {
+    /// The credential is resolved from the same `url` the calls go to, so it cannot be
+    /// paired with another one.
+    fn new(url: &str, credential: Option<Credential>) -> Self {
         // No redirects: Access answers a call without a valid token by redirecting to its
-        // login page, and the token must not follow a redirect to another host. A loopback
+        // login page, and a credential must not follow a redirect to another host. A loopback
         // catalog is reached directly, never through a proxy from the environment.
         let loopback = url
             .parse::<Uri>()
@@ -182,7 +213,7 @@ impl Catalog {
         Self {
             agent,
             url: url.to_owned(),
-            access,
+            credential,
         }
     }
 
@@ -199,17 +230,17 @@ impl Catalog {
             .map_err(|r| self.redacted(r))
     }
 
-    /// `text` with the token removed; redact the whole text before cutting it short, so
+    /// `text` with the credential removed; redact the whole text before cutting it short, so
     /// a value straddling the cut cannot leave its prefix.
     fn redact(&self, text: &str) -> String {
-        self.access
+        self.credential
             .as_ref()
-            .map_or_else(|| text.to_owned(), |a| a.redact(text))
+            .map_or_else(|| text.to_owned(), |c| c.redact(text))
     }
 
     fn redacted(&self, refusals: Vec<Refusal>) -> Vec<Refusal> {
-        match &self.access {
-            Some(access) => access.redacted(&refusals),
+        match &self.credential {
+            Some(credential) => credential.redacted(&refusals),
             None => refusals,
         }
     }
@@ -228,14 +259,12 @@ impl Catalog {
                 .post(&self.url)
                 .header("content-type", "application/json")
                 .header("accept", "application/json, text/event-stream");
-            if let Some(access) = &self.access {
-                request = request
-                    .header("CF-Access-Client-Id", &access.id)
-                    .header("CF-Access-Client-Secret", &access.secret);
+            for (name, value) in self.credential.iter().flat_map(Credential::headers) {
+                request = request.header(name, value);
             }
             let mut response = request.send(&body).map_err(network)?;
             let status = response.status().as_u16();
-            let evidence = access_evidence(&response, status, self.access.is_some());
+            let evidence = access_evidence(&response, status, self.credential.is_some());
             if matches!(status, 408 | 429 | 500 | 502 | 503 | 504) && attempt < ATTEMPTS {
                 let wait = response
                     .headers()
@@ -294,24 +323,31 @@ impl Catalog {
 }
 
 impl Catalog {
-    /// The reply is a login redirect or an HTML page, not JSON: the steward is behind
-    /// Cloudflare Access and did not accept the call.
+    /// The reply is a sign-in refusal, not JSON: the steward is behind Cloudflare Access
+    /// or a password and did not accept the call.
     fn access_refusal(&self, at: &str, status: u16) -> Refusal {
-        let advice = if self.access.is_some() {
-            "the token was not accepted: check that it is a service token with a policy for this steward and has not expired"
-        } else {
-            "the steward is behind Cloudflare Access: set CF_ACCESS_CLIENT_ID and CF_ACCESS_CLIENT_SECRET to a service token for it, and CF_ACCESS_HOST to the steward's host (the token is sent to no other host)"
+        let advice = match &self.credential {
+            Some(Credential::Access { .. }) => {
+                "the token was not accepted: check that it is a service token with a policy for this steward and has not expired"
+            }
+            Some(Credential::Password(_)) => {
+                "the password was not accepted: check STEWARD_PASSWORD with the steward"
+            }
+            None => {
+                "the steward requires a sign-in: set STEWARD_HOST to the steward's host and either STEWARD_PASSWORD (a steward with a password) or CF_ACCESS_CLIENT_ID and CF_ACCESS_CLIENT_SECRET (a Cloudflare Access service token); the credential is sent to no other host"
+            }
         };
         Refusal::new(
             "access_required",
             at,
-            format!("HTTP {status}, an Access refusal instead of JSON: {advice}"),
+            format!("HTTP {status}, a sign-in refusal instead of JSON: {advice}"),
         )
     }
 }
 
-/// Whether a non-JSON reply came from Cloudflare Access: a redirect to its login domain,
-/// a `cf-access-*` response header, or a 403 to a credentialed request.
+/// Whether a non-JSON reply is a sign-in refusal: from Cloudflare Access, a redirect to
+/// its login domain, a `cf-access-*` response header, or a 403 to a credentialed request;
+/// from a password-protected steward, a 401 with `www-authenticate`.
 fn access_evidence(
     response: &ureq::http::Response<ureq::Body>,
     status: u16,
@@ -329,7 +365,8 @@ fn access_evidence(
         .headers()
         .keys()
         .any(|k| k.as_str().starts_with("cf-access-"));
-    login || header || (status == 403 && credentialed)
+    let password = status == 401 && response.headers().contains_key("www-authenticate");
+    login || header || password || (status == 403 && credentialed)
 }
 
 /// The catalog's error document as refusals: its code, message and remediation, then one

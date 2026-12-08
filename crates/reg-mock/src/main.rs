@@ -18,9 +18,10 @@
 //! without `--allow-large`. `compile` warns on stdout of a source with more than 50 rows
 //! per person across its years.
 //!
-//! `fetch` sends `CF-Access-Client-Id` and `CF-Access-Client-Secret` from the environment
-//! variables `CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET` (a steward behind
-//! Cloudflare Access), only to the host named by `CF_ACCESS_HOST`. `--version` prints the `reg_meta` release the binary ships in.
+//! `fetch` sends a steward credential from the environment only to the host named by
+//! `STEWARD_HOST`: `CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET` as
+//! `CF-Access-Client-Id` and `CF-Access-Client-Secret` (a steward behind Cloudflare
+//! Access), or `STEWARD_PASSWORD` as `Authorization: Bearer` (a steward behind a password). `--version` prints the `reg_meta` release the binary ships in.
 //!
 //! A refusal prints `{"refusals": [...]}` (every located refusal at once) on stderr and
 //! exits 2; a usage error exits 64.
