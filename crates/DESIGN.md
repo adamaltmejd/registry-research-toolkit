@@ -1129,7 +1129,14 @@ anything derived from all of them lives no longer than its phase.**
   `-3`), so with the PDFs the `-19` artifact is about 117.7 MB, past schema §5.2's
   90-115 MB. The Operator ruled on 2026-10-27 to keep `doc.content` in the catalog at
   that size and informed the maintainer. If the maintainer objects, §5.2's sidecar lever
-  is the fallback: PDFs outside the database.
+  is the fallback: PDFs outside the database. On 2026-12-08 the maintainer chose to pin
+  all 44 of SCB's ULF questionnaires and production documents (58,198,744 B, #2710),
+  knowing the cost. These have direct scb.se URLs, but the reader embeds every listed PDF
+  the same way, so the download serves the pinned bytes even after SCB moves a file. The
+  `-19` artifact grew from 136,833,889 B (0.99.0) to 185,662,802 B.
+  Nothing caps the size (a release asset may reach 2 GiB). The cost is each install's
+  download and each container bake. The 1 GB server VM is unaffected, since a PDF
+  blob is read only when it is downloaded.
 - **Documents: metadata and subjects (plan decision C-8).** Document metadata
   (`related_documents.toml`: title, licence, fetched, URL) lives beside the PDFs in the
   inputs repository, pinned like any input. The reader states each subject in source
