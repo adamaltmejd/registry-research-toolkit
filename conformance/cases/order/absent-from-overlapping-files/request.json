@@ -1,0 +1,29 @@
+{
+  "note": "`over` delivers the first half of 2020 in a file without `Kod`, the second quarter again in a file with it, and the second half in a file with it. The source names the second-quarter file for the days the two share. Ordering 2020 orders April to December with no clip (#2389), and the `variable_absent_from_files` names only the days no selected file delivers, January to March 2020, not the first-half file's whole period, which would say April to June has no data although the order delivers it (#2617). Fails if the finding names January to June, goes, or if a clip or `period_clipped` appears. Oracle: the fixture's JSONL, the source's `releases` and crates/DESIGN.md (order findings).",
+  "fixture": "orders",
+  "project": {
+    "schema_version": "8.1.0",
+    "reg_meta_version": "0.92.0",
+    "catalog": "global",
+    "name": "Order case",
+    "extract_format": "parquet",
+    "sources": [
+      {
+        "name": "s",
+        "table": "demo/over",
+        "period": {
+          "from": 2020,
+          "to": 2020
+        },
+        "releases": [
+          "Över 2020 kv2"
+        ],
+        "bindings": [
+          {
+            "variable": "demo/over/kod"
+          }
+        ]
+      }
+    ]
+  }
+}

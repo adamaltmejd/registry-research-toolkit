@@ -1466,7 +1466,11 @@ the order check's to state in its own tests; the rules that shape them:
 - `form_change` names what changes at each boundary in plain words: the column name, the
   type, or the codes (a different value set). A type stated on one side only reads
   as stated or not stated from that day, not as a change from "not stated": "From 2016,
-  the type is stated (text).", "From 2019, the type is not stated." (#2603).
+  the type is stated (text).", "From 2019, the type is not stated." (#2603). With
+  concurrent named releases each release's time line is read on its own: a change that
+  another time line through that day does not make names its releases ("From 2004, in
+  the release "2004 - 2005", the column name changes from B to A."), and one they all
+  make reads plain (#2614).
 - Variables are register-scoped, so members of different registers never share a row-key
   variable. Which keys join is the researcher's call; the catalog stores no identifier
   kind, so the order check does not compare panel members' keys.
@@ -1487,9 +1491,16 @@ the order check's to state in its own tests; the rules that shape them:
   source selects them, that the variable has no segment in, such as three of four
   quarterly files), `variable_absent_from_files` is one info per table and requested
   year naming those files' periods, judged against the whole binding's clips (a followed
-  binding's too, after its hops; the files between two hops are not read); a file
+  binding's too, after its hops); a file
   crossing a year boundary counts in each year it misses (COS ruling 2026-11-20,
-  #2603). A gap inside a file, or where no file is delivered, still gives nothing.
+  #2603). A file's period is named less the days the order delivers from another file
+  or table, so a file overlapping one that has the variable names only the days nothing
+  delivers, and overlapping periods read as one (#2617). A followed binding reads each hop's files through that hop: the
+  days past a variable's end before its successor starts are the earlier hop's, in its
+  tables; outside the source's chain a successor's table serves from its first to its
+  last segment day, the table of its last day on through the hop's last requested day. A day of a later hop with no
+  successor segment still blocks (`outside_availability`), and the info names its file
+  (#2613). A gap inside a file, or where no file is delivered, still gives nothing.
 - A `period_clipped` names another variable that has data in a serving table on the
   clipped days when the catalog links the two: a `continues` edge either way, or the
   same delivered column (the folded column name) in that table. Each is named with the

@@ -1,0 +1,27 @@
+{
+  "note": "A followed binding across registers: `fore/gammal` (2019 file) continues as `efter/mellan` from 2020 (only in the first 2020 quarterly file), which continues as `efter/ny` from July 2020 (third and fourth files). The second quarter's file holds none of them. Ordering 2019..2020 gives the three variables' entries and no clip (2020 is a requested year with some delivery, #2389), and the days between the `mellan` hop's end and `ny`'s start are that hop's, read in its own table (`efter`, outside the source's chain), so one `variable_absent_from_files` names `efter/mellan` and the April to June 2020 file (#2613). Fails if the finding goes, if it names `ny`, `fore` or another file, if those days block, or if a clip or `period_clipped` appears. Oracle: the fixture's JSONL and crates/DESIGN.md (order findings; Project document fields, `follow_successor`).",
+  "fixture": "orders",
+  "project": {
+    "schema_version": "8.1.0",
+    "reg_meta_version": "0.92.0",
+    "catalog": "global",
+    "name": "Order case",
+    "extract_format": "parquet",
+    "sources": [
+      {
+        "name": "s",
+        "table": "demo/fore",
+        "period": {
+          "from": 2019,
+          "to": 2020
+        },
+        "bindings": [
+          {
+            "variable": "demo/fore/gammal",
+            "follow_successor": true
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -727,6 +727,7 @@ struct Table {
 
 /// A table that serves part of a source: its window (inclusive ISO days) and the
 /// requested days in it.
+#[derive(Clone)]
 struct Serving {
     table: Table,
     requested: Vec<Interval>,
@@ -1429,6 +1430,25 @@ pub(super) fn reported_gaps(
     let mut reported = minus(gaps, &merge(quiet));
     reported.extend(empty);
     merge(reported)
+}
+
+/// The days `entries` deliver, merged (inclusive ISO intervals; an open end is the
+/// server's sentinel).
+pub(super) fn entry_days(server: &Server, entries: &[OrderEntry]) -> Vec<Interval> {
+    merge(
+        entries
+            .iter()
+            .map(|e| {
+                (
+                    e.period
+                        .start
+                        .clone()
+                        .unwrap_or_else(|| iso_day(server.open.0)),
+                    iso_day(e.period.end.as_deref().map_or(server.open.1, day) - 1),
+                )
+            })
+            .collect(),
+    )
 }
 
 /// An [`OrderClip`]'s `ordered`: the requested days (half-open day numbers) less the gaps an

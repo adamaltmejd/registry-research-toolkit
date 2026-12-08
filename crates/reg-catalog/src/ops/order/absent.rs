@@ -101,12 +101,16 @@ pub(super) fn files(
 
 /// The findings for `missing` of binding `b`, less the binding's reported clips
 /// (`removed`): one per table, variable and requested year, naming the files' periods; a
-/// file crossing a year boundary counts in each year it misses.
+/// file crossing a year boundary counts in each year it misses. A file's period is named
+/// less the days the binding delivers (`delivered`: from another file or table), so a
+/// file overlapping one that has the variable names only the days nothing delivers
+/// (#2617).
 pub(super) fn findings(
     scope: &Scope,
     b: usize,
     missing: &[Missing],
     removed: &[Interval],
+    delivered: &[Interval],
 ) -> Vec<Issue> {
     let unit = Unit::of(&days(scope.requested));
     let mut by: BTreeMap<(i32, &str, &str), Vec<Interval>> = BTreeMap::new();
@@ -130,7 +134,13 @@ pub(super) fn findings(
                 .unwrap_or_else(|| merge(files.clone()));
             let first = year_days.first().expect("non-empty days");
             let last = year_days.last().expect("non-empty days");
-            let periods: Vec<_> = files.iter().map(|f| period(scope.server, f)).collect();
+            let named = overlapping(
+                files
+                    .iter()
+                    .flat_map(|f| gaps(std::slice::from_ref(f), delivered.to_vec()))
+                    .collect(),
+            );
+            let periods: Vec<_> = named.iter().map(|f| period(scope.server, f)).collect();
             Issue {
                 source: Some(scope.source.name.clone()),
                 variable: Some(variable.to_owned()),
@@ -148,4 +158,22 @@ pub(super) fn findings(
             }
         })
         .collect()
+}
+
+/// `intervals` with the overlapping ones joined; adjacent ones stay apart, so two
+/// adjacent files read as two periods.
+fn overlapping(mut intervals: Vec<Interval>) -> Vec<Interval> {
+    intervals.sort();
+    let mut out: Vec<Interval> = Vec::new();
+    for (lo, hi) in intervals {
+        match out.last_mut() {
+            Some(last) if lo <= last.1 => {
+                if hi > last.1 {
+                    last.1 = hi;
+                }
+            }
+            _ => out.push((lo, hi)),
+        }
+    }
+    out
 }

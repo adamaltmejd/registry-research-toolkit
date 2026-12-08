@@ -120,7 +120,7 @@
     {
       "code": "form_change",
       "level": "info",
-      "message": "demo/conc/kommun changes form. From 2003, the column name changes from A to B. From 2004, the column name changes from B to A. From 2005, the column name changes from B to A.",
+      "message": "demo/conc/kommun changes form. From 2003, the column name changes from A to B. From 2004, in the release \"2004 - 2005\", the column name changes from B to A. From 2005, in the release \"2003 - 2004\", the column name changes from B to A.",
       "path": "/sources/0/bindings/0",
       "period": {
         "end": "2006-01-01",
