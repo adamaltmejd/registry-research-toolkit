@@ -518,9 +518,11 @@ conformance suite).
 
 A steward with more users than Cloudflare Access's free plan seats (50 per account,
 shared by every Access site; SWECOV has about 130 participants, maintainer 2026-12-08)
-puts its site behind one shared password instead. Its wrangler config sets
-`"ACCESS": "password"` and `"run_worker_first": true`, so every path, the SPA shell
-included, runs the worker, which then requires the password before anything else.
+puts its site behind one shared password instead (`access: password` in
+`steward-deploy.yml`). The deploy sets the worker's `ACCESS` to `password`, so the mode
+follows the input, and refuses a wrangler config without `"run_worker_first": true`:
+every path, the SPA shell and its assets included, runs the worker, which then requires
+the password before anything else.
 
 - **Two forms.** `Authorization: Bearer <password>` for MCP clients and scripts, or
   Basic auth with any user name, which a browser asks for with its own prompt (a 401
@@ -532,7 +534,8 @@ included, runs the worker, which then requires the password before anything else
   on a public site.
 - **Constant time.** Both sides are SHA-256 hashed and compared with
   `timingSafeEqual`. Nothing limits guesses on static paths, so the password is a
-  generated one, not a word.
+  generated one, not a word, of printable ASCII without spaces (what a Bearer header and
+  `reg-mock` carry).
 - **One secret, in the steward repository.** `SITE_PASSWORD` is an Actions secret there;
   `steward-deploy.yml` uploads it with each deploy (`wrangler deploy --secrets-file`), so
   rotation is a new secret value and a redeploy. It names no person and cannot be

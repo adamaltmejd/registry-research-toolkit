@@ -285,8 +285,8 @@ impl Catalog {
         };
         let at = format!("{}: {tool}", self.url);
         let reply: Value = serde_json::from_str(&text).map_err(|_| {
-            if evidence {
-                return vec![self.access_refusal(&at, status)];
+            if let Some(sign_in) = evidence {
+                return vec![self.access_refusal(&at, status, sign_in)];
             }
             let start: String = self.redact(&text).chars().take(300).collect();
             vec![Refusal::new(
@@ -325,16 +325,25 @@ impl Catalog {
 impl Catalog {
     /// The reply is a sign-in refusal, not JSON: the steward is behind Cloudflare Access
     /// or a password and did not accept the call.
-    fn access_refusal(&self, at: &str, status: u16) -> Refusal {
-        let advice = match &self.credential {
-            Some(Credential::Access { .. }) => {
+    fn access_refusal(&self, at: &str, status: u16, sign_in: SignIn) -> Refusal {
+        let advice = match (&self.credential, sign_in) {
+            (Some(Credential::Access { .. }), SignIn::Access) => {
                 "the token was not accepted: check that it is a service token with a policy for this steward and has not expired"
             }
-            Some(Credential::Password(_)) => {
+            (Some(Credential::Password(_)), SignIn::Password) => {
                 "the password was not accepted: check STEWARD_PASSWORD with the steward"
             }
-            None => {
-                "the steward requires a sign-in: set STEWARD_HOST to the steward's host and either STEWARD_PASSWORD (a steward with a password) or CF_ACCESS_CLIENT_ID and CF_ACCESS_CLIENT_SECRET (a Cloudflare Access service token); the credential is sent to no other host"
+            (Some(_), SignIn::Password) => {
+                "the steward asks for a password, not an Access token: set STEWARD_PASSWORD instead of CF_ACCESS_CLIENT_ID and CF_ACCESS_CLIENT_SECRET"
+            }
+            (Some(_), SignIn::Access) => {
+                "the steward is behind Cloudflare Access, not a password: set CF_ACCESS_CLIENT_ID and CF_ACCESS_CLIENT_SECRET to a service token instead of STEWARD_PASSWORD"
+            }
+            (None, SignIn::Password) => {
+                "the steward asks for a password: set STEWARD_PASSWORD to it and STEWARD_HOST to the steward's host (the password is sent to no other host)"
+            }
+            (None, SignIn::Access) => {
+                "the steward is behind Cloudflare Access: set CF_ACCESS_CLIENT_ID and CF_ACCESS_CLIENT_SECRET to a service token for it, and STEWARD_HOST to the steward's host (the token is sent to no other host)"
             }
         };
         Refusal::new(
@@ -345,14 +354,22 @@ impl Catalog {
     }
 }
 
-/// Whether a non-JSON reply is a sign-in refusal: from Cloudflare Access, a redirect to
-/// its login domain, a `cf-access-*` response header, or a 403 to a credentialed request;
-/// from a password-protected steward, a 401 with `www-authenticate`.
+/// Which sign-in refused a call.
+#[derive(Clone, Copy)]
+enum SignIn {
+    Access,
+    Password,
+}
+
+/// Whether a non-JSON reply is a sign-in refusal, and whose: from Cloudflare Access, a
+/// redirect to its login domain, a `cf-access-*` response header, or a 403 to a
+/// credentialed request; from a password-protected steward, a 401 with
+/// `www-authenticate`.
 fn access_evidence(
     response: &ureq::http::Response<ureq::Body>,
     status: u16,
     credentialed: bool,
-) -> bool {
+) -> Option<SignIn> {
     let login = response
         .headers()
         .get("location")
@@ -365,8 +382,13 @@ fn access_evidence(
         .headers()
         .keys()
         .any(|k| k.as_str().starts_with("cf-access-"));
-    let password = status == 401 && response.headers().contains_key("www-authenticate");
-    login || header || password || (status == 403 && credentialed)
+    if login || header || (status == 403 && credentialed) {
+        Some(SignIn::Access)
+    } else if status == 401 && response.headers().contains_key("www-authenticate") {
+        Some(SignIn::Password)
+    } else {
+        None
+    }
 }
 
 /// The catalog's error document as refusals: its code, message and remediation, then one

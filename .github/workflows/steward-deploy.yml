@@ -38,10 +38,11 @@ name: Steward deploy
 # (CF_ACCESS_CLIENT_ID / CF_ACCESS_CLIENT_SECRET) and skip the edge-cache probe, whose
 # HIT is not asserted behind Access; with no token they skip with a notice.
 # `access: password` is for a site behind one shared password, checked by the worker
-# itself: the caller's wrangler config sets `"ACCESS": "password"` and
-# `"run_worker_first": true`, and its SITE_PASSWORD secret is uploaded to the worker with
-# each deploy. The probes send it, and also require a request without it to get 401, so
-# a deploy that would serve the site openly fails.
+# itself: the caller's wrangler config must set `"run_worker_first": true` (checked
+# before the deploy); the deploy sets the worker's ACCESS to `password` and uploads the
+# caller's SITE_PASSWORD secret. The probes send it, and also require a request without
+# it to get 401 on the page, an asset, the API and MCP, so a deploy that would serve the
+# site openly fails.
 # The caller's Fly app sets REG_META_EDGE_TOKEN to the worker's EDGE_TOKEN, and its Fly
 # config's HTTP check reads `/healthz`: with the token set, the origin refuses any other
 # request without it, Fly's check included (reg_webapp/DESIGN.md, "Origin lock").
@@ -246,7 +247,6 @@ jobs:
       ACCESS: ${{ inputs.access }}
       CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
       CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
-      SITE_PASSWORD: ${{ secrets.SITE_PASSWORD }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -299,19 +299,24 @@ jobs:
             "https://api.cloudflare.com/client/v4/zones?name=$ZONE" | jq '.result | length')
           [ "$count" = 1 ] || { echo "::error::CLOUDFLARE_API_TOKEN cannot see zone $ZONE: add it to the token's Zone Resources" >&2; exit 1; }
       # With `access: password` the version carries SITE_PASSWORD, from a file that only
-      # this step reads.
+      # this step reads, and ACCESS is set here, so the worker's mode follows the input.
+      # The caller's config must run the worker first on every path, or the SPA and its
+      # assets would be served without the password.
       - run: |
           set -euo pipefail
-          secrets=()
+          extra=()
           if [ "$ACCESS" = password ]; then
+            grep -Eq '"run_worker_first"[[:space:]]*:[[:space:]]*true' "$WRANGLER_CONFIG" ||
+              { echo "::error::access: password needs \"run_worker_first\": true in $WRANGLER_CONFIG"; exit 1; }
             file="$RUNNER_TEMP/edge-secrets.json"
+            trap 'rm -f "$file"' EXIT
             (umask 077 && jq -n '{SITE_PASSWORD: env.SITE_PASSWORD}' > "$file")
-            secrets=(--secrets-file "$file")
+            extra=(--var "ACCESS:password" --secrets-file "$file")
           fi
           bunx wrangler@4.169.1 deploy --config "$WRANGLER_CONFIG" \
-            --var "DEPLOY_VERSION:$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" "${secrets[@]}"
-          rm -f "$RUNNER_TEMP/edge-secrets.json"
+            --var "DEPLOY_VERSION:$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" "${extra[@]}"
         env:
+          SITE_PASSWORD: ${{ secrets.SITE_PASSWORD }}
           WRANGLER_CONFIG: ${{ inputs.wrangler_config }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || env.DEFAULT_CLOUDFLARE_ACCOUNT_ID }}
@@ -333,6 +338,8 @@ jobs:
       # loads), retried until the new worker version reaches the PoP.
       - name: Edge .wasm probe
         if: steps.probe.outputs.run == 'true'
+        env:
+          SITE_PASSWORD: ${{ secrets.SITE_PASSWORD }}
         run: |
           auth=()
           case "$ACCESS" in
@@ -349,13 +356,14 @@ jobs:
             [ "$SECONDS" -lt "$deadline" ] || { echo "FATAL: expected this build's $wasm as 200 application/wasm within ${window}s, last saw $code $type" >&2; exit 1; }
             sleep "$interval"
           done
-      # Behind a password, the page, the API and MCP each answer 401 without it. Runs
-      # after the .wasm probe, so the new worker version is live.
+      # Behind a password, the page, an asset, the API and MCP each answer 401 without
+      # it. Runs after the .wasm probe, so the new worker version is live.
       - name: Password lock probe
         if: inputs.access == 'password'
         run: |
           set -euo pipefail
-          for path in / /api/context /mcp; do
+          wasm=$(cd spa && ls assets/*.wasm)
+          for path in / /index.html "/$wasm" /api/context /mcp; do
             code=$(curl -m 15 -A reg-meta-ci-smoke -so /dev/null -w '%{http_code}' "https://$EDGE_HOST$path")
             echo "$path without the password: $code"
             [ "$code" = 401 ] || { echo "FATAL: $EDGE_HOST$path answered $code without the password, expected 401" >&2; exit 1; }
@@ -365,6 +373,8 @@ jobs:
       # Not asserted behind Access.
       - name: Edge cache probe
         if: steps.probe.outputs.run == 'true' && inputs.access != 'cloudflare-access'
+        env:
+          SITE_PASSWORD: ${{ secrets.SITE_PASSWORD }}
         run: |
           auth=()
           [ "$ACCESS" = public ] || auth=(-H "Authorization: Bearer $SITE_PASSWORD")
@@ -402,6 +412,8 @@ jobs:
       # tools/list naming `search`, one `search` call that is not a tool error.
       - name: Context and MCP smoke
         if: steps.probe.outputs.run == 'true'
+        env:
+          SITE_PASSWORD: ${{ secrets.SITE_PASSWORD }}
         run: |
           set -euo pipefail
           auth=()
