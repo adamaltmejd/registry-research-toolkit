@@ -290,7 +290,10 @@ runner reads nothing from stdout or the report:
 
 A usage error is the runner's own call, not the project's, and an abort (out of memory)
 is not a refusal. `internal_error` is a setup finding, so it maps to
-`gate_refused:setup`, as it does today. `check` never exits 15.
+`gate_refused:setup`, as it does today. `check` never exits 15. Under the runner nearly
+every setup finding is the server's (its schema, policy and folders) or the gate's own
+(`internal_error`), not the project's code, so the skill text tells an agent that
+`gate_refused:setup` is a human's to look at, not a reason to change the pipeline.
 
 On a pass the runner hashes `receipt.json` at once and records the hash, then copies the
 receipt and the files it lists, each verified, into the run's read-only sealed folder
@@ -309,9 +312,10 @@ reg-export-gate review --export DIR --receipt SHA256 --schema FILE
 
 `--export` is the run's sealed copy and `--receipt` its recorded hash; the baseline is
 the approved package the runner keeps. It prints the rendered review
-(`reg_export_gate/DESIGN.md`, "The rendered review") as JSON on stdout and exits 0. It is `review.rs` with values: the same `verify()` for both
-folders, the same comparison and row numbers, and the structure step's `decode` against
-the schema's published columns. No second Parquet reader exists anywhere.
+(`reg_export_gate/DESIGN.md`, "The rendered review") as JSON on stdout and exits 0. It
+is `review.rs` with values: the same `verify()` for both folders, the same comparison
+and row numbers, and the structure step's `decode` against the schema's published
+columns. No second Parquet reader exists anywhere.
 
 - The export must verify against `--receipt` exactly as a baseline does (the receipt
   hashes to it, the folder holds exactly the receipt and its files, each hashes to its
@@ -333,11 +337,12 @@ the schema's published columns. No second Parquet reader exists anywhere.
 ### Binaries
 
 The runner ships for macOS arm64 and Linux x86_64 and arm64, and the gate must ship for
-each: `reg-run local` runs it on the researcher's Mac and in the agent's Linux arm64
-box, and servers may be either Linux. The release matrix adds `reg-export-gate` to the
-`aarch64-apple-darwin` and `aarch64-unknown-linux-gnu` legs. Linux arm64 already builds
-and tests it (the agent box runs the crate's suite); macOS arm64 is first proven by its
-leg. Windows stays out.
+each: `reg-run local` runs it on the researcher's Mac and on Linux arm64 developer
+machines, and servers may be either Linux. The release matrix adds `reg-export-gate` to
+the `aarch64-apple-darwin` and `aarch64-unknown-linux-gnu` legs. Linux arm64 developer
+machines already build and test it. macOS arm64 has never run the crate's
+suite (its unix-only file opens included), so the implementing change runs it once on a
+macOS runner before merging, rather than first meeting it at release. Windows stays out.
 
 Open: the Linux builds link the runner image's glibc (Ubuntu 24.04-era), and the first
 trial server's glibc is not known. If it is older, the Linux legs build on an older
@@ -359,12 +364,12 @@ Deleted in the same change, with their tests, per the dead-code rule:
 `receipt_mismatch` stays, for `review`. The research skill's export-gate reference
 loses its server section to the runner's skill text. The R gate and MONA are unchanged.
 
-### `identifier_shape` moves to `reg-core`
+### Proposal: `identifier_shape` moves to `reg-core`
 
-The runner's note form flags anything shaped like a personal identity number with the
-backstop's `identifier_shape`. The runner never links the gate, and would otherwise pull
-in the Parquet stack for one pure function, so the function moves to `reg-core` and the
-gate calls it from there: one implementation, still pinned by the gate's
-`tests/backstop/shapes.json`.
-The gate then depends on `reg-core`, whose dependencies (serde, serde_json, sha2, a
-Unicode table) it nearly all has already; it still reads no catalog.
+For the maintainer to confirm. The runner's note form flags anything shaped like a
+personal identity number with the backstop's `identifier_shape`. The runner never links
+the gate, and would otherwise pull in the Parquet stack for one pure function, so the
+function moves to `reg-core` and the gate calls it from there: one implementation,
+still pinned by the gate's `tests/backstop/shapes.json`. The gate then depends on
+`reg-core`, whose dependencies (serde, serde_json, sha2, a Unicode table) it nearly all
+has already; it still reads no catalog.

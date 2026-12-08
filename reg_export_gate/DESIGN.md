@@ -862,8 +862,8 @@ project keeps the copy it pinned until it bumps the pin.
 
 Version 3 needs no new gate rule. Every column below uses a role, reference and rule
 the gate has had since 0.6.0 (`check_only`, `units` and `perturbation`, `support`,
-`group`, the `share` role), so the R gate reads it unchanged. The policy's parameters
-are version 2's: floor 5, `count_units_required`, 4 significant digits.
+`group`), so the R gate reads it unchanged. The policy's parameters are version 2's:
+floor 5, `count_units_required`, 4 significant digits.
 
 `counts.parquet`, `statistics.parquet` and `quantiles.parquet` are unchanged.
 `coefficients.parquet` gains keys and columns, and one file is new.
@@ -882,7 +882,8 @@ two groups (a difference in means, a discontinuity, a first stage):
 { "name": "n_true", "type": "integer", "role": "check_only" },
 { "name": "k_true", "type": "integer", "role": "check_only" },
 { "name": "control_n_true", "type": "integer", "role": "check_only" },
-{ "name": "control_k_true", "type": "integer", "role": "check_only" },
+{ "name": "control_with_true", "type": "integer", "role": "check_only" },
+{ "name": "control_without_true", "type": "integer", "role": "check_only" },
 { "name": "n_persons", "type": "integer", "role": "person_count", "units": "n_true", "perturbation": 5 },
 { "name": "n_group", "type": "integer", "role": "person_count", "units": "k_true", "perturbation": 5 },
 { "name": "estimate", "type": "double", "role": "statistic", "support": "n_true", "group": "k_true" },
@@ -891,14 +892,22 @@ two groups (a difference in means, a discontinuity, a first stage):
 { "name": "ci_lower", "type": "double", "role": "statistic", "support": "n_true", "group": "k_true" },
 { "name": "ci_upper", "type": "double", "role": "statistic", "support": "n_true", "group": "k_true" },
 { "name": "control_mean", "type": "double", "role": "statistic", "support": "control_n_true" },
-{ "name": "control_share", "type": "double", "role": "share", "support": "control_n_true",
-  "numerator": "control_k_true", "denominator": "control_n_true" }
+{ "name": "control_with", "type": "integer", "role": "person_count",
+  "units": "control_with_true", "perturbation": 5 },
+{ "name": "control_without", "type": "integer", "role": "person_count",
+  "units": "control_without_true", "perturbation": 5 }
 ```
 
 **`models.parquet`** (new): one model-level figure per row, under the model's keys
 (`table`, `model`, `outcome`, `group_1` to `group_3`) and a free `statistic` name, with
-`n_true` (check-only), `n_persons` (as above) and `value` (a `statistic` on `n_true`).
-It holds three kinds of rows, each named in `statistic`:
+`n_true` and `k_true` (check-only), `n_persons` (as above) and `value` (a `statistic`
+with `support` `n_true` and `group` `k_true`). `n_true` is the model's true persons; for
+a test across models or samples, the persons in any of them. `k_true` is as on the
+model's comparison row (the treated side), the smallest group among the terms a test
+covers, or `n_true` when there is no comparison. The `group` rule matters here: a
+one-restriction test or a one-instrument first-stage F is its term's (estimate / standard
+error)², so it must be refused wherever the term is. The file holds three kinds of rows,
+each named in `statistic`:
 
 - **Fit statistics.** The standard set is `r_squared` (one R², the one the model
   reports) and `first_stage_f` (for an instrumented model, one form of the first-stage
@@ -914,9 +923,11 @@ It holds three kinds of rows, each named in `statistic`:
 resting on the model's true persons, with the rounding and support rules of any other
 statistic. There is no role exempt from them: a data-driven parameter, such as an
 optimal bandwidth, is a function of the persons near the cutoff, and an exempt numeric
-column would be a channel no rule covers. A fixed setting passes the same rules at no
-cost (a cutoff of 0, an order of 1 are already rounded). They are rows rather than
-fixed columns because each estimator has its own.
+column would be a channel no rule covers. A fixed setting of 4 significant digits or
+fewer (a cutoff of 0, an order of 1) passes as it is. One with more (a cutoff date as a
+day number, an income threshold of 123,456) would be refused as unrounded, and rounding
+it would misreport the design, so it goes in the `model` name, as a categorical setting
+does. They are rows rather than fixed columns because each estimator has its own.
 
 **Support counts for difference rows.** A comparison of two groups rests on both. Its
 `k_true` is one group (the treated side, the persons above the cutoff) and `n_true` both,
@@ -927,22 +938,28 @@ as their difference, within the noise. `n_group` is null on a row that is not a
 comparison. Neither needs a new rule: `n_group` is a person count bounded by its truth
 like `n_persons`.
 
-**Binary control means as shares.** A comparison row may report the comparison group's
-mean outcome. A continuous outcome's mean is `control_mean`, a statistic on the control
-group's true persons. A binary outcome's mean is a share, `control_share`, with the
-control group's true persons and true persons with the outcome as check-only
-denominator and numerator, so `share_cell_too_small` refuses 1 to 4 persons with, or
-without, the outcome. The published share is the ratio of the two cell-key perturbed
-counts, never of the true ones (next part).
+**Binary control means as shares, published as counts.** A comparison row may report
+the comparison group's mean outcome. On a comparison row the comparison group is the
+other side, so `control_n_true` is `n_true − k_true`; that is the pipeline's to write
+and the gate does not check it. It is its own column because the reference group of a
+regression term is not always the term's complement. A continuous outcome's mean, or
+any weighted or fitted value (a kernel-weighted mean, a local polynomial's intercept at
+the cutoff), is `control_mean`, a statistic on the control group's true persons. A
+binary outcome's unweighted share within the bandwidth is published as version 2
+publishes every share: as counts, never as a ratio. `control_with` and `control_without`
+are the control persons with and without the outcome, each cell-key perturbed and
+bounded by its check-only truth, so each refuses 1 to 4 true persons and the gate
+verifies both; the reader divides. This keeps version 2's rule ("Shares are counts")
+and the `share` role's meaning (a proportion of two true counts) unchanged.
 
 ### Each new field against the others released with it
 
 Disclosure model as in version 2: counts are perturbed with the cell key method
 (D 5) from the project's one key store, and checked against their check-only truths;
 nothing is rounded to 10 (that rule is the census's, not research output's). The
-check-only columns (`n_true`, `k_true`, `control_n_true`, `control_k_true`) are
-verified, then dropped in the rewrite, and reach no exported file, receipt, report,
-review or rendered review.
+check-only columns (`n_true`, `k_true`, `control_n_true`, `control_with_true`,
+`control_without_true`) are verified, then dropped in the rewrite, and reach no
+exported file, receipt, report, review or rendered review.
 
 Two published figures that differ only by a known function of the true sample size
 reveal it, and 4 significant digits do not hide it in the small samples where it
@@ -959,51 +976,61 @@ against another table. So, field by field:
   nothing.
 - **`p_value`, `ci_lower`, `ci_upper`**: functions of the estimate, its standard error
   and a reference distribution. Under a t or F reference they carry the residual
-  degrees of freedom, and those plus the model's rank (readable off its rows) are the
-  exact N. They are computed from the normal reference, or with degrees of freedom from
+  degrees of freedom, and those plus the model's rank are the exact N (a reader may not
+  know the rank exactly under absorbed fixed effects, but the design does not rely on
+  that). They are computed from the normal reference, or with degrees of freedom from
   the published `n_persons`. A robust bias-corrected interval is not centred on the
   estimate: it carries a corrected estimate and a robust standard error of the same
   persons, under the same rules.
 - **Degrees of freedom and rank** are not published, for the same reason; a reader who
-  needs them takes them from `n_persons` and the model's terms.
-- **`control_share`**: a true ratio k/n at 4 digits, beside any published count near n,
+  needs degrees of freedom takes them from `n_persons`.
+- **`control_with`, `control_without`**: perturbed counts, as `counts.parquet`'s
+  outcome categories. A true ratio k/n at 4 digits, beside any published count near n,
   is usually the only fraction in its rounding interval with a denominator that close,
-  so it gives the true n and the exact numerator. The ratio of the perturbed counts
-  gives neither. (The intercept of a model of only a binary outcome and dummies is such
-  a true ratio; that is the categorical case version 2 already leaves to the `group`
-  rule and the reviewer.)
+  so it would give the true n and the exact numerator; that is why no binary share is a
+  column. (The intercept of a model of only a binary outcome and dummies is such a true
+  ratio; that is the categorical case version 2 already leaves to the `group` rule and
+  the reviewer.)
 - **`control_mean`**: a mean on the control group's truth, as in `statistics.parquet`.
 - **`r_squared`**: alone it gives no count. With the adjusted R², or with the model's
   F, it gives the exact N, so neither is published. Root mean squared error, with R²
   and the outcome's standard deviation, gives N; log-likelihoods and information
   criteria do too (the BIC less the AIC is a function of the rank and N). None is in
   the standard set.
-- **`first_stage_f`**: with one instrument it is the square of the first-stage
-  coefficient over its standard error, except for finite-sample factors in N, so it is
-  computed without them or with `n_persons`.
+- **`first_stage_f`, and a one-restriction `wald_chi2`**: with one instrument, or one
+  restriction, the statistic is the term's (estimate / standard error)² up to the
+  variance's finite-sample factors. Their ratio to the published term would show any
+  factor that differs, and a factor in N gives N. So the statistic uses exactly the
+  variance behind the published `std_error`, the same factors included.
 - **`wald_chi2`, `wald_p`**: functions of the estimates and their covariance. An F
   version's p-value needs the residual degrees of freedom; the χ² reference needs only
   the number of restrictions, a design parameter.
 - **Design parameters**: statistics (above). A data-driven bandwidth beside perturbed
   counts by bins of the running variable differences only perturbed figures.
+- **Nested samples.** A discontinuity study routinely publishes the same estimate over a
+  grid of bandwidths, a donut, or several horizons: samples that can differ by a few
+  persons, each with an unperturbed estimate or `control_mean`. That is [O]'s case of
+  sequential models whose samples differ by a few observations, which version 2 leaves
+  to the reviewer. Here it is normal output, not an edge, so it is a named reviewer
+  check and a known limit of version 3: no rule compares rows across samples.
 
-The gate cannot tell how a figure was computed: which reference a p-value used, whether
-a share is a ratio of perturbed counts, whether a fit statistic outside the standard set
-was written under a free name (`statistics.parquet` and `models.parquet` take any name,
-as version 2's `statistics.parquet` does). Those rules rest on the template's
-disclosure stage, which computes them, and on the reviewer, and the research skill's
-export-gate reference states them beside the existing steps. A cluster count, which a
-few-cluster t reference needs, is not published: whether an exact count of clusters
-(not persons) may be is open for the maintainer.
+The gate cannot tell how a figure was computed: which reference a p-value used, which
+variance a test statistic used, whether a fit statistic outside the standard set was
+written under a free name (`statistics.parquet` and `models.parquet` take any name, as
+version 2's `statistics.parquet` does). Those rules rest on the template's disclosure
+stage, which computes them, and on the reviewer, and the research skill's export-gate
+reference states them beside the existing steps. A cluster count, which a few-cluster t
+reference needs, is not published: whether an exact count of clusters (not persons) may
+be is open for the maintainer.
 
 ### Worked example: a regression-discontinuity study
 
-The first project on the runner publishes 16 exports. Five fit version 2 with small
-changes. The other eleven are discontinuity estimates and one joint test, which do not:
-too few keys, and no place for p-values, intervals, a first-stage F, binary control
-means or degrees of freedom. Under version 3:
+The first trial project's exports include descriptive tables that version 2 already
+fits, and discontinuity estimates and a joint test that it does not: too few keys, and
+no place for p-values, intervals, a first-stage F, binary control means or degrees of
+freedom. Under version 3:
 
-- The five descriptive exports keep version 2's files.
+- The descriptive exports stay in version 2's files.
 - Each discontinuity estimate is a `coefficients.parquet` row: `table` the paper's
   table, `outcome`, `group_1` to `group_3` for the sample, the horizon and the
   specification, `model` the estimator (kernel and bandwidth selector in its name),
@@ -1011,8 +1038,9 @@ means or degrees of freedom. Under version 3:
   estimate as their own terms). `estimate`, `std_error`, the robust `p_value` and
   interval, `n_persons` for both sides within the bandwidth and `n_group` for the side
   above the cutoff. `k_true` is the persons above the cutoff and `n_true` both sides.
-  The mean below the cutoff is `control_mean`, or `control_share` for a binary
-  outcome, with the persons below the cutoff as its truth.
+  The mean below the cutoff is `control_mean`, or, for a binary outcome's unweighted
+  share, `control_with` and `control_without`, with the persons below the cutoff as the
+  control truth.
 - The bandwidths, cutoff and polynomial order are design rows in `models.parquet`; a
   fuzzy design's first-stage strength is its `first_stage_f` row.
 - The joint test is `wald_chi2` and `wald_p` rows under its name, with its
@@ -1020,6 +1048,7 @@ means or degrees of freedom. Under version 3:
 - Degrees of freedom are not published. Robust discontinuity inference usually takes the
   normal reference, which needs none; an estimate on a t reference takes its degrees of
   freedom from `n_persons`.
+- The bandwidth grid and the horizons are nested samples, the reviewer's check above.
 
 ### The R gate and the corpus
 
@@ -1030,9 +1059,9 @@ and the deletion are the binary's), so the R file stays at 0.8.0.
 
 The shipped schema is tested directly: the `pass-aggregates` case moves to version 3,
 with a row in every file, a comparison row whose sides are exactly 5 true persons each,
-a `control_share` whose numerator is exactly 5, and sentinel truths asserted absent
-from every file the gate writes. It runs through both gates. Each rule version 3 relies
-on already has its refusal case.
+a `control_with` whose truth is exactly 5, and sentinel truths asserted absent from
+every file the gate writes. It runs through both gates. Each rule version 3 relies on
+already has its refusal case.
 
 ### The rendered review
 
@@ -1072,7 +1101,10 @@ shown, so a baseline that another approval has moved is compared afresh.
   plus values, from the same module.
 - `columns` are the schema's published columns in order, with type and role. `rows`
   holds every row of the export in order, then the baseline's removed rows in theirs,
-  so the page shows the whole export as well as the change.
+  so the page shows the whole export as well as the change. At the caps (100,000 rows a
+  file) that is tens of MB of JSON a view; for the trial's exports, which are far
+  smaller, it is accepted (`simplify:` one document a view; page by file and row range
+  if a review page grows slow).
 - A value is `null`, a JSON string of decimal digits for an `integer` (no reader loses
   an `int64`), a JSON number for a `double` (its shortest decimal that reads back to the
   same double), a string, a boolean, or a `date` as `YYYY-MM-DD`.
