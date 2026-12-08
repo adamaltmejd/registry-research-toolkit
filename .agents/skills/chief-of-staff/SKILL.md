@@ -26,10 +26,10 @@ git worktree add -b <branch> /work/registry-research-toolkit/.claude/worktrees/<
 ```
 
 Start the pane in the worktree, or the agent opens in the home folder: it asks for trust
-there and loads none of the repo's settings.
+there and loads none of the repo's settings. `--focus=false` keeps the maintainer's view.
 
 ```sh
-rex window new <name> -c /work/registry-research-toolkit/.claude/worktrees/<name> -- <agent command>
+rex window new <name> --focus=false -c /work/registry-research-toolkit/.claude/worktrees/<name> -- <agent command>
 ```
 
 - Brief with a self-contained prompt; when it is long, write it to
