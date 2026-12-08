@@ -83,19 +83,25 @@ export function ProjectEditor({
     databases !== null &&
     !databases.some((space) => space.id === database);
   // A steward site makes the order file its extract runner reads (#2679): the
-  // same server answer as `materialize_order`, its `data` saved as a file. Only
-  // a project the check can order offers it; the verdict says why not.
+  // same server answer as `materialize_order`, its `data` saved as a file. A
+  // project the check refuses does not offer it; the verdict says why. An empty
+  // project, which has no verdict, and what only the order file needs (a name,
+  // a catalog table) are left to the server's refusal, shown under the buttons.
+  const verdict = projectVerdict(project, shown, databases !== null);
   const orderable =
-    !needsDatabase &&
-    ["ready", "warnings"].includes(
-      projectVerdict(project, shown, databases !== null),
-    );
+    !needsDatabase && ["ready", "warnings", "empty"].includes(verdict);
   const [orderFile, setOrderFile] = useState<OrderFileState>(null);
   const downloadOrderFile = () => {
     if (!draft || !orderable || orderFile === "busy") return;
     setOrderFile("busy");
     materializeOrder(draft).then(
       (answer) => {
+        // The project changed while the order was made: this file is not its
+        // order, so nothing downloads and nothing is shown.
+        if (projectStore.raw !== raw) {
+          setOrderFile(null);
+          return;
+        }
         if (answer.file === null) {
           setOrderFile({ issues: answer.issues, error: null, raw });
           return;
@@ -233,7 +239,9 @@ export function ProjectEditor({
                 }
                 onPress={downloadOrderFile}
               >
-                Download order file
+                {orderFile === "busy"
+                  ? "Making the order file…"
+                  : "Download order file"}
               </Button>
             )}
             {openFile}
@@ -344,7 +352,7 @@ function OrderFileRefusal({
   if (refusal.issues === null)
     return (
       <StatusRow tone="error" live="alert">
-        The order file was not made: {refusal.error}
+        The order file was not made. {refusal.error}
       </StatusRow>
     );
   const problems = refusal.issues.filter((issue) => issue.level === "error");
@@ -352,7 +360,8 @@ function OrderFileRefusal({
     <div className={styles.check}>
       <StatusRow tone="error" live="alert">
         The order file was not made: {count(problems.length, "problem")}. Fix{" "}
-        {problems.length === 1 ? "it" : "them"} and download it again.
+        {problems.length === 1 ? "it" : "them"}, then download the order file
+        again.
       </StatusRow>
       <ul className={styles.issues} aria-label="Problems with the order file">
         {problems.map((issue) => (

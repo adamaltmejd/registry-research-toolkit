@@ -60,7 +60,7 @@ the order file (maintainer, 2026-12-08, #2679, replacing the 2026-11-04 ruling o
 order-file download), so a steward's coordinator makes it where researchers make the
 project rather than by calling the API: "Download order file" posts the draft to
 `materialize_order` and saves the answer's `data`, the file the extract runner reads,
-as `order_file.json`. It is offered only when the check can order the project (the same
+as `order_file.json`. It is inert while the check refuses the project (the same
 check already runs the holdings stage), and an `order_blocked` refusal there, should the
 order have changed since, lists its findings located as the verdict's are. The steward's
 `order_instructions` still say how to order. Register-name reads are shared with catalog

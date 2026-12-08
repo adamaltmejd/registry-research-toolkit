@@ -121,7 +121,8 @@ the fetch with the server's `catalog_mismatch`; fetch has no check of its own.
   a steward's extract runner reads, once the answers are saved and checked. The saved
   `manifest.json` stays the answer as the catalog sent it, wrapped with its `meta` (the
   catalog generation `compile` checks), which the runner refuses; the order file is the
-  one a project hands over. A steward's site makes the same file ("Download order file",
+  one a project hands over. An order file inside `DIR` is refused before any write
+  (`order_file_in_answers`): it could replace `manifest.json`. A steward's site makes the same file ("Download order file",
   `reg_webapp/DESIGN.md`).
 - **All or nothing**: the earlier answers (`order.json`, `manifest.json`, `segments/`,
   `values/`) are replaced only once every answer has arrived, and the saved set is then

@@ -1313,13 +1313,17 @@ grow new visual language meanwhile.
   provider's tables (each provider table's name with its years, the name an order uses;
   absent otherwise), "Deliveries" where the project names releases for years they share
   (each named release with the shared years it delivers, so a year delivered twice reads
-  so; new rule, proposed by the implementer), and the "Row identifier" columns. "Download order file" is inert and points at the verdict
-  row unless the project can be ordered (no verdict, or Has warnings); pressed, it is busy until the
-  file downloads. A refusal is an `err` `StatusRow` under the buttons, "The order file was
-  not made", with the blocking findings listed in full as under the verdict, or the
-  server's message for any other refusal ("The order file was not made: " and the message); it stays only while the project is the one it
-  was made from (new rule, proposed by the implementer). The steward's instructions say
-  how to order. With no project the page is one `EmptyState`,
+  so; new rule, proposed by the implementer), and the "Row identifier" columns.
+  "Download order file" is inert and points at the verdict row while the check refuses
+  the project or has not answered (Checking, Has problems, Can't download yet, Check did
+  not run). Pressed, it reads "Making the order file…" until the file downloads. A
+  refusal is an `err` `StatusRow` under the buttons: "The order file was not made" with
+  the blocking findings listed in full as under the verdict, or "The order file was not
+  made." and the server's message for any other refusal. What only the order file needs
+  (a name, a catalog table) is left to that message. An answer for a project changed
+  since the press is dropped, and a refusal row stays only while the project is the one
+  it was made from (new rule, proposed by the implementer). The steward's instructions
+  say how to order. With no project the page is one `EmptyState`,
   "No project yet", with "Create a project" and "Open a project file…". Below
   `breakpoint-narrow` a column's row on a card stacks: its name and Remove, its spans,
   then Type. On a table whose releases share years within the card's years, the card
