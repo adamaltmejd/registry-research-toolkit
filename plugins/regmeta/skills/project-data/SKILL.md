@@ -109,8 +109,14 @@ the `catalog-search` skill.
 9. On a steward's catalog, `order` with `operation: "materialize_order"` returns the MONA
    order file the steward's extract runner reads: one file per table and delivery, its
    columns and row filter. Show it to the user to confirm what the extract will hold. It
-   submits nothing; the steward writes the order it runs. It needs a non-blank `name`
-   (`project_unnamed`) and at least one catalog source (`order_manual_only`).
+   submits nothing; the steward makes the order it runs. It needs a non-blank `name`
+   (`project_unnamed`) and at least one catalog source (`order_manual_only`). The tool's
+   answer is not itself a file the runner reads: the order file is its `data`, without
+   `meta`. When the user wants the order file (to hand to the steward, or as the steward's
+   coordinator), make it with `reg-mock fetch ... --mode materialize --order-file
+   order_file.json` (`mock-data` skill, step 1), or with "Download order file" on the
+   steward's site (its project page). Never hand over `.regmeta/mock/answers/manifest.json`:
+   it is the wrapped answer, and the runner refuses it.
 
 A large table the study needs only part of (prescriptions by ATC group, diagnoses by
 chapter) can be ordered by code: give one binding of the source a `filter` with exact

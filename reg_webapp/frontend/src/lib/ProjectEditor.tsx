@@ -4,7 +4,9 @@ import {
   type CatalogSegment,
   type Context,
   errMessage,
+  materializeOrder,
   stewardConfig,
+  triggerDownload,
 } from "./api";
 import {
   registerRead,
@@ -80,6 +82,36 @@ export function ProjectEditor({
     draft !== null &&
     databases !== null &&
     !databases.some((space) => space.id === database);
+  // A steward site makes the order file its extract runner reads (#2679): the
+  // same server answer as `materialize_order`, its `data` saved as a file. Only
+  // a project the check can order offers it; the verdict says why not.
+  const orderable =
+    !needsDatabase &&
+    ["ready", "warnings"].includes(
+      projectVerdict(project, shown, databases !== null),
+    );
+  const [orderFile, setOrderFile] = useState<OrderFileState>(null);
+  const downloadOrderFile = () => {
+    if (!draft || !orderable || orderFile === "busy") return;
+    setOrderFile("busy");
+    materializeOrder(draft).then(
+      (answer) => {
+        if (answer.file === null) {
+          setOrderFile({ issues: answer.issues, error: null, raw });
+          return;
+        }
+        triggerDownload(
+          new Blob([`${JSON.stringify(answer.file, null, 2)}\n`], {
+            type: "application/json",
+          }),
+          ORDER_FILE_NAME,
+        );
+        setOrderFile(null);
+      },
+      (error: unknown) =>
+        setOrderFile({ issues: null, error: errMessage(error), raw }),
+    );
+  };
   // A saved window outside this deployment's catalog span is clamped into it at
   // open, so the exported project never keeps decades the catalog cannot hold (#1037).
   // A project drafted on another catalog is left as it is: its span is not this
@@ -188,6 +220,22 @@ export function ProjectEditor({
             >
               Download project_data.json
             </Button>
+            {draft && context && context.catalog !== "global" && (
+              <Button
+                isInert={!orderable}
+                isBusy={orderFile === "busy"}
+                aria-describedby={
+                  orderable
+                    ? undefined
+                    : needsDatabase
+                      ? DATABASE_REASON
+                      : VERDICT_ROW
+                }
+                onPress={downloadOrderFile}
+              >
+                Download order file
+              </Button>
+            )}
             {openFile}
             <Button
               variant="ghost"
@@ -201,6 +249,11 @@ export function ProjectEditor({
               Discard
             </Button>
           </div>
+          {orderFile !== null &&
+            orderFile !== "busy" &&
+            orderFile.raw === raw && (
+              <OrderFileRefusal refusal={orderFile} raw={raw} />
+            )}
           {instructions && (
             <p className={styles.instructions}>{instructions}</p>
           )}
@@ -263,6 +316,52 @@ export function ProjectEditor({
 
 /** The row that says why Download refuses, which the button points at. */
 const DATABASE_REASON = "project-database-reason";
+/** The verdict row, which an inert "Download order file" points at. */
+const VERDICT_ROW = "project-verdict";
+/** The order file's name as downloaded. The extract runner reads it from its
+ * `orders/` folder under the MONA project's name, so the steward renames it. */
+const ORDER_FILE_NAME = "order_file.json";
+
+/** "Download order file": idle (`null`), in flight, or what stopped it: the
+ * findings that block the order, or a request the server refused, shown while
+ * the project is the one (`raw`) it was made from. */
+type OrderFileState =
+  | null
+  | "busy"
+  | { issues: ValidationIssue[]; error: null; raw: string | null }
+  | { issues: null; error: string; raw: string | null };
+
+/** Why the order file was not made, under the buttons. A finding the check
+ * did not have (the order changed since, or holdings it does not reach) is
+ * listed in full, located as under the verdict. */
+function OrderFileRefusal({
+  refusal,
+  raw,
+}: {
+  refusal: Exclude<OrderFileState, null | "busy">;
+  raw: string | null;
+}) {
+  if (refusal.issues === null)
+    return (
+      <StatusRow tone="error" live="alert">
+        The order file was not made: {refusal.error}
+      </StatusRow>
+    );
+  const problems = refusal.issues.filter((issue) => issue.level === "error");
+  return (
+    <div className={styles.check}>
+      <StatusRow tone="error" live="alert">
+        The order file was not made: {count(problems.length, "problem")}. Fix{" "}
+        {problems.length === 1 ? "it" : "them"} and download it again.
+      </StatusRow>
+      <ul className={styles.issues} aria-label="Problems with the order file">
+        {problems.map((issue) => (
+          <LocatedIssue key={issueId(issue)} issue={issue} raw={raw} />
+        ))}
+      </ul>
+    </div>
+  );
+}
 
 const count = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
@@ -335,9 +434,12 @@ function Check({
       )}
       {verdict === "empty" ? null : verdict === "checking" ? (
         // The verdict word, plain as in the banner: no glyph, no tone.
-        <p className={styles.checking}>{VERDICT_WORDS.checking}</p>
+        <p id={VERDICT_ROW} className={styles.checking}>
+          {VERDICT_WORDS.checking}
+        </p>
       ) : validation.error && !structural ? (
         <StatusRow
+          id={VERDICT_ROW}
           tone="error"
           live="alert"
           action={<Button onPress={validation.retry}>Retry</Button>}
@@ -350,6 +452,7 @@ function Check({
         <StatusRow tone={null} live="status" />
       ) : (
         <StatusRow
+          id={VERDICT_ROW}
           tone={verdict === "warnings" ? "warn" : "error"}
           live="status"
         >

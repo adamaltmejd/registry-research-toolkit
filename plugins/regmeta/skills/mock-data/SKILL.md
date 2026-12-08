@@ -48,7 +48,8 @@ catalog's answers, write the rules and compile them into `mock_spec.json`, gener
 
 ```bash
 reg-mock fetch --catalog <catalog-mcp-url> --project project_data.json \
-  --mode order|materialize --out .regmeta/mock/answers
+  --mode order|materialize --out .regmeta/mock/answers \
+  [--order-file order_file.json]
 ```
 
 `fetch` sends the project to the catalog's MCP tools and saves the order answer, every
@@ -60,6 +61,11 @@ own findings. One at `/catalog`, whose message names two catalogs, means `--cata
 is the wrong server: fetch again from the URL of the catalog the project's `catalog`
 names, without editing the project (for the global catalog, with `--mode order`). Fix
 any other finding in the project (`project-data` skill) and fetch again.
+
+With `--mode materialize`, `--order-file` also writes the order file itself, the file the
+steward's extract runner reads. The saved `manifest.json` is the catalog's answer around
+it (with `meta`), which `compile` reads and the runner refuses: hand over the order file,
+never `manifest.json` (`project-data` skill, step 9).
 
 Commit `.regmeta/mock/answers/`: compile reads only these files, so the mock never depends on
 the network again. Save again whenever the project changes; compile refuses answers saved

@@ -335,6 +335,30 @@ export async function checkProjectOrder(
   }
 }
 
+/** A steward's order file for a draft: the manifest `materialize_order` answers,
+ * as the extract runner reads it (its `data`, without `meta`), or the findings
+ * that block it. Only a refused request (`rate_limited`, a proxy error) throws. */
+export async function materializeOrder(
+  draft: RustSchemas["ProjectData"],
+): Promise<
+  | { file: RustSchemas["Manifest"]; issues: null }
+  | { file: null; issues: Issue[] }
+> {
+  try {
+    const file = (
+      await apiPostJson<{ data: RustSchemas["Manifest"] }>(
+        "/project/materialize",
+        draft,
+      )
+    ).data;
+    return { file, issues: null };
+  } catch (error) {
+    const issues = refusedIssues(error);
+    if (issues === null) throw error;
+    return { file: null, issues: issues.filter(forReaders) };
+  }
+}
+
 // ── Search surface (#379) ───────────────────────────────────────────────────
 // The Rust server's `search` (`GET /api/search?q=`): one ranked list
 // per call, `{items, next_cursor}` inside `{data, meta}`. With `type` the list is

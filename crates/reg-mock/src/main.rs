@@ -2,10 +2,14 @@
 //! `compile` and `generate` run offline on them.
 //!
 //! ```text
-//! reg-mock fetch --catalog URL --project FILE --mode order|materialize --out DIR
+//! reg-mock fetch --catalog URL --project FILE --mode order|materialize --out DIR [--order-file FILE]
 //! reg-mock compile --project FILE --rules FILE --answers DIR --out FILE
 //! reg-mock generate --spec FILE --out DIR [--seed N] [--persons N] [--allow-large]
 //! ```
+//!
+//! `fetch --mode materialize --order-file FILE` also writes the order file itself to
+//! `FILE`: the file a steward's extract runner reads, which the saved `manifest.json`
+//! (the catalog's answer, the order file wrapped with its `meta`) is not.
 //!
 //! `generate` writes one file per spec file into `DIR` in the spec's format, and
 //! `mock_manifest.json`. `--seed` defaults to 1 and `--persons` to 10 000; more than
@@ -31,7 +35,7 @@ use reg_mock::spec::{SPEC_VERSION, Spec};
 use reg_mock::{generate, write};
 use serde_json::{Value, json};
 
-const USAGE: &str = "reg-mock fetch --catalog URL --project FILE --mode order|materialize --out DIR\n       \
+const USAGE: &str = "reg-mock fetch --catalog URL --project FILE --mode order|materialize --out DIR [--order-file FILE]\n       \
                      reg-mock compile --project FILE --rules FILE --answers DIR --out FILE\n       \
                      reg-mock generate --spec FILE --out DIR [--seed N] [--persons N] [--allow-large]";
 
@@ -59,13 +63,15 @@ fn refuse(refusals: &[Refusal]) -> ! {
 }
 
 fn run_fetch(mut args: impl Iterator<Item = String>) -> ! {
-    let (mut catalog, mut project, mut mode, mut out) = (None, None, None, None);
+    let (mut catalog, mut project, mut mode, mut out, mut order_file) =
+        (None, None, None, None, None);
     while let Some(flag) = args.next() {
         let slot = match flag.as_str() {
             "--catalog" => &mut catalog,
             "--project" => &mut project,
             "--mode" => &mut mode,
             "--out" => &mut out,
+            "--order-file" => &mut order_file,
             _ => usage(&format!("fetch: unknown flag {flag}")),
         };
         *slot = Some(
@@ -77,16 +83,22 @@ fn run_fetch(mut args: impl Iterator<Item = String>) -> ! {
     else {
         usage("fetch: --catalog, --project, --mode and --out are required");
     };
-    let mode = match mode.as_str() {
-        "order" => Mode::Order,
-        "materialize" => Mode::Materialize,
+    let mode = match (mode.as_str(), &order_file) {
+        ("order", None) => Mode::Order,
+        ("order", Some(_)) => usage("--order-file needs --mode materialize"),
+        ("materialize", _) => Mode::Materialize,
         _ => usage("--mode is order or materialize"),
     };
     let project = read_json(Path::new(&project));
     let out = PathBuf::from(out);
+    let order_file = order_file.map(PathBuf::from);
     let catalog = Catalog::from_env(&catalog).unwrap_or_else(|r| refuse(&[r]));
-    let saved = fetch(&catalog, &project, mode, &out).unwrap_or_else(|r| refuse(&r));
+    let saved =
+        fetch(&catalog, &project, mode, &out, order_file.as_deref()).unwrap_or_else(|r| refuse(&r));
     eprintln!("saved {saved} answers into {}", out.display());
+    if let Some(path) = order_file {
+        eprintln!("wrote the order file to {}", path.display());
+    }
     std::process::exit(0);
 }
 
