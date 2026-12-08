@@ -2240,6 +2240,13 @@
               }
             ]
           },
+          "related_fqids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The other variables a `period_clipped` finding names as having data on its\ndays (the same delivered column, or linked by succession), in the order its\nmessage names them. Absent when none."
+          },
           "source": {
             "type": [
               "string",
@@ -2628,6 +2635,13 @@
                 "type": "null"
               }
             ]
+          },
+          "related_fqids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The other variables a `period_clipped` finding names as having data on its\ndays (the same delivered column, or linked by succession), in the order its\nmessage names them. Absent when none."
           },
           "source": {
             "type": [
@@ -5486,6 +5500,13 @@
               "$ref": "#/components/schemas/ShowSeriesBreak"
             },
             "description": "The table's series breaks and its releases', as the table's `show` has them.\nAbsent when none."
+          },
+          "shared_release_days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShowSharedDays"
+            },
+            "description": "As the table's `show` has them. An implicit table's only route: its fqid is\nthe register's, which `show` answers with the register. Absent when none."
           },
           "timeless": {
             "type": "boolean"

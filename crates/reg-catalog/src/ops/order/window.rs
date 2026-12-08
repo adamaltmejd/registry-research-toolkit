@@ -408,23 +408,15 @@ fn materialize(
             ordered: clip_ordered(scope.server, &days(scope.requested), &days(&ordered)),
         });
         for days in &removed {
-            let mut message = format!(
+            let message = format!(
                 "There is no data on {} in {} for {}. That part of the period will not be delivered.",
                 variable.pid,
                 scope.table,
                 span(scope.server, days)
             );
-            for (other, table, has) in covering(&at, days, None, hop)? {
-                let has = words::plain(&periods(scope.server, &has));
-                write!(message, " {other} has data in {table} for {has}.").expect("a String write");
-            }
-            outcome.findings.push(at.issue(
-                IssueLevel::Info,
-                "period_clipped",
-                scope.table,
-                Some(days),
-                message,
-            ));
+            outcome
+                .findings
+                .push(at.clipped(days, message, covering(&at, days, None, hop)?, ""));
         }
     }
     // An ordinary binding's clips are final here, so their files need no lookup.
@@ -448,27 +440,18 @@ fn materialize(
         );
         let missing = overlap(&gaps(std::slice::from_ref(days), own), &ordered);
         for days in &missing {
-            let mut message = format!(
+            let message = format!(
                 "There is no data on {} in the release \"{name}\" of {} for {}. Only the \
                  other named releases deliver it there.",
                 variable.pid,
                 scope.table,
                 span(scope.server, days)
             );
-            for (other, table, has) in covering(&at, days, Some(name), hop)? {
-                let has = words::plain(&periods(scope.server, &has));
-                write!(
-                    message,
-                    " {other} has data in this release of {table} for {has}."
-                )
-                .expect("a String write");
-            }
-            outcome.findings.push(at.issue(
-                IssueLevel::Info,
-                "period_clipped",
-                scope.table,
-                Some(days),
+            outcome.findings.push(at.clipped(
+                days,
                 message,
+                covering(&at, days, Some(name), hop)?,
+                "this release of ",
             ));
         }
     }
@@ -601,6 +584,36 @@ impl Located<'_> {
                 level,
                 code,
                 format!("/sources/{}/bindings/{}", self.scope.index, self.b),
+                message,
+            )
+        }
+    }
+
+    /// A `period_clipped` finding on `days`: `message`, then each variable that has data
+    /// there (`covering`, in `where_` its table), named in prose and in `related_fqids`.
+    fn clipped(
+        &self,
+        days: &Interval,
+        mut message: String,
+        covering: Vec<(String, String, Vec<Interval>)>,
+        where_: &str,
+    ) -> Issue {
+        let mut related = Vec::new();
+        for (other, table, has) in covering {
+            let has = words::plain(&periods(self.scope.server, &has));
+            write!(message, " {other} has data in {where_}{table} for {has}.")
+                .expect("a String write");
+            if !related.contains(&other) {
+                related.push(other);
+            }
+        }
+        Issue {
+            related_fqids: related,
+            ..self.issue(
+                IssueLevel::Info,
+                "period_clipped",
+                self.scope.table,
+                Some(days),
                 message,
             )
         }

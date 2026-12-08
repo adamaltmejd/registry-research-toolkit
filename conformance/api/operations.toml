@@ -366,9 +366,9 @@ note = """A `kind`-tagged summary: root (providers [{fqid, name, registers}], ea
 provider's registers as its provider summary lists them, so one read draws the whole \
 register list), provider (registers [{fqid, name, period}]), register \
 (name, description, period, tables [{fqid, name, role, implicit, timeless, \
-cadence, period}], variables [{fqid, name, period}], unplaced [release names]), table \
+cadence, period, shared_release_days? (as on the table; an implicit table's only route)}], variables [{fqid, name, period}], unplaced [release names]), table \
 (name, description, register, role, implicit, timeless, cadence, spans \
-[Period], releases? [Release], shared_release_days? [{period, releases [name]}] (the days two primary releases share, when any; not on a steward), row_keys [{fqid, spelling, period}]), variable (name, \
+[Period], releases? [Release] (not on a steward), shared_release_days? [{period, releases [name]}] (the days two primary releases share, when any; on a steward too), row_keys [{fqid, spelling, period}]), variable (name, \
 optional description, register, period, sets/tags [{fqid, name}] when non-empty, \
 optional evidence {texts, source_only, spellings, statements, documents}), \
 set (name, optional description, register, ordered axes [{id, label}], \
@@ -468,6 +468,7 @@ variable = "string | null; fqid"
 table = "string | null; fqid"
 period = "Period | null"
 successor_fqid = "string | null; the successor a `variable_replaced` finding names, or the successor table an undated succession names (`table_succession_undated`)"
+related_fqids = "[string], absent when empty; the other variables a `period_clipped` finding names as having data on its days, in message order"
 
 [shape.NamedIssue]
 note = "An `Issue` with the names of the catalog entities it is about, as `validate`, `order` and `order_blocked` serve it; the MONA order file carries the bare `Issue`."

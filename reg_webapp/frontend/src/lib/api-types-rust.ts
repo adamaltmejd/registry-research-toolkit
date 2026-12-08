@@ -573,6 +573,12 @@ export interface components {
             /** @description An RFC 6901 pointer into the project; empty for the whole document. */
             path: string;
             period: components["schemas"]["Period"] | null;
+            /**
+             * @description The other variables a `period_clipped` finding names as having data on its
+             *     days (the same delivered column, or linked by succession), in the order its
+             *     message names them. Absent when none.
+             */
+            related_fqids?: string[];
             /** @description The project source's name. */
             source: string | null;
             /**
@@ -685,6 +691,12 @@ export interface components {
             /** @description An RFC 6901 pointer into the project; empty for the whole document. */
             path: string;
             period: components["schemas"]["Period"] | null;
+            /**
+             * @description The other variables a `period_clipped` finding names as having data on its
+             *     days (the same delivered column, or linked by succession), in the order its
+             *     message names them. Absent when none.
+             */
+            related_fqids?: string[];
             /** @description The project source's name. */
             source: string | null;
             /**
@@ -1614,6 +1626,11 @@ export interface components {
              *     Absent when none.
              */
             series_breaks?: components["schemas"]["ShowSeriesBreak"][];
+            /**
+             * @description As the table's `show` has them. An implicit table's only route: its fqid is
+             *     the register's, which `show` answers with the register. Absent when none.
+             */
+            shared_release_days?: components["schemas"]["ShowSharedDays"][];
             timeless: boolean;
         };
         /** @description A variable's periods in a table, in one of the data holder's databases. */

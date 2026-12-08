@@ -2089,6 +2089,13 @@
               },
               "type": "array"
             },
+            "shared_release_days": {
+              "description": "As the table's `show` has them. An implicit table's only route: its fqid is\nthe register's, which `show` answers with the register. Absent when none.",
+              "items": {
+                "$ref": "#/$defs/ShowSharedDays"
+              },
+              "type": "array"
+            },
             "timeless": {
               "type": "boolean"
             }
@@ -4831,6 +4838,13 @@
                 }
               ]
             },
+            "related_fqids": {
+              "description": "The other variables a `period_clipped` finding names as having data on its\ndays (the same delivered column, or linked by succession), in the order its\nmessage names them. Absent when none.",
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
             "source": {
               "description": "The project source's name.",
               "type": [
@@ -5216,6 +5230,13 @@
                   "type": "null"
                 }
               ]
+            },
+            "related_fqids": {
+              "description": "The other variables a `period_clipped` finding names as having data on its\ndays (the same delivered column, or linked by succession), in the order its\nmessage names them. Absent when none.",
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
             },
             "source": {
               "description": "The project source's name.",

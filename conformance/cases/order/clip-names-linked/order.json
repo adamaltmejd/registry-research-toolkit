@@ -56,6 +56,10 @@
         "end": "2021-01-01",
         "start": "2020-01-01"
       },
+      "related_fqids": [
+        "demo/byt/ers-2",
+        "demo/byt/status"
+      ],
       "source": "s",
       "successor_fqid": null,
       "successor_name": null,

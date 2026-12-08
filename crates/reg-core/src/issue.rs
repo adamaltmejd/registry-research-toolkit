@@ -82,10 +82,15 @@ pub struct Issue {
     /// undated succession (`table_succession_undated`).
     #[cfg_attr(feature = "openapi", schema(required = true))]
     pub successor_fqid: Option<String>,
+    /// The other variables a `period_clipped` finding names as having data on its
+    /// days (the same delivered column, or linked by succession), in the order its
+    /// message names them. Absent when none.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub related_fqids: Vec<String>,
 }
 
 impl Issue {
-    /// An issue with no source, variable, table, period or successor; set those with
+    /// An issue with no source, variable, table, period, successor or related ids; set those with
     /// struct update (`Issue { source: .., ..Issue::new(..) }`).
     #[must_use]
     pub fn new(
@@ -104,6 +109,7 @@ impl Issue {
             table: None,
             period: None,
             successor_fqid: None,
+            related_fqids: Vec::new(),
         }
     }
 

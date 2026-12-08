@@ -1,0 +1,16 @@
+[
+  {
+    "status": 200,
+    "json": {
+      "/data/kind": "register",
+      "/data/tables/*/fqid": ["demo/sam"],
+      "/data/tables/*/implicit": [true],
+      "/data/tables/0/shared_release_days": [
+        {
+          "period": {"start": "2011-01-01", "end": "2012-01-01"},
+          "releases": ["2010 - 2011", "2011 - 2012"]
+        }
+      ]
+    }
+  }
+]

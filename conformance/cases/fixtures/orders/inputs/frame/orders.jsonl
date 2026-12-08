@@ -219,3 +219,8 @@
 {"kind":"occurrence","provider":"demo","register":"byt","table":"","release":"b2020","column":"Status","source_key":"k3","label":"Status ny","dtype":"int"}
 {"kind":"occurrence","provider":"demo","register":"byt","table":"","release":"b2020","column":"Annan","source_key":"k4","label":"Annan","dtype":"int"}
 {"kind":"link","relation":"continues","subject":{"kind":"variable","provider":"demo","register":"byt","key":"k3"},"object":{"kind":"variable","provider":"demo","register":"byt","key":"k1"}}
+{"kind":"register","provider":"demo","register":"sam","name":"Samtidigt implicitregister"}
+{"kind":"release","provider":"demo","register":"sam","table":"","release":"s1","name":"2010 - 2011","from":"2010-01-01","to":"2011-12-31","grain":"year","edition":"final"}
+{"kind":"release","provider":"demo","register":"sam","table":"","release":"s2","name":"2011 - 2012","from":"2011-01-01","to":"2012-12-31","grain":"year","edition":"final"}
+{"kind":"occurrence","provider":"demo","register":"sam","table":"","release":"s1","column":"Belopp","source_key":"k1","label":"Belopp","dtype":"int"}
+{"kind":"occurrence","provider":"demo","register":"sam","table":"","release":"s2","column":"Belopp","source_key":"k1","label":"Belopp","dtype":"int"}

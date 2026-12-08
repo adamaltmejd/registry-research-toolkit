@@ -1,0 +1,10 @@
+{
+  "note": "A register's `tables` rows carry each table's `shared_release_days`, as the table's `show` has them (#2592). An implicit table's fqid is its register's, which `show` answers with the register, so that row is the only route to its shared days. `sam`'s implicit table has the primary releases \"2010 - 2011\" and \"2011 - 2012\", which share 2011. Fails if the implicit table's row drops the field or reports days the releases do not share. Oracle: the fixture's JSONL.",
+  "fixture": "orders",
+  "requests": [
+    {
+      "operation": "show",
+      "path": "/api/catalog/demo/sam"
+    }
+  ]
+}
