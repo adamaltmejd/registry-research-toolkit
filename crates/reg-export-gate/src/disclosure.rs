@@ -36,16 +36,45 @@ fn integers(array: &ArrayRef) -> Vec<Option<i64>> {
     }
 }
 
-/// Whether `v` is its own decimal rendering with `digits` significant digits, read
-/// back: the double nearest that decimal. Formatting and parsing are both
-/// correctly rounded, so this is the same test as C's `%.*e` and `strtod`, which
-/// the R gate uses. A NaN is `nan_value`'s finding, an infinity holds no digits.
-fn rounded(v: f64, digits: u32) -> bool {
-    if !v.is_finite() {
-        return true;
-    }
+/// A finite `v`'s decimal rendering with `digits` significant digits, read back:
+/// the double nearest that decimal. Formatting and parsing are both correctly
+/// rounded, so this is the same as C's `%.*e` and `strtod`, which the R gate
+/// uses. A value is rounded when it is its own rounding.
+fn rounding(v: f64, digits: u32) -> f64 {
     let precision = usize::try_from(digits - 1).expect("at most 17");
-    format!("{v:.precision$e}").parse::<f64>() == Ok(v)
+    format!("{v:.precision$e}")
+        .parse::<f64>()
+        .expect("a rendered double")
+}
+
+/// `statistic_not_rounded` on `col` when a finite value is not its own rounding
+/// (a NaN is `nan_value`'s finding, an infinity holds no digits). Its detail
+/// `one_ulp` says a refused value is one unit in the last place from its
+/// rounding: a rounding computed in another precision, not a value left
+/// unrounded.
+fn not_rounded(
+    file: &str,
+    col: &Column,
+    values: impl Iterator<Item = f64>,
+    digits: u32,
+) -> Option<Finding> {
+    // Exact comparison is the rule: a value is rounded only when it is the double
+    // its rendering reads back as, and a neighbour is exactly one step away.
+    #[expect(clippy::float_cmp, reason = "the rule is exact equality of doubles")]
+    let same = |a: f64, b: f64| a == b;
+    let mut finding = None;
+    for v in values.filter(|v| v.is_finite()) {
+        let r = rounding(v, digits);
+        if !same(r, v) {
+            let finding = finding
+                .get_or_insert_with(|| Finding::column("statistic_not_rounded", file, &col.name));
+            if same(v.next_up(), r) || same(v.next_down(), r) {
+                finding.detail = Some("one_ulp");
+                break;
+            }
+        }
+    }
+    finding
 }
 
 /// Whether `n` is below the minimum `min`.
@@ -245,13 +274,14 @@ pub(crate) fn check(candidates: &[Candidate], policy: &Policy) -> Result<(), Ref
                 }
                 if let Some(digits) = policy.statistic_significant_digits
                     && col.ty == ColumnType::Double
-                    && array
-                        .as_primitive::<Float64Type>()
-                        .iter()
-                        .flatten()
-                        .any(|v| !rounded(v, digits))
+                    && let Some(finding) = not_rounded(
+                        file,
+                        col,
+                        array.as_primitive::<Float64Type>().iter().flatten(),
+                        digits,
+                    )
                 {
-                    findings.push(Finding::column("statistic_not_rounded", file, &col.name));
+                    findings.push(finding);
                 }
             }
         }

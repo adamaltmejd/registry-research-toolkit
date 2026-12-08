@@ -104,7 +104,7 @@ specific to the Rust implementation, which is the reference: the R gate imitates
 stdout gets one line, `pass` or `refused: <code>`. `check` prints nothing else, so the
 pipeline learns only the category; findings go to the report. `export`, which only the
 reviewer runs, also prints a refusal's findings on stderr, one per line (rule, then
-file, column, position: never a value). Arguments are parsed by hand, as `reg-meta`
+file, column, position, detail: never a value). Arguments are parsed by hand, as `reg-meta`
 does, and a usage error prints fixed text, never an argument. Exit status: 0 pass, 2
 usage, 10 setup, 11 inventory, 12 structure, 13 disclosure, 14 backstop, 15 delivery.
 

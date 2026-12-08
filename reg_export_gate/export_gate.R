@@ -98,9 +98,16 @@ export_gate <- local({
     rule,
     file = NA_character_,
     column = NA_character_,
-    position = NA_integer_
+    position = NA_integer_,
+    detail = NA_character_
   ) {
-    list(file = file, column = column, position = position, rule = rule)
+    list(
+      file = file,
+      column = column,
+      position = position,
+      rule = rule,
+      detail = detail
+    )
   }
 
   # Ends the check with a refusal; caught in export_gate() below.
@@ -611,14 +618,33 @@ export_gate <- local({
     small_k | small_rest
   }
 
-  # Whether every finite double is exactly its rendering with `digits`
-  # significant digits, read back. C's sprintf rounds correctly; R's own parser
-  # (as.numeric) does not at extreme exponents (1.23e-300, 9.99e307), so the
-  # rendering is read back by jsonlite, which uses C's strtod. NaN is
-  # nan_value's finding; a value R reads as NA (the 1954 NaN) is a NaN. Both C
-  # calls follow LC_NUMERIC, which a Swedish session sets to a decimal comma, so
-  # it is "C" for the check.
-  rounded <- function(column, digits) {
+  # Whether two doubles are neighbours: their IEEE 754 bit patterns, as
+  # integers, differ by one. The 64 bits are two 32-bit words; their difference
+  # is exact wherever it can be 1.
+  adjacent <- function(x, y) {
+    words <- function(v) {
+      w <- readBin(writeBin(v, raw(), size = 8L, endian = "little"), "integer",
+        n = 2L * length(v), size = 4L, endian = "little"
+      )
+      w <- matrix(as.double(w), nrow = 2L)
+      w[1L, ] <- w[1L, ] %% 2^32 # the low word, unsigned
+      w
+    }
+    a <- words(x)
+    b <- words(y)
+    abs((a[2L, ] - b[2L, ]) * 2^32 + (a[1L, ] - b[1L, ])) == 1
+  }
+
+  # NULL when every finite double is exactly its rendering with `digits`
+  # significant digits, read back; else the finding's detail: "one_ulp" when a
+  # value that is not is one unit in the last place from its rounding (a
+  # rounding computed in another precision, not a value left unrounded), NA
+  # otherwise. C's sprintf rounds correctly; R's own parser (as.numeric) does
+  # not at extreme exponents (1.23e-300, 9.99e307), so the rendering is read
+  # back by jsonlite, which uses C's strtod. NaN is nan_value's finding; a value
+  # R reads as NA (the 1954 NaN) is a NaN. Both C calls follow LC_NUMERIC, which
+  # a Swedish session sets to a decimal comma, so it is "C" for the check.
+  not_rounded <- function(column, digits) {
     numeric <- Sys.getlocale("LC_NUMERIC")
     on.exit(suppressWarnings(Sys.setlocale("LC_NUMERIC", numeric)), add = TRUE)
     suppressWarnings(Sys.setlocale("LC_NUMERIC", "C"))
@@ -626,14 +652,18 @@ export_gate <- local({
     x <- x[!is_null(column)]
     x <- x[is.finite(x)]
     if (!length(x)) {
-      return(TRUE)
+      return(NULL)
     }
     text <- sprintf("%.*e", as.integer(digits) - 1L, x)
-    back <- jsonlite::parse_json(
+    back <- as.double(jsonlite::parse_json(
       paste0("[", paste(text, collapse = ","), "]"),
       simplifyVector = TRUE
-    )
-    length(back) == length(x) && all(as.double(back) == x)
+    ))
+    off <- back != x
+    if (!any(off)) {
+      return(NULL)
+    }
+    if (any(adjacent(x[off], back[off]))) "one_ulp" else NA_character_
   }
 
   # Every count is at least the policy's minimum or null (suppressed), a
@@ -651,8 +681,11 @@ export_gate <- local({
       columns <- cand$columns
       specs <- cand$spec$columns
       names(specs) <- vapply(specs, function(col) col$name, "")
-      add <- function(rule, col) {
-        findings <<- c(findings, list(finding(rule, file, col$name)))
+      add <- function(rule, col, detail = NA_character_) {
+        findings <<- c(
+          findings,
+          list(finding(rule, file, col$name, detail = detail))
+        )
       }
       for (col in specs) {
         column <- columns[[col$name]]
@@ -732,10 +765,10 @@ export_gate <- local({
           }
           if (
             !is.null(policy$statistic_significant_digits) &&
-              col$type == "double" &&
-              !rounded(column, policy$statistic_significant_digits)
+              col$type == "double"
           ) {
-            add("statistic_not_rounded", col)
+            detail <- not_rounded(column, policy$statistic_significant_digits)
+            if (!is.null(detail)) add("statistic_not_rounded", col, detail)
           }
         }
       }
@@ -1437,7 +1470,8 @@ export_gate <- local({
         f$rule,
         if (!is.na(f$file)) paste0(" file=", f$file),
         if (!is.na(f$column)) paste0(" column=", f$column),
-        if (!is.na(f$position)) paste0(" position=", f$position)
+        if (!is.na(f$position)) paste0(" position=", f$position),
+        if (!is.na(f$detail)) paste0(" detail=", f$detail)
       )
     }
     stop(structure(

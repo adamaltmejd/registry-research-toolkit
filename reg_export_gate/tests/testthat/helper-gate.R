@@ -177,7 +177,9 @@ finding_keys <- function(findings) {
   sort(vapply(
     findings,
     function(f) {
-      paste(key(f$file), key(f$column), key(f$position), f$rule, sep = "|")
+      paste(key(f$file), key(f$column), key(f$position), f$rule, key(f$detail),
+        sep = "|"
+      )
     },
     ""
   ))

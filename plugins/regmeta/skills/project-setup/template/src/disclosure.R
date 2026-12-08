@@ -29,18 +29,20 @@ key_state <- function() {
   paste(ck_keys_read(keys)$key_epoch[[1]], made)
 }
 
-# Perturbed person counts by `by`, from person-level rows: every published count comes
-# from here, `n_persons` with its check-only `n_true`, NA where either is below the
-# floor. The key file is made on the first run and gains keys for new persons; existing
-# keys never change, and a new key epoch is only ever the researcher's decision.
-perturbed_counts <- function(persons, by, id = "person_id") {
+# The cell keys for one disclosure step, from all the person-level rows it counts (each
+# table the step perturbs counts some of them). The key file is made on the
+# first run and gains keys for new persons; existing keys never change, and a new key
+# epoch is only ever the researcher's decision. Then it is read once, and the step
+# passes the table to each perturbed_counts() call: the key file holds every person the
+# project ever counted, and reading it per table is what makes a step slow.
+step_keys <- function(persons, id = "person_id") {
   keys <- Sys.getenv("REGMETA_KEYS")
   ids <- unique(persons[[id]])
-  key_state()
   if (file.exists(keys)) {
     added <- ck_keys_extend(ids, keys)
     if (added > 0) message("cell keys: added ", added, " persons")
   } else {
+    key_state() # stops if a key file that was made is gone
     message(
       "==== CELL KEYS: creating a new key file, epoch 1 (",
       keys,
@@ -49,7 +51,38 @@ perturbed_counts <- function(persons, by, id = "person_id") {
     ck_keys_create(ids, keys)
     writeLines(format(Sys.time(), tz = "UTC", usetz = TRUE), keys_made())
   }
+  ck_keys_read(keys)
+}
+
+# Perturbed person counts by `by`, from person-level rows and the step's keys
+# (step_keys()): every published count comes from here, `n_persons` with its check-only
+# `n_true`, NA where either is below the floor.
+perturbed_counts <- function(persons, by, keys, id = "person_id") {
   ck_perturb(persons, by, id, keys, MIN_CELL)
+}
+
+# `x` rounded to `digits` significant digits (the policy's: 4 in aggregates-min5) through
+# the export gate's own check: each finite value written with sprintf("%.*e") and read
+# back by C's strtod (through jsonlite, as the gate does: R's own parser misreads
+# extreme exponents), both in the C numeric locale. So every value it returns passes
+# `statistic_not_rounded` on any platform, where signif() can compute in long double and
+# land one unit in the last place off. NA stays NA; NaN and infinities are returned as
+# they are (the gate refuses NaN: a suppressed value is NA).
+round_statistic <- function(x, digits) {
+  x <- as.double(x)
+  at <- is.finite(x)
+  if (!any(at)) {
+    return(x)
+  }
+  numeric <- Sys.getlocale("LC_NUMERIC")
+  on.exit(suppressWarnings(Sys.setlocale("LC_NUMERIC", numeric)), add = TRUE)
+  suppressWarnings(Sys.setlocale("LC_NUMERIC", "C"))
+  text <- sprintf("%.*e", as.integer(digits) - 1L, x[at])
+  x[at] <- as.double(jsonlite::parse_json(
+    paste0("[", paste(text, collapse = ","), "]"),
+    simplifyVector = TRUE
+  ))
+  x
 }
 
 # Every disclosed result, bound into the schema's files. A result is a list of data

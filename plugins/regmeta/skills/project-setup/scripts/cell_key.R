@@ -19,6 +19,7 @@
 # Functions:
 #   ck_keys_create(ids, path, new_epoch = FALSE)  write the key file
 #   ck_keys_extend(ids, path)                     add keys for new persons
+#   ck_keys_read(path)                            the key file, read and checked
 #   ck_perturb(data, by, id, keys)                perturbed person counts
 #   ck_lookup(n_true, cell_key)                   the p-table's noise for given
 #                                                 true counts and cell keys
@@ -27,7 +28,7 @@
 # returned with every result (attribute "key_epoch"); the pipeline writes it to
 # the project's run record on MONA, never to the export.
 
-CELL_KEY_VERSION <- "0.3.0"
+CELL_KEY_VERSION <- "0.4.0"
 
 CK_MODULUS <- 2^26
 
@@ -233,7 +234,9 @@ ck_with_lock <- function(path, update) {
   update()
 }
 
-#' Read and check a key file: columns key_epoch, id, key.
+#' Read and check a key file: columns key_epoch, id, key. The table is marked
+#' (class "cell_keys") as read and checked here, so ck_perturb() can take it in place
+#' of the path: a step that perturbs many tables reads the key file once.
 ck_keys_read <- function(path) {
   if (!file.exists(path)) {
     ck_stop("cell_key_no_key_file", "no key file at the given path")
@@ -254,6 +257,7 @@ ck_keys_read <- function(path) {
   if (!ok) {
     ck_stop("cell_key_bad_key_file", "the key file is not a valid key file")
   }
+  class(keys) <- c("cell_keys", class(keys))
   keys
 }
 
@@ -385,9 +389,11 @@ ck_lookup <- function(n_true, cell_key, pt = ck_ptable()) {
 #'
 #' `data` holds one row per person and cell at least (duplicates are dropped:
 #' a cell counts distinct persons); `id` names its person-id column; `keys` is
-#' the key file's path. Returns one row per non-empty cell: the `by` columns,
-#' `n_true` (the true distinct persons, check-only: never published) and
-#' `n_persons` (perturbed; NA where it or `n_true` falls below
+#' the key file's path, or the table ck_keys_read() returned for it: a step that
+#' perturbs many tables reads the file once and passes the table to each call.
+#' The same keys give the same noise either way. Returns one row per non-empty
+#' cell: the `by` columns, `n_true` (the true distinct persons, check-only:
+#' never published) and `n_persons` (perturbed; NA where it or `n_true` falls below
 #' `min_cell_count`, both of which the gate refuses: a perturbed 0, and a true 1
 #' to 4 the p-table publishes as 5 or more). Attribute "key_epoch": write it to
 #' the run record.
@@ -404,7 +410,16 @@ ck_perturb <- function(data, by, id, keys, min_cell_count = 5L) {
   if (anyNA(ids)) {
     ck_stop("cell_key_bad_id", "a person id is missing")
   }
-  k <- ck_keys_read(keys)
+  k <- if (inherits(keys, "cell_keys")) {
+    keys
+  } else if (is.character(keys) && length(keys) == 1L) {
+    ck_keys_read(keys)
+  } else {
+    ck_stop(
+      "cell_key_bad_keys",
+      "keys must be the key file's path or the table ck_keys_read() returned"
+    )
+  }
   record_key <- k$key[match(ids, k$id)]
   missing <- length(unique(ids[is.na(record_key)]))
   if (missing > 0) {
