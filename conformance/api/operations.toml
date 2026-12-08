@@ -368,7 +368,7 @@ register list), provider (registers [{fqid, name, period}]), register \
 (name, description, period, tables [{fqid, name, role, implicit, timeless, \
 cadence, period, shared_release_days? (as on the table; an implicit table's only route)}], variables [{fqid, name, period}], unplaced [release names]), table \
 (name, description, register, role, implicit, timeless, cadence, spans \
-[Period], releases? [Release], shared_release_days? [{period, releases [name]}] (the days two primary releases share, when any; not on a steward), row_keys [{fqid, spelling, period}]), variable (name, \
+[Period], releases? [Release] (not on a steward), shared_release_days? [{period, releases [name]}] (the days two primary releases share, when any; on a steward too), row_keys [{fqid, spelling, period}]), variable (name, \
 optional description, register, period, sets/tags [{fqid, name}] when non-empty, \
 optional evidence {texts, source_only, spellings, statements, documents}), \
 set (name, optional description, register, ordered axes [{id, label}], \
