@@ -409,6 +409,12 @@ fn materialize(
             ),
         ));
         outcome.findings.extend(replaced(&at)?);
+        // A hop's files are named even when it delivers nothing: its days block, and
+        // the findings say which files lack the variable (#2613).
+        if hop.is_some() {
+            outcome.missing =
+                super::absent::files(scope, variable.id, &variable.pid, &wanted, &[], &lanes)?;
+        }
         return Ok(outcome);
     }
     let removed = reported_intervals(&gaps(&wanted, ordered.clone()), &wanted, &ordered);

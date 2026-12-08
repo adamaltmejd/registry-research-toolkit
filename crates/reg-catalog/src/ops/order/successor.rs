@@ -144,7 +144,11 @@ fn materialize(
         routed.iter().map(|s| s.table.id).collect()
     };
     let own = gaps(requested, tail.to_vec());
-    if !first && serving.is_empty() && !own.is_empty() {
+    // A later hop with no successor segment blocks; its files are still read, so the
+    // blocked days' missing files are named (#2613). That check's own findings would
+    // repeat the refusal.
+    let refused = !first && serving.is_empty() && !own.is_empty();
+    if refused {
         out.findings.push(refusal(
             scope,
             b,
@@ -152,7 +156,8 @@ fn materialize(
             "outside_availability",
             "The successor has no column that can be ordered over this period.",
         ));
-    } else if first || !routed.is_empty() {
+    }
+    if first || !routed.is_empty() {
         let part = Scope {
             serving: &routed,
             chain: &chain,
@@ -161,10 +166,12 @@ fn materialize(
             ..*scope
         };
         let checked = window::check(&part, b, current, Some(tail))?;
-        out.findings.extend(checked.findings);
         out.missing.extend(checked.missing);
-        out.entries.extend(checked.entries);
-        out.coding.extend(checked.coding);
+        if !refused {
+            out.findings.extend(checked.findings);
+            out.entries.extend(checked.entries);
+            out.coding.extend(checked.coding);
+        }
     }
     if !first {
         out.serving.extend(serving);

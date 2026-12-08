@@ -1495,7 +1495,7 @@ the order check's to state in its own tests; the rules that shape them:
   crossing a year boundary counts in each year it misses (COS ruling 2026-11-20,
   #2603). A file's period is named less the days the order delivers from another file
   or table, so a file overlapping one that has the variable names only the days nothing
-  delivers (#2617). A followed binding reads each hop's files through that hop: the
+  delivers, and overlapping periods read as one (#2617). A followed binding reads each hop's files through that hop: the
   days past a variable's end before its successor starts are the earlier hop's, in its
   tables; outside the source's chain a successor's table serves from its first to its
   last segment day, the table of its last day on through the hop's last requested day. A day of a later hop with no
