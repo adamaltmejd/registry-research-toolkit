@@ -154,7 +154,8 @@ fn run(command: &Command) -> Result<usize, Refusal> {
     }
 }
 
-/// One line per finding on stderr, for the reviewer: the rule, then where.
+/// One line per finding on stderr, for the reviewer: the rule, then where, then
+/// its detail.
 /// A finding never holds a value (`Finding`).
 fn print_findings(refusal: &Refusal) {
     let mut err = std::io::stderr().lock();
@@ -168,6 +169,9 @@ fn print_findings(refusal: &Refusal) {
         }
         if let Some(position) = f.position {
             let _ = write!(err, " position={position}");
+        }
+        if let Some(detail) = f.detail {
+            let _ = write!(err, " detail={detail}");
         }
         let _ = writeln!(err);
     }

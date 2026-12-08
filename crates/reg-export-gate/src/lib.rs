@@ -67,13 +67,17 @@ impl Code {
 
 /// One located finding. `file` and `column` are names the schema declares (or
 /// the receipt's); an undeclared file or column is located by its 1-based
-/// `position`, since its name is the author's and can be a value.
+/// `position`, since its name is the author's and can be a value. `detail` is a
+/// fixed token that narrows a rule, never a value: `one_ulp` on
+/// `statistic_not_rounded` when a refused value is one unit in the last place
+/// from its rounding.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Finding {
     pub file: Option<String>,
     pub column: Option<String>,
     pub position: Option<usize>,
     pub rule: &'static str,
+    pub detail: Option<&'static str>,
 }
 
 impl Finding {
@@ -83,6 +87,7 @@ impl Finding {
             column: None,
             position: None,
             rule,
+            detail: None,
         }
     }
 

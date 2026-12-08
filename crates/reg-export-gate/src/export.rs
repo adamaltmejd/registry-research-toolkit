@@ -426,6 +426,7 @@ struct ReportFinding<'a> {
     column: Option<&'a str>,
     position: Option<usize>,
     rule: &'a str,
+    detail: Option<&'a str>,
 }
 
 #[derive(Serialize)]
@@ -476,6 +477,7 @@ pub(crate) fn write_report(
                     column: f.column.as_deref(),
                     position: f.position,
                     rule: f.rule,
+                    detail: f.detail,
                 })
                 .collect()
         }),

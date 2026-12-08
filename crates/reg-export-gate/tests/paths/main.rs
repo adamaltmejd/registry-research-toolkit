@@ -53,6 +53,7 @@ fn output_named_like_the_diagnostics_folder_refuses() {
                     column: None,
                     position: None,
                     rule: "paths_overlap",
+                    detail: None,
                 }],
             }),
             "{name}"

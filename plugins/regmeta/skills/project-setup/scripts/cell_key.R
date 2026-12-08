@@ -18,7 +18,8 @@
 #
 # Functions:
 #   ck_keys_create(ids, path, new_epoch = FALSE)  write the key file
-#   ck_keys_extend(ids, path)                     add keys for new persons
+#   ck_keys_extend(ids, path)                     add keys for new persons; the keys
+#   ck_keys_read(path)                            the key file, read and checked
 #   ck_perturb(data, by, id, keys)                perturbed person counts
 #   ck_lookup(n_true, cell_key)                   the p-table's noise for given
 #                                                 true counts and cell keys
@@ -27,7 +28,7 @@
 # returned with every result (attribute "key_epoch"); the pipeline writes it to
 # the project's run record on MONA, never to the export.
 
-CELL_KEY_VERSION <- "0.3.0"
+CELL_KEY_VERSION <- "0.4.0"
 
 CK_MODULUS <- 2^26
 
@@ -190,29 +191,32 @@ ck_ids <- function(ids) {
 # 077, so mode 0600 before any content), read it back, and only then rename it
 # over the key file. Any warning or mismatch keeps the old file and refuses.
 # On Windows the umask has no effect: the folder's access rights apply.
+# Returns the table read back, which is now the key file's.
 ck_keys_write <- function(keys, path) {
   tmp <- tempfile("cell_key_", tmpdir = dirname(path), fileext = ".tmp")
   old_umask <- Sys.umask("077")
   on.exit(Sys.umask(old_umask), add = TRUE)
-  ok <- tryCatch(
+  back <- tryCatch(
     {
       withCallingHandlers(
         utils::write.csv(keys, tmp, row.names = FALSE),
         warning = function(w) stop(conditionMessage(w))
       )
       back <- ck_keys_read(tmp)
-      nrow(back) == nrow(keys) && identical(back$id, keys$id) &&
+      same <- nrow(back) == nrow(keys) && identical(back$id, keys$id) &&
         identical(back$key, as.integer(keys$key))
+      if (same) back
     },
-    error = function(e) FALSE
+    error = function(e) NULL
   )
-  if (!ok || !file.rename(tmp, path)) {
+  if (is.null(back) || !file.rename(tmp, path)) {
     unlink(tmp, expand = FALSE)
     ck_stop(
       "cell_key_write_failed",
       "could not write the key file; the previous key file is unchanged"
     )
   }
+  back
 }
 
 # One update of the key file at a time: a lock directory beside it, held from
@@ -233,7 +237,9 @@ ck_with_lock <- function(path, update) {
   update()
 }
 
-#' Read and check a key file: columns key_epoch, id, key.
+#' Read and check a key file: columns key_epoch, id, key. The table is marked
+#' (class "cell_keys") as read and checked here, so ck_perturb() can take it in place
+#' of the path: a step that perturbs many tables reads the key file once.
 ck_keys_read <- function(path) {
   if (!file.exists(path)) {
     ck_stop("cell_key_no_key_file", "no key file at the given path")
@@ -254,6 +260,7 @@ ck_keys_read <- function(path) {
   if (!ok) {
     ck_stop("cell_key_bad_key_file", "the key file is not a valid key file")
   }
+  class(keys) <- c("cell_keys", class(keys))
   keys
 }
 
@@ -284,20 +291,26 @@ ck_keys_create <- function(ids, path, new_epoch = FALSE) {
 }
 
 #' Add keys for persons in `ids` the key file lacks, in the same epoch.
-#' Existing keys never change, so earlier tables stay consistent.
+#' Existing keys never change, so earlier tables stay consistent. Returns,
+#' invisibly, the key file's table as ck_keys_read() gives it, with attribute
+#' "added" (the number of persons added): a step passes it to ck_perturb()
+#' without reading the file again.
 ck_keys_extend <- function(ids, path) {
   ids <- ck_ids(ids)
   ck_with_lock(path, function() {
     keys <- ck_keys_read(path)
     new <- setdiff(ids, keys$id)
     if (length(new) > 0) {
-      keys <- rbind(
-        keys,
-        data.frame(key_epoch = keys$key_epoch[[1]], id = new, key = ck_draw(length(new)))
+      keys <- ck_keys_write(
+        rbind(
+          keys,
+          data.frame(key_epoch = keys$key_epoch[[1]], id = new, key = ck_draw(length(new)))
+        ),
+        path
       )
-      ck_keys_write(keys, path)
     }
-    invisible(length(new))
+    attr(keys, "added") <- length(new)
+    invisible(keys)
   })
 }
 
@@ -385,9 +398,11 @@ ck_lookup <- function(n_true, cell_key, pt = ck_ptable()) {
 #'
 #' `data` holds one row per person and cell at least (duplicates are dropped:
 #' a cell counts distinct persons); `id` names its person-id column; `keys` is
-#' the key file's path. Returns one row per non-empty cell: the `by` columns,
-#' `n_true` (the true distinct persons, check-only: never published) and
-#' `n_persons` (perturbed; NA where it or `n_true` falls below
+#' the key file's path, or the table ck_keys_read() returned for it: a step that
+#' perturbs many tables reads the file once and passes the table to each call.
+#' The same keys give the same noise either way. Returns one row per non-empty
+#' cell: the `by` columns, `n_true` (the true distinct persons, check-only:
+#' never published) and `n_persons` (perturbed; NA where it or `n_true` falls below
 #' `min_cell_count`, both of which the gate refuses: a perturbed 0, and a true 1
 #' to 4 the p-table publishes as 5 or more). Attribute "key_epoch": write it to
 #' the run record.
@@ -404,7 +419,16 @@ ck_perturb <- function(data, by, id, keys, min_cell_count = 5L) {
   if (anyNA(ids)) {
     ck_stop("cell_key_bad_id", "a person id is missing")
   }
-  k <- ck_keys_read(keys)
+  k <- if (inherits(keys, "cell_keys")) {
+    keys
+  } else if (is.character(keys) && length(keys) == 1L) {
+    ck_keys_read(keys)
+  } else {
+    ck_stop(
+      "cell_key_bad_keys",
+      "keys must be the key file's path or the table ck_keys_read() returned"
+    )
+  }
   record_key <- k$key[match(ids, k$id)]
   missing <- length(unique(ids[is.na(record_key)]))
   if (missing > 0) {

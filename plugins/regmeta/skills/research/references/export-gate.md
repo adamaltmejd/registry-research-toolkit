@@ -72,14 +72,20 @@ the staging writer, in this order:
    `n_true - k_true` is 1 to 4.
 2. **Perturb.** Every published count is a person count, `n_persons` in all four files,
    and comes from `ck_perturb()` in [cell_key.R](../../project-setup/scripts/cell_key.R) (through
-   `perturbed_counts()`), from the persons behind the cell, never from a computed count.
+   `perturbed_counts()`, with the keys `step_keys()` reads once for the step), from the
+   persons behind the cell, never from a computed count.
    It returns `n_true` (true, check-only) and the perturbed `n_persons`, already `NA`
    where either is below the floor. Publish no other count, in any file: a model's rows
    or person-years have no column in the default schema, and are never written as a
    `statistics.parquet` value either (the gate cannot tell a count from a mean there,
    so it would pass). An exact count beside a perturbed one undoes its noise. A share is one `counts.parquet` row per outcome
    category, each perturbed, never a ratio.
-3. **Round** every `double` statistic to 4 significant digits (`signif(x, 4)`).
+3. **Round** every `double` statistic to 4 significant digits with
+   `round_statistic(x, 4)` (`src/disclosure.R`). It rounds through the gate's own check
+   (`sprintf("%.*e")` read back by C's `strtod`), so its values pass on every platform.
+   Never `signif()`: on MONA's Windows R it can land one unit in the last place off, which
+   the gate refuses as `statistic_not_rounded` (with `detail=one_ulp` in a gate after
+   0.7.0).
 
 `n_true` and `k_true` stay true and unperturbed: the gate tests them and never exports
 them.
@@ -103,7 +109,7 @@ writes the file with mode 0600, which a folder's inherited access rights (a defa
 ACL, Windows permissions) can override. The keys come from a cryptographic generator, the `openssl` R package, which
 also checks the p-table's SHA-256: it is the helper's one package requirement on every R
 version (install it on MONA from the configured repository; without it the helper
-refuses as `cell_key_openssl_missing`). Nobody runs a key script: `perturbed_counts()`
+refuses as `cell_key_openssl_missing`). Nobody runs a key script: `step_keys()`
 in `src/disclosure.R` creates the key file on the first run (key epoch 1) and adds keys
 for persons it lacks, in the same epoch; existing keys never change. A new epoch
 (`ck_keys_create(..., new_epoch = TRUE)`) replaces every key, so a table published
@@ -256,7 +262,10 @@ refuses a value shaped like a personnummer in any string, integer, date or the
 whole-number part of a double (`backstop`, `identifier_pattern`). Under a policy that
 sets them, a statistic resting on too small a support is `disclosure`
 (`statistic_support_too_small`), and a `double` statistic with more significant digits
-than allowed is `disclosure` (`statistic_not_rounded`): round it before writing.
+than allowed is `disclosure` (`statistic_not_rounded`): round it with `round_statistic()`
+before writing. From a gate after 0.7.0, the finding's `detail=one_ulp` says a value
+is one unit in the last place from its rounding: most likely rounded in another precision
+(`signif()`), or not rounded at all.
 
 ## Preflight
 

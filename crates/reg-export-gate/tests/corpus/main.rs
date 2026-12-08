@@ -44,6 +44,7 @@ fn json_finding(f: &Value) -> Finding {
             .map(|p| usize::try_from(p).expect("a position")),
         // Leaked once per distinct rule string read: a test process.
         rule: Box::leak(text("rule").unwrap_or_default().into_boxed_str()),
+        detail: text("detail").map(|d| &*Box::leak(d.into_boxed_str())),
     }
 }
 
@@ -99,7 +100,15 @@ fn holds(haystack: &[u8], needle: &[u8]) -> bool {
 
 /// Finding order is not part of the contract (the R runner sorts too).
 fn sorted(mut findings: Vec<Finding>) -> Vec<Finding> {
-    findings.sort_by_key(|f| (f.file.clone(), f.column.clone(), f.position, f.rule));
+    findings.sort_by_key(|f| {
+        (
+            f.file.clone(),
+            f.column.clone(),
+            f.position,
+            f.rule,
+            f.detail,
+        )
+    });
     findings
 }
 
@@ -666,7 +675,7 @@ fn expect_case(name: &str, case_dir: &Path, case: &Value) -> Vec<String> {
                 fs.iter().all(|f| {
                     f.as_object().is_some_and(|f| {
                         f.keys().map(String::as_str).collect::<BTreeSet<_>>()
-                            == BTreeSet::from(["column", "file", "position", "rule"])
+                            == BTreeSet::from(["column", "detail", "file", "position", "rule"])
                     })
                 })
             }),

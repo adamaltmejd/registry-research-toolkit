@@ -355,7 +355,10 @@ output. In order:
    dimension is an ordinary value. Under a policy with the optional fields, a non-null
    `statistic` resting on a support below `statistic_min_support` is
    `statistic_support_too_small`, and a `double` statistic not rounded to
-   `statistic_significant_digits` is `statistic_not_rounded`.
+   `statistic_significant_digits` is `statistic_not_rounded`. Its `detail` is
+   `one_ulp` when a refused value is one unit in the last place from its rounding: most
+   likely a rounding computed in another precision (`signif()` in 80-bit long double, say),
+   though a value never rounded can land there too (#2759).
 
    With check-only columns, the rules also test the truth:
    - A non-null count whose `units` is null is `unsupported_count`. Units below
@@ -530,8 +533,9 @@ of the JSON files as read.
 Reports, logs and diagnostics go in a `.diagnostics/` folder beside the output folder
 and are never exported. The MONA check writes one,
 `.diagnostics/export_gate_report.json`: the gate version, `result` (`pass` or
-`refused`), `code` and `findings` (`file`, `column`, `position`, `rule`, each but `rule`
-null where it does not apply). On a pass the review goes beside it ("Review").
+`refused`), `code` and `findings` (`file`, `column`, `position`, `rule`, `detail`, each
+but `rule` null where it does not apply; `detail` is a fixed token, never a value). On a
+pass the review goes beside it ("Review").
 
 ### Review
 
@@ -726,10 +730,10 @@ version.
   removed only where staging resolves and `.diagnostics` is not a link and lies neither
   in nor around staging or the output, the Rust gate's rule: so no report on
   `staging_missing`, as in Rust.
-- **No values in output.** Rules, schema file and column names and positions only. An
-  unexpected R error is reported by its condition class, and an R warning refuses
-  (`internal_warning`) rather than printing, since R and Arrow messages can quote a
-  value.
+- **No values in output.** Rules, schema file and column names, positions and fixed
+  details only. An unexpected R error is reported by its condition class, and an R
+  warning refuses (`internal_warning`) rather than printing, since R and Arrow messages
+  can quote a value.
 
 ## Case corpus
 
@@ -772,7 +776,7 @@ version.
   such as 4 appear in any file by chance, so only distinctive values can be checked
   this way.
 - `expect`: `{"result": "pass"}`, or
-  `{"result": "refused", "code", "findings": [{"file", "column", "position", "rule"}]}`
+  `{"result": "refused", "code", "findings": [{"file", "column", "position", "rule", "detail"}]}`
   (an absent key is null) with `"output": "unchanged"` when the output folder is not the
   gate's to clear. A pass with a `baseline` also gives
   `"review": {"baseline": {"verified", "same_schema", "same_policy"}, "files": [...]}`:

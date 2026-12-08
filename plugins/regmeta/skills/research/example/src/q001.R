@@ -18,22 +18,23 @@ income_by_sex <- function(lisa) {
 }
 
 # The disclosure stage for this question: suppress, perturb, round.
-# `keys` is the pipeline's `cell_keys` target, taken only as a dependency: a new key
-# epoch or key file runs this step again.
-disclose_income_by_sex <- function(persons, keys) {
+# `cell_keys` is the pipeline's target, taken only as a dependency: a new key epoch or
+# key file runs this step again. The step reads the keys once, for all its tables.
+disclose_income_by_sex <- function(persons, cell_keys) {
   by <- c("year", "group_1")
-  counts <- perturbed_counts(persons, by)
+  keys <- step_keys(persons)
+  counts <- perturbed_counts(persons, by, keys)
   counts$table <- "income_by_sex"
 
   # A mean rests on the persons with a value, so its support is counted on them.
   valued <- persons[!is.na(persons$income), ]
-  stats <- perturbed_counts(valued, by)
+  stats <- perturbed_counts(valued, by, keys)
   means <- aggregate(income ~ year + group_1, valued, mean)
   stats <- merge(stats, means, by = by, all.x = TRUE, sort = TRUE)
   stats$value <- ifelse(
     stats$n_true < MIN_CELL,
     NA_real_,
-    signif(stats$income, 4)
+    round_statistic(stats$income, 4)
   )
   stats$table <- "income_by_sex"
   stats$statistic <- "mean_disposable_income"

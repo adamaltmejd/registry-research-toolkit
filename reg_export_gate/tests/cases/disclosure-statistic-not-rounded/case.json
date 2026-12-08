@@ -1,5 +1,5 @@
 {
-  "description": "A decile one unit in the last place above 0.123 (bits 0x3fbf7ced916872b1) refuses: it prints as 0.123 to 3 significant digits but is not that decimal's double, so its low bits carry information.",
+  "description": "A decile one unit in the last place above 0.123 (bits 0x3fbf7ced916872b1) refuses with detail one_ulp: it prints as 0.123 to 3 significant digits but is not that decimal's double, so its low bits carry information, as a rounding computed in another precision leaves them. Beside it, a decile left unrounded (0.12345) refuses with no detail.",
   "schema": "../../../schemas/mock-stats.schema.json",
   "policy": "../../../schemas/mock-stats.policy.json",
   "candidate": {
@@ -188,7 +188,7 @@
           "name": "p60",
           "type": "double",
           "values": [
-            null
+            0.12345
           ]
         },
         {
@@ -222,6 +222,12 @@
       {
         "file": "deciles.parquet",
         "column": "p50",
+        "rule": "statistic_not_rounded",
+        "detail": "one_ulp"
+      },
+      {
+        "file": "deciles.parquet",
+        "column": "p60",
         "rule": "statistic_not_rounded"
       }
     ]

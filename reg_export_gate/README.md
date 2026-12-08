@@ -156,6 +156,10 @@ declare is never named, since its name could be data; it is shown by position in
 `extra_file position=1` is the first entry of `staging\` sorted by bytes (dots and
 digits, then capitals, then lowercase),
 `extra_column file=summary_by_year.parquet position=3` the file's third column.
+`statistic_not_rounded ... detail=one_ulp` means a value is one unit in the last place
+from its rounding: most likely the pipeline rounded it, but in another precision than the
+gate's check (`signif()` can, on some platforms); a value never rounded can land there too. Round through the gate's own round trip instead: the
+project template's `round_statistic()` (`src/disclosure.R`).
 
   | Code         | Meaning and what to do                                                                                                     |
   | ------------ | -------------------------------------------------------------------------------------------------------------------------- |
