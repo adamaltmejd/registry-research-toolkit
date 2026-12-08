@@ -25,6 +25,13 @@ git fetch origin main
 git worktree add -b <branch> /work/registry-research-toolkit/.claude/worktrees/<name> origin/main
 ```
 
+Start the pane in the worktree, or the agent opens in the home folder: it asks for trust
+there and loads none of the repo's settings.
+
+```sh
+rex window new <name> -c /work/registry-research-toolkit/.claude/worktrees/<name> -- <agent command>
+```
+
 - Brief with a self-contained prompt; when it is long, write it to
   `/work/registry-research-toolkit/.local/briefs/<name>.md` and brief by that path. The brief names the
   worktree, the branch and the push command (`git push -u origin HEAD:<branch>`).
