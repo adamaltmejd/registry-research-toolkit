@@ -121,12 +121,12 @@ fn fetch_saves_every_page_after_a_rate_limit() {
     assert_eq!(saved, expected);
 }
 
-/// Answers three calls: the login redirect, or an echo of the Access headers for a
+/// Answers four calls: the login redirect, or an echo of the credential headers for a
 /// credentialed call. Returns the request headers seen, lowercased.
 fn access_stub(listener: TcpListener) -> std::thread::JoinHandle<Vec<String>> {
     std::thread::spawn(move || {
         let mut seen = Vec::new();
-        for _ in 0..3 {
+        for _ in 0..4 {
             // A deadline, so a client that never connects fails the test instead of hanging it.
             let deadline = std::time::Instant::now() + std::time::Duration::from_secs(20);
             let mut stream = loop {
@@ -157,7 +157,10 @@ fn access_stub(listener: TcpListener) -> std::thread::JoinHandle<Vec<String>> {
             // misbehaving endpoint might; any other call meets the login redirect.
             let echo: String = headers
                 .lines()
-                .filter(|l| l.to_ascii_lowercase().starts_with("cf-access-"))
+                .filter(|l| {
+                    let l = l.to_ascii_lowercase();
+                    l.starts_with("cf-access-") || l.starts_with("authorization:")
+                })
                 .collect::<Vec<_>>()
                 .join("\n");
             if echo.is_empty() {
@@ -181,11 +184,12 @@ fn access_stub(listener: TcpListener) -> std::thread::JoinHandle<Vec<String>> {
     })
 }
 
-/// A steward behind Cloudflare Access: the call carries both Access headers only to the
-/// host `CF_ACCESS_HOST` names, and a call that meets the login redirect is refused as
-/// `access_required`, and a reply that echoes the credentials back is printed with them redacted. A token for plain http to a remote host
-/// (even one hidden behind a loopback prefix in the user-info) is refused before any
-/// request. A regression that sends the token to another host, drops the headers,
+/// A steward behind a sign-in: the call carries both Access headers, or the password as
+/// `Authorization: Bearer`, only to the host `STEWARD_HOST` names; a call that meets the
+/// login redirect is refused as `access_required`, and a reply that echoes the credential
+/// back is printed with it redacted. A token for plain http to a remote host (even one
+/// hidden behind a loopback prefix in the user-info) is refused before any request. A
+/// regression that sends a credential to another host, drops or misnames its headers,
 /// follows the redirect, trusts the URL prefix or echoes the secret fails here.
 #[test]
 fn fetch_sends_access_headers_only_to_the_steward() {
@@ -197,7 +201,7 @@ fn fetch_sends_access_headers_only_to_the_steward() {
     std::fs::create_dir_all(&dir).expect("a directory");
     let project = dir.join("project.json");
     std::fs::write(&project, "{}").expect("the project");
-    let run = |catalog: &str, token_host: Option<&str>| {
+    let run = |catalog: &str, host: Option<&str>, password: bool| {
         let mut command = Command::new(env!("CARGO_BIN_EXE_reg-mock"));
         command
             .args([
@@ -213,24 +217,35 @@ fn fetch_sends_access_headers_only_to_the_steward() {
             .arg(&dir)
             .env_remove("CF_ACCESS_CLIENT_ID")
             .env_remove("CF_ACCESS_CLIENT_SECRET")
-            .env_remove("CF_ACCESS_HOST");
-        if let Some(host) = token_host {
-            command
-                .env("CF_ACCESS_CLIENT_ID", "id-123.access")
-                .env("CF_ACCESS_CLIENT_SECRET", "s3cret-value")
-                .env("CF_ACCESS_HOST", host);
+            .env_remove("STEWARD_PASSWORD")
+            .env_remove("STEWARD_HOST");
+        if let Some(host) = host {
+            command.env("STEWARD_HOST", host);
+            if password {
+                command.env("STEWARD_PASSWORD", "pa55-value");
+            } else {
+                command
+                    .env("CF_ACCESS_CLIENT_ID", "id-123.access")
+                    .env("CF_ACCESS_CLIENT_SECRET", "s3cret-value");
+            }
         }
         command.output().expect("runs")
     };
-    let without = run(&url, None);
-    let other_host = run(&url, Some("steward.example"));
-    let steward = run(&url, Some("127.0.0.1"));
-    let userinfo = run("http://127.0.0.1@evil.example/mcp", Some("evil.example"));
+    let without = run(&url, None, false);
+    let other_host = run(&url, Some("steward.example"), false);
+    let steward = run(&url, Some("127.0.0.1"), false);
+    let password = run(&url, Some("127.0.0.1"), true);
+    let userinfo = run(
+        "http://127.0.0.1@evil.example/mcp",
+        Some("evil.example"),
+        false,
+    );
     let seen = seen.join().expect("the stub");
     assert!(!seen[0].contains("cf-access-client"));
     assert!(!seen[1].contains("cf-access-client"));
     assert!(seen[2].contains("cf-access-client-id: id-123.access\r\n"));
     assert!(seen[2].contains("cf-access-client-secret: s3cret-value\r\n"));
+    assert!(seen[3].contains("authorization: bearer pa55-value\r\n"));
     for run in [without, other_host] {
         assert_eq!(run.status.code(), Some(2));
         let stderr = String::from_utf8_lossy(&run.stderr);
@@ -244,6 +259,11 @@ fn fetch_sends_access_headers_only_to_the_steward() {
     );
     assert!(stderr.contains("[redacted]"), "{stderr}");
     assert!(!stderr.contains("s3cret-value") && !stderr.contains("id-123.access"));
+    let stderr = String::from_utf8_lossy(&password.stderr);
+    assert!(
+        stderr.contains("[redacted]") && !stderr.contains("pa55-value"),
+        "{stderr}"
+    );
     assert_eq!(userinfo.status.code(), Some(2));
     let stderr = String::from_utf8_lossy(&userinfo.stderr);
     assert!(

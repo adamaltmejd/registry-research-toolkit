@@ -104,18 +104,21 @@ the fetch with the server's `catalog_mismatch`; fetch has no check of its own.
   The hosted rate limit (60 calls, then one a second) answers 429 with `Retry-After`,
   which fetch waits out, up to 30 times a call. #2448 would fold the values calls
   into one.
-- **Cloudflare Access** (#2569): `CF_ACCESS_CLIENT_ID`, `CF_ACCESS_CLIENT_SECRET` and
-  `CF_ACCESS_HOST` (the steward's host name) are environment variables, not flags, to
-  keep the secret out of shell history. Every call to the URL whose parsed host equals
-  `CF_ACCESS_HOST` carries the pair as `CF-Access-Client-Id` and
-  `CF-Access-Client-Secret`; a fetch from the same shell to any other host (the public
-  catalog) sends nothing. The token goes only over https, or to a loopback host reached
+- **Steward sign-in** (#2569): a steward behind Cloudflare Access takes a service token,
+  `CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET`; a steward behind a password takes
+  `STEWARD_PASSWORD`. `STEWARD_HOST` names the steward's host. They are environment
+  variables, not flags, to keep the secret out of shell history; setting both kinds is
+  refused. Every call to the URL whose parsed host equals `STEWARD_HOST` carries the pair
+  as `CF-Access-Client-Id` and `CF-Access-Client-Secret`, or the password as
+  `Authorization: Bearer`; a fetch from the same shell to any other host (the public
+  catalog) sends nothing. The credential goes only over https, or to a loopback host reached
   directly (no proxy from the environment), and never with user-info in the URL: any
   other case is refused as `access_credentials` before a request. Redirects are not
-  followed. Both values are removed from every refusal before it prints, raw and
-  JSON-escaped. A reply is refused as `access_required` only on Access evidence (a
-  redirect to `*.cloudflareaccess.com`, a `cf-access-*` response header, or a 403 to a
-  credentialed call); any other non-JSON reply stays `catalog_unreadable`.
+  followed. Every secret value is removed from every refusal before it prints, raw and
+  JSON-escaped. A reply is refused as `access_required` only on sign-in evidence (a
+  redirect to `*.cloudflareaccess.com`, a `cf-access-*` response header, a 403 to a
+  credentialed call, or a 401 with `www-authenticate`); any other non-JSON reply stays
+  `catalog_unreadable`.
 - **Order file** (#2679): with `--order-file FILE` (mode `materialize` only, a usage
   error otherwise), fetch also writes the order answer's `data` to `FILE`, the order file
   a steward's extract runner reads, once the answers are saved and checked. The saved
@@ -132,8 +135,8 @@ the fetch with the server's `catalog_mismatch`; fetch has no check of its own.
   then one per error-level item of its `issues` (`project_invalid`) or `findings`
   (`order_blocked`), at its project path; `network` for a failed request;
   `catalog_unreadable` for a reply that is not a tool result (a wrong URL, a proxy's
-  page); `access_required` for an Access refusal (above); `access_credentials` for a half-set,
-  malformed or unsendable token.
+  page); `access_required` for a sign-in refusal (above); `access_credentials` for a half-set,
+  doubled, malformed or unsendable credential.
 
 ## Compile
 

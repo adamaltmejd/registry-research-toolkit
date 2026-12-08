@@ -74,18 +74,25 @@ and `name`, and `order_instructions` when the steward has written them (how a re
 hands in an order: follow them when the project's order goes in);
 `data.steward_config.spaces` lists its databases, and `data.reg_meta_version` its
 release. Anything else is not a steward deployment: a `Not found` (the global catalog
-answers that), an HTML page, or a redirect or `403` (sign-in, below). Tell the user the
+answers that), an HTML page, or a redirect, `401` or `403` (sign-in, below). Tell the user the
 steward's `name` and release before adding it.
 
-For a steward behind a sign-in, send the token's two headers from the environment that
-holds it (below), never with the values typed. The URL comes from `CF_ACCESS_HOST`, so
-the token goes only to its own host, and the headers go on standard input, so the secret
-is not in curl's argument list:
+For a steward behind a sign-in, send the credential's headers from the environment that
+holds it (below), never with the values typed. The URL comes from `STEWARD_HOST`, so the
+credential goes only to its own host, and the headers go on standard input, so the
+secret is not in curl's argument list. With a password:
+
+```bash
+printf 'Authorization: Bearer %s\n' "$STEWARD_PASSWORD" |
+  curl -sS -H @- "https://$STEWARD_HOST/api/context"
+```
+
+With an Access service token:
 
 ```bash
 printf 'CF-Access-Client-Id: %s\nCF-Access-Client-Secret: %s\n' \
   "$CF_ACCESS_CLIENT_ID" "$CF_ACCESS_CLIENT_SECRET" |
-  curl -sS -H @- "https://$CF_ACCESS_HOST/api/context"
+  curl -sS -H @- "https://$STEWARD_HOST/api/context"
 ```
 
 ## Adding it to the project
@@ -142,29 +149,40 @@ project.
 
 ## Stewards behind a sign-in
 
-Some stewards protect their deployment with Cloudflare Access. `/api/context` then
-answers a redirect to a `cloudflareaccess.com` sign-in page, or `403`, instead of JSON.
-The user must ask the steward for access to its catalog for an agent: a Cloudflare
-Access service token (a client id and a client secret).
+Some stewards protect their deployment. `/api/context` then answers instead of JSON:
 
-The token is the user's secret: it is never committed, and the agent never asks for its
-value or reads the file that holds it. It belongs to this project's steward only, so it
-lives in the project, not in the user's shell profile: with two protected stewards,
-a profile-wide token would be sent to the wrong one. The user keeps it in a file at the
-project root that Git ignores, `.envrc` (add the line `.envrc` to `.gitignore` and
-commit that first):
+- **A password**: `401`, and a browser shows the site's sign-in page, which keeps the
+  browser signed in for 30 days. The user asks the steward for the site's password; an
+  agent and `reg-mock` send it as `Authorization: Bearer`.
+- **Cloudflare Access**: a redirect to a `cloudflareaccess.com` sign-in page, or `403`.
+  The user asks the steward for a Cloudflare Access service token for an agent (a client
+  id and a client secret).
+
+The credential is the user's secret: it is never committed, and the agent never asks
+for its value or reads the file that holds it. It belongs to this project's steward
+only, so it lives in the project, not in the user's shell profile: with two protected
+stewards, a profile-wide credential would be sent to the wrong one. The user keeps it in
+a file at the project root that Git ignores, `.envrc` (add the line `.envrc` to
+`.gitignore` and commit that first). With a password:
 
 ```sh
-export CF_ACCESS_HOST=<steward-host>
+export STEWARD_HOST=<steward-host>
+export STEWARD_PASSWORD=<password>
+```
+
+With an Access service token:
+
+```sh
+export STEWARD_HOST=<steward-host>
 export CF_ACCESS_CLIENT_ID=<client id>
 export CF_ACCESS_CLIENT_SECRET=<client secret>
 ```
 
-and loads it only for the agent it starts in the project: `direnv` does that on entering
-the folder and unloads it on leaving; by hand, start the agent in a subshell so the
-token ends with it, `(set -a; . ./.envrc; exec claude)` (or `exec codex`). The
-project's server reads the pair from that environment; `reg-mock fetch` reads all
-three (`mock-data` skill). In `.mcp.json`:
+The user loads it only for the agent they start in the project: `direnv` does that on
+entering the folder and unloads it on leaving; by hand, start the agent in a subshell so
+the credential ends with it, `(set -a; . ./.envrc; exec claude)` (or `exec codex`). The
+project's server reads the credential from that environment; `reg-mock fetch` reads it
+and `STEWARD_HOST` (`mock-data` skill). In `.mcp.json`, with a password:
 
 ```json
 {
@@ -172,17 +190,19 @@ three (`mock-data` skill). In `.mcp.json`:
     "steward-catalog": {
       "type": "http",
       "url": "https://<steward-host>/mcp",
-      "headers": {
-        "CF-Access-Client-Id": "${CF_ACCESS_CLIENT_ID}",
-        "CF-Access-Client-Secret": "${CF_ACCESS_CLIENT_SECRET}"
-      }
+      "headers": { "Authorization": "Bearer ${STEWARD_PASSWORD}" }
     }
   }
 }
 ```
 
-In Codex's `.codex/config.toml`, the same server takes
-`env_http_headers = { "CF-Access-Client-Id" = "CF_ACCESS_CLIENT_ID", "CF-Access-Client-Secret" = "CF_ACCESS_CLIENT_SECRET" }`.
+and with an Access service token, `"headers"` is
+`{ "CF-Access-Client-Id": "${CF_ACCESS_CLIENT_ID}", "CF-Access-Client-Secret": "${CF_ACCESS_CLIENT_SECRET}" }`.
 
-Without a token, the user can still browse the steward's site in a signed-in browser,
-but the agent cannot use its catalog.
+In Codex's `.codex/config.toml`, the same server takes
+`bearer_token_env_var = "STEWARD_PASSWORD"` with a password, and
+`env_http_headers = { "CF-Access-Client-Id" = "CF_ACCESS_CLIENT_ID", "CF-Access-Client-Secret" = "CF_ACCESS_CLIENT_SECRET" }`
+with a token.
+
+Without the credential, the user can still browse the steward's site in a browser where
+they have signed in, but the agent cannot use its catalog.

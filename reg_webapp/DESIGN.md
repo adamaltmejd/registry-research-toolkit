@@ -405,6 +405,10 @@ lists its inputs and an example call.
   cache, `/api/context`, hosted MCP). It deploys a holdings release by tag, so rollback
   is a redeploy of an older tag. `access: cloudflare-access` serves a host behind
   Cloudflare Access: the probes send a service token, and the cache probe is skipped.
+  `access: password` serves a host behind one shared password (Site password, below):
+  each deploy uploads the caller's `SITE_PASSWORD` secret to the worker, the probes
+  send it, a probe without it must get 401 on every kind of path, and one signs in
+  through the sign-in page.
   `dry_run` builds and runs the image and stops there.
 - `steward-bump.yml`: when a newer `reg_meta/v*` release exists, re-locks the curation
   against its base, refreshes the config's `[pins]` digests (`reg-build pin`, which adds
@@ -508,7 +512,59 @@ conformance suite).
   `flyctl secrets set REG_META_EDGE_TOKEN=…`) to one new value. Between the two, the
   edge gets 403; set the worker right after the Fly secret (which restarts the machine).
 - **Not auth.** It proves a request came through the worker, nothing about the person.
-  Who may use a private steward site is Cloudflare Access's decision, at the edge.
+  Who may use a private steward site is decided at the edge: Cloudflare Access, or the
+  site password (below).
+
+## Site password (`edge/src/index.ts`, `edge/src/site_password.ts`)
+
+A steward with more users than Cloudflare Access's free plan seats (50 per account,
+shared by every Access site; SWECOV has about 130 participants, maintainer 2026-12-08)
+puts its site behind one shared password instead (`access: password` in
+`steward-deploy.yml`). The deploy sets the worker's `ACCESS` to `password`, so the mode
+follows the input, and refuses a wrangler config without `"run_worker_first": true`:
+every path, the SPA shell and its assets included, runs the worker, which then requires
+the password before anything else.
+
+- **Two credentials.** `Authorization: Bearer <password>` for MCP clients, scripts and
+  `reg-mock`, or the session cookie the sign-in page sets for a browser. There is no
+  Basic auth: the browser's own prompt would cover the page.
+- **The sign-in page.** A navigation without either (`Sec-Fetch-Mode: navigate`, or an
+  `Accept` naming `text/html`) gets a `no-store` 401 HTML page with one password field
+  (and the host as a hidden, read-only user name, so a password manager saves the pair),
+  and no `WWW-Authenticate`. Any other request gets a bare 401 with
+  `WWW-Authenticate: Bearer`, which `reg-mock` reads as sign-in evidence. The page
+  renders on its own, with the SPA's tokens inline; the SPA's fonts sit behind the
+  password, so its type falls back to the system face.
+- **Signing in.** The form POSTs to `/__login`, a path the worker keeps for itself. It
+  must be same-origin (`Sec-Fetch-Site`, or `Origin` where a client sends no
+  `Sec-Fetch-Site`), so another site cannot sign a visitor in. A right password sets
+  `__Host-site_session` (`Secure; HttpOnly; SameSite=Lax; Path=/`, 30 days) and answers
+  303 to `next`, a path on the same site (one leading `/`, never `//` or `/\`, else `/`):
+  no open redirect. A wrong one answers the page again, 401, with the error; a GET of
+  `/__login` (a reload of that page) goes on to `next`.
+- **The session.** The cookie is the expiry and an HMAC-SHA256 of it keyed by the
+  password, checked in constant time and then against the clock. Rotating the password
+  ends every session; nothing else can end one early (there is no sign-out).
+- **Fail closed.** With `ACCESS` at `password` and no `SITE_PASSWORD` secret, every
+  request gets a `no-store` 503, never the open site.
+- **It stays at the edge.** The worker deletes `Authorization` and its own cookie (only
+  that one) before it forwards, so the origin and the zone cache never see either, and
+  the `/api/*` cache works as on a public site. What goes back to the browser says
+  `private` where the origin or the assets said `public`, so a shared cache in between
+  (a proxy) cannot replay it to someone without the password.
+- **Constant time, no rate limit.** The password is SHA-256 hashed on both sides and
+  compared with `timingSafeEqual`. Nothing limits guesses at `/__login` or with a Bearer
+  header, so the password is a long generated one, not a word, of printable ASCII
+  without spaces (what a Bearer header and `reg-mock` carry).
+- **One secret, in the steward repository.** `SITE_PASSWORD` is an Actions secret there;
+  `steward-deploy.yml` uploads it with each deploy (`wrangler deploy --secrets-file`), so
+  rotation is a new secret value and a redeploy. It names no person and cannot be
+  revoked for one: anyone who should lose access needs a new password for everyone.
+- **Deploy probes.** Without the password, `/`, `/index.html`, the `.wasm`,
+  `/api/context` and `/mcp` answer 401, and a navigation to `/` gets the sign-in page
+  without `WWW-Authenticate`; a POST of the password to `/__login` sets the cookie, and
+  `/` with it answers 200. Before the deploy, the config must parse with
+  `assets.run_worker_first` set to `true` (whole-line `//` comments only).
 
 ## Cost protection (`crates/reg-meta/src/limit.rs`)
 
