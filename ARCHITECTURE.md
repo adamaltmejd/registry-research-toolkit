@@ -326,7 +326,7 @@ run by hand, not by the gate or CI.
   | conformance (`scripts/gate.sh rust`) | 30 s  | 9 min  | Session-built artifacts, then data-driven HTTP, MCP, order and validate cases against the Rust server; shares the `rust` job. |
   | frontend (`bun run test`)            | 15 s  | 6 min  | Pure-TS shell and utility contracts in jsdom. The CI job also installs, builds WASM, type-checks, lints and builds.           |
   | flows (`scripts/gate.sh flows`)      | —     | 6 min  | Production-build smoke and seven agent-browser user journeys; the job also builds the Rust server, WASM and the fixtures.     |
-  | runner (`reg-run`, designed)         | 20 s  | 9 min  | A synthetic project in real local git, socket requests, a subprocess job and the real gate: over the 10 s `crates/` budget, so its own suite outside `cargo test --workspace`, run in the `rust` job beside conformance. |
+  | runner (`reg-run`, designed)         | 20 s  | 9 min  | Real local git, sockets, a subprocess job and the real gate; its own step, sharing the `rust` job. |
 
 One verification gate cuts across the tiers. It is named G0 so it is not confused with
 the tiers. G1 and G2 (the byte-for-byte differential harness against the previous

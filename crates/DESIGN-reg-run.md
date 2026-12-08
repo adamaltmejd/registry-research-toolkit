@@ -31,9 +31,9 @@ platform, deleting server mode) is in that note and in
   manages.
 - **Agents never run on a data server.** They run in the agent box on the researcher's
   laptop and reach the server only through the agent API. No shell, ssh or file access.
-- **Unreviewed output never reaches an agent**: no output file, log, error message,
-  true figure, gate finding or screenshot. A human approves every release, and the
-  bytes released are the bytes reviewed.
+- **Unreviewed output never reaches an agent or an external service**: no output file,
+  log, error message, true figure, gate finding or screenshot. A human approves every
+  release, and the bytes released are the bytes reviewed.
 - **Threat model: accidents and steering, not a hostile agent.** Nothing an agent
   receives automatically can carry a value. A run's status is a few bits an agent could
   in principle steer; there is no defence against deliberate extraction through them.
@@ -42,13 +42,14 @@ platform, deleting server mode) is in that note and in
 
 ## Shape
 
-- **One crate, library and binary,** in the workspace like `reg-mock`. Its contracts
-  (`runner.toml`, the server config, run and approval records, the agent API) are
-  closed serde types (`deny_unknown_fields`); the small leaves they need already live in
-  `reg-core` (`is_slug` for project and job names, `sha256_hex` and `is_sha256_hex` for
-  digests) and are reused, not retyped. `toml` becomes a runtime dependency of this
-  crate (today only `reg-readers` has it), a deliberate addition: `runner.toml` and the
-  server config are TOML.
+- **One crate, library and binary,** in the workspace like `reg-mock`. It moves to its
+  own repository only if it starts serving projects that do not use the toolkit. Its
+  contracts (`runner.toml`, the server config, run and approval records, the agent API)
+  are closed serde types (`deny_unknown_fields`); the small leaves they need already
+  live in `reg-core` (`is_slug` for project and job names, `sha256_hex` and
+  `is_sha256_hex` for digests) and are reused, not retyped. `toml` becomes a runtime
+  dependency of this crate, a deliberate addition: `runner.toml` and the server config
+  are TOML.
 - **Stateful.** Unlike `reg-meta serve`, the runner owns state on disk: repositories,
   runs, caches, keys, approvals, packages. The repo-wide "stateless server" rule covers
   `reg-meta serve` only (ARCHITECTURE.md).
@@ -139,8 +140,8 @@ Like a Containerfile's build steps against its run command, these are separate.
 kept.
 
 - Process backend: an `rv` library, synced through the package tunnel ("Package
-  installs"). The job sees it read-only through the variable its toolchain reads (for R,
-  `R_LIBS`).
+  installs"). The job sees it read-only through a library-path variable the server
+  config names for the project's toolchain, so the runner itself stays toolchain-blind.
 - Container backend: an image built from the project's Containerfile on a machine with
   no data, copied over and pinned by digest.
 - A run whose commit has no environment ends `env_missing` before any data is read.
@@ -154,7 +155,7 @@ lockfile is the obvious shape). It is settled with the trial project.
 ```toml
 [gate]
 schema = { name = "aggregates", version = "…", sha256 = "…" }
-policy = { name = "aggregates", version = "…", sha256 = "…" }
+policy = { name = "aggregates-min5", version = "…", sha256 = "…" }
 
 [jobs.pipeline]
 run = "Rscript -e 'targets::tar_make()'"
@@ -201,8 +202,8 @@ and never leave the server. Runs that share a cache are serialized.
   taken under main's lock (`cp --reflink=always` on Linux, `cp -c` on APFS); if the
   filesystem cannot clone, it starts empty. Never hard links: `targets` appends to its
   metadata in place, and a hard-linked copy would silently corrupt main's cache.
-  `always` rather than `auto` because `auto` falls back to a full copy, which is correct
-  but can be large; the reviewer may prefer the copy.
+  `always` rather than `auto` (proposed) because `auto` falls back to a full copy, which
+  is correct but can be large; the reviewer may prefer the copy.
 - Later: main adopts the cache of a branch merged at exactly the commit it last ran.
 
 **Cell keys.** One store per project, owned by the runner. It sits outside the cache, the
@@ -211,19 +212,25 @@ gets its own keys, or one cell would get different noise on each branch.
 
 - **Key writes are serialized across all real runs of a project.** The job writes keys
   (the template's cell-key helper creates them as persons appear), and the runner cannot
-  see when, so in v1 it serializes whole real runs per project. That makes "different
-  branches run in parallel" true across projects only. The finer option, the key helper
-  taking a lock on the store only while it writes, lets branches of one project overlap;
-  it is a template change and waits for a project that needs it
-  (`simplify:` per-project serialization, until branches of one project queue behind each
-  other).
-- **Epochs.** The store holds one folder per key epoch, and `$REGMETA_KEYS` names the
-  current one. The epoch is the runner's record, written with each run. `reg-run keys
-  new-epoch <project>` (on the server, a human, no real run of the project in flight)
-  starts the next, empty one; who may do so and when follows the gate's rules for key
-  epochs: a table released under two epochs loses its protection. How the template's
-  helper takes its epoch number from the runner instead of counting its own is part of
-  the template change.
+  see when, so in v1 it serializes whole real runs per project (proposed). That makes
+  "different branches run in parallel" true across projects only. The finer option, the
+  key helper taking a lock on the store only while it writes, lets branches of one
+  project overlap; it is a template change and waits for a project that needs it
+  (`simplify:` per-project serialization, until branches of one project queue behind
+  each other).
+- **The store keeps the template's layout.** `$REGMETA_KEYS` is the key file's path,
+  as `run.R` sets it today (`<project store>/keys/cell_keys.csv`), so the helper's
+  "keys were made" marker one folder up (`<project store>/cell_keys.made`) still lives
+  in the runner's store and a lost key file still stops the run. The epoch stays inside
+  the key file, where the helper writes it.
+- **Epochs (proposed).** `reg-run keys new-epoch <project>` (on the server, a human, no
+  real run of the project in flight) arms the project's next real run to start a new
+  epoch: the runner starts that run with a variable that makes the helper call its
+  new-epoch path (`ck_keys_create(..., new_epoch = TRUE)`), and disarms it once the run
+  starts. Who may do so and when follows the gate's rules for key epochs: a table
+  released under two epochs loses its protection. The run records the epoch the helper
+  used, which the job reports in a file beside staging that the runner reads and never
+  releases. The variable's and file's names are part of the template change.
 - Mock runs use separate mock keys (`reg-run local`).
 
 **Upstream projects** (a project whose product feeds others), in v1:
@@ -255,17 +262,18 @@ macOS and would still need a wrapper.
 
 ## A run, start to end
 
-1. **Submission** (`POST /runs`). Unknown project: an HTTP refusal, no run. Otherwise a
-   run is recorded and checked in order: the ref resolves (`ref_not_found`); the commit's
-   `runner.toml` parses and names the job (`job_not_found`; an unreadable `runner.toml`
-   names no job, so it is this code too: proposed); `[gate]` matches the server's files
-   (`gate_config_mismatch`); an environment exists for the commit (`env_missing`); the
-   request fits the budget (refused, as above).
-2. **Start approval.** An agent-submitted run on an unisolated backend waits for a human,
-   `awaiting_start_approval`, approved for its commit and job. A per-project server
-   setting, on by default for unisolated backends. A human's run skips it. Rejected:
-   `start_rejected`. `validate` runs after this step, because it is the agent's code
-   running on the server.
+1. **Submission** (`POST /runs`). An unknown project, or a request bigger than the whole
+   budget, is an HTTP refusal and no run (proposed: nothing to record it under).
+   Otherwise a run is recorded and checked in order: the ref resolves (`ref_not_found`);
+   the commit's `runner.toml` parses and names the job (`job_not_found`; an unreadable
+   `runner.toml` names no job, so it is this code too: proposed); `[gate]` matches the
+   server's files (`gate_config_mismatch`); an environment exists for the commit
+   (`env_missing`).
+2. **Start approval.** An agent-submitted run on an unisolated backend waits for a
+   human, `awaiting_start_approval`, approved for its commit and job. A per-project
+   server setting, on by default for unisolated backends. A human's run skips it.
+   Rejected: `start_rejected`. `validate` runs after this step (proposed), because it is
+   the agent's code running on the server.
 3. **Queue.** `queued` until the scheduler starts it. The gate pins are checked again
    (the server config may have been reloaded).
 4. **Snapshot and validate.** `git archive`, read-only; `validate` (`pipeline_invalid`).
@@ -284,8 +292,8 @@ reading a log.
 State survives the runner. At start the runner unlinks stale sockets and looks at each
 run it left running: an exit-status file means the job ended, and the run goes on to the
 gate; a live supervisor (pid and start time both match) is watched again; anything else
-is `interrupted`. A gate step cut short is run again into a fresh output folder: the
-gate is deterministic.
+is `interrupted`. A gate step cut short is run again into a fresh gate folder: the gate
+is deterministic.
 
 ## Status codes
 
@@ -299,19 +307,23 @@ A closed, versioned contract (the version is in every agent API response).
   `approved`, `rejected`, `expired`.
 - **Operational:** `interrupted`, `runner_error`.
 
-`awaiting_start_approval` and `awaiting_review` need a human. `queued` and `running`
-are in progress. Every other code is final.
+`awaiting_start_approval` and `awaiting_review` need a human. `queued` and `running` are
+in progress. Every other code is final. `cancelled` is listed before data as the brief
+lists it, though a human may also cancel a running job. Only `awaiting_review` expires;
+a queued or awaiting-start-approval run waits until a human acts (proposed).
 
 ## The gate
 
 After the job ends and all its processes have exited, the runner runs the gate on the
-host:
+host, into a new gate folder per run that the runner owns and the job never sees:
 
 ```text
-reg-export-gate check --staging <run staging> --output <run gate output>
+reg-export-gate check --staging <run staging> --output <run gate folder>/export
   --schema <server schema> --policy <server policy>
-  [--baseline <baseline package> --baseline-receipt <sha256>]
 ```
+
+The gate writes `export/` and, beside it, `.diagnostics/` (report and review), so the
+whole gate folder is the run's and concurrent runs never share one.
 
 - **The schema and policy files come from the server config,** never from the commit.
   Before the job starts the runner checks each against `runner.toml`'s `[gate]`: the
@@ -319,14 +331,12 @@ reg-export-gate check --staging <run staging> --output <run gate output>
   `gate_config_mismatch`. The server config also pins the gate binary by SHA-256, checked
   before each gate run. The gate version and the two file hashes are recorded with the
   run.
-- **The output folder is new for each run** and the runner's.
-- **The baseline** is the most recent approved release of the same job, on any branch:
-  its kept package, which is exactly a gate export (receipt plus listed files), and the
-  approved receipt SHA-256. With none, the review is in full.
+- **No baseline at check time.** The review page compares against the baseline current
+  when it is shown (Review), so a gate-time review in `.diagnostics/` is only a record.
 - **Exit status to status code,** nothing read from stdout or the report:
 
-  | Gate exit                         | Status                   |
-  | --------------------------------- | ------------------------ |
+  | Gate exit                         | Status                    |
+  | --------------------------------- | ------------------------- |
   | 0 pass                            | sealed, `awaiting_review` |
   | 10 setup                          | `gate_refused:setup`      |
   | 11 inventory                      | `gate_refused:inventory`  |
@@ -335,20 +345,34 @@ reg-export-gate check --staging <run staging> --output <run gate output>
   | 14 backstop                       | `gate_refused:backstop`   |
   | 2 usage, any other code, a signal | `runner_error`            |
 
-  Exit 15 (delivery) belongs to the gate's `export`, which is deleted with server mode.
+  A usage error is the runner's own call and an abort is not a refusal, so both are
+  `runner_error`. The gate's `internal_error` is a setup finding (exit 10). `check`
+  never exits 15.
+
+**The check is now the guard.** In the gate's server mode `check` was advisory, because
+the pipeline ran it and owned its output, and `export` re-checked. Here the runner runs
+`check` with files the job cannot name, after the job, and seals at once; `export` is
+deleted (the gate's note). On the process backend one gap remains: a process that
+escaped the job's group could still write staging, the gate folder or the server's gate
+files between the job's end and the seal. Start approval is the only guard against
+that on this backend; the container backend closes it.
 
 ## Sealing
 
-At gate time the runner hashes the output's `receipt.json` and records that SHA-256.
+On a pass the runner hashes `export/receipt.json` at once and records that SHA-256.
 Review, approval and release all refer to it.
 
+- It checks the receipt against the pins: its gate version against the pinned binary's,
+  its schema and policy name, version and SHA-256 against the server's files. A
+  difference is `runner_error`.
 - It copies the receipt and **exactly the files the receipt lists** into the run's
   sealed folder, checking each against the receipt, and makes them read-only. Never
   `.diagnostics/`, never a folder that can still change.
 - Review renders from the sealed copy, and approval names its digest.
-- The package is built only from the sealed copy, and before it is served the runner
-  verifies every file against the receipt again, on the server. The bytes served are the
-  bytes reviewed; a mismatch is `runner_error` for the request, never a served package.
+- The package is built only from the sealed copy. Before it is served the runner hashes
+  the sealed `receipt.json` against the approved digest and every file against the
+  receipt, on the server. The bytes served are the bytes reviewed; a mismatch is a
+  fixed error for the request, never a served package.
 
 ## Review
 
@@ -360,11 +384,15 @@ app in `reg_webapp/frontend` built at release and embedded, after it).
   the commit and its diff; the logs, served with `Cache-Control: no-store`.
 - **It never shows** staging or true figures. Those, and the raw logs, are read on the
   server: `reg-run log <run>` over ssh.
-- **The renderer is the gate's.** The review JSON holds row numbers, not values, so the
-  page needs values from both packages. The gate's Parquet reader is private, so a
-  review-rendering subcommand in the gate crate does this; the runner writes no second
-  reader. If another approval moves the job's baseline during a review, the runner asks
-  the renderer again against the new baseline.
+- **The renderer is the gate's.** The review JSON holds row numbers, not values, and the
+  gate's Parquet reader is its own, so the page comes from `reg-export-gate review`
+  (the gate's note): the sealed export, its receipt hash, the schema and the baseline
+  in; the review with each row's values out (`reg-export-gate/review-render`). It takes
+  no staging folder, so no true figure can reach it. The runner writes no second reader.
+- **The baseline** is the most recent approved release of the same job, on any branch:
+  its kept package, which is exactly a gate export, and the approved receipt SHA-256.
+  With none, the review is in full. The render runs when the page is shown, so a
+  baseline another approval moved during a review is compared afresh.
 - **Approval:** reviewers are set per project in the server config. A submitter may
   approve their own run; no four-eyes rule. The whole package or nothing. The approval
   record holds who, when and the receipt SHA-256. Every approved package is kept (each
@@ -392,7 +420,7 @@ it. Per-agent tokens come with a server several people's agents share.
 | git under `/git/<project>.git/`        | fetch; push to `refs/heads/agent/*` only                                                     |
 | `POST /runs {project, ref, job}`       | the run id and the resolved commit (null if the ref did not resolve)                         |
 | `GET /runs/<id>?wait=<≤60>`            | one status code; held up to `wait` seconds and answered as soon as it changes                |
-| `GET /runs/<id>/release`               | the package archive, only once `approved`; the approved receipt SHA-256 in a response header |
+| `GET /runs/<id>/release`               | the package archive, only once `approved`; the approved receipt SHA-256 in a response header (proposed) |
 | `GET /runs/<id>/note`                  | the human's note on a failed or rejected run, if there is one                                |
 | `GET /projects/<p>/releases`           | approved releases of the project: run, job, commit, receipt SHA-256, in approval order       |
 
@@ -405,8 +433,9 @@ unless hints are enabled. The release index leaves out approval times for that r
 **Feedback to the agent** is the status code, an optional hint (off in the trial), or a
 human's note on a failed or rejected run. The note form shows the rule "no values" and a
 confirm step, and flags anything shaped like a personal identity number with the gate's
-`identifier_shape`. Since the gate is never linked, that function moves to `reg-core`,
-where both use it (agreed with the gate's note, or the gate's design says otherwise).
+`identifier_shape`. The gate is never linked, and would bring its Parquet stack for one
+pure function, so the gate's note moves the function to `reg-core` and the gate takes a
+`reg-core` dependency for it; both use the one implementation.
 
 ## Humans
 
@@ -418,10 +447,15 @@ which through ssh is the ssh account. Logins come with a multi-user server.
 - Made at the runner's first start and kept in its state folder, mode 0600. The runner
   prints the UI address with the token at startup; `reg-run token`, on the server, prints
   it again (startup output is lost under systemd or cron).
-- In the browser the token becomes a `SameSite=Strict` cookie. Host and Origin are
-  checked on every request.
+- In the browser the token becomes a `SameSite=Strict` cookie. Host is checked on every
+  request, and Origin on every browser request (git and the CLI send none; they carry
+  the token in an `Authorization` header instead, git through `http.extraHeader`).
 - The CLI reaches the socket through a Unix-socket-to-Unix-socket forward (`ssh -L
   <local socket>:<remote socket>`) in a 0700 folder.
+- On the laptop, `reg-run connect` fetches the token over ssh (`reg-run token`) and
+  keeps it in a laptop file, mode 0600, outside any folder the agent box mounts; the
+  laptop commands and the human git remote read it from there. The box never holds it:
+  its only route is the agent socket, which takes no token.
 
 **Server config:** TOML on the server, owned by the runner's account, kept in the
 server's private repository. Closed types, validated at start and on reload (`SIGHUP`;
@@ -469,8 +503,9 @@ package that verifies is left alone.
 **`reg-run local <job>`** is the mock run:
 
 - it refuses to start without `.regmeta/mock-data/`, pointing to the `mock-data` skill;
-- it runs on a read-only copy of the files git would commit (tracked and untracked, not
-  ignored), so a job that writes into its own source fails here as on the server;
+- it runs (proposed) on a read-only copy of the files git would commit (tracked and
+  untracked, not ignored), so a job that writes into its own source fails here as on the
+  server;
 - `validate` with no data, then the job with `REGMETA_DATA=.regmeta/mock-data`,
   `REGMETA_MOCK=1`, temporary staging and cache folders, and the mock keys in
   `.regmeta/keys/`;
@@ -515,15 +550,57 @@ dependency settles it.
 
 - **Kept forever:** run records, receipts, approvals, every approved package, the key
   store.
-- **Deleted after N days** (server config): snapshots, logs, staging and unapproved gate
-  output. A run awaiting review past N days becomes `expired`.
+- **Deleted after N days** (server config): snapshots, logs, staging and gate folders
+  (an approved run keeps its sealed package). A run awaiting review past N days becomes
+  `expired`.
 - **Later:** an archive action that bundles a finished project's packages, receipts and
   approvals.
 
-State is plain files under the runner's state folder: one JSON record per run, written
-through a temporary file and a rename, and the approvals beside them. The run list is
-read by scanning at start (`simplify:` an index, SQLite say, once a server holds
-thousands of runs).
+State is plain files (proposed) under the runner's state folder: one JSON record per
+run, written through a temporary file and a rename, and the approvals beside them. The
+run list is read by scanning at start (`simplify:` an index, SQLite say, once a server
+holds thousands of runs).
+
+## Scope and order
+
+1. **Built for the trial,** in parallel with the gate change: the core, the process
+   backend, the git endpoint, the agent API, the plain HTML review, `connect`, `wait`,
+   `local`, `submit`, `log`, `token`, `keys new-epoch` and `packages`. The gate change
+   must land first or with it: the `review` renderer, gate binaries for every platform
+   the runner ships for, the extended `aggregates` schema, and server mode deleted (the
+   gate's note).
+2. **The trial:** one regression-discontinuity project moves onto the toolkit's setup:
+   the extended schema, cell-key perturbation with the runner's key store, staging as a
+   target, `runner.toml`, its git dependency pushed to the runner, no committed results.
+3. **After the trial:** the React review UI, hints, the multi-user scheduler features,
+   cache adoption, the archive action, and the container backend once a Mac server
+   exists.
+
+## Proposals for the maintainer
+
+Points this note decides where the spec left them open. Each is flagged where it is made;
+none is one of the open questions below.
+
+- Runs bound to the commit through a hidden ref; a force-push or deleted branch leaves
+  them running ("A run").
+- `cp --reflink=always`, not `auto`, for a new branch's cache.
+- Whole real runs serialized per project because of key writes.
+- The key store layout and `keys new-epoch` arming the next run ("Cell keys").
+- A new final status, `published`, for an upstream producer's run.
+- An unreadable `runner.toml` is `job_not_found`; an unknown project or an over-budget
+  request is an HTTP refusal with no run.
+- `validate` after start approval, not before.
+- Only `awaiting_review` expires.
+- The approved receipt SHA-256 in a response header of `/release`.
+- `reg-run submit` and `reg-run packages` as command names; `wait`'s exit codes.
+- Plain JSON files for state, not SQLite.
+- `reg-run local` on a read-only copy of the files git would commit.
+- The note's own placement, `crates/DESIGN-reg-run.md`, until the crate exists; the
+  alternative is a section of `crates/DESIGN.md`.
+
+Open in this design, to be settled with the trial project: which file is the lockfile
+and how the toolchain version is read ("Projects declare environment and jobs"), and how
+a git dependency's URL resolves both in the box and on the server ("Package installs").
 
 ## Open questions
 
@@ -541,8 +618,9 @@ Open until answered on a real server; the design does not assume an answer.
    avoids chunked bodies up to its size. Proved with a synthetic push before relying on
    it.
 3. **The trial server's glibc against the release builds.** The Linux binaries (the gate
-   and the runner) need an Ubuntu 24.04-era glibc. An older one means a different build
-   for that server (an older base, or static linking), which changes the release matrix.
+   and the runner, if built like the gate) need an Ubuntu 24.04-era glibc. An older one
+   means a different build for that server (an older base, or static musl), which
+   changes the release matrix; the gate and the runner take the same choice.
 4. **Interactive sessions for co-authors.** Out of v1; nothing here provides them.
 5. **Policy for agent-started runs, phone review and push notifications on a future
    server.** It belongs to whoever governs that server's data. It decides the defaults
@@ -556,10 +634,8 @@ Open until answered on a real server; the design does not assume an answer.
   both, and an arm64 server's environments on the second.
 - Whether `tar_make()` exits non-zero under its default `error = "stop"`. The runner
   reads only the exit status, so the template's own exit check is required either way.
-- Whether a project's `rv sync` fails offline today, which is the case for the package
-  tunnel.
-- The catalog runtime's notes and the SPA's design note were read for this design by
-  section, not in full; no issue body was read.
+- Whether a project's `rv sync` fails offline today. If it does, that is the evidence
+  the package tunnel is needed; the design does not depend on the answer.
 
 ## Docs this changes
 
@@ -599,7 +675,11 @@ real gate.
 - **Agent API goldens:** request → response files, plus the OpenAPI snapshot.
 - **The one decisive behavior at the agent socket:** before approval it serves no
   package; after approval it serves exactly the reviewed bytes. The oracle is the gate's
-  own receipt for the run, not the runner's record.
+  own receipt for the run, not the runner's record. Fetched twice, the archive is the
+  same bytes, which is the release's determinism check.
 
 Git, socket and subprocess tests exceed the 10 s `crates/` budget, so they are their own
-suite with their own tier row, outside `cargo test --workspace`.
+suite with their own tier row. The crate is a workspace member, so `cargo test
+--workspace` would run them; they are an integration test target the workspace run
+leaves out (an ignored target or a feature, settled with the crate), run by its own
+`scripts/gate.sh` step inside the `rust` CI job and its 9-minute timeout.
