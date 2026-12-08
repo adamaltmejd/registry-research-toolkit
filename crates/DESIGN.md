@@ -2269,7 +2269,7 @@ one of three forms: a name prefix, an exact name, or one column of one table:
 ```toml
 [[lopnr]]
 prefix = "P1234_LopNr_"   # ASCII case ignored, as SQL Server does
-evidence = "SCB names every pseudonymised key column P1234_LopNr_<original>."
+evidence = "Every P1234_LopNr_ column in this delivery is a person or firm key."
 
 [[lopnr]]
 name = "LopNr"            # the whole physical name, ASCII case ignored
@@ -2281,8 +2281,14 @@ column = "PersonKey"
 evidence = "A holder table whose person key SCB pseudonymised without the project prefix."
 ```
 
-Which form fits depends on how SCB named the keys. Where it prefixed them with the
-project id, a prefix covers every key. Where they are bare names (`LopNr`), a prefix
+Which form fits depends on how SCB named the keys. Where SCB prefixed them with the
+project id (`P1234_`), the prefix also names columns it pseudonymised that are not person
+or firm keys (a school class, a school code, a household number). A prefix entry marks
+every column it matches, and the holdings build refuses a marked column whose catalog
+variable is flagged `identifier = false` (`holdings_lopnr_not_identifier`,
+`crates/reg-build/src/holdings/lopnr.rs`); it does not skip it. A prefix therefore fits
+only where every prefixed column is a key; otherwise list the columns by exact name. Where
+the keys are bare names (`LopNr`), a prefix
 would also mark a holder's own serial spelled `LopNr…`, so the entry names the column
 exactly. A table and column entry marks that column of that table only, an exception to a
 prefix or name. Where the reader config is `schema_keyed` and the table name is in
