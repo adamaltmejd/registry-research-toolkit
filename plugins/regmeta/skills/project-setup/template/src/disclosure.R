@@ -32,25 +32,23 @@ key_state <- function() {
 # The cell keys for one disclosure step, from all the person-level rows it counts (each
 # table the step perturbs counts some of them). The key file is made on the
 # first run and gains keys for new persons; existing keys never change, and a new key
-# epoch is only ever the researcher's decision. Then it is read once, and the step
-# passes the table to each perturbed_counts() call: the key file holds every person the
-# project ever counted, and reading it per table is what makes a step slow.
+# epoch is only ever the researcher's decision. The key file is read once, by the
+# extension, and the step passes that table to each perturbed_counts() call: the file
+# holds every person the project ever counted, and reading it per table is what makes a
+# step slow.
 step_keys <- function(persons, id = "person_id") {
   keys <- Sys.getenv("REGMETA_KEYS")
   ids <- unique(persons[[id]])
   if (file.exists(keys)) {
-    added <- ck_keys_extend(ids, keys)
+    table <- ck_keys_extend(ids, keys)
+    added <- attr(table, "added")
     if (added > 0) message("cell keys: added ", added, " persons")
-  } else {
-    key_state() # stops if a key file that was made is gone
-    message(
-      "==== CELL KEYS: creating a new key file, epoch 1 (",
-      keys,
-      ") ===="
-    )
-    ck_keys_create(ids, keys)
-    writeLines(format(Sys.time(), tz = "UTC", usetz = TRUE), keys_made())
+    return(table)
   }
+  key_state() # stops if a key file that was made is gone
+  message("==== CELL KEYS: creating a new key file, epoch 1 (", keys, ") ====")
+  ck_keys_create(ids, keys)
+  writeLines(format(Sys.time(), tz = "UTC", usetz = TRUE), keys_made())
   ck_keys_read(keys)
 }
 
@@ -82,6 +80,10 @@ round_statistic <- function(x, digits) {
     paste0("[", paste(text, collapse = ","), "]"),
     simplifyVector = TRUE
   ))
+  # A value next to the largest double rounds up past it.
+  if (!all(is.finite(x[at]))) {
+    stop("round_statistic: a value rounds beyond the largest double")
+  }
   x
 }
 

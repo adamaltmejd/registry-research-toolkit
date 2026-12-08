@@ -18,7 +18,7 @@
 #
 # Functions:
 #   ck_keys_create(ids, path, new_epoch = FALSE)  write the key file
-#   ck_keys_extend(ids, path)                     add keys for new persons
+#   ck_keys_extend(ids, path)                     add keys for new persons; the keys
 #   ck_keys_read(path)                            the key file, read and checked
 #   ck_perturb(data, by, id, keys)                perturbed person counts
 #   ck_lookup(n_true, cell_key)                   the p-table's noise for given
@@ -191,29 +191,32 @@ ck_ids <- function(ids) {
 # 077, so mode 0600 before any content), read it back, and only then rename it
 # over the key file. Any warning or mismatch keeps the old file and refuses.
 # On Windows the umask has no effect: the folder's access rights apply.
+# Returns the table read back, which is now the key file's.
 ck_keys_write <- function(keys, path) {
   tmp <- tempfile("cell_key_", tmpdir = dirname(path), fileext = ".tmp")
   old_umask <- Sys.umask("077")
   on.exit(Sys.umask(old_umask), add = TRUE)
-  ok <- tryCatch(
+  back <- tryCatch(
     {
       withCallingHandlers(
         utils::write.csv(keys, tmp, row.names = FALSE),
         warning = function(w) stop(conditionMessage(w))
       )
       back <- ck_keys_read(tmp)
-      nrow(back) == nrow(keys) && identical(back$id, keys$id) &&
+      same <- nrow(back) == nrow(keys) && identical(back$id, keys$id) &&
         identical(back$key, as.integer(keys$key))
+      if (same) back
     },
-    error = function(e) FALSE
+    error = function(e) NULL
   )
-  if (!ok || !file.rename(tmp, path)) {
+  if (is.null(back) || !file.rename(tmp, path)) {
     unlink(tmp, expand = FALSE)
     ck_stop(
       "cell_key_write_failed",
       "could not write the key file; the previous key file is unchanged"
     )
   }
+  back
 }
 
 # One update of the key file at a time: a lock directory beside it, held from
@@ -288,20 +291,26 @@ ck_keys_create <- function(ids, path, new_epoch = FALSE) {
 }
 
 #' Add keys for persons in `ids` the key file lacks, in the same epoch.
-#' Existing keys never change, so earlier tables stay consistent.
+#' Existing keys never change, so earlier tables stay consistent. Returns,
+#' invisibly, the key file's table as ck_keys_read() gives it, with attribute
+#' "added" (the number of persons added): a step passes it to ck_perturb()
+#' without reading the file again.
 ck_keys_extend <- function(ids, path) {
   ids <- ck_ids(ids)
   ck_with_lock(path, function() {
     keys <- ck_keys_read(path)
     new <- setdiff(ids, keys$id)
     if (length(new) > 0) {
-      keys <- rbind(
-        keys,
-        data.frame(key_epoch = keys$key_epoch[[1]], id = new, key = ck_draw(length(new)))
+      keys <- ck_keys_write(
+        rbind(
+          keys,
+          data.frame(key_epoch = keys$key_epoch[[1]], id = new, key = ck_draw(length(new)))
+        ),
+        path
       )
-      ck_keys_write(keys, path)
     }
-    invisible(length(new))
+    attr(keys, "added") <- length(new)
+    invisible(keys)
   })
 }
 

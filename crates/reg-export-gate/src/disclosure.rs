@@ -50,8 +50,7 @@ fn rounding(v: f64, digits: u32) -> f64 {
 /// `statistic_not_rounded` on `col` when a finite value is not its own rounding
 /// (a NaN is `nan_value`'s finding, an infinity holds no digits). Its detail
 /// `one_ulp` says a refused value is one unit in the last place from its
-/// rounding: a rounding computed in another precision, not a value left
-/// unrounded.
+/// rounding: most likely a rounding computed in another precision.
 fn not_rounded(
     file: &str,
     col: &Column,

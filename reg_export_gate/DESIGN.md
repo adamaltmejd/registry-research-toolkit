@@ -356,9 +356,9 @@ output. In order:
    `statistic` resting on a support below `statistic_min_support` is
    `statistic_support_too_small`, and a `double` statistic not rounded to
    `statistic_significant_digits` is `statistic_not_rounded`. Its `detail` is
-   `one_ulp` when a refused value is one unit in the last place from its rounding: a
-   rounding computed in another precision (`signif()` in 80-bit long double, say), not a
-   value left unrounded (#2759).
+   `one_ulp` when a refused value is one unit in the last place from its rounding: most
+   likely a rounding computed in another precision (`signif()` in 80-bit long double, say),
+   though a value never rounded can land there too (#2759).
 
    With check-only columns, the rules also test the truth:
    - A non-null count whose `units` is null is `unsupported_count`. Units below

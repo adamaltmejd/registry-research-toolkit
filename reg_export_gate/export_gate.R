@@ -619,16 +619,19 @@ export_gate <- local({
   }
 
   # Whether two doubles are neighbours: their IEEE 754 bit patterns, as
-  # integers, differ by one. The 64 bits are two 32-bit words; their difference
-  # is exact wherever it can be 1.
+  # integers, differ by one. The 64 bits are two 32-bit words built from the
+  # bytes (an R integer has no 0x80000000: it is NA); their difference is exact
+  # wherever it can be 1.
   adjacent <- function(x, y) {
     words <- function(v) {
-      w <- readBin(writeBin(v, raw(), size = 8L, endian = "little"), "integer",
-        n = 2L * length(v), size = 4L, endian = "little"
+      b <- matrix(
+        as.double(writeBin(v, raw(), size = 8L, endian = "little")),
+        nrow = 8L
       )
-      w <- matrix(as.double(w), nrow = 2L)
-      w[1L, ] <- w[1L, ] %% 2^32 # the low word, unsigned
-      w
+      rbind(
+        b[1L, ] + 2^8 * b[2L, ] + 2^16 * b[3L, ] + 2^24 * b[4L, ],
+        b[5L, ] + 2^8 * b[6L, ] + 2^16 * b[7L, ] + 2^24 * b[8L, ]
+      )
     }
     a <- words(x)
     b <- words(y)
@@ -637,9 +640,8 @@ export_gate <- local({
 
   # NULL when every finite double is exactly its rendering with `digits`
   # significant digits, read back; else the finding's detail: "one_ulp" when a
-  # value that is not is one unit in the last place from its rounding (a
-  # rounding computed in another precision, not a value left unrounded), NA
-  # otherwise. C's sprintf rounds correctly; R's own parser (as.numeric) does
+  # value that is not is one unit in the last place from its rounding (most
+  # likely a rounding computed in another precision), NA otherwise. C's sprintf rounds correctly; R's own parser (as.numeric) does
   # not at extreme exponents (1.23e-300, 9.99e307), so the rendering is read
   # back by jsonlite, which uses C's strtod. NaN is nan_value's finding; a value
   # R reads as NA (the 1954 NaN) is a NaN. Both C calls follow LC_NUMERIC, which

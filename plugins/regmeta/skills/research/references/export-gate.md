@@ -264,7 +264,8 @@ sets them, a statistic resting on too small a support is `disclosure`
 (`statistic_support_too_small`), and a `double` statistic with more significant digits
 than allowed is `disclosure` (`statistic_not_rounded`): round it with `round_statistic()`
 before writing. From a gate after 0.7.0, the finding's `detail=one_ulp` says a value
-was rounded in another precision (`signif()`), one unit in the last place off.
+is one unit in the last place from its rounding: most likely rounded in another precision
+(`signif()`), or not rounded at all.
 
 ## Preflight
 

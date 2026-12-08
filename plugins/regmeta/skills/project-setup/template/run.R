@@ -18,7 +18,7 @@ PINS <- c(
   "export_gate.R" = "d42fa37015117a7bd2f724cae4eb6d5acb091d8368461415177c359b130d407a",
   "aggregates.schema.json" = "4e6e88b602200f7dbf7b7e9f3bffceebcbef5cbd2fdc7d4495b6ffcba28ffe86",
   "aggregates.policy.json" = "68ea2bdf238fd0d303ac2535982f63b9112b9960aa616edeae031e648d021204",
-  "cell_key.R" = "c0fa8e4a5da114574ce452d26a61445598b80e12b1b7f7b95faba48fe3b1b6d6"
+  "cell_key.R" = "9e58a00d22dbf061cab27ca091b9a1e924cc091fc69786b83ec1647490fc2e07"
 )
 # Every package the run loads. Locally the same names are in rproject.toml (rv).
 PACKAGES <- c("targets", "arrow", "jsonlite", "openssl")
