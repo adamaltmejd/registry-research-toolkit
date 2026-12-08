@@ -1,5 +1,5 @@
 repo = "adamaltmejd/registry-catalog-inputs"
-commit = "69bf3b229d7b9539edc3502ed28516709ec3c014"
+commit = "dc7f0118790c25bbc8c46997adcd1dddce9864df"
 
 [[provider]]
 pid = "scb"
