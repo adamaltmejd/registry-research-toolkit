@@ -29,10 +29,10 @@ validation, and project authoring. `ARCHITECTURE.md` has the cross-package desig
   counts (key shape, date encodings, years, separators, duplicate keys) the steward's
   holdings build reads. Both carry `shared.R` between marker lines.
 - `reg_export_gate` — the export gate: `export_gate.R`, the version-pinned check a MONA
-  pipeline runs as its last step (inventory, structure, disclosure, identifier backstop;
-  Parquet plus `receipt.json` out only on a pass), the toolkit's fixed schemas and
-  policies, and the case corpus the future `reg-export-gate` Rust binary shares (R:
-  jsonlite, arrow).
+  pipeline runs as its last step (inventory, structure, disclosure control, identifier
+  backstop; the gate writes the published Parquet plus `receipt.json` only on a pass),
+  the toolkit's fixed schema and policy, and the case corpus the `reg-export-gate` Rust
+  binary shares (R: jsonlite, arrow).
 
 The `reg_monabundle` (MONA bundle build + runtime + PII scanner) and `mock_data_wizard`
 (local mock-data generation) packages have been archived to branch

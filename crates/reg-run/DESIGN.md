@@ -509,10 +509,10 @@ receipt.
 
 **Feedback to the agent** is the status code, an optional hint (off in the trial), or a
 human's note on a failed or rejected run. The note form shows the rule "no values" and a
-confirm step, and flags anything shaped like a personal identity number with the gate's
-`identifier_shape`. The gate is never linked, and would bring its Parquet stack for one
-pure function, so the gate's note moves the function to `reg-core` and the gate takes a
-`reg-core` dependency for it; both use the one implementation.
+confirm step, and flags anything shaped like a personal identity number with
+`reg_core::identifier_shape`, the gate's backstop scan. The gate is never linked (it
+would bring its Parquet stack for one pure function); the function lives in `reg-core`,
+which the gate depends on, so both use the one implementation.
 
 ## Humans
 
