@@ -155,6 +155,11 @@ impl Engine {
         // An agent's code waits for a human before it runs, where the project asks.
         let approve_first = submitter.role == Role::Agent && server.start_approval;
         let mut runs = locked(&self.runs);
+        // A queued run is in flight for `keys new-epoch`: queued under its lock.
+        let _queue = self
+            .store
+            .project_lock(project)
+            .map_err(|_| Refused::NotRecorded)?;
         let id = runs.keys().next_back().map_or(1, |last| last + 1);
         let mut run = Run {
             id,
@@ -265,17 +270,28 @@ impl Engine {
     /// # Errors
     /// A fixed code: no such run, not awaiting a start decision, or not recorded.
     pub fn decide_start(&self, id: u64, approve: bool) -> Result<(), &'static str> {
-        self.change(id, |run| {
-            if run.status != Status::AwaitingStartApproval {
-                return Err("not_awaiting_start_approval");
-            }
-            run.set(if approve {
-                Status::Queued
-            } else {
-                Status::StartRejected
-            });
-            Ok(())
-        })
+        let mut runs = locked(&self.runs);
+        let run = runs.get_mut(&id).ok_or("unknown_run")?;
+        if run.status != Status::AwaitingStartApproval {
+            return Err("not_awaiting_start_approval");
+        }
+        // Queued under the project's queue lock, as a submission is.
+        let _queue = self
+            .store
+            .project_lock(&run.project)
+            .map_err(|_| "runner_error")?;
+        let mut next = run.clone();
+        next.set(if approve {
+            Status::Queued
+        } else {
+            Status::StartRejected
+        });
+        self.store.save(&next).map_err(|e| {
+            eprintln!("reg-run: run {id}: the record: {e}");
+            "runner_error"
+        })?;
+        *run = next;
+        Ok(())
     }
 
     /// What a human approves a start on (DESIGN.md, "A run"): the run, where its
@@ -858,6 +874,13 @@ impl Engine {
 
     fn start_job(&self, run: &mut Run, config: &Config) {
         let dir = self.store.run_dir(run.id);
+        // Held while the request is read and the job starts: `keys new-epoch` cannot
+        // arm in between.
+        let queue = match self.store.project_lock(&run.project) {
+            Ok(queue) => queue,
+            Err(e) => return Self::fail(run, "the project's queue lock", &e),
+        };
+        let new_epoch = self.store.epoch_requested(&run.project);
         let repo = self.store.repo(&run.project);
         let step = (|| -> io::Result<Step> {
             let runner = runner_toml(&repo, run.commit.as_deref().unwrap_or_default())
@@ -877,8 +900,8 @@ impl Engine {
                     utf8(&self.store.keys(&run.project))?,
                 ),
             ]);
-            // An armed new epoch goes to this run alone: it is disarmed as it starts.
-            if self.store.take_epoch_request(&run.project)? {
+            // An armed new epoch goes to this run alone: disarmed once it has started.
+            if new_epoch {
                 env.push(("REGMETA_NEW_EPOCH".to_owned(), "1".to_owned()));
             }
             let log = Some(dir.join("job/log"));
@@ -893,6 +916,13 @@ impl Engine {
             })
         })();
         self.launch(run, StepName::Job, &dir.join("job"), step);
+        if new_epoch
+            && run.step == Some(StepName::Job)
+            && let Err(e) = self.store.clear_epoch_request(&run.project)
+        {
+            eprintln!("reg-run: run {}: disarming the new epoch: {e}", run.id);
+        }
+        drop(queue);
     }
 
     /// The gate into a fresh `gate-<n>` folder, after the binary's pin is checked.

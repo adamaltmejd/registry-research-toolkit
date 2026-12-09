@@ -340,16 +340,41 @@ impl Store {
         write_atomic(&self.epoch_request(project), b"")
     }
 
-    /// Whether the project's next real run is to start a new epoch, disarming it.
+    /// Whether the project's next real run is to start a new epoch.
+    #[must_use]
+    pub fn epoch_requested(&self, project: &str) -> bool {
+        self.epoch_request(project).exists()
+    }
+
+    /// Disarms the request, once the run that takes it has started.
     ///
     /// # Errors
     /// When the request cannot be removed.
-    pub fn take_epoch_request(&self, project: &str) -> io::Result<bool> {
+    pub fn clear_epoch_request(&self, project: &str) -> io::Result<()> {
         match fs::remove_file(self.epoch_request(project)) {
-            Ok(()) => Ok(true),
-            Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(false),
-            Err(e) => Err(e),
+            Err(e) if e.kind() != io::ErrorKind::NotFound => Err(e),
+            _ => Ok(()),
         }
+    }
+
+    /// The project's queue lock: held while a run of the project becomes queued or
+    /// starts its job, and while `keys new-epoch` checks and arms, so arming never
+    /// races a run into flight. Released when the file closes. The runner takes it
+    /// after its run list, never before.
+    ///
+    /// # Errors
+    /// When the lock file cannot be opened or locked.
+    pub fn project_lock(&self, project: &str) -> io::Result<fs::File> {
+        let dir = self.root.join("keys").join(project);
+        fs::create_dir_all(&dir)?;
+        let file = fs::OpenOptions::new()
+            .create(true)
+            .truncate(false)
+            .write(true)
+            .mode(0o600)
+            .open(dir.join("queue.lock"))?;
+        file.lock()?;
+        Ok(file)
     }
 
     /// The epoch the key helper reports, in `epoch` beside the key file: its first

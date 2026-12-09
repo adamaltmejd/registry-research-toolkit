@@ -827,18 +827,21 @@ Settled with the agent API and `wait`:
 
 Settled with `keys new-epoch` and `connect`:
 
-- `reg-run keys new-epoch <project>` writes `<state>/keys/<project>/new-epoch`. That
+- `reg-run keys new-epoch <project>` writes `<state>/keys/<project>/new-epoch` under the
+  project's queue lock (`queue.lock` beside it), which the runner also holds while a
+  run of the project becomes queued or starts its job. That
   file sits beside the key store, not in it. The command is refused while a run of
   the project is queued or running. The next run to start its job takes the request
-  (`REGMETA_NEW_EPOCH=1`) and removes it. Every run records the first line of `epoch`
+  (`REGMETA_NEW_EPOCH=1`) and removes it once the job has started. Every run records the first line of `epoch`
   beside `$REGMETA_KEYS` after its job as `key_epoch`.
 - `reg-run token` prints the token, then `human:` and `agent:` with each socket's
   path, which `connect` reads over ssh.
 - `reg-run connect <server>` forwards the human socket to `127.0.0.1:7650` and the
   agent socket to `127.0.0.1:7651` (`--port` and `--agent` change them). It keeps the
   token in `~/.config/reg-run/<server>.token` (0600, folder 0700) and prints the
-  `REG_RUN_URL`/`REG_RUN_TOKEN_FILE` pair for the CLI. It reopens the forwards five
-  seconds after they close. Every 30 seconds it reads the human socket's
+  `REG_RUN_URL`/`REG_RUN_TOKEN_FILE` pair for the CLI. It refuses addresses already taken, prints the
+  login URL only once its forward answers, and reopens the forwards five seconds
+  after they close. Every 30 seconds it reads the human socket's
   `GET /runs` (the runs that need a human) and notifies once per run and status.
 - `reg-run packages` and the `env_missing` check are not built: both wait on the
   trial's answer to which file is the lockfile.

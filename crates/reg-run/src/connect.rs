@@ -23,6 +23,8 @@ use crate::client::Client;
 const POLL: Duration = Duration::from_secs(30);
 /// The pause before the forwards are opened again.
 const RECONNECT: Duration = Duration::from_secs(5);
+/// How long ssh has to bind its forwards before the first request.
+const SETTLE: Duration = Duration::from_secs(3);
 
 /// The ports `connect` forwards to, by default: the human socket's and the
 /// agent socket's.
@@ -124,14 +126,17 @@ pub fn connect(server: &str, port: u16, agent: &str) -> Result<(), String> {
     keep_token(&file, &remote.token)?;
     let url = format!("http://127.0.0.1:{port}");
     let client = Client::new(&url, Some(remote.token.clone()))?;
-    println!("reg-run: the UI is {url}/login?token={}", remote.token);
-    println!(
-        "reg-run: for the CLI and git: export REG_RUN_URL={url} REG_RUN_TOKEN_FILE={}",
-        file.display()
-    );
-    println!("reg-run: the agent route forwards to {agent}");
+    let quoted = format!("'{}'", file.display().to_string().replace('\'', "'\\''"));
+    let mut announced = false;
     let mut told = BTreeSet::new();
     loop {
+        // Both addresses must be free before ssh takes them: a listener already
+        // there (another connect, any local service) would get the token.
+        for address in [format!("127.0.0.1:{port}"), agent.to_owned()] {
+            std::net::TcpListener::bind(&address).map_err(|e| {
+                format!("{address} is taken ({e}): choose others with --port and --agent")
+            })?;
+        }
         let mut forwards = ssh(server)
             .args([
                 "-N",
@@ -149,11 +154,21 @@ pub fn connect(server: &str, port: u16, agent: &str) -> Result<(), String> {
             .stdin(Stdio::null())
             .spawn()
             .map_err(|e| format!("ssh: {e}"))?;
-        let mut next = Instant::now();
+        // ssh binds or exits (`ExitOnForwardFailure`) within its start; only a forward
+        // that is still up after it is asked for runs.
+        let mut next = Instant::now() + SETTLE;
         while matches!(forwards.try_wait(), Ok(None)) {
             if Instant::now() >= next {
                 next = Instant::now() + POLL;
                 if let Ok((200, body)) = client.get("/runs") {
+                    if !announced {
+                        announced = true;
+                        println!("reg-run: the UI is {url}/login?token={}", remote.token);
+                        println!(
+                            "reg-run: for the CLI and git: export REG_RUN_URL={url} REG_RUN_TOKEN_FILE={quoted}"
+                        );
+                        println!("reg-run: the agent route forwards to {agent}");
+                    }
                     for run in body["runs"].as_array().into_iter().flatten() {
                         let key = (run["id"].as_u64().unwrap_or(0), run["status"].to_string());
                         if told.insert(key) {

@@ -193,6 +193,8 @@ fn new_epoch(config_path: &Path, project: &str) -> Result<(), String> {
         return Err(format!("no project {project:?} in the config"));
     }
     let store = Store::open(&config.state).map_err(|e| e.to_string())?;
+    // Held while it checks and arms: no run goes into flight in between.
+    let _queue = store.project_lock(project).map_err(|e| e.to_string())?;
     let runs = store.load_runs().map_err(|e| e.to_string())?;
     if let Some(run) = runs
         .values()
