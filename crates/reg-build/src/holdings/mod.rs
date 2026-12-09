@@ -336,6 +336,10 @@ fn write(
         ("held_columns", counts.1.to_string()),
         ("mapped_columns", counts.2.to_string()),
         ("unmatched_columns", counts.3.to_string()),
+        (
+            "extract_runner",
+            config.inputs.extract_config.is_some().to_string(),
+        ),
     ]);
     let tx = db.transaction()?;
     for (key, value) in metadata {

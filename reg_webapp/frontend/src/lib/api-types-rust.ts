@@ -1685,6 +1685,11 @@ export interface components {
         };
         /** @description The data holder's name, logo and description. */
         StewardConfig: {
+            /**
+             * @description The steward runs the extract runner, which reads an order file made from a
+             *     project (`materialize_order`); the site then offers to make one.
+             */
+            extract_runner: boolean;
             /** @description The logo's SVG markup. */
             logo: string;
             presentation: components["schemas"]["StewardPresentation"];

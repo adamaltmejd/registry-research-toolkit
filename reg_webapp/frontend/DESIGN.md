@@ -274,7 +274,7 @@ instructions come from `/api/context`, never from code.
   | Check                                                             | draft check, catalog check             |
   | Years not available                                               | period adjustments, clips              |
   | Delivered as                                                      | delivered table, era                   |
-  | Has warnings, Has problems, Can't download yet                    | warnings, errors, order blocked        |
+  | Has warnings, Has problems                                        | warnings, errors, order blocked        |
   | (nothing: a ready project shows no verdict)                       | valid, ready                           |
   | Check did not run                                                 | check failed, error, unchecked         |
   | Database                                                          | linkage space, schema, category        |
@@ -1229,16 +1229,16 @@ grow new visual language meanwhile.
   `border` hairline and `rounded.sm`, the search field's box, with no leading bar
   (#2407, maintainer decisions 2026-11-11). The name is `h3`, the counts `mono` ("1
   table, 2 columns"). The verdict is the project page's, in the same words (see Project
-  page), and leads with its glyph: "▲ Has warnings" in `warn`, "✕ Has problems" or "✕
-  Can't download yet" in `err`; not yet checked or in flight it is a plain `text-muted`
+  page), and leads with its glyph: "▲ Has warnings" in `warn`, "✕ Has problems" in `err`
+  (a file that fails the structure check, or a project the catalog refuses to order;
+  maintainer, 2026-12-09: one word for both, and project_data.json stays downloadable); not yet checked or in flight it is a plain `text-muted`
   "Checking" with no glyph; a draft with no tables yet is the same plain "Empty", never
   an error, since nothing has gone wrong. A check that did not run (a rate limit, the
   network) is the same plain "Check did not run", never "Has problems": it says nothing
   about the project. A database not yet chosen, when nothing else is wrong, is the same
   plain "Choose a database", never an error (maintainer, #2345), and links to /project.
   Its slot is as wide as the widest verdict, so the banner keeps its width while the
-  check runs. A verdict /project explains (Has warnings, Has problems, Can't download
-  yet with their findings, Check did not run with Retry, Choose a database) is a link,
+  check runs. A verdict /project explains (Has warnings, Has problems with their findings, Check did not run with Retry, Choose a database) is a link,
   in its status hue with the link's `accent` rule, to the verdict on /project, which
   takes focus; Checking and Empty stay plain text. A ready project shows no verdict in
   the box (maintainer, #2417, 2026-11-11: "Can we remove the big 'Ready to download'
@@ -1264,13 +1264,19 @@ grow new visual language meanwhile.
   holds has a plain link that scrolls to it and focuses it; a card's notes (level info)
   change no verdict and get no link.
 - **Project page** (`/project`, maintainer ruling Q1, 2026-11-04): the `h1` "Project"
-  with no breadcrumb repeating it, the name field, then "Download project_data.json",
-  on a steward site "Download order file" (maintainer, 2026-12-08, #2679: the order file
-  the steward's extract runner reads, `order_file.json`), "Open a project file…" and a
-  ghost "Discard"; opening over a project and discarding
-  ask first in a `Dialog`. A steward with several databases, each with its own person
+  with no breadcrumb repeating it, the name field, then "Download project_data.json" and a
+  ghost "Discard", which asks first in a `Dialog` ("Download project_data.json first…", or
+  "Name the project and download project_data.json first…" while it has no name). A new project has no name (maintainer,
+  2026-12-09): until it has one, an `info` `StatusRow` above the verdict reads "Name the
+  project.", and both downloads are inert and point at it. "Open project_data.json…" is
+  offered only with no project open: to open another, the reader discards first
+  (maintainer, 2026-12-09). The UI calls the file "project_data.json", never "project
+  file". A **Data format** `Select` (Parquet, Stata (.dta), CSV) beside the Database
+  `Select` writes `extract_format`, the format of the delivered files and of the mock
+  data; a new project starts at Parquet, since the schema requires a format (maintainer,
+  2026-12-09: a required field on the page). A steward with several databases, each with its own person
   key (maintainer ruling 2026-11-06: on this page only, and only then), adds a
-  **Database** `Select` under the name field: an order draws from one database, so a
+  **Database** `Select` under the name field, before Data format: an order draws from one database, so a
   project names one (`linkage.database`), and with one database nothing is shown. Until
   one is chosen the Select reads "Choose a database", an `info` `StatusRow` above the
   verdict reads "Choose the database your data comes from", and both downloads are inert and
@@ -1292,9 +1298,10 @@ grow new visual language meanwhile.
   not know shows its own error and leaves the card's other columns their years, and
   adding or removing a column reloads no other (#2232). There is one check and no button
   for it: WASM on every edit, then `order` 350 ms after the last edit WASM accepted. The
-  verdict is one `StatusRow`: "Has warnings" with the count, "Can't download yet" with
-  the count of problems, or "Has problems" for a file that fails the structure check,
-  whose problems are listed in full under it. A ready project shows no verdict, as in
+  verdict is one `StatusRow`: "Has warnings" with the count, or "Has problems" with
+  the count of problems the catalog check found, or for a file that fails the structure
+  check, whose problems are listed in full under it (maintainer, 2026-12-09: one word
+  for both; "Download project_data.json" stays available with problems). A ready project shows no verdict, as in
   the box (maintainer, follow-up to #2417, 2026-11-11: "Drop ready to download also on
   project page"). The row stays as an empty live region and the section takes no
   space, so the next verdict lands in a region the page already had (new rule, proposed
@@ -1314,17 +1321,26 @@ grow new visual language meanwhile.
   absent otherwise), "Deliveries" where the project names releases for years they share
   (each named release with the shared years it delivers, so a year delivered twice reads
   so; new rule, proposed by the implementer), and the "Row identifier" columns.
-  "Download order file" is inert and points at the verdict row while the check refuses
-  the project or has not answered (Checking, Has problems, Can't download yet, Check did
-  not run). Pressed, it reads "Making the order file…" until the file downloads. A
-  refusal is an `err` `StatusRow` under the buttons: "The order file was not made" with
-  the blocking findings listed in full as under the verdict, or "The order file was not
-  made." and the server's message for any other refusal. What only the order file needs
-  (a name, a catalog table) is left to that message. An answer for a project changed
+  On a steward with an extract runner (`steward_config.extract_runner`; maintainer,
+  2026-12-08, #2679 and 2026-12-09: SWECOV today), the page ends with "Generate order" at
+  its right edge: the order file the extract runner reads, downloaded with no dialog as
+  the project's name made file-safe (lowercase, accents dropped, every other run of
+  characters one hyphen, at most 64 characters, a Windows device name such as `aux` with
+  `-order` added: "Long COVID follow-up" is `long-covid-follow-up.json`). It is
+  inert while the project has no name, no database or no table, or the check refuses it
+  or has not answered, and says why in a plain `text-muted` line above it, since the rows
+  that explain it are far up the page: "Name the project first.", "Choose a database
+  first.", "Add a table first.", "Checking the project.", "Fix the problems above
+  first." or "The check did not run. Retry it above." (new rule, proposed by the
+  implementer, from the design review). Pressed, it reads
+  "Generating the order…" until the file downloads. A refusal is an `err` `StatusRow`
+  above it: "The order was not generated" with
+  the blocking findings listed in full as under the verdict, or "The order was not
+  generated." and the server's message for any other refusal. A project with only data entered
+  by hand (no catalog table) is left to that message. An answer for a project changed
   since the press is dropped, and a refusal row stays only while the project is the one
-  it was made from (new rule, proposed by the implementer). The steward's instructions
-  say how to order. With no project the page is one `EmptyState`,
-  "No project yet", with "Create a project" and "Open a project file…". Below
+  it was made from (new rule, proposed by the implementer). With no project the page is one `EmptyState`,
+  "No project yet", with "Create a project" and "Open project_data.json…". Below
   `breakpoint-narrow` a column's row on a card stacks: its name and Remove, its spans,
   then Type. On a table whose releases share years within the card's years, the card
   has a multiple `Select`, "Deliveries for <the shared years>", placeholder "Choose

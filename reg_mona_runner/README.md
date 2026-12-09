@@ -62,18 +62,19 @@ All under the export root:
                            <project>.partial\ for one that has not finished
 ```
 
-`<project>` is the MONA project name, as MONA writes it: `P1234`, never the bare number.
+`<project>` is the order file's name without `.json`, which the coordinator chooses: the
+name the steward site gives the file (`long-covid-follow-up`), or a name such as `P1234`.
 
 ## Run an order
 
-1. The coordinator writes the order file from the reviewed `project_data.json` with the
-   steward server's `POST /api/project/materialize` (or the MCP `materialize_order`
-   tool). The runner trusts the file fully: no allowlist, no hash check. The steward
-   repository documents its own order workflow (SWECOV: `mona/ORDERS.md`).
+1. The coordinator makes the order file from the reviewed `project_data.json` with
+   "Generate order" on the steward site's project page, the steward server's
+   `POST /api/project/materialize` or the MCP `materialize_order` tool. The runner
+   trusts the file fully: no allowlist, no hash check. The steward repository documents its own order workflow (SWECOV: `mona/ORDERS.md`).
 
 2. Upload the order file to MONA together with `extract.R` and `extract-config.json`,
-   and save it as `orders\<project>.json`, named by the MONA project name as MONA
-   writes it (for example `orders\P1234.json`).
+   and save it as `orders\<project>.json` (for example `orders\long-covid-follow-up.json`
+   or `orders\P1234.json`).
 
 3. In R on MONA, with the working directory holding `extract-config.json`,
    `source("extract.R")`, or run `Rscript extract.R`. Every order in `orders\` runs, one

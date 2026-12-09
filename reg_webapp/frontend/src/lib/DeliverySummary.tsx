@@ -17,8 +17,8 @@ type ManualItem = LogicalOrder["manual"][number];
 
 /** What the order would deliver (the logical order, maintainer ruling Q1,
  * 2026-11-04): per table its columns and years, the years a column does not
- * have, and the row identifier. No order file: the steward's instructions say
- * how to order. */
+ * have, and the row identifier. The order file itself is "Generate order", below
+ * it, where the steward has an extract runner. */
 export function DeliverySummary({
   order,
   busy,

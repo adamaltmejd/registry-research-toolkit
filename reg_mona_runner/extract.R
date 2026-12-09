@@ -2,8 +2,9 @@ options(echo = FALSE) # R CMD BATCH: keep the script out of the .Rout (non-inter
 
 # extract.R: a steward's order extract runner, run by hand inside MONA.
 #
-# For every order manifest in <base>/orders/*.json (the order.json the catalog
-# writes, renamed to the MONA project name as MONA writes it, e.g. P1234), extract
+# For every order manifest in <base>/orders/<project>.json (the order file the
+# catalog writes; <project> is a name the coordinator chooses, such as the name
+# the steward site gives the file, long-covid-follow-up, or P1234), extract
 # the ordered columns from the steward's holdings: one file per manifest file, in
 # the order's extract_format (Stata .dta, Parquet or CSV), plus run_log.csv. An
 # order is written into <base>/export_data/<project>.partial/, each file under a

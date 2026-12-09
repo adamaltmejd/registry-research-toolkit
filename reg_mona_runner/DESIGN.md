@@ -71,8 +71,9 @@ with the orders. Run steps are in [README.md](README.md).
 
 ## The run
 
-Every `<base>/orders/*.json` runs independently, in name order; the file stem is the
-MONA project name, as MONA writes it (`P1234`), and names everything the order writes. An order writes into `<base>/export_data/<project>.partial/` and, once
+Every `<base>/orders/*.json` runs independently, in name order; the file stem is a name
+the coordinator chooses (the name the steward site gives the file, such as
+`long-covid-follow-up`, or one such as `P1234`) and names everything the order writes. An order writes into `<base>/export_data/<project>.partial/` and, once
 complete, renames it to `<project>_<YYYY-MM-DD>/`, which must not exist yet:
 
 1. Parse and check the whole manifest before touching the database: version, then mode

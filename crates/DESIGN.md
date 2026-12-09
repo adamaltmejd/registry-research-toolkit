@@ -2553,7 +2553,10 @@ references (maintainer 2026-11-03).
 (`reg-build/src/holdings/relations.sql`), and `reg_core::HOLDINGS_SCHEMA_VERSION` its
 exact schema gate, separate from the catalog schema. `meta` records owner kind/id,
 holdings generation, catalog generation and file digest, the steward pin, the
-input-manifest digest and the compiler digest. Admission checks both schemas exactly and
+input-manifest digest, the compiler digest and `extract_runner` (`true` when the steward
+config names `inputs.extract_config`; served as `steward_config.extract_runner`, so the
+site offers "Generate order" only to a steward whose extract runner reads the file).
+Admission refuses a pair without it, checks both schemas exactly and
 the pairing pins; it does not accept another generation because the public ids happen to
 resolve.
 
@@ -2721,9 +2724,9 @@ re-authored, not migrated or admitted by a compatibility path (AGENTS.md, "Matur
 compatibility"; ARCHITECTURE.md, "Project schema version"). A project that states no
 format is refused with `missing_required_field` at `/extract_format`. The manifest
 always carries the project's format. This preserves the researcher-selected
-one-format-per-project contract (`reg_mona_runner/DESIGN.md`, "Types per format") and
-the hand-off in `steward.json.order_instructions`: the researcher sends only
-`project_data.json`; the coordinator reviews it and generates/downloads `order.json`.
+one-format-per-project contract (`reg_mona_runner/DESIGN.md`, "Types per format"): the
+project page sets the format, and the coordinator generates the order file from the
+reviewed `project_data.json`.
 This is not reopened as a choice of operation-only format parameters.
 
 There is no scope parameter: the configured deployment decides ("A steward deployment
@@ -2896,7 +2899,7 @@ physical-id suffix mechanism is accounted as changed, not silently forgotten.
 
 The runner keeps its operational contract ([runner
 design](../reg_mona_runner/DESIGN.md), "The run", "SQL", "Types per format", "No row
-values in logs"): named `orders/<project>.json` (the MONA project name, e.g. `P1234`), hand-run by a data manager, one
+values in logs"): named `orders/<project>.json` (a name the coordinator chooses, e.g. `P1234`), hand-run by a data manager, one
 file per physical table/delivery, all identifiers/types resolved before rows are read,
 parameterized filters, atomic per-order failure cleanup, success archive and
 metadata-only logs. Encodings remain `year`, `yyyymm`, `yyyymmdd`, `date`; finer bounds

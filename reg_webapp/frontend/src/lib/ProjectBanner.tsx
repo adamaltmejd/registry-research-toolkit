@@ -59,7 +59,7 @@ export function ProjectBanner({
   const snapshot = useProject();
   const route = useRoute();
   const { raw, draft, dirty } = snapshot;
-  // /project offers its own "Create a project" with "Open a project file": the
+  // /project offers its own "Create a project" with "Open project_data.json": the
   // box stays, hidden, so the top bar keeps its height there.
   const hidden = route.name === "project";
   if (raw === null)
@@ -106,7 +106,9 @@ export function ProjectBanner({
       <div className={styles.summary}>
         <div className={styles.titleRow}>
           <Link className={`link ${styles.name}`} href="/project">
-            {draft?.name || "Review project file"}
+            {draft
+              ? draft.name.trim() || "Unnamed project"
+              : "Review project_data.json"}
           </Link>
           {dirty && <span className={styles.unsaved}>unsaved</span>}
         </div>

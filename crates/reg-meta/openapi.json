@@ -5678,9 +5678,14 @@
         "required": [
           "presentation",
           "logo",
-          "spaces"
+          "spaces",
+          "extract_runner"
         ],
         "properties": {
+          "extract_runner": {
+            "type": "boolean",
+            "description": "The steward runs the extract runner, which reads an order file made from a\nproject (`materialize_order`); the site then offers to make one."
+          },
           "logo": {
             "type": "string",
             "description": "The logo's SVG markup."
