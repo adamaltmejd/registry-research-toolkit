@@ -3,7 +3,7 @@
 Being built in the order of "Scope and order", item 1. Built so far: the process
 backend, `reg-run local`, and `reg-run serve` on the human socket (git, submission, the
 queue, the gate and sealing), with `token` and `log`, the agent socket with start
-approval, `submit`, and the review, approval and release. "Settled while building" records
+approval, `submit`, the review, approval and release, the agent API and `wait`. "Settled while building" records
 what the build decided.
 
 `reg-run` (working name) runs a toolkit project's pipeline on a private research server:
@@ -805,8 +805,23 @@ Settled with review, approval and release:
   the pinned schema the render needs for an approved one; everything else in a run's
   folder goes, and a removal that fails is tried again. The window counts from the
   run's last status change.
-- A rejection carries no note yet; the note form (no values, a confirm step, the
-  identity-number flag) comes with the agent API's `/note`.
+- A rejection may carry a note for the agent (below).
+
+Settled with the agent API and `wait`:
+
+- The agent API's types and its OpenAPI document are `src/api.rs`, committed as
+  `openapi.json` (`scripts/gate.sh regen` blesses it). Request → answer goldens are
+  `tests/runner/agent_api.json`. A malformed run id or `wait` answers a fixed code,
+  never the framework's text.
+- `?wait=` is answered as soon as the status changes, checked every 200 ms
+  (`simplify:` a notification if many agents wait).
+- A note can be written on any final run but an approved one, and on a rejection.
+  It must be confirmed ("no values"), is at most 2000 characters, and an empty note
+  removes it. The human writes it at `/runs/<id>/note/edit`. The identity-number
+  flag (the gate's `identifier_shape`, moving to `reg-core` with gate 0.9.0) is
+  added when that lands.
+- `reg-run wait` holds its requests only while a run is in progress, prints a
+  final run's note, and reinstalls an install that no longer verifies.
 
 ## Open questions
 

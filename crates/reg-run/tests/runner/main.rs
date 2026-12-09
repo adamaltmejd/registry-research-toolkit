@@ -10,6 +10,7 @@
 mod materialize;
 
 mod agent;
+mod api;
 mod harness;
 mod local;
 mod release;

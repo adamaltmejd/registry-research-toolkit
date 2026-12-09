@@ -1,14 +1,22 @@
 //! The runner's HTTP client, for the commands that run in the box or on the laptop
-//! (`submit`, later `wait`): plain HTTP to a local TCP address that a forward
+//! (`submit`, `wait`): plain HTTP to a local TCP address that a forward
 //! carries to the runner's socket.
 //!
 //! The address is `$REG_RUN_URL` (in the box, the agent route's; on the laptop,
 //! `reg-run connect`'s port). `$REG_RUN_TOKEN_FILE`, set only on the laptop, names
 //! the human socket's token; the box never holds it.
 
-use std::time::Duration;
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::time::{Duration, Instant};
 
 use serde_json::Value;
+
+use crate::status::Status;
+use crate::{fsx, package};
+
+/// The largest package `wait` takes: far above a package's files at 8 MiB each.
+const MAX_PACKAGE_BYTES: u64 = 1 << 30;
 
 pub struct Client {
     agent: ureq::Agent,
@@ -76,6 +84,44 @@ impl Client {
         self.answer(request.send(body.to_string()))
     }
 
+    /// `GET` of a JSON answer: the status code and the JSON (`null` when none).
+    ///
+    /// # Errors
+    /// When the runner cannot be reached.
+    pub fn get(&self, path: &str) -> Result<(u16, Value), String> {
+        self.answer(self.request(path).call())
+    }
+
+    /// `GET` of a release: the status code, the approved receipt's SHA-256 from
+    /// its header, and the bytes.
+    ///
+    /// # Errors
+    /// When the runner cannot be reached.
+    pub fn get_release(&self, path: &str) -> Result<(u16, Option<String>, Vec<u8>), String> {
+        let unreachable = |e: ureq::Error| format!("the runner at {}: {e}", self.url);
+        let mut response = self.request(path).call().map_err(unreachable)?;
+        let receipt = response
+            .headers()
+            .get("reg-run-receipt-sha256")
+            .and_then(|v| v.to_str().ok())
+            .map(str::to_owned);
+        let bytes = response
+            .body_mut()
+            .with_config()
+            .limit(MAX_PACKAGE_BYTES)
+            .read_to_vec()
+            .map_err(unreachable)?;
+        Ok((response.status().as_u16(), receipt, bytes))
+    }
+
+    fn request(&self, path: &str) -> ureq::RequestBuilder<ureq::typestate::WithoutBody> {
+        let request = self.agent.get(format!("{}{path}", self.url));
+        match &self.token {
+            Some(token) => request.header("authorization", format!("Bearer {token}")),
+            None => request,
+        }
+    }
+
     fn answer(
         &self,
         response: Result<ureq::http::Response<ureq::Body>, ureq::Error>,
@@ -104,4 +150,125 @@ pub fn submit(project: &str, branch: &str, job: &str) -> Result<u64, String> {
             reply["error"].as_str().unwrap_or("runner_error")
         )),
     }
+}
+
+/// How `reg-run wait` ended; its exit status is [`Waited::code`].
+#[derive(Debug)]
+pub enum Waited {
+    /// `approved`, and the package is installed in this folder.
+    Installed(PathBuf),
+    /// A final status with no release, and the human's note if there is one.
+    Final(Status, Option<String>),
+    /// The run needs a human; rerun `wait` to go on waiting.
+    NeedsHuman(Status),
+    /// No answer from the runner for [`NO_ANSWER`].
+    NoAnswer,
+    /// The package failed verification; nothing was installed.
+    BadPackage(String),
+}
+
+impl Waited {
+    /// The exit status (DESIGN.md, "Commands").
+    #[must_use]
+    pub fn code(&self) -> u8 {
+        match self {
+            Waited::Installed(_) => 0,
+            Waited::Final(..) => 10,
+            Waited::NeedsHuman(_) => 11,
+            Waited::NoAnswer => 12,
+            Waited::BadPackage(_) => 13,
+        }
+    }
+}
+
+/// How long `wait` goes on without an answer before it gives up.
+const NO_ANSWER: Duration = Duration::from_secs(600);
+/// How long each status request is held.
+const HOLD: u64 = 30;
+/// The pause after a failed request.
+const RETRY: Duration = Duration::from_secs(5);
+
+/// `reg-run wait <run>`: short held requests, again after a dropped forward or a
+/// laptop's sleep, until the run is final or needs a human; an approved package is
+/// checked and installed into `results/<run>/` of the project around the working
+/// directory.
+///
+/// # Errors
+/// When it cannot start: no `$REG_RUN_URL`, not in a git repository, no such run.
+pub fn wait(id: u64) -> Result<Waited, String> {
+    let client = Client::from_env()?;
+    let results = crate::local::toplevel()?.join("results");
+    let mut answered = Instant::now();
+    // Held only while the run is in progress: the first answer, and one on a run
+    // that needs a human or is final, come at once.
+    let mut hold = 0;
+    loop {
+        let status = match client.get(&format!("/runs/{id}?wait={hold}")) {
+            Ok((200, body)) => body["status"]
+                .as_str()
+                .and_then(|s| s.parse::<Status>().ok()),
+            Ok((404, _)) => return Err(format!("no run {id}")),
+            _ => None,
+        };
+        let Some(status) = status else {
+            if answered.elapsed() > NO_ANSWER {
+                return Ok(Waited::NoAnswer);
+            }
+            std::thread::sleep(RETRY);
+            continue;
+        };
+        answered = Instant::now();
+        hold = HOLD;
+        if status == Status::Approved {
+            match client.get_release(&format!("/runs/{id}/release")) {
+                Ok((200, Some(receipt), bytes)) => {
+                    return Ok(install(&results, id, &bytes, &receipt)
+                        .map_or_else(Waited::BadPackage, Waited::Installed));
+                }
+                Ok((500, ..)) => return Ok(Waited::BadPackage("package_mismatch".into())),
+                _ => {
+                    std::thread::sleep(RETRY);
+                    continue;
+                }
+            }
+        }
+        if status.needs_human() {
+            return Ok(Waited::NeedsHuman(status));
+        }
+        if status.is_final() {
+            let note = client
+                .get(&format!("/runs/{id}/note"))
+                .ok()
+                .and_then(|(_, body)| body["note"].as_str().map(str::to_owned));
+            return Ok(Waited::Final(status, note));
+        }
+    }
+}
+
+/// Installs a package into `results/<id>/` at once (a temporary folder and a
+/// rename), after checking each file against `receipt.json` and the receipt
+/// against the approved SHA-256. An installed package that checks is left alone.
+fn install(results: &Path, id: u64, bytes: &[u8], receipt: &str) -> Result<PathBuf, String> {
+    let files = package::read(bytes)?;
+    package::check(&files, receipt)?;
+    let target = results.join(id.to_string());
+    let installed = files
+        .iter()
+        .map(|(name, _)| fs::read(target.join(name)).map(|b| (name.clone(), b)))
+        .collect::<Result<Vec<_>, _>>();
+    let only_these = fs::read_dir(&target).is_ok_and(|d| d.count() == files.len());
+    if only_these && installed.is_ok_and(|i| package::check(&i, receipt).is_ok()) {
+        return Ok(target);
+    }
+    let io = |e: std::io::Error| format!("{}: {e}", results.display());
+    fs::create_dir_all(results).map_err(io)?;
+    let fresh = results.join(format!(".{id}.tmp-{}", std::process::id()));
+    fsx::remove(&fresh).map_err(io)?;
+    fs::create_dir(&fresh).map_err(io)?;
+    for (name, bytes) in &files {
+        fs::write(fresh.join(name), bytes).map_err(io)?;
+    }
+    fsx::remove(&target).map_err(io)?;
+    fs::rename(&fresh, &target).map_err(io)?;
+    Ok(target)
 }

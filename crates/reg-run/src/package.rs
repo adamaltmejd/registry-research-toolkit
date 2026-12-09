@@ -121,3 +121,57 @@ pub fn read(bytes: &[u8]) -> Result<Vec<(String, Vec<u8>)>, String> {
         at += size.next_multiple_of(BLOCK);
     }
 }
+
+/// The receipt fields the runner reads; the gate owns the format.
+#[derive(serde::Deserialize)]
+pub(crate) struct Receipt {
+    pub gate: ReceiptGate,
+    pub schema: ReceiptPin,
+    pub policy: ReceiptPin,
+    pub files: Vec<ReceiptFile>,
+}
+
+#[derive(serde::Deserialize)]
+pub(crate) struct ReceiptGate {
+    pub version: String,
+}
+
+#[derive(serde::Deserialize)]
+pub(crate) struct ReceiptPin {
+    pub sha256: String,
+}
+
+#[derive(serde::Deserialize)]
+pub(crate) struct ReceiptFile {
+    pub name: String,
+    pub sha256: String,
+}
+
+/// The receipt file's name, last in a package.
+pub const RECEIPT: &str = "receipt.json";
+
+/// Whether `files` is the package `receipt_sha256` names: `receipt.json` last and
+/// of that digest, and before it exactly the files it lists, in its order, each
+/// of the digest it gives.
+///
+/// # Errors
+/// What differs.
+pub fn check(files: &[(String, Vec<u8>)], receipt_sha256: &str) -> Result<(), String> {
+    let Some(((last, receipt_bytes), listed)) = files.split_last() else {
+        return Err("an empty package".into());
+    };
+    if last != RECEIPT || reg_core::sha256_hex(receipt_bytes) != receipt_sha256 {
+        return Err("the receipt is not the approved one".into());
+    }
+    let receipt: Receipt =
+        serde_json::from_slice(receipt_bytes).map_err(|e| format!("the receipt: {e}"))?;
+    if receipt.files.len() != listed.len() {
+        return Err("the files are not the ones the receipt lists".into());
+    }
+    for (file, (name, bytes)) in receipt.files.iter().zip(listed) {
+        if file.name != *name || reg_core::sha256_hex(bytes) != file.sha256 {
+            return Err(format!("{name} is not the file the receipt lists"));
+        }
+    }
+    Ok(())
+}

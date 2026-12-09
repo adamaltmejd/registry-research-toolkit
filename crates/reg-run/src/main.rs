@@ -8,6 +8,10 @@
 //! - `log [--config FILE] <run>`: a run's raw logs, for a human on the server.
 //! - `submit <project> <ref> <job>`: submits a run at the runner `$REG_RUN_URL` names
 //!   and prints its id; with `$REG_RUN_TOKEN_FILE` (the laptop only) as a human.
+//! - `wait <run>`: waits for a run at `$REG_RUN_URL` and installs an approved package
+//!   into `results/<run>/`. Exit status: 0 installed, 10 a final status with no
+//!   release, 11 the run needs a human, 12 no answer for ten minutes, 13 the package
+//!   failed verification (each printed), 2 when it cannot start.
 //! - `supervise <step dir>` and `hook pre-receive`: internal.
 //!
 //! The config is `--config`, else `$REG_RUN_CONFIG`, else
@@ -27,6 +31,7 @@ const USAGE: &str = "usage:
   reg-run token [--config FILE]
   reg-run log [--config FILE] <run>
   reg-run submit <project> <ref> <job>
+  reg-run wait <run>
 ";
 
 fn usage() -> ExitCode {
@@ -77,6 +82,10 @@ fn main() -> ExitCode {
                 }
             }
         }
+        ("wait", [run]) if args.len() == 2 => match run.parse() {
+            Ok(id) => wait(id),
+            Err(_) => usage(),
+        },
         ("hook", ["pre-receive"]) if args.len() == 2 => reg_run::repo::pre_receive(),
         _ => usage(),
     }
@@ -123,4 +132,30 @@ fn log(config_path: &Path, id: u64) -> Result<(), String> {
         .map_err(|e| format!("run {id}: {e}"))?;
     print!("{logs}");
     Ok(())
+}
+
+fn wait(id: u64) -> ExitCode {
+    use reg_run::client::Waited;
+    let waited = match reg_run::client::wait(id) {
+        Ok(waited) => waited,
+        Err(e) => {
+            eprintln!("reg-run: {e}");
+            return ExitCode::from(2);
+        }
+    };
+    match &waited {
+        Waited::Installed(path) => println!("approved: installed in {}", path.display()),
+        Waited::Final(status, note) => {
+            println!("{status}");
+            if let Some(note) = note {
+                println!("note: {note}");
+            }
+        }
+        Waited::NeedsHuman(status) => println!("{status}: waiting for a human; run wait again"),
+        Waited::NoAnswer => println!("no answer from the runner for ten minutes"),
+        Waited::BadPackage(e) => {
+            println!("the package failed verification, nothing installed: {e}");
+        }
+    }
+    ExitCode::from(waited.code())
 }

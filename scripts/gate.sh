@@ -157,6 +157,7 @@ frontend() {
 regen() {
 	run cargo build --workspace --locked &&
 		run env REG_META_BLESS=1 cargo test -p reg-meta --test openapi_snapshot &&
+		run env REG_META_BLESS=1 cargo test -p reg-run --test openapi_snapshot &&
 		# Cut from the committed openapi.json, so it runs after that file is blessed.
 		run env REG_META_BLESS=1 cargo test -p xtask --test project_schema_snapshot &&
 		# The MONA runner scripts' copies of reg_mona_runner/shared.R.

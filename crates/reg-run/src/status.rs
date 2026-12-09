@@ -125,3 +125,32 @@ impl<'de> serde::Deserialize<'de> for Status {
             .map_err(serde::de::Error::custom)
     }
 }
+
+impl Status {
+    /// Whether the status is final: neither in progress (`queued`, `running`) nor
+    /// waiting for a human (`awaiting_start_approval`, `awaiting_review`).
+    #[must_use]
+    pub fn is_final(self) -> bool {
+        !matches!(
+            self,
+            Status::Queued
+                | Status::Running
+                | Status::AwaitingStartApproval
+                | Status::AwaitingReview
+        )
+    }
+
+    /// Whether the status waits for a human.
+    #[must_use]
+    pub fn needs_human(self) -> bool {
+        matches!(self, Status::AwaitingStartApproval | Status::AwaitingReview)
+    }
+}
+
+impl Status {
+    /// Every status code, in the contract's order.
+    #[must_use]
+    pub fn all() -> &'static [Status] {
+        &ALL
+    }
+}
