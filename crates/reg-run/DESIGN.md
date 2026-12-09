@@ -817,9 +817,10 @@ Settled with the agent API and `wait`:
   (`simplify:` a notification if many agents wait).
 - A note can be written on any final run but an approved one, and on a rejection.
   It must be confirmed ("no values"), is at most 2000 characters, and an empty note
-  removes it. The human writes it at `/runs/<id>/note/edit`. The identity-number
-  flag (the gate's `identifier_shape`, moving to `reg-core` with gate 0.9.0) is
-  added when that lands.
+  removes it. The human writes it at `/runs/<id>/note/edit`. A note holding a
+  number shaped like a personal identity number (`reg_core::identifier_shape`, the
+  gate's own scan) is refused (`note_identifier_shape`) unless a second box
+  confirms the number is not one.
 - `reg-run wait` holds its requests only while a run is in progress, prints a
   final run's note, and reinstalls an install that no longer verifies.
 

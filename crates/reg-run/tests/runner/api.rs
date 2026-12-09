@@ -48,7 +48,14 @@ fn agent_api_matches_its_goldens() {
             let (method, path) = human.split_once(' ').unwrap();
             let body = fill(step["form"].as_str().unwrap());
             let (code, answer) = server.request(method, path, &[&auth, form], &body);
-            assert_eq!(code, 204, "{human}: {answer}");
+            let want = step["status"].as_u64().unwrap_or(204);
+            assert_eq!(u64::from(code), want, "{human}: {answer}");
+            if let Some(error) = step["answer"].get("error") {
+                assert!(
+                    answer.contains(&format!("\"error\":{error}")),
+                    "{human}: {answer}"
+                );
+            }
             continue;
         }
         let request = step["request"].as_str().unwrap();

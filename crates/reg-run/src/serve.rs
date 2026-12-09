@@ -373,6 +373,10 @@ struct NoteForm {
     note: String,
     #[serde(default)]
     confirm: Option<String>,
+    /// The second confirmation, needed only when the note holds a number shaped
+    /// like a personal identity number.
+    #[serde(default)]
+    identifier_ok: Option<String>,
 }
 
 /// The longest note, in characters.
@@ -391,6 +395,11 @@ fn checked_note(form: &NoteForm) -> Result<Option<String>, &'static str> {
     if form.confirm.is_none() {
         return Err("note_not_confirmed");
     }
+    // The gate's own identifier scan: a shape is flagged, and passes only on a
+    // second, explicit confirmation.
+    if reg_core::identifier_shape(note) && form.identifier_ok.is_none() {
+        return Err("note_identifier_shape");
+    }
     Ok(Some(note.to_owned()))
 }
 
@@ -401,7 +410,9 @@ fn note_fields() -> &'static str {
      identifier, name or anything read from the run's output or logs: say what to fix, \
      not what the data holds.</p>\n\
      <p><textarea name=\"note\" rows=\"4\" cols=\"80\" maxlength=\"2000\"></textarea></p>\n\
-     <p><label><input type=\"checkbox\" name=\"confirm\"> The note holds no values</label></p>\n"
+     <p><label><input type=\"checkbox\" name=\"confirm\"> The note holds no values</label></p>\n\
+     <p><label><input type=\"checkbox\" name=\"identifier_ok\"> Any number in it shaped like a \
+     personal identity number is not one</label></p>\n"
 }
 
 /// The note page: a human writes a note on a failed or rejected run.
@@ -445,7 +456,33 @@ fn decided(result: Result<(), &'static str>, headers: &HeaderMap) -> Response {
         Ok(()) => done(headers),
         Err("unknown_run") => refuse(StatusCode::NOT_FOUND, "unknown_run"),
         Err("runner_error") => refuse(StatusCode::INTERNAL_SERVER_ERROR, "runner_error"),
+        // A browser's form gets a page to go back from; the CLI the fixed code.
+        Err(code) if headers.contains_key(header::ORIGIN) => (
+            StatusCode::CONFLICT,
+            [(header::CACHE_CONTROL, "no-store")],
+            Html(format!(
+                "<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><title>Not done</title></head>\n\
+                 <body><p>Not done: <code>{code}</code>. {}</p><p><a href=\"/\">Runs</a></p></body></html>\n",
+                refusal_text(code)
+            )),
+        )
+            .into_response(),
         Err(code) => refuse(StatusCode::CONFLICT, code),
+    }
+}
+
+/// What a human reads beside a refusal's code.
+fn refusal_text(code: &str) -> &'static str {
+    match code {
+        "note_not_confirmed" => "Confirm that the note holds no values.",
+        "note_too_long" => "A note is at most 2000 characters.",
+        "note_identifier_shape" => {
+            "The note holds a number shaped like a personal identity number. Take it out, \
+             or confirm that it is not one."
+        }
+        "stale_receipt" => "The export changed since the page was shown: reload the review.",
+        "not_a_reviewer" => "Your account is not a reviewer of this project.",
+        _ => "Go back and reload the page.",
     }
 }
 
