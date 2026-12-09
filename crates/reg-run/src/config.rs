@@ -18,6 +18,9 @@ pub struct Config {
     /// The jobs' `PATH`.
     pub path: String,
     pub budget: Budget,
+    /// Days a run's working folders are kept, and an export awaits review, before
+    /// they go and it expires (DESIGN.md, "Retention").
+    pub retention_days: u32,
     pub gate: GateBinary,
     pub projects: BTreeMap<String, Project>,
 }
@@ -57,6 +60,8 @@ pub struct Project {
     /// process backend has no isolation.
     #[serde(default = "on")]
     pub start_approval: bool,
+    /// The accounts that may approve or reject the project's exports.
+    pub reviewers: Vec<String>,
 }
 
 impl Config {

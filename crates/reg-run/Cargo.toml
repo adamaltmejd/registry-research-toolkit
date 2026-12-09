@@ -5,7 +5,7 @@ edition.workspace = true
 publish.workspace = true
 
 [dependencies]
-axum = { version = "0.8.9", default-features = false, features = ["http1", "json", "query", "tokio"] }
+axum = { version = "0.8.9", default-features = false, features = ["form", "http1", "json", "query", "tokio"] }
 # Signals to a job's process group and the socket peer's account name (the workspace
 # forbids unsafe, so not libc).
 nix = { version = "0.32.0", default-features = false, features = ["signal", "user"] }

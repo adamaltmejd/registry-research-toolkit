@@ -12,5 +12,6 @@ mod materialize;
 mod agent;
 mod harness;
 mod local;
+mod release;
 mod serve;
 mod support;

@@ -118,22 +118,9 @@ fn token(config_path: &Path) -> Result<(), String> {
 
 /// A run's logs: `validate`'s stderr, the job's output and each gate run's.
 fn log(config_path: &Path, id: u64) -> Result<(), String> {
-    let dir = store(config_path)?.run_dir(id);
-    if !dir.is_dir() {
-        return Err(format!("no run {id}"));
-    }
-    let mut logs = vec![dir.join("validate/log"), dir.join("job/log")];
-    for n in 1.. {
-        let gate = dir.join(format!("gate-{n}/step/log"));
-        if !gate.exists() {
-            break;
-        }
-        logs.push(gate);
-    }
-    for path in logs.iter().filter(|p| p.exists()) {
-        println!("== {}", path.strip_prefix(&dir).unwrap_or(path).display());
-        let text = std::fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?;
-        print!("{}", String::from_utf8_lossy(&text));
-    }
+    let logs = store(config_path)?
+        .logs(id)
+        .map_err(|e| format!("run {id}: {e}"))?;
+    print!("{logs}");
     Ok(())
 }

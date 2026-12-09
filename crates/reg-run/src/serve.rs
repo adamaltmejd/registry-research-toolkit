@@ -14,7 +14,7 @@ use std::sync::Arc;
 use axum::Router;
 use axum::body::{Body, Bytes};
 use axum::extract::connect_info::Connected;
-use axum::extract::{ConnectInfo, DefaultBodyLimit, Path as UrlPath, Query, Request, State};
+use axum::extract::{ConnectInfo, DefaultBodyLimit, Form, Path as UrlPath, Query, Request, State};
 use axum::http::{HeaderMap, Method, StatusCode, header};
 use axum::middleware::{self, Next};
 use axum::response::{Html, IntoResponse, Redirect, Response};
@@ -35,6 +35,8 @@ const MAX_SOCKET_PATH: usize = 103;
 /// stream them if a project's repository nears this size.
 const MAX_GIT_BYTES: usize = 256 << 20;
 const COOKIE: &str = "reg_run_token";
+/// The approved receipt's SHA-256 on a release.
+const RECEIPT_HEADER: &str = "reg-run-receipt-sha256";
 
 /// The human socket's path in the state folder.
 #[must_use]
@@ -153,6 +155,11 @@ fn human_router(app: App) -> Router {
         .route("/runs/{id}/cancel", post(cancel))
         .route("/runs/{id}/start", get(page_start).post(approve_start))
         .route("/runs/{id}/start/reject", post(reject_start))
+        .route("/runs/{id}/review", get(page_review))
+        .route("/runs/{id}/approve", post(approve))
+        .route("/runs/{id}/reject", post(reject))
+        .route("/runs/{id}/release", get(release))
+        .route("/runs/{id}/log", get(logs))
         .route(
             "/git/{*path}",
             any(git).layer(DefaultBodyLimit::max(MAX_GIT_BYTES)),
@@ -162,11 +169,13 @@ fn human_router(app: App) -> Router {
         .with_state(app)
 }
 
-/// The agent API: submit, a run's status, git. No page, approval or cancel.
+/// The agent API: submit, a run's status, an approved release, git. No page,
+/// approval or cancel.
 fn agent_router(app: App) -> Router {
     Router::new()
         .route("/runs", post(submit))
         .route("/runs/{id}", get(run_status))
+        .route("/runs/{id}/release", get(release))
         .route(
             "/git/{*path}",
             any(git).layer(DefaultBodyLimit::max(MAX_GIT_BYTES)),
@@ -417,6 +426,216 @@ async fn page_start(State(app): State<App>, UrlPath(id): UrlPath<u64>) -> Respon
     ([(header::CACHE_CONTROL, "no-store")], Html(page)).into_response()
 }
 
+#[derive(Deserialize)]
+struct Approve {
+    receipt: String,
+}
+
+async fn approve(
+    State(app): State<App>,
+    ConnectInfo(peer): ConnectInfo<Peer>,
+    headers: HeaderMap,
+    UrlPath(id): UrlPath<u64>,
+    Form(form): Form<Approve>,
+) -> Response {
+    let engine = app.engine.clone();
+    let by = account(&peer);
+    let result = tokio::task::spawn_blocking(move || engine.approve(id, &by, &form.receipt))
+        .await
+        .unwrap_or(Err("runner_error"));
+    decided(result, &headers)
+}
+
+async fn reject(
+    State(app): State<App>,
+    ConnectInfo(peer): ConnectInfo<Peer>,
+    headers: HeaderMap,
+    UrlPath(id): UrlPath<u64>,
+) -> Response {
+    decided(app.engine.reject(id, &account(&peer), None), &headers)
+}
+
+/// The package, only once approved: the bytes reviewed, checked against the
+/// approved receipt on the server first, with its SHA-256 in a header.
+async fn release(State(app): State<App>, UrlPath(id): UrlPath<u64>) -> Response {
+    let engine = app.engine.clone();
+    match tokio::task::spawn_blocking(move || engine.release(id)).await {
+        Ok(Ok((package, receipt))) => (
+            [
+                (header::CONTENT_TYPE, "application/x-tar".to_owned()),
+                (header::CACHE_CONTROL, "no-store".to_owned()),
+                (header::HeaderName::from_static(RECEIPT_HEADER), receipt),
+            ],
+            package,
+        )
+            .into_response(),
+        Ok(Err("unknown_run")) => refuse(StatusCode::NOT_FOUND, "unknown_run"),
+        Ok(Err("not_approved")) => refuse(StatusCode::CONFLICT, "not_approved"),
+        _ => refuse(StatusCode::INTERNAL_SERVER_ERROR, "package_mismatch"),
+    }
+}
+
+/// A run's raw logs, for the human socket only, never cached.
+async fn logs(State(app): State<App>, UrlPath(id): UrlPath<u64>) -> Response {
+    match app.engine.store.logs(id) {
+        Ok(text) => (
+            [
+                (header::CONTENT_TYPE, "text/plain; charset=utf-8"),
+                (header::CACHE_CONTROL, "no-store"),
+            ],
+            text,
+        )
+            .into_response(),
+        Err(_) => refuse(StatusCode::NOT_FOUND, "unknown_run"),
+    }
+}
+
+#[derive(Deserialize)]
+struct ReviewQuery {
+    #[serde(default)]
+    flagged: Option<String>,
+}
+
+/// A rendered value: empty for null, the decimal string or number as it is.
+fn cell(value: &serde_json::Value) -> String {
+    match value {
+        serde_json::Value::Null => String::new(),
+        serde_json::Value::String(s) => escape(s),
+        other => escape(&other.to_string()),
+    }
+}
+
+/// One file of the rendered review as a table: each row's status, its flag (a
+/// stronger pill when the row is changed or new), its values with the gate's
+/// suppressions marked, and a changed row's baseline values beside the new.
+fn render_file(file: &serde_json::Value, flagged_only: bool) -> String {
+    let empty = Vec::new();
+    let columns = file["columns"].as_array().unwrap_or(&empty);
+    let mut html = format!(
+        "<h2><code>{}</code>: {}, {} cells suppressed by the gate</h2>\n<table>\n<tr><th>Row</th><th>Flag</th>",
+        cell(&file["name"]),
+        cell(&file["status"]),
+        cell(&file["suppressed"]),
+    );
+    for column in columns {
+        let _ = write!(html, "<th>{}</th>", cell(&column["name"]));
+    }
+    html.push_str("</tr>\n");
+    for row in file["rows"].as_array().unwrap_or(&empty) {
+        let status = row["status"].as_str().unwrap_or_default();
+        if flagged_only && row["flag"].is_null() {
+            continue;
+        }
+        let flag = match row["flag"].as_str() {
+            None => String::new(),
+            Some(code) if matches!(status, "changed" | "new") => {
+                format!("<strong class=\"flag strong\">{}</strong>", escape(code))
+            }
+            Some(code) => format!("<span class=\"flag\">{}</span>", escape(code)),
+        };
+        let _ = write!(
+            html,
+            "<tr class=\"{}\"><td>{}</td><td>{flag}</td>",
+            escape(status),
+            escape(status)
+        );
+        let values = row.get("values").or_else(|| row.get("baseline_values"));
+        let suppressed = row["suppressed"].as_array().unwrap_or(&empty);
+        let changed = row["columns"].as_array().unwrap_or(&empty);
+        for (i, column) in columns.iter().enumerate() {
+            let name = &column["name"];
+            let value = values.and_then(|v| v.get(i)).map_or_else(String::new, cell);
+            let text = if let Some(s) = suppressed.iter().find(|s| s["column"] == *name) {
+                format!(
+                    "<mark title=\"suppressed by the gate: {}\">suppressed</mark>",
+                    cell(&s["rule"])
+                )
+            } else if changed.contains(name) {
+                let was = row["baseline_values"].get(i).map_or_else(String::new, cell);
+                format!("<ins>{value}</ins> <del>{was}</del>")
+            } else {
+                value
+            };
+            let _ = write!(html, "<td>{text}</td>");
+        }
+        html.push_str("</tr>\n");
+    }
+    html.push_str("</table>\n");
+    html
+}
+
+/// The review page (DESIGN.md, "Review"): the gate's rewritten tables as the
+/// package would release them, the change against the baseline current now, the
+/// gate's suppressions and the pipeline's flags, and the approval. A render the
+/// gate refuses is a fixed error and offers no approval.
+async fn page_review(
+    State(app): State<App>,
+    UrlPath(id): UrlPath<u64>,
+    Query(q): Query<ReviewQuery>,
+) -> Response {
+    let Some(run) = app.engine.run(id) else {
+        return refuse(StatusCode::NOT_FOUND, "unknown_run");
+    };
+    let engine = app.engine.clone();
+    let rendered = tokio::task::spawn_blocking(move || engine.render(id))
+        .await
+        .unwrap_or(Err("render_failed"));
+    let flagged_only = q.flagged.is_some();
+    let body = match &rendered {
+        Err(code) => format!(
+            "<p><strong>The review cannot be shown</strong> (<code>{code}</code>): the runner's \
+             sealed state or the server's gate files are wrong, not the project's code. The run \
+             stays awaiting review.</p>\n"
+        ),
+        Ok(review) => {
+            let baseline = match review.get("baseline").filter(|b| !b.is_null()) {
+                None => "No approved release of this job yet: the review is in full.".to_owned(),
+                Some(b) => format!(
+                    "Compared with the latest approved release of this job, receipt <code>{}</code> \
+                     (verified: {}, same schema: {}, same policy: {}).",
+                    cell(&b["receipt"]),
+                    b["verified"],
+                    b["same_schema"],
+                    b["same_policy"],
+                ),
+            };
+            let mut html = format!(
+                "<p>{baseline}</p>\n<p><a href=\"?flagged=1\">Flagged rows only</a> · \
+                 <a href=\"?\">All rows</a></p>\n"
+            );
+            for file in review["files"].as_array().into_iter().flatten() {
+                html.push_str(&render_file(file, flagged_only));
+            }
+            if run.status == Status::AwaitingReview {
+                let receipt = cell(&review["receipt"]);
+                let _ = write!(
+                    html,
+                    "<form method=\"post\" action=\"/runs/{id}/approve\">\
+                     <input type=\"hidden\" name=\"receipt\" value=\"{receipt}\">\
+                     <button>Approve the whole package</button></form>\n\
+                     <form method=\"post\" action=\"/runs/{id}/reject\"><button>Reject</button></form>\n"
+                );
+            }
+            html
+        }
+    };
+    let page = format!(
+        "<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><title>Run {id}: review</title>\n\
+         <style>.flag{{background:#fde68a;padding:0 .3em}}.flag.strong{{background:#f59e0b}}\
+         tr.changed{{background:#eef}}tr.new{{background:#efe}}tr.removed{{background:#fee}}\
+         td,th{{padding:.1em .5em;text-align:left}}</style></head>\n\
+         <body><p><a href=\"/\">Runs</a> · <a href=\"/runs/{id}/start\">Commit and diff</a> · \
+         <a href=\"/runs/{id}/log\">Logs</a></p>\n<h1>Run {id}: review {job} of {project}</h1>\n\
+         <p>Status: {status}. Commit <code>{commit}</code> of branch <code>{branch}</code>.</p>\n{body}</body></html>\n",
+        job = escape(&run.job),
+        project = escape(&run.project),
+        status = run.status,
+        commit = escape(run.commit.as_deref().unwrap_or_default()),
+        branch = escape(&run.branch),
+    );
+    ([(header::CACHE_CONTROL, "no-store")], Html(page)).into_response()
+}
+
 fn escape(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     for c in text.chars() {
@@ -444,6 +663,9 @@ async fn page_runs(State(app): State<App>) -> Response {
                 "<a href=\"/runs/{}/start\">Review the start</a> ",
                 run.id
             );
+        }
+        if run.sealed.is_some() {
+            let _ = write!(action, "<a href=\"/runs/{}/review\">Review</a> ", run.id);
         }
         if matches!(
             run.status,
