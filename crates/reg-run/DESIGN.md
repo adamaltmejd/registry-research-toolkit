@@ -3,8 +3,9 @@
 Being built in the order of "Scope and order", item 1. Built so far: the process
 backend, `reg-run local`, and `reg-run serve` on the human socket (git, submission, the
 queue, the gate and sealing), with `token` and `log`, the agent socket with start
-approval, `submit`, the review, approval and release, the agent API and `wait`. "Settled while building" records
-what the build decided.
+approval, `submit`, the review, approval and release, the agent API and `wait`,
+`keys new-epoch` and `connect`; `packages` waits on the trial. "Settled while building"
+records what the build decided.
 
 `reg-run` (working name) runs a toolkit project's pipeline on a private research server:
 a server reached over ssh that holds register data and has little or no internet. It
@@ -823,6 +824,24 @@ Settled with the agent API and `wait`:
   confirms the number is not one.
 - `reg-run wait` holds its requests only while a run is in progress, prints a
   final run's note, and reinstalls an install that no longer verifies.
+
+Settled with `keys new-epoch` and `connect`:
+
+- `reg-run keys new-epoch <project>` writes `<state>/keys/<project>/new-epoch`. That
+  file sits beside the key store, not in it. The command is refused while a run of
+  the project is queued or running. The next run to start its job takes the request
+  (`REGMETA_NEW_EPOCH=1`) and removes it. Every run records the first line of `epoch`
+  beside `$REGMETA_KEYS` after its job as `key_epoch`.
+- `reg-run token` prints the token, then `human:` and `agent:` with each socket's
+  path, which `connect` reads over ssh.
+- `reg-run connect <server>` forwards the human socket to `127.0.0.1:7650` and the
+  agent socket to `127.0.0.1:7651` (`--port` and `--agent` change them). It keeps the
+  token in `~/.config/reg-run/<server>.token` (0600, folder 0700) and prints the
+  `REG_RUN_URL`/`REG_RUN_TOKEN_FILE` pair for the CLI. It reopens the forwards five
+  seconds after they close. Every 30 seconds it reads the human socket's
+  `GET /runs` (the runs that need a human) and notifies once per run and status.
+- `reg-run packages` and the `env_missing` check are not built: both wait on the
+  trial's answer to which file is the lockfile.
 
 ## Open questions
 

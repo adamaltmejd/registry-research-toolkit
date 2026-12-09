@@ -43,6 +43,14 @@ impl Client {
             ),
             None => None,
         };
+        Client::new(&url, token)
+    }
+
+    /// A client of the runner at `url`, sending `token` if given.
+    ///
+    /// # Errors
+    /// When a token would go to an address that is not loopback `http`.
+    pub fn new(url: &str, token: Option<String>) -> Result<Client, String> {
         // The token goes only to a loopback forward, in the clear over HTTP.
         let loopback = url.parse::<ureq::http::Uri>().is_ok_and(|u| {
             u.scheme_str() == Some("http")

@@ -14,7 +14,7 @@ use crate::support::{Job, gate, git, project, scratch};
 
 pub struct Server {
     pub root: PathBuf,
-    config: PathBuf,
+    pub config: PathBuf,
     child: Option<Child>,
     pub token: String,
     /// A loopback TCP address forwarded to the human socket, for git.

@@ -155,7 +155,7 @@ async fn reload_on_hangup(engine: Arc<Engine>, path: PathBuf) {
 fn human_router(app: App) -> Router {
     Router::new()
         .route("/", get(page_runs))
-        .route("/runs", post(submit))
+        .route("/runs", post(submit).get(needs_human))
         .route("/runs/{id}", get(run_status))
         .route("/runs/{id}/cancel", post(cancel))
         .route("/runs/{id}/start", get(page_start).post(approve_start))
@@ -338,6 +338,21 @@ async fn run_status(
         status,
     })
     .into_response()
+}
+
+/// The runs that wait for a human, for `reg-run connect`'s notifications (the
+/// human socket only).
+async fn needs_human(State(app): State<App>) -> Response {
+    let runs: Vec<serde_json::Value> = app
+        .engine
+        .runs()
+        .values()
+        .filter(|r| r.status.needs_human())
+        .map(|r| {
+            serde_json::json!({ "id": r.id, "project": r.project, "job": r.job, "status": r.status })
+        })
+        .collect();
+    axum::Json(serde_json::json!({ "runs": runs })).into_response()
 }
 
 /// A human's note on a failed or rejected run.

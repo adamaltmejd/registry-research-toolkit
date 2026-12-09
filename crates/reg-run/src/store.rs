@@ -130,6 +130,8 @@ pub struct Run {
     pub note: Option<String>,
     /// Whether retention has removed the run's working folders.
     pub swept: bool,
+    /// The cell-key epoch the job reported using (`epoch` beside `$REGMETA_KEYS`).
+    pub key_epoch: Option<String>,
 }
 
 impl Run {
@@ -321,5 +323,42 @@ impl Store {
             text.push_str(&String::from_utf8_lossy(&bytes));
         }
         Ok(text)
+    }
+
+    /// Where `reg-run keys new-epoch` arms the project's next real run: beside its
+    /// key store, never in it.
+    fn epoch_request(&self, project: &str) -> PathBuf {
+        self.root.join("keys").join(project).join("new-epoch")
+    }
+
+    /// Arms the project's next real run to start a new key epoch.
+    ///
+    /// # Errors
+    /// When the request cannot be written.
+    pub fn request_epoch(&self, project: &str) -> io::Result<()> {
+        fs::create_dir_all(self.root.join("keys").join(project))?;
+        write_atomic(&self.epoch_request(project), b"")
+    }
+
+    /// Whether the project's next real run is to start a new epoch, disarming it.
+    ///
+    /// # Errors
+    /// When the request cannot be removed.
+    pub fn take_epoch_request(&self, project: &str) -> io::Result<bool> {
+        match fs::remove_file(self.epoch_request(project)) {
+            Ok(()) => Ok(true),
+            Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(false),
+            Err(e) => Err(e),
+        }
+    }
+
+    /// The epoch the key helper reports, in `epoch` beside the key file: its first
+    /// line, at most 64 characters.
+    #[must_use]
+    pub fn key_epoch(&self, project: &str) -> Option<String> {
+        let keys = self.keys(project);
+        let text = fs::read_to_string(keys.with_file_name("epoch")).ok()?;
+        let line = text.lines().next()?.trim();
+        (!line.is_empty() && line.chars().count() <= 64).then(|| line.to_owned())
     }
 }

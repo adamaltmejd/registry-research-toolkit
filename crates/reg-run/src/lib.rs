@@ -8,6 +8,7 @@ pub mod api;
 pub mod backend;
 pub mod client;
 pub mod config;
+pub mod connect;
 pub mod engine;
 pub mod fsx;
 pub mod gate;

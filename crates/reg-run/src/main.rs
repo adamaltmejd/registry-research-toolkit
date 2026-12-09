@@ -6,12 +6,19 @@
 //! - `serve [--config FILE]`: the runner, on the server.
 //! - `token [--config FILE]`: the human socket's token and the UI's login path.
 //! - `log [--config FILE] <run>`: a run's raw logs, for a human on the server.
+//! - `keys [--config FILE] new-epoch <project>`: arms the project's next real run to
+//!   start a new cell-key epoch; refused while a run of the project is queued or
+//!   running.
 //! - `submit <project> <ref> <job>`: submits a run at the runner `$REG_RUN_URL` names
 //!   and prints its id; with `$REG_RUN_TOKEN_FILE` (the laptop only) as a human.
 //! - `wait <run>`: waits for a run at `$REG_RUN_URL` and installs an approved package
 //!   into `results/<run>/`. Exit status: 0 installed, 10 a final status with no
 //!   release, 11 the run needs a human, 12 no answer for ten minutes, 13 the package
 //!   failed verification (each printed), 2 when it cannot start.
+//! - `connect <server> [--port PORT --agent ADDRESS]`: on the laptop, the ssh
+//!   forwards (the human socket to 127.0.0.1:PORT, 7650 by default; the agent socket
+//!   to ADDRESS, 127.0.0.1:7651), the token kept in `~/.config/reg-run/<server>.token`,
+//!   and a notification when a run needs a human.
 //! - `supervise <step dir>` and `hook pre-receive`: internal.
 //!
 //! The config is `--config`, else `$REG_RUN_CONFIG`, else
@@ -29,6 +36,8 @@ const USAGE: &str = "usage:
   reg-run local <job>
   reg-run serve [--config FILE]
   reg-run token [--config FILE]
+  reg-run keys [--config FILE] new-epoch <project>
+  reg-run connect <server> [--port PORT --agent ADDRESS]
   reg-run log [--config FILE] <run>
   reg-run submit <project> <ref> <job>
   reg-run wait <run>
@@ -63,6 +72,16 @@ fn main() -> ExitCode {
         ("local", [job]) if args.len() == 2 => local(job),
         ("serve", []) => done(reg_run::serve::serve(&config_path)),
         ("token", []) => done(token(&config_path)),
+        ("keys", ["new-epoch", project]) => done(new_epoch(&config_path, project)),
+        ("connect", [server]) => done(reg_run::connect::connect(
+            server,
+            reg_run::connect::HUMAN_PORT,
+            reg_run::connect::AGENT_ADDRESS,
+        )),
+        ("connect", [server, "--port", port, "--agent", agent]) => match port.parse() {
+            Ok(port) => done(reg_run::connect::connect(server, port, agent)),
+            Err(_) => usage(),
+        },
         ("log", [run]) => match run.parse() {
             Ok(id) => done(log(&config_path, id)),
             Err(_) => usage(),
@@ -117,9 +136,14 @@ fn token(config_path: &Path) -> Result<(), String> {
     let store = store(config_path)?;
     let token = store.token().map_err(|e| format!("the token: {e}"))?;
     println!("{token}");
+    // `reg-run connect` reads these lines over ssh.
     println!(
-        "socket: {}",
+        "human: {}",
         reg_run::serve::human_socket(&store.root).display()
+    );
+    println!(
+        "agent: {}",
+        reg_run::serve::agent_socket(&store.root).display()
     );
     println!("UI: /login?token={token}");
     Ok(())
@@ -158,4 +182,28 @@ fn wait(id: u64) -> ExitCode {
         }
     }
     ExitCode::from(waited.code())
+}
+
+/// `reg-run keys new-epoch <project>` (DESIGN.md, "Cell keys"): on the server, by a
+/// human, with no real run of the project in flight. The runner starts the next
+/// real run with `REGMETA_NEW_EPOCH=1` and disarms it as that run starts.
+fn new_epoch(config_path: &Path, project: &str) -> Result<(), String> {
+    let config = Config::load(config_path)?;
+    if !config.projects.contains_key(project) {
+        return Err(format!("no project {project:?} in the config"));
+    }
+    let store = Store::open(&config.state).map_err(|e| e.to_string())?;
+    let runs = store.load_runs().map_err(|e| e.to_string())?;
+    if let Some(run) = runs
+        .values()
+        .find(|r| r.project == project && matches!(r.status, Status::Queued | Status::Running))
+    {
+        return Err(format!(
+            "run {} of {project} is {}: arm a new epoch when no run of it is queued or running",
+            run.id, run.status
+        ));
+    }
+    store.request_epoch(project).map_err(|e| e.to_string())?;
+    println!("the next real run of {project} starts a new key epoch");
+    Ok(())
 }

@@ -175,6 +175,7 @@ impl Engine {
             approval: None,
             note: None,
             swept: false,
+            key_epoch: None,
         };
         let status = match &commit {
             None => Status::RefNotFound,
@@ -731,23 +732,36 @@ impl Engine {
                 End::Cancelled => Self::finish(run, Status::Cancelled),
                 _ => Self::finish(run, Status::PipelineInvalid),
             },
-            Some(StepName::Job) => match gate::job_status(end) {
-                Some(status) => Self::finish(run, status),
-                None if run.cancel_requested => Self::finish(run, Status::Cancelled),
-                None => self.start_gate(run, config),
-            },
-            Some(StepName::Gate) => match gate::status_for(end) {
-                _ if run.cancel_requested => Self::finish(run, Status::Cancelled),
-                Status::AwaitingReview => match self.seal(run, config) {
-                    Ok(sealed) => {
-                        run.sealed = Some(sealed);
-                        Self::finish(run, Status::AwaitingReview);
-                    }
-                    Err(e) => Self::fail(run, "sealing", &e),
-                },
-                status => Self::finish(run, status),
-            },
+            Some(StepName::Job) => {
+                // The epoch the key helper used, as it reported it: a run record, never
+                // released.
+                run.key_epoch = self.store.key_epoch(&run.project);
+                self.after_job(run, config, end);
+            }
+            Some(StepName::Gate) => self.after_gate(run, config, end),
             None => {}
+        }
+    }
+
+    fn after_job(&self, run: &mut Run, config: &Config, end: End) {
+        match gate::job_status(end) {
+            Some(status) => Self::finish(run, status),
+            None if run.cancel_requested => Self::finish(run, Status::Cancelled),
+            None => self.start_gate(run, config),
+        }
+    }
+
+    fn after_gate(&self, run: &mut Run, config: &Config, end: End) {
+        match gate::status_for(end) {
+            _ if run.cancel_requested => Self::finish(run, Status::Cancelled),
+            Status::AwaitingReview => match self.seal(run, config) {
+                Ok(sealed) => {
+                    run.sealed = Some(sealed);
+                    Self::finish(run, Status::AwaitingReview);
+                }
+                Err(e) => Self::fail(run, "sealing", &e),
+            },
+            status => Self::finish(run, status),
         }
     }
 
@@ -863,6 +877,10 @@ impl Engine {
                     utf8(&self.store.keys(&run.project))?,
                 ),
             ]);
+            // An armed new epoch goes to this run alone: it is disarmed as it starts.
+            if self.store.take_epoch_request(&run.project)? {
+                env.push(("REGMETA_NEW_EPOCH".to_owned(), "1".to_owned()));
+            }
             let log = Some(dir.join("job/log"));
             Ok(Step {
                 argv: Step::shell(&job.run),
