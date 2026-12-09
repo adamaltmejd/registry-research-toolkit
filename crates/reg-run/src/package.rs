@@ -57,7 +57,13 @@ pub fn write(files: &[(String, Vec<u8>)]) -> Result<Vec<u8>, String> {
     Ok(out)
 }
 
-/// A plain file name: no folder, no dot file, printable ASCII.
+/// Whether a package can hold a file of this name: a plain file name (no folder,
+/// no dot file, printable ASCII) a ustar header holds.
+#[must_use]
+pub fn packageable(name: &str) -> bool {
+    plain(name) && name.len() <= MAX_NAME
+}
+
 fn plain(name: &str) -> bool {
     !name.is_empty()
         && !name.starts_with('.')

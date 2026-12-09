@@ -467,14 +467,19 @@ impl Engine {
             eprintln!("reg-run: run {id}: approving: {e}");
             return Err("package_mismatch");
         }
-        run.approval = Some(Approval {
+        // Recorded before it is published: the package may leave only on an
+        // approval a restart keeps.
+        let mut next = run.clone();
+        next.approval = Some(Approval {
             by: by.to_owned(),
             at: now(),
             receipt_sha256: sealed.receipt_sha256,
             seq,
         });
-        run.set(Status::Approved);
-        self.store.save(run).map_err(|_| "runner_error")
+        next.set(Status::Approved);
+        self.store.save(&next).map_err(|_| "runner_error")?;
+        *run = next;
+        Ok(())
     }
 
     /// A reviewer rejects the export of run `id`, with an optional note for the
@@ -484,15 +489,15 @@ impl Engine {
     /// A fixed code.
     pub fn reject(&self, id: u64, by: &str, note: Option<String>) -> Result<(), &'static str> {
         let config = self.config();
-        let mut runs = locked(&self.runs);
-        let run = runs.get_mut(&id).ok_or("unknown_run")?;
-        Self::reviewer(&config, run, by)?;
-        if run.status != Status::AwaitingReview {
-            return Err("not_awaiting_review");
-        }
-        run.note = note;
-        run.set(Status::Rejected);
-        self.store.save(run).map_err(|_| "runner_error")
+        self.change(id, |run| {
+            Self::reviewer(&config, run, by)?;
+            if run.status != Status::AwaitingReview {
+                return Err("not_awaiting_review");
+            }
+            run.note = note;
+            run.set(Status::Rejected);
+            Ok(())
+        })
     }
 
     fn reviewer(config: &Config, run: &Run, by: &str) -> Result<(), &'static str> {
@@ -552,19 +557,26 @@ impl Engine {
                 continue;
             };
             let keep: &[&str] = if run.status == Status::Approved {
-                &["run.json", SEALED, SEALED_REVIEW]
+                &["run.json", SEALED, SEALED_REVIEW, "pins"]
             } else {
                 &["run.json"]
             };
-            for entry in entries.flatten() {
-                let name = entry.file_name();
-                if !keep.iter().any(|k| name == **k)
-                    && let Err(e) = fsx::remove(&entry.path())
-                {
+            // Swept only once every removal went through; a failure is tried again.
+            let mut clean = true;
+            for entry in entries {
+                let removed = entry.and_then(|entry| {
+                    if keep.iter().any(|k| entry.file_name() == **k) {
+                        Ok(())
+                    } else {
+                        fsx::remove(&entry.path())
+                    }
+                });
+                if let Err(e) = removed {
                     eprintln!("reg-run: run {}: retention: {e}", run.id);
+                    clean = false;
                 }
             }
-            run.swept = true;
+            run.swept = clean;
             self.save(run);
         }
     }
@@ -888,8 +900,8 @@ impl Engine {
         fsx::remove(&sealed).map_err(|e| e.to_string())?;
         fs::create_dir(&sealed).map_err(|e| e.to_string())?;
         for file in &receipt.files {
-            let plain = Path::new(&file.name).file_name() == Some(file.name.as_ref());
-            if !plain || file.name == RECEIPT {
+            // A name the package cannot hold would seal an export that never leaves.
+            if !package::packageable(&file.name) || file.name == RECEIPT {
                 return Err(format!("the receipt lists {:?}", file.name));
             }
             let bytes = read(&export.join(&file.name))?;

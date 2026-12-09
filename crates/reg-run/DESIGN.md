@@ -800,9 +800,10 @@ Settled with review, approval and release:
   it serves `application/x-tar`, with the approved receipt's SHA-256 in
   `Reg-Run-Receipt-Sha256`. The package is ustar, entries in receipt order then
   `receipt.json`, mode 0444, owner 0, time 0, written by the runner itself (no tar
-  dependency).
-- Retention keeps `run.json` for every run, plus `sealed/` and `gate-review.json` for
-  an approved one; everything else in a run's folder goes. The window counts from the
+  dependency). Sealing refuses a receipt listing a name the package cannot hold.
+- Retention keeps `run.json` for every run, plus `sealed/`, `gate-review.json` and
+  the pinned schema the render needs for an approved one; everything else in a run's
+  folder goes, and a removal that fails is tried again. The window counts from the
   run's last status change.
 - A rejection carries no note yet; the note form (no values, a confirm step, the
   identity-number flag) comes with the agent API's `/note`.
