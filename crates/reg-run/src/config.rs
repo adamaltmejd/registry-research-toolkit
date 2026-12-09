@@ -1,0 +1,111 @@
+//! The server config (DESIGN.md, "Humans"): TOML on the server, owned by the
+//! runner's account. What grants lives only here: the projects, their data paths
+//! and gate files, the gate binary's pin and the budget. Validated at start and on
+//! reload (`SIGHUP`); an invalid file leaves the running config in place.
+
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
+
+use reg_core::{is_sha256_hex, is_slug};
+use serde::Deserialize;
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Config {
+    /// The runner's state folder: repositories, runs, caches, keys, the token
+    /// and the sockets. Fixed for the life of the process.
+    pub state: PathBuf,
+    /// The jobs' `PATH`.
+    pub path: String,
+    pub budget: Budget,
+    pub gate: GateBinary,
+    pub projects: BTreeMap<String, Project>,
+}
+
+/// What runs at once may claim between them. The process backend has no hard
+/// limits, so this is bookkeeping.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Budget {
+    pub cpus: u32,
+    #[serde(deserialize_with = "crate::project::memory")]
+    pub memory: u64,
+}
+
+/// The gate binary, pinned: its SHA-256 is checked before each gate run, and its
+/// version against every receipt.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct GateBinary {
+    pub binary: PathBuf,
+    pub sha256: String,
+    pub version: String,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Project {
+    /// The authoritative schema and policy files; a run's `[gate]` must name
+    /// them exactly.
+    pub schema: PathBuf,
+    pub policy: PathBuf,
+    /// The job's input data: one entry of `$REGMETA_DATA` per name.
+    #[serde(default)]
+    pub data: BTreeMap<String, PathBuf>,
+}
+
+impl Config {
+    /// The config at `path`.
+    ///
+    /// # Errors
+    /// Why it cannot be read or is not a valid config.
+    pub fn load(path: &Path) -> Result<Config, String> {
+        let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
+        let config: Config =
+            toml::from_str(&text).map_err(|e| format!("{}: {e}", path.display()))?;
+        config
+            .validate()
+            .map_err(|e| format!("{}: {e}", path.display()))?;
+        Ok(config)
+    }
+
+    fn validate(&self) -> Result<(), String> {
+        if !self.state.is_absolute() || !self.gate.binary.is_absolute() {
+            return Err("state and gate.binary must be absolute paths".into());
+        }
+        if !is_sha256_hex(&self.gate.sha256) {
+            return Err("gate.sha256 is not a lowercase SHA-256".into());
+        }
+        if self.budget.cpus == 0 || self.budget.memory == 0 {
+            return Err("the budget must be above zero".into());
+        }
+        for (name, project) in &self.projects {
+            if !is_slug(name) {
+                return Err(format!("project name is not a slug: {name:?}"));
+            }
+            let paths = [&project.schema, &project.policy];
+            if paths
+                .iter()
+                .chain(project.data.values().collect::<Vec<_>>().iter())
+                .any(|p| !p.is_absolute())
+            {
+                return Err(format!("projects.{name}: paths must be absolute"));
+            }
+            if let Some(bad) = project.data.keys().find(|k| !is_slug(k)) {
+                return Err(format!("projects.{name}.data: not a slug: {bad:?}"));
+            }
+        }
+        Ok(())
+    }
+}
+
+/// The config path: `--config`, else `$REG_RUN_CONFIG`, else
+/// `~/.config/reg-run/server.toml`.
+#[must_use]
+pub fn path(flag: Option<PathBuf>) -> PathBuf {
+    flag.or_else(|| std::env::var_os("REG_RUN_CONFIG").map(PathBuf::from))
+        .unwrap_or_else(|| {
+            let home = std::env::var_os("HOME").unwrap_or_default();
+            Path::new(&home).join(".config/reg-run/server.toml")
+        })
+}

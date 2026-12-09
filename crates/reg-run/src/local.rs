@@ -2,17 +2,17 @@
 //! contract, on the researcher's machine or in the agent box. Its output is mock, so
 //! unlike the server it shows the job's and the gate's output.
 
-use std::ffi::{OsStr, OsString};
+use std::ffi::OsStr;
 use std::fs;
 use std::io;
 use std::os::unix::ffi::OsStrExt as _;
-use std::os::unix::fs::PermissionsExt as _;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use crate::backend::{BaseEnv, End, Step, supervise};
+use crate::fsx;
 use crate::gate::{self, Check};
 use crate::project::{Job, RUNNER_TOML, RunnerToml, pinned};
 use crate::status::Status;
@@ -83,8 +83,7 @@ pub fn run(job: &str) -> Result<Status, String> {
         eprintln!("reg-run: {e}");
         Status::RunnerError
     });
-    // Everything but the gate folder goes; the read-only snapshot first needs its
-    // write bits back.
+    // Everything but the gate folder goes.
     for entry in [
         "source",
         "tmp",
@@ -94,9 +93,7 @@ pub fn run(job: &str) -> Result<Status, String> {
         "schema.json",
         "policy.json",
     ] {
-        let path = scratch.join(entry);
-        let _ = writable(&path);
-        let _ = fs::remove_dir_all(&path).or_else(|_| fs::remove_file(&path));
+        let _ = fsx::remove(&scratch.join(entry));
     }
     if gate_dir.exists() {
         eprintln!("gate folder: {}", gate_dir.display());
@@ -128,9 +125,9 @@ fn steps(f: &Files<'_>, job: &Job, cancel: &Arc<AtomicBool>) -> io::Result<Statu
     fs::create_dir_all(f.root.join(MOCK_KEYS).parent().expect("a folder"))?;
     snapshot(f.root, &source)?;
     let cancelled = || cancel.load(Ordering::Relaxed);
-    let tmp_env = ("TMPDIR".to_owned(), tmp.into_os_string());
+    let tmp_env = ("TMPDIR".to_owned(), fsx::utf8(&tmp)?);
     let validate = Step {
-        command: job.validate.clone(),
+        argv: Step::shell(&job.validate),
         cwd: source.clone(),
         base_env: BaseEnv::Caller,
         env: vec![tmp_env.clone()],
@@ -138,52 +135,53 @@ fn steps(f: &Files<'_>, job: &Job, cancel: &Arc<AtomicBool>) -> io::Result<Statu
         stdout: Some(f.scratch.join("steps.txt")),
         stderr: None,
     };
-    match supervise(&validate, &cancelled)? {
-        End::Exited(0) => {}
+    match supervise(&validate, &cancelled, &mut |_| {})? {
+        End::Exited { code: 0 } => {}
         End::Cancelled => return Ok(Status::Cancelled),
         _ => return Ok(Status::PipelineInvalid),
     }
-    let var = |k: &str, v: &Path| (k.to_owned(), OsString::from(v));
+    let var = |k: &str, v: &Path| Ok::<_, io::Error>((k.to_owned(), fsx::utf8(v)?));
     let run = Step {
-        command: job.run.clone(),
+        argv: Step::shell(&job.run),
         cwd: source,
         base_env: BaseEnv::Caller,
         env: vec![
-            tmp_env,
+            tmp_env.clone(),
             ("REGMETA_MOCK".to_owned(), "1".into()),
-            var("REGMETA_DATA", &f.root.join(MOCK_DATA)),
-            var("REGMETA_OUTPUT", &staging),
-            var("REGMETA_CACHE", &cache),
-            var("REGMETA_KEYS", &f.root.join(MOCK_KEYS)),
+            var("REGMETA_DATA", &f.root.join(MOCK_DATA))?,
+            var("REGMETA_OUTPUT", &staging)?,
+            var("REGMETA_CACHE", &cache)?,
+            var("REGMETA_KEYS", &f.root.join(MOCK_KEYS))?,
         ],
         timeout: job.timeout,
         stdout: None,
         stderr: None,
     };
-    match supervise(&run, &cancelled)? {
-        End::Exited(0) => {}
-        End::Exited(_) | End::Signalled(_) => return Ok(Status::CodeError),
-        End::Timeout => return Ok(Status::Timeout),
-        End::Cancelled => return Ok(Status::Cancelled),
+    if let Some(status) = gate::job_status(supervise(&run, &cancelled, &mut |_| {})?) {
+        return Ok(status);
     }
     let gate_dir = f.scratch.join("gate");
     fs::create_dir(&gate_dir)?;
-    let status = gate::check(
-        &Check {
+    let check = Step {
+        argv: gate::argv(&Check {
             gate: f.gate,
             staging: &staging,
             output: &gate_dir.join("export"),
             schema: f.schema,
             policy: f.policy,
-        },
-        Stdio::inherit(),
-    )?;
-    // Ctrl-C reaches the gate too (it shares the terminal's process group).
-    Ok(if cancelled() {
-        Status::Cancelled
-    } else {
-        status
-    })
+        })?,
+        cwd: f.scratch.to_owned(),
+        base_env: BaseEnv::Caller,
+        env: vec![tmp_env],
+        timeout: gate::TIMEOUT,
+        stdout: None,
+        stderr: None,
+    };
+    Ok(gate::status_for(supervise(
+        &check,
+        &cancelled,
+        &mut |_| {},
+    )?))
 }
 
 /// The root of the git repository around the working directory.
@@ -289,33 +287,5 @@ fn snapshot(root: &Path, dest: &Path) -> io::Result<()> {
         }
         // A folder here is a submodule's: git would commit only its commit id.
     }
-    read_only(dest)
-}
-
-fn read_only(path: &Path) -> io::Result<()> {
-    let meta = fs::symlink_metadata(path)?;
-    if meta.is_dir() {
-        for entry in fs::read_dir(path)? {
-            read_only(&entry?.path())?;
-        }
-    } else if meta.is_symlink() {
-        return Ok(());
-    }
-    let mode = meta.permissions().mode() & !0o222;
-    fs::set_permissions(path, fs::Permissions::from_mode(mode))
-}
-
-/// The folders under `path` writable again, so it can be removed.
-fn writable(path: &Path) -> io::Result<()> {
-    let meta = fs::symlink_metadata(path)?;
-    if meta.is_dir() {
-        fs::set_permissions(
-            path,
-            fs::Permissions::from_mode(meta.permissions().mode() | 0o700),
-        )?;
-        for entry in fs::read_dir(path)? {
-            writable(&entry?.path())?;
-        }
-    }
-    Ok(())
+    fsx::read_only(dest)
 }

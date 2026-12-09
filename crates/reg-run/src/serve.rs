@@ -1,0 +1,414 @@
+//! `reg-run serve` (DESIGN.md, "Humans" and "Code in"): the runner's HTTP on a Unix
+//! socket, the engine on its own thread, and the config reloaded on `SIGHUP`.
+//!
+//! The human socket takes the token on every request, in an `Authorization: Bearer`
+//! header (git and the CLI) or a `SameSite=Strict` cookie (the browser, set by
+//! `/login?token=`). Host is checked on every request, and Origin on every browser
+//! request. Identity is the socket's peer.
+
+use std::collections::HashMap;
+use std::fmt::Write as _;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+
+use axum::Router;
+use axum::body::{Body, Bytes};
+use axum::extract::connect_info::Connected;
+use axum::extract::{ConnectInfo, DefaultBodyLimit, Path as UrlPath, Query, Request, State};
+use axum::http::{HeaderMap, Method, StatusCode, header};
+use axum::middleware::{self, Next};
+use axum::response::{Html, IntoResponse, Redirect, Response};
+use axum::routing::{any, get, post};
+use axum::serve::IncomingStream;
+use serde::Deserialize;
+use tokio::net::UnixListener;
+
+use crate::config::Config;
+use crate::engine::{Engine, Refused};
+use crate::repo::ROLE_VAR;
+use crate::status::{STATUS_VERSION, Status};
+use crate::store::{Role, Submitter};
+
+/// The longest socket path every platform takes (`sun_path` less its end).
+const MAX_SOCKET_PATH: usize = 103;
+/// A git request or response, in memory. `simplify:` buffered, not streamed;
+/// stream them if a project's repository nears this size.
+const MAX_GIT_BYTES: usize = 256 << 20;
+const COOKIE: &str = "reg_run_token";
+
+/// The human socket's path in the state folder.
+#[must_use]
+pub fn human_socket(state: &Path) -> PathBuf {
+    state.join("sockets/human.sock")
+}
+
+#[derive(Clone)]
+struct App {
+    engine: Arc<Engine>,
+    token: Arc<str>,
+    role: Role,
+}
+
+/// The connecting account, from the socket's peer credentials.
+#[derive(Clone, Debug)]
+struct Peer {
+    uid: Option<u32>,
+}
+
+impl Connected<IncomingStream<'_, UnixListener>> for Peer {
+    fn connect_info(stream: IncomingStream<'_, UnixListener>) -> Self {
+        Peer {
+            uid: stream.io().peer_cred().ok().map(|c| c.uid()),
+        }
+    }
+}
+
+fn account(peer: &Peer) -> String {
+    peer.uid
+        .and_then(|uid| nix::unistd::User::from_uid(uid.into()).ok().flatten())
+        .map_or_else(|| "unknown".to_owned(), |u| u.name)
+}
+
+/// Runs the runner until it is stopped.
+///
+/// # Errors
+/// What stopped it from starting.
+pub fn serve(config_path: &Path) -> Result<(), String> {
+    let config = Config::load(config_path)?;
+    let exe = std::env::current_exe().map_err(|e| format!("the runner's path: {e}"))?;
+    let engine = Arc::new(Engine::new(config, exe).map_err(|e| format!("the state: {e}"))?);
+    let token: Arc<str> = engine
+        .store
+        .token()
+        .map_err(|e| format!("the token: {e}"))?
+        .into();
+    let socket = human_socket(&engine.store.root);
+    if socket.as_os_str().len() > MAX_SOCKET_PATH {
+        return Err(format!(
+            "{}: a socket path must stay under {MAX_SOCKET_PATH} bytes: move state",
+            socket.display()
+        ));
+    }
+    let runtime = tokio::runtime::Runtime::new().map_err(|e| e.to_string())?;
+    runtime.block_on(async move {
+        // A socket left by an earlier runner is stale: this one owns the folder.
+        let _ = std::fs::remove_file(&socket);
+        let listener =
+            UnixListener::bind(&socket).map_err(|e| format!("{}: {e}", socket.display()))?;
+        println!("reg-run: listening on {}", socket.display());
+        println!("reg-run: the UI is /login?token={token}");
+        let ticking = engine.clone();
+        std::thread::spawn(move || ticking.run_forever());
+        tokio::spawn(reload_on_hangup(engine.clone(), config_path.to_owned()));
+        let app = router(App {
+            engine,
+            token,
+            role: Role::Human,
+        });
+        axum::serve(listener, app.into_make_service_with_connect_info::<Peer>())
+            .await
+            .map_err(|e| e.to_string())
+    })
+}
+
+async fn reload_on_hangup(engine: Arc<Engine>, path: PathBuf) {
+    use tokio::signal::unix::{SignalKind, signal};
+    let Ok(mut hangup) = signal(SignalKind::hangup()) else {
+        return;
+    };
+    while hangup.recv().await.is_some() {
+        match Config::load(&path).and_then(|c| engine.reload(c)) {
+            Ok(()) => println!("reg-run: config reloaded"),
+            Err(e) => eprintln!("reg-run: config not reloaded, the running one stays: {e}"),
+        }
+    }
+}
+
+fn router(app: App) -> Router {
+    Router::new()
+        .route("/", get(page_runs))
+        .route("/runs", post(submit))
+        .route("/runs/{id}", get(run_status))
+        .route("/runs/{id}/cancel", post(cancel))
+        .route(
+            "/git/{*path}",
+            any(git).layer(DefaultBodyLimit::max(MAX_GIT_BYTES)),
+        )
+        .route_layer(middleware::from_fn_with_state(app.clone(), human_guard))
+        .route("/login", get(login))
+        .with_state(app)
+}
+
+/// A fixed error: a code, never text from a run.
+fn refuse(status: StatusCode, code: &'static str) -> Response {
+    (status, axum::Json(serde_json::json!({ "error": code }))).into_response()
+}
+
+/// The Host a forward gives: loopback, any port.
+fn host_ok(headers: &HeaderMap) -> Option<String> {
+    let host = headers.get(header::HOST)?.to_str().ok()?;
+    let name = host.rsplit_once(':').map_or(host, |(n, _)| n);
+    matches!(name, "localhost" | "127.0.0.1" | "[::1]").then(|| host.to_owned())
+}
+
+fn equal(a: &str, b: &str) -> bool {
+    // Equal-length digests compared whole: no early exit on the token's bytes.
+    reg_core::sha256_hex(a) == reg_core::sha256_hex(b)
+}
+
+async fn human_guard(State(app): State<App>, req: Request, next: Next) -> Response {
+    let headers = req.headers();
+    let Some(host) = host_ok(headers) else {
+        return refuse(StatusCode::BAD_REQUEST, "bad_host");
+    };
+    let bearer = headers
+        .get(header::AUTHORIZATION)
+        .and_then(|v| v.to_str().ok())
+        .and_then(|v| v.strip_prefix("Bearer "));
+    let cookie = headers
+        .get_all(header::COOKIE)
+        .iter()
+        .filter_map(|v| v.to_str().ok())
+        .flat_map(|v| v.split(';'))
+        .find_map(|c| {
+            c.trim()
+                .strip_prefix(&format!("{COOKIE}="))
+                .map(str::to_owned)
+        });
+    let origin = headers.get(header::ORIGIN).and_then(|v| v.to_str().ok());
+    if origin.is_some_and(|o| o != format!("http://{host}")) {
+        return refuse(StatusCode::FORBIDDEN, "bad_origin");
+    }
+    match (bearer, cookie) {
+        (Some(t), _) if equal(t, &app.token) => {}
+        // A browser's write carries its Origin.
+        (None, Some(t)) if equal(&t, &app.token) => {
+            if origin.is_none() && !matches!(*req.method(), Method::GET | Method::HEAD) {
+                return refuse(StatusCode::FORBIDDEN, "bad_origin");
+            }
+        }
+        _ => return refuse(StatusCode::UNAUTHORIZED, "unauthorized"),
+    }
+    next.run(req).await
+}
+
+#[derive(Deserialize)]
+struct Login {
+    token: String,
+}
+
+async fn login(State(app): State<App>, headers: HeaderMap, Query(q): Query<Login>) -> Response {
+    if host_ok(&headers).is_none() {
+        return refuse(StatusCode::BAD_REQUEST, "bad_host");
+    }
+    if !equal(&q.token, &app.token) {
+        return refuse(StatusCode::UNAUTHORIZED, "unauthorized");
+    }
+    let cookie = format!("{COOKIE}={}; HttpOnly; SameSite=Strict; Path=/", q.token);
+    ([(header::SET_COOKIE, cookie)], Redirect::to("/")).into_response()
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Submission {
+    project: String,
+    #[serde(rename = "ref")]
+    branch: String,
+    job: String,
+}
+
+async fn submit(
+    State(app): State<App>,
+    ConnectInfo(peer): ConnectInfo<Peer>,
+    body: Bytes,
+) -> Response {
+    let Ok(s) = serde_json::from_slice::<Submission>(&body) else {
+        return refuse(StatusCode::BAD_REQUEST, "bad_request");
+    };
+    let submitter = Submitter {
+        role: app.role,
+        user: account(&peer),
+    };
+    let engine = app.engine.clone();
+    let outcome = tokio::task::spawn_blocking(move || {
+        engine.submit(&s.project, &s.branch, &s.job, submitter)
+    })
+    .await;
+    match outcome {
+        Ok(Ok((id, commit))) => {
+            axum::Json(serde_json::json!({ "id": id, "commit": commit })).into_response()
+        }
+        Ok(Err(Refused::UnknownProject)) => refuse(StatusCode::NOT_FOUND, "unknown_project"),
+        Ok(Err(Refused::OverBudget)) => refuse(StatusCode::UNPROCESSABLE_ENTITY, "over_budget"),
+        Err(_) => refuse(StatusCode::INTERNAL_SERVER_ERROR, "runner_error"),
+    }
+}
+
+async fn run_status(State(app): State<App>, UrlPath(id): UrlPath<u64>) -> Response {
+    match app.engine.status(id) {
+        Some(status) => axum::Json(serde_json::json!({
+            "status_version": STATUS_VERSION,
+            "status": status,
+        }))
+        .into_response(),
+        None => refuse(StatusCode::NOT_FOUND, "unknown_run"),
+    }
+}
+
+async fn cancel(State(app): State<App>, headers: HeaderMap, UrlPath(id): UrlPath<u64>) -> Response {
+    if !app.engine.cancel(id) {
+        return refuse(StatusCode::CONFLICT, "not_cancellable");
+    }
+    // A form posts from the page and goes back to it; the CLI gets no body.
+    if headers.contains_key(header::ORIGIN) {
+        Redirect::to("/").into_response()
+    } else {
+        StatusCode::NO_CONTENT.into_response()
+    }
+}
+
+fn escape(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for c in text.chars() {
+        match c {
+            '&' => out.push_str("&amp;"),
+            '<' => out.push_str("&lt;"),
+            '>' => out.push_str("&gt;"),
+            '"' => out.push_str("&quot;"),
+            '\'' => out.push_str("&#39;"),
+            c => out.push(c),
+        }
+    }
+    out
+}
+
+/// The run list, newest first, with a cancel button where one applies.
+async fn page_runs(State(app): State<App>) -> Response {
+    let mut rows = String::new();
+    for run in app.engine.runs().values().rev() {
+        let commit = run.commit.as_deref().map_or("", |c| &c[..c.len().min(12)]);
+        let action = if matches!(run.status, Status::Queued | Status::Running) {
+            format!(
+                "<form method=\"post\" action=\"/runs/{}/cancel\"><button>Cancel</button></form>",
+                run.id
+            )
+        } else {
+            String::new()
+        };
+        let _ = writeln!(
+            rows,
+            "<tr><td>{}</td><td>{}</td><td>{}</td><td>{}</td><td><code>{}</code></td><td>{}</td><td>{}</td><td>{}</td></tr>",
+            run.id,
+            escape(&run.project),
+            escape(&run.job),
+            escape(&run.branch),
+            escape(commit),
+            run.status,
+            escape(&run.submitter.user),
+            action,
+        );
+    }
+    let page = format!(
+        "<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><title>reg-run</title></head>\n\
+         <body><h1>Runs</h1>\n<table>\n<tr><th>Run</th><th>Project</th><th>Job</th><th>Branch</th>\
+         <th>Commit</th><th>Status</th><th>Submitted by</th><th></th></tr>\n{rows}</table></body></html>\n"
+    );
+    ([(header::CACHE_CONTROL, "no-store")], Html(page)).into_response()
+}
+
+/// `git http-backend` as CGI for `/git/<project>.git/...`, with the socket's role
+/// for the hook. The project must be one the config names.
+async fn git(State(app): State<App>, UrlPath(path): UrlPath<String>, req: Request) -> Response {
+    let project = path.split('/').next().and_then(|p| p.strip_suffix(".git"));
+    if !project.is_some_and(|p| app.engine.config().projects.contains_key(p)) {
+        return refuse(StatusCode::NOT_FOUND, "unknown_project");
+    }
+    let (parts, body) = req.into_parts();
+    let Ok(body) = axum::body::to_bytes(body, MAX_GIT_BYTES).await else {
+        return refuse(StatusCode::PAYLOAD_TOO_LARGE, "too_large");
+    };
+    let header_str = |name: &str| {
+        parts
+            .headers
+            .get(name)
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or_default()
+            .to_owned()
+    };
+    let mut env: HashMap<&str, String> = HashMap::new();
+    env.insert(
+        "GIT_PROJECT_ROOT",
+        app.engine.store.repos().display().to_string(),
+    );
+    env.insert("GIT_HTTP_EXPORT_ALL", "1".into());
+    env.insert("PATH_INFO", format!("/{path}"));
+    env.insert("REQUEST_METHOD", parts.method.to_string());
+    env.insert(
+        "QUERY_STRING",
+        parts.uri.query().unwrap_or_default().to_owned(),
+    );
+    env.insert("CONTENT_TYPE", header_str("content-type"));
+    env.insert("CONTENT_LENGTH", body.len().to_string());
+    env.insert("HTTP_CONTENT_ENCODING", header_str("content-encoding"));
+    env.insert("GIT_PROTOCOL", header_str("git-protocol"));
+    env.insert(ROLE_VAR, app.role.as_str().to_owned());
+    env.insert("PATH", std::env::var("PATH").unwrap_or_default());
+    let output = async {
+        use tokio::io::AsyncWriteExt as _;
+        let mut child = tokio::process::Command::new("git")
+            .arg("http-backend")
+            .env_clear()
+            .envs(&env)
+            .stdin(std::process::Stdio::piped())
+            .stdout(std::process::Stdio::piped())
+            .stderr(std::process::Stdio::null())
+            .spawn()?;
+        let mut stdin = child.stdin.take().expect("piped");
+        let writer = tokio::spawn(async move {
+            let _ = stdin.write_all(&body).await;
+        });
+        let out = child.wait_with_output().await?;
+        let _ = writer.await;
+        std::io::Result::Ok(out.stdout)
+    }
+    .await;
+    match output {
+        Ok(out) => cgi_response(&out),
+        Err(_) => refuse(StatusCode::INTERNAL_SERVER_ERROR, "runner_error"),
+    }
+}
+
+/// A CGI response: header lines, a blank line, the body.
+fn cgi_response(out: &[u8]) -> Response {
+    let split = out
+        .windows(4)
+        .position(|w| w == b"\r\n\r\n")
+        .map(|i| (i, i + 4))
+        .or_else(|| {
+            out.windows(2)
+                .position(|w| w == b"\n\n")
+                .map(|i| (i, i + 2))
+        });
+    let Some((end, body)) = split else {
+        return refuse(StatusCode::BAD_GATEWAY, "runner_error");
+    };
+    let mut response = Response::new(Body::from(out[body..].to_vec()));
+    for line in String::from_utf8_lossy(&out[..end]).lines() {
+        let Some((name, value)) = line.split_once(':') else {
+            continue;
+        };
+        let value = value.trim();
+        if name.eq_ignore_ascii_case("status") {
+            let code = value.split(' ').next().and_then(|c| c.parse().ok());
+            if let Some(code) = code.and_then(|c| StatusCode::from_u16(c).ok()) {
+                *response.status_mut() = code;
+            }
+        } else if let (Ok(name), Ok(value)) = (
+            header::HeaderName::from_bytes(name.as_bytes()),
+            header::HeaderValue::from_str(value),
+        ) {
+            response.headers_mut().append(name, value);
+        }
+    }
+    response
+}

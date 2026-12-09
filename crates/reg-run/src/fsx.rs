@@ -1,0 +1,79 @@
+//! File leaves the runner's state and snapshots share.
+
+use std::fs;
+use std::io;
+use std::os::unix::fs::PermissionsExt as _;
+use std::path::Path;
+
+/// Writes `bytes` to a temporary file beside `path`, then renames it over `path`:
+/// a reader sees the old file or the new one, never a part.
+///
+/// # Errors
+/// When the file cannot be written or renamed.
+pub fn write_atomic(path: &Path, bytes: &[u8]) -> io::Result<()> {
+    let name = path
+        .file_name()
+        .ok_or_else(|| io::Error::other("a file path"))?;
+    let mut tmp_name = std::ffi::OsString::from(".");
+    tmp_name.push(name);
+    tmp_name.push(".tmp");
+    let tmp = path.with_file_name(tmp_name);
+    fs::write(&tmp, bytes)?;
+    fs::rename(&tmp, path)
+}
+
+/// Every file and folder under `path` (and `path`) without write bits; links are
+/// left as they are.
+///
+/// # Errors
+/// When a mode cannot be read or set.
+pub fn read_only(path: &Path) -> io::Result<()> {
+    let meta = fs::symlink_metadata(path)?;
+    if meta.is_dir() {
+        for entry in fs::read_dir(path)? {
+            read_only(&entry?.path())?;
+        }
+    } else if meta.is_symlink() {
+        return Ok(());
+    }
+    let mode = meta.permissions().mode() & !0o222;
+    fs::set_permissions(path, fs::Permissions::from_mode(mode))
+}
+
+/// Removes `path`, a file or a folder made read-only by [`read_only`]: its
+/// folders get their owner's bits back first. A missing path is no error.
+///
+/// # Errors
+/// When something under `path` cannot be removed.
+pub fn remove(path: &Path) -> io::Result<()> {
+    fn writable(path: &Path) -> io::Result<()> {
+        let meta = fs::symlink_metadata(path)?;
+        if meta.is_dir() {
+            let mode = meta.permissions().mode() | 0o700;
+            fs::set_permissions(path, fs::Permissions::from_mode(mode))?;
+            for entry in fs::read_dir(path)? {
+                writable(&entry?.path())?;
+            }
+        }
+        Ok(())
+    }
+    match fs::symlink_metadata(path) {
+        Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(()),
+        Err(e) => Err(e),
+        Ok(meta) if meta.is_dir() => {
+            writable(path)?;
+            fs::remove_dir_all(path)
+        }
+        Ok(_) => fs::remove_file(path),
+    }
+}
+
+/// `path` as UTF-8, which every path the runner hands a step must be.
+///
+/// # Errors
+/// When it is not.
+pub fn utf8(path: &Path) -> io::Result<String> {
+    path.to_str()
+        .map(str::to_owned)
+        .ok_or_else(|| io::Error::other(format!("not UTF-8: {}", path.display())))
+}

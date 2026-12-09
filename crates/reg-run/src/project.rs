@@ -83,7 +83,7 @@ impl RunnerToml {
 }
 
 /// `64G`: a whole number and a binary unit, `K`, `M`, `G` or `T`.
-fn memory<'de, D: serde::Deserializer<'de>>(d: D) -> Result<u64, D::Error> {
+pub(crate) fn memory<'de, D: serde::Deserializer<'de>>(d: D) -> Result<u64, D::Error> {
     let text = String::deserialize(d)?;
     let unit = |c| match c {
         'K' => Some(1u64 << 10),
