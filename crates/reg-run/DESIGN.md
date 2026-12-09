@@ -1,8 +1,7 @@
 # Design: `reg-run`, the runner for private research servers
 
-Designed, not built. This note is for review before any code. It moves to
-`crates/reg-run/DESIGN.md` with the crate's first commit: the workspace takes every
-folder under `crates/` as a member, so the folder cannot exist before its `Cargo.toml`.
+Being built in the order of "Scope and order", item 1. Built so far: the process
+backend and `reg-run local`. "Settled while building" records what the build decided.
 
 `reg-run` (working name) runs a toolkit project's pipeline on a private research server:
 a server reached over ssh that holds register data and has little or no internet. It
@@ -15,12 +14,12 @@ per job, marker files, a hand-run disclosure check, copying results back). It gi
 - an agent API: agents push code, start runs, read status codes and receive approved
   results.
 
-The gate it runs is [reg-export-gate](reg-export-gate/DESIGN.md); the gate's side of the
+The gate it runs is [reg-export-gate](../reg-export-gate/DESIGN.md); the gate's side of the
 runner (the gate applying the disclosure control itself, `aggregates` version 3, review
 flags, the review renderer, binaries for every platform, deleting server mode) is in that
 note and in
-[reg_export_gate/DESIGN.md](../reg_export_gate/DESIGN.md). Cross-package topology is in
-[ARCHITECTURE.md](../ARCHITECTURE.md).
+[reg_export_gate/DESIGN.md](../../reg_export_gate/DESIGN.md). Cross-package topology is in
+[ARCHITECTURE.md](../../ARCHITECTURE.md).
 
 ## Boundaries
 
@@ -87,7 +86,8 @@ guards against accidents:
 
 - a scrubbed environment: only the `REGMETA_*` variables below, a fixed `PATH` from the
   server config, the locale, and the environment's library path;
-- `HOME`, `TMPDIR` and the working directory in a scratch folder for the run;
+- `HOME` and `TMPDIR` in a scratch folder for the run; the working directory is the
+  read-only snapshot, where the job finds its code (its store is `$REGMETA_CACHE`);
 - the snapshot made read-only with `chmod`;
 - no socket path and no ssh agent in the job's environment.
 
@@ -242,15 +242,16 @@ the published count. The job never perturbs a count, and the runner never reads 
   the key file, where the helper writes it.
 - **Epochs.** `reg-run keys new-epoch <project>` (on the server, a human, no real run
   of the project in flight) arms the project's next real run to start a new epoch: the
-  runner starts that run with a variable that makes the helper call its new-epoch path
-  (`ck_keys_create(..., new_epoch = TRUE)`), and disarms it once the run starts. Who
+  runner starts that run with `REGMETA_NEW_EPOCH=1`, which makes the helper call its
+  new-epoch path (`ck_keys_create(..., new_epoch = TRUE)`), and disarms it once the run starts. Who
   may do so and when follows the gate's rules for key epochs: a table released under
   two epochs loses its protection. The run records the epoch the helper used, which the
-  job reports in a file beside staging that the runner reads and never releases. The
-  variable's and file's names are part of the template change.
+  helper reports in a file `epoch` beside `$REGMETA_KEYS` (`<project store>/keys/epoch`)
+  that the runner reads and never releases. The template change adopts both names.
 - Mock runs use separate mock keys (`reg-run local`).
 
-**Upstream projects** (a project whose product feeds others), in v1:
+**Upstream projects** (a project whose product feeds others), deferred from v1 until a
+project needs one (the trial does not):
 
 - the server config marks the job as a producer with a product folder; the job writes a
   new generation into a fresh folder the runner gives it, and on exit 0 the runner
@@ -526,8 +527,8 @@ which through ssh is the ssh account. Logins come with a multi-user server.
 - In the browser the token becomes a `SameSite=Strict` cookie. Host is checked on every
   request, and Origin on every browser request (git and the CLI send none; they carry
   the token in an `Authorization` header instead, git through `http.extraHeader`).
-- The CLI reaches the socket through a Unix-socket-to-Unix-socket forward (`ssh -L
-  <local socket>:<remote socket>`) in a 0700 folder.
+- The CLI reaches the socket through the same local TCP forward as the browser and the
+  human git remote, with the token in its `Authorization` header.
 - On the laptop, `reg-run connect` fetches the token over ssh (`reg-run token`) and
   keeps it in a laptop file, mode 0600, outside any folder the agent box mounts; the
   laptop commands and the human git remote read it from there. The box never holds it:
@@ -557,8 +558,8 @@ settings, the retention window and the package repository's hosts.
 `supervise` and the git hook are internal subcommands.
 
 **`reg-run connect <server>`** reads the ssh host from the laptop's own config, never
-from a file the box's shells load. It forwards the human socket to a local TCP port for
-the browser and to a local Unix socket for the CLI, and the agent socket to the address
+from a file the box's shells load. It forwards the human socket to one local TCP port for
+the browser, the CLI and the human git remote, and the agent socket to the address
 the agent route forwards into the box. It restores them after sleep, and raises a macOS
 notification when a run needs a human (the box is Linux and cannot).
 
@@ -586,8 +587,16 @@ suppression record, by which the research skill reports the gate's nulls as supp
 - `validate` with no data, then the job with `REGMETA_DATA=.regmeta/mock-data`,
   `REGMETA_MOCK=1`, temporary staging and cache folders, and the mock keys in
   `.regmeta/keys/`;
-- then the gate, with `runner.toml`'s schema and policy (the project's pinned copies,
-  checked against `[gate]`), and it prints the status the server would give.
+- then the gate: `reg-export-gate` from `PATH`, with the project's pinned copies of the
+  schema and policy at `src/<name>.schema.json` and `src/<name>.policy.json` (the names
+  `[gate]` gives), each checked against `[gate]` as the server checks its own files;
+- it prints the status the server would give as its last stdout line and exits 0 for
+  `awaiting_review`, 10 for any other status, 2 when it cannot start; the job's and the
+  gate's output show on the terminal (it is mock), and the gate folder is kept in the
+  system's temporary folder, its path on stderr;
+- the job keeps the caller's `HOME` (the toolchain's user config and caches) and
+  environment, less every `REGMETA_*` variable and the ssh agent's socket; Ctrl-C
+  stops its process group and the run is `cancelled`.
 
 Since value rules suppress and only structural rules refuse, a mock run that passes
 predicts a real run that passes; which cells are suppressed differs between the two, by
@@ -683,12 +692,25 @@ of the open questions below.
   error on the review page, not a run status ("Review").
 - The sealed gate-time review is checked against its recorded hash before each render,
   and an approved run keeps it.
-- The note's own placement, `crates/DESIGN-reg-run.md`, until the crate exists, not a
-  section of `crates/DESIGN.md`.
 
 Open in this design, to be settled with the trial project: which file is the lockfile
 and how the toolchain version is read ("Projects declare environment and jobs"), and how
 a git dependency's URL resolves both in the box and on the server ("Package installs").
+
+## Settled while building
+
+Accepted by the Operator with the build plan (2026-12-09), each stated where it applies:
+
+- `reg-run local` takes the gate from `PATH` and the pinned schema and policy from
+  `src/<name>.schema.json` and `src/<name>.policy.json`, checked against `[gate]`.
+- The CLI shares the browser's TCP forward; there is no Unix-socket forward on the
+  laptop.
+- The `env_missing` check lands with `reg-run packages`, once the trial names the
+  lockfile; until then a run needs no environment.
+- The new-epoch variable is `REGMETA_NEW_EPOCH=1` and the epoch file is `epoch` beside
+  `$REGMETA_KEYS`.
+- Upstream producers and `published` are deferred until a project needs one.
+- The job's working directory is the read-only snapshot, not a scratch folder.
 
 ## Open questions
 
@@ -783,5 +805,5 @@ real gate.
 Git, socket and subprocess tests exceed the 10 s `crates/` budget, so they are their own
 suite with their own tier row. The crate is a workspace member, so `cargo test
 --workspace` would run them; they are an integration test target the workspace run
-leaves out (an ignored target or a feature, settled with the crate), run by its own
+leaves out (`test = false`, as `reg-conformance` does), run by name in its own
 `scripts/gate.sh` step inside the `rust` CI job and its 9-minute timeout.

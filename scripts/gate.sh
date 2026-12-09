@@ -75,9 +75,10 @@ fail() {
 crates() {
 	run cargo fmt --all --check &&
 		run cargo clippy --workspace --all-targets --locked -- -D warnings &&
-		# `--all-targets` skips `test = false` targets: the conformance suites, by name.
+		# `--all-targets` skips `test = false` targets: the conformance and runner suites, by name.
 		run cargo clippy -p reg-conformance --test conformance --test release --locked \
 			-- -D warnings &&
+		run cargo clippy -p reg-run --test runner --locked -- -D warnings &&
 		run cargo test --workspace --locked &&
 		# Unused crate dependencies; a false positive is ignored in that crate's
 		# Cargo.toml (`[package.metadata.cargo-machete] ignored`) with a reason.
@@ -111,7 +112,10 @@ rust() {
 	# The conformance suite (crates/reg-conformance), then the release checks with the
 	# `base` fixture's artifact standing in for a real one (no `REG_ARTIFACT_DIR`).
 	run cargo test -p reg-conformance --test conformance --locked &&
-		run cargo test -p reg-conformance --test release --locked
+		run cargo test -p reg-conformance --test release --locked &&
+		# The runner suite (crates/reg-run): real git, a subprocess job and the gate
+		# just built.
+		run cargo test -p reg-run --test runner --locked
 }
 
 flows() {

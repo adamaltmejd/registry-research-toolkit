@@ -75,6 +75,7 @@ registry-research-toolkit/
     reg-catalog/    # catalog reader and its operations
     reg-meta/       # binary: `serve` (HTTP API + /mcp)
     reg-mock/       # local mock data: rules and spec contracts (binary: reg-mock)
+    reg-run/        # the runner for private research servers (binary: reg-run)
     reg-core-wasm/  # reg-core for the SPA (WebAssembly)
     reg-frame/      # the catalog builder: source frame records
     reg-readers/    #   one reader per input format
@@ -95,6 +96,7 @@ Dependency graph (acyclic):
 ```text
 reg-meta       → reg-catalog → reg-core
 reg-mock       → reg-core
+reg-run        → reg-core (reg-export-gate as a child process, never linked)
 reg-core-wasm  → reg-core
 reg-build      → reg-resolve, reg-readers → reg-frame, reg-core
 reg-frame      → reg-core
@@ -180,7 +182,7 @@ binary is the reference the R check imitates, and ships with each `reg_meta/v*` 
 
 ## Runner
 
-`reg-run` (designed, not built: [`crates/DESIGN-reg-run.md`](crates/DESIGN-reg-run.md))
+`reg-run` (being built: [`crates/reg-run/DESIGN.md`](crates/reg-run/DESIGN.md))
 runs a project's pipeline on a private research server that is not MONA: a queue, the
 export gate as a fixed step after the job, a human review, and an agent API through which
 agents push code, start runs, read status codes and receive approved packages. Its
@@ -270,7 +272,7 @@ This is the complete list of boundaries a test may assert at.
   | Real artifact ↔ accepted inputs          | conformance artifact checks and explicit accepted-input table/cell census, spec and authored mappings                |
   | Repository tooling (`xtask`, `scripts`)  | the tool's own contract: the trust gate's output or refusal, a lint's verdict                                        |
   | SPA over the servers → rendered page     | fixture names in `reg_webapp/dev/journeys.sh`: text, roles, URL and the saved `project_data.json`                    |
-  | Runner: project + job → statuses, release | a `runner.toml` plus a fake job → expected status sequence; agent API request → response goldens and its OpenAPI snapshot (designed, `crates/DESIGN-reg-run.md`) |
+  | Runner: project + job → statuses, release | a `runner.toml` plus a fake job → expected status sequence; agent API request → response goldens and its OpenAPI snapshot (`crates/reg-run/DESIGN.md`; built so far: `reg-run local` → status, `tests/runner/`) |
 
 The runner row has one decisive behavior at the agent socket: before approval it serves
 no package; after approval it serves exactly the reviewed bytes, checked against the
@@ -326,7 +328,7 @@ run by hand, not by the gate or CI.
   | conformance (`scripts/gate.sh rust`) | 30 s  | 9 min  | Session-built artifacts, then data-driven HTTP, MCP, order and validate cases against the Rust server; shares the `rust` job. |
   | frontend (`bun run test`)            | 15 s  | 6 min  | Pure-TS shell and utility contracts in jsdom. The CI job also installs, builds WASM, type-checks, lints and builds.           |
   | flows (`scripts/gate.sh flows`)      | —     | 6 min  | Production-build smoke and seven agent-browser user journeys; the job also builds the Rust server, WASM and the fixtures.     |
-  | runner (`reg-run`, designed)         | 20 s  | 9 min  | Real local git, sockets, a subprocess job and the real gate; its own step, sharing the `rust` job. |
+  | runner (`reg-run`)                   | 20 s  | 9 min  | Real local git, sockets, a subprocess job and the real gate; its own step, sharing the `rust` job. |
 
 One verification gate cuts across the tiers. It is named G0 so it is not confused with
 the tiers. G1 and G2 (the byte-for-byte differential harness against the previous

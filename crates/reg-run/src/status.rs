@@ -1,0 +1,74 @@
+//! The run status codes (DESIGN.md, "Status codes"): a closed, versioned contract.
+
+use std::fmt;
+
+/// The status-code contract's version, in every agent API response.
+pub const STATUS_VERSION: u32 = 1;
+
+/// The gate's refusal category, from its exit status.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Refusal {
+    Setup,
+    Inventory,
+    Structure,
+    Disclosure,
+    Backstop,
+}
+
+/// A run's status. `published` (an upstream producer's run) joins the list with
+/// producers, which v1 defers.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Status {
+    Queued,
+    AwaitingStartApproval,
+    Running,
+    RefNotFound,
+    JobNotFound,
+    EnvMissing,
+    GateConfigMismatch,
+    PipelineInvalid,
+    StartRejected,
+    Cancelled,
+    CodeError,
+    Timeout,
+    OutOfMemory,
+    GateRefused(Refusal),
+    AwaitingReview,
+    Approved,
+    Rejected,
+    Expired,
+    Interrupted,
+    RunnerError,
+}
+
+impl fmt::Display for Status {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let code = match self {
+            Status::Queued => "queued",
+            Status::AwaitingStartApproval => "awaiting_start_approval",
+            Status::Running => "running",
+            Status::RefNotFound => "ref_not_found",
+            Status::JobNotFound => "job_not_found",
+            Status::EnvMissing => "env_missing",
+            Status::GateConfigMismatch => "gate_config_mismatch",
+            Status::PipelineInvalid => "pipeline_invalid",
+            Status::StartRejected => "start_rejected",
+            Status::Cancelled => "cancelled",
+            Status::CodeError => "code_error",
+            Status::Timeout => "timeout",
+            Status::OutOfMemory => "out_of_memory",
+            Status::GateRefused(Refusal::Setup) => "gate_refused:setup",
+            Status::GateRefused(Refusal::Inventory) => "gate_refused:inventory",
+            Status::GateRefused(Refusal::Structure) => "gate_refused:structure",
+            Status::GateRefused(Refusal::Disclosure) => "gate_refused:disclosure",
+            Status::GateRefused(Refusal::Backstop) => "gate_refused:backstop",
+            Status::AwaitingReview => "awaiting_review",
+            Status::Approved => "approved",
+            Status::Rejected => "rejected",
+            Status::Expired => "expired",
+            Status::Interrupted => "interrupted",
+            Status::RunnerError => "runner_error",
+        };
+        f.write_str(code)
+    }
+}
