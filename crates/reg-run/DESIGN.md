@@ -853,10 +853,11 @@ Settled with `keys new-epoch` and `connect`:
 - A run whose commit's environment is not built ends `env_missing`, at submission
   and again at the start (a project the server config gives no `environment` needs
   none). The environment's key is the SHA-256 of the project, the platform, the
-  `toolchain` label, the sync command, the library path and the lockfile's SHA-256. A built environment
-  is `<state>/envs/<key>/`: the commit's snapshot as the sync left it, made
-  read-only, and `env.json` (written last). A sync whose snapshot has no `library` builds nothing. A run fixes its
-  library when it starts, and its job gets `library_var` set to it. The sync's output goes to `<state>/envs/<key>.log`.
+  `toolchain` label, the sync command, the library path and the lockfile's SHA-256. A
+  built environment is `<state>/envs/<key>/`: the commit's snapshot as the sync left
+  it, made read-only, and `env.json` (written last). A sync whose snapshot has no
+  `library` builds nothing. A run fixes its library when it starts, and its job gets
+  `library_var` set to it. The sync's output goes to `<state>/envs/<key>.log`.
 - `reg-run packages <server> <project> <ref>` (the server name is the laptop's ssh
   host, as for `connect`, whose token file it reads). It shows the lockfile's change
   since the project's last built environment (`git diff --no-index`) and asks; it then
