@@ -25,7 +25,7 @@ url = "https://packages.invalid/dep"
 "#;
 
 /// Fails if a run starts without its environment, if a sync runs without the
-/// queue held, if a git dependency is not read from the runner's repository, if
+/// install's own hold or on a preview the human did not see, if a git dependency is not read from the runner's repository, if
 /// the job does not get the built library, or if a changed lockfile reuses the
 /// old environment.
 #[test]
@@ -53,12 +53,31 @@ fn a_run_needs_its_environment_built() {
     server.push(&dir, "main");
     let id = server.submit("p", "main").1["id"].as_u64().unwrap();
     assert_eq!(server.settle(id), ["env_missing"]);
-    let sync = serde_json::json!({ "ref": "main", "proxy": "http://127.0.0.1:9" }).to_string();
-    let (code, answer) = server.api("POST", "/projects/p/environment", &sync);
+    // The preview the human approves: the commit and the key.
+    let (_, info) = server.api("GET", "/projects/p/environment?ref=main", "");
+    assert_eq!(info["ready"], false);
+    let sync = |hold: &serde_json::Value, key: &serde_json::Value| {
+        let body = serde_json::json!({
+            "hold": hold, "commit": info["commit"], "key": key, "proxy": "http://127.0.0.1:9",
+        });
+        server.api("POST", "/projects/p/environment", &body.to_string())
+    };
+    let (code, answer) = sync(&1.into(), &info["key"]);
     assert_eq!((code, answer["error"].as_str()), (409, Some("not_held")));
-    assert_eq!(server.api("POST", "/hold", "").1["idle"], true);
-    let (code, answer) = server.api("POST", "/projects/p/environment", &sync);
+    let (_, held) = server.api("POST", "/hold", "");
+    assert_eq!(held["idle"], true);
+    // The hold is the install's alone.
+    let (code, answer) = server.api("POST", "/hold", "");
+    assert_eq!((code, answer["error"].as_str()), (409, Some("held")));
+    let (code, answer) = sync(&held["hold"], &"0".repeat(64).into());
+    assert_eq!(
+        (code, answer["error"].as_str()),
+        (409, Some("stale_preview"))
+    );
+    let (code, answer) = sync(&held["hold"], &info["key"]);
     assert_eq!(code, 200, "{answer}");
+    let release = format!("/hold/{}", held["hold"]);
+    assert_eq!(server.api("DELETE", &release, "").0, 204);
     let id = server.submit("p", "main").1["id"].as_u64().unwrap();
     assert_eq!(server.settle(id), ["queued", "running", "awaiting_review"]);
     fs::write(dir.join("lock.txt"), "dep 1.1\n").unwrap();

@@ -16,6 +16,7 @@ use serde_json::Value;
 
 use crate::client::Client;
 use crate::connect::token_file;
+use crate::fsx;
 
 /// The port on the server's loopback the sync's proxy is forwarded to.
 pub const REMOTE_PORT: u16 = 7652;
@@ -38,7 +39,10 @@ pub fn packages(
         .map_err(|e| format!("no token for {server}: run reg-run connect {server} first ({e})"))?;
     let url = format!("http://127.0.0.1:{port}");
     let client = Client::with_timeout(&url, Some(token.trim().to_owned()), SYNC)?;
-    let (status, info) = client.get(&format!("/projects/{project}/environment?ref={branch}"))?;
+    let (status, info) = client.get(&format!(
+        "/projects/{project}/environment?ref={}",
+        fsx::percent_encode(branch)
+    ))?;
     if status != 200 {
         return Err(refusal(&info));
     }
@@ -62,9 +66,12 @@ pub fn packages(
         .flatten()
         .filter_map(|h| h.as_str().map(str::to_owned))
         .collect();
-    let result = install(&client, server, project, branch, hosts);
-    // Released whatever happened; the server releases it after a sync too.
-    let _ = client.delete("/hold");
+    let mut hold = None;
+    let result = install(&client, server, project, &info, hosts, &mut hold);
+    // Released whatever happened, once the tunnel is closed.
+    if let Some(id) = hold {
+        let _ = client.delete(&format!("/hold/{id}"));
+    }
     result.map(Some)
 }
 
@@ -92,21 +99,29 @@ fn show_diff(info: &Value) -> Result<(), String> {
         .current_dir(&dir)
         .status();
     let _ = std::fs::remove_dir_all(&dir);
-    shown.map(|_| ()).map_err(|e| format!("git diff: {e}"))
+    // 0: no change, 1: a change shown; anything else is no diff to approve on.
+    match shown.map(|s| s.code()) {
+        Ok(Some(0 | 1)) => Ok(()),
+        Ok(_) => Err("git diff could not show the change".into()),
+        Err(e) => Err(format!("git diff: {e}")),
+    }
 }
 
 fn install(
     client: &Client,
     server: &str,
     project: &str,
-    branch: &str,
+    info: &Value,
     hosts: Vec<String>,
+    hold: &mut Option<u64>,
 ) -> Result<String, String> {
     loop {
-        let (status, answer) = client.post("/hold", &Value::Null)?;
+        let body = serde_json::json!({ "hold": *hold });
+        let (status, answer) = client.post("/hold", &body)?;
         if status != 200 {
             return Err(refusal(&answer));
         }
+        *hold = answer["hold"].as_u64();
         if answer["idle"] == true {
             break;
         }
@@ -135,11 +150,16 @@ fn install(
     if !matches!(tunnel.0.try_wait(), Ok(None)) {
         return Err(format!("the tunnel to {server} did not open"));
     }
+    // The commit and key the human reviewed: the server refuses a stale preview.
     let body = serde_json::json!({
-        "ref": branch,
+        "hold": *hold,
+        "commit": info["commit"],
+        "key": info["key"],
         "proxy": format!("http://127.0.0.1:{REMOTE_PORT}"),
     });
     let (status, answer) = client.post(&format!("/projects/{project}/environment"), &body)?;
+    // The tunnel closes before the hold is released.
+    drop(tunnel);
     match (status, answer["key"].as_str()) {
         (200, Some(key)) => Ok(key.to_owned()),
         _ => Err(refusal(&answer)),

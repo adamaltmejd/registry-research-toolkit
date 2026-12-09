@@ -852,20 +852,23 @@ Settled with `keys new-epoch` and `connect`:
   `GET /runs` (the runs that need a human) and notifies once per run and status.
 - A run whose commit's environment is not built ends `env_missing`, at submission
   and again at the start (a project the server config gives no `environment` needs
-  none). The environment's key is the SHA-256 of the platform, the `toolchain` label,
-  the sync command, the library path and the lockfile's SHA-256. A built environment
+  none). The environment's key is the SHA-256 of the project, the platform, the
+  `toolchain` label, the sync command, the library path and the lockfile's SHA-256. A built environment
   is `<state>/envs/<key>/`: the commit's snapshot as the sync left it, made
-  read-only, and `env.json` (written last). A job gets `library_var` set to the
-  snapshot's `library`. The sync's output goes to `<state>/envs/<key>.log`.
+  read-only, and `env.json` (written last). A sync whose snapshot has no `library` builds nothing. A run fixes its
+  library when it starts, and its job gets `library_var` set to it. The sync's output goes to `<state>/envs/<key>.log`.
 - `reg-run packages <server> <project> <ref>` (the server name is the laptop's ssh
   host, as for `connect`, whose token file it reads). It shows the lockfile's change
   since the project's last built environment (`git diff --no-index`) and asks; it then
-  holds the queue (`POST /hold`, held up to 55 seconds for the running runs to end,
-  renewed until idle, expiring after 30 minutes unrenewed). It starts the
+  takes the queue's hold (`POST /hold`, which answers with the hold's id once nothing
+  runs or after 55 seconds, renewed by id until idle, expiring after 30 minutes
+  unrenewed; another install's hold is refused, `held`). It starts the
   `CONNECT`-only proxy on the laptop behind `ssh -R 127.0.0.1:7652`, and the runner
-  runs the sync (`POST /projects/<p>/environment`) with `HTTPS_PROXY` at that port.
-  The runner holds the queue for the whole sync and releases it after, and the laptop
-  releases it too (`DELETE /hold`), also on a failure. A git dependency's repository
+  runs the sync (`POST /projects/<p>/environment`, naming the hold and the commit and
+  key the human saw; a key that is no longer the commit's is `stale_preview`) with
+  `HTTPS_PROXY` at that port. The hold lasts through the sync and until the laptop,
+  its tunnel closed, releases it (`DELETE /hold/<id>`, also on a failure), or two
+  minutes after the sync. A git dependency's repository
   is a human's: the agent socket does not serve it.
 
 ## Open questions

@@ -30,6 +30,8 @@ pub const TICK: Duration = Duration::from_millis(200);
 const HOLD: Duration = Duration::from_mins(30);
 /// The sync's own time limit.
 const SYNC_TIMEOUT: Duration = Duration::from_hours(1);
+/// How long the hold outlasts a sync, for the laptop to close its tunnel and release it.
+const AFTER_SYNC: Duration = Duration::from_mins(2);
 /// Gate runs a run may take; a lost one past this is the runner's error.
 const GATE_ATTEMPTS: u32 = 3;
 /// The branch whose cache seeds a new branch's.
@@ -53,7 +55,7 @@ pub struct Engine {
     children: Mutex<Vec<Child>>,
     /// Until when the queue is held for a package install: nothing starts while
     /// the package tunnel is open.
-    held_until: Mutex<Option<Instant>>,
+    hold: Mutex<Option<(u64, Instant)>>,
     /// Held for the life of the process: one runner per state folder.
     _owner: fs::File,
 }
@@ -85,7 +87,7 @@ impl Engine {
             config: RwLock::new(Arc::new(config)),
             runs: Mutex::new(runs),
             children: Mutex::new(Vec::new()),
-            held_until: Mutex::new(None),
+            hold: Mutex::new(None),
             _owner: owner,
         })
     }
@@ -196,6 +198,7 @@ impl Engine {
             note: None,
             swept: false,
             key_epoch: None,
+            library: None,
         };
         let status = match &commit {
             None => Status::RefNotFound,
@@ -669,38 +672,61 @@ impl Engine {
     }
 
     /// The library variable and path a run's job gets, if its project has an
-    /// environment.
+    /// environment: fixed when the run starts, so a reload while `validate` runs
+    /// cannot point the job at an environment never checked.
     fn library(
         &self,
         config: &Config,
         project: &str,
         runner: &RunnerToml,
         repo: &Path,
-        run: &Run,
-    ) -> Option<(String, PathBuf)> {
+        commit: &str,
+    ) -> Option<(String, String)> {
         let env = config.projects.get(project)?.environment.as_ref()?;
-        let commit = run.commit.as_deref()?;
         let (key, _) = env_key(config, project, runner, repo, commit).ok()??;
         let path = self.store.env_dir(&key).join("project").join(&env.library);
-        Some((env.library_var.clone(), path))
+        Some((env.library_var.clone(), path.to_str()?.to_owned()))
     }
 
     fn held(&self) -> bool {
-        locked(&self.held_until).is_some_and(|until| Instant::now() < until)
+        locked(&self.hold).is_some_and(|(_, until)| Instant::now() < until)
     }
 
-    /// Holds the queue for a package install ([`HOLD`] from now, renewed by each
-    /// call) and says whether nothing runs: the install may begin once it does.
-    pub fn hold(&self) -> bool {
-        *locked(&self.held_until) = Some(Instant::now() + HOLD);
-        !locked(&self.runs)
+    /// Takes the queue's hold for a package install, or renews the one `id` names
+    /// ([`HOLD`] from now), and says whether nothing runs: the install may begin
+    /// once it does. The hold is exclusive: another install's is refused while it
+    /// lasts.
+    ///
+    /// # Errors
+    /// `held`: another install holds the queue.
+    pub fn hold(&self, id: Option<u64>) -> Result<(u64, bool), &'static str> {
+        let mut hold = locked(&self.hold);
+        let now = Instant::now();
+        let id = match (*hold, id) {
+            (Some((current, until)), Some(id)) if current == id && now < until => id,
+            (Some((_, until)), _) if now < until => return Err("held"),
+            _ => {
+                let mut bytes = [0u8; 8];
+                fs::File::open("/dev/urandom")
+                    .and_then(|mut f| io::Read::read_exact(&mut f, &mut bytes))
+                    .map_err(|_| "runner_error")?;
+                u64::from_le_bytes(bytes)
+            }
+        };
+        *hold = Some((id, now + HOLD));
+        drop(hold);
+        let idle = !locked(&self.runs)
             .values()
-            .any(|r| r.status == Status::Running)
+            .any(|r| r.status == Status::Running);
+        Ok((id, idle))
     }
 
-    /// Releases the queue.
-    pub fn release_hold(&self) {
-        *locked(&self.held_until) = None;
+    /// Releases the hold `id` names; another install's is left alone.
+    pub fn release_hold(&self, id: u64) {
+        let mut hold = locked(&self.hold);
+        if hold.is_some_and(|(current, _)| current == id) {
+            *hold = None;
+        }
     }
 
     /// What `reg-run packages` shows before a sync: the environment's key and
@@ -710,7 +736,17 @@ impl Engine {
     /// # Errors
     /// A fixed code.
     pub fn environment(&self, project: &str, branch: &str) -> Result<EnvInfo, &'static str> {
-        let config = self.config();
+        let repo = self.store.repo(project);
+        let commit = repo::resolve(&repo, branch).ok_or("ref_not_found")?;
+        self.environment_at(&self.config(), project, &commit)
+    }
+
+    fn environment_at(
+        &self,
+        config: &Config,
+        project: &str,
+        commit: &str,
+    ) -> Result<EnvInfo, &'static str> {
         let env = config
             .projects
             .get(project)
@@ -719,47 +755,76 @@ impl Engine {
             .as_ref()
             .ok_or("no_environment")?;
         let repo = self.store.repo(project);
-        let commit = repo::resolve(&repo, branch).ok_or("ref_not_found")?;
-        let runner = runner_toml(&repo, &commit).ok_or("job_not_found")?;
-        let (key, lockfile) = env_key(&config, project, &runner, &repo, &commit)
+        let runner = runner_toml(&repo, commit).ok_or("job_not_found")?;
+        let (key, lockfile) = env_key(config, project, &runner, &repo, commit)
             .ok()
             .flatten()
             .ok_or("env_missing")?;
         Ok(EnvInfo {
             ready: self.store.env_ready(&key),
             key,
-            commit,
+            commit: commit.to_owned(),
             lockfile: String::from_utf8_lossy(&lockfile).into_owned(),
             previous: self.store.last_env(project).map(|r| r.lockfile),
             hosts: env.hosts.clone(),
         })
     }
 
-    /// Builds the environment of `branch`'s commit (DESIGN.md, "Package installs",
-    /// 3): the sync command in a fresh snapshot, with `proxy` as its only way out
-    /// and each git dependency read from the runner's own repository. Only while
-    /// the queue is held and nothing runs. The environment is made read-only and
-    /// takes its place by a rename; its record is written last.
+    /// Builds the environment the human reviewed (DESIGN.md, "Package installs",
+    /// 3): `commit` and `key` as `reg-run packages` showed them, refused when the
+    /// key is no longer the commit's under the running config. The sync command
+    /// runs in a fresh snapshot, with `proxy` as its only way out and each git
+    /// dependency read from the runner's own repository, only under the install's
+    /// own hold with nothing running. The hold stays until the laptop releases it
+    /// (or [`AFTER_SYNC`] passes), so nothing starts while its tunnel is open. The
+    /// environment is made read-only, its library checked, and it takes its place by
+    /// a rename, its record written last.
     ///
     /// # Errors
     /// A fixed code; the sync's own output is in `<state>/envs/<key>.log`.
-    pub fn sync(&self, project: &str, branch: &str, proxy: &str) -> Result<String, &'static str> {
-        if !self.held() || !self.hold() {
+    pub fn sync(
+        &self,
+        hold: u64,
+        project: &str,
+        commit: &str,
+        key: &str,
+        proxy: &str,
+    ) -> Result<String, &'static str> {
+        // Only under the install's own hold, taken before, with nothing running.
+        let own =
+            locked(&self.hold).is_some_and(|(id, until)| id == hold && Instant::now() < until);
+        if !own {
             return Err("not_held");
         }
-        // Held for the whole sync, and released after it, also on a failure.
-        *locked(&self.held_until) = Some(Instant::now() + SYNC_TIMEOUT + HOLD);
-        let result = self.build_env(project, branch, proxy);
-        self.release_hold();
+        if !matches!(self.hold(Some(hold)), Ok((_, true))) {
+            return Err("not_idle");
+        }
+        *locked(&self.hold) = Some((hold, Instant::now() + SYNC_TIMEOUT + HOLD));
+        // One config for the key and the build: a reload cannot slip between.
+        let config = self.config();
+        let result = self
+            .environment_at(&config, project, commit)
+            .and_then(|info| {
+                if info.key == key {
+                    self.build_env(&config, project, &info, proxy)
+                } else {
+                    Err("stale_preview")
+                }
+            });
+        *locked(&self.hold) = Some((hold, Instant::now() + AFTER_SYNC));
         result
     }
 
-    fn build_env(&self, project: &str, branch: &str, proxy: &str) -> Result<String, &'static str> {
-        let info = self.environment(project, branch)?;
+    fn build_env(
+        &self,
+        config: &Config,
+        project: &str,
+        info: &EnvInfo,
+        proxy: &str,
+    ) -> Result<String, &'static str> {
         if info.ready {
-            return Ok(info.key);
+            return Ok(info.key.clone());
         }
-        let config = self.config();
         let env = config
             .projects
             .get(project)
@@ -811,6 +876,11 @@ impl Engine {
             if backend::supervise(&step, &|| false, &mut |_| {})? != (End::Exited { code: 0 }) {
                 return Ok(false);
             }
+            // A sync that left no library at the configured path built nothing a job
+            // can use.
+            if !tmp.join("project").join(&env.library).is_dir() {
+                return Ok(false);
+            }
             fsx::read_only(&tmp.join("project"))?;
             let record = EnvRecord {
                 key: info.key.clone(),
@@ -829,7 +899,7 @@ impl Engine {
         })();
         let _ = fsx::remove(&tmp);
         match built {
-            Ok(true) => Ok(info.key),
+            Ok(true) => Ok(info.key.clone()),
             Ok(false) => Err("sync_failed"),
             Err(e) => {
                 eprintln!("reg-run: {project}: the environment: {e}");
@@ -837,7 +907,6 @@ impl Engine {
             }
         }
     }
-
     /// Runs the engine forever, one [`Engine::tick`] per [`TICK`].
     pub fn run_forever(&self) -> ! {
         loop {
@@ -1009,6 +1078,7 @@ impl Engine {
         if !self.env_ready(config, &run.project, &runner, &repo, &commit) {
             return Self::finish(run, Status::EnvMissing);
         }
+        run.library = self.library(config, &run.project, &runner, &repo, &commit);
         let dir = self.store.run_dir(run.id);
         run.gate = Some(GateRecord {
             version: config.gate.version.clone(),
@@ -1111,8 +1181,8 @@ impl Engine {
                     utf8(&self.store.keys(&run.project))?,
                 ),
             ]);
-            if let Some((var, library)) = self.library(config, &run.project, &runner, &repo, run) {
-                env.push((var, utf8(&library)?));
+            if let Some((var, library)) = run.library.clone() {
+                env.push((var, library));
             }
             // An armed new epoch goes to this run alone: disarmed once it has started.
             if new_epoch {
@@ -1303,6 +1373,7 @@ fn env_key(
     let lockfile = runner.environment.as_ref().ok_or(())?;
     let bytes = repo::show(repo, commit, &lockfile.lockfile).ok_or(())?;
     let material = [
+        project.to_owned(),
         std::env::consts::OS.to_owned(),
         std::env::consts::ARCH.to_owned(),
         env.toolchain.clone(),

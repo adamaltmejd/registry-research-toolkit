@@ -20,7 +20,7 @@ use axum::extract::{ConnectInfo, DefaultBodyLimit, Form, Path as UrlPath, Query,
 use axum::http::{HeaderMap, Method, StatusCode, header};
 use axum::middleware::{self, Next};
 use axum::response::{Html, IntoResponse, Redirect, Response};
-use axum::routing::{any, get, post};
+use axum::routing::{any, delete, get, post};
 use axum::serve::IncomingStream;
 use serde::Deserialize;
 use tokio::net::UnixListener;
@@ -174,7 +174,8 @@ fn human_router(app: App) -> Router {
             "/projects/{project}/environment",
             get(environment).post(sync),
         )
-        .route("/hold", post(hold).delete(release_hold))
+        .route("/hold", post(hold))
+        .route("/hold/{id}", delete(release_hold))
         .route(
             "/git/{*path}",
             any(git).layer(DefaultBodyLimit::max(MAX_GIT_BYTES)),
@@ -844,40 +845,69 @@ async fn environment(
     }
 }
 
-/// Holds the queue for a package install and says whether nothing runs; held
-/// up to [`HOLD_WAIT`] for the running runs to end.
-async fn hold(State(app): State<App>) -> Response {
-    let deadline = tokio::time::Instant::now() + HOLD_WAIT;
-    let mut idle = app.engine.hold();
-    while !idle && tokio::time::Instant::now() < deadline {
-        tokio::time::sleep(POLL).await;
-        idle = app.engine.hold();
-    }
-    axum::Json(serde_json::json!({ "idle": idle })).into_response()
+#[derive(Deserialize, Default)]
+#[serde(deny_unknown_fields)]
+struct HoldRequest {
+    /// The install's own hold, to renew it; none to take one.
+    hold: Option<u64>,
 }
 
-async fn release_hold(State(app): State<App>) -> Response {
-    app.engine.release_hold();
+/// Takes or renews a package install's hold on the queue and says whether
+/// nothing runs; held up to [`HOLD_WAIT`] for the running runs to end. Another
+/// install's hold is refused (`held`).
+async fn hold(State(app): State<App>, body: Bytes) -> Response {
+    let request = if body.is_empty() {
+        HoldRequest::default()
+    } else {
+        match serde_json::from_slice::<HoldRequest>(&body) {
+            Ok(request) => request,
+            Err(_) => return refuse(StatusCode::BAD_REQUEST, "bad_request"),
+        }
+    };
+    let deadline = tokio::time::Instant::now() + HOLD_WAIT;
+    let mut id = request.hold;
+    loop {
+        match app.engine.hold(id) {
+            Err(code) => return refuse(StatusCode::CONFLICT, code),
+            Ok((held, idle)) => {
+                if idle || tokio::time::Instant::now() >= deadline {
+                    return axum::Json(serde_json::json!({ "hold": held, "idle": idle }))
+                        .into_response();
+                }
+                id = Some(held);
+            }
+        }
+        tokio::time::sleep(POLL).await;
+    }
+}
+
+async fn release_hold(State(app): State<App>, UrlPath(id): UrlPath<u64>) -> Response {
+    app.engine.release_hold(id);
     StatusCode::NO_CONTENT.into_response()
 }
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct SyncRequest {
-    #[serde(rename = "ref")]
-    branch: String,
+    hold: u64,
+    /// The commit and environment key the human reviewed.
+    commit: String,
+    key: String,
     /// The proxy address the sync uses: the laptop's, behind `ssh -R`.
     proxy: String,
 }
 
-/// Builds the environment while the queue is held.
+/// Builds the environment the human reviewed, under the install's hold.
 async fn sync(State(app): State<App>, UrlPath(project): UrlPath<String>, body: Bytes) -> Response {
     let Ok(req) = serde_json::from_slice::<SyncRequest>(&body) else {
         return refuse(StatusCode::BAD_REQUEST, "bad_request");
     };
     let engine = app.engine.clone();
-    match tokio::task::spawn_blocking(move || engine.sync(&project, &req.branch, &req.proxy)).await
-    {
+    let built = tokio::task::spawn_blocking(move || {
+        engine.sync(req.hold, &project, &req.commit, &req.key, &req.proxy)
+    })
+    .await;
+    match built {
         Ok(Ok(key)) => axum::Json(serde_json::json!({ "key": key })).into_response(),
         Ok(Err(code)) => refuse(StatusCode::CONFLICT, code),
         Err(_) => refuse(StatusCode::INTERNAL_SERVER_ERROR, "runner_error"),

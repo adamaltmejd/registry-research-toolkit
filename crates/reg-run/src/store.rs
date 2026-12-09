@@ -133,6 +133,8 @@ pub struct Run {
     pub swept: bool,
     /// The cell-key epoch the job reported using (`epoch` beside `$REGMETA_KEYS`).
     pub key_epoch: Option<String>,
+    /// The library variable and path the job gets, fixed when the run starts.
+    pub library: Option<(String, String)>,
 }
 
 impl Run {
@@ -226,14 +228,7 @@ impl Store {
     /// byte but `[A-Za-z0-9._-]` as `%XX`, so it is one folder.
     #[must_use]
     pub fn cache(&self, project: &str, job: &str, branch: &str) -> PathBuf {
-        let mut name = String::new();
-        for b in branch.bytes() {
-            if b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'-') {
-                name.push(char::from(b));
-            } else {
-                let _ = write!(name, "%{b:02X}");
-            }
-        }
+        let name = crate::fsx::percent_encode(branch);
         self.root.join("caches").join(project).join(job).join(name)
     }
 
