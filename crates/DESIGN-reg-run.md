@@ -16,8 +16,9 @@ per job, marker files, a hand-run disclosure check, copying results back). It gi
   results.
 
 The gate it runs is [reg-export-gate](reg-export-gate/DESIGN.md); the gate's side of the
-runner (the extended `aggregates` schema, the review renderer, binaries for every
-platform, deleting server mode) is in that note and in
+runner (the gate applying the disclosure control itself, `aggregates` version 3, review
+flags, the review renderer, binaries for every platform, deleting server mode) is in that
+note and in
 [reg_export_gate/DESIGN.md](../reg_export_gate/DESIGN.md). Cross-package topology is in
 [ARCHITECTURE.md](../ARCHITECTURE.md).
 
@@ -154,8 +155,8 @@ lockfile is the obvious shape). It is settled with the trial project.
 
 ```toml
 [gate]
-schema = { name = "aggregates", version = "…", sha256 = "…" }
-policy = { name = "aggregates-min5", version = "…", sha256 = "…" }
+schema = { name = "aggregates", version = 3, sha256 = "…" }
+policy = { name = "aggregates-min10", version = 3, sha256 = "…" }
 
 [jobs.pipeline]
 run = "Rscript -e 'targets::tar_make()'"
@@ -177,7 +178,15 @@ checks it against the server's files ("The gate").
   upstream product's current generation is fixed for the run and recorded). Read-only
   on the process backend is the server setup's job: the runner does not own the data.
 - `$REGMETA_OUTPUT`: an empty staging folder, new for each run, for the files the
-  declared schema describes, true figures included.
+  declared schema describes, less the counts the gate writes. For each published count
+  the job writes its true count and its cell key (check-only columns), never the
+  published count: the gate adds the noise, suppresses what rests on fewer than 10 true
+  persons, rounds, and derives nothing. The job publishes the schema's minimal set (no
+  residual degrees of freedom, adjusted R², model F, Wald p-value, or normal- or
+  t-reference p-value or interval; those are derived after release), and supplies only
+  inference that cannot be derived from it (robust bias-corrected, bootstrap,
+  wild-cluster), labelled `normal` or `resampling`. It may also write a `review_flag`
+  column, one closed code per row, for the reviewer ("Review").
 - `$REGMETA_CACHE`: a persistent, opaque cache for each (project, job, branch). Reusable
   file targets go here, never in staging.
 - `$REGMETA_KEYS`: the project's cell-key store ("Cell keys").
@@ -189,8 +198,8 @@ checks it against the server's files ("The gate").
   enables hints for the project and the name is in the stored step list; nothing else in
   the file is read. After the trial; where the job writes it is settled then.
 
-Read the data, use the cache and keys, write the declared output with its true figures
-to staging, exit 0: that is the whole contract. Python and Stata projects declare their
+Read the data, use the cache and keys, write the declared output with its truths and
+cell keys to staging, exit 0: that is the whole contract. Python and Stata projects declare their
 own commands.
 
 ## Caches, keys, upstream data
@@ -209,6 +218,11 @@ and never leave the server. Runs that share a cache are serialized.
 **Cell keys.** One store per project, owned by the runner. It sits outside the cache, the
 snapshot and retention, is never copied, and is left out of any archive. A branch never
 gets its own keys, or one cell would get different noise on each branch.
+
+The job's only person-level step in disclosure control is summing keys: the template's
+key-sum helper returns each cell's true count and cell key (the sum of its persons'
+record keys modulo 2^26), and the gate looks both up in the policy's p-table and writes
+the published count. The job never perturbs a count, and the runner never reads a key.
 
 - **Key writes are serialized across all real runs of a project.** The job writes keys
   (the template's cell-key helper creates them as persons appear), and the runner cannot
@@ -325,6 +339,12 @@ reg-export-gate check --staging <run staging> --output <run gate folder>/export
 The gate writes `export/` and, beside it, `.diagnostics/` (report and review), so the
 whole gate folder is the run's and concurrent runs never share one.
 
+From gate 0.9.0 the check rewrites, not only checks: it writes every published count from
+its truth and cell key, nulls every figure that rests on fewer than 10 true persons
+(recording each suppression in the receipt), and rounds every statistic. Value rules
+suppress and pass; only structural rules refuse. So under the default policy a small
+cell never refuses a run.
+
 - **The schema and policy files come from the server config,** never from the commit.
   Before the job starts the runner checks each against `runner.toml`'s `[gate]`: the
   file's own `name` and `version`, and the SHA-256 of its bytes. Any difference is
@@ -332,7 +352,8 @@ whole gate folder is the run's and concurrent runs never share one.
   before each gate run. The gate version and the two file hashes are recorded with the
   run.
 - **No baseline at check time.** The review page compares against the baseline current
-  when it is shown (Review), so a gate-time review in `.diagnostics/` is only a record.
+  when it is shown (Review), so the gate-time review in `.diagnostics/` is a record and
+  the source of the review flags ("Sealing"), never the page's comparison.
 - **Exit status to status code,** nothing read from stdout or the report:
 
   | Gate exit                         | Status                    |
@@ -347,7 +368,21 @@ whole gate folder is the run's and concurrent runs never share one.
 
   A usage error is the runner's own call and an abort is not a refusal, so both are
   `runner_error`. The gate's `internal_error` is a setup finding (exit 10). `check`
-  never exits 15.
+  never exits 15. The mapping is unchanged by gate 0.9.0; what the categories mean
+  under the default policy (a cell-key policy) moves:
+
+  - `gate_refused:disclosure` no longer means a small cell (those are suppressed): it
+    means a NaN, or a figure without its truth.
+  - `gate_refused:structure` also covers the pipeline's evidence bugs: an invalid cell
+    key (`cell_key_invalid`), an impossible truth (`truth_invalid`: a negative truth, or
+    a group above its total, which through 0.8.0 was `gate_refused:disclosure`), an
+    invalid design row (`design_invalid`) and an unknown review flag
+    (`review_flag_invalid`).
+  - `gate_refused:setup` is nearly always the server's files or the gate itself, a
+    human's to look at, not the project's code.
+
+  Every other refusal is a bug in the pipeline that a mock run shows too, never a cell
+  size.
 
 **The check is now the guard.** In the gate's server mode `check` was advisory, because
 the pipeline ran it and owned its output, and `export` re-checked. Here the runner runs
@@ -367,7 +402,15 @@ Review, approval and release all refer to it.
   difference is `runner_error`.
 - It copies the receipt and **exactly the files the receipt lists** into the run's
   sealed folder, checking each against the receipt, and makes them read-only. Never
-  `.diagnostics/`, never a folder that can still change.
+  `.diagnostics/`, never a folder that can still change. The receipt is `format_version`
+  2: beside the hashes it lists the gate's suppressions (file, column, rule, row
+  numbers), so the package says which of its nulls are the gate's. Hashing and
+  verification are as before.
+- It also keeps the gate-time review (`.diagnostics/export_gate_review.json`,
+  `format_version` 2) with the run: copied read-only beside the sealed folder, never into
+  it, and recorded by SHA-256. It is a run record, never part of the package: it carries
+  the review flags, which the receipt and the package never hold, and the render needs it
+  for them ("Review"). The runner checks it against its recorded hash before each render.
 - Review renders from the sealed copy, and approval names its digest.
 - The package is built only from the sealed copy. Before it is served the runner hashes
   the sealed `receipt.json` against the approved digest and every file against the
@@ -379,16 +422,41 @@ Review, approval and release all refer to it.
 A static HTML UI on the human socket (plain HTML for the trial; a React app, a second
 app in `reg_webapp/frontend` built at release and embedded, after it).
 
-- **It shows** the gate's rewritten tables (what would be released, perturbed, with no
-  true figures); the change review against the baseline with before and after values;
-  the commit and its diff; the logs, served with `Cache-Control: no-store`.
-- **It never shows** staging or true figures. Those, and the raw logs, are read on the
-  server: `reg-run log <run>` over ssh.
+- **It shows** the gate's rewritten tables (what would be released, perturbed and
+  suppressed by the gate, with no true figures); the change review against the baseline
+  with before and after values; the commit and its diff; the logs, served with
+  `Cache-Control: no-store`.
+- **Suppressions are marked.** The render gives each file's count of suppressed cells
+  and each row's suppressed columns and rules, from the sealed receipt; the page marks
+  those cells, so the reviewer tells the gate's nulls from the pipeline's.
+- **Review flags.** A rendered row may carry one `flag`, a closed code the pipeline set
+  (`small_group`, `nested_sample`, `sensitive_outcome`, `few_clusters`,
+  `discrete_outcome`, `dominance`: the list the gate note proposes for the default
+  policy). The page shows a warning pill on a flagged row, a stronger one when a flagged
+  row is `changed` or `new` against the baseline, and a "flagged only" filter. A removed
+  row has no flag: flags are the current export's.
+- **It never shows** staging, true figures or cell keys. Those, and the raw logs, are
+  read on the server: `reg-run log <run>` over ssh.
 - **The renderer is the gate's.** The review JSON holds row numbers, not values, and the
   gate's Parquet reader is its own, so the page comes from `reg-export-gate review`
-  (the gate's note): the sealed export, its receipt hash, the schema and the baseline
-  in; the review with each row's values out (`reg-export-gate/review-render`). It takes
-  no staging folder, so no true figure can reach it. The runner writes no second reader.
+  (the gate's note):
+
+  ```text
+  reg-export-gate review --export <sealed folder> --receipt <sealed receipt SHA-256>
+    --schema <server schema> --flags <sealed gate-time review>
+    [--baseline <approved package> --baseline-receipt <approved SHA-256>]
+  ```
+
+  The review with each row's values, suppressions and flags comes out
+  (`reg-export-gate/review-render`). It takes no staging folder, so no true figure can
+  reach it, and it checks that the flags file names the export's receipt. The runner
+  writes no second reader.
+- **A render refusal is the runner's own error, not a run status (proposed).** `review`
+  refuses an export that does not match its receipt hash, or a flags file that names
+  another receipt (`receipt_mismatch`, exit 15), and a schema the receipt does not name
+  (`receipt_schema_mismatch`, exit 10). Each means the runner's sealed state or server
+  config is wrong, not the project's code: the page shows a fixed error and offers no
+  approval, the run stays `awaiting_review`, and the agent sees nothing new.
 - **The baseline** is the most recent approved release of the same job, on any branch:
   its kept package, which is exactly a gate export, and the approved receipt SHA-256.
   With none, the review is in full. The render runs when the page is shown, so a
@@ -429,6 +497,9 @@ never text from a run.
 
 **It never serves** logs, timings, counts, messages, unapproved files, or step names
 unless hints are enabled. The release index leaves out approval times for that reason.
+It serves no review content either, so the review flags and the rendered review never
+reach an agent; the suppression record reaches it only inside an approved package's
+receipt.
 
 **Feedback to the agent** is the status code, an optional hint (off in the trial), or a
 human's note on a failed or rejected run. The note form shows the rule "no values" and a
@@ -498,7 +569,9 @@ or laptop sleep. Exit codes (proposed numbers):
 On `approved` it downloads the package, checks each file against `receipt.json` and the
 receipt against the approved SHA-256, then installs it atomically into `results/<run>/`
 (a temporary folder and a rename). Rerunning it installs anything missed; an installed
-package that verifies is left alone.
+package that verifies is left alone. The installed receipt carries the gate's
+suppression record, by which the research skill reports the gate's nulls as suppressed
+("Docs this changes").
 
 **`reg-run local <job>`** is the mock run:
 
@@ -511,6 +584,10 @@ package that verifies is left alone.
   `.regmeta/keys/`;
 - then the gate, with `runner.toml`'s schema and policy (the project's pinned copies,
   checked against `[gate]`), and it prints the status the server would give.
+
+Since value rules suppress and only structural rules refuse, a mock run that passes
+predicts a real run that passes; which cells are suppressed differs between the two, by
+design, since it depends on the real cell sizes. Mock keys give mock noise.
 
 ## Package installs (process backend)
 
@@ -551,7 +628,8 @@ dependency settles it.
 - **Kept forever:** run records, receipts, approvals, every approved package, the key
   store.
 - **Deleted after N days** (server config): snapshots, logs, staging and gate folders
-  (an approved run keeps its sealed package). A run awaiting review past N days becomes
+  (an approved run keeps its sealed package and its sealed gate-time review). A run
+  awaiting review past N days becomes
   `expired`.
 - **Later:** an archive action that bundles a finished project's packages, receipts and
   approvals.
@@ -566,12 +644,14 @@ holds thousands of runs).
 1. **Built for the trial,** in parallel with the gate change: the core, the process
    backend, the git endpoint, the agent API, the plain HTML review, `connect`, `wait`,
    `local`, `submit`, `log`, `token`, `keys new-epoch` and `packages`. The gate change
-   must land first or with it: the `review` renderer, gate binaries for every platform
-   the runner ships for, the extended `aggregates` schema, and server mode deleted (the
-   gate's note).
+   must land first or with it: gate 0.9.0 applying the disclosure control, `aggregates`
+   version 3 and `aggregates-min10`, review flags, the `review` renderer, gate binaries
+   for every platform the runner ships for, and server mode deleted (the gate's note).
+   The template's key-sum helper, in its own PR, lands before the trial.
 2. **The trial:** one regression-discontinuity project moves onto the toolkit's setup:
-   the extended schema, cell-key perturbation with the runner's key store, staging as a
-   target, `runner.toml`, its git dependency pushed to the runner, no committed results.
+   `aggregates` version 3, truths and cell keys from the runner's key store with the
+   gate's noise, staging as a target, `runner.toml`, its git dependency pushed to the
+   runner, no committed results.
 3. **After the trial:** the React review UI, hints, the multi-user scheduler features,
    cache adoption, the archive action, and the container backend once a Mac server
    exists.
@@ -595,6 +675,10 @@ none is one of the open questions below.
 - `reg-run submit` and `reg-run packages` as command names; `wait`'s exit codes.
 - Plain JSON files for state, not SQLite.
 - `reg-run local` on a read-only copy of the files git would commit.
+- A `review` refusal (`receipt_mismatch`, `receipt_schema_mismatch`) is the runner's own
+  error on the review page, not a run status ("Review").
+- The sealed gate-time review is checked against its recorded hash before each render,
+  and an approved run keeps it.
 - The note's own placement, `crates/DESIGN-reg-run.md`, until the crate exists; the
   alternative is a section of `crates/DESIGN.md`.
 
@@ -645,19 +729,28 @@ Open until answered on a real server; the design does not assume an answer.
   "Boundaries and oracles" and its tier.
 - **Skill and template text** (described here, changed with the code):
   - `project-setup` writes `runner.toml` for a project on a runner-managed server, with
-    the `[gate]` pins.
+    the `[gate]` pins (`aggregates` version 3, `aggregates-min10`). Any runner or skill
+    text that cites a floor of 5 says 10.
   - The template: staging becomes the pipeline's last target, writing to
     `$REGMETA_OUTPUT`; the store is `$REGMETA_CACHE`; a few lines exit non-zero if any
     target failed; the hint file is written from the store's metadata. Mock mode comes
     only from `REGMETA_MOCK`, set by `reg-run local` or `run.R`, never from `.Rprofile`
     (project-setup stops writing that line), and is reconciled with `REGMETA_MODE`,
     which the pipeline reads today. `run.R` stays MONA's entry point. The cell-key
-    helper takes its epoch from the runner.
+    helper takes its epoch from the runner. `ck_perturb()` becomes the key-sum helper
+    (each cell's true count and cell key); the p-table lookup moves to the gate and its
+    policy. Staging writes truths, keys and an optional `review_flag`, and the minimal
+    set: no degrees of freedom, adjusted R², model F or standard p-values and intervals.
   - `research`: the mock run becomes `reg-run local`; the batch on a runner server
     becomes push to `agent/<name>`, `reg-run submit`, `reg-run wait`; results arrive in
     `results/<run>/`, git-ignored, and the runner's approval records replace
     `src/approved.txt` as the baseline. A `code_error` is debugged on mock data or from
-    a human's note. The skill says what the agent may do (push, submit, read codes and
+    a human's note. A `gate_refused:*` other than `setup` is the pipeline's bug, which
+    the mock run shows too, never a cell size; `gate_refused:setup` is a human's to look
+    at. A null in an approved package that the receipt records is "suppressed by the
+    gate", the pipeline's own nulls "not applicable". Standard p-values, intervals,
+    degrees of freedom, adjusted R² and model F are derived after install by the skill's
+    reporting helper, from the perturbed N and labelled so. The skill says what the agent may do (push, submit, read codes and
     notes, fetch released packages) and must never do (ask for logs, error text,
     screenshots or unapproved output, or drive a browser to the review UI).
   - Its "Other servers" text (rsync, the gate's server mode) is replaced by the runner.
