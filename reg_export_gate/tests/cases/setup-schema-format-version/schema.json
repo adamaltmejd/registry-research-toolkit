@@ -1,9 +1,9 @@
 {
   "format": "reg-export-gate/schema",
   "format_version": 2,
-  "name": "trial",
+  "name": "minimal",
   "version": 1,
-  "description": "MONA trial export: persons by year and one grouping, and a per-year mean.",
+  "description": "The corpus's minimal schema: persons by year and one grouping, and a per-year mean, each count written by the gate from its truth and cell key.",
   "files": [
     {
       "name": "persons_by_year_group.parquet",
@@ -19,9 +19,21 @@
           "role": "dimension"
         },
         {
+          "name": "n_true",
+          "type": "integer",
+          "role": "check_only"
+        },
+        {
+          "name": "n_key",
+          "type": "integer",
+          "role": "check_only"
+        },
+        {
           "name": "n_persons",
           "type": "integer",
-          "role": "person_count"
+          "role": "person_count",
+          "units": "n_true",
+          "cell_key": "n_key"
         }
       ]
     },
@@ -34,9 +46,21 @@
           "role": "dimension"
         },
         {
+          "name": "n_true",
+          "type": "integer",
+          "role": "check_only"
+        },
+        {
+          "name": "n_key",
+          "type": "integer",
+          "role": "check_only"
+        },
+        {
           "name": "n_persons",
           "type": "integer",
-          "role": "person_count"
+          "role": "person_count",
+          "units": "n_true",
+          "cell_key": "n_key"
         },
         {
           "name": "mean_value",

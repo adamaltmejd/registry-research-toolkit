@@ -1,8 +1,8 @@
 {
-  "gate_min": "0.7.0",
+  "gate_min": "0.9.0",
   "description": "An approved export whose summary file no longer hashes to its receipt does not verify: the review says so and every row is new, and the run still passes. The baseline never changes the result, and a bad one only means reviewing everything.",
-  "schema": "../../../schemas/trial.schema.json",
-  "policy": "../../../schemas/trial.policy.json",
+  "schema": "../pass-minimal/schema.json",
+  "policy": "../pass-minimal/policy.json",
   "baseline": {
     "candidate": {
       "persons_by_year_group.parquet": {
@@ -26,12 +26,21 @@
             ]
           },
           {
-            "name": "n_persons",
+            "name": "n_true",
             "type": "int64",
             "values": [
               10,
               15,
               12
+            ]
+          },
+          {
+            "name": "n_key",
+            "type": "int32",
+            "values": [
+              33554432,
+              33554432,
+              33554432
             ]
           }
         ]
@@ -46,10 +55,17 @@
             ]
           },
           {
-            "name": "n_persons",
+            "name": "n_true",
             "type": "int64",
             "values": [
               37
+            ]
+          },
+          {
+            "name": "n_key",
+            "type": "int32",
+            "values": [
+              33554432
             ]
           },
           {
@@ -86,12 +102,21 @@
           ]
         },
         {
-          "name": "n_persons",
+          "name": "n_true",
           "type": "int64",
           "values": [
             10,
             15,
             12
+          ]
+        },
+        {
+          "name": "n_key",
+          "type": "int32",
+          "values": [
+            33554432,
+            33554432,
+            33554432
           ]
         }
       ]
@@ -106,10 +131,17 @@
           ]
         },
         {
-          "name": "n_persons",
+          "name": "n_true",
           "type": "int64",
           "values": [
             37
+          ]
+        },
+        {
+          "name": "n_key",
+          "type": "int32",
+          "values": [
+            33554432
           ]
         },
         {

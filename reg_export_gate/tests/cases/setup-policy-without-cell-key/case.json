@@ -1,0 +1,98 @@
+{
+  "gate_min": "0.9.0",
+  "description": "A policy without a cell key refuses: every count is written by the gate from its truth and key, and there is no mode in which the pipeline perturbs counts and the gate only checks them. A pinned copy of an older policy fails closed here.",
+  "schema": "../pass-minimal/schema.json",
+  "policy": "policy.json",
+  "candidate": {
+    "persons_by_year_group.parquet": {
+      "columns": [
+        {
+          "name": "year",
+          "type": "int32",
+          "values": [
+            2019,
+            2019,
+            2020,
+            2020
+          ]
+        },
+        {
+          "name": "group",
+          "type": "string",
+          "values": [
+            "Stockholm",
+            "2019-2020 cohort",
+            "batch 19121212121212",
+            "2019-2020 cohort"
+          ]
+        },
+        {
+          "name": "n_true",
+          "type": "int64",
+          "values": [
+            10,
+            120,
+            null,
+            37
+          ]
+        },
+        {
+          "name": "n_key",
+          "type": "int32",
+          "values": [
+            33554432,
+            33554432,
+            null,
+            33554432
+          ]
+        }
+      ]
+    },
+    "summary_by_year.parquet": {
+      "columns": [
+        {
+          "name": "year",
+          "type": "int32",
+          "values": [
+            2019,
+            2020
+          ]
+        },
+        {
+          "name": "n_true",
+          "type": "int32",
+          "values": [
+            125,
+            null
+          ]
+        },
+        {
+          "name": "n_key",
+          "type": "int32",
+          "values": [
+            33554432,
+            null
+          ]
+        },
+        {
+          "name": "mean_value",
+          "type": "double",
+          "values": [
+            312.5,
+            null
+          ]
+        }
+      ]
+    }
+  },
+  "expect": {
+    "result": "refused",
+    "code": "setup",
+    "findings": [
+      {
+        "file": "policy.json",
+        "rule": "policy_invalid"
+      }
+    ]
+  }
+}

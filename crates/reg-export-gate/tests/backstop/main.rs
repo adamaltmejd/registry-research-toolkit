@@ -4,7 +4,7 @@
 //! drifts from it (a day range, the separator, the century, a digit
 //! boundary) fails a row.
 
-use reg_export_gate::identifier_shape;
+use reg_core::identifier_shape;
 use serde_json::Value;
 
 #[test]

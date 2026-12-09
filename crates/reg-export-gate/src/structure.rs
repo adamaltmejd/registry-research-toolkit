@@ -1,5 +1,6 @@
 //! Structure: each schema file is readable Parquet within the size caps, whose
-//! columns are the schema's, in its order, each of an accepted type.
+//! columns are the schema's less the gate-written counts, in its order, each of
+//! an accepted type.
 //!
 //! Each file is opened once, never through a link, and read into memory; it is
 //! decoded from those bytes, so what is checked is what the rewrite writes. The
@@ -19,7 +20,7 @@ use arrow_schema::{DataType, Schema as ArrowSchema};
 use bytes::Bytes;
 use parquet::arrow::arrow_reader::{ArrowReaderOptions, ParquetRecordBatchReaderBuilder};
 
-use crate::{Code, ColumnType, File, Finding, Refusal, Schema};
+use crate::{Code, ColumnType, File, Finding, Policy, Refusal, Schema};
 
 /// The largest staging file read, in bytes (maintainer, 2026-11-04).
 pub const MAX_FILE_BYTES: u64 = 8 * 1024 * 1024;
@@ -32,13 +33,33 @@ pub const MAX_ROWS: usize = 100_000;
 /// 2 GiB a page) are not counted, and bounding them needs the decoder's help.
 pub const MAX_DECODED_BYTES: usize = 64 * 1024 * 1024;
 
-/// A schema file as decoded: its spec and one array per spec column, in the
-/// spec's order. Only the arrays are kept, never the decoder's Arrow schema
-/// (which can carry the author's file metadata): the rewrite builds its own.
+/// A schema file as decoded: its spec and one array per staged column (the
+/// spec's columns less the gate-written counts), in the spec's order. Only the
+/// arrays are kept, never the decoder's Arrow schema (which can carry the
+/// author's file metadata): the rewrite builds its own.
 #[derive(Debug)]
 pub(crate) struct Candidate {
     pub spec: File,
     pub columns: Vec<ArrayRef>,
+}
+
+impl Candidate {
+    /// The staged column named `name`; the structure check found it.
+    pub(crate) fn array(&self, name: &str) -> &ArrayRef {
+        let at = self
+            .spec
+            .columns
+            .iter()
+            .filter(|c| c.role.is_staged())
+            .position(|c| c.name == name)
+            .expect("a staged column");
+        &self.columns[at]
+    }
+
+    /// The number of rows.
+    pub(crate) fn rows(&self) -> usize {
+        self.columns.first().map_or(0, |a| a.len())
+    }
 }
 
 /// What reading a staging file gave.
@@ -212,20 +233,18 @@ fn check_file(spec: &File, schema: &ArrowSchema, findings: &mut Vec<Finding>) {
     }
 }
 
-pub(crate) fn check(staging: &Path, schema: &Schema) -> Result<Vec<Candidate>, Refusal> {
-    check_read(schema, |name| read(&staging.join(name)))
-}
-
-/// Structure over each schema file's bytes as `read` gives them by name.
-pub(crate) fn check_read(
+/// Structure over each schema file in staging: its decoding, then the value
+/// rules on the files that decode (`rules`), all findings together.
+pub(crate) fn check(
+    staging: &Path,
     schema: &Schema,
-    mut read: impl FnMut(&str) -> Outcome<Vec<u8>>,
+    policy: &Policy,
 ) -> Result<Vec<Candidate>, Refusal> {
     let mut findings = Vec::new();
     let mut candidates = Vec::new();
     for spec in &schema.files {
-        let decoded = match read(&spec.name) {
-            Outcome::Ok(bytes) => decode(spec, Bytes::from(bytes)),
+        let decoded = match read(&staging.join(&spec.name)) {
+            Outcome::Ok(bytes) => decode(&spec.staged(), Bytes::from(bytes)),
             Outcome::TooLarge => Err(vec![Finding::file("too_large", &spec.name)]),
             Outcome::Unreadable => Err(vec![Finding::file("unreadable", &spec.name)]),
         };
@@ -237,6 +256,7 @@ pub(crate) fn check_read(
             Err(file_findings) => findings.extend(file_findings),
         }
     }
+    findings.extend(crate::rules::check(&candidates, policy));
     if findings.is_empty() {
         Ok(candidates)
     } else {

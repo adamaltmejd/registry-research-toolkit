@@ -2,7 +2,7 @@
 //! is always `output`. The report is written beside the output folder, so an
 //! output named `.diagnostics` would put it in the export, and a planted link
 //! or hard link named like the report would redirect it onto a staging or
-//! exported file. Each case starts from the corpus's passing trial candidate.
+//! exported file. Each case starts from the corpus's passing minimal candidate.
 
 #[path = "../corpus/materialize.rs"]
 mod materialize;
@@ -12,27 +12,27 @@ use std::path::{Path, PathBuf};
 use reg_export_gate::{Code, Finding, Refusal, export_gate};
 use serde_json::Value;
 
-const TRIAL: &str = concat!(
+const MINIMAL: &str = concat!(
     env!("CARGO_MANIFEST_DIR"),
-    "/../../reg_export_gate/tests/cases/pass-trial"
+    "/../../reg_export_gate/tests/cases/pass-minimal"
 );
 
-/// A fresh case root holding the trial candidate in `staging`.
-fn trial(name: &str) -> (PathBuf, PathBuf, PathBuf, PathBuf) {
+/// A fresh case root holding the minimal candidate in `staging`.
+fn minimal(name: &str) -> (PathBuf, PathBuf, PathBuf, PathBuf) {
     let root = Path::new(env!("CARGO_TARGET_TMPDIR"))
         .join("paths")
         .join(name);
     let _ = std::fs::remove_dir_all(&root);
     std::fs::create_dir_all(&root).expect("a root");
     let case: Value =
-        serde_json::from_slice(&std::fs::read(Path::new(TRIAL).join("case.json")).expect("case"))
+        serde_json::from_slice(&std::fs::read(Path::new(MINIMAL).join("case.json")).expect("case"))
             .expect("JSON");
     let staging = root.join("staging");
     materialize::materialize(
         &staging,
         case["candidate"].as_object().expect("a candidate"),
     );
-    let at = |key: &str| Path::new(TRIAL).join(case[key].as_str().expect("a path"));
+    let at = |key: &str| Path::new(MINIMAL).join(case[key].as_str().expect("a path"));
     (root, staging, at("schema"), at("policy"))
 }
 
@@ -41,7 +41,7 @@ fn output_named_like_the_diagnostics_folder_refuses() {
     // Regression: the gate passed and then wrote its report into the export;
     // `.DIAGNOSTICS` is the same folder on a case-insensitive volume.
     for name in [".diagnostics", ".DIAGNOSTICS"] {
-        let (root, staging, schema, policy) = trial(&format!("diagnostics-output{name}"));
+        let (root, staging, schema, policy) = minimal(&format!("diagnostics-output{name}"));
         let output = root.join(name);
         let result = export_gate(&staging, &output, Some(&schema), Some(&policy), None);
         assert_eq!(
@@ -53,7 +53,6 @@ fn output_named_like_the_diagnostics_folder_refuses() {
                     column: None,
                     position: None,
                     rule: "paths_overlap",
-                    detail: None,
                 }],
             }),
             "{name}"
@@ -68,7 +67,7 @@ fn the_report_never_lands_in_an_export_whose_name_folds_to_diagnostics() {
     // passed the name check and became the export, and the next run's report
     // went into it. On a volume that does not fold, both runs may pass; either
     // way no export holds a report.
-    let (root, staging, schema, policy) = trial("folded-diagnostics");
+    let (root, staging, schema, policy) = minimal("folded-diagnostics");
     let aliased = root.join(".diagno\u{17f}tics");
     let other = root.join("other");
     let _ = export_gate(&staging, &aliased, Some(&schema), Some(&policy), None);
@@ -90,7 +89,7 @@ fn the_report_never_lands_in_an_export_whose_name_folds_to_diagnostics() {
 fn a_planted_report_link_is_never_written_through() {
     // Regression: the report write followed a hard link (or symlink) named
     // like the report and replaced the staging file it pointed at.
-    let (root, staging, schema, policy) = trial("planted-report");
+    let (root, staging, schema, policy) = minimal("planted-report");
     let target = staging.join("summary_by_year.parquet");
     let before = std::fs::read(&target).expect("a staging file");
     let dir = root.join(".diagnostics");
@@ -113,7 +112,7 @@ fn an_output_that_is_a_link_is_not_cleared() {
     // pointed at, outside the output path the pipeline named; with a trailing
     // separator (`output/`) the OS follows the link even for a no-follow check.
     for spelling in ["output", "output/"] {
-        let (root, staging, schema, policy) = trial(&format!("linked-{}", spelling.len()));
+        let (root, staging, schema, policy) = minimal(&format!("linked-{}", spelling.len()));
         let elsewhere = root.join("elsewhere");
         std::fs::create_dir(&elsewhere).expect("a folder");
         let first = export_gate(
@@ -146,7 +145,7 @@ fn an_output_that_is_a_link_is_not_cleared() {
 fn an_output_linked_from_inside_staging_leaves_staging_alone() {
     // Regression: the output resolved out of staging through the link, so
     // the diagnostics folder and report were created inside staging.
-    let (root, staging, schema, policy) = trial("output-in-staging");
+    let (root, staging, schema, policy) = minimal("output-in-staging");
     std::fs::create_dir(root.join("elsewhere")).expect("a folder");
     let output = staging.join("output");
     std::os::unix::fs::symlink(root.join("elsewhere"), &output).expect("a link");

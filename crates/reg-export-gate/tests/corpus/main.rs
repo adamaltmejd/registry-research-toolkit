@@ -5,6 +5,7 @@
 //! its JSON (`reg_export_gate/DESIGN.md`, "Case corpus"), and this runner
 //! asserts what the R runner does. Each case runs through the binary too.
 
+mod export;
 mod materialize;
 
 use std::collections::BTreeSet;
@@ -15,7 +16,6 @@ use bytes::Bytes;
 use parquet::file::reader::{FileReader, SerializedFileReader};
 use reg_export_gate::{Baseline, Finding, RECEIPT, Refusal, VERSION, export_gate};
 use serde_json::{Map, Value};
-use sha2::{Digest, Sha256};
 
 const CASES: &str = concat!(
     env!("CARGO_MANIFEST_DIR"),
@@ -23,13 +23,7 @@ const CASES: &str = concat!(
 );
 
 fn sha256(bytes: &[u8]) -> String {
-    use std::fmt::Write as _;
-    Sha256::digest(bytes)
-        .iter()
-        .fold(String::new(), |mut hex, b| {
-            let _ = write!(hex, "{b:02x}");
-            hex
-        })
+    reg_core::sha256_hex(bytes)
 }
 
 /// A finding as the corpus and the report write it: an absent key is null.
@@ -44,7 +38,6 @@ fn json_finding(f: &Value) -> Finding {
             .map(|p| usize::try_from(p).expect("a position")),
         // Leaked once per distinct rule string read: a test process.
         rule: Box::leak(text("rule").unwrap_or_default().into_boxed_str()),
-        detail: text("detail").map(|d| &*Box::leak(d.into_boxed_str())),
     }
 }
 
@@ -57,7 +50,8 @@ fn semver(v: &str) -> (u64, u64, u64) {
     (next(), next(), next())
 }
 
-/// Each schema file's name and its exported columns: all but the check-only ones.
+/// Each schema file's name and its exported columns: all but the check-only
+/// and review-flag ones.
 fn exported_columns(schema: &Value) -> Vec<(String, Vec<String>)> {
     schema["files"]
         .as_array()
@@ -68,7 +62,7 @@ fn exported_columns(schema: &Value) -> Vec<(String, Vec<String>)> {
                 .as_array()
                 .into_iter()
                 .flatten()
-                .filter(|col| col["role"] != "check_only")
+                .filter(|col| col["role"] != "check_only" && col["role"] != "review_flag")
                 .map(|col| col["name"].as_str().expect("a column name").to_owned())
                 .collect();
             (file["name"].as_str().expect("a name").to_owned(), exported)
@@ -100,15 +94,7 @@ fn holds(haystack: &[u8], needle: &[u8]) -> bool {
 
 /// Finding order is not part of the contract (the R runner sorts too).
 fn sorted(mut findings: Vec<Finding>) -> Vec<Finding> {
-    findings.sort_by_key(|f| {
-        (
-            f.file.clone(),
-            f.column.clone(),
-            f.position,
-            f.rule,
-            f.detail,
-        )
-    });
+    findings.sort_by_key(|f| (f.file.clone(), f.column.clone(), f.position, f.rule));
     findings
 }
 
@@ -425,11 +411,11 @@ fn row_count(bytes: Vec<u8>) -> usize {
 }
 
 /// The review is exactly its golden: the case's `expect.review` (its baseline
-/// state, with the receipt the runner named, and its files), or, for a case
-/// with no baseline, no baseline and every row of every file new. Its receipt
-/// is the hash of the export's receipt as it landed.
-/// The golden holds row numbers, schema column names and hashes only, so no
-/// value can ride in the review (a substring check would match its keys).
+/// state, with the receipt the runner named, and its files, each with no flags
+/// unless it gives them), or, with no `expect.review`, no baseline and every
+/// row of every file new and unflagged. Its receipt is the hash of the
+/// export's receipt as it landed. The golden holds row numbers, schema column
+/// names, flag codes and hashes only, so no value can ride in the review (a substring check would match its keys).
 fn expect_review(f: &mut Failures, case: &Value, run: &Run, declared: &[String], text: &str) {
     let Ok(review) = serde_json::from_str::<Value>(text) else {
         f.0.push("no review".into());
@@ -452,15 +438,24 @@ fn expect_review(f: &mut Failures, case: &Value, run: &Run, declared: &[String],
                 serde_json::json!({
                     "name": name, "status": "new",
                     "new": (1..=rows).collect::<Vec<_>>(), "changed": [], "removed": [],
+                    "flags": [],
                 })
             })
             .collect()
     } else {
-        want["files"].clone()
+        // A file the case gives without `flags` has none.
+        let mut files = want["files"].clone();
+        for file in files.as_array_mut().into_iter().flatten() {
+            if let Some(file) = file.as_object_mut() {
+                file.entry("flags")
+                    .or_insert_with(|| Value::Array(Vec::new()));
+            }
+        }
+        files
     };
     let golden = serde_json::json!({
         "format": "reg-export-gate/review",
-        "format_version": 1,
+        "format_version": 2,
         "gate": { "implementation": "rust", "version": VERSION },
         "receipt": sha256(&std::fs::read(run.output.join(RECEIPT)).expect("a receipt")),
         "baseline": baseline,
@@ -574,7 +569,7 @@ fn expect_pass(
         f.check(kv_metadata_free(bytes.clone()), || {
             format!("{file} has key-value metadata")
         });
-        // The decoded columns are the schema's, less its check-only ones.
+        // The decoded columns are the schema's published ones.
         let exported: Vec<String> = exported_columns(&schema)
             .into_iter()
             .find(|(name, _)| name == file)
@@ -583,6 +578,7 @@ fn expect_pass(
             format!("{file} does not hold exactly the exported columns")
         });
     }
+    export::expect_export(f, case, run);
     let receipt_bytes = std::fs::read(run.output.join(RECEIPT)).expect("a receipt");
     let receipt: Value = serde_json::from_slice(&receipt_bytes).expect("receipt JSON");
     // Top-level keys in the format's order, read from the text: a parsed map
@@ -607,15 +603,15 @@ fn expect_pass(
         || "receipt keys not the format's".into(),
     );
     // The receipt is exactly its golden: these fields and no others, so no
-    // value can ride in it, and its hashes are those of the files as they
-    // landed.
+    // value can ride in it, its hashes those of the files as they landed and
+    // its suppressions the case's `expect.suppressed` (none where absent).
     let file_hash = |p: &Path| sha256(&std::fs::read(p).expect("bytes"));
     let policy_path = run.policy.as_deref().expect("a pass has a policy");
     let policy: Value =
         serde_json::from_slice(&std::fs::read(policy_path).expect("policy")).expect("policy JSON");
     let golden = serde_json::json!({
         "format": "reg-export-gate/receipt",
-        "format_version": 1,
+        "format_version": 2,
         "gate": { "implementation": "rust", "version": VERSION },
         "schema": {
             "name": schema["name"], "version": schema["version"],
@@ -627,6 +623,8 @@ fn expect_pass(
         },
         "files": declared.iter().map(|name| serde_json::json!({
             "name": name, "sha256": file_hash(&run.output.join(name)),
+            "suppressed": case["expect"]["suppressed"].get(name).cloned()
+                .unwrap_or_else(|| Value::Array(Vec::new())),
         })).collect::<Vec<_>>(),
     });
     f.check(receipt == golden, || "receipt not its golden".into());
@@ -675,7 +673,7 @@ fn expect_case(name: &str, case_dir: &Path, case: &Value) -> Vec<String> {
                 fs.iter().all(|f| {
                     f.as_object().is_some_and(|f| {
                         f.keys().map(String::as_str).collect::<BTreeSet<_>>()
-                            == BTreeSet::from(["column", "detail", "file", "position", "rule"])
+                            == BTreeSet::from(["column", "file", "position", "rule"])
                     })
                 })
             }),

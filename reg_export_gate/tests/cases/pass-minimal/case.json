@@ -1,7 +1,8 @@
 {
-  "description": "The shipped trial schema and policy pass a complete export: a count of exactly the minimum, suppressed (null) counts with their statistic null, int32 and int64 counts, a period-like string and an identifier shape inside a 14-digit run, neither of which is an identifier.",
-  "schema": "../../../schemas/trial.schema.json",
-  "policy": "../../../schemas/trial.policy.json",
+  "gate_min": "0.9.0",
+  "description": "The corpus schema and policy pass a complete export: a truth of exactly the floor (10) published, a null truth with a null key published as a null count with its statistic null, int32 and int64 truths, a period-like string and an identifier shape inside a 14-digit run, neither of which is an identifier.",
+  "schema": "schema.json",
+  "policy": "policy.json",
   "candidate": {
     "persons_by_year_group.parquet": {
       "columns": [
@@ -26,13 +27,23 @@
           ]
         },
         {
-          "name": "n_persons",
+          "name": "n_true",
           "type": "int64",
           "values": [
-            5,
+            10,
             120,
             null,
             37
+          ]
+        },
+        {
+          "name": "n_key",
+          "type": "int32",
+          "values": [
+            33554432,
+            33554432,
+            null,
+            33554432
           ]
         }
       ]
@@ -48,10 +59,18 @@
           ]
         },
         {
-          "name": "n_persons",
+          "name": "n_true",
           "type": "int32",
           "values": [
             125,
+            null
+          ]
+        },
+        {
+          "name": "n_key",
+          "type": "int32",
+          "values": [
+            33554432,
             null
           ]
         },

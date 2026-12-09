@@ -3,23 +3,21 @@
 //! never a value or an author's name.
 
 mod backstop;
-mod config;
-mod deliver;
 mod disclosure;
 mod export;
 mod inventory;
+mod model;
 mod review;
+mod rules;
 mod schema;
 mod structure;
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
-use sha2::{Digest, Sha256};
-
-pub use backstop::identifier_shape;
-pub use config::CONFIG_DIR;
-pub use review::Baseline;
-pub use schema::{Column, ColumnType, File, Policy, Role, Schema, SchemaRef};
+pub use review::{Baseline, render};
+pub use schema::{
+    Bound, CellKey, Column, ColumnType, File, Policy, PtableRow, Role, Schema, SchemaRef,
+};
 pub use structure::{MAX_DECODED_BYTES, MAX_FILE_BYTES, MAX_ROWS};
 
 /// The receipt's reserved name: never a data file, never in staging.
@@ -67,17 +65,13 @@ impl Code {
 
 /// One located finding. `file` and `column` are names the schema declares (or
 /// the receipt's); an undeclared file or column is located by its 1-based
-/// `position`, since its name is the author's and can be a value. `detail` is a
-/// fixed token that narrows a rule, never a value: `one_ulp` on
-/// `statistic_not_rounded` when a refused value is one unit in the last place
-/// from its rounding.
+/// `position`, since its name is the author's and can be a value.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Finding {
     pub file: Option<String>,
     pub column: Option<String>,
     pub position: Option<usize>,
     pub rule: &'static str,
-    pub detail: Option<&'static str>,
 }
 
 impl Finding {
@@ -87,7 +81,6 @@ impl Finding {
             column: None,
             position: None,
             rule,
-            detail: None,
         }
     }
 
@@ -130,21 +123,12 @@ impl Refusal {
     }
 }
 
-pub(crate) fn sha256_hex(bytes: &[u8]) -> String {
-    use std::fmt::Write as _;
-    Sha256::digest(bytes)
-        .iter()
-        .fold(String::new(), |mut hex, b| {
-            let _ = write!(hex, "{b:02x}");
-            hex
-        })
-}
-
 /// A pass: what the review needs.
 struct Exported {
     schema: Schema,
     policy: Policy,
     files: Vec<(String, Vec<u8>)>,
+    flags: Vec<Vec<(usize, String)>>,
 }
 
 fn run(
@@ -152,21 +136,26 @@ fn run(
     output: &Path,
     schema: Option<&Path>,
     policy: Option<&Path>,
-    apart_from: &[&Path],
 ) -> Result<Exported, Refusal> {
-    export::check_paths(staging, output, apart_from)?;
+    export::check_paths(staging, output)?;
     export::clear_output(output)?;
     let schema = schema::load_schema(schema)?;
     let policy = schema::load_policy(policy, &schema)?;
     inventory::check(staging, &schema)?;
-    let candidates = structure::check(staging, &schema)?;
-    disclosure::check(&candidates, &policy)?;
-    backstop::check(&candidates)?;
-    let files = export::export(output, &schema, &policy, &candidates)?;
+    let candidates = structure::check(staging, &schema, &policy)?;
+    disclosure::check(&candidates)?;
+    let mut published = disclosure::apply(&candidates, &policy);
+    backstop::check(&published)?;
+    let files = export::export(output, &schema, &policy, &published)?;
+    let flags = published
+        .iter_mut()
+        .map(|p| std::mem::take(&mut p.flags))
+        .collect();
     Ok(Exported {
         schema,
         policy,
         files,
+        flags,
     })
 }
 
@@ -176,53 +165,22 @@ fn caught<T>(f: impl FnOnce() -> Result<T, Refusal>) -> Result<T, Refusal> {
         .unwrap_or_else(|_| Err(Refusal::setup(Finding::rule("internal_error"))))
 }
 
-fn gate(
-    staging: &Path,
-    output: &Path,
-    schema: Option<&Path>,
-    policy: Option<&Path>,
-    baseline: Option<&Baseline>,
-    apart_from: &[&Path],
-) -> Result<usize, Refusal> {
-    // `out/` names the same folder as `out`, but a trailing separator makes
-    // the OS follow a link there; every step sees the plain spelling.
-    let output = &output
-        .file_name()
-        .map_or_else(|| output.to_path_buf(), |n| export::parent(output).join(n));
-    let result = caught(|| run(staging, output, schema, policy, apart_from));
-    // Apart from the check: no review, or a review that fails, changes a pass.
-    let review = result.as_ref().ok().and_then(|e| {
-        caught(|| Ok(review::review(&e.schema, &e.policy, &e.files, baseline)))
-            .ok()
-            .flatten()
-            .map(|r| export::json_bytes(&r))
-    });
-    let _ = caught(|| {
-        export::write_report(
-            staging,
-            output,
-            apart_from,
-            result.as_ref().err(),
-            review.as_deref(),
-        );
-        Ok(())
-    });
-    result.map(|e| e.files.len() - 1)
-}
-
 /// The whole gate over the complete candidate output in `staging`: the paths,
 /// clearing a prior export in `output`, the schema and policy, then inventory,
-/// structure, disclosure and the identifier backstop. Setup stops at its first
+/// structure, disclosure (its refusals, then the control: counts written from
+/// their truths and cell keys, small cells suppressed, statistics rounded) and
+/// the identifier backstop over what is published. Setup stops at its first
 /// finding; each later step collects every finding over all files, and the
 /// gate stops at the first step with one. Only when every file passes does it
-/// write each checked table afresh, with `receipt.json`, as `output`. A refusal
+/// write each published table, with `receipt.json`, as `output`. A refusal
 /// after the paths check leaves no `output` folder (unless it held something
 /// not the gate's to clear); a refusal of the paths themselves leaves `output`
 /// as it was. The report goes to `.diagnostics/` beside `output` wherever that
 /// touches neither it nor staging, and only if staging resolves; on a pass,
-/// the review beside it compares the export with `baseline`, if given
-/// (`reg_export_gate/DESIGN.md`, "Review"). The baseline never changes the
-/// result. Staging is left as it was. A panic is `internal_error`.
+/// the review beside it compares the export with `baseline`, if given, and
+/// carries the review flags (`reg_export_gate/DESIGN.md`, "Review"). The
+/// baseline never changes the result. Staging is left as it was. A panic is
+/// `internal_error`.
 ///
 /// # Errors
 ///
@@ -234,46 +192,26 @@ pub fn export_gate(
     policy: Option<&Path>,
     baseline: Option<&Baseline>,
 ) -> Result<usize, Refusal> {
-    gate(staging, output, schema, policy, baseline, &[])
-}
-
-/// The gate in server mode: the schema, policy and output come from the
-/// project's config in `config_dir` (the binary passes [`CONFIG_DIR`]), so
-/// the pipeline names only the project and its staging folder. The config is
-/// refused if it is missing, invalid or writable by anyone but its owner;
-/// staging and output may not be, or lie inside, the config folder or the
-/// destination. A config refusal writes no report: the output is not known
-/// to be the deployer's yet.
-///
-/// # Errors
-///
-/// The refusal, with its code and findings.
-pub fn check_project(config_dir: &Path, project: &str, staging: &Path) -> Result<usize, Refusal> {
-    let project = caught(|| config::load(config_dir, project))?;
-    gate(
-        staging,
-        &project.output,
-        Some(&project.schema),
-        Some(&project.policy),
-        None,
-        &[config_dir, &project.destination],
-    )
-}
-
-/// The reviewer's export of a server-mode project: the output folder whose
-/// `receipt.json` has SHA-256 `receipt` (lowercase hex, the receipt the
-/// reviewer inspected) is read once and checked again under the config's
-/// schema and policy; its rewrite must reproduce it byte for byte. Then the
-/// gate writes its own bytes to `<destination>/<first 16 hex digits of
-/// receipt>/` and re-hashes them there; a second export of the same receipt
-/// re-verifies that folder and writes nothing. Gives that folder. A panic is
-/// `internal_error`.
-///
-/// # Errors
-///
-/// The refusal, with its code and findings: `delivery` (`receipt_mismatch`,
-/// `destination_writable`, `hash_mismatch`), a setup refusal of the config or
-/// paths, or the structure, disclosure or backstop refusal of the output.
-pub fn export_project(config_dir: &Path, project: &str, receipt: &str) -> Result<PathBuf, Refusal> {
-    caught(|| deliver::export(config_dir, project, receipt))
+    // `out/` names the same folder as `out`, but a trailing separator makes
+    // the OS follow a link there; every step sees the plain spelling.
+    let output = &output
+        .file_name()
+        .map_or_else(|| output.to_path_buf(), |n| export::parent(output).join(n));
+    let result = caught(|| run(staging, output, schema, policy));
+    // Apart from the check: no review, or a review that fails, changes a pass.
+    let review = result.as_ref().ok().and_then(|e| {
+        caught(|| {
+            Ok(review::review(
+                &e.schema, &e.policy, &e.files, &e.flags, baseline,
+            ))
+        })
+        .ok()
+        .flatten()
+        .map(|r| export::json_bytes(&r))
+    });
+    let _ = caught(|| {
+        export::write_report(staging, output, result.as_ref().err(), review.as_deref());
+        Ok(())
+    });
+    result.map(|e| e.files.len() - 1)
 }

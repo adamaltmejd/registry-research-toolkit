@@ -1,80 +1,84 @@
 {
-  "gate_min": "0.5.0",
-  "description": "Under a policy with count_units_required, a count that names no units refuses at setup, located by file and column.",
+  "gate_min": "0.9.0",
+  "description": "A count that names no cell key refuses at setup, located by file and column: the gate writes every count from its truth and its key.",
   "schema": "schema.json",
-  "policy": "../pass-check-only/policy.json",
+  "policy": "../pass-minimal/policy.json",
   "candidate": {
-    "cells.parquet": {
+    "persons_by_year_group.parquet": {
       "columns": [
+        {
+          "name": "year",
+          "type": "int32",
+          "values": [
+            2019,
+            2019,
+            2020,
+            2020
+          ]
+        },
         {
           "name": "group",
           "type": "string",
           "values": [
             "Stockholm",
-            "Uppsala"
-          ]
-        },
-        {
-          "name": "units_true",
-          "type": "int64",
-          "values": [
-            7340033,
-            7
-          ]
-        },
-        {
-          "name": "k_true",
-          "type": "int64",
-          "values": [
-            3670017,
-            0
+            "2019-2020 cohort",
+            "batch 19121212121212",
+            "2019-2020 cohort"
           ]
         },
         {
           "name": "n_true",
           "type": "int64",
           "values": [
-            7340034,
-            7
+            10,
+            120,
+            null,
+            37
           ]
         },
         {
-          "name": "n_rows",
+          "name": "n_key",
           "type": "int32",
           "values": [
-            7340041,
-            9
+            33554432,
+            33554432,
+            null,
+            33554432
           ]
-        },
+        }
+      ]
+    },
+    "summary_by_year.parquet": {
+      "columns": [
         {
-          "name": "n_persons",
-          "type": "int64",
+          "name": "year",
+          "type": "int32",
           "values": [
-            7340035,
-            5
+            2019,
+            2020
           ]
         },
         {
-          "name": "share",
+          "name": "n_true",
+          "type": "int32",
+          "values": [
+            125,
+            null
+          ]
+        },
+        {
+          "name": "n_key",
+          "type": "int32",
+          "values": [
+            33554432,
+            null
+          ]
+        },
+        {
+          "name": "mean_value",
           "type": "double",
           "values": [
-            0.5,
-            0
-          ]
-        },
-        {
-          "name": "p50",
-          "type": "double",
-          "values": [
-            1.5,
-            2
-          ]
-        },
-        {
-          "name": "p10",
-          "type": "double",
-          "values": [
-            1,
+            312.5,
             null
           ]
         }
@@ -86,8 +90,8 @@
     "code": "setup",
     "findings": [
       {
-        "file": "cells.parquet",
-        "column": "n_rows",
+        "file": "persons_by_year_group.parquet",
+        "column": "n_persons",
         "rule": "units_required"
       }
     ]

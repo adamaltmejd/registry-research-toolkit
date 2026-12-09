@@ -5,9 +5,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use arrow_array::cast::AsArray;
-use arrow_array::types::Int32Type;
-use arrow_array::{ArrayRef, Int64Array, RecordBatch};
+use arrow_array::RecordBatch;
 use arrow_schema::{DataType, Field, Schema as ArrowSchema};
 use parquet::arrow::ArrowWriter;
 use parquet::arrow::arrow_writer::ArrowWriterOptions;
@@ -16,10 +14,11 @@ use parquet::file::properties::{EnabledStatistics, WriterProperties, WriterVersi
 use serde::Serialize;
 use serde_json::Value;
 
-use crate::structure::{Candidate, MAX_FILE_BYTES};
-use crate::{
-    Code, ColumnType, Finding, Policy, RECEIPT, Refusal, Role, Schema, VERSION, sha256_hex,
-};
+use reg_core::sha256_hex;
+
+use crate::disclosure::{Published, Suppressed};
+use crate::structure::MAX_FILE_BYTES;
+use crate::{Code, ColumnType, Finding, Policy, RECEIPT, Refusal, Schema, VERSION};
 
 const RECEIPT_FORMAT: &str = "reg-export-gate/receipt";
 const REPORT: &str = "export_gate_report.json";
@@ -97,34 +96,10 @@ fn apart_settled(staging: &Path, output: &Path) -> Option<bool> {
     }
 }
 
-/// Whether staging `s` (resolved; `export` has none) and the output's folder
-/// are each apart from every folder in `roots` (server mode's config folder
-/// and destination): neither is one of them or inside one, and none is inside
-/// staging or the output. A root that does not exist is apart. `None` as for
-/// `apart`.
-pub(crate) fn apart_from_roots(s: Option<&Path>, output: &Path, roots: &[&Path]) -> Option<bool> {
-    let parent = parent(output).canonicalize().ok()?;
-    let o = parent.join(output.file_name()?);
-    let o = o.canonicalize().unwrap_or(o);
-    let d = parent.join(DIAGNOSTICS);
-    Some(roots.iter().all(|root| {
-        let r = root.canonicalize().unwrap_or_else(|_| root.to_path_buf());
-        // The output's folder covers the output and the diagnostics folder
-        // inside a root; a root can still be one of them, or the output a
-        // link into a root.
-        !(s.is_some_and(|s| inside(s, &r) || inside(&r, s))
-            || inside(&parent, &r)
-            || inside(&o, &r)
-            || inside(&r, &o)
-            || inside(&r, &d))
-    }))
-}
-
 /// Staging exists, the output's folder exists, and staging, the output and the
-/// diagnostics folder beside it are apart, from each other and from every
-/// folder in `roots`, so nothing the gate clears or the report it writes can
-/// land in staging or a root, and the report never in the export.
-pub(crate) fn check_paths(staging: &Path, output: &Path, roots: &[&Path]) -> Result<(), Refusal> {
+/// diagnostics folder beside it are apart, so nothing the gate clears or the
+/// report it writes can land in staging, and the report never in the export.
+pub(crate) fn check_paths(staging: &Path, output: &Path) -> Result<(), Refusal> {
     if !staging.is_dir() {
         return Err(setup("staging_missing"));
     }
@@ -134,12 +109,6 @@ pub(crate) fn check_paths(staging: &Path, output: &Path, roots: &[&Path]) -> Res
     let s = staging
         .canonicalize()
         .map_err(|_| setup("internal_error"))?;
-    // Before `apart_settled`, which creates the diagnostics folder.
-    match apart_from_roots(Some(&s), output, roots) {
-        Some(true) => {}
-        Some(false) => return Err(setup("paths_overlap")),
-        None => return Err(setup("internal_error")),
-    }
     match apart_settled(&s, output) {
         Some(true) => Ok(()),
         Some(false) => Err(setup("paths_overlap")),
@@ -256,35 +225,20 @@ fn writer_properties() -> WriterProperties {
         .build()
 }
 
-/// A checked table written afresh: a new Arrow schema of the export types in
+/// A published table written afresh: a new Arrow schema of the export types in
 /// the spec's order, with no key-value metadata (not even `ARROW:schema`), so
-/// nothing of the author's file but its values reaches the export. Check-only
-/// columns are dropped here, and only here: the rules read them from the
-/// candidate, and the true figures never reach a written file.
-fn rewrite(cand: &Candidate) -> Option<Vec<u8>> {
-    let mut fields = Vec::new();
-    let mut arrays: Vec<ArrayRef> = Vec::new();
-    for (col, array) in cand.spec.columns.iter().zip(&cand.columns) {
-        if col.role == Role::CheckOnly {
-            continue;
-        }
-        let ty = export_type(col.ty);
-        let array: ArrayRef = if array.data_type() == &DataType::Int32 {
-            Arc::new(
-                array
-                    .as_primitive::<Int32Type>()
-                    .iter()
-                    .map(|v| v.map(i64::from))
-                    .collect::<Int64Array>(),
-            )
-        } else {
-            array.clone()
-        };
-        fields.push(Field::new(&col.name, ty, true));
-        arrays.push(array);
-    }
+/// nothing of the author's file but its values reaches the export. The
+/// check-only and review-flag columns were dropped when the gate published the
+/// file, so the true figures and cell keys never reach a written file.
+fn rewrite(file: &Published) -> Option<Vec<u8>> {
+    let fields: Vec<Field> = file
+        .spec
+        .columns
+        .iter()
+        .map(|col| Field::new(&col.name, export_type(col.ty), true))
+        .collect();
     let schema = Arc::new(ArrowSchema::new(fields));
-    let batch = RecordBatch::try_new(schema.clone(), arrays).ok()?;
+    let batch = RecordBatch::try_new(schema.clone(), file.columns.clone()).ok()?;
     let options = ArrowWriterOptions::new()
         .with_properties(writer_properties())
         .with_skip_arrow_metadata(true);
@@ -309,9 +263,10 @@ struct Pinned<'a> {
 }
 
 #[derive(Serialize)]
-struct Written {
-    name: String,
+struct Written<'a> {
+    name: &'a str,
     sha256: String,
+    suppressed: &'a [Suppressed],
 }
 
 /// Fields in the format's order; no timestamp, so a rerun over the same data
@@ -323,7 +278,7 @@ struct Receipt<'a> {
     gate: Gate,
     schema: Pinned<'a>,
     policy: Pinned<'a>,
-    files: Vec<Written>,
+    files: Vec<Written<'a>>,
 }
 
 pub(crate) fn json_bytes<T: Serialize>(value: &T) -> Vec<u8> {
@@ -332,35 +287,40 @@ pub(crate) fn json_bytes<T: Serialize>(value: &T) -> Vec<u8> {
     bytes
 }
 
-/// The export's files, as written: each checked table rewritten, in schema
-/// order, then `receipt.json`. The same candidates give the same bytes under
-/// one gate version, which `export` relies on to re-derive an output. A
-/// rewritten file over the staging byte cap is `too_large` (structure): the
-/// gate writes uncompressed, so a compressed staging file under the cap can
-/// grow past it, and `export`, which reads an output under that cap, must
-/// accept exactly what `check` can write.
+/// The export's files, as written: each published table, in schema order,
+/// then `receipt.json` with each file's hash and the gate's suppressions. The
+/// same staging gives the same bytes under one gate version. A rewritten file
+/// over the staging byte cap is `too_large` (structure): the gate writes
+/// uncompressed, so a compressed staging file under the cap can grow past it.
 pub(crate) fn rewritten(
     schema: &Schema,
     policy: &Policy,
-    candidates: &[Candidate],
+    published: &[Published],
 ) -> Result<Vec<(String, Vec<u8>)>, Refusal> {
     let mut out = Vec::new();
     let mut files = Vec::new();
     let mut too_large = Vec::new();
-    for cand in candidates {
-        let bytes = rewrite(cand).ok_or_else(|| setup("internal_error"))?;
+    for file in published {
+        let bytes = rewrite(file).ok_or_else(|| setup("internal_error"))?;
         if bytes.len() as u64 > MAX_FILE_BYTES {
-            too_large.push(Finding::file("too_large", &cand.spec.name));
+            too_large.push(Finding::file("too_large", &file.spec.name));
         }
         files.push(Written {
-            name: cand.spec.name.clone(),
+            name: &file.spec.name,
             sha256: sha256_hex(&bytes),
+            suppressed: &file.suppressed,
         });
-        out.push((cand.spec.name.clone(), bytes));
+        out.push((file.spec.name.clone(), bytes));
+    }
+    if !too_large.is_empty() {
+        return Err(Refusal {
+            code: Code::Structure,
+            findings: too_large,
+        });
     }
     let receipt = Receipt {
         format: RECEIPT_FORMAT,
-        format_version: 1,
+        format_version: 2,
         gate: Gate {
             implementation: "rust",
             version: VERSION,
@@ -377,12 +337,6 @@ pub(crate) fn rewritten(
         },
         files,
     };
-    if !too_large.is_empty() {
-        return Err(Refusal {
-            code: Code::Structure,
-            findings: too_large,
-        });
-    }
     out.push((RECEIPT.to_owned(), json_bytes(&receipt)));
     Ok(out)
 }
@@ -408,14 +362,14 @@ pub(crate) fn place(target: &Path, files: &[(String, Vec<u8>)]) -> Result<(), Re
     written
 }
 
-/// Writes the checked tables and the receipt as `output`, and gives them.
+/// Writes the published tables and the receipt as `output`, and gives them.
 pub(crate) fn export(
     output: &Path,
     schema: &Schema,
     policy: &Policy,
-    candidates: &[Candidate],
+    published: &[Published],
 ) -> Result<Vec<(String, Vec<u8>)>, Refusal> {
-    let files = rewritten(schema, policy, candidates)?;
+    let files = rewritten(schema, policy, published)?;
     place(output, &files)?;
     Ok(files)
 }
@@ -426,7 +380,6 @@ struct ReportFinding<'a> {
     column: Option<&'a str>,
     position: Option<usize>,
     rule: &'a str,
-    detail: Option<&'a str>,
 }
 
 #[derive(Serialize)]
@@ -440,14 +393,12 @@ struct Report<'a> {
 /// Writes `.diagnostics/export_gate_report.json` beside `output`, never into
 /// it, and `export_gate_review.json` beside it when there is a review (a
 /// pass). Best effort: a report that cannot be written does not change the
-/// result. Each is written only where it cannot touch staging, the export or a
-/// server-mode root (the paths check's rule, applied again since that check
+/// result. Each is written only where it cannot touch staging, the export (the paths check's rule, applied again since that check
 /// may be what refused), into a real folder, as a new file: a planted link or
 /// hard link named like the report is unlinked, never written through.
 pub(crate) fn write_report(
     staging: &Path,
     output: &Path,
-    roots: &[&Path],
     refusal: Option<&Refusal>,
     review: Option<&[u8]>,
 ) {
@@ -460,9 +411,7 @@ pub(crate) fn write_report(
     let Ok(dir) = parent(output).canonicalize().map(|p| p.join(DIAGNOSTICS)) else {
         return;
     };
-    if apart_from_roots(Some(&staging), output, roots) != Some(true)
-        || apart_settled(&staging, output) != Some(true)
-    {
+    if apart_settled(&staging, output) != Some(true) {
         return;
     }
     let report = Report {
@@ -477,7 +426,6 @@ pub(crate) fn write_report(
                     column: f.column.as_deref(),
                     position: f.position,
                     rule: f.rule,
-                    detail: f.detail,
                 })
                 .collect()
         }),

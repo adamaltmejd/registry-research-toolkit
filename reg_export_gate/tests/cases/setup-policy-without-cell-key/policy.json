@@ -1,0 +1,13 @@
+{
+  "format": "reg-export-gate/policy",
+  "format_version": 1,
+  "name": "minimal-min10",
+  "version": 1,
+  "description": "The corpus policy without a cell key.",
+  "schema": {
+    "name": "minimal",
+    "version": 1
+  },
+  "min_cell_count": 10,
+  "statistic_significant_digits": 4
+}
