@@ -199,8 +199,8 @@ checks it against the server's files ("The gate").
   the file is read. After the trial; where the job writes it is settled then.
 
 Read the data, use the cache and keys, write the declared output with its truths and
-cell keys to staging, exit 0: that is the whole contract. Python and Stata projects declare their
-own commands.
+cell keys to staging, exit 0: that is the whole contract. Python and Stata projects
+declare their own commands.
 
 ## Caches, keys, upstream data
 
@@ -750,9 +750,10 @@ Open until answered on a real server; the design does not assume an answer.
     at. A null in an approved package that the receipt records is "suppressed by the
     gate", the pipeline's own nulls "not applicable". Standard p-values, intervals,
     degrees of freedom, adjusted R² and model F are derived after install by the skill's
-    reporting helper, from the perturbed N and labelled so. The skill says what the agent may do (push, submit, read codes and
-    notes, fetch released packages) and must never do (ask for logs, error text,
-    screenshots or unapproved output, or drive a browser to the review UI).
+    reporting helper, from the perturbed N and labelled so. The skill says what the
+    agent may do (push, submit, read codes and notes, fetch released packages) and
+    must never do (ask for logs, error text, screenshots or unapproved output, or
+    drive a browser to the review UI).
   - Its "Other servers" text (rsync, the gate's server mode) is replaced by the runner.
   - The template's `AGENTS.md` gets a runner section beside the MONA one.
   - MONA's text is unchanged.
