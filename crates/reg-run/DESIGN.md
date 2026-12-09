@@ -839,9 +839,9 @@ Settled with `keys new-epoch` and `connect`:
 - `reg-run connect <server>` forwards the human socket to `127.0.0.1:7650` and the
   agent socket to `127.0.0.1:7651` (`--port` and `--agent` change them). It keeps the
   token in `~/.config/reg-run/<server>.token` (0600, folder 0700) and prints the
-  `REG_RUN_URL`/`REG_RUN_TOKEN_FILE` pair for the CLI. It refuses addresses already taken, prints the
-  login URL only once its forward answers, and reopens the forwards five seconds
-  after they close. Every 30 seconds it reads the human socket's
+  `REG_RUN_URL`/`REG_RUN_TOKEN_FILE` pair for the CLI. It refuses addresses already
+  taken, prints the login URL only once its forward answers, and reopens the forwards
+  five seconds after they close. Every 30 seconds it reads the human socket's
   `GET /runs` (the runs that need a human) and notifies once per run and status.
 - `reg-run packages` and the `env_missing` check are not built: both wait on the
   trial's answer to which file is the lockfile.
