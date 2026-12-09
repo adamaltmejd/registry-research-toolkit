@@ -2,8 +2,9 @@
 //! through `reg-core-wasm`, the SPA.
 //!
 //! This crate holds the FQID and period grammars ([`Fqid`], [`Period`]), the text
-//! folds, and the `project_data.json` types ([`project`]) with their structural
-//! validator ([`validate_structural`]), and the interval algebra over ISO date
+//! folds, the personal-identifier shape ([`identifier_shape`]), the
+//! `project_data.json` types ([`project`]) with their structural validator
+//! ([`validate_structural`]), and the interval algebra over ISO date
 //! intervals ([`merge`], [`render`]): the shared contracts of `crates/DESIGN.md`, "One
 //! implementation per contract".
 //!
@@ -24,6 +25,7 @@ pub const HOLDINGS_SCHEMA_VERSION: u32 = 16;
 mod case_folding;
 mod digest;
 mod grammar;
+mod identifier;
 mod interval;
 pub mod issue;
 pub mod manifest;
@@ -40,6 +42,7 @@ pub use grammar::{
     Fqid, GrammarError, Period, PeriodToken, Term, add_iso_months, is_slug, iso_day_number,
     next_iso_day, period_token_for_bounds, prev_iso_day,
 };
+pub use identifier::identifier_shape;
 pub use interval::{Interval, days, gaps, hull, intersect, merge, overlap, render};
 pub use natural::natural_cmp;
 pub use structural::{q as quote, validate_structural};
