@@ -52,7 +52,7 @@ The prior art is the education-returns `server.sh` (adamaltmejd/education-return
 It stops three times: before code reaches the data server, before checked output is
 transferred, and before results are published to git. It stages output with SHA-256
 checksums. The gate takes over the second stop. Carrying code into the data side (the
-first stop) is the runner's (`crates/DESIGN-reg-run.md`).
+first stop) is the runner's (`crates/reg-run/DESIGN.md`).
 
 ## Schemas
 
@@ -1322,7 +1322,7 @@ version.
 
 ## Private-server runner
 
-The toolkit's runner, `reg-run` ([its design note](../crates/DESIGN-reg-run.md)), runs a
+The toolkit's runner, `reg-run` ([its design note](../crates/reg-run/DESIGN.md)), runs a
 project's pipeline on a private research server that holds register data, with a human
 review before anything is released. The binary's side (how the runner calls `check`, the
 `review` renderer, the platforms) is in [the crate's

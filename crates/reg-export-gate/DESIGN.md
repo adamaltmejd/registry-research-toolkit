@@ -191,7 +191,7 @@ means a NaN or a figure without its truth, a pipeline bug that the mock run show
 
 On a pass the runner hashes `receipt.json` at once and records the hash, then copies the
 receipt and the files it lists, each verified, into the run's read-only sealed folder
-(the runner's note, `crates/DESIGN-reg-run.md`, "Sealing"). It may also compare the
+(the runner's note, `crates/reg-run/DESIGN.md`, "Sealing"). It may also compare the
 receipt's schema and policy name, version and SHA-256 with the `runner.toml` pins it
 checked before the job, a second look at the same fact. Review and release use the
 sealed copy, never the gate folder as found: on the process backend jobs run as the
