@@ -180,13 +180,13 @@ checks it against the server's files ("The gate").
 - `$REGMETA_OUTPUT`: an empty staging folder, new for each run, for the files the
   declared schema describes, less the counts the gate writes. For each published count
   the job writes its true count and its cell key (check-only columns), never the
-  published count: the gate adds the noise, suppresses what rests on fewer than 10 true
-  persons, rounds, and derives nothing. The job publishes the schema's minimal set (no
-  residual degrees of freedom, adjusted R², model F, Wald p-value, or normal- or
-  t-reference p-value or interval; those are derived after release), and supplies only
-  inference that cannot be derived from it (robust bias-corrected, bootstrap,
-  wild-cluster), labelled `normal` or `resampling`. It may also write a `review_flag`
-  column, one closed code per row, for the reviewer ("Review").
+  published count: the gate adds the noise, suppresses what falls below the floor of 10,
+  rounds, and derives nothing. The job publishes the schema's minimal set (no residual
+  degrees of freedom, adjusted R², model F, Wald p-value, or normal- or t-reference
+  p-value or interval; those are derived after release), and supplies only inference
+  that cannot be derived from it (robust bias-corrected, bootstrap, wild-cluster),
+  labelled `normal` or `resampling` (the gate note's proposal). It may also write a
+  `review_flag` column, one closed code per row, for the reviewer ("Review").
 - `$REGMETA_CACHE`: a persistent, opaque cache for each (project, job, branch). Reusable
   file targets go here, never in staging.
 - `$REGMETA_KEYS`: the project's cell-key store ("Cell keys").
@@ -340,8 +340,9 @@ The gate writes `export/` and, beside it, `.diagnostics/` (report and review), s
 whole gate folder is the run's and concurrent runs never share one.
 
 From gate 0.9.0 the check rewrites, not only checks: it writes every published count from
-its truth and cell key, nulls every figure that rests on fewer than 10 true persons
-(recording each suppression in the receipt), and rounds every statistic. Value rules
+its truth and cell key, nulls every figure below the floor of 10 (a truth, a support, a
+group, or a model's true N less its rank) with what rests on it, recording each
+suppression in the receipt, and rounds every non-null `double` statistic. Value rules
 suppress and pass; only structural rules refuse. So under the default policy a small
 cell never refuses a run.
 
@@ -381,8 +382,8 @@ cell never refuses a run.
   - `gate_refused:setup` is nearly always the server's files or the gate itself, a
     human's to look at, not the project's code.
 
-  Every other refusal is a bug in the pipeline that a mock run shows too, never a cell
-  size.
+  Every other refusal is a bug in the pipeline, never a cell size. A mock run shows all
+  of them too, except a backstop finding on a value only the real data holds.
 
 **The check is now the guard.** In the gate's server mode `check` was advisory, because
 the pipeline ran it and owned its output, and `export` re-checked. Here the runner runs
@@ -401,11 +402,11 @@ Review, approval and release all refer to it.
   its schema and policy name, version and SHA-256 against the server's files. A
   difference is `runner_error`.
 - It copies the receipt and **exactly the files the receipt lists** into the run's
-  sealed folder, checking each against the receipt, and makes them read-only. Never
-  `.diagnostics/`, never a folder that can still change. The receipt is `format_version`
-  2: beside the hashes it lists the gate's suppressions (file, column, rule, row
-  numbers), so the package says which of its nulls are the gate's. Hashing and
-  verification are as before.
+  sealed folder, checking each against the receipt, and makes them read-only. Nothing
+  from `.diagnostics/` goes into it, and it is never a folder that can still change. The
+  receipt is `format_version` 2: beside the hashes it lists the gate's suppressions
+  (file, column, rule, row numbers), so the package says which of its nulls are the
+  gate's. Hashing and verification are as before.
 - It also keeps the gate-time review (`.diagnostics/export_gate_review.json`,
   `format_version` 2) with the run: copied read-only beside the sealed folder, never into
   it, and recorded by SHA-256. It is a run record, never part of the package: it carries
@@ -629,8 +630,7 @@ dependency settles it.
   store.
 - **Deleted after N days** (server config): snapshots, logs, staging and gate folders
   (an approved run keeps its sealed package and its sealed gate-time review). A run
-  awaiting review past N days becomes
-  `expired`.
+  awaiting review past N days becomes `expired`.
 - **Later:** an archive action that bundles a finished project's packages, receipts and
   approvals.
 
@@ -729,8 +729,8 @@ Open until answered on a real server; the design does not assume an answer.
   "Boundaries and oracles" and its tier.
 - **Skill and template text** (described here, changed with the code):
   - `project-setup` writes `runner.toml` for a project on a runner-managed server, with
-    the `[gate]` pins (`aggregates` version 3, `aggregates-min10`). Any runner or skill
-    text that cites a floor of 5 says 10.
+    the `[gate]` pins (`aggregates` version 3, `aggregates-min10`). Runner and skill text
+    for `aggregates` cites its floor of 10, not 5.
   - The template: staging becomes the pipeline's last target, writing to
     `$REGMETA_OUTPUT`; the store is `$REGMETA_CACHE`; a few lines exit non-zero if any
     target failed; the hint file is written from the store's metadata. Mock mode comes
@@ -756,7 +756,9 @@ Open until answered on a real server; the design does not assume an answer.
     drive a browser to the review UI).
   - Its "Other servers" text (rsync, the gate's server mode) is replaced by the runner.
   - The template's `AGENTS.md` gets a runner section beside the MONA one.
-  - MONA's text is unchanged.
+  - MONA's flow is unchanged, but its skill and template text takes the same gate
+    changes: the floor of 10, suppression, the key-sum helper, the minimal set and the
+    reporting helper on imported packages.
 
 ## Tests
 
