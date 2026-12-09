@@ -84,7 +84,7 @@ specific to the Rust implementation, which is the reference: the R gate imitates
   review, never a refusal), and writes it beside the report. It decodes both exports
   with the structure step's `decode`, against the schema's published columns, so a
   baseline file of other columns or types is not comparable. Server-mode `check` passes
-  no baseline yet (#2739).
+  no baseline (#2739; moot under the runner, below).
 - **Setup loading is stricter than R** on toolkit files: `1.0` is not the integer 1, a
   non-string `description` is invalid, and a duplicate JSON key is `schema_invalid` or
   `policy_invalid`.
@@ -109,6 +109,8 @@ does, and a usage error prints fixed text, never an argument. Exit status: 0 pas
 usage, 10 setup, 11 inventory, 12 structure, 13 disclosure, 14 backstop, 15 delivery.
 
 ## Server mode
+
+Deleted in gate 0.9.0 with `export` ("Planned: the runner's gate").
 
 In server mode the pipeline names a project and its staging folder, nothing else. The
 project's config, `/etc/reg-export-gate/projects/<name>.json`, names the rest:
@@ -244,3 +246,186 @@ overflow reaches `internal_error`.
 0.7.0 adds the review (#2725) to both, in one PR: Rust compares cells as typed values,
 R as exact text tokens from Arrow casts (a double by its bits), which are equal exactly
 when the values are.
+
+## Planned: the runner's gate (0.9.0)
+
+The binary's side of the private-server runner (`reg_export_gate/DESIGN.md`,
+"Private-server runner", which also has `aggregates` version 3 and the rendered review's
+format). Four changes ship together: the check applies the disclosure control (count
+noise, suppression, rounding and review flags, and it derives nothing; that note, "The
+gate applies the disclosure control"), a `review` subcommand, binaries for the runner's
+platforms, and the deletion of server mode. When the change lands, its text replaces
+"Server mode" and "Export and delivery" and this heading goes.
+
+### Applying the disclosure control
+
+What the Rust side adds to the check, in order after structure:
+
+- **Values in, values out.** The decoded tables are no longer only read: the rewrite
+  builds each published column from the decoded one, or writes a count from its truth
+  and key. Staging holds the schema's columns less the gate-written ones, so the
+  structure step checks staging against that list, and the rewrite emits the full
+  published list in schema order.
+- **The p-table** loads with the policy into a closed type and is validated there
+  (`policy_invalid` otherwise). The lookup compares the cell key as `key as f64 / 2^26`,
+  exact for a 26-bit integer, with each bound as `serde_json` parses it (correctly
+  rounded), so the R gate, comparing the same two doubles, picks the same row. Truths
+  stay in `i128` arithmetic as today; the noise is added there and range-checked before
+  it becomes an `int64`.
+- **One method.** The policy's `cell_key` is required, so every count is gate-written
+  and every value-dependent rule suppresses; the code for pipeline-written counts goes:
+  `perturbation`, the `share` role, `count_units_required`, `statistic_min_support`,
+  and the rules `count_perturbation_exceeded`, `unsupported_count`,
+  `unsupported_share`, `share_cell_too_small` and `min_cell_count` as a refusal, the
+  shipped `trial` and `mock-stats` files, and the corpus cases that pin them (the other
+  note, "One method").
+- **Suppression** runs on the truths after the noise, so a null spreads in one pass:
+  a count's statistics, and a term's inference columns with its estimate. The cluster
+  rule (`cluster_count_too_small`) reads the row's `clusters`, the `n_persons` it has
+  just written and the p-table's D, and suppresses the row's supplied inference with
+  it. Each suppression is a (file, column, rule, row) record, sorted, for the receipt.
+- **Rounding** uses the rendering the check uses today (`%.*e` and a correctly rounded
+  parse), now as the value written.
+- **No distribution functions.** The gate computes no p-value, interval or fit
+  statistic, so it takes no statistics dependency. (The t-reference sensitivity check
+  the other note keeps as an upgrade would need one, `statrs`.)
+- **Review flags** are checked against the policy's closed list, dropped in the
+  rewrite and written into the review (`format_version` 2) by row.
+- **New structure checks**: `cell_key_invalid`, `truth_invalid`, `design_invalid`
+  (a rank, `restrictions`, `clusters`, `inference` and its `values`, a `p_value` on a
+  `normal` row) and `review_flag_invalid`, as the other note lists them.
+- **The receipt** is `format_version` 2, with the suppression record. `review`'s
+  verification reads it, so the render can mark the gate's nulls.
+
+Exit codes and categories do not change.
+
+### How the runner calls the gate
+
+The gate runs as a child process of the runner, never linked into it: it installs a
+process-wide panic hook and aborts when out of memory (above). The runner calls the
+explicit form,
+
+```text
+reg-export-gate check --staging <run staging> --output <run gate folder>/export
+  --schema <configured schema> --policy <configured policy>
+```
+
+with a new gate folder per run that the runner owns and the job never sees, apart from
+staging (`paths_overlap` otherwise). The gate writes `export/` and, beside it,
+`.diagnostics/` (report and review) and its transient `.export-gate-*` folder, so the
+whole gate folder is the runner's. A fresh folder means `output_not_gate_export` never
+arises. The baseline arguments are optional here: the page shows the rendered review
+(below), compared with the baseline current when the page is shown, so a gate-time
+review in `.diagnostics/` is a record, and the source of the review flags (`review`,
+below).
+
+Exit status maps onto the runner's closed status, unchanged from today's contract; the
+runner reads nothing from stdout or the report:
+
+| Gate exit | stdout | Runner status |
+|---|---|---|
+| 0 | `pass` | `awaiting_review` |
+| 10 | `refused: setup` | `gate_refused:setup` |
+| 11 | `refused: inventory` | `gate_refused:inventory` |
+| 12 | `refused: structure` | `gate_refused:structure` |
+| 13 | `refused: disclosure` | `gate_refused:disclosure` |
+| 14 | `refused: backstop` | `gate_refused:backstop` |
+| 2, any other status, a signal | | `runner_error` |
+
+A usage error is the runner's own call, not the project's, and an abort (out of memory)
+is not a refusal. `internal_error` is a setup finding, so it maps to
+`gate_refused:setup`, as it does today. `check` never exits 15. Under the runner nearly
+every setup finding is the server's (its schema, policy and folders) or the gate's own
+(`internal_error`), not the project's code, so the skill text tells an agent that
+`gate_refused:setup` is a human's to look at, not a reason to change the pipeline.
+`gate_refused:disclosure` no longer means a small cell (those are suppressed and pass):
+it means a NaN or a figure without its truth, a pipeline bug that the mock run shows
+too.
+
+On a pass the runner hashes `receipt.json` at once and records the hash, then copies the
+receipt and the files it lists, each verified, into the run's read-only sealed folder
+(the runner's note, "Sealing"). It may also compare the receipt's schema and policy
+name, version and SHA-256 with the `runner.toml` pins it checked before the job, a second
+look at the same fact. Review and release use the sealed copy, never the gate folder as
+found: on the process backend jobs run as the runner's account, so a stray process could
+still write there, and a changed file fails verification. The runner also hashes and
+keeps the gate-time review (`.diagnostics/export_gate_review.json`) with the run, for
+the review flags: a run record beside the sealed package, never part of it. `review`
+reads only that file's `receipt` and `flags`, never its `baseline`.
+
+### `review`: the renderer
+
+```text
+reg-export-gate review --export DIR --receipt SHA256 --schema FILE --flags FILE
+  [--baseline DIR --baseline-receipt SHA256]
+```
+
+`--export` is the run's sealed copy and `--receipt` its recorded hash; the baseline is
+the approved package the runner keeps. It prints the rendered review
+(`reg_export_gate/DESIGN.md`, "The rendered review") as JSON on stdout and exits 0. It
+is `review.rs` with values: the same `verify()` for both folders, the same comparison
+and row numbers, and the structure step's `decode` against the schema's published
+columns. No second Parquet reader exists anywhere. The suppressions come from the
+verified receipt, and the flags from `--flags`, the run's gate-time review, which the
+runner seals with the run; it must name `--receipt` as its export, or `review` refuses
+`delivery` (`receipt_mismatch`).
+
+- The export must verify against `--receipt` exactly as a baseline does (the receipt
+  hashes to it, the folder holds exactly the receipt and its files, each hashes to its
+  entry), or it refuses `delivery` (`receipt_mismatch`, exit 15): the human must never
+  review bytes other than the sealed ones. A baseline that does not verify is reported
+  as such and every row is `new`, as in the review.
+- The schema must be the file the export's receipt names (its SHA-256), or it refuses
+  `setup` (`receipt_schema_mismatch`, a new rule); an unreadable or invalid schema
+  refuses as in `check`. No policy is read: `same_policy` comes from the two receipts.
+- A refusal prints `refused: <code>` on stdout and its findings on stderr (rule, file,
+  position, never a value), as `export` does today. Exit codes stay 0, 2, 10 and 15;
+  `delivery` now means "the named export is not the sealed one".
+- It reads no staging folder and has no argument for one, so no true figure can reach
+  it. It writes nothing.
+- Tests: one golden of the render for an existing review case (changed, new and removed
+  rows, a suppressed cell, a flagged row, a check-only sentinel absent), and the
+  `receipt_mismatch` refusal on an export with one byte changed. Both at the binary's
+  boundary, Rust only (R has no renderer).
+
+### Binaries
+
+The runner ships for macOS arm64 and Linux x86_64 and arm64, and the gate must ship for
+each: `reg-run local` runs it on the researcher's Mac and on Linux arm64 developer
+machines, and servers may be either Linux. The release matrix adds `reg-export-gate` to
+the `aarch64-apple-darwin` and `aarch64-unknown-linux-gnu` legs. Linux arm64 developer
+machines already build and test it. macOS arm64 has never run the crate's
+suite (its unix-only file opens included), so the implementing change runs it once on a
+macOS runner before merging, rather than first meeting it at release. Windows stays out.
+
+Open: the Linux builds link the runner image's glibc (Ubuntu 24.04-era), and the first
+trial server's glibc is not known. If it is older, the Linux legs build on an older
+image or as static musl targets; the choice waits for that answer, and the runner's
+binary takes the same one.
+
+### Deleting server mode
+
+Deleted in the same change, with their tests, per the dead-code rule:
+
+| Deleted | Replaced by |
+|---|---|
+| `check --project NAME --staging DIR` and `check_project` | the runner's explicit `check` call, after the job's processes have exited, with the run's folders |
+| `/etc/reg-export-gate/projects/<name>.json`, `config.rs`, `CONFIG_DIR`, rules `config_missing`, `config_invalid`, `config_writable` | the runner's server configuration names the gate files; `runner.toml` pins them; the runner validates its configuration at start and on reload |
+| `export --project NAME --receipt SHA256`, `deliver.rs`, rules `check_only_unsupported`, `destination_writable`, `hash_mismatch` | sealing (receipt hash recorded at gate time, every file verified against it before review and release), the approval record, the agent API's release endpoint and `reg-run wait`'s verification |
+| the reviewer's copy, hash and inspect procedure | the runner's review page, from `review` |
+| `tests/project/`, `tests/deliver/` | the runner's boundary tests; the corpus and `tests/paths/` keep the check's |
+
+`receipt_mismatch` stays, for `review`. The research skill's export-gate reference
+loses its server section to the runner's skill text. MONA's flow is unchanged; the R gate
+follows the check's changes, not these deletions (`reg_export_gate/DESIGN.md`, "The R gate
+and the corpus").
+
+### Proposal: `identifier_shape` moves to `reg-core`
+
+For the maintainer to confirm. The runner's note form flags anything shaped like a
+personal identity number with the backstop's `identifier_shape`. The runner never links
+the gate, and would otherwise pull in the Parquet stack for one pure function, so the
+function moves to `reg-core` and the gate calls it from there: one implementation,
+still pinned by the gate's `tests/backstop/shapes.json`. The gate then depends on
+`reg-core`, whose dependencies (serde, serde_json, sha2, a Unicode table) it nearly all
+has already; it still reads no catalog.
