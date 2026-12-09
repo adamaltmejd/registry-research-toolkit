@@ -72,6 +72,9 @@ a real run that passes. A refusal means a pipeline bug, which the mock run shows
 impossible design figure (a rank of 0, more clusters than persons, a p-value on a
 `normal` row) or an unknown review flag; `disclosure` for a NaN or a statistic without
 its truth.
+Real data can still refuse where the mock passed: a file over the size caps (`structure`,
+`too_large`), a real value of identifier shape (`backstop`), or an impossible real
+value the mock data did not have. The researcher investigates those on the server.
 
 **The disclosure stage.** The pipeline has one disclosure stage, between the analyses and
 the staging writer. It writes, for each table:

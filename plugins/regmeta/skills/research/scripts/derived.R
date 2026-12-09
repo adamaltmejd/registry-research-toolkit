@@ -65,7 +65,9 @@ derived_inference <- function(dir) {
     x$adj_r_squared <- 1 - (1 - r2) * (n - 1) / (n - rank)
     # The classical F of a least-squares model with an intercept (the template
     # publishes r_squared only for one): rank - 1 restrictions.
-    f_ok <- !is.na(rank) & rank > 1 & !is.na(x$df) & x$df >= 1
+    # An R-squared published as 1 (rounded from 0.99995 or more) leaves F unbounded at
+    # the published precision: no F is derived.
+    f_ok <- !is.na(rank) & rank > 1 & !is.na(x$df) & x$df >= 1 & !is.na(r2) & r2 < 1
     x$f <- ifelse(f_ok, r2 * (n - rank) / ((1 - r2) * (rank - 1)), NA_real_)
     x$f_p_value <- ifelse(
       f_ok,

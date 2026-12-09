@@ -24,9 +24,12 @@ with `mock-data` before writing the analysis.
   `inventory`, `structure`, `disclosure`, `backstop`). A real run that fails before the
   gate is reported by the step it stopped in (packages, pins, pipeline and which
   target), never by the log's text. Reproduce either on mock data. A small cell never
-  refuses (the gate suppresses it and passes), so a refusal is a pipeline bug the mock
-  run shows too; `setup` on a run that passed on mock data is the researcher's to
-  look at (paths, packages, pins), not a reason to change the analysis.
+  refuses (the gate suppresses it and passes), so most refusals are pipeline bugs the
+  mock run shows too. A refusal on real data after a passing mock run is one the real
+  data alone can cause: `structure` `too_large` (more rows or bytes than the mock),
+  `backstop` on a real value, or an impossible real value; the researcher investigates
+  it on the server. `setup` there is the researcher's to look at (paths, packages,
+  pins), not a reason to change the analysis.
 - A real run that passes is reported by its source id and its `TARGETS WITH WARNINGS`
   line: the names of the steps that warned, never the warnings' text. A warned step's
   result is suspect: find the cause from the code and mock data (shape mock data to
