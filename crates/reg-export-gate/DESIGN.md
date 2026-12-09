@@ -272,9 +272,17 @@ What the Rust side adds to the check, in order after structure:
   rounded), so the R gate, comparing the same two doubles, picks the same row. Truths
   stay in `i128` arithmetic as today; the noise is added there and range-checked before
   it becomes an `int64`.
-- **Suppression** runs on the truths after the noise, so a null spreads in one pass: a
-  count's statistics, and a term's inference columns with its estimate. Each
-  suppression is a (file, column, rule, row) record, sorted, for the receipt.
+- **One method.** The policy's `cell_key` is required, so every count is gate-written
+  and every value-dependent rule suppresses; the code for pipeline-written counts goes:
+  `perturbation`, the `share` role, `count_units_required`, and the rules
+  `count_perturbation_exceeded`, `unsupported_count`, `unsupported_share`,
+  `share_cell_too_small` and `min_cell_count` as a refusal, with the shipped `trial` and
+  `mock-stats` files and their corpus cases (the other note, "One method").
+- **Suppression** runs on the truths after the noise, so a null spreads in one pass:
+  a count's statistics, and a term's inference columns with its estimate. The cluster
+  rule (`cluster_count_too_small`) reads the row's `n_true`, its `clusters` and the
+  p-table's D. Each suppression is a (file, column, rule, row) record, sorted, for the
+  receipt.
 - **Rounding** uses the rendering the check uses today (`%.*e` and a correctly rounded
   parse), now as the value written.
 - **No distribution functions.** The gate computes no p-value, interval or fit
@@ -282,9 +290,9 @@ What the Rust side adds to the check, in order after structure:
   the other note keeps as an upgrade would need one, `statrs`.)
 - **Review flags** are checked against the policy's closed list, dropped in the
   rewrite and written into the review (`format_version` 2) by row.
-- **New structure checks**: `cell_key_invalid`, `truth_invalid`, `design_invalid` (a
-  rank, `restrictions`, `inference` and its `values`, a `p_value` on a `normal` row) and
-  `review_flag_invalid`, as the other note lists them.
+- **New structure checks**: `cell_key_invalid`, `truth_invalid`, `design_invalid`
+  (a rank, `restrictions`, `clusters`, `inference` and its `values`, a `p_value` on a
+  `normal` row) and `review_flag_invalid`, as the other note lists them.
 - **The receipt** is `format_version` 2, with the suppression record. `review`'s
   verification reads it, so the render can mark the gate's nulls.
 
@@ -329,9 +337,9 @@ is not a refusal. `internal_error` is a setup finding, so it maps to
 every setup finding is the server's (its schema, policy and folders) or the gate's own
 (`internal_error`), not the project's code, so the skill text tells an agent that
 `gate_refused:setup` is a human's to look at, not a reason to change the pipeline.
-Under a policy with a cell key, `gate_refused:disclosure` no longer means a small cell
-(those are suppressed and pass): it means a NaN or a figure without its truth, a
-pipeline bug that the mock run shows too.
+`gate_refused:disclosure` no longer means a small cell (those are suppressed and pass):
+it means a NaN or a figure without its truth, a pipeline bug that the mock run shows
+too.
 
 On a pass the runner hashes `receipt.json` at once and records the hash, then copies the
 receipt and the files it lists, each verified, into the run's read-only sealed folder
