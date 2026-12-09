@@ -212,67 +212,115 @@ impl Engine {
         Ok((id, commit))
     }
 
-    /// Cancels a run that has not reached the gate's end: a queued one at once, a
-    /// running one by stopping its step. `false` when there is no such run or it
-    /// is past cancelling.
-    pub fn cancel(&self, id: u64) -> bool {
+    /// Applies `change` to run `id` and records it; the run list takes the change
+    /// only once the record is written, so an answer never outruns the state.
+    fn change(
+        &self,
+        id: u64,
+        change: impl FnOnce(&mut Run) -> Result<(), &'static str>,
+    ) -> Result<(), &'static str> {
         let mut runs = locked(&self.runs);
-        let Some(run) = runs.get_mut(&id) else {
-            return false;
-        };
-        match run.status {
-            Status::Queued | Status::AwaitingStartApproval => run.set(Status::Cancelled),
-            Status::Running => {
-                run.cancel_requested = true;
-                if let Some(dir) = self.step_dir(run) {
-                    let _ = backend::cancel(&dir);
+        let run = runs.get_mut(&id).ok_or("unknown_run")?;
+        let mut next = run.clone();
+        change(&mut next)?;
+        self.store.save(&next).map_err(|e| {
+            eprintln!("reg-run: run {id}: the record: {e}");
+            "runner_error"
+        })?;
+        *run = next;
+        Ok(())
+    }
+
+    /// Cancels a run that has not reached the gate's end: a queued or
+    /// approval-waiting one at once, a running one by stopping its step.
+    ///
+    /// # Errors
+    /// A fixed code: no such run, past cancelling, or not recorded.
+    pub fn cancel(&self, id: u64) -> Result<(), &'static str> {
+        let mut stop = None;
+        self.change(id, |run| {
+            match run.status {
+                Status::Queued | Status::AwaitingStartApproval => run.set(Status::Cancelled),
+                Status::Running => {
+                    run.cancel_requested = true;
+                    stop = self.step_dir(run);
                 }
+                _ => return Err("not_cancellable"),
             }
-            _ => return false,
+            Ok(())
+        })?;
+        if let Some(dir) = stop {
+            backend::cancel(&dir).map_err(|_| "runner_error")?;
         }
-        self.save(run);
-        true
+        Ok(())
     }
 
     /// A human's start decision on a run awaiting it: approved, it queues;
-    /// rejected, it ends `start_rejected`. `false` when the run is not awaiting it.
-    pub fn decide_start(&self, id: u64, approve: bool) -> bool {
-        let mut runs = locked(&self.runs);
-        let Some(run) = runs.get_mut(&id) else {
-            return false;
-        };
-        if run.status != Status::AwaitingStartApproval {
-            return false;
-        }
-        run.set(if approve {
-            Status::Queued
-        } else {
-            Status::StartRejected
-        });
-        self.save(run);
-        true
+    /// rejected, it ends `start_rejected`.
+    ///
+    /// # Errors
+    /// A fixed code: no such run, not awaiting a start decision, or not recorded.
+    pub fn decide_start(&self, id: u64, approve: bool) -> Result<(), &'static str> {
+        self.change(id, |run| {
+            if run.status != Status::AwaitingStartApproval {
+                return Err("not_awaiting_start_approval");
+            }
+            run.set(if approve {
+                Status::Queued
+            } else {
+                Status::StartRejected
+            });
+            Ok(())
+        })
     }
 
     /// What a human approves a start on (DESIGN.md, "A run"): the run, where its
-    /// branch is now, the diff from the last commit of the project that ran (the
-    /// whole tree for a first run), and the paths `export-ignore` leaves out of the
-    /// snapshot.
-    #[must_use]
-    pub fn start_review(&self, id: u64) -> Option<StartReview> {
+    /// branch is now, and against the project's last commit that started (the whole
+    /// tree for a first run): the diff, the paths `export-ignore` leaves out of the
+    /// snapshot, and the files a changed `export-ignore` now lets in, whose contents
+    /// the diff would not show.
+    ///
+    /// # Errors
+    /// A fixed code when git cannot give any of it: the page then offers no start.
+    pub fn start_review(&self, id: u64) -> Result<StartReview, &'static str> {
         let runs = self.runs();
-        let run = runs.get(&id)?.clone();
-        let commit = run.commit.clone()?;
+        let run = runs.get(&id).ok_or("unknown_run")?.clone();
+        let commit = run.commit.clone().ok_or("unknown_run")?;
         let repo = self.store.repo(&run.project);
+        // The last to start, by when it started: ids follow submission, and an
+        // older run may start after a newer one.
         let base = runs
             .values()
-            .rev()
             .filter(|r| r.project == run.project && r.id != id)
-            .find(|r| r.history.iter().any(|c| c.status == Status::Running))
-            .and_then(|r| r.commit.clone());
-        Some(StartReview {
+            .filter_map(|r| {
+                let started = r.history.iter().find(|c| c.status == Status::Running)?;
+                Some(((started.at, r.id), r.commit.clone()?))
+            })
+            .max()
+            .map(|(_, commit)| commit);
+        let failed = |_| "review_failed";
+        let ignored = repo::export_ignored(&repo, &commit).map_err(failed)?;
+        let let_in = match &base {
+            Some(base) => {
+                let before = repo::export_ignored(&repo, base).map_err(failed)?;
+                let now: BTreeSet<&String> = ignored.iter().collect();
+                let mut files = Vec::new();
+                for path in before.iter().filter(|p| !now.contains(p)) {
+                    files.extend(repo::files_under(&repo, &commit, path).map_err(failed)?);
+                }
+                files
+            }
+            None => Vec::new(),
+        };
+        let mut diff = repo::diff(&repo, base.as_deref(), &commit).map_err(failed)?;
+        for path in &let_in {
+            repo::append_file(&repo, &commit, path, &mut diff).map_err(failed)?;
+        }
+        Ok(StartReview {
             branch_now: repo::resolve(&repo, &run.branch),
-            diff: repo::diff(&repo, base.as_deref(), &commit),
-            ignored: repo::export_ignored(&repo, &commit),
+            diff,
+            ignored,
+            let_in,
             base,
             run,
         })
@@ -690,4 +738,7 @@ pub struct StartReview {
     pub base: Option<String>,
     pub diff: repo::Diff,
     pub ignored: Vec<String>,
+    /// Files that ran under `export-ignore` at the base and run now: their whole
+    /// contents are in the diff.
+    pub let_in: Vec<String>,
 }

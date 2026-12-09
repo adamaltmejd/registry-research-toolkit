@@ -35,6 +35,16 @@ impl Client {
             ),
             None => None,
         };
+        // The token goes only to a loopback forward, in the clear over HTTP.
+        let loopback = url.parse::<ureq::http::Uri>().is_ok_and(|u| {
+            u.scheme_str() == Some("http")
+                && matches!(u.host(), Some("127.0.0.1" | "localhost" | "[::1]" | "::1"))
+        });
+        if token.is_some() && !loopback {
+            return Err(
+                "REG_RUN_URL must be a loopback http address when REG_RUN_TOKEN_FILE is set".into(),
+            );
+        }
         let agent = ureq::Agent::config_builder()
             .http_status_as_error(false)
             .max_redirects(0)

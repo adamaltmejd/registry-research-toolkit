@@ -175,8 +175,13 @@ fn agent_router(app: App) -> Router {
         .with_state(app)
 }
 
-/// The agent socket serves no browser: a request with an Origin is refused.
+/// The agent socket serves no browser: a request with an Origin, or a Host that
+/// is not loopback, is refused.
 async fn agent_guard(req: Request, next: Next) -> Response {
+    // A loopback Host, as the agent route gives it: a rebound name is refused.
+    if host_ok(req.headers()).is_none() {
+        return refuse(StatusCode::BAD_REQUEST, "bad_host");
+    }
     if req.headers().contains_key(header::ORIGIN) {
         return refuse(StatusCode::FORBIDDEN, "bad_origin");
     }
@@ -302,10 +307,17 @@ async fn run_status(State(app): State<App>, UrlPath(id): UrlPath<u64>) -> Respon
 }
 
 async fn cancel(State(app): State<App>, headers: HeaderMap, UrlPath(id): UrlPath<u64>) -> Response {
-    if !app.engine.cancel(id) {
-        return refuse(StatusCode::CONFLICT, "not_cancellable");
+    decided(app.engine.cancel(id), &headers)
+}
+
+/// A human decision's answer: [`done`], or its fixed refusal.
+fn decided(result: Result<(), &'static str>, headers: &HeaderMap) -> Response {
+    match result {
+        Ok(()) => done(headers),
+        Err("unknown_run") => refuse(StatusCode::NOT_FOUND, "unknown_run"),
+        Err("runner_error") => refuse(StatusCode::INTERNAL_SERVER_ERROR, "runner_error"),
+        Err(code) => refuse(StatusCode::CONFLICT, code),
     }
-    done(&headers)
 }
 
 /// A form's answer: back to the run list for a browser, no body for the CLI.
@@ -322,11 +334,7 @@ async fn approve_start(
     headers: HeaderMap,
     UrlPath(id): UrlPath<u64>,
 ) -> Response {
-    if app.engine.decide_start(id, true) {
-        done(&headers)
-    } else {
-        refuse(StatusCode::CONFLICT, "not_awaiting_start_approval")
-    }
+    decided(app.engine.decide_start(id, true), &headers)
 }
 
 async fn reject_start(
@@ -334,20 +342,18 @@ async fn reject_start(
     headers: HeaderMap,
     UrlPath(id): UrlPath<u64>,
 ) -> Response {
-    if app.engine.decide_start(id, false) {
-        done(&headers)
-    } else {
-        refuse(StatusCode::CONFLICT, "not_awaiting_start_approval")
-    }
+    decided(app.engine.decide_start(id, false), &headers)
 }
 
 /// The start-approval page: the run, where its branch is now, the paths the
 /// snapshot leaves out, and the diff from the project's last commit that ran.
 async fn page_start(State(app): State<App>, UrlPath(id): UrlPath<u64>) -> Response {
     let engine = app.engine.clone();
-    let Ok(Some(review)) = tokio::task::spawn_blocking(move || engine.start_review(id)).await
-    else {
-        return refuse(StatusCode::NOT_FOUND, "unknown_run");
+    let review = match tokio::task::spawn_blocking(move || engine.start_review(id)).await {
+        Ok(Ok(review)) => review,
+        Ok(Err("unknown_run")) => return refuse(StatusCode::NOT_FOUND, "unknown_run"),
+        // No page, so no start: a review git could not give is never shown empty.
+        _ => return refuse(StatusCode::INTERNAL_SERVER_ERROR, "review_failed"),
     };
     let run = &review.run;
     let commit = run.commit.as_deref().unwrap_or_default();
@@ -372,6 +378,15 @@ async fn page_start(State(app): State<App>, UrlPath(id): UrlPath<u64>) -> Respon
     if ignored.is_empty() {
         ignored.push_str("<li>none</li>");
     }
+    let mut let_in = String::new();
+    for path in &review.let_in {
+        let _ = write!(let_in, "<li><code>{}</code></li>", escape(path));
+    }
+    if !let_in.is_empty() {
+        let_in = format!(
+            "<h2>Run now, left out before</h2>\n<p>An <code>export-ignore</code> change lets these in; their whole contents are at the end of the diff.</p>\n<ul>{let_in}</ul>\n"
+        );
+    }
     let truncated = if review.diff.truncated {
         "<p><strong>The diff is cut short here.</strong></p>"
     } else {
@@ -390,7 +405,7 @@ async fn page_start(State(app): State<App>, UrlPath(id): UrlPath<u64>) -> Respon
          <body><p><a href=\"/\">Runs</a></p>\n<h1>Run {id}: start {job} of {project}</h1>\n\
          <p>Submitted by {user} ({role}) at commit <code>{commit}</code> of branch <code>{branch_name}</code>, which {branch}.</p>\n\
          {decision}\n<h2>Left out of the run (<code>export-ignore</code>)</h2>\n<ul>{ignored}</ul>\n\
-         <h2>Diff</h2>\n<p>From {base}.</p>\n<pre>{diff}</pre>\n{truncated}</body></html>\n",
+         {let_in}<h2>Diff</h2>\n<p>From {base}.</p>\n<pre>{diff}</pre>\n{truncated}</body></html>\n",
         job = escape(&run.job),
         project = escape(&run.project),
         user = escape(&run.submitter.user),

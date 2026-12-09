@@ -766,15 +766,21 @@ start_approval = true               # the default
 Settled with the agent socket and start approval:
 
 - The agent socket serves `POST /runs`, `GET /runs/<id>` and git. It has no page,
-  approval or cancel, and refuses any request that carries an Origin.
+  approval or cancel. It refuses any request that carries an Origin or a Host that
+  is not loopback, so the agent route must present a loopback address.
 - `start_approval` is set per project in the server config and is on unless the
   config turns it off.
-- The start-approval page diffs the run's commit against the project's last commit
-  that ran (the whole tree for a project's first run), up to 2 MiB. It lists the
-  paths `export-ignore` leaves out, read with `git check-attr --source`, which needs
-  git 2.40 or later on the server.
+- The start-approval page diffs the run's commit against the commit of the
+  project's run that started last (the whole tree for a project's first run), up to
+  2 MiB. It lists the paths `export-ignore` leaves out, folders included, read with
+  `git check-attr --source`, which needs git 2.40 or later on the server. A file that
+  an `export-ignore` change lets in since that base is shown whole, since the diff
+  would show only the attribute change. When git cannot give the diff or the list,
+  there is no page and so no start.
 - `reg-run submit` reads the runner's address from `$REG_RUN_URL`, and on the laptop
-  the human token from `$REG_RUN_TOKEN_FILE`; `connect` will set both.
+  the human token from `$REG_RUN_TOKEN_FILE`; `connect` will set both. The token is
+  sent only to a loopback `http` address.
+- Every human decision (start, reject, cancel) is answered only once recorded.
 
 ## Open questions
 
