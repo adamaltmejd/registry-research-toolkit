@@ -136,8 +136,9 @@ verified against GitHub's per-asset SHA-256 digest (no checksum files):
 - `reg-meta` for Linux x86_64, the server a steward deploy runs;
 - `reg-build` for Linux x86_64 (steward CI builds, verifies and bumps its holdings
   with it) and macOS arm64 (local holdings checks);
-- the export gate's `reg-export-gate` for Linux x86_64, named by the gate crate's own
-  version (`reg-export-gate-<version>-<target>`), for the data servers;
+- the export gate's `reg-export-gate` for macOS arm64 and Linux x86_64 and arm64, every
+  platform the runner ships for, named by the gate crate's own version
+  (`reg-export-gate-<version>-<target>`), for the data servers and `reg-run local`;
 - `reg-mock` for macOS arm64, Linux x86_64, Linux arm64 and Windows x86_64 (`.exe`), local mock data
   on the researcher's machine;
 - the SPA bundle `reg-webapp-spa-<version>.tar.zst` (the built
