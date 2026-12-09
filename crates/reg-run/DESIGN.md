@@ -1,7 +1,9 @@
 # Design: `reg-run`, the runner for private research servers
 
 Being built in the order of "Scope and order", item 1. Built so far: the process
-backend and `reg-run local`. "Settled while building" records what the build decided.
+backend, `reg-run local`, and `reg-run serve` on the human socket (git, submission, the
+queue, the gate and sealing), with `token` and `log`. "Settled while building" records
+what the build decided.
 
 `reg-run` (working name) runs a toolkit project's pipeline on a private research server:
 a server reached over ssh that holds register data and has little or no internet. It
@@ -711,6 +713,53 @@ Accepted by the Operator with the build plan (2026-12-09), each stated where it 
   `$REGMETA_KEYS`.
 - Upstream producers and `published` are deferred until a project needs one.
 - The job's working directory is the read-only snapshot, not a scratch folder.
+
+Settled with `reg-run serve` (human socket, queue, gate, sealing):
+
+- Every step runs under a supervisor: `validate`, the job and the gate. A restart
+  watches each one the same way, and a lost gate step runs again into a fresh
+  `gate-<n>` folder.
+- The server config's `[gate]` names the binary's `version` beside its path and
+  SHA-256. The gate has no version flag, and sealing checks every receipt against
+  the pinned version.
+- A submission's `ref` is a branch name, resolved as `refs/heads/<ref>`. The run
+  records the branch for its cache and the UI.
+- The queue: a run held back by its project's running run does not hold back other
+  projects. A run that does not fit the budget holds back every later run.
+- Server commands take `--config FILE`, else `$REG_RUN_CONFIG`, else
+  `~/.config/reg-run/server.toml`. The browser signs in at `/login?token=`, which sets
+  the cookie.
+- One runner per state folder: `serve` holds an exclusive lock on `<state>/lock`.
+  A second runner on the same state would schedule from its own copy of the runs.
+- A run's record names each step before the step's supervisor starts. A restart
+  in between finds the step lost, never a supervisor that no record watches. A
+  lost gate step runs again at most three times in all.
+- A submission is acknowledged only once its record is written.
+- A reload is refused when a queued run needs more than the new budget, since that
+  run would hold back the queue forever.
+- Git requests and responses are held in memory, capped at 256 MiB
+  (`simplify:`; stream them if a project's repository nears the cap).
+
+The server config, in the shape it is validated against:
+
+```toml
+state = "<data-root>/reg-run"       # absolute; fixed while the runner runs
+path = "/usr/local/bin:/usr/bin:/bin"
+
+[budget]
+cpus = 32
+memory = "200G"
+
+[gate]
+binary = "<data-root>/bin/reg-export-gate"
+sha256 = "…"
+version = "0.9.0"
+
+[projects.<name>]
+schema = "<data-root>/gate/aggregates.schema.json"
+policy = "<data-root>/gate/aggregates-min10.policy.json"
+data = { registers = "<data-root>/data/<name>" }
+```
 
 ## Open questions
 

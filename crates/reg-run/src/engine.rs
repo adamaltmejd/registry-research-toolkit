@@ -1,0 +1,634 @@
+//! A run, start to end (DESIGN.md): submission and its checks, the queue, the
+//! snapshot, `validate`, the job and the gate under supervisors, and sealing. The
+//! status is written from exit statuses and the runner's own state only, never by
+//! reading a log.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::fs;
+use std::io;
+use std::path::{Path, PathBuf};
+use std::process::{Child, Command, Stdio};
+use std::sync::{Arc, Mutex, MutexGuard, RwLock};
+use std::time::Duration;
+
+use reg_core::sha256_hex;
+use serde::Deserialize;
+
+use crate::backend::{self, BaseEnv, End, State, Step};
+use crate::config::Config;
+use crate::fsx::{self, utf8};
+use crate::gate::{self, Check};
+use crate::project::{Job, RUNNER_TOML, RunnerToml, pinned};
+use crate::repo;
+use crate::status::Status;
+use crate::store::{GateRecord, Run, Sealed, StepName, Store, Submitter};
+
+/// How often the runner looks at its runs.
+pub const TICK: Duration = Duration::from_millis(200);
+/// Gate runs a run may take; a lost one past this is the runner's error.
+const GATE_ATTEMPTS: u32 = 3;
+/// The branch whose cache seeds a new branch's.
+const MAIN: &str = "main";
+
+/// Why a submission is refused with no run recorded.
+#[derive(Debug, PartialEq, Eq)]
+pub enum Refused {
+    UnknownProject,
+    OverBudget,
+    /// The run could not be recorded (a full state volume, say).
+    NotRecorded,
+}
+
+pub struct Engine {
+    pub store: Store,
+    exe: PathBuf,
+    config: RwLock<Arc<Config>>,
+    runs: Mutex<BTreeMap<u64, Run>>,
+    /// Supervisors this process started, reaped as they end.
+    children: Mutex<Vec<Child>>,
+    /// Held for the life of the process: one runner per state folder.
+    _owner: fs::File,
+}
+
+fn locked<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
+    m.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
+}
+
+impl Engine {
+    /// The runner over `config`'s state folder: its runs read back, the hooks
+    /// written and each project's repository made.
+    ///
+    /// # Errors
+    /// When the state cannot be read or a repository made.
+    pub fn new(config: Config, exe: PathBuf) -> io::Result<Engine> {
+        let store = Store::open(&config.state)?;
+        let owner = store.own()?;
+        repo::write_hooks(&store, &exe)?;
+        for project in config.projects.keys() {
+            repo::init(&store, project)?;
+        }
+        let runs = store.load_runs()?;
+        Ok(Engine {
+            store,
+            exe,
+            config: RwLock::new(Arc::new(config)),
+            runs: Mutex::new(runs),
+            children: Mutex::new(Vec::new()),
+            _owner: owner,
+        })
+    }
+
+    #[must_use]
+    pub fn config(&self) -> Arc<Config> {
+        self.config
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone()
+    }
+
+    /// Takes `config` in place of the running one; the state folder cannot move.
+    ///
+    /// # Errors
+    /// Why it was not taken.
+    pub fn reload(&self, config: Config) -> Result<(), String> {
+        if config.state != self.store.root {
+            return Err("state cannot change while the runner runs".into());
+        }
+        // A queued run bigger than the new budget would hold back the queue forever.
+        if let Some(run) = locked(&self.runs).values().find(|r| {
+            r.status == Status::Queued
+                && (r.cpus > config.budget.cpus || r.memory > config.budget.memory)
+        }) {
+            return Err(format!(
+                "queued run {} needs more than the new budget",
+                run.id
+            ));
+        }
+        for project in config.projects.keys() {
+            repo::init(&self.store, project).map_err(|e| e.to_string())?;
+        }
+        *self
+            .config
+            .write()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = Arc::new(config);
+        Ok(())
+    }
+
+    /// A copy of every run, by id.
+    #[must_use]
+    pub fn runs(&self) -> BTreeMap<u64, Run> {
+        locked(&self.runs).clone()
+    }
+
+    #[must_use]
+    pub fn status(&self, id: u64) -> Option<Status> {
+        locked(&self.runs).get(&id).map(|r| r.status)
+    }
+
+    fn save(&self, run: &Run) {
+        if let Err(e) = self.store.save(run) {
+            eprintln!("reg-run: run {}: the record: {e}", run.id);
+        }
+    }
+
+    /// Records a run of `job` at `branch`'s commit, checked in order (DESIGN.md,
+    /// "A run, start to end", 1): the branch resolves, `runner.toml` names the
+    /// job, and `[gate]` matches the server's files. An unknown project or a job
+    /// bigger than the whole budget is refused with no run.
+    ///
+    /// # Errors
+    /// The refusal.
+    pub fn submit(
+        &self,
+        project: &str,
+        branch: &str,
+        job: &str,
+        submitter: Submitter,
+    ) -> Result<(u64, Option<String>), Refused> {
+        let config = self.config();
+        let server = config
+            .projects
+            .get(project)
+            .ok_or(Refused::UnknownProject)?;
+        let repo = self.store.repo(project);
+        let commit = repo::resolve(&repo, branch);
+        let mut runs = locked(&self.runs);
+        let id = runs.keys().next_back().map_or(1, |last| last + 1);
+        let mut run = Run {
+            id,
+            project: project.to_owned(),
+            job: job.to_owned(),
+            branch: branch.to_owned(),
+            commit: commit.clone(),
+            submitter,
+            status: Status::Queued,
+            history: Vec::new(),
+            cpus: 0,
+            memory: 0,
+            cancel_requested: false,
+            step: None,
+            gate_attempts: 0,
+            gate: None,
+            sealed: None,
+        };
+        let status = match &commit {
+            None => Status::RefNotFound,
+            Some(commit) => match runner_toml(&repo, commit) {
+                Some(runner) if runner.jobs.contains_key(job) => {
+                    let spec = &runner.jobs[job];
+                    if spec.cpus > config.budget.cpus || spec.memory > config.budget.memory {
+                        return Err(Refused::OverBudget);
+                    }
+                    run.cpus = spec.cpus;
+                    run.memory = spec.memory;
+                    if gate_files(&runner, server).is_ok() {
+                        Status::Queued
+                    } else {
+                        Status::GateConfigMismatch
+                    }
+                }
+                _ => Status::JobNotFound,
+            },
+        };
+        if let Some(commit) = &commit
+            && let Err(e) = repo::keep(&repo, id, commit)
+        {
+            eprintln!("reg-run: run {id}: keeping its commit: {e}");
+            run.set(Status::RunnerError);
+        } else {
+            run.set(status);
+        }
+        // Acknowledged only once recorded: a run the state does not hold could be
+        // started, then lost with its id reused after a restart.
+        self.store.save(&run).map_err(|e| {
+            eprintln!("reg-run: run {id}: the record: {e}");
+            Refused::NotRecorded
+        })?;
+        runs.insert(id, run);
+        Ok((id, commit))
+    }
+
+    /// Cancels a run that has not reached the gate's end: a queued one at once, a
+    /// running one by stopping its step. `false` when there is no such run or it
+    /// is past cancelling.
+    pub fn cancel(&self, id: u64) -> bool {
+        let mut runs = locked(&self.runs);
+        let Some(run) = runs.get_mut(&id) else {
+            return false;
+        };
+        match run.status {
+            Status::Queued => run.set(Status::Cancelled),
+            Status::Running => {
+                run.cancel_requested = true;
+                if let Some(dir) = self.step_dir(run) {
+                    let _ = backend::cancel(&dir);
+                }
+            }
+            _ => return false,
+        }
+        self.save(run);
+        true
+    }
+
+    /// Runs the engine forever, one [`Engine::tick`] per [`TICK`].
+    pub fn run_forever(&self) -> ! {
+        loop {
+            self.tick();
+            std::thread::sleep(TICK);
+        }
+    }
+
+    /// One pass: reap supervisors, move each running run on, then start what the
+    /// queue allows. Real runs are serialized per project (cell-key writes, and so
+    /// the caches too); a queued run that does not fit the budget holds back every
+    /// later one, first in, first out.
+    ///
+    /// `simplify:` the pass holds the run list while it snapshots and seals; move
+    /// that work off the lock if requests wait on it.
+    pub fn tick(&self) {
+        locked(&self.children).retain_mut(|c| matches!(c.try_wait(), Ok(None)));
+        let config = self.config();
+        let mut runs = locked(&self.runs);
+        for run in runs.values_mut().filter(|r| r.status == Status::Running) {
+            let before = (run.status, run.step, run.gate_attempts);
+            self.advance(run, &config);
+            if before != (run.status, run.step, run.gate_attempts) {
+                self.save(run);
+            }
+        }
+        let running = || runs.values().filter(|r| r.status == Status::Running);
+        let mut cpus: u32 = running().map(|r| r.cpus).sum();
+        let mut memory: u64 = running().map(|r| r.memory).sum();
+        let mut busy: BTreeSet<String> = running().map(|r| r.project.clone()).collect();
+        for run in runs.values_mut().filter(|r| r.status == Status::Queued) {
+            if busy.contains(&run.project) {
+                continue;
+            }
+            if cpus + run.cpus > config.budget.cpus || memory + run.memory > config.budget.memory {
+                break;
+            }
+            self.start(run, &config);
+            if run.status == Status::Running {
+                cpus += run.cpus;
+                memory += run.memory;
+                busy.insert(run.project.clone());
+            }
+            self.save(run);
+        }
+    }
+
+    fn step_dir(&self, run: &Run) -> Option<PathBuf> {
+        let dir = self.store.run_dir(run.id);
+        Some(match run.step? {
+            StepName::Validate => dir.join("validate"),
+            StepName::Job => dir.join("job"),
+            StepName::Gate => dir.join(format!("gate-{}", run.gate_attempts)).join("step"),
+        })
+    }
+
+    fn finish(run: &mut Run, status: Status) {
+        run.step = None;
+        run.set(status);
+    }
+
+    fn fail(run: &mut Run, what: &str, e: &dyn std::fmt::Display) {
+        eprintln!("reg-run: run {}: {what}: {e}", run.id);
+        Self::finish(run, Status::RunnerError);
+    }
+
+    /// Starts a prepared step under its supervisor. The record names the step
+    /// before the supervisor starts, so a restart in between finds the step lost,
+    /// never a supervisor that no record watches.
+    fn launch(&self, run: &mut Run, name: StepName, dir: &Path, step: io::Result<Step>) {
+        let step = match step {
+            Ok(step) => step,
+            Err(e) => return Self::fail(run, "preparing a step", &e),
+        };
+        run.step = Some(name);
+        if run.status != Status::Running {
+            run.set(Status::Running);
+        }
+        if let Err(e) = self.store.save(run) {
+            return Self::fail(run, "the record", &e);
+        }
+        match backend::start(&self.exe, dir, &step) {
+            Ok(child) => locked(&self.children).push(child),
+            Err(e) => Self::fail(run, "starting a step", &e),
+        }
+    }
+
+    fn advance(&self, run: &mut Run, config: &Config) {
+        let Some(dir) = self.step_dir(run) else {
+            return Self::fail(run, "running with no step", &"state");
+        };
+        let end = match backend::state(&dir) {
+            State::Running => return,
+            State::Ended(end) => end,
+            // A gate step cut short is run again into a fresh folder: the gate is
+            // deterministic. Anything else lost is interrupted.
+            State::Lost
+                if run.step == Some(StepName::Gate) && run.gate_attempts < GATE_ATTEMPTS =>
+            {
+                return self.start_gate(run, config);
+            }
+            State::Lost => {
+                backend::kill_lost(&dir);
+                return Self::finish(run, Status::Interrupted);
+            }
+        };
+        match run.step {
+            Some(StepName::Validate) => match end {
+                _ if run.cancel_requested => Self::finish(run, Status::Cancelled),
+                End::Exited { code: 0 } => self.start_job(run, config),
+                End::Cancelled => Self::finish(run, Status::Cancelled),
+                _ => Self::finish(run, Status::PipelineInvalid),
+            },
+            Some(StepName::Job) => match gate::job_status(end) {
+                Some(status) => Self::finish(run, status),
+                None if run.cancel_requested => Self::finish(run, Status::Cancelled),
+                None => self.start_gate(run, config),
+            },
+            Some(StepName::Gate) => match gate::status_for(end) {
+                _ if run.cancel_requested => Self::finish(run, Status::Cancelled),
+                Status::AwaitingReview => match self.seal(run, config) {
+                    Ok(sealed) => {
+                        run.sealed = Some(sealed);
+                        Self::finish(run, Status::AwaitingReview);
+                    }
+                    Err(e) => Self::fail(run, "sealing", &e),
+                },
+                status => Self::finish(run, status),
+            },
+            None => {}
+        }
+    }
+
+    /// Queued to running: the gate pins again (the config may have been
+    /// reloaded), the snapshot, the run's folders, then `validate`.
+    fn start(&self, run: &mut Run, config: &Config) {
+        let repo = self.store.repo(&run.project);
+        let commit = run.commit.clone().unwrap_or_default();
+        let (Some(server), Some(runner)) = (
+            config.projects.get(&run.project),
+            runner_toml(&repo, &commit),
+        ) else {
+            return Self::finish(run, Status::GateConfigMismatch);
+        };
+        let Some(job) = runner.jobs.get(&run.job) else {
+            return Self::finish(run, Status::JobNotFound);
+        };
+        let Ok((schema, policy)) = gate_files(&runner, server) else {
+            return Self::finish(run, Status::GateConfigMismatch);
+        };
+        let dir = self.store.run_dir(run.id);
+        run.gate = Some(GateRecord {
+            version: config.gate.version.clone(),
+            binary_sha256: config.gate.sha256.clone(),
+            schema_sha256: sha256_hex(&schema),
+            policy_sha256: sha256_hex(&policy),
+        });
+        let step = (|| -> io::Result<Step> {
+            let source = dir.join("source");
+            for sub in [
+                "source", "data", "home", "tmp", "staging", "validate", "pins",
+            ] {
+                fsx::remove(&dir.join(sub))?;
+                fs::create_dir(dir.join(sub))?;
+            }
+            // The gate reads copies of the bytes that passed the pin check.
+            fs::write(dir.join("pins/schema.json"), &schema)?;
+            fs::write(dir.join("pins/policy.json"), &policy)?;
+            repo::archive(&repo, &commit, &source)?;
+            fsx::read_only(&source)?;
+            for (name, path) in &server.data {
+                std::os::unix::fs::symlink(path, dir.join("data").join(name))?;
+            }
+            self.cache(run)?;
+            let keys = self.store.keys(&run.project);
+            fs::create_dir_all(keys.parent().expect("the keys folder"))?;
+            Ok(Step {
+                argv: Step::shell(&job.validate),
+                cwd: source,
+                base_env: BaseEnv::Empty,
+                env: base_env(config, &dir)?,
+                timeout: job.timeout,
+                stdout: Some(dir.join("validate/steps.txt")),
+                stderr: Some(dir.join("validate/log")),
+            })
+        })();
+        self.launch(run, StepName::Validate, &dir.join("validate"), step);
+    }
+
+    /// The (project, job, branch) cache, made on first use: a new branch's starts
+    /// as a copy-on-write clone of main's, or empty if the filesystem cannot clone
+    /// (never a hard link: `targets` appends to its metadata in place). Main is
+    /// not running: real runs of a project are serialized.
+    fn cache(&self, run: &Run) -> io::Result<PathBuf> {
+        let cache = self.store.cache(&run.project, &run.job, &run.branch);
+        if cache.exists() {
+            return Ok(cache);
+        }
+        fs::create_dir_all(cache.parent().expect("the job's caches"))?;
+        let main = self.store.cache(&run.project, &run.job, MAIN);
+        if run.branch != MAIN && main.is_dir() {
+            let flag = if cfg!(target_os = "macos") {
+                "-c"
+            } else {
+                "--reflink=always"
+            };
+            let cloned = Command::new("cp")
+                .args([flag, "-R"])
+                .arg(&main)
+                .arg(&cache)
+                .stdin(Stdio::null())
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .status()
+                .is_ok_and(|s| s.success());
+            if cloned {
+                return Ok(cache);
+            }
+            fsx::remove(&cache)?;
+        }
+        fs::create_dir(&cache)?;
+        Ok(cache)
+    }
+
+    fn start_job(&self, run: &mut Run, config: &Config) {
+        let dir = self.store.run_dir(run.id);
+        let repo = self.store.repo(&run.project);
+        let step = (|| -> io::Result<Step> {
+            let runner = runner_toml(&repo, run.commit.as_deref().unwrap_or_default())
+                .ok_or_else(|| io::Error::other("runner.toml is gone"))?;
+            let job: &Job = runner
+                .jobs
+                .get(&run.job)
+                .ok_or_else(|| io::Error::other("the job is gone"))?;
+            fs::create_dir(dir.join("job"))?;
+            let mut env = base_env(config, &dir)?;
+            env.extend([
+                ("REGMETA_DATA".to_owned(), utf8(&dir.join("data"))?),
+                ("REGMETA_OUTPUT".to_owned(), utf8(&dir.join("staging"))?),
+                ("REGMETA_CACHE".to_owned(), utf8(&self.cache(run)?)?),
+                (
+                    "REGMETA_KEYS".to_owned(),
+                    utf8(&self.store.keys(&run.project))?,
+                ),
+            ]);
+            let log = Some(dir.join("job/log"));
+            Ok(Step {
+                argv: Step::shell(&job.run),
+                cwd: dir.join("source"),
+                base_env: BaseEnv::Empty,
+                env,
+                timeout: job.timeout,
+                stdout: log.clone(),
+                stderr: log,
+            })
+        })();
+        self.launch(run, StepName::Job, &dir.join("job"), step);
+    }
+
+    /// The gate into a fresh `gate-<n>` folder, after the binary's pin is checked.
+    fn start_gate(&self, run: &mut Run, config: &Config) {
+        let binary = match fs::read(&config.gate.binary) {
+            Ok(bytes) => sha256_hex(&bytes),
+            Err(e) => return Self::fail(run, "the gate binary", &e),
+        };
+        if run.gate.as_ref().map(|g| &g.binary_sha256) != Some(&binary)
+            || binary != config.gate.sha256
+        {
+            return Self::fail(run, "the gate binary", &"not the pinned one");
+        }
+        run.gate_attempts += 1;
+        let dir = self.store.run_dir(run.id);
+        let gate_dir = dir.join(format!("gate-{}", run.gate_attempts));
+        let step = (|| -> io::Result<Step> {
+            fs::create_dir_all(gate_dir.join("step"))?;
+            let log = Some(gate_dir.join("step/log"));
+            Ok(Step {
+                argv: gate::argv(&Check {
+                    gate: &config.gate.binary,
+                    staging: &dir.join("staging"),
+                    output: &gate_dir.join("export"),
+                    schema: &dir.join("pins/schema.json"),
+                    policy: &dir.join("pins/policy.json"),
+                })?,
+                cwd: gate_dir.clone(),
+                base_env: BaseEnv::Empty,
+                env: vec![("PATH".to_owned(), config.path.clone())],
+                timeout: gate::TIMEOUT,
+                stdout: log.clone(),
+                stderr: log,
+            })
+        })();
+        self.launch(run, StepName::Gate, &gate_dir.join("step"), step);
+    }
+
+    /// Seals a pass (DESIGN.md, "Sealing"): the receipt's SHA-256, the receipt
+    /// checked against the pins, exactly the files it lists copied and checked
+    /// into `sealed/`, and the gate-time review kept beside it, all read-only.
+    /// Each file's bytes are read once: the bytes hashed are the bytes kept.
+    fn seal(&self, run: &Run, config: &Config) -> Result<Sealed, String> {
+        let dir = self.store.run_dir(run.id);
+        let gate_dir = dir.join(format!("gate-{}", run.gate_attempts));
+        let export = gate_dir.join("export");
+        let read = |path: &Path| fs::read(path).map_err(|e| format!("{}: {e}", path.display()));
+        let receipt_bytes = read(&export.join(RECEIPT))?;
+        let receipt: Receipt =
+            serde_json::from_slice(&receipt_bytes).map_err(|e| format!("the receipt: {e}"))?;
+        let record = run.gate.as_ref().ok_or("no gate record")?;
+        if receipt.gate.version != config.gate.version
+            || receipt.schema.sha256 != record.schema_sha256
+            || receipt.policy.sha256 != record.policy_sha256
+        {
+            return Err("the receipt does not name the pinned gate, schema and policy".into());
+        }
+        let sealed = dir.join("sealed");
+        fsx::remove(&sealed).map_err(|e| e.to_string())?;
+        fs::create_dir(&sealed).map_err(|e| e.to_string())?;
+        for file in &receipt.files {
+            let plain = Path::new(&file.name).file_name() == Some(file.name.as_ref());
+            if !plain || file.name == RECEIPT {
+                return Err(format!("the receipt lists {:?}", file.name));
+            }
+            let bytes = read(&export.join(&file.name))?;
+            if sha256_hex(&bytes) != file.sha256 {
+                return Err(format!("{} is not the file the receipt lists", file.name));
+            }
+            fs::write(sealed.join(&file.name), &bytes).map_err(|e| e.to_string())?;
+        }
+        fs::write(sealed.join(RECEIPT), &receipt_bytes).map_err(|e| e.to_string())?;
+        let review_bytes = read(&gate_dir.join(".diagnostics").join(REVIEW))?;
+        let review = dir.join(SEALED_REVIEW);
+        fsx::remove(&review).map_err(|e| e.to_string())?;
+        fs::write(&review, &review_bytes).map_err(|e| e.to_string())?;
+        fsx::read_only(&sealed).map_err(|e| e.to_string())?;
+        fsx::read_only(&review).map_err(|e| e.to_string())?;
+        Ok(Sealed {
+            receipt_sha256: sha256_hex(&receipt_bytes),
+            review_sha256: sha256_hex(&review_bytes),
+        })
+    }
+}
+
+/// The gate's receipt and review file names.
+const RECEIPT: &str = "receipt.json";
+const REVIEW: &str = "export_gate_review.json";
+/// The sealed gate-time review, beside `sealed/`, never in it.
+const SEALED_REVIEW: &str = "gate-review.json";
+
+/// The receipt fields sealing reads; the gate owns the format.
+#[derive(Deserialize)]
+struct Receipt {
+    gate: ReceiptGate,
+    schema: ReceiptPin,
+    policy: ReceiptPin,
+    files: Vec<ReceiptFile>,
+}
+
+#[derive(Deserialize)]
+struct ReceiptGate {
+    version: String,
+}
+
+#[derive(Deserialize)]
+struct ReceiptPin {
+    sha256: String,
+}
+
+#[derive(Deserialize)]
+struct ReceiptFile {
+    name: String,
+    sha256: String,
+}
+
+/// The commit's `runner.toml`, if it has a valid one.
+fn runner_toml(repo: &Path, commit: &str) -> Option<RunnerToml> {
+    let bytes = repo::show(repo, commit, RUNNER_TOML)?;
+    RunnerToml::parse(std::str::from_utf8(&bytes).ok()?).ok()
+}
+
+/// The server's schema and policy bytes, if they are the files `[gate]` names.
+fn gate_files(
+    runner: &RunnerToml,
+    server: &crate::config::Project,
+) -> Result<(Vec<u8>, Vec<u8>), String> {
+    Ok((
+        pinned(&server.schema, &runner.gate.schema)?,
+        pinned(&server.policy, &runner.gate.policy)?,
+    ))
+}
+
+/// A step's scrubbed environment (DESIGN.md, "The process backend has no
+/// isolation"): the config's `PATH`, the runner's locale, and `HOME` and `TMPDIR`
+/// in the run's scratch folders.
+fn base_env(config: &Config, dir: &Path) -> io::Result<Vec<(String, String)>> {
+    let mut env = vec![
+        ("PATH".to_owned(), config.path.clone()),
+        ("HOME".to_owned(), utf8(&dir.join("home"))?),
+        ("TMPDIR".to_owned(), utf8(&dir.join("tmp"))?),
+    ];
+    env.extend(std::env::vars().filter(|(k, _)| k == "LANG" || k.starts_with("LC_")));
+    Ok(env)
+}

@@ -1,0 +1,281 @@
+//! The runner's state on disk (DESIGN.md, "Retention"): plain files under the
+//! state folder, one JSON record per run written through a rename, read by scanning
+//! at start (`simplify:` an index, SQLite say, once a server holds thousands of
+//! runs).
+//!
+//! ```text
+//! <state>/lock                  held by the one runner on this state
+//! <state>/token                 the human socket's token, 0600
+//! <state>/sockets/              the sockets, 0700
+//! <state>/repos/<project>.git   one bare repository per project
+//! <state>/hooks/                the repositories' hooks (`core.hooksPath`)
+//! <state>/runs/<id>/run.json    a run's record, beside its folders
+//! <state>/caches/<project>/<job>/<branch>/
+//! <state>/keys/<project>/keys/cell_keys.csv
+//! ```
+
+use std::collections::BTreeMap;
+use std::fmt::Write as _;
+use std::fs;
+use std::io::{self, Read as _, Write as _};
+use std::os::unix::fs::{DirBuilderExt as _, OpenOptionsExt as _};
+use std::path::{Path, PathBuf};
+use std::time::{SystemTime, UNIX_EPOCH};
+
+use serde::{Deserialize, Serialize};
+
+use crate::fsx::write_atomic;
+use crate::status::Status;
+
+const RECORD: &str = "run.json";
+
+/// Who may do what comes from the socket a request arrives on.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Role {
+    Human,
+    Agent,
+}
+
+impl Role {
+    #[must_use]
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Role::Human => "human",
+            Role::Agent => "agent",
+        }
+    }
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Submitter {
+    pub role: Role,
+    /// The connecting account (the socket's peer).
+    pub user: String,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Change {
+    pub status: Status,
+    /// Unix seconds.
+    pub at: u64,
+}
+
+/// The step a running run is in.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum StepName {
+    Validate,
+    Job,
+    Gate,
+}
+
+/// What the gate ran with: the pinned binary and the server's files.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct GateRecord {
+    pub version: String,
+    pub binary_sha256: String,
+    pub schema_sha256: String,
+    pub policy_sha256: String,
+}
+
+/// The sealed export's digests ("Sealing").
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Sealed {
+    pub receipt_sha256: String,
+    pub review_sha256: String,
+}
+
+/// A run's record.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Run {
+    pub id: u64,
+    pub project: String,
+    pub job: String,
+    pub branch: String,
+    /// The branch's commit at submission; `None` when it did not resolve.
+    pub commit: Option<String>,
+    pub submitter: Submitter,
+    pub status: Status,
+    /// Every status the run has had, the first at submission.
+    pub history: Vec<Change>,
+    /// The job's claim on the budget (zero when no job was found).
+    pub cpus: u32,
+    pub memory: u64,
+    pub cancel_requested: bool,
+    pub step: Option<StepName>,
+    /// Gate runs so far; each writes a fresh `gate-<n>` folder.
+    pub gate_attempts: u32,
+    pub gate: Option<GateRecord>,
+    pub sealed: Option<Sealed>,
+}
+
+impl Run {
+    /// Moves the run to `status`, recording the change.
+    pub fn set(&mut self, status: Status) {
+        self.status = status;
+        self.history.push(Change { status, at: now() });
+    }
+}
+
+/// Unix seconds.
+#[must_use]
+pub fn now() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs())
+}
+
+pub struct Store {
+    pub root: PathBuf,
+}
+
+impl Store {
+    /// The state folder at `root`, its folders made if missing.
+    ///
+    /// # Errors
+    /// When a folder cannot be made.
+    pub fn open(root: &Path) -> io::Result<Store> {
+        let mut private = fs::DirBuilder::new();
+        private.recursive(true).mode(0o700);
+        private.create(root)?;
+        for dir in ["sockets", "repos", "hooks", "runs", "caches", "keys"] {
+            private.create(root.join(dir))?;
+        }
+        Ok(Store {
+            root: root.to_owned(),
+        })
+    }
+
+    /// Takes the state folder for this process: an exclusive lock on `<state>/lock`,
+    /// held while the returned file is open. A second runner on the same state
+    /// would schedule from its own copy of the runs.
+    ///
+    /// # Errors
+    /// When another process holds it, or the lock file cannot be opened.
+    pub fn own(&self) -> io::Result<fs::File> {
+        let path = self.root.join("lock");
+        let file = fs::OpenOptions::new()
+            .create(true)
+            .truncate(false)
+            .write(true)
+            .mode(0o600)
+            .open(&path)?;
+        file.try_lock().map_err(|_| {
+            io::Error::other(format!(
+                "another reg-run serve holds {}",
+                self.root.display()
+            ))
+        })?;
+        Ok(file)
+    }
+
+    #[must_use]
+    pub fn sockets(&self) -> PathBuf {
+        self.root.join("sockets")
+    }
+
+    #[must_use]
+    pub fn repos(&self) -> PathBuf {
+        self.root.join("repos")
+    }
+
+    #[must_use]
+    pub fn repo(&self, project: &str) -> PathBuf {
+        self.repos().join(format!("{project}.git"))
+    }
+
+    #[must_use]
+    pub fn hooks(&self) -> PathBuf {
+        self.root.join("hooks")
+    }
+
+    #[must_use]
+    pub fn run_dir(&self, id: u64) -> PathBuf {
+        self.root.join("runs").join(id.to_string())
+    }
+
+    /// The cache of (project, job, branch); a branch name is spelled with every
+    /// byte but `[A-Za-z0-9._-]` as `%XX`, so it is one folder.
+    #[must_use]
+    pub fn cache(&self, project: &str, job: &str, branch: &str) -> PathBuf {
+        let mut name = String::new();
+        for b in branch.bytes() {
+            if b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'-') {
+                name.push(char::from(b));
+            } else {
+                let _ = write!(name, "%{b:02X}");
+            }
+        }
+        self.root.join("caches").join(project).join(job).join(name)
+    }
+
+    /// The project's cell-key file, `$REGMETA_KEYS`, in the template's layout
+    /// (DESIGN.md, "Cell keys").
+    #[must_use]
+    pub fn keys(&self, project: &str) -> PathBuf {
+        self.root
+            .join("keys")
+            .join(project)
+            .join("keys/cell_keys.csv")
+    }
+
+    /// The human socket's token, made at the first start: 32 random bytes as
+    /// hex, in a file only the runner's account reads.
+    ///
+    /// # Errors
+    /// When it cannot be read or made.
+    pub fn token(&self) -> io::Result<String> {
+        let path = self.root.join("token");
+        match fs::read_to_string(&path) {
+            Ok(token) => return Ok(token.trim().to_owned()),
+            Err(e) if e.kind() != io::ErrorKind::NotFound => return Err(e),
+            Err(_) => {}
+        }
+        let mut bytes = [0u8; 32];
+        fs::File::open("/dev/urandom")?.read_exact(&mut bytes)?;
+        let token = reg_core::hex(&bytes);
+        let mut file = fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .mode(0o600)
+            .open(&path)?;
+        file.write_all(token.as_bytes())?;
+        Ok(token)
+    }
+
+    /// Every run's record, by id.
+    ///
+    /// # Errors
+    /// When the runs folder or a record cannot be read.
+    pub fn load_runs(&self) -> io::Result<BTreeMap<u64, Run>> {
+        let mut runs = BTreeMap::new();
+        for entry in fs::read_dir(self.root.join("runs"))? {
+            let path = entry?.path().join(RECORD);
+            let bytes = match fs::read(&path) {
+                Err(e) if e.kind() == io::ErrorKind::NotFound => continue,
+                other => other?,
+            };
+            let run: Run = serde_json::from_slice(&bytes)
+                .map_err(|e| io::Error::other(format!("{}: {e}", path.display())))?;
+            runs.insert(run.id, run);
+        }
+        Ok(runs)
+    }
+
+    /// Writes a run's record.
+    ///
+    /// # Errors
+    /// When it cannot be written.
+    pub fn save(&self, run: &Run) -> io::Result<()> {
+        let dir = self.run_dir(run.id);
+        fs::create_dir_all(&dir)?;
+        let bytes = serde_json::to_vec_pretty(run).map_err(io::Error::other)?;
+        write_atomic(&dir.join(RECORD), &bytes)
+    }
+}

@@ -72,3 +72,56 @@ impl fmt::Display for Status {
         f.write_str(code)
     }
 }
+
+impl std::str::FromStr for Status {
+    type Err = String;
+
+    fn from_str(s: &str) -> Result<Self, String> {
+        ALL.iter()
+            .copied()
+            .find(|status| status.to_string() == s)
+            .ok_or_else(|| format!("not a status code: {s:?}"))
+    }
+}
+
+/// Every status, for parsing by the one spelling `Display` gives.
+const ALL: [Status; 24] = [
+    Status::Queued,
+    Status::AwaitingStartApproval,
+    Status::Running,
+    Status::RefNotFound,
+    Status::JobNotFound,
+    Status::EnvMissing,
+    Status::GateConfigMismatch,
+    Status::PipelineInvalid,
+    Status::StartRejected,
+    Status::Cancelled,
+    Status::CodeError,
+    Status::Timeout,
+    Status::OutOfMemory,
+    Status::GateRefused(Refusal::Setup),
+    Status::GateRefused(Refusal::Inventory),
+    Status::GateRefused(Refusal::Structure),
+    Status::GateRefused(Refusal::Disclosure),
+    Status::GateRefused(Refusal::Backstop),
+    Status::AwaitingReview,
+    Status::Approved,
+    Status::Rejected,
+    Status::Expired,
+    Status::Interrupted,
+    Status::RunnerError,
+];
+
+impl serde::Serialize for Status {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        s.collect_str(self)
+    }
+}
+
+impl<'de> serde::Deserialize<'de> for Status {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        String::deserialize(d)?
+            .parse()
+            .map_err(serde::de::Error::custom)
+    }
+}
