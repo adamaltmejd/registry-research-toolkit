@@ -47,6 +47,9 @@ export_gate <- local({
   # The size caps (maintainer, 2026-11-04), the Rust gate's: a staging file and
   # its rewrite are at most 8 MiB, a staging file at most 100,000 rows.
   MAX_FILE_BYTES <- 8 * 1024 * 1024
+  # A receipt or review lists row numbers, so it may grow past the files' cap;
+  # the Rust gate's MAX_RECORD_BYTES.
+  MAX_RECORD_BYTES <- 64 * 1024 * 1024
   MAX_ROWS <- 100000
   # Schema type -> the Arrow types a Parquet column of that type may have.
   TYPES <- list(
@@ -511,11 +514,11 @@ export_gate <- local({
   }
 
   # A file's bytes, at most the byte cap plus one, or NULL if unreadable.
-  read_capped <- function(path) {
+  read_capped <- function(path, cap = MAX_FILE_BYTES) {
     quiet({
       con <- file(path, "rb")
       on.exit(close(con))
-      readBin(con, "raw", n = MAX_FILE_BYTES + 1)
+      readBin(con, "raw", n = cap + 1)
     })
   }
 
@@ -759,7 +762,7 @@ export_gate <- local({
         compare("greater", clusters$cast(arrow::int64()), n$cast(arrow::int64()))
       if (any(bad, na.rm = TRUE)) add("design_invalid", "clusters")
     }
-    inference <- model_column(cand, "inference", role = "dimension")
+    inference <- model_column(cand, "inference", role = "dimension", type = "string")
     if (!is.null(inference)) {
       kind <- as.vector(inference)
       supplied <- Filter(Negate(is.null), lapply(SUPPLIED, function(s) {
@@ -1114,6 +1117,10 @@ export_gate <- local({
     }
     written <- lapply(written, function(w) w[c("name", "sha256", "suppressed")])
     write_json(receipt(schema, policy, written), file.path(fresh, RECEIPT))
+    # So a receipt the gate writes is one it can read back.
+    if (file.size(file.path(fresh, RECEIPT)) > MAX_RECORD_BYTES) {
+      refuse("structure", list(finding("too_large", RECEIPT)))
+    }
     # file.rename() warns on failure; the failure is the refusal.
     if (!suppressWarnings(file.rename(fresh, output))) {
       refuse("setup", list(finding("move_failed")))
@@ -1416,8 +1423,8 @@ export_gate <- local({
     ) {
       return(NULL)
     }
-    bytes <- read_capped(file.path(folder, RECEIPT))
-    if (is.null(bytes) || length(bytes) > MAX_FILE_BYTES) {
+    bytes <- read_capped(file.path(folder, RECEIPT), MAX_RECORD_BYTES)
+    if (is.null(bytes) || length(bytes) > MAX_RECORD_BYTES) {
       return(NULL)
     }
     if (sha256(bytes) != receipt) {

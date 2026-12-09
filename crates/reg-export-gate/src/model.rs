@@ -58,9 +58,12 @@ impl<'a> Model<'a> {
             .flatten()
     }
 
-    /// The `inference` dimension's cells.
+    /// The `inference` dimension's cells, if it is a string dimension.
     pub(crate) fn strings(&self, name: &str) -> Option<Vec<Option<&'a str>>> {
-        self.array(name, Role::Dimension).map(strings)
+        let col = self.cand.spec.column(name)?;
+        (col.ty == crate::ColumnType::String)
+            .then(|| self.array(name, Role::Dimension).map(strings))
+            .flatten()
     }
 
     /// The truth a statistic rests on, per row.

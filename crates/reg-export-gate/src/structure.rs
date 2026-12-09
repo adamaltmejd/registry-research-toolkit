@@ -96,10 +96,27 @@ fn open(path: &Path) -> std::io::Result<std::fs::File> {
     OpenOptions::new().read(true).open(path)
 }
 
+/// The largest receipt or review the gate writes or reads back. They list row
+/// numbers (suppressions, flags, new rows), so they grow past the data files' cap:
+/// 100,000 rows with every cell of a few columns suppressed is over 8 MiB.
+/// simplify: one fixed cap, about 4 million row entries; a schema with that many
+/// suppressible cells per file gets `too_large` on its receipt, and the cap moves
+/// if a project needs it.
+pub const MAX_RECORD_BYTES: u64 = 64 * 1024 * 1024;
+
+/// A staging or export data file's bytes ([`read_capped`] under the file cap).
+pub(crate) fn read(path: &Path) -> Outcome<Vec<u8>> {
+    read_capped(path, MAX_FILE_BYTES)
+}
+
+/// A receipt's or review's bytes ([`read_capped`] under the record cap).
+pub(crate) fn read_record(path: &Path) -> Outcome<Vec<u8>> {
+    read_capped(path, MAX_RECORD_BYTES)
+}
+
 /// The file's bytes, read once from one handle checked to be a regular file,
 /// and never more than the cap plus one byte.
-pub(crate) fn read(path: &Path) -> Outcome<Vec<u8>> {
-    let cap = MAX_FILE_BYTES;
+fn read_capped(path: &Path, cap: u64) -> Outcome<Vec<u8>> {
     let Ok(file) = open(path) else {
         return Outcome::Unreadable;
     };
@@ -268,8 +285,8 @@ pub(crate) fn check(
 }
 
 /// A folder's entries, each read once as staging files are (never through a
-/// link, under the byte cap), or `None` unless `folder` is a real folder
-/// holding exactly `names`, all regular files.
+/// link, under the byte cap; the receipt under the record cap), or `None` unless
+/// `folder` is a real folder holding exactly `names`, all regular files.
 pub(crate) fn read_folder(
     folder: &Path,
     names: &[&str],
@@ -284,7 +301,12 @@ pub(crate) fn read_folder(
         if !entry.file_type().ok()?.is_file() || !names.contains(&name.as_str()) {
             return None;
         }
-        let bytes = read(&folder.join(&name));
+        let path = folder.join(&name);
+        let bytes = if name == crate::RECEIPT {
+            read_record(&path)
+        } else {
+            read(&path)
+        };
         files.insert(name, bytes);
     }
     (files.len() == names.len()).then_some(files)

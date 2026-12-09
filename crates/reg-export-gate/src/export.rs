@@ -17,7 +17,7 @@ use serde_json::Value;
 use reg_core::sha256_hex;
 
 use crate::disclosure::{Published, Suppressed};
-use crate::structure::MAX_FILE_BYTES;
+use crate::structure::{MAX_FILE_BYTES, MAX_RECORD_BYTES};
 use crate::{Code, ColumnType, Finding, Policy, RECEIPT, Refusal, Schema, VERSION};
 
 const RECEIPT_FORMAT: &str = "reg-export-gate/receipt";
@@ -133,7 +133,7 @@ fn write_new(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
 /// The data file names a gate receipt lists, or `None` if `path` is not one.
 fn receipt_files(path: &Path) -> Option<Vec<String>> {
     // Opened as staging files are: never through a link, never blocking.
-    let crate::structure::Outcome::Ok(bytes) = crate::structure::read(path) else {
+    let crate::structure::Outcome::Ok(bytes) = crate::structure::read_record(path) else {
         return None;
     };
     let doc: Value = serde_json::from_slice(&bytes).ok()?;
@@ -337,7 +337,15 @@ pub(crate) fn rewritten(
         },
         files,
     };
-    out.push((RECEIPT.to_owned(), json_bytes(&receipt)));
+    let receipt = json_bytes(&receipt);
+    // So a receipt the gate writes is one it, and the runner, can read back.
+    if receipt.len() as u64 > MAX_RECORD_BYTES {
+        return Err(Refusal {
+            code: Code::Structure,
+            findings: vec![Finding::file("too_large", RECEIPT)],
+        });
+    }
+    out.push((RECEIPT.to_owned(), receipt));
     Ok(out)
 }
 

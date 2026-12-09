@@ -300,7 +300,7 @@ fn verify(folder: &Path, receipt: &str) -> Option<(Value, HashMap<String, Vec<u8
     // Rebuilt from its components: `link/` would make the OS follow a link.
     let folder: PathBuf = folder.components().collect();
     let folder = folder.as_path();
-    let Outcome::Ok(bytes) = structure::read(&folder.join(RECEIPT)) else {
+    let Outcome::Ok(bytes) = structure::read_record(&folder.join(RECEIPT)) else {
         return None;
     };
     // The hash first: nothing the receipt says is read before it is the one
@@ -426,7 +426,7 @@ fn delivery() -> Refusal {
 /// The gate-time review's flags by file name and row, if it is a gate review
 /// naming the export `receipt`.
 fn read_flags(path: &Path, receipt: &str) -> Option<HashMap<String, HashMap<u64, String>>> {
-    let Outcome::Ok(bytes) = structure::read(path) else {
+    let Outcome::Ok(bytes) = structure::read_record(path) else {
         return None;
     };
     let doc: Value = serde_json::from_slice(&bytes).ok()?;

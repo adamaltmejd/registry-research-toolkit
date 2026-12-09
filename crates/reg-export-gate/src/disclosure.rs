@@ -247,6 +247,10 @@ impl Pass<'_> {
             .and_then(|c| self.counts.get(c.name.as_str()))
             .cloned();
         let two_d = 2 * i128::from(d);
+        let supplied: Vec<&str> = model::SUPPLIED
+            .into_iter()
+            .filter(|name| m.doubles(name).is_some())
+            .collect();
         for (row, g) in clusters.iter().enumerate() {
             let Some(g) = g.map(i128::from) else {
                 continue;
@@ -256,10 +260,8 @@ impl Pass<'_> {
                 self.suppress(model::CLUSTERS, row, "cluster_count_too_small");
             }
             if self.suppressed(model::CLUSTERS, row) {
-                for name in model::SUPPLIED {
-                    if m.doubles(name).is_some() {
-                        self.suppress(name, row, "cluster_count_too_small");
-                    }
+                for name in &supplied {
+                    self.suppress(name, row, "cluster_count_too_small");
                 }
             }
         }

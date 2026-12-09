@@ -18,7 +18,7 @@ pub use review::{Baseline, render};
 pub use schema::{
     Bound, CellKey, Column, ColumnType, File, Policy, PtableRow, Role, Schema, SchemaRef,
 };
-pub use structure::{MAX_DECODED_BYTES, MAX_FILE_BYTES, MAX_ROWS};
+pub use structure::{MAX_DECODED_BYTES, MAX_FILE_BYTES, MAX_RECORD_BYTES, MAX_ROWS};
 
 /// The receipt's reserved name: never a data file, never in staging.
 pub const RECEIPT: &str = "receipt.json";

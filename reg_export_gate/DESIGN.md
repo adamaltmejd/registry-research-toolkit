@@ -1004,7 +1004,11 @@ version. Files are listed in schema order, and each file's `suppressed` by colum
 schema order, then rule; rows are 1-based row numbers of the file, ascending. There is
 no timestamp, so a rerun over the same data under the same gate version (for R, the same
 arrow release) writes the same receipt. Hashes are of the file bytes the gate wrote; the
-schema and policy hashes are of the JSON files as read.
+schema and policy hashes are of the JSON files as read. A receipt lists row numbers, so
+it can grow past the data files' 8 MiB: both gates write and read back a receipt, and
+the binary its gate-time review, up to 64 MiB, and a receipt over that is `too_large`
+(structure) on `receipt.json`, so the gate never writes one it or the runner cannot
+read.
 
 Reports, logs and diagnostics go in a `.diagnostics/` folder beside the output folder
 and are never exported. The gate writes one, `.diagnostics/export_gate_report.json`: the
