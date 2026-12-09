@@ -1,0 +1,49 @@
+# `reg-run local` cases: a synthetic project's job → the status the server would give
+# (crates/reg-run/DESIGN.md, "Status codes" and "A run, start to end"). Each project
+# has `fixture/`, a committed copy of the gate corpus's `pass-aggregates` candidate,
+# an untracked `untracked.txt` and an ignored `ignored.txt`, and pins its gate files.
+# `fails_if` names the regression the case catches.
+#
+# Fields: `run`, `validate` (default `echo main`), `timeout` (default `1m`),
+# `schema_sha256` (overrides the computed pin), `expect`.
+
+[[case]]
+name = "late-writer-in-group-reaches-gate"
+fails_if = "the job ends when its leader exits, not when its process group is empty (the gate sees empty staging: gate_refused:inventory); or the snapshot is not the files git would commit (code_error)"
+run = '''test -f untracked.txt && test ! -e ignored.txt || exit 3
+(sleep 1; cp fixture/*.parquet "$REGMETA_OUTPUT"/) &
+exit 0'''
+expect = "awaiting_review"
+
+[[case]]
+name = "gate-refusal-maps-to-category"
+fails_if = "the gate's exit status is not mapped to its refusal category (inventory is exit 11)"
+run = '''cp fixture/*.parquet "$REGMETA_OUTPUT"/ && touch "$REGMETA_OUTPUT"/extra.txt'''
+expect = "gate_refused:inventory"
+
+[[case]]
+name = "job-writing-its-source-fails"
+fails_if = "the snapshot is writable, so a job that writes into its own source passes here but not on the server"
+run = '''echo x > written.txt && cp fixture/*.parquet "$REGMETA_OUTPUT"/'''
+expect = "code_error"
+
+[[case]]
+name = "timeout-stops-the-job"
+fails_if = "the job's timeout is not enforced"
+run = "sleep 60"
+timeout = "1s"
+expect = "timeout"
+
+[[case]]
+name = "validate-sees-no-data"
+fails_if = "validate gets the job's REGMETA_* variables (or the caller's), so it exits 0 and the run passes; or a failing validate is not pipeline_invalid"
+validate = '''test -n "$REGMETA_DATA$REGMETA_OUTPUT$REGMETA_CACHE$REGMETA_KEYS$REGMETA_MOCK"'''
+run = '''cp fixture/*.parquet "$REGMETA_OUTPUT"/'''
+expect = "pipeline_invalid"
+
+[[case]]
+name = "schema-not-the-pinned-one"
+fails_if = "the schema file is not checked against runner.toml's pin before the job"
+schema_sha256 = "0000000000000000000000000000000000000000000000000000000000000000"
+run = '''cp fixture/*.parquet "$REGMETA_OUTPUT"/'''
+expect = "gate_config_mismatch"

@@ -13,8 +13,10 @@ validation, and project authoring. `ARCHITECTURE.md` has the cross-package desig
   `reg-catalog` (the catalog reader and its operations), `reg-meta` (the server:
   `reg-meta serve` for the HTTP API and `/mcp`),
   `reg-core-wasm` (`reg-core` for the SPA), `reg-mock` (local mock data,
-  the `reg-mock` binary), and the catalog builder: `reg-frame`, `reg-readers`, `reg-resolve`
-  and `reg-build`, with its reader config, curation and id ledgers under `curation/`.
+  the `reg-mock` binary), `reg-run` (the runner for private research servers, and
+  `reg-run local`, its mock run; being built), and the catalog builder: `reg-frame`,
+  `reg-readers`, `reg-resolve` and `reg-build`, with its reader config, curation and id
+  ledgers under `curation/`.
   `xtask` is repository and release tooling (`cargo xtask gh-issue`,
   `release-base-reuse`, `gen-case-folding`, `search-eval`) and the repo-policy lints; it
   is not released.

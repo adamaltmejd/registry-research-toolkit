@@ -1,0 +1,36 @@
+[package]
+name = "reg-run"
+version = "0.0.0"
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+# Signals to a job's process group (the workspace forbids unsafe, so not libc).
+nix = { version = "0.32.0", default-features = false, features = ["signal"] }
+reg-core = { path = "../reg-core" }
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+# SIGINT and SIGTERM for `reg-run local`: the job sits in its own process group, out
+# of reach of the terminal's Ctrl-C, so the runner forwards a cancel to it.
+tokio = { version = "1.54.1", features = ["rt", "signal"] }
+toml = "1.1.8"
+
+# The runner suite (DESIGN.md, "Tests"): a real git repository, the job as a real
+# subprocess and the real gate. `test = false`: `cargo test --workspace` would test a
+# stale `target/debug/reg-export-gate`, and the suite has its own tier.
+# `scripts/gate.sh rust` builds the workspace, then runs it by name (`--test runner`).
+[[test]]
+name = "runner"
+path = "tests/runner/main.rs"
+test = false
+
+[dev-dependencies]
+# The gate's case-corpus materializer, included from its tests (tests/runner/main.rs).
+arrow-array = "60.1.0"
+arrow-schema = "60.1.0"
+parquet = { version = "60.1.0", default-features = false, features = ["arrow", "snap"] }
+# `binary()`: the workspace's `reg-export-gate` beside the test executable.
+reg-conformance = { path = "../reg-conformance" }
+
+[lints]
+workspace = true
