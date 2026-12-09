@@ -274,7 +274,7 @@ instructions come from `/api/context`, never from code.
   | Check                                                             | draft check, catalog check             |
   | Years not available                                               | period adjustments, clips              |
   | Delivered as                                                      | delivered table, era                   |
-  | Has warnings, Has problems, Can't download yet                    | warnings, errors, order blocked        |
+  | Has warnings, Has problems                                        | warnings, errors, order blocked        |
   | (nothing: a ready project shows no verdict)                       | valid, ready                           |
   | Check did not run                                                 | check failed, error, unchecked         |
   | Database                                                          | linkage space, schema, category        |
@@ -1229,16 +1229,16 @@ grow new visual language meanwhile.
   `border` hairline and `rounded.sm`, the search field's box, with no leading bar
   (#2407, maintainer decisions 2026-11-11). The name is `h3`, the counts `mono` ("1
   table, 2 columns"). The verdict is the project page's, in the same words (see Project
-  page), and leads with its glyph: "▲ Has warnings" in `warn`, "✕ Has problems" or "✕
-  Can't download yet" in `err`; not yet checked or in flight it is a plain `text-muted`
+  page), and leads with its glyph: "▲ Has warnings" in `warn`, "✕ Has problems" in `err`
+  (a file that fails the structure check, or a project the catalog refuses to order;
+  maintainer, 2026-12-09: one word for both, and project_data.json stays downloadable); not yet checked or in flight it is a plain `text-muted`
   "Checking" with no glyph; a draft with no tables yet is the same plain "Empty", never
   an error, since nothing has gone wrong. A check that did not run (a rate limit, the
   network) is the same plain "Check did not run", never "Has problems": it says nothing
   about the project. A database not yet chosen, when nothing else is wrong, is the same
   plain "Choose a database", never an error (maintainer, #2345), and links to /project.
   Its slot is as wide as the widest verdict, so the banner keeps its width while the
-  check runs. A verdict /project explains (Has warnings, Has problems, Can't download
-  yet with their findings, Check did not run with Retry, Choose a database) is a link,
+  check runs. A verdict /project explains (Has warnings, Has problems with their findings, Check did not run with Retry, Choose a database) is a link,
   in its status hue with the link's `accent` rule, to the verdict on /project, which
   takes focus; Checking and Empty stay plain text. A ready project shows no verdict in
   the box (maintainer, #2417, 2026-11-11: "Can we remove the big 'Ready to download'
@@ -1298,9 +1298,10 @@ grow new visual language meanwhile.
   not know shows its own error and leaves the card's other columns their years, and
   adding or removing a column reloads no other (#2232). There is one check and no button
   for it: WASM on every edit, then `order` 350 ms after the last edit WASM accepted. The
-  verdict is one `StatusRow`: "Has warnings" with the count, "Can't download yet" with
-  the count of problems, or "Has problems" for a file that fails the structure check,
-  whose problems are listed in full under it. A ready project shows no verdict, as in
+  verdict is one `StatusRow`: "Has warnings" with the count, or "Has problems" with
+  the count of problems the catalog check found, or for a file that fails the structure
+  check, whose problems are listed in full under it (maintainer, 2026-12-09: one word
+  for both; "Download project_data.json" stays available with problems). A ready project shows no verdict, as in
   the box (maintainer, follow-up to #2417, 2026-11-11: "Drop ready to download also on
   project page"). The row stays as an empty live region and the section takes no
   space, so the next verdict lands in a region the page already had (new rule, proposed

@@ -72,7 +72,7 @@ shot() { ab screenshot --full "$out_dir/$journey.png" >/dev/null || fail "could 
 # (shown for ready or warnings) and no verdict row (a ready project shows none, #2417).
 ready() {
 	see heading "What will be delivered" &&
-		no_tree "Has warnings|Has problems|Can.t download yet|Check did not run|Checking"
+		no_tree "Has warnings|Has problems|Check did not run|Checking"
 }
 
 WEBAPP_PROJECT=$root/conformance/cases/fixtures/webapp-dev/project_data.json
@@ -236,7 +236,7 @@ j_steward() {
 		fill searchbox "Filter variables" Late && wait_text "Late measure" &&
 		press option "Late measure" && wait_url "**/catalog/demo/held/late" &&
 		tree 'image "Late, Late measure, Held reference metadata, 2019–2020' &&
-		open_project "$project" && wait_text "Can't download yet: 1 problem." &&
+		open_project "$project" && wait_text "Has problems: 1 problem." &&
 		press button "Remove Relative identifier, ordinary orderable column from Held reference metadata" &&
 		press button "Remove column" && wait_text "Received_Id" && shot
 }
