@@ -88,14 +88,16 @@ export function ProjectEditor({
       .join(" ") || undefined;
   // A steward with an extract runner makes the order file it reads (#2679): the
   // same server answer as `materialize_order`, its `data` saved as a file. A
-  // project the check refuses does not offer it; the verdict says why. An empty
-  // project, which has no verdict, and a project with no catalog table are
-  // left to the server's refusal, shown under the button.
+  // project the check has not cleared does not offer it, and says why beside
+  // the button, which sits at the end of the page, far from the rows above. A
+  // project with no catalog table is left to the server's refusal, shown above it.
   const verdict = projectVerdict(project, shown, databases !== null);
-  const orderable =
-    !needsName &&
-    !needsDatabase &&
-    ["ready", "warnings", "empty"].includes(verdict);
+  const orderReason = needsName
+    ? "Name the project first."
+    : needsDatabase || verdict === "database"
+      ? "Choose a database first."
+      : ORDER_REASONS[verdict];
+  const orderable = orderReason === null;
   const [orderFile, setOrderFile] = useState<OrderFileState>(null);
   const generateOrder = () => {
     if (!draft || !orderable || orderFile === "busy") return;
@@ -278,12 +280,15 @@ export function ProjectEditor({
                 orderFile.raw === raw && (
                   <OrderFileRefusal refusal={orderFile} raw={raw} />
                 )}
+              {orderReason && (
+                <p id={ORDER_REASON} className={styles.orderReason}>
+                  {orderReason}
+                </p>
+              )}
               <Button
                 isInert={!orderable}
                 isBusy={orderFile === "busy"}
-                aria-describedby={
-                  orderable ? undefined : (reasons ?? VERDICT_ROW)
-                }
+                aria-describedby={orderable ? undefined : ORDER_REASON}
                 onPress={generateOrder}
               >
                 {orderFile === "busy"
@@ -313,8 +318,9 @@ export function ProjectEditor({
           </>
         }
       >
-        Download project_data.json first if you want to keep the current
-        project. Discarding it removes the browser's saved working copy.
+        {needsName ? "Name the project and download" : "Download"}{" "}
+        project_data.json first if you want to keep the current project.
+        Discarding it removes the browser's saved working copy.
       </ConfirmDialog>
     </article>
   );
@@ -324,8 +330,22 @@ export function ProjectEditor({
 const NAME_REASON = "project-name-reason";
 /** The row that says why Download refuses, which the button points at. */
 const DATABASE_REASON = "project-database-reason";
-/** The verdict row, which an inert "Generate order" points at. */
+/** The verdict row. */
 const VERDICT_ROW = "project-verdict";
+/** Why "Generate order" is inert, beside it. */
+const ORDER_REASON = "project-order-reason";
+/** Why "Generate order" waits, by the verdict; `null` where it can be pressed.
+ * A project that needs a name or a database says that first. */
+const ORDER_REASONS: Record<Verdict, string | null> = {
+  ready: null,
+  warnings: null,
+  empty: "Add a table first.",
+  checking: "Checking the project.",
+  unchecked: "The check did not run. Retry it above.",
+  problems: "Fix the problems above first.",
+  blocked: "Fix the problems above first.",
+  database: "Choose a database first.",
+};
 /** `extract_format`'s values in the reader's words. */
 const EXTRACT_FORMATS: { id: ProjectData["extract_format"]; name: string }[] = [
   { id: "parquet", name: "Parquet" },
@@ -362,7 +382,7 @@ type OrderFileState =
   | { issues: ValidationIssue[]; error: null; raw: string | null }
   | { issues: null; error: string; raw: string | null };
 
-/** Why the order file was not made, under the buttons. A finding the check
+/** Why the order was not generated, above "Generate order". A finding the check
  * did not have (the order changed since, or holdings it does not reach) is
  * listed in full, located as under the verdict. */
 function OrderFileRefusal({
@@ -375,17 +395,17 @@ function OrderFileRefusal({
   if (refusal.issues === null)
     return (
       <StatusRow tone="error" live="alert">
-        The order file was not made. {refusal.error}
+        The order was not generated. {refusal.error}
       </StatusRow>
     );
   const problems = refusal.issues.filter((issue) => issue.level === "error");
   return (
     <div className={styles.check}>
       <StatusRow tone="error" live="alert">
-        The order file was not made: {count(problems.length, "problem")}. Fix{" "}
+        The order was not generated: {count(problems.length, "problem")}. Fix{" "}
         {problems.length === 1 ? "it" : "them"}, then generate the order again.
       </StatusRow>
-      <ul className={styles.issues} aria-label="Problems with the order file">
+      <ul className={styles.issues} aria-label="Problems with the order">
         {problems.map((issue) => (
           <LocatedIssue key={issueId(issue)} issue={issue} raw={raw} />
         ))}

@@ -65,6 +65,13 @@
 .order > :not(button) {
   align-self: stretch;
 }
+/* Why Generate order waits: plain and muted, as "Checking" is. */
+.order > .orderReason {
+  align-self: flex-end;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
 .instructions {
   max-width: 60ch;
   margin: 0;

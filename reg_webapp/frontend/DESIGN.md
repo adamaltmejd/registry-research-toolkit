@@ -1265,7 +1265,8 @@ grow new visual language meanwhile.
   change no verdict and get no link.
 - **Project page** (`/project`, maintainer ruling Q1, 2026-11-04): the `h1` "Project"
   with no breadcrumb repeating it, the name field, then "Download project_data.json" and a
-  ghost "Discard", which asks first in a `Dialog`. A new project has no name (maintainer,
+  ghost "Discard", which asks first in a `Dialog` ("Download project_data.json first…", or
+  "Name the project and download project_data.json first…" while it has no name). A new project has no name (maintainer,
   2026-12-09): until it has one, an `info` `StatusRow` above the verdict reads "Name the
   project.", and both downloads are inert and point at it. "Open project_data.json…" is
   offered only with no project open: to open another, the reader discards first
@@ -1325,14 +1326,17 @@ grow new visual language meanwhile.
   the project's name made file-safe (lowercase, accents dropped, every other run of
   characters one hyphen, at most 64 characters, a Windows device name such as `aux` with
   `-order` added: "Long COVID follow-up" is `long-covid-follow-up.json`). It is
-  inert and points at the name or database row, else the verdict row, while the project
-  has no name or no database, or the check refuses the project or has not answered
-  (Checking, Has problems, Can't download yet, Check did not run). Pressed, it reads
+  inert while the project has no name, no database or no table, or the check refuses it
+  or has not answered, and says why in a plain `text-muted` line above it, since the rows
+  that explain it are far up the page: "Name the project first.", "Choose a database
+  first.", "Add a table first.", "Checking the project.", "Fix the problems above
+  first." or "The check did not run. Retry it above." (new rule, proposed by the
+  implementer, from the design review). Pressed, it reads
   "Generating the order…" until the file downloads. A refusal is an `err` `StatusRow`
-  above it: "The order file was not made" with
-  the blocking findings listed in full as under the verdict, or "The order file was not
-  made." and the server's message for any other refusal. What only the order file needs
-  (a name, a catalog table) is left to that message. An answer for a project changed
+  above it: "The order was not generated" with
+  the blocking findings listed in full as under the verdict, or "The order was not
+  generated." and the server's message for any other refusal. A project with only data entered
+  by hand (no catalog table) is left to that message. An answer for a project changed
   since the press is dropped, and a refusal row stays only while the project is the one
   it was made from (new rule, proposed by the implementer). With no project the page is one `EmptyState`,
   "No project yet", with "Create a project" and "Open project_data.json…". Below
