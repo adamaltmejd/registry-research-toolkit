@@ -6,7 +6,7 @@ use std::process::Command;
 use std::time::{Duration, Instant};
 
 use crate::harness::{Server, pushed};
-use crate::support::{Job, scratch};
+use crate::support::{Job, candidate, git, scratch};
 
 /// The agent socket serves no package before approval, and after it exactly the
 /// reviewed bytes: the files of the gate's own export for the run, the gate's own
@@ -122,4 +122,78 @@ fn an_unreviewed_export_expires() {
         .map(|e| e.unwrap().file_name().into_string().unwrap())
         .collect();
     assert_eq!(kept, ["run.json"]);
+}
+
+/// The review page as the gate renders it. The first run of a job (the gate
+/// corpus's passing export) is reviewed in full, with the pipeline's review flags
+/// as pills. Once it is approved, a second run on another branch (the corpus's
+/// `suppress-group-cell-too-small` export) is compared with it, with the gate's
+/// suppressions marked and the approval naming its own receipt. A sealed
+/// gate-time review changed after sealing gives a fixed error and no approval.
+/// Fails if the page loses the flags, the suppressions or the baseline, or offers
+/// an approval on a review that is not the sealed one.
+#[test]
+fn the_review_page_shows_flags_suppressions_and_the_baseline() {
+    let server = Server::start();
+    let dir = pushed(&server, &Job::default());
+    let auth = format!("Authorization: Bearer {}", server.token);
+    let receipt = |id: u64| {
+        let export = server.run_dir(id).join("gate-1/export/receipt.json");
+        reg_core::sha256_hex(fs::read(export).unwrap())
+    };
+    let page = |id: u64| {
+        server
+            .request("GET", &format!("/runs/{id}/review"), &[&auth], "")
+            .1
+    };
+    let first = server.submit("p", "main").1["id"].as_u64().unwrap();
+    assert_eq!(server.settle(first).last().unwrap(), "awaiting_review");
+    let shown = page(first);
+    assert!(shown.contains("class=\"flag"), "no flag pill in\n{shown}");
+    assert!(shown.contains("the review is in full"), "{shown}");
+    let form = "Content-Type: application/x-www-form-urlencoded";
+    let approve = format!("receipt={}", receipt(first));
+    let path = format!("/runs/{first}/approve");
+    assert_eq!(
+        server.request("POST", &path, &[&auth, form], &approve).0,
+        204
+    );
+    // The second export, on a branch of its own.
+    candidate(
+        "suppress-group-cell-too-small",
+        &dir.join("fixture-suppressed"),
+    );
+    let toml = fs::read_to_string(dir.join("runner.toml")).unwrap();
+    fs::write(
+        dir.join("runner.toml"),
+        toml.replace("fixture/", "fixture-suppressed/"),
+    )
+    .unwrap();
+    git(&dir, &["checkout", "-q", "-b", "suppress"]);
+    git(&dir, &["add", "runner.toml", "fixture-suppressed"]);
+    git(&dir, &["commit", "-q", "-m", "suppressed"]);
+    server.push(&dir, "suppress");
+    let second = server.submit("p", "suppress").1["id"].as_u64().unwrap();
+    assert_eq!(server.settle(second).last().unwrap(), "awaiting_review");
+    let shown = page(second);
+    for want in [
+        "suppressed by the gate:",
+        &format!("receipt <code>{}</code>", receipt(first)),
+        &format!("name=\"receipt\" value=\"{}\"", receipt(second)),
+    ] {
+        assert!(shown.contains(want), "no {want:?} in\n{shown}");
+    }
+    let review = server.run_dir(second).join("gate-review.json");
+    Command::new("chmod")
+        .arg("u+w")
+        .arg(&review)
+        .status()
+        .unwrap();
+    fs::write(&review, b"{}").unwrap();
+    let refused = page(second);
+    assert!(refused.contains("review_not_sealed"), "{refused}");
+    assert!(
+        !refused.contains("/approve"),
+        "an approval on an unsealed review"
+    );
 }
