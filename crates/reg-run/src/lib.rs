@@ -5,6 +5,7 @@
 //! submission, the queue, the gate and sealing).
 
 pub mod backend;
+pub mod client;
 pub mod config;
 pub mod engine;
 pub mod fsx;

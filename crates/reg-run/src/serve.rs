@@ -42,6 +42,13 @@ pub fn human_socket(state: &Path) -> PathBuf {
     state.join("sockets/human.sock")
 }
 
+/// The agent socket's path: the only one the agent route forwards to. It takes no
+/// token; what it serves is the agent API.
+#[must_use]
+pub fn agent_socket(state: &Path) -> PathBuf {
+    state.join("sockets/agent.sock")
+}
+
 #[derive(Clone)]
 struct App {
     engine: Arc<Engine>,
@@ -69,6 +76,19 @@ fn account(peer: &Peer) -> String {
         .map_or_else(|| "unknown".to_owned(), |u| u.name)
 }
 
+/// A socket, a stale one from an earlier runner unlinked first: this runner owns
+/// the folder.
+fn bind(socket: &Path) -> Result<UnixListener, String> {
+    if socket.as_os_str().len() > MAX_SOCKET_PATH {
+        return Err(format!(
+            "{}: a socket path must stay under {MAX_SOCKET_PATH} bytes: move state",
+            socket.display()
+        ));
+    }
+    let _ = std::fs::remove_file(socket);
+    UnixListener::bind(socket).map_err(|e| format!("{}: {e}", socket.display()))
+}
+
 /// Runs the runner until it is stopped.
 ///
 /// # Errors
@@ -82,32 +102,33 @@ pub fn serve(config_path: &Path) -> Result<(), String> {
         .token()
         .map_err(|e| format!("the token: {e}"))?
         .into();
-    let socket = human_socket(&engine.store.root);
-    if socket.as_os_str().len() > MAX_SOCKET_PATH {
-        return Err(format!(
-            "{}: a socket path must stay under {MAX_SOCKET_PATH} bytes: move state",
-            socket.display()
-        ));
-    }
     let runtime = tokio::runtime::Runtime::new().map_err(|e| e.to_string())?;
     runtime.block_on(async move {
-        // A socket left by an earlier runner is stale: this one owns the folder.
-        let _ = std::fs::remove_file(&socket);
-        let listener =
-            UnixListener::bind(&socket).map_err(|e| format!("{}: {e}", socket.display()))?;
-        println!("reg-run: listening on {}", socket.display());
+        let human = bind(&human_socket(&engine.store.root))?;
+        let agent = bind(&agent_socket(&engine.store.root))?;
+        println!("reg-run: listening in {}", engine.store.sockets().display());
         println!("reg-run: the UI is /login?token={token}");
         let ticking = engine.clone();
         std::thread::spawn(move || ticking.run_forever());
         tokio::spawn(reload_on_hangup(engine.clone(), config_path.to_owned()));
-        let app = router(App {
-            engine,
-            token,
-            role: Role::Human,
-        });
-        axum::serve(listener, app.into_make_service_with_connect_info::<Peer>())
-            .await
-            .map_err(|e| e.to_string())
+        let app = |role| App {
+            engine: engine.clone(),
+            token: token.clone(),
+            role,
+        };
+        let agents = axum::serve(
+            agent,
+            agent_router(app(Role::Agent)).into_make_service_with_connect_info::<Peer>(),
+        );
+        let humans = axum::serve(
+            human,
+            human_router(app(Role::Human)).into_make_service_with_connect_info::<Peer>(),
+        );
+        tokio::select! {
+            r = agents => r,
+            r = humans => r,
+        }
+        .map_err(|e| e.to_string())
     })
 }
 
@@ -124,12 +145,14 @@ async fn reload_on_hangup(engine: Arc<Engine>, path: PathBuf) {
     }
 }
 
-fn router(app: App) -> Router {
+fn human_router(app: App) -> Router {
     Router::new()
         .route("/", get(page_runs))
         .route("/runs", post(submit))
         .route("/runs/{id}", get(run_status))
         .route("/runs/{id}/cancel", post(cancel))
+        .route("/runs/{id}/start", get(page_start).post(approve_start))
+        .route("/runs/{id}/start/reject", post(reject_start))
         .route(
             "/git/{*path}",
             any(git).layer(DefaultBodyLimit::max(MAX_GIT_BYTES)),
@@ -137,6 +160,27 @@ fn router(app: App) -> Router {
         .route_layer(middleware::from_fn_with_state(app.clone(), human_guard))
         .route("/login", get(login))
         .with_state(app)
+}
+
+/// The agent API: submit, a run's status, git. No page, approval or cancel.
+fn agent_router(app: App) -> Router {
+    Router::new()
+        .route("/runs", post(submit))
+        .route("/runs/{id}", get(run_status))
+        .route(
+            "/git/{*path}",
+            any(git).layer(DefaultBodyLimit::max(MAX_GIT_BYTES)),
+        )
+        .route_layer(middleware::from_fn(agent_guard))
+        .with_state(app)
+}
+
+/// The agent socket serves no browser: a request with an Origin is refused.
+async fn agent_guard(req: Request, next: Next) -> Response {
+    if req.headers().contains_key(header::ORIGIN) {
+        return refuse(StatusCode::FORBIDDEN, "bad_origin");
+    }
+    next.run(req).await
 }
 
 /// A fixed error: a code, never text from a run.
@@ -261,12 +305,101 @@ async fn cancel(State(app): State<App>, headers: HeaderMap, UrlPath(id): UrlPath
     if !app.engine.cancel(id) {
         return refuse(StatusCode::CONFLICT, "not_cancellable");
     }
-    // A form posts from the page and goes back to it; the CLI gets no body.
+    done(&headers)
+}
+
+/// A form's answer: back to the run list for a browser, no body for the CLI.
+fn done(headers: &HeaderMap) -> Response {
     if headers.contains_key(header::ORIGIN) {
         Redirect::to("/").into_response()
     } else {
         StatusCode::NO_CONTENT.into_response()
     }
+}
+
+async fn approve_start(
+    State(app): State<App>,
+    headers: HeaderMap,
+    UrlPath(id): UrlPath<u64>,
+) -> Response {
+    if app.engine.decide_start(id, true) {
+        done(&headers)
+    } else {
+        refuse(StatusCode::CONFLICT, "not_awaiting_start_approval")
+    }
+}
+
+async fn reject_start(
+    State(app): State<App>,
+    headers: HeaderMap,
+    UrlPath(id): UrlPath<u64>,
+) -> Response {
+    if app.engine.decide_start(id, false) {
+        done(&headers)
+    } else {
+        refuse(StatusCode::CONFLICT, "not_awaiting_start_approval")
+    }
+}
+
+/// The start-approval page: the run, where its branch is now, the paths the
+/// snapshot leaves out, and the diff from the project's last commit that ran.
+async fn page_start(State(app): State<App>, UrlPath(id): UrlPath<u64>) -> Response {
+    let engine = app.engine.clone();
+    let Ok(Some(review)) = tokio::task::spawn_blocking(move || engine.start_review(id)).await
+    else {
+        return refuse(StatusCode::NOT_FOUND, "unknown_run");
+    };
+    let run = &review.run;
+    let commit = run.commit.as_deref().unwrap_or_default();
+    let branch = match &review.branch_now {
+        Some(now) if now == commit => "still points at this commit".to_owned(),
+        Some(now) => format!("has moved to <code>{}</code>", escape(now)),
+        None => "is gone".to_owned(),
+    };
+    let base = review.base.as_deref().map_or_else(
+        || "every file: no run of this project has started yet".to_owned(),
+        |b| {
+            format!(
+                "the project's last commit that ran, <code>{}</code>",
+                escape(b)
+            )
+        },
+    );
+    let mut ignored = String::new();
+    for path in &review.ignored {
+        let _ = write!(ignored, "<li><code>{}</code></li>", escape(path));
+    }
+    if ignored.is_empty() {
+        ignored.push_str("<li>none</li>");
+    }
+    let truncated = if review.diff.truncated {
+        "<p><strong>The diff is cut short here.</strong></p>"
+    } else {
+        ""
+    };
+    let decision = if run.status == Status::AwaitingStartApproval {
+        format!(
+            "<form method=\"post\" action=\"/runs/{id}/start\"><button>Start the run</button></form>\n\
+             <form method=\"post\" action=\"/runs/{id}/start/reject\"><button>Reject</button></form>"
+        )
+    } else {
+        format!("<p>Status: {}</p>", run.status)
+    };
+    let page = format!(
+        "<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><title>Run {id}: start</title></head>\n\
+         <body><p><a href=\"/\">Runs</a></p>\n<h1>Run {id}: start {job} of {project}</h1>\n\
+         <p>Submitted by {user} ({role}) at commit <code>{commit}</code> of branch <code>{branch_name}</code>, which {branch}.</p>\n\
+         {decision}\n<h2>Left out of the run (<code>export-ignore</code>)</h2>\n<ul>{ignored}</ul>\n\
+         <h2>Diff</h2>\n<p>From {base}.</p>\n<pre>{diff}</pre>\n{truncated}</body></html>\n",
+        job = escape(&run.job),
+        project = escape(&run.project),
+        user = escape(&run.submitter.user),
+        role = run.submitter.role.as_str(),
+        commit = escape(commit),
+        branch_name = escape(&run.branch),
+        diff = escape(&review.diff.text),
+    );
+    ([(header::CACHE_CONTROL, "no-store")], Html(page)).into_response()
 }
 
 fn escape(text: &str) -> String {
@@ -289,14 +422,24 @@ async fn page_runs(State(app): State<App>) -> Response {
     let mut rows = String::new();
     for run in app.engine.runs().values().rev() {
         let commit = run.commit.as_deref().map_or("", |c| &c[..c.len().min(12)]);
-        let action = if matches!(run.status, Status::Queued | Status::Running) {
-            format!(
+        let mut action = String::new();
+        if run.status == Status::AwaitingStartApproval {
+            let _ = write!(
+                action,
+                "<a href=\"/runs/{}/start\">Review the start</a> ",
+                run.id
+            );
+        }
+        if matches!(
+            run.status,
+            Status::Queued | Status::Running | Status::AwaitingStartApproval
+        ) {
+            let _ = write!(
+                action,
                 "<form method=\"post\" action=\"/runs/{}/cancel\"><button>Cancel</button></form>",
                 run.id
-            )
-        } else {
-            String::new()
-        };
+            );
+        }
         let _ = writeln!(
             rows,
             "<tr><td>{}</td><td>{}</td><td>{}</td><td>{}</td><td><code>{}</code></td><td>{}</td><td>{}</td><td>{}</td></tr>",

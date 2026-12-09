@@ -52,6 +52,11 @@ pub struct Project {
     /// The job's input data: one entry of `$REGMETA_DATA` per name.
     #[serde(default)]
     pub data: BTreeMap<String, PathBuf>,
+    /// Whether an agent's run waits for a human before any of its code runs
+    /// (DESIGN.md, "A run, start to end", 2). On unless the config turns it off: the
+    /// process backend has no isolation.
+    #[serde(default = "on")]
+    pub start_approval: bool,
 }
 
 impl Config {
@@ -108,4 +113,8 @@ pub fn path(flag: Option<PathBuf>) -> PathBuf {
             let home = std::env::var_os("HOME").unwrap_or_default();
             Path::new(&home).join(".config/reg-run/server.toml")
         })
+}
+
+fn on() -> bool {
+    true
 }

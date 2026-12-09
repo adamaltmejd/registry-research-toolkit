@@ -183,3 +183,82 @@ pub fn pre_receive() -> ExitCode {
         _ => refuse("pushes go through the runner"),
     }
 }
+
+/// The most of a diff a page shows.
+const MAX_DIFF_BYTES: usize = 2 << 20;
+
+/// A diff as text, cut at [`MAX_DIFF_BYTES`].
+pub struct Diff {
+    pub text: String,
+    pub truncated: bool,
+}
+
+/// The diff from `base` (or from nothing: every file) to `commit`.
+#[must_use]
+pub fn diff(repo: &Path, base: Option<&str>, commit: &str) -> Diff {
+    // Nothing is the empty tree, in the repository's own hash.
+    let empty_tree = git(repo)
+        .args(["hash-object", "-t", "tree", "/dev/null"])
+        .output()
+        .ok()
+        .and_then(|o| String::from_utf8(o.stdout).ok())
+        .unwrap_or_default();
+    let from = base.unwrap_or(empty_tree.trim());
+    let out = git(repo)
+        .args(["diff", "--no-color", "--no-ext-diff", from, commit, "--"])
+        .stderr(Stdio::null())
+        .output()
+        .map_or_else(|_| Vec::new(), |o| o.stdout);
+    let truncated = out.len() > MAX_DIFF_BYTES;
+    let shown = &out[..out.len().min(MAX_DIFF_BYTES)];
+    Diff {
+        text: String::from_utf8_lossy(shown).into_owned(),
+        truncated,
+    }
+}
+
+/// The paths of `commit` its own `.gitattributes` marks `export-ignore`: in the
+/// diff a human approves, not in what runs.
+///
+/// # Panics
+/// Never: the check's stdin is piped.
+#[must_use]
+pub fn export_ignored(repo: &Path, commit: &str) -> Vec<String> {
+    let Ok(listed) = git(repo)
+        .args(["ls-tree", "-r", "-z", "--name-only", commit])
+        .stderr(Stdio::null())
+        .output()
+    else {
+        return Vec::new();
+    };
+    let Ok(mut check) = git(repo)
+        .args([
+            "check-attr",
+            "-z",
+            "--stdin",
+            &format!("--source={commit}"),
+            "export-ignore",
+        ])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+    else {
+        return Vec::new();
+    };
+    let mut stdin = check.stdin.take().expect("piped");
+    let writer = std::thread::spawn(move || {
+        let _ = std::io::Write::write_all(&mut stdin, &listed.stdout);
+    });
+    let out = check
+        .wait_with_output()
+        .map_or_else(|_| Vec::new(), |o| o.stdout);
+    let _ = writer.join();
+    // `-z` output: path, attribute, value, each NUL-terminated.
+    let fields: Vec<&[u8]> = out.split(|&b| b == 0).collect();
+    fields
+        .chunks(3)
+        .filter(|f| f.len() == 3 && f[2] == b"set")
+        .map(|f| String::from_utf8_lossy(f[0]).into_owned())
+        .collect()
+}

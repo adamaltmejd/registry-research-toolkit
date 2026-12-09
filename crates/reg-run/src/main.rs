@@ -6,6 +6,8 @@
 //! - `serve [--config FILE]`: the runner, on the server.
 //! - `token [--config FILE]`: the human socket's token and the UI's login path.
 //! - `log [--config FILE] <run>`: a run's raw logs, for a human on the server.
+//! - `submit <project> <ref> <job>`: submits a run at the runner `$REG_RUN_URL` names
+//!   and prints its id; with `$REG_RUN_TOKEN_FILE` (the laptop only) as a human.
 //! - `supervise <step dir>` and `hook pre-receive`: internal.
 //!
 //! The config is `--config`, else `$REG_RUN_CONFIG`, else
@@ -24,6 +26,7 @@ const USAGE: &str = "usage:
   reg-run serve [--config FILE]
   reg-run token [--config FILE]
   reg-run log [--config FILE] <run>
+  reg-run submit <project> <ref> <job>
 ";
 
 fn usage() -> ExitCode {
@@ -61,6 +64,18 @@ fn main() -> ExitCode {
         },
         ("supervise", [dir]) if args.len() == 2 => {
             done(reg_run::backend::run_supervisor(Path::new(dir)).map_err(|e| e.to_string()))
+        }
+        ("submit", [project, branch, job]) if args.len() == 4 => {
+            match reg_run::client::submit(project, branch, job) {
+                Ok(id) => {
+                    println!("{id}");
+                    ExitCode::SUCCESS
+                }
+                Err(e) => {
+                    eprintln!("reg-run: {e}");
+                    ExitCode::from(1)
+                }
+            }
         }
         ("hook", ["pre-receive"]) if args.len() == 2 => reg_run::repo::pre_receive(),
         _ => usage(),

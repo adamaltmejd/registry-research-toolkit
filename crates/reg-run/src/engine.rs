@@ -21,7 +21,7 @@ use crate::gate::{self, Check};
 use crate::project::{Job, RUNNER_TOML, RunnerToml, pinned};
 use crate::repo;
 use crate::status::Status;
-use crate::store::{GateRecord, Run, Sealed, StepName, Store, Submitter};
+use crate::store::{GateRecord, Role, Run, Sealed, StepName, Store, Submitter};
 
 /// How often the runner looks at its runs.
 pub const TICK: Duration = Duration::from_millis(200);
@@ -152,6 +152,8 @@ impl Engine {
             .ok_or(Refused::UnknownProject)?;
         let repo = self.store.repo(project);
         let commit = repo::resolve(&repo, branch);
+        // An agent's code waits for a human before it runs, where the project asks.
+        let approve_first = submitter.role == Role::Agent && server.start_approval;
         let mut runs = locked(&self.runs);
         let id = runs.keys().next_back().map_or(1, |last| last + 1);
         let mut run = Run {
@@ -181,10 +183,12 @@ impl Engine {
                     }
                     run.cpus = spec.cpus;
                     run.memory = spec.memory;
-                    if gate_files(&runner, server).is_ok() {
-                        Status::Queued
-                    } else {
+                    if gate_files(&runner, server).is_err() {
                         Status::GateConfigMismatch
+                    } else if approve_first {
+                        Status::AwaitingStartApproval
+                    } else {
+                        Status::Queued
                     }
                 }
                 _ => Status::JobNotFound,
@@ -217,7 +221,7 @@ impl Engine {
             return false;
         };
         match run.status {
-            Status::Queued => run.set(Status::Cancelled),
+            Status::Queued | Status::AwaitingStartApproval => run.set(Status::Cancelled),
             Status::Running => {
                 run.cancel_requested = true;
                 if let Some(dir) = self.step_dir(run) {
@@ -228,6 +232,50 @@ impl Engine {
         }
         self.save(run);
         true
+    }
+
+    /// A human's start decision on a run awaiting it: approved, it queues;
+    /// rejected, it ends `start_rejected`. `false` when the run is not awaiting it.
+    pub fn decide_start(&self, id: u64, approve: bool) -> bool {
+        let mut runs = locked(&self.runs);
+        let Some(run) = runs.get_mut(&id) else {
+            return false;
+        };
+        if run.status != Status::AwaitingStartApproval {
+            return false;
+        }
+        run.set(if approve {
+            Status::Queued
+        } else {
+            Status::StartRejected
+        });
+        self.save(run);
+        true
+    }
+
+    /// What a human approves a start on (DESIGN.md, "A run"): the run, where its
+    /// branch is now, the diff from the last commit of the project that ran (the
+    /// whole tree for a first run), and the paths `export-ignore` leaves out of the
+    /// snapshot.
+    #[must_use]
+    pub fn start_review(&self, id: u64) -> Option<StartReview> {
+        let runs = self.runs();
+        let run = runs.get(&id)?.clone();
+        let commit = run.commit.clone()?;
+        let repo = self.store.repo(&run.project);
+        let base = runs
+            .values()
+            .rev()
+            .filter(|r| r.project == run.project && r.id != id)
+            .find(|r| r.history.iter().any(|c| c.status == Status::Running))
+            .and_then(|r| r.commit.clone());
+        Some(StartReview {
+            branch_now: repo::resolve(&repo, &run.branch),
+            diff: repo::diff(&repo, base.as_deref(), &commit),
+            ignored: repo::export_ignored(&repo, &commit),
+            base,
+            run,
+        })
     }
 
     /// Runs the engine forever, one [`Engine::tick`] per [`TICK`].
@@ -631,4 +679,15 @@ fn base_env(config: &Config, dir: &Path) -> io::Result<Vec<(String, String)>> {
     ];
     env.extend(std::env::vars().filter(|(k, _)| k == "LANG" || k.starts_with("LC_")));
     Ok(env)
+}
+
+/// What the start-approval page shows ([`Engine::start_review`]).
+pub struct StartReview {
+    pub run: Run,
+    /// The branch's commit now: `None` when it is gone.
+    pub branch_now: Option<String>,
+    /// The commit the diff starts from: the project's last that ran.
+    pub base: Option<String>,
+    pub diff: repo::Diff,
+    pub ignored: Vec<String>,
 }

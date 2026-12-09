@@ -9,6 +9,8 @@
 #[allow(dead_code)]
 mod materialize;
 
+mod agent;
+mod harness;
 mod local;
 mod serve;
 mod support;
