@@ -252,19 +252,20 @@ when the values are.
 The binary's side of the private-server runner (`reg_export_gate/DESIGN.md`,
 "Private-server runner", which also has `aggregates` version 3 and the rendered review's
 format). Four changes ship together: the check applies the disclosure control (count
-noise, suppression, rounding, derived figures; that note, "The gate applies the
-disclosure control"), a `review` subcommand, binaries for the runner's platforms, and
-the deletion of server mode. When the change lands, its text replaces "Server mode" and
-"Export and delivery" and this heading goes.
+noise, suppression, rounding and review flags, and it derives nothing; that note, "The
+gate applies the disclosure control"), a `review` subcommand, binaries for the runner's
+platforms, and the deletion of server mode. When the change lands, its text replaces
+"Server mode" and "Export and delivery" and this heading goes.
 
 ### Applying the disclosure control
 
 What the Rust side adds to the check, in order after structure:
 
 - **Values in, values out.** The decoded tables are no longer only read: the rewrite
-  builds each published column from the decoded one or computes it. Staging holds the
-  schema's columns less the gate-written ones, so the structure step checks staging
-  against that list, and the rewrite emits the full published list in schema order.
+  builds each published column from the decoded one, or writes a count from its truth
+  and key. Staging holds the schema's columns less the gate-written ones, so the
+  structure step checks staging against that list, and the rewrite emits the full
+  published list in schema order.
 - **The p-table** loads with the policy into a closed type and is validated there
   (`policy_invalid` otherwise). The lookup compares the cell key as `key as f64 / 2^26`,
   exact for a 26-bit integer, with each bound as `serde_json` parses it (correctly
@@ -272,14 +273,15 @@ What the Rust side adds to the check, in order after structure:
   stay in `i128` arithmetic as today; the noise is added there and range-checked before
   it becomes an `int64`.
 - **Suppression** runs on the truths after the noise, so a null spreads in one pass: a
-  count's statistics, then each derived figure with a null input. Each suppression is a
-  (file, column, rule, row) record, sorted, for the receipt.
+  count's statistics, and a term's inference columns with its estimate. Each
+  suppression is a (file, column, rule, row) record, sorted, for the receipt.
 - **Rounding** uses the rendering the check uses today (`%.*e` and a correctly rounded
   parse), now as the value written.
-- **Derived figures** need the normal, t, F and χ² distribution functions and the
-  normal and t quantiles. `statrs` provides them (a new dependency: correct incomplete
-  beta and gamma functions are more than a few lines, and none is in the workspace).
-  Inputs are the published, rounded values; outputs are rounded in turn.
+- **No distribution functions.** The gate computes no p-value, interval or fit
+  statistic, so it takes no statistics dependency. (The t-reference sensitivity check
+  the other note keeps as an upgrade would need one, `statrs`.)
+- **Review flags** are checked against the policy's closed list, dropped in the
+  rewrite and written into the review (`format_version` 2) by row.
 - **The receipt** is `format_version` 2, with the suppression record. `review`'s
   verification reads it, so the render can mark the gate's nulls.
 
@@ -300,9 +302,10 @@ with a new gate folder per run that the runner owns and the job never sees, apar
 staging (`paths_overlap` otherwise). The gate writes `export/` and, beside it,
 `.diagnostics/` (report and review) and its transient `.export-gate-*` folder, so the
 whole gate folder is the runner's. A fresh folder means `output_not_gate_export` never
-arises. The baseline flags are optional here: the page shows the rendered review (below),
-compared with the baseline current when the page is shown, so a gate-time review in
-`.diagnostics/` is only a record.
+arises. The baseline arguments are optional here: the page shows the rendered review
+(below), compared with the baseline current when the page is shown, so a gate-time
+review in `.diagnostics/` is a record, and the source of the review flags (`review`,
+below).
 
 Exit status maps onto the runner's closed status, unchanged from today's contract; the
 runner reads nothing from stdout or the report:
@@ -338,7 +341,7 @@ still write there, and a changed file fails verification.
 ### `review`: the renderer
 
 ```text
-reg-export-gate review --export DIR --receipt SHA256 --schema FILE
+reg-export-gate review --export DIR --receipt SHA256 --schema FILE --flags FILE
   [--baseline DIR --baseline-receipt SHA256]
 ```
 
@@ -348,7 +351,9 @@ the approved package the runner keeps. It prints the rendered review
 is `review.rs` with values: the same `verify()` for both folders, the same comparison
 and row numbers, and the structure step's `decode` against the schema's published
 columns. No second Parquet reader exists anywhere. The suppressions come from the
-verified receipt.
+verified receipt, and the flags from `--flags`, the run's gate-time review, which the
+runner seals with the run; it must name `--receipt` as its export, or `review` refuses
+`delivery` (`receipt_mismatch`).
 
 - The export must verify against `--receipt` exactly as a baseline does (the receipt
   hashes to it, the folder holds exactly the receipt and its files, each hashes to its
@@ -364,7 +369,7 @@ verified receipt.
 - It reads no staging folder and has no argument for one, so no true figure can reach
   it. It writes nothing.
 - Tests: one golden of the render for an existing review case (changed, new and removed
-  rows, a suppressed cell, a check-only sentinel absent), and the `receipt_mismatch`
+  rows, a suppressed cell, a flagged row, a check-only sentinel absent), and the `receipt_mismatch`
   refusal on an export with one byte changed. Both at the binary's boundary, Rust only
   (R has no renderer).
 
