@@ -1323,7 +1323,8 @@ grow new visual language meanwhile.
   2026-12-08, #2679 and 2026-12-09: SWECOV today), the page ends with "Generate order" at
   its right edge: the order file the extract runner reads, downloaded with no dialog as
   the project's name made file-safe (lowercase, accents dropped, every other run of
-  characters one hyphen: "Long COVID follow-up" is `long-covid-follow-up.json`). It is
+  characters one hyphen, at most 64 characters, a Windows device name such as `aux` with
+  `-order` added: "Long COVID follow-up" is `long-covid-follow-up.json`). It is
   inert and points at the name or database row, else the verdict row, while the project
   has no name or no database, or the check refuses the project or has not answered
   (Checking, Has problems, Can't download yet, Check did not run). Pressed, it reads

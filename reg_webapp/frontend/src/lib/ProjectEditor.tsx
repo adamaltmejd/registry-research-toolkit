@@ -335,15 +335,22 @@ const EXTRACT_FORMATS: { id: ProjectData["extract_format"]; name: string }[] = [
 
 /** The order file's name: the project's name, lowercase, its letters without
  * accents and every other run of characters one hyphen ("Long COVID follow-up"
- * is `long-covid-follow-up.json`). A name with no letter or digit is `order.json`. */
+ * is `long-covid-follow-up.json`), at most 64 characters, so the runner's dated
+ * folder name stays short on MONA's Windows share. A name with no letter or digit
+ * is `order.json`; a Windows device name (`aux`, `com1`) gets `-order` added, since
+ * Windows would not save the file or folder under it. */
 function orderFileName(name: string): string {
   const slug = name
     .normalize("NFKD")
     .replace(/\p{M}/gu, "")
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
-  return `${slug || "order"}.json`;
+    .slice(0, 64)
+    .replace(/^-+|-+$/g, "");
+  if (!slug) return "order.json";
+  return /^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/.test(slug)
+    ? `${slug}-order.json`
+    : `${slug}.json`;
 }
 
 /** "Generate order": idle (`null`), in flight, or what stopped it: the
