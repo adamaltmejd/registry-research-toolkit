@@ -25,6 +25,8 @@ use crate::store::{GateRecord, Run, Sealed, StepName, Store, Submitter};
 
 /// How often the runner looks at its runs.
 pub const TICK: Duration = Duration::from_millis(200);
+/// Gate runs a run may take; a lost one past this is the runner's error.
+const GATE_ATTEMPTS: u32 = 3;
 /// The branch whose cache seeds a new branch's.
 const MAIN: &str = "main";
 
@@ -33,6 +35,8 @@ const MAIN: &str = "main";
 pub enum Refused {
     UnknownProject,
     OverBudget,
+    /// The run could not be recorded (a full state volume, say).
+    NotRecorded,
 }
 
 pub struct Engine {
@@ -42,6 +46,8 @@ pub struct Engine {
     runs: Mutex<BTreeMap<u64, Run>>,
     /// Supervisors this process started, reaped as they end.
     children: Mutex<Vec<Child>>,
+    /// Held for the life of the process: one runner per state folder.
+    _owner: fs::File,
 }
 
 fn locked<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -56,6 +62,7 @@ impl Engine {
     /// When the state cannot be read or a repository made.
     pub fn new(config: Config, exe: PathBuf) -> io::Result<Engine> {
         let store = Store::open(&config.state)?;
+        let owner = store.own()?;
         repo::write_hooks(&store, &exe)?;
         for project in config.projects.keys() {
             repo::init(&store, project)?;
@@ -67,6 +74,7 @@ impl Engine {
             config: RwLock::new(Arc::new(config)),
             runs: Mutex::new(runs),
             children: Mutex::new(Vec::new()),
+            _owner: owner,
         })
     }
 
@@ -85,6 +93,16 @@ impl Engine {
     pub fn reload(&self, config: Config) -> Result<(), String> {
         if config.state != self.store.root {
             return Err("state cannot change while the runner runs".into());
+        }
+        // A queued run bigger than the new budget would hold back the queue forever.
+        if let Some(run) = locked(&self.runs).values().find(|r| {
+            r.status == Status::Queued
+                && (r.cpus > config.budget.cpus || r.memory > config.budget.memory)
+        }) {
+            return Err(format!(
+                "queued run {} needs more than the new budget",
+                run.id
+            ));
         }
         for project in config.projects.keys() {
             repo::init(&self.store, project).map_err(|e| e.to_string())?;
@@ -180,7 +198,12 @@ impl Engine {
         } else {
             run.set(status);
         }
-        self.save(&run);
+        // Acknowledged only once recorded: a run the state does not hold could be
+        // started, then lost with its id reused after a restart.
+        self.store.save(&run).map_err(|e| {
+            eprintln!("reg-run: run {id}: the record: {e}");
+            Refused::NotRecorded
+        })?;
         runs.insert(id, run);
         Ok((id, commit))
     }
@@ -273,6 +296,27 @@ impl Engine {
         Self::finish(run, Status::RunnerError);
     }
 
+    /// Starts a prepared step under its supervisor. The record names the step
+    /// before the supervisor starts, so a restart in between finds the step lost,
+    /// never a supervisor that no record watches.
+    fn launch(&self, run: &mut Run, name: StepName, dir: &Path, step: io::Result<Step>) {
+        let step = match step {
+            Ok(step) => step,
+            Err(e) => return Self::fail(run, "preparing a step", &e),
+        };
+        run.step = Some(name);
+        if run.status != Status::Running {
+            run.set(Status::Running);
+        }
+        if let Err(e) = self.store.save(run) {
+            return Self::fail(run, "the record", &e);
+        }
+        match backend::start(&self.exe, dir, &step) {
+            Ok(child) => locked(&self.children).push(child),
+            Err(e) => Self::fail(run, "starting a step", &e),
+        }
+    }
+
     fn advance(&self, run: &mut Run, config: &Config) {
         let Some(dir) = self.step_dir(run) else {
             return Self::fail(run, "running with no step", &"state");
@@ -282,7 +326,9 @@ impl Engine {
             State::Ended(end) => end,
             // A gate step cut short is run again into a fresh folder: the gate is
             // deterministic. Anything else lost is interrupted.
-            State::Lost if run.step == Some(StepName::Gate) => {
+            State::Lost
+                if run.step == Some(StepName::Gate) && run.gate_attempts < GATE_ATTEMPTS =>
+            {
                 return self.start_gate(run, config);
             }
             State::Lost => {
@@ -335,7 +381,13 @@ impl Engine {
             return Self::finish(run, Status::GateConfigMismatch);
         };
         let dir = self.store.run_dir(run.id);
-        let prepared = (|| -> io::Result<()> {
+        run.gate = Some(GateRecord {
+            version: config.gate.version.clone(),
+            binary_sha256: config.gate.sha256.clone(),
+            schema_sha256: sha256_hex(&schema),
+            policy_sha256: sha256_hex(&policy),
+        });
+        let step = (|| -> io::Result<Step> {
             let source = dir.join("source");
             for sub in [
                 "source", "data", "home", "tmp", "staging", "validate", "pins",
@@ -346,12 +398,6 @@ impl Engine {
             // The gate reads copies of the bytes that passed the pin check.
             fs::write(dir.join("pins/schema.json"), &schema)?;
             fs::write(dir.join("pins/policy.json"), &policy)?;
-            run.gate = Some(GateRecord {
-                version: config.gate.version.clone(),
-                binary_sha256: config.gate.sha256.clone(),
-                schema_sha256: sha256_hex(&schema),
-                policy_sha256: sha256_hex(&policy),
-            });
             repo::archive(&repo, &commit, &source)?;
             fsx::read_only(&source)?;
             for (name, path) in &server.data {
@@ -360,7 +406,7 @@ impl Engine {
             self.cache(run)?;
             let keys = self.store.keys(&run.project);
             fs::create_dir_all(keys.parent().expect("the keys folder"))?;
-            let step = Step {
+            Ok(Step {
                 argv: Step::shell(&job.validate),
                 cwd: source,
                 base_env: BaseEnv::Empty,
@@ -368,18 +414,9 @@ impl Engine {
                 timeout: job.timeout,
                 stdout: Some(dir.join("validate/steps.txt")),
                 stderr: Some(dir.join("validate/log")),
-            };
-            let child = backend::start(&self.exe, &dir.join("validate"), &step)?;
-            locked(&self.children).push(child);
-            Ok(())
+            })
         })();
-        match prepared {
-            Ok(()) => {
-                run.step = Some(StepName::Validate);
-                run.set(Status::Running);
-            }
-            Err(e) => Self::fail(run, "starting", &e),
-        }
+        self.launch(run, StepName::Validate, &dir.join("validate"), step);
     }
 
     /// The (project, job, branch) cache, made on first use: a new branch's starts
@@ -420,7 +457,7 @@ impl Engine {
     fn start_job(&self, run: &mut Run, config: &Config) {
         let dir = self.store.run_dir(run.id);
         let repo = self.store.repo(&run.project);
-        let started = (|| -> io::Result<()> {
+        let step = (|| -> io::Result<Step> {
             let runner = runner_toml(&repo, run.commit.as_deref().unwrap_or_default())
                 .ok_or_else(|| io::Error::other("runner.toml is gone"))?;
             let job: &Job = runner
@@ -439,7 +476,7 @@ impl Engine {
                 ),
             ]);
             let log = Some(dir.join("job/log"));
-            let step = Step {
+            Ok(Step {
                 argv: Step::shell(&job.run),
                 cwd: dir.join("source"),
                 base_env: BaseEnv::Empty,
@@ -447,15 +484,9 @@ impl Engine {
                 timeout: job.timeout,
                 stdout: log.clone(),
                 stderr: log,
-            };
-            let child = backend::start(&self.exe, &dir.join("job"), &step)?;
-            locked(&self.children).push(child);
-            Ok(())
+            })
         })();
-        match started {
-            Ok(()) => run.step = Some(StepName::Job),
-            Err(e) => Self::fail(run, "starting the job", &e),
-        }
+        self.launch(run, StepName::Job, &dir.join("job"), step);
     }
 
     /// The gate into a fresh `gate-<n>` folder, after the binary's pin is checked.
@@ -472,10 +503,10 @@ impl Engine {
         run.gate_attempts += 1;
         let dir = self.store.run_dir(run.id);
         let gate_dir = dir.join(format!("gate-{}", run.gate_attempts));
-        let started = (|| -> io::Result<()> {
+        let step = (|| -> io::Result<Step> {
             fs::create_dir_all(gate_dir.join("step"))?;
             let log = Some(gate_dir.join("step/log"));
-            let step = Step {
+            Ok(Step {
                 argv: gate::argv(&Check {
                     gate: &config.gate.binary,
                     staging: &dir.join("staging"),
@@ -489,15 +520,9 @@ impl Engine {
                 timeout: gate::TIMEOUT,
                 stdout: log.clone(),
                 stderr: log,
-            };
-            let child = backend::start(&self.exe, &gate_dir.join("step"), &step)?;
-            locked(&self.children).push(child);
-            Ok(())
+            })
         })();
-        match started {
-            Ok(()) => run.step = Some(StepName::Gate),
-            Err(e) => Self::fail(run, "starting the gate", &e),
-        }
+        self.launch(run, StepName::Gate, &gate_dir.join("step"), step);
     }
 
     /// Seals a pass (DESIGN.md, "Sealing"): the receipt's SHA-256, the receipt

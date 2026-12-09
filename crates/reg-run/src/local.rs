@@ -37,7 +37,9 @@ pub fn run(job: &str) -> Result<Status, String> {
             "no mock data in {MOCK_DATA}/: make it first (the mock-data skill, reg-mock)"
         ));
     }
-    let gate = on_path(GATE).ok_or_else(|| format!("{GATE} is not on PATH: install it"))?;
+    let gate = on_path(GATE)
+        .and_then(|p| std::path::absolute(p).ok())
+        .ok_or_else(|| format!("{GATE} is not on PATH: install it"))?;
     let runner = match fs::read_to_string(root.join(RUNNER_TOML))
         .map_err(|e| e.to_string())
         .and_then(|text| RunnerToml::parse(&text))

@@ -729,6 +729,14 @@ Settled with `reg-run serve` (human socket, queue, gate, sealing):
 - Server commands take `--config FILE`, else `$REG_RUN_CONFIG`, else
   `~/.config/reg-run/server.toml`. The browser signs in at `/login?token=`, which sets
   the cookie.
+- One runner per state folder: `serve` holds an exclusive lock on `<state>/lock`.
+  A second runner on the same state would schedule from its own copy of the runs.
+- A run's record names each step before the step's supervisor starts. A restart
+  in between finds the step lost, never a supervisor that no record watches. A
+  lost gate step runs again at most three times in all.
+- A submission is acknowledged only once its record is written.
+- A reload is refused when a queued run needs more than the new budget, since that
+  run would hold back the queue forever.
 - Git requests and responses are held in memory, capped at 256 MiB
   (`simplify:`; stream them if a project's repository nears the cap).
 

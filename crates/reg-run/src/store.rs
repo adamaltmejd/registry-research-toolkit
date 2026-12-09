@@ -4,6 +4,7 @@
 //! runs).
 //!
 //! ```text
+//! <state>/lock                  held by the one runner on this state
 //! <state>/token                 the human socket's token, 0600
 //! <state>/sockets/              the sockets, 0700
 //! <state>/repos/<project>.git   one bare repository per project
@@ -149,6 +150,29 @@ impl Store {
         Ok(Store {
             root: root.to_owned(),
         })
+    }
+
+    /// Takes the state folder for this process: an exclusive lock on `<state>/lock`,
+    /// held while the returned file is open. A second runner on the same state
+    /// would schedule from its own copy of the runs.
+    ///
+    /// # Errors
+    /// When another process holds it, or the lock file cannot be opened.
+    pub fn own(&self) -> io::Result<fs::File> {
+        let path = self.root.join("lock");
+        let file = fs::OpenOptions::new()
+            .create(true)
+            .truncate(false)
+            .write(true)
+            .mode(0o600)
+            .open(&path)?;
+        file.try_lock().map_err(|_| {
+            io::Error::other(format!(
+                "another reg-run serve holds {}",
+                self.root.display()
+            ))
+        })?;
+        Ok(file)
     }
 
     #[must_use]

@@ -240,7 +240,9 @@ async fn submit(
         }
         Ok(Err(Refused::UnknownProject)) => refuse(StatusCode::NOT_FOUND, "unknown_project"),
         Ok(Err(Refused::OverBudget)) => refuse(StatusCode::UNPROCESSABLE_ENTITY, "over_budget"),
-        Err(_) => refuse(StatusCode::INTERNAL_SERVER_ERROR, "runner_error"),
+        Ok(Err(Refused::NotRecorded)) | Err(_) => {
+            refuse(StatusCode::INTERNAL_SERVER_ERROR, "runner_error")
+        }
     }
 }
 
@@ -354,7 +356,7 @@ async fn git(State(app): State<App>, UrlPath(path): UrlPath<String>, req: Reques
     env.insert(ROLE_VAR, app.role.as_str().to_owned());
     env.insert("PATH", std::env::var("PATH").unwrap_or_default());
     let output = async {
-        use tokio::io::AsyncWriteExt as _;
+        use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
         let mut child = tokio::process::Command::new("git")
             .arg("http-backend")
             .env_clear()
@@ -367,9 +369,18 @@ async fn git(State(app): State<App>, UrlPath(path): UrlPath<String>, req: Reques
         let writer = tokio::spawn(async move {
             let _ = stdin.write_all(&body).await;
         });
-        let out = child.wait_with_output().await?;
+        // Read at most the cap, plus one byte to tell a response over it.
+        let mut out = Vec::new();
+        let cap = u64::try_from(MAX_GIT_BYTES).unwrap_or(u64::MAX) + 1;
+        let stdout = child.stdout.take().expect("piped");
+        stdout.take(cap).read_to_end(&mut out).await?;
+        if out.len() > MAX_GIT_BYTES {
+            let _ = child.kill().await;
+            return Err(std::io::Error::other("too large"));
+        }
+        child.wait().await?;
         let _ = writer.await;
-        std::io::Result::Ok(out.stdout)
+        std::io::Result::Ok(out)
     }
     .await;
     match output {

@@ -55,7 +55,8 @@ pub fn init(store: &Store, project: &str) -> io::Result<()> {
     let repo = store.repo(project);
     if !repo.exists() {
         let mut cmd = Command::new("git");
-        cmd.args(["init", "--bare", "--quiet"]).arg(&repo);
+        cmd.args(["init", "--bare", "--quiet", "--initial-branch=main"])
+            .arg(&repo);
         ok(cmd)?;
     }
     let hooks = store.hooks();
