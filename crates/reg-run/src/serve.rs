@@ -392,12 +392,14 @@ fn checked_note(form: &NoteForm) -> Result<Option<String>, &'static str> {
     if note.chars().count() > MAX_NOTE {
         return Err("note_too_long");
     }
-    if form.confirm.is_none() {
+    // A checkbox sends `on`; anything else is no confirmation.
+    let ticked = |field: &Option<String>| field.as_deref() == Some("on");
+    if !ticked(&form.confirm) {
         return Err("note_not_confirmed");
     }
     // The gate's own identifier scan: a shape is flagged, and passes only on a
     // second, explicit confirmation.
-    if reg_core::identifier_shape(note) && form.identifier_ok.is_none() {
+    if reg_core::identifier_shape(note) && !ticked(&form.identifier_ok) {
         return Err("note_identifier_shape");
     }
     Ok(Some(note.to_owned()))

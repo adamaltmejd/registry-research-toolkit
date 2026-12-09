@@ -19,11 +19,13 @@
     { "request": "GET /runs/1/review", "status": 404, "answer": null },
     { "request": "GET /runs/1/log", "status": 404, "answer": null },
     { "human": "POST /runs/1/approve", "form": "receipt={receipt}" },
-    { "human": "POST /runs/2/reject", "form": "note=Drop+person+199001011234.&confirm=on", "status": 409, "answer": { "error": "note_identifier_shape" } },
+    { "human": "POST /runs/2/reject", "form": "note=Drop+person+199001011234.&confirm=on&identifier_ok=false", "status": 409, "answer": { "error": "note_identifier_shape" } },
     { "human": "POST /runs/2/reject", "form": "note=Read+the+cohort+from+the+2019+file.&confirm=on" },
     { "request": "GET /runs/1", "status": 200, "answer": { "status": "approved", "status_version": 1 } },
     { "request": "GET /projects/p/releases", "status": 200, "answer": { "releases": [ { "run": 1, "job": "main", "commit": "{commit}", "receipt_sha256": "{receipt}" } ] } },
     { "request": "GET /runs/2/note", "status": 200, "answer": { "note": "Read the cohort from the 2019 file." } },
+    { "human": "POST /runs/2/note", "form": "note=Fix+the+order+number+199001011234.&confirm=on&identifier_ok=on" },
+    { "request": "GET /runs/2/note", "status": 200, "answer": { "note": "Fix the order number 199001011234." } },
     { "request": "GET /runs/2/release", "status": 409, "answer": { "error": "not_approved" } }
   ]
 }
