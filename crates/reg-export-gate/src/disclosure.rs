@@ -90,7 +90,7 @@ pub(crate) fn check(candidates: &[Candidate]) -> Result<(), Refusal> {
 /// the double nearest that decimal. Formatting and parsing are both correctly
 /// rounded, so this is the same as C's `%.*e` and `strtod`, which the R gate
 /// uses. An infinity is itself.
-fn rounding(v: f64, digits: u32) -> f64 {
+fn rounding(v: f64, digits: i32) -> f64 {
     if !v.is_finite() {
         return v;
     }
@@ -188,35 +188,55 @@ impl Pass<'_> {
         }
     }
 
-    /// Where the true N less the rank is below the floor, the statistics on the
-    /// rank's support, but the rank and `restrictions`, are suppressed.
+    /// The count the gate wrote on `truth` (before suppression), by row: the
+    /// published N the residual-df and cluster rules read. `None` if no count
+    /// rests on that truth.
+    fn published_on(&self, truth: &str) -> Option<Vec<Option<i64>>> {
+        self.cand
+            .spec
+            .columns
+            .iter()
+            .find(|c| c.role.is_count() && c.units.as_deref() == Some(truth))
+            .and_then(|c| self.counts.get(c.name.as_str()))
+            .cloned()
+    }
+
+    /// Where the published N less the rank is below the floor, the statistics
+    /// resting on the rank's truth, but the rank and `restrictions`, are
+    /// suppressed. The rule reads the published N, never the truth, so whether
+    /// it fires says nothing the reader cannot see (N stays perturbed).
     fn residual_df(&mut self) {
         let cand = self.cand;
         let m = Model::of(cand);
         let Some(rank) = m.integers(model::RANK) else {
             return;
         };
-        let truth = m.truth(model::RANK);
-        let support = cand
-            .spec
-            .column(model::RANK)
-            .and_then(|c| c.support.clone());
+        let support = |name: &str| {
+            cand.spec
+                .column(name)
+                .and_then(|c| c.support.as_deref())
+                .map(|s| truth_of(cand, s))
+        };
+        let truth = support(model::RANK).expect("a statistic");
+        let published = self.published_on(truth);
         let scope: Vec<&str> = cand
             .spec
             .columns
             .iter()
             .filter(|c| {
                 c.role == Role::Statistic
-                    && c.support == support
+                    && support(&c.name) == Some(truth)
                     && c.name != model::RANK
                     && c.name != model::RESTRICTIONS
             })
             .map(|c| c.name.as_str())
             .collect();
-        for (row, (r, n)) in rank.iter().zip(&truth).enumerate() {
-            if let (Some(r), Some(n)) = (r, n)
-                && i128::from(*n) - i128::from(*r) < self.floor
-            {
+        for (row, r) in rank.iter().enumerate() {
+            let Some(r) = r else {
+                continue;
+            };
+            let n = published.as_ref().and_then(|p| p[row]);
+            if n.is_none_or(|n| i128::from(n) - i128::from(*r) < self.floor) {
                 for name in &scope {
                     self.suppress(name, row, "residual_df_too_small");
                 }
@@ -227,7 +247,7 @@ impl Pass<'_> {
     /// A cluster count is published only at or above the floor and at least
     /// 2D below the published N (the count on the same truth); whenever it is
     /// suppressed, the row's supplied inference goes with it.
-    fn clusters(&mut self, d: u64) {
+    fn clusters(&mut self, d: i32) {
         let cand = self.cand;
         let m = Model::of(cand);
         let Some(clusters) = m.integers(model::CLUSTERS) else {
@@ -239,13 +259,7 @@ impl Pass<'_> {
             .and_then(|c| c.support.as_deref())
             .expect("a statistic");
         let truth = truth_of(cand, support);
-        let published = cand
-            .spec
-            .columns
-            .iter()
-            .find(|c| c.role.is_count() && c.units.as_deref() == Some(truth))
-            .and_then(|c| self.counts.get(c.name.as_str()))
-            .cloned();
+        let published = self.published_on(truth);
         let two_d = 2 * i128::from(d);
         let supplied: Vec<&str> = model::SUPPLIED
             .into_iter()

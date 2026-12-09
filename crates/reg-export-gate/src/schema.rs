@@ -77,7 +77,7 @@ pub struct Column {
     pub cell_key: Option<String>,
     /// Raises the policy's `min_cell_count` for this statistic.
     #[serde(default)]
-    pub min_support: Option<u64>,
+    pub min_support: Option<i32>,
     /// A statistic's check-only column: the true units its value singles out
     /// within its support's truth (a regression term's group).
     #[serde(default)]
@@ -132,7 +132,7 @@ pub struct Schema {
     pub format: String,
     pub format_version: u64,
     pub name: String,
-    pub version: u64,
+    pub version: i32,
     #[serde(default)]
     pub description: Option<String>,
     pub files: Vec<File>,
@@ -145,13 +145,13 @@ pub struct Schema {
 #[serde(deny_unknown_fields)]
 pub struct SchemaRef {
     pub name: String,
-    pub version: u64,
+    pub version: i32,
 }
 
 /// One p-table row: a true count, its noise, and the cell-key interval
 /// `[lower, upper)` that selects it.
 #[derive(Clone, Debug, Deserialize)]
-pub struct PtableRow(pub u64, pub i64, pub Bound, pub Bound);
+pub struct PtableRow(pub i32, pub i32, pub Bound, pub Bound);
 
 /// An interval bound: the double nearest its JSON text, as C's `strtod` (and
 /// so the R gate, through jsonlite) reads it.
@@ -177,59 +177,83 @@ impl<'de> Deserialize<'de> for Bound {
 #[serde(deny_unknown_fields)]
 pub struct CellKey {
     /// A key is an integer below 2^`key_bits`, read as that integer over 2^`key_bits`.
-    pub key_bits: u32,
+    pub key_bits: i32,
     /// The largest noise.
-    pub d: u64,
+    pub d: i32,
     /// The noise variance's bound; recorded, not used by the gate.
     pub v: f64,
     /// No count publishes 1..=`js`.
-    pub js: u64,
+    pub js: i32,
     pub ptable: Vec<PtableRow>,
 }
 
 impl CellKey {
+    /// The last true count with rows.
+    fn last(&self) -> i64 {
+        self.ptable
+            .iter()
+            .map(|r| i64::from(r.0))
+            .max()
+            .unwrap_or(0)
+    }
+
     /// The noise for a true count `truth` (at least 0) and an in-range `key`:
     /// the row of `truth` (or the last row, for a larger truth) whose interval
     /// holds the key as a fraction. Exact: a key below 2^53 over a power of two
     /// is the double it names, and each bound is the double its JSON text
     /// parses to, as in the R gate.
     pub(crate) fn noise(&self, truth: i64, key: i64) -> i64 {
-        let last = self.ptable.iter().map(|r| r.0).max().unwrap_or(0);
-        let row = u64::try_from(truth).map_or(last, |t| t.min(last));
+        let row = truth.min(self.last());
         #[expect(clippy::cast_precision_loss, reason = "a key is below 2^53")]
         let at = key as f64 / f64::from(self.key_bits).exp2();
         self.ptable
             .iter()
-            .find(|r| r.0 == row && r.2.0 <= at && at < r.3.0)
-            .map_or(0, |r| r.1)
+            .find(|r| i64::from(r.0) == row && r.2.0 <= at && at < r.3.0)
+            .map_or(0, |r| i64::from(r.1))
     }
 
     /// Every true count from 0 to the last has rows whose intervals tile
     /// [0, 1); no noise exceeds `d`; a true 0 publishes 0 and no true count
-    /// publishes a negative count or one in 1..=`js`.
-    fn valid(&self) -> bool {
-        let last = self.ptable.iter().map(|r| r.0).max();
-        (1..=53).contains(&self.key_bits)
-            && last.is_some_and(|last| {
-                (0..=last).all(|truth| {
-                    let mut rows: Vec<&PtableRow> =
-                        self.ptable.iter().filter(|r| r.0 == truth).collect();
-                    rows.sort_by(|a, b| a.2.0.total_cmp(&b.2.0));
-                    #[expect(clippy::float_cmp, reason = "a tiling is exact")]
-                    let tiles = rows.first().is_some_and(|r| r.2.0 == 0.0)
-                        && rows.last().is_some_and(|r| r.3.0 == 1.0)
-                        && rows.windows(2).all(|w| w[0].3.0 == w[1].2.0)
-                        && rows.iter().all(|r| r.2.0 < r.3.0);
-                    tiles
-                        && rows.iter().all(|r| {
-                            let published = i128::from(r.0) + i128::from(r.1);
-                            r.1.unsigned_abs() <= self.d
-                                && published >= 0
-                                && !(1..=i128::from(self.js)).contains(&published)
-                                && (truth > 0 || published == 0)
-                        })
+    /// publishes a negative count or one in 1..=`js`. A truth past the last row
+    /// draws that row's noise, so every truth it serves that is published (at
+    /// or above `floor`) must land above `js` with the row's smallest noise.
+    fn valid(&self, floor: i32) -> bool {
+        let last = self.last();
+        let (d, js) = (i64::from(self.d), i64::from(self.js));
+        let tiled = (0..=last).all(|truth| {
+            let mut rows: Vec<&PtableRow> = self
+                .ptable
+                .iter()
+                .filter(|r| i64::from(r.0) == truth)
+                .collect();
+            rows.sort_by(|a, b| a.2.0.total_cmp(&b.2.0));
+            #[expect(clippy::float_cmp, reason = "a tiling is exact")]
+            let tiles = rows.first().is_some_and(|r| r.2.0 == 0.0)
+                && rows.last().is_some_and(|r| r.3.0 == 1.0)
+                && rows.windows(2).all(|w| w[0].3.0 == w[1].2.0)
+                && rows.iter().all(|r| r.2.0 < r.3.0);
+            tiles
+                && rows.iter().all(|r| {
+                    let published = truth + i64::from(r.1);
+                    i64::from(r.1).abs() <= d
+                        && published >= 0
+                        && !(1..=js).contains(&published)
+                        && (truth > 0 || published == 0)
                 })
-            })
+        });
+        let smallest = self
+            .ptable
+            .iter()
+            .filter(|r| i64::from(r.0) == last)
+            .map(|r| i64::from(r.1))
+            .min();
+        (1..=53).contains(&self.key_bits)
+            && d >= 0
+            && js >= 0
+            && self.ptable.iter().all(|r| r.0 >= 0)
+            && !self.ptable.is_empty()
+            && tiled
+            && smallest.is_some_and(|noise| last.max(i64::from(floor)) + noise > js)
     }
 }
 
@@ -239,16 +263,16 @@ pub struct Policy {
     pub format: String,
     pub format_version: u64,
     pub name: String,
-    pub version: u64,
+    pub version: i32,
     #[serde(default)]
     pub description: Option<String>,
     pub schema: SchemaRef,
     /// The floor on every truth a published figure rests on.
-    pub min_cell_count: u64,
+    pub min_cell_count: i32,
     /// The significant digits every non-null `double` statistic is rounded to;
     /// absent, none.
     #[serde(default)]
-    pub statistic_significant_digits: Option<u32>,
+    pub statistic_significant_digits: Option<i32>,
     pub cell_key: CellKey,
     /// The closed list of review-flag codes; absent, a schema has no flag column.
     #[serde(default)]
@@ -467,7 +491,7 @@ pub(crate) fn load_policy(path: Option<&Path>, schema: &Schema) -> Result<Policy
         && policy
             .statistic_significant_digits
             .is_none_or(|d| (1..=17).contains(&d))
-        && policy.cell_key.valid()
+        && policy.cell_key.valid(policy.min_cell_count)
         && policy
             .review_flags
             .as_ref()

@@ -121,9 +121,10 @@ control"):
   (`model.rs`).
 - **Suppression** (`disclosure.rs`) runs on the truths after the noise, so a null
   spreads in one pass: a count's statistics, and a term's inference columns with its
-  estimate. The cluster rule reads the row's `clusters`, the count the gate has just
-  written on the same truth and the p-table's D, and suppresses the row's supplied
-  inference with it. Each suppression is a (file, column, rule, row) record, sorted by
+  estimate. The residual-df and cluster rules read the published N, the count the
+  gate has just written on the statistic's resolved truth (before suppression), never
+  the truth itself; the cluster rule also reads the p-table's D and suppresses the
+  row's supplied inference with a suppressed cluster count. Each suppression is a (file, column, rule, row) record, sorted by
   column in schema order, then rule, for the receipt.
 - **Rounding** writes the double nearest the `%.*e` rendering (`format!` and `parse`,
   both correctly rounded).

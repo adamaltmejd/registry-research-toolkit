@@ -1,0 +1,45 @@
+{
+  "format": "reg-export-gate/policy",
+  "format_version": 1,
+  "name": "minimal-min1",
+  "version": 1,
+  "description": "A policy whose p-table's last row can publish 0 under a floor of 1: truth 3 would draw that row's noise and publish 1.",
+  "schema": {
+    "name": "minimal",
+    "version": 1
+  },
+  "min_cell_count": 1,
+  "statistic_significant_digits": 4,
+  "cell_key": {
+    "key_bits": 26,
+    "d": 4,
+    "v": 6.5,
+    "js": 4,
+    "ptable": [
+      [
+        0,
+        0,
+        0,
+        1
+      ],
+      [
+        1,
+        -1,
+        0,
+        1
+      ],
+      [
+        2,
+        -2,
+        0,
+        0.5
+      ],
+      [
+        2,
+        3,
+        0.5,
+        1
+      ]
+    ]
+  }
+}

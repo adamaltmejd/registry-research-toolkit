@@ -1,6 +1,6 @@
 {
   "gate_min": "0.9.0",
-  "description": "The residual degrees of freedom rest on the truths: a model of rank 3 on 12 true persons leaves 9, below the floor of 10, so its estimates, standard errors and R-squared are suppressed and the run passes; on 13 persons it leaves 10 and everything is published. The N and the rank stay published, from which the reader derives the degrees of freedom within the noise.",
+  "description": "The residual degrees of freedom are read on the published N, never the truth, so whether the rule fires says nothing the reader cannot see: a model of rank 3 on 13 true persons published as 12 leaves 9, below the floor of 10, so its estimates, standard errors and R-squared are suppressed and the run passes; one on 12 true persons published as 13 leaves 10 and everything is published. The N and the rank stay published, from which the reader derives the degrees of freedom.",
   "schema": "../../../schemas/aggregates.schema.json",
   "policy": "../../../schemas/aggregates.policy.json",
   "candidate": {
@@ -190,8 +190,8 @@
           "name": "model",
           "type": "string",
           "values": [
-            "ols_12",
-            "ols_13"
+            "ols_sample_a",
+            "ols_sample_b"
           ]
         },
         {
@@ -246,24 +246,24 @@
           "name": "n_true",
           "type": "int64",
           "values": [
-            12,
-            13
+            13,
+            12
           ]
         },
         {
           "name": "n_key",
           "type": "int64",
           "values": [
-            33554432,
-            33554432
+            28849671,
+            38259193
           ]
         },
         {
           "name": "k_true",
           "type": "int64",
           "values": [
-            12,
-            13
+            13,
+            12
           ]
         },
         {
@@ -402,8 +402,8 @@
           "name": "model",
           "type": "string",
           "values": [
-            "ols_12",
-            "ols_13"
+            "ols_sample_a",
+            "ols_sample_b"
           ]
         },
         {
@@ -442,24 +442,24 @@
           "name": "n_true",
           "type": "int64",
           "values": [
-            12,
-            13
+            13,
+            12
           ]
         },
         {
           "name": "n_key",
           "type": "int64",
           "values": [
-            33554432,
-            33554432
+            28849671,
+            38259193
           ]
         },
         {
           "name": "k_true",
           "type": "int64",
           "values": [
-            12,
-            13
+            13,
+            12
           ]
         },
         {

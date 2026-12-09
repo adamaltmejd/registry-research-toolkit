@@ -258,7 +258,7 @@ struct Gate {
 #[derive(Serialize)]
 struct Pinned<'a> {
     name: &'a str,
-    version: u64,
+    version: i32,
     sha256: &'a str,
 }
 

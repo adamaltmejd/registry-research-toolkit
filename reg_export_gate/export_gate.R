@@ -133,8 +133,11 @@ export_gate <- local({
   say <- function(...) cat(paste0(...), "\n", sep = "")
 
   is_string <- function(x) is.character(x) && length(x) == 1L && !is.na(x)
+  # A JSON integer literal in int32 (jsonlite gives those as R integers; 10.0, 1e1
+  # and anything past int32 arrive as doubles), the range the Rust gate's i32
+  # fields take, so both gates accept and refuse the same values.
   is_count <- function(x) {
-    is.numeric(x) && length(x) == 1L && !is.na(x) && x == round(x) && x >= 1
+    is.integer(x) && length(x) == 1L && !is.na(x) && x >= 1L
   }
   is_object <- function(x) is.list(x) && !is.null(names(x))
   is_array <- function(x) is.list(x) && is.null(names(x)) && length(x) > 0L
@@ -321,9 +324,11 @@ export_gate <- local({
   # The policy's cell key as vectors (one entry per p-table row), or NULL
   # unless it is valid: every true count from 0 to the last has rows whose
   # intervals tile [0, 1); no noise exceeds d; a true 0 publishes 0 and no
-  # true count publishes a negative count or one in 1..js. Bounds are the
-  # doubles jsonlite (C strtod) parses, as the Rust gate's are.
-  cell_key_of <- function(ck) {
+  # true count publishes a negative count or one in 1..js. A truth past the last
+  # row draws that row's noise, so every such truth that is published (at or
+  # above `floor`) must land above js with the row's smallest noise. Bounds are
+  # the doubles jsonlite (C strtod) parses, as the Rust gate's are.
+  cell_key_of <- function(ck, floor) {
     if (
       !closed(ck, c("key_bits", "d", "v", "js", "ptable")) ||
         !is_int(ck$key_bits, 1L) ||
@@ -381,6 +386,10 @@ export_gate <- local({
         return(NULL)
       }
     }
+    last <- max(out$truth)
+    if (max(last, floor) + min(out$noise[out$truth == last]) <= ck$js) {
+      return(NULL)
+    }
     out
   }
 
@@ -427,7 +436,7 @@ export_gate <- local({
       (is.null(p$review_flags) ||
         (is_strings(p$review_flags) &&
           all(grepl(COLUMN_NAME, unlist(p$review_flags)))))
-    cell_key <- if (ok) cell_key_of(p$cell_key)
+    cell_key <- if (ok) cell_key_of(p$cell_key, p$min_cell_count)
     if (is.null(cell_key)) {
       refuse("setup", list(finding("policy_invalid", where)))
     }
@@ -914,15 +923,32 @@ export_gate <- local({
         suppress(col$name, !below & split, "group_cell_too_small")
       }
     }
+    # The count the gate wrote on a truth (before suppression): the published N
+    # the residual-df and cluster rules read. NULL if no count rests on it.
+    published_on <- function(truth) {
+      count <- Filter(function(col) {
+        col$role %in% COUNT_ROLES && identical(col$units, truth)
+      }, cand$spec$columns)
+      if (length(count)) written[[count[[1L]]$name]]
+    }
+    # Where the published N less the rank is below the floor, the statistics
+    # resting on the rank's truth, but the rank and restrictions, are suppressed.
+    # The published N, never the truth: whether the rule fires says nothing the
+    # reader cannot see.
     rank <- model_column(cand, "rank", type = "integer")
     if (!is.null(rank)) {
-      support <- spec_of(cand, "rank")$support
-      truth <- columns[[truth_of(cand, support)]]
-      thin <- compare("less", difference(truth, rank), bound(floor))
+      truth <- truth_of(cand, spec_of(cand, "rank")$support)
+      n_published <- published_on(truth)
+      thin <- if (is.null(n_published)) {
+        rep(TRUE, n)
+      } else {
+        compare("less", difference(n_published, rank), bound(floor)) | is_null(n_published)
+      }
+      thin <- thin & !is_null(rank)
       for (col in cand$spec$columns) {
         if (
           col$role == "statistic" &&
-            identical(col$support, support) &&
+            identical(truth_of(cand, col$support), truth) &&
             !col$name %in% c("rank", "restrictions")
         ) {
           suppress(col$name, thin, "residual_df_too_small")
@@ -931,11 +957,7 @@ export_gate <- local({
     }
     clusters <- model_column(cand, "clusters", type = "integer")
     if (!is.null(clusters)) {
-      truth <- truth_of(cand, spec_of(cand, "clusters")$support)
-      count <- Filter(function(col) {
-        col$role %in% COUNT_ROLES && identical(col$units, truth)
-      }, cand$spec$columns)
-      n_published <- if (length(count)) written[[count[[1L]]$name]]
+      n_published <- published_on(truth_of(cand, spec_of(cand, "clusters")$support))
       thin <- below_int(clusters, floor)
       thin <- if (is.null(n_published)) {
         thin | TRUE

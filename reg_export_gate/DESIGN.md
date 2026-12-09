@@ -190,7 +190,10 @@ gate fails closed; the format version stays 1 across additions.
 ```
 
 The policy names the schema name and version it was written for; any other pairing is
-`policy_schema_mismatch`.
+`policy_schema_mismatch`. Every integer field, here and in the schema (`version`,
+`min_support`), is a JSON integer literal from the 32-bit signed range: `10.0`, `1e1` or
+a value past 2^31 − 1 is invalid in both gates, which read the same values (R through
+jsonlite, which gives those as doubles).
 
 - `min_cell_count`, a positive integer: the floor on every truth a published figure
   rests on ("One floor of 10").
@@ -207,8 +210,11 @@ The policy names the schema name and version it was written for; any other pairi
   true count, noise and cell-key interval `[lower, upper)`. The gate validates the rows:
   every true count from 0 to the last has rows whose intervals tile [0, 1) exactly; no
   noise exceeds `d`; a true 0 publishes 0; no row publishes a negative count or one in 1
-  to `js`. Otherwise `policy_invalid`. It does not regenerate them: neither gate
-  reimplements `ptable`'s optimisation [P]. A truth past the last row uses that row.
+  to `js`; and since a truth past the last row draws that row's noise, every such truth
+  that is published (at or above the floor) lands above `js`: the larger of the last
+  truth and `min_cell_count`, plus the last row's smallest noise, exceeds `js`.
+  Otherwise `policy_invalid`. It does not regenerate them: neither gate reimplements
+  `ptable`'s optimisation [P].
 - `review_flags`, optional: the closed list of review flag codes, distinct snake-case
   names. A schema with a `review_flag` column under a policy without them is
   `policy_schema_mismatch`.
@@ -464,7 +470,11 @@ published 5 can only be a truth of 10 drawn at −5 (about one truth of 10 in 27
 a suppression by a raised minimum beside a published count says the truth is below that
 minimum (a published 104 beside a suppressed p10 puts the truth at exactly 99). Each
 pins one N of 10 or more, which gives one side of a difference, not both; the reviewer
-knows them. The one exact count published is a cluster count, which counts clusters,
+knows them. The residual-degrees-of-freedom and cluster rules read the published N, not
+the truth, so they add no third edge (COS ruling, 2026-12-09): on the truth, whether a
+row is suppressed would say whether the true N is at least the rank plus the floor, a
+cutoff that moves with each model's rank and, beside a published N drawn at ±D, can pin
+the truth. The one exact count published is a cluster count, which counts clusters,
 not persons, and is published only where it lies at least 2D below the published N
 ("Clustered inference").
 
@@ -481,7 +491,7 @@ a minimum requirement for a regression (p. 66), and its rule of thumb checks tha
 degrees of freedom are at least N and that sequential regressions do not differ in their
 counts of observations by less than N (p. 68). Here N is published perturbed, with the
 rank, so a reader has the degrees of freedom within the noise; the degrees-of-freedom
-check runs on the truths in the gate (below), and nested samples are protected by the
+check runs in the gate on the published N (below), and nested samples are protected by the
 noise rather than checked: no rule compares samples, and the reviewer still watches for
 them. The research cost is negligible at the sample sizes seen, tens of thousands to
 millions (next point). Small samples, a discontinuity's bandwidth sample say, use the
@@ -577,14 +587,16 @@ mean, or on a difference of such means, is itself a ratio with the exact n, so i
 under the discrete-outcome limit below, as the mean does.
 
 The rank is the pipeline's, a design parameter. [O]'s degrees-of-freedom rule (p. 68)
-runs on the truths: on a row where the true N less the rank is below the floor, the gate
-suppresses every statistic on the rank's support but the rank and `restrictions`
+runs on the published N, the degrees of freedom a reader sees: on a row where the count
+the gate wrote on the rank's truth, less the rank, is below the floor, the gate
+suppresses every statistic resting on that truth but the rank and `restrictions`
 (`residual_df_too_small`): in `coefficients.parquet` the estimate, standard error,
 supplied inference and cluster count, in `models.parquet` the R², first-stage F, Wald χ²
 and cluster count. The counts, the rank and a `control_mean` (on the comparison group's
-truth) stay. A row without a rank (a joint test) has no such rule. A rank below 1, a `restrictions` below 1, a negative standard
-error or test statistic, an R² above 1, or an `inference` outside its declared values is
-`design_invalid` (structure).
+truth) stay. A row without a rank (a joint test) has no such rule; a file with a rank but
+no count on its truth suppresses those statistics, since it has no N to read. A rank
+below 1, a `restrictions` below 1, a negative standard error or test statistic, an R²
+above 1, or an `inference` outside its declared values is `design_invalid` (structure).
 
 **Clustered inference: an exact cluster count is published** (maintainer, 2026-12-09).
 A few-cluster t reference needs the number of clusters G, so a clustered model publishes
@@ -1302,9 +1314,6 @@ version.
   - Integer truth rules compare in Arrow's `decimal128`, R's stand-in for `i128`,
     verified on arrow 26; arrow 9 has decimal arithmetic and comparison, untested
     here. The disclosure control also uses `min_element_wise` and `if_else`.
-  - A cell-key integer (a p-table entry, `d`, `js`) past 2^31 arrives from jsonlite as a double, which the R gate
-    refuses as not an integer (`policy_invalid`) where the Rust gate reads it; no
-    p-table has one.
 - **The export is written, then renamed.** The checked tables and the receipt go into a
   folder `.export-gate-<random>` (hidden on Unix only) the gate creates beside `output`,
   which one `file.rename()` turns into `output`; so only the output folder's parent must
