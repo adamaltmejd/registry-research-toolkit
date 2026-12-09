@@ -149,7 +149,14 @@ fn the_review_page_shows_flags_suppressions_and_the_baseline() {
     let first = server.submit("p", "main").1["id"].as_u64().unwrap();
     assert_eq!(server.settle(first).last().unwrap(), "awaiting_review");
     let shown = page(first);
-    assert!(shown.contains("class=\"flag"), "no flag pill in\n{shown}");
+    // The fixture's two flags, each a pill on its row.
+    for code in ["nested_sample", "small_group"] {
+        let pill = |tag: &str| format!(">{code}</{tag}>");
+        assert!(
+            shown.contains(&pill("strong")) || shown.contains(&pill("span")),
+            "no {code} pill in\n{shown}"
+        );
+    }
     assert!(shown.contains("the review is in full"), "{shown}");
     let form = "Content-Type: application/x-www-form-urlencoded";
     let approve = format!("receipt={}", receipt(first));
@@ -176,8 +183,12 @@ fn the_review_page_shows_flags_suppressions_and_the_baseline() {
     let second = server.submit("p", "suppress").1["id"].as_u64().unwrap();
     assert_eq!(server.settle(second).last().unwrap(), "awaiting_review");
     let shown = page(second);
+    // The fixture's suppressions: estimate and std_error on rows 1 and 2.
+    let marked = shown
+        .matches("title=\"suppressed by the gate: group_cell_too_small\"")
+        .count();
+    assert_eq!(marked, 4, "{shown}");
     for want in [
-        "suppressed by the gate:",
         &format!("receipt <code>{}</code>", receipt(first)),
         &format!("name=\"receipt\" value=\"{}\"", receipt(second)),
     ] {
