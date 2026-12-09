@@ -274,15 +274,16 @@ What the Rust side adds to the check, in order after structure:
   it becomes an `int64`.
 - **One method.** The policy's `cell_key` is required, so every count is gate-written
   and every value-dependent rule suppresses; the code for pipeline-written counts goes:
-  `perturbation`, the `share` role, `count_units_required`, and the rules
-  `count_perturbation_exceeded`, `unsupported_count`, `unsupported_share`,
-  `share_cell_too_small` and `min_cell_count` as a refusal, with the shipped `trial` and
-  `mock-stats` files and their corpus cases (the other note, "One method").
+  `perturbation`, the `share` role, `count_units_required`, `statistic_min_support`,
+  and the rules `count_perturbation_exceeded`, `unsupported_count`,
+  `unsupported_share`, `share_cell_too_small` and `min_cell_count` as a refusal, the
+  shipped `trial` and `mock-stats` files, and the corpus cases that pin them (the other
+  note, "One method").
 - **Suppression** runs on the truths after the noise, so a null spreads in one pass:
   a count's statistics, and a term's inference columns with its estimate. The cluster
-  rule (`cluster_count_too_small`) reads the row's `n_true`, its `clusters` and the
-  p-table's D. Each suppression is a (file, column, rule, row) record, sorted, for the
-  receipt.
+  rule (`cluster_count_too_small`) reads the row's `clusters`, the `n_persons` it has
+  just written and the p-table's D, and suppresses the row's supplied inference with
+  it. Each suppression is a (file, column, rule, row) record, sorted, for the receipt.
 - **Rounding** uses the rendering the check uses today (`%.*e` and a correctly rounded
   parse), now as the value written.
 - **No distribution functions.** The gate computes no p-value, interval or fit

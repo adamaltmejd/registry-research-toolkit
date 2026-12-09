@@ -248,17 +248,19 @@ The shipped files:
   the sum of each unit's rows, δ = 0.1, maintainer, 2026-11-05), so it is not a whole
   number. Its protection is the 50 units it rests on and its 3 digits; a small value
   over 50 units is not a small cell.
-- `schemas/aggregates.schema.json` and `schemas/aggregates.policy.json` (version 2), the toolkit's
-  default for a real project's aggregate results (maintainer, 2026-11-17), in long form
-  so one schema fits any project. A project may replace it with its own. Its schema
-  sets `min_support` 10 on the median, so a project policy pairing with it must keep
-  `statistic_min_support` below 10 (`policy_schema_mismatch`), or use its own schema. A file the
-  project does not use is written with zero rows. Gate 0.6.0, so the R gate on MONA runs
-  it. Gate 0.9.0 replaces it with version 3, which reverses three of the choices below
-  (a floor of 10, not 5; counts perturbed by the gate, not the pipeline; small cells
-  suppressed and doubles rounded by the gate, not refused), and deletes the `trial` and
-  `mock-stats` pairs, so `aggregates` is the only shipped pair: "Private-server runner",
-  "The gate applies the disclosure control". Each choice of version 2 and its source:
+- `schemas/aggregates.schema.json` and `schemas/aggregates.policy.json`
+  (version 2), the toolkit's default for a real project's aggregate results
+  (maintainer, 2026-11-17), in long form so one schema fits any project. A project
+  may replace it with its own. Its schema sets `min_support` 10 on the median,
+  so a project policy pairing with it must keep `statistic_min_support` below 10
+  (`policy_schema_mismatch`), or use its own schema. A file the project does not use
+  is written with zero rows. Gate 0.6.0, so the R gate on MONA runs it. Gate 0.9.0
+  replaces it with version 3, which reverses three of the choices below (a floor of
+  10, not 5; counts perturbed by the gate, not the pipeline; small cells suppressed
+  and doubles rounded by the gate, not refused). The same gate deletes the `trial`
+  and `mock-stats` pairs, so `aggregates` is the only shipped pair: "Private-server
+  runner", "The gate applies the disclosure control". Each choice of version 2 and its
+  source:
   - **One floor of 5** for every published count and every statistic's true support
     (`min_cell_count` 5; a check-only support's minimum is that floor). SCB's handbook
     on disclosure control [S] sets thresholds of 3, 5 or 10 (ch. 5.1–5.3), and the SDC
@@ -916,38 +918,41 @@ function of published figures is computed after release, on the researcher's sid
 ("Publish a minimal set").
 
 **One method** (maintainer, 2026-12-09). Every count is protected one way: the pipeline
-supplies the true count and its cell key, and the gate adds the noise. There is no policy
-mode in which the pipeline perturbs counts and the gate only checks them, so
+supplies the true count and its cell key, and the gate adds the noise. There is no
+policy mode in which the pipeline perturbs counts and the gate only checks them, so
 suppress-and-pass always applies. The method is fixed; its parameters stay the policy's
-and configurable, as ruled on 2026-11-17: the floor (`min_cell_count`), the p-table's D,
-V and js, and the significant digits. The implementing change deletes what existed only
-for the other mode, per the dead-code rule:
+and configurable, as ruled on 2026-11-17: the floor (`min_cell_count`), the p-table's
+D, V and js, and the significant digits. The implementing change deletes what existed
+only for the other mode, per the dead-code rule:
 
 - the `trial` (`trial-min5`) and `mock-stats` schema and policy pairs. `aggregates` is
   the only shipped pair. A project that pinned a copy of either keeps its copy, which a
   0.9.0 gate refuses (`policy_invalid`: no `cell_key`);
-- the schema's `perturbation` and the `share` role (a ratio of true counts beside a
-  gate-written count gives the exact n, "Binary control means stay two counts"), the
-  policy's `count_units_required` (every count names its truth and key), and the rules
-  that only they or pipeline-written counts reach: `count_perturbation_exceeded`,
-  `unsupported_count`, `unsupported_share`, `share_cell_too_small`, and `min_cell_count`
-  as a refusal of a published count;
+- the schema's `perturbation` and the `share` role (a ratio of true counts beside
+  a gate-written count gives the exact n, "Binary control means stay two counts"),
+  the policy's `count_units_required` (every count names its truth and key) and
+  `statistic_min_support` (a second floor for statistics, which the one floor replaces:
+  every support is a truth under `min_cell_count`), and the rules that only they or
+  pipeline-written counts reach: `count_perturbation_exceeded`, `unsupported_count`,
+  `unsupported_share`, `share_cell_too_small`, and `min_cell_count` as a refusal of a
+  published count;
 - the corpus cases that pin them ("The R gate and the corpus").
 
-The `mock_stats.R` scaffold the mock-stats pair was written for is unbuilt. If it is ever
-built, it is redesigned on `aggregates` and gate-applied noise: its counts are truths
-and keys like any pipeline's, not counts it perturbs itself.
+The `mock_stats.R` scaffold the mock-stats pair was written for is unbuilt. If it is
+ever built, it is redesigned on `aggregates` and gate-applied noise: its counts are
+truths and keys like any pipeline's, not counts it perturbs itself.
 
 **The gate applies the count noise.** For each published count the pipeline writes two
 check-only columns: the true count and its cell key. The cell key is the sum of the
-record keys of the cell's distinct persons, from the project's key store, reduced to its
-fractional part. The template's record keys are integers below 2^26 (`cell_key.R`), so
-the pipeline writes the key as that sum modulo 2^26, an exact integer, and the gate reads
-it as that integer over 2^26. Summing keys is the pipeline's only person-level step in
-disclosure control. The gate looks the truth and the key up in the policy's p-table,
-writes truth plus noise as the published count, and drops both check-only columns. A
-null key beside a truth, a key outside `0..2^26 − 1`, or a non-zero key on a true 0 (the
-sum of no keys) is `cell_key_invalid`, a structure refusal.
+record keys of the cell's distinct persons, from the project's key store, reduced to
+its fractional part. The template's record keys are integers below 2^26 (`cell_key.R`),
+so the pipeline writes the key as that sum modulo 2^26, an exact integer, and the gate
+reads it as that integer over 2^26. Summing keys is the pipeline's only person-level
+step in disclosure control. The gate looks the truth and the key up in the policy's
+p-table, writes truth plus noise as the published count, and drops both check-only
+columns. A null key beside a truth, a key beside a null truth, a key outside `0..2^26
+− 1`, or a non-zero key on a true 0 (the sum of no keys) is `cell_key_invalid`, a
+structure refusal.
 
 Why keys per person, summed by the pipeline: only the pipeline sees persons, and the
 noise must be a function of who is in a cell. The same persons then draw the same noise
@@ -981,15 +986,14 @@ census, parts of the income statistics, and the integration statistics from Apri
 ruling (2026-11-05, 2026-11-17), not an SCB rule for output from MONA.
 
 **One floor of 10.** Every published figure rests on at least 10 true persons: a
-count's truth, a statistic's support, a share's numerator and its complement, a
-regression term's group and what is left beside it, and each side of a quantile. The
-quantiles' `min_support` becomes 100, 40, 20, 40 and 100 for p10 to p90 (10 divided by
-the smaller tail). [O] assumes a threshold of N = 10 throughout, the Office for National
-Statistics' value (pp. 23–24), and its rule of thumb for frequencies asks that counts,
-and the mean, median, mode, standard deviation or variance, rest on at least N
-observations (p. 32). The floor of 10 replaces 5. A trial project measured the cost:
-about 1.7% of its counts and of its statistics, all in tails and subgroup tables it did
-not need.
+count's truth, a statistic's support, a share's two counts, a regression term's group
+and what is left beside it, and each side of a quantile. The quantiles' `min_support`
+becomes 100, 40, 20, 40 and 100 for p10 to p90 (10 divided by the smaller tail). [O]
+assumes a threshold of N = 10 throughout, the Office for National Statistics' value
+(pp. 23–24), and its rule of thumb for frequencies asks that counts, and the
+mean, median, mode, standard deviation or variance, rest on at least N observations
+(p. 32). The floor of 10 replaces 5. A trial project measured the cost: about 1.7% of
+its counts and of its statistics, all in tails and subgroup tables it did not need.
 
 The floor is one parameter, the policy's `min_cell_count`, and it is common to every
 published figure: with `aggregates` the only shipped pair, there is no second floor. A
@@ -1014,17 +1018,16 @@ cell.
   and a cluster count (`cluster_count_too_small`, both below). The gate nulls the
   figure, which is primary suppression, and everything that rests on it: a count's
   statistics, and, for a term, its inference columns. Then it passes.
-- *Structural* rules refuse as today, with today's exit codes: setup, inventory and
-  structure (a missing check-only or cell-key column is `missing_column`), the backstop,
-  NaN, a statistic whose truth is null (`unsupported_statistic`), and four new structure
-  rules: `cell_key_invalid` (above), `truth_invalid` (a negative truth, or a group above
-  its total; through 0.8.0 the group rule caught these as `disclosure`), `design_invalid`
-  (an invalid rank, cluster count or design row, below) and `review_flag_invalid`
-  ("Review flags"). A
-  pipeline that writes an impossible truth now gets `gate_refused:structure`, not
-  `gate_refused:disclosure`, deliberately: it is a bug in the evidence, not an unsafe
-  figure. None depends on the real data's cell sizes, so the mock run hits them as the
-  real one does.
+- *Structural* rules refuse as today, with today's exit codes: setup, inventory
+  and structure (a missing check-only or cell-key column is `missing_column`),
+  the backstop, NaN, a statistic whose truth is null (`unsupported_statistic`), and
+  four new structure rules: `cell_key_invalid` (above), `truth_invalid` (a negative
+  truth, or a group above its total; through 0.8.0 the group rule caught these as
+  `disclosure`), `design_invalid` (an invalid rank, cluster count or design row, below)
+  and `review_flag_invalid` ("Review flags"). A pipeline that writes an impossible
+  truth now gets `gate_refused:structure`, not `gate_refused:disclosure`, deliberately:
+  it is a bug in the evidence, not an unsafe figure. None depends on the real data's
+  cell sizes, so the mock run hits them as the real one does.
 - *Rounding*: the gate rounds every non-null `double` statistic to the policy's
   significant digits, the rendering the check uses today, instead of refusing an
   unrounded one. `statistic_not_rounded` and its `one_ulp` detail go.
@@ -1064,13 +1067,13 @@ figure beside a published count, so the record adds little to the null itself.
 **N stays perturbed everywhere, model output included.** Every published N is a
 gate-written cell-key count; no N is published as the truth and no degrees of freedom
 are computed from it. Two edges pin a truth anyway, both at or above the floor: a
-published 5 can only be a truth of 10 drawn at −5 (about one truth of 10 in 27), and a
-suppression by a raised minimum beside a published count says the truth is below that
+published 5 can only be a truth of 10 drawn at −5 (about one truth of 10 in 27), and
+a suppression by a raised minimum beside a published count says the truth is below that
 minimum (a published 104 beside a suppressed p10 puts the truth at exactly 99). Each
 pins one N of 10 or more, which gives one side of a difference, not both; the reviewer
-knows them. The one exact count published is a cluster count, which counts clusters, not
-persons, and is suppressed where it would come within the floor of N ("Clustered
-inference").
+knows them. The one exact count published is a cluster count, which counts clusters,
+not persons, and is published only where it lies at least 2D below the published N
+("Clustered inference").
 
 Perturbed N is what protects nested and sequential samples, which research output
 publishes routinely: censoring and outcome windows, 1:k matching that nests 1:1, margins
@@ -1199,26 +1202,33 @@ it derives the others.
 - *Exact.* The gate neither perturbs nor rounds it (an integer statistic). It counts
   clusters, not persons, so the cell key, which protects counts of persons, does not
   apply to it; what it could reveal about persons is bounded by the two rules below.
+  That it counts clusters, and the right ones, is the template's rule, which the gate
+  cannot check, as with the first-stage F; the reviewer checks it.
 - *The floor applies, in clusters.* A `clusters` below the floor (10 under
-  `aggregates-min10`) is suppressed, and with it the row's supplied `p_value`,
-  `ci_lower` and `ci_upper` where it has them (`cluster_count_too_small`,
-  value-dependent): the floor is the rule for every published count, a model on fewer
-  than 10 clusters rests on a handful of units, often small ones (households,
-  workplaces), and below it a wild-cluster figure's 2^G draws would show the G the gate
-  suppressed. The estimate and standard error stay; the reader has no few-cluster
-  reference for them, and the pipeline flags such a model (`few_clusters`).
+  `aggregates-min10`) is suppressed (`cluster_count_too_small`, value-dependent): the
+  floor is the rule for every published count, and a model on fewer than 10 clusters
+  rests on a handful of units, often small ones (households, workplaces). The
+  estimate and standard error stay; the reader has no few-cluster reference for them,
+  and the pipeline flags such a model (`few_clusters`).
+- *What rests on it.* Whenever `clusters` is suppressed, by this rule or the next, the
+  row's supplied `p_value`, `ci_lower` and `ci_upper` go with it: a wild-cluster
+  figure's resolution (2^G draws) would show the G the gate suppressed.
 - *It must not give N.* Every cluster holds at least one of the model's persons, so
-  G ≤ N, and G tells a reader nothing about N beyond the count noise while N − G is at
-  least 2D (10, the noise's full width): the published N is within D of the truth, so a
-  lower bound of G already lies below the window. Where `n_true` − `clusters` is below
-  2D, the gate suppresses `clusters` (`cluster_count_too_small`). Clustering by person
-  (person-years clustered by person) gives G = N and is always suppressed; there G is
-  large and the normal reference serves.
+  G ≤ N. The gate publishes `clusters` only where G ≤ `n_persons` − 2D, on the
+  published N, which it has written before it suppresses. Whether G is published then
+  depends only on published figures, so the suppression says nothing about the truth;
+  and a published G lies below the reader's window for N (the published N less D), so
+  it narrows N no further than the noise does. Otherwise the gate suppresses
+  `clusters` (`cluster_count_too_small`). The rule could not run on `n_true`: then a
+  published G would tell the reader N ≥ G + 2D, which beside a published N drawn at
+  −D pins the truth. Clustering by person (person-years clustered by person) gives
+  G = N, never at least 2D below the published N, so it is never published; there G
+  is large and the normal reference serves.
 - *Invalid.* A `clusters` below 1 or above `n_true` is `design_invalid` (structure).
 
-The second rule reads D from the policy's `cell_key`; with the shipped D of 5, 2D is 10,
+The 2D rule reads D from the policy's `cell_key`; with the shipped D of 5, 2D is 10,
 the same as the floor, but the two stay separate parameters. Both rules run on the row's
-own `n_true` and `clusters`.
+own figures: `clusters`, and the `n_persons` the gate wrote for it.
 
 ### `aggregates` version 3
 
@@ -1247,9 +1257,11 @@ as before):
   p-table rows) is required: a policy without it is `policy_invalid` ("One method").
   `min_cell_count` is the floor on every truth, and no longer a refusal of a published
   count, since none is the pipeline's.
-- Deleted from the format ("One method"): `perturbation`, the `share` role with its
-  `numerator` and `denominator`, and the policy's `count_units_required`. A gate 0.9.0
-  refuses a file naming them (`schema_invalid`, `policy_invalid`).
+- Deleted from the format ("One method"): `perturbation`, the `share` role with
+  its `numerator` and `denominator`, and the policy's `count_units_required` and
+  `statistic_min_support`; a gate 0.9.0 refuses a file naming them (`schema_invalid`,
+  `policy_invalid`). A column's `min_support` stays, for the quantiles, and must exceed
+  `min_cell_count` (`policy_schema_mismatch` otherwise).
 
 ```json
 {
@@ -1433,8 +1445,11 @@ Field by field:
   would give N; no degrees of freedom are published, and the reader's are the perturbed
   N less the rank.
 - **`clusters`**: exact, a count of clusters, not persons. Suppressed below the floor
-  and where it comes within 2D of the true persons, so it narrows N no further than the
-  noise does (above).
+  and unless it lies at least 2D below the published N, so it narrows N no further than
+  the noise does (above). Two nested samples publish two exact G's, whose difference is
+  how many clusters dropped; with clusters of one or two persons (households) that is
+  close to how many persons did. The reviewer watches for it, as for nested samples, and
+  the pipeline flags such rows (`nested_sample`).
 - **`r_squared`**: alone it gives no count. With the adjusted R² or the model's F it
   would give N, so those are not published; the reader derives them from the perturbed
   N.
@@ -1529,9 +1544,13 @@ values, so one expectation holds for both gates. `expect.review` gains the flags
 The corpus loses its three pairs without a cell key: `trial` and `mock-stats` (shipped)
 and `check-only-min5` (the `pass-check-only` case's, shared by twelve cases). Cases that
 need only some valid pair move to one corpus pair with a cell key, in the
-`pass-minimal` case folder: one file with a dimension, a person count with its truth
-and key, and a mean on that truth, under a policy with the shipped p-table, a floor of
-10 and 4 digits. Their candidates write the truth and key instead of the count. Cases:
+`pass-minimal` case folder, of `trial`'s shape: a file of persons by `year` (integer)
+and `group` (string), and a summary file by `year` with a mean, each count written as
+its truth and key, under a policy with the shipped p-table, a floor of 10 and 4 digits.
+Their candidates write the truth and key instead of the count. Case-local schema and
+policy files (the setup cases', `review-schema-changed`'s earlier pair,
+`review-unchanged-still-checked`'s policy) are rewritten to the 0.9.0 format, with a
+`cell_key`, so each still reaches the rule it pins. Cases:
 
 - **Deleted, with the mode** ("One method"): `pass-mock-stats`;
   `disclosure-aggregates-count-beyond-perturbation`,
@@ -1547,14 +1566,18 @@ and key, and a mean on that truth, under a policy with the shipped p-table, a fl
 - **Change expected output:** `pass-aggregates` moves to version 3, with a row in every
   file, truths and keys chosen at p-table interval edges, a true 0 published as 0, a
   comparison row whose sides are exactly 10 true persons each, a supplied robust
-  interval, a cluster count of exactly 10 that is published, a flagged row, and
-  sentinel truths and keys asserted absent from every file the gate writes.
-  `disclosure-statistic-not-rounded` becomes a pass whose statistic the gate rounds.
-  `review-unchanged-still-checked` keeps its point under a floor of 11: its count's
-  truth of 10 is suppressed, so the run passes and the review shows the row changed.
+  interval, a cluster count published at both edges (exactly 10, and exactly 2D below
+  its published N, on a published N of at least 20), a flagged row, and sentinel truths
+  and keys asserted absent from every file the gate writes.
+  `disclosure-statistic-not-rounded` moves to the corpus pair and becomes a pass whose
+  statistic the gate rounds. `review-unchanged-still-checked` keeps its point under a
+  floor of 11: its count's truth of 10 is suppressed, so the run passes and the review
+  shows the row changed. `setup-min-support-not-above-policy` keeps its rule
+  (`policy_schema_mismatch`), now for a column `min_support` that does not exceed
+  `min_cell_count`.
 - **Rebuilt as suppressions** (each a pass with its `expect.suppressed`):
-  `disclosure-count-units-too-small` becomes a truth of 9
-  suppressed with its statistic, beside a truth of 10 published;
+  `disclosure-count-units-too-small` becomes a truth of 9 suppressed with its
+  statistic, beside a truth of 10 published;
   `disclosure-statistic-truth-below-raised-minimum` a quantile below its raised
   support; `disclosure-group-cell-too-small` (built for a floor of 5, 5 of 9 true
   persons, whose 9 now fails the support floor first) a dummy of 10 of 19, a reference
@@ -1567,15 +1590,16 @@ and key, and a mean on that truth, under a policy with the shipped p-table, a fl
   writes a truth as a double, `order-inventory-before-disclosure` pairs its extra file
   with a NaN (a small truth now passes), and `setup-units-required` drops a count's
   `cell_key`. `disclosure-negative-count` becomes the `truth_invalid` case below.
-- **New suppressions:** the degrees-of-freedom rule; a cluster count of 9 (suppressed
-  with its supplied interval) and one within 2D of its true persons (suppressed alone),
-  both `cluster_count_too_small`.
-- **New refusals:** `cell_key_invalid` (a null key, a key on a true 0), `truth_invalid`
-  (a negative truth), `design_invalid` (a rank of 0, a cluster count above its true
-  persons, an `inference` outside its values, a `p_value` on a `normal` row),
-  `review_flag_invalid` (a code outside the policy's list), a `review_flag` column
-  under a policy without `review_flags` (`policy_schema_mismatch`), and a policy without
-  a `cell_key` and one whose p-table does not tile (`policy_invalid`, one case each).
+- **New suppressions:** the degrees-of-freedom rule; a cluster count of 9, and one
+  of its published N less 2D, plus one, each suppressed with its supplied
+  interval (`cluster_count_too_small`).
+- **New refusals:** `cell_key_invalid` (a null key, a key on a true 0, a key beside a
+  null truth), `truth_invalid` (a negative truth), `design_invalid` (a rank of 0, a
+  cluster count above its true persons, an `inference` outside its values, a `p_value`
+  on a `normal` row), `review_flag_invalid` (a code outside the policy's list), a
+  `review_flag` column under a policy without `review_flags` (`policy_schema_mismatch`),
+  and a policy without a `cell_key` and one whose p-table does not tile
+  (`policy_invalid`, one case each).
 
 ### Review flags
 
@@ -1664,9 +1688,9 @@ baseline that another approval has moved is compared afresh.
 - `columns` are the schema's published columns in order, with type and role. `rows`
   holds every row of the export in order, then the baseline's removed rows in theirs,
   so the page shows the whole export as well as the change. At the caps (100,000 rows a
-  file) that is tens of MB of JSON a view; for the trial's exports, which are far
-  smaller, it is accepted (`simplify:` one document a view; page by file and row range
-  if a review page grows slow).
+  file) that is tens of MB of JSON a view; for the first trial project's exports, which
+  are far smaller, it is accepted (`simplify:` one document a view; page by file and
+  row range if a review page grows slow).
 - A value is `null`, a JSON string of decimal digits for an `integer` (no reader loses
   an `int64`), a JSON number for a `double` (its shortest decimal that reads back to the
   same double), a string, a boolean, or a `date` as `YYYY-MM-DD`.
