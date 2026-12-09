@@ -505,13 +505,25 @@ The code is the category; the rule locates the finding. Both are stable.
   `destination_writable`, `hash_mismatch` (`crates/reg-export-gate/DESIGN.md`, "Export
   and delivery").
 
-Gate 0.9.0 changes the list ("Private-server runner"): no category and no exit code goes,
-so the runner's `gate_refused:<category>` mapping holds. `statistic_not_rounded` and
-`count_perturbation_exceeded` go; `cell_key_invalid`, `truth_invalid` and
-`derive_input_invalid` join `structure`; `residual_df_too_small` joins `disclosure`; and
-under a policy with a cell key the value-dependent rules (`count_units_too_small`,
-`statistic_support_too_small`, `share_cell_too_small`, `group_cell_too_small`,
-`residual_df_too_small`) suppress and pass instead of refusing.
+Gate 0.9.0 changes the list ("Private-server runner", and the crate's DESIGN.md,
+"Planned: the runner's gate"). No category and no exit code goes, so the runner's
+`gate_refused:<category>` mapping holds.
+
+- `statistic_not_rounded` goes: the gate rounds.
+- `cell_key_invalid`, `truth_invalid` and `derive_input_invalid` join `structure`. A
+  negative truth, or a group or numerator above its total, was a `disclosure` refusal
+  (`share_cell_too_small`, `group_cell_too_small`) and is now `truth_invalid`, so its
+  runner status moves from `gate_refused:disclosure` to `gate_refused:structure`,
+  deliberately: it is a bug in the evidence, not an unsafe figure.
+- `residual_df_too_small` joins `disclosure`.
+- Under a policy with a cell key the value-dependent rules (`count_units_too_small`,
+  `statistic_support_too_small`, `share_cell_too_small`, `group_cell_too_small`,
+  `residual_df_too_small`) suppress and pass instead of refusing; without one they
+  refuse as before, and `count_perturbation_exceeded` stays for them.
+- `receipt_schema_mismatch` joins `setup`, for `review` only; `delivery` keeps
+  `receipt_mismatch`, for `review`.
+- Server mode's and `export`'s rules go with them: `config_missing`, `config_invalid`,
+  `config_writable`, `check_only_unsupported`, `destination_writable`, `hash_mismatch`.
 
 `schema_version` and `policy_version` mean a `format_version` this gate does not read.
 `policy_schema_mismatch` means the policy does not fit the schema: it names another
@@ -659,10 +671,11 @@ Out of v1:
 - Comparing against more than the one named baseline.
 - A server-mode baseline taken from the destination's last delivered folder (#2739); moot
   once the runner's approval records name the baseline ("Private-server runner").
-- A disclosure rule across exports. A changed statistic whose truth moved by 1 to 4
-  persons can be differenced against the approved one. The review lists every changed
-  cell for the reviewer, but no rule refuses it (maintainer, 2026-12-03). From gate
-  0.9.0 the N beside it is perturbed, which protects the pair as it does nested samples.
+- A disclosure rule across exports. A changed statistic whose truth moved by a few
+  persons (below the floor) can be differenced against the approved one. The review
+  lists every changed cell for the reviewer, but no rule refuses it (maintainer,
+  2026-12-03). From gate 0.9.0 the gate writes the N beside it, so that N is always
+  perturbed, which protects the pair as it does nested samples.
 
 ## Output format
 
@@ -940,9 +953,14 @@ quantiles' `min_support` becomes 100, 40, 20, 40 and 100 for p10 to p90 (10 divi
 the smaller tail). [O] assumes a threshold of N = 10 throughout, the Office for National
 Statistics' value (pp. 23–24), and its rule of thumb for frequencies asks that counts,
 and the mean, median, mode, standard deviation or variance, rest on at least N
-observations (p. 32). The floor of 10 replaces 5. A trial project measured the cost:
-about 1.7% of its counts and of its statistics, all in tails and subgroup tables it did
-not need.
+observations (p. 32). The floor of 10 replaces 5 in `aggregates`. A trial project
+measured the cost: about 1.7% of its counts and of its statistics, all in tails and
+subgroup tables it did not need.
+
+Open for the maintainer: the ruling names one common floor, and this note raises it in
+`aggregates` only. `trial` (`trial-min5`) and `mock-stats` keep 5 here: neither has a
+cell key, and moving them changes their policy names and most of the corpus's trial
+cases. Proposed: they keep 5 until they are retired or move to cell keys.
 
 The noise and the floor are separate parameters, and D stays 5. Under a floor of 10,
 every published count has a truth of at least 10 and draws from the p-table's last row
@@ -968,8 +986,11 @@ cell.
   NaN, a figure whose truth is null (`unsupported_count`, `unsupported_statistic`,
   `unsupported_share`), and three new rules: `cell_key_invalid` (above), `truth_invalid`
   (a negative truth, or a group or numerator above its total; through 0.8.0 the share
-  and group rules caught these) and `derive_input_invalid` (an invalid rank or design
-  row, below). The last two are structure refusals, as `cell_key_invalid` is. None
+  and group rules caught these as `disclosure`) and `derive_input_invalid` (an invalid
+  rank or design row, below). The last two are structure refusals, as
+  `cell_key_invalid` is: a pipeline that writes an impossible truth now gets
+  `gate_refused:structure`, not `gate_refused:disclosure`, deliberately, since it is a
+  bug in the evidence, not an unsafe figure. None
   depends on the real data's cell sizes, so the mock run hits them as the real one does.
 - *Rounding*: the gate rounds every non-null `double` statistic to the policy's
   significant digits, the rendering the check uses today, instead of refusing an
@@ -978,8 +999,10 @@ cell.
 Suppression comes with the noise. Under a policy with no cell key (`trial`,
 `mock-stats`), whose counts are the pipeline's, the value-dependent rules keep refusing:
 a suppressed exact count is its exact margin less the other exact cells, and the gate
-does no secondary suppression. (`simplify:` two modes; the refusing one goes if those
-schemas are retired or move to cell keys.)
+does no secondary suppression. Their rules stay as they are: `perturbation` and
+`count_perturbation_exceeded` bound a pipeline-perturbed count by its truth, and
+`count_units_required` still mandates truths. (`simplify:` two modes; the refusing one,
+with those fields and rules, goes if those schemas are retired or move to cell keys.)
 
 Secondary suppression, argued. Counts: a suppressed cell recovered from a margin (the
 total less the visible cells) carries the noise of every count in that sum, each up to
@@ -991,20 +1014,32 @@ the size of the 1 to 9 persons' total being recovered. This is the design's argu
 and so a reviewer check: a table whose margin escapes the noise (a total published as a
 `statistic`, a sum beside its mean) breaks it.
 
+Two known limits of that argument, both reviewer checks. Differencing across tables: the
+noise cannot be averaged away for one cell, but a small group published inside many
+margins with different neighbours (the group with Y1, with Y2, and so on, each Yi
+published alone) gives one difference per margin, each with independent noise, and
+their average converges on the group. This is a known weakness of the cell key method;
+the reviewer watches for many overlapping margins around one small group. Dominance: up
+to 5 persons' worth of a mean is small beside one dominant value, so a suppressed group
+holding one very large income is recovered to within a few percent, and so is the
+dropped person of a nested sample. That is the existing "no dominance rule" limit
+(version 2's known limits).
+
 The receipt records the suppressions (receipt `format_version` 2): per file, column and
 rule, the suppressed row numbers. Row numbers and schema names only, no values, as in
 the review. It is in the receipt so that the sealed package, and the rendered review
-built from it, say which nulls are the gate's: a researcher reports those as fewer than
-10 and the pipeline's own nulls as not applicable. A pipeline rarely nulls a figure
-beside a published count, so the record adds little to the null itself.
-
-Known limit: a suppression by a raised minimum beside a published count tells the reader
-that the truth is below that minimum, which narrows the noise near it (a published 104
-beside a suppressed p10 puts the truth at 99). It reveals no cell below the floor; the
-reviewer knows it.
+built from it, say which nulls are the gate's: a researcher reports those as suppressed
+by the gate and the pipeline's own nulls as not applicable. A pipeline rarely nulls a
+figure beside a published count, so the record adds little to the null itself.
 
 **N stays perturbed everywhere, model output included.** Every published N is a
-gate-written cell-key count; no exact N and no exact degrees of freedom are published.
+gate-written cell-key count; no N is published as the truth and no degrees of freedom
+are computed from it. Two edges pin a truth anyway, both at or above the floor: a
+published 5 can only be a truth of 10 drawn at −5 (about one truth of 10 in 27), and a
+suppression by a raised minimum beside a published count says the truth is below that
+minimum (a published 104 beside a suppressed p10 puts the truth at exactly 99). Each
+pins one N of 10 or more, which gives one side of a difference, not both; the reviewer
+knows them.
 Perturbed N is what protects nested and sequential samples, which research output
 publishes routinely: censoring and outcome windows, 1:k matching that nests 1:1, margins
 beside their groups, bandwidth grids. Two samples a few persons apart publish two N's,
@@ -1095,10 +1130,13 @@ as before):
   the export holds the published columns, gate-written ones included, in that order.
 - The policy's `cell_key` (the key's modulus as a power of two, D, V, js, and the
   p-table rows) switches on gate noise and suppression. Under it every count names
-  `units` and `cell_key` (`units_required`, setup), replacing `count_units_required`.
-  `perturbation` and `count_perturbation_exceeded` go: no count is pipeline-perturbed.
-  The published-count floor (`min_cell_count` on a published count) applies only to
-  pipeline-written counts, of which a cell-key policy has none.
+  `units` and `cell_key` (`units_required`, setup), so the policy needs no
+  `count_units_required`; a count with a `cell_key` takes no `perturbation`, and a
+  `share` column is refused (`policy_schema_mismatch`), since a true ratio beside a
+  gate-written count gives the exact n ("Binary control means stay two counts"). The
+  published-count floor (`min_cell_count` on a published count) applies only to
+  pipeline-written counts, of which a cell-key policy has none. Policies without a cell
+  key keep `perturbation`, `count_units_required` and their rules unchanged.
 
 ```json
 {
@@ -1210,8 +1248,11 @@ model rows are wide.
 both, so the `group` rule suppresses an estimate whose either side has 1 to 9 true
 persons, with every inference figure on it. `n_persons` publishes both sides together
 and `n_group` the first side, each perturbed from its own persons' keys; the reader gets
-the other side as their difference, within the noise. `n_group` is null on a row that is
-not a comparison (its truth and key null too).
+the other side as their difference, within the noise. `k_true` keeps its version 2
+meaning on every term (the persons a dummy or the intercept describes, the whole sample
+for a continuous term), so the group rule covers every term, and the pipeline writes
+`k_key` beside it on every row: `n_group` is the perturbed group size on every term, and
+equals `n_persons` for a continuous one.
 
 **Binary control means stay two counts.** A comparison row may report the comparison
 group's mean outcome. On a comparison row the comparison group is the other side, so
@@ -1244,8 +1285,9 @@ reach no exported file, receipt, report, review or rendered review.
 Two published figures that differ only by a known function of the true sample size
 reveal it, and 4 significant digits do not hide it in the small samples where it
 matters: the ratio of two 4-digit figures can pin a sample of hundreds to the person.
-Under version 3 no published figure is a function of the true N: every N-dependent
-figure is the gate's, from the perturbed N. Field by field:
+Under version 3 no fit or test figure is computed from the true N: every N-dependent fit
+or test figure is the gate's, from the perturbed N. The estimates and standard errors
+are the pipeline's, and the discrete-outcome case below is their limit. Field by field:
 
 - **Keys** (`table`, `outcome`, `group_1` to `group_3`, `term`, `model`, `statistic`,
   `parameter`): free strings, the open channel version 2 already has; the backstop and
@@ -1267,12 +1309,14 @@ figure is the gate's, from the perturbed N. Field by field:
   variance behind the published `std_error`, the same factors included: the template's
   rule, which the gate cannot check.
 - **`control_with`, `control_without`**: perturbed counts (above).
-- **`control_mean`**, and the means in `statistics.parquet`: a mean of a continuous
-  outcome gives no count. A mean of a discrete outcome is a ratio with denominator n,
-  and pins n for a small group as a share does (above). Known limit: the gate cannot
-  tell a discrete outcome from a continuous one; the template publishes a binary
-  outcome's mean as counts, and the reviewer checks other discrete means on groups of
-  fewer than a few hundred.
+- **`control_mean`, `estimate`, `std_error`**, and the means in `statistics.parquet`: a
+  mean of a continuous outcome gives no count. A mean of a discrete outcome is a ratio
+  with denominator n, and pins n for a small group as a share does (above); so does a
+  binary outcome's difference in means, and a binary mean's standard error,
+  sqrt(p(1 − p)/n), beside the mean. Known limit: the gate cannot tell a discrete
+  outcome from a continuous one; the template publishes a binary outcome's mean as
+  counts, and the reviewer checks discrete means, their differences and their standard
+  errors on groups of fewer than a few hundred.
 - **Root mean squared error, log-likelihoods, information criteria**: not published
   (above).
 - **Design parameters**: statistics (above). A data-driven bandwidth beside perturbed
@@ -1300,13 +1344,13 @@ freedom. Under version 3:
   `term` the jump (and for a fuzzy design the first stage, reduced form and instrumented
   estimate as their own terms), `reference` `normal`. The pipeline writes `estimate` and
   `std_error`, the truths and keys of both sides within the bandwidth (`n_true`) and of
-  the side above the cutoff (`k_true`), and the control truths. The gate writes
+  the side above the cutoff (`k_true`), and the control truths and keys. The gate writes
   `n_persons`, `n_group`, the p-value and the interval.
 - The robust bias-corrected estimate is a second term, its bias-corrected estimate and
   robust standard error, with the gate's p-value and interval.
-- The mean below the cutoff is `control_mean`, or, for a binary outcome's unweighted
-  share, `control_with` and `control_without`, with the persons below the cutoff as
-  their truth.
+- The mean below the cutoff is `control_mean`, on `control_n_true`, the persons below
+  the cutoff; for a binary outcome's unweighted share it is `control_with` and
+  `control_without` instead, whose truths split those persons by the outcome.
 - The bandwidths, cutoff and polynomial order are `design.parquet` rows; a fuzzy
   design's first-stage strength is the model's `first_stage_f`.
 - The joint test is a `models.parquet` row under its name, with `wald_chi2` and
@@ -1326,8 +1370,10 @@ R file takes on:
 - rounding, through the rendering it uses to check rounding today;
 - the derived figures, with R's `pnorm`, `qnorm`, `pt`, `qt`, `pf` and `pchisq`;
 - the new rules (`cell_key_invalid`, `truth_invalid`, `derive_input_invalid`,
-  `residual_df_too_small`) and the retired ones (`statistic_not_rounded`,
-  `count_perturbation_exceeded`, `perturbation`, `count_units_required`).
+  `residual_df_too_small`), the new schema and policy fields (`cell_key`, `derive`,
+  `values`, the policy's `cell_key`), and the retired rule `statistic_not_rounded`.
+  `perturbation`, `count_units_required` and `count_perturbation_exceeded` stay, for
+  policies without a cell key.
 
 Two implementations of the distribution functions can differ in the last bits, so a
 derived figure within that of a 4-digit rounding boundary could differ by one in its
@@ -1343,21 +1389,28 @@ values, so one expectation holds for both gates. Cases:
   are exactly 10 true persons each, derived figures under both references, and sentinel
   truths and keys asserted absent from every file the gate writes.
   `disclosure-statistic-not-rounded` becomes a pass whose statistic the gate rounds.
-  `disclosure-group-cell-too-small` (the shipped aggregates policy) becomes a pass with
-  the term suppressed.
-- **Deleted with their rule:** `disclosure-count-perturbation-exceeded`,
-  `disclosure-aggregates-count-beyond-perturbation`, `disclosure-perturbation-overflow`.
-- **New, each suppression beside its refusal twin:** a count with a truth of 9 suppressed
-  with its statistic, beside a truth of 10 published, under the cell-key policy, whose
-  twin is the existing `disclosure-count-units-too-small` under a policy without one; a
-  term's group suppressed, beside a refusal case for it under a case-local policy
-  without a cell key; a quantile below its raised support; the degrees-of-freedom rule.
+- **Rebuilt:** `disclosure-group-cell-too-small` (the shipped aggregates policy) was
+  built for a floor of 5 (5 of 9 true persons); under 10 its 9 fails the support floor
+  first. It becomes the group suppression case under version 3, with a dummy of 10 of
+  19 (a reference group of 9, so the intercept and the dummy are suppressed while the
+  19 passes), and its refusal twin is new: the same table under a case-local schema and
+  policy without a cell key, refusing `group_cell_too_small`.
+- **Deleted:** `disclosure-aggregates-count-beyond-perturbation`, which pins a
+  pipeline-perturbed count in the shipped `aggregates` schema; version 3 has none. The
+  other two perturbation cases use the `pass-check-only` policy, which has no cell key,
+  and stay.
+- **New, each suppression beside its refusal twin:** a count with a truth of 9
+  suppressed with its statistic, beside a truth of 10 published, under the cell-key
+  policy, whose twin is the existing `disclosure-count-units-too-small` under a policy
+  without one; a quantile below its raised support; the degrees-of-freedom rule.
 - **New refusals:** `cell_key_invalid` (a null key, a key on a true 0), `truth_invalid`
-  (a negative truth), `derive_input_invalid` (a rank of 0), and a policy whose p-table
-  does not tile (`policy_invalid`).
+  (a negative truth), `derive_input_invalid` (a rank of 0), a `share` column under a
+  cell-key policy (`policy_schema_mismatch`), and a policy whose p-table does not tile
+  (`policy_invalid`).
 
 Every other case keeps its expectation: their policies have no cell key, so they refuse
-as before.
+as before. The `pass-check-only` schema and policy, shared by twelve cases, keep
+`perturbation` and `count_units_required`.
 
 ### The rendered review
 
