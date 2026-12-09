@@ -387,7 +387,7 @@ export_gate <- local({
       }
     }
     last <- max(out$truth)
-    if (max(last, floor) + min(out$noise[out$truth == last]) <= ck$js) {
+    if (max(last + 1, floor) + min(out$noise[out$truth == last]) <= ck$js) {
       return(NULL)
     }
     out

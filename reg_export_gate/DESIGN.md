@@ -212,7 +212,7 @@ jsonlite, which gives those as doubles).
   noise exceeds `d`; a true 0 publishes 0; no row publishes a negative count or one in 1
   to `js`; and since a truth past the last row draws that row's noise, every such truth
   that is published (at or above the floor) lands above `js`: the larger of the last
-  truth and `min_cell_count`, plus the last row's smallest noise, exceeds `js`.
+  truth plus one and `min_cell_count`, plus the last row's smallest noise, exceeds `js`.
   Otherwise `policy_invalid`. It does not regenerate them: neither gate reimplements
   `ptable`'s optimisation [P].
 - `review_flags`, optional: the closed list of review flag codes, distinct snake-case

@@ -1,0 +1,33 @@
+{
+  "format": "reg-export-gate/policy",
+  "format_version": 1,
+  "name": "minimal-min1-js0",
+  "version": 1,
+  "description": "A policy whose p-table ends at truth 1, which publishes 0, under a floor of 1 and js 0.",
+  "schema": {
+    "name": "minimal",
+    "version": 1
+  },
+  "min_cell_count": 1,
+  "statistic_significant_digits": 4,
+  "cell_key": {
+    "key_bits": 26,
+    "d": 1,
+    "v": 6.5,
+    "js": 0,
+    "ptable": [
+      [
+        0,
+        0,
+        0,
+        1
+      ],
+      [
+        1,
+        -1,
+        0,
+        1
+      ]
+    ]
+  }
+}

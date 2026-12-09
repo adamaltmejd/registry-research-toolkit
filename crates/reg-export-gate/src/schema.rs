@@ -215,8 +215,8 @@ impl CellKey {
     /// Every true count from 0 to the last has rows whose intervals tile
     /// [0, 1); no noise exceeds `d`; a true 0 publishes 0 and no true count
     /// publishes a negative count or one in 1..=`js`. A truth past the last row
-    /// draws that row's noise, so every truth it serves that is published (at
-    /// or above `floor`) must land above `js` with the row's smallest noise.
+    /// draws that row's noise, so every truth past it that is published (at or
+    /// above `floor`) must land above `js` with the row's smallest noise.
     fn valid(&self, floor: i32) -> bool {
         let last = self.last();
         let (d, js) = (i64::from(self.d), i64::from(self.js));
@@ -253,7 +253,7 @@ impl CellKey {
             && self.ptable.iter().all(|r| r.0 >= 0)
             && !self.ptable.is_empty()
             && tiled
-            && smallest.is_some_and(|noise| last.max(i64::from(floor)) + noise > js)
+            && smallest.is_some_and(|noise| (last + 1).max(i64::from(floor)) + noise > js)
     }
 }
 
