@@ -251,10 +251,39 @@ when the values are.
 
 The binary's side of the private-server runner (`reg_export_gate/DESIGN.md`,
 "Private-server runner", which also has `aggregates` version 3 and the rendered review's
-format). Three changes ship together: a `review` subcommand, binaries for the runner's
-platforms, and the deletion of server mode. The check itself does not change. When the
-change lands, its text replaces "Server mode" and "Export and delivery" and this
-heading goes.
+format). Four changes ship together: the check applies the disclosure control (count
+noise, suppression, rounding, derived figures; that note, "The gate applies the
+disclosure control"), a `review` subcommand, binaries for the runner's platforms, and
+the deletion of server mode. When the change lands, its text replaces "Server mode" and
+"Export and delivery" and this heading goes.
+
+### Applying the disclosure control
+
+What the Rust side adds to the check, in order after structure:
+
+- **Values in, values out.** The decoded tables are no longer only read: the rewrite
+  builds each published column from the decoded one or computes it. Staging holds the
+  schema's columns less the gate-written ones, so the structure step checks staging
+  against that list, and the rewrite emits the full published list in schema order.
+- **The p-table** loads with the policy into a closed type and is validated there
+  (`policy_invalid` otherwise). The lookup compares the cell key as `key as f64 / 2^26`,
+  exact for a 26-bit integer, with each bound as `serde_json` parses it (correctly
+  rounded), so the R gate, comparing the same two doubles, picks the same row. Truths
+  stay in `i128` arithmetic as today; the noise is added there and range-checked before
+  it becomes an `int64`.
+- **Suppression** runs on the truths after the noise, so a null spreads in one pass: a
+  count's statistics, then each derived figure with a null input. Each suppression is a
+  (file, column, rule, row) record, sorted, for the receipt.
+- **Rounding** uses the rendering the check uses today (`%.*e` and a correctly rounded
+  parse), now as the value written.
+- **Derived figures** need the normal, t, F and χ² distribution functions and the
+  normal and t quantiles. `statrs` provides them (a new dependency: correct incomplete
+  beta and gamma functions are more than a few lines, and none is in the workspace).
+  Inputs are the published, rounded values; outputs are rounded in turn.
+- **The receipt** is `format_version` 2, with the suppression record. `review`'s
+  verification reads it, so the render can mark the gate's nulls.
+
+Exit codes and categories do not change.
 
 ### How the runner calls the gate
 
@@ -294,6 +323,9 @@ is not a refusal. `internal_error` is a setup finding, so it maps to
 every setup finding is the server's (its schema, policy and folders) or the gate's own
 (`internal_error`), not the project's code, so the skill text tells an agent that
 `gate_refused:setup` is a human's to look at, not a reason to change the pipeline.
+Under a policy with a cell key, `gate_refused:disclosure` no longer means a small cell
+(those are suppressed and pass): it means a NaN or a figure without its truth, a
+pipeline bug that the mock run shows too.
 
 On a pass the runner hashes `receipt.json` at once and records the hash, then copies the
 receipt and the files it lists, each verified, into the run's read-only sealed folder
@@ -315,7 +347,8 @@ the approved package the runner keeps. It prints the rendered review
 (`reg_export_gate/DESIGN.md`, "The rendered review") as JSON on stdout and exits 0. It
 is `review.rs` with values: the same `verify()` for both folders, the same comparison
 and row numbers, and the structure step's `decode` against the schema's published
-columns. No second Parquet reader exists anywhere.
+columns. No second Parquet reader exists anywhere. The suppressions come from the
+verified receipt.
 
 - The export must verify against `--receipt` exactly as a baseline does (the receipt
   hashes to it, the folder holds exactly the receipt and its files, each hashes to its
@@ -331,8 +364,9 @@ columns. No second Parquet reader exists anywhere.
 - It reads no staging folder and has no argument for one, so no true figure can reach
   it. It writes nothing.
 - Tests: one golden of the render for an existing review case (changed, new and removed
-  rows, a check-only sentinel absent), and the `receipt_mismatch` refusal on an export
-  with one byte changed. Both at the binary's boundary, Rust only (R has no renderer).
+  rows, a suppressed cell, a check-only sentinel absent), and the `receipt_mismatch`
+  refusal on an export with one byte changed. Both at the binary's boundary, Rust only
+  (R has no renderer).
 
 ### Binaries
 
@@ -362,7 +396,9 @@ Deleted in the same change, with their tests, per the dead-code rule:
 | `tests/project/`, `tests/deliver/` | the runner's boundary tests; the corpus and `tests/paths/` keep the check's |
 
 `receipt_mismatch` stays, for `review`. The research skill's export-gate reference
-loses its server section to the runner's skill text. The R gate and MONA are unchanged.
+loses its server section to the runner's skill text. MONA's flow is unchanged; the R gate
+follows the check's changes, not these deletions (`reg_export_gate/DESIGN.md`, "The R gate
+and the corpus").
 
 ### Proposal: `identifier_shape` moves to `reg-core`
 
