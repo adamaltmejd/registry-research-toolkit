@@ -23,7 +23,10 @@ with `mock-data` before writing the analysis.
 - A refused real run is reported to the agent by its category code only (`setup`,
   `inventory`, `structure`, `disclosure`, `backstop`). A real run that fails before the
   gate is reported by the step it stopped in (packages, pins, pipeline and which
-  target), never by the log's text. Reproduce either on mock data.
+  target), never by the log's text. Reproduce either on mock data. A small cell never
+  refuses (the gate suppresses it and passes), so a refusal is a pipeline bug the mock
+  run shows too; `setup` on a run that passed on mock data is the researcher's to
+  look at (paths, packages, pins), not a reason to change the analysis.
 - A real run that passes is reported by its source id and its `TARGETS WITH WARNINGS`
   line: the names of the steps that warned, never the warnings' text. A warned step's
   result is suspect: find the cause from the code and mock data (shape mock data to
@@ -53,10 +56,11 @@ Its `mock/` is a project's `.regmeta/mock/`.
    data assertions in it (`stopifnot` on keys, ranges, uniqueness): they run on mock
    and real data alike.
 3. **Disclosure** (the end of the same file). One function turns the rows into the
-   schema's tables, in this order: suppress, perturb counts (`perturbed_counts()`: every
-   published count, with its true `n_true`, from the keys `step_keys()` reads once per
-   step), round (`round_statistic()`). Nothing else makes a publishable
-   number ([export-gate.md](references/export-gate.md), "The disclosure policy").
+   schema's tables: every count as its true persons and cell key (`cell_counts()`, from
+   the keys `step_keys()` reads once per step), every statistic as computed, the
+   minimal set only, and an optional `review_flag`. The gate perturbs, suppresses and
+   rounds; nothing in the project does ([export-gate.md](references/export-gate.md),
+   "The disclosure policy").
 4. **Pipeline** (`src/pipeline.R`). Add the question's file to `SRC_FILES`. Per input,
    a `format = "file"` target for its files that always runs, and one that reads them;
    then one target per analysis and per disclosed result, and each result named in
@@ -188,7 +192,12 @@ model access. Then:
    export: the next run on the server then shows the researcher only what changed since
    this export. Otherwise skip this.
 3. Write the answer in the ticket, with the commit, the source id and the result folder.
-   A suppressed cell stays missing: never zero, never rebuilt from margins.
+   A cell the receipt lists as suppressed is "suppressed by the gate"; the pipeline's
+   own nulls are "not applicable". Neither is zero, and neither is rebuilt from
+   margins. Degrees of freedom, adjusted R², the model F, standard p-values and
+   intervals come from [scripts/derived.R](scripts/derived.R) on the imported export,
+   labelled as derived from the perturbed N
+   ([export-gate.md](references/export-gate.md), "Importing an export").
 
 Make tables, figures and text locally from `results/`. A new sample, grouping or
 statistic needs a new batch; a change of presentation does not.
@@ -200,7 +209,7 @@ statistic needs a new batch; a change of presentation does not.
 - [execution.md](references/execution.md): local and remote work, transfers,
   incremental builds.
 - [export-gate.md](references/export-gate.md): the gate, its pins, the disclosure
-  policy, cell keys, importing.
+  policy, cell keys, importing, the derived figures.
 - [mona.md](references/mona.md): a project on MONA.
 - [operator-review.md](references/operator-review.md): another server, and approval for
   model access.

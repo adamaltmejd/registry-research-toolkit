@@ -1,17 +1,29 @@
-# The disclosure stage's shared parts. Only a disclosure function makes a publishable
-# number, in this order: suppress, perturb, round (the policy in src/, floor 5).
-MIN_CELL <- 5L
+# The disclosure stage's shared parts. The pipeline writes each count as its true
+# persons and their cell key, and each statistic as computed; the export gate writes
+# the published counts (cell key method), suppresses what rests on fewer than 10 true
+# persons and rounds (the policy in src/). Nothing here perturbs, suppresses or rounds.
+
+# The key file's folder: the epoch file sits beside the key file.
+keys_folder <- function() dirname(Sys.getenv("REGMETA_KEYS"))
 
 # The marker that a key file has been made here. It sits outside keys/, so a key file
 # that goes missing is noticed.
 keys_made <- function() {
-  file.path(dirname(dirname(Sys.getenv("REGMETA_KEYS"))), "cell_keys.made")
+  file.path(dirname(keys_folder()), "cell_keys.made")
+}
+
+# The epoch this run used, written beside the key file for the runner to read (it
+# never leaves the server).
+write_epoch <- function(epoch) {
+  writeLines(as.character(epoch), file.path(keys_folder(), "epoch"))
 }
 
 # The key file's identity, as a target that always runs and that every disclosure step
 # takes: a new epoch or a new key file runs those steps again. A key file that was made
 # and is gone stops the run: new keys would give tables already published new noise,
-# and only the researcher decides that.
+# and only the researcher decides that. REGMETA_NEW_EPOCH=1 (set by the runner when a
+# human arms `reg-run keys new-epoch`) starts a new epoch here, once, before any step:
+# every key is replaced, so a table published under both epochs loses its protection.
 key_state <- function() {
   keys <- Sys.getenv("REGMETA_KEYS")
   if (!file.exists(keys)) {
@@ -25,17 +37,22 @@ key_state <- function() {
     }
     return("none")
   }
+  if (identical(Sys.getenv("REGMETA_NEW_EPOCH"), "1")) {
+    epoch <- ck_keys_create(ck_keys_read(keys)$id, keys, new_epoch = TRUE)
+    message("==== CELL KEYS: new key epoch ", epoch, " ====")
+  }
+  epoch <- ck_keys_read(keys)$key_epoch[[1]]
+  write_epoch(epoch)
   made <- if (file.exists(keys_made())) readLines(keys_made()) else ""
-  paste(ck_keys_read(keys)$key_epoch[[1]], made)
+  paste(epoch, made)
 }
 
 # The cell keys for one disclosure step, from all the person-level rows it counts (each
-# table the step perturbs counts some of them). The key file is made on the
-# first run and gains keys for new persons; existing keys never change, and a new key
-# epoch is only ever the researcher's decision. The key file is read once, by the
-# extension, and the step passes that table to each perturbed_counts() call: the file
-# holds every person the project ever counted, and reading it per table is what makes a
-# step slow.
+# table the step counts some of them). The key file is made on the first run and gains
+# keys for new persons; existing keys never change, and a new key epoch is only ever
+# the researcher's decision. The key file is read once, by the extension, and the step
+# passes that table to each cell_counts() call: the file holds every person the project
+# ever counted, and reading it per table is what makes a step slow.
 step_keys <- function(persons, id = "person_id") {
   keys <- Sys.getenv("REGMETA_KEYS")
   ids <- unique(persons[[id]])
@@ -49,42 +66,16 @@ step_keys <- function(persons, id = "person_id") {
   message("==== CELL KEYS: creating a new key file, epoch 1 (", keys, ") ====")
   ck_keys_create(ids, keys)
   writeLines(format(Sys.time(), tz = "UTC", usetz = TRUE), keys_made())
+  write_epoch(1L)
   ck_keys_read(keys)
 }
 
-# Perturbed person counts by `by`, from person-level rows and the step's keys
-# (step_keys()): every published count comes from here, `n_persons` with its check-only
-# `n_true`, NA where either is below the floor.
-perturbed_counts <- function(persons, by, keys, id = "person_id") {
-  ck_perturb(persons, by, id, keys, MIN_CELL)
-}
-
-# `x` rounded to `digits` significant digits (the policy's: 4 in aggregates-min5) through
-# the export gate's own check: each finite value written with sprintf("%.*e") and read
-# back by C's strtod (through jsonlite, as the gate does: R's own parser misreads
-# extreme exponents), both in the C numeric locale. So every value it returns passes
-# `statistic_not_rounded` on any platform, where signif() can compute in long double and
-# land one unit in the last place off. NA stays NA; NaN and infinities are returned as
-# they are (the gate refuses NaN: a suppressed value is NA).
-round_statistic <- function(x, digits) {
-  x <- as.double(x)
-  at <- is.finite(x)
-  if (!any(at)) {
-    return(x)
-  }
-  numeric <- Sys.getlocale("LC_NUMERIC")
-  on.exit(suppressWarnings(Sys.setlocale("LC_NUMERIC", numeric)), add = TRUE)
-  suppressWarnings(Sys.setlocale("LC_NUMERIC", "C"))
-  text <- sprintf("%.*e", as.integer(digits) - 1L, x[at])
-  x[at] <- as.double(jsonlite::parse_json(
-    paste0("[", paste(text, collapse = ","), "]"),
-    simplifyVector = TRUE
-  ))
-  # A value next to the largest double rounds up past it.
-  if (!all(is.finite(x[at]))) {
-    stop("round_statistic: a value rounds beyond the largest double")
-  }
-  x
+# True person counts and cell keys by `by`, from person-level rows and the step's keys
+# (step_keys()): every published count comes from here, as `n_true` and `n_key`, both
+# check-only; the gate writes `n_persons` from them. A cell's count is never computed
+# any other way.
+cell_counts <- function(persons, by, keys, id = "person_id") {
+  ck_key_sum(persons, by, id, keys)
 }
 
 # Every disclosed result, bound into the schema's files. A result is a list of data

@@ -4,10 +4,15 @@
 #   _changes.csv          per file, and per value of a `table` dimension: status and
 #                         row counts (new, changed, removed, unchanged)
 #   <file>.csv            the new and changed rows (review.change,
-#                         review.changed_columns); beside each changed column, its
-#                         approved value in <column>.approved
+#                         review.changed_columns, review.flag, review.suppressed);
+#                         beside each changed column, its approved value in
+#                         <column>.approved
 #   <file>.removed.csv    the baseline's rows this export no longer has
-#   unchanged/<file>.csv  rows equal to the approved export's
+#   unchanged/<file>.csv  rows equal to the approved export's (with review.flag and
+#                         review.suppressed)
+# review.flag is the pipeline's review flag for the row (from the gate's review);
+# review.suppressed lists the cells the gate suppressed (column:rule, from the receipt):
+# report those as suppressed by the gate, the pipeline's own nulls as not applicable.
 # Without a review (`review` NULL) every row is new. `baseline` is the verified baseline
 # export folder, or NULL.
 
@@ -17,6 +22,7 @@ write_review_copies <- function(export, baseline, review, schema, dir) {
     as.data.frame(arrow::read_parquet(file.path(folder, name)))
   }
   dir.create(dir)
+  receipt <- jsonlite::read_json(file.path(export, "receipt.json"))
   changes <- list()
   for (spec in jsonlite::read_json(schema)$files) {
     name <- spec$name
@@ -32,6 +38,16 @@ write_review_copies <- function(export, baseline, review, schema, dir) {
     changed_columns <- lapply(entry$changed, function(x) unlist(x$columns))
     removed <- rows(entry$removed)
     prior <- if (length(changed) || length(removed)) read(baseline, name)
+    # Per row: the review flag and the gate's suppressions.
+    flag <- rep("", nrow(current))
+    for (f in entry$flags) flag[[f$row]] <- f$code
+    suppressed <- rep("", nrow(current))
+    listed_file <- Find(function(f) identical(f$name, name), receipt$files)
+    for (s in listed_file$suppressed) {
+      at <- rows(s$rows)
+      cell <- paste0(s$column, ":", s$rule)
+      suppressed[at] <- trimws(paste(suppressed[at], cell))
+    }
 
     change <- rep("unchanged", nrow(current))
     change[new] <- "new"
@@ -45,7 +61,9 @@ write_review_copies <- function(export, baseline, review, schema, dir) {
       # with a published column.
       out <- list(
         review.change = change[shown],
-        review.changed_columns = listed[shown]
+        review.changed_columns = listed[shown],
+        review.flag = flag[shown],
+        review.suppressed = suppressed[shown]
       )
       for (col in names(current)) {
         out[[col]] <- current[[col]][shown]
@@ -70,8 +88,14 @@ write_review_copies <- function(export, baseline, review, schema, dir) {
     }
     if (any(change == "unchanged")) {
       dir.create(file.path(dir, "unchanged"), showWarnings = FALSE)
+      kept <- change == "unchanged"
       write.csv(
-        current[change == "unchanged", , drop = FALSE],
+        data.frame(
+          review.flag = flag[kept],
+          review.suppressed = suppressed[kept],
+          current[kept, , drop = FALSE],
+          check.names = FALSE
+        ),
         file.path(dir, "unchanged", paste0(stem, ".csv")),
         row.names = FALSE
       )
