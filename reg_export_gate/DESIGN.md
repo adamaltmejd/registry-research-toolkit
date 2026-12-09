@@ -48,9 +48,9 @@ voids the approval and needs a new check.
 Server mode and `export` are replaced by the runner's flow in gate 0.9.0 ("Private-server
 runner"); this section describes them until then. 0.9.0 also moves disclosure control
 into the gate: the pipeline supplies true figures and cell keys, and the gate writes the
-published counts, suppresses and rounds; it derives nothing. The
-pipeline still sits inside the data side with the microdata; what crosses to the human,
-and after approval to the agent, is only what the gate wrote.
+published counts, suppresses and rounds; it derives nothing. The pipeline still sits
+inside the data side with the microdata; what crosses to the human, and after approval
+to the agent, is only what the gate wrote.
 
 The prior art is the education-returns `server.sh` (adamaltmejd/education-returns#18).
 It stops three times: before code reaches the data server, before checked output is
@@ -448,12 +448,12 @@ Windows); the rewrite is what guarantees that only checked data leaves.
 
 From gate 0.9.0 the rewrite also changes values ("Private-server runner", "The gate
 applies the disclosure control"). Under a policy with a cell key the gate writes each
-published count from its truth and cell key, nulls what falls below a floor, rounds
-every double statistic. The check is then a
-rewriting step: what the human reviews and the agent receives is computed by the gate,
-not only checked by it. It stays deterministic: the noise is a function of the truth,
-the key and the policy's p-table, so the same staging writes the same bytes, and the
-receipt's byte identity holds as before.
+published count from its truth and cell key, nulls what falls below a floor, and rounds
+every double statistic. The check is then a rewriting step: what the human reviews and
+the agent receives is computed by the gate, not only checked by it. It stays
+deterministic: the noise is a function of the truth, the key and the policy's p-table,
+so the same staging writes the same bytes, and the receipt's byte identity holds as
+before.
 
 Only checked data leaving is not only aggregates leaving. A double that is not
 suppressed carries 64 bits the check does not constrain, and row order and the values of
@@ -667,7 +667,10 @@ interface would read the same JSON. From gate 0.9.0 the review (`format_version`
 carries the pipeline's review flags, by row ("Private-server runner", "Review flags").
 
 The receipt does not change. It stays a pure function of the export, which Rust `export`
-re-derives byte for byte. The baseline is recorded data-side, in the review.
+re-derives byte for byte. The baseline is recorded data-side, in the review. From gate
+0.9.0 the receipt (`format_version` 2) also lists the gate's suppressions, still a pure
+function of the check; `export` goes, and the runner verifies the sealed package against
+the receipt instead ("Private-server runner").
 
 Out of v1:
 - Comparing against more than the one named baseline.
@@ -901,7 +904,6 @@ human's, on the server or in the runner's review page.
 
 Through gate 0.8.0 the pipeline perturbs its counts (`ck_perturb()`), nulls its small
 cells and rounds its figures, and the gate checks the result and refuses any miss. From
-0.9.0 the gate does all three itself, from true figures the pipeline supplies, and
 0.9.0 the gate does all three itself, from true figures the pipeline supplies
 (maintainer, 2026-12-09). The check becomes a rewriting step: every published count,
 every suppression and every rounding is the gate's. It derives nothing: what is a
@@ -1044,6 +1046,7 @@ suppression by a raised minimum beside a published count says the truth is below
 minimum (a published 104 beside a suppressed p10 puts the truth at exactly 99). Each
 pins one N of 10 or more, which gives one side of a difference, not both; the reviewer
 knows them.
+
 Perturbed N is what protects nested and sequential samples, which research output
 publishes routinely: censoring and outcome windows, 1:k matching that nests 1:1, margins
 beside their groups, bandwidth grids. Two samples a few persons apart publish two N's,
@@ -1095,7 +1098,9 @@ is bounded by the count noise, at most 5 in N:
 - the model's F, R²(N − rank)/((1 − R²)(rank − 1)): off by a relative 5/(N − rank);
 - a t-reference p-value or interval: the t quantile moves by about 5 q(1 + q²)/(4 df²)
   (q the normal quantile), about 10⁻⁵ at a thousand degrees of freedom and 10⁻⁷ at ten
-  thousand; a normal or χ² reference does not use N at all.
+  thousand; a tail p-value's relative error is larger (about 1% at t = 10 and a
+  thousand degrees of freedom), immaterial to inference but visible at 4 digits; a
+  normal or χ² reference does not use N at all.
 
 **The pipeline must not encode N in what it supplies.** The pipeline cannot compute from
 the published N (the gate writes it after the pipeline has finished), so a supplied
@@ -1109,13 +1114,15 @@ That guard is not sound as stated, and not cheap where it would matter:
 
 - It needs the figure's own centre and scale. A supplied robust bias-corrected or
   small-sample interval is centred on a bias-corrected estimate and scaled by a robust
-  standard error, neither of which is published, so the gate would need both as further
-  check-only columns. Where it has them, the figure is the standard one, which is no
-  longer published.
+  standard error, neither of which is published. The gate can recover them only where a
+  row supplies both an interval and its p-value (the midpoint, and the half-width over
+  the quantile for each candidate degrees of freedom); otherwise it needs both as further
+  check-only columns.
 - It needs the degrees-of-freedom formula, and they vary (N − rank, N − rank − 1, a
   Satterthwaite approximation). The sound form tests sensitivity, not a formula: does the
   4-digit figure change as the degrees of freedom move across the noise window
-  (`n_true` − rank ± 6)? If it does, the figure resolves N within the noise; suppress.
+  (`n_true` − rank − 6 to `n_true` − rank + 5: the noise of ±5, plus one for a
+  formula one lower)? If it does, the figure resolves N within the noise; suppress.
   Monotonicity in the degrees of freedom makes that two evaluations per figure.
 - "At large N the two are indistinguishable at 4 digits" does not hold in the tail. A
   p-value is rounded to significant digits, so a very small p-value keeps its relative
@@ -1144,7 +1151,9 @@ B draws: both functions of the data and the seed, not of a formula in N, and the
 statistics resting on `n_true` with the group rule, like the estimate. No df guard is
 needed. One exception belongs to the open cluster question: a wild cluster bootstrap on
 G clusters has at most 2^G distinct draws, so with few clusters its p-value's resolution
-reveals G (not N).
+reveals G (not N). And a percentile bootstrap bound on a discrete outcome's mean, or on
+a difference of such means, is itself a ratio with the exact n, so it falls under the
+discrete-outcome limit below, as the mean does.
 
 The rank is the pipeline's, a design parameter. [O]'s degrees-of-freedom rule (p. 68)
 runs on the truths: where the true N less the rank is below the floor, the gate
@@ -1275,7 +1284,14 @@ two groups (a difference in means, a discontinuity, a first stage):
 `p_value`, `ci_lower` and `ci_upper` hold only supplied inference that cannot be derived
 from the row's published figures (a robust bias-corrected interval, a bootstrap or
 wild-cluster interval or p-value), with `inference` saying which kind; on a row with
-none they are null, and the reader derives the standard ones after release. `rank` is
+none they are null, and the reader derives the standard ones after release. A `normal`
+row carries the interval only: its p-value follows from the interval (its midpoint, and
+its half-width over 1.96) and is derived after release, so a `normal` row with a
+`p_value` is `design_invalid`. `inference` is null exactly when all three are null
+(`design_invalid` otherwise); a null dimension is allowed, as `group_1` is. Since
+`inference` is a key, a row that gains or drops supplied inference shows in the review
+as removed and new, which is what changed. Supplied intervals are 95%, as the reader's
+derived ones are: the template's rule, which the gate cannot check. `rank` is
 required beside every non-null estimate (`design_invalid` otherwise), since the
 degrees-of-freedom rule and the reader's derivation both need it. It is an integer
 statistic, so the rounding rule does not touch it, and it repeats the model's rank on
@@ -1363,9 +1379,10 @@ Field by field:
   the noise. The same persons draw the same cell key, so a group that equals a
   `counts.parquet` cell publishes the same figure there, and differencing gains nothing.
 - **`p_value`, `ci_lower`, `ci_upper`**: supplied, normal-reference or resampling only
-  (above), so they carry no degrees of freedom. A normal-reference figure is a function
-  of its own estimate and standard error, which for a robust bias-corrected interval are
-  not published; neither gives a count.
+  (above), so they carry no degrees of freedom. A `normal` interval gives its own centre
+  and standard error (a robust bias-corrected estimate and standard error), neither of
+  which gives a count. A resampling bound on a discrete outcome is the discrete-outcome
+  limit below.
 - **`rank`, `restrictions`**: design parameters. With the true degrees of freedom they
   would give N; no degrees of freedom are published, and the reader's are the perturbed
   N less the rank.
@@ -1387,8 +1404,8 @@ Field by field:
   sqrt(p(1 − p)/n), beside the mean. Known limit: the gate cannot tell a discrete
   outcome from a continuous one; the template publishes a binary outcome's mean as
   counts, flags the others (`discrete_outcome`, "Review flags"), and the reviewer checks
-  discrete means, their differences and their standard errors on groups of fewer than a
-  few hundred.
+  discrete means, their differences, their standard errors and their resampling
+  interval bounds on groups of fewer than a few hundred.
 - **Root mean squared error, log-likelihoods, information criteria**: not published
   (above).
 - **Design parameters**: statistics (above). A data-driven bandwidth beside perturbed
@@ -1478,10 +1495,11 @@ values, so one expectation holds for both gates. `expect.review` gains the flags
   policy, whose twin is the existing `disclosure-count-units-too-small` under a policy
   without one; a quantile below its raised support; the degrees-of-freedom rule.
 - **New refusals:** `cell_key_invalid` (a null key, a key on a true 0), `truth_invalid`
-  (a negative truth), `design_invalid` (a rank of 0), `review_flag_invalid` (a code
-  outside the policy's list), a `share` column under a cell-key policy
-  (`policy_schema_mismatch`), and a policy whose p-table does not tile
-  (`policy_invalid`).
+  (a negative truth), `design_invalid` (a rank of 0, an `inference` outside its values,
+  a `p_value` on a `normal` row), `review_flag_invalid` (a code outside the policy's
+  list), a `review_flag` column under a policy without `review_flags` and a `share`
+  column under a cell-key policy (both `policy_schema_mismatch`, one case each), and a
+  policy whose p-table does not tile (`policy_invalid`).
 
 Every other case keeps its expectation: their policies have no cell key, so they refuse
 as before. The `pass-check-only` schema and policy, shared by twelve cases, keep
@@ -1502,9 +1520,12 @@ it changes (maintainer, 2026-12-09). The review shows it with a warning pill.
   `small_group` (a figure on a group or a complement just above the floor),
   `nested_sample` (one of samples a few persons apart), `sensitive_outcome` (a special
   category of personal data: health, crime, ethnicity and the like), `few_clusters`
-  (clustered inference on few clusters), `discrete_outcome` (a mean, difference or
-  standard error of a discrete outcome on a group of fewer than a few hundred) and
-  `dominance` (a magnitude over units one of which may dominate).
+  (clustered inference on few clusters), `discrete_outcome` (a mean, a difference, a
+  standard error or a resampling bound of a discrete outcome on a group of fewer than a
+  few hundred) and `dominance` (a magnitude over units one of which may dominate). One
+  code per row: a row at more than one risk takes the one whose check is most at stake
+  (the template's order), since a list would make the column a set the review must
+  compare.
 - **Where it goes.** The gate checks the code and drops the column in the rewrite, like
   any check-only column: it is never exported, never in the receipt and not scanned by
   the backstop (its values are the policy's). The gate writes the flags into the review

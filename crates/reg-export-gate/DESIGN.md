@@ -282,6 +282,9 @@ What the Rust side adds to the check, in order after structure:
   the other note keeps as an upgrade would need one, `statrs`.)
 - **Review flags** are checked against the policy's closed list, dropped in the
   rewrite and written into the review (`format_version` 2) by row.
+- **New structure checks**: `cell_key_invalid`, `truth_invalid`, `design_invalid` (a
+  rank, `restrictions`, `inference` and its `values`, a `p_value` on a `normal` row) and
+  `review_flag_invalid`, as the other note lists them.
 - **The receipt** is `format_version` 2, with the suppression record. `review`'s
   verification reads it, so the render can mark the gate's nulls.
 
@@ -336,7 +339,10 @@ receipt and the files it lists, each verified, into the run's read-only sealed f
 name, version and SHA-256 with the `runner.toml` pins it checked before the job, a second
 look at the same fact. Review and release use the sealed copy, never the gate folder as
 found: on the process backend jobs run as the runner's account, so a stray process could
-still write there, and a changed file fails verification.
+still write there, and a changed file fails verification. The runner also hashes and
+keeps the gate-time review (`.diagnostics/export_gate_review.json`) with the run, for
+the review flags: a run record beside the sealed package, never part of it. `review`
+reads only that file's `receipt` and `flags`, never its `baseline`.
 
 ### `review`: the renderer
 
@@ -369,9 +375,9 @@ runner seals with the run; it must name `--receipt` as its export, or `review` r
 - It reads no staging folder and has no argument for one, so no true figure can reach
   it. It writes nothing.
 - Tests: one golden of the render for an existing review case (changed, new and removed
-  rows, a suppressed cell, a flagged row, a check-only sentinel absent), and the `receipt_mismatch`
-  refusal on an export with one byte changed. Both at the binary's boundary, Rust only
-  (R has no renderer).
+  rows, a suppressed cell, a flagged row, a check-only sentinel absent), and the
+  `receipt_mismatch` refusal on an export with one byte changed. Both at the binary's
+  boundary, Rust only (R has no renderer).
 
 ### Binaries
 
