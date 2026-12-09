@@ -1,7 +1,8 @@
 {
-  "description": "Checks run in order and stop at the first failing category: an extra file and a small count report the inventory only.",
-  "schema": "../../../schemas/trial.schema.json",
-  "policy": "../../../schemas/trial.policy.json",
+  "gate_min": "0.9.0",
+  "description": "Checks run in order and stop at the first failing category: an extra file and a NaN statistic (a disclosure refusal) report the inventory only.",
+  "schema": "../pass-minimal/schema.json",
+  "policy": "../pass-minimal/policy.json",
   "candidate": {
     "persons_by_year_group.parquet": {
       "columns": [
@@ -26,13 +27,23 @@
           ]
         },
         {
-          "name": "n_persons",
+          "name": "n_true",
           "type": "int64",
           "values": [
-            5,
+            10,
             4,
             null,
             37
+          ]
+        },
+        {
+          "name": "n_key",
+          "type": "int32",
+          "values": [
+            33554432,
+            33554432,
+            null,
+            33554432
           ]
         }
       ]
@@ -48,10 +59,18 @@
           ]
         },
         {
-          "name": "n_persons",
+          "name": "n_true",
           "type": "int32",
           "values": [
             125,
+            null
+          ]
+        },
+        {
+          "name": "n_key",
+          "type": "int32",
+          "values": [
+            33554432,
             null
           ]
         },
@@ -60,7 +79,7 @@
           "type": "double",
           "values": [
             312.5,
-            null
+            "NaN"
           ]
         }
       ]

@@ -5,16 +5,21 @@
 #   export_gate(staging, output, schema, policy)
 #
 # over the complete candidate output in `staging`. It checks, in order: the
-# inventory, each file's structure, the disclosure rules and an identifier
-# backstop. Only if every file passes does it write each checked table afresh
-# (the decoded data only, never the author's bytes) with receipt.json into a new
-# folder beside `output` and rename that folder to `output`, so the files and
-# the receipt appear together. Staging is left as it was. On any refusal there
-# is no `output` folder and the call signals an error of class
-# "export_gate_refusal" whose `code` is the refusal category. Findings name a
-# schema file or column, or the position of one the schema does not declare,
-# and a rule, never a value; they go to .diagnostics/export_gate_report.json
-# beside `output`, never into it.
+# inventory, each file's structure (and that the true figures and cell keys
+# the pipeline supplies are possible), then disclosure. It applies the
+# disclosure control itself: it writes every published count from its true
+# count and cell key (the cell key method, the policy's p-table), suppresses
+# (nulls) what rests on too few true persons and rounds every statistic. An
+# identifier backstop scans what it publishes. Only if every file passes does
+# it write each published table afresh (the decoded data only, never the
+# author's bytes) with receipt.json into a new folder beside `output` and
+# rename that folder to `output`, so the files and the receipt appear
+# together. Staging is left as it was. On any refusal there is no `output`
+# folder and the call signals an error of class "export_gate_refusal" whose
+# `code` is the refusal category. Findings name a schema file or column, or
+# the position of one the schema does not declare, and a rule, never a value;
+# they go to .diagnostics/export_gate_report.json beside `output`, never into
+# it.
 #
 # After a pass it writes .diagnostics/export_gate_review.json: which rows are
 # new, changed or removed since an approved export, named by
@@ -22,7 +27,8 @@
 #   export_gate(staging, output, schema, policy,
 #     baseline = <that export folder>, baseline_receipt = <its receipt SHA-256>)
 #
-# by row numbers and column names, never a value. It never changes the result.
+# and the pipeline's review flags, by row numbers, column names and the
+# policy's flag codes, never a value. It never changes the result.
 #
 # Rationale, the schema and policy formats and the refusal codes:
 # reg_export_gate/DESIGN.md. Packages: base R (>= 4.2), jsonlite and arrow (>= 9),
@@ -31,7 +37,7 @@
 #
 # Fixed toolkit code: copy it unchanged. Its version is in every receipt.
 
-EXPORT_GATE_VERSION <- "0.8.0"
+EXPORT_GATE_VERSION <- "0.9.0"
 
 export_gate <- local({
   RECEIPT <- "receipt.json"
@@ -41,6 +47,9 @@ export_gate <- local({
   # The size caps (maintainer, 2026-11-04), the Rust gate's: a staging file and
   # its rewrite are at most 8 MiB, a staging file at most 100,000 rows.
   MAX_FILE_BYTES <- 8 * 1024 * 1024
+  # A receipt or review lists row numbers, so it may grow past the files' cap;
+  # the Rust gate's MAX_RECORD_BYTES.
+  MAX_RECORD_BYTES <- 64 * 1024 * 1024
   MAX_ROWS <- 100000
   # Schema type -> the Arrow types a Parquet column of that type may have.
   TYPES <- list(
@@ -64,25 +73,30 @@ export_gate <- local({
     "count",
     "person_count",
     "statistic",
-    "share",
-    "check_only"
+    "check_only",
+    "review_flag"
   )
+  # Gate-written: absent from staging.
   COUNT_ROLES <- c("count", "person_count")
-  # A statistic or a share: it rests on a support.
-  STATISTIC_ROLES <- c("statistic", "share")
+  # Never exported.
+  UNPUBLISHED_ROLES <- c("check_only", "review_flag")
   COLUMN_FIELDS <- c(
     "support",
     "units",
-    "perturbation",
-    "numerator",
-    "denominator",
+    "cell_key",
     "min_support",
     "group",
+    "values",
     "description"
   )
+  # The model columns some rules read by name (DESIGN.md, "The gate applies
+  # the disclosure control"); a file holding a statistic of one of these names
+  # (or, for inference, a dimension) gets their rules.
+  SUPPLIED <- c("p_value", "ci_lower", "ci_upper")
   SLUG <- "^[a-z0-9][a-z0-9_-]*$"
   FILE_NAME <- "^[a-z0-9][a-z0-9_-]*[.]parquet$"
   COLUMN_NAME <- "^[a-z][a-z0-9_]*$"
+  INT64_MAX <- "9223372036854775807"
   # Personnummer and samordningsnummer shapes (day + 60), with or without the
   # century and the - or + separator, not inside a longer digit run. A backstop
   # only: organisationsnummer share the shape and also match.
@@ -98,15 +112,13 @@ export_gate <- local({
     rule,
     file = NA_character_,
     column = NA_character_,
-    position = NA_integer_,
-    detail = NA_character_
+    position = NA_integer_
   ) {
     list(
       file = file,
       column = column,
       position = position,
-      rule = rule,
-      detail = detail
+      rule = rule
     )
   }
 
@@ -121,8 +133,11 @@ export_gate <- local({
   say <- function(...) cat(paste0(...), "\n", sep = "")
 
   is_string <- function(x) is.character(x) && length(x) == 1L && !is.na(x)
+  # A JSON integer literal in int32 (jsonlite gives those as R integers; 10.0, 1e1
+  # and anything past int32 arrive as doubles), the range the Rust gate's i32
+  # fields take, so both gates accept and refuse the same values.
   is_count <- function(x) {
-    is.numeric(x) && length(x) == 1L && !is.na(x) && x == round(x) && x >= 1
+    is.integer(x) && length(x) == 1L && !is.na(x) && x >= 1L
   }
   is_object <- function(x) is.list(x) && !is.null(names(x))
   is_array <- function(x) is.list(x) && is.null(names(x)) && length(x) > 0L
@@ -168,68 +183,45 @@ export_gate <- local({
 
   # ---- Setup: schema and policy ---------------------------------------------
 
+  is_int <- function(x, min) {
+    is.integer(x) && length(x) == 1L && !is.na(x) && x >= min
+  }
+  # A non-empty list of distinct strings.
+  is_strings <- function(x) {
+    is_array(x) && all(vapply(x, is_string, NA)) && !anyDuplicated(unlist(x))
+  }
+
   # Whether a column's role, type and fields fit together; `col_of` gives a
   # column of the same file by name. The Rust gate's valid_column.
   valid_column <- function(col, col_of) {
     names_role <- function(field, roles) {
-      is.null(field) ||
-        (is_string(field) && !is.null(col_of(field)) && col_of(field)$role %in% roles)
+      is_string(field) && !is.null(col_of(field)) && col_of(field)$role %in% roles
     }
     given <- function(field) !is.null(col[[field]])
-    units_ok <- names_role(col$units, "check_only")
-    perturbation <- given("perturbation")
-    if (
-      perturbation &&
-        !(is.numeric(col$perturbation) &&
-          length(col$perturbation) == 1L &&
-          !is.na(col$perturbation) &&
-          col$perturbation == round(col$perturbation) &&
-          col$perturbation >= 0)
-    ) {
-      return(FALSE)
-    }
-    share_fields <- given("numerator") || given("denominator")
-    group <- given("group")
-    statistic_fields <- given("support") || share_fields || given("min_support") || group
+    count_fields <- given("units") || given("cell_key")
+    statistic_fields <- given("support") || given("min_support") || given("group")
+    plain <- !count_fields && !statistic_fields && !given("values")
     switch(
       col$role,
-      dimension = ,
-      # A check-only column is a true count.
-      check_only = (col$role == "dimension" || col$type == "integer") &&
+      dimension = !count_fields &&
         !statistic_fields &&
-        !given("units") &&
-        !perturbation,
-      # A count is a whole number; its suppression marker is null. A row
-      # count's units are not its truth, so no perturbation bound is defined
-      # for it.
-      count = col$type == "integer" && units_ok && !statistic_fields && !perturbation,
+        (!given("values") || (col$type == "string" && is_strings(col$values))),
+      # A check-only column is a true count or a cell key.
+      check_only = col$type == "integer" && plain,
+      review_flag = col$type == "string" && plain,
+      count = ,
       person_count = col$type == "integer" &&
-        units_ok &&
-        (!perturbation || given("units")) &&
-        !statistic_fields,
-      {
-        support <- if (is_string(col$support)) col_of(col$support)
-        # A group is tested against its support's truth, so the support has
-        # one: it is check-only, or a count with units.
-        support_has_truth <- !is.null(support) &&
-          (support$role == "check_only" || !is.null(support$units))
-        given("support") &&
-          names_role(col$support, c(COUNT_ROLES, "check_only")) &&
-          (!given("min_support") || is_count(col$min_support)) &&
-          !given("units") &&
-          !perturbation &&
-          if (col$role == "share") {
-            col$type == "double" &&
-              given("numerator") &&
-              given("denominator") &&
-              names_role(col$numerator, "check_only") &&
-              names_role(col$denominator, "check_only") &&
-              !group
-          } else {
-            !share_fields &&
-              (!group || (names_role(col$group, "check_only") && support_has_truth))
-          }
-      }
+        (!given("units") || names_role(col$units, "check_only")) &&
+        (!given("cell_key") || names_role(col$cell_key, "check_only")) &&
+        !(given("units") && identical(col$units, col$cell_key)) &&
+        !statistic_fields &&
+        !given("values"),
+      statistic = given("support") &&
+        names_role(col$support, c(COUNT_ROLES, "check_only")) &&
+        (!given("min_support") || is_count(col$min_support)) &&
+        !count_fields &&
+        !given("values") &&
+        (!given("group") || names_role(col$group, "check_only"))
     )
   }
 
@@ -261,15 +253,18 @@ export_gate <- local({
       at <- match(name, names)
       if (is.na(at)) NULL else columns[[at]]
     }
-    # A check-only column no rule reads would be truth kept in staging for
-    # nothing.
-    referenced <- unlist(lapply(columns, function(col) {
-      unlist(col[c("support", "units", "numerator", "denominator", "group")])
+    # A check-only column is a truth or a key, never both, and some rule reads
+    # it: otherwise it would be kept in staging for nothing.
+    truths <- unlist(lapply(columns, function(col) {
+      unlist(col[c("support", "units", "group")])
     }))
+    keys <- unlist(lapply(columns, function(col) col$cell_key))
     roles <- vapply(columns, function(col) col$role, "")
+    check_only <- names[roles == "check_only"]
     # At least one column is exported.
-    any(roles != "check_only") &&
-      all(names[roles == "check_only"] %in% referenced) &&
+    any(!roles %in% UNPUBLISHED_ROLES) &&
+      sum(roles == "review_flag") <= 1L &&
+      all((check_only %in% truths) != (check_only %in% keys)) &&
       all(vapply(columns, valid_column, NA, col_of = col_of))
   }
 
@@ -326,6 +321,78 @@ export_gate <- local({
     )
   }
 
+  # The policy's cell key as vectors (one entry per p-table row), or NULL
+  # unless it is valid: every true count from 0 to the last has rows whose
+  # intervals tile [0, 1); no noise exceeds d; a true 0 publishes 0 and no
+  # true count publishes a negative count or one in 1..js. A truth past the last
+  # row draws that row's noise, so every such truth that is published (at or
+  # above `floor`) must land above js with the row's smallest noise. Bounds are
+  # the doubles jsonlite (C strtod) parses, as the Rust gate's are.
+  cell_key_of <- function(ck, floor) {
+    if (
+      !closed(ck, c("key_bits", "d", "v", "js", "ptable")) ||
+        !is_int(ck$key_bits, 1L) ||
+        ck$key_bits > 53L ||
+        !is_int(ck$d, 0L) ||
+        !(is.numeric(ck$v) && length(ck$v) == 1L) ||
+        !is_int(ck$js, 0L) ||
+        !is_array(ck$ptable)
+    ) {
+      return(NULL)
+    }
+    number <- function(x) is.numeric(x) && length(x) == 1L && !is.na(x)
+    rows_ok <- vapply(
+      ck$ptable,
+      function(r) {
+        is.list(r) &&
+          is.null(names(r)) &&
+          length(r) == 4L &&
+          is_int(r[[1L]], 0L) &&
+          is_int(r[[2L]], -.Machine$integer.max) &&
+          number(r[[3L]]) &&
+          number(r[[4L]])
+      },
+      NA
+    )
+    if (!all(rows_ok)) {
+      return(NULL)
+    }
+    field <- function(k) vapply(ck$ptable, function(r) as.double(r[[k]]), 0)
+    out <- list(
+      key_bits = ck$key_bits,
+      d = ck$d,
+      truth = field(1L),
+      noise = field(2L),
+      lo = field(3L),
+      hi = field(4L)
+    )
+    for (i in seq(0, max(out$truth))) {
+      at <- which(out$truth == i)
+      at <- at[order(out$lo[at])]
+      n <- length(at)
+      published <- i + out$noise[at]
+      tiles <- n > 0L &&
+        out$lo[at[1L]] == 0 &&
+        out$hi[at[n]] == 1 &&
+        all(out$lo[at][-1L] == out$hi[at][-n]) &&
+        all(out$lo[at] < out$hi[at])
+      if (
+        !tiles ||
+          any(abs(out$noise[at]) > ck$d) ||
+          any(published < 0) ||
+          any(published >= 1 & published <= ck$js) ||
+          (i == 0 && any(published != 0))
+      ) {
+        return(NULL)
+      }
+    }
+    last <- max(out$truth)
+    if (max(last + 1, floor) + min(out$noise[out$truth == last]) <= ck$js) {
+      return(NULL)
+    }
+    out
+  }
+
   load_policy <- function(path, schema) {
     where <- if (is_string(path)) basename(path) else NA_character_
     if (!is_string(path) || !file.exists(path)) {
@@ -350,19 +417,11 @@ export_gate <- local({
         "name",
         "version",
         "schema",
-        "min_cell_count"
+        "min_cell_count",
+        "cell_key"
       ),
-      c(
-        "description",
-        "statistic_min_support",
-        "statistic_significant_digits",
-        "count_units_required"
-      )
+      c("description", "statistic_significant_digits", "review_flags")
     ) &&
-      (is.null(p$count_units_required) ||
-        (is.logical(p$count_units_required) &&
-          length(p$count_units_required) == 1L &&
-          !is.na(p$count_units_required))) &&
       is_string(p$name) &&
       grepl(SLUG, p$name) &&
       is_count(p$version) &&
@@ -370,34 +429,39 @@ export_gate <- local({
       is_string(p$schema$name) &&
       is_count(p$schema$version) &&
       is_count(p$min_cell_count) &&
-      (is.null(p$statistic_min_support) || is_count(p$statistic_min_support)) &&
       # 17 digits name every double, so more would be no rule at all.
       (is.null(p$statistic_significant_digits) ||
         (is_count(p$statistic_significant_digits) &&
-          p$statistic_significant_digits <= 17))
-    if (!ok) {
+          p$statistic_significant_digits <= 17)) &&
+      (is.null(p$review_flags) ||
+        (is_strings(p$review_flags) &&
+          all(grepl(COLUMN_NAME, unlist(p$review_flags)))))
+    cell_key <- if (ok) cell_key_of(p$cell_key, p$min_cell_count)
+    if (is.null(cell_key)) {
       refuse("setup", list(finding("policy_invalid", where)))
     }
-    # A column minimum raises the policy's, never lowers or restates it.
-    lowers <- !is.null(p$statistic_min_support) &&
-      any(vapply(
-        unlist(lapply(schema$files, `[[`, "columns"), recursive = FALSE),
-        function(col) !is.null(col$min_support) && col$min_support <= p$statistic_min_support,
-        NA
-      ))
+    columns <- unlist(lapply(schema$files, `[[`, "columns"), recursive = FALSE)
+    # A column minimum raises the floor, never restates or lowers it.
+    lowers <- any(vapply(
+      columns,
+      function(col) !is.null(col$min_support) && col$min_support <= p$min_cell_count,
+      NA
+    ))
+    unflagged <- is.null(p$review_flags) &&
+      any(vapply(columns, function(col) col$role == "review_flag", NA))
     if (
       p$schema$name != schema$name ||
         p$schema$version != schema$version ||
-        lowers
+        lowers ||
+        unflagged
     ) {
       refuse("setup", list(finding("policy_schema_mismatch", where)))
     }
-    if (isTRUE(p$count_units_required)) {
-      for (f in schema$files) {
-        for (col in f$columns) {
-          if (col$role %in% COUNT_ROLES && is.null(col$units)) {
-            refuse("setup", list(finding("units_required", f$name, col$name)))
-          }
+    # Every count names its truth and its cell key: the gate writes it from them.
+    for (f in schema$files) {
+      for (col in f$columns) {
+        if (col$role %in% COUNT_ROLES && (is.null(col$units) || is.null(col$cell_key))) {
+          refuse("setup", list(finding("units_required", f$name, col$name)))
         }
       }
     }
@@ -405,13 +469,14 @@ export_gate <- local({
       name = p$name,
       version = p$version,
       min_cell_count = p$min_cell_count,
-      statistic_min_support = p$statistic_min_support,
       statistic_significant_digits = p$statistic_significant_digits,
+      cell_key = cell_key,
+      review_flags = unlist(p$review_flags),
       sha256 = read$sha256
     )
   }
 
-  # ---- The four checks --------------------------------------------------------
+  # ---- The checks ---------------------------------------------------------------
 
   # The staging folder holds exactly the schema's files: none missing, none
   # extra, no hidden files, folders or links, no receipt of its own. A link is
@@ -458,11 +523,11 @@ export_gate <- local({
   }
 
   # A file's bytes, at most the byte cap plus one, or NULL if unreadable.
-  read_capped <- function(path) {
+  read_capped <- function(path, cap = MAX_FILE_BYTES) {
     quiet({
       con <- file(path, "rb")
       on.exit(close(con))
-      readBin(con, "raw", n = MAX_FILE_BYTES + 1)
+      readBin(con, "raw", n = cap + 1)
     })
   }
 
@@ -470,10 +535,17 @@ export_gate <- local({
   # byte) and parsed from those bytes, so no file handle stays open in staging.
   # The order is the Rust gate's: the byte cap, the footer's row count, the
   # columns against the schema, then the rows, counted again as decoded. The
-  # result is a candidate with its columns (one per schema column, in schema
-  # order) or its structure findings.
+  # result is a candidate with its columns (one per staged column: the
+  # schema's less its gate-written counts, in schema order) or its structure
+  # findings.
   read_candidate <- function(staging, spec) {
-    decode_candidate(spec, read_capped(file.path(staging, spec$name)))
+    cand <- decode_candidate(only(spec, staged), read_capped(file.path(staging, spec$name)))
+    cand$spec <- spec
+    # One array per column: compute functions then take each column whole.
+    cand$columns <- lapply(cand$columns, function(column) {
+      do.call(arrow::concat_arrays, c(column$chunks, list(type = column$type)))
+    })
+    cand
   }
 
   # The candidate decoded from a file's bytes (NULL: unreadable).
@@ -561,14 +633,14 @@ export_gate <- local({
     findings
   }
 
-  check_structure <- function(staging, schema) {
-    candidates <- lapply(schema$files, function(f) read_candidate(staging, f))
-    findings <- unlist(lapply(candidates, `[[`, "findings"), recursive = FALSE)
-    if (length(findings)) {
-      refuse("structure", findings)
-    }
-    candidates
+  # The file spec with only the columns `keep` admits; the staged ones (the
+  # pipeline writes them) and the published ones (the export holds them).
+  only <- function(spec, keep) {
+    spec$columns <- Filter(keep, spec$columns)
+    spec
   }
+  staged <- function(col) !col$role %in% COUNT_ROLES
+  published <- function(col) !col$role %in% UNPUBLISHED_ROLES
 
   # Null-ness is Arrow's validity, which is what the rewrite writes, never R's
   # NA conversion: R reads some valid values as NA (a NaN whose low word is
@@ -578,6 +650,7 @@ export_gate <- local({
   is_null <- function(column) as.vector(arrow::call_function("is_null", column))
 
   compare <- function(f, x, y) as.vector(arrow::call_function(f, x, y))
+  int64 <- function(x) arrow::Scalar$create(x, arrow::int64())
   # Per row: the integer column is below `min` (NA where null). A minimum past
   # int64 (2^63 and up) is above every value; Arrow would clamp it to
   # INT64_MAX, letting that value pass.
@@ -585,197 +658,373 @@ export_gate <- local({
     if (min >= 2^63) {
       return(!is_null(column))
     }
-    compare(
-      "less",
-      column$cast(arrow::int64()),
-      arrow::Scalar$create(min, arrow::int64())
-    )
+    compare("less", column$cast(arrow::int64()), int64(min))
   }
-  # The truth rules' two differences (a person count minus its units, a
-  # denominator minus its numerator) are exact, with no wrap: the Rust gate
-  # uses i128, R has none, so both sides are widened to Arrow's
-  # decimal128(20, 0) and the difference is decimal128(21, 0), where any
-  # difference of two int64 values fits. Bounds are built from text in that
-  # type; one past 10^20 is above every such difference, so it is capped there.
-  difference <- function(a, b) {
-    wide <- arrow::decimal128(20L, 0L)
-    arrow::call_function("subtract", a$cast(wide), b$cast(wide))
+  # Sums and differences of truths are exact, with no wrap: the Rust gate uses
+  # i128, R has none, so both sides are widened to Arrow's decimal128(20, 0)
+  # and the result is decimal128(21, 0), where any sum or difference of two
+  # int64 values fits. Bounds are built from text in that type; one past 10^20
+  # is above every such result, so it is capped there.
+  wide <- function(a) a$cast(arrow::decimal128(20L, 0L))
+  difference <- function(a, b) arrow::call_function("subtract", wide(a), wide(b))
+  decimal <- function(text) {
+    arrow::Scalar$create(text, arrow::utf8())$cast(arrow::decimal128(21L, 0L))
   }
-  bound <- function(x) {
-    x <- sign(x) * min(abs(x), 1e20)
-    arrow::Scalar$create(sprintf("%.0f", x), arrow::utf8())$cast(
-      arrow::decimal128(21L, 0L)
-    )
-  }
+  bound <- function(x) decimal(sprintf("%.0f", sign(x) * min(abs(x), 1e20)))
   # Per row: `k` of `n` true units, or the `n - k` beside them, is a small cell
-  # (1 to `min - 1`) or negative. Zero singles out no one.
+  # (1 to `min - 1`). Zero singles out no one.
+  small <- function(x, min) !below_int(x, 1) & below_int(x, min)
   small_split <- function(k, n, min) {
-    small_k <- below_int(k, 0) |
-      (!below_int(k, 1) & below_int(k, min))
     rest <- difference(n, k)
-    small_rest <- compare("less", rest, bound(0)) |
+    small(k, min) |
       (compare("greater_equal", rest, bound(1)) & compare("less", rest, bound(min)))
-    small_k | small_rest
   }
 
-  # Whether two doubles are neighbours: their IEEE 754 bit patterns, as
-  # integers, differ by one. The 64 bits are two 32-bit words built from the
-  # bytes (an R integer has no 0x80000000: it is NA); their difference is exact
-  # wherever it can be 1.
-  adjacent <- function(x, y) {
-    words <- function(v) {
-      b <- matrix(
-        as.double(writeBin(v, raw(), size = 8L, endian = "little")),
-        nrow = 8L
+  # A decoded file's column by name, and the check-only column holding the
+  # truth a statistic's support rests on (the support itself when check-only,
+  # else the support count's units).
+  spec_of <- function(cand, name) {
+    for (col in cand$spec$columns) {
+      if (identical(col$name, name)) return(col)
+    }
+  }
+  truth_of <- function(cand, support) {
+    s <- spec_of(cand, support)
+    if (s$role == "check_only") support else s$units
+  }
+  # A model column (DESIGN.md, "The gate applies the disclosure control"): the
+  # column of that name if it has that role and type, else NULL.
+  model_column <- function(cand, name, role = "statistic", type = NULL) {
+    s <- spec_of(cand, name)
+    if (!is.null(s) && s$role == role && (is.null(type) || s$type == type)) {
+      cand$columns[[name]]
+    }
+  }
+
+  # The structure rules on values: what the pipeline supplies must be possible
+  # evidence before any figure is written from it. The Rust gate's rules.rs.
+  check_values <- function(cand, policy) {
+    found <- character()
+    add <- function(rule, column) found <<- union(found, paste(rule, column, sep = "\t"))
+    columns <- cand$columns
+    ck <- policy$cell_key
+    for (col in cand$spec$columns) {
+      if (!col$role %in% COUNT_ROLES) next
+      truth <- columns[[col$units]]
+      key <- columns[[col$cell_key]]$cast(arrow::int64())
+      bad <- is_null(truth) != is_null(key) |
+        compare("less", key, int64(0)) |
+        compare("greater_equal", key, int64(2^ck$key_bits)) |
+        (compare("equal", truth$cast(arrow::int64()), int64(0)) &
+          compare("not_equal", key, int64(0)))
+      if (any(bad, na.rm = TRUE)) add("cell_key_invalid", col$cell_key)
+      # Its published count must fit int64.
+      over <- compare(
+        "greater",
+        arrow::call_function("add", wide(truth), decimal(as.character(ck$d))),
+        decimal(INT64_MAX)
       )
-      rbind(
-        b[1L, ] + 2^8 * b[2L, ] + 2^16 * b[3L, ] + 2^24 * b[4L, ],
-        b[5L, ] + 2^8 * b[6L, ] + 2^16 * b[7L, ] + 2^24 * b[8L, ]
-      )
+      if (any(over, na.rm = TRUE)) add("truth_invalid", col$units)
     }
-    a <- words(x)
-    b <- words(y)
-    abs((a[2L, ] - b[2L, ]) * 2^32 + (a[1L, ] - b[1L, ])) == 1
-  }
-
-  # NULL when every finite double is exactly its rendering with `digits`
-  # significant digits, read back; else the finding's detail: "one_ulp" when a
-  # value that is not is one unit in the last place from its rounding (most
-  # likely a rounding computed in another precision), NA otherwise. C's sprintf rounds correctly; R's own parser (as.numeric) does
-  # not at extreme exponents (1.23e-300, 9.99e307), so the rendering is read
-  # back by jsonlite, which uses C's strtod. NaN is nan_value's finding; a value
-  # R reads as NA (the 1954 NaN) is a NaN. Both C calls follow LC_NUMERIC, which
-  # a Swedish session sets to a decimal comma, so it is "C" for the check.
-  not_rounded <- function(column, digits) {
-    numeric <- Sys.getlocale("LC_NUMERIC")
-    on.exit(suppressWarnings(Sys.setlocale("LC_NUMERIC", numeric)), add = TRUE)
-    suppressWarnings(Sys.setlocale("LC_NUMERIC", "C"))
-    x <- as.vector(column)
-    x <- x[!is_null(column)]
-    x <- x[is.finite(x)]
-    if (!length(x)) {
-      return(NULL)
+    truths <- unique(unlist(lapply(cand$spec$columns, function(col) {
+      c(col$units, if (!is.null(col$support)) truth_of(cand, col$support), col$group)
+    })))
+    for (name in truths) {
+      if (any_true(below_int(columns[[name]], 0))) add("truth_invalid", name)
     }
-    text <- sprintf("%.*e", as.integer(digits) - 1L, x)
-    back <- as.double(jsonlite::parse_json(
-      paste0("[", paste(text, collapse = ","), "]"),
-      simplifyVector = TRUE
-    ))
-    off <- back != x
-    if (!any(off)) {
-      return(NULL)
-    }
-    if (any(adjacent(x[off], back[off]))) "one_ulp" else NA_character_
-  }
-
-  # Every count is at least the policy's minimum or null (suppressed), a
-  # statistic is null wherever the count it rests on is suppressed, and no
-  # double is NaN: a NaN carries about 51 payload bits through Parquet and the
-  # rewrite, so a cell that looks suppressed could hold a value. Check-only
-  # columns hold the true figures behind published ones; the truth rules test
-  # them beside the published figures, whose floors stay. Findings are in the
-  # Rust gate's order.
-  check_disclosure <- function(candidates, policy) {
-    findings <- list()
-    min_cell <- policy$min_cell_count
-    for (cand in candidates) {
-      file <- cand$spec$name
-      columns <- cand$columns
-      specs <- cand$spec$columns
-      names(specs) <- vapply(specs, function(col) col$name, "")
-      add <- function(rule, col, detail = NA_character_) {
-        findings <<- c(
-          findings,
-          list(finding(rule, file, col$name, detail = detail))
-        )
+    for (col in cand$spec$columns) {
+      if (col$role == "statistic" && !is.null(col$group)) {
+        k <- columns[[col$group]]$cast(arrow::int64())
+        n <- columns[[truth_of(cand, col$support)]]$cast(arrow::int64())
+        if (any(compare("greater", k, n), na.rm = TRUE)) add("truth_invalid", col$group)
       }
-      for (col in specs) {
+    }
+    for (col in cand$spec$columns) {
+      if (!is.null(col$values)) {
+        v <- as.vector(columns[[col$name]])
+        if (any(!is.na(v) & !v %in% unlist(col$values))) add("design_invalid", col$name)
+      }
+    }
+    for (name in c("rank", "restrictions")) {
+      x <- model_column(cand, name, type = "integer")
+      if (!is.null(x) && any_true(below_int(x, 1))) add("design_invalid", name)
+    }
+    rank <- model_column(cand, "rank", type = "integer")
+    estimate <- model_column(cand, "estimate", type = "double")
+    if (!is.null(rank) && !is.null(estimate) && any(is_null(rank) & !is_null(estimate))) {
+      add("design_invalid", "rank")
+    }
+    for (name in c("std_error", "wald_chi2", "first_stage_f")) {
+      x <- model_column(cand, name, type = "double")
+      if (!is.null(x) && any_true(compare("less", x, arrow::Scalar$create(0)))) {
+        add("design_invalid", name)
+      }
+    }
+    r2 <- model_column(cand, "r_squared", type = "double")
+    if (!is.null(r2) && any_true(compare("greater", r2, arrow::Scalar$create(1)))) {
+      add("design_invalid", "r_squared")
+    }
+    clusters <- model_column(cand, "clusters", type = "integer")
+    if (!is.null(clusters)) {
+      n <- columns[[truth_of(cand, spec_of(cand, "clusters")$support)]]
+      bad <- below_int(clusters, 1) |
+        compare("greater", clusters$cast(arrow::int64()), n$cast(arrow::int64()))
+      if (any(bad, na.rm = TRUE)) add("design_invalid", "clusters")
+    }
+    inference <- model_column(cand, "inference", role = "dimension", type = "string")
+    if (!is.null(inference)) {
+      kind <- as.vector(inference)
+      supplied <- Filter(Negate(is.null), lapply(SUPPLIED, function(s) {
+        model_column(cand, s, type = "double")
+      }))
+      any_supplied <- Reduce(`|`, lapply(supplied, function(x) !is_null(x)), logical(length(kind)))
+      # Labelled exactly when some inference is supplied.
+      if (any(!is.na(kind) != any_supplied)) add("design_invalid", "inference")
+      # A normal row's p-value follows from its interval, so it is the reader's.
+      p <- model_column(cand, "p_value", type = "double")
+      if (!is.null(p) && any(kind %in% "normal" & !is_null(p))) add("design_invalid", "p_value")
+    }
+    for (col in cand$spec$columns) {
+      if (col$role == "review_flag") {
+        v <- as.vector(columns[[col$name]])
+        if (any(!is.na(v) & !v %in% policy$review_flags)) add("review_flag_invalid", col$name)
+      }
+    }
+    lapply(strsplit(found, "\t", fixed = TRUE), function(x) {
+      finding(x[[1L]], cand$spec$name, x[[2L]])
+    })
+  }
+
+  check_structure <- function(staging, schema, policy) {
+    candidates <- lapply(schema$files, function(f) read_candidate(staging, f))
+    findings <- unlist(lapply(candidates, `[[`, "findings"), recursive = FALSE)
+    decoded <- Filter(function(cand) !length(cand$findings), candidates)
+    findings <- c(
+      findings,
+      unlist(lapply(decoded, check_values, policy = policy), recursive = FALSE)
+    )
+    if (length(findings)) {
+      refuse("structure", findings)
+    }
+    candidates
+  }
+
+  # Refused: a NaN in any double column, whatever its role (a NaN carries about
+  # 51 payload bits through Parquet and the rewrite, so a cell that looks
+  # suppressed could hold a value), and a non-null statistic whose truth or
+  # group is null.
+  check_disclosure <- function(candidates) {
+    findings <- list()
+    for (cand in candidates) {
+      columns <- cand$columns
+      for (col in Filter(staged, cand$spec$columns)) {
         column <- columns[[col$name]]
-        rows <- !is_null(column)
-        if (
-          col$type == "double" &&
-            any_true(arrow::call_function("is_nan", column))
-        ) {
-          add("nan_value", col)
+        add <- function(rule) {
+          findings[[length(findings) + 1L]] <<- finding(rule, cand$spec$name, col$name)
         }
-        if (col$role %in% COUNT_ROLES) {
-          # A negative count is below any minimum.
-          if (any_true(below_int(column, min_cell))) {
-            add("min_cell_count", col)
-          }
-          if (!is.null(col$units)) {
-            units <- columns[[col$units]]
-            if (any(rows & is_null(units))) {
-              add("unsupported_count", col)
-            }
-            if (any(rows & below_int(units, min_cell), na.rm = TRUE)) {
-              add("count_units_too_small", col)
-            }
-            if (col$role == "person_count") {
-              d <- if (is.null(col$perturbation)) 0 else col$perturbation
-              off <- difference(column, units)
-              beyond <- compare("greater", off, bound(d)) |
-                compare("less", off, bound(-d))
-              if (any(rows & beyond, na.rm = TRUE)) {
-                add("count_perturbation_exceeded", col)
-              }
-            }
-          }
-        } else if (col$role %in% STATISTIC_ROLES) {
-          support <- columns[[col$support]]
-          support_spec <- specs[[col$support]]
-          # A check-only support is its own truth; a count's truth is its units.
-          truth <- if (support_spec$role == "check_only") {
-            support
-          } else if (!is.null(support_spec$units)) {
-            columns[[support_spec$units]]
-          }
-          group <- if (!is.null(col$group)) columns[[col$group]]
-          unsupported <- is_null(support)
-          if (!is.null(truth)) unsupported <- unsupported | is_null(truth)
-          if (!is.null(group)) unsupported <- unsupported | is_null(group)
-          if (any(rows & unsupported)) {
-            add("unsupported_statistic", col)
-          }
-          # The schema check ensured a group's support has a truth.
-          if (
-            !is.null(group) &&
-              any(rows & small_split(group, truth, min_cell), na.rm = TRUE)
-          ) {
-            add("group_cell_too_small", col)
-          }
-          # A published support is floored by min_cell_count as a count; a
-          # check-only support is not, so its minimum is at least that floor.
-          floor <- if (support_spec$role == "check_only") min_cell
-          min <- c(policy$statistic_min_support, col$min_support, floor)
-          if (length(min)) {
-            small <- below_int(support, max(min))
-            if (!is.null(truth)) small <- small | below_int(truth, max(min))
-            if (any(rows & small, na.rm = TRUE)) {
-              add("statistic_support_too_small", col)
-            }
-          }
-          if (col$role == "share") {
-            k <- columns[[col$numerator]]
-            n <- columns[[col$denominator]]
-            if (any(rows & (is_null(k) | is_null(n)))) {
-              add("unsupported_share", col)
-            }
-            if (any(rows & small_split(k, n, min_cell), na.rm = TRUE)) {
-              add("share_cell_too_small", col)
-            }
-          }
-          if (
-            !is.null(policy$statistic_significant_digits) &&
-              col$type == "double"
-          ) {
-            detail <- not_rounded(column, policy$statistic_significant_digits)
-            if (!is.null(detail)) add("statistic_not_rounded", col, detail)
-          }
+        if (col$type == "double" && any_true(arrow::call_function("is_nan", column))) {
+          add("nan_value")
+        }
+        if (col$role == "statistic") {
+          unsupported <- is_null(columns[[truth_of(cand, col$support)]])
+          if (!is.null(col$group)) unsupported <- unsupported | is_null(columns[[col$group]])
+          if (any(!is_null(column) & unsupported)) add("unsupported_statistic")
         }
       }
     }
     if (length(findings)) refuse("disclosure", findings)
+  }
+
+  # The p-table's noise for each true count and cell key: the row of the count
+  # (the last row, for a larger count) whose interval holds the key as a
+  # fraction, compared as the exact double key / 2^key_bits (a key below 2^53),
+  # as the Rust gate compares it. NA where the truth is null.
+  noise_of <- function(truth, key, ck) {
+    row <- as.vector(arrow::call_function(
+      "min_element_wise",
+      truth$cast(arrow::int64()),
+      int64(max(ck$truth))
+    ))
+    row[is_null(truth)] <- NA
+    at_key <- as.vector(key$cast(arrow::float64())) / 2^ck$key_bits
+    noise <- rep(NA_real_, length(row))
+    for (r in unique(row[!is.na(row)])) {
+      at <- which(row == r)
+      rows <- which(ck$truth == r)
+      rows <- rows[order(ck$lo[rows])]
+      noise[at] <- ck$noise[rows][findInterval(at_key[at], ck$lo[rows])]
+    }
+    noise
+  }
+
+  # Each finite double rendered with `digits` significant digits and read back:
+  # the double nearest that decimal. C's sprintf rounds correctly; R's own
+  # parser (as.numeric) does not at extreme exponents (1.23e-300, 9.99e307), so
+  # the rendering is read back by jsonlite, which uses C's strtod. Both C calls
+  # follow LC_NUMERIC, which a Swedish session sets to a decimal comma, so it is
+  # "C" here.
+  rounded <- function(x, digits) {
+    numeric <- Sys.getlocale("LC_NUMERIC")
+    on.exit(suppressWarnings(Sys.setlocale("LC_NUMERIC", numeric)), add = TRUE)
+    suppressWarnings(Sys.setlocale("LC_NUMERIC", "C"))
+    ok <- is.finite(x)
+    if (any(ok)) {
+      text <- sprintf("%.*e", as.integer(digits) - 1L, x[ok])
+      x[ok] <- as.double(jsonlite::parse_json(
+        paste0("[", paste(text, collapse = ","), "]"),
+        simplifyVector = TRUE
+      ))
+    }
+    x
+  }
+
+  # One file under the disclosure control, in one pass on the truths: each
+  # count written as its truth plus the p-table's noise for its cell key, then
+  # the value-dependent rules null what falls below the floor, each cell under
+  # the first rule that reaches it: a count's truth (count_units_too_small), a
+  # statistic's support and group, the residual degrees of freedom, the
+  # cluster count. A cell the pipeline left null is not the gate's and is not
+  # recorded. Last, each double statistic is rounded. Gives the published
+  # columns (export types), the suppressions and the review flags.
+  publish <- function(cand, policy) {
+    columns <- cand$columns
+    floor <- policy$min_cell_count
+    pub <- Filter(published, cand$spec$columns)
+    n <- if (length(columns)) columns[[1L]]$length() else 0L
+    rules <- lapply(pub, function(col) rep(NA_character_, n))
+    names(rules) <- vapply(pub, function(col) col$name, "")
+    written <- list()
+    suppress <- function(name, rows, rule) {
+      if (is.null(rules[[name]])) return(invisible())
+      hit <- rows & is.na(rules[[name]])
+      if (!spec_of(cand, name)$role %in% COUNT_ROLES) hit <- hit & !is_null(columns[[name]])
+      hit[is.na(hit)] <- FALSE
+      rules[[name]][hit] <<- rule
+    }
+    for (col in cand$spec$columns) {
+      if (!col$role %in% COUNT_ROLES) next
+      truth <- columns[[col$units]]
+      noise <- noise_of(truth, columns[[col$cell_key]], policy$cell_key)
+      written[[col$name]] <- arrow::call_function(
+        "add",
+        truth$cast(arrow::int64()),
+        arrow::Array$create(noise)$cast(arrow::int64())
+      )
+      suppress(col$name, small(truth, floor), "count_units_too_small")
+    }
+    for (col in cand$spec$columns) {
+      if (col$role != "statistic") next
+      truth <- columns[[truth_of(cand, col$support)]]
+      min <- max(floor, col$min_support)
+      below <- below_int(truth, min)
+      suppress(col$name, below, "statistic_support_too_small")
+      if (!is.null(col$group)) {
+        split <- small_split(columns[[col$group]], truth, floor)
+        suppress(col$name, !below & split, "group_cell_too_small")
+      }
+    }
+    # The count the gate wrote on a truth (before suppression): the published N
+    # the residual-df and cluster rules read. NULL if no count rests on it.
+    published_on <- function(truth) {
+      count <- Filter(function(col) {
+        col$role %in% COUNT_ROLES && identical(col$units, truth)
+      }, cand$spec$columns)
+      if (length(count)) written[[count[[1L]]$name]]
+    }
+    # Where the published N less the rank is below the floor, the statistics
+    # resting on the rank's truth, but the rank and restrictions, are suppressed.
+    # The published N, never the truth: whether the rule fires says nothing the
+    # reader cannot see.
+    rank <- model_column(cand, "rank", type = "integer")
+    if (!is.null(rank)) {
+      truth <- truth_of(cand, spec_of(cand, "rank")$support)
+      n_published <- published_on(truth)
+      thin <- if (is.null(n_published)) {
+        rep(TRUE, n)
+      } else {
+        compare("less", difference(n_published, rank), bound(floor)) | is_null(n_published)
+      }
+      thin <- thin & !is_null(rank)
+      for (col in cand$spec$columns) {
+        if (
+          col$role == "statistic" &&
+            identical(truth_of(cand, col$support), truth) &&
+            !col$name %in% c("rank", "restrictions")
+        ) {
+          suppress(col$name, thin, "residual_df_too_small")
+        }
+      }
+    }
+    clusters <- model_column(cand, "clusters", type = "integer")
+    if (!is.null(clusters)) {
+      n_published <- published_on(truth_of(cand, spec_of(cand, "clusters")$support))
+      thin <- below_int(clusters, floor)
+      thin <- if (is.null(n_published)) {
+        thin | TRUE
+      } else {
+        thin |
+          compare("less", difference(n_published, clusters), bound(2 * policy$cell_key$d)) |
+          is_null(n_published)
+      }
+      suppress("clusters", thin, "cluster_count_too_small")
+      gone <- !is_null(clusters) & !is.na(rules$clusters)
+      for (s in SUPPLIED) {
+        if (!is.null(model_column(cand, s, type = "double"))) {
+          suppress(s, gone, "cluster_count_too_small")
+        }
+      }
+    }
+    digits <- policy$statistic_significant_digits
+    out <- lapply(pub, function(col) {
+      type <- EXPORT_TYPES[[col$type]]()
+      column <- if (col$role %in% COUNT_ROLES) {
+        written[[col$name]]
+      } else if (col$role == "statistic" && col$type == "double" && !is.null(digits)) {
+        arrow::Array$create(rounded(as.vector(columns[[col$name]]), digits), type = type)
+      } else {
+        columns[[col$name]]
+      }
+      if (inherits(column, "ChunkedArray")) {
+        column <- do.call(arrow::concat_arrays, c(column$chunks, list(type = column$type)))
+      }
+      column <- column$cast(type)
+      nulled <- !is.na(rules[[col$name]])
+      if (any(nulled)) {
+        column <- arrow::call_function(
+          "if_else",
+          arrow::Array$create(nulled),
+          arrow::Array$create(rep(NA, n))$cast(type),
+          column
+        )
+      }
+      column
+    })
+    names(out) <- names(rules)
+    suppressed <- list()
+    for (name in names(rules)) {
+      for (rule in sort(unique(stats::na.omit(rules[[name]])), method = "radix")) {
+        suppressed[[length(suppressed) + 1L]] <- list(
+          column = name,
+          rule = rule,
+          rows = as.list(which(rules[[name]] %in% rule))
+        )
+      }
+    }
+    flags <- list()
+    for (col in cand$spec$columns) {
+      if (col$role == "review_flag") {
+        codes <- as.vector(columns[[col$name]])
+        for (row in which(!is.na(codes))) {
+          flags[[length(flags) + 1L]] <- list(row = row, code = codes[[row]])
+        }
+      }
+    }
+    list(
+      spec = only(cand$spec, published),
+      columns = out,
+      suppressed = suppressed,
+      flags = flags
+    )
   }
 
   # A column's values as the digits and text the identifier scan reads: strings
@@ -796,22 +1045,18 @@ export_gate <- local({
     )
   }
 
-  # No value, text or number, has an identifier's shape. The files' key-value
-  # metadata is not scanned: the gate never exports it.
-  check_backstop <- function(candidates) {
+  # No published value, text or number, has an identifier's shape: the scan
+  # reads what the gate publishes, its counts and rounded figures included. The
+  # files' key-value metadata is not scanned: the gate never exports it.
+  check_backstop <- function(tables) {
     findings <- list()
-    for (cand in candidates) {
-      file <- cand$spec$name
-      for (col in cand$spec$columns) {
-        # A check-only value is never exported, so it is not scanned.
-        if (col$role == "check_only") {
-          next
-        }
-        values <- scan_text(cand$columns[[col$name]], col$type)
+    for (table in tables) {
+      for (col in table$spec$columns) {
+        values <- scan_text(table$columns[[col$name]], col$type)
         if (any(grepl(IDENTIFIER, values[!is.na(values)], perl = TRUE))) {
           findings <- c(
             findings,
-            list(finding("identifier_pattern", file, col$name))
+            list(finding("identifier_pattern", table$spec$name, col$name))
           )
         }
       }
@@ -829,7 +1074,7 @@ export_gate <- local({
   receipt <- function(schema, policy, written) {
     list(
       format = "reg-export-gate/receipt",
-      format_version = 1L,
+      format_version = 2L,
       gate = list(implementation = "R", version = EXPORT_GATE_VERSION),
       schema = list(
         name = schema$name,
@@ -845,24 +1090,17 @@ export_gate <- local({
     )
   }
 
-  # Writes a checked table afresh: new arrays of the schema's export types in
+  # Writes a published table afresh: new arrays of the schema's export types in
   # the schema's column order, so no key-value metadata, padding or encoding
   # choice of the author's file reaches the export. Every byte-affecting option
   # is pinned, so the same data writes the same bytes under one arrow release.
   # Arrow still adds its own ARROW:schema entry (derived from the schema built
-  # here) and a created_by string naming its version.
-  # Check-only columns are dropped here and only here: the true figures reach
-  # no exported file and no receipt hash.
-  write_checked <- function(cand, path) {
-    exported <- Filter(function(col) col$role != "check_only", cand$spec$columns)
-    columns <- lapply(exported, function(col) {
-      type <- EXPORT_TYPES[[col$type]]()
-      chunks <- cand$columns[[col$name]]$cast(type)$chunks
-      do.call(arrow::concat_arrays, c(chunks, list(type = type)))
-    })
-    names(columns) <- vapply(exported, function(col) col$name, "")
+  # here) and a created_by string naming its version. The check-only and
+  # review-flag columns were dropped when the gate published the file: the
+  # true figures and cell keys reach no exported file and no receipt hash.
+  write_checked <- function(table, path) {
     arrow::write_parquet(
-      do.call(arrow::Table$create, columns),
+      do.call(arrow::Table$create, table$columns),
       path,
       chunk_size = 1048576L,
       version = "2.4",
@@ -871,22 +1109,27 @@ export_gate <- local({
       write_statistics = FALSE
     )
     bytes <- read_bytes(path)
-    list(name = cand$spec$name, sha256 = sha256(bytes), size = length(bytes))
+    list(
+      name = table$spec$name,
+      sha256 = sha256(bytes),
+      suppressed = table$suppressed,
+      size = length(bytes)
+    )
   }
 
-  # Writes the checked tables and the receipt into a new folder beside
+  # Writes the published tables and the receipt into a new folder beside
   # `output`, then renames it to `output`: the files and the receipt appear
   # together or not at all. The folder is the gate's own, so on any failure it
   # is removed whole.
-  export <- function(output, schema, policy, candidates) {
+  export <- function(output, schema, policy, tables) {
     fresh <- tempfile(".export-gate-", tmpdir = dirname(output))
     if (!dir.create(fresh, showWarnings = FALSE)) {
       refuse("setup", list(finding("export_not_writable")))
     }
     done <- FALSE
     on.exit(if (!done) unlink(fresh, recursive = TRUE), add = TRUE)
-    written <- lapply(candidates, function(cand) {
-      write_checked(cand, file.path(fresh, cand$spec$name))
+    written <- lapply(tables, function(table) {
+      write_checked(table, file.path(fresh, table$spec$name))
     })
     # The rewrite is uncompressed, so a compressed staging file under the cap
     # can grow past it: such a file is too_large too.
@@ -894,14 +1137,19 @@ export_gate <- local({
     if (length(big)) {
       refuse("structure", lapply(big, function(w) finding("too_large", w$name)))
     }
-    written <- lapply(written, function(w) w[c("name", "sha256")])
+    written <- lapply(written, function(w) w[c("name", "sha256", "suppressed")])
     write_json(receipt(schema, policy, written), file.path(fresh, RECEIPT))
+    # So a receipt the gate writes is one it can read back.
+    if (file.size(file.path(fresh, RECEIPT)) > MAX_RECORD_BYTES) {
+      refuse("structure", list(finding("too_large", RECEIPT)))
+    }
     # file.rename() warns on failure; the failure is the refusal.
     if (!suppressWarnings(file.rename(fresh, output))) {
       refuse("setup", list(finding("move_failed")))
     }
     done <- TRUE
   }
+
 
   # Writes `x` as JSON to `path` without writing through what is there: into a
   # new file of a random name beside it, which then replaces the entry at
@@ -1197,8 +1445,8 @@ export_gate <- local({
     ) {
       return(NULL)
     }
-    bytes <- read_capped(file.path(folder, RECEIPT))
-    if (is.null(bytes) || length(bytes) > MAX_FILE_BYTES) {
+    bytes <- read_capped(file.path(folder, RECEIPT), MAX_RECORD_BYTES)
+    if (is.null(bytes) || length(bytes) > MAX_RECORD_BYTES) {
       return(NULL)
     }
     if (sha256(bytes) != receipt) {
@@ -1324,8 +1572,9 @@ export_gate <- local({
     out
   }
 
-  # The review of the export in `output` against the baseline (NULL: none).
-  review <- function(output, schema, policy, baseline, baseline_receipt) {
+  # The review of the export in `output` against the baseline (NULL: none),
+  # with each file's review flags by row.
+  review <- function(output, schema, policy, flags, baseline, baseline_receipt) {
     verified <- if (!is.null(baseline)) {
       verify_baseline(baseline, baseline_receipt)
     }
@@ -1340,9 +1589,8 @@ export_gate <- local({
         same_policy = pinned("policy", policy$sha256)
       )
     }
-    files <- lapply(schema$files, function(spec) {
-      published <- function(col) col$role != "check_only"
-      spec$columns <- Filter(published, spec$columns)
+    files <- Map(function(spec, flags) {
+      spec <- only(spec, published)
       current <- export_rows(spec, read_capped(file.path(output, spec$name)))
       if (is.null(current)) {
         stop("the gate's own export does not decode")
@@ -1351,11 +1599,13 @@ export_gate <- local({
       if (!is.null(prior)) {
         prior <- export_rows(spec, prior)
       }
-      compare_rows(spec$name, current, prior)
-    })
+      out <- compare_rows(spec$name, current, prior)
+      out$flags <- flags
+      out
+    }, schema$files, flags)
     list(
       format = "reg-export-gate/review",
-      format_version = 1L,
+      format_version = 2L,
       gate = list(implementation = "R", version = EXPORT_GATE_VERSION),
       receipt = sha256(read_bytes(file.path(output, RECEIPT))),
       baseline = state,
@@ -1385,11 +1635,17 @@ export_gate <- local({
     schema <- load_schema(schema_path)
     policy <- load_policy(policy_path, schema)
     check_inventory(staging, schema)
-    candidates <- check_structure(staging, schema)
-    check_disclosure(candidates, policy)
-    check_backstop(candidates)
-    export(output, schema, policy, candidates)
-    list(n = length(candidates), schema = schema, policy = policy)
+    candidates <- check_structure(staging, schema, policy)
+    check_disclosure(candidates)
+    tables <- lapply(candidates, publish, policy = policy)
+    check_backstop(tables)
+    export(output, schema, policy, tables)
+    list(
+      n = length(tables),
+      schema = schema,
+      policy = policy,
+      flags = lapply(tables, `[[`, "flags")
+    )
   }
 
   function(
@@ -1447,6 +1703,7 @@ export_gate <- local({
             output,
             written$schema,
             written$policy,
+            written$flags,
             baseline,
             baseline_receipt
           ),
@@ -1472,8 +1729,7 @@ export_gate <- local({
         f$rule,
         if (!is.na(f$file)) paste0(" file=", f$file),
         if (!is.na(f$column)) paste0(" column=", f$column),
-        if (!is.na(f$position)) paste0(" position=", f$position),
-        if (!is.na(f$detail)) paste0(" detail=", f$detail)
+        if (!is.na(f$position)) paste0(" position=", f$position)
       )
     }
     stop(structure(

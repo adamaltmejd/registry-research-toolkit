@@ -1,8 +1,8 @@
 {
-  "gate_min": "0.7.0",
+  "gate_min": "0.9.0",
   "description": "One statistic differs from the approved export (41.5 to 41.7, its count the same): its row is changed and names that column alone, with the approved row beside it; the other file is unchanged.",
-  "schema": "../../../schemas/trial.schema.json",
-  "policy": "../../../schemas/trial.policy.json",
+  "schema": "../pass-minimal/schema.json",
+  "policy": "../pass-minimal/policy.json",
   "baseline": {
     "candidate": {
       "persons_by_year_group.parquet": {
@@ -26,12 +26,21 @@
             ]
           },
           {
-            "name": "n_persons",
+            "name": "n_true",
             "type": "int64",
             "values": [
               10,
               15,
               12
+            ]
+          },
+          {
+            "name": "n_key",
+            "type": "int32",
+            "values": [
+              33554432,
+              33554432,
+              33554432
             ]
           }
         ]
@@ -46,10 +55,17 @@
             ]
           },
           {
-            "name": "n_persons",
+            "name": "n_true",
             "type": "int64",
             "values": [
               37
+            ]
+          },
+          {
+            "name": "n_key",
+            "type": "int32",
+            "values": [
+              33554432
             ]
           },
           {
@@ -85,12 +101,21 @@
           ]
         },
         {
-          "name": "n_persons",
+          "name": "n_true",
           "type": "int64",
           "values": [
             10,
             15,
             12
+          ]
+        },
+        {
+          "name": "n_key",
+          "type": "int32",
+          "values": [
+            33554432,
+            33554432,
+            33554432
           ]
         }
       ]
@@ -105,10 +130,17 @@
           ]
         },
         {
-          "name": "n_persons",
+          "name": "n_true",
           "type": "int64",
           "values": [
             37
+          ]
+        },
+        {
+          "name": "n_key",
+          "type": "int32",
+          "values": [
+            33554432
           ]
         },
         {

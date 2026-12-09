@@ -1,7 +1,8 @@
 {
-  "description": "A count written as a double (R's sum() of doubles) refuses: counts are integers.",
-  "schema": "../../../schemas/trial.schema.json",
-  "policy": "../../../schemas/trial.policy.json",
+  "gate_min": "0.9.0",
+  "description": "A truth written as a double (R's sum() of doubles) refuses: truths are integers.",
+  "schema": "../pass-minimal/schema.json",
+  "policy": "../pass-minimal/policy.json",
   "candidate": {
     "persons_by_year_group.parquet": {
       "columns": [
@@ -26,13 +27,23 @@
           ]
         },
         {
-          "name": "n_persons",
+          "name": "n_true",
           "type": "int64",
           "values": [
-            5,
+            10,
             120,
             null,
             37
+          ]
+        },
+        {
+          "name": "n_key",
+          "type": "int32",
+          "values": [
+            33554432,
+            33554432,
+            null,
+            33554432
           ]
         }
       ]
@@ -48,10 +59,18 @@
           ]
         },
         {
-          "name": "n_persons",
+          "name": "n_true",
           "type": "double",
           "values": [
             125,
+            null
+          ]
+        },
+        {
+          "name": "n_key",
+          "type": "int32",
+          "values": [
+            33554432,
             null
           ]
         },
@@ -72,7 +91,7 @@
     "findings": [
       {
         "file": "summary_by_year.parquet",
-        "column": "n_persons",
+        "column": "n_true",
         "rule": "column_type"
       }
     ]

@@ -177,9 +177,7 @@ finding_keys <- function(findings) {
   sort(vapply(
     findings,
     function(f) {
-      paste(key(f$file), key(f$column), key(f$position), f$rule, key(f$detail),
-        sep = "|"
-      )
+      paste(key(f$file), key(f$column), key(f$position), f$rule, sep = "|")
     },
     ""
   ))
@@ -323,10 +321,11 @@ canonical <- function(x) {
 }
 
 # The review is exactly its golden: the case's `expect.review` (its baseline
-# state, with the receipt the runner named, and its files), or, for a case
-# with no baseline, no baseline and every row of every file new. Its receipt
-# is the hash of the export's receipt as it landed. The golden holds row
-# numbers, schema column names and hashes only, so no value can ride in it.
+# state, with the receipt the runner named, and its files, each with no flags
+# unless it gives them), or, with no `expect.review`, no baseline and every row
+# of every file new and unflagged. Its receipt is the hash of the export's
+# receipt as it landed. The golden holds row numbers, schema column names,
+# flag codes and hashes only, so no value can ride in it.
 expect_review <- function(run, gate_bin, declared) {
   expect_true(file.exists(run$review_path))
   want <- run$case$expect$review
@@ -339,15 +338,20 @@ expect_review <- function(run, gate_bin, declared) {
         status = "new",
         new = as.list(seq_len(n)),
         changed = list(),
-        removed = list()
+        removed = list(),
+        flags = list()
       )
     })
   } else {
-    want$files
+    # A file the case gives without flags has none.
+    lapply(want$files, function(f) {
+      if (is.null(f$flags)) f$flags <- list()
+      f
+    })
   }
   golden <- list(
     format = "reg-export-gate/review",
-    format_version = 1L,
+    format_version = 2L,
     gate = list(
       implementation = if (gate_bin == "R") "R" else "rust",
       version = gate$EXPORT_GATE_VERSION
@@ -414,11 +418,11 @@ expect_case <- function(name, gate_bin = "R") {
   )
   expect_identical(listing(run$output), sort(c(declared, "receipt.json")))
   expect_review(run, gate_bin, declared)
-  # Each exported file holds exactly the schema's columns less its check-only
-  # ones, and no file the gate wrote holds a sentinel, as decimal text or as
+  # Each exported file holds exactly the schema's published columns (less its
+  # check-only and review-flag ones), and no file the gate wrote holds a sentinel, as decimal text or as
   # little-endian int64 bytes.
   exported <- lapply(jsonlite::read_json(run$schema)$files, function(f) {
-    cols <- Filter(function(col) col$role != "check_only", f$columns)
+    cols <- Filter(function(col) !col$role %in% c("check_only", "review_flag"), f$columns)
     vapply(cols, function(col) col$name, "")
   })
   names(exported) <- declared
@@ -469,10 +473,51 @@ expect_case <- function(name, gate_bin = "R") {
     vapply(receipt$files, function(f) f$sha256, ""),
     unname(tools::sha256sum(file.path(run$output, declared)))
   )
+  # Its suppressions are the case's `expect.suppressed` (none where absent).
+  expect_identical(receipt$format_version, 2L)
+  for (f in receipt$files) {
+    want <- run$case$expect$suppressed[[f$name]]
+    expect_identical(f$suppressed, if (is.null(want)) list() else want, label = f$name)
+  }
+  expect_export(run)
   # Deterministic: a second run over the same candidate writes the same bytes.
   again <- run_case(name, gate_bin)
   expect_identical(
     read_raw(file.path(again$output, "receipt.json")),
     read_raw(receipt_path)
   )
+}
+
+# An expected double: a JSON number, or "0x" and 16 hex digits for exactly
+# those IEEE 754 bits (a value R's own parser would not read exactly).
+expected_double <- function(v) {
+  if (is.character(v) && grepl(BITS, v)) {
+    hex <- substring(v, seq(3L, 17L, 2L), seq(4L, 18L, 2L))
+    return(readBin(as.raw(strtoi(hex, 16L)), "double", size = 8L, endian = "big"))
+  }
+  as.double(v)
+}
+
+# The values the gate wrote: per file and column in `expect.export`, exactly
+# those values (a double compared by its bits, through identical()).
+expect_export <- function(run) {
+  for (file in names(run$case$expect$export)) {
+    table <- arrow::read_parquet(file.path(run$output, file), as_data_frame = FALSE)
+    for (column in names(run$case$expect$export[[file]])) {
+      want <- run$case$expect$export[[file]][[column]]
+      got <- table[[column]]
+      nulls <- as.vector(arrow::call_function("is_null", got))
+      expect_identical(nulls, vapply(want, is.null, NA), label = paste(file, column))
+      values <- if (got$type$ToString() == "double") {
+        as.vector(got)
+      } else {
+        as.double(as.vector(got$cast(arrow::float64())))
+      }
+      expect_identical(
+        values[!nulls],
+        vapply(Filter(Negate(is.null), want), expected_double, 0),
+        label = paste(file, column)
+      )
+    }
+  }
 }

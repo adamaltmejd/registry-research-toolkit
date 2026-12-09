@@ -1,7 +1,8 @@
 {
+  "gate_min": "0.9.0",
   "description": "A schema path that does not exist refuses before anything is read.",
   "schema": "schema.json",
-  "policy": "../../../schemas/trial.policy.json",
+  "policy": "../pass-minimal/policy.json",
   "candidate": {
     "persons_by_year_group.parquet": {
       "columns": [

@@ -1,0 +1,107 @@
+{
+  "gate_min": "0.9.0",
+  "description": "The twin of setup-ptable-last-row-publishes-small: the last row itself may publish 0 (truth 1 drawn at -1), since only truths past it reuse its noise, and with js 0 every such truth publishes at least 1. The policy is valid and each count is its truth less 1.",
+  "schema": "../pass-minimal/schema.json",
+  "policy": "policy.json",
+  "candidate": {
+    "persons_by_year_group.parquet": {
+      "columns": [
+        {
+          "name": "year",
+          "type": "int32",
+          "values": [
+            2019,
+            2019,
+            2020,
+            2020
+          ]
+        },
+        {
+          "name": "group",
+          "type": "string",
+          "values": [
+            "Stockholm",
+            "2019-2020 cohort",
+            "batch 19121212121212",
+            "2019-2020 cohort"
+          ]
+        },
+        {
+          "name": "n_true",
+          "type": "int64",
+          "values": [
+            10,
+            120,
+            null,
+            37
+          ]
+        },
+        {
+          "name": "n_key",
+          "type": "int32",
+          "values": [
+            33554432,
+            33554432,
+            null,
+            33554432
+          ]
+        }
+      ]
+    },
+    "summary_by_year.parquet": {
+      "columns": [
+        {
+          "name": "year",
+          "type": "int32",
+          "values": [
+            2019,
+            2020
+          ]
+        },
+        {
+          "name": "n_true",
+          "type": "int32",
+          "values": [
+            125,
+            null
+          ]
+        },
+        {
+          "name": "n_key",
+          "type": "int32",
+          "values": [
+            33554432,
+            null
+          ]
+        },
+        {
+          "name": "mean_value",
+          "type": "double",
+          "values": [
+            312.5,
+            null
+          ]
+        }
+      ]
+    }
+  },
+  "expect": {
+    "result": "pass",
+    "export": {
+      "persons_by_year_group.parquet": {
+        "n_persons": [
+          9,
+          119,
+          null,
+          36
+        ]
+      },
+      "summary_by_year.parquet": {
+        "n_persons": [
+          124,
+          null
+        ]
+      }
+    }
+  }
+}

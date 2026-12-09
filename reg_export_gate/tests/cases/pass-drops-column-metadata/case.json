@@ -1,7 +1,8 @@
 {
+  "gate_min": "0.9.0",
   "description": "Key-value metadata on a column (field) never reaches the export.",
-  "schema": "../../../schemas/trial.schema.json",
-  "policy": "../../../schemas/trial.policy.json",
+  "schema": "../pass-minimal/schema.json",
+  "policy": "../pass-minimal/policy.json",
   "candidate": {
     "persons_by_year_group.parquet": {
       "columns": [
@@ -29,13 +30,23 @@
           }
         },
         {
-          "name": "n_persons",
+          "name": "n_true",
           "type": "int64",
           "values": [
-            5,
+            10,
             120,
             null,
             37
+          ]
+        },
+        {
+          "name": "n_key",
+          "type": "int32",
+          "values": [
+            33554432,
+            33554432,
+            null,
+            33554432
           ]
         }
       ]
@@ -51,10 +62,18 @@
           ]
         },
         {
-          "name": "n_persons",
+          "name": "n_true",
           "type": "int32",
           "values": [
             125,
+            null
+          ]
+        },
+        {
+          "name": "n_key",
+          "type": "int32",
+          "values": [
+            33554432,
             null
           ]
         },

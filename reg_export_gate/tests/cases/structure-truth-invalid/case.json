@@ -1,0 +1,99 @@
+{
+  "gate_min": "0.9.0",
+  "description": "A negative truth refuses as structure (truth_invalid), not disclosure: it is a bug in the evidence, not an unsafe figure, and a mock run meets it as a real run does. Compared as a signed integer: as an unsigned one it would be huge and pass.",
+  "schema": "../pass-minimal/schema.json",
+  "policy": "../pass-minimal/policy.json",
+  "candidate": {
+    "persons_by_year_group.parquet": {
+      "columns": [
+        {
+          "name": "year",
+          "type": "int32",
+          "values": [
+            2019,
+            2019,
+            2020,
+            2020
+          ]
+        },
+        {
+          "name": "group",
+          "type": "string",
+          "values": [
+            "Stockholm",
+            "2019-2020 cohort",
+            "Stockholm",
+            "2019-2020 cohort"
+          ]
+        },
+        {
+          "name": "n_true",
+          "type": "int64",
+          "values": [
+            10,
+            -1,
+            null,
+            37
+          ]
+        },
+        {
+          "name": "n_key",
+          "type": "int32",
+          "values": [
+            33554432,
+            33554432,
+            null,
+            33554432
+          ]
+        }
+      ]
+    },
+    "summary_by_year.parquet": {
+      "columns": [
+        {
+          "name": "year",
+          "type": "int32",
+          "values": [
+            2019,
+            2020
+          ]
+        },
+        {
+          "name": "n_true",
+          "type": "int32",
+          "values": [
+            125,
+            null
+          ]
+        },
+        {
+          "name": "n_key",
+          "type": "int32",
+          "values": [
+            33554432,
+            null
+          ]
+        },
+        {
+          "name": "mean_value",
+          "type": "double",
+          "values": [
+            312.5,
+            null
+          ]
+        }
+      ]
+    }
+  },
+  "expect": {
+    "result": "refused",
+    "code": "structure",
+    "findings": [
+      {
+        "file": "persons_by_year_group.parquet",
+        "column": "n_true",
+        "rule": "truth_invalid"
+      }
+    ]
+  }
+}

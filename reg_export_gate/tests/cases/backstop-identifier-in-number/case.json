@@ -1,7 +1,8 @@
 {
-  "description": "A personnummer stored as a number refuses: an integer dimension and a double statistic are scanned like text.",
-  "schema": "../../../schemas/trial.schema.json",
-  "policy": "../../../schemas/trial.policy.json",
+  "gate_min": "0.9.0",
+  "description": "A personnummer stored as a number refuses: an integer dimension, and a count the gate writes from a truth of that shape (key 2^25 draws no noise), are scanned like text. The backstop scans what is published.",
+  "schema": "../pass-minimal/schema.json",
+  "policy": "../pass-minimal/policy.json",
   "candidate": {
     "persons_by_year_group.parquet": {
       "columns": [
@@ -26,13 +27,23 @@
           ]
         },
         {
-          "name": "n_persons",
+          "name": "n_true",
           "type": "int64",
           "values": [
-            5,
+            10,
             120,
             null,
             37
+          ]
+        },
+        {
+          "name": "n_key",
+          "type": "int32",
+          "values": [
+            33554432,
+            33554432,
+            null,
+            33554432
           ]
         }
       ]
@@ -48,11 +59,19 @@
           ]
         },
         {
-          "name": "n_persons",
-          "type": "int32",
+          "name": "n_true",
+          "type": "int64",
           "values": [
             125,
-            40
+            191212121212
+          ]
+        },
+        {
+          "name": "n_key",
+          "type": "int32",
+          "values": [
+            33554432,
+            33554432
           ]
         },
         {
@@ -60,7 +79,7 @@
           "type": "double",
           "values": [
             312.5,
-            191212121212.0
+            40
           ]
         }
       ]
@@ -78,7 +97,7 @@
       },
       {
         "file": "summary_by_year.parquet",
-        "column": "mean_value",
+        "column": "n_persons",
         "position": null,
         "rule": "identifier_pattern"
       }

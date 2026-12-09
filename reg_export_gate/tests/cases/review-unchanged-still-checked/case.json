@@ -1,7 +1,7 @@
 {
-  "gate_min": "0.7.0",
-  "description": "An unchanged table is checked like any other: exactly the approved export, under a policy whose minimum (11) its count of 10 now fails, refuses, and leaves no review (not even the earlier run's beside it).",
-  "schema": "../../../schemas/trial.schema.json",
+  "gate_min": "0.9.0",
+  "description": "An unchanged table is checked like any other: exactly the approved export, under a policy whose floor (11) its truth of 10 now falls below. That count is suppressed and the run passes, and the review shows the row changed: the gate's suppression is a change the reviewer sees.",
+  "schema": "../pass-minimal/schema.json",
   "policy": "policy.json",
   "baseline": {
     "candidate": {
@@ -26,12 +26,21 @@
             ]
           },
           {
-            "name": "n_persons",
+            "name": "n_true",
             "type": "int64",
             "values": [
               10,
               15,
               12
+            ]
+          },
+          {
+            "name": "n_key",
+            "type": "int32",
+            "values": [
+              33554432,
+              33554432,
+              33554432
             ]
           }
         ]
@@ -46,10 +55,17 @@
             ]
           },
           {
-            "name": "n_persons",
+            "name": "n_true",
             "type": "int64",
             "values": [
               37
+            ]
+          },
+          {
+            "name": "n_key",
+            "type": "int32",
+            "values": [
+              33554432
             ]
           },
           {
@@ -62,7 +78,7 @@
         ]
       }
     },
-    "policy": "../../../schemas/trial.policy.json"
+    "policy": "../pass-minimal/policy.json"
   },
   "candidate": {
     "persons_by_year_group.parquet": {
@@ -86,12 +102,21 @@
           ]
         },
         {
-          "name": "n_persons",
+          "name": "n_true",
           "type": "int64",
           "values": [
             10,
             15,
             12
+          ]
+        },
+        {
+          "name": "n_key",
+          "type": "int32",
+          "values": [
+            33554432,
+            33554432,
+            33554432
           ]
         }
       ]
@@ -106,10 +131,17 @@
           ]
         },
         {
-          "name": "n_persons",
+          "name": "n_true",
           "type": "int64",
           "values": [
             37
+          ]
+        },
+        {
+          "name": "n_key",
+          "type": "int32",
+          "values": [
+            33554432
           ]
         },
         {
@@ -123,14 +155,57 @@
     }
   },
   "expect": {
-    "result": "refused",
-    "code": "disclosure",
-    "findings": [
-      {
-        "file": "persons_by_year_group.parquet",
-        "column": "n_persons",
-        "rule": "min_cell_count"
+    "result": "pass",
+    "export": {
+      "persons_by_year_group.parquet": {
+        "n_persons": [
+          null,
+          15,
+          12
+        ]
       }
-    ]
+    },
+    "suppressed": {
+      "persons_by_year_group.parquet": [
+        {
+          "column": "n_persons",
+          "rule": "count_units_too_small",
+          "rows": [
+            1
+          ]
+        }
+      ]
+    },
+    "review": {
+      "baseline": {
+        "verified": true,
+        "same_schema": true,
+        "same_policy": false
+      },
+      "files": [
+        {
+          "name": "persons_by_year_group.parquet",
+          "status": "changed",
+          "new": [],
+          "changed": [
+            {
+              "row": 1,
+              "baseline_row": 1,
+              "columns": [
+                "n_persons"
+              ]
+            }
+          ],
+          "removed": []
+        },
+        {
+          "name": "summary_by_year.parquet",
+          "status": "unchanged",
+          "new": [],
+          "changed": [],
+          "removed": []
+        }
+      ]
+    }
   }
 }

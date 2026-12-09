@@ -1,12 +1,18 @@
 //! The review: what a passing export changed since an approved one
-//! (`reg_export_gate/DESIGN.md`, "Review"). It compares the export's files,
-//! row by row on their `dimension` columns, with a baseline export verified
-//! against the receipt hash the caller names, and gives row numbers and column
-//! names only, never a value. Its JSON is the contract: the pipeline's review
-//! copies read it today, a reviewer's interface may later. It never changes a
-//! pass or a refusal.
+//! (`reg_export_gate/DESIGN.md`, "Review"), and its rendering with values
+//! ("The rendered review").
+//!
+//! The review compares the export's files, row by row on their `dimension`
+//! columns, with a baseline export verified against the receipt hash the
+//! caller names, and gives row numbers, column names and the pipeline's
+//! review flags only, never a value. It never changes a pass or a refusal.
+//!
+//! The render is the same comparison with each row's values, the gate's
+//! suppressions (from the export's receipt) and the flags (from the gate-time
+//! review). It reads sealed exports only, never staging, so it can hold no
+//! true figure or cell key.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 use arrow_array::cast::AsArray;
@@ -14,13 +20,15 @@ use arrow_array::types::{Date32Type, Float64Type, Int32Type, Int64Type};
 use arrow_array::{Array, ArrayRef};
 use arrow_schema::DataType;
 use bytes::Bytes;
+use reg_core::{is_sha256_hex, sha256_hex};
 use serde::Serialize;
-use serde_json::Value;
+use serde_json::{Value, json};
 
 use crate::structure::{self, Outcome};
-use crate::{File, Policy, RECEIPT, Role, Schema, VERSION, schema, sha256_hex};
+use crate::{Code, File, Finding, Policy, RECEIPT, Refusal, Role, Schema, VERSION, schema};
 
 const REVIEW_FORMAT: &str = "reg-export-gate/review";
+const RENDER_FORMAT: &str = "reg-export-gate/review-render";
 
 /// An approved export to compare with: a gate's export folder and the
 /// SHA-256 (64 lowercase hex digits) of the `receipt.json` that was approved.
@@ -36,12 +44,17 @@ struct Gate {
     version: &'static str,
 }
 
+const GATE: Gate = Gate {
+    implementation: "rust",
+    version: VERSION,
+};
+
 #[derive(Serialize)]
 struct BaselineState {
     /// The hash the caller named, if it is one.
     receipt: Option<String>,
     verified: bool,
-    /// Whether the baseline's receipt names this schema and policy (by
+    /// Whether the baseline's receipt names the same schema and policy (by
     /// SHA-256); null when it is not verified.
     same_schema: Option<bool>,
     same_policy: Option<bool>,
@@ -55,12 +68,19 @@ struct Changed {
 }
 
 #[derive(Serialize)]
+struct Flag {
+    row: usize,
+    code: String,
+}
+
+#[derive(Serialize)]
 struct FileReview {
     name: String,
     status: &'static str,
     new: Vec<usize>,
     changed: Vec<Changed>,
     removed: Vec<usize>,
+    flags: Vec<Flag>,
 }
 
 #[derive(Serialize)]
@@ -83,6 +103,43 @@ enum Cell {
     Text(String),
     Bool(bool),
     Date(i32),
+}
+
+/// Days since 1970-01-01 as `YYYY-MM-DD` (the proleptic Gregorian calendar).
+fn iso_date(days: i32) -> String {
+    let z = i64::from(days) + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z.rem_euclid(146_097);
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let day = doy - (153 * mp + 2) / 5 + 1;
+    let month = if mp < 10 { mp + 3 } else { mp - 9 };
+    let year = yoe + era * 400 + i64::from(month <= 2);
+    format!("{year:04}-{month:02}-{day:02}")
+}
+
+impl Cell {
+    /// The render's JSON for a value: an integer as decimal digits in a
+    /// string (no reader loses an `int64`), a double as its shortest decimal
+    /// (an infinity, which JSON has no number for, as the string `Infinity`
+    /// or `-Infinity`), a date as `YYYY-MM-DD`.
+    fn json(&self) -> Value {
+        match self {
+            Cell::Null => Value::Null,
+            Cell::Int(v) => Value::String(v.to_string()),
+            Cell::Float(bits) => {
+                let v = f64::from_bits(*bits);
+                serde_json::Number::from_f64(v).map_or_else(
+                    || Value::String(if v > 0.0 { "Infinity" } else { "-Infinity" }.into()),
+                    Value::Number,
+                )
+            }
+            Cell::Text(v) => Value::String(v.clone()),
+            Cell::Bool(v) => Value::Bool(*v),
+            Cell::Date(v) => Value::String(iso_date(*v)),
+        }
+    }
 }
 
 fn cells(array: &ArrayRef) -> Option<Vec<Cell>> {
@@ -137,45 +194,40 @@ fn cells(array: &ArrayRef) -> Option<Vec<Cell>> {
     Some(out)
 }
 
-/// A decoded export file: per row its key (the dimension cells) and its other
-/// cells, with those columns' names.
+/// A decoded export file: per row its cells in column order, split into its
+/// key (the dimension cells) and its other cells, with those columns' names.
 struct Rows {
+    cells: Vec<Vec<Cell>>,
     keys: Vec<Vec<Cell>>,
     values: Vec<Vec<Cell>>,
     value_names: Vec<String>,
 }
 
-/// The schema file as exported: its columns less the check-only ones.
-fn exported(spec: &File) -> File {
-    let mut spec = spec.clone();
-    spec.columns.retain(|c| c.role != Role::CheckOnly);
-    spec
-}
-
 /// The export file's rows, or `None` if its bytes do not decode to exactly
-/// the exported columns, of their types.
+/// the published columns, of their types.
 fn rows(spec: &File, bytes: &[u8]) -> Option<Rows> {
     let arrays = structure::decode(spec, Bytes::copy_from_slice(bytes)).ok()?;
     let columns: Vec<Vec<Cell>> = arrays.iter().map(cells).collect::<Option<_>>()?;
     let n = columns.first().map_or(0, Vec::len);
-    let (mut keys, mut values) = (vec![Vec::new(); n], vec![Vec::new(); n]);
-    let mut value_names = Vec::new();
+    let mut rows = Rows {
+        cells: vec![Vec::new(); n],
+        keys: vec![Vec::new(); n],
+        values: vec![Vec::new(); n],
+        value_names: Vec::new(),
+    };
     for (col, column) in spec.columns.iter().zip(columns) {
         let side = if col.role == Role::Dimension {
-            &mut keys
+            &mut rows.keys
         } else {
-            value_names.push(col.name.clone());
-            &mut values
+            rows.value_names.push(col.name.clone());
+            &mut rows.values
         };
-        for (row, c) in side.iter_mut().zip(column) {
+        for ((row, all), c) in side.iter_mut().zip(rows.cells.iter_mut()).zip(column) {
+            all.push(c.clone());
             row.push(c);
         }
     }
-    Some(Rows {
-        keys,
-        values,
-        value_names,
-    })
+    Some(rows)
 }
 
 fn counts(keys: &[Vec<Cell>]) -> HashMap<&Vec<Cell>, Vec<usize>> {
@@ -196,6 +248,7 @@ fn compare(name: &str, current: &Rows, baseline: Option<&Rows>) -> FileReview {
         new: Vec::new(),
         changed: Vec::new(),
         removed: Vec::new(),
+        flags: Vec::new(),
     };
     let Some(baseline) = baseline else {
         review.new = (1..=current.keys.len()).collect();
@@ -241,18 +294,18 @@ fn compare(name: &str, current: &Rows, baseline: Option<&Rows>) -> FileReview {
     review
 }
 
-/// The baseline's receipt and files, if the folder is exactly a gate export
-/// whose `receipt.json` hashes to `receipt`, each file to the hash it lists.
-fn verify(baseline: &Baseline) -> Option<(Value, HashMap<String, Vec<u8>>)> {
+/// The folder's receipt and files, if it is exactly a gate export whose
+/// `receipt.json` hashes to `receipt`, each file to the hash it lists.
+fn verify(folder: &Path, receipt: &str) -> Option<(Value, HashMap<String, Vec<u8>>)> {
     // Rebuilt from its components: `link/` would make the OS follow a link.
-    let folder: PathBuf = Path::new(&baseline.folder).components().collect();
+    let folder: PathBuf = folder.components().collect();
     let folder = folder.as_path();
-    let Outcome::Ok(bytes) = structure::read(&folder.join(RECEIPT)) else {
+    let Outcome::Ok(bytes) = structure::read_record(&folder.join(RECEIPT)) else {
         return None;
     };
     // The hash first: nothing the receipt says is read before it is the one
     // approved.
-    if sha256_hex(&bytes) != baseline.receipt {
+    if sha256_hex(&bytes) != receipt {
         return None;
     }
     let doc: Value = serde_json::from_slice(&bytes).ok()?;
@@ -295,20 +348,33 @@ fn verify(baseline: &Baseline) -> Option<(Value, HashMap<String, Vec<u8>>)> {
     Some((doc, files))
 }
 
-fn is_sha256(s: &str) -> bool {
-    s.len() == 64
-        && s.bytes()
-            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+type Verified = Option<(Value, HashMap<String, Vec<u8>>)>;
+
+/// The baseline's state against this export's schema and policy hashes.
+fn state(baseline: &Baseline, verified: &Verified, schema: &str, policy: &str) -> BaselineState {
+    let pinned = |key: &str, sha: &str| {
+        verified
+            .as_ref()
+            .map(|(doc, _)| doc[key]["sha256"].as_str() == Some(sha))
+    };
+    BaselineState {
+        receipt: is_sha256_hex(&baseline.receipt).then(|| baseline.receipt.clone()),
+        verified: verified.is_some(),
+        same_schema: pinned("schema", schema),
+        same_policy: pinned("policy", policy),
+    }
 }
 
 /// The review of `written` (the export as the gate wrote it: each schema
-/// file, then `receipt.json`) against `baseline`. A baseline that does not
-/// verify is reported as such and every row is new. `None` only if the
-/// gate's own export does not decode, which a pass rules out.
+/// file, then `receipt.json`), with each file's review flags by row, against
+/// `baseline`. A baseline that does not verify is reported as such and every
+/// row is new. `None` only if the gate's own export does not decode, which a
+/// pass rules out.
 pub(crate) fn review(
     schema: &Schema,
     policy: &Policy,
     written: &[(String, Vec<u8>)],
+    flags: &[Vec<(usize, String)>],
     baseline: Option<&Baseline>,
 ) -> Option<Review> {
     let bytes_of = |name: &str| {
@@ -317,42 +383,202 @@ pub(crate) fn review(
             .find(|(n, _)| n == name)
             .map(|(_, b)| b.as_slice())
     };
-    let verified = baseline.and_then(verify);
-    let state = baseline.map(|b| {
-        let pinned = |key: &str, sha: &str| {
-            verified
-                .as_ref()
-                .map(|(doc, _)| doc[key]["sha256"].as_str() == Some(sha))
-        };
-        BaselineState {
-            receipt: is_sha256(&b.receipt).then(|| b.receipt.clone()),
-            verified: verified.is_some(),
-            same_schema: pinned("schema", &schema.sha256),
-            same_policy: pinned("policy", &policy.sha256),
-        }
-    });
+    let verified = baseline.and_then(|b| verify(&b.folder, &b.receipt));
     let files = schema
         .files
         .iter()
-        .map(|spec| {
-            let spec = exported(spec);
+        .zip(flags)
+        .map(|(spec, flags)| {
+            let spec = spec.published();
             let current = bytes_of(&spec.name).and_then(|b| rows(&spec, b))?;
             let prior = verified
                 .as_ref()
                 .and_then(|(_, files)| files.get(&spec.name))
                 .and_then(|b| rows(&spec, b));
-            Some(compare(&spec.name, &current, prior.as_ref()))
+            let mut review = compare(&spec.name, &current, prior.as_ref());
+            review.flags = flags
+                .iter()
+                .map(|(row, code)| Flag {
+                    row: *row,
+                    code: code.clone(),
+                })
+                .collect();
+            Some(review)
         })
         .collect::<Option<_>>()?;
     Some(Review {
         format: REVIEW_FORMAT,
-        format_version: 1,
-        gate: Gate {
-            implementation: "rust",
-            version: VERSION,
-        },
+        format_version: 2,
+        gate: GATE,
         receipt: sha256_hex(bytes_of(RECEIPT).unwrap_or_default()),
-        baseline: state,
+        baseline: baseline.map(|b| state(b, &verified, &schema.sha256, &policy.sha256)),
         files,
     })
+}
+
+fn delivery() -> Refusal {
+    Refusal {
+        code: Code::Delivery,
+        findings: vec![Finding::rule("receipt_mismatch")],
+    }
+}
+
+/// The gate-time review's flags by file name and row, if it is a gate review
+/// naming the export `receipt`.
+fn read_flags(path: &Path, receipt: &str) -> Option<HashMap<String, HashMap<u64, String>>> {
+    let Outcome::Ok(bytes) = structure::read_record(path) else {
+        return None;
+    };
+    let doc: Value = serde_json::from_slice(&bytes).ok()?;
+    if doc.get("format").and_then(Value::as_str) != Some(REVIEW_FORMAT)
+        || doc.get("receipt").and_then(Value::as_str) != Some(receipt)
+    {
+        return None;
+    }
+    doc.get("files")?
+        .as_array()?
+        .iter()
+        .map(|f| {
+            let flags = f
+                .get("flags")?
+                .as_array()?
+                .iter()
+                .map(|flag| {
+                    Some((
+                        flag.get("row")?.as_u64()?,
+                        flag.get("code")?.as_str()?.to_owned(),
+                    ))
+                })
+                .collect::<Option<_>>()?;
+            Some((f.get("name")?.as_str()?.to_owned(), flags))
+        })
+        .collect()
+}
+
+/// The receipt's suppressions for `file`: per 1-based row, its columns and rules.
+fn suppressions(receipt: &Value, file: &str) -> BTreeMap<u64, Vec<Value>> {
+    let mut by_row: BTreeMap<u64, Vec<Value>> = BTreeMap::new();
+    let listed = receipt["files"].as_array().into_iter().flatten();
+    for f in listed.filter(|f| f["name"] == file) {
+        for s in f["suppressed"].as_array().into_iter().flatten() {
+            for row in s["rows"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(Value::as_u64)
+            {
+                by_row
+                    .entry(row)
+                    .or_default()
+                    .push(json!({ "column": s["column"], "rule": s["rule"] }));
+            }
+        }
+    }
+    by_row
+}
+
+/// The rendered review (`reg_export_gate/DESIGN.md`, "The rendered review")
+/// of the sealed export in `export` whose receipt hashes to `receipt`, under
+/// the schema that receipt names, with the review flags of `flags` (the
+/// run's gate-time review) and, if given, against `baseline`.
+///
+/// # Errors
+///
+/// `delivery` (`receipt_mismatch`) when the export does not verify against
+/// `receipt` or the flags file does not name it; `setup` when the schema is
+/// unreadable or invalid, or not the one the receipt names
+/// (`receipt_schema_mismatch`).
+pub fn render(
+    export: &Path,
+    receipt: &str,
+    schema_path: &Path,
+    flags: &Path,
+    baseline: Option<&Baseline>,
+) -> Result<Value, Refusal> {
+    let (doc, files) = verify(export, receipt).ok_or_else(delivery)?;
+    let schema = schema::load_schema(Some(schema_path))?;
+    if doc["schema"]["sha256"].as_str() != Some(schema.sha256.as_str()) {
+        return Err(Refusal::setup(Finding::rule("receipt_schema_mismatch")));
+    }
+    let flags = read_flags(flags, receipt).ok_or_else(delivery)?;
+    let verified = baseline.and_then(|b| verify(&b.folder, &b.receipt));
+    let policy_sha = doc["policy"]["sha256"].as_str().unwrap_or_default();
+    let mut rendered = Vec::new();
+    for spec in &schema.files {
+        let spec = spec.published();
+        let current = files
+            .get(&spec.name)
+            .and_then(|b| rows(&spec, b))
+            .ok_or_else(delivery)?;
+        let prior = verified
+            .as_ref()
+            .and_then(|(_, files)| files.get(&spec.name))
+            .and_then(|b| rows(&spec, b));
+        let review = compare(&spec.name, &current, prior.as_ref());
+        let suppressed = suppressions(&doc, &spec.name);
+        let file_flags = flags.get(&spec.name);
+        let new: HashSet<usize> = review.new.iter().copied().collect();
+        let changed: HashMap<usize, &Changed> = review.changed.iter().map(|c| (c.row, c)).collect();
+        let values = |cells: &[Cell]| Value::Array(cells.iter().map(Cell::json).collect());
+        let mut out_rows = Vec::new();
+        for (i, row_cells) in current.cells.iter().enumerate() {
+            let row = i + 1;
+            let mut r = serde_json::Map::new();
+            if let (Some(c), Some(prior)) = (changed.get(&row), prior.as_ref()) {
+                r.insert("status".into(), "changed".into());
+                r.insert("row".into(), row.into());
+                r.insert("baseline_row".into(), c.baseline_row.into());
+                r.insert("columns".into(), json!(c.columns));
+                r.insert("values".into(), values(row_cells));
+                r.insert(
+                    "baseline_values".into(),
+                    values(&prior.cells[c.baseline_row - 1]),
+                );
+            } else {
+                let status = if new.contains(&row) {
+                    "new"
+                } else {
+                    "unchanged"
+                };
+                r.insert("status".into(), status.into());
+                r.insert("row".into(), row.into());
+                r.insert("values".into(), values(row_cells));
+            }
+            if let Some(code) = file_flags.and_then(|f| f.get(&(row as u64))) {
+                r.insert("flag".into(), code.clone().into());
+            }
+            if let Some(s) = suppressed.get(&(row as u64)) {
+                r.insert("suppressed".into(), Value::Array(s.clone()));
+            }
+            out_rows.push(Value::Object(r));
+        }
+        // Only a baseline has removed rows.
+        if let Some(prior) = prior.as_ref() {
+            for &b in &review.removed {
+                out_rows.push(json!({
+                    "status": "removed",
+                    "baseline_row": b,
+                    "baseline_values": values(&prior.cells[b - 1]),
+                }));
+            }
+        }
+        rendered.push(json!({
+            "name": spec.name,
+            "status": review.status,
+            "suppressed": suppressed.values().map(Vec::len).sum::<usize>(),
+            "columns": spec.columns.iter().map(|c| json!({
+                "name": c.name, "type": c.ty, "role": c.role,
+            })).collect::<Vec<_>>(),
+            "rows": out_rows,
+        }));
+    }
+    let schema_sha = schema.sha256.clone();
+    Ok(json!({
+        "format": RENDER_FORMAT,
+        "format_version": 1,
+        "gate": GATE,
+        "receipt": receipt,
+        "baseline": baseline.map(|b| state(b, &verified, &schema_sha, policy_sha)),
+        "files": rendered,
+    }))
 }

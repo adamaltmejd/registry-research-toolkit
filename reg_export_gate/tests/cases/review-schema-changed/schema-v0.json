@@ -1,9 +1,9 @@
 {
   "format": "reg-export-gate/schema",
   "format_version": 1,
-  "name": "trial-v0",
+  "name": "minimal-v0",
   "version": 1,
-  "description": "The trial schema before its summary file had a mean.",
+  "description": "The minimal schema before its summary file had a mean.",
   "files": [
     {
       "name": "persons_by_year_group.parquet",
@@ -19,9 +19,21 @@
           "role": "dimension"
         },
         {
+          "name": "n_true",
+          "type": "integer",
+          "role": "check_only"
+        },
+        {
+          "name": "n_key",
+          "type": "integer",
+          "role": "check_only"
+        },
+        {
           "name": "n_persons",
           "type": "integer",
-          "role": "person_count"
+          "role": "person_count",
+          "units": "n_true",
+          "cell_key": "n_key"
         }
       ]
     },
@@ -34,9 +46,21 @@
           "role": "dimension"
         },
         {
+          "name": "n_true",
+          "type": "integer",
+          "role": "check_only"
+        },
+        {
+          "name": "n_key",
+          "type": "integer",
+          "role": "check_only"
+        },
+        {
           "name": "n_persons",
           "type": "integer",
-          "role": "person_count"
+          "role": "person_count",
+          "units": "n_true",
+          "cell_key": "n_key"
         }
       ]
     }

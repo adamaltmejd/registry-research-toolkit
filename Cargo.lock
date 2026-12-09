@@ -1419,7 +1419,7 @@ dependencies = [
 
 [[package]]
 name = "reg-export-gate"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "arrow-array",
  "arrow-schema",
@@ -1427,9 +1427,9 @@ dependencies = [
  "bytes",
  "libc",
  "parquet",
+ "reg-core",
  "serde",
  "serde_json",
- "sha2",
 ]
 
 [[package]]

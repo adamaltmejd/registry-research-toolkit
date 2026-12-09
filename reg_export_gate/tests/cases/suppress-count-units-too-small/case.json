@@ -1,0 +1,128 @@
+{
+  "gate_min": "0.9.0",
+  "description": "A count whose truth is 9, one below the floor of 10, is suppressed and passes, and the mean resting on it goes with it; beside it a truth of exactly 10 is published. The receipt records each suppression by file, column, rule and row. A mock run that passes predicts a real run that passes, whatever the real cell sizes.",
+  "schema": "../pass-minimal/schema.json",
+  "policy": "../pass-minimal/policy.json",
+  "candidate": {
+    "persons_by_year_group.parquet": {
+      "columns": [
+        {
+          "name": "year",
+          "type": "int32",
+          "values": [
+            2020,
+            2020
+          ]
+        },
+        {
+          "name": "group",
+          "type": "string",
+          "values": [
+            "north",
+            "south"
+          ]
+        },
+        {
+          "name": "n_true",
+          "type": "int64",
+          "values": [
+            9,
+            10
+          ]
+        },
+        {
+          "name": "n_key",
+          "type": "int32",
+          "values": [
+            33554432,
+            33554432
+          ]
+        }
+      ]
+    },
+    "summary_by_year.parquet": {
+      "columns": [
+        {
+          "name": "year",
+          "type": "int32",
+          "values": [
+            2019,
+            2020
+          ]
+        },
+        {
+          "name": "n_true",
+          "type": "int32",
+          "values": [
+            9,
+            10
+          ]
+        },
+        {
+          "name": "n_key",
+          "type": "int32",
+          "values": [
+            33554432,
+            33554432
+          ]
+        },
+        {
+          "name": "mean_value",
+          "type": "double",
+          "values": [
+            41.5,
+            42.25
+          ]
+        }
+      ]
+    }
+  },
+  "expect": {
+    "result": "pass",
+    "export": {
+      "persons_by_year_group.parquet": {
+        "n_persons": [
+          null,
+          10
+        ]
+      },
+      "summary_by_year.parquet": {
+        "n_persons": [
+          null,
+          10
+        ],
+        "mean_value": [
+          null,
+          42.25
+        ]
+      }
+    },
+    "suppressed": {
+      "persons_by_year_group.parquet": [
+        {
+          "column": "n_persons",
+          "rule": "count_units_too_small",
+          "rows": [
+            1
+          ]
+        }
+      ],
+      "summary_by_year.parquet": [
+        {
+          "column": "n_persons",
+          "rule": "count_units_too_small",
+          "rows": [
+            1
+          ]
+        },
+        {
+          "column": "mean_value",
+          "rule": "statistic_support_too_small",
+          "rows": [
+            1
+          ]
+        }
+      ]
+    }
+  }
+}

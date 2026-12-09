@@ -1,0 +1,107 @@
+{
+  "gate_min": "0.9.0",
+  "description": "The gate rounds every double statistic to the policy's 4 significant digits and publishes the rounding, the double nearest the decimal C's %.*e renders. One unit in the last place above 0.123 (bits 0x3fbf7ced916872b1) is published as 0.123: its low bits carried information, as a rounding computed in another precision leaves them. 0.12345 is published as 0.1235 (its double lies just above the half). The smallest and largest magnitudes (1.23e-300, 9.99e307, each given by its bits) are their own rounding, published unchanged: R's own parser (as.numeric) misses them by a few units in the last place, so a gate must read the rendering back with a correctly rounded parser. A negative (-45.6) and zero are unchanged.",
+  "schema": "../pass-minimal/schema.json",
+  "policy": "../pass-minimal/policy.json",
+  "candidate": {
+    "persons_by_year_group.parquet": {
+      "columns": [
+        {
+          "name": "year",
+          "type": "int32",
+          "values": []
+        },
+        {
+          "name": "group",
+          "type": "string",
+          "values": []
+        },
+        {
+          "name": "n_true",
+          "type": "int64",
+          "values": []
+        },
+        {
+          "name": "n_key",
+          "type": "int32",
+          "values": []
+        }
+      ]
+    },
+    "summary_by_year.parquet": {
+      "columns": [
+        {
+          "name": "year",
+          "type": "int32",
+          "values": [
+            2015,
+            2016,
+            2017,
+            2018,
+            2019,
+            2020
+          ]
+        },
+        {
+          "name": "n_true",
+          "type": "int32",
+          "values": [
+            10,
+            10,
+            10,
+            10,
+            10,
+            10
+          ]
+        },
+        {
+          "name": "n_key",
+          "type": "int32",
+          "values": [
+            33554432,
+            33554432,
+            33554432,
+            33554432,
+            33554432,
+            33554432
+          ]
+        },
+        {
+          "name": "mean_value",
+          "type": "double",
+          "values": [
+            "0x3fbf7ced916872b1",
+            0.12345,
+            "0x01aa5beebf2d16d6",
+            "0x7fe1c864f19027ea",
+            "0xc046cccccccccccd",
+            0
+          ]
+        }
+      ]
+    }
+  },
+  "expect": {
+    "result": "pass",
+    "export": {
+      "summary_by_year.parquet": {
+        "n_persons": [
+          10,
+          10,
+          10,
+          10,
+          10,
+          10
+        ],
+        "mean_value": [
+          0.123,
+          0.1235,
+          "0x01aa5beebf2d16d6",
+          "0x7fe1c864f19027ea",
+          -45.6,
+          0
+        ]
+      }
+    }
+  }
+}

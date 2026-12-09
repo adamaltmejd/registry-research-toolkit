@@ -4,32 +4,30 @@
 //!   [--baseline DIR --baseline-receipt SHA256]`: the gate as the R gate's
 //!   `export_gate()` runs it; the baseline is the approved export its review
 //!   compares with.
-//! - `check --project NAME --staging DIR`: server mode; the schema, policy and
-//!   output come from the project's config in [`CONFIG_DIR`].
-//! - `export --project NAME --receipt SHA256`: the reviewer's export of the
-//!   project's checked output to its destination.
+//! - `review --export DIR --receipt SHA256 --schema FILE --flags FILE
+//!   [--baseline DIR --baseline-receipt SHA256]`: the rendered review of a
+//!   sealed export, as JSON on stdout.
 //!
-//! stdout gets one line, `pass` or `refused: <code>`. `check` prints nothing
-//! else (findings go only to the report, since the pipeline reads its output);
-//! `export`, which the reviewer runs, prints a refusal's findings on stderr.
-//! Exit status: 0 pass, 2 usage, then the refusal's category (10 setup, 11
-//! inventory, 12 structure, 13 disclosure, 14 backstop, 15 delivery).
+//! `check` prints one line on stdout, `pass` or `refused: <code>`, and nothing
+//! else (findings go only to the report, since the pipeline reads its output).
+//! `review` prints the render on a pass; on a refusal, `refused: <code>` on
+//! stdout and its findings on stderr. Exit status: 0 pass, 2 usage, then the
+//! refusal's category (10 setup, 11 inventory, 12 structure, 13 disclosure,
+//! 14 backstop, 15 delivery).
 
 use std::ffi::OsString;
 use std::io::Write as _;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::process::ExitCode;
 
-use reg_export_gate::{
-    Baseline, CONFIG_DIR, Code, Refusal, check_project, export_gate, export_project,
-};
+use reg_export_gate::{Baseline, Code, Refusal, export_gate, render};
 
 /// Fixed text: an argument is never echoed, since the pipeline chose it.
 const USAGE: &str = "usage:
   reg-export-gate check --staging DIR --output DIR [--schema FILE] [--policy FILE]
                         [--baseline DIR --baseline-receipt SHA256]
-  reg-export-gate check --project NAME --staging DIR
-  reg-export-gate export --project NAME --receipt SHA256
+  reg-export-gate review --export DIR --receipt SHA256 --schema FILE --flags FILE
+                         [--baseline DIR --baseline-receipt SHA256]
 ";
 
 enum Command {
@@ -40,47 +38,54 @@ enum Command {
         policy: Option<PathBuf>,
         baseline: Option<Baseline>,
     },
-    CheckProject {
-        project: String,
-        staging: PathBuf,
-    },
-    Export {
-        project: String,
+    Review {
+        export: PathBuf,
         receipt: String,
+        schema: PathBuf,
+        flags: PathBuf,
+        baseline: Option<Baseline>,
     },
-}
-
-/// 64 lowercase hex digits, as `sha256sum` prints them.
-fn is_sha256(s: &str) -> bool {
-    s.len() == 64
-        && s.bytes()
-            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
 }
 
 /// The command, or `None` for anything else: an unknown mode or flag, a flag
-/// given twice, without a value or not of its mode, flags of the two `check`
-/// forms mixed, or a baseline without its receipt (or the reverse).
+/// given twice, without a value or not of its mode, a required flag missing,
+/// or a baseline without its receipt (or the reverse).
 fn parse(mut args: impl Iterator<Item = OsString>) -> Option<Command> {
     let mode = args.next()?;
-    let (mut staging, mut output, mut schema, mut policy, mut project, mut receipt) =
-        (None, None, None, None, None, None);
-    let (mut baseline, mut baseline_receipt) = (None, None);
+    let review = match mode.to_str()? {
+        "check" => false,
+        "review" => true,
+        _ => return None,
+    };
+    let mut flags: [(&str, Option<OsString>); 9] = [
+        ("--staging", None),
+        ("--output", None),
+        ("--schema", None),
+        ("--policy", None),
+        ("--export", None),
+        ("--receipt", None),
+        ("--flags", None),
+        ("--baseline", None),
+        ("--baseline-receipt", None),
+    ];
     while let Some(flag) = args.next() {
-        let slot = match flag.to_str()? {
-            "--staging" => &mut staging,
-            "--output" => &mut output,
-            "--schema" => &mut schema,
-            "--policy" => &mut policy,
-            "--project" => &mut project,
-            "--receipt" => &mut receipt,
-            "--baseline" => &mut baseline,
-            "--baseline-receipt" => &mut baseline_receipt,
-            _ => return None,
-        };
-        if slot.replace(args.next()?).is_some() {
+        let flag = flag.to_str()?;
+        let slot = flags.iter_mut().find(|(name, _)| *name == flag)?;
+        if slot.1.replace(args.next()?).is_some() {
             return None;
         }
     }
+    let [
+        staging,
+        output,
+        schema,
+        policy,
+        export,
+        receipt,
+        flags_file,
+        baseline,
+        baseline_receipt,
+    ] = flags.map(|(_, value)| value);
     let baseline = match (baseline, baseline_receipt) {
         (None, None) => None,
         (Some(folder), Some(receipt)) => Some(Baseline {
@@ -91,71 +96,35 @@ fn parse(mut args: impl Iterator<Item = OsString>) -> Option<Command> {
         }),
         _ => return None,
     };
-    if mode == "export" {
-        if staging.is_some()
-            || output.is_some()
-            || schema.is_some()
-            || policy.is_some()
-            || baseline.is_some()
-        {
+    if review {
+        if staging.is_some() || output.is_some() || policy.is_some() {
             return None;
         }
-        let receipt = receipt?.into_string().ok().filter(|r| is_sha256(r))?;
-        return Some(Command::Export {
-            project: project?.into_string().ok()?,
+        let receipt = receipt?
+            .into_string()
+            .ok()
+            .filter(|r| reg_core::is_sha256_hex(r))?;
+        return Some(Command::Review {
+            export: export?.into(),
             receipt,
+            schema: schema?.into(),
+            flags: flags_file?.into(),
+            baseline,
         });
     }
-    if mode != "check" || receipt.is_some() {
+    if export.is_some() || receipt.is_some() || flags_file.is_some() {
         return None;
     }
-    let staging = PathBuf::from(staging?);
-    match project {
-        Some(project)
-            if output.is_none() && schema.is_none() && policy.is_none() && baseline.is_none() =>
-        {
-            Some(Command::CheckProject {
-                project: project.into_string().ok()?,
-                staging,
-            })
-        }
-        Some(_) => None,
-        None => Some(Command::Check {
-            staging,
-            output: output?.into(),
-            schema: schema.map(PathBuf::from),
-            policy: policy.map(PathBuf::from),
-            baseline,
-        }),
-    }
+    Some(Command::Check {
+        staging: staging?.into(),
+        output: output?.into(),
+        schema: schema.map(PathBuf::from),
+        policy: policy.map(PathBuf::from),
+        baseline,
+    })
 }
 
-fn run(command: &Command) -> Result<usize, Refusal> {
-    match command {
-        Command::Check {
-            staging,
-            output,
-            schema,
-            policy,
-            baseline,
-        } => export_gate(
-            staging,
-            output,
-            schema.as_deref(),
-            policy.as_deref(),
-            baseline.as_ref(),
-        ),
-        Command::CheckProject { project, staging } => {
-            check_project(Path::new(CONFIG_DIR), project, staging)
-        }
-        Command::Export { project, receipt } => {
-            export_project(Path::new(CONFIG_DIR), project, receipt).map(|_| 0)
-        }
-    }
-}
-
-/// One line per finding on stderr, for the reviewer: the rule, then where, then
-/// its detail.
+/// One line per finding on stderr, for the reviewer: the rule, then where.
 /// A finding never holds a value (`Finding`).
 fn print_findings(refusal: &Refusal) {
     let mut err = std::io::stderr().lock();
@@ -170,10 +139,38 @@ fn print_findings(refusal: &Refusal) {
         if let Some(position) = f.position {
             let _ = write!(err, " position={position}");
         }
-        if let Some(detail) = f.detail {
-            let _ = write!(err, " detail={detail}");
-        }
         let _ = writeln!(err);
+    }
+}
+
+/// The command's output on a pass (the render, for `review`), or its refusal.
+fn run(command: &Command) -> Result<Option<Vec<u8>>, Refusal> {
+    match command {
+        Command::Check {
+            staging,
+            output,
+            schema,
+            policy,
+            baseline,
+        } => export_gate(
+            staging,
+            output,
+            schema.as_deref(),
+            policy.as_deref(),
+            baseline.as_ref(),
+        )
+        .map(|_| None),
+        Command::Review {
+            export,
+            receipt,
+            schema,
+            flags,
+            baseline,
+        } => render(export, receipt, schema, flags, baseline.as_ref()).map(|render| {
+            let mut bytes = serde_json::to_vec_pretty(&render).expect("serializable");
+            bytes.push(b'\n');
+            Some(bytes)
+        }),
     }
 }
 
@@ -186,18 +183,29 @@ fn main() -> ExitCode {
         let _ = std::io::stderr().write_all(USAGE.as_bytes());
         return ExitCode::from(2);
     };
-    // The library catches its own panics; this catches the rest.
-    let code = match std::panic::catch_unwind(|| run(&command)) {
-        Ok(Ok(_)) => None,
-        Ok(Err(refusal)) => {
-            if matches!(command, Command::Export { .. }) {
+    // The library catches the check's panics; this catches the rest.
+    let outcome = std::panic::catch_unwind(|| run(&command)).unwrap_or_else(|_| {
+        Err(Refusal {
+            code: Code::Setup,
+            findings: Vec::new(),
+        })
+    });
+    let mut out = std::io::stdout().lock();
+    match outcome {
+        Ok(Some(render)) => {
+            let _ = out.write_all(&render);
+            ExitCode::SUCCESS
+        }
+        Ok(None) => {
+            let _ = writeln!(out, "pass");
+            ExitCode::SUCCESS
+        }
+        Err(refusal) => {
+            if matches!(command, Command::Review { .. }) {
                 print_findings(&refusal);
             }
-            Some(refusal.code)
+            let _ = writeln!(out, "refused: {}", refusal.code.as_str());
+            ExitCode::from(refusal.code.exit_code())
         }
-        Err(_) => Some(Code::Setup),
-    };
-    let line = code.map_or_else(|| "pass".to_owned(), |c| format!("refused: {}", c.as_str()));
-    let _ = writeln!(std::io::stdout(), "{line}");
-    ExitCode::from(code.map_or(0, Code::exit_code))
+    }
 }
