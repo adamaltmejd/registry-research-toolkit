@@ -20,7 +20,7 @@ pub struct RunnerToml {
 }
 
 /// The schema and policy the project expects; the files that count are the
-/// server's, checked against these ([`check_gate_file`]).
+/// server's, checked against these ([`pinned`]).
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct GateSpec {
@@ -122,12 +122,13 @@ fn amount(text: &str, unit: impl Fn(char) -> Option<u64>) -> Option<u64> {
     digits.parse::<u64>().ok()?.checked_mul(unit(last)?)
 }
 
-/// Whether the gate file at `path` is the one `pin` names: the SHA-256 of its
-/// bytes, and its own `name` and `version`.
+/// The bytes of the gate file at `path` if it is the one `pin` names: the SHA-256
+/// of its bytes, and its own `name` and `version`. The caller hands the gate a copy
+/// of these bytes, never the path again, so a later edit cannot reach the check.
 ///
 /// # Errors
 /// What differs, or why the file cannot be read.
-pub fn check_gate_file(path: &Path, pin: &Pin) -> Result<(), String> {
+pub fn pinned(path: &Path, pin: &Pin) -> Result<Vec<u8>, String> {
     let shown = path.display();
     let bytes = std::fs::read(path).map_err(|e| format!("{shown}: {e}"))?;
     let digest = sha256_hex(&bytes);
@@ -147,5 +148,5 @@ pub fn check_gate_file(path: &Path, pin: &Pin) -> Result<(), String> {
             pin.name, pin.version
         ));
     }
-    Ok(())
+    Ok(bytes)
 }

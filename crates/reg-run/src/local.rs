@@ -14,7 +14,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use crate::backend::{BaseEnv, End, Step, supervise};
 use crate::gate::{self, Check};
-use crate::project::{Job, RUNNER_TOML, RunnerToml, check_gate_file};
+use crate::project::{Job, RUNNER_TOML, RunnerToml, pinned};
 use crate::status::Status;
 
 /// The gate binary, looked up on `PATH`.
@@ -55,16 +55,22 @@ pub fn run(job: &str) -> Result<Status, String> {
     // The project's pinned copies stand in for the server's files.
     let schema = root.join(format!("src/{}.schema.json", runner.gate.schema.name));
     let policy = root.join(format!("src/{}.policy.json", runner.gate.policy.name));
-    for (path, pin) in [
-        (&schema, &runner.gate.schema),
-        (&policy, &runner.gate.policy),
-    ] {
-        if let Err(e) = check_gate_file(path, pin) {
+    let pins = match (
+        pinned(&schema, &runner.gate.schema),
+        pinned(&policy, &runner.gate.policy),
+    ) {
+        (Ok(schema), Ok(policy)) => [schema, policy],
+        (Err(e), _) | (_, Err(e)) => {
             eprintln!("{e}");
             return Ok(Status::GateConfigMismatch);
         }
-    }
+    };
     let scratch = scratch_dir().map_err(|e| format!("a scratch folder: {e}"))?;
+    // The gate reads copies of the bytes that passed the pin check.
+    let (schema, policy) = (scratch.join("schema.json"), scratch.join("policy.json"));
+    for (path, bytes) in [(&schema, &pins[0]), (&policy, &pins[1])] {
+        fs::write(path, bytes).map_err(|e| format!("{}: {e}", path.display()))?;
+    }
     let gate_dir = scratch.join("gate");
     let files = Files {
         root: &root,
@@ -79,7 +85,15 @@ pub fn run(job: &str) -> Result<Status, String> {
     });
     // Everything but the gate folder goes; the read-only snapshot first needs its
     // write bits back.
-    for entry in ["source", "tmp", "staging", "cache", "steps.txt"] {
+    for entry in [
+        "source",
+        "tmp",
+        "staging",
+        "cache",
+        "steps.txt",
+        "schema.json",
+        "policy.json",
+    ] {
         let path = scratch.join(entry);
         let _ = writable(&path);
         let _ = fs::remove_dir_all(&path).or_else(|_| fs::remove_file(&path));
@@ -249,6 +263,16 @@ fn snapshot(root: &Path, dest: &Path) -> io::Result<()> {
     fs::create_dir(dest)?;
     for rel in out.stdout.split(|&b| b == 0).filter(|r| !r.is_empty()) {
         let rel = Path::new(OsStr::from_bytes(rel));
+        // Under a folder now replaced by a symlink: no longer in a commit made now,
+        // and copying it would follow the link (out of the project, or onto itself).
+        if rel
+            .ancestors()
+            .skip(1)
+            .filter(|a| !a.as_os_str().is_empty())
+            .any(|a| fs::symlink_metadata(root.join(a)).map_or(true, |m| !m.is_dir()))
+        {
+            continue;
+        }
         let from = root.join(rel);
         let meta = match fs::symlink_metadata(&from) {
             Ok(meta) => meta,

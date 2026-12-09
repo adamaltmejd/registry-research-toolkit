@@ -87,13 +87,16 @@ pub fn supervise(step: &Step, cancelled: &dyn Fn() -> bool) -> std::io::Result<E
     if let Some(path) = &step.stderr {
         cmd.stderr(File::create(path)?);
     }
+    let deadline = Instant::now()
+        .checked_add(step.timeout)
+        .ok_or_else(|| std::io::Error::other("the timeout is too long"))?;
     let mut child = cmd.spawn()?;
     // `process_group(0)`: the group's id is the leader's pid.
     let group = Pid::from_raw(i32::try_from(child.id()).expect("a pid fits an i32"));
-    let deadline = Instant::now() + step.timeout;
     let mut leader = None;
     let mut stopping: Option<End> = None;
     let mut kill_at = None;
+    let mut give_up_at = None;
     loop {
         if leader.is_none() {
             leader = child.try_wait()?;
@@ -118,6 +121,11 @@ pub fn supervise(step: &Step, cancelled: &dyn Fn() -> bool) -> std::io::Result<E
         } else if kill_at.is_some_and(|at| now >= at) {
             let _ = killpg(group, Signal::SIGKILL);
             kill_at = None;
+            give_up_at = Some(now + GRACE);
+        } else if give_up_at.is_some_and(|at| now >= at) {
+            // Still there after KILL: only zombies an init that does not reap
+            // leaves behind, which can no longer write.
+            break;
         }
         std::thread::sleep(TICK);
     }
