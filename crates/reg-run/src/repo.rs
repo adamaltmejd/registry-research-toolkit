@@ -3,6 +3,7 @@
 //! runner's own pre-receive hook. Hooks and config are the runner's, never
 //! anything pushed. Runs keep their commit under a hidden ref, `refs/runs/<id>`.
 
+use std::fmt::Write as _;
 use std::io::{self, BufRead as _};
 use std::os::unix::fs::PermissionsExt as _;
 use std::path::Path;
@@ -182,4 +183,153 @@ pub fn pre_receive() -> ExitCode {
         }
         _ => refuse("pushes go through the runner"),
     }
+}
+
+/// The most of a diff a page shows.
+const MAX_DIFF_BYTES: usize = 2 << 20;
+
+/// A diff as text, cut at [`MAX_DIFF_BYTES`].
+pub struct Diff {
+    pub text: String,
+    pub truncated: bool,
+}
+
+/// A git command's stdout, read up to `cap` bytes: the bytes, and whether there
+/// was more (the command is then stopped).
+///
+/// # Errors
+/// When git cannot start, or fails.
+fn bounded(mut cmd: Command, cap: usize) -> io::Result<(Vec<u8>, bool)> {
+    let mut child = cmd.stdout(Stdio::piped()).stderr(Stdio::null()).spawn()?;
+    let stdout = child
+        .stdout
+        .take()
+        .ok_or_else(|| io::Error::other("no stdout"))?;
+    let mut out = Vec::new();
+    let limit = u64::try_from(cap).unwrap_or(u64::MAX).saturating_add(1);
+    io::Read::read_to_end(&mut io::Read::take(stdout, limit), &mut out)?;
+    if out.len() > cap {
+        let _ = child.kill();
+        let _ = child.wait();
+        out.truncate(cap);
+        return Ok((out, true));
+    }
+    if child.wait()?.success() {
+        Ok((out, false))
+    } else {
+        Err(io::Error::other("git failed"))
+    }
+}
+
+/// The diff from `base` (or from nothing: every file) to `commit`.
+///
+/// # Errors
+/// When git fails: a page must not show a failed diff as an empty one.
+pub fn diff(repo: &Path, base: Option<&str>, commit: &str) -> io::Result<Diff> {
+    // Nothing is the empty tree, in the repository's own hash.
+    let (empty_tree, _) = bounded(
+        {
+            let mut cmd = git(repo);
+            cmd.args(["hash-object", "-t", "tree", "/dev/null"]);
+            cmd
+        },
+        1024,
+    )?;
+    let empty_tree = String::from_utf8_lossy(&empty_tree).trim().to_owned();
+    let mut cmd = git(repo);
+    cmd.args(["diff", "--no-color", "--no-ext-diff"])
+        .arg(base.unwrap_or(&empty_tree))
+        .args([commit, "--"]);
+    let (out, truncated) = bounded(cmd, MAX_DIFF_BYTES)?;
+    Ok(Diff {
+        text: String::from_utf8_lossy(&out).into_owned(),
+        truncated,
+    })
+}
+
+/// Appends the whole of `path` in `commit` to `diff`, under a heading, within the
+/// diff's cap.
+///
+/// # Errors
+/// When git fails.
+pub fn append_file(repo: &Path, commit: &str, path: &str, diff: &mut Diff) -> io::Result<()> {
+    let room = MAX_DIFF_BYTES.saturating_sub(diff.text.len());
+    if diff.truncated || room == 0 {
+        diff.truncated = true;
+        return Ok(());
+    }
+    let mut cmd = git(repo);
+    cmd.args(["cat-file", "blob", &format!("{commit}:{path}")]);
+    let (out, truncated) = bounded(cmd, room)?;
+    let _ = write!(
+        diff.text,
+        "\n=== {path}: runs now, left out by export-ignore before ===\n"
+    );
+    diff.text.push_str(&String::from_utf8_lossy(&out));
+    diff.truncated |= truncated;
+    Ok(())
+}
+
+/// The files of `commit` at or under `path`.
+///
+/// # Errors
+/// When git fails.
+pub fn files_under(repo: &Path, commit: &str, path: &str) -> io::Result<Vec<String>> {
+    let mut cmd = git(repo);
+    cmd.args(["ls-tree", "-r", "-z", "--name-only", commit, "--", path]);
+    let (out, _) = bounded(cmd, usize::MAX >> 1)?;
+    Ok(out
+        .split(|&b| b == 0)
+        .filter(|p| !p.is_empty())
+        .map(|p| String::from_utf8_lossy(p).into_owned())
+        .collect())
+}
+
+/// The paths of `commit` its own `.gitattributes` marks `export-ignore`, files
+/// and folders (a folder leaves out its whole subtree): in the diff a human
+/// approves, not in what runs.
+///
+/// # Errors
+/// When git fails.
+pub fn export_ignored(repo: &Path, commit: &str) -> io::Result<Vec<String>> {
+    let mut list = git(repo);
+    list.args(["ls-tree", "-r", "-t", "-z", "--name-only", commit]);
+    let (listed, _) = bounded(list, usize::MAX >> 1)?;
+    let mut check = git(repo)
+        .args([
+            "check-attr",
+            "-z",
+            "--stdin",
+            &format!("--source={commit}"),
+            "export-ignore",
+        ])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()?;
+    let mut stdin = check
+        .stdin
+        .take()
+        .ok_or_else(|| io::Error::other("no stdin"))?;
+    let writer = std::thread::spawn(move || io::Write::write_all(&mut stdin, &listed));
+    let out = check.wait_with_output()?;
+    let _ = writer.join();
+    if !out.status.success() {
+        return Err(io::Error::other("git check-attr failed"));
+    }
+    // `-z` output: path, attribute, value, each NUL-terminated. A path under an
+    // ignored folder is left out of the list: its folder stands for it.
+    let mut ignored: Vec<String> = Vec::new();
+    for f in out.stdout.split(|&b| b == 0).collect::<Vec<_>>().chunks(3) {
+        if f.len() == 3 && f[2] == b"set" {
+            let path = String::from_utf8_lossy(f[0]).into_owned();
+            if !ignored
+                .iter()
+                .any(|dir| path.starts_with(&format!("{dir}/")))
+            {
+                ignored.push(path);
+            }
+        }
+    }
+    Ok(ignored)
 }

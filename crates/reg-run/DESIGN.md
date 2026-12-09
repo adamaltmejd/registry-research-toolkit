@@ -2,7 +2,8 @@
 
 Being built in the order of "Scope and order", item 1. Built so far: the process
 backend, `reg-run local`, and `reg-run serve` on the human socket (git, submission, the
-queue, the gate and sealing), with `token` and `log`. "Settled while building" records
+queue, the gate and sealing), with `token` and `log`, the agent socket with start
+approval, and `submit`. "Settled while building" records
 what the build decided.
 
 `reg-run` (working name) runs a toolkit project's pipeline on a private research server:
@@ -759,7 +760,27 @@ version = "0.9.0"
 schema = "<data-root>/gate/aggregates.schema.json"
 policy = "<data-root>/gate/aggregates-min10.policy.json"
 data = { registers = "<data-root>/data/<name>" }
+start_approval = true               # the default
 ```
+
+Settled with the agent socket and start approval:
+
+- The agent socket serves `POST /runs`, `GET /runs/<id>` and git. It has no page,
+  approval or cancel. It refuses any request that carries an Origin or a Host that
+  is not loopback, so the agent route must present a loopback address.
+- `start_approval` is set per project in the server config and is on unless the
+  config turns it off.
+- The start-approval page diffs the run's commit against the commit of the
+  project's run that started last (the whole tree for a project's first run), up to
+  2 MiB. It lists the paths `export-ignore` leaves out, folders included, read with
+  `git check-attr --source`, which needs git 2.40 or later on the server. A file that
+  an `export-ignore` change lets in since that base is shown whole, since the diff
+  would show only the attribute change. When git cannot give the diff or the list,
+  there is no page and so no start.
+- `reg-run submit` reads the runner's address from `$REG_RUN_URL`, and on the laptop
+  the human token from `$REG_RUN_TOKEN_FILE`; `connect` will set both. The token is
+  sent only to a loopback `http` address.
+- Every human decision (start, reject, cancel) is answered only once recorded.
 
 ## Open questions
 
