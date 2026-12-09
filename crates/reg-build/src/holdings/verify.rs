@@ -314,6 +314,9 @@ fn sources(
             return Err(format!("meta:{key}: holdings_source_accounting_mismatch").into());
         }
     }
+    if meta(db, "extract_runner")? != config.inputs.extract_config.is_some().to_string() {
+        return Err("meta:extract_runner: holdings_source_pin_mismatch".into());
+    }
     Ok((topology, held, declarations))
 }
 

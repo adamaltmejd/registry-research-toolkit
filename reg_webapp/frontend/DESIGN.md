@@ -1264,13 +1264,18 @@ grow new visual language meanwhile.
   holds has a plain link that scrolls to it and focuses it; a card's notes (level info)
   change no verdict and get no link.
 - **Project page** (`/project`, maintainer ruling Q1, 2026-11-04): the `h1` "Project"
-  with no breadcrumb repeating it, the name field, then "Download project_data.json",
-  on a steward site "Download order file" (maintainer, 2026-12-08, #2679: the order file
-  the steward's extract runner reads, `order_file.json`), "Open a project file…" and a
-  ghost "Discard"; opening over a project and discarding
-  ask first in a `Dialog`. A steward with several databases, each with its own person
+  with no breadcrumb repeating it, the name field, then "Download project_data.json" and a
+  ghost "Discard", which asks first in a `Dialog`. A new project has no name (maintainer,
+  2026-12-09): until it has one, an `info` `StatusRow` above the verdict reads "Name the
+  project.", and both downloads are inert and point at it. "Open project_data.json…" is
+  offered only with no project open: to open another, the reader discards first
+  (maintainer, 2026-12-09). The UI calls the file "project_data.json", never "project
+  file". A **Data format** `Select` (Parquet, Stata (.dta), CSV) beside the Database
+  `Select` writes `extract_format`, the format of the delivered files and of the mock
+  data; a new project starts at Parquet, since the schema requires a format (maintainer,
+  2026-12-09: a required field on the page). A steward with several databases, each with its own person
   key (maintainer ruling 2026-11-06: on this page only, and only then), adds a
-  **Database** `Select` under the name field: an order draws from one database, so a
+  **Database** `Select` under the name field, before Data format: an order draws from one database, so a
   project names one (`linkage.database`), and with one database nothing is shown. Until
   one is chosen the Select reads "Choose a database", an `info` `StatusRow` above the
   verdict reads "Choose the database your data comes from", and both downloads are inert and
@@ -1314,17 +1319,22 @@ grow new visual language meanwhile.
   absent otherwise), "Deliveries" where the project names releases for years they share
   (each named release with the shared years it delivers, so a year delivered twice reads
   so; new rule, proposed by the implementer), and the "Row identifier" columns.
-  "Download order file" is inert and points at the verdict row while the check refuses
-  the project or has not answered (Checking, Has problems, Can't download yet, Check did
-  not run). Pressed, it reads "Making the order file…" until the file downloads. A
-  refusal is an `err` `StatusRow` under the buttons: "The order file was not made" with
+  On a steward with an extract runner (`steward_config.extract_runner`; maintainer,
+  2026-12-08, #2679 and 2026-12-09: SWECOV today), the page ends with "Generate order" at
+  its right edge: the order file the extract runner reads, downloaded with no dialog as
+  the project's name made file-safe (lowercase, accents dropped, every other run of
+  characters one hyphen: "Long COVID follow-up" is `long-covid-follow-up.json`). It is
+  inert and points at the name or database row, else the verdict row, while the project
+  has no name or no database, or the check refuses the project or has not answered
+  (Checking, Has problems, Can't download yet, Check did not run). Pressed, it reads
+  "Generating the order…" until the file downloads. A refusal is an `err` `StatusRow`
+  above it: "The order file was not made" with
   the blocking findings listed in full as under the verdict, or "The order file was not
   made." and the server's message for any other refusal. What only the order file needs
   (a name, a catalog table) is left to that message. An answer for a project changed
   since the press is dropped, and a refusal row stays only while the project is the one
-  it was made from (new rule, proposed by the implementer). The steward's instructions
-  say how to order. With no project the page is one `EmptyState`,
-  "No project yet", with "Create a project" and "Open a project file…". Below
+  it was made from (new rule, proposed by the implementer). With no project the page is one `EmptyState`,
+  "No project yet", with "Create a project" and "Open project_data.json…". Below
   `breakpoint-narrow` a column's row on a card stacks: its name and Remove, its spans,
   then Type. On a table whose releases share years within the card's years, the card
   has a multiple `Select`, "Deliveries for <the shared years>", placeholder "Choose

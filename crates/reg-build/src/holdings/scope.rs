@@ -40,7 +40,7 @@ const DDL: [&str; 3] = [
 const OPTIONAL_TABLES: [&str; 1] = ["holding_relation"];
 
 /// Every meta key a holdings DB carries: the base catalog's keys plus the steward's.
-const META_KEYS: [&str; 29] = [
+const META_KEYS: [&str; 30] = [
     "schema_version",          // base: schema version
     "builder_version",         // base: builder provenance
     "catalog_version",         // base: release label
@@ -70,6 +70,7 @@ const META_KEYS: [&str; 29] = [
     "held_columns",            // holdings: aggregate count
     "mapped_columns",          // holdings: aggregate count
     "unmatched_columns",       // holdings: aggregate count
+    "extract_runner",          // holdings: the steward runs the extract runner, shown in the SPA
 ];
 
 /// Size bounds in bytes, set from the 0.71.0 preview DB's maxima with margin: no ordinary

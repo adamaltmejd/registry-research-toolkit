@@ -62,7 +62,7 @@ no_tree() {
 }
 visit() { ab open "$dev_url$1" >/dev/null && settled; }
 # Open a project file through the Project page's file input (the native chooser the
-# "Open a project file…" button raises cannot be clicked).
+# "Open project_data.json…" button raises cannot be clicked).
 open_project() {
 	visit /project || return 1
 	ab upload 'input[type=file]' "$1" >/dev/null || fail "could not open $1"
@@ -154,7 +154,7 @@ j_classification() {
 		tree 'radio "Utbildningsnivå 2020" \[checked=false' && shot
 }
 
-# J5 build an order and save it. Fails if opening a project file stops reaching the
+# J5 build an order and save it. Fails if opening a project_data.json stops reaching the
 # catalog check, a variable ticked on its page is not added to the project, the
 # draft does not survive a reload, or the saved project_data.json loses the project or
 # the added column (the file's contract is reg-core's validator's). The project also

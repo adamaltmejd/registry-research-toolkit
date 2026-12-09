@@ -55,16 +55,18 @@ rows and already-bound columns show in-project state without a checkbox.
 
 The project page shows the logical order under the tables as "What will be delivered",
 grouped by project table and catalog table: columns and years, the years a column cannot
-deliver (clips) and the row identifier. There is no order page. A steward site offers
-the order file (maintainer, 2026-12-08, #2679, replacing the 2026-11-04 ruling of no
-order-file download), so a steward's coordinator makes it where researchers make the
-project rather than by calling the API: "Download order file" posts the draft to
-`materialize_order` and saves the answer's `data`, the file the extract runner reads,
-as `order_file.json`. It is inert while the check refuses the project (the same
-check already runs the holdings stage), and an `order_blocked` refusal there, should the
-order have changed since, lists its findings located as the verdict's are. The steward's
-`order_instructions` still say how to order. Register-name reads are shared with catalog
-browsing.
+deliver (clips) and the row identifier. There is no order page. A steward site whose
+steward has an extract runner (`steward_config.extract_runner`) offers the order file
+(maintainer, 2026-12-08, #2679, replacing the 2026-11-04 ruling of no order-file
+download; 2026-12-09: only where an extract runner reads it, no dialog, named after the
+project), so a steward's coordinator makes it where researchers make the project rather
+than by calling the API: "Generate order", last on the page, posts the draft to
+`materialize_order` and saves the answer's `data`, the file the extract runner reads, as
+the project's name made file-safe (`long-covid-follow-up.json`). It is inert while the
+project has no name or the check refuses it (the same check already runs the holdings
+stage), and an `order_blocked` refusal there, should the order have changed since, lists
+its findings located as the verdict's are. A steward's `order_instructions`, when it
+sets them, say how to order. Register-name reads are shared with catalog browsing.
 
 **Catalog artifact.** `ARCHITECTURE.md` and `crates/DESIGN.md` own the compiled
 contract. The webapp admits one immutable catalog DB and delegates reads to the shared

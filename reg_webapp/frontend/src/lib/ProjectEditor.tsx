@@ -57,10 +57,7 @@ export function ProjectEditor({
 }) {
   const project = useProject();
   const [fileError, setFileError] = useState<string | null>(null);
-  const [pending, setPending] = useState<{
-    action: () => void;
-    discard?: boolean;
-  } | null>(null);
+  const [discarding, setDiscarding] = useState(false);
   const raw = project.raw;
   const draft = project.draft;
   // While a check is in flight the page keeps the previous one, marked busy.
@@ -82,16 +79,25 @@ export function ProjectEditor({
     draft !== null &&
     databases !== null &&
     !databases.some((space) => space.id === database);
-  // A steward site makes the order file its extract runner reads (#2679): the
+  // A new project has no name, and both files need one: project_data.json
+  // names the project, and the order file is named after it.
+  const needsName = draft !== null && draft.name.trim() === "";
+  const reasons =
+    [needsName && NAME_REASON, needsDatabase && DATABASE_REASON]
+      .filter(Boolean)
+      .join(" ") || undefined;
+  // A steward with an extract runner makes the order file it reads (#2679): the
   // same server answer as `materialize_order`, its `data` saved as a file. A
   // project the check refuses does not offer it; the verdict says why. An empty
-  // project, which has no verdict, and what only the order file needs (a name,
-  // a catalog table) are left to the server's refusal, shown under the buttons.
+  // project, which has no verdict, and a project with no catalog table are
+  // left to the server's refusal, shown under the button.
   const verdict = projectVerdict(project, shown, databases !== null);
   const orderable =
-    !needsDatabase && ["ready", "warnings", "empty"].includes(verdict);
+    !needsName &&
+    !needsDatabase &&
+    ["ready", "warnings", "empty"].includes(verdict);
   const [orderFile, setOrderFile] = useState<OrderFileState>(null);
-  const downloadOrderFile = () => {
+  const generateOrder = () => {
     if (!draft || !orderable || orderFile === "busy") return;
     setOrderFile("busy");
     materializeOrder(draft).then(
@@ -110,7 +116,7 @@ export function ProjectEditor({
           new Blob([`${JSON.stringify(answer.file, null, 2)}\n`], {
             type: "application/json",
           }),
-          ORDER_FILE_NAME,
+          orderFileName(draft.name),
         );
         setOrderFile(null);
       },
@@ -132,33 +138,6 @@ export function ProjectEditor({
     )
       windowStore.clampTo(bounds.min, bounds.max);
   };
-  const replace = (action: () => void) => {
-    if (raw === null) action();
-    else setPending({ action });
-  };
-  const openFile = (
-    <FileTrigger
-      acceptedFileTypes={["application/json", ".json"]}
-      onSelect={(files) => {
-        const file = files?.[0];
-        if (!file) return;
-        replace(() => {
-          void file.text().then(
-            (text) => {
-              open(text);
-              setFileError(null);
-            },
-            (error: unknown) =>
-              setFileError(
-                `Could not read the file: ${errMessage(error)}. Choose it again.`,
-              ),
-          );
-        });
-      }}
-    >
-      <Button onPress={() => {}}>Open a project file…</Button>
-    </FileTrigger>
-  );
   return (
     <article className={styles.editor}>
       <h1 className={styles.title}>Project</h1>
@@ -186,7 +165,26 @@ export function ProjectEditor({
               >
                 Create a project
               </Button>
-              {openFile}
+              {/* Only here: to open another, the reader discards this one first. */}
+              <FileTrigger
+                acceptedFileTypes={["application/json", ".json"]}
+                onSelect={(files) => {
+                  const file = files?.[0];
+                  if (!file) return;
+                  void file.text().then(
+                    (text) => {
+                      open(text);
+                      setFileError(null);
+                    },
+                    (error: unknown) =>
+                      setFileError(
+                        `Could not read the file: ${errMessage(error)}. Choose it again.`,
+                      ),
+                  );
+                }}
+              >
+                <Button onPress={() => {}}>Open project_data.json…</Button>
+              </FileTrigger>
             </div>
           }
         />
@@ -196,6 +194,7 @@ export function ProjectEditor({
             <TextField
               className={styles.field}
               value={draft.name}
+              isRequired
               onChange={(name) => projectStore.updateField("name", name)}
             >
               {/* The shared form-field label, as `ui/Select` draws it (#2341). */}
@@ -203,65 +202,51 @@ export function ProjectEditor({
               <Input />
             </TextField>
           )}
-          {draft && databases && (
-            <div className={styles.field}>
-              <Select
-                label="Database"
-                placeholder="Choose a database"
-                value={needsDatabase ? null : database}
-                options={databases}
-                onChange={(id) =>
-                  projectStore.updateField("linkage", { database: id })
-                }
-              />
+          {draft && (
+            <div className={styles.fields}>
+              {databases && (
+                <div className={styles.field}>
+                  <Select
+                    label="Database"
+                    placeholder="Choose a database"
+                    value={needsDatabase ? null : database}
+                    options={databases}
+                    onChange={(id) =>
+                      projectStore.updateField("linkage", { database: id })
+                    }
+                  />
+                </div>
+              )}
+              {/* The format of the delivered files, and of the mock data. */}
+              <div className={styles.field}>
+                <Select
+                  label="Data format"
+                  value={draft.extract_format}
+                  options={EXTRACT_FORMATS}
+                  onChange={(format) =>
+                    projectStore.updateField(
+                      "extract_format",
+                      format as ProjectData["extract_format"],
+                    )
+                  }
+                />
+              </div>
             </div>
           )}
           <div className={styles.toolbar}>
             <Button
-              isInert={needsDatabase}
-              aria-describedby={needsDatabase ? DATABASE_REASON : undefined}
+              isInert={needsName || needsDatabase}
+              aria-describedby={reasons}
               onPress={() => {
-                if (!needsDatabase) projectStore.download();
+                if (!needsName && !needsDatabase) projectStore.download();
               }}
             >
               Download project_data.json
             </Button>
-            {draft && context && context.catalog !== "global" && (
-              <Button
-                isInert={!orderable}
-                isBusy={orderFile === "busy"}
-                aria-describedby={
-                  orderable
-                    ? undefined
-                    : needsDatabase
-                      ? DATABASE_REASON
-                      : VERDICT_ROW
-                }
-                onPress={downloadOrderFile}
-              >
-                {orderFile === "busy"
-                  ? "Making the order file…"
-                  : "Download order file"}
-              </Button>
-            )}
-            {openFile}
-            <Button
-              variant="ghost"
-              onPress={() =>
-                setPending({
-                  action: () => projectStore.discard(),
-                  discard: true,
-                })
-              }
-            >
+            <Button variant="ghost" onPress={() => setDiscarding(true)}>
               Discard
             </Button>
           </div>
-          {orderFile !== null &&
-            orderFile !== "busy" &&
-            orderFile.raw === raw && (
-              <OrderFileRefusal refusal={orderFile} raw={raw} />
-            )}
           {instructions && (
             <p className={styles.instructions}>{instructions}</p>
           )}
@@ -271,6 +256,7 @@ export function ProjectEditor({
             busy={busy}
             databaseShown={draft !== null && databases !== null}
             needsDatabase={needsDatabase}
+            needsName={needsName}
           />
           {draft && (
             <Sources
@@ -285,52 +271,82 @@ export function ProjectEditor({
             ["ready", "warnings"].includes(
               projectVerdict(project, shown, databases !== null),
             ) && <DeliverySummary order={shown.data.order} busy={busy} />}
+          {draft && config?.extract_runner && (
+            <div className={styles.order}>
+              {orderFile !== null &&
+                orderFile !== "busy" &&
+                orderFile.raw === raw && (
+                  <OrderFileRefusal refusal={orderFile} raw={raw} />
+                )}
+              <Button
+                isInert={!orderable}
+                isBusy={orderFile === "busy"}
+                aria-describedby={
+                  orderable ? undefined : (reasons ?? VERDICT_ROW)
+                }
+                onPress={generateOrder}
+              >
+                {orderFile === "busy"
+                  ? "Generating the order…"
+                  : "Generate order"}
+              </Button>
+            </div>
+          )}
         </>
       )}
       <ConfirmDialog
-        isOpen={pending !== null}
-        onOpenChange={(open) => {
-          if (!open) setPending(null);
-        }}
-        title={
-          pending?.discard
-            ? "Discard the working project?"
-            : "Replace the working project?"
-        }
+        isOpen={discarding}
+        onOpenChange={setDiscarding}
+        title="Discard the working project?"
         actions={
           <>
-            <Button onPress={() => setPending(null)}>Cancel</Button>
+            <Button onPress={() => setDiscarding(false)}>Cancel</Button>
             <Button
               variant="danger"
               onPress={() => {
-                pending?.action();
-                setPending(null);
+                projectStore.discard();
+                setDiscarding(false);
               }}
             >
-              {pending?.discard ? "Discard project" : "Replace project"}
+              Discard project
             </Button>
           </>
         }
       >
         Download project_data.json first if you want to keep the current
-        project.{" "}
-        {pending?.discard
-          ? "Discarding it removes the browser's saved working copy."
-          : "Replacing it changes the browser's saved working copy."}
+        project. Discarding it removes the browser's saved working copy.
       </ConfirmDialog>
     </article>
   );
 }
 
+/** The row that says the project needs a name, which the downloads point at. */
+const NAME_REASON = "project-name-reason";
 /** The row that says why Download refuses, which the button points at. */
 const DATABASE_REASON = "project-database-reason";
-/** The verdict row, which an inert "Download order file" points at. */
+/** The verdict row, which an inert "Generate order" points at. */
 const VERDICT_ROW = "project-verdict";
-/** The order file's name as downloaded. The extract runner reads it from its
- * `orders/` folder under the MONA project's name, so the steward renames it. */
-const ORDER_FILE_NAME = "order_file.json";
+/** `extract_format`'s values in the reader's words. */
+const EXTRACT_FORMATS: { id: ProjectData["extract_format"]; name: string }[] = [
+  { id: "parquet", name: "Parquet" },
+  { id: "dta", name: "Stata (.dta)" },
+  { id: "csv", name: "CSV" },
+];
 
-/** "Download order file": idle (`null`), in flight, or what stopped it: the
+/** The order file's name: the project's name, lowercase, its letters without
+ * accents and every other run of characters one hyphen ("Long COVID follow-up"
+ * is `long-covid-follow-up.json`). A name with no letter or digit is `order.json`. */
+function orderFileName(name: string): string {
+  const slug = name
+    .normalize("NFKD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+  return `${slug || "order"}.json`;
+}
+
+/** "Generate order": idle (`null`), in flight, or what stopped it: the
  * findings that block the order, or a request the server refused, shown while
  * the project is the one (`raw`) it was made from. */
 type OrderFileState =
@@ -360,8 +376,7 @@ function OrderFileRefusal({
     <div className={styles.check}>
       <StatusRow tone="error" live="alert">
         The order file was not made: {count(problems.length, "problem")}. Fix{" "}
-        {problems.length === 1 ? "it" : "them"}, then download the order file
-        again.
+        {problems.length === 1 ? "it" : "them"}, then generate the order again.
       </StatusRow>
       <ul className={styles.issues} aria-label="Problems with the order file">
         {problems.map((issue) => (
@@ -383,6 +398,7 @@ function Check({
   busy,
   databaseShown,
   needsDatabase,
+  needsName,
 }: {
   project: ProjectSnapshot;
   validation: ProjectCheck;
@@ -390,6 +406,7 @@ function Check({
   /** The Database select is on the page (several databases, a readable draft). */
   databaseShown: boolean;
   needsDatabase: boolean;
+  needsName: boolean;
 }) {
   const checked = projectVerdict(project, validation, databaseShown);
   // A database not yet chosen: with the select on the page, the info row above
@@ -422,12 +439,13 @@ function Check({
   );
   const problems = issues.filter((issue) => issue.level === "error").length;
   const warnings = issues.filter((issue) => issue.level === "warning").length;
-  // An empty project has no verdict, but Download still needs its reason.
-  if (verdict === "empty" && !needsDatabase) return null;
+  // An empty project has no verdict, but the downloads still need their reasons.
+  if (verdict === "empty" && !needsDatabase && !needsName) return null;
   // A ready project with nothing listed shows nothing here (#2417): the
   // section stays for its live region but is no named landmark and takes no
   // space in the editor's column.
-  const silent = verdict === "ready" && !needsDatabase && listed.length === 0;
+  const silent =
+    verdict === "ready" && !needsDatabase && !needsName && listed.length === 0;
   return (
     <section
       id="project-checks"
@@ -436,6 +454,11 @@ function Check({
       aria-busy={busy || verdict === "checking" || undefined}
       className={`${styles.check}${silent ? ` ${styles.silent}` : ""}`}
     >
+      {needsName && (
+        <StatusRow tone="info" id={NAME_REASON}>
+          Name the project.
+        </StatusRow>
+      )}
       {needsDatabase && (
         <StatusRow tone="info" id={DATABASE_REASON}>
           Choose the database your data comes from.

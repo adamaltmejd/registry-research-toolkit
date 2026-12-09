@@ -18,6 +18,12 @@
   align-items: center;
   gap: var(--space-3);
 }
+/* Database and Data format, side by side; they wrap on a narrow screen. */
+.fields {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-4);
+}
 .field {
   display: flex;
   flex-direction: column;
@@ -47,6 +53,17 @@
   .field input {
     font-size: 1rem;
   }
+}
+/* "Generate order", last on the page at its right edge, with any refusal above it. */
+.order {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.order > :not(button) {
+  align-self: stretch;
 }
 .instructions {
   max-width: 60ch;

@@ -369,6 +369,9 @@ pub struct StewardConfig {
     /// The databases whose tables share a person key, in the steward's order: one
     /// for a steward that declares none. An order draws from one.
     spaces: Vec<Space>,
+    /// The steward runs the extract runner, which reads an order file made from a
+    /// project (`materialize_order`); the site then offers to make one.
+    extract_runner: bool,
 }
 
 #[derive(Deserialize, ToSchema)]
@@ -381,6 +384,37 @@ pub struct StewardPresentation {
     description: Option<String>,
     /// How a researcher hands in an order.
     order_instructions: Option<String>,
+}
+
+/// The served steward config's meta: the presentation, scope, logo and `extract_runner`.
+fn steward_meta(meta: &BTreeMap<String, String>) -> Result<(), &'static str> {
+    if meta
+        .get("steward")
+        .and_then(|value| serde_json::from_str::<serde_json::Value>(value).ok())
+        // Serde also reads a struct from a positional array; the served JSON must be an object.
+        .filter(serde_json::Value::is_object)
+        .and_then(|value| serde_json::from_value::<StewardPresentation>(value).ok())
+        .is_none()
+    {
+        return Err("steward must be a JSON object with string id and name");
+    }
+    if meta
+        .get("scope")
+        .and_then(|value| serde_json::from_str::<serde_json::Value>(value).ok())
+        .is_none_or(|value| !value.is_object())
+    {
+        return Err("scope must be a JSON object");
+    }
+    if meta.get("logo").is_none_or(|value| value.trim().is_empty()) {
+        return Err("missing logo");
+    }
+    if !matches!(
+        meta.get("extract_runner").map(String::as_str),
+        Some("true" | "false")
+    ) {
+        return Err("extract_runner must be true or false");
+    }
+    Ok(())
 }
 
 fn file_digest(path: &Path) -> std::io::Result<String> {
@@ -464,28 +498,7 @@ impl Catalog {
         if !reg_core::is_sha256_hex(generation) {
             return Err(refuse("malformed generation_id"));
         }
-        if meta
-            .get("steward")
-            .and_then(|value| serde_json::from_str::<serde_json::Value>(value).ok())
-            // Serde also reads a struct from a positional array; the served JSON must be an object.
-            .filter(serde_json::Value::is_object)
-            .and_then(|value| serde_json::from_value::<StewardPresentation>(value).ok())
-            .is_none()
-        {
-            return Err(refuse(
-                "steward must be a JSON object with string id and name",
-            ));
-        }
-        if meta
-            .get("scope")
-            .and_then(|value| serde_json::from_str::<serde_json::Value>(value).ok())
-            .is_none_or(|value| !value.is_object())
-        {
-            return Err(refuse("scope must be a JSON object"));
-        }
-        if meta.get("logo").is_none_or(|value| value.trim().is_empty()) {
-            return Err(refuse("missing logo"));
-        }
+        steward_meta(&meta).map_err(refuse)?;
         let digest = match catalog_sha256 {
             Some(digest) => digest.to_owned(),
             None => file_digest(&catalog.path).map_err(|_| refuse("catalog cannot be hashed"))?,
@@ -709,6 +722,7 @@ impl Catalog {
             "presentation": serde_json::from_str::<serde_json::Value>(&h.meta["steward"]).expect("admitted JSON"),
             "logo": h.meta["logo"],
             "spaces": h.spaces,
+            "extract_runner": h.meta["extract_runner"] == "true",
         }))
     }
 

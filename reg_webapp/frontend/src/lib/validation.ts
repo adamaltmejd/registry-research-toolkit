@@ -29,7 +29,7 @@ export function issueNames(issue: ValidationIssue): Map<string, string> {
 // messages remain the detail; titles name the problem without machine grammar.
 const TITLES: Readonly<Record<string, string>> = {
   unsupported_schema_version: "Project uses another schema version",
-  invalid_json: "Project file could not be read",
+  invalid_json: "project_data.json could not be read",
   invalid_root: "Project must be a JSON object",
   missing_required_field: "Required field is missing",
   invalid_field_type: "Field has the wrong type",

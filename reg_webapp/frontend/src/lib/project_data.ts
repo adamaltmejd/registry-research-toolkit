@@ -42,7 +42,6 @@ export function catalogBindings(
 export interface ProjectSeed {
   reg_meta_version: string;
   catalog: string;
-  name?: string;
   window?: ProjectStudyWindow;
 }
 
@@ -51,8 +50,9 @@ export function newProjectData(seed: ProjectSeed): ProjectData {
     schema_version: projectSchemaVersion(),
     reg_meta_version: seed.reg_meta_version,
     catalog: seed.catalog,
-    name: seed.name ?? "new_project",
-    // simplify: the SPA has no format choice; add one if researchers draft dta or csv orders here.
+    // No name until the reader gives one: both downloads wait for it.
+    name: "",
+    // The schema requires a format; the project page changes it.
     extract_format: "parquet",
     sources: [],
     ...(seed.window ? { window: { ...seed.window } } : {}),

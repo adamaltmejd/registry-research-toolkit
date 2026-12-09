@@ -114,8 +114,8 @@ the `catalog-search` skill.
    answer is not itself a file the runner reads: the order file is its `data`, without
    `meta`. When the user wants the order file (to hand to the steward, or as the steward's
    coordinator), make it with `reg-mock fetch ... --mode materialize --order-file
-   order_file.json` (`mock-data` skill, step 1), or with "Download order file" on the
-   steward's site (its project page). Never hand over `.regmeta/mock/answers/manifest.json`:
+   order_file.json` (`mock-data` skill, step 1), or with "Generate order" on the
+   steward's site (its project page, where the steward has an extract runner). Never hand over `.regmeta/mock/answers/manifest.json`:
    it is the wrapped answer, and the runner refuses it.
 
 A large table the study needs only part of (prescriptions by ATC group, diagnoses by
