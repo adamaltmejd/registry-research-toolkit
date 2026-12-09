@@ -178,17 +178,18 @@ checks it against the server's files ("The gate").
   upstream product's current generation is fixed for the run and recorded). Read-only
   on the process backend is the server setup's job: the runner does not own the data.
 - `$REGMETA_OUTPUT`: an empty staging folder, new for each run, for the files the
-  declared schema describes, less the counts the gate writes. For each published count
-  the job writes its true count and its cell key (check-only columns), never the
-  published count: the gate adds the noise, suppresses what falls below the floor of 10,
-  rounds, and derives nothing. The job publishes the schema's minimal set (no residual
-  degrees of freedom, adjusted R², model F, Wald p-value, or normal- or t-reference
-  p-value or interval; those are derived after release), and supplies only inference
-  that cannot be derived from it (robust bias-corrected, bootstrap, wild-cluster),
-  labelled `normal` or `resampling` (maintainer, 2026-12-09). A clustered model also
-  writes its exact cluster count (`clusters`), which the gate suppresses below the floor
-  or where it would give N. It may also write a `review_flag` column, one closed code
-  per row, for the reviewer ("Review").
+  declared schema describes, less the counts the gate writes. For each published
+  count the job writes its true count and its cell key (check-only columns), never
+  the published count: the gate adds the noise, suppresses what falls below the floor
+  of 10, rounds, and derives nothing. The job publishes the schema's minimal set
+  (no residual degrees of freedom, adjusted R², model F, Wald p-value, or normal-
+  or t-reference p-value or interval from `estimate` and `std_error`; those are
+  derived after release), and supplies only inference that cannot be derived from it
+  (robust bias-corrected, bootstrap, wild-cluster), labelled `normal` or `resampling`
+  (maintainer, 2026-12-09). A clustered model also writes its exact cluster count
+  (`clusters`), which the gate suppresses below the floor or where it would give N. It
+  may also write a `review_flag` column, one closed code per row, for the reviewer
+  ("Review").
 - `$REGMETA_CACHE`: a persistent, opaque cache for each (project, job, branch). Reusable
   file targets go here, never in staging.
 - `$REGMETA_KEYS`: the project's cell-key store ("Cell keys").
@@ -214,7 +215,7 @@ and never leave the server. Runs that share a cache are serialized.
   the filesystem cannot clone, it starts empty. Never hard links: `targets` appends to
   its metadata in place, and a hard-linked copy would silently corrupt main's cache.
   `always` rather than `auto` because `auto` falls back to a full copy, which is
-  correct but can be large; the reviewer may prefer the copy.
+  correct but can be large.
 - Later: main adopts the cache of a branch merged at exactly the commit it last ran.
 
 **Cell keys.** One store per project, owned by the runner. It sits outside the cache, the
@@ -260,8 +261,8 @@ the published count. The job never perturbs a count, and the runner never reads 
 - a product never enters any release path: no gate, no review, no package.
 
 A producer run has no gate or review, so it needs a final status the closed list below
-lacks. Open: a new code (say `published`) is the plain answer, for the maintainer to
-accept or not. Later: versioned data products readable by named consumers.
+lacks: it ends `published`, a final status of its own. Later: versioned data products
+readable by named consumers.
 
 ## Scheduler
 
@@ -320,7 +321,7 @@ A closed, versioned contract (the version is in every agent API response).
   `pipeline_invalid`, `start_rejected`, `cancelled`.
 - **Decided after:** `code_error`, `timeout`, `out_of_memory` (container backend only),
   `gate_refused:<setup|inventory|structure|disclosure|backstop>`, `awaiting_review`,
-  `approved`, `rejected`, `expired`.
+  `approved`, `rejected`, `expired`, and `published` for a producer run.
 - **Operational:** `interrupted`, `runner_error`.
 
 `awaiting_start_approval` and `awaiting_review` need a human. `queued` and `running` are
@@ -343,10 +344,11 @@ whole gate folder is the run's and concurrent runs never share one.
 
 From gate 0.9.0 the check rewrites, not only checks: it writes every published count
 from its truth and cell key, nulls every figure below the floor of 10 (a truth, a
-support, a group, a model's true N less its rank, or a cluster count) with what rests
-on it, recording each suppression in the receipt, and rounds every non-null `double`
-statistic. Value rules suppress and pass; only structural rules refuse. There is one
-count method, so every policy has a cell key, and a small cell never refuses a run.
+support, a group, a model's true N less its rank, or a cluster count, which is also
+suppressed where it would give N) with what rests on it, recording each suppression in
+the receipt, and rounds every non-null `double` statistic. Value rules suppress and
+pass; only structural rules refuse. There is one count method, so every policy has a
+cell key, and a small cell never refuses a run.
 
 - **The schema and policy files come from the server config,** never from the commit.
   Before the job starts the runner checks each against `runner.toml`'s `[gate]`: the
@@ -745,19 +747,19 @@ Open until answered on a real server; the design does not assume an answer.
     policy. Staging writes truths, keys and an optional `review_flag`, and the minimal
     set: no degrees of freedom, adjusted R², model F or standard p-values and intervals.
   - `research`: the mock run becomes `reg-run local`; the batch on a runner server
-    becomes push to `agent/<name>`, `reg-run submit`, `reg-run wait`; results arrive in
-    `results/<run>/`, git-ignored, and the runner's approval records replace
+    becomes push to `agent/<name>`, `reg-run submit`, `reg-run wait`; results arrive
+    in `results/<run>/`, git-ignored, and the runner's approval records replace
     `src/approved.txt` as the baseline. A `code_error` is debugged on mock data or from
     a human's note. A `gate_refused:*` other than `setup` is the pipeline's bug, which
-    the mock run shows too, never a cell size; `gate_refused:setup` is a human's to look
-    at. A null in an approved package that the receipt records is "suppressed by the
-    gate", the pipeline's own nulls "not applicable". Standard p-values, intervals,
-    degrees of freedom, adjusted R² and model F are derived after install by the skill's
-    reporting helper, from the perturbed N and labelled so, and a clustered model's
-    few-cluster t reference from its published `clusters`. The skill says what the
-    agent may do (push, submit, read codes and notes, fetch released packages) and
-    must never do (ask for logs, error text, screenshots or unapproved output, or
-    drive a browser to the review UI).
+    the mock run shows too (a backstop finding on a real value aside), never a cell
+    size; `gate_refused:setup` is a human's to look at. A null in an approved package
+    that the receipt records is "suppressed by the gate", the pipeline's own nulls
+    "not applicable". Standard p-values, intervals, degrees of freedom, adjusted R²
+    and model F are derived after install by the skill's reporting helper, from the
+    perturbed N and labelled so, and a clustered model's few-cluster t reference from
+    its published `clusters`. The skill says what the agent may do (push, submit, read
+    codes and notes, fetch released packages) and must never do (ask for logs, error
+    text, screenshots or unapproved output, or drive a browser to the review UI).
   - Its "Other servers" text (rsync, the gate's server mode) is replaced by the runner.
   - The template's `AGENTS.md` gets a runner section beside the MONA one.
   - MONA's flow is unchanged, but its skill and template text takes the same gate
