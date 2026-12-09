@@ -202,6 +202,8 @@ pub fn wait(id: u64) -> Result<Waited, String> {
     // Held only while the run is in progress: the first answer, and one on a run
     // that needs a human or is final, come at once.
     let mut hold = 0;
+    // Since the first `approved` answer: downloads that keep failing stop too.
+    let mut approved_at: Option<Instant> = None;
     loop {
         let status = match client.get(&format!("/runs/{id}?wait={hold}")) {
             Ok((200, body)) => body["status"]
@@ -220,12 +222,17 @@ pub fn wait(id: u64) -> Result<Waited, String> {
         answered = Instant::now();
         hold = HOLD;
         if status == Status::Approved {
+            let since = *approved_at.get_or_insert_with(Instant::now);
             match client.get_release(&format!("/runs/{id}/release")) {
                 Ok((200, Some(receipt), bytes)) => {
                     return Ok(install(&results, id, &bytes, &receipt)
                         .map_or_else(Waited::BadPackage, Waited::Installed));
                 }
+                Ok((200, None, _)) => {
+                    return Ok(Waited::BadPackage("no approved receipt SHA-256".into()));
+                }
                 Ok((500, ..)) => return Ok(Waited::BadPackage("package_mismatch".into())),
+                _ if since.elapsed() > NO_ANSWER => return Ok(Waited::NoAnswer),
                 _ => {
                     std::thread::sleep(RETRY);
                     continue;
@@ -268,7 +275,22 @@ fn install(results: &Path, id: u64, bytes: &[u8], receipt: &str) -> Result<PathB
     for (name, bytes) in &files {
         fs::write(fresh.join(name), bytes).map_err(io)?;
     }
-    fsx::remove(&target).map_err(io)?;
-    fs::rename(&fresh, &target).map_err(io)?;
+    // The old install moves aside until the new one is in place, and comes back
+    // if it cannot be: there is never a moment with neither.
+    let old = results.join(format!(".{id}.old-{}", std::process::id()));
+    let had_old = target.exists();
+    if had_old {
+        fs::rename(&target, &old).map_err(io)?;
+    }
+    if let Err(e) = fs::rename(&fresh, &target) {
+        if had_old {
+            let _ = fs::rename(&old, &target);
+        }
+        let _ = fsx::remove(&fresh);
+        return Err(io(e));
+    }
+    if had_old {
+        fsx::remove(&old).map_err(io)?;
+    }
     Ok(target)
 }

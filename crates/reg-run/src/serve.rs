@@ -15,6 +15,7 @@ use std::time::Duration;
 use axum::Router;
 use axum::body::{Body, Bytes};
 use axum::extract::connect_info::Connected;
+use axum::extract::rejection::PathRejection;
 use axum::extract::{ConnectInfo, DefaultBodyLimit, Form, Path as UrlPath, Query, Request, State};
 use axum::http::{HeaderMap, Method, StatusCode, header};
 use axum::middleware::{self, Next};
@@ -304,18 +305,18 @@ async fn submit(
 
 /// A run id from the path: anything else is no such run, a fixed code (axum's
 /// own rejection would be text).
-fn run_id(text: &str) -> Option<u64> {
-    text.parse().ok()
+fn run_id(path: Result<UrlPath<String>, PathRejection>) -> Option<u64> {
+    path.ok()?.0.parse().ok()
 }
 
 /// A run's status, held up to `wait` seconds and answered as soon as it changes
 /// (`simplify:` polled every [`POLL`]; a notification if many agents wait).
 async fn run_status(
     State(app): State<App>,
-    UrlPath(id): UrlPath<String>,
+    id: Result<UrlPath<String>, PathRejection>,
     Query(query): Query<HashMap<String, String>>,
 ) -> Response {
-    let Some(id) = run_id(&id) else {
+    let Some(id) = run_id(id) else {
         return refuse(StatusCode::NOT_FOUND, "unknown_run");
     };
     let wait = match query.get("wait").map(|w| w.parse::<u64>()) {
@@ -340,18 +341,24 @@ async fn run_status(
 }
 
 /// A human's note on a failed or rejected run.
-async fn note(State(app): State<App>, UrlPath(id): UrlPath<String>) -> Response {
-    let Some(run) = run_id(&id).and_then(|id| app.engine.run(id)) else {
+async fn note(State(app): State<App>, id: Result<UrlPath<String>, PathRejection>) -> Response {
+    let Some(run) = run_id(id).and_then(|id| app.engine.run(id)) else {
         return refuse(StatusCode::NOT_FOUND, "unknown_run");
     };
     axum::Json(Note { note: run.note }).into_response()
 }
 
 /// The project's approved releases, in approval order.
-async fn releases(State(app): State<App>, UrlPath(project): UrlPath<String>) -> Response {
-    if !app.engine.config().projects.contains_key(&project) {
+async fn releases(
+    State(app): State<App>,
+    project: Result<UrlPath<String>, PathRejection>,
+) -> Response {
+    let Some(UrlPath(project)) = project
+        .ok()
+        .filter(|p| app.engine.config().projects.contains_key(&p.0))
+    else {
         return refuse(StatusCode::NOT_FOUND, "unknown_project");
-    }
+    };
     axum::Json(Releases {
         releases: app.engine.releases(&project),
     })
@@ -573,8 +580,8 @@ async fn reject(
 
 /// The package, only once approved: the bytes reviewed, checked against the
 /// approved receipt on the server first, with its SHA-256 in a header.
-async fn release(State(app): State<App>, UrlPath(id): UrlPath<String>) -> Response {
-    let Some(id) = run_id(&id) else {
+async fn release(State(app): State<App>, id: Result<UrlPath<String>, PathRejection>) -> Response {
+    let Some(id) = run_id(id) else {
         return refuse(StatusCode::NOT_FOUND, "unknown_run");
     };
     let engine = app.engine.clone();

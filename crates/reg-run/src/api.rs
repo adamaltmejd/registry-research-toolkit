@@ -7,6 +7,7 @@
 //! content. Errors are fixed codes, never text from a run.
 
 use serde::{Deserialize, Serialize};
+use utoipa::openapi::schema::{KnownFormat, SchemaFormat};
 use utoipa::openapi::{ObjectBuilder, RefOr, Schema, Type};
 use utoipa::{OpenApi, PartialSchema, ToSchema};
 
@@ -29,6 +30,20 @@ impl PartialSchema for Status {
 }
 
 impl ToSchema for Status {}
+
+/// The release package: the bytes of an uncompressed tar.
+pub struct Package;
+
+impl PartialSchema for Package {
+    fn schema() -> RefOr<Schema> {
+        ObjectBuilder::new()
+            .schema_type(Type::String)
+            .format(Some(SchemaFormat::KnownFormat(KnownFormat::Binary)))
+            .into()
+    }
+}
+
+impl ToSchema for Package {}
 
 /// `POST /runs`: a run of `job` at the commit `ref` (a branch name) points at.
 #[derive(Debug, Deserialize, ToSchema)]
@@ -128,7 +143,7 @@ fn run_status() {}
     path = "/runs/{id}/release",
     params(("id" = u64, Path, description = "The run")),
     responses(
-        (status = 200, content_type = "application/x-tar", body = Vec<u8>,
+        (status = 200, content_type = "application/x-tar", body = Package,
          headers(("Reg-Run-Receipt-Sha256" = String, description = "The approved receipt's SHA-256"))),
         (status = 404, body = Refusal, description = "`unknown_run`"),
         (status = 409, body = Refusal, description = "`not_approved`"),

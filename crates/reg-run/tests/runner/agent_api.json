@@ -9,6 +9,8 @@
     { "request": "GET /runs/1?wait=61", "status": 400, "answer": { "error": "bad_request" } },
     { "request": "GET /runs/99", "status": 404, "answer": { "error": "unknown_run" } },
     { "request": "GET /runs/one", "status": 404, "answer": { "error": "unknown_run" } },
+    { "request": "GET /runs/%FF", "status": 404, "answer": { "error": "unknown_run" } },
+    { "request": "GET /projects/%FF/releases", "status": 404, "answer": { "error": "unknown_project" } },
     { "request": "GET /runs/1/release", "status": 409, "answer": { "error": "not_approved" } },
     { "request": "GET /runs/1/note", "status": 200, "answer": { "note": null } },
     { "request": "GET /projects/p/releases", "status": 200, "answer": { "releases": [] } },
