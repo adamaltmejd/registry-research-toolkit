@@ -19,6 +19,10 @@
 //!   forwards (the human socket to 127.0.0.1:PORT, 7650 by default; the agent socket
 //!   to ADDRESS, 127.0.0.1:7651), the token kept in `~/.config/reg-run/<server>.token`,
 //!   and a notification when a run needs a human.
+//! - `packages <server> <project> <ref> [--port PORT]`: on the laptop, after `connect`
+//!   (the same PORT): installs the
+//!   environment of the commit's lockfile on the server (exit 0 built, 1 declined
+//!   or failed).
 //! - `supervise <step dir>` and `hook pre-receive`: internal.
 //!
 //! The config is `--config`, else `$REG_RUN_CONFIG`, else
@@ -38,6 +42,7 @@ const USAGE: &str = "usage:
   reg-run token [--config FILE]
   reg-run keys [--config FILE] new-epoch <project>
   reg-run connect <server> [--port PORT --agent ADDRESS]
+  reg-run packages <server> <project> <ref> [--port PORT]
   reg-run log [--config FILE] <run>
   reg-run submit <project> <ref> <job>
   reg-run wait <run>
@@ -73,6 +78,30 @@ fn main() -> ExitCode {
         ("serve", []) => done(reg_run::serve::serve(&config_path)),
         ("token", []) => done(token(&config_path)),
         ("keys", ["new-epoch", project]) => done(new_epoch(&config_path, project)),
+        ("packages", [server, project, branch, flags @ ..]) => {
+            let port = match flags {
+                [] => reg_run::connect::HUMAN_PORT,
+                ["--port", port] => match port.parse() {
+                    Ok(port) => port,
+                    Err(_) => return usage(),
+                },
+                _ => return usage(),
+            };
+            match reg_run::packages::packages(server, port, project, branch) {
+                Ok(Some(key)) => {
+                    println!("environment {key} is built");
+                    ExitCode::SUCCESS
+                }
+                Ok(None) => {
+                    println!("not installed");
+                    ExitCode::from(1)
+                }
+                Err(e) => {
+                    eprintln!("reg-run: {e}");
+                    ExitCode::from(1)
+                }
+            }
+        }
         ("connect", [server]) => done(reg_run::connect::connect(
             server,
             reg_run::connect::HUMAN_PORT,

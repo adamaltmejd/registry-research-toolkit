@@ -14,6 +14,7 @@ mod api;
 mod harness;
 mod keys;
 mod local;
+mod packages;
 mod release;
 mod serve;
 mod support;

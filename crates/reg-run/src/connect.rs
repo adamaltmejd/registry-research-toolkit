@@ -74,7 +74,7 @@ fn remote(server: &str) -> Result<Remote, String> {
 
 /// The laptop file that keeps a server's token: mode 0600, in a 0700 folder
 /// outside any folder the agent box mounts.
-fn token_file(server: &str) -> Result<PathBuf, String> {
+pub(crate) fn token_file(server: &str) -> Result<PathBuf, String> {
     if server.is_empty()
         || !server
             .bytes()

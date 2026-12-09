@@ -40,6 +40,8 @@ const MAX_GIT_BYTES: usize = 256 << 20;
 const COOKIE: &str = "reg_run_token";
 /// How often a held status request looks again.
 const POLL: Duration = Duration::from_millis(200);
+/// How long a hold request waits for the running runs to end.
+const HOLD_WAIT: Duration = Duration::from_secs(55);
 /// The approved receipt's SHA-256 on a release.
 const RECEIPT_HEADER: &str = "reg-run-receipt-sha256";
 
@@ -168,6 +170,11 @@ fn human_router(app: App) -> Router {
         .route("/runs/{id}/note", get(note).post(set_note))
         .route("/runs/{id}/note/edit", get(page_note))
         .route("/projects/{project}/releases", get(releases))
+        .route(
+            "/projects/{project}/environment",
+            get(environment).post(sync),
+        )
+        .route("/hold", post(hold).delete(release_hold))
         .route(
             "/git/{*path}",
             any(git).layer(DefaultBodyLimit::max(MAX_GIT_BYTES)),
@@ -817,6 +824,66 @@ async fn page_review(
     ([(header::CACHE_CONTROL, "no-store")], Html(page)).into_response()
 }
 
+#[derive(Deserialize)]
+struct EnvQuery {
+    #[serde(rename = "ref")]
+    branch: String,
+}
+
+/// What `reg-run packages` shows before a sync (human socket only).
+async fn environment(
+    State(app): State<App>,
+    UrlPath(project): UrlPath<String>,
+    Query(q): Query<EnvQuery>,
+) -> Response {
+    let engine = app.engine.clone();
+    match tokio::task::spawn_blocking(move || engine.environment(&project, &q.branch)).await {
+        Ok(Ok(info)) => axum::Json(info).into_response(),
+        Ok(Err(code)) => refuse(StatusCode::CONFLICT, code),
+        Err(_) => refuse(StatusCode::INTERNAL_SERVER_ERROR, "runner_error"),
+    }
+}
+
+/// Holds the queue for a package install and says whether nothing runs; held
+/// up to [`HOLD_WAIT`] for the running runs to end.
+async fn hold(State(app): State<App>) -> Response {
+    let deadline = tokio::time::Instant::now() + HOLD_WAIT;
+    let mut idle = app.engine.hold();
+    while !idle && tokio::time::Instant::now() < deadline {
+        tokio::time::sleep(POLL).await;
+        idle = app.engine.hold();
+    }
+    axum::Json(serde_json::json!({ "idle": idle })).into_response()
+}
+
+async fn release_hold(State(app): State<App>) -> Response {
+    app.engine.release_hold();
+    StatusCode::NO_CONTENT.into_response()
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct SyncRequest {
+    #[serde(rename = "ref")]
+    branch: String,
+    /// The proxy address the sync uses: the laptop's, behind `ssh -R`.
+    proxy: String,
+}
+
+/// Builds the environment while the queue is held.
+async fn sync(State(app): State<App>, UrlPath(project): UrlPath<String>, body: Bytes) -> Response {
+    let Ok(req) = serde_json::from_slice::<SyncRequest>(&body) else {
+        return refuse(StatusCode::BAD_REQUEST, "bad_request");
+    };
+    let engine = app.engine.clone();
+    match tokio::task::spawn_blocking(move || engine.sync(&project, &req.branch, &req.proxy)).await
+    {
+        Ok(Ok(key)) => axum::Json(serde_json::json!({ "key": key })).into_response(),
+        Ok(Err(code)) => refuse(StatusCode::CONFLICT, code),
+        Err(_) => refuse(StatusCode::INTERNAL_SERVER_ERROR, "runner_error"),
+    }
+}
+
 fn escape(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     for c in text.chars() {
@@ -886,7 +953,13 @@ async fn page_runs(State(app): State<App>) -> Response {
 /// for the hook. The project must be one the config names.
 async fn git(State(app): State<App>, UrlPath(path): UrlPath<String>, req: Request) -> Response {
     let project = path.split('/').next().and_then(|p| p.strip_suffix(".git"));
-    if !project.is_some_and(|p| app.engine.config().projects.contains_key(p)) {
+    // A git dependency's repository is a human's: agents never reach it.
+    let config = app.engine.config();
+    let known = |p: &str| {
+        config.projects.contains_key(p)
+            || (app.role == Role::Human && config.git_dependencies.contains_key(p))
+    };
+    if !project.is_some_and(known) {
         return refuse(StatusCode::NOT_FOUND, "unknown_project");
     }
     let (parts, body) = req.into_parts();

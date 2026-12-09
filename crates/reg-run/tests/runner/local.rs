@@ -75,6 +75,7 @@ fn local_runs_give_the_server_status() {
                             validate: case.validate.as_deref().unwrap_or("echo main"),
                             timeout: case.timeout.as_deref().unwrap_or("1m"),
                             schema_sha256: case.schema_sha256.as_deref(),
+                            lockfile: None,
                         },
                     );
                     let (code, status, stderr) = local(&dir);

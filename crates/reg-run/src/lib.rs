@@ -14,6 +14,7 @@ pub mod fsx;
 pub mod gate;
 pub mod local;
 pub mod package;
+pub mod packages;
 pub mod project;
 pub mod repo;
 pub mod serve;

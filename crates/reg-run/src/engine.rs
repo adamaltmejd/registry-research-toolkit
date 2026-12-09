@@ -9,7 +9,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::{Arc, Mutex, MutexGuard, RwLock};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use reg_core::sha256_hex;
 
@@ -22,9 +22,14 @@ use crate::project::{Job, RUNNER_TOML, RunnerToml, pinned};
 use crate::repo;
 use crate::status::Status;
 use crate::store::{Approval, GateRecord, Role, Run, Sealed, StepName, Store, Submitter, now};
+use crate::store::{ENV_RECORD, EnvRecord};
 
 /// How often the runner looks at its runs.
 pub const TICK: Duration = Duration::from_millis(200);
+/// How long a package install's hold lasts without renewal.
+const HOLD: Duration = Duration::from_mins(30);
+/// The sync's own time limit.
+const SYNC_TIMEOUT: Duration = Duration::from_hours(1);
 /// Gate runs a run may take; a lost one past this is the runner's error.
 const GATE_ATTEMPTS: u32 = 3;
 /// The branch whose cache seeds a new branch's.
@@ -46,6 +51,9 @@ pub struct Engine {
     runs: Mutex<BTreeMap<u64, Run>>,
     /// Supervisors this process started, reaped as they end.
     children: Mutex<Vec<Child>>,
+    /// Until when the queue is held for a package install: nothing starts while
+    /// the package tunnel is open.
+    held_until: Mutex<Option<Instant>>,
     /// Held for the life of the process: one runner per state folder.
     _owner: fs::File,
 }
@@ -67,6 +75,9 @@ impl Engine {
         for project in config.projects.keys() {
             repo::init(&store, project)?;
         }
+        for dep in config.git_dependencies.keys() {
+            repo::init_dependency(&store, dep)?;
+        }
         let runs = store.load_runs()?;
         Ok(Engine {
             store,
@@ -74,6 +85,7 @@ impl Engine {
             config: RwLock::new(Arc::new(config)),
             runs: Mutex::new(runs),
             children: Mutex::new(Vec::new()),
+            held_until: Mutex::new(None),
             _owner: owner,
         })
     }
@@ -106,6 +118,9 @@ impl Engine {
         }
         for project in config.projects.keys() {
             repo::init(&self.store, project).map_err(|e| e.to_string())?;
+        }
+        for dep in config.git_dependencies.keys() {
+            repo::init_dependency(&self.store, dep).map_err(|e| e.to_string())?;
         }
         *self
             .config
@@ -194,6 +209,8 @@ impl Engine {
                     run.memory = spec.memory;
                     if gate_files(&runner, server).is_err() {
                         Status::GateConfigMismatch
+                    } else if !self.env_ready(&config, project, &runner, &repo, commit) {
+                        Status::EnvMissing
                     } else if approve_first {
                         Status::AwaitingStartApproval
                     } else {
@@ -634,6 +651,193 @@ impl Engine {
         releases.into_iter().map(|(_, r)| r).collect()
     }
 
+    /// Whether the run's environment is built, or it needs none: a project the
+    /// server config gives no environment runs without one.
+    fn env_ready(
+        &self,
+        config: &Config,
+        project: &str,
+        runner: &RunnerToml,
+        repo: &Path,
+        commit: &str,
+    ) -> bool {
+        match env_key(config, project, runner, repo, commit) {
+            Ok(None) => true,
+            Ok(Some((key, _))) => self.store.env_ready(&key),
+            Err(()) => false,
+        }
+    }
+
+    /// The library variable and path a run's job gets, if its project has an
+    /// environment.
+    fn library(
+        &self,
+        config: &Config,
+        project: &str,
+        runner: &RunnerToml,
+        repo: &Path,
+        run: &Run,
+    ) -> Option<(String, PathBuf)> {
+        let env = config.projects.get(project)?.environment.as_ref()?;
+        let commit = run.commit.as_deref()?;
+        let (key, _) = env_key(config, project, runner, repo, commit).ok()??;
+        let path = self.store.env_dir(&key).join("project").join(&env.library);
+        Some((env.library_var.clone(), path))
+    }
+
+    fn held(&self) -> bool {
+        locked(&self.held_until).is_some_and(|until| Instant::now() < until)
+    }
+
+    /// Holds the queue for a package install ([`HOLD`] from now, renewed by each
+    /// call) and says whether nothing runs: the install may begin once it does.
+    pub fn hold(&self) -> bool {
+        *locked(&self.held_until) = Some(Instant::now() + HOLD);
+        !locked(&self.runs)
+            .values()
+            .any(|r| r.status == Status::Running)
+    }
+
+    /// Releases the queue.
+    pub fn release_hold(&self) {
+        *locked(&self.held_until) = None;
+    }
+
+    /// What `reg-run packages` shows before a sync: the environment's key and
+    /// whether it is built, the commit's lockfile, the project's last built
+    /// lockfile, and the hosts the sync may reach.
+    ///
+    /// # Errors
+    /// A fixed code.
+    pub fn environment(&self, project: &str, branch: &str) -> Result<EnvInfo, &'static str> {
+        let config = self.config();
+        let env = config
+            .projects
+            .get(project)
+            .ok_or("unknown_project")?
+            .environment
+            .as_ref()
+            .ok_or("no_environment")?;
+        let repo = self.store.repo(project);
+        let commit = repo::resolve(&repo, branch).ok_or("ref_not_found")?;
+        let runner = runner_toml(&repo, &commit).ok_or("job_not_found")?;
+        let (key, lockfile) = env_key(&config, project, &runner, &repo, &commit)
+            .ok()
+            .flatten()
+            .ok_or("env_missing")?;
+        Ok(EnvInfo {
+            ready: self.store.env_ready(&key),
+            key,
+            commit,
+            lockfile: String::from_utf8_lossy(&lockfile).into_owned(),
+            previous: self.store.last_env(project).map(|r| r.lockfile),
+            hosts: env.hosts.clone(),
+        })
+    }
+
+    /// Builds the environment of `branch`'s commit (DESIGN.md, "Package installs",
+    /// 3): the sync command in a fresh snapshot, with `proxy` as its only way out
+    /// and each git dependency read from the runner's own repository. Only while
+    /// the queue is held and nothing runs. The environment is made read-only and
+    /// takes its place by a rename; its record is written last.
+    ///
+    /// # Errors
+    /// A fixed code; the sync's own output is in `<state>/envs/<key>.log`.
+    pub fn sync(&self, project: &str, branch: &str, proxy: &str) -> Result<String, &'static str> {
+        if !self.held() || !self.hold() {
+            return Err("not_held");
+        }
+        // Held for the whole sync, and released after it, also on a failure.
+        *locked(&self.held_until) = Some(Instant::now() + SYNC_TIMEOUT + HOLD);
+        let result = self.build_env(project, branch, proxy);
+        self.release_hold();
+        result
+    }
+
+    fn build_env(&self, project: &str, branch: &str, proxy: &str) -> Result<String, &'static str> {
+        let info = self.environment(project, branch)?;
+        if info.ready {
+            return Ok(info.key);
+        }
+        let config = self.config();
+        let env = config
+            .projects
+            .get(project)
+            .and_then(|p| p.environment.as_ref())
+            .ok_or("no_environment")?;
+        let envs = self.store.root.join("envs");
+        let tmp = envs.join(format!(".{}.tmp-{}", info.key, std::process::id()));
+        let log = envs.join(format!("{}.log", info.key));
+        let built = (|| -> io::Result<bool> {
+            fsx::remove(&tmp)?;
+            fs::create_dir_all(tmp.join("project"))?;
+            fs::create_dir_all(tmp.join("home"))?;
+            repo::archive(
+                &self.store.repo(project),
+                &info.commit,
+                &tmp.join("project"),
+            )?;
+            let mut vars = vec![
+                ("PATH".to_owned(), config.path.clone()),
+                ("HOME".to_owned(), utf8(&tmp.join("home"))?),
+            ];
+            for name in ["HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy"] {
+                vars.push((name.to_owned(), proxy.to_owned()));
+            }
+            // Per command, never global: each dependency's URL reads the runner's
+            // own repository.
+            vars.push((
+                "GIT_CONFIG_COUNT".to_owned(),
+                config.git_dependencies.len().to_string(),
+            ));
+            for (i, (name, dep)) in config.git_dependencies.iter().enumerate() {
+                let local = utf8(&self.store.repo(name))?;
+                vars.push((
+                    format!("GIT_CONFIG_KEY_{i}"),
+                    format!("url.{local}.insteadOf"),
+                ));
+                vars.push((format!("GIT_CONFIG_VALUE_{i}"), dep.url.clone()));
+            }
+            vars.extend(std::env::vars().filter(|(k, _)| k == "LANG" || k.starts_with("LC_")));
+            let step = Step {
+                argv: env.sync.clone(),
+                cwd: tmp.join("project"),
+                base_env: BaseEnv::Empty,
+                env: vars,
+                timeout: SYNC_TIMEOUT,
+                stdout: Some(log.clone()),
+                stderr: Some(log.clone()),
+            };
+            if backend::supervise(&step, &|| false, &mut |_| {})? != (End::Exited { code: 0 }) {
+                return Ok(false);
+            }
+            fsx::read_only(&tmp.join("project"))?;
+            let record = EnvRecord {
+                key: info.key.clone(),
+                project: project.to_owned(),
+                commit: info.commit.clone(),
+                lockfile: info.lockfile.clone(),
+                lockfile_sha256: sha256_hex(info.lockfile.as_bytes()),
+                at: now(),
+            };
+            fs::write(
+                tmp.join(ENV_RECORD),
+                serde_json::to_vec_pretty(&record).map_err(io::Error::other)?,
+            )?;
+            fs::rename(&tmp, self.store.env_dir(&info.key))?;
+            Ok(true)
+        })();
+        let _ = fsx::remove(&tmp);
+        match built {
+            Ok(true) => Ok(info.key),
+            Ok(false) => Err("sync_failed"),
+            Err(e) => {
+                eprintln!("reg-run: {project}: the environment: {e}");
+                Err("runner_error")
+            }
+        }
+    }
+
     /// Runs the engine forever, one [`Engine::tick`] per [`TICK`].
     pub fn run_forever(&self) -> ! {
         loop {
@@ -665,7 +869,11 @@ impl Engine {
         let mut cpus: u32 = running().map(|r| r.cpus).sum();
         let mut memory: u64 = running().map(|r| r.memory).sum();
         let mut busy: BTreeSet<String> = running().map(|r| r.project.clone()).collect();
-        for run in runs.values_mut().filter(|r| r.status == Status::Queued) {
+        let held = self.held();
+        for run in runs
+            .values_mut()
+            .filter(|r| r.status == Status::Queued && !held)
+        {
             if busy.contains(&run.project) {
                 continue;
             }
@@ -798,6 +1006,9 @@ impl Engine {
         let Ok((schema, policy)) = gate_files(&runner, server) else {
             return Self::finish(run, Status::GateConfigMismatch);
         };
+        if !self.env_ready(config, &run.project, &runner, &repo, &commit) {
+            return Self::finish(run, Status::EnvMissing);
+        }
         let dir = self.store.run_dir(run.id);
         run.gate = Some(GateRecord {
             version: config.gate.version.clone(),
@@ -900,6 +1111,9 @@ impl Engine {
                     utf8(&self.store.keys(&run.project))?,
                 ),
             ]);
+            if let Some((var, library)) = self.library(config, &run.project, &runner, &repo, run) {
+                env.push((var, utf8(&library)?));
+            }
             // An armed new epoch goes to this run alone: disarmed once it has started.
             if new_epoch {
                 env.push(("REGMETA_NEW_EPOCH".to_owned(), "1".to_owned()));
@@ -1054,6 +1268,50 @@ pub struct Release {
     pub job: String,
     pub commit: String,
     pub receipt_sha256: String,
+}
+
+/// An environment as `reg-run packages` sees it ([`Engine::environment`]).
+#[derive(Debug, serde::Serialize)]
+pub struct EnvInfo {
+    pub key: String,
+    pub ready: bool,
+    pub commit: String,
+    pub lockfile: String,
+    pub previous: Option<String>,
+    pub hosts: Vec<String>,
+}
+
+/// The environment's key for a commit (DESIGN.md, "Projects declare environment
+/// and jobs"): the platform, the toolchain, the sync command, the library path
+/// and the lockfile's SHA-256, with the lockfile's bytes. `Ok(None)` when the
+/// server gives the project no environment; `Err` when it does and the commit
+/// names no readable lockfile.
+fn env_key(
+    config: &Config,
+    project: &str,
+    runner: &RunnerToml,
+    repo: &Path,
+    commit: &str,
+) -> Result<Option<(String, Vec<u8>)>, ()> {
+    let Some(env) = config
+        .projects
+        .get(project)
+        .and_then(|p| p.environment.as_ref())
+    else {
+        return Ok(None);
+    };
+    let lockfile = runner.environment.as_ref().ok_or(())?;
+    let bytes = repo::show(repo, commit, &lockfile.lockfile).ok_or(())?;
+    let material = [
+        std::env::consts::OS.to_owned(),
+        std::env::consts::ARCH.to_owned(),
+        env.toolchain.clone(),
+        env.sync.join("\u{1f}"),
+        env.library.clone(),
+        sha256_hex(&bytes),
+    ]
+    .join("\0");
+    Ok(Some((sha256_hex(material), bytes)))
 }
 
 /// What the start-approval page shows ([`Engine::start_review`]).

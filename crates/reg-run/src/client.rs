@@ -51,6 +51,18 @@ impl Client {
     /// # Errors
     /// When a token would go to an address that is not loopback `http`.
     pub fn new(url: &str, token: Option<String>) -> Result<Client, String> {
+        Client::with_timeout(url, token, Duration::from_secs(120))
+    }
+
+    /// [`Client::new`] with its own time limit per request.
+    ///
+    /// # Errors
+    /// When a token would go to an address that is not loopback `http`.
+    pub fn with_timeout(
+        url: &str,
+        token: Option<String>,
+        timeout: Duration,
+    ) -> Result<Client, String> {
         // The token goes only to a loopback forward, in the clear over HTTP.
         let loopback = url.parse::<ureq::http::Uri>().is_ok_and(|u| {
             u.scheme_str() == Some("http")
@@ -66,7 +78,7 @@ impl Client {
             .max_redirects(0)
             // A loopback forward, never a proxy from the environment.
             .proxy(None)
-            .timeout_global(Some(Duration::from_secs(120)))
+            .timeout_global(Some(timeout))
             .build()
             .into();
         Ok(Client {
@@ -120,6 +132,21 @@ impl Client {
             .read_to_vec()
             .map_err(unreachable)?;
         Ok((response.status().as_u16(), receipt, bytes))
+    }
+
+    /// `DELETE`: the status code.
+    ///
+    /// # Errors
+    /// When the runner cannot be reached.
+    pub fn delete(&self, path: &str) -> Result<u16, String> {
+        let mut request = self.agent.delete(format!("{}{path}", self.url));
+        if let Some(token) = &self.token {
+            request = request.header("authorization", format!("Bearer {token}"));
+        }
+        let response = request
+            .call()
+            .map_err(|e| format!("the runner at {}: {e}", self.url))?;
+        Ok(response.status().as_u16())
     }
 
     fn request(&self, path: &str) -> ureq::RequestBuilder<ureq::typestate::WithoutBody> {

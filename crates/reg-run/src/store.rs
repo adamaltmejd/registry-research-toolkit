@@ -12,6 +12,7 @@
 //! <state>/runs/<id>/run.json    a run's record, beside its folders
 //! <state>/caches/<project>/<job>/<branch>/
 //! <state>/keys/<project>/keys/cell_keys.csv
+//! <state>/envs/<key>/                built environments: `env.json`, the synced `project/`
 //! ```
 
 use std::collections::BTreeMap;
@@ -163,7 +164,9 @@ impl Store {
         let mut private = fs::DirBuilder::new();
         private.recursive(true).mode(0o700);
         private.create(root)?;
-        for dir in ["sockets", "repos", "hooks", "runs", "caches", "keys"] {
+        for dir in [
+            "sockets", "repos", "hooks", "runs", "caches", "keys", "envs",
+        ] {
             private.create(root.join(dir))?;
         }
         Ok(Store {
@@ -386,4 +389,43 @@ impl Store {
         let line = text.lines().next()?.trim();
         (!line.is_empty() && line.chars().count() <= 64).then(|| line.to_owned())
     }
+
+    /// A built environment's folder.
+    #[must_use]
+    pub fn env_dir(&self, key: &str) -> PathBuf {
+        self.root.join("envs").join(key)
+    }
+
+    /// Whether the environment of `key` is built: its record is there, written
+    /// last.
+    #[must_use]
+    pub fn env_ready(&self, key: &str) -> bool {
+        self.env_dir(key).join(ENV_RECORD).is_file()
+    }
+
+    /// The most recent built environment of `project`, for the lockfile diff.
+    #[must_use]
+    pub fn last_env(&self, project: &str) -> Option<EnvRecord> {
+        fs::read_dir(self.root.join("envs"))
+            .ok()?
+            .flatten()
+            .filter_map(|e| fs::read(e.path().join(ENV_RECORD)).ok())
+            .filter_map(|b| serde_json::from_slice::<EnvRecord>(&b).ok())
+            .filter(|r| r.project == project)
+            .max_by_key(|r| r.at)
+    }
+}
+
+/// A built environment's record, `env.json` in its folder.
+pub const ENV_RECORD: &str = "env.json";
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct EnvRecord {
+    pub key: String,
+    pub project: String,
+    pub commit: String,
+    pub lockfile: String,
+    pub lockfile_sha256: String,
+    pub at: u64,
 }

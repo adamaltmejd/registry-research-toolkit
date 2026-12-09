@@ -17,6 +17,17 @@ pub const RUNNER_TOML: &str = "runner.toml";
 pub struct RunnerToml {
     pub gate: GateSpec,
     pub jobs: BTreeMap<String, Job>,
+    /// The project's environment, where the server builds one.
+    pub environment: Option<Environment>,
+}
+
+/// What the project's environment is built from: its lockfile, whose SHA-256 is
+/// part of the environment's key.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Environment {
+    /// The lockfile's path in the project, such as `rv.lock`.
+    pub lockfile: String,
 }
 
 /// The schema and policy the project expects; the files that count are the
@@ -68,6 +79,14 @@ impl RunnerToml {
             }
             if !is_sha256_hex(&pin.sha256) {
                 return Err(format!("gate.{what}.sha256 is not a lowercase SHA-256"));
+            }
+        }
+        if let Some(env) = &parsed.environment {
+            let plain = Path::new(&env.lockfile)
+                .components()
+                .all(|c| matches!(c, std::path::Component::Normal(_)));
+            if env.lockfile.is_empty() || !plain {
+                return Err("environment.lockfile must be a path inside the project".into());
             }
         }
         for (name, job) in &parsed.jobs {
