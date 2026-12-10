@@ -405,15 +405,16 @@ public.
 **Binaries.** The `binaries` job uploads `reg-meta-<target>` for
 `x86_64-unknown-linux-gnu`, `reg-build-<target>` for that and `aarch64-apple-darwin`,
 `reg-export-gate-<gate version>-<target>` for both and `aarch64-unknown-linux-gnu`,
-`reg-mock-<target>` for those three and `x86_64-pc-windows-msvc` (`.exe`), and from the
-Linux leg the SPA bundle `reg-webapp-spa-X.Y.Z.tar.zst`: ten binaries and the bundle, with no checksum files
+`reg-mock-<target>` for those three and `x86_64-pc-windows-msvc` (`.exe`), `reg-run-<target>`
+for the same three as the gate, and from the Linux leg the SPA bundle
+`reg-webapp-spa-X.Y.Z.tar.zst`: thirteen binaries and the bundle, with no checksum files
 (consumers check GitHub's per-asset digest; crates/DESIGN.md, "Distribution"). A
 steward repository downloads `reg-build`, `reg-meta` and the SPA bundle at its pinned
-tag; the MONA runner `extract.R` is read from the source at the tag. Confirm all eleven:
+tag; the MONA runner `extract.R` is read from the source at the tag. Confirm all fourteen:
 
 ```sh
 gh release view reg_meta/vX.Y.Z --json assets --jq '.assets[].name' |
-  grep -E '^reg-(meta|build|export-gate|mock|webapp-spa)-'
+  grep -E '^reg-(meta|build|export-gate|mock|run|webapp-spa)-'
 ```
 
 If one failed, fix the cause on main and upload by hand from the release commit, on
