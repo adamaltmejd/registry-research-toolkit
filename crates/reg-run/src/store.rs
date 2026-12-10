@@ -10,7 +10,7 @@
 //! <state>/repos/<project>.git   one bare repository per project
 //! <state>/hooks/                the repositories' hooks (`core.hooksPath`)
 //! <state>/runs/<id>/run.json    a run's record, beside its folders
-//! <state>/caches/<project>/<job>/<branch>/
+//! <state>/caches/<project>/<cache>/<branch>/
 //! <state>/keys/<project>/keys/cell_keys.csv
 //! <state>/envs/<key>/                built environments: `env.json`, the synced `project/`
 //! ```
@@ -135,6 +135,9 @@ pub struct Run {
     pub key_epoch: Option<String>,
     /// The library variable and path the job gets, fixed when the run starts.
     pub library: Option<(String, String)>,
+    /// The cache the job uses (`runner.toml`'s `cache`, else the job's name), fixed
+    /// when the run starts.
+    pub cache: Option<String>,
 }
 
 impl Run {
@@ -224,12 +227,16 @@ impl Store {
         self.root.join("runs").join(id.to_string())
     }
 
-    /// The cache of (project, job, branch); a branch name is spelled with every
+    /// The cache of (project, cache name, branch); a branch name is spelled with every
     /// byte but `[A-Za-z0-9._-]` as `%XX`, so it is one folder.
     #[must_use]
-    pub fn cache(&self, project: &str, job: &str, branch: &str) -> PathBuf {
+    pub fn cache(&self, project: &str, cache: &str, branch: &str) -> PathBuf {
         let name = crate::fsx::percent_encode(branch);
-        self.root.join("caches").join(project).join(job).join(name)
+        self.root
+            .join("caches")
+            .join(project)
+            .join(cache)
+            .join(name)
     }
 
     /// The project's cell-key file, `$REGMETA_KEYS`, in the template's layout

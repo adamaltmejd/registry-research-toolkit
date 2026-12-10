@@ -113,7 +113,8 @@ struct Files<'a> {
     policy: &'a Path,
 }
 
-/// Snapshot, `validate`, the job, the gate: the status at the first that fails.
+/// Snapshot, `validate` if the job has one, the job, the gate: the status at the
+/// first that fails.
 fn steps(f: &Files<'_>, job: &Job, cancel: &Arc<AtomicBool>) -> io::Result<Status> {
     let source = f.scratch.join("source");
     let (tmp, staging, cache) = (
@@ -128,19 +129,21 @@ fn steps(f: &Files<'_>, job: &Job, cancel: &Arc<AtomicBool>) -> io::Result<Statu
     snapshot(f.root, &source)?;
     let cancelled = || cancel.load(Ordering::Relaxed);
     let tmp_env = ("TMPDIR".to_owned(), fsx::utf8(&tmp)?);
-    let validate = Step {
-        argv: Step::shell(&job.validate),
-        cwd: source.clone(),
-        base_env: BaseEnv::Caller,
-        env: vec![tmp_env.clone()],
-        timeout: job.timeout,
-        stdout: Some(f.scratch.join("steps.txt")),
-        stderr: None,
-    };
-    match supervise(&validate, &cancelled, &mut |_| {})? {
-        End::Exited { code: 0 } => {}
-        End::Cancelled => return Ok(Status::Cancelled),
-        _ => return Ok(Status::PipelineInvalid),
+    if let Some(validate) = &job.validate {
+        let validate = Step {
+            argv: Step::shell(validate),
+            cwd: source.clone(),
+            base_env: BaseEnv::Caller,
+            env: vec![tmp_env.clone()],
+            timeout: job.timeout,
+            stdout: Some(f.scratch.join("steps.txt")),
+            stderr: None,
+        };
+        match supervise(&validate, &cancelled, &mut |_| {})? {
+            End::Exited { code: 0 } => {}
+            End::Cancelled => return Ok(Status::Cancelled),
+            _ => return Ok(Status::PipelineInvalid),
+        }
     }
     let var = |k: &str, v: &Path| Ok::<_, io::Error>((k.to_owned(), fsx::utf8(v)?));
     let run = Step {

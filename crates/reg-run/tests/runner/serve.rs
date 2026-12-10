@@ -91,6 +91,47 @@ touch "$busy"; sleep 1; rm "$busy"; cp fixture/*.parquet "$REGMETA_OUTPUT"/"#,
     assert_eq!(server.settle(second).last().unwrap(), "awaiting_review");
 }
 
+/// A check job naming the pipeline's cache and declaring no `validate`: it finds
+/// the file the pipeline left in the cache and goes straight to its job. Fails if
+/// the cache is keyed by job rather than cache name (the check exits 7,
+/// `code_error`), or if `validate` is required again (`job_not_found`).
+#[test]
+fn a_check_job_shares_the_pipelines_cache_without_validate() {
+    let server = Server::start();
+    let dir = server.root.join("project");
+    crate::support::project(
+        &dir,
+        &Job {
+            run: r#"touch "$REGMETA_CACHE/built"; cp fixture/*.parquet "$REGMETA_OUTPUT"/"#,
+            ..Job::default()
+        },
+    );
+    let mut toml = fs::read_to_string(dir.join("runner.toml")).unwrap();
+    toml.push_str(
+        r#"
+[jobs.check]
+run = 'test -e "$REGMETA_CACHE/built" || exit 7; cp fixture/*.parquet "$REGMETA_OUTPUT"/'
+cache = "main"
+cpus = 1
+memory = "1G"
+timeout = "1m"
+"#,
+    );
+    fs::write(dir.join("runner.toml"), toml).unwrap();
+    git(&dir, &["commit", "-q", "-am", "check job"]);
+    server.push(&dir, "main");
+    let main = server.submit("p", "main").1["id"].as_u64().unwrap();
+    assert_eq!(server.settle(main).last().unwrap(), "awaiting_review");
+    let body = serde_json::json!({ "project": "p", "ref": "main", "job": "check" });
+    let check = server.api("POST", "/runs", &body.to_string()).1["id"]
+        .as_u64()
+        .unwrap();
+    assert_eq!(
+        server.settle(check),
+        ["queued", "running", "awaiting_review"]
+    );
+}
+
 /// Fails if cancelling a running run does not stop its job.
 #[test]
 fn cancel_stops_a_running_job() {

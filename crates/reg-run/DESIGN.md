@@ -171,7 +171,17 @@ validate = "Rscript -e 'cat(targets::tar_manifest()$name, sep = \"\\n\")'"
 cpus = 8
 memory = "64G"
 timeout = "12h"
+
+[jobs.check-dates]
+run = "Rscript -e 'targets::tar_make(names = check_dates)'"
+cache = "pipeline"
+cpus = 2
+memory = "16G"
+timeout = "1h"
 ```
+
+`check-dates` is a quick check: it shares `pipeline`'s cache, so it reuses the targets
+the pipeline built and builds only what it needs. It has no `validate`.
 
 Agents write `runner.toml`, so nothing in it grants anything. What grants lives only in
 the server config: hints, start approval, reviewers, budgets, data paths and the gate
@@ -197,13 +207,17 @@ checks it against the server's files ("The gate").
   (`clusters`), which the gate suppresses below the floor or where it would give N. It
   may also write a `review_flag` column, one closed code per row, for the reviewer
   ("Review").
-- `$REGMETA_CACHE`: a persistent, opaque cache for each (project, job, branch). Reusable
-  file targets go here, never in staging.
+- `$REGMETA_CACHE`: a persistent, opaque cache for each (project, cache name, branch).
+  A job's `cache` (a slug) names it; without one the cache name is the job's own. Jobs
+  naming the same cache share it (maintainer, 2026-12-10). Reusable file targets go
+  here, never in staging.
 - `$REGMETA_KEYS`: the project's cell-key store ("Cell keys").
 - **Exit status:** non-zero is `code_error`.
-- **`validate`** runs before the job, in the snapshot, with `REGMETA_DATA` unset and no
-  output, cache or keys. Non-zero is `pipeline_invalid`. On success its stdout is the
-  job's step list, one name per line, which the runner stores.
+- **`validate`** (optional, maintainer 2026-12-10) runs before the job, in the snapshot,
+  with `REGMETA_DATA` unset and no output, cache or keys. Non-zero is `pipeline_invalid`.
+  On success its stdout is the job's step list, one name per line, which the runner
+  stores. A job without `validate` goes straight to its job: no dry run, no step list,
+  never `pipeline_invalid`, and a hint can never name a step for it.
 - **Hint file (optional):** names one step. Passed to the agent only if the server config
   enables hints for the project and the name is in the stored step list; nothing else in
   the file is read. After the trial; where the job writes it is settled then.
@@ -214,13 +228,16 @@ declare their own commands.
 
 ## Caches, keys, upstream data
 
-**Caches.** One per (project, job, branch). Caches can hold person-level intermediates
-and never leave the server. Runs that share a cache are serialized.
+**Caches.** One per (project, cache name, branch); the cache name is the job's `cache`,
+else its own name, and the run records it when it starts. Caches can hold person-level
+intermediates and never leave the server. Runs that share a cache are serialized: in v1
+every real run of a project is ("Cell keys"), so jobs sharing a cache never overlap.
 
 - For the trial a new branch starts empty, or from a copy-on-write clone of main's
-  cache taken under main's lock (`cp --reflink=always` on Linux, `cp -c` on APFS); if
-  the filesystem cannot clone, it starts empty. Never hard links: `targets` appends to
-  its metadata in place, and a hard-linked copy would silently corrupt main's cache.
+  cache of the same name taken under main's lock (`cp --reflink=always` on Linux,
+  `cp -c` on APFS); if the filesystem cannot clone, it starts empty. Never hard links:
+  `targets` appends to its metadata in place, and a hard-linked copy would silently
+  corrupt main's cache.
   `always` rather than `auto` because `auto` falls back to a full copy, which is
   correct but can be large.
 - Later: main adopts the cache of a branch merged at exactly the commit it last ran.
@@ -301,7 +318,8 @@ macOS and would still need a wrapper.
    agent's code running on the server.
 3. **Queue.** `queued` until the scheduler starts it. The gate pins are checked again
    (the server config may have been reloaded).
-4. **Snapshot and validate.** `git archive`, read-only; `validate` (`pipeline_invalid`).
+4. **Snapshot and validate.** `git archive`, read-only; `validate` if the job has one
+   (`pipeline_invalid`).
 5. **Job.** `running`. Ends `code_error`, `timeout`, `out_of_memory` (container only) or
    `cancelled` (a human, at any point before here too).
 6. **Gate.** After the job and all its processes have exited ("The gate").
@@ -592,9 +610,9 @@ suppression record, by which the research skill reports the gate's nulls as supp
 - it refuses to start without `.regmeta/mock-data/`, pointing to the `mock-data` skill;
 - it runs on a read-only copy of the files git would commit (tracked and untracked, not
   ignored), so a job that writes into its own source fails here as on the server;
-- `validate` with no data, then the job with `REGMETA_DATA=.regmeta/mock-data`,
-  `REGMETA_MOCK=1`, temporary staging and cache folders, and the mock keys in
-  `.regmeta/keys/`;
+- `validate` with no data if the job has one, then the job with
+  `REGMETA_DATA=.regmeta/mock-data`, `REGMETA_MOCK=1`, temporary staging and cache
+  folders, and the mock keys in `.regmeta/keys/`;
 - then the gate: `reg-export-gate` from `PATH`, with the project's pinned copies of the
   schema and policy at `src/<name>.schema.json` and `src/<name>.policy.json` (the names
   `[gate]` gives), each checked against `[gate]` as the server checks its own files;
