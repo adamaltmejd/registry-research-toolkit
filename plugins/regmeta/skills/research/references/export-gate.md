@@ -7,23 +7,23 @@ is the `reg_export_gate/` folder of the toolkit repository
 and the design in `DESIGN.md`. There is one copy of the check, there; a project holds a
 pinned copy of its bytes and never a variant.
 
-**Pinned version: `EXPORT_GATE_VERSION <- "0.8.0"`.** Take `export_gate.R` from the
-`reg_meta` tag the project's `reg_meta_version` names (0.8.0 is in `reg_meta`
-`v0.99.0` and later):
+**Pinned version: `EXPORT_GATE_VERSION <- "0.9.0"`.** Take `export_gate.R` from the
+`reg_meta` tag the project's `reg_meta_version` names (0.9.0 is in `reg_meta`
+`v0.100.0` and later):
 `https://raw.githubusercontent.com/adamaltmejd/registry-research-toolkit/reg_meta/vX.Y.Z/reg_export_gate/export_gate.R`.
 Check the version line in the copy; its SHA-256 goes in `PINS` in `run.R`. In that release the
-file is `a8ad392e5f95e6ec2be7c2a4b62f1ebe4e2011bc1d362effb6a5234424215774`. The default
-`aggregates` schema, version 2, is
-`4e6e88b602200f7dbf7b7e9f3bffceebcbef5cbd2fdc7d4495b6ffcba28ffe86` and its policy (internal
-name `aggregates-min5`), version 2,
-`68ea2bdf238fd0d303ac2535982f63b9112b9960aa616edeae031e648d021204`, in `reg_meta`
-`v0.96.0` and later. A newer gate
+file is `e395be3dc691a55b73cb1743c0eced90fca988d3ed3b5f20e4573f2924acc044`. The default
+`aggregates` schema, version 3, is
+`4405395e6ce4d18f9f1eef56f5e63ca488c20aa4601b717388e047ce3d20f655` and its policy (internal
+name `aggregates-min10`), version 3,
+`9cb746d8f6f5ed2b8af3de98f2e9c99e4ecd06efa07a216bf477e39c230ebd7f`, in `reg_meta`
+`v0.100.0` and later. A newer gate
 version is a deliberate update of this pin, not something to pick up silently.
 
 The R file imitates the Rust gate (`crates/reg-export-gate`), which is the reference and
 can be ahead of it. A schema or policy that uses a field a gate predates is refused as
 `setup` (`schema_invalid`, `policy_invalid`), so on MONA use only pairs the R version
-accepts: 0.8.0 accepts everything the shipped schemas and policies use.
+accepts: 0.9.0 accepts everything the shipped schemas and policies use.
 
 ## What the project holds
 
