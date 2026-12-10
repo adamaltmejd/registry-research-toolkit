@@ -199,6 +199,7 @@ impl Engine {
             swept: false,
             key_epoch: None,
             library: None,
+            cache: None,
         };
         let status = match &commit {
             None => Status::RefNotFound,
@@ -1059,7 +1060,8 @@ impl Engine {
     }
 
     /// Queued to running: the gate pins again (the config may have been
-    /// reloaded), the snapshot, the run's folders, then `validate`.
+    /// reloaded), the snapshot, the run's folders, then `validate`, or the job
+    /// straight away when it has none.
     fn start(&self, run: &mut Run, config: &Config) {
         let repo = self.store.repo(&run.project);
         let commit = run.commit.clone().unwrap_or_default();
@@ -1079,6 +1081,7 @@ impl Engine {
             return Self::finish(run, Status::EnvMissing);
         }
         run.library = self.library(config, &run.project, &runner, &repo, &commit);
+        run.cache = Some(job.cache_name(&run.job).to_owned());
         let dir = self.store.run_dir(run.id);
         run.gate = Some(GateRecord {
             version: config.gate.version.clone(),
@@ -1086,12 +1089,14 @@ impl Engine {
             schema_sha256: sha256_hex(&schema),
             policy_sha256: sha256_hex(&policy),
         });
-        let step = (|| -> io::Result<Step> {
-            let source = dir.join("source");
+        let source = dir.join("source");
+        let prepared = (|| -> io::Result<()> {
             for sub in [
                 "source", "data", "home", "tmp", "staging", "validate", "pins",
             ] {
                 fsx::remove(&dir.join(sub))?;
+            }
+            for sub in ["source", "data", "home", "tmp", "staging", "pins"] {
                 fs::create_dir(dir.join(sub))?;
             }
             // The gate reads copies of the bytes that passed the pin check.
@@ -1105,8 +1110,18 @@ impl Engine {
             self.cache(run)?;
             let keys = self.store.keys(&run.project);
             fs::create_dir_all(keys.parent().expect("the keys folder"))?;
+            Ok(())
+        })();
+        if let Err(e) = prepared {
+            return Self::fail(run, "preparing the run", &e);
+        }
+        let Some(validate) = &job.validate else {
+            return self.start_job(run, config);
+        };
+        let step = (|| -> io::Result<Step> {
+            fs::create_dir(dir.join("validate"))?;
             Ok(Step {
-                argv: Step::shell(&job.validate),
+                argv: Step::shell(validate),
                 cwd: source,
                 base_env: BaseEnv::Empty,
                 env: base_env(config, &dir)?,
@@ -1118,17 +1133,22 @@ impl Engine {
         self.launch(run, StepName::Validate, &dir.join("validate"), step);
     }
 
-    /// The (project, job, branch) cache, made on first use: a new branch's starts
-    /// as a copy-on-write clone of main's, or empty if the filesystem cannot clone
-    /// (never a hard link: `targets` appends to its metadata in place). Main is
-    /// not running: real runs of a project are serialized.
+    /// The (project, cache name, branch) cache, made on first use: a new branch's
+    /// starts as a copy-on-write clone of main's cache of the same name, or empty if
+    /// the filesystem cannot clone (never a hard link: `targets` appends to its
+    /// metadata in place). Main is not running: real runs of a project are
+    /// serialized, and so are the jobs sharing a cache.
     fn cache(&self, run: &Run) -> io::Result<PathBuf> {
-        let cache = self.store.cache(&run.project, &run.job, &run.branch);
+        let name = run
+            .cache
+            .as_deref()
+            .ok_or_else(|| io::Error::other("the run has no cache name"))?;
+        let cache = self.store.cache(&run.project, name, &run.branch);
         if cache.exists() {
             return Ok(cache);
         }
-        fs::create_dir_all(cache.parent().expect("the job's caches"))?;
-        let main = self.store.cache(&run.project, &run.job, MAIN);
+        fs::create_dir_all(cache.parent().expect("the cache's branches"))?;
+        let main = self.store.cache(&run.project, name, MAIN);
         if run.branch != MAIN && main.is_dir() {
             let flag = if cfg!(target_os = "macos") {
                 "-c"

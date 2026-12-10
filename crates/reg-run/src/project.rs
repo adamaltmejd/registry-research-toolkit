@@ -52,14 +52,27 @@ pub struct Pin {
 pub struct Job {
     /// A shell command line, run by `/bin/sh -c` in the snapshot.
     pub run: String,
-    /// A shell command line printing the job's step names, one per line.
-    pub validate: String,
+    /// A shell command line printing the job's step names, one per line, run with no
+    /// data before the job. Without it the job starts straight away and has no step
+    /// list.
+    pub validate: Option<String>,
+    /// The cache the job uses, a slug; the job's own name when absent. Jobs naming
+    /// the same cache share it on each branch.
+    pub cache: Option<String>,
     /// Budget bookkeeping on the process backend, which has no hard limits.
     pub cpus: u32,
     #[serde(deserialize_with = "memory")]
     pub memory: u64,
     #[serde(deserialize_with = "timeout")]
     pub timeout: Duration,
+}
+
+impl Job {
+    /// The name of the cache job `name` uses: its `cache`, or its own name.
+    #[must_use]
+    pub fn cache_name<'a>(&'a self, name: &'a str) -> &'a str {
+        self.cache.as_deref().unwrap_or(name)
+    }
 }
 
 impl RunnerToml {
@@ -95,6 +108,11 @@ impl RunnerToml {
             }
             if job.cpus == 0 {
                 return Err(format!("jobs.{name}.cpus must be at least 1"));
+            }
+            if let Some(cache) = &job.cache
+                && !is_slug(cache)
+            {
+                return Err(format!("jobs.{name}.cache is not a slug: {cache:?}"));
             }
         }
         Ok(parsed)
