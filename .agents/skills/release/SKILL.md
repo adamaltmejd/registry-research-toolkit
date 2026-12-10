@@ -410,7 +410,11 @@ for the same three as the gate, and from the Linux leg the SPA bundle
 `reg-webapp-spa-X.Y.Z.tar.zst`: thirteen binaries and the bundle, with no checksum files
 (consumers check GitHub's per-asset digest; crates/DESIGN.md, "Distribution"). A
 steward repository downloads `reg-build`, `reg-meta` and the SPA bundle at its pinned
-tag; the MONA runner `extract.R` is read from the source at the tag. Confirm all fourteen:
+tag; the MONA runner `extract.R` is read from the source at the tag. A binary added to
+the job's matrix needs its own case in the job's smoke test in the same change: a binary
+without one fails its leg, the matrix cancels the others and the release ships no
+binaries (0.100.1). Test the job with `gh workflow run publish_reg_meta.yml --ref
+<branch>` before the release. Confirm all fourteen:
 
 ```sh
 gh release view reg_meta/vX.Y.Z --json assets --jq '.assets[].name' |
