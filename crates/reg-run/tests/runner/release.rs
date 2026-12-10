@@ -1,0 +1,210 @@
+//! Review, approval and release (DESIGN.md, "Sealing", "Review", "Release"): the
+//! one decisive behavior at the agent socket, and retention.
+
+use std::fs;
+use std::process::Command;
+use std::time::{Duration, Instant};
+
+use crate::harness::{Server, pushed};
+use crate::support::{Job, candidate, git, scratch};
+
+/// The agent socket serves no package before approval, and after it exactly the
+/// reviewed bytes: the files of the gate's own export for the run, the gate's own
+/// receipt among them, its SHA-256 in the header, and the same bytes on a second
+/// fetch. An approval naming another receipt is refused, and a sealed file changed
+/// after approval is never served. Fails if a package leaves before a human
+/// approves it, if its bytes are not the gate's or were changed, or if the
+/// package is not deterministic.
+#[test]
+fn release_is_the_reviewed_bytes_only_after_approval() {
+    let server = Server::start();
+    pushed(&server, &Job::default());
+    let id = server.submit("p", "main").1["id"].as_u64().unwrap();
+    assert_eq!(server.settle(id).last().unwrap(), "awaiting_review");
+    let release = format!("/runs/{id}/release");
+    let (code, _, body) = server.agent_get(&release);
+    assert_eq!(code, 409, "{}", String::from_utf8_lossy(&body));
+    // The oracle: the gate's own export and receipt for the run.
+    let export = server.run_dir(id).join("gate-1/export");
+    let receipt = reg_core::sha256_hex(fs::read(export.join("receipt.json")).unwrap());
+    let approve = |receipt: &str| {
+        let auth = format!("Authorization: Bearer {}", server.token);
+        let form = format!("receipt={receipt}");
+        let ctype = "Content-Type: application/x-www-form-urlencoded";
+        server
+            .request(
+                "POST",
+                &format!("/runs/{id}/approve"),
+                &[&auth, ctype],
+                &form,
+            )
+            .0
+    };
+    assert_eq!(
+        approve(&"0".repeat(64)),
+        409,
+        "a stale receipt was approved"
+    );
+    assert_eq!(approve(&receipt), 204);
+    let (code, headers, package) = server.agent_get(&release);
+    assert_eq!(code, 200);
+    assert!(
+        headers
+            .to_ascii_lowercase()
+            .contains(&format!("reg-run-receipt-sha256: {receipt}")),
+        "{headers}"
+    );
+    assert_eq!(
+        server.agent_get(&release).2,
+        package,
+        "a second fetch differs"
+    );
+    // Unpacked by the system's tar: exactly the export's files, byte for byte.
+    let out = scratch();
+    fs::write(out.join("package.tar"), &package).unwrap();
+    let unpacked = out.join("unpacked");
+    fs::create_dir(&unpacked).unwrap();
+    let tar = Command::new("tar")
+        .arg("-xf")
+        .arg(out.join("package.tar"))
+        .arg("-C")
+        .arg(&unpacked)
+        .status()
+        .unwrap();
+    assert!(tar.success());
+    let names = |dir: &std::path::Path| {
+        let mut n: Vec<_> = fs::read_dir(dir)
+            .unwrap()
+            .map(|e| e.unwrap().file_name())
+            .collect();
+        n.sort();
+        n
+    };
+    assert_eq!(names(&unpacked), names(&export));
+    for name in names(&export) {
+        assert_eq!(
+            fs::read(unpacked.join(&name)).unwrap(),
+            fs::read(export.join(&name)).unwrap()
+        );
+    }
+    let _ = fs::remove_dir_all(&out);
+    // A sealed file changed after approval: never served.
+    let sealed = server.run_dir(id).join("sealed");
+    let file = names(&sealed)
+        .into_iter()
+        .find(|n| n != "receipt.json")
+        .unwrap();
+    let path = sealed.join(file);
+    Command::new("chmod")
+        .arg("u+w")
+        .arg(&sealed)
+        .arg(&path)
+        .status()
+        .unwrap();
+    fs::write(&path, b"changed").unwrap();
+    assert_eq!(server.agent_get(&release).0, 500);
+}
+
+/// Fails if an export left awaiting review past the retention window does not
+/// expire, or keeps its working folders.
+#[test]
+fn an_unreviewed_export_expires() {
+    let server = Server::start_with(0);
+    pushed(&server, &Job::default());
+    let id = server.submit("p", "main").1["id"].as_u64().unwrap();
+    let deadline = Instant::now() + Duration::from_secs(30);
+    while server.status(id) != "expired" {
+        assert!(Instant::now() < deadline, "the run did not expire");
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    let kept: Vec<_> = fs::read_dir(server.run_dir(id))
+        .unwrap()
+        .map(|e| e.unwrap().file_name().into_string().unwrap())
+        .collect();
+    assert_eq!(kept, ["run.json"]);
+}
+
+/// The review page as the gate renders it. The first run of a job (the gate
+/// corpus's passing export) is reviewed in full, with the pipeline's review flags
+/// as pills. Once it is approved, a second run on another branch (the corpus's
+/// `suppress-group-cell-too-small` export) is compared with it, with the gate's
+/// suppressions marked and the approval naming its own receipt. A sealed
+/// gate-time review changed after sealing gives a fixed error and no approval.
+/// Fails if the page loses the flags, the suppressions or the baseline, or offers
+/// an approval on a review that is not the sealed one.
+#[test]
+fn the_review_page_shows_flags_suppressions_and_the_baseline() {
+    let server = Server::start();
+    let dir = pushed(&server, &Job::default());
+    let auth = format!("Authorization: Bearer {}", server.token);
+    let receipt = |id: u64| {
+        let export = server.run_dir(id).join("gate-1/export/receipt.json");
+        reg_core::sha256_hex(fs::read(export).unwrap())
+    };
+    let page = |id: u64| {
+        server
+            .request("GET", &format!("/runs/{id}/review"), &[&auth], "")
+            .1
+    };
+    let first = server.submit("p", "main").1["id"].as_u64().unwrap();
+    assert_eq!(server.settle(first).last().unwrap(), "awaiting_review");
+    let shown = page(first);
+    // The fixture's two flags, each a pill on its row.
+    for code in ["nested_sample", "small_group"] {
+        let pill = |tag: &str| format!(">{code}</{tag}>");
+        assert!(
+            shown.contains(&pill("strong")) || shown.contains(&pill("span")),
+            "no {code} pill in\n{shown}"
+        );
+    }
+    assert!(shown.contains("the review is in full"), "{shown}");
+    let form = "Content-Type: application/x-www-form-urlencoded";
+    let approve = format!("receipt={}", receipt(first));
+    let path = format!("/runs/{first}/approve");
+    assert_eq!(
+        server.request("POST", &path, &[&auth, form], &approve).0,
+        204
+    );
+    // The second export, on a branch of its own.
+    candidate(
+        "suppress-group-cell-too-small",
+        &dir.join("fixture-suppressed"),
+    );
+    let toml = fs::read_to_string(dir.join("runner.toml")).unwrap();
+    fs::write(
+        dir.join("runner.toml"),
+        toml.replace("fixture/", "fixture-suppressed/"),
+    )
+    .unwrap();
+    git(&dir, &["checkout", "-q", "-b", "suppress"]);
+    git(&dir, &["add", "runner.toml", "fixture-suppressed"]);
+    git(&dir, &["commit", "-q", "-m", "suppressed"]);
+    server.push(&dir, "suppress");
+    let second = server.submit("p", "suppress").1["id"].as_u64().unwrap();
+    assert_eq!(server.settle(second).last().unwrap(), "awaiting_review");
+    let shown = page(second);
+    // The fixture's suppressions: estimate and std_error on rows 1 and 2.
+    let marked = shown
+        .matches("title=\"suppressed by the gate: group_cell_too_small\"")
+        .count();
+    assert_eq!(marked, 4, "{shown}");
+    for want in [
+        &format!("receipt <code>{}</code>", receipt(first)),
+        &format!("name=\"receipt\" value=\"{}\"", receipt(second)),
+    ] {
+        assert!(shown.contains(want), "no {want:?} in\n{shown}");
+    }
+    let review = server.run_dir(second).join("gate-review.json");
+    Command::new("chmod")
+        .arg("u+w")
+        .arg(&review)
+        .status()
+        .unwrap();
+    fs::write(&review, b"{}").unwrap();
+    let refused = page(second);
+    assert!(refused.contains("review_not_sealed"), "{refused}");
+    assert!(
+        !refused.contains("/approve"),
+        "an approval on an unsealed review"
+    );
+}

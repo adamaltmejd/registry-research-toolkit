@@ -25,8 +25,14 @@ pub struct Server {
 
 impl Server {
     /// A runner with project `p` (the gate's own schema and policy) and project
-    /// `q`, whose server schema is not the one the project pins.
+    /// `q`, whose server schema is not the one the project pins. The test's
+    /// account reviews both; files are kept 30 days.
     pub fn start() -> Server {
+        Server::start_with(30)
+    }
+
+    /// [`Server::start`], keeping files `retention_days`.
+    pub fn start_with(retention_days: u32) -> Server {
         let gate = gate();
         let root = scratch();
         let files = root.join("files");
@@ -43,6 +49,7 @@ impl Server {
             format!(
                 r#"state = "{state}"
 path = "{path}"
+retention_days = {retention_days}
 
 [budget]
 cpus = 4
@@ -56,10 +63,12 @@ version = "{version}"
 [projects.p]
 schema = "{files}/schema.json"
 policy = "{files}/policy.json"
+reviewers = ["{user}"]
 
 [projects.q]
 schema = "{files}/other-schema.json"
 policy = "{files}/policy.json"
+reviewers = ["{user}"]
 "#,
                 state = root.join("state").display(),
                 path = std::env::var("PATH").unwrap(),
@@ -67,6 +76,7 @@ policy = "{files}/policy.json"
                 sha = reg_core::sha256_hex(&bin),
                 version = gate.version,
                 files = files.display(),
+                user = whoami(),
             ),
         )
         .unwrap();
@@ -262,4 +272,26 @@ fn request(socket: &Path, method: &str, path: &str, headers: &[&str], body: &str
     let code = response[9..12].parse().unwrap();
     let body = response.split_once("\r\n\r\n").map_or("", |(_, b)| b);
     (code, body.to_owned())
+}
+
+/// The test's account, as the runner names a socket's peer.
+pub fn whoami() -> String {
+    let out = Command::new("id").arg("-un").output().unwrap();
+    String::from_utf8(out.stdout).unwrap().trim().to_owned()
+}
+
+impl Server {
+    /// A GET on the agent socket, as bytes: the status code, the header block and
+    /// the body.
+    pub fn agent_get(&self, path: &str) -> (u16, String, Vec<u8>) {
+        let mut stream = UnixStream::connect(self.root.join("state/sockets/agent.sock")).unwrap();
+        let head = format!("GET {path} HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n");
+        stream.write_all(head.as_bytes()).unwrap();
+        let mut response = Vec::new();
+        stream.read_to_end(&mut response).unwrap();
+        let split = response.windows(4).position(|w| w == b"\r\n\r\n").unwrap();
+        let headers = String::from_utf8_lossy(&response[..split]).into_owned();
+        let code = headers[9..12].parse().unwrap();
+        (code, headers, response[split + 4..].to_vec())
+    }
 }

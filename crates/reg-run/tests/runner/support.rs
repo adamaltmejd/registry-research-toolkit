@@ -170,3 +170,15 @@ pub fn project(dir: &Path, job: &Job<'_>) {
     fs::write(dir.join("untracked.txt"), "u").unwrap();
     fs::write(dir.join("ignored.txt"), "i").unwrap();
 }
+
+/// Another passing case of the gate's corpus under the same schema and policy,
+/// its candidate written into `dir`.
+pub fn candidate(case: &str, dir: &Path) {
+    let case_dir = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../reg_export_gate/tests/cases")
+        .join(case);
+    let case: serde_json::Value =
+        serde_json::from_slice(&fs::read(case_dir.join("case.json")).expect("case.json"))
+            .expect("case JSON");
+    crate::materialize::materialize(dir, case["candidate"].as_object().expect("a candidate"));
+}

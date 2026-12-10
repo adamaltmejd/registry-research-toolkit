@@ -18,10 +18,11 @@ use crate::backend::{self, BaseEnv, End, State, Step};
 use crate::config::Config;
 use crate::fsx::{self, utf8};
 use crate::gate::{self, Check};
+use crate::package;
 use crate::project::{Job, RUNNER_TOML, RunnerToml, pinned};
 use crate::repo;
 use crate::status::Status;
-use crate::store::{GateRecord, Role, Run, Sealed, StepName, Store, Submitter};
+use crate::store::{Approval, GateRecord, Role, Run, Sealed, StepName, Store, Submitter, now};
 
 /// How often the runner looks at its runs.
 pub const TICK: Duration = Duration::from_millis(200);
@@ -172,6 +173,9 @@ impl Engine {
             gate_attempts: 0,
             gate: None,
             sealed: None,
+            approval: None,
+            note: None,
+            swept: false,
         };
         let status = match &commit {
             None => Status::RefNotFound,
@@ -326,6 +330,257 @@ impl Engine {
         })
     }
 
+    /// A copy of run `id`.
+    #[must_use]
+    pub fn run(&self, id: u64) -> Option<Run> {
+        locked(&self.runs).get(&id).cloned()
+    }
+
+    /// The baseline of `run` (DESIGN.md, "Review"): the most recent approved
+    /// release of the same job, on any branch, as its kept package and approved
+    /// receipt SHA-256.
+    fn baseline(&self, run: &Run) -> Option<(PathBuf, String)> {
+        locked(&self.runs)
+            .values()
+            .filter(|r| r.project == run.project && r.job == run.job && r.id != run.id)
+            .filter_map(|r| {
+                r.approval
+                    .as_ref()
+                    .map(|a| (a.seq, r.id, a.receipt_sha256.clone()))
+            })
+            .max()
+            .map(|(_, id, receipt)| (self.store.run_dir(id).join(SEALED), receipt))
+    }
+
+    /// The rendered review of run `id` (`reg-export-gate review`), compared with
+    /// the baseline current now. Its refusals are the runner's own errors, as fixed
+    /// codes: the run stays `awaiting_review` and the page offers no approval.
+    ///
+    /// # Errors
+    /// A fixed code.
+    pub fn render(&self, id: u64) -> Result<serde_json::Value, &'static str> {
+        let run = self.run(id).ok_or("unknown_run")?;
+        let sealed = run.sealed.as_ref().ok_or("not_sealed")?;
+        let config = self.config();
+        let dir = self.store.run_dir(id);
+        let review = dir.join(SEALED_REVIEW);
+        if fs::read(&review).map(|b| sha256_hex(&b)).ok().as_ref() != Some(&sealed.review_sha256) {
+            return Err("review_not_sealed");
+        }
+        if fs::read(&config.gate.binary)
+            .map(|b| sha256_hex(&b))
+            .ok()
+            .as_ref()
+            != Some(&config.gate.sha256)
+        {
+            return Err("gate_not_pinned");
+        }
+        let mut cmd = Command::new(&config.gate.binary);
+        cmd.arg("review")
+            .arg("--export")
+            .arg(dir.join(SEALED))
+            .arg("--receipt")
+            .arg(&sealed.receipt_sha256)
+            .arg("--schema")
+            .arg(dir.join("pins/schema.json"))
+            .arg("--flags")
+            .arg(&review);
+        if let Some((folder, receipt)) = self.baseline(&run) {
+            cmd.arg("--baseline")
+                .arg(folder)
+                .arg("--baseline-receipt")
+                .arg(receipt);
+        }
+        let out = cmd
+            .env_clear()
+            .env("PATH", &config.path)
+            .stdin(Stdio::null())
+            .stderr(Stdio::null())
+            .output()
+            .map_err(|_| "render_failed")?;
+        match out.status.code() {
+            Some(0) => {}
+            Some(15) => return Err("receipt_mismatch"),
+            Some(10) => return Err("receipt_schema_mismatch"),
+            _ => return Err("render_failed"),
+        }
+        let rendered: serde_json::Value =
+            serde_json::from_slice(&out.stdout).map_err(|_| "render_failed")?;
+        if rendered["format"] != RENDER_FORMAT || rendered["receipt"] != *sealed.receipt_sha256 {
+            return Err("render_failed");
+        }
+        Ok(rendered)
+    }
+
+    /// The sealed files of `run` in package order (the receipt's, then
+    /// `receipt.json`), each checked: the receipt against `receipt_sha256`, every
+    /// file against the receipt. The bytes returned are the bytes checked.
+    fn sealed_files(
+        &self,
+        run: &Run,
+        receipt_sha256: &str,
+    ) -> Result<Vec<(String, Vec<u8>)>, String> {
+        let sealed = self.store.run_dir(run.id).join(SEALED);
+        let read = |name: &str| fs::read(sealed.join(name)).map_err(|e| format!("{name}: {e}"));
+        let receipt_bytes = read(RECEIPT)?;
+        if sha256_hex(&receipt_bytes) != receipt_sha256 {
+            return Err("the sealed receipt is not the approved one".into());
+        }
+        let receipt: Receipt =
+            serde_json::from_slice(&receipt_bytes).map_err(|e| format!("the receipt: {e}"))?;
+        let mut files = Vec::new();
+        for file in receipt.files {
+            let bytes = read(&file.name)?;
+            if sha256_hex(&bytes) != file.sha256 {
+                return Err(format!("{} is not the file the receipt lists", file.name));
+            }
+            files.push((file.name, bytes));
+        }
+        files.push((RECEIPT.to_owned(), receipt_bytes));
+        Ok(files)
+    }
+
+    /// A reviewer approves the whole export of run `id`, named by its receipt's
+    /// SHA-256 as the page showed it. The sealed files are checked first.
+    ///
+    /// # Errors
+    /// A fixed code.
+    pub fn approve(&self, id: u64, by: &str, receipt: &str) -> Result<(), &'static str> {
+        let config = self.config();
+        let mut runs = locked(&self.runs);
+        let seq = runs
+            .values()
+            .filter_map(|r| r.approval.as_ref().map(|a| a.seq))
+            .max()
+            .unwrap_or(0)
+            + 1;
+        let run = runs.get_mut(&id).ok_or("unknown_run")?;
+        Self::reviewer(&config, run, by)?;
+        let sealed = run.sealed.clone().ok_or("not_sealed")?;
+        if run.status != Status::AwaitingReview {
+            return Err("not_awaiting_review");
+        }
+        if receipt != sealed.receipt_sha256 {
+            return Err("stale_receipt");
+        }
+        if let Err(e) = self.sealed_files(run, &sealed.receipt_sha256) {
+            eprintln!("reg-run: run {id}: approving: {e}");
+            return Err("package_mismatch");
+        }
+        // Recorded before it is published: the package may leave only on an
+        // approval a restart keeps.
+        let mut next = run.clone();
+        next.approval = Some(Approval {
+            by: by.to_owned(),
+            at: now(),
+            receipt_sha256: sealed.receipt_sha256,
+            seq,
+        });
+        next.set(Status::Approved);
+        self.store.save(&next).map_err(|_| "runner_error")?;
+        *run = next;
+        Ok(())
+    }
+
+    /// A reviewer rejects the export of run `id`, with an optional note for the
+    /// agent.
+    ///
+    /// # Errors
+    /// A fixed code.
+    pub fn reject(&self, id: u64, by: &str, note: Option<String>) -> Result<(), &'static str> {
+        let config = self.config();
+        self.change(id, |run| {
+            Self::reviewer(&config, run, by)?;
+            if run.status != Status::AwaitingReview {
+                return Err("not_awaiting_review");
+            }
+            run.note = note;
+            run.set(Status::Rejected);
+            Ok(())
+        })
+    }
+
+    fn reviewer(config: &Config, run: &Run, by: &str) -> Result<(), &'static str> {
+        let project = config.projects.get(&run.project);
+        if project.is_some_and(|p| p.reviewers.iter().any(|r| r == by)) {
+            Ok(())
+        } else {
+            Err("not_a_reviewer")
+        }
+    }
+
+    /// The release of run `id` (DESIGN.md, "Sealing" and "Release"): only once
+    /// approved, built from the sealed copy, each file checked against the approved
+    /// receipt on the server before it is served. Gives the package and the approved
+    /// receipt's SHA-256.
+    ///
+    /// # Errors
+    /// A fixed code: `not_approved`, or `package_mismatch` when the sealed bytes are
+    /// not the approved ones.
+    pub fn release(&self, id: u64) -> Result<(Vec<u8>, String), &'static str> {
+        let run = self.run(id).ok_or("unknown_run")?;
+        let approval = match (&run.status, &run.approval) {
+            (Status::Approved, Some(approval)) => approval.clone(),
+            _ => return Err("not_approved"),
+        };
+        let files = self
+            .sealed_files(&run, &approval.receipt_sha256)
+            .map_err(|e| {
+                eprintln!("reg-run: run {id}: releasing: {e}");
+                "package_mismatch"
+            })?;
+        let package = package::write(&files).map_err(|_| "package_mismatch")?;
+        Ok((package, approval.receipt_sha256))
+    }
+
+    /// Retention (DESIGN.md): a run that has sat `retention_days` since its last
+    /// change loses its working folders; an export still awaiting review then
+    /// expires. An approved run keeps its sealed package and gate-time review; the
+    /// record stays for every run. Queued and approval-waiting runs are left alone.
+    fn sweep(&self, runs: &mut BTreeMap<u64, Run>, config: &Config) {
+        let cutoff = now().saturating_sub(u64::from(config.retention_days) * 86_400);
+        for run in runs.values_mut().filter(|r| !r.swept) {
+            let last = run.history.last().map_or(0, |c| c.at);
+            if last > cutoff
+                || matches!(
+                    run.status,
+                    Status::Queued | Status::Running | Status::AwaitingStartApproval
+                )
+            {
+                continue;
+            }
+            if run.status == Status::AwaitingReview {
+                run.set(Status::Expired);
+            }
+            let dir = self.store.run_dir(run.id);
+            let Ok(entries) = fs::read_dir(&dir) else {
+                continue;
+            };
+            let keep: &[&str] = if run.status == Status::Approved {
+                &["run.json", SEALED, SEALED_REVIEW, "pins"]
+            } else {
+                &["run.json"]
+            };
+            // Swept only once every removal went through; a failure is tried again.
+            let mut clean = true;
+            for entry in entries {
+                let removed = entry.and_then(|entry| {
+                    if keep.iter().any(|k| entry.file_name() == **k) {
+                        Ok(())
+                    } else {
+                        fsx::remove(&entry.path())
+                    }
+                });
+                if let Err(e) = removed {
+                    eprintln!("reg-run: run {}: retention: {e}", run.id);
+                    clean = false;
+                }
+            }
+            run.swept = clean;
+            self.save(run);
+        }
+    }
+
     /// Runs the engine forever, one [`Engine::tick`] per [`TICK`].
     pub fn run_forever(&self) -> ! {
         loop {
@@ -352,6 +607,7 @@ impl Engine {
                 self.save(run);
             }
         }
+        self.sweep(&mut runs, &config);
         let running = || runs.values().filter(|r| r.status == Status::Running);
         let mut cpus: u32 = running().map(|r| r.cpus).sum();
         let mut memory: u64 = running().map(|r| r.memory).sum();
@@ -640,12 +896,12 @@ impl Engine {
         {
             return Err("the receipt does not name the pinned gate, schema and policy".into());
         }
-        let sealed = dir.join("sealed");
+        let sealed = dir.join(SEALED);
         fsx::remove(&sealed).map_err(|e| e.to_string())?;
         fs::create_dir(&sealed).map_err(|e| e.to_string())?;
         for file in &receipt.files {
-            let plain = Path::new(&file.name).file_name() == Some(file.name.as_ref());
-            if !plain || file.name == RECEIPT {
+            // A name the package cannot hold would seal an export that never leaves.
+            if !package::packageable(&file.name) || file.name == RECEIPT {
                 return Err(format!("the receipt lists {:?}", file.name));
             }
             let bytes = read(&export.join(&file.name))?;
@@ -673,6 +929,10 @@ const RECEIPT: &str = "receipt.json";
 const REVIEW: &str = "export_gate_review.json";
 /// The sealed gate-time review, beside `sealed/`, never in it.
 const SEALED_REVIEW: &str = "gate-review.json";
+/// The sealed export: the package, once approved.
+const SEALED: &str = "sealed";
+/// The rendered review's format (`reg_export_gate/DESIGN.md`, "The rendered review").
+const RENDER_FORMAT: &str = "reg-export-gate/review-render";
 
 /// The receipt fields sealing reads; the gate owns the format.
 #[derive(Deserialize)]

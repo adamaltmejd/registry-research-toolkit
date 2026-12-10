@@ -3,7 +3,7 @@
 Being built in the order of "Scope and order", item 1. Built so far: the process
 backend, `reg-run local`, and `reg-run serve` on the human socket (git, submission, the
 queue, the gate and sealing), with `token` and `log`, the agent socket with start
-approval, and `submit`. "Settled while building" records
+approval, `submit`, and the review, approval and release. "Settled while building" records
 what the build decided.
 
 `reg-run` (working name) runs a toolkit project's pipeline on a private research server:
@@ -746,6 +746,7 @@ The server config, in the shape it is validated against:
 ```toml
 state = "<data-root>/reg-run"       # absolute; fixed while the runner runs
 path = "/usr/local/bin:/usr/bin:/bin"
+retention_days = 90
 
 [budget]
 cpus = 32
@@ -761,6 +762,7 @@ schema = "<data-root>/gate/aggregates.schema.json"
 policy = "<data-root>/gate/aggregates-min10.policy.json"
 data = { registers = "<data-root>/data/<name>" }
 start_approval = true               # the default
+reviewers = ["<account>"]
 ```
 
 Settled with the agent socket and start approval:
@@ -781,6 +783,30 @@ Settled with the agent socket and start approval:
   the human token from `$REG_RUN_TOKEN_FILE`; `connect` will set both. The token is
   sent only to a loopback `http` address.
 - Every human decision (start, reject, cancel) is answered only once recorded.
+
+Settled with review, approval and release:
+
+- The server config names each project's `reviewers` (accounts) and a top-level
+  `retention_days`.
+- The review page is `/runs/<id>/review`, rendered by `reg-export-gate review` each
+  time it is shown. `?flagged=1` shows flagged rows only. The page links the commit
+  and diff (the start page) and the logs (`/runs/<id>/log`, `no-store`).
+- An approval names the receipt SHA-256 the page showed; another one is refused
+  (`stale_receipt`). The sealed files are checked before it is recorded. Approvals
+  are numbered in the order they are made, which gives the baseline and the release
+  index.
+- `GET /runs/<id>/release` answers `not_approved` (409) before approval, and
+  `package_mismatch` (500) when the sealed bytes are not the approved ones. Otherwise
+  it serves `application/x-tar`, with the approved receipt's SHA-256 in
+  `Reg-Run-Receipt-Sha256`. The package is ustar, entries in receipt order then
+  `receipt.json`, mode 0444, owner 0, time 0, written by the runner itself (no tar
+  dependency). Sealing refuses a receipt listing a name the package cannot hold.
+- Retention keeps `run.json` for every run, plus `sealed/`, `gate-review.json` and
+  the pinned schema the render needs for an approved one; everything else in a run's
+  folder goes, and a removal that fails is tried again. The window counts from the
+  run's last status change.
+- A rejection carries no note yet; the note form (no values, a confirm step, the
+  identity-number flag) comes with the agent API's `/note`.
 
 ## Open questions
 

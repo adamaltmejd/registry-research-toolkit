@@ -90,6 +90,17 @@ pub struct Sealed {
     pub review_sha256: String,
 }
 
+/// Who approved an export, when, and the receipt it named.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Approval {
+    pub by: String,
+    pub at: u64,
+    pub receipt_sha256: String,
+    /// The approval's place among the server's approvals, 1 first.
+    pub seq: u64,
+}
+
 /// A run's record.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -113,6 +124,12 @@ pub struct Run {
     pub gate_attempts: u32,
     pub gate: Option<GateRecord>,
     pub sealed: Option<Sealed>,
+    /// The human approval of the sealed export: the package may leave.
+    pub approval: Option<Approval>,
+    /// A human's note on a failed or rejected run, for the agent. Never a value.
+    pub note: Option<String>,
+    /// Whether retention has removed the run's working folders.
+    pub swept: bool,
 }
 
 impl Run {
@@ -277,5 +294,32 @@ impl Store {
         fs::create_dir_all(&dir)?;
         let bytes = serde_json::to_vec_pretty(run).map_err(io::Error::other)?;
         write_atomic(&dir.join(RECORD), &bytes)
+    }
+
+    /// A run's raw logs, for a human: `validate`'s stderr, the job's output and
+    /// each gate run's, each under a heading.
+    ///
+    /// # Errors
+    /// When there is no such run, or a log cannot be read.
+    pub fn logs(&self, id: u64) -> io::Result<String> {
+        let dir = self.run_dir(id);
+        if !dir.join(RECORD).exists() {
+            return Err(io::Error::new(io::ErrorKind::NotFound, "no such run"));
+        }
+        let mut paths = vec!["validate/log".to_owned(), "job/log".to_owned()];
+        for n in 1.. {
+            let gate = format!("gate-{n}/step/log");
+            if !dir.join(&gate).exists() {
+                break;
+            }
+            paths.push(gate);
+        }
+        let mut text = String::new();
+        for path in paths.iter().filter(|p| dir.join(p).exists()) {
+            let bytes = fs::read(dir.join(path))?;
+            let _ = writeln!(text, "== {path}");
+            text.push_str(&String::from_utf8_lossy(&bytes));
+        }
+        Ok(text)
     }
 }
