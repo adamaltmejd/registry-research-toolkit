@@ -77,3 +77,18 @@ pub fn utf8(path: &Path) -> io::Result<String> {
         .map(str::to_owned)
         .ok_or_else(|| io::Error::other(format!("not UTF-8: {}", path.display())))
 }
+
+/// `text` with every byte but `[A-Za-z0-9._-]` spelled `%XX`: one path segment
+/// (a branch's cache folder) or one URL query value.
+#[must_use]
+pub fn percent_encode(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for b in text.bytes() {
+        if b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'-') {
+            out.push(char::from(b));
+        } else {
+            let _ = std::fmt::Write::write_fmt(&mut out, format_args!("%{b:02X}"));
+        }
+    }
+    out
+}

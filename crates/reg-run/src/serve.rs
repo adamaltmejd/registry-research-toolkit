@@ -20,7 +20,7 @@ use axum::extract::{ConnectInfo, DefaultBodyLimit, Form, Path as UrlPath, Query,
 use axum::http::{HeaderMap, Method, StatusCode, header};
 use axum::middleware::{self, Next};
 use axum::response::{Html, IntoResponse, Redirect, Response};
-use axum::routing::{any, get, post};
+use axum::routing::{any, delete, get, post};
 use axum::serve::IncomingStream;
 use serde::Deserialize;
 use tokio::net::UnixListener;
@@ -40,6 +40,8 @@ const MAX_GIT_BYTES: usize = 256 << 20;
 const COOKIE: &str = "reg_run_token";
 /// How often a held status request looks again.
 const POLL: Duration = Duration::from_millis(200);
+/// How long a hold request waits for the running runs to end.
+const HOLD_WAIT: Duration = Duration::from_secs(55);
 /// The approved receipt's SHA-256 on a release.
 const RECEIPT_HEADER: &str = "reg-run-receipt-sha256";
 
@@ -155,7 +157,7 @@ async fn reload_on_hangup(engine: Arc<Engine>, path: PathBuf) {
 fn human_router(app: App) -> Router {
     Router::new()
         .route("/", get(page_runs))
-        .route("/runs", post(submit))
+        .route("/runs", post(submit).get(needs_human))
         .route("/runs/{id}", get(run_status))
         .route("/runs/{id}/cancel", post(cancel))
         .route("/runs/{id}/start", get(page_start).post(approve_start))
@@ -168,6 +170,12 @@ fn human_router(app: App) -> Router {
         .route("/runs/{id}/note", get(note).post(set_note))
         .route("/runs/{id}/note/edit", get(page_note))
         .route("/projects/{project}/releases", get(releases))
+        .route(
+            "/projects/{project}/environment",
+            get(environment).post(sync),
+        )
+        .route("/hold", post(hold))
+        .route("/hold/{id}", delete(release_hold))
         .route(
             "/git/{*path}",
             any(git).layer(DefaultBodyLimit::max(MAX_GIT_BYTES)),
@@ -338,6 +346,21 @@ async fn run_status(
         status,
     })
     .into_response()
+}
+
+/// The runs that wait for a human, for `reg-run connect`'s notifications (the
+/// human socket only).
+async fn needs_human(State(app): State<App>) -> Response {
+    let runs: Vec<serde_json::Value> = app
+        .engine
+        .runs()
+        .values()
+        .filter(|r| r.status.needs_human())
+        .map(|r| {
+            serde_json::json!({ "id": r.id, "project": r.project, "job": r.job, "status": r.status })
+        })
+        .collect();
+    axum::Json(serde_json::json!({ "runs": runs })).into_response()
 }
 
 /// A human's note on a failed or rejected run.
@@ -802,6 +825,95 @@ async fn page_review(
     ([(header::CACHE_CONTROL, "no-store")], Html(page)).into_response()
 }
 
+#[derive(Deserialize)]
+struct EnvQuery {
+    #[serde(rename = "ref")]
+    branch: String,
+}
+
+/// What `reg-run packages` shows before a sync (human socket only).
+async fn environment(
+    State(app): State<App>,
+    UrlPath(project): UrlPath<String>,
+    Query(q): Query<EnvQuery>,
+) -> Response {
+    let engine = app.engine.clone();
+    match tokio::task::spawn_blocking(move || engine.environment(&project, &q.branch)).await {
+        Ok(Ok(info)) => axum::Json(info).into_response(),
+        Ok(Err(code)) => refuse(StatusCode::CONFLICT, code),
+        Err(_) => refuse(StatusCode::INTERNAL_SERVER_ERROR, "runner_error"),
+    }
+}
+
+#[derive(Deserialize, Default)]
+#[serde(deny_unknown_fields)]
+struct HoldRequest {
+    /// The install's own hold, to renew it; none to take one.
+    hold: Option<u64>,
+}
+
+/// Takes or renews a package install's hold on the queue and says whether
+/// nothing runs; held up to [`HOLD_WAIT`] for the running runs to end. Another
+/// install's hold is refused (`held`).
+async fn hold(State(app): State<App>, body: Bytes) -> Response {
+    let request = if body.is_empty() {
+        HoldRequest::default()
+    } else {
+        match serde_json::from_slice::<HoldRequest>(&body) {
+            Ok(request) => request,
+            Err(_) => return refuse(StatusCode::BAD_REQUEST, "bad_request"),
+        }
+    };
+    let deadline = tokio::time::Instant::now() + HOLD_WAIT;
+    let mut id = request.hold;
+    loop {
+        match app.engine.hold(id) {
+            Err(code) => return refuse(StatusCode::CONFLICT, code),
+            Ok((held, idle)) => {
+                if idle || tokio::time::Instant::now() >= deadline {
+                    return axum::Json(serde_json::json!({ "hold": held, "idle": idle }))
+                        .into_response();
+                }
+                id = Some(held);
+            }
+        }
+        tokio::time::sleep(POLL).await;
+    }
+}
+
+async fn release_hold(State(app): State<App>, UrlPath(id): UrlPath<u64>) -> Response {
+    app.engine.release_hold(id);
+    StatusCode::NO_CONTENT.into_response()
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct SyncRequest {
+    hold: u64,
+    /// The commit and environment key the human reviewed.
+    commit: String,
+    key: String,
+    /// The proxy address the sync uses: the laptop's, behind `ssh -R`.
+    proxy: String,
+}
+
+/// Builds the environment the human reviewed, under the install's hold.
+async fn sync(State(app): State<App>, UrlPath(project): UrlPath<String>, body: Bytes) -> Response {
+    let Ok(req) = serde_json::from_slice::<SyncRequest>(&body) else {
+        return refuse(StatusCode::BAD_REQUEST, "bad_request");
+    };
+    let engine = app.engine.clone();
+    let built = tokio::task::spawn_blocking(move || {
+        engine.sync(req.hold, &project, &req.commit, &req.key, &req.proxy)
+    })
+    .await;
+    match built {
+        Ok(Ok(key)) => axum::Json(serde_json::json!({ "key": key })).into_response(),
+        Ok(Err(code)) => refuse(StatusCode::CONFLICT, code),
+        Err(_) => refuse(StatusCode::INTERNAL_SERVER_ERROR, "runner_error"),
+    }
+}
+
 fn escape(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     for c in text.chars() {
@@ -871,7 +983,13 @@ async fn page_runs(State(app): State<App>) -> Response {
 /// for the hook. The project must be one the config names.
 async fn git(State(app): State<App>, UrlPath(path): UrlPath<String>, req: Request) -> Response {
     let project = path.split('/').next().and_then(|p| p.strip_suffix(".git"));
-    if !project.is_some_and(|p| app.engine.config().projects.contains_key(p)) {
+    // A git dependency's repository is a human's: agents never reach it.
+    let config = app.engine.config();
+    let known = |p: &str| {
+        config.projects.contains_key(p)
+            || (app.role == Role::Human && config.git_dependencies.contains_key(p))
+    };
+    if !project.is_some_and(known) {
         return refuse(StatusCode::NOT_FOUND, "unknown_project");
     }
     let (parts, body) = req.into_parts();

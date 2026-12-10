@@ -14,7 +14,7 @@ use crate::support::{Job, gate, git, project, scratch};
 
 pub struct Server {
     pub root: PathBuf,
-    config: PathBuf,
+    pub config: PathBuf,
     child: Option<Child>,
     pub token: String,
     /// A loopback TCP address forwarded to the human socket, for git.
@@ -33,6 +33,11 @@ impl Server {
 
     /// [`Server::start`], keeping files `retention_days`.
     pub fn start_with(retention_days: u32) -> Server {
+        Server::start_full(retention_days, "")
+    }
+
+    /// [`Server::start_with`], with `extra` TOML at the end of the config.
+    pub fn start_full(retention_days: u32, extra: &str) -> Server {
         let gate = gate();
         let root = scratch();
         let files = root.join("files");
@@ -69,7 +74,7 @@ reviewers = ["{user}"]
 schema = "{files}/other-schema.json"
 policy = "{files}/policy.json"
 reviewers = ["{user}"]
-"#,
+{extra}"#,
                 state = root.join("state").display(),
                 path = std::env::var("PATH").unwrap(),
                 bin = gate.bin.display(),

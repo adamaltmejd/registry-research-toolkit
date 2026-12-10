@@ -12,6 +12,7 @@
 //! <state>/runs/<id>/run.json    a run's record, beside its folders
 //! <state>/caches/<project>/<job>/<branch>/
 //! <state>/keys/<project>/keys/cell_keys.csv
+//! <state>/envs/<key>/                built environments: `env.json`, the synced `project/`
 //! ```
 
 use std::collections::BTreeMap;
@@ -130,6 +131,10 @@ pub struct Run {
     pub note: Option<String>,
     /// Whether retention has removed the run's working folders.
     pub swept: bool,
+    /// The cell-key epoch the job reported using (`epoch` beside `$REGMETA_KEYS`).
+    pub key_epoch: Option<String>,
+    /// The library variable and path the job gets, fixed when the run starts.
+    pub library: Option<(String, String)>,
 }
 
 impl Run {
@@ -161,7 +166,9 @@ impl Store {
         let mut private = fs::DirBuilder::new();
         private.recursive(true).mode(0o700);
         private.create(root)?;
-        for dir in ["sockets", "repos", "hooks", "runs", "caches", "keys"] {
+        for dir in [
+            "sockets", "repos", "hooks", "runs", "caches", "keys", "envs",
+        ] {
             private.create(root.join(dir))?;
         }
         Ok(Store {
@@ -221,14 +228,7 @@ impl Store {
     /// byte but `[A-Za-z0-9._-]` as `%XX`, so it is one folder.
     #[must_use]
     pub fn cache(&self, project: &str, job: &str, branch: &str) -> PathBuf {
-        let mut name = String::new();
-        for b in branch.bytes() {
-            if b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'-') {
-                name.push(char::from(b));
-            } else {
-                let _ = write!(name, "%{b:02X}");
-            }
-        }
+        let name = crate::fsx::percent_encode(branch);
         self.root.join("caches").join(project).join(job).join(name)
     }
 
@@ -322,4 +322,105 @@ impl Store {
         }
         Ok(text)
     }
+
+    /// Where `reg-run keys new-epoch` arms the project's next real run: beside its
+    /// key store, never in it.
+    fn epoch_request(&self, project: &str) -> PathBuf {
+        self.root.join("keys").join(project).join("new-epoch")
+    }
+
+    /// Arms the project's next real run to start a new key epoch.
+    ///
+    /// # Errors
+    /// When the request cannot be written.
+    pub fn request_epoch(&self, project: &str) -> io::Result<()> {
+        fs::create_dir_all(self.root.join("keys").join(project))?;
+        write_atomic(&self.epoch_request(project), b"")
+    }
+
+    /// Whether the project's next real run is to start a new epoch.
+    #[must_use]
+    pub fn epoch_requested(&self, project: &str) -> bool {
+        self.epoch_request(project).exists()
+    }
+
+    /// Disarms the request, once the run that takes it has started.
+    ///
+    /// # Errors
+    /// When the request cannot be removed.
+    pub fn clear_epoch_request(&self, project: &str) -> io::Result<()> {
+        match fs::remove_file(self.epoch_request(project)) {
+            Err(e) if e.kind() != io::ErrorKind::NotFound => Err(e),
+            _ => Ok(()),
+        }
+    }
+
+    /// The project's queue lock: held while a run of the project becomes queued or
+    /// starts its job, and while `keys new-epoch` checks and arms, so arming never
+    /// races a run into flight. Released when the file closes. The runner takes it
+    /// after its run list, never before.
+    ///
+    /// # Errors
+    /// When the lock file cannot be opened or locked.
+    pub fn project_lock(&self, project: &str) -> io::Result<fs::File> {
+        let dir = self.root.join("keys").join(project);
+        fs::create_dir_all(&dir)?;
+        let file = fs::OpenOptions::new()
+            .create(true)
+            .truncate(false)
+            .write(true)
+            .mode(0o600)
+            .open(dir.join("queue.lock"))?;
+        file.lock()?;
+        Ok(file)
+    }
+
+    /// The epoch the key helper reports, in `epoch` beside the key file: its first
+    /// line, at most 64 characters.
+    #[must_use]
+    pub fn key_epoch(&self, project: &str) -> Option<String> {
+        let keys = self.keys(project);
+        let text = fs::read_to_string(keys.with_file_name("epoch")).ok()?;
+        let line = text.lines().next()?.trim();
+        (!line.is_empty() && line.chars().count() <= 64).then(|| line.to_owned())
+    }
+
+    /// A built environment's folder.
+    #[must_use]
+    pub fn env_dir(&self, key: &str) -> PathBuf {
+        self.root.join("envs").join(key)
+    }
+
+    /// Whether the environment of `key` is built: its record is there, written
+    /// last.
+    #[must_use]
+    pub fn env_ready(&self, key: &str) -> bool {
+        self.env_dir(key).join(ENV_RECORD).is_file()
+    }
+
+    /// The most recent built environment of `project`, for the lockfile diff.
+    #[must_use]
+    pub fn last_env(&self, project: &str) -> Option<EnvRecord> {
+        fs::read_dir(self.root.join("envs"))
+            .ok()?
+            .flatten()
+            .filter_map(|e| fs::read(e.path().join(ENV_RECORD)).ok())
+            .filter_map(|b| serde_json::from_slice::<EnvRecord>(&b).ok())
+            .filter(|r| r.project == project)
+            .max_by_key(|r| r.at)
+    }
+}
+
+/// A built environment's record, `env.json` in its folder.
+pub const ENV_RECORD: &str = "env.json";
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct EnvRecord {
+    pub key: String,
+    pub project: String,
+    pub commit: String,
+    pub lockfile: String,
+    pub lockfile_sha256: String,
+    pub at: u64,
 }

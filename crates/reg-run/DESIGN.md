@@ -3,8 +3,9 @@
 Being built in the order of "Scope and order", item 1. Built so far: the process
 backend, `reg-run local`, and `reg-run serve` on the human socket (git, submission, the
 queue, the gate and sealing), with `token` and `log`, the agent socket with start
-approval, `submit`, the review, approval and release, the agent API and `wait`. "Settled while building" records
-what the build decided.
+approval, `submit`, the review, approval and release, the agent API and `wait`,
+`keys new-epoch`, `connect` and `packages`. "Settled while building" records what the
+build decided.
 
 `reg-run` (working name) runs a toolkit project's pipeline on a private research server:
 a server reached over ssh that holds register data and has little or no internet. It
@@ -150,9 +151,10 @@ kept.
   no data, copied over and pinned by digest.
 - A run whose commit has no environment ends `env_missing` before any data is read.
 
-Which file is the lockfile, and how the runner learns the toolchain version without
-knowing R, is open in this design (an `[environment]` table in `runner.toml` naming the
-lockfile is the obvious shape). It is settled with the trial project.
+Settled with the trial project (2026-12-09): `runner.toml`'s `[environment]` table
+names the lockfile (`lockfile = "rv.lock"` for an `rv` project), and the toolchain
+version is the server config's `toolchain` label, which the server's human writes, so
+the runner reads no R.
 
 **Jobs** are in a committed `runner.toml`:
 
@@ -625,15 +627,21 @@ users of the machine could use for as long as the sync runs; it reaches only the
 package hosts. The stronger option, building the environment on a machine with no data
 and copying it over, is the container backend's plan.
 
-How a lockfile's git dependency URL resolves both in the box (through the agent route)
-and on the server (the runner's own repository) is open in this design; the trial's
-dependency settles it.
+A git dependency (settled with the trial project, 2026-12-09) keeps its URL and commit
+in the project's files, so a mock run in the box fetches it from that URL. On the
+server a human pushes it to the runner's repository of the same name
+(`git_dependencies` in the server config), and the sync runs with a per-command
+`url.<that repository>.insteadOf <URL>` (`GIT_CONFIG_COUNT`, `GIT_CONFIG_KEY_n`,
+`GIT_CONFIG_VALUE_n`), never a global config. `rv` runs the system `git` for every git
+operation (`init`, `fetch`, `ls-remote`; checked in the `rv` 0.23 source), so the
+rewrite applies, and the commit is fetched from the runner's repository.
 
 ## Hosting on the trial server (no sudo)
 
-- The runner runs under the researcher's account, in tmux. It may be kept up by
-  `loginctl enable-linger` and a `systemd --user` unit, or an `@reboot` crontab entry;
-  otherwise it is restarted by hand, and the state survives.
+- The runner runs under the researcher's account. On the trial server it is kept up
+  by a `systemd --user` unit with linger on, or an `@reboot` crontab entry as the
+  fallback ("Open questions", 1); otherwise it is restarted by hand, and the state
+  survives.
 - It listens on Unix sockets in a 0700 folder, since other users share the machine.
   Socket paths stay under about 108 bytes. Stale sockets are unlinked at start.
 - It is reached over ssh forwards that `reg-run connect` owns. Review happens on the
@@ -696,9 +704,9 @@ of the open questions below.
 - The sealed gate-time review is checked against its recorded hash before each render,
   and an approved run keeps it.
 
-Open in this design, to be settled with the trial project: which file is the lockfile
-and how the toolchain version is read ("Projects declare environment and jobs"), and how
-a git dependency's URL resolves both in the box and on the server ("Package installs").
+Settled with the trial project: which file is the lockfile and how the toolchain
+version is read ("Projects declare environment and jobs"), and how a git dependency's
+URL resolves in the box and on the server ("Package installs").
 
 ## Settled while building
 
@@ -824,25 +832,63 @@ Settled with the agent API and `wait`:
 - `reg-run wait` holds its requests only while a run is in progress, prints a
   final run's note, and reinstalls an install that no longer verifies.
 
+Settled with `keys new-epoch` and `connect`:
+
+- `reg-run keys new-epoch <project>` writes `<state>/keys/<project>/new-epoch` under the
+  project's queue lock (`queue.lock` beside it), which the runner also holds while a
+  run of the project becomes queued or starts its job. That
+  file sits beside the key store, not in it. The command is refused while a run of
+  the project is queued or running. The next run to start its job takes the request
+  (`REGMETA_NEW_EPOCH=1`) and removes it once the job has started. Every run records the first line of `epoch`
+  beside `$REGMETA_KEYS` after its job as `key_epoch`.
+- `reg-run token` prints the token, then `human:` and `agent:` with each socket's
+  path, which `connect` reads over ssh.
+- `reg-run connect <server>` forwards the human socket to `127.0.0.1:7650` and the
+  agent socket to `127.0.0.1:7651` (`--port` and `--agent` change them). It keeps the
+  token in `~/.config/reg-run/<server>.token` (0600, folder 0700) and prints the
+  `REG_RUN_URL`/`REG_RUN_TOKEN_FILE` pair for the CLI. It refuses addresses already
+  taken, prints the login URL only once its forward answers, and reopens the forwards
+  five seconds after they close. Every 30 seconds it reads the human socket's
+  `GET /runs` (the runs that need a human) and notifies once per run and status.
+- A run whose commit's environment is not built ends `env_missing`, at submission
+  and again at the start (a project the server config gives no `environment` needs
+  none). The environment's key is the SHA-256 of the project, the platform, the
+  `toolchain` label, the sync command, the library path and the lockfile's SHA-256. A
+  built environment is `<state>/envs/<key>/`: the commit's snapshot as the sync left
+  it, made read-only, and `env.json` (written last). A sync whose snapshot has no
+  `library` builds nothing. A run fixes its library when it starts, and its job gets
+  `library_var` set to it. The sync's output goes to `<state>/envs/<key>.log`.
+- `reg-run packages <server> <project> <ref>` (the server name is the laptop's ssh
+  host, as for `connect`, whose token file it reads). It shows the lockfile's change
+  since the project's last built environment (`git diff --no-index`) and asks; it then
+  takes the queue's hold (`POST /hold`, which answers with the hold's id once nothing
+  runs or after 55 seconds, renewed by id until idle, expiring after 30 minutes
+  unrenewed; another install's hold is refused, `held`). It starts the
+  `CONNECT`-only proxy on the laptop behind `ssh -R 127.0.0.1:7652`, and the runner
+  runs the sync (`POST /projects/<p>/environment`, naming the hold and the commit and
+  key the human saw; a key that is no longer the commit's is `stale_preview`) with
+  `HTTPS_PROXY` at that port. The hold lasts through the sync and until the laptop,
+  its tunnel closed, releases it (`DELETE /hold/<id>`, also on a failure), or two
+  minutes after the sync. A git dependency's repository
+  is a human's: the agent socket does not serve it.
+
 ## Open questions
 
 Open until answered on a real server; the design does not assume an answer.
 
-1. **Lingering services and Unix-socket forwarding on the trial server.** Whether
-   `loginctl enable-linger` or a user crontab works there decides how the runner stays
-   up (Hosting). Whether its sshd allows forwarding to Unix sockets decides `connect`:
-   without it the sockets would have to be TCP on the server's loopback, which other
-   users can reach. The human socket keeps its token; the agent socket has none, so it
-   would need one before the trial.
+1. **Lingering services and Unix-socket forwarding on the trial server.** Answered
+   (2026-12-09): its sshd forwards to Unix sockets (tested), so `connect` works as
+   built. `loginctl enable-linger` ran without error (the maintainer is confirming
+   `Linger=yes`), so a `systemd --user` unit is the expected way to keep the runner up;
+   a user crontab is usable, so `@reboot` is the fallback.
 2. **Whether the agent route passes long-held responses and large or chunked POST
    bodies.** `?wait=` long polls depend on the first; if it does not, `reg-run wait`
    uses `wait=0` and polls. `git push` depends on the second; git's `http.postBuffer`
    avoids chunked bodies up to its size. Proved with a synthetic push before relying on
    it.
-3. **The trial server's glibc against the release builds.** The Linux binaries (the gate
-   and the runner, if built like the gate) need an Ubuntu 24.04-era glibc. An older one
-   means a different build for that server (an older base, or static musl), which
-   changes the release matrix; the gate and the runner take the same choice.
+3. **The trial server's glibc against the release builds.** Answered (2026-12-09):
+   glibc 2.39, so the Ubuntu 24.04 builds fit, and the server is x86_64: the existing
+   Linux x86_64 builds of the gate and the runner.
 4. **Interactive sessions for co-authors.** Out of v1; nothing here provides them.
 5. **Policy for agent-started runs, phone review and push notifications on a future
    server.** It belongs to whoever governs that server's data. It decides the defaults

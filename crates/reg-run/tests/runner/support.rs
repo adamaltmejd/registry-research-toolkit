@@ -104,6 +104,8 @@ pub struct Job<'a> {
     pub timeout: &'a str,
     /// Overrides the schema's pin in `[gate]`.
     pub schema_sha256: Option<&'a str>,
+    /// A lockfile (`lock.txt`), named by `[environment]`.
+    pub lockfile: Option<&'a str>,
 }
 
 impl Default for Job<'_> {
@@ -113,6 +115,7 @@ impl Default for Job<'_> {
             validate: "echo main",
             timeout: "1m",
             schema_sha256: None,
+            lockfile: None,
         }
     }
 }
@@ -162,6 +165,12 @@ pub fn project(dir: &Path, job: &Job<'_>) {
     let mut runner = toml::Table::new();
     runner.insert("gate".into(), pins.into());
     runner.insert("jobs".into(), jobs.into());
+    if let Some(lock) = job.lockfile {
+        fs::write(dir.join("lock.txt"), lock).unwrap();
+        let mut env = toml::Table::new();
+        env.insert("lockfile".into(), "lock.txt".into());
+        runner.insert("environment".into(), env.into());
+    }
     fs::write(dir.join("runner.toml"), toml::to_string(&runner).unwrap()).unwrap();
     fs::write(dir.join(".gitignore"), ".regmeta/\nignored.txt\n").unwrap();
     git(dir, &["init", "-q", "-b", "main"]);

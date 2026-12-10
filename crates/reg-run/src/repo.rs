@@ -333,3 +333,16 @@ pub fn export_ignored(repo: &Path, commit: &str) -> io::Result<Vec<String>> {
     }
     Ok(ignored)
 }
+
+/// Makes a git dependency's bare repository if it is missing: a human pushes it,
+/// an environment's sync fetches from it by path, by commit.
+///
+/// # Errors
+/// When git fails.
+pub fn init_dependency(store: &Store, name: &str) -> io::Result<()> {
+    init(store, name)?;
+    let mut cmd = git(&store.repo(name));
+    // rv fetches a pinned commit by its id.
+    cmd.args(["config", "uploadpack.allowReachableSHA1InWant", "true"]);
+    ok(cmd)
+}

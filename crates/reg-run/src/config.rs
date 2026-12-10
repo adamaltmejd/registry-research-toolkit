@@ -23,6 +23,11 @@ pub struct Config {
     pub retention_days: u32,
     pub gate: GateBinary,
     pub projects: BTreeMap<String, Project>,
+    /// Git dependencies (an R package the researcher maintains, say): each a bare
+    /// repository a human pushes to, which an environment's sync reads in place of
+    /// its URL, so building one never needs the URL's host.
+    #[serde(default)]
+    pub git_dependencies: BTreeMap<String, GitDependency>,
 }
 
 /// What runs at once may claim between them. The process backend has no hard
@@ -62,6 +67,33 @@ pub struct Project {
     pub start_approval: bool,
     /// The accounts that may approve or reject the project's exports.
     pub reviewers: Vec<String>,
+    /// How the project's environment is built, where it has one.
+    pub environment: Option<EnvConfig>,
+}
+
+/// A project's environment (DESIGN.md, "Package installs"): the runner stays
+/// toolchain-blind; this names what it runs and where the library lands.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct EnvConfig {
+    /// The toolchain's version, as the server's human writes it (`R 4.4.2`): part
+    /// of the environment's key, so a new toolchain needs a new environment.
+    pub toolchain: String,
+    /// The sync command, run in a snapshot of the commit: `["rv", "sync", "--locked"]`.
+    pub sync: Vec<String>,
+    /// The variable that gives a job the library, and the library's path in the
+    /// synced snapshot (`R_LIBS`, `rv/library/4.4/x86_64`).
+    pub library_var: String,
+    pub library: String,
+    /// The package repository's hosts, the only ones the sync's proxy reaches.
+    pub hosts: Vec<String>,
+}
+
+/// A git dependency: the URL the project's lockfile names.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct GitDependency {
+    pub url: String,
 }
 
 impl Config {
@@ -103,6 +135,31 @@ impl Config {
             }
             if let Some(bad) = project.data.keys().find(|k| !is_slug(k)) {
                 return Err(format!("projects.{name}.data: not a slug: {bad:?}"));
+            }
+            if let Some(env) = &project.environment {
+                let library = Path::new(&env.library);
+                if env.sync.is_empty()
+                    || env.hosts.is_empty()
+                    || env.library_var.is_empty()
+                    || library.is_absolute()
+                    || library
+                        .components()
+                        .any(|c| matches!(c, std::path::Component::ParentDir))
+                {
+                    return Err(format!(
+                        "projects.{name}.environment: a sync command, hosts, a library variable and a relative library path"
+                    ));
+                }
+            }
+        }
+        for (name, dep) in &self.git_dependencies {
+            if !is_slug(name) || self.projects.contains_key(name) {
+                return Err(format!(
+                    "git_dependencies.{name}: a slug that is not a project's"
+                ));
+            }
+            if dep.url.is_empty() {
+                return Err(format!("git_dependencies.{name}.url is empty"));
             }
         }
         Ok(())
