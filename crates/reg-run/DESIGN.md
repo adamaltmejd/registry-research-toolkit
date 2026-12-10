@@ -28,8 +28,10 @@ note and in
 ## Boundaries
 
 - **General toolkit code.** One server's setup (accounts, volumes, service files,
-  firewall, the project list, data paths, gate files) lives in a private repository for
-  that server, never here. This note writes `<server>` and `<data-root>` for them.
+  firewall, the project list, data paths, gate files) lives on that server, never here:
+  in the runner account's config folder, optionally under a local git repository there
+  for history (a private remote only when a second server or administrator needs one).
+  This note writes `<server>` and `<data-root>` for them.
 - **MONA is unchanged.** No agent runs on MONA; its flow (`run.R` with the R gate,
   upload, export by hand) stays as it is. Everything below applies to servers the runner
   manages.
@@ -539,8 +541,9 @@ which through ssh is the ssh account. Logins come with a multi-user server.
   laptop commands and the human git remote read it from there. The box never holds it:
   its only route is the agent socket, which takes no token.
 
-**Server config:** TOML on the server, owned by the runner's account, kept in the
-server's private repository. Closed types, validated at start and on reload (`SIGHUP`;
+**Server config:** TOML on the server, owned by the runner's account, in its config
+folder (optionally a local git repository there; never in this repository). Closed
+types, validated at start and on reload (`SIGHUP`;
 an invalid file leaves the running config in place). It holds projects, data paths,
 gate files and the gate binary's pin, budgets, reviewers, the hint and start-approval
 settings, the retention window and the package repository's hosts.
