@@ -141,6 +141,9 @@ verified against GitHub's per-asset SHA-256 digest (no checksum files):
   (`reg-export-gate-<version>-<target>`), for the data servers and `reg-run local`;
 - `reg-mock` for macOS arm64, Linux x86_64, Linux arm64 and Windows x86_64 (`.exe`), local mock data
   on the researcher's machine;
+- `reg-run` for macOS arm64 (the laptop: `connect`, `packages`) and Linux x86_64 and arm64
+  (the data server; the agent box: `wait`, `submit`, `local`), the runner for private
+  research servers;
 - the SPA bundle `reg-webapp-spa-<version>.tar.zst` (the built
   `reg_webapp/frontend/dist`), which a steward deploy serves.
 
