@@ -4,6 +4,7 @@
 //! `reg-run local` (the mock run) and `reg-run serve` on the human socket (git,
 //! submission, the queue, the gate and sealing).
 
+pub mod api;
 pub mod backend;
 pub mod client;
 pub mod config;

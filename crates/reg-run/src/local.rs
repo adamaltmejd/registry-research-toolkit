@@ -187,7 +187,7 @@ fn steps(f: &Files<'_>, job: &Job, cancel: &Arc<AtomicBool>) -> io::Result<Statu
 }
 
 /// The root of the git repository around the working directory.
-fn toplevel() -> Result<PathBuf, String> {
+pub(crate) fn toplevel() -> Result<PathBuf, String> {
     let out = Command::new("git")
         .args(["rev-parse", "--show-toplevel"])
         .stderr(Stdio::null())

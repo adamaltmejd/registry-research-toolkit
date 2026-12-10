@@ -12,13 +12,12 @@ use std::sync::{Arc, Mutex, MutexGuard, RwLock};
 use std::time::Duration;
 
 use reg_core::sha256_hex;
-use serde::Deserialize;
 
 use crate::backend::{self, BaseEnv, End, State, Step};
 use crate::config::Config;
 use crate::fsx::{self, utf8};
 use crate::gate::{self, Check};
-use crate::package;
+use crate::package::{self, RECEIPT, Receipt};
 use crate::project::{Job, RUNNER_TOML, RunnerToml, pinned};
 use crate::repo;
 use crate::status::Status;
@@ -431,12 +430,10 @@ impl Engine {
         let mut files = Vec::new();
         for file in receipt.files {
             let bytes = read(&file.name)?;
-            if sha256_hex(&bytes) != file.sha256 {
-                return Err(format!("{} is not the file the receipt lists", file.name));
-            }
             files.push((file.name, bytes));
         }
         files.push((RECEIPT.to_owned(), receipt_bytes));
+        package::check(&files, receipt_sha256)?;
         Ok(files)
     }
 
@@ -579,6 +576,45 @@ impl Engine {
             run.swept = clean;
             self.save(run);
         }
+    }
+
+    /// A human's note for the agent on a run that failed or was rejected: any final
+    /// status but `approved`. Replaces an earlier note; the empty note removes it.
+    ///
+    /// # Errors
+    /// A fixed code: no such run, not a failed run, or not recorded.
+    pub fn set_note(&self, id: u64, note: Option<String>) -> Result<(), &'static str> {
+        self.change(id, |run| {
+            if !run.status.is_final() || run.status == Status::Approved {
+                return Err("not_failed");
+            }
+            run.note = note;
+            Ok(())
+        })
+    }
+
+    /// The approved releases of `project`, in approval order: each run, job,
+    /// commit and approved receipt SHA-256. No times: an agent gets no timings.
+    #[must_use]
+    pub fn releases(&self, project: &str) -> Vec<Release> {
+        let mut releases: Vec<(u64, Release)> = locked(&self.runs)
+            .values()
+            .filter(|r| r.project == project && r.status == Status::Approved)
+            .filter_map(|r| {
+                let approval = r.approval.as_ref()?;
+                Some((
+                    approval.seq,
+                    Release {
+                        run: r.id,
+                        job: r.job.clone(),
+                        commit: r.commit.clone()?,
+                        receipt_sha256: approval.receipt_sha256.clone(),
+                    },
+                ))
+            })
+            .collect();
+        releases.sort_by_key(|(seq, _)| *seq);
+        releases.into_iter().map(|(_, r)| r).collect()
     }
 
     /// Runs the engine forever, one [`Engine::tick`] per [`TICK`].
@@ -924,8 +960,7 @@ impl Engine {
     }
 }
 
-/// The gate's receipt and review file names.
-const RECEIPT: &str = "receipt.json";
+/// The gate's review file name.
 const REVIEW: &str = "export_gate_review.json";
 /// The sealed gate-time review, beside `sealed/`, never in it.
 const SEALED_REVIEW: &str = "gate-review.json";
@@ -933,31 +968,6 @@ const SEALED_REVIEW: &str = "gate-review.json";
 const SEALED: &str = "sealed";
 /// The rendered review's format (`reg_export_gate/DESIGN.md`, "The rendered review").
 const RENDER_FORMAT: &str = "reg-export-gate/review-render";
-
-/// The receipt fields sealing reads; the gate owns the format.
-#[derive(Deserialize)]
-struct Receipt {
-    gate: ReceiptGate,
-    schema: ReceiptPin,
-    policy: ReceiptPin,
-    files: Vec<ReceiptFile>,
-}
-
-#[derive(Deserialize)]
-struct ReceiptGate {
-    version: String,
-}
-
-#[derive(Deserialize)]
-struct ReceiptPin {
-    sha256: String,
-}
-
-#[derive(Deserialize)]
-struct ReceiptFile {
-    name: String,
-    sha256: String,
-}
 
 /// The commit's `runner.toml`, if it has a valid one.
 fn runner_toml(repo: &Path, commit: &str) -> Option<RunnerToml> {
@@ -987,6 +997,15 @@ fn base_env(config: &Config, dir: &Path) -> io::Result<Vec<(String, String)>> {
     ];
     env.extend(std::env::vars().filter(|(k, _)| k == "LANG" || k.starts_with("LC_")));
     Ok(env)
+}
+
+/// An approved release, as the agent API lists it.
+#[derive(Clone, Debug, serde::Serialize, utoipa::ToSchema)]
+pub struct Release {
+    pub run: u64,
+    pub job: String,
+    pub commit: String,
+    pub receipt_sha256: String,
 }
 
 /// What the start-approval page shows ([`Engine::start_review`]).

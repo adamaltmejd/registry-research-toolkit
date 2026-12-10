@@ -1,0 +1,31 @@
+{
+  "description": "Agent API request → answer goldens (crates/reg-run/DESIGN.md, \"Agents\"), on the agent socket, in order. The scenario: project p's run 1 (a human's, at main) awaits review, and run 2 (the same) as well. `{commit}` and `{receipt}` stand for run 1's commit and the gate's receipt SHA-256 for it. A `human` step acts on the human socket and answers 204 with no body unless it says otherwise. An `answer` of null is an empty body.",
+  "steps": [
+    { "request": "POST /runs", "body": "{\"project\":\"nope\",\"ref\":\"main\",\"job\":\"main\"}", "status": 404, "answer": { "error": "unknown_project" } },
+    { "request": "POST /runs", "body": "not json", "status": 400, "answer": { "error": "bad_request" } },
+    { "request": "POST /runs", "body": "{\"project\":\"p\",\"ref\":\"main\",\"job\":\"main\",\"extra\":1}", "status": 400, "answer": { "error": "bad_request" } },
+    { "request": "GET /runs/1", "status": 200, "answer": { "status": "awaiting_review", "status_version": 1 } },
+    { "request": "GET /runs/1?wait=1", "status": 200, "answer": { "status": "awaiting_review", "status_version": 1 } },
+    { "request": "GET /runs/1?wait=61", "status": 400, "answer": { "error": "bad_request" } },
+    { "request": "GET /runs/99", "status": 404, "answer": { "error": "unknown_run" } },
+    { "request": "GET /runs/one", "status": 404, "answer": { "error": "unknown_run" } },
+    { "request": "GET /runs/%FF", "status": 404, "answer": { "error": "unknown_run" } },
+    { "request": "GET /projects/%FF/releases", "status": 404, "answer": { "error": "unknown_project" } },
+    { "request": "GET /runs/1/release", "status": 409, "answer": { "error": "not_approved" } },
+    { "request": "GET /runs/1/note", "status": 200, "answer": { "note": null } },
+    { "request": "GET /projects/p/releases", "status": 200, "answer": { "releases": [] } },
+    { "request": "GET /projects/nope/releases", "status": 404, "answer": { "error": "unknown_project" } },
+    { "request": "POST /runs/1/approve", "status": 404, "answer": null },
+    { "request": "GET /runs/1/review", "status": 404, "answer": null },
+    { "request": "GET /runs/1/log", "status": 404, "answer": null },
+    { "human": "POST /runs/1/approve", "form": "receipt={receipt}" },
+    { "human": "POST /runs/2/reject", "form": "note=Drop+person+199001011234.&confirm=on&identifier_ok=false", "status": 409, "answer": { "error": "note_identifier_shape" } },
+    { "human": "POST /runs/2/reject", "form": "note=Read+the+cohort+from+the+2019+file.&confirm=on" },
+    { "request": "GET /runs/1", "status": 200, "answer": { "status": "approved", "status_version": 1 } },
+    { "request": "GET /projects/p/releases", "status": 200, "answer": { "releases": [ { "run": 1, "job": "main", "commit": "{commit}", "receipt_sha256": "{receipt}" } ] } },
+    { "request": "GET /runs/2/note", "status": 200, "answer": { "note": "Read the cohort from the 2019 file." } },
+    { "human": "POST /runs/2/note", "form": "note=Fix+the+order+number+199001011234.&confirm=on&identifier_ok=on" },
+    { "request": "GET /runs/2/note", "status": 200, "answer": { "note": "Fix the order number 199001011234." } },
+    { "request": "GET /runs/2/release", "status": 409, "answer": { "error": "not_approved" } }
+  ]
+}

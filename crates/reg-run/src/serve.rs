@@ -10,10 +10,12 @@ use std::collections::HashMap;
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+use std::time::Duration;
 
 use axum::Router;
 use axum::body::{Body, Bytes};
 use axum::extract::connect_info::Connected;
+use axum::extract::rejection::PathRejection;
 use axum::extract::{ConnectInfo, DefaultBodyLimit, Form, Path as UrlPath, Query, Request, State};
 use axum::http::{HeaderMap, Method, StatusCode, header};
 use axum::middleware::{self, Next};
@@ -23,6 +25,7 @@ use axum::serve::IncomingStream;
 use serde::Deserialize;
 use tokio::net::UnixListener;
 
+use crate::api::{MAX_WAIT, Note, Releases, RunStatus, Submission, Submitted};
 use crate::config::Config;
 use crate::engine::{Engine, Refused};
 use crate::repo::ROLE_VAR;
@@ -35,6 +38,8 @@ const MAX_SOCKET_PATH: usize = 103;
 /// stream them if a project's repository nears this size.
 const MAX_GIT_BYTES: usize = 256 << 20;
 const COOKIE: &str = "reg_run_token";
+/// How often a held status request looks again.
+const POLL: Duration = Duration::from_millis(200);
 /// The approved receipt's SHA-256 on a release.
 const RECEIPT_HEADER: &str = "reg-run-receipt-sha256";
 
@@ -160,6 +165,9 @@ fn human_router(app: App) -> Router {
         .route("/runs/{id}/reject", post(reject))
         .route("/runs/{id}/release", get(release))
         .route("/runs/{id}/log", get(logs))
+        .route("/runs/{id}/note", get(note).post(set_note))
+        .route("/runs/{id}/note/edit", get(page_note))
+        .route("/projects/{project}/releases", get(releases))
         .route(
             "/git/{*path}",
             any(git).layer(DefaultBodyLimit::max(MAX_GIT_BYTES)),
@@ -169,13 +177,15 @@ fn human_router(app: App) -> Router {
         .with_state(app)
 }
 
-/// The agent API: submit, a run's status, an approved release, git. No page,
-/// approval or cancel.
+/// The agent API (`crate::api`): submit, a run's status, an approved release, a
+/// note, the release index, git. No page, approval or cancel.
 fn agent_router(app: App) -> Router {
     Router::new()
         .route("/runs", post(submit))
         .route("/runs/{id}", get(run_status))
         .route("/runs/{id}/release", get(release))
+        .route("/runs/{id}/note", get(note))
+        .route("/projects/{project}/releases", get(releases))
         .route(
             "/git/{*path}",
             any(git).layer(DefaultBodyLimit::max(MAX_GIT_BYTES)),
@@ -266,15 +276,6 @@ async fn login(State(app): State<App>, headers: HeaderMap, Query(q): Query<Login
     ([(header::SET_COOKIE, cookie)], Redirect::to("/")).into_response()
 }
 
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Submission {
-    project: String,
-    #[serde(rename = "ref")]
-    branch: String,
-    job: String,
-}
-
 async fn submit(
     State(app): State<App>,
     ConnectInfo(peer): ConnectInfo<Peer>,
@@ -293,9 +294,7 @@ async fn submit(
     })
     .await;
     match outcome {
-        Ok(Ok((id, commit))) => {
-            axum::Json(serde_json::json!({ "id": id, "commit": commit })).into_response()
-        }
+        Ok(Ok((id, commit))) => axum::Json(Submitted { id, commit }).into_response(),
         Ok(Err(Refused::UnknownProject)) => refuse(StatusCode::NOT_FOUND, "unknown_project"),
         Ok(Err(Refused::OverBudget)) => refuse(StatusCode::UNPROCESSABLE_ENTITY, "over_budget"),
         Ok(Err(Refused::NotRecorded)) | Err(_) => {
@@ -304,15 +303,149 @@ async fn submit(
     }
 }
 
-async fn run_status(State(app): State<App>, UrlPath(id): UrlPath<u64>) -> Response {
-    match app.engine.status(id) {
-        Some(status) => axum::Json(serde_json::json!({
-            "status_version": STATUS_VERSION,
-            "status": status,
-        }))
-        .into_response(),
-        None => refuse(StatusCode::NOT_FOUND, "unknown_run"),
+/// A run id from the path: anything else is no such run, a fixed code (axum's
+/// own rejection would be text).
+fn run_id(path: Result<UrlPath<String>, PathRejection>) -> Option<u64> {
+    path.ok()?.0.parse().ok()
+}
+
+/// A run's status, held up to `wait` seconds and answered as soon as it changes
+/// (`simplify:` polled every [`POLL`]; a notification if many agents wait).
+async fn run_status(
+    State(app): State<App>,
+    id: Result<UrlPath<String>, PathRejection>,
+    Query(query): Query<HashMap<String, String>>,
+) -> Response {
+    let Some(id) = run_id(id) else {
+        return refuse(StatusCode::NOT_FOUND, "unknown_run");
+    };
+    let wait = match query.get("wait").map(|w| w.parse::<u64>()) {
+        None => 0,
+        Some(Ok(wait)) if wait <= MAX_WAIT => wait,
+        Some(_) => return refuse(StatusCode::BAD_REQUEST, "bad_request"),
+    };
+    let Some(first) = app.engine.status(id) else {
+        return refuse(StatusCode::NOT_FOUND, "unknown_run");
+    };
+    let deadline = tokio::time::Instant::now() + Duration::from_secs(wait);
+    let mut status = first;
+    while status == first && tokio::time::Instant::now() < deadline {
+        tokio::time::sleep(POLL).await;
+        status = app.engine.status(id).unwrap_or(first);
     }
+    axum::Json(RunStatus {
+        status_version: STATUS_VERSION,
+        status,
+    })
+    .into_response()
+}
+
+/// A human's note on a failed or rejected run.
+async fn note(State(app): State<App>, id: Result<UrlPath<String>, PathRejection>) -> Response {
+    let Some(run) = run_id(id).and_then(|id| app.engine.run(id)) else {
+        return refuse(StatusCode::NOT_FOUND, "unknown_run");
+    };
+    axum::Json(Note { note: run.note }).into_response()
+}
+
+/// The project's approved releases, in approval order.
+async fn releases(
+    State(app): State<App>,
+    project: Result<UrlPath<String>, PathRejection>,
+) -> Response {
+    let Some(UrlPath(project)) = project
+        .ok()
+        .filter(|p| app.engine.config().projects.contains_key(&p.0))
+    else {
+        return refuse(StatusCode::NOT_FOUND, "unknown_project");
+    };
+    axum::Json(Releases {
+        releases: app.engine.releases(&project),
+    })
+    .into_response()
+}
+
+/// The note form's fields: the note, and the confirmation that it holds no
+/// values.
+#[derive(Deserialize)]
+struct NoteForm {
+    #[serde(default)]
+    note: String,
+    #[serde(default)]
+    confirm: Option<String>,
+    /// The second confirmation, needed only when the note holds a number shaped
+    /// like a personal identity number.
+    #[serde(default)]
+    identifier_ok: Option<String>,
+}
+
+/// The longest note, in characters.
+const MAX_NOTE: usize = 2000;
+
+/// A note as the form gives it: `None` when empty; refused when unconfirmed or
+/// too long.
+fn checked_note(form: &NoteForm) -> Result<Option<String>, &'static str> {
+    let note = form.note.trim();
+    if note.is_empty() {
+        return Ok(None);
+    }
+    if note.chars().count() > MAX_NOTE {
+        return Err("note_too_long");
+    }
+    // A checkbox sends `on`; anything else is no confirmation.
+    let ticked = |field: &Option<String>| field.as_deref() == Some("on");
+    if !ticked(&form.confirm) {
+        return Err("note_not_confirmed");
+    }
+    // The gate's own identifier scan: a shape is flagged, and passes only on a
+    // second, explicit confirmation.
+    if reg_core::identifier_shape(note) && !ticked(&form.identifier_ok) {
+        return Err("note_identifier_shape");
+    }
+    Ok(Some(note.to_owned()))
+}
+
+/// The note form, shared by the note page and the rejection: the rule, the text
+/// and the confirmation.
+fn note_fields() -> &'static str {
+    "<p><strong>No values.</strong> The note goes to the agent. Write no figure, count, \
+     identifier, name or anything read from the run's output or logs: say what to fix, \
+     not what the data holds.</p>\n\
+     <p><textarea name=\"note\" rows=\"4\" cols=\"80\" maxlength=\"2000\"></textarea></p>\n\
+     <p><label><input type=\"checkbox\" name=\"confirm\"> The note holds no values</label></p>\n\
+     <p><label><input type=\"checkbox\" name=\"identifier_ok\"> Any number in it shaped like a \
+     personal identity number is not one</label></p>\n"
+}
+
+/// The note page: a human writes a note on a failed or rejected run.
+async fn page_note(State(app): State<App>, UrlPath(id): UrlPath<u64>) -> Response {
+    let Some(run) = app.engine.run(id) else {
+        return refuse(StatusCode::NOT_FOUND, "unknown_run");
+    };
+    let current = run.note.as_deref().map_or_else(
+        || "<p>No note yet.</p>".to_owned(),
+        |n| format!("<p>The note now: <q>{}</q></p>", escape(n)),
+    );
+    let page = format!(
+        "<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><title>Run {id}: note</title></head>\n\
+         <body><p><a href=\"/\">Runs</a></p>\n<h1>Run {id}: a note for the agent</h1>\n\
+         <p>Status: {status}.</p>\n{current}\n\
+         <form method=\"post\" action=\"/runs/{id}/note\">\n{fields}<button>Save the note</button></form>\n\
+         </body></html>\n",
+        status = run.status,
+        fields = note_fields(),
+    );
+    ([(header::CACHE_CONTROL, "no-store")], Html(page)).into_response()
+}
+
+async fn set_note(
+    State(app): State<App>,
+    headers: HeaderMap,
+    UrlPath(id): UrlPath<u64>,
+    Form(form): Form<NoteForm>,
+) -> Response {
+    let result = checked_note(&form).and_then(|note| app.engine.set_note(id, note));
+    decided(result, &headers)
 }
 
 async fn cancel(State(app): State<App>, headers: HeaderMap, UrlPath(id): UrlPath<u64>) -> Response {
@@ -325,7 +458,33 @@ fn decided(result: Result<(), &'static str>, headers: &HeaderMap) -> Response {
         Ok(()) => done(headers),
         Err("unknown_run") => refuse(StatusCode::NOT_FOUND, "unknown_run"),
         Err("runner_error") => refuse(StatusCode::INTERNAL_SERVER_ERROR, "runner_error"),
+        // A browser's form gets a page to go back from; the CLI the fixed code.
+        Err(code) if headers.contains_key(header::ORIGIN) => (
+            StatusCode::CONFLICT,
+            [(header::CACHE_CONTROL, "no-store")],
+            Html(format!(
+                "<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><title>Not done</title></head>\n\
+                 <body><p>Not done: <code>{code}</code>. {}</p><p><a href=\"/\">Runs</a></p></body></html>\n",
+                refusal_text(code)
+            )),
+        )
+            .into_response(),
         Err(code) => refuse(StatusCode::CONFLICT, code),
+    }
+}
+
+/// What a human reads beside a refusal's code.
+fn refusal_text(code: &str) -> &'static str {
+    match code {
+        "note_not_confirmed" => "Confirm that the note holds no values.",
+        "note_too_long" => "A note is at most 2000 characters.",
+        "note_identifier_shape" => {
+            "The note holds a number shaped like a personal identity number. Take it out, \
+             or confirm that it is not one."
+        }
+        "stale_receipt" => "The export changed since the page was shown: reload the review.",
+        "not_a_reviewer" => "Your account is not a reviewer of this project.",
+        _ => "Go back and reload the page.",
     }
 }
 
@@ -451,13 +610,19 @@ async fn reject(
     ConnectInfo(peer): ConnectInfo<Peer>,
     headers: HeaderMap,
     UrlPath(id): UrlPath<u64>,
+    Form(form): Form<NoteForm>,
 ) -> Response {
-    decided(app.engine.reject(id, &account(&peer), None), &headers)
+    let by = account(&peer);
+    let result = checked_note(&form).and_then(|note| app.engine.reject(id, &by, note));
+    decided(result, &headers)
 }
 
 /// The package, only once approved: the bytes reviewed, checked against the
 /// approved receipt on the server first, with its SHA-256 in a header.
-async fn release(State(app): State<App>, UrlPath(id): UrlPath<u64>) -> Response {
+async fn release(State(app): State<App>, id: Result<UrlPath<String>, PathRejection>) -> Response {
+    let Some(id) = run_id(id) else {
+        return refuse(StatusCode::NOT_FOUND, "unknown_run");
+    };
     let engine = app.engine.clone();
     match tokio::task::spawn_blocking(move || engine.release(id)).await {
         Ok(Ok((package, receipt))) => (
@@ -613,7 +778,8 @@ async fn page_review(
                     "<form method=\"post\" action=\"/runs/{id}/approve\">\
                      <input type=\"hidden\" name=\"receipt\" value=\"{receipt}\">\
                      <button>Approve the whole package</button></form>\n\
-                     <form method=\"post\" action=\"/runs/{id}/reject\"><button>Reject</button></form>\n"
+                     <form method=\"post\" action=\"/runs/{id}/reject\">\n{fields}<button>Reject</button></form>\n",
+                    fields = note_fields(),
                 );
             }
             html
@@ -666,6 +832,9 @@ async fn page_runs(State(app): State<App>) -> Response {
         }
         if run.sealed.is_some() {
             let _ = write!(action, "<a href=\"/runs/{}/review\">Review</a> ", run.id);
+        }
+        if run.status.is_final() && run.status != Status::Approved {
+            let _ = write!(action, "<a href=\"/runs/{}/note/edit\">Note</a> ", run.id);
         }
         if matches!(
             run.status,

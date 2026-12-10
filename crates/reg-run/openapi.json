@@ -1,0 +1,442 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "reg-run agent API",
+    "description": "The agent API of `reg-run`, the runner for private research servers (crates/reg-run/DESIGN.md, \"Agents\"). Git under `/git/<project>.git/` is beside it.",
+    "version": "1"
+  },
+  "paths": {
+    "/projects/{project}/releases": {
+      "get": {
+        "tags": [],
+        "summary": "The project's approved releases, in approval order, with no times.",
+        "operationId": "releases",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "description": "The project",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Releases"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`unknown_project`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/runs": {
+      "post": {
+        "tags": [],
+        "summary": "Submits a run. An unknown project or a job over the whole budget is refused\nwith no run; every other submission records one, whose status says why it\nwill not run, if it will not.",
+        "operationId": "submit",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Submission"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Submitted"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`bad_request`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`unknown_project`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`over_budget`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/runs/{id}": {
+      "get": {
+        "tags": [],
+        "summary": "A run's status, held up to `wait` seconds (at most 60) and answered as soon as\nit changes.",
+        "operationId": "run_status",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The run",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "wait",
+            "in": "query",
+            "description": "Seconds to hold for a change, 0 to 60",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunStatus"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`bad_request`: a wait over 60",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`unknown_run`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/runs/{id}/note": {
+      "get": {
+        "tags": [],
+        "summary": "A human's note on a failed or rejected run.",
+        "operationId": "note",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The run",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Note"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`unknown_run`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/runs/{id}/release": {
+      "get": {
+        "tags": [],
+        "summary": "The approved package: an uncompressed tar of the gate's files then its\n`receipt.json`, the same bytes on every fetch, with the approved receipt's\nSHA-256 in `Reg-Run-Receipt-Sha256`. Before approval, a fixed refusal.",
+        "operationId": "release",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The run",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "headers": {
+              "Reg-Run-Receipt-Sha256": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "The approved receipt's SHA-256"
+              }
+            },
+            "content": {
+              "application/x-tar": {
+                "schema": {
+                  "$ref": "#/components/schemas/Package"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`unknown_run`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`not_approved`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`package_mismatch`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Note": {
+        "type": "object",
+        "description": "A human's note on a failed or rejected run, if there is one. It never holds a\nvalue from the run: the note form says so and flags identity-number shapes.",
+        "properties": {
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "Package": {
+        "type": "string",
+        "format": "binary"
+      },
+      "Refusal": {
+        "type": "object",
+        "description": "A refusal: one fixed code.",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "string",
+            "description": "`bad_request`, `bad_host`, `bad_origin`, `unknown_project`, `unknown_run`,\n`over_budget`, `not_approved`, `package_mismatch` or `runner_error`."
+          }
+        }
+      },
+      "Release": {
+        "type": "object",
+        "description": "An approved release, as the agent API lists it.",
+        "required": [
+          "run",
+          "job",
+          "commit",
+          "receipt_sha256"
+        ],
+        "properties": {
+          "commit": {
+            "type": "string"
+          },
+          "job": {
+            "type": "string"
+          },
+          "receipt_sha256": {
+            "type": "string"
+          },
+          "run": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          }
+        }
+      },
+      "Releases": {
+        "type": "object",
+        "description": "The project's approved releases, in approval order.",
+        "required": [
+          "releases"
+        ],
+        "properties": {
+          "releases": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Release"
+            }
+          }
+        }
+      },
+      "RunStatus": {
+        "type": "object",
+        "description": "A run's status.",
+        "required": [
+          "status_version",
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/Status"
+          },
+          "status_version": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          }
+        }
+      },
+      "Status": {
+        "type": "string",
+        "description": "A run's status code: a closed list, versioned by `status_version`.",
+        "enum": [
+          "queued",
+          "awaiting_start_approval",
+          "running",
+          "ref_not_found",
+          "job_not_found",
+          "env_missing",
+          "gate_config_mismatch",
+          "pipeline_invalid",
+          "start_rejected",
+          "cancelled",
+          "code_error",
+          "timeout",
+          "out_of_memory",
+          "gate_refused:setup",
+          "gate_refused:inventory",
+          "gate_refused:structure",
+          "gate_refused:disclosure",
+          "gate_refused:backstop",
+          "awaiting_review",
+          "approved",
+          "rejected",
+          "expired",
+          "interrupted",
+          "runner_error"
+        ]
+      },
+      "Submission": {
+        "type": "object",
+        "description": "`POST /runs`: a run of `job` at the commit `ref` (a branch name) points at.",
+        "required": [
+          "project",
+          "ref",
+          "job"
+        ],
+        "properties": {
+          "job": {
+            "type": "string"
+          },
+          "project": {
+            "type": "string"
+          },
+          "ref": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Submitted": {
+        "type": "object",
+        "description": "The run's id and the commit the branch resolved to (`null` when it did not).",
+        "required": [
+          "id"
+        ],
+        "properties": {
+          "commit": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          }
+        }
+      }
+    }
+  }
+}
