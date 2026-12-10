@@ -151,6 +151,13 @@ jobs:
                 cat smoke.err
                 test "$status" -eq 2
                 grep -q '"code":"io"' smoke.err ;;
+              reg-run-*)
+                # Outside any git repository `local` refuses before reading anything.
+                bin="$PWD/$path"
+                (cd "$RUNNER_TEMP" && "$bin" local pipeline) 2> smoke.err || status=$?
+                cat smoke.err
+                test "$status" -eq 2
+                grep -q "^reg-run: not in a git repository" smoke.err ;;
               *) echo "::error::no smoke test for $path"; exit 1 ;;
             esac
           done
