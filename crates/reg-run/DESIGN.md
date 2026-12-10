@@ -166,14 +166,14 @@ schema = { name = "aggregates", version = 3, sha256 = "…" }
 policy = { name = "aggregates-min10", version = 3, sha256 = "…" }
 
 [jobs.pipeline]
-run = "Rscript -e 'targets::tar_make()'"
+run = "Rscript -e 'targets::tar_make(store = Sys.getenv(\"REGMETA_CACHE\"))'"
 validate = "Rscript -e 'cat(targets::tar_manifest()$name, sep = \"\\n\")'"
 cpus = 8
 memory = "64G"
 timeout = "12h"
 
 [jobs.check-dates]
-run = "Rscript -e 'targets::tar_make(names = check_dates)'"
+run = "Rscript -e 'targets::tar_make(check_dates, store = Sys.getenv(\"REGMETA_CACHE\"))'"
 cache = "pipeline"
 cpus = 2
 memory = "16G"
