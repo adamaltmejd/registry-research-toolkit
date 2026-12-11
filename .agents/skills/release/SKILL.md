@@ -450,8 +450,8 @@ reg-mock compile --project project_data.json --rules mock/mock_rules.json \
 ```
 
 If the release changed `export_gate.R` or the `aggregates` schema or policy, copy them
-from `reg_export_gate/` into `plugins/regmeta/skills/project-setup/pinned/` (the policy
-as `aggregates-min10.policy.json`) in the same PR, and set their hashes in `PINS` in
+from `reg_export_gate/` into `plugins/regmeta/skills/project-setup/pinned/` under the same
+names in the same PR, and set their hashes in `PINS` in
 `plugins/regmeta/skills/project-setup/template/run.R`, `[gate]` in its `runner.toml`
 (each pin's `name`, `version` and `sha256`, the first two from the file's own `name` and
 `version`), and the table in the `research` skill's `references/export-gate.md`, with a
