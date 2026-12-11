@@ -64,17 +64,21 @@ Every brief says:
 
 ## Merge
 
-GitHub enforces no checks, so confirm all four on the head you merge:
+GitHub enforces no checks, so confirm these on the head you merge:
 
 1. CI green.
-2. Independent review with the [review](../review/SKILL.md) skill (rules: `REVIEW.md`), by
-   agents that did not write the change, as interactive panes in the PR's Rex window
+2. Independent review, when the COS judges the change needs one. It is a judgement
+   call, not a checklist: a small docs or wording PR usually merges on green CI alone,
+   and touching the runner or a disclosure helper does not by itself make a PR high
+   stakes; what matters is whether a mistake in this diff could weaken a guard, lose
+   data or break a contract. Reviews use the [review](../review/SKILL.md) skill (rules:
+   `REVIEW.md`), by agents that did not write the change, as interactive panes in the PR's Rex window
    (`rex split -b impl-<n> --focus=false -c <worktree> -- <command>`, then
    `rex block rename <block> review-<n>-<model>`):
-   - One Neon reviewer for an ordinary PR:
+   - One Neon reviewer for a PR that needs review:
      `pi --model gemini-4-neon --thinking high "<prompt>"`.
-   - Two reviewers from different models for a high-stakes PR (the runner, the gate,
-     disclosure helpers, anything touching a release-blocker guard in `REVIEW.md`):
+   - Two reviewers from different models for a PR the COS judges high stakes (a real
+     risk to a release-blocker guard in `REVIEW.md`):
      Neon and Codex (`codex -c model_reasoning_effort=high --dangerously-bypass-approvals-and-sandbox "<prompt>"`),
      or Neon and a Claude Opus session if Codex is out of tokens. Effort high for all.
    - The prompt names the PR and branch, loads the skill from the main checkout
