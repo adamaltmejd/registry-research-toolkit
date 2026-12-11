@@ -1413,8 +1413,7 @@ What changes:
   shares (`top_1_share`, `top_2_share`: check-only doubles, described as the largest and
   two largest protected units' shares of a non-negative magnitude's total, null for any
   other statistic, a variable that can be negative included); `required` on `term` and
-  `cell`. The policy gains `dominance`, and its
-  `review_flags` gain `balanced_panel`.
+  `cell`. The policy gains `dominance`, and its `review_flags` gain `balanced_panel`.
 - **Both gates, together** (Rust reference and `export_gate.R`, to 0.10.0, since every
   MONA project needs the change): the cells join and its structure rules,
   `cell_too_small`, `required`, the degrees-of-freedom rule on `obs_true` and
