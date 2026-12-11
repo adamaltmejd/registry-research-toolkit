@@ -18,7 +18,9 @@ question tool in the COS session; decide what an earlier ruling settles.
 ## Launch
 
 One worker per task: a Rex pane running any agent (Claude, Codex, Pi), in its own git
-worktree. The COS creates the worktree and starts the pane.
+worktree. The COS creates the worktree and starts the pane. Each task gets its own Rex
+window, which holds everything about it: the implementer pane (`impl-<name>`) and, once
+the PR is open, its review panes. The window is renamed `pr-<n>` when the PR opens.
 
 ```sh
 git fetch origin main
@@ -30,6 +32,7 @@ there and loads none of the repo's settings. `--focus=false` keeps the maintaine
 
 ```sh
 rex window new <name> --focus=false -c /work/registry-research-toolkit/.claude/worktrees/<name> -- <agent command>
+rex block rename <block> impl-<name>
 ```
 
 - Brief with a self-contained prompt; when it is long, write it to
@@ -56,22 +59,35 @@ Every brief says:
   `rex send-key -b <block> Enter`. Point to a file in `/work/registry-research-toolkit/.local/briefs/` for
   anything long.
 - One background `gh pr checks <n> --watch --fail-fast` per PR once it opens.
-- Never `pkill`/`killall`.
+- Other workers share the box: stop a process by its PID or a pattern scoped to its
+  worktree, never a broad pattern that can match another worker's server.
 
 ## Merge
 
 GitHub enforces no checks, so confirm all four on the head you merge:
 
 1. CI green.
-2. An independent review with the [review](../review/SKILL.md) skill (rules: `REVIEW.md`), by
-   an agent that did not write the change. Load the skill from the main checkout, which
-   tracks `origin/main`, never from the PR's worktree, so a PR cannot rewrite its own
-   review. Default: a non-interactive Pi call run from the worktree, its events logged:
-   `timeout 1800 pi -p --no-session --model gemini-4-neon --thinking high -xt edit,write --mode json --skill /work/registry-research-toolkit/.agents/skills/review "Use the review skill to review PR #<n> on this branch against origin/main" > /work/registry-research-toolkit/.local/briefs/review-<n>.jsonl`,
-   with any extra focus the change needs appended. The model service sometimes stalls a
-   request without an error ("high demand"); `pi -p` then waits until the timeout. An
-   empty or cut-off log is no review: rerun it. If Pi keeps stalling, use a fresh Claude
-   agent with the same skill, noted in the PR.
+2. Independent review with the [review](../review/SKILL.md) skill (rules: `REVIEW.md`), by
+   agents that did not write the change, as interactive panes in the PR's Rex window
+   (`rex split -b impl-<n> --focus=false -c <worktree> -- <command>`, then
+   `rex block rename <block> review-<n>-<model>`):
+   - One Neon reviewer for an ordinary PR:
+     `pi --model gemini-4-neon --thinking high "<prompt>"`.
+   - Two reviewers from different models for a high-stakes PR (the runner, the gate,
+     disclosure helpers, anything touching a release-blocker guard in `REVIEW.md`):
+     Neon and Codex (`codex -c model_reasoning_effort=high --dangerously-bypass-approvals-and-sandbox "<prompt>"`),
+     or Neon and a Claude Opus session if Codex is out of tokens. Effort high for all.
+   - The prompt names the PR and branch, loads the skill from the main checkout
+     (`/work/registry-research-toolkit/.agents/skills/review/SKILL.md`, which tracks `origin/main`;
+     never the PR's own copy, so a PR cannot rewrite its own review), adds any focus, and
+     says the only file the reviewer may write is
+     `/work/registry-research-toolkit/.local/briefs/review-<n>-<model>.md`, and to stay open afterwards.
+   - The model service sometimes stalls a request ("high demand"): a pane whose token
+     count stops moving gets Esc and the prompt again. An empty result is no review.
+   - The COS checks each finding against the code, merges the reviewers' findings into one
+     list for the implementer (`.local/briefs/<name>-review-round<k>.md`), and after the
+     fixes asks the same review panes to check the new commits. Ask for a fresh pane when
+     the fixes were large.
 3. UI changes: a rendered `reg-webapp-design-reviewer` pass by a fresh agent.
 4. The worker's worktree is clean: it confirms `git status --porcelain` is empty and
    `git rev-parse HEAD` equals the PR head. Cleanup removes the worktree after the merge,
@@ -90,7 +106,7 @@ The agent token has no `workflow` scope: the maintainer pushes commits that touc
 After every merge, for your own workers only, done by the COS itself:
 
 1. `gh pr view <n> --json state,headRefOid` shows `MERGED`.
-2. Close the worker's Rex pane.
+2. Close the PR's Rex window: the implementer and its review panes.
 3. Check the worktree. `git -C <path> rev-parse HEAD` equals the merged PR's `headRefOid`
    or is an ancestor of `origin/main` (never a branch with unmerged commits), and
    `git -C <path> status --porcelain --ignored --untracked-files=all` shows nothing worth
