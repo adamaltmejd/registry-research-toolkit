@@ -1435,9 +1435,11 @@ trusted:
   `sha256sum`'s lines (`<SHA-256 of the file> <path>\n`) over every regular file under
   the paths, by relative path with `/` separators, sorted by bytes, so `find run.R src
   -type f | LC_ALL=C sort | xargs sha256sum | sha256sum` gives it too on files with LF
-  line endings. Each file is hashed without its carriage returns, `run.R`'s rule for
-  its pins: a MONA upload may rewrite line endings, and the hash must still match the
-  commit (COS, 2026-12-11; the shared fixture holds a CRLF file). A path is| LC_ALL=C sort | xargs sha256sum | sha256sum` gives it too. A path is
+  line endings. Each file is hashed with CRLF read as LF, `run.R`'s rule for its pins:
+  a MONA upload may rewrite line endings, and the hash must still match the commit. A
+  lone CR stays, since R reads it as a line break: stripping it would let two programs
+  that run differently share a hash (COS, 2026-12-11, and review; the shared fixture
+  holds a CRLF file and a lone CR). A path is
   `/`-separated names, none empty, `.` or `..` and none holding `\` or `:` (a Windows
   separator or drive), the same grammar in both gates; a link anywhere on a path or under
   it, or a name holding a newline, is an error. Since R's `Sys.readlink()` may not see a

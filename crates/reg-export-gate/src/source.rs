@@ -60,13 +60,24 @@ fn walk(root: &Path, rel: &str, out: &mut Vec<(String, Vec<u8>)>) -> std::io::Re
     Ok(())
 }
 
+/// `bytes` with each CRLF pair read as LF; a lone CR stays.
+fn crlf_as_lf(bytes: &[u8]) -> Vec<u8> {
+    let mut out = Vec::with_capacity(bytes.len());
+    for (i, &b) in bytes.iter().enumerate() {
+        if !(b == b'\r' && bytes.get(i + 1) == Some(&b'\n')) {
+            out.push(b);
+        }
+    }
+    out
+}
+
 /// The tree hash of `paths` (files or folders, relative to `root`): the
 /// SHA-256 of a manifest with one line `<SHA-256 of the file>  <path>\n` per
 /// regular file under them, by its relative path with `/` separators, sorted
 /// by path bytes. The same as `sha256sum` lines over those files, sorted and
-/// hashed, except that each file is hashed without its carriage returns
-/// (`run.R`'s rule for its pins), so an upload that rewrites line endings keeps
-/// the hash. A path is `/`-separated names, none empty, `.` or `..` and none
+/// hashed, except that each file is hashed with CRLF read as LF (`run.R`'s
+/// rule for its pins), so an upload that rewrites line endings keeps the hash; a
+/// lone CR, which R reads as a line break, is hashed as it is. A path is `/`-separated names, none empty, `.` or `..` and none
 /// holding `\` or `:`; a link anywhere on it or under it, a file that resolves
 /// outside the root, another entry type or a name holding a newline is an
 /// error.
@@ -112,8 +123,7 @@ pub fn source_hash(root: &Path, paths: &[&str]) -> std::io::Result<String> {
         if rel.contains('\n') {
             return Err(invalid("a path holding a newline"));
         }
-        let bytes: Vec<u8> = bytes.iter().copied().filter(|&b| b != b'\r').collect();
-        manifest.push_str(&reg_core::sha256_hex(&bytes));
+        manifest.push_str(&reg_core::sha256_hex(crlf_as_lf(bytes)));
         manifest.push_str("  ");
         manifest.push_str(rel);
         manifest.push('\n');
