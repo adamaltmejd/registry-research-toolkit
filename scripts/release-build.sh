@@ -12,6 +12,12 @@
 # reg_meta.db> is the previous published release's catalog, decompressed. <evidence> must not
 # exist: every build gets a new evidence directory (8a). The script uploads nothing.
 #
+# With RELEASE_BUILD_PRIVATE=<dir> (GitHub Actions), the output of `reg-build build` and
+# `verify`, which can quote the private inputs, goes to files in <dir> instead of the
+# terminal and the evidence: build.log, catalog-verify.txt and catalog-verify.err. The
+# terminal then gets fixed lines only (steps, exit codes, counts). reg-build has no stable
+# error codes, so a failure names the step and its exit code.
+#
 # The evidence records are the ones `cargo xtask release-base-reuse` reads. `passed` gets
 # `8b <base sha>` when verify passes; `8c` stays the reviewer's mark, appended after reading
 # the diff. Exit status: 0 when every check passed and 8e wrote the asset, 1 when a check
@@ -40,6 +46,9 @@ pin=$(sed -n 's/^commit = "\([0-9a-f]*\)"$/\1/p' curation/inputs.toml)
 [ -f "$prev" ] || { fail "previous catalog $prev not found"; exit 2; }
 
 echo "== 8a build ($(git rev-parse HEAD), inputs $pin)"
+# Where `build` and `verify` write: the evidence and the terminal, or the private folder.
+private=${RELEASE_BUILD_PRIVATE:-}
+if [ -n "$private" ]; then mkdir -p "$private"; private=$(cd "$private" && pwd); fi
 mkdir "$evidence"
 evidence=$(cd "$evidence" && pwd)
 mkdir "$evidence/catalog"
@@ -50,7 +59,13 @@ args=(build --inputs "$inputs" --assets "$assets"
 	--curation curation --out "$evidence/catalog/reg_meta.db"
 	--catalog-version "$version" --report "$evidence/build-report.json" --release)
 printf '%s\n' "${args[@]}" > "$evidence/build-args.txt"
-target/release/reg-build "${args[@]}" || { fail "8a build failed"; exit 2; }
+status=0
+if [ -n "$private" ]; then
+	target/release/reg-build "${args[@]}" > "$private/build.log" 2>&1 || status=$?
+else
+	target/release/reg-build "${args[@]}" || status=$?
+fi
+[ "$status" = 0 ] || { fail "8a build failed (exit $status)"; exit 2; }
 shasum -a 256 "$evidence/catalog/reg_meta.db" > "$evidence/base.sha256"
 base_sha=$(cut -d' ' -f1 "$evidence/base.sha256")
 echo "base $base_sha"
@@ -61,10 +76,11 @@ jq -r '"build report: \(.warnings | length) warnings, \(.refusals | length) refu
 # 8b, 8c and 8d read the same base; each records its exit status in its own file.
 echo "== 8b verify, 8c diff, 8d conformance (in parallel)"
 db=$evidence/catalog/reg_meta.db
+verify_out=${private:-$evidence}
 (
 	status=0
-	target/release/reg-build verify "$db" --previous "$prev" > "$evidence/catalog-verify.txt" \
-		2> "$evidence/catalog-verify.err" || status=$?
+	target/release/reg-build verify "$db" --previous "$prev" > "$verify_out/catalog-verify.txt" \
+		2> "$verify_out/catalog-verify.err" || status=$?
 	echo "$status" > "$evidence/.8b"
 ) &
 (
@@ -91,8 +107,11 @@ rm "$evidence/.8b" "$evidence/.8c" "$evidence/.8d"
 if [ "$s8b" = 0 ]; then
 	echo "8b $base_sha" >> "$evidence/passed"
 	echo "8b verify: pass"
+	# Its fixed-format summary lines carry only counts and schema numbers.
+	grep -E '^(previous release.*: id changes: [0-9]+|cross-schema comparison: previous schema [0-9]+, current schema [0-9]+)$' \
+		"$verify_out/catalog-verify.txt" || true
 else
-	fail "8b verify failed (exit $s8b): catalog-verify.txt, catalog-verify.err"
+	fail "8b verify failed (exit $s8b): catalog-verify.txt, catalog-verify.err in $verify_out"
 	failed=1
 fi
 case $s8c in

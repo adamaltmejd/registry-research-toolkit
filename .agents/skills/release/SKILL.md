@@ -185,7 +185,9 @@ the previous published release's DB (digest checked), uploads the evidence as th
 workflow artifact `release-evidence-X.Y.Z` on success and failure (kept 7 days; without
 the catalog, which is the draft's asset, and without the build report, whose warnings
 quote the private inputs), and uploads `reg_meta.db.zst` to the draft only when
-every check passed, then checks 8e's admission. A red step names the check that failed.
+every check passed, then checks 8e's admission. The output of `reg-build build` and
+`verify` (`RELEASE_BUILD_PRIVATE`) stays on the runner: the log gets the steps, exit
+codes, counts and verify's id-change line. A red step names the check that failed.
 Dispatch it on main, as soon as the draft exists (step 4), then fetch the evidence:
 
 ```sh
