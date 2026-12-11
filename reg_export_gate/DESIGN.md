@@ -1155,10 +1155,10 @@ cannot be: in a balanced panel of T periods, `n_obs` is T times the persons plus
 most 5, so for T of 11 or more, `n_obs` / T rounds to the exact persons on every draw,
 and two such panels give the size of a dropped cohort of 1 to 9. The cell key's noise
 is per count, not per person, so a count of units that repeat persons a known number
-of times divides it away. So `obs_true` stays check-only. The reader derives degrees of freedom
-only for a model on one row per person that absorbs nothing, where the published N
-less `rank` is them; the derivation helper takes those models by name from the
-research code, and a panel uses the normal or the clustered reference.
+of times divides it away. So `obs_true` stays check-only. The reader derives degrees of
+freedom only for a model on one row per person that absorbs nothing, where the
+published N less `rank` is them; the derivation helper takes those models by name from
+the research code, and a panel uses the normal or the clustered reference.
 
 **`rank` excludes absorbed levels.** With person fixed effects, a rank that counts them
 is the persons plus a few, exact: two published ranks of 112 and 113 over a known year
