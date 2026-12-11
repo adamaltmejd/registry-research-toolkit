@@ -110,20 +110,24 @@ or the batch. The common shapes, for treatment-coded factors:
 A regression discontinuity, `y ~ treat * z` with `treat` the side above the cutoff:
 
 ```r
-fit <- lm(y ~ treat * z, rows)
+est <- rows[complete.cases(rows[c("y", "treat", "z")]), ] # the estimation rows
+fit <- lm(y ~ treat * z, est, na.action = na.fail)
 groups <- list(
-  "(Intercept)" = rows$treat == 0, # the left side's level at the cutoff
-  treat = rows$treat == 1, # the jump: the right side, the left beside it
-  z = rows$treat == 0, # the left side's slope
-  "treat:z" = rows$treat == 1 # the slope difference: the right side
+  "(Intercept)" = est$treat == 0, # the left side's level at the cutoff
+  treat = est$treat == 1, # the jump: the right side, the left beside it
+  z = est$treat == 0, # the left side's slope
+  "treat:z" = est$treat == 1 # the slope difference: the right side
 )
-terms <- term_counts(names(coef(fit)), rows$person_id, groups, keys)
+terms <- term_counts(names(coef(fit)), est$person_id, groups, keys)
 ```
 
-`ids` are the person ids of the estimation rows in the model's order (rows dropped for
-a missing value are not there). For a weighted fit, pass `weights = weights(fit)` (a
-glm's `fit$prior.weights`): a row with weight 0 is outside the estimation sample and
-never counts as support. A term no shape above covers (a computed term, a product of
+The ids and the groups come from the same frame the model is fitted on. Build that
+complete estimation frame first (every variable of the model, the weights too, without
+a missing value) and fit with `na.action = na.fail`: a model left to drop rows itself
+would count persons it never used as support. Each staged term has exactly one group;
+two with the same name stop the step. For a weighted fit, pass
+`weights = weights(fit)` (a glm's `fit$prior.weights`), finite numbers: a row with
+weight 0 is outside the estimation sample and never counts as support. A term no shape above covers (a computed term, a product of
 two continuous variables, a spline) gets the group its estimate rests on, stated in a
 comment beside it; when in doubt, ask the researcher.
 

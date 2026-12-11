@@ -100,12 +100,14 @@ cell_counts <- function(persons, by, keys, id = "person_id") {
 # Every staged regression term's truths and keys, from the group the pipeline declares
 # for it: the toolkit infers no group from a model. `terms` are the terms the step
 # stages (names(coef(fit)), say); `ids` the person id of each estimation row, in the
-# model's order (rows dropped for a missing value are not there); `groups` a named
-# list, term -> a logical vector over those rows, TRUE for the persons the term's
-# estimate rests on (the research skill, "Regression terms", has the common shapes).
-# A staged term with no declared group stops the step (`cell_key_missing_group`), as
-# does a group for a term not staged. `weights`, for a weighted fit (`weights(fit)`):
-# rows with weight 0 are outside the estimation sample and are dropped.
+# model's order (the rows of a complete estimation frame the model was fitted on with
+# na.action = na.fail, so the two cannot differ); `groups` a named list, term -> a
+# logical vector over those rows, TRUE for the persons the term's estimate rests on
+# (the research skill, "Regression terms", has the common shapes). A staged term with
+# no declared group stops the step (`cell_key_missing_group`), as does a group for a
+# term not staged or two groups for one term. `weights`, finite numbers, for a weighted
+# fit (`weights(fit)`): rows with weight 0 are outside the estimation sample and are
+# dropped.
 #
 # Returns one row per term, in `terms` order: `n_true`, `n_key` over the estimation
 # rows, `k_true`, `k_key` over the term's group, `k_ones`, `k_zeros` (the group's
@@ -135,6 +137,13 @@ term_counts <- function(
       paste(missing_group, collapse = ", ")
     )
   }
+  doubled <- unique(names(groups)[duplicated(names(groups))])
+  if (length(doubled)) {
+    stop(
+      "cell_key_missing_group: one group per term, not two: ",
+      paste(doubled, collapse = ", ")
+    )
+  }
   extra <- setdiff(names(groups), terms)
   if (length(extra)) {
     stop(
@@ -154,8 +163,11 @@ term_counts <- function(
   }
   used <- rep(TRUE, n)
   if (!is.null(weights)) {
-    if (length(weights) != n || anyNA(weights) || any(weights < 0)) {
-      stop("weights must be 0 or more on every estimation row")
+    if (
+      !is.numeric(weights) || length(weights) != n ||
+        !all(is.finite(weights)) || any(weights < 0)
+    ) {
+      stop("weights must be finite numbers, 0 or more, on every estimation row")
     }
     used <- weights > 0
   }
