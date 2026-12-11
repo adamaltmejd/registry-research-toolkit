@@ -83,8 +83,9 @@ researcher whether a human's note explains it; the note says what, never a value
 `reg-run wait` installs an approved package into `results/<id>/`: the gate's Parquet
 files and `receipt.json`, each checked against the receipt and the receipt against the
 SHA-256 the human approved. `results/` is Git-ignored but for `results/manifest.json`,
-the committed record of the installed runs (the `research` skill, "Results"). The
-receipt lists the gate's suppressions: report those cells as suppressed by the gate.
+which `wait` writes as it installs (run, job, commit, receipt SHA-256): commit it, never
+edit it (the `research` skill, "Results"). The receipt lists the gate's suppressions:
+report those cells as suppressed by the gate.
 
 Approved packages are never edited. A fresh clone gets them back with `reg-run wait
 <id>` for each run in the manifest, which checks them again.

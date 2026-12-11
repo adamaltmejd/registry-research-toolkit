@@ -219,7 +219,7 @@ commands, the status codes and what each asks of the agent.
 4. `reg-run wait <id>`. It ends when the run needs a human (exit 11: tell the
    researcher, then wait again), with a final status and no release (exit 10, the
    status and any note printed), or with the approved package installed in
-   `results/<id>/` (exit 0).
+   `results/<id>/` and recorded in `results/manifest.json` (exit 0).
 
 What the agent may do: push to `agent/*`, submit, wait, read status codes and humans'
 notes, fetch and install approved packages, and read the project's approved releases.
@@ -243,21 +243,9 @@ approves it for model access. Then:
 
 **On a runner server.** `reg-run wait` has checked the package against its receipt and
 the receipt against the approved SHA-256 before installing it in `results/<id>/`, which
-Git ignores. Record it in `results/manifest.json`, which is committed: one entry per
-installed run, in the order they were installed, holding no value:
-
-```json
-[
-  {
-    "run": 42,
-    "job": "pipeline",
-    "commit": "<the 40-hex commit the run ran>",
-    "receipt_sha256": "<SHA-256 of results/42/receipt.json>"
-  }
-]
-```
-
-The manifest is the record of which approved runs a paper's tables come from: a
+Git ignores, and records the run in `results/manifest.json`: its run id, job, commit and
+receipt SHA-256, no value. Commit the manifest after each install; never edit it by
+hand. The manifest is the record of which approved runs a paper's tables come from: a
 co-author or a replication package fetches those runs again and checks each receipt
 against it. The runner's approvals replace `src/approved.txt`: each review compares
 with the last approved run of the same job on the branch, or on `main`.

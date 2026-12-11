@@ -64,8 +64,8 @@ results/           approved exports: MONA by date; runner results/<run>/ (ignore
    `$REG_RUN_URL/git/<project>.git`).
 3. `reg-run submit <project> agent/<name> pipeline` prints the run id;
    `reg-run wait <id>` waits. A human approves the start and later the release. On
-   `approved` the package is in `results/<id>/`: add the run to `results/manifest.json`
-   and commit it.
+   `approved` the package is in `results/<id>/` and the run in `results/manifest.json`
+   (written by `wait`, never by hand): commit the manifest.
 4. A status other than `approved` is all there is: a code, and perhaps a human's note.
    Reproduce it on mock data. Never ask for the log, and never open the review UI.
 
