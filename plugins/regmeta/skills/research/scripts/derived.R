@@ -79,6 +79,16 @@ derived_inference <- function(dir) {
       as.double(x$restrictions),
       lower.tail = FALSE
     )
+    # A test row under clustered errors: F(restrictions, G - 1) on the published cluster
+    # count, with F = wald_chi2 / restrictions. Null where the gate suppressed a figure.
+    q_df <- as.double(x$restrictions)
+    g_df <- as.double(x$clusters) - 1
+    x$wald_f <- x$wald_chi2 / q_df
+    x$wald_f_p_value <- ifelse(
+      !is.na(q_df) & q_df >= 1 & !is.na(g_df) & g_df >= 1,
+      stats::pf(x$wald_f, q_df, g_df, lower.tail = FALSE),
+      NA_real_
+    )
     x$basis <- "perturbed N"
     models <- x
   }

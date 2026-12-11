@@ -8,7 +8,8 @@ and a staging target. Nothing below moves its code into `src/pipeline.R`.
 
 The runner reads only the exit status, and the job's contract is the `RRT_*` variables:
 `RRT_DATA` (the input folder, read-only), `RRT_OUTPUT` (an empty staging folder, new each
-run), `RRT_CACHE` (the job's cache), `RRT_KEYS` (the cell-key file), `RRT_NEW_EPOCH` and
+run), `RRT_CACHE` (the job's cache), `RRT_KEYS` (the cell-key file), `RRT_NEW_EPOCH`, `RRT_CPUS` (the job's `cpus`: size workers from it, never from
+`parallel::detectCores()`, which is NA in a macOS sandbox) and
 `RRT_MODE` (`real` on the server, unset in a mock run). Copy the template's
 [src/make.R](../template/src/make.R) into the project (as `src/make.R`, or beside
 `_targets.R`) and point `run` at the project's own script. Start from the template's

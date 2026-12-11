@@ -1545,7 +1545,7 @@ fn gate_files(
 
 /// The scrubbed environment of a run's `validate` and job (DESIGN.md, "The
 /// process backend has no isolation"): the config's `PATH`, the runner's locale,
-/// `HOME` and `TMPDIR` in the run's scratch folders, `RRT_MODE=real` (unset is
+/// `HOME` and `TMPDIR` in the run's scratch folders, `RRT_CPUS` (the job's `cpus`), `RRT_MODE=real` (unset is
 /// mock, so only the runner makes a run real), and the run's library variable.
 fn base_env(config: &Config, dir: &Path, run: &Run) -> io::Result<Vec<(String, String)>> {
     let mut env = vec![
@@ -1553,6 +1553,7 @@ fn base_env(config: &Config, dir: &Path, run: &Run) -> io::Result<Vec<(String, S
         ("HOME".to_owned(), utf8(&dir.join("home"))?),
         ("TMPDIR".to_owned(), utf8(&dir.join("tmp"))?),
         ("RRT_MODE".to_owned(), "real".to_owned()),
+        ("RRT_CPUS".to_owned(), run.cpus.to_string()),
     ];
     env.extend(run.library.clone());
     env.extend(std::env::vars().filter(|(k, _)| k == "LANG" || k.starts_with("LC_")));

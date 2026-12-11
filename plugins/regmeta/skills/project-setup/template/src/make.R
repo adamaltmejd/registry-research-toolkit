@@ -8,8 +8,17 @@
 #
 # The run is mock unless the runner sets RRT_MODE=real. A mock run also fails on a step
 # that warned, and shows the warnings; a real run lists those steps by name in its log,
-# which only a human reads. With TAR_PROJECT set (a _targets.yaml project), the store
+# which only a human reads. ALLOWED_WARNINGS lists the warnings a mock run lets a step raise. With TAR_PROJECT set (a _targets.yaml project), the store
 # is that project's folder in the cache, so jobs that share a cache keep one store each.
+
+# The warnings a mock run lets a target raise: target name -> regular expressions, each
+# matching one whole warning text, with the reason in a comment beside it. A target's
+# warning that no pattern matches still fails the run, so the code never downgrades
+# warnings itself. Real runs only list the targets, whatever they raised. Example:
+#   fit_main = c(
+#     "essentially perfect fit" # mock data fits exactly; real data does not
+#   )
+ALLOWED_WARNINGS <- list()
 
 args <- commandArgs(TRUE)
 project <- Sys.getenv("TAR_PROJECT")
@@ -62,10 +71,19 @@ cat(
   if (length(warned)) paste(warned, collapse = ", ") else "none",
   "====\n"
 )
+# Warning text left once the target's allowed patterns are removed from it.
+if (mode == "mock") {
+  left <- vapply(warned, function(name) {
+    text <- meta$warnings[meta$name == name]
+    for (pattern in ALLOWED_WARNINGS[[name]]) text <- gsub(pattern, "", text)
+    text
+  }, "")
+  warned <- warned[grepl("[[:alnum:]]", left)]
+}
 if (mode == "mock" && length(warned)) {
   # Mock data holds no real values, so a mock run shows the warnings themselves.
   shown <- meta[meta$name %in% warned, ]
   cat(paste0(shown$name, ": ", shown$warnings, "\n"), sep = "")
-  cat("A mock run stops on target warnings: fix the cause or rule it harmless.\n")
+  cat("A mock run stops on target warnings: fix the cause or list it in ALLOWED_WARNINGS with its reason.\n")
   quit(save = "no", status = 1)
 }

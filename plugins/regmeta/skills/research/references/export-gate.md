@@ -157,7 +157,7 @@ the researcher's explicit request, with `RRT_NEW_EPOCH=1` for one run (a runner 
 it when a human arms a new epoch) or `ck_keys_create(..., new_epoch = TRUE)`. Each run
 writes the epoch it used to `epoch` beside the key file. Deleting the project folder on
 MONA deletes the keys and has the same effect. A key file that goes missing on its own
-stops the run (`.regmeta/cell_keys.made` records that one was made): restore it, or the
+stops the run (`cell_keys.made` beside the key file records that one was made): restore it, or the
 researcher decides to start over. On MONA the run writes the `key_epoch` to
 `output/run_manifest.json`; a runner records it with the run; never in staging or the
 export. A mock run makes its own key file from the mock person ids, never touching
@@ -351,7 +351,7 @@ are derived after import by [scripts/derived.R](../scripts/derived.R):
 `derived_inference("results/<folder>")` gives, for `coefficients.parquet`, the degrees of
 freedom, the normal- and t-reference p-value and 95% interval, and the few-cluster t
 reference on a published `clusters` (G − 1 degrees of freedom); for `models.parquet`,
-the degrees of freedom, adjusted R², the model F and its p-value, and the Wald p-value.
+the degrees of freedom, adjusted R², the model F and its p-value, and the Wald p-value. A joint test whose reference is F(q, G − 1) publishes `wald_chi2`, `restrictions` and `clusters` on its test row; `wald_f` and `wald_f_p_value` rebuild it after release.
 Each rests on the published, perturbed N and is labelled so (`basis`): report it as
 derived from the perturbed N.
 
