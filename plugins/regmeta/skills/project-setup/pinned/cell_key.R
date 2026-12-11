@@ -1,36 +1,41 @@
-# Cell keys for a pipeline's disclosure stage: each cell's true person count
-# and its cell key, which the toolkit's export gate (0.9.0 and later) turns into
-# the published count with the cell key method. A project copies this file
+# Cell keys for a pipeline's disclosure stage: each cell's true count and its
+# cell key, which the toolkit's export gate (0.10.0 and later) turns into the
+# published count with the cell key method. A project copies this file
 # unchanged and records its SHA-256, like export_gate.R. Base R plus the openssl
 # package, for the record keys.
 #
 # CELL_KEY_VERSION names this file's method; a project pins it.
 #
 # The method (toolkit issue #2524; reg_export_gate/DESIGN.md, "The disclosure
-# control"): every person has a secret record key; a cell's key is the sum of
-# its distinct persons' record keys, modulo 2^26. The pipeline writes the true
-# count and that key as two check-only columns; the gate looks them up in the
-# policy's p-table, writes the perturbed count, suppresses what rests on too few
-# true persons and drops both columns. Same keys and same data give the same
-# output, whatever the row order. A cell with one person more gets an unrelated
-# key, so differencing two tables does not recover a person.
+# control"): every unit (a person, a school, a firm) has a secret record key; a
+# cell's key is the sum of its distinct units' record keys, modulo 2^26, or, for
+# a count of rows (a model's estimation rows, person-years), the sum over the
+# rows of each row's person's key. The pipeline writes the true count and that
+# key as two check-only columns; the gate looks them up in the policy's
+# p-table, writes the perturbed count, suppresses what rests on too few true
+# persons and drops both columns. Same keys and same data give the same output,
+# whatever the row order. A cell with one unit more gets an unrelated key, so
+# differencing two tables does not recover a unit.
 #
-# Record keys are integers in [0, 2^26), stored in the key file. Integer keys
-# make the sum exact (below 2^53 for up to 2^27 persons per cell), so row order
-# cannot change it.
+# Record keys are integers in [0, 2^26), stored in the key file by unit and id:
+# a school's key is the same in every table. Integer keys make the sum exact
+# (below 2^53 for up to 2^27 rows per cell), so row order cannot change it.
 #
 # Functions:
 #   ck_keys_create(ids, path, new_epoch = FALSE)  write the key file
-#   ck_keys_extend(ids, path)                     add keys for new persons
+#   ck_keys_extend(ids, path)                     add keys for new units
 #   ck_keys_read(path)                            the key file, read and checked
-#   ck_key_sum(data, by, id, keys)                true counts and cell keys by cell
+#   ck_key_sum(data, by, id, keys, unit, rows)    true counts and cell keys by cell
+#
+# `ids` is a vector of person ids, or a list of id vectors named by unit
+# (list(person = ..., school = ...)).
 #
 # The key file stays on the server that holds the data, never in Git, never
-# exported. Its epoch is returned with every result (attribute "key_epoch"); the
-# pipeline writes it to the project's run record on the server, never to the
-# export.
+# exported. Its epoch, one for every unit, is returned with every result
+# (attribute "key_epoch"); the pipeline writes it to the project's run record on
+# the server, never to the export.
 
-CELL_KEY_VERSION <- "0.5.0"
+CELL_KEY_VERSION <- "0.6.0"
 
 CK_MODULUS <- 2^26
 
@@ -83,19 +88,40 @@ ck_id_text <- function(x) {
   ck_stop(
     "cell_key_bad_id",
     paste(
-      "person ids must be character, integer, or whole numbers below 2^53;",
+      "ids must be character, integer, or whole numbers below 2^53;",
       "convert the id column to character"
     )
   )
 }
 
+# The units and ids to key: a vector is person ids, a list is id vectors named
+# by unit. One row per distinct unit and id.
 ck_ids <- function(ids) {
-  ids <- unique(ck_id_text(ids))
-  if (anyNA(ids) || any(ids == "")) {
-    ck_stop("cell_key_bad_id", "a person id is missing or empty")
+  if (!is.list(ids)) {
+    ids <- list(person = ids)
   }
-  ids
+  units <- names(ids)
+  if (is.null(units) || anyNA(units) || any(!nzchar(units)) || anyDuplicated(units)) {
+    ck_stop("cell_key_bad_unit", "name each list of ids by its unit, once")
+  }
+  out <- do.call(rbind, lapply(units, function(unit) {
+    id <- unique(ck_id_text(ids[[unit]]))
+    data.frame(unit = rep(unit, length(id)), id = id)
+  }))
+  if (anyNA(out$id) || any(out$id == "")) {
+    ck_stop("cell_key_bad_id", "an id is missing or empty")
+  }
+  out
 }
+
+# The rows of `ids` (ck_ids()) the key table `keys` lacks.
+ck_new <- function(ids, keys) {
+  ids[!ck_pair(ids$unit, ids$id) %in% ck_pair(keys$unit, keys$id), , drop = FALSE]
+}
+
+# One text per unit and id, unambiguous whatever either holds: the unit's
+# length leads.
+ck_pair <- function(unit, id) paste0(nchar(unit), ":", unit, id, recycle0 = TRUE)
 
 # Write to a temporary file beside the key file, created owner-only (umask
 # 077, so mode 0600 before any content), read it back, and only then rename it
@@ -114,6 +140,7 @@ ck_keys_write <- function(keys, path) {
       )
       back <- ck_keys_read(tmp)
       same <- nrow(back) == nrow(keys) && identical(back$id, keys$id) &&
+        identical(back$unit, keys$unit) &&
         identical(back$key, as.integer(keys$key))
       if (same) back
     },
@@ -147,25 +174,45 @@ ck_with_lock <- function(path, update) {
   update()
 }
 
-#' Read and check a key file: columns key_epoch, id, key. The table is marked
-#' (class "cell_keys") as read and checked here, so ck_key_sum() can take it in place
-#' of the path: a step that counts many tables reads the key file once.
+#' Read and check a key file: columns key_epoch, unit, id, key, one row per unit
+#' and id. The unit column is optional: a file without it (cell_key.R 0.5.0 wrote
+#' none) holds person keys, so a re-pinned project keeps its keys and its
+#' published counts keep their noise; the next write adds the column. The table
+#' is marked (class "cell_keys") as read and checked here, so ck_key_sum() can
+#' take it in place of the path: a step that counts many tables reads the key
+#' file once.
 ck_keys_read <- function(path) {
   if (!file.exists(path)) {
     ck_stop("cell_key_no_key_file", "no key file at the given path")
   }
+  classes <- c(
+    key_epoch = "integer",
+    unit = "character",
+    id = "character",
+    key = "integer"
+  )
+  header <- names(utils::read.csv(path, nrows = 0))
   # na.strings: an id "NA" is an id, as ck_keys_write() wrote it.
   keys <- utils::read.csv(
     path,
-    colClasses = c(key_epoch = "integer", id = "character", key = "integer"),
+    colClasses = classes[intersect(names(classes), header)],
     na.strings = character()
   )
-  ok <- identical(names(keys), c("key_epoch", "id", "key")) &&
+  if (identical(names(keys), c("key_epoch", "id", "key"))) {
+    keys <- data.frame(
+      key_epoch = keys$key_epoch,
+      unit = rep("person", nrow(keys)),
+      id = keys$id,
+      key = keys$key
+    )
+  }
+  ok <- identical(names(keys), c("key_epoch", "unit", "id", "key")) &&
     nrow(keys) > 0 &&
     !anyNA(keys) &&
+    all(nzchar(keys$unit)) &&
     length(unique(keys$key_epoch)) == 1 &&
     keys$key_epoch[[1]] >= 1 &&
-    !anyDuplicated(keys$id) &&
+    !anyDuplicated(ck_pair(keys$unit, keys$id)) &&
     all(keys$key >= 0 & keys$key < CK_MODULUS)
   if (!ok) {
     ck_stop("cell_key_bad_key_file", "the key file is not a valid key file")
@@ -175,10 +222,10 @@ ck_keys_read <- function(path) {
 }
 
 #' Write a key file for `ids`, epoch 1. If the file exists, refuses unless
-#' `new_epoch = TRUE`, which replaces every key and raises the epoch by one:
-#' tables under different epochs carry independent noise, so publishing the
-#' same table under two epochs lets a reader average the noise away. Only on
-#' the researcher's explicit request.
+#' `new_epoch = TRUE`, which replaces every key of every unit and raises the
+#' epoch by one: tables under different epochs carry independent noise, so
+#' publishing the same table under two epochs lets a reader average the noise
+#' away. Only on the researcher's explicit request.
 ck_keys_create <- function(ids, path, new_epoch = FALSE) {
   ids <- ck_ids(ids)
   ck_with_lock(path, function() {
@@ -193,33 +240,43 @@ ck_keys_create <- function(ids, path, new_epoch = FALSE) {
       epoch <- ck_keys_read(path)$key_epoch[[1]] + 1L
     }
     ck_keys_write(
-      data.frame(key_epoch = epoch, id = ids, key = ck_draw(length(ids))),
+      data.frame(
+        key_epoch = rep(epoch, nrow(ids)),
+        unit = ids$unit,
+        id = ids$id,
+        key = ck_draw(nrow(ids))
+      ),
       path
     )
     invisible(epoch)
   })
 }
 
-#' Add keys for persons in `ids` the key file lacks, in the same epoch.
-#' Existing keys never change, so earlier tables stay consistent. Returns,
-#' invisibly, the key file's table as ck_keys_read() gives it, with attribute
-#' "added" (the number of persons added): a step passes it to ck_key_sum()
-#' without reading the file again.
+#' Add keys for the units and ids in `ids` the key file lacks, in the same
+#' epoch. Existing keys never change, so earlier tables stay consistent.
+#' Returns, invisibly, the key file's table as ck_keys_read() gives it, with
+#' attribute "added" (the number of keys added): a step passes it to
+#' ck_key_sum() without reading the file again.
 ck_keys_extend <- function(ids, path) {
   ids <- ck_ids(ids)
   ck_with_lock(path, function() {
     keys <- ck_keys_read(path)
-    new <- setdiff(ids, keys$id)
-    if (length(new) > 0) {
+    new <- ck_new(ids, keys)
+    if (nrow(new) > 0) {
       keys <- ck_keys_write(
         rbind(
-          keys,
-          data.frame(key_epoch = keys$key_epoch[[1]], id = new, key = ck_draw(length(new)))
+          as.data.frame(unclass(keys)),
+          data.frame(
+            key_epoch = rep(keys$key_epoch[[1]], nrow(new)),
+            unit = new$unit,
+            id = new$id,
+            key = ck_draw(nrow(new))
+          )
         ),
         path
       )
     }
-    attr(keys, "added") <- length(new)
+    attr(keys, "added") <- nrow(new)
     invisible(keys)
   })
 }
@@ -242,25 +299,31 @@ ck_cells <- function(frame, by) {
   match(key, unique(key))
 }
 
-#' True person counts and cell keys by `by`.
+#' True counts and cell keys by `by`.
 #'
-#' `data` holds one row per person and cell at least (duplicates are dropped:
-#' a cell counts distinct persons); `id` names its person-id column; `keys` is
-#' the key file's path, or the table ck_keys_read() returned for it: a step that
-#' counts many tables reads the file once and passes the table to each call.
+#' `data` holds the rows to count; `id` names its id column, of the unit `unit`
+#' ("person" by default; "school" for school ids, say); `keys` is the key file's
+#' path, or the table ck_keys_read() returned for it: a step that counts many
+#' tables reads the file once and passes the table to each call.
+#'
+#' A cell counts its distinct ids (duplicates are dropped). With `rows = TRUE` it
+#' counts its rows instead, each keyed by its id's record key, so an id on three
+#' rows adds its key three times: a model's estimation rows (obs_true, obs_key),
+#' or person-years.
+#'
 #' Returns one row per non-empty cell, in `by` order: the `by` columns, `n_true`
-#' (the true distinct persons) and `n_key` (the sum of their record keys modulo
-#' 2^26), both check-only: the gate writes the published count from them and
-#' never exports either. Rename the two columns to the schema's (`k_true` and
-#' `k_key` for a group, say). Attribute "key_epoch": write it to the run record.
-ck_key_sum <- function(data, by, id, keys) {
+#' (the true count) and `n_key` (the sum of the record keys modulo 2^26), both
+#' check-only: the gate writes the published count from them and never exports
+#' either. Rename the two columns to the schema's (`units_true` and `units_key`
+#' for a second unit, say). Attribute "key_epoch": write it to the run record.
+ck_key_sum <- function(data, by, id, keys, unit = "person", rows = FALSE) {
   if (!all(c(by, id) %in% names(data))) {
     ck_stop("cell_key_bad_column", "a by or id column is not in data")
   }
-  persons <- unique(data[c(by, id)])
-  ids <- ck_id_text(persons[[id]])
+  counted <- if (isTRUE(rows)) data[c(by, id)] else unique(data[c(by, id)])
+  ids <- ck_id_text(counted[[id]])
   if (anyNA(ids)) {
-    ck_stop("cell_key_bad_id", "a person id is missing")
+    ck_stop("cell_key_bad_id", "an id is missing")
   }
   k <- if (inherits(keys, "cell_keys")) {
     keys
@@ -272,27 +335,31 @@ ck_key_sum <- function(data, by, id, keys) {
       "keys must be the key file's path or the table ck_keys_read() returned"
     )
   }
-  record_key <- k$key[match(ids, k$id)]
+  record_key <- k$key[match(ck_pair(unit, ids), ck_pair(k$unit, k$id))]
   missing <- length(unique(ids[is.na(record_key)]))
   if (missing > 0) {
     ck_stop(
       "cell_key_missing_ids",
-      paste(missing, "persons have no record key; add them with ck_keys_extend()")
+      paste(
+        missing,
+        unit,
+        "ids have no record key; add them with ck_keys_extend()"
+      )
     )
   }
 
-  if (nrow(persons) == 0) {
+  if (nrow(counted) == 0) {
     # An unused output: zero rows, as the export expects.
-    out <- persons[0, by, drop = FALSE]
+    out <- counted[0, by, drop = FALSE]
     out$n_true <- integer()
     out$n_key <- integer()
     attr(out, "key_epoch") <- k$key_epoch[[1]]
     return(out)
   }
 
-  cell <- ck_cells(persons, by)
+  cell <- ck_cells(counted, by)
   first <- !duplicated(cell)
-  out <- persons[first, by, drop = FALSE]
+  out <- counted[first, by, drop = FALSE]
   out <- out[order(cell[first]), , drop = FALSE]
   # Exact: integer keys below 2^26, sums below 2^53.
   key_sum <- rowsum(as.double(record_key), cell, reorder = TRUE)[, 1] %% CK_MODULUS

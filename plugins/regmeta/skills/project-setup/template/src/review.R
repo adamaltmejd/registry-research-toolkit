@@ -2,15 +2,16 @@
 # sending an export out. The gate's review (.diagnostics/export_gate_review.json) names
 # rows and columns only; the values come from the export and the approved baseline.
 #   _changes.csv          per file, and per value of a `table` dimension: status and
-#                         row counts (new, changed, removed, unchanged)
+#                         row counts (new, changed, removed, unchanged, flagged)
 #   <file>.csv            the new and changed rows (review.change,
-#                         review.changed_columns, review.flag, review.suppressed);
+#                         review.changed_columns, review.flags, review.suppressed);
 #                         beside each changed column, its approved value in
 #                         <column>.approved
 #   <file>.removed.csv    the baseline's rows this export no longer has
-#   unchanged/<file>.csv  rows equal to the approved export's (with review.flag and
+#   unchanged/<file>.csv  rows equal to the approved export's (with review.flags and
 #                         review.suppressed)
-# review.flag is the pipeline's review flag for the row (from the gate's review);
+# review.flags is the row's review flags from the gate's review, space-separated: the
+# pipeline's code, then the gate's own (dominance, balanced_panel);
 # review.suppressed lists the cells the gate suppressed (column:rule, from the receipt):
 # report those as suppressed by the gate, the pipeline's own nulls as not applicable.
 # Without a review (`review` NULL) every row is new. `baseline` is the verified baseline
@@ -38,9 +39,10 @@ write_review_copies <- function(export, baseline, review, schema, dir) {
     changed_columns <- lapply(entry$changed, function(x) unlist(x$columns))
     removed <- rows(entry$removed)
     prior <- if (length(changed) || length(removed)) read(baseline, name)
-    # Per row: the review flag and the gate's suppressions.
+    # Per row: the review flags (the pipeline's, then the gate's) and the gate's
+    # suppressions.
     flag <- rep("", nrow(current))
-    for (f in entry$flags) flag[[f$row]] <- f$code
+    for (f in entry$flags) flag[[f$row]] <- paste(unlist(f$codes), collapse = " ")
     suppressed <- rep("", nrow(current))
     listed_file <- Find(function(f) identical(f$name, name), receipt$files)
     for (s in listed_file$suppressed) {
@@ -62,7 +64,7 @@ write_review_copies <- function(export, baseline, review, schema, dir) {
       out <- list(
         review.change = change[shown],
         review.changed_columns = listed[shown],
-        review.flag = flag[shown],
+        review.flags = flag[shown],
         review.suppressed = suppressed[shown]
       )
       for (col in names(current)) {
@@ -91,7 +93,7 @@ write_review_copies <- function(export, baseline, review, schema, dir) {
       kept <- change == "unchanged"
       write.csv(
         data.frame(
-          review.flag = flag[kept],
+          review.flags = flag[kept],
           review.suppressed = suppressed[kept],
           current[kept, , drop = FALSE],
           check.names = FALSE
@@ -101,7 +103,9 @@ write_review_copies <- function(export, baseline, review, schema, dir) {
       )
     }
 
-    count <- function(table, status, change, removed) {
+    # flagged: rows with a review flag, unchanged ones included (a flag can change
+    # while the values stay).
+    count <- function(table, status, change, removed, flags) {
       data.frame(
         file = name,
         table = table,
@@ -109,14 +113,16 @@ write_review_copies <- function(export, baseline, review, schema, dir) {
         new = sum(change == "new"),
         changed = sum(change == "changed"),
         removed = removed,
-        unchanged = sum(change == "unchanged")
+        unchanged = sum(change == "unchanged"),
+        flagged = sum(nzchar(flags))
       )
     }
     changes[[length(changes) + 1]] <- count(
       NA,
       entry$status,
       change,
-      length(removed)
+      length(removed),
+      flag
     )
     # What the researcher thinks of as a table: a value of the `table` dimension.
     by_table <- any(vapply(
@@ -141,7 +147,13 @@ write_review_copies <- function(export, baseline, review, schema, dir) {
           "changed"
         }
         label <- if (is.na(t)) "(null)" else t
-        changes[[length(changes) + 1]] <- count(label, status, here, lost)
+        changes[[length(changes) + 1]] <- count(
+          label,
+          status,
+          here,
+          lost,
+          flag[current$table %in% t]
+        )
       }
     }
   }

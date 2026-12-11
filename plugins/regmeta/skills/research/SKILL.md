@@ -70,15 +70,16 @@ Its `mock/` is a project's `.regmeta/mock/`.
    the minimal set only, and an optional `review_flag`. The gate perturbs, suppresses
    and rounds; nothing in the project does ([export-gate.md](references/export-gate.md),
    "The disclosure policy"). For a regression, `term_counts()` gives every staged
-   term's truths and keys from the group the pipeline declares for it ("Regression
-   terms"). A statistic that is not finite (0/0, a mean over an empty subset) becomes
-   null, "not applicable", in `release_tables()`.
+   term's truths and keys and its support cells from the cells the pipeline declares
+   for it ("Regression terms"). A statistic that is not finite (0/0, a mean over an
+   empty subset) becomes null, "not applicable", in `release_tables()`.
 4. **Pipeline** (`src/pipeline.R`). Add the question's file to `SRC_FILES`. Per input,
    a `format = "file"` target for its files that always runs, and one that reads them.
    The key step, `cell_keys` (`prepare_keys()`), takes the person ids of every input
    whose persons a table counts (a small `<input>_ids` target each, so the step, which
-   runs every time, never loads a whole input) and is the only step that writes the key
-   file: add a new input's ids to it, never a second key step. Then one target per
+   runs every time, never loads a whole input), and, named by unit, the ids of any
+   other unit a table counts (`school = school_ids`). It is the only step that writes
+   the key file: add a new input's ids to it, never a second key step. Then one target per
    analysis and per disclosed result, each result taking `cell_keys` and named in
    `release_tables()`. `staged` stays the last target.
 
@@ -91,45 +92,96 @@ though nothing checks it there.
 
 ### Regression terms
 
-A coefficient rests on a group of persons, and the gate checks that group's size
-(`k_true`) and what is left beside it. The toolkit infers no group from a model: the
-pipeline declares each staged term's group, as a logical vector over the estimation
-rows, and `term_counts(terms, ids, groups, keys)` sums the keys. A staged term without
-a declared group stops the step (`cell_key_missing_group`). The researcher writes the
-groups with the analysis, and the reviewer sees them in the diff of the start approval
-or the batch. The common shapes, for treatment-coded factors:
+A coefficient rests on cells of persons, and the gate floors each one: when any cell
+of a row has 1 to 9 true persons, it suppresses the row's estimate, standard error and
+supplied inference (`cell_too_small`), and it publishes each cell's count. The toolkit
+infers no cell from a model: the pipeline declares each staged term's cells, each a
+logical vector over the estimation rows, and `term_counts()` sums their keys and returns
+the term rows (`coefficients.parquet`) and their cells (`support.parquet`) from that one
+declaration, under the same keys (`at`), so a cell cannot be staged under another row's
+keys. A staged term without cells stops the step (`cell_key_missing_cells`). The
+researcher writes the cells with the analysis, and the reviewer checks them against the
+estimand in the diff of the start approval or the batch. The common shapes, for
+treatment-coded factors:
 
-| Term | Its group |
+| Term | Its cells |
 | --- | --- |
 | the intercept | the reference cell: every categorical regressor at its reference level |
-| a dummy or a factor level | its persons |
+| a dummy or a factor level, pooled | its persons, and the persons beside it (the reference level) |
 | a continuous main effect | everyone, or the reference group when it also interacts with dummies (it is that group's slope) |
-| dummy x continuous | the dummy's persons (the slope difference rests on them) |
-| dummy x dummy | the joint cell |
+| dummy x continuous | the dummy's persons and the reference group's (the difference of their two slopes) |
+| dummy x dummy | the four cells of the two dummies |
 
-A regression discontinuity, `y ~ treat * z` with `treat` the side above the cutoff:
+A discontinuity, with `above` and `below` the persons within the bandwidth on each side:
+
+| Row | Cells |
+| --- | --- |
+| the pooled jump | `above`, `below` |
+| one group's jump, from a model interacted with the group | `g_above`, `g_below` |
+| a group's difference from the reference group | `g_above`, `g_below`, `ref_above`, `ref_below` |
+| a difference in differences, a triple difference | its 4, its 8 |
 
 ```r
 est <- rows[complete.cases(rows[c("y", "treat", "z")]), ] # the estimation rows
 fit <- lm(y ~ treat * z, est, na.action = na.fail)
-groups <- list(
-  "(Intercept)" = est$treat == 0, # the left side's level at the cutoff
-  treat = est$treat == 1, # the jump: the right side, the left beside it
-  z = est$treat == 0, # the left side's slope
-  "treat:z" = est$treat == 1 # the slope difference: the right side
+above <- est$treat == 1
+below <- est$treat == 0
+cells <- list(
+  "(Intercept)" = list(below = below), # the left side's level at the cutoff
+  treat = list(above = above, below = below), # the jump
+  z = list(below = below), # the left side's slope
+  "treat:z" = list(above = above, below = below) # the slope difference
 )
-terms <- term_counts(names(coef(fit)), est$person_id, groups, keys)
+result <- term_counts(
+  names(coef(fit)), est$person_id, cells, keys,
+  params = fit$rank,
+  at = list(table = "rd", model = "local_linear", outcome = "y")
+)
+coefs <- result[["coefficients.parquet"]] # add estimate, std_error, rank, clusters
 ```
 
-The ids and the groups come from the same frame the model is fitted on. Build that
-complete estimation frame first (every variable of the model, the weights too, without
-a missing value) and fit with `na.action = na.fail`: a model left to drop rows itself
-would count persons it never used as support. Each staged term has exactly one group;
-two with the same name stop the step. For a weighted fit, pass
-`weights = weights(fit)` (a glm's `fit$prior.weights`), finite numbers: a row with
-weight 0 is outside the estimation sample and never counts as support. A term no shape above covers (a computed term, a product of
-two continuous variables, a spline) gets the group its estimate rests on, stated in a
-comment beside it; when in doubt, ask the researcher.
+Return a list holding `coefs` and `result[["support.parquet"]]` under their file names
+(`release_tables()` binds the results). A term published under two `inference` rows (a
+`normal` and a `resampling` interval) has one set of cells: call `term_counts()` once
+and copy its coefficient row per `inference`; a second call stages the cells twice,
+which the gate refuses. A first-stage F is a row of its own under the
+endogenous variable as `term`, with each excluded instrument's cells, and those of the
+other first stages' instruments for a conditional F (Sanderson and Windmeijer). It uses
+the model's covariance, the same as the published standard errors. A model row
+(`models.parquet`, whose `r_squared` and `wald_chi2` rest on cells) comes from
+`model_counts(ids, cells, keys, params, at)`, its cells under a null `term`.
+
+- **The estimation rows.** The ids and the cells come from the same frame the model is
+  fitted on. Build that complete estimation frame first (every variable of the model,
+  the weights too, without a missing value) and fit with `na.action = na.fail`: a model
+  left to drop rows itself would count persons it never used. An estimator can still
+  drop complete rows (`fixest` drops singleton fixed-effect groups): build the ids, the
+  cells, the outcome and the weights on the rows it kept (`obs(fit)` in `fixest`), and
+  check that `nobs(fit)` equals the number of those rows with a positive weight (an
+  estimator drops zero weights too) before `term_counts()`. A person on several rows
+  (one row per cutoff applied to, per year) is one person in `n_true` and a cell, and
+  each row counts in `obs_true` and `obs_key`, which `term_counts()` writes; the gate
+  writes `n_obs` from them.
+- **What a cell counts** is the persons whose rows the estimate rests on. Under absorbed
+  fixed effects those are the persons in groups where the term varies: 2 switchers among
+  200 always- or never-treated persons are a cell of 2, not of 102. In a weighted fit,
+  only persons with a positive weight count: pass `weights = weights(fit)` (a glm's
+  `fit$prior.weights`). A weighted fit whose weight sits on a few persons gets
+  `small_group`, as does a saturated block (a ninth-degree polynomial on ten distinct
+  running values on one side), where a group's jump can be one person's outcome.
+- **The parameters.** `params` is every estimated parameter, absorbed fixed-effect levels
+  included, after collinear columns are dropped (`params_true`; `fixest`'s
+  `fit$nparams`, `lm`'s `fit$rank`). The gate suppresses a row's model statistics when
+  the published `n_obs` less `params_true` is below 15. The published `rank` counts only
+  the estimated, non-absorbed parameters, the columns a reader sees: a rank that counted
+  person fixed effects would be the persons plus a few, exactly.
+- **Clusters.** `clusters` is one number. Under two-way clustering (person, cutoff)
+  stage the smaller of the two counts, the G of the t(G − 1) reference (Cameron,
+  Gelbach and Miller 2011). It may exceed the persons, not the rows.
+
+A term no shape above covers (a computed term, a product of two continuous variables, a
+spline) gets the cells its estimate rests on, stated in a comment beside it; when in
+doubt, ask the researcher.
 
 ### A binary outcome
 
@@ -139,17 +191,26 @@ In a descriptive table a 0/1 outcome is never a share or a mean: it is two
 count back ([export-gate.md](references/export-gate.md), "The disclosure stage").
 
 A regression on a 0/1 outcome has the same exposure in its terms: a term's estimate is
-a share or a difference of shares, and times its group's published N it gives back the
-count of ones, almost exactly. A group with 1 to 9 persons with the outcome, or without
-it, then shows that count. Until the gate checks it (#2673), flag such terms for the
-reviewer: pass the outcome to `term_counts(..., outcome = y)`, which sets `review_flag`
-`discrete_outcome` on every term whose group has fewer than 10 ones or 10 zeros. The
-reviewer then decides; the agent never drops or nulls such a row itself.
+a share or a difference of shares, and times its cell's published N it gives back the
+count of ones. So pass the outcome, `term_counts(..., outcome = y)`: each cell is also
+split into its persons with a 1 and with a 0 (`above_1`, `above_0` beside `above`),
+which the gate floors like any cell and publishes. The split is by person: with one row
+per person the ones and zeros partition each cell, and a reader derives a share from
+the noisy counts. Where a person has several rows (a panel, several cutoffs) a person
+can be in both, and the two counts give no share; publish a descriptive share from a
+person-level outcome or from counts of rows (`cell_counts(..., unit_rows = TRUE)`). A
+term whose smallest cell has fewer than 300 persons also gets the review flag
+`discrete_outcome`: a share on a few hundred persons can still give its exact
+denominator. The reviewer decides; the agent never drops or nulls such a row itself.
+
+A control group's share of a 0/1 outcome is its `below_1` and `below_0` counts only
+where they partition the side (one row per person; above); otherwise it comes from a
+person-level outcome or counts of rows, never `control_mean`. A weighted share cannot
+be derived from counts: publish it as a coefficient row (an intercept-only weighted
+fit) with its ones and zeros as cells, never as a statistic.
 
 ### Designs the schema fits
 
-- **Two-way clustering.** Stage the smaller of the two cluster counts as `clusters`: the
-  G of the usual few-cluster reference. It is a count of clusters, not of persons.
 - **An F test with G − 1 degrees of freedom.** Publish `wald_chi2`, `restrictions` and
   `clusters` on the test row. The reporting helper
   ([scripts/derived.R](scripts/derived.R)) rebuilds F(q, G − 1) after release (`wald_f`,
@@ -158,9 +219,32 @@ reviewer then decides; the agent never drops or nulls such a row itself.
   separator, named in the table's comment (`"<field k>|<institution>"`).
 - **A binned plot of a 0/1 outcome.** Stage each bin's ones and zeros as two counts
   (`cell_counts()`); the gate adds the noise and applies the floor. The share is derived
-  after release from the noisy counts, so the plotted share is noisy. A profile
-  demeaned within cutoff is derived the same way, from bin × cutoff counts. A scatter
-  of individual points is never published, demeaned or not.
+  after release from the noisy counts, so the plotted share is noisy.
+- **A profile demeaned within cutoff.** The coefficients of bin dummies in a regression
+  with cutoff fixed effects: a `coefficients.parquet` model, one term per bin. With the
+  cutoff effects absorbed, a bin's coefficient draws on every cutoff-by-bin cell its
+  cutoffs link it to (a bin shared by two cutoffs carries one cutoff's persons into the
+  other's bins), so each bin's term declares one cell per cutoff-by-bin cell of the
+  model, or of its connected cutoffs where the design splits into parts, and
+  `outcome = y` splits each into its ones and zeros (declare no split cells yourself). With many sparse cutoffs most bins are suppressed; the plain share from
+  counts is the figure that remains.
+- **A scatter of individual points** is never published, demeaned or not.
+- **Counts of other units** (schools, firms, cutoffs). `cell_counts(rows, by, keys,
+  unit = "school", unit_id = "school_id")` adds the unit's true count and key beside the
+  persons, from keys `prepare_keys()` made for that unit (`prepare_keys(lisa_ids, school
+  = school_ids)`); the gate writes `n_units`, floored on its units and on the persons,
+  and every statistic on the row rests on both. Person-years are a unit of their own
+  (`unit = "person_year", unit_rows = TRUE`: one row per person and year, each keyed by
+  its person). A unit needs one of the two; neither or both stops the step. A count of rows that divides back to its persons (a balanced panel) is
+  flagged `balanced_panel` by the gate.
+- **A magnitude of a variable that is non-negative by definition** (a turnover, a gross
+  wage) carries its dominance shares from `dominance_shares(rows, by, value, id, weight)`,
+  merged on the statistic's rows: the gate flags `dominance` where one unit holds half
+  the total or two hold 70%. Pass what the statistic uses: its weight column, and as
+  `id` the protected unit's id where that is not the person (a firm's). A negative
+  value stops the helper. A variable that can be negative (disposable income, a change,
+  profits and losses) gets no shares: where a few units may dominate it, set
+  `dominance` yourself. A statistic that is not a magnitude leaves both columns out.
 
 ## Files
 
@@ -321,8 +405,9 @@ with the last approved run of the same job on the branch, or on `main`.
 id and the result folder. A cell the receipt lists as suppressed is "suppressed by the
 gate"; the pipeline's own nulls are "not applicable". Neither is zero, and neither is
 rebuilt from margins. Degrees of freedom, adjusted R², the model F, standard p-values
-and intervals come from [scripts/derived.R](scripts/derived.R) on the installed export,
-labelled as derived from the perturbed N ([export-gate.md](references/export-gate.md),
+and intervals come from [scripts/derived.R](scripts/derived.R) on the installed export
+(`absorbing =` every model that absorbs fixed effects: it gets no degrees of freedom),
+labelled as derived from the perturbed `n_obs` ([export-gate.md](references/export-gate.md),
 "Importing an export").
 
 Make tables, figures and text locally from `results/`. A new sample, grouping or

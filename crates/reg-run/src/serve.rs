@@ -741,7 +741,7 @@ fn render_file(file: &serde_json::Value, flagged_only: bool) -> String {
         cell(&file["status"]),
         cell(&file["suppressed"]),
     );
-    let mut head = String::from("<tr><th>Row</th><th>Flag</th>");
+    let mut head = String::from("<tr><th>Row</th><th>Flags</th>");
     for column in columns {
         let _ = write!(head, "<th>{}</th>", cell(&column["name"]));
     }

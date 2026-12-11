@@ -1,21 +1,27 @@
-# The reporting helper: the figures an export under gate 0.9.0 does not publish, derived
+# The reporting helper: the figures an export under gate 0.10.0 does not publish, derived
 # locally from an approved, imported export (reg_export_gate/DESIGN.md, "Publish a
 # minimal set"). Reporting, not research design: it reads only the export's files.
 #
 #   source("<plugin>/skills/research/scripts/derived.R")
-#   d <- derived_inference("results/<date>")
+#   d <- derived_inference("results/<date>", absorbing = c("<model>", ...))
 #   d$coefficients; d$models
 #
-# Every N it uses is the published, perturbed N (`n_persons`), so each derived figure is
-# labelled `basis = "perturbed N"` and its error is bounded by the count noise (at most
-# 5 in N): degrees of freedom off by at most 5; adjusted R-squared by about
+# Degrees of freedom are the published estimation rows less the rank, `n_obs` - `rank`,
+# and only for a model that absorbs nothing: the published `rank` leaves out absorbed
+# fixed-effect levels, so for a model in `absorbing` (its `model` names) every figure
+# that needs degrees of freedom is null. Name every model that absorbs levels there.
+#
+# Every N it uses is the published, perturbed `n_obs`, so each derived figure is
+# labelled `basis = "perturbed n_obs"` and its error is bounded by the count noise (at
+# most 5 in N): degrees of freedom off by at most 5; adjusted R-squared by about
 # 5 (1 - R2)(rank - 1) / N^2; the model F by a relative 5 / (N - rank); a t-reference
 # quantile by about 5 q (1 + q^2) / (4 df^2). A normal or chi-squared reference does not
-# use N. A row the gate suppressed (a null estimate or figure) derives nothing.
+# use N, nor does the few-cluster reference on the exact cluster count. A row the gate
+# suppressed (a null estimate or figure) derives nothing.
 #
 # Base R and arrow. Never run it on a mock export as if it were a result.
 
-derived_inference <- function(dir) {
+derived_inference <- function(dir, absorbing = character()) {
   read <- function(name) {
     path <- file.path(dir, name)
     if (file.exists(path)) as.data.frame(arrow::read_parquet(path))
@@ -36,7 +42,11 @@ derived_inference <- function(dir) {
   coefficients <- read("coefficients.parquet")
   if (!is.null(coefficients) && nrow(coefficients)) {
     x <- coefficients
-    x$df <- as.double(x$n_persons) - as.double(x$rank)
+    x$df <- ifelse(
+      x$model %in% absorbing,
+      NA_real_,
+      as.double(x$n_obs) - as.double(x$rank)
+    )
     z <- x$estimate / x$std_error
     x$p_value_normal <- 2 * stats::pnorm(-abs(z))
     x$ci_lower_normal <- x$estimate - q * x$std_error
@@ -51,14 +61,14 @@ derived_inference <- function(dir) {
     x$p_value_cluster_t <- g$p
     x$ci_lower_cluster_t <- g$lower
     x$ci_upper_cluster_t <- g$upper
-    x$basis <- "perturbed N"
+    x$basis <- "perturbed n_obs"
     coefficients <- x
   }
 
   models <- read("models.parquet")
   if (!is.null(models) && nrow(models)) {
     x <- models
-    n <- as.double(x$n_persons)
+    n <- ifelse(x$model %in% absorbing, NA_real_, as.double(x$n_obs))
     rank <- as.double(x$rank)
     r2 <- x$r_squared
     x$df <- n - rank
@@ -79,8 +89,9 @@ derived_inference <- function(dir) {
       as.double(x$restrictions),
       lower.tail = FALSE
     )
-    # A test row under clustered errors: F(restrictions, G - 1) on the published cluster
-    # count, with F = wald_chi2 / restrictions. Null where the gate suppressed a figure.
+    # A test row under clustered errors: the Wald quadratic form divided by its
+    # restrictions, F = wald_chi2 / restrictions, on F(restrictions, G - 1) with the
+    # published (exact) cluster count G. Null where the gate suppressed a figure.
     q_df <- as.double(x$restrictions)
     g_df <- as.double(x$clusters) - 1
     f_ok <- !is.na(q_df) & q_df >= 1 & !is.na(g_df) & g_df >= 1
@@ -90,7 +101,7 @@ derived_inference <- function(dir) {
       stats::pf(x$wald_f, q_df, g_df, lower.tail = FALSE),
       NA_real_
     )
-    x$basis <- "perturbed N"
+    x$basis <- "perturbed n_obs"
     models <- x
   }
 

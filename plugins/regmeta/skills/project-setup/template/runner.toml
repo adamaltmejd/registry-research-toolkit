@@ -5,8 +5,8 @@
 # The gate's schema and policy: the copies in src/, by their own name, version and
 # the SHA-256 of their bytes.
 [gate]
-schema = { name = "aggregates", version = 3, sha256 = "4405395e6ce4d18f9f1eef56f5e63ca488c20aa4601b717388e047ce3d20f655" }
-policy = { name = "aggregates-min10", version = 3, sha256 = "9cb746d8f6f5ed2b8af3de98f2e9c99e4ecd06efa07a216bf477e39c230ebd7f" }
+schema = { name = "aggregates", version = 4, sha256 = "f932e8f5e99256adede35dc07ea55bdac23366d112079ebc893a43b30415ff20" }
+policy = { name = "aggregates-min10", version = 4, sha256 = "08093cf25fbfd117fa6da82a29f68afc7c4a7ce1abd69b356082159f2c5bc9bb" }
 
 # The packages: the server builds them from the lockfile (reg-run packages, by a human)
 # and places the library at the project's own path, where rv's .Rprofile finds it.

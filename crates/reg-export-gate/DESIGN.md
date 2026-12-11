@@ -167,7 +167,8 @@ control"):
   (below). `SHA256` is 64 lowercase hex digits, as `sha256sum` prints them.
 - `reg-export-gate source-hash DIR PATH...`: the tree hash MONA's `run.R` records as
   the source (`reg_export_gate/DESIGN.md`, "The source id in the receipt"), of PATH
-  under DIR, so a researcher can match a MONA receipt to a commit's checkout. It prints
+  under DIR, so a researcher can match a MONA receipt to a commit's checkout (each file
+  hashed with CRLF read as LF). It prints
   the hash, or exits 1 (a fixed line on stderr, no path) when a path is outside the
   grammar or an entry is a link, another type, unreadable or resolves outside DIR;
   `tests/source_hash/` holds it to the shared fixture.

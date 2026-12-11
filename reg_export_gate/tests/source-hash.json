@@ -1,12 +1,13 @@
 {
-  "description": "The tree hash run.R records on MONA as a receipt's source (R source_hash(), reg-export-gate source-hash): the SHA-256 of sha256sum's lines over every regular file under the paths, by relative path, sorted by bytes. The expected hash is the shell's: find run.R src -type f | LC_ALL=C sort | xargs sha256sum | sha256sum. A gate whose hash differs from it, or from the other gate's, could not match a receipt to a commit.",
+  "description": "The tree hash run.R records on MONA as a receipt's source (R source_hash(), reg-export-gate source-hash): the SHA-256 of sha256sum's lines over every regular file under the paths, by relative path, sorted by bytes. Each file is hashed with CRLF read as LF and a lone CR kept (R reads it as a line break), so src/main.R, written with CRLF, hashes as its LF form and src/lone.R as it is: the expected hash is the shell's over that tree, find run.R src -type f | LC_ALL=C sort | xargs sha256sum | sha256sum. A gate whose hash differs from it, or from the other gate's, could not match a receipt to a commit.",
   "files": {
     "run.R": "source(\"src/main.R\")\n",
-    "src/main.R": "x <- 1\n",
+    "src/main.R": "x <- 1\r\n",
     "src/lib/b.R": "y <- 2\n",
     "src/README.md": "notes\n",
+    "src/lone.R": "# a comment\rz <- 3\n",
     "data/extract.csv": "not hashed\n"
   },
   "paths": ["run.R", "src"],
-  "sha256": "6d5423d276c7e079792952063c9da281d9088f4f599fd4ba24bc5dbfd60d5aed"
+  "sha256": "73172c6d8d81ef95e1aec43072dc3900f2c7f60e5466807061e155cd9bc7339d"
 }
