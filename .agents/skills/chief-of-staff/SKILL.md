@@ -76,7 +76,7 @@ GitHub enforces no checks, so confirm these on the head you merge:
    (`rex split -b impl-<name> --focus=false -c <worktree> -- <command>`, then
    `rex block rename <block> review-<n>-<model>`):
    - One Neon reviewer for a PR that needs review:
-     `pi --model gemini-4-neon --thinking high "<prompt>"`.
+     `agy --model gemini-4-neon-high --dangerously-skip-permissions -i "<prompt>"` (the `agy` CLI; flags before `-i`).
    - Two reviewers from different models for a PR the COS judges high stakes (a real
      risk to a release-blocker guard in `REVIEW.md`):
      Neon and Codex (`codex -c model_reasoning_effort=high --dangerously-bypass-approvals-and-sandbox "<prompt>"`),
