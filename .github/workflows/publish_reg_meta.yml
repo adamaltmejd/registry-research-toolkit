@@ -141,7 +141,8 @@ jobs:
                 grep -q '^reg-build: unable to open database file' smoke.err ;;
               reg-export-gate-*)
                 out=$("$path" check --staging "$RUNNER_TEMP/no-staging" \
-                  --output "$RUNNER_TEMP/no-output") || status=$?
+                  --output "$RUNNER_TEMP/no-output" \
+                  --source 0000000000000000000000000000000000000000) || status=$?
                 echo "$out"
                 test "$status" -eq 10
                 test "$out" = "refused: setup" ;;
