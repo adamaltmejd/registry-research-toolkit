@@ -90,15 +90,23 @@ though nothing checks it there.
 
 ### A binary outcome
 
-A share or mean of a 0/1 outcome times its published N gives back the count of ones,
-almost exactly: the noise on N moves it by a fraction of the share. A group with 1 to 9
-persons with the outcome, or without it, then shows that count. Until the gate checks
-it, flag such rows for the reviewer: pass the outcome to `term_counts(x, ids, keys,
-outcome = y)`, which sets `review_flag` `discrete_outcome` on every term whose group
-has fewer than 10 ones or 10 zeros; for a mean or a share in `statistics.parquet`, count
-the ones and zeros of each cell the same way (`cell_counts()` on the persons with each
-value) and set the flag where either is under 10. The reviewer then decides; the agent
-never drops or nulls such a row itself.
+In a descriptive table a 0/1 outcome is never a share or a mean: it is two
+`counts.parquet` rows, the persons with it and without it, each a truth and a key
+(`cell_counts()`), which the gate perturbs. A share beside a perturbed N gives the exact
+count back ([export-gate.md](references/export-gate.md), "The disclosure stage").
+
+A regression on a 0/1 outcome has the same exposure in its terms: a term's estimate is
+a share or a difference of shares, and times its group's published N it gives back the
+count of ones, almost exactly. A group with 1 to 9 persons with the outcome, or without
+it, then shows that count. Until the gate checks it (#2673), flag such terms for the
+reviewer: pass the outcome to `term_counts(x, ids, keys, outcome = y)`, which sets
+`review_flag` `discrete_outcome` on every term whose group has fewer than 10 ones or 10
+zeros. The reviewer then decides; the agent never drops or nulls such a row itself.
+
+For a weighted fit, pass `weights = weights(fit)` (a glm's `fit$prior.weights`): a row
+with weight 0 is outside the estimation sample and must not count as support. `ids` are
+the person ids of the rows of `model.matrix(fit)`, in its order (rows dropped for a
+missing value are not in it).
 
 ## Files
 

@@ -22,7 +22,7 @@ update and is a deliberate re-pin ("What changed"), never picked up silently.
 | `export_gate.R` (0.9.0)        | `e395be3dc691a55b73cb1743c0eced90fca988d3ed3b5f20e4573f2924acc044` |
 | `aggregates.schema.json` (3)   | `4405395e6ce4d18f9f1eef56f5e63ca488c20aa4601b717388e047ce3d20f655` |
 | `aggregates-min10.policy.json` (3) | `9cb746d8f6f5ed2b8af3de98f2e9c99e4ecd06efa07a216bf477e39c230ebd7f` |
-| `cell_key.R` (0.6.0)           | `cc691fede835b698176c773894bc4a837bcc1beae8adf53372389c67ef6a78df` |
+| `cell_key.R` (0.6.0)           | `06d61439a6c891a7fdbe214dddf0962365130b63ad3d9661973811b7e33da911` |
 
 A schema or policy that uses a field a gate predates is refused as `setup`
 (`schema_invalid`, `policy_invalid`), so on MONA use only pairs the R version accepts:
@@ -123,9 +123,10 @@ the staging writer. It writes, for each table:
    `nested_sample` for one of samples a few persons apart (a bandwidth grid, horizons),
    `sensitive_outcome`, `few_clusters`, `discrete_outcome` for a mean, difference,
    standard error or resampling bound of a discrete outcome on fewer than a few hundred
-   persons, and for any figure of a 0/1 outcome whose group has fewer than 10 persons
-   with a 1 or with a 0 (the share times the published N gives that count back; the
-   research skill, "A binary outcome"; `term_counts(..., outcome =)` sets it), and
+   persons, and for a regression term on a 0/1 outcome whose group has fewer than 10
+   persons with a 1 or with a 0 (the estimate times the published N gives that count
+   back; the research skill, "A binary outcome"; `term_counts(..., outcome =)` sets
+   it; a descriptive share is never a statistic, but two counts), and
    `dominance` for a magnitude over units one of which may dominate. The flag goes to
    the human's review, never to the export.
 

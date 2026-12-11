@@ -23,7 +23,7 @@ PINS <- c(
   "export_gate.R" = "e395be3dc691a55b73cb1743c0eced90fca988d3ed3b5f20e4573f2924acc044",
   "aggregates.schema.json" = "4405395e6ce4d18f9f1eef56f5e63ca488c20aa4601b717388e047ce3d20f655",
   "aggregates-min10.policy.json" = "9cb746d8f6f5ed2b8af3de98f2e9c99e4ecd06efa07a216bf477e39c230ebd7f",
-  "cell_key.R" = "cc691fede835b698176c773894bc4a837bcc1beae8adf53372389c67ef6a78df"
+  "cell_key.R" = "06d61439a6c891a7fdbe214dddf0962365130b63ad3d9661973811b7e33da911"
 )
 # Every package the run loads. Locally the same names are in rproject.toml (rv).
 PACKAGES <- c("targets", "arrow", "jsonlite", "openssl")
@@ -54,6 +54,16 @@ say("project folder:", getwd())
 # ---- Prepare ----
 mock_data <- file.path(".regmeta", "mock-data")
 delivered <- nzchar(DATA_DIR) && dir.exists(DATA_DIR)
+# Unless this is a confirmed mock run, the last real export, its review copies and its
+# manifest go first, before any check can stop the run: a run that stops must never
+# leave the previous batch's export looking like this one's.
+if (delivered || !dir.exists(mock_data)) {
+  real_output <- file.path("output", c("export", "review", "run_manifest.json"))
+  unlink(real_output, recursive = TRUE)
+  if (any(file.exists(real_output))) {
+    stop("could not remove the previous run's output")
+  }
+}
 if (delivered == dir.exists(mock_data)) {
   stop(
     if (delivered) "both" else "neither",

@@ -2,9 +2,10 @@
 //! (`plugins/regmeta/skills/project-setup/pinned/`) and pins them by SHA-256 in three
 //! places a project or agent reads: `PINS` in the template's `run.R` (MONA), `[gate]`
 //! in the template's `runner.toml` (the schema and the policy) and the table in the
-//! research skill's `references/export-gate.md`. Regression caught: a file in `pinned/`
-//! replaced (a gate re-pin, a `cell_key.R` change) while one of those pins still names
-//! the old bytes, so every new project stops on its first run. The pinned files move
+//! research skill's `references/export-gate.md`; `[gate]` also by the file's own `name`
+//! and `version`. Regression caught: a file in `pinned/` replaced (a gate re-pin, a
+//! `cell_key.R` change) while one of those pins still names the old bytes or version,
+//! so every new project stops on its first run. The pinned files move
 //! only with a release (release skill), so this checks the plugin against itself, not
 //! against the working tree's `reg_export_gate/`.
 
@@ -12,7 +13,7 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::path::Path;
 
-use reg_core::sha256_hex;
+use reg_core::{is_sha256_hex, sha256_hex};
 
 /// `name` → 64-hex pin, from every line holding a backquoted or quoted file name and a
 /// 64-hex digest.
@@ -25,9 +26,7 @@ fn pins_in(text: &str, quote: char) -> BTreeMap<String, String> {
                 .extension()
                 .is_some_and(|e| e == "R" || e == "json")
         });
-        let digest = parts
-            .iter()
-            .find(|p| p.len() == 64 && p.bytes().all(|b| b.is_ascii_hexdigit()));
+        let digest = parts.iter().find(|p| is_sha256_hex(p));
         if let (Some(name), Some(digest)) = (name, digest) {
             pins.insert((*name).to_owned(), (*digest).to_owned());
         }
@@ -56,13 +55,26 @@ fn plugin_gate_pins_name_the_shipped_bytes() {
     let runner: toml::Table =
         toml::from_str(&read(&skills.join("project-setup/template/runner.toml"))).unwrap();
     let mut runner_pins = BTreeMap::new();
+    let mut wrong = Vec::new();
     for kind in ["schema", "policy"] {
         let pin = &runner["gate"][kind];
         let file = format!("{}.{kind}.json", pin["name"].as_str().unwrap());
-        runner_pins.insert(file, pin["sha256"].as_str().unwrap().to_owned());
+        runner_pins.insert(file.clone(), pin["sha256"].as_str().unwrap().to_owned());
+        // The runner also checks the file's own name and version against the pin.
+        if let Ok(text) = fs::read_to_string(pinned.join(&file)) {
+            let own: serde_json::Value = serde_json::from_str(&text).unwrap();
+            for field in ["name", "version"] {
+                let pinned_as = pin[field].to_string().trim_matches('"').to_owned();
+                let is = own[field].to_string().trim_matches('"').to_owned();
+                if pinned_as != is {
+                    wrong.push(format!(
+                        "template/runner.toml [gate] {kind}.{field} is {pinned_as}, {file} says {is}"
+                    ));
+                }
+            }
+        }
     }
 
-    let mut wrong = Vec::new();
     for (place, pins, every) in [
         ("template/run.R PINS", &run_r, true),
         ("export-gate.md table", &table, true),

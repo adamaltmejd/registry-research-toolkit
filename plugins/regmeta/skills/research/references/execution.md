@@ -17,10 +17,13 @@ raw-data synchronization. Tables and figures are rendered locally.
 The real input folder is outside the project, on the server that holds the data. Mock
 inputs are in the project's Git-ignored `.regmeta/mock-data/`, laid out as the real
 folder is. A run is mock unless the server makes it real: a runner sets
-`RRT_MODE=real`, and on MONA `run.R` is real when `DATA_DIR` exists. A run stops when
-its input folder is missing, naming both folders. Before anything that can fail, invalidate the
-previous run's review copies and manifest; the gate removes the previous export. An
-unreadable directory, invalid input or failed assertion in the selected mode halts execution; never retry with another mode.
+`RRT_MODE=real`. On MONA `run.R` is real when `DATA_DIR` exists and there is no mock
+data, mock the other way round, and stops, naming both folders, when both exist or
+neither does. Unless the run is a confirmed mock run, it removes the previous real
+export, review copies and manifest before anything that can fail; a mock run keeps its
+own state and output (`.regmeta/mock-run/`, `output/mock/`). An unreadable directory,
+invalid input or failed assertion in the selected mode halts execution; never retry
+with another mode.
 Print the selected mode prominently. Verify that mock inputs belong to an approved
 invented input set before reading them; a mode flag or filename is not sufficient:
 `reg-mock` lists its files in `mock_manifest.json` and labels each with `reg_mock`

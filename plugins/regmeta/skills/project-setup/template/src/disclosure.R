@@ -113,9 +113,10 @@ term_counts <- function(
   keys,
   outcome = NULL,
   continuous = NULL,
+  weights = NULL,
   floor = 10L
 ) {
-  terms <- ck_term_sums(x, ids, keys, outcome, continuous)
+  terms <- ck_term_sums(x, ids, keys, outcome, continuous, weights)
   terms$review_flag <- NA_character_
   if (is.null(outcome)) {
     terms$k_ones <- NA_integer_

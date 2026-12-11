@@ -324,20 +324,28 @@ ck_key_sum <- function(data, by, id, keys) {
 #'
 #' `x` is the model's matrix (`model.matrix(fit)`: one row per observation the
 #' model used, one named column per term); `ids` the person id of each row;
-#' `keys` as for ck_key_sum(). A term's group (reg_export_gate/DESIGN.md, "Schema
-#' format", a statistic's `group`): for a 0/1 column (a factor level, an
-#' interaction of dummies), the persons with a 1; for the intercept, the column
-#' named "(Intercept)", the persons with a 0 in every other 0/1 column (the
-#' reference level of every categorical regressor); for any other column (a
-#' continuous term), the whole sample. A person with several rows is in a group
-#' when any of their rows is.
+#' `keys` as for ck_key_sum(). `weights`, for a weighted fit (`weights(fit)`, or a
+#' glm's `fit$prior.weights`): a row with weight 0 is not in the estimation sample
+#' and is dropped, as R's own counts drop it.
 #'
-#' Only those groups are known, so any other column is refused: a factor coded
-#' other than as 0/1 dummies (a contrast but `contr.treatment` or `contr.SAS`, as
-#' `attr(x, "contrasts")` records it) would be taken for a continuous term, its
-#' small group reported as the whole sample. A column that is not 0/1 must come
-#' from a numeric variable: `x` straight from `model.matrix()` (attribute
-#' "assign", factors treatment-coded), or the column named in `continuous`.
+#' A term's group (reg_export_gate/DESIGN.md, "Schema format", a statistic's
+#' `group`): for a 0/1 column (a factor level, an interaction of dummies), the
+#' persons with a 1; for the intercept, the column named "(Intercept)", the persons
+#' with a 0 in every other 0/1 column (the reference level of every categorical
+#' regressor); for a continuous term, the whole sample; for an interaction of
+#' dummies with continuous terms (`treat:z` in `y ~ treat * z`), the persons where
+#' every dummy part is 1, since the term's estimate rests on them alone. A person
+#' with several rows is in a group when any of their rows is.
+#'
+#' Only those groups are known, so anything else is refused: a factor coded other
+#' than as 0/1 dummies (a contrast but `contr.treatment` or `contr.SAS`, as
+#' `attr(x, "contrasts")` records it), which would pass for a continuous term; a
+#' column that is not 0/1 and is neither from `model.matrix()` (attribute "assign",
+#' factors treatment-coded) nor named in `continuous`; and an interaction with a
+#' part that is neither a 0/1 column of `x` (its dummy) nor continuous (a column of
+#' `x` that is not 0/1, or a name in `continuous`). So `y ~ grp * z` and
+#' `y ~ 0 + grp + grp:z` (with `continuous = "z"`) resolve, and `y ~ grp:z`, whose
+#' dummies are not columns, is refused.
 #'
 #' Returns one row per column of `x`, in its order: `term`; `n_true` and `n_key`,
 #' the model's distinct persons and their cell key; `k_true` and `k_key`, the
@@ -346,7 +354,14 @@ ck_key_sum <- function(data, by, id, keys) {
 #' (a person with both is in both). All are true, check-only figures; staging
 #' keeps only the schema's columns, so `k_ones` and `k_zeros` never leave.
 #' Attribute "key_epoch" as for ck_key_sum().
-ck_term_sums <- function(x, ids, keys, outcome = NULL, continuous = NULL) {
+ck_term_sums <- function(
+  x,
+  ids,
+  keys,
+  outcome = NULL,
+  continuous = NULL,
+  weights = NULL
+) {
   if (!is.matrix(x) || !is.numeric(x) || is.null(colnames(x)) || anyNA(x)) {
     ck_stop(
       "cell_key_bad_matrix",
@@ -363,6 +378,31 @@ ck_term_sums <- function(x, ids, keys, outcome = NULL, continuous = NULL) {
         !binary_outcome(outcome))
   ) {
     ck_stop("cell_key_bad_outcome", "outcome must be 0 or 1 on every row of x")
+  }
+  dummies <- c("contr.treatment", "contr.SAS")
+  treatment <- vapply(
+    attr(x, "contrasts"),
+    function(c) is.character(c) && length(c) == 1L && c %in% dummies,
+    NA
+  )
+  if (!all(treatment)) {
+    ck_stop(
+      "cell_key_bad_contrasts",
+      "a factor is not coded as 0/1 dummies: use contr.treatment"
+    )
+  }
+  from_model <- !is.null(attr(x, "assign"))
+  if (!is.null(weights)) {
+    if (
+      length(weights) != nrow(x) || !is.numeric(weights) || anyNA(weights) ||
+        any(weights < 0)
+    ) {
+      ck_stop("cell_key_bad_weights", "weights must be 0 or more on every row of x")
+    }
+    used <- weights > 0
+    x <- x[used, , drop = FALSE]
+    ids <- ids[used]
+    if (!is.null(outcome)) outcome <- outcome[used]
   }
   text <- ck_id_text(ids)
   if (anyNA(text)) {
@@ -382,39 +422,56 @@ ck_term_sums <- function(x, ids, keys, outcome = NULL, continuous = NULL) {
   }
   key_of <- function(hit) as.integer(sum(record_key[hit]) %% CK_MODULUS)
 
+  terms <- colnames(x)
   everyone <- rep(TRUE, nrow(x))
-  intercept <- colnames(x) == "(Intercept)"
+  intercept <- terms == "(Intercept)"
   binary <- vapply(seq_len(ncol(x)), function(j) binary_outcome(x[, j]), NA)
-  dummies <- c("contr.treatment", "contr.SAS")
-  treatment <- vapply(
-    attr(x, "contrasts"),
-    function(c) is.character(c) && length(c) == 1L && c %in% dummies,
-    NA
-  )
-  if (!all(treatment)) {
-    ck_stop(
-      "cell_key_bad_contrasts",
-      "a factor is not coded as 0/1 dummies: use contr.treatment"
-    )
-  }
-  from_model <- !is.null(attr(x, "assign"))
-  other <- !binary & !intercept & !(colnames(x) %in% continuous)
-  if (!from_model && any(other)) {
-    ck_stop(
-      "cell_key_bad_matrix",
-      paste(
-        "a column is neither 0/1 nor named in `continuous`:",
-        paste(colnames(x)[other], collapse = ", ")
-      )
-    )
-  }
   reference <- everyone
   for (j in which(binary & !intercept)) {
     reference <- reference & x[, j] == 0
   }
+  unresolved <- function(term, why) {
+    ck_stop("cell_key_bad_matrix", paste0("no known group for `", term, "`: ", why))
+  }
+  # The rows of a term's group (above).
+  group_rows <- function(j) {
+    term <- terms[[j]]
+    if (intercept[[j]]) {
+      return(reference)
+    }
+    if (binary[[j]]) {
+      return(x[, j] == 1)
+    }
+    parts <- strsplit(term, ":", fixed = TRUE)[[1]]
+    if (length(parts) == 1L) {
+      if (from_model || term %in% continuous) {
+        return(everyone)
+      }
+      unresolved(term, "not 0/1, and not named in `continuous`")
+    }
+    rows <- everyone
+    for (part in parts) {
+      at <- match(part, terms)
+      if (!is.na(at) && binary[[at]] && !intercept[[at]]) {
+        rows <- rows & x[, at] == 1
+      } else if (!(part %in% continuous || !is.na(at) && !binary[[at]])) {
+        unresolved(
+          term,
+          paste0(
+            "`",
+            part,
+            "` is neither a 0/1 column (keep the dummies' main effects in the ",
+            "model) nor continuous (a column, or a name in `continuous`)"
+          )
+        )
+      }
+    }
+    rows
+  }
+
   model <- in_group(everyone)
   out <- data.frame(
-    term = colnames(x),
+    term = terms,
     n_true = sum(model),
     n_key = key_of(model),
     k_true = NA_integer_,
@@ -425,13 +482,7 @@ ck_term_sums <- function(x, ids, keys, outcome = NULL, continuous = NULL) {
     out$k_zeros <- NA_integer_
   }
   for (j in seq_len(ncol(x))) {
-    rows <- if (intercept[[j]]) {
-      reference
-    } else if (binary[[j]]) {
-      x[, j] == 1
-    } else {
-      everyone
-    }
+    rows <- group_rows(j)
     group <- in_group(rows)
     out$k_true[[j]] <- sum(group)
     out$k_key[[j]] <- key_of(group)
