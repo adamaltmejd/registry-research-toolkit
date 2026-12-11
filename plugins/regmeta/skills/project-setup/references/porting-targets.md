@@ -73,6 +73,11 @@ memory = "64G"
 timeout = "6h"
 ```
 
+A mock run (`reg-run local`) writes mock data, mock keys and the keys' marker
+`.regmeta/cell_keys.made` into the project folder. Git-ignore everything in `.regmeta/`
+but `mock/` (the template's `gitignore` does); a project with its own `.gitignore` must
+cover the marker too.
+
 With `TAR_PROJECT` set and no script argument, `make.R` builds the script
 `_targets.yaml` names for that project, with the store `$RRT_CACHE/<project>`. A job
 that reads another project's targets (`tar_read(x, store = ...)`) shares its cache

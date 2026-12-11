@@ -282,7 +282,7 @@ the published count. The job never perturbs a count, and the runner never reads 
   each other).
 - **The store keeps the template's layout.** `$RRT_KEYS` is the key file's path,
   as `run.R` sets it today (`<project store>/keys/cell_keys.csv`), so the helper's
-  "keys were made" marker beside it (`<project store>/keys/cell_keys.made`) still lives
+  "keys were made" marker one folder up (`<project store>/cell_keys.made`) still lives
   in the runner's store and a lost key file still stops the run. The epoch stays inside
   the key file, where the helper writes it.
 - **Epochs.** `reg-run keys new-epoch <project>` (on the server, a human, no real run

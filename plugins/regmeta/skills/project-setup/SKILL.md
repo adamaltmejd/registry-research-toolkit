@@ -118,7 +118,10 @@ results/   approved exports: MONA by date, committed; runner by run, ignored but
    `.Rprofile`) keeps it.
 6. **`.gitignore`**, from [template/gitignore](template/gitignore), and the empty
    `tests/` and `.regmeta/` folders, keeping its last block (`results/*/`) only for a
-   runner project. Add to an existing `.gitignore`; do not replace it.
+   runner project. Add to an existing `.gitignore`; do not replace it. Everything
+   in `.regmeta/` but `mock/` stays out of Git: mock data, mock keys (`keys/`) and their
+   marker `cell_keys.made`, which `reg-run local` and `run.R` write into the working tree.
+   A project that writes its own `.gitignore` must cover all of them, the marker too.
 7. **`AGENTS.md`**, from [template/AGENTS.md](template/AGENTS.md), with the project's
    values filled in and only the batch section for where it runs (MONA's with its
    project number and code folder, or the runner's with the project's name). It holds

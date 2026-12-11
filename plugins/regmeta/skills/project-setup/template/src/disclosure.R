@@ -17,10 +17,10 @@ keys_path <- function() {
   keys
 }
 
-# The marker that a key file has been made here. It sits beside the key file (never in
-# the project tree), so a key file that goes missing is noticed.
+# The marker that a key file has been made here. It sits outside keys/, so a key file
+# that goes missing is noticed.
 keys_made <- function() {
-  file.path(keys_folder(), "cell_keys.made")
+  file.path(dirname(keys_folder()), "cell_keys.made")
 }
 
 # The epoch this run used, written beside the key file for the runner to read (it
