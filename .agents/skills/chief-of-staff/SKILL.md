@@ -73,7 +73,7 @@ GitHub enforces no checks, so confirm these on the head you merge:
    stakes; what matters is whether a mistake in this diff could weaken a guard, lose
    data or break a contract. Reviews use the [review](../review/SKILL.md) skill (rules:
    `REVIEW.md`), by agents that did not write the change, as interactive panes in the PR's Rex window
-   (`rex split -b impl-<n> --focus=false -c <worktree> -- <command>`, then
+   (`rex split -b impl-<name> --focus=false -c <worktree> -- <command>`, then
    `rex block rename <block> review-<n>-<model>`):
    - One Neon reviewer for a PR that needs review:
      `pi --model gemini-4-neon --thinking high "<prompt>"`.
@@ -89,7 +89,7 @@ GitHub enforces no checks, so confirm these on the head you merge:
    - The model service sometimes stalls a request ("high demand"): a pane whose token
      count stops moving gets Esc and the prompt again. An empty result is no review.
    - The COS checks each finding against the code, merges the reviewers' findings into one
-     list for the implementer (`.local/briefs/<name>-review-round<k>.md`), and after the
+     list for the implementer (`/work/registry-research-toolkit/.local/briefs/<name>-review-round<k>.md`), and after the
      fixes asks the same review panes to check the new commits. Ask for a fresh pane when
      the fixes were large.
 3. UI changes: a rendered `reg-webapp-design-reviewer` pass by a fresh agent.
