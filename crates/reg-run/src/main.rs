@@ -77,7 +77,7 @@ fn main() -> ExitCode {
         }
     };
     match (command, rest) {
-        ("--version", []) => {
+        ("--version", []) if args.len() == 1 => {
             println!("reg-run {}", env!("REG_META_VERSION"));
             ExitCode::SUCCESS
         }

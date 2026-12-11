@@ -138,6 +138,9 @@ pub struct Run {
     /// The built environment the run uses (its key), fixed when the run starts:
     /// retention keeps it while the run keeps its folders.
     pub env: Option<String>,
+    /// The job's data folder (`$RRT_DATA`), fixed when the run starts: a reload
+    /// while `validate` runs cannot move it.
+    pub data: Option<String>,
     /// The cache the job uses (`runner.toml`'s `cache`, else the job's name), fixed
     /// when the run starts.
     pub cache: Option<String>,
@@ -414,6 +417,9 @@ impl Store {
         fs::read_dir(self.root.join("envs"))
             .ok()?
             .flatten()
+            // Not one being built (`.<key>.tmp-<pid>`) or set aside for removal
+            // (`.<key>.gone`): both still hold a record.
+            .filter(|e| !e.file_name().as_encoded_bytes().starts_with(b"."))
             .filter_map(|e| fs::read(e.path().join(ENV_RECORD)).ok())
             .filter_map(|b| serde_json::from_slice::<EnvRecord>(&b).ok())
             .filter(|r| r.project == project)

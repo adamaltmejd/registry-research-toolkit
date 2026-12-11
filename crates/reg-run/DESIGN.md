@@ -202,7 +202,8 @@ checks it against the server's files ("The gate").
 - `$RRT_DATA`: input data, read-only: the project's one data folder, the server
   config's `data` (`<data-root>/<project>`) itself, which the project organises as it
   likes (`raw/` and `processed/`, say). `reg-run local` gives `.regmeta/mock-data` the
-  same way, so a project reads the same paths in both (maintainer, 2026-12-11).
+  same way, so a project reads the same paths in both (maintainer, 2026-12-11). The
+  path is fixed when the run starts, so a reload does not move it under a started run.
   Read-only on the process backend is the server setup's job: the runner does not own
   the data.
 - `$RRT_MODE`: `real` on the server, for `validate` and the job; unset is mock, and
@@ -535,7 +536,9 @@ app in `reg_webapp/frontend` built at release and embedded, after it).
 The sealed package (the gate's Parquet files plus `receipt.json`) as one archive: an
 uncompressed tar with entries in receipt order, fixed mode and no times, so the same
 package gives the same bytes. Results never travel through git and the runner never
-commits them. In a project `results/` is git-ignored.
+commits them. In a project the installed packages, `results/<run>/`, are git-ignored;
+`results/manifest.json`, the record of which runs they are, is committed
+(`reg-run wait`).
 
 ## Agents
 
@@ -654,7 +657,9 @@ installed but not recorded is recorded by a rerun.
 - it runs on a read-only copy of the files git would commit (tracked and untracked, not
   ignored), so a job that writes into its own source fails here as on the server; the
   working tree's library (`[environment] library`, git-ignored) is linked at its own
-  path in that copy, as the server places the built one;
+  path in that copy, as the server places the built one; the library itself stays
+  writable, so a job that writes into its library passes here and fails on the server
+  (`simplify:`, a copy each run costs too much);
 - `validate` with no data if the job has one, then the job with
   `RRT_DATA=.regmeta/mock-data`, no `RRT_MODE` (unset is mock), temporary staging and
   cache folders, and the mock keys in `.regmeta/keys/`;
@@ -726,8 +731,12 @@ rewrite applies, and the commit is fetched from the runner's repository.
   run in flight on that branch may still use); a built environment goes when no run
   that keeps its folders uses it, no run waiting to start needs it, it is not the one
   main's commit needs, and it is older than N days (so one a human just built for a
-  branch outlives the wait for its run). An environment is set aside by a rename
-  before it is removed, and a removal that fails is tried again, as a run's are.
+  branch outlives the wait for its run). No environment goes while a package install holds
+  the queue, nor any of a project whose need cannot be read (a waiting run's or main's
+  `runner.toml` or lockfile, or main itself): a failed lookup never deletes one. An
+  environment is set aside by a rename before it is removed, and a removal that fails
+  is tried again, as a run's are. Only the runner makes the cache tree's folders down
+  to each branch's: a job writes inside its own branch's cache.
 - **Later:** an archive action that bundles a finished project's packages, receipts and
   approvals.
 
@@ -940,7 +949,11 @@ Settled with `keys new-epoch` and `connect`:
   snapshot as the sync left it, made read-only, and `env.json` (written last). A sync
   whose snapshot has no library folder builds nothing. A run fixes its library when
   it starts, links it at the project's library path in its snapshot before
-  `validate`, and gives `validate` and the job `library_var` set to it. The sync's
+  `validate`, and gives `validate` and the job `library_var` set to it. The server
+  config refuses a `library_var` that is `RRT_*`, `PATH`, `HOME` or `TMPDIR`, which it
+  would replace; `runner.toml` refuses a `lockfile` or `library` that is not plain names
+  joined by `/`, and a run refuses a symlink on the library's path, in the sync's
+  snapshot or in its own, so neither the build nor the link reaches outside them. The sync's
   output goes to `<state>/envs/<key>.log`.
 - `reg-run packages <server> <project> <ref>` (the server name is the laptop's ssh
   host, as for `connect`, whose token file it reads). It shows the lockfile's change

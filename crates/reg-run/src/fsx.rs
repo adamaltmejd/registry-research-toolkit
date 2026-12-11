@@ -93,19 +93,45 @@ pub fn percent_encode(text: &str) -> String {
     out
 }
 
-/// Puts the built library at the project's own library path `at` (relative) in
-/// the snapshot `source`, as a symlink to `built`, so the project's activation
-/// (rv's `.Rprofile`) finds it. Whatever the snapshot has there goes first. The
-/// link is left as it is by [`read_only`] and [`remove`], so `built` is never
-/// touched through it.
+/// Puts the built library at the project's own library path `at` (relative,
+/// validated as plain names) in the snapshot `source`, as a symlink to `built`, so
+/// the project's activation (rv's `.Rprofile`) finds it. Whatever the snapshot has
+/// there goes first. A symlink on the way (a committed `rv -> /elsewhere`), or at
+/// `at` itself, is refused before anything changes: the removal and the folders
+/// made must stay inside the snapshot. The link is left as it is by [`read_only`]
+/// and [`remove`], so `built` is never touched through it.
 ///
 /// # Errors
-/// When the path cannot be cleared or the link made.
+/// When the path holds a symlink, cannot be cleared, or the link cannot be made.
 pub fn place_library(source: &Path, at: &str, built: &Path) -> io::Result<()> {
+    if symlink_on_path(source, at)? {
+        return Err(io::Error::other(format!(
+            "the library path {at} passes through a symlink in the snapshot"
+        )));
+    }
     let link = source.join(at);
     remove(&link)?;
     if let Some(parent) = link.parent() {
         fs::create_dir_all(parent)?;
     }
     std::os::unix::fs::symlink(built, link)
+}
+
+/// Whether any of `rel`'s prefixes under `root` (`rv`, then `rv/library`) is a
+/// symlink. A missing prefix ends the walk: nothing below it exists.
+///
+/// # Errors
+/// When a prefix's metadata cannot be read.
+pub fn symlink_on_path(root: &Path, rel: &str) -> io::Result<bool> {
+    let mut path = root.to_owned();
+    for part in Path::new(rel).components() {
+        path.push(part);
+        match fs::symlink_metadata(&path) {
+            Ok(meta) if meta.is_symlink() => return Ok(true),
+            Ok(_) => {}
+            Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(false),
+            Err(e) => return Err(e),
+        }
+    }
+    Ok(false)
 }

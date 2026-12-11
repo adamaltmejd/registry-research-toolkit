@@ -296,7 +296,10 @@ fn snapshot(root: &Path, dest: &Path, library: Option<&str>) -> io::Result<()> {
         // A folder here is a submodule's: git would commit only its commit id.
     }
     // A link to the working tree's library at its own path, as the server places
-    // the built one; the library itself is the caller's and stays as it is.
+    // the built one; the library itself is the caller's and stays writable.
+    // simplify: a job that writes into its library passes here and fails on the
+    // server, whose library is read-only; copy the library read-only if a project
+    // trips on it (a copy per mock run costs too much for now).
     if let Some(at) = library.filter(|at| root.join(at).is_dir()) {
         fsx::place_library(dest, at, &root.join(at))?;
     }

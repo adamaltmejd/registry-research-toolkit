@@ -138,6 +138,18 @@ impl Config {
                     "projects.{name}.environment: a sync command, hosts and a library variable"
                 ));
             }
+            // The library variable is set after the job's own: it must not replace
+            // one (`RRT_MODE=real`, say) or the scratch folders and `PATH`.
+            if let Some(env) = &project.environment
+                && (env.library_var.starts_with("RRT_")
+                    || ["PATH", "HOME", "TMPDIR"].contains(&env.library_var.as_str())
+                    || env.library_var.contains(['=', '\0']))
+            {
+                return Err(format!(
+                    "projects.{name}.environment.library_var: {:?} is the runner's own variable",
+                    env.library_var
+                ));
+            }
         }
         for (name, dep) in &self.git_dependencies {
             if !is_slug(name) || self.projects.contains_key(name) {

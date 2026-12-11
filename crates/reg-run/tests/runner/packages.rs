@@ -4,6 +4,7 @@
 //! runner's own repository; the job then gets the library.
 
 use std::fs;
+use std::time::{Duration, Instant};
 
 use crate::harness::Server;
 use crate::support::{Job, git, project, scratch};
@@ -90,4 +91,84 @@ fn a_run_needs_its_environment_built() {
     assert_eq!(info["ready"], false);
     assert_eq!(info["previous"], "dep 1.0\n");
     assert_eq!(info["lockfile"], "dep 1.1\n");
+}
+
+/// Retention's cleanup at its hardest edge: a deleted branch's cache and an
+/// expired environment nothing needs are removed, while main's cache stays, and so
+/// does the environment of a run waiting for start approval whose branch is gone
+/// too. Fails if retention removes an environment a waiting run needs or main's
+/// cache, or keeps a deleted branch's cache or an unused expired environment.
+#[test]
+fn retention_removes_only_what_nothing_needs() {
+    const SYNC: &str = r#"
+[projects.p.environment]
+toolchain = "test 1"
+sync = ["sh", "-c", "mkdir lib && touch lib/ready"]
+library_var = "TEST_LIB"
+hosts = ["packages.invalid"]
+"#;
+    // Every environment is past a window of 0 days as soon as it is built.
+    let mut server = Server::start_full(0, SYNC);
+    let build = |branch: &str| {
+        let (_, info) = server.api("GET", &format!("/projects/p/environment?ref={branch}"), "");
+        let (_, held) = server.api("POST", "/hold", "");
+        let body = serde_json::json!({
+            "hold": held["hold"], "commit": info["commit"], "key": info["key"], "proxy": "http://127.0.0.1:9",
+        });
+        let (code, answer) = server.api("POST", "/projects/p/environment", &body.to_string());
+        assert_eq!(code, 200, "{answer}");
+        server.api("DELETE", &format!("/hold/{}", held["hold"]), "");
+        info["key"].as_str().unwrap().to_owned()
+    };
+    let dir = server.root.join("project");
+    project(
+        &dir,
+        &Job {
+            lockfile: Some("a\n"),
+            ..Job::default()
+        },
+    );
+    server.push(&dir, "main");
+    let main_env = build("main");
+    let id = server.submit("p", "main").1["id"].as_u64().unwrap();
+    server.settle(id);
+    let branch = |name: &str, lock: &str| {
+        git(&dir, &["checkout", "-q", "-B", name, "main"]);
+        fs::write(dir.join("lock.txt"), lock).unwrap();
+        git(&dir, &["commit", "-q", "-am", lock]);
+        server.push(&dir, name);
+        build(name)
+    };
+    // A branch that ran, then went: its cache and environment are no one's.
+    let gone_env = branch("agent/x", "b\n");
+    let id = server.submit("p", "agent/x").1["id"].as_u64().unwrap();
+    server.settle(id);
+    // An agent's run waiting for a human, its branch gone too.
+    let waiting_env = branch("agent/w", "c\n");
+    let body = serde_json::json!({ "project": "p", "ref": "agent/w", "job": "main" });
+    let (_, waiting) = server.agent_request("POST", "/runs", &[], &body.to_string());
+    let waiting: serde_json::Value = serde_json::from_str(&waiting).unwrap();
+    let waiting = waiting["id"].as_u64().unwrap();
+    assert_eq!(server.status(waiting), "awaiting_start_approval");
+    server.push(&dir, ":agent/x");
+    server.push(&dir, ":agent/w");
+    // A restart cleans at its first pass.
+    server.kill();
+    server.run();
+    let caches = server.root.join("state/caches/p/main");
+    let deadline = Instant::now() + Duration::from_secs(10);
+    let envs = server.root.join("state/envs");
+    while caches.join("agent%2Fx").exists() || envs.join(&gone_env).exists() {
+        assert!(
+            Instant::now() < deadline,
+            "a deleted branch's cache or an unused expired environment stayed"
+        );
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    assert!(caches.join("main").is_dir(), "main's cache went");
+    assert!(envs.join(&main_env).is_dir(), "main's environment went");
+    assert!(
+        envs.join(&waiting_env).is_dir(),
+        "the waiting run's environment went"
+    );
 }

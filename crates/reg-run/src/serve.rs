@@ -716,20 +716,19 @@ fn render_file(file: &serde_json::Value, flagged_only: bool) -> String {
     let empty = Vec::new();
     let columns = file["columns"].as_array().unwrap_or(&empty);
     let table_col = columns.iter().position(|c| c["name"] == "table");
-    let values = |row: &serde_json::Value| {
-        row.get("values")
-            .or_else(|| row.get("baseline_values"))
-            .cloned()
-    };
     // The rows of each table, in first-appearance order.
     let mut tables: Vec<(String, Vec<&serde_json::Value>)> = Vec::new();
+    let mut index: HashMap<String, usize> = HashMap::new();
     for row in file["rows"].as_array().unwrap_or(&empty) {
+        let values = row.get("values").or_else(|| row.get("baseline_values"));
         let name = table_col
-            .and_then(|i| values(row).and_then(|v| v.get(i).map(cell)))
+            .and_then(|i| values.and_then(|v| v.get(i)).map(cell))
             .unwrap_or_default();
-        match tables.iter_mut().find(|(n, _)| *n == name) {
-            Some((_, rows)) => rows.push(row),
-            None => tables.push((name, vec![row])),
+        if let Some(&i) = index.get(&name) {
+            tables[i].1.push(row);
+        } else {
+            index.insert(name.clone(), tables.len());
+            tables.push((name, vec![row]));
         }
     }
     let mut html = format!(

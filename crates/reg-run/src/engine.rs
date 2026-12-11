@@ -208,6 +208,7 @@ impl Engine {
             key_epoch: None,
             library: None,
             env: None,
+            data: None,
             cache: None,
         };
         let status = match &commit {
@@ -657,16 +658,18 @@ impl Engine {
             }
             *cleaned = Some(Instant::now());
         }
+        self.clean_caches(runs, config);
+        self.clean_envs(runs, config);
+    }
+
+    /// A branch's caches, once the branch is gone from the project's repository:
+    /// never main's, nor one a run in flight on that branch may still use.
+    fn clean_caches(&self, runs: &BTreeMap<u64, Run>, config: &Config) {
         let in_flight = |r: &&Run| {
             matches!(
                 r.status,
                 Status::Queued | Status::Running | Status::AwaitingStartApproval
             )
-        };
-        let remove = |path: &Path| {
-            if let Err(e) = fsx::remove(path) {
-                eprintln!("reg-run: retention: {}: {e}", path.display());
-            }
         };
         for project in config.projects.keys() {
             let Ok(branches) = repo::branches(&self.store.repo(project)) else {
@@ -691,31 +694,61 @@ impl Engine {
                         .to_str()
                         .is_some_and(|b| keep.contains(b))
                     {
-                        remove(&branch.path());
+                        remove_logged(&branch.path());
                     }
                 }
             }
         }
-        // The environments still needed.
+    }
+
+    /// Built environments nothing needs any more ([`Engine::clean`]).
+    fn clean_envs(&self, runs: &BTreeMap<u64, Run>, config: &Config) {
+        // Not while a package install holds the queue: the environment it builds or
+        // finds ready must still be there when its run is submitted.
+        if self.held() {
+            return;
+        }
+        // The environments still needed. A project whose need cannot be read (a
+        // waiting run's or main's runner.toml or lockfile, or main itself) keeps all
+        // its environments this pass: a failed lookup never deletes one.
         let mut needed: BTreeSet<String> = runs
             .values()
             .filter(|r| !r.swept)
             .filter_map(|r| r.env.clone())
             .collect();
+        let mut unsure: BTreeSet<String> = BTreeSet::new();
         let waiting = runs
             .values()
             .filter(|r| matches!(r.status, Status::Queued | Status::AwaitingStartApproval))
-            .filter_map(|r| Some((r.project.clone(), r.commit.clone()?)));
-        let mains = config.projects.keys().filter_map(|p| {
-            let commit = repo::resolve(&self.store.repo(p), MAIN)?;
-            Some((p.clone(), commit))
-        });
+            .map(|r| (r.project.clone(), r.commit.clone()));
+        let mains = config
+            .projects
+            .keys()
+            .map(|p| (p.clone(), repo::resolve(&self.store.repo(p), MAIN)));
         for (project, commit) in waiting.chain(mains) {
+            let has_env = config
+                .projects
+                .get(&project)
+                .is_some_and(|p| p.environment.is_some());
+            if !has_env {
+                continue;
+            }
             let repo = self.store.repo(&project);
-            if let Some(runner) = runner_toml(&repo, &commit)
-                && let Ok(Some((key, _))) = env_key(config, &project, &runner, &repo, &commit)
-            {
-                needed.insert(key);
+            let key = commit.and_then(|commit| {
+                let runner = runner_toml(&repo, &commit)?;
+                env_key(config, &project, &runner, &repo, &commit).ok()?
+            });
+            match key {
+                Some((key, _)) => {
+                    needed.insert(key);
+                }
+                None => {
+                    if unsure.insert(project.clone()) {
+                        eprintln!(
+                            "reg-run: retention: keeping {project}'s environments: the environment a waiting run or main needs cannot be read"
+                        );
+                    }
+                }
             }
         }
         let cutoff = now().saturating_sub(u64::from(config.retention_days) * 86_400);
@@ -726,7 +759,7 @@ impl Engine {
             };
             // One set aside by an earlier pass whose removal failed.
             if key.ends_with(GONE) {
-                remove(&entry.path());
+                remove_logged(&entry.path());
                 continue;
             }
             // Only a built environment: its record is written last.
@@ -736,7 +769,11 @@ impl Engine {
             else {
                 continue;
             };
-            if record.key != key || needed.contains(&key) || record.at > cutoff {
+            if record.key != key
+                || needed.contains(&key)
+                || unsure.contains(&record.project)
+                || record.at > cutoff
+            {
                 continue;
             }
             // Set aside first: a removal cut short is no longer a built
@@ -746,8 +783,8 @@ impl Engine {
                 eprintln!("reg-run: retention: environment {key}: {e}");
                 continue;
             }
-            remove(&envs.join(format!("{key}.log")));
-            remove(&gone);
+            remove_logged(&envs.join(format!("{key}.log")));
+            remove_logged(&gone);
         }
     }
 
@@ -1021,8 +1058,11 @@ impl Engine {
                 return Ok(false);
             }
             // A sync that left no library at the configured path built nothing a job
-            // can use.
-            if !tmp.join("project").join(&info.library).is_dir() {
+            // can use; a symlink on that path (a committed `lib -> /elsewhere`) would
+            // point the environment outside its read-only snapshot.
+            if fsx::symlink_on_path(&tmp.join("project"), &info.library)?
+                || !tmp.join("project").join(&info.library).is_dir()
+            {
                 return Ok(false);
             }
             fsx::read_only(&tmp.join("project"))?;
@@ -1228,6 +1268,10 @@ impl Engine {
         run.library = library.as_ref().map(|l| (l.var.clone(), l.path.clone()));
         run.env = library.as_ref().map(|l| l.key.clone());
         run.cache = Some(job.cache_name(&run.job).to_owned());
+        run.data = match utf8(&server.data) {
+            Ok(data) => Some(data),
+            Err(e) => return Self::fail(run, "the data folder", &e),
+        };
         let dir = self.store.run_dir(run.id);
         run.gate = Some(GateRecord {
             version: config.gate.version.clone(),
@@ -1335,14 +1379,13 @@ impl Engine {
                 .get(&run.job)
                 .ok_or_else(|| io::Error::other("the job is gone"))?;
             fs::create_dir(dir.join("job"))?;
-            let data = &config
-                .projects
-                .get(&run.project)
-                .ok_or_else(|| io::Error::other("the project is gone from the config"))?
-                .data;
+            let data = run
+                .data
+                .clone()
+                .ok_or_else(|| io::Error::other("the run has no data folder"))?;
             let mut env = base_env(config, &dir, run)?;
             env.extend([
-                ("RRT_DATA".to_owned(), utf8(data)?),
+                ("RRT_DATA".to_owned(), data),
                 ("RRT_OUTPUT".to_owned(), utf8(&dir.join("staging"))?),
                 ("RRT_CACHE".to_owned(), utf8(&self.cache(run)?)?),
                 ("RRT_KEYS".to_owned(), utf8(&self.store.keys(&run.project))?),
@@ -1577,4 +1620,11 @@ struct Library {
     at: String,
     /// The environment's key.
     key: String,
+}
+
+/// Removes `path` for retention; a failure is logged, and the next pass tries again.
+fn remove_logged(path: &Path) {
+    if let Err(e) = fsx::remove(path) {
+        eprintln!("reg-run: retention: {}: {e}", path.display());
+    }
 }

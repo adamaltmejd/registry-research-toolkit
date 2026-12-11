@@ -99,15 +99,16 @@ impl RunnerToml {
             }
         }
         if let Some(env) = &parsed.environment {
+            // Plain names joined by `/`, written as `Path` would give them back: no
+            // leading, doubled or trailing slash (`components()` drops a trailing one,
+            // where a link could not be made), and no `.` or `..`.
             let plain = |path: &str| {
-                !path.is_empty()
-                    && Path::new(path)
-                        .components()
-                        .all(|c| matches!(c, std::path::Component::Normal(_)))
+                path.split('/')
+                    .all(|part| !part.is_empty() && part != "." && part != "..")
             };
             if !plain(&env.lockfile) || !plain(&env.library) {
                 return Err(
-                    "environment.lockfile and environment.library must be paths inside the project"
+                    "environment.lockfile and environment.library must be plain paths inside the project, such as rv/library"
                         .into(),
                 );
             }

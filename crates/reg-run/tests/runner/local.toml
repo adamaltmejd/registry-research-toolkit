@@ -6,7 +6,7 @@
 #
 # Fields: `run`, `validate` (default `echo main`), `timeout` (default `1m`),
 # `schema_sha256` (overrides the computed pin), `lockfile` (declares `[environment]`
-# with the library `lib/`, git-ignored and present in the working tree), `expect`.
+# with the library `lib`, git-ignored and present in the working tree), `expect`.
 
 [[case]]
 name = "late-writer-in-group-reaches-gate"
