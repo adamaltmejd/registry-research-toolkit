@@ -63,9 +63,12 @@ Every brief says:
 GitHub enforces no checks, so confirm all four on the head you merge:
 
 1. CI green.
-2. Codex review:
-   `codex exec -C <worktree> 'Use $review-agent to review the changes on this branch against base branch origin/main'`.
-   If Codex can't start, a fresh Opus agent, noted in the PR.
+2. An independent review with the [review](../review/SKILL.md) skill (checklist: `REVIEW.md`),
+   by an agent that did not write the change. Default: a non-interactive Pi call from the
+   worktree,
+   `pi -p --no-session --model gemini-4-neon --thinking high -xt edit,write --skill .agents/skills/review "Use the review skill to review this branch against origin/main"`,
+   with any extra focus the change needs appended. If Pi can't start, a fresh Claude agent
+   with the same skill, noted in the PR.
 3. UI changes: a rendered `reg-webapp-design-reviewer` pass by a fresh agent.
 4. The worker's worktree is clean: it confirms `git status --porcelain` is empty and
    `git rev-parse HEAD` equals the PR head. Cleanup removes the worktree after the merge,

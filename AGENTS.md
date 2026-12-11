@@ -242,7 +242,8 @@ enforced by `crates/xtask/tests/skill_gh_reads.rs`.
 # Git
 
 - Develop on an isolated branch or worktree. A PR needs green CI and an independent
-  review (a fresh agent that did not write the change counts) before it merges.
+  review (a fresh agent that did not write the change, using the
+  [review](.agents/skills/review/SKILL.md) skill and `REVIEW.md`) before it merges.
   Coordinate concurrent work and keep main to a single write path.
 - One worktree per PR, made with `git worktree add` under `.claude/worktrees/`; the COS
   removes it after the merge. Anything that must outlive the PR (release evidence,
