@@ -86,7 +86,7 @@
   },
   "meta": {
     "api_version": "7.1.0",
-    "catalog_version": "0.102.0",
+    "catalog_version": "0.103.0",
     "generation": "9f690fb7d2421a09d759e2c5af1cbc947bac800facaf33b1f511027f7971a500",
     "project_schema_version": "8.1.0"
   }
