@@ -11,10 +11,13 @@
 # which only a human reads. ALLOWED_WARNINGS lists the warnings a mock run lets a step raise. With TAR_PROJECT set (a _targets.yaml project), the store
 # is that project's folder in the cache, so jobs that share a cache keep one store each.
 
-# The warnings a mock run lets a target raise: target name -> regular expressions, each
-# matching one whole warning text, with the reason in a comment beside it. A target's
-# warning that no pattern matches still fails the run, so the code never downgrades
-# warnings itself. Real runs only list the targets, whatever they raised. Example:
+# The warnings a mock run lets a target raise: target name -> regular expressions, with
+# the reason in a comment beside each. targets joins a target's warnings with ". ", and
+# each piece between those must match at least one pattern of its target (a pattern may
+# match part of a piece; anchor it with ^ and $ to match all). A warning that no
+# pattern matches fails the run, so the code never downgrades warnings itself; one whose
+# own text holds ". " is split too, so list a pattern for each part. Real runs only list
+# the targets, whatever they raised. Example:
 #   fit_main = c(
 #     "essentially perfect fit" # mock data fits exactly; real data does not
 #   )
@@ -71,14 +74,17 @@ cat(
   if (length(warned)) paste(warned, collapse = ", ") else "none",
   "====\n"
 )
-# Warning text left once the target's allowed patterns are removed from it.
 if (mode == "mock") {
-  left <- vapply(warned, function(name) {
-    text <- meta$warnings[meta$name == name]
-    for (pattern in ALLOWED_WARNINGS[[name]]) text <- gsub(pattern, "", text)
-    text
-  }, "")
-  warned <- warned[grepl("[[:alnum:]]", left)]
+  # A target stays warned if any warning (a piece of the joined text) matches no pattern.
+  allowed <- function(name, text) {
+    pieces <- strsplit(text, ". ", fixed = TRUE)[[1]]
+    all(vapply(pieces, function(piece) {
+      any(vapply(ALLOWED_WARNINGS[[name]], grepl, NA, x = piece))
+    }, NA))
+  }
+  warned <- warned[!vapply(warned, function(name) {
+    allowed(name, meta$warnings[meta$name == name])
+  }, NA)]
 }
 if (mode == "mock" && length(warned)) {
   # Mock data holds no real values, so a mock run shows the warnings themselves.

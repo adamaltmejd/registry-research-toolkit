@@ -73,8 +73,8 @@ memory = "64G"
 timeout = "6h"
 ```
 
-A mock run (`reg-run local`) writes mock data, mock keys and the keys' marker
-`.regmeta/cell_keys.made` into the project folder. Git-ignore everything in `.regmeta/`
+A mock run writes into the project folder: `reg-mock` the mock data, `reg-run local` the
+mock keys and their marker `.regmeta/cell_keys.made`. Git-ignore everything in `.regmeta/`
 but `mock/` (the template's `gitignore` does); a project with its own `.gitignore` must
 cover the marker too.
 

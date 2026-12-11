@@ -11,7 +11,8 @@
 [[case]]
 name = "late-writer-in-group-reaches-gate"
 fails_if = "the job ends when its leader exits, not when its process group is empty (the gate sees empty staging: gate_refused:inventory); or the snapshot is not the files git would commit, the job gets a mode (unset is mock; the caller's RRT_MODE=real leaks), or RRT_DATA is not the mock data folder itself, or RRT_CPUS is not runner.toml's cpus (code_error)"
-run = '''test -f untracked.txt && test ! -e ignored.txt && test -z "${RRT_MODE+set}" && test "$RRT_CPUS" = 4 && test -f "$RRT_DATA/persons.csv" || exit 3
+validate = '''test "$RRT_CPUS" = 1 && echo main'''
+run = '''test -f untracked.txt && test ! -e ignored.txt && test -z "${RRT_MODE+set}" && test "$RRT_CPUS" = 1 && test -f "$RRT_DATA/persons.csv" || exit 3
 (sleep 1; cp fixture/*.parquet "$RRT_OUTPUT"/) &
 exit 0'''
 expect = "awaiting_review"

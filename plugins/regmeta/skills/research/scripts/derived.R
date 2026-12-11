@@ -83,9 +83,10 @@ derived_inference <- function(dir) {
     # count, with F = wald_chi2 / restrictions. Null where the gate suppressed a figure.
     q_df <- as.double(x$restrictions)
     g_df <- as.double(x$clusters) - 1
-    x$wald_f <- x$wald_chi2 / q_df
+    f_ok <- !is.na(q_df) & q_df >= 1 & !is.na(g_df) & g_df >= 1
+    x$wald_f <- ifelse(f_ok, x$wald_chi2 / q_df, NA_real_)
     x$wald_f_p_value <- ifelse(
-      !is.na(q_df) & q_df >= 1 & !is.na(g_df) & g_df >= 1,
+      f_ok,
       stats::pf(x$wald_f, q_df, g_df, lower.tail = FALSE),
       NA_real_
     )
