@@ -351,7 +351,7 @@ are derived after import by [scripts/derived.R](../scripts/derived.R):
 `derived_inference("results/<folder>")` gives, for `coefficients.parquet`, the degrees of
 freedom, the normal- and t-reference p-value and 95% interval, and the few-cluster t
 reference on a published `clusters` (G − 1 degrees of freedom); for `models.parquet`,
-the degrees of freedom, adjusted R², the model F and its p-value, and the Wald p-value.
+the degrees of freedom, adjusted R², the model F and its p-value, and the Wald p-value. A joint test whose reference is F(q, G − 1) publishes `wald_chi2`, `restrictions` and `clusters` on its test row; `wald_f` and `wald_f_p_value` rebuild it after release.
 Each rests on the published, perturbed N and is labelled so (`basis`): report it as
 derived from the perturbed N.
 

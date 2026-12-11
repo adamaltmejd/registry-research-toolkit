@@ -25,6 +25,7 @@ The job's contract, the variables it gets:
 | `RRT_CACHE`     | the job's cache (the `targets` store), kept per branch                 |
 | `RRT_KEYS`      | the project's cell-key file, kept by the runner                        |
 | `RRT_NEW_EPOCH` | `1` for the one run that starts a new key epoch, armed by a human      |
+| `RRT_CPUS`      | the job's `cpus` from `runner.toml`; size workers from it, never `parallel::detectCores()` (NA in a macOS sandbox) |
 | `RRT_MODE`      | `real` on the server; unset in a mock run, which is then mock          |
 
 The template's `src/make.R` builds the pipeline into `$RRT_CACHE` and exits non-zero

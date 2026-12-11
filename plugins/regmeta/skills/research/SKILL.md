@@ -146,6 +146,22 @@ reviewer: pass the outcome to `term_counts(..., outcome = y)`, which sets `revie
 `discrete_outcome` on every term whose group has fewer than 10 ones or 10 zeros. The
 reviewer then decides; the agent never drops or nulls such a row itself.
 
+### Designs the schema fits
+
+- **Two-way clustering.** Stage the smaller of the two cluster counts as `clusters`: the
+  G of the usual few-cluster reference. It is a count of clusters, not of persons.
+- **An F test with G − 1 degrees of freedom.** Publish `wald_chi2`, `restrictions` and
+  `clusters` on the test row. The reporting helper
+  ([scripts/derived.R](scripts/derived.R)) rebuilds F(q, G − 1) after release (`wald_f`,
+  `wald_f_p_value`); stage no F or p-value yourself.
+- **More than three keys.** Join the extra key values in `group_3` with a stated
+  separator, named in the table's comment (`"<field k>|<institution>"`).
+- **A binned plot of a 0/1 outcome.** Stage each bin's ones and zeros as two counts
+  (`cell_counts()`); the gate adds the noise and applies the floor. The share is derived
+  after release from the noisy counts, so the plotted share is noisy. A profile
+  demeaned within cutoff is derived the same way, from bin × cutoff counts. A scatter
+  of individual points is never published, demeaned or not.
+
 ## Files
 
 `src/` is flat and holds only text files that run on the server: no subfolders, no

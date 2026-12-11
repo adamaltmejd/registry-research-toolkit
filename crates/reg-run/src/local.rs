@@ -133,12 +133,13 @@ fn steps(f: &Files<'_>, job: &Job, cancel: &Arc<AtomicBool>) -> io::Result<Statu
     snapshot(f.root, &source, f.library)?;
     let cancelled = || cancel.load(Ordering::Relaxed);
     let tmp_env = ("TMPDIR".to_owned(), fsx::utf8(&tmp)?);
+    let cpus_env = ("RRT_CPUS".to_owned(), job.cpus.to_string());
     if let Some(validate) = &job.validate {
         let validate = Step {
             argv: Step::shell(validate),
             cwd: source.clone(),
             base_env: BaseEnv::Caller,
-            env: vec![tmp_env.clone()],
+            env: vec![tmp_env.clone(), cpus_env.clone()],
             timeout: job.timeout,
             stdout: Some(f.scratch.join("steps.txt")),
             stderr: None,
@@ -156,6 +157,7 @@ fn steps(f: &Files<'_>, job: &Job, cancel: &Arc<AtomicBool>) -> io::Result<Statu
         base_env: BaseEnv::Caller,
         env: vec![
             tmp_env.clone(),
+            cpus_env,
             var("RRT_DATA", &f.root.join(MOCK_DATA))?,
             var("RRT_OUTPUT", &staging)?,
             var("RRT_CACHE", &cache)?,

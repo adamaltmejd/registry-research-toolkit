@@ -206,6 +206,9 @@ checks it against the server's files ("The gate").
   path is fixed when the run starts, so a reload does not move it under a started run.
   Read-only on the process backend is the server setup's job: the runner does not own
   the data.
+- `$RRT_CPUS`: the job's `cpus` from `runner.toml`, for `validate` and the job (`reg-run local`
+  too). A job sizes its workers from it, never from `parallel::detectCores()`, which is
+  NA in a macOS sandbox (maintainer, 2026-12-11).
 - `$RRT_MODE`: `real` on the server, for `validate` and the job; unset is mock, and
   `reg-run local` sets nothing (maintainer, 2026-12-11). Only the runner makes a run
   real.

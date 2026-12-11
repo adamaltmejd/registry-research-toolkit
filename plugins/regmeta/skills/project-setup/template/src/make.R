@@ -8,8 +8,20 @@
 #
 # The run is mock unless the runner sets RRT_MODE=real. A mock run also fails on a step
 # that warned, and shows the warnings; a real run lists those steps by name in its log,
-# which only a human reads. With TAR_PROJECT set (a _targets.yaml project), the store
+# which only a human reads. ALLOWED_WARNINGS lists the warnings a mock run lets a step raise. With TAR_PROJECT set (a _targets.yaml project), the store
 # is that project's folder in the cache, so jobs that share a cache keep one store each.
+
+# The warnings a mock run lets a target raise: target name -> regular expressions, with
+# the reason in a comment beside each. targets joins a target's warnings with ". ", and
+# each piece between those must match at least one pattern of its target (a pattern may
+# match part of a piece; anchor it with ^ and $ to match all). A warning that no
+# pattern matches fails the run, so the code never downgrades warnings itself; one whose
+# own text holds ". " is split too, so list a pattern for each part. Real runs only list
+# the targets, whatever they raised. Example:
+#   fit_main = c(
+#     "essentially perfect fit" # mock data fits exactly; real data does not
+#   )
+ALLOWED_WARNINGS <- list()
 
 args <- commandArgs(TRUE)
 project <- Sys.getenv("TAR_PROJECT")
@@ -62,10 +74,22 @@ cat(
   if (length(warned)) paste(warned, collapse = ", ") else "none",
   "====\n"
 )
+if (mode == "mock") {
+  # A target stays warned if any warning (a piece of the joined text) matches no pattern.
+  allowed <- function(name, text) {
+    pieces <- strsplit(text, ". ", fixed = TRUE)[[1]]
+    all(vapply(pieces, function(piece) {
+      any(vapply(ALLOWED_WARNINGS[[name]], grepl, NA, x = piece))
+    }, NA))
+  }
+  warned <- warned[!vapply(warned, function(name) {
+    allowed(name, meta$warnings[meta$name == name])
+  }, NA)]
+}
 if (mode == "mock" && length(warned)) {
   # Mock data holds no real values, so a mock run shows the warnings themselves.
   shown <- meta[meta$name %in% warned, ]
   cat(paste0(shown$name, ": ", shown$warnings, "\n"), sep = "")
-  cat("A mock run stops on target warnings: fix the cause or rule it harmless.\n")
+  cat("A mock run stops on target warnings: fix the cause or list it in ALLOWED_WARNINGS with its reason.\n")
   quit(save = "no", status = 1)
 }
