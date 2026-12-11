@@ -1,8 +1,9 @@
 # The tree hash run.R records on MONA as a receipt's source, against the
 # fixture both gates share (tests/source-hash.json), whose hash is the shell's;
 # the binary too when REG_EXPORT_GATE names it. Regression: a manifest that
-# differs from sha256sum's lines (separator, order, path form), or a file
-# outside the paths hashed, so a receipt could not be matched to a commit.
+# differs from sha256sum's lines (separator, order, path form), a file
+# outside the paths hashed or carriage returns hashed (a MONA upload that
+# rewrites line endings), so a receipt could not be matched to a commit.
 
 test_that("source_hash is sha256sum over the sorted files", {
   fixture <- jsonlite::read_json(file.path(gate_dir, "tests", "source-hash.json"))

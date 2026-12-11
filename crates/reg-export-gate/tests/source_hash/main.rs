@@ -1,8 +1,9 @@
 //! `reg-export-gate source-hash`, at the binary's boundary, against the
 //! fixture both gates share (`reg_export_gate/tests/source-hash.json`), whose
 //! hash is the shell's. Regression: a manifest that differs from `sha256sum`'s
-//! lines (another separator, order or path form), or a file outside the paths
-//! hashed, so a researcher could not match a MONA receipt to a commit.
+//! lines (another separator, order or path form), a file outside the paths hashed
+//! or carriage returns hashed (a MONA upload that rewrites line endings), so a
+//! researcher could not match a MONA receipt to a commit.
 
 use std::path::Path;
 use std::process::Command;

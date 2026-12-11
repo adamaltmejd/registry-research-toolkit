@@ -64,7 +64,9 @@ fn walk(root: &Path, rel: &str, out: &mut Vec<(String, Vec<u8>)>) -> std::io::Re
 /// SHA-256 of a manifest with one line `<SHA-256 of the file>  <path>\n` per
 /// regular file under them, by its relative path with `/` separators, sorted
 /// by path bytes. The same as `sha256sum` lines over those files, sorted and
-/// hashed. A path is `/`-separated names, none empty, `.` or `..` and none
+/// hashed, except that each file is hashed without its carriage returns
+/// (`run.R`'s rule for its pins), so an upload that rewrites line endings keeps
+/// the hash. A path is `/`-separated names, none empty, `.` or `..` and none
 /// holding `\` or `:`; a link anywhere on it or under it, a file that resolves
 /// outside the root, another entry type or a name holding a newline is an
 /// error.
@@ -110,7 +112,8 @@ pub fn source_hash(root: &Path, paths: &[&str]) -> std::io::Result<String> {
         if rel.contains('\n') {
             return Err(invalid("a path holding a newline"));
         }
-        manifest.push_str(&reg_core::sha256_hex(bytes));
+        let bytes: Vec<u8> = bytes.iter().copied().filter(|&b| b != b'\r').collect();
+        manifest.push_str(&reg_core::sha256_hex(&bytes));
         manifest.push_str("  ");
         manifest.push_str(rel);
         manifest.push('\n');

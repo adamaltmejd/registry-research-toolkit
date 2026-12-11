@@ -1798,7 +1798,9 @@ export_gate <- local({
   # The tree hash of `paths` (files or folders, relative to `root`): the
   # SHA-256 of a manifest with one line "<SHA-256 of the file>  <path>\n" per
   # regular file under them, by its relative path with / separators, sorted by
-  # bytes: sha256sum's lines over those files, sorted and hashed. MONA's run.R
+  # bytes: sha256sum's lines over those files, sorted and hashed. Each file is
+  # hashed without its carriage returns (run.R's rule for its pins), so an
+  # upload that rewrites line endings keeps the hash. MONA's run.R
   # passes it to export_gate() as `source`, taken before the pipeline runs;
   # `reg-export-gate source-hash` gives the same for a commit's folder. A path
   # that is not /-separated names (none empty, . or ..), a link anywhere on
@@ -1852,7 +1854,8 @@ export_gate <- local({
     files <- sort(enc2utf8(files), method = "radix")
     if (any(grepl("\n", files, fixed = TRUE))) stop("source_hash: a name holding a newline")
     lines <- vapply(files, function(f) {
-      paste0(sha256(read_bytes(file.path(root, f))), "  ", f, "\n")
+      bytes <- read_bytes(file.path(root, f))
+      paste0(sha256(bytes[bytes != as.raw(13L)]), "  ", f, "\n")
     }, "")
     sha256(charToRaw(enc2utf8(paste(lines, collapse = ""))))
   }
