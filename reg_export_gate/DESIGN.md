@@ -1169,10 +1169,10 @@ and floored on its truth.
   `n_true`, it gives the row the review flag `balanced_panel`, as it gives `dominance`
   ("A dominance flag"). D is the policy p-table's largest noise (`cell_key.d`, 5), so
   the flag tracks the noise: a panel a few rows short of balanced divides back as
-  closely, within (D + D) / T, and is the same risk. Both gates compute it in integers (the distance
-  is the smaller of `obs_true` mod `n_true` and `n_true` less that), so they agree at
-  the boundary. The reviewer decides; nothing is suppressed. The same test runs on a descriptive row's `units_true` ("Counts of other
-  units").
+  closely, within (D + D) / T, and is the same risk. Both gates compute it in integers
+  (the distance is the smaller of `obs_true` mod `n_true` and `n_true` less that), so
+  they agree at the boundary. The reviewer decides; nothing is suppressed. The same test
+  runs on a descriptive row's `units_true` ("Counts of other units").
 - **What it catches, and what not.** With `n_true` of 2D + 1 or fewer (11 under the
   shipped D), every row count of at least twice the persons lies within D of a
   multiple, so every such small panel is flagged, as it should be. A panel more than D
