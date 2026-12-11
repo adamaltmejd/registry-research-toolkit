@@ -30,8 +30,9 @@ write_epoch <- function(epoch) {
 }
 
 # The key step: makes the key file on the first run (epoch 1) and adds keys for the
-# persons it lacks, in the same epoch; existing keys never change. Give it every input
-# whose persons a table counts (data frames with an `id` column, or id vectors). The
+# units it lacks, in the same epoch; existing keys never change. Give it every input
+# whose persons a table counts (data frames with an `id` column, or id vectors), and,
+# named by unit, the ids of any other unit a table counts (`school = school_ids`). The
 # pipeline's `cell_keys` target, which always runs and which every table step takes:
 # its value changes only with a new key file or epoch, which reruns those steps.
 #
@@ -42,9 +43,17 @@ write_epoch <- function(epoch) {
 # protection.
 prepare_keys <- function(..., id = "person_id") {
   keys <- keys_path()
-  ids <- unique(unlist(lapply(list(...), function(x) {
+  inputs <- list(...)
+  named <- if (is.null(names(inputs))) rep(FALSE, length(inputs)) else nzchar(names(inputs))
+  persons <- lapply(inputs[!named], function(x) {
     ck_id_text(if (is.data.frame(x)) x[[id]] else x)
-  })))
+  })
+  ids <- c(
+    if (length(persons)) list(person = unique(unlist(persons))),
+    lapply(inputs[named], function(x) unique(ck_id_text(x)))
+  )
+  ids <- lapply(split(ids, names(ids)), function(x) unique(unlist(x)))
+  ids <- ids[lengths(ids) > 0]
   made <- keys_made()
   if (!file.exists(keys)) {
     if (file.exists(made)) {
@@ -63,15 +72,14 @@ prepare_keys <- function(..., id = "person_id") {
     ck_keys_create(ids, keys)
     writeLines(format(Sys.time(), tz = "UTC", usetz = TRUE), made)
   } else if (identical(Sys.getenv("RRT_NEW_EPOCH"), "1")) {
-    epoch <- ck_keys_create(
-      union(ck_keys_read(keys)$id, ids),
-      keys,
-      new_epoch = TRUE
-    )
+    old <- ck_keys_read(keys)
+    every <- c(split(old$id, old$unit), ids)
+    every <- lapply(split(every, names(every)), function(x) unique(unlist(x)))
+    epoch <- ck_keys_create(every, keys, new_epoch = TRUE)
     message("==== CELL KEYS: new key epoch ", epoch, " ====")
   } else if (length(ids)) {
     added <- attr(ck_keys_extend(ids, keys), "added")
-    if (added > 0) message("cell keys: added ", added, " persons")
+    if (added > 0) message("cell keys: added ", added, " ids")
   }
   epoch <- ck_keys_read(keys)$key_epoch[[1]]
   write_epoch(epoch)
@@ -80,7 +88,7 @@ prepare_keys <- function(..., id = "person_id") {
 }
 
 # The keys for one table step, read once and passed to each count in the step: the
-# file holds every person the project ever counted. `cell_keys` is the pipeline's
+# file holds every unit the project ever counted. `cell_keys` is the pipeline's
 # target, taken so the step runs after the key step and again after a new epoch.
 read_keys <- function(cell_keys) {
   if (identical(cell_keys, "none")) {
@@ -93,69 +101,188 @@ read_keys <- function(cell_keys) {
 # (read_keys()): every published count comes from here, as `n_true` and `n_key`, both
 # check-only; the gate writes `n_persons` from them. A cell's count is never computed
 # any other way.
-cell_counts <- function(persons, by, keys, id = "person_id") {
-  ck_key_sum(persons, by, id, keys)
+#
+# A count of a second unit beside the persons: `unit` names it (the schema's `unit`
+# column) and `unit_id` the column of its ids, whose keys prepare_keys() made under that
+# name (`cell_counts(rows, by, keys, unit = "school", unit_id = "school_id")`). Without
+# `unit_id`, every row is one unit, keyed by its person: person-years, say
+# (`unit = "person_year"`, one row per person and year). Adds `unit`, `units_true` and
+# `units_key`; the gate writes `n_units`, floored on its units and on the persons.
+cell_counts <- function(persons, by, keys, id = "person_id", unit = NULL, unit_id = NULL) {
+  out <- ck_key_sum(persons, by, id, keys)
+  if (is.null(unit)) {
+    return(out)
+  }
+  units <- if (is.null(unit_id)) {
+    ck_key_sum(persons, by, id, keys, rows = TRUE)
+  } else {
+    ck_key_sum(persons, by, unit_id, keys, unit = unit)
+  }
+  # Both are the non-empty cells of the same rows, in `by` order.
+  stopifnot(identical(units[by], out[by]))
+  out$unit <- rep(unit, nrow(out))
+  out$units_true <- units$n_true
+  out$units_key <- units$n_key
+  out
 }
 
-# Every staged regression term's truths and keys, from the group the pipeline declares
-# for it: the toolkit infers no group from a model. `terms` are the terms the step
-# stages (names(coef(fit)), say); `ids` the person id of each estimation row, in the
-# model's order (the rows of a complete estimation frame the model was fitted on with
-# na.action = na.fail, so the two cannot differ); `groups` a named list, term -> a
-# logical vector over those rows, TRUE for the persons the term's estimate rests on
-# (the research skill, "Regression terms", has the common shapes). A staged term with
-# no declared group stops the step (`cell_key_missing_group`), as does a group for a
-# term not staged or two groups for one term. `weights`, finite numbers, for a weighted
-# fit (`weights(fit)`): rows with weight 0 are outside the estimation sample and are
-# dropped.
+# The two dominance shares of a magnitude by `by` (the gate's dominance flag): the
+# largest unit's share of the cell's total, `top_1_share`, and the two largest units'
+# combined share, `top_2_share`, each unit's rows summed first (a person's years are one
+# contribution) and, with `weight`, of weighted contributions (weight times value). Only
+# for a non-negative magnitude (an income, a turnover): a cell with a negative
+# contribution gets null for both, as does every row of a statistic that is not a
+# magnitude (leave the columns out). Rows with a null value are left out, as a mean
+# leaves them out. A zero total gives 0 for both.
+dominance_shares <- function(rows, by, value, id = "person_id", weight = NULL) {
+  rows <- rows[!is.na(rows[[value]]), , drop = FALSE]
+  amount <- rows[[value]] * (if (is.null(weight)) 1 else rows[[weight]])
+  cell <- ck_cells(rows, by)
+  # One contribution per unit and cell: the unit's rows summed.
+  pair <- paste(cell, ck_id_text(rows[[id]]))
+  unit <- match(pair, unique(pair))
+  contribution <- rowsum(amount, unit, reorder = TRUE)[, 1]
+  unit_cell <- cell[match(seq_along(contribution), unit)]
+  # Each cell's contributions, largest first.
+  o <- order(unit_cell, -contribution)
+  rank <- sequence(tabulate(unit_cell))
+  top_1 <- contribution[o][rank == 1]
+  top_2 <- rowsum(contribution[o] * (rank <= 2), unit_cell[o], reorder = TRUE)[, 1]
+  total <- rowsum(contribution, unit_cell, reorder = TRUE)[, 1]
+  negative <- rowsum(as.integer(contribution < 0), unit_cell, reorder = TRUE)[, 1] > 0
+  share <- function(x) {
+    s <- ifelse(total == 0, 0, pmin(pmax(x / total, 0), 1))
+    s[negative] <- NA_real_
+    s
+  }
+  first <- !duplicated(cell)
+  out <- rows[first, by, drop = FALSE]
+  out <- out[order(cell[first]), , drop = FALSE]
+  out$top_1_share <- share(top_1)
+  out$top_2_share <- share(top_2)
+  if (length(by) > 0) {
+    out <- out[do.call(order, unname(as.list(out[by]))), , drop = FALSE]
+  }
+  rownames(out) <- NULL
+  out
+}
+
+# A model's staged terms and their support cells, from one declaration: the toolkit
+# infers nothing from a model. `terms` are the terms the step stages (names(coef(fit)),
+# a first stage's endogenous variable for its F); `ids` the person id of each
+# estimation row, in the model's order (the rows of a complete estimation frame the
+# model was fitted on with na.action = na.fail, so the two cannot differ); `cells` a
+# named list, term -> a named list of cells, each a logical vector over those rows, TRUE
+# for the persons in that cell (the research skill, "Regression terms", has the common
+# shapes: `list(treat = list(above = d$z >= 0, below = d$z < 0))`). `params` is every
+# estimated parameter, absorbed fixed-effect levels included, after collinear columns
+# are dropped (`params_true`; the published `rank` counts only the non-absorbed ones).
+# `at` holds the row's other keys (table, model, outcome, group_1 to group_3), set on
+# the terms and on their cells alike, so a cell cannot be staged under another row's
+# keys.
 #
-# Returns one row per term, in `terms` order: `n_true`, `n_key` over the estimation
-# rows, `k_true`, `k_key` over the term's group, `k_ones`, `k_zeros` (the group's
-# persons with a 1 and with a 0 when `outcome` is a 0/1 outcome, else NA) and
-# `review_flag`. Every call returns the same columns, so the terms of several models
-# bind into one table; staging keeps only the schema's columns.
+# With a 0/1 `outcome`, each cell is also split into its persons with a 1 and with a 0
+# (`<cell>_1`, `<cell>_0`), which the gate floors like any cell and publishes, so a
+# reader derives a share from noisy counts. A term on a 0/1 outcome whose smallest cell
+# has fewer than `discrete_below` persons gets the review flag `discrete_outcome`: a
+# share on a few hundred persons can give its exact denominator. `weights`, finite
+# numbers, for a weighted fit (`weights(fit)`): rows with weight 0 are outside the
+# estimation sample and count nowhere.
 #
-# A term of a 0/1 outcome whose group has fewer than 10 persons with a 1, or with a 0,
-# gets the review flag `discrete_outcome`: its estimate times its published N gives
-# that count back almost exactly.
-# simplify: the flag is an interim reviewer prompt, not a check; it goes when the gate
-# checks a binary outcome's ones and zeros as truths with the floor on both (#2673).
+# Returns a result (release_tables()): "coefficients.parquet", one row per term in
+# `terms` order with `at`, `term`, `n_true`, `n_key` (the persons), `obs_true`,
+# `obs_key` (the estimation rows), `params_true` and `review_flag`; and
+# "support.parquet", one row per cell. Add the estimates, `rank` and `clusters` to the
+# coefficient rows.
 term_counts <- function(
   terms,
   ids,
-  groups,
+  cells,
   keys,
+  params,
+  at,
   outcome = NULL,
   weights = NULL,
-  floor = 10L
+  discrete_below = 300L
 ) {
-  n <- length(ids)
-  missing_group <- setdiff(terms, names(groups))
-  if (length(missing_group)) {
+  missing_cells <- setdiff(terms, names(cells))
+  if (length(missing_cells)) {
     stop(
-      "cell_key_missing_group: declare the group of ",
-      paste(missing_group, collapse = ", ")
+      "cell_key_missing_cells: declare the cells of ",
+      paste(missing_cells, collapse = ", ")
     )
   }
-  doubled <- unique(names(groups)[duplicated(names(groups))])
+  doubled <- unique(names(cells)[duplicated(names(cells))])
   if (length(doubled)) {
     stop(
-      "cell_key_missing_group: one group per term, not two: ",
+      "cell_key_missing_cells: one declaration per term, not two: ",
       paste(doubled, collapse = ", ")
     )
   }
-  extra <- setdiff(names(groups), terms)
+  extra <- setdiff(names(cells), terms)
   if (length(extra)) {
     stop(
-      "cell_key_missing_group: a group for a term not staged: ",
+      "cell_key_missing_cells: cells for a term not staged: ",
       paste(extra, collapse = ", ")
     )
   }
-  for (term in terms) {
-    g <- groups[[term]]
-    if (!is.logical(g) || length(g) != n || anyNA(g)) {
-      stop("the group of ", term, " must be TRUE or FALSE on every estimation row")
+  declared_counts(terms, ids, cells[terms], keys, params, at, outcome, weights,
+    discrete_below, "coefficients.parquet")
+}
+
+# A model's row and its support cells (term null), as term_counts() gives a term's:
+# `cells` is the named list of the model's cells. For models.parquet, whose r_squared
+# and wald_chi2 rest on cells. Add `rank`, `clusters` and the statistics to the row.
+model_counts <- function(
+  ids,
+  cells,
+  keys,
+  params,
+  at,
+  outcome = NULL,
+  weights = NULL,
+  discrete_below = 300L
+) {
+  declared_counts(NA_character_, ids, list(cells), keys, params, at, outcome,
+    weights, discrete_below, "models.parquet")
+}
+
+declared_counts <- function(
+  terms,
+  ids,
+  cells,
+  keys,
+  params,
+  at,
+  outcome,
+  weights,
+  discrete_below,
+  file
+) {
+  n <- length(ids)
+  label <- function(term) if (is.na(term)) "the model" else term
+  for (i in seq_along(terms)) {
+    declared <- cells[[i]]
+    names_ok <- is.list(declared) && length(declared) > 0 &&
+      !is.null(names(declared)) && all(nzchar(names(declared))) &&
+      !anyDuplicated(names(declared))
+    if (!names_ok) {
+      stop("the cells of ", label(terms[[i]]), " must be a list of named cells, each once")
     }
+    for (cell in declared) {
+      if (!is.logical(cell) || length(cell) != n || anyNA(cell)) {
+        stop("each cell of ", label(terms[[i]]), " must be TRUE or FALSE on every estimation row")
+      }
+    }
+  }
+  if (!is.numeric(params) || length(params) != 1 || is.na(params) || params < 1) {
+    stop("params must be the model's parameter count, absorbed levels included")
+  }
+  keys_ok <- is.list(at) && !is.null(names(at)) &&
+    all(names(at) %in% c("table", "model", "outcome", "group_1", "group_2", "group_3")) &&
+    all(lengths(at) == 1)
+  if (!keys_ok) {
+    stop("at must name the row's keys: table, model, outcome, group_1 to group_3")
   }
   binary <- function(y) length(y) == n && !anyNA(y) && all(y %in% c(0, 1))
   if (!is.null(outcome) && !binary(outcome)) {
@@ -171,48 +298,82 @@ term_counts <- function(
     }
     used <- weights > 0
   }
-  # Distinct persons and their cell key over the marked rows, through ck_key_sum().
-  sums <- function(rows) {
-    persons <- data.frame(person_id = ids[rows & used])
-    cell <- ck_key_sum(persons, character(), "person_id", keys)
+  # The count and cell key over the marked rows: distinct persons, or every row.
+  sums <- function(marked, rows = FALSE) {
+    counted <- data.frame(person_id = ids[marked & used])
+    cell <- ck_key_sum(counted, character(), "person_id", keys, rows = rows)
     if (nrow(cell)) c(cell$n_true, cell$n_key) else c(0L, 0L)
   }
-  model <- sums(rep(TRUE, n))
-  out <- data.frame(
+  everyone <- rep(TRUE, n)
+  persons <- sums(everyone)
+  obs <- sums(everyone, rows = TRUE)
+  rows <- data.frame(
     term = terms,
-    n_true = model[[1]],
-    n_key = model[[2]],
-    k_true = NA_integer_,
-    k_key = NA_integer_,
-    k_ones = NA_integer_,
-    k_zeros = NA_integer_,
+    n_true = persons[[1]],
+    n_key = persons[[2]],
+    obs_true = obs[[1]],
+    obs_key = obs[[2]],
+    params_true = as.integer(params),
     review_flag = NA_character_
   )
+  support <- list()
   for (i in seq_along(terms)) {
-    rows <- groups[[terms[[i]]]]
-    group <- sums(rows)
-    out$k_true[[i]] <- group[[1]]
-    out$k_key[[i]] <- group[[2]]
+    declared <- cells[[i]]
     if (!is.null(outcome)) {
-      out$k_ones[[i]] <- sums(rows & outcome == 1)[[1]]
-      out$k_zeros[[i]] <- sums(rows & outcome == 0)[[1]]
-      if (out$k_ones[[i]] < floor || out$k_zeros[[i]] < floor) {
-        out$review_flag[[i]] <- "discrete_outcome"
+      split <- unlist(
+        lapply(names(declared), function(name) {
+          setNames(
+            list(declared[[name]] & outcome == 1, declared[[name]] & outcome == 0),
+            paste0(name, c("_1", "_0"))
+          )
+        }),
+        recursive = FALSE
+      )
+      clash <- intersect(names(split), names(declared))
+      if (length(clash)) {
+        stop("a cell of ", label(terms[[i]]), " is named like a split: ", clash[[1]])
       }
+      sides <- vapply(declared, function(cell) sums(cell)[[1]], 0L)
+      if (min(sides) < discrete_below) {
+        rows$review_flag[[i]] <- "discrete_outcome"
+      }
+      declared <- c(declared, split)
     }
+    counted <- vapply(declared, sums, c(0L, 0L))
+    support[[i]] <- data.frame(
+      term = rep(terms[[i]], length(declared)),
+      cell = names(declared),
+      cell_true = counted[1, ],
+      cell_key = counted[2, ]
+    )
   }
-  out
+  support <- do.call(rbind, support)
+  for (key in names(at)) {
+    rows[[key]] <- rep(at[[key]], nrow(rows))
+    support[[key]] <- rep(at[[key]], nrow(support))
+  }
+  rownames(support) <- NULL
+  setNames(list(rows, support), c(file, "support.parquet"))
 }
 
 # Every disclosed result, bound into the schema's files. A result is a list of data
-# frames named by schema file ("counts.parquet", "statistics.parquet", ...). A
-# statistic that is not finite (0/0, a mean over an empty subset) is null, "not
-# applicable": the gate refuses a NaN, and the mock data may never produce one.
+# frames named by schema file ("counts.parquet", "statistics.parquet", ...). Tables of
+# one file may have different columns: a column one lacks is null there. A statistic
+# that is not finite (0/0, a mean over an empty subset) is null, "not applicable": the
+# gate refuses a NaN, and the mock data may never produce one.
 release_tables <- function(...) {
   results <- list(...)
   files <- unique(unlist(lapply(results, names)))
   tables <- lapply(files, function(file) {
-    table <- do.call(rbind, lapply(results, function(r) r[[file]]))
+    parts <- Filter(Negate(is.null), lapply(results, function(r) r[[file]]))
+    columns <- unique(unlist(lapply(parts, names)))
+    parts <- lapply(parts, function(part) {
+      for (col in setdiff(columns, names(part))) {
+        part[[col]] <- rep(NA, nrow(part))
+      }
+      part[columns]
+    })
+    table <- do.call(rbind, parts)
     for (col in names(table)) {
       x <- table[[col]]
       # is.na() is TRUE for NaN as well, so test NaN and infinity themselves.

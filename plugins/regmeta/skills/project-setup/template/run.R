@@ -20,10 +20,10 @@ SCHEMA <- "aggregates.schema.json" # in src/
 POLICY <- "aggregates-min10.policy.json" # in src/
 # The pinned files in src/: SHA-256 of each, line endings normalized to LF.
 PINS <- c(
-  "export_gate.R" = "e395be3dc691a55b73cb1743c0eced90fca988d3ed3b5f20e4573f2924acc044",
-  "aggregates.schema.json" = "4405395e6ce4d18f9f1eef56f5e63ca488c20aa4601b717388e047ce3d20f655",
-  "aggregates-min10.policy.json" = "9cb746d8f6f5ed2b8af3de98f2e9c99e4ecd06efa07a216bf477e39c230ebd7f",
-  "cell_key.R" = "b212156a299b5ff6886a9ee426fe6a86ac6e58113085c9e79097713ea05e72f2"
+  "export_gate.R" = "12158c2ecfc06045708731408610e5a142ffd36dee238b6aa3c6402562a15988",
+  "aggregates.schema.json" = "f932e8f5e99256adede35dc07ea55bdac23366d112079ebc893a43b30415ff20",
+  "aggregates-min10.policy.json" = "08093cf25fbfd117fa6da82a29f68afc7c4a7ce1abd69b356082159f2c5bc9bb",
+  "cell_key.R" = "d93b16e1f7be99f01cb3c918887c5017ef0914e314a9b587f6b16a4a73d1b338"
 )
 # Every package the run loads. Locally the same names are in rproject.toml (rv).
 PACKAGES <- c("targets", "arrow", "jsonlite", "openssl")
@@ -272,6 +272,13 @@ for (name in names(PINS)) {
 }
 say("pinned files: ok")
 
+# The source id the receipt records: the gate's tree hash of run.R and src/, taken
+# before any project code runs, so it cannot depend on the data. The researcher matches
+# it to a commit with `reg-export-gate source-hash <checkout> run.R src`.
+source(file.path("src", "export_gate.R"))
+source_tree <- source_hash(".", c("run.R", "src"))
+say("source tree:", source_tree)
+
 # ---- Pipeline ----
 # src/pipeline.R declares the steps as targets and ends in the target `staged`, which
 # writes the disclosure-treated tables to staging (RRT_OUTPUT) on every run. Unchanged
@@ -319,7 +326,6 @@ if (!length(list.files(staging))) {
 
 source(file.path("src", "review.R"))
 source(file.path("src", "cell_key.R"))
-source(file.path("src", "export_gate.R"))
 
 # ---- The baseline: the last approved export, as archived on this server ----
 # The last line of src/approved.txt names it by its receipt's SHA-256. The gate verifies
@@ -339,6 +345,7 @@ export_gate(
   output = export,
   schema = file.path("src", SCHEMA),
   policy = file.path("src", POLICY),
+  source = source_tree,
   baseline = if (baseline_ok) file.path(baseline_dir, "export"),
   baseline_receipt = if (baseline_ok) baseline
 )
@@ -455,6 +462,7 @@ or_remove_export(
       mode = mode,
       time = format(Sys.time(), tz = "UTC", usetz = TRUE),
       source_id = source_id,
+      source_tree = source_tree,
       files = as.list(hashes),
       export_gate = EXPORT_GATE_VERSION,
       cell_key = CELL_KEY_VERSION,
