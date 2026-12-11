@@ -19,7 +19,8 @@ list(
     cue = always
   ),
   targets::tar_target(lisa, read_source("lisa", lisa_files)),
-  targets::tar_target(cell_keys, prepare_keys(lisa), cue = always),
+  targets::tar_target(lisa_ids, unique(lisa$person_id)),
+  targets::tar_target(cell_keys, prepare_keys(lisa_ids), cue = always),
   targets::tar_target(income_rows, income_by_sex(lisa)),
   targets::tar_target(
     income_result,

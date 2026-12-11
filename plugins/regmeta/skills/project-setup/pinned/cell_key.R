@@ -24,7 +24,7 @@
 #   ck_keys_extend(ids, path)                     add keys for new persons
 #   ck_keys_read(path)                            the key file, read and checked
 #   ck_key_sum(data, by, id, keys)                true counts and cell keys by cell
-#   ck_term_sums(x, ids, keys, outcome = NULL)    the same for every regression term
+#   ck_term_sums(x, ids, keys, ...)               the same for every regression term
 #
 # The key file stays on the server that holds the data, never in Git, never
 # exported. Its epoch is returned with every result (attribute "key_epoch"); the
@@ -332,6 +332,13 @@ ck_key_sum <- function(data, by, id, keys) {
 #' continuous term), the whole sample. A person with several rows is in a group
 #' when any of their rows is.
 #'
+#' Only those groups are known, so any other column is refused: a factor coded
+#' other than as 0/1 dummies (a contrast but `contr.treatment` or `contr.SAS`, as
+#' `attr(x, "contrasts")` records it) would be taken for a continuous term, its
+#' small group reported as the whole sample. A column that is not 0/1 must come
+#' from a numeric variable: `x` straight from `model.matrix()` (attribute
+#' "assign", factors treatment-coded), or the column named in `continuous`.
+#'
 #' Returns one row per column of `x`, in its order: `term`; `n_true` and `n_key`,
 #' the model's distinct persons and their cell key; `k_true` and `k_key`, the
 #' term's group's. With `outcome` (0 or 1 on each row, for a binary outcome),
@@ -339,7 +346,7 @@ ck_key_sum <- function(data, by, id, keys) {
 #' (a person with both is in both). All are true, check-only figures; staging
 #' keeps only the schema's columns, so `k_ones` and `k_zeros` never leave.
 #' Attribute "key_epoch" as for ck_key_sum().
-ck_term_sums <- function(x, ids, keys, outcome = NULL) {
+ck_term_sums <- function(x, ids, keys, outcome = NULL, continuous = NULL) {
   if (!is.matrix(x) || !is.numeric(x) || is.null(colnames(x)) || anyNA(x)) {
     ck_stop(
       "cell_key_bad_matrix",
@@ -378,6 +385,29 @@ ck_term_sums <- function(x, ids, keys, outcome = NULL) {
   everyone <- rep(TRUE, nrow(x))
   intercept <- colnames(x) == "(Intercept)"
   binary <- vapply(seq_len(ncol(x)), function(j) binary_outcome(x[, j]), NA)
+  dummies <- c("contr.treatment", "contr.SAS")
+  treatment <- vapply(
+    attr(x, "contrasts"),
+    function(c) is.character(c) && length(c) == 1L && c %in% dummies,
+    NA
+  )
+  if (!all(treatment)) {
+    ck_stop(
+      "cell_key_bad_contrasts",
+      "a factor is not coded as 0/1 dummies: use contr.treatment"
+    )
+  }
+  from_model <- !is.null(attr(x, "assign"))
+  other <- !binary & !intercept & !(colnames(x) %in% continuous)
+  if (!from_model && any(other)) {
+    ck_stop(
+      "cell_key_bad_matrix",
+      paste(
+        "a column is neither 0/1 nor named in `continuous`:",
+        paste(colnames(x)[other], collapse = ", ")
+      )
+    )
+  }
   reference <- everyone
   for (j in which(binary & !intercept)) {
     reference <- reference & x[, j] == 0

@@ -103,14 +103,29 @@ cell_counts <- function(persons, by, keys, id = "person_id") {
 # a term whose group has fewer than 10 persons with a 1, or with a 0, gets the review
 # flag `discrete_outcome`, since the term's share times its published N gives that
 # count back almost exactly. The flag goes to the reviewer; the gate does not check
-# this yet.
-term_counts <- function(x, ids, keys, outcome = NULL, floor = 10L) {
-  terms <- ck_term_sums(x, ids, keys, outcome)
-  if (!is.null(outcome)) {
+# this yet. Every call returns the same columns (NA where they do not apply), so the
+# terms of models with and without a binary outcome bind into one table.
+# simplify: the flag is an interim reviewer prompt, not a check; it goes when the gate
+# checks a binary outcome's ones and zeros as truths with the floor on both (#2673).
+term_counts <- function(
+  x,
+  ids,
+  keys,
+  outcome = NULL,
+  continuous = NULL,
+  floor = 10L
+) {
+  terms <- ck_term_sums(x, ids, keys, outcome, continuous)
+  terms$review_flag <- NA_character_
+  if (is.null(outcome)) {
+    terms$k_ones <- NA_integer_
+    terms$k_zeros <- NA_integer_
+  } else {
     rare <- terms$k_ones < floor | terms$k_zeros < floor
-    terms$review_flag <- ifelse(rare, "discrete_outcome", NA_character_)
+    terms$review_flag[rare] <- "discrete_outcome"
   }
-  terms
+  columns <- c("n_true", "n_key", "k_true", "k_key", "k_ones", "k_zeros")
+  terms[c("term", columns, "review_flag")]
 }
 
 # Every disclosed result, bound into the schema's files. A result is a list of data
@@ -124,8 +139,10 @@ release_tables <- function(...) {
     table <- do.call(rbind, lapply(results, function(r) r[[file]]))
     for (col in names(table)) {
       x <- table[[col]]
-      if (is.double(x) && any(!is.finite(x) & !is.na(x))) {
-        x[!is.finite(x)] <- NA
+      # is.na() is TRUE for NaN as well, so test NaN and infinity themselves.
+      bad <- if (is.double(x)) is.nan(x) | is.infinite(x) else FALSE
+      if (any(bad)) {
+        x[bad] <- NA
         table[[col]] <- x
       }
     }

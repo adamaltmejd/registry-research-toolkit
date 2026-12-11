@@ -11,9 +11,15 @@ The runner reads only the exit status, and the job's contract is the `RRT_*` var
 run), `RRT_CACHE` (the job's cache), `RRT_KEYS` (the cell-key file), `RRT_NEW_EPOCH` and
 `RRT_MODE` (`real` on the server, unset in a mock run). Copy the template's
 [src/make.R](../template/src/make.R) into the project (as `src/make.R`, or beside
-`_targets.R`) and point `run` at the project's own script:
+`_targets.R`) and point `run` at the project's own script. Start from the template's
+[runner.toml](../template/runner.toml) and keep its `[gate]` block as it is: the
+runner refuses a run whose pins differ from the server's files.
 
 ```toml
+[gate]
+schema = { name = "aggregates", version = 3, sha256 = "<as in the template>" }
+policy = { name = "aggregates-min10", version = 3, sha256 = "<as in the template>" }
+
 [environment]
 lockfile = "rv.lock"
 library = "rv/library"

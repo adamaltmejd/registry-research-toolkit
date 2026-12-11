@@ -30,17 +30,25 @@ if (nzchar(project)) {
 mode <- if (identical(Sys.getenv("RRT_MODE"), "real")) "real" else "mock"
 cat("==== MODE:", toupper(mode), "====\n")
 
+# The error goes to the job's log, which only a human on the server reads.
 failed <- tryCatch(
   {
     targets::tar_make(script = script, store = store)
     FALSE
   },
-  error = function(e) TRUE
+  error = function(e) {
+    message("tar_make: ", conditionMessage(e))
+    TRUE
+  }
 )
-progress <- targets::tar_progress(store = store)
+# No progress at all when the pipeline failed before its first target.
+progress <- tryCatch(
+  targets::tar_progress(store = store),
+  error = function(e) data.frame(name = character(), progress = character())
+)
 errored <- progress$name[progress$progress == "errored"]
 if (failed || length(errored)) {
-  cat("==== FAILED:", paste(errored, collapse = ", "), "====\n")
+  message("==== FAILED: ", paste(errored, collapse = ", "), " ====")
   quit(save = "no", status = 1)
 }
 

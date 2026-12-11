@@ -117,7 +117,7 @@ results/   approved exports: MONA by date, committed; runner by run, ignored but
    tools yourself. A project that already has a package manager (renv, its own
    `.Rprofile`) keeps it.
 6. **`.gitignore`**, from [template/gitignore](template/gitignore), and the empty
-   `tests/` and `.regmeta/` folders, keeping its last block (`results/*`) only for a
+   `tests/` and `.regmeta/` folders, keeping its last block (`results/*/`) only for a
    runner project. Add to an existing `.gitignore`; do not replace it.
 7. **`AGENTS.md`**, from [template/AGENTS.md](template/AGENTS.md), with the project's
    values filled in and only the batch section for where it runs (MONA's with its

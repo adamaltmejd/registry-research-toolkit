@@ -56,7 +56,8 @@ release (the status and a human's note, if any, are printed), 11 when the run ne
 human (rerun `wait` after telling the researcher), 12 when the runner has not answered
 for ten minutes, and 13 when the package failed verification (nothing installed).
 `reg-run local` exits 0 for `awaiting_review`, 10 for any other status (printed as its
-last line) and 2 when it cannot start (no `.regmeta/mock-data/`, a pin that differs).
+last line; a pin that differs is `gate_config_mismatch`) and 2 when it cannot start
+(no `.regmeta/mock-data/`).
 
 ## Status codes
 

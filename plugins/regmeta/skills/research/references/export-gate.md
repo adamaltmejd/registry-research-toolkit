@@ -22,7 +22,7 @@ update and is a deliberate re-pin ("What changed"), never picked up silently.
 | `export_gate.R` (0.9.0)        | `e395be3dc691a55b73cb1743c0eced90fca988d3ed3b5f20e4573f2924acc044` |
 | `aggregates.schema.json` (3)   | `4405395e6ce4d18f9f1eef56f5e63ca488c20aa4601b717388e047ce3d20f655` |
 | `aggregates-min10.policy.json` (3) | `9cb746d8f6f5ed2b8af3de98f2e9c99e4ecd06efa07a216bf477e39c230ebd7f` |
-| `cell_key.R` (0.6.0)           | `e32e48d7ee399e623242cbdab2f3b19e498c3eebdb154759ab61db8d0c2f7a18` |
+| `cell_key.R` (0.6.0)           | `cc691fede835b698176c773894bc4a837bcc1beae8adf53372389c67ef6a78df` |
 
 A schema or policy that uses a field a gate predates is refused as `setup`
 (`schema_invalid`, `policy_invalid`), so on MONA use only pairs the R version accepts:
@@ -159,8 +159,9 @@ MONA deletes the keys and has the same effect. A key file that goes missing on i
 stops the run (`.regmeta/cell_keys.made` records that one was made): restore it, or the
 researcher decides to start over. On MONA the run writes the `key_epoch` to
 `output/run_manifest.json`; a runner records it with the run; never in staging or the
-export. A local mock run makes its
-own key file from the mock person ids.
+export. A mock run makes its own key file from the mock person ids, never touching
+the real one: `run.R` in `.regmeta/mock-run/keys/`, `reg-run local` in `.regmeta/keys/`
+of the local checkout.
 
 **A project sets its own policy** as a `<name>.policy.json` (format
 `reg-export-gate/policy`, fields in `reg_export_gate/DESIGN.md`, "Policy format"),
@@ -383,13 +384,18 @@ and `template/`, never by hand.
   `Sys.setenv(REGMETA_MOCK = "1")` line from `.Rprofile`. In `src/inputs.R`,
   `check_inputs()` takes the template's (mock unless `RRT_MODE` is `real`; a manifest
   per mock folder). In `src/pipeline.R`: add `staging.R` to `SRC_FILES`; replace the
-  `cell_keys` target's `key_state()` with `prepare_keys(<every input whose persons a
-  table counts>)`, after those inputs; add the `staged` target last
+  `cell_keys` target's `key_state()` with `prepare_keys()` on the ids of every input
+  whose persons a table counts, each an `<input>_ids` target
+  (`unique(<input>$person_id)`); add the `staged` target last
   (`write_staging(release, file.path("src", "aggregates.schema.json"))`,
   `cue = always`). In each disclosure step, `step_keys(persons)` becomes
   `read_keys(cell_keys)`. A project that computed regression terms' truths with one
   `ck_key_sum()` per group may use `term_counts()` instead; one that nulled non-finite
   statistics itself may drop that, since `release_tables()` does it.
+- **On MONA,** `run.R` now keeps a mock run's keys, staging, archive and output apart
+  (`.regmeta/mock-run/`, `output/mock/`) and stops when both input folders exist or
+  neither does: delete `.regmeta/mock-data/` from the MONA folder if it was copied
+  there.
 - **The first review:** nothing new from this change: the same keys give the same
   published counts. A statistic that was NaN (and refused the run) is now a null.
 

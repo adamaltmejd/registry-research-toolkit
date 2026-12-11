@@ -75,9 +75,10 @@ Its `mock/` is a project's `.regmeta/mock/`.
    null, "not applicable", in `release_tables()`.
 4. **Pipeline** (`src/pipeline.R`). Add the question's file to `SRC_FILES`. Per input,
    a `format = "file"` target for its files that always runs, and one that reads them.
-   The key step, `cell_keys` (`prepare_keys()`), takes every input whose persons a table
-   counts and is the only step that writes the key file: add a new input to it, never a
-   second key step. Then one target per analysis and per disclosed result, each result
+   The key step, `cell_keys` (`prepare_keys()`), takes the person ids of every input
+   whose persons a table counts (a small `<input>_ids` target each, so the step, which
+   runs every time, never loads a whole input) and is the only step that writes the key
+   file: add a new input's ids to it, never a second key step. Then one target per analysis and per disclosed result, each result
    taking `cell_keys` and named in `release_tables()`. `staged` stays the last target.
 
 Code is ASCII. MONA's R reads a file in code page 1252, not UTF-8, so a column name
@@ -148,13 +149,16 @@ With data.table:
 
 A run is a mock run unless the server says otherwise, so every local run is one.
 
-- **MONA:** `Rscript run.R`. It is real only when `DATA_DIR` exists, which it never does
-  locally. It checks that the code is ASCII, the input folder, the packages and the
-  pinned files, builds the pipeline (unchanged steps are skipped) and ends with the
-  export gate. A pass leaves `output/export/`, the review copies in `output/review/`
-  (what changed since the last approved export) and `output/run_manifest.json`, and
-  prints a source id and a `BASELINE` line. A refusal leaves no export; its report is
-  `output/.diagnostics/export_gate_report.json`, readable on a mock run.
+- **MONA:** `Rscript run.R`. It is mock when `.regmeta/mock-data/` exists and
+  `DATA_DIR` does not, real the other way round, and stops on both or neither. It
+  checks that the code is ASCII, the input folder, the packages and the pinned files,
+  builds the pipeline (unchanged steps are skipped) and ends with the export gate. A
+  mock run keeps its own keys, staging and archive (`.regmeta/mock-run/`) and output
+  (`output/mock/`). A pass leaves `output/mock/export/`, the review copies in
+  `output/mock/review/` and `output/mock/run_manifest.json`, and prints a source id
+  and a `BASELINE` line. A refusal leaves no export; its report is
+  `output/mock/.diagnostics/export_gate_report.json`, readable on a mock run. A real
+  run on MONA writes the same under `output/`.
 - **A runner server:** `reg-run local pipeline` runs the job as the server would, on a
   read-only copy of the files Git would commit, with `.regmeta/mock-data/` as
   `RRT_DATA`, fresh staging and cache folders, the mock keys in `.regmeta/keys/`, then
@@ -183,7 +187,8 @@ each one. Spend them with care:
   matching, a cohort) reruns the whole pipeline. Batch such edits together, and check
   them on mock data first.
 - A follow-up check is a new target on cached results (`<rows>` of an existing step),
-  leaving the expensive step as it is, so the run reruns only the new target.
+  leaving the expensive step as it is, so the run reruns only the new target (beside
+  the steps that always run: the file checks, the key step and staging).
 - What the agent learns from a real run comes as a small diagnostic table through the
   gate, disclosed like any other (counts by a few groups, a share missing), which a
   human reviews and releases. Never ask for the log or for values read off the screen.
@@ -232,7 +237,7 @@ output, point a browser at the review UI, or use ssh or any other route to the s
 approves it for model access. Then:
 
 1. Import only what the researcher sent out from the server, never a local mock run's
-   `output/export/`: a receipt does not say which mode ran. Check every file against
+   `output/mock/export/`: a receipt does not say which mode ran. Check every file against
    `receipt.json`, and the receipt against the pins in `run.R`
    ([export-gate.md](references/export-gate.md), "Importing an export"). A mismatch is
    a rejected import.

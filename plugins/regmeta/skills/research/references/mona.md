@@ -62,9 +62,8 @@ Everything the project writes on MONA stays inside it.
    covers every file in `data\`, a retired one too.
 4. **The run** reads `PXXXX_Data`, creates or extends the cell keys, builds the
    pipeline and ends with the export gate ([export-gate.md](export-gate.md)). It is
-   real because `DATA_DIR` exists; a `DATA_DIR` that is misspelled or not reachable
-   makes it a mock run, which stops at once, naming both folders, since MONA holds no
-   mock data.
+   real because `DATA_DIR` exists and MONA holds no mock data; a `DATA_DIR` that is
+   misspelled or not reachable stops the run at once, naming both folders.
    Any failure, a refused gate included, leaves no `export\`. The researcher tells the
    agent only the refusal's category code (`setup`, `inventory`, `structure`,
    `disclosure`, `backstop`), or the step a run stopped in before the gate, never the

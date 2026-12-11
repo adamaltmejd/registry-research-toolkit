@@ -19,8 +19,10 @@ list(
   #   targets::tar_target(<input>_files, source_files("<source>"), format = "file",
   #                       cue = always),
   #   targets::tar_target(<input>, read_source("<source>", <input>_files)),
-  # the key step, once, with every input whose persons a table counts:
-  #   targets::tar_target(cell_keys, prepare_keys(<input>, ...), cue = always),
+  # each input's person ids, a small target the key step reads instead of the input:
+  #   targets::tar_target(<input>_ids, unique(<input>$person_id)),
+  # the key step, once, with the ids of every input whose persons a table counts:
+  #   targets::tar_target(cell_keys, prepare_keys(<input>_ids, ...), cue = always),
   # and for each question:
   #   targets::tar_target(<rows>, <analysis>(<input>)),   # person-level rows
   #   targets::tar_target(<result>, <disclose>(<rows>, cell_keys)),
