@@ -84,7 +84,7 @@ pub(crate) fn check(candidates: &[Candidate]) -> Result<(), Refusal> {
             let unsupported = (0..array.len()).any(|i| {
                 array.is_valid(i)
                     && (truth[i].is_none()
-                        || cells.is_some_and(|c| c[i].is_empty())
+                        || cells.is_some_and(|c| !c[i].has)
                         || df.is_some_and(|(obs, params)| obs[i].is_none() || params[i].is_none()))
             });
             if unsupported {
@@ -216,8 +216,11 @@ impl Pass<'_> {
             return;
         };
         for col in cand.spec.columns.iter().filter(|c| c.cells == Some(true)) {
-            for (row, truths) in cells.iter().enumerate() {
-                if truths.iter().any(|&t| self.small(i128::from(t))) {
+            for (row, row_cells) in cells.iter().enumerate() {
+                if row_cells
+                    .smallest
+                    .is_some_and(|t| self.small(i128::from(t)))
+                {
                     self.suppress(&col.name, row, "cell_too_small");
                 }
             }
@@ -360,10 +363,11 @@ impl Pass<'_> {
             };
             let x = integers(cand.array(col.units.as_deref().expect("units")));
             let p = integers(cand.array(persons));
+            let y = &self.counts[col.name.as_str()];
             for row in 0..cand.rows() {
-                if let (Some(x), Some(p)) = (x[row], p[row])
+                if let (Some(x), Some(y), Some(p)) = (x[row], y[row], p[row])
                     && !self.suppressed(&col.name, row)
-                    && divides_back(i128::from(x), i128::from(p), d)
+                    && divides_back(i128::from(x), i128::from(y), i128::from(p), d)
                 {
                     add(row, BALANCED_PANEL);
                 }
@@ -378,15 +382,19 @@ impl Pass<'_> {
     }
 }
 
-/// Whether every count the noise can draw on a truth of `x` rows, divided by
-/// some integer T >= 2, rounds to exactly `p` persons with no tie:
-/// 2 (|x - Tp| + d) < T. Moving T one step from x / p changes |x - Tp| by p
-/// and T / 2 by one half, so only the two T beside x / p can meet it.
-fn divides_back(x: i128, p: i128, d: i128) -> bool {
+/// Whether the published count `y` of `x` true rows gives back exactly `p`
+/// persons to a reader who knows the panel's periods T >= 2 and its missing
+/// rows m = |x - Tp|: the true rows lie within d of `y`, so the persons are the
+/// P with |y - TP| <= d + m, and `p` is the only one when T > d + m + |y - Tp|.
+/// T less the right side rises with T until T passes both x / p and y / p,
+/// then falls by at least 2p - 1 a step, so only the two T beside the larger
+/// quotient can meet it.
+fn divides_back(x: i128, y: i128, p: i128, d: i128) -> bool {
+    let top = x.max(y);
     p > 0
-        && [x / p, x / p + 1]
+        && [top / p, top / p + 1]
             .into_iter()
-            .any(|t| t >= 2 && 2 * ((x - t * p).abs() + d) < t)
+            .any(|t| t >= 2 && t > d + (x - t * p).abs() + (y - t * p).abs())
 }
 
 /// A staged column as the export writes it: an `int32` widened to `int64`.

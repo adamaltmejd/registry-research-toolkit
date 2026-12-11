@@ -122,8 +122,9 @@ control"):
 - **The support join** (`cells.rs`) runs in the structure step too, after every file
   decodes: per naming file, rows are keyed by the support file's dimensions it shares
   (as the review's typed cells, so `int32` and `int64` keys match), each support row is
-  matched through a hash map, and each row keeps its cells' truths for the disclosure
-  step. A support row's dimension that the naming file lacks must be null. The join's
+  matched through a hash map that summarizes each key (whether a cell has a truth, the
+  smallest positive and the largest), so memory stays linear in the rows however many
+  cells share a key; each row keeps its key's summary for the disclosure step. A support row's dimension that the naming file lacks must be null. The join's
   findings (a duplicate or orphan cell, a null cell truth, a cell above `within`) are
   located on the support file; an orphan is told only once every file naming the
   support file decoded, so a decoding refusal elsewhere adds no second finding.
@@ -144,8 +145,9 @@ control"):
   and written into the review by row, as a list: the pipeline's code, then the gate's
   `dominance` (a published statistic whose shares reach the policy's (n, k) pairs,
   compared as doubles, k parsed as a p-table bound is) and `balanced_panel` (a
-  published count that divides back to its persons, tested exactly in `i128` at the two
-  T beside x / p), each once.
+  published count from which a reader who knows the periods and the missing rows gets
+  the exact persons, tested exactly in `i128` at the two T beside the larger of the true
+  and the published count over the persons), each once.
 
 ## The binary
 

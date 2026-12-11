@@ -1,6 +1,6 @@
 {
   "gate_min": "0.10.0",
-  "description": "A count of rows that divides back to its exact persons is flagged balanced_panel: 50 persons over 30 periods with 9 rows missing (1,491 rows) give the persons on every draw of the noise (2 (9 + 5) = 28 < 30), and 10 rows missing (1,490) do not (30). The flag is review-only, and a count suppressed on its persons (9 persons, 270 rows) gets none.",
+  "description": "A count of rows from which a reader who knows the panel's periods and its missing rows gets back the exact persons is flagged balanced_panel: the true rows lie within D (5) of the published count, so the persons are exact when only one multiple of the periods fits. 40 persons over 10 periods, complete and published as 400, are flagged (395 to 405 hold one multiple of 10); the same panel published as 405 is not (400 and 410 both fit). 50 persons over 30 periods with 10 rows missing, published as 1,490, are flagged (30 > 5 + 10 + 10); 13 rows missing, published as 1,487, are not (5 + 13 + 13 = 31). The flag is review-only, and a count suppressed on its persons (9 persons, 270 rows) gets none.",
   "schema": "../../../schemas/aggregates.schema.json",
   "policy": "../../../schemas/aggregates-min10.policy.json",
   "candidate": {
@@ -12,6 +12,8 @@
           "values": [
             "table_1",
             "table_1",
+            "table_1",
+            "table_1",
             "table_1"
           ]
         },
@@ -19,6 +21,8 @@
           "name": "year",
           "type": "int64",
           "values": [
+            2020,
+            2020,
             2020,
             2020,
             2020
@@ -30,13 +34,17 @@
           "values": [
             "cohort_a",
             "cohort_b",
-            "cohort_c"
+            "cohort_c",
+            "cohort_d",
+            "cohort_e"
           ]
         },
         {
           "name": "group_2",
           "type": "string",
           "values": [
+            null,
+            null,
             null,
             null,
             null
@@ -48,6 +56,8 @@
           "values": [
             null,
             null,
+            null,
+            null,
             null
           ]
         },
@@ -57,6 +67,8 @@
           "values": [
             "person_year",
             "person_year",
+            "person_year",
+            "person_year",
             "person_year"
           ]
         },
@@ -64,6 +76,8 @@
           "name": "n_true",
           "type": "int64",
           "values": [
+            40,
+            40,
             50,
             50,
             9
@@ -75,6 +89,8 @@
           "values": [
             33554432,
             33554432,
+            33554432,
+            33554432,
             33554432
           ]
         },
@@ -82,8 +98,10 @@
           "name": "units_true",
           "type": "int64",
           "values": [
-            1491,
+            400,
+            400,
             1490,
+            1487,
             270
           ]
         },
@@ -91,6 +109,8 @@
           "name": "units_key",
           "type": "int64",
           "values": [
+            33554432,
+            67108863,
             33554432,
             33554432,
             33554432
@@ -100,6 +120,8 @@
           "name": "review_flag",
           "type": "string",
           "values": [
+            null,
+            null,
             null,
             null,
             null
@@ -602,13 +624,17 @@
     "export": {
       "counts.parquet": {
         "n_persons": [
+          40,
+          40,
           50,
           50,
           null
         ],
         "n_units": [
-          1491,
+          400,
+          405,
           1490,
+          1487,
           null
         ]
       }
@@ -619,14 +645,14 @@
           "column": "n_persons",
           "rule": "count_units_too_small",
           "rows": [
-            3
+            5
           ]
         },
         {
           "column": "n_units",
           "rule": "count_units_too_small",
           "rows": [
-            3
+            5
           ]
         }
       ]
@@ -639,13 +665,21 @@
           "new": [
             1,
             2,
-            3
+            3,
+            4,
+            5
           ],
           "changed": [],
           "removed": [],
           "flags": [
             {
               "row": 1,
+              "codes": [
+                "balanced_panel"
+              ]
+            },
+            {
+              "row": 3,
               "codes": [
                 "balanced_panel"
               ]

@@ -41,8 +41,8 @@ pub const MAX_DECODED_BYTES: usize = 64 * 1024 * 1024;
 pub(crate) struct Candidate {
     pub spec: File,
     pub columns: Vec<ArrayRef>,
-    /// Where the file names `cells`: per row, the truths of its support cells.
-    pub cells: Option<Vec<Vec<i64>>>,
+    /// Where the file names `cells`: per row, what its support cells tell.
+    pub cells: Option<Vec<crate::cells::RowCells>>,
 }
 
 impl Candidate {

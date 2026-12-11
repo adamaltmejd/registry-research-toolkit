@@ -486,6 +486,14 @@ fn valid_column<'a>(col: &Column, col_of: &impl Fn(&str) -> Option<&'a Column>) 
 }
 
 fn valid_columns(file: &File) -> bool {
+    // The degrees-of-freedom rule reads `parameters` on `rank` beside the `n_obs`
+    // count only: declared anywhere else, the rule would not run.
+    let df_ready = |col: &Column| {
+        col.name == crate::model::RANK
+            && file
+                .column(crate::model::N_OBS)
+                .is_some_and(|c| c.role.is_count())
+    };
     let columns = &file.columns;
     let mut names = HashSet::new();
     let unique = columns
@@ -543,6 +551,7 @@ fn valid_columns(file: &File) -> bool {
             valid_column(col, &col_of)
                 && (col.role != Role::CheckOnly || check_only_used(col))
                 && (col.cells.is_none() || file.cells.is_some())
+                && (col.parameters.is_none() || df_ready(col))
         })
 }
 

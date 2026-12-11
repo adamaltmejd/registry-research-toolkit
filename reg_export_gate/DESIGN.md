@@ -129,29 +129,29 @@ Every object is closed: an unknown key is a setup refusal.
 - `role` is one of `dimension`, `count`, `person_count`, `statistic`, `check_only` and
   `review_flag`:
   - `dimension`: a key (year, region, group). `values`, on a `string` dimension, closes
-    it to the listed values; any other value is `design_invalid`. `required: true`
-    makes a null `design_invalid`.
+    it to the listed values; any other value is `design_invalid`. `required: true` makes
+    a null `design_invalid`.
   - `count` and `person_count`: an `integer` count the gate writes. It is absent from
     staging. `units` names the check-only column holding its truth (the true distinct
     persons, or the true count of whatever it counts), `cell_key` the check-only column
     holding its cell key; every count names both (`units_required`, setup, otherwise).
     The two roles are separate so a later policy can treat them differently; the policy
-    applies one method and one floor to both.
-    `persons`, on a count, names a check-only column of the persons it counts for (the
-    persons behind a count of rows or of another unit): the count is floored on them
-    too, and flagged `balanced_panel` when it divides back to them ("Observation counts
-    are published").
+    applies one method and one floor to both. `persons`, on a count, names a check-only
+    column of the persons it counts for (the persons behind a count of rows or of
+    another unit): the count is floored on them too, and flagged `balanced_panel` when
+    it divides back to them ("Observation counts are published").
   - `statistic`: names in `support` the count or check-only column in its own file that
     it rests on; its truth is that column, or the count's `units`. `min_support` raises
     the floor for this column and must exceed the policy's `min_cell_count`
-    (`policy_schema_mismatch`), so a schema can never appear to lower it.
-    `unit_support` names a second check-only truth the statistic rests on where it is
-    non-null, at the same minimum (a row's count of another unit; null on a
-    persons-only row). `cells: true` rests the statistic on its row's support cells
-    (below). `parameters`, on `rank`, names the check-only count of every estimated
-    parameter ("Residual degrees of freedom"). `dominance` names two check-only
-    `double` columns, the largest unit's share and the two largest units' combined
-    share of the statistic's total ("A dominance flag the gate computes").
+    (`policy_schema_mismatch`), so a schema can never appear to lower it. `unit_support`
+    names a second check-only truth the statistic rests on where it is non-null, at the
+    same minimum (a row's count of another unit; null on a persons-only row). `cells:
+    true` rests the statistic on its row's support cells (below). `parameters`, on
+    `rank`, names the check-only count of every estimated parameter ("Residual degrees
+    of freedom"); it is valid only there, beside an `n_obs` count, where the rule reads
+    it (`schema_invalid` elsewhere). `dominance` names two check-only `double` columns,
+    the largest unit's share and the two largest units' combined share of the
+    statistic's total ("A dominance flag the gate computes").
   - `check_only`: a true figure, a cell key or a dominance share, present in staging,
     read by the rules, never exported, not scanned by the backstop. Some column must
     name it, as exactly one of a truth (`support`, `unit_support`, `units`, `persons`,
@@ -1020,8 +1020,12 @@ The structure rules close the join, so an incomplete declaration fails closed:
   on the support side would otherwise leave a row with fewer cells, and a passing one);
 - a support row's `cell_true` is never null (`design_invalid`): a declared cell without
   its truth would match and pass the floor;
-- a cell's truth above the `n_true` of a row it matches is `truth_invalid`, as `k_true`
-  above `n_true` was in version 3: every cell is a subset of the model's persons;
+- a cell's truth above the `n_true` of a row it matches, or beside a row whose `n_true`
+  is null, is `truth_invalid`, as `k_true` above `n_true` was in version 3: every cell
+  is a subset of the model's persons, and one beside no persons is no evidence (settled
+  in review);
+- the join keeps, per key, only whether a cell has a truth, its smallest positive truth
+  and its largest, so its memory is linear in the rows however many cells share a key;
 - a non-null cell statistic on a row with no cells is `unsupported_statistic` (a typo
   on the row's side).
 
@@ -1213,24 +1217,32 @@ rows beside a suppressed 3, and 30 / 10 gives it back.
   gives the persons within (m + D) / T. When that is under one half, every draw rounds
   back to the exact persons: a 30-year panel missing 8 rows does. Two such panels a few
   persons apart give the size of the dropped group.
-- **The flag** (maintainer, 2026-12-11). The gate flags a published `n_obs` with the
-  review flag `balanced_panel` when some integer T ≥ 2 has |`obs_true` − T ·
-  `n_true`| + D < T / 2: then every `n_obs` the noise can draw, divided by T, rounds to
-  the true persons, with no tie. D is the policy p-table's largest noise (`cell_key.d`,
-  5). Both gates test it in integers, 2 · (|`obs_true` − T · `n_true`| + D) < T, at the
-  two T beside `obs_true` / `n_true` (its floor and one more): one step of T moves
-  |`obs_true` − T · `n_true`| by `n_true` and T / 2 by one half, so no other T can meet
-  it. None when `n_true` is 0. The schema ties a count to its persons with the count
+- **The flag** (maintainer, 2026-12-11; the test refined in review, below). The gate
+  flags a published `n_obs` with the review flag `balanced_panel` when the count it
+  published gives back the exact persons to a reader who knows the panel's periods T ≥ 2
+  and its missing rows m = |`obs_true` − T · `n_true`|: the true rows lie within D of
+  `n_obs`, so the persons are the P with |`n_obs` − T · P| ≤ D + m, and `n_true` is the
+  only one when T > D + m + |`n_obs` − T · `n_true`|. D is the policy p-table's largest
+  noise (`cell_key.d`, 5). The design first flagged only a panel that every draw gives
+  back (2 · (m + D) < T); review showed that the draw the gate made can give it back
+  where others would not: 40 persons over 10 complete periods published as 400 leave one
+  multiple of 10 within ±5, so two such panels a person apart, 400 and 410, give the
+  dropped person, and the every-draw test (10 < 10) missed it. The realized test flags
+  every row the every-draw test does, and more. Both gates test it in integers at the
+  two T beside the larger of `obs_true` / `n_true` and `n_obs` / `n_true`: T less the
+  right side rises with T until T passes both, then falls, so no other T can meet it.
+  None when `n_true` is 0. The schema ties a count to its persons with the count
   field `persons` (settled in the build), which also floors the count on them; a schema
   with such a count needs `balanced_panel` among the policy's flags. It is a flag, as
   `dominance` is ("A dominance flag"): the reviewer decides; nothing is suppressed. The
   same test runs on a descriptive row's published `n_units` against its `units_true`
   ("Counts of other units"). A suppressed count gets no flag.
-- **What it does not catch.** The test is exact recovery. A short or ragged panel can
-  still narrow the persons below their own noise without pinning them: 10 periods give
-  the persons within one, 3 periods within two. Those rows are not flagged: a
-  large panel that passes the person floor is fine (maintainer, 2026-12-11), and the
-  reviewer reads a panel's design, not only its flags.
+- **What it does not catch.** The test is exact recovery from the published count. A
+  short or ragged panel can still narrow the persons without pinning them: 10 periods
+  published at the edge of the noise (405 for 400 rows) leave two candidates, 3
+  periods several. Those rows are not flagged: a large panel that passes the person
+  floor is fine (maintainer, 2026-12-11), and the reviewer reads a panel's design, not
+  only its flags.
 
 The reader's derivation uses `n_obs` less `rank` as the degrees of freedom only for a
 model that absorbs nothing: the published `rank` excludes absorbed levels (below).
@@ -1407,9 +1419,12 @@ trusted:
   passes the result to `export_gate(..., source)`. The hash is the SHA-256 of
   `sha256sum`'s lines (`<SHA-256 of the file> <path>\n`) over every regular file under
   the paths, by relative path with `/` separators, sorted by bytes, so `find run.R src
-  -type f | LC_ALL=C sort | xargs sha256sum | sha256sum` gives it too; a link, a path
-  leaving the root or a name holding a newline is an error (settled in the build;
-  `tests/source-hash.json` pins it for both gates). Taken before the job starts, it
+  -type f | LC_ALL=C sort | xargs sha256sum | sha256sum` gives it too. A path is
+  `/`-separated names, none empty, `.` or `..`, the same grammar in both gates; a link
+  anywhere on a path or under it, or a name holding a newline, is an error, so the hash
+  never reads outside the root (settled in the build and in review;
+  `tests/source-hash.json` pins it for both gates). On Windows R's `Sys.readlink()` may
+  not see a junction, as for staging ("The R file"). Taken before the job starts, it
   cannot depend on the data. The researcher matches it to a commit by hashing that
   commit's folder the same way (`reg-export-gate source-hash DIR run.R src`).
 - `source` is `{"commit": "<hex>"}` or `{"tree": "<hex>"}`, between `policy` and `files`
@@ -1476,16 +1491,19 @@ are built; the template and the skills are next):
   at the boundary, published `n_obs` less `params_true` 14 (suppressed) beside 15
   (passes), with persons fewer than parameters; a cluster count above the persons and
   below the rows (valid); a statistic over 10 units on fewer than 10 persons
-  (suppressed); a share at exactly 0.5 (flagged); `balanced_panel` at its boundary in a
-  30-period panel, 9 rows from balanced (2 · (9 + 5) = 28 < 30, flagged) beside 10 (30,
-  not); 3 persons over 10 years (`n_obs` suppressed with `n_persons`); the source in the
-  receipt and `source_invalid`. Cases that pin `group_cell_too_small`, `n_group` and
-  `control_with` go with the code. The cases are `suppress-cell-too-small`,
-  `suppress-binary-outcome-cells`, `structure-support-truth`,
+  (suppressed); a share at exactly 0.5 (flagged); `balanced_panel` on the published
+  count: a complete 10-period panel published as 400 (flagged) beside the same panel
+  published as 405 (not), and a 30-period panel 10 rows from balanced (30 > 5 + 10 + 10,
+  flagged) beside 13 (31, not); 3 persons over 10 years (`n_obs` suppressed with
+  `n_persons`); the source in the receipt and `source_invalid`. Cases that pin
+  `group_cell_too_small`, `n_group` and `control_with` go with the code. The cases are
+  `suppress-cell-too-small`, `suppress-binary-outcome-cells`, `structure-support-truth`,
   `structure-support-orphan`, `disclosure-statistic-without-cells`,
   `suppress-residual-df`, `suppress-cluster-count`, `suppress-units-on-few-persons`,
   `flag-dominance`, `flag-balanced-panel`, `suppress-rows-on-few-persons` and
-  `setup-source-invalid`; `tests/source-hash.json` pins the tree hash for both gates.
+  `setup-source-invalid`, and from review `structure-support-without-parent` and
+  `setup-parameters-off-rank`; `tests/source-hash.json` pins the tree hash for both
+  gates.
 - **Template** (`project-setup`): `cell_key.R` keeps keys by unit and id (a new
   version); `disclosure.R`: `term_counts()` takes a named list of cells per term and
   returns the terms and their support rows from one declaration, splits each cell by a
@@ -1922,14 +1940,15 @@ version.
   pipeline's environment.
 - **`source_hash(root, paths)`** gives the tree hash `run.R` passes as the source ("The
   source id in the receipt"). It installs digest first where `tools::sha256sum` is
-  missing, as `export_gate()` does, and stops with an error on a link, a path outside
-  `root` or a name holding a newline; R cannot tell a FIFO or device from a file, so
-  one in the code folder would block the read.
+  missing, as `export_gate()` does, and stops with an error on a link on or under a
+  path, a path that is not plain names under `root`, or a name holding a newline; R
+  cannot tell a FIFO or device from a file, so one in the code folder would block the
+  read.
 - **`export_gate(staging, output, schema, policy, source, baseline = NULL,
   baseline_receipt = NULL)`** returns `"pass"` invisibly, or signals an error of class
   `export_gate_refusal` with `$code`, so a refused gate fails the pipeline. The console
-  shows the code and the findings (rules, files, columns). The
-  `.diagnostics/` folder is `dirname(output)/.diagnostics`.
+  shows the code and the findings (rules, files, columns). The `.diagnostics/` folder is
+  `dirname(output)/.diagnostics`.
 - **Each file is read once,** into memory (at most the byte cap plus one byte), and
   parsed from that raw vector, so no file handle stays open in staging. The structure
   order is the binary's: byte cap, footer row count, columns, then decoding and a
@@ -1950,8 +1969,8 @@ version.
     checks the rewrite in memory first.
   - Links in staging and in a review baseline go unseen on Windows (`Sys.readlink()`).
   - Integer truth rules compare in Arrow's `decimal128`, R's stand-in for `i128`,
-    verified on arrow 26; arrow 9 has decimal arithmetic and comparison, untested
-    here. The disclosure control also uses `min_element_wise` and `if_else`.
+    verified on arrow 26; arrow 9 has decimal arithmetic and comparison, untested here.
+    The disclosure control also uses `min_element_wise` and `if_else`.
 - **The export is written, then renamed.** The checked tables and the receipt go into a
   folder `.export-gate-<random>` (hidden on Unix only) the gate creates beside `output`,
   which one `file.rename()` turns into `output`; so only the output folder's parent must

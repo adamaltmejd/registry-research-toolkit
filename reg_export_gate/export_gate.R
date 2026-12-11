@@ -334,7 +334,13 @@ export_gate <- local({
       sum(roles == "review_flag") <= 1L &&
       used &&
       all(vapply(columns, valid_column, NA, col_of = col_of)) &&
-      all(vapply(columns, function(col) is.null(col$cells) || !is.null(cells), NA))
+      all(vapply(columns, function(col) is.null(col$cells) || !is.null(cells), NA)) &&
+      # The degrees-of-freedom rule reads parameters on rank beside the n_obs
+      # count only: declared anywhere else, the rule would not run.
+      all(vapply(columns, function(col) {
+        is.null(col$parameters) ||
+          (col$name == "rank" && identical(col_of("n_obs")$role %in% COUNT_ROLES, TRUE))
+      }, NA))
   }
 
   # The support file a file's `cells` names: another file of the schema that
@@ -969,6 +975,24 @@ export_gate <- local({
     })
   }
 
+  # Each value's dense rank among the array's values (NA where null): equal
+  # values share a rank, and ranks order as the int64 values do, exactly.
+  dense_rank <- function(arr) {
+    out <- rep(NA_integer_, arr$length())
+    nn <- arr$length() - arr$null_count
+    if (nn == 0L) {
+      return(out)
+    }
+    # Ascending, nulls last.
+    at <- as.integer(as.vector(arr$SortIndices(descending = FALSE)))[seq_len(nn)]
+    sorted <- arrow::call_function("take", arr, arrow::Array$create(at, arrow::int64()))
+    step <- if (nn > 1L) {
+      as.vector(compare("not_equal", sorted$Slice(1L, nn - 1L), sorted$Slice(0L, nn - 1L)))
+    }
+    out[at + 1L] <- cumsum(c(TRUE, step))
+    out
+  }
+
   # Support cells (DESIGN.md, "Support cells"): a file naming `cells` rests
   # each row on the support file's rows whose dimensions, other than `cell`,
   # equal its own; a dimension the row's file lacks must be null in the
@@ -976,7 +1000,8 @@ export_gate <- local({
   # and whether one is small) and the join's structure findings: two support
   # rows with the same dimensions and cell, or one that matches no row
   # (design_invalid, on cell), a null cell truth (design_invalid) and a cell
-  # above its row's `within` truth (truth_invalid). The Rust gate's cells.rs.
+  # above its row's `within` truth, or beside a row without it
+  # (truth_invalid). The Rust gate's cells.rs.
   join_cells <- function(schema, candidates, floor) {
     names(candidates) <- vapply(candidates, function(c) c$spec$name, "")
     decoded <- Filter(function(c) !length(c$findings), candidates)
@@ -993,9 +1018,6 @@ export_gate <- local({
     key_of <- function(cand, dims, n) {
       parts <- lapply(dims, function(d) tokens(cand$columns[[d]]))
       do.call(paste, c(list(rep("k", n)), parts, sep = "|"))
-    }
-    take <- function(column, rows) {
-      arrow::call_function("take", column, arrow::Array$create(rows - 1L, arrow::int64()))
     }
     matched <- list()
     cells <- list()
@@ -1014,20 +1036,22 @@ export_gate <- local({
       hit <- fits & skey %in% fkey
       prior <- matched[[spec$file]]
       matched[[spec$file]] <- if (is.null(prior)) hit else prior | hit
-      rows_of <- split(seq_len(n), factor(fkey, levels = unique(fkey)))
-      s_rows <- which(hit)
-      f_lists <- rows_of[skey[s_rows]]
-      s_idx <- rep(s_rows, lengths(f_lists))
-      f_idx <- as.integer(unlist(f_lists, use.names = FALSE))
-      truth <- take(support$columns[[sh$truth]], s_idx)$cast(arrow::int64())
-      within <- take(cand$columns[[spec$within]], f_idx)$cast(arrow::int64())
-      if (any(compare("greater", truth, within), na.rm = TRUE)) {
-        add("truth_invalid", spec$file, sh$truth)
-      }
-      present <- !is_null(truth)
+      truth <- support$columns[[sh$truth]]$cast(arrow::int64())
+      within <- cand$columns[[spec$within]]$cast(arrow::int64())
+      # Per key, summarized so memory stays linear in the rows however many
+      # cells share a key: whether a cell has a truth, whether one is small,
+      # and the largest truth, which no row of the key may be below or lack.
+      present <- hit & !is_null(truth)
+      has <- fkey %in% skey[present]
+      ranks <- dense_rank(arrow::concat_arrays(truth, within))
+      t_rank <- ranks[seq_len(ns)]
+      w_rank <- ranks[ns + seq_len(n)]
+      largest <- if (any(present)) tapply(t_rank[present], skey[present], max)
+      above <- has & (is.na(w_rank) | largest[fkey] > w_rank)
+      if (any(above %in% TRUE)) add("truth_invalid", spec$file, sh$truth)
       cells[[cand$spec$name]] <- list(
-        has = seq_len(n) %in% f_idx[present],
-        small = seq_len(n) %in% f_idx[present & small(truth, floor)]
+        has = has,
+        small = fkey %in% skey[present & small(truth, floor) %in% TRUE]
       )
     }
     named <- unique(unlist(lapply(schema$files, function(f) f$cells$file)))
@@ -1160,30 +1184,37 @@ export_gate <- local({
     x
   }
 
-  # Per row: whether every count the noise can draw on a truth of `x` rows,
-  # divided by some integer T >= 2, rounds to exactly `p` persons with no tie,
-  # 2 (|x - Tp| + d) < T. Moving T one step from x / p changes |x - Tp| by p
-  # and T / 2 by one half, so only the two T beside x / p can meet it: with
-  # T = x %/% p and r = x - Tp, those are r against T and p - r against T + 1.
+  # Per row: whether the published count `y` of `x` true rows gives back
+  # exactly `p` persons to a reader who knows the panel's periods T >= 2 and
+  # its missing rows m = |x - Tp|: the true rows lie within d of `y`, so the
+  # persons are the P with |y - TP| <= d + m, and `p` is the only one when
+  # T > d + m + |y - Tp|. T less the right side rises with T until T passes
+  # both x / p and y / p, then falls, so only the two T beside the larger
+  # quotient can meet it. With top = max(x, y), T = top %/% p and r = top - Tp
+  # (no overflow), x - Tp is (x - top) + r, and one T more takes p off it.
   # Exact in Arrow integers and decimals, as the Rust gate is in i128.
-  divides_back <- function(x, p, d) {
-    ok <- !is_null(x) & !is_null(p) & compare("greater", p, int64(0)) %in% TRUE
+  divides_back <- function(x, y, p, d) {
+    ok <- !is_null(x) & !is_null(y) & !is_null(p) & compare("greater", p, int64(0)) %in% TRUE
     one <- arrow::call_function(
       "if_else", arrow::Array$create(ok), p, arrow::Array$create(rep(1, length(ok)))$cast(arrow::int64())
     )
-    t <- arrow::call_function("divide", x, one)
-    r <- arrow::call_function("subtract", x, arrow::call_function("multiply", t, one))
-    meets <- function(gap, t) {
-      twice <- arrow::call_function("add", wide(gap), bound(d))
-      twice <- arrow::call_function("add", twice, twice)
-      compare("greater_equal", t, bound(2)) & compare("less", twice, t)
+    top <- arrow::call_function("max_element_wise", x, y)
+    t <- arrow::call_function("divide", top, one)
+    r <- wide(arrow::call_function("subtract", top, arrow::call_function("multiply", t, one)))
+    dx <- difference(x, top)
+    dy <- difference(y, top)
+    meets <- function(t, shift) {
+      gap <- function(dz) {
+        arrow::call_function("abs", arrow::call_function(
+          "subtract", arrow::call_function("add", dz, r), shift
+        ))
+      }
+      need <- arrow::call_function("add", arrow::call_function("add", gap(dx), gap(dy)), bound(d))
+      compare("greater_equal", t, bound(2)) & compare("greater", t, need)
     }
-    below <- meets(r, wide(t))
-    above <- meets(
-      arrow::call_function("subtract", one, r),
-      arrow::call_function("add", wide(t), bound(1))
-    )
-    ok & ((below | above) %in% TRUE)
+    at <- meets(wide(t), bound(0))
+    above <- meets(arrow::call_function("add", wide(t), bound(1)), wide(one))
+    ok & ((at | above) %in% TRUE)
   }
 
   # One file under the disclosure control, in one pass on the truths: each
@@ -1261,7 +1292,7 @@ export_gate <- local({
       thin <- compare(
         "less",
         difference(written[[df$n_obs$name]], columns[[df$parameters]]),
-        bound(floor + policy$cell_key$d)
+        bound(as.double(floor) + as.double(policy$cell_key$d))
       ) %in% TRUE
       for (name in DF_SCOPE) {
         if (!is.null(model_column(cand, name))) suppress(name, thin, "residual_df_too_small")
@@ -1353,7 +1384,7 @@ export_gate <- local({
       x <- columns[[col$units]]$cast(arrow::int64())
       p <- columns[[col$persons]]$cast(arrow::int64())
       flag(
-        divides_back(x, p, policy$cell_key$d) & is.na(rules[[col$name]]),
+        divides_back(x, written[[col$name]], p, policy$cell_key$d) & is.na(rules[[col$name]]),
         BALANCED_PANEL
       )
     }
@@ -1754,8 +1785,10 @@ export_gate <- local({
   # bytes: sha256sum's lines over those files, sorted and hashed. MONA's run.R
   # passes it to export_gate() as `source`, taken before the pipeline runs;
   # `reg-export-gate source-hash` gives the same for a commit's folder. A path
-  # outside `root`, a link or a name holding a newline stops with an error. R
-  # cannot tell a FIFO or device from a file; reading one would block.
+  # that is not /-separated names (none empty, . or ..), a link anywhere on
+  # or under it, or a name holding a newline stops with an error. R cannot tell
+  # a FIFO or device from a file, and on Windows Sys.readlink() may not see a
+  # junction.
   source_hash <- function(root, paths) {
     if (!has_sha256()) install_missing("digest")
     if (!has_sha256()) stop("source_hash needs tools::sha256sum (R >= 4.5) or digest")
@@ -1775,14 +1808,26 @@ export_gate <- local({
         stop("source_hash: an entry is missing")
       }
     }
+    # One grammar in both gates: /-separated names, none empty, . or .., and
+    # no folder on the way a link (it would hash files outside the root).
+    paths <- sub("/+$", "", paths)
     parts <- strsplit(paths, "/", fixed = TRUE)
-    inside <- vapply(parts, function(p) {
-      length(p) > 0L && all(nzchar(p) & p != "." & p != "..")
+    inside <- vapply(seq_along(paths), function(i) {
+      p <- parts[[i]]
+      length(p) > 0L && !startsWith(paths[[i]], "/") &&
+        all(nzchar(p) & p != "." & p != ".." & !grepl("\\", p, fixed = TRUE)) &&
+        !grepl("^[A-Za-z]:", paths[[i]])
     }, NA)
-    if (!length(paths) || !all(inside) || any(grepl("^[/\\\\]|^[A-Za-z]:", paths))) {
+    if (!length(paths) || !all(inside)) {
       stop("source_hash: a path outside the root")
     }
-    files <- unique(unlist(lapply(sub("/+$", "", paths), walk)))
+    for (p in parts) {
+      for (depth in seq_len(length(p) - 1L)) {
+        on_way <- file.path(root, paste(p[seq_len(depth)], collapse = "/"))
+        if (is_link(on_way) || !dir.exists(on_way)) stop("source_hash: a link on the way")
+      }
+    }
+    files <- unique(unlist(lapply(paths, walk)))
     files <- sort(enc2utf8(files), method = "radix")
     if (any(grepl("\n", files, fixed = TRUE))) stop("source_hash: a name holding a newline")
     lines <- vapply(files, function(f) {

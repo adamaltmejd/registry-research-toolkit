@@ -4,7 +4,7 @@
 //! uploaded code before the pipeline runs (`source_hash`, the R gate's
 //! `source_hash()`), so neither value can come from the data.
 
-use std::path::{Component, Path};
+use std::path::Path;
 
 use serde::Serialize;
 
@@ -64,8 +64,9 @@ fn walk(root: &Path, rel: &str, out: &mut Vec<(String, Vec<u8>)>) -> std::io::Re
 /// SHA-256 of a manifest with one line `<SHA-256 of the file>  <path>\n` per
 /// regular file under them, by its relative path with `/` separators, sorted
 /// by path bytes. The same as `sha256sum` lines over those files, sorted and
-/// hashed. A path that leaves `root`, a link, another entry type or a path
-/// holding a newline is an error.
+/// hashed. A path is `/`-separated names, none empty, `.` or `..`; a link
+/// anywhere on it or under it, another entry type or a name holding a newline
+/// is an error.
 ///
 /// # Errors
 ///
@@ -75,13 +76,22 @@ pub fn source_hash(root: &Path, paths: &[&str]) -> std::io::Result<String> {
         |what: &str| std::io::Error::new(std::io::ErrorKind::InvalidInput, what.to_owned());
     let mut files = Vec::new();
     for rel in paths {
-        let inside = Path::new(rel)
-            .components()
-            .all(|c| matches!(c, Component::Normal(_)));
-        if rel.is_empty() || !inside {
+        // One grammar in both gates: `/`-separated names, none empty, `.` or `..`.
+        let rel = rel.trim_end_matches('/');
+        let names: Vec<&str> = rel.split('/').collect();
+        let plain = names
+            .iter()
+            .all(|n| !n.is_empty() && *n != "." && *n != ".." && !n.contains('\\'));
+        if !plain || Path::new(rel).is_absolute() {
             return Err(invalid("a path outside the root"));
         }
-        walk(root, rel.trim_end_matches('/'), &mut files)?;
+        // No folder on the way is a link: it would hash files outside the root.
+        for depth in 1..names.len() {
+            if !std::fs::symlink_metadata(root.join(names[..depth].join("/")))?.is_dir() {
+                return Err(invalid("a link or a file on the way"));
+            }
+        }
+        walk(root, rel, &mut files)?;
     }
     files.sort_by(|a, b| a.0.as_bytes().cmp(b.0.as_bytes()));
     files.dedup_by(|a, b| a.0 == b.0);
