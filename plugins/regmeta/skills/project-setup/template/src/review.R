@@ -2,7 +2,7 @@
 # sending an export out. The gate's review (.diagnostics/export_gate_review.json) names
 # rows and columns only; the values come from the export and the approved baseline.
 #   _changes.csv          per file, and per value of a `table` dimension: status and
-#                         row counts (new, changed, removed, unchanged)
+#                         row counts (new, changed, removed, unchanged, flagged)
 #   <file>.csv            the new and changed rows (review.change,
 #                         review.changed_columns, review.flags, review.suppressed);
 #                         beside each changed column, its approved value in
@@ -103,7 +103,9 @@ write_review_copies <- function(export, baseline, review, schema, dir) {
       )
     }
 
-    count <- function(table, status, change, removed) {
+    # flagged: rows with a review flag, unchanged ones included (a flag can change
+    # while the values stay).
+    count <- function(table, status, change, removed, flags) {
       data.frame(
         file = name,
         table = table,
@@ -111,14 +113,16 @@ write_review_copies <- function(export, baseline, review, schema, dir) {
         new = sum(change == "new"),
         changed = sum(change == "changed"),
         removed = removed,
-        unchanged = sum(change == "unchanged")
+        unchanged = sum(change == "unchanged"),
+        flagged = sum(nzchar(flags))
       )
     }
     changes[[length(changes) + 1]] <- count(
       NA,
       entry$status,
       change,
-      length(removed)
+      length(removed),
+      flag
     )
     # What the researcher thinks of as a table: a value of the `table` dimension.
     by_table <- any(vapply(
@@ -143,7 +147,13 @@ write_review_copies <- function(export, baseline, review, schema, dir) {
           "changed"
         }
         label <- if (is.na(t)) "(null)" else t
-        changes[[length(changes) + 1]] <- count(label, status, here, lost)
+        changes[[length(changes) + 1]] <- count(
+          label,
+          status,
+          here,
+          lost,
+          flag[current$table %in% t]
+        )
       }
     }
   }

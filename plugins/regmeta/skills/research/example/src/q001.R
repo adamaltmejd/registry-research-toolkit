@@ -32,10 +32,8 @@ disclose_income_by_sex <- function(persons, cell_keys) {
   stats <- cell_counts(valued, by, keys)
   means <- aggregate(income ~ year + group_1, valued, mean)
   stats <- merge(stats, means, by = by, all.x = TRUE, sort = TRUE)
-  # Income is a magnitude, so the mean carries its dominance shares for the gate's
-  # flag. Disposable income can be negative: a cell with a negative income gets none.
-  shares <- dominance_shares(valued, by, "income")
-  stats <- merge(stats, shares, by = by, all.x = TRUE, sort = TRUE)
+  # No dominance shares: disposable income can be negative, and the shares are only
+  # for a variable that is non-negative by definition (dominance_shares()).
   stats$value <- stats$income
   stats$table <- "income_by_sex"
   stats$statistic <- "mean_disposable_income"

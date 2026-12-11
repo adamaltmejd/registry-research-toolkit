@@ -103,17 +103,33 @@ read_keys <- function(cell_keys) {
 # any other way.
 #
 # A count of a second unit beside the persons: `unit` names it (the schema's `unit`
-# column) and `unit_id` the column of its ids, whose keys prepare_keys() made under that
-# name (`cell_counts(rows, by, keys, unit = "school", unit_id = "school_id")`). Without
-# `unit_id`, every row is one unit, keyed by its person: person-years, say
-# (`unit = "person_year"`, one row per person and year). Adds `unit`, `units_true` and
-# `units_key`; the gate writes `n_units`, floored on its units and on the persons.
-cell_counts <- function(persons, by, keys, id = "person_id", unit = NULL, unit_id = NULL) {
+# column), and the call says what one unit is, exactly one of:
+# - `unit_id`, the column of its ids, whose keys prepare_keys() made under that name
+#   (`cell_counts(rows, by, keys, unit = "school", unit_id = "school_id")`);
+# - `unit_rows = TRUE`: every row is one unit, keyed by its person, for units that
+#   repeat persons (`unit = "person_year"`, one row per person and year).
+# Adds `unit`, `units_true` and `units_key`; the gate writes `n_units`, floored on its
+# units and on the persons.
+cell_counts <- function(
+  persons,
+  by,
+  keys,
+  id = "person_id",
+  unit = NULL,
+  unit_id = NULL,
+  unit_rows = FALSE
+) {
+  if (is.null(unit) != (is.null(unit_id) && !isTRUE(unit_rows))) {
+    stop("a unit needs unit_id or unit_rows = TRUE, and either needs a unit")
+  }
+  if (!is.null(unit_id) && isTRUE(unit_rows)) {
+    stop("a unit is counted by unit_id or by rows, not both")
+  }
   out <- ck_key_sum(persons, by, id, keys)
   if (is.null(unit)) {
     return(out)
   }
-  units <- if (is.null(unit_id)) {
+  units <- if (isTRUE(unit_rows)) {
     ck_key_sum(persons, by, id, keys, rows = TRUE)
   } else {
     ck_key_sum(persons, by, unit_id, keys, unit = unit)
@@ -129,14 +145,28 @@ cell_counts <- function(persons, by, keys, id = "person_id", unit = NULL, unit_i
 # The two dominance shares of a magnitude by `by` (the gate's dominance flag): the
 # largest unit's share of the cell's total, `top_1_share`, and the two largest units'
 # combined share, `top_2_share`, each unit's rows summed first (a person's years are one
-# contribution) and, with `weight`, of weighted contributions (weight times value). Only
-# for a non-negative magnitude (an income, a turnover): a cell with a negative
-# contribution gets null for both, as does every row of a statistic that is not a
-# magnitude (leave the columns out). Rows with a null value are left out, as a mean
-# leaves them out. A zero total gives 0 for both.
+# contribution). Pass what the statistic uses: its `weight` column (the shares are then
+# of weight times value) and, as `id`, the protected unit's id (a firm's, where the
+# statistic is over firms). Only for a variable that is non-negative by definition (a
+# turnover, a gross wage): a negative value or weight stops the step. A variable that
+# can be negative (disposable income, a change, profits and losses) gets no shares; the
+# pipeline sets `dominance` itself where a few units may dominate. A statistic that is
+# not a magnitude leaves both columns out. Rows with a null value are left out, as a
+# mean leaves them out. A zero total gives 0 for both.
 dominance_shares <- function(rows, by, value, id = "person_id", weight = NULL) {
+  for (col in c(by, value, id, weight)) {
+    if (!col %in% names(rows)) stop("dominance_shares: no column ", col)
+  }
+  if (!is.numeric(rows[[value]])) stop("dominance_shares: ", value, " is not numeric")
   rows <- rows[!is.na(rows[[value]]), , drop = FALSE]
-  amount <- rows[[value]] * (if (is.null(weight)) 1 else rows[[weight]])
+  w <- if (is.null(weight)) rep(1, nrow(rows)) else rows[[weight]]
+  if (!is.numeric(w) || !all(is.finite(w)) || any(w < 0)) {
+    stop("dominance_shares: weights must be finite numbers, 0 or more")
+  }
+  if (any(rows[[value]] < 0)) {
+    stop("dominance_shares: ", value, " has a negative value; it has no shares")
+  }
+  amount <- rows[[value]] * w
   cell <- ck_cells(rows, by)
   # One contribution per unit and cell: the unit's rows summed.
   pair <- paste(cell, ck_id_text(rows[[id]]))
@@ -149,12 +179,7 @@ dominance_shares <- function(rows, by, value, id = "person_id", weight = NULL) {
   top_1 <- contribution[o][rank == 1]
   top_2 <- rowsum(contribution[o] * (rank <= 2), unit_cell[o], reorder = TRUE)[, 1]
   total <- rowsum(contribution, unit_cell, reorder = TRUE)[, 1]
-  negative <- rowsum(as.integer(contribution < 0), unit_cell, reorder = TRUE)[, 1] > 0
-  share <- function(x) {
-    s <- ifelse(total == 0, 0, pmin(pmax(x / total, 0), 1))
-    s[negative] <- NA_real_
-    s
-  }
+  share <- function(x) ifelse(total == 0, 0, pmin(pmax(x / total, 0), 1))
   first <- !duplicated(cell)
   out <- rows[first, by, drop = FALSE]
   out <- out[order(cell[first]), , drop = FALSE]
@@ -275,8 +300,13 @@ declared_counts <- function(
       }
     }
   }
-  if (!is.numeric(params) || length(params) != 1 || is.na(params) || params < 1) {
-    stop("params must be the model's parameter count, absorbed levels included")
+  whole <- is.numeric(params) && length(params) == 1 && is.finite(params) &&
+    params >= 1 && params == round(params) && params <= .Machine$integer.max
+  if (!whole) {
+    stop(
+      "params must be the model's parameter count, a whole number, ",
+      "absorbed levels included"
+    )
   }
   keys_ok <- is.list(at) && !is.null(names(at)) &&
     all(names(at) %in% c("table", "model", "outcome", "group_1", "group_2", "group_3")) &&

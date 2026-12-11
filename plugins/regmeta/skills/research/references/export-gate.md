@@ -19,10 +19,10 @@ update and is a deliberate re-pin ("What changed"), never picked up silently.
 
 | File                           | SHA-256                                                            |
 | ------------------------------ | ------------------------------------------------------------------ |
-| `export_gate.R` (0.10.0)       | `12158c2ecfc06045708731408610e5a142ffd36dee238b6aa3c6402562a15988` |
+| `export_gate.R` (0.10.0)       | `345bbc34bf4622854ed0681698f9987ded2a6aac223eb2167c753ea1bb004db2` |
 | `aggregates.schema.json` (4)   | `f932e8f5e99256adede35dc07ea55bdac23366d112079ebc893a43b30415ff20` |
 | `aggregates-min10.policy.json` (4) | `08093cf25fbfd117fa6da82a29f68afc7c4a7ce1abd69b356082159f2c5bc9bb` |
-| `cell_key.R` (0.6.0)           | `d93b16e1f7be99f01cb3c918887c5017ef0914e314a9b587f6b16a4a73d1b338` |
+| `cell_key.R` (0.6.0)           | `cb37ed073ba452fc6e4a47545a77652c974912ce8c13b6972914d8e73ca72561` |
 
 A schema or policy that uses a field a gate predates is refused as `setup`
 (`schema_invalid`, `policy_invalid`), so on MONA use only pairs the R version accepts:
@@ -97,8 +97,8 @@ the staging writer. It writes, for each table:
    (`src/disclosure.R`, through `ck_key_sum()` in
    [cell_key.R](../../project-setup/pinned/cell_key.R), with the keys `read_keys()` reads
    once for the step), from the persons behind the cell, never from a computed count.
-   It returns `n_true` and `n_key`, and with `unit =` also `unit`, `units_true` and
-   `units_key`: a count of a second unit beside the persons (schools, firms, cutoffs,
+   It returns `n_true` and `n_key`, and with `unit =` (and `unit_id =` or
+   `unit_rows = TRUE`) also `unit`, `units_true` and `units_key`: a count of a second unit beside the persons (schools, firms, cutoffs,
    person-years), keyed by that unit's own record keys. The gate writes `n_persons` and
    `n_units` from them. A share is one `counts.parquet` row per outcome category, never
    a ratio. Never write a count as a `statistics.parquet` value: the gate cannot tell a
@@ -120,9 +120,10 @@ the staging writer. It writes, for each table:
    does not apply. A non-finite one (0/0, a mean over an empty subset, which the mock
    data may never produce) is such a null: the template's `release_tables()` nulls
    every NaN and infinity, since the gate refuses a NaN (`disclosure`, `nan_value`). A
-   mean of a non-negative magnitude carries `top_1_share` and `top_2_share`
-   (`dominance_shares()`), check-only, for the gate's `dominance` flag; any other
-   statistic leaves them null.
+   mean of a magnitude that is non-negative by definition carries `top_1_share` and
+   `top_2_share` (`dominance_shares()`, with the statistic's weights and protected
+   unit), check-only, for the gate's `dominance` flag; any other statistic, a variable
+   that can be negative included, leaves them null.
 4. **The minimal set.** Never publish what a reader can derive from the published
    figures: no degrees of freedom, adjusted R², model F or its p-value, Wald p-value,
    and no p-value or interval on the normal or t reference from `estimate` and
@@ -279,7 +280,8 @@ project to it is a deliberate re-pin, with `run.R` uploaded again.
   archive (the server folder was deleted), or a changed archive: every row is new.
 - **The copies.** `run.R` renders the review as CSV in `output/review/`:
   `_changes.csv` (per file, and per value of the `table` column: status and counts of
-  new, changed, removed and unchanged rows), `<file>.csv` (the new and changed rows,
+  new, changed, removed, unchanged and flagged rows; a flag can change while the values
+  stay, so a flagged unchanged row is read too), `<file>.csv` (the new and changed rows,
   with `review.change`, `review.changed_columns` and the approved value in
   `<column>.approved` beside each changed column; a dot never occurs in a schema
   column name), `<file>.removed.csv` and `unchanged/<file>.csv`. Every row also shows
@@ -432,8 +434,9 @@ and `template/`, never by hand.
   its cells too (`model_counts()`). `first_stage_f` moves to its own
   `coefficients.parquet` row under the endogenous variable. `rank` leaves out absorbed
   levels; `clusters` under multiway clustering is the smaller count. A mean of a
-  non-negative magnitude may add `dominance_shares()`. The interim `discrete_outcome`
-  flag for ones or zeros under 10 is gone: the cells suppress those.
+  magnitude that is non-negative by definition may add `dominance_shares()`. A count of
+  another unit takes `unit_id =`, or `unit_rows = TRUE` for person-years. The interim
+  `discrete_outcome` flag for ones or zeros under 10 is gone: the cells suppress those.
 - **The first review against a version 3 baseline** shows every row as new: a version 3
   receipt does not verify under gate 0.10.0. Counts and statistics are the same figures
   under the same keys; the reviewer compares them with the version 3 export by eye, and

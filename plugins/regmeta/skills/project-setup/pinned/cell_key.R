@@ -121,7 +121,7 @@ ck_new <- function(ids, keys) {
 
 # One text per unit and id, unambiguous whatever either holds: the unit's
 # length leads.
-ck_pair <- function(unit, id) paste0(nchar(unit), ":", unit, id)
+ck_pair <- function(unit, id) paste0(nchar(unit), ":", unit, id, recycle0 = TRUE)
 
 # Write to a temporary file beside the key file, created owner-only (umask
 # 077, so mode 0600 before any content), read it back, and only then rename it

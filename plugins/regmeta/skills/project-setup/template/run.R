@@ -20,10 +20,10 @@ SCHEMA <- "aggregates.schema.json" # in src/
 POLICY <- "aggregates-min10.policy.json" # in src/
 # The pinned files in src/: SHA-256 of each, line endings normalized to LF.
 PINS <- c(
-  "export_gate.R" = "12158c2ecfc06045708731408610e5a142ffd36dee238b6aa3c6402562a15988",
+  "export_gate.R" = "345bbc34bf4622854ed0681698f9987ded2a6aac223eb2167c753ea1bb004db2",
   "aggregates.schema.json" = "f932e8f5e99256adede35dc07ea55bdac23366d112079ebc893a43b30415ff20",
   "aggregates-min10.policy.json" = "08093cf25fbfd117fa6da82a29f68afc7c4a7ce1abd69b356082159f2c5bc9bb",
-  "cell_key.R" = "d93b16e1f7be99f01cb3c918887c5017ef0914e314a9b587f6b16a4a73d1b338"
+  "cell_key.R" = "cb37ed073ba452fc6e4a47545a77652c974912ce8c13b6972914d8e73ca72561"
 )
 # Every package the run loads. Locally the same names are in rproject.toml (rv).
 PACKAGES <- c("targets", "arrow", "jsonlite", "openssl")
@@ -134,14 +134,29 @@ src_files <- function() {
         (identical(e[[1]], quote(`<-`)) || identical(e[[1]], quote(`=`))) &&
         identical(e[[2]], quote(SRC_FILES))
     ) {
-      return(eval(e[[3]], baseenv()))
+      # Read as a literal, never evaluated: no project code runs before the source
+      # hash is taken.
+      value <- e[[3]]
+      args <- if (is.call(value) && identical(value[[1]], quote(c))) {
+        as.list(value)[-1]
+      } else {
+        list(value)
+      }
+      if (!all(vapply(args, function(a) is.character(a) && length(a) == 1, NA))) {
+        stop("SRC_FILES in src/pipeline.R must be a literal c(\"<file>\", ...)")
+      }
+      return(vapply(args, identity, ""))
     }
   }
   stop("src/pipeline.R does not set SRC_FILES, the files it sources")
 }
 listed <- src_files()
 used <- c(listed, "pipeline.R", "staging.R", "review.R", names(PINS))
-unlisted <- setdiff(list.files("src"), c(used, APPROVED))
+# Hidden files too: the source hash covers every file in src/.
+unlisted <- setdiff(
+  list.files("src", all.files = TRUE, no.. = TRUE),
+  c(used, APPROVED)
+)
 if (length(unlisted)) {
   stop(
     "src/ holds files that SRC_FILES in src/pipeline.R does not list: ",
@@ -258,12 +273,15 @@ if (length(missing)) {
   }
 }
 
-# A file's identity: SHA-256 of its bytes without carriage returns, so an upload that
-# rewrites line endings does not change it.
+# A file's identity: SHA-256 of its bytes with CRLF read as LF, so an upload that
+# rewrites line endings does not change it; a lone CR, which R reads as a line break,
+# stays. The gate's source_hash() hashes each file the same way.
 sha256 <- function(bytes) paste(as.character(openssl::sha256(bytes)))
 file_hash <- function(path) {
   bytes <- readBin(path, "raw", file.size(path))
-  sha256(bytes[bytes != as.raw(13)])
+  n <- length(bytes)
+  crlf <- if (n > 1L) which(bytes[-n] == as.raw(13L) & bytes[-1L] == as.raw(10L))
+  sha256(if (length(crlf)) bytes[-crlf] else bytes)
 }
 for (name in names(PINS)) {
   if (file_hash(file.path("src", name)) != PINS[[name]]) {
@@ -324,7 +342,6 @@ if (!length(list.files(staging))) {
   )
 }
 
-source(file.path("src", "review.R"))
 source(file.path("src", "cell_key.R"))
 
 # ---- The baseline: the last approved export, as archived on this server ----
@@ -351,6 +368,9 @@ export_gate(
 )
 
 # ---- After a pass: the record of what ran, the reading copies, the archive. ----
+# review.R is sourced only now: no project file runs here between the source hash and
+# the gate call.
+source(file.path("src", "review.R"))
 # None of it leaves. The record must be written: if it fails, the export goes too, so a
 # run that did not finish leaves nothing. The review copies and the archive only help
 # the reviewer: a failure in either is reported and the export stays. A baseline that

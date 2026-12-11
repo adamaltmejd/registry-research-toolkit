@@ -109,7 +109,7 @@ treatment-coded factors:
 | the intercept | the reference cell: every categorical regressor at its reference level |
 | a dummy or a factor level, pooled | its persons, and the persons beside it (the reference level) |
 | a continuous main effect | everyone, or the reference group when it also interacts with dummies (it is that group's slope) |
-| dummy x continuous | the dummy's persons (the slope difference rests on them) |
+| dummy x continuous | the dummy's persons and the reference group's (the difference of their two slopes) |
 | dummy x dummy | the four cells of the two dummies |
 
 A discontinuity, with `above` and `below` the persons within the bandwidth on each side:
@@ -141,7 +141,10 @@ coefs <- result[["coefficients.parquet"]] # add estimate, std_error, rank, clust
 ```
 
 Return a list holding `coefs` and `result[["support.parquet"]]` under their file names
-(`release_tables()` binds the results). A first-stage F is a row of its own under the
+(`release_tables()` binds the results). A term published under two `inference` rows (a
+`normal` and a `resampling` interval) has one set of cells: call `term_counts()` once
+and copy its coefficient row per `inference`; a second call stages the cells twice,
+which the gate refuses. A first-stage F is a row of its own under the
 endogenous variable as `term`, with each excluded instrument's cells, and those of the
 other first stages' instruments for a conditional F (Sanderson and Windmeijer). It uses
 the model's covariance, the same as the published standard errors. A model row
@@ -151,7 +154,10 @@ the model's covariance, the same as the published standard errors. A model row
 - **The estimation rows.** The ids and the cells come from the same frame the model is
   fitted on. Build that complete estimation frame first (every variable of the model,
   the weights too, without a missing value) and fit with `na.action = na.fail`: a model
-  left to drop rows itself would count persons it never used. A person on several rows
+  left to drop rows itself would count persons it never used. An estimator can still
+  drop complete rows (`fixest` drops singleton fixed-effect groups): build the ids, the
+  cells, the outcome and the weights on the rows it kept (`obs(fit)` in `fixest`), and
+  check `nobs(fit)` equals their number before `term_counts()`. A person on several rows
   (one row per cutoff applied to, per year) is one person in `n_true` and a cell, and
   each row counts in `obs_true` and `obs_key`, which `term_counts()` writes; the gate
   writes `n_obs` from them.
@@ -187,8 +193,11 @@ A regression on a 0/1 outcome has the same exposure in its terms: a term's estim
 a share or a difference of shares, and times its cell's published N it gives back the
 count of ones. So pass the outcome, `term_counts(..., outcome = y)`: each cell is also
 split into its persons with a 1 and with a 0 (`above_1`, `above_0` beside `above`),
-which the gate floors like any cell and publishes, so a reader derives a share from
-noisy counts. A term whose smallest cell has fewer than 300 persons also gets the review
+which the gate floors like any cell and publishes. The split is by person: with one row
+per person the ones and zeros partition each cell, and a reader derives a share from
+the noisy counts. Where a person has several rows (a panel, several cutoffs) a person
+can be in both, and the two counts give no share; publish a descriptive share from a
+person-level outcome or from counts of rows (`cell_counts(..., unit_rows = TRUE)`). A term whose smallest cell has fewer than 300 persons also gets the review
 flag `discrete_outcome`: a share on a few hundred persons can still give its exact
 denominator. The reviewer decides; the agent never drops or nulls such a row itself.
 
@@ -212,9 +221,9 @@ as a statistic.
   with cutoff fixed effects: a `coefficients.parquet` model, one term per bin. With the
   cutoff effects absorbed, a bin's coefficient draws on every cutoff-by-bin cell its
   cutoffs link it to (a bin shared by two cutoffs carries one cutoff's persons into the
-  other's bins), so each bin's term declares as cells the ones and zeros of every
-  cutoff-by-bin cell of the model, or of its connected cutoffs where the design splits
-  into parts. With many sparse cutoffs most bins are suppressed; the plain share from
+  other's bins), so each bin's term declares one cell per cutoff-by-bin cell of the
+  model, or of its connected cutoffs where the design splits into parts, and
+  `outcome = y` splits each into its ones and zeros (declare no split cells yourself). With many sparse cutoffs most bins are suppressed; the plain share from
   counts is the figure that remains.
 - **A scatter of individual points** is never published, demeaned or not.
 - **Counts of other units** (schools, firms, cutoffs). `cell_counts(rows, by, keys,
@@ -222,15 +231,17 @@ as a statistic.
   persons, from keys `prepare_keys()` made for that unit (`prepare_keys(lisa_ids, school
   = school_ids)`); the gate writes `n_units`, floored on its units and on the persons,
   and every statistic on the row rests on both. Person-years are a unit of their own
-  (`unit = "person_year"`, no `unit_id`: one row per person and year, each keyed by its
-  person). A count of rows that divides back to its persons (a balanced panel) is
+  (`unit = "person_year", unit_rows = TRUE`: one row per person and year, each keyed by
+  its person). A unit needs one of the two; neither or both stops the step. A count of rows that divides back to its persons (a balanced panel) is
   flagged `balanced_panel` by the gate.
-- **A magnitude** (a mean of an income, a turnover) carries its dominance shares from
-  `dominance_shares(rows, by, value)`, merged on the statistic's rows: the gate flags
-  `dominance` where one unit holds half the total or two hold 70%. Only a non-negative
-  variable has shares: a cell with a negative contribution gets none, and a statistic
-  that is not a magnitude leaves both columns out. A magnitude of a variable that can be
-  negative over a few dominant units is the reviewer's check; set `dominance` yourself.
+- **A magnitude of a variable that is non-negative by definition** (a turnover, a gross
+  wage) carries its dominance shares from `dominance_shares(rows, by, value, id, weight)`,
+  merged on the statistic's rows: the gate flags `dominance` where one unit holds half
+  the total or two hold 70%. Pass what the statistic uses: its weight column, and as
+  `id` the protected unit's id where that is not the person (a firm's). A negative
+  value stops the helper. A variable that can be negative (disposable income, a change,
+  profits and losses) gets no shares: where a few units may dominate it, set
+  `dominance` yourself. A statistic that is not a magnitude leaves both columns out.
 
 ## Files
 

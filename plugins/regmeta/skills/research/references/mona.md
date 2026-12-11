@@ -79,9 +79,11 @@ Everything the project writes on MONA stays inside it.
      `REVIEW COPIES NOT WRITTEN` means reading the tables in `output\export\` whole;
      `NOT ARCHIVED` means the next run reviews everything. The export stands either way.
    - `output\review\_changes.csv` lists each file and table as new, changed or
-     unchanged, with row counts. The researcher reads the new and changed rows in
-     `output\review\<file>.csv` (beside each changed value, the approved one) and the
-     removed rows in `<file>.removed.csv`; `unchanged\` holds the rest. Unchanged means
+     unchanged, with row counts and the flagged rows. The researcher reads the new and
+     changed rows in `output\review\<file>.csv` (beside each changed value, the
+     approved one), the removed rows in `<file>.removed.csv`, and the flagged rows in
+     `unchanged\` (`review.flags`), which holds the rest: a flag can change while the
+     values stay. Unchanged means
      equal to an export already sent out, not approved again.
    - They zip `output\export\` and send it out through MONA's own export. Nothing else
      leaves. The archive in `.regmeta\exports\` stays.
