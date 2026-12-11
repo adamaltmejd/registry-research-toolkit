@@ -63,12 +63,15 @@ Every brief says:
 GitHub enforces no checks, so confirm all four on the head you merge:
 
 1. CI green.
-2. An independent review with the [review](../review/SKILL.md) skill (checklist: `REVIEW.md`),
-   by an agent that did not write the change. Default: a non-interactive Pi call from the
-   worktree,
-   `pi -p --no-session --model gemini-4-neon --thinking high -xt edit,write --skill .agents/skills/review "Use the review skill to review this branch against origin/main"`,
-   with any extra focus the change needs appended. If Pi can't start, a fresh Claude agent
-   with the same skill, noted in the PR.
+2. An independent review with the [review](../review/SKILL.md) skill (rules: `REVIEW.md`), by
+   an agent that did not write the change. Load the skill from the main checkout, which
+   tracks `origin/main`, never from the PR's worktree, so a PR cannot rewrite its own
+   review. Default: a non-interactive Pi call run from the worktree, its events logged:
+   `timeout 1800 pi -p --no-session --model gemini-4-neon --thinking high -xt edit,write --mode json --skill /work/registry-research-toolkit/.agents/skills/review "Use the review skill to review PR #<n> on this branch against origin/main" > /work/registry-research-toolkit/.local/briefs/review-<n>.jsonl`,
+   with any extra focus the change needs appended. The model service sometimes stalls a
+   request without an error ("high demand"); `pi -p` then waits until the timeout. An
+   empty or cut-off log is no review: rerun it. If Pi keeps stalling, use a fresh Claude
+   agent with the same skill, noted in the PR.
 3. UI changes: a rendered `reg-webapp-design-reviewer` pass by a fresh agent.
 4. The worker's worktree is clean: it confirms `git status --porcelain` is empty and
    `git rev-parse HEAD` equals the PR head. Cleanup removes the worktree after the merge,

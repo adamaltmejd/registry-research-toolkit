@@ -63,6 +63,5 @@ from a name or a comment. A finding names the scenario that reaches the faulty c
   unit test is not.
 - **Deliberate shortcuts** carry a `simplify:` comment naming their ceiling and upgrade
   trigger.
-- **Plugin changes** under `plugins/regmeta/` bump the plugin version.
 - **User-facing text** (UI, API messages, skills, steward pages) is plain language with no
   invented concepts.
