@@ -41,6 +41,8 @@ pub const MAX_DECODED_BYTES: usize = 64 * 1024 * 1024;
 pub(crate) struct Candidate {
     pub spec: File,
     pub columns: Vec<ArrayRef>,
+    /// Where the file names `cells`: per row, the truths of its support cells.
+    pub cells: Option<Vec<Vec<i64>>>,
 }
 
 impl Candidate {
@@ -269,11 +271,17 @@ pub(crate) fn check(
             Ok(columns) => candidates.push(Candidate {
                 spec: spec.clone(),
                 columns,
+                cells: None,
             }),
             Err(file_findings) => findings.extend(file_findings),
         }
     }
     findings.extend(crate::rules::check(&candidates, policy));
+    let (cells, joined) = crate::cells::join(schema, &candidates);
+    findings.extend(joined);
+    for (cand, cells) in candidates.iter_mut().zip(cells) {
+        cand.cells = cells;
+    }
     if findings.is_empty() {
         Ok(candidates)
     } else {

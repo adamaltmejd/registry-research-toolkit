@@ -1,9 +1,12 @@
 //! `reg-export-gate`: the export gate's binary (this crate's DESIGN.md).
 //!
-//! - `check --staging DIR --output DIR [--schema FILE] [--policy FILE]
-//!   [--baseline DIR --baseline-receipt SHA256]`: the gate as the R gate's
-//!   `export_gate()` runs it; the baseline is the approved export its review
-//!   compares with.
+//! - `check --staging DIR --output DIR --source COMMIT [--schema FILE]
+//!   [--policy FILE] [--baseline DIR --baseline-receipt SHA256]`: the gate as
+//!   the R gate's `export_gate()` runs it; the source is the commit the caller
+//!   ran, and the baseline the approved export its review compares with.
+//! - `source-hash DIR PATH...`: the tree hash of PATH (files or folders
+//!   under DIR), as MONA's `run.R` records it, so a researcher can match a
+//!   receipt's `tree` to a commit.
 //! - `review --export DIR --receipt SHA256 --schema FILE --flags FILE
 //!   [--baseline DIR --baseline-receipt SHA256]`: the rendered review of a
 //!   sealed export, as JSON on stdout.
@@ -14,21 +17,24 @@
 //! `review` prints the render on a pass; on a refusal, `refused: <code>` on
 //! stdout and its findings on stderr. Exit status: 0 pass, 2 usage, then the
 //! refusal's category (10 setup, 11 inventory, 12 structure, 13 disclosure,
-//! 14 backstop, 15 delivery).
+//! 14 backstop, 15 delivery). `source-hash` prints the hash, or exits 1 when
+//! it cannot read an entry or the entry is a link or another type.
 
 use std::ffi::OsString;
 use std::io::Write as _;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-use reg_export_gate::{Baseline, Code, Refusal, export_gate, render};
+use reg_export_gate::{Baseline, Code, Refusal, Source, export_gate, render, source_hash};
 
 /// Fixed text: an argument is never echoed, since the pipeline chose it.
 const USAGE: &str = "usage:
-  reg-export-gate check --staging DIR --output DIR [--schema FILE] [--policy FILE]
+  reg-export-gate check --staging DIR --output DIR --source COMMIT
+                        [--schema FILE] [--policy FILE]
                         [--baseline DIR --baseline-receipt SHA256]
   reg-export-gate review --export DIR --receipt SHA256 --schema FILE --flags FILE
                          [--baseline DIR --baseline-receipt SHA256]
+  reg-export-gate source-hash DIR PATH...
   reg-export-gate --version
 ";
 
@@ -38,6 +44,7 @@ enum Command {
         output: PathBuf,
         schema: Option<PathBuf>,
         policy: Option<PathBuf>,
+        source: Source,
         baseline: Option<Baseline>,
     },
     Review {
@@ -59,7 +66,7 @@ fn parse(mut args: impl Iterator<Item = OsString>) -> Option<Command> {
         "review" => true,
         _ => return None,
     };
-    let mut flags: [(&str, Option<OsString>); 9] = [
+    let mut flags: [(&str, Option<OsString>); 10] = [
         ("--staging", None),
         ("--output", None),
         ("--schema", None),
@@ -69,6 +76,7 @@ fn parse(mut args: impl Iterator<Item = OsString>) -> Option<Command> {
         ("--flags", None),
         ("--baseline", None),
         ("--baseline-receipt", None),
+        ("--source", None),
     ];
     while let Some(flag) = args.next() {
         let flag = flag.to_str()?;
@@ -87,6 +95,7 @@ fn parse(mut args: impl Iterator<Item = OsString>) -> Option<Command> {
         flags_file,
         baseline,
         baseline_receipt,
+        source,
     ] = flags.map(|(_, value)| value);
     let baseline = match (baseline, baseline_receipt) {
         (None, None) => None,
@@ -99,7 +108,7 @@ fn parse(mut args: impl Iterator<Item = OsString>) -> Option<Command> {
         _ => return None,
     };
     if review {
-        if staging.is_some() || output.is_some() || policy.is_some() {
+        if staging.is_some() || output.is_some() || policy.is_some() || source.is_some() {
             return None;
         }
         let receipt = receipt?
@@ -122,6 +131,8 @@ fn parse(mut args: impl Iterator<Item = OsString>) -> Option<Command> {
         output: output?.into(),
         schema: schema.map(PathBuf::from),
         policy: policy.map(PathBuf::from),
+        // Any text: one that is not a commit id refuses `source_invalid`.
+        source: Source::Commit(source?.into_string().ok()?),
         baseline,
     })
 }
@@ -153,12 +164,14 @@ fn run(command: &Command) -> Result<Option<Vec<u8>>, Refusal> {
             output,
             schema,
             policy,
+            source,
             baseline,
         } => export_gate(
             staging,
             output,
             schema.as_deref(),
             policy.as_deref(),
+            source,
             baseline.as_ref(),
         )
         .map(|_| None),
@@ -176,6 +189,38 @@ fn run(command: &Command) -> Result<Option<Vec<u8>>, Refusal> {
     }
 }
 
+/// `source-hash DIR PATH...`: the hash on stdout, exit 0; 2 for usage, 1 when
+/// an entry cannot be hashed (no path is echoed).
+fn hash(mut args: impl Iterator<Item = OsString>) -> ExitCode {
+    let usage = || {
+        let _ = std::io::stderr().write_all(USAGE.as_bytes());
+        ExitCode::from(2)
+    };
+    let Some(root) = args.next() else {
+        return usage();
+    };
+    let Some(paths) = args
+        .map(OsString::into_string)
+        .collect::<Result<Vec<_>, _>>()
+        .ok()
+    else {
+        return usage();
+    };
+    if paths.is_empty() {
+        return usage();
+    }
+    let paths: Vec<&str> = paths.iter().map(String::as_str).collect();
+    let Ok(hash) = source_hash(std::path::Path::new(&root), &paths) else {
+        let _ = writeln!(
+            std::io::stderr(),
+            "source-hash: an entry could not be hashed"
+        );
+        return ExitCode::from(1);
+    };
+    println!("{hash}");
+    ExitCode::SUCCESS
+}
+
 fn main() -> ExitCode {
     // Silent for every panic, before the library installs its decoder hook
     // (which defers to this one): the default hook prints the message, and a
@@ -185,6 +230,12 @@ fn main() -> ExitCode {
     if std::env::args_os().skip(1).eq(["--version"]) {
         println!("reg-export-gate {}", env!("CARGO_PKG_VERSION"));
         return ExitCode::SUCCESS;
+    }
+    if std::env::args_os()
+        .nth(1)
+        .is_some_and(|m| m == "source-hash")
+    {
+        return hash(std::env::args_os().skip(2));
     }
     let Some(command) = parse(std::env::args_os().skip(1)) else {
         let _ = std::io::stderr().write_all(USAGE.as_bytes());

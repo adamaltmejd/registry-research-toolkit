@@ -13,6 +13,13 @@ use crate::{Finding, RECEIPT, Refusal};
 
 const SCHEMA_FORMAT: &str = "reg-export-gate/schema";
 const POLICY_FORMAT: &str = "reg-export-gate/policy";
+/// The support file's dimension naming each cell.
+pub(crate) const CELL: &str = "cell";
+/// The gate's own review flags, in the order a row lists them after the
+/// pipeline's: the dominance rule's, and a count that divides back to its
+/// persons.
+pub(crate) const DOMINANCE: &str = "dominance";
+pub(crate) const BALANCED_PANEL: &str = "balanced_panel";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, serde::Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -69,30 +76,59 @@ pub struct Column {
     /// The count or check-only column a statistic rests on.
     #[serde(default)]
     pub support: Option<String>,
+    /// A statistic's second truth where non-null: the units of a row that
+    /// counts another unit beside its persons (null on a persons-only row).
+    #[serde(default)]
+    pub unit_support: Option<String>,
     /// The check-only column holding a count's truth.
     #[serde(default)]
     pub units: Option<String>,
     /// The check-only column holding a count's cell key.
     #[serde(default)]
     pub cell_key: Option<String>,
+    /// A count's persons: the count is floored on them too, and flagged
+    /// `balanced_panel` when its truth divides back to them.
+    #[serde(default)]
+    pub persons: Option<String>,
     /// Raises the policy's `min_cell_count` for this statistic.
     #[serde(default)]
     pub min_support: Option<i32>,
-    /// A statistic's check-only column: the true units its value singles out
-    /// within its support's truth (a regression term's group).
+    /// The `rank` statistic's check-only count of every estimated parameter,
+    /// absorbed levels included: the residual degrees-of-freedom rule's.
     #[serde(default)]
-    pub group: Option<String>,
+    pub parameters: Option<String>,
+    /// Whether a statistic rests on its row's support cells (the file's `cells`).
+    #[serde(default)]
+    pub cells: Option<bool>,
+    /// A statistic's two check-only `double` shares: the largest unit's share
+    /// of its total, and the two largest units' combined share.
+    #[serde(default)]
+    pub dominance: Option<Vec<String>>,
     /// A string dimension's closed set of values.
     #[serde(default)]
     pub values: Option<Vec<String>>,
+    /// A dimension that is never null.
+    #[serde(default)]
+    pub required: Option<bool>,
     #[serde(default)]
     pub description: Option<String>,
+}
+
+/// A file's support cells: the support file, whose rows match this file's on
+/// their shared dimensions, and the check-only truth no cell may exceed.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Cells {
+    pub file: String,
+    pub within: String,
 }
 
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct File {
     pub name: String,
+    #[serde(default)]
+    pub cells: Option<Cells>,
     pub columns: Vec<Column>,
     #[serde(default)]
     pub description: Option<String>,
@@ -257,6 +293,11 @@ impl CellKey {
     }
 }
 
+/// One (n, k) pair of the dominance rule; k is the double nearest its JSON
+/// text, as a p-table bound is.
+#[derive(Clone, Debug, Deserialize)]
+pub struct DominanceRule(pub i32, pub Bound);
+
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Policy {
@@ -274,12 +315,37 @@ pub struct Policy {
     #[serde(default)]
     pub statistic_significant_digits: Option<i32>,
     pub cell_key: CellKey,
+    /// The (n, k) dominance rule: a magnitude is flagged `dominance` where its
+    /// n largest units (n 1 or 2) hold at least the share k of its total.
+    #[serde(default)]
+    pub dominance: Option<Vec<DominanceRule>>,
     /// The closed list of review-flag codes; absent, a schema has no flag column.
     #[serde(default)]
     pub review_flags: Option<Vec<String>>,
     /// SHA-256 of the file as read, for the receipt.
     #[serde(skip)]
     pub sha256: String,
+}
+
+impl Policy {
+    /// Whether `code` is one of the policy's review flags.
+    pub(crate) fn flags(&self, code: &str) -> bool {
+        self.review_flags
+            .as_ref()
+            .is_some_and(|codes| codes.iter().any(|c| c == code))
+    }
+
+    /// The dominance rule: one pair per n (1 or 2, all two shares can
+    /// evaluate), each k in (0, 1], and `dominance` among the review flags.
+    fn valid_dominance(&self, rules: &[DominanceRule]) -> bool {
+        let ns: HashSet<i32> = rules.iter().map(|r| r.0).collect();
+        !rules.is_empty()
+            && ns.len() == rules.len()
+            && rules
+                .iter()
+                .all(|r| (1..=2).contains(&r.0) && r.1.0 > 0.0 && r.1.0 <= 1.0)
+            && self.flags(DOMINANCE)
+    }
 }
 
 /// `^[a-z0-9][a-z0-9_-]*$`
@@ -364,12 +430,18 @@ fn valid_column<'a>(col: &Column, col_of: &impl Fn(&str) -> Option<&'a Column>) 
     let names = |name: &Option<String>, ok: fn(Role) -> bool| {
         name.as_deref().and_then(col_of).is_some_and(|c| ok(c.role))
     };
+    let optional = |name: &Option<String>, ok: fn(Role) -> bool| name.is_none() || names(name, ok);
     let check_only: fn(Role) -> bool = |r| r == Role::CheckOnly;
     let supports: fn(Role) -> bool = |r| r.is_count() || r == Role::CheckOnly;
-    let count_fields = col.units.is_some() || col.cell_key.is_some();
-    let statistic_fields =
-        col.support.is_some() || col.min_support.is_some() || col.group.is_some();
-    let plain = !count_fields && !statistic_fields && col.values.is_none();
+    let count_fields = col.units.is_some() || col.cell_key.is_some() || col.persons.is_some();
+    let statistic_fields = col.support.is_some()
+        || col.unit_support.is_some()
+        || col.min_support.is_some()
+        || col.parameters.is_some()
+        || col.cells.is_some()
+        || col.dominance.is_some();
+    let plain =
+        !count_fields && !statistic_fields && col.values.is_none() && col.required.is_none();
     match col.role {
         Role::Dimension => {
             !count_fields
@@ -379,28 +451,42 @@ fn valid_column<'a>(col: &Column, col_of: &impl Fn(&str) -> Option<&'a Column>) 
                     .as_ref()
                     .is_none_or(|values| col.ty == ColumnType::String && distinct(values))
         }
-        // A check-only column is a true count or a cell key.
-        Role::CheckOnly => col.ty == ColumnType::Integer && plain,
-        Role::ReviewFlag => col.ty == ColumnType::String && plain,
+        // A check-only column is a truth, a cell key or a dominance share;
+        // `valid_columns` checks which, and its type.
+        Role::CheckOnly | Role::ReviewFlag => {
+            plain && (col.role == Role::CheckOnly || col.ty == ColumnType::String)
+        }
         Role::Count | Role::PersonCount => {
             col.ty == ColumnType::Integer
-                && (col.units.is_none() || names(&col.units, check_only))
-                && (col.cell_key.is_none() || names(&col.cell_key, check_only))
+                && optional(&col.units, check_only)
+                && optional(&col.cell_key, check_only)
+                && optional(&col.persons, check_only)
                 && (col.units.is_none() || col.units != col.cell_key)
                 && !statistic_fields
                 && col.values.is_none()
+                && col.required.is_none()
         }
         Role::Statistic => {
             names(&col.support, supports)
+                && optional(&col.unit_support, check_only)
+                && optional(&col.parameters, check_only)
                 && col.min_support.is_none_or(|n| n >= 1)
+                && col.dominance.as_ref().is_none_or(|shares| {
+                    shares.len() == 2
+                        && distinct(shares)
+                        && shares
+                            .iter()
+                            .all(|s| col_of(s).is_some_and(|c| check_only(c.role)))
+                })
                 && !count_fields
                 && col.values.is_none()
-                && (col.group.is_none() || names(&col.group, check_only))
+                && col.required.is_none()
         }
     }
 }
 
-fn valid_columns(columns: &[Column]) -> bool {
+fn valid_columns(file: &File) -> bool {
+    let columns = &file.columns;
     let mut names = HashSet::new();
     let unique = columns
         .iter()
@@ -408,24 +494,82 @@ fn valid_columns(columns: &[Column]) -> bool {
     let col_of = |name: &str| columns.iter().find(|c| c.name == name);
     let truths: HashSet<&str> = columns
         .iter()
-        .flat_map(|c| [&c.support, &c.units, &c.group])
+        .flat_map(|c| {
+            [
+                &c.support,
+                &c.unit_support,
+                &c.units,
+                &c.persons,
+                &c.parameters,
+            ]
+        })
         .filter_map(|r| r.as_deref())
+        .chain(file.cells.as_ref().map(|c| c.within.as_str()))
         .collect();
     let keys: HashSet<&str> = columns
         .iter()
         .filter_map(|c| c.cell_key.as_deref())
         .collect();
-    // A check-only column is a truth or a key, never both, and some rule
-    // reads it: otherwise it would be kept in staging for nothing.
-    let check_only_used = |name: &str| truths.contains(name) != keys.contains(name);
+    let shares: HashSet<&str> = columns
+        .iter()
+        .flat_map(|c| c.dominance.iter().flatten())
+        .map(String::as_str)
+        .collect();
+    // A check-only column is exactly one of a truth, a key (both integers) and
+    // a dominance share (a double), so some rule reads it and as one thing.
+    let check_only_used = |col: &Column| {
+        let name = col.name.as_str();
+        let uses = [
+            truths.contains(name),
+            keys.contains(name),
+            shares.contains(name),
+        ];
+        uses.iter().filter(|u| **u).count() == 1
+            && (col.ty == ColumnType::Double) == shares.contains(name)
+            && matches!(col.ty, ColumnType::Integer | ColumnType::Double)
+    };
+    // `within` is a check-only column of the file; a statistic rests on cells
+    // only where the file has them.
+    let within = file
+        .cells
+        .as_ref()
+        .is_none_or(|c| col_of(&c.within).is_some_and(|w| w.role == Role::CheckOnly));
     unique
+        && within
         // At least one column is exported.
         && columns.iter().any(|col| col.role.is_published())
         && columns.iter().filter(|c| c.role == Role::ReviewFlag).count() <= 1
         && columns.iter().all(|col| {
             valid_column(col, &col_of)
-                && (col.role != Role::CheckOnly || check_only_used(&col.name))
+                && (col.role != Role::CheckOnly || check_only_used(col))
+                && (col.cells.is_none() || file.cells.is_some())
         })
+}
+
+/// The support file a file's `cells` names: another file of the schema that
+/// names no cells itself, with a string dimension `cell` and exactly one
+/// count, whose `units` is the cell's truth. Each of its other dimensions that
+/// the naming file has is a dimension there of the same type.
+fn valid_cells(schema: &Schema, file: &File) -> bool {
+    let Some(cells) = &file.cells else {
+        return true;
+    };
+    let Some(support) = schema.files.iter().find(|f| f.name == cells.file) else {
+        return false;
+    };
+    let counts = support.columns.iter().filter(|c| c.role.is_count()).count();
+    let cell = support
+        .column(CELL)
+        .is_some_and(|c| c.role == Role::Dimension && c.ty == ColumnType::String);
+    let shared = support
+        .columns
+        .iter()
+        .filter(|c| c.role == Role::Dimension && c.name != CELL)
+        .all(|d| {
+            file.column(&d.name)
+                .is_none_or(|c| c.role == Role::Dimension && c.ty == d.ty)
+        });
+    support.name != file.name && support.cells.is_none() && counts == 1 && cell && shared
 }
 
 pub(crate) fn load_schema(path: Option<&Path>) -> Result<Schema, Refusal> {
@@ -458,9 +602,9 @@ pub(crate) fn load_schema(path: Option<&Path>) -> Result<Schema, Refusal> {
         && schema.version >= 1
         && !schema.files.is_empty()
         && schema.files.iter().all(|f| {
-            file_names.insert(f.name.as_str()) && is_file_name(&f.name) && valid_columns(&f.columns)
+            file_names.insert(f.name.as_str()) && is_file_name(&f.name) && valid_columns(f)
         });
-    if !ok {
+    if !ok || !schema.files.iter().all(|f| valid_cells(&schema, f)) {
         return Err(invalid());
     }
     Ok(schema)
@@ -495,7 +639,8 @@ pub(crate) fn load_policy(path: Option<&Path>, schema: &Schema) -> Result<Policy
         && policy
             .review_flags
             .as_ref()
-            .is_none_or(|codes| distinct(codes) && codes.iter().all(|c| is_column_name(c)));
+            .is_none_or(|codes| distinct(codes) && codes.iter().all(|c| is_column_name(c)))
+        && policy.dominance.as_ref().is_none_or(|rules| policy.valid_dominance(rules));
     if !ok {
         return Err(invalid());
     }
@@ -503,10 +648,15 @@ pub(crate) fn load_policy(path: Option<&Path>, schema: &Schema) -> Result<Policy
     // A column minimum raises the floor, never restates or lowers it.
     let lowers = columns().any(|c| c.min_support.is_some_and(|n| n <= policy.min_cell_count));
     let unflagged = policy.review_flags.is_none() && columns().any(|c| c.role == Role::ReviewFlag);
+    // The gate's own flags need their rule and their code.
+    let shares = columns().any(|c| c.dominance.is_some()) && policy.dominance.is_none();
+    let panels = columns().any(|c| c.persons.is_some()) && !policy.flags(BALANCED_PANEL);
     if policy.schema.name != schema.name
         || policy.schema.version != schema.version
         || lowers
         || unflagged
+        || shares
+        || panels
     {
         return Err(setup("policy_schema_mismatch", file));
     }

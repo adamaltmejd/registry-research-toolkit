@@ -5,10 +5,14 @@
 //!
 //! - `cell_key_invalid`: a count's key is null beside a non-null truth, non-null
 //!   beside a null truth, outside `0..2^key_bits`, or non-zero on a true 0.
-//! - `truth_invalid`: a negative truth, a group above its support's truth, or a
-//!   truth so large its published count would leave `int64`.
-//! - `design_invalid`: a string outside its dimension's `values`, and the model
+//! - `truth_invalid`: a negative truth, a truth so large its published count
+//!   would leave `int64`, a count's truth beside null persons, estimation rows
+//!   fewer than the persons, or parameters fewer than the rank.
+//! - `design_invalid`: a string outside its dimension's `values`, a null in a
+//!   `required` dimension, dominance shares out of order, and the model
 //!   columns' rules, by name ([`model`](crate::model)).
+//!
+//! The support-cell join's rules are [`cells`](crate::cells)'.
 //! - `review_flag_invalid`: a flag outside the policy's codes.
 //!
 //! Integer rules compare in `i128`, so no sum or difference of two `int64`
@@ -103,37 +107,61 @@ fn truths(found: &mut Found, cand: &Candidate) {
     let mut names: BTreeSet<&str> = BTreeSet::new();
     for col in &cand.spec.columns {
         names.extend(col.units.as_deref());
+        names.extend(col.persons.as_deref());
+        names.extend(col.unit_support.as_deref());
+        names.extend(col.parameters.as_deref());
         if let Some(support) = col.support.as_deref() {
             names.insert(truth_of(cand, support));
         }
-        names.extend(col.group.as_deref());
     }
+    names.extend(cand.spec.cells.as_ref().map(|c| c.within.as_str()));
     for name in names {
         if integers(cand.array(name)).iter().flatten().any(|&v| v < 0) {
             found.add("truth_invalid", name);
         }
     }
-    for col in cand
-        .spec
-        .columns
-        .iter()
-        .filter(|c| c.role == Role::Statistic)
-    {
-        if let (Some(group), Some(support)) = (col.group.as_deref(), col.support.as_deref()) {
-            let k = integers(cand.array(group));
-            let n = integers(cand.array(truth_of(cand, support)));
-            if k.iter()
-                .zip(&n)
-                .any(|(k, n)| matches!((k, n), (Some(k), Some(n)) if k > n))
-            {
-                found.add("truth_invalid", group);
-            }
+    // A count resting on persons counts something of theirs: never without them.
+    for col in cand.spec.columns.iter().filter(|c| c.role.is_count()) {
+        let (Some(units), Some(persons)) = (col.units.as_deref(), col.persons.as_deref()) else {
+            continue;
+        };
+        let x = integers(cand.array(units));
+        let p = integers(cand.array(persons));
+        // Estimation rows hold each of the model's persons at least once.
+        let fewer = col.name == model::N_OBS;
+        let bad = x.iter().zip(&p).any(|(x, p)| match (x, p) {
+            (Some(_), None) => true,
+            (Some(x), Some(p)) => fewer && x < p,
+            _ => false,
+        });
+        if bad {
+            found.add("truth_invalid", units);
+        }
+    }
+    // Every estimated parameter, so never fewer than the published rank.
+    let m = Model::of(cand);
+    if let (Some(rank), Some(parameters)) = (
+        m.integers(model::RANK),
+        cand.spec
+            .column(model::RANK)
+            .and_then(|c| c.parameters.as_deref()),
+    ) {
+        let params = integers(cand.array(parameters));
+        if rank
+            .iter()
+            .zip(&params)
+            .any(|(r, p)| matches!((r, p), (Some(r), Some(p)) if p < r))
+        {
+            found.add("truth_invalid", parameters);
         }
     }
 }
 
 fn design(found: &mut Found, cand: &Candidate) {
     for col in &cand.spec.columns {
+        if col.required == Some(true) && cand.array(&col.name).null_count() > 0 {
+            found.add("design_invalid", &col.name);
+        }
         if let Some(values) = &col.values {
             let outside = strings(cand.array(&col.name))
                 .iter()
@@ -175,7 +203,12 @@ fn design(found: &mut Found, cand: &Candidate) {
         found.add("design_invalid", model::R_SQUARED);
     }
     if let Some(clusters) = m.integers(model::CLUSTERS) {
-        let n = m.truth(model::CLUSTERS);
+        // Bounded by the estimation rows where the file counts them: one-way
+        // clustering by cutoff can have more clusters than persons.
+        let n = m.count(model::N_OBS).map_or_else(
+            || m.truth(model::CLUSTERS),
+            |c| integers(cand.array(c.units.as_deref().expect("units"))),
+        );
         let bad = clusters.iter().zip(&n).any(|(g, n)| match (g, n) {
             (Some(g), Some(n)) => *g < 1 || g > n,
             (Some(g), None) => *g < 1,
@@ -211,6 +244,43 @@ fn design(found: &mut Found, cand: &Candidate) {
     }
 }
 
+/// A row names its second unit exactly when it counts it.
+fn unit(found: &mut Found, cand: &Candidate) {
+    let m = Model::of(cand);
+    let (Some(unit), Some(count)) = (m.strings(model::UNIT), m.count(model::N_UNITS)) else {
+        return;
+    };
+    let truth = integers(cand.array(count.units.as_deref().expect("units")));
+    if unit
+        .iter()
+        .zip(&truth)
+        .any(|(u, t)| u.is_some() != t.is_some())
+    {
+        found.add("design_invalid", model::UNIT);
+    }
+}
+
+/// A statistic's dominance shares: both null or both set, with 0 <= s1 <= s12
+/// <= 1. A NaN is left to the disclosure step (`nan_value`).
+fn shares(found: &mut Found, cand: &Candidate) {
+    for col in &cand.spec.columns {
+        let Some([top_1, top_2]) = col.dominance.as_deref() else {
+            continue;
+        };
+        let s1 = doubles(cand.array(top_1));
+        let s12 = doubles(cand.array(top_2));
+        let bad = s1.iter().zip(&s12).any(|(a, b)| match (a, b) {
+            (None, None) => false,
+            (Some(a), Some(b)) if a.is_nan() || b.is_nan() => false,
+            (Some(a), Some(b)) => !(0.0 <= *a && a <= b && *b <= 1.0),
+            _ => true,
+        });
+        if bad {
+            found.add("design_invalid", top_1);
+        }
+    }
+}
+
 fn review_flags(found: &mut Found, cand: &Candidate, policy: &Policy) {
     let codes = policy.review_flags.as_deref().unwrap_or_default();
     for col in cand
@@ -237,6 +307,8 @@ pub(crate) fn check(candidates: &[Candidate], policy: &Policy) -> Vec<Finding> {
         counts(&mut found, cand, policy);
         truths(&mut found, cand);
         design(&mut found, cand);
+        unit(&mut found, cand);
+        shares(&mut found, cand);
         review_flags(&mut found, cand, policy);
         findings.extend(
             found

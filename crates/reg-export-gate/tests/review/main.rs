@@ -65,6 +65,8 @@ fn sealed(name: &str) -> Sealed {
                 schema.clone(),
                 "--policy".into(),
                 policy.clone(),
+                "--source".into(),
+                "0".repeat(40).into(),
             ])
             .collect();
         if let Some(b) = baseline {
