@@ -94,6 +94,8 @@ fn fetch_saves_every_page_after_a_rate_limit() {
     std::fs::write(&project, fixture["project"].to_string()).expect("the project");
 
     let run = Command::new(env!("CARGO_BIN_EXE_reg-mock"))
+        .env("HOME", &out)
+        .env_remove("XDG_CONFIG_HOME")
         .args(["fetch", "--catalog", &url, "--mode", "order", "--project"])
         .arg(&project)
         .arg("--out")
@@ -215,6 +217,8 @@ fn fetch_sends_access_headers_only_to_the_steward() {
             .arg(&project)
             .arg("--out")
             .arg(&dir)
+            .env("HOME", &dir)
+            .env_remove("XDG_CONFIG_HOME")
             .env_remove("CF_ACCESS_CLIENT_ID")
             .env_remove("CF_ACCESS_CLIENT_SECRET")
             .env_remove("STEWARD_PASSWORD")
@@ -288,6 +292,8 @@ fn fetch_refuses_order_mode_on_a_steward() {
     let project = out.with_extension("project.json");
     std::fs::write(&project, json!({"catalog": "swecov"}).to_string()).expect("the project");
     let run = Command::new(env!("CARGO_BIN_EXE_reg-mock"))
+        .env("HOME", &out)
+        .env_remove("XDG_CONFIG_HOME")
         .args([
             "fetch",
             "--catalog",

@@ -66,7 +66,7 @@ https://<steward-host>/mcp
 Confirm the host is a steward deployment before adding it:
 
 ```bash
-curl -sS https://<steward-host>/api/context
+curl -sSi https://<steward-host>/api/context
 ```
 
 A steward answers JSON whose `data.steward_config.presentation` holds the steward's `id`
@@ -74,28 +74,10 @@ and `name`, and `order_instructions` when the steward has written them (how a re
 hands in an order: follow them when the project's order goes in);
 `data.steward_config.spaces` lists its databases, and `data.reg_meta_version` its
 release. Anything else is not a steward deployment: a `Not found` (the global catalog
-answers that), an HTML page, or a redirect, `401` or `403` (sign-in, below). Tell the user the
+answers that), an HTML page, or a redirect, `401` or `403` (sign-in, "Stewards behind a sign-in" below). Tell the user the
 steward's `name` and release before adding it.
 
-For a steward behind a sign-in, the probe needs the credential in the environment of a
-shell the user starts with it (below); never type the values. The URL comes from
-`STEWARD_HOST`, so the credential goes only to its own host, and the headers go on
-standard input, so the secret is not in curl's argument list. Without that, a bare probe
-that answers `401`, a redirect or `403` already says it is a sign-in steward; go to the
-setup below. With a password:
-
-```bash
-printf 'Authorization: Bearer %s\n' "$STEWARD_PASSWORD" |
-  curl -sS -H @- "https://$STEWARD_HOST/api/context"
-```
-
-With an Access service token:
-
-```bash
-printf 'CF-Access-Client-Id: %s\nCF-Access-Client-Secret: %s\n' \
-  "$CF_ACCESS_CLIENT_ID" "$CF_ACCESS_CLIENT_SECRET" |
-  curl -sS -H @- "https://$STEWARD_HOST/api/context"
-```
+For a steward behind a sign-in the bare probe shows the status line and headers (`-i`) instead of JSON: a `401`, a redirect or `403`. That is enough to know it is a sign-in steward; set up the credential (below), then confirm the steward and its release through the `steward-catalog` tools (`meta.steward`, `meta.catalog_version`). Never type the credential into a command.
 
 ## Adding it to the project
 
@@ -199,19 +181,16 @@ Two things hold it, both set up once by the user, neither in the repository:
    override the file (`mock-data` skill). Tell the user to create the file themselves;
    do not write the secret yourself.
 2. **The agent's own MCP connection.** With the password, the user adds the server once
-   per project folder (each worktree too) from a terminal, which keeps the password in
+   per project folder (each worktree too), from a terminal opened in that folder (`--scope local` binds the server to the current directory), which keeps the password in
    `~/.claude.json`, out of the repository:
 
    ```sh
    claude mcp add --transport http --scope local steward-catalog https://<steward-host>/mcp \
-     --header "Authorization: Bearer <password>"
+     --header 'Authorization: Bearer <password>'
    ```
 
-   This works in the desktop app too. Do not also put a `steward-catalog` entry with an
-   `Authorization` header in `.mcp.json` for it: the header would come from an
-   environment variable the app never loads, the steward answers `401`, and Claude Code
-   then does not try OAuth. With an Access service token, the same command takes
-   `--header "CF-Access-Client-Id: <client id>" --header "CF-Access-Client-Secret: <client secret>"`.
+   This works in the desktop app too. Single quotes keep the shell from expanding a `$` in the password. Do not put a `steward-catalog` entry in `.mcp.json` for a sign-in steward: an entry with a header from an environment variable gets an empty value in the app, which loads no shell profile or `.envrc`, and the steward answers `401`; an entry without one gets `401` too (a password steward offers no OAuth). With an Access service token, the same command takes
+   `--header 'CF-Access-Client-Id: <client id>' --header 'CF-Access-Client-Secret: <client secret>'`.
 
    In Codex, `.codex/config.toml` takes `bearer_token_env_var = "STEWARD_PASSWORD"` with
    a password, and

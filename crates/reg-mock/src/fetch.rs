@@ -122,17 +122,19 @@ impl Credential {
         };
         let path = dir.join("regmeta").join("credentials");
         let shown = path.display();
-        let text = match std::fs::read_to_string(&path) {
-            Ok(text) => text,
+        let mut file = match std::fs::File::open(&path) {
+            Ok(file) => file,
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
             Err(e) => return Err(refuse(format!("cannot read {shown}: {}", e.kind()))),
         };
-        // simplify: the mode is checked on Unix only; add an ACL check if Windows
-        // researchers keep stewards' secrets here.
+        // The mode is checked on the open handle, before a byte is read.
+        // simplify: Unix only; add an ACL check if Windows researchers keep stewards'
+        // secrets here.
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
-            let mode = std::fs::metadata(&path)
+            let mode = file
+                .metadata()
                 .map_err(|e| refuse(format!("cannot read {shown}: {}", e.kind())))?
                 .permissions()
                 .mode();
@@ -143,6 +145,9 @@ impl Credential {
                 )));
             }
         }
+        let mut text = String::new();
+        std::io::Read::read_to_string(&mut file, &mut text)
+            .map_err(|e| refuse(format!("cannot read {shown}: {}", e.kind())))?;
         let hosts: BTreeMap<String, HostCredential> = toml::from_str(&text).map_err(|e| {
             // The parser's message quotes the offending text, which may be a secret.
             let line = e.span().map_or(0, |s| text[..s.start].matches('\n').count() + 1);
@@ -164,6 +169,10 @@ impl Credential {
             Self::PASSWORD => entry.password.clone(),
             Self::HOST => Some(name.clone()),
             _ => None,
+        })
+        .map_err(|mut r| {
+            r.message = format!("in {shown}, table \"{name}\": {}", r.message);
+            r
         })
     }
 
@@ -421,13 +430,13 @@ impl Catalog {
                 "the token was not accepted: check that it is a service token with a policy for this steward and has not expired"
             }
             (Some(Credential::Password(_)), SignIn::Password) => {
-                "the password was not accepted: check STEWARD_PASSWORD with the steward"
+                "the password was not accepted: check STEWARD_PASSWORD, or password in ~/.config/regmeta/credentials, with the steward"
             }
             (Some(_), SignIn::Password) => {
-                "the steward asks for a password, not an Access token: set STEWARD_PASSWORD instead of CF_ACCESS_CLIENT_ID and CF_ACCESS_CLIENT_SECRET"
+                "the steward asks for a password, not an Access token: set STEWARD_PASSWORD (or password in ~/.config/regmeta/credentials) instead of the Access token"
             }
             (Some(_), SignIn::Access) => {
-                "the steward is behind Cloudflare Access, not a password: set CF_ACCESS_CLIENT_ID and CF_ACCESS_CLIENT_SECRET to a service token instead of STEWARD_PASSWORD"
+                "the steward is behind Cloudflare Access, not a password: set CF_ACCESS_CLIENT_ID and CF_ACCESS_CLIENT_SECRET to a service token (or cf_access_client_id and cf_access_client_secret in ~/.config/regmeta/credentials) instead of the password"
             }
             (None, SignIn::Password) => {
                 "the steward asks for a password: set STEWARD_PASSWORD and STEWARD_HOST, or put password under the host's table in ~/.config/regmeta/credentials (the password is sent to no other host)"
