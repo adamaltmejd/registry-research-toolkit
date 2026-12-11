@@ -131,6 +131,11 @@ materialize <- function(dir, files) {
   }
 }
 
+# The source a case runs under unless it gives its own (`source`): a tree hash
+# for the R gate, a commit id for the binary, so 64 hex digits fit both.
+SOURCE <- "5ca1ab1e5ca1ab1e5ca1ab1e5ca1ab1e5ca1ab1e5ca1ab1e5ca1ab1e5ca1ab1e"
+source_of <- function(case) if (is.null(case$source)) SOURCE else case$source
+
 case_path <- function(case_dir, path) {
   if (is.null(path)) NULL else file.path(case_dir, path)
 }
@@ -191,6 +196,7 @@ run_gate <- function(
   output,
   schema,
   policy,
+  source,
   baseline = NULL
 ) {
   if (identical(gate_bin, "R")) {
@@ -201,6 +207,7 @@ run_gate <- function(
           output,
           schema,
           policy,
+          source,
           baseline = baseline$folder,
           baseline_receipt = baseline$receipt
         ))
@@ -209,7 +216,7 @@ run_gate <- function(
       export_gate_refusal = function(e) e$code
     ))
   }
-  args <- c("check", "--staging", staging, "--output", output)
+  args <- c("check", "--staging", staging, "--output", output, "--source", source)
   if (!is.null(schema)) {
     args <- c(args, "--schema", schema)
   }
@@ -248,7 +255,8 @@ make_baseline <- function(gate_bin, root, case_dir, spec, schema, policy) {
     staging,
     folder,
     own(spec$schema, schema),
-    own(spec$policy, policy)
+    own(spec$policy, policy),
+    SOURCE
   ))
   stopifnot(identical(code, "pass"))
   receipt <- unname(tools::sha256sum(file.path(folder, "receipt.json")))
@@ -277,7 +285,7 @@ run_case <- function(name, gate_bin = "R") {
   }
   staged <- file_hashes(staging)
   code <- suppressWarnings(
-    run_gate(gate_bin, staging, output, schema, policy, baseline)
+    run_gate(gate_bin, staging, output, schema, policy, source_of(case), baseline)
   )
   report_path <- file.path(root, ".diagnostics", "export_gate_report.json")
   review_path <- file.path(root, ".diagnostics", "export_gate_review.json")
@@ -351,7 +359,7 @@ expect_review <- function(run, gate_bin, declared) {
   }
   golden <- list(
     format = "reg-export-gate/review",
-    format_version = 2L,
+    format_version = 3L,
     gate = list(
       implementation = if (gate_bin == "R") "R" else "rust",
       version = gate$EXPORT_GATE_VERSION
@@ -456,7 +464,12 @@ expect_case <- function(name, gate_bin = "R") {
   receipt <- jsonlite::read_json(receipt_path)
   expect_identical(
     names(receipt),
-    c("format", "format_version", "gate", "schema", "policy", "files")
+    c("format", "format_version", "gate", "schema", "policy", "source", "files")
+  )
+  # The source the gate was given: MONA's tree hash, the runner's commit.
+  expect_identical(
+    receipt$source,
+    if (gate_bin == "R") list(tree = source_of(run$case)) else list(commit = source_of(run$case))
   )
   # The R gate's version is the binary version it imitates.
   expect_identical(receipt$gate$version, gate$EXPORT_GATE_VERSION)
@@ -474,7 +487,7 @@ expect_case <- function(name, gate_bin = "R") {
     unname(tools::sha256sum(file.path(run$output, declared)))
   )
   # Its suppressions are the case's `expect.suppressed` (none where absent).
-  expect_identical(receipt$format_version, 2L)
+  expect_identical(receipt$format_version, 3L)
   for (f in receipt$files) {
     want <- run$case$expect$suppressed[[f$name]]
     expect_identical(f$suppressed, if (is.null(want)) list() else want, label = f$name)
