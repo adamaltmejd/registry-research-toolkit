@@ -1321,6 +1321,13 @@ largest together, s12. So:
   non-negative variable, which is the pipeline's declaration: the gate cannot tell a
   magnitude from a mean of a score, as it cannot check a key sum, and the reviewer sees
   the template's step.
+- **Non-negative magnitudes only** (COS, 2026-12-11). Both rules are defined for
+  non-negative variables ([S] sections 5.2 and 5.3). For a variable that can be
+  negative (net capital income, a change, profits and losses), a share of the total is
+  meaningless: the total can be near zero or below the largest contribution. There the
+  pipeline supplies no shares, both stay null, and the gate never flags `dominance`. A
+  magnitude of such a variable over a few dominant units is the reviewer's check, as
+  every magnitude was in version 3; the pipeline may set `dominance` itself.
 - The policy's `dominance` holds the (n, k) pairs, `[[1, 0.5], [2, 0.7]]`: [S]'s pair
   for a market with a dominant firm (section 5.3, p. 45; maintainer, 2026-12-11). The
   gate flags a row where s1 ≥ 0.5 or s12 ≥ 0.7: [S]'s definition is inclusive
@@ -1403,7 +1410,10 @@ What changes:
   `obs_key`, `n_obs` and `params_true`; `first_stage_f` on its own term rows; `k_true`,
   `k_key`, `n_group` and the `control_with*`/`control_without*` columns gone; `unit`,
   `units_true`, `units_key` and `n_units` in the three descriptive files; the dominance
-  shares; `required` on `term` and `cell`. The policy gains `dominance`, and its
+  shares (`top_1_share`, `top_2_share`: check-only doubles, described as the largest and
+  two largest protected units' shares of a non-negative magnitude's total, null for any
+  other statistic, a variable that can be negative included); `required` on `term` and
+  `cell`. The policy gains `dominance`, and its
   `review_flags` gain `balanced_panel`.
 - **Both gates, together** (Rust reference and `export_gate.R`, to 0.10.0, since every
   MONA project needs the change): the cells join and its structure rules,
