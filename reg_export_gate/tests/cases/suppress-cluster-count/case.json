@@ -1,6 +1,6 @@
 {
-  "gate_min": "0.9.0",
-  "description": "A cluster count is published exactly, so it is suppressed below the floor (9 clusters) and unless it lies at least 2D (10) below the published N, read from the N the gate wrote, not the truth: on 41 true persons published as 40, 31 clusters are suppressed and 30 published. Whenever a cluster count is suppressed, the row's supplied p-value and interval go with it, since a wild-cluster figure's resolution would show the count; the estimate and standard error stay.",
+  "gate_min": "0.10.0",
+  "description": "A cluster count is published exactly, so it is suppressed below the floor (9 clusters) and unless it lies at least 2D (10) below the published N, read from the N the gate wrote, not the truth: on 41 true persons published as 40, 31 clusters are suppressed and 30 published. Whenever a cluster count is suppressed, the row's supplied p-value and interval go with it, since a wild-cluster figure's resolution would show the count; the estimate and standard error stay. One-way clustering by cutoff can have more clusters than persons: 60 clusters on 41 persons and 120 estimation rows are valid (bounded by the rows, not the persons) and suppressed by the 2D rule, never published above the persons.",
   "schema": "../../../schemas/aggregates.schema.json",
   "policy": "../../../schemas/aggregates-min10.policy.json",
   "candidate": {
@@ -32,12 +32,27 @@
           "values": []
         },
         {
+          "name": "unit",
+          "type": "string",
+          "values": []
+        },
+        {
           "name": "n_true",
           "type": "int64",
           "values": []
         },
         {
           "name": "n_key",
+          "type": "int64",
+          "values": []
+        },
+        {
+          "name": "units_true",
+          "type": "int64",
+          "values": []
+        },
+        {
+          "name": "units_key",
           "type": "int64",
           "values": []
         },
@@ -76,6 +91,11 @@
           "values": []
         },
         {
+          "name": "unit",
+          "type": "string",
+          "values": []
+        },
+        {
           "name": "statistic",
           "type": "string",
           "values": []
@@ -88,6 +108,26 @@
         {
           "name": "n_key",
           "type": "int64",
+          "values": []
+        },
+        {
+          "name": "units_true",
+          "type": "int64",
+          "values": []
+        },
+        {
+          "name": "units_key",
+          "type": "int64",
+          "values": []
+        },
+        {
+          "name": "top_1_share",
+          "type": "double",
+          "values": []
+        },
+        {
+          "name": "top_2_share",
+          "type": "double",
           "values": []
         },
         {
@@ -130,6 +170,11 @@
           "values": []
         },
         {
+          "name": "unit",
+          "type": "string",
+          "values": []
+        },
+        {
           "name": "variable",
           "type": "string",
           "values": []
@@ -141,6 +186,16 @@
         },
         {
           "name": "n_key",
+          "type": "int64",
+          "values": []
+        },
+        {
+          "name": "units_true",
+          "type": "int64",
+          "values": []
+        },
+        {
+          "name": "units_key",
           "type": "int64",
           "values": []
         },
@@ -184,6 +239,7 @@
           "values": [
             "table_1",
             "table_1",
+            "table_1",
             "table_1"
           ]
         },
@@ -193,13 +249,15 @@
           "values": [
             "ols_g9",
             "ols_g31",
-            "ols_g30"
+            "ols_g30",
+            "ols_g60_cutoffs"
           ]
         },
         {
           "name": "outcome",
           "type": "string",
           "values": [
+            "income",
             "income",
             "income",
             "income"
@@ -211,6 +269,7 @@
           "values": [
             null,
             null,
+            null,
             null
           ]
         },
@@ -218,6 +277,7 @@
           "name": "group_2",
           "type": "string",
           "values": [
+            null,
             null,
             null,
             null
@@ -229,6 +289,7 @@
           "values": [
             null,
             null,
+            null,
             null
           ]
         },
@@ -236,6 +297,7 @@
           "name": "term",
           "type": "string",
           "values": [
+            "treated",
             "treated",
             "treated",
             "treated"
@@ -247,6 +309,7 @@
           "values": [
             "resampling",
             "normal",
+            "normal",
             "normal"
           ]
         },
@@ -255,6 +318,7 @@
           "type": "int64",
           "values": [
             40,
+            41,
             41,
             41
           ]
@@ -265,25 +329,38 @@
           "values": [
             33554432,
             28849671,
+            28849671,
             28849671
           ]
         },
         {
-          "name": "k_true",
+          "name": "obs_true",
           "type": "int64",
           "values": [
-            20,
-            20,
-            20
+            40,
+            41,
+            41,
+            120
           ]
         },
         {
-          "name": "k_key",
+          "name": "obs_key",
           "type": "int64",
           "values": [
             33554432,
-            33554432,
-            33554432
+            28849671,
+            28849671,
+            28849671
+          ]
+        },
+        {
+          "name": "params_true",
+          "type": "int64",
+          "values": [
+            2,
+            2,
+            2,
+            2
           ]
         },
         {
@@ -291,41 +368,6 @@
           "type": "int64",
           "values": [
             null,
-            null,
-            null
-          ]
-        },
-        {
-          "name": "control_with_true",
-          "type": "int64",
-          "values": [
-            null,
-            null,
-            null
-          ]
-        },
-        {
-          "name": "control_with_key",
-          "type": "int64",
-          "values": [
-            null,
-            null,
-            null
-          ]
-        },
-        {
-          "name": "control_without_true",
-          "type": "int64",
-          "values": [
-            null,
-            null,
-            null
-          ]
-        },
-        {
-          "name": "control_without_key",
-          "type": "int64",
-          "values": [
             null,
             null,
             null
@@ -337,6 +379,7 @@
           "values": [
             null,
             null,
+            null,
             null
           ]
         },
@@ -344,6 +387,7 @@
           "name": "rank",
           "type": "int64",
           "values": [
+            2,
             2,
             2,
             2
@@ -355,13 +399,15 @@
           "values": [
             9,
             31,
-            30
+            30,
+            60
           ]
         },
         {
           "name": "estimate",
           "type": "double",
           "values": [
+            0.5,
             0.5,
             0.5,
             0.5
@@ -373,6 +419,7 @@
           "values": [
             0.25,
             0.25,
+            0.25,
             0.25
           ]
         },
@@ -381,6 +428,7 @@
           "type": "double",
           "values": [
             0.04,
+            null,
             null,
             null
           ]
@@ -391,6 +439,7 @@
           "values": [
             0.1,
             0.01,
+            0.01,
             0.01
           ]
         },
@@ -400,13 +449,25 @@
           "values": [
             0.9,
             0.99,
+            0.99,
             0.99
+          ]
+        },
+        {
+          "name": "first_stage_f",
+          "type": "double",
+          "values": [
+            null,
+            null,
+            null,
+            null
           ]
         },
         {
           "name": "control_mean",
           "type": "double",
           "values": [
+            null,
             null,
             null,
             null
@@ -457,7 +518,17 @@
           "values": []
         },
         {
-          "name": "k_true",
+          "name": "obs_true",
+          "type": "int64",
+          "values": []
+        },
+        {
+          "name": "obs_key",
+          "type": "int64",
+          "values": []
+        },
+        {
+          "name": "params_true",
           "type": "int64",
           "values": []
         },
@@ -478,11 +549,6 @@
         },
         {
           "name": "r_squared",
-          "type": "double",
-          "values": []
-        },
-        {
-          "name": "first_stage_f",
           "type": "double",
           "values": []
         },
@@ -551,6 +617,150 @@
           "values": []
         }
       ]
+    },
+    "support.parquet": {
+      "columns": [
+        {
+          "name": "table",
+          "type": "string",
+          "values": [
+            "table_1",
+            "table_1",
+            "table_1",
+            "table_1",
+            "table_1",
+            "table_1",
+            "table_1",
+            "table_1"
+          ]
+        },
+        {
+          "name": "model",
+          "type": "string",
+          "values": [
+            "ols_g9",
+            "ols_g9",
+            "ols_g31",
+            "ols_g31",
+            "ols_g30",
+            "ols_g30",
+            "ols_g60_cutoffs",
+            "ols_g60_cutoffs"
+          ]
+        },
+        {
+          "name": "outcome",
+          "type": "string",
+          "values": [
+            "income",
+            "income",
+            "income",
+            "income",
+            "income",
+            "income",
+            "income",
+            "income"
+          ]
+        },
+        {
+          "name": "group_1",
+          "type": "string",
+          "values": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "name": "group_2",
+          "type": "string",
+          "values": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "name": "group_3",
+          "type": "string",
+          "values": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "name": "term",
+          "type": "string",
+          "values": [
+            "treated",
+            "treated",
+            "treated",
+            "treated",
+            "treated",
+            "treated",
+            "treated",
+            "treated"
+          ]
+        },
+        {
+          "name": "cell",
+          "type": "string",
+          "values": [
+            "group",
+            "rest",
+            "group",
+            "rest",
+            "group",
+            "rest",
+            "group",
+            "rest"
+          ]
+        },
+        {
+          "name": "cell_true",
+          "type": "int64",
+          "values": [
+            20,
+            20,
+            20,
+            21,
+            20,
+            21,
+            20,
+            21
+          ]
+        },
+        {
+          "name": "cell_key",
+          "type": "int64",
+          "values": [
+            33554432,
+            33554432,
+            33554432,
+            33554432,
+            33554432,
+            33554432,
+            33554432,
+            33554432
+          ]
+        }
+      ]
     }
   },
   "expect": {
@@ -560,14 +770,17 @@
         "n_persons": [
           40,
           40,
+          40,
           40
         ],
         "clusters": [
           null,
           null,
-          30
+          30,
+          null
         ],
         "estimate": [
+          0.5,
           0.5,
           0.5,
           0.5
@@ -575,17 +788,26 @@
         "p_value": [
           null,
           null,
+          null,
           null
         ],
         "ci_lower": [
           null,
           null,
-          0.01
+          0.01,
+          null
         ],
         "ci_upper": [
           null,
           null,
-          0.99
+          0.99,
+          null
+        ],
+        "n_obs": [
+          40,
+          40,
+          40,
+          119
         ]
       }
     },
@@ -596,7 +818,8 @@
           "rule": "cluster_count_too_small",
           "rows": [
             1,
-            2
+            2,
+            4
           ]
         },
         {
@@ -611,7 +834,8 @@
           "rule": "cluster_count_too_small",
           "rows": [
             1,
-            2
+            2,
+            4
           ]
         },
         {
@@ -619,7 +843,8 @@
           "rule": "cluster_count_too_small",
           "rows": [
             1,
-            2
+            2,
+            4
           ]
         }
       ]

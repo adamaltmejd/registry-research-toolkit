@@ -167,12 +167,14 @@ impl Pass<'_> {
                     let noise = policy.cell_key.noise(t, k.unwrap_or(0));
                     t.checked_add(noise).expect("held within int64")
                 }));
-                // Floored on its own truth and on the persons it counts for.
+                // Floored on its own truth and on the persons it counts for; a
+                // null count is the pipeline's, not the gate's.
                 let on_persons = persons.as_ref().and_then(|p| p[row]);
-                if [*t, on_persons]
-                    .iter()
-                    .flatten()
-                    .any(|x| self.small(i128::from(*x)))
+                if t.is_some()
+                    && [*t, on_persons]
+                        .iter()
+                        .flatten()
+                        .any(|x| self.small(i128::from(*x)))
                 {
                     self.suppress(&col.name, row, "count_units_too_small");
                 }

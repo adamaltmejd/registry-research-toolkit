@@ -1,6 +1,6 @@
 {
-  "gate_min": "0.9.0",
-  "description": "A cell key must be possible evidence: a null key beside a truth (counts), a non-zero key on a true 0, the sum of no keys (statistics), a key beside a null truth (quantiles), and a key of 2^26, outside 0 to 2^26 - 1 (coefficients' k_key), each refuse as structure, located by the key column.",
+  "gate_min": "0.10.0",
+  "description": "A cell key must be possible evidence: a null key beside a truth (counts), a non-zero key on a true 0, the sum of no keys (statistics), a key beside a null truth (quantiles), and a key of 2^26, outside 0 to 2^26 - 1 (a support cell's key), each refuse as structure, located by the key column.",
   "schema": "../../../schemas/aggregates.schema.json",
   "policy": "../../../schemas/aggregates-min10.policy.json",
   "candidate": {
@@ -47,6 +47,14 @@
           ]
         },
         {
+          "name": "unit",
+          "type": "string",
+          "values": [
+            null,
+            null
+          ]
+        },
+        {
           "name": "n_true",
           "type": "int64",
           "values": [
@@ -60,6 +68,22 @@
           "values": [
             null,
             33554432
+          ]
+        },
+        {
+          "name": "units_true",
+          "type": "int64",
+          "values": [
+            null,
+            null
+          ]
+        },
+        {
+          "name": "units_key",
+          "type": "int64",
+          "values": [
+            null,
+            null
           ]
         },
         {
@@ -115,6 +139,14 @@
           ]
         },
         {
+          "name": "unit",
+          "type": "string",
+          "values": [
+            null,
+            null
+          ]
+        },
+        {
           "name": "statistic",
           "type": "string",
           "values": [
@@ -136,6 +168,38 @@
           "values": [
             1,
             33554432
+          ]
+        },
+        {
+          "name": "units_true",
+          "type": "int64",
+          "values": [
+            null,
+            null
+          ]
+        },
+        {
+          "name": "units_key",
+          "type": "int64",
+          "values": [
+            null,
+            null
+          ]
+        },
+        {
+          "name": "top_1_share",
+          "type": "double",
+          "values": [
+            null,
+            null
+          ]
+        },
+        {
+          "name": "top_2_share",
+          "type": "double",
+          "values": [
+            null,
+            null
           ]
         },
         {
@@ -199,6 +263,14 @@
           ]
         },
         {
+          "name": "unit",
+          "type": "string",
+          "values": [
+            null,
+            null
+          ]
+        },
+        {
           "name": "variable",
           "type": "string",
           "values": [
@@ -220,6 +292,22 @@
           "values": [
             33554432,
             33554432
+          ]
+        },
+        {
+          "name": "units_true",
+          "type": "int64",
+          "values": [
+            null,
+            null
+          ]
+        },
+        {
+          "name": "units_key",
+          "type": "int64",
+          "values": [
+            null,
+            null
           ]
         },
         {
@@ -345,49 +433,28 @@
           ]
         },
         {
-          "name": "k_true",
+          "name": "obs_true",
           "type": "int64",
           "values": [
             12
           ]
         },
         {
-          "name": "k_key",
+          "name": "obs_key",
           "type": "int64",
           "values": [
-            67108864
+            33554432
+          ]
+        },
+        {
+          "name": "params_true",
+          "type": "int64",
+          "values": [
+            1
           ]
         },
         {
           "name": "control_n_true",
-          "type": "int64",
-          "values": [
-            null
-          ]
-        },
-        {
-          "name": "control_with_true",
-          "type": "int64",
-          "values": [
-            null
-          ]
-        },
-        {
-          "name": "control_with_key",
-          "type": "int64",
-          "values": [
-            null
-          ]
-        },
-        {
-          "name": "control_without_true",
-          "type": "int64",
-          "values": [
-            null
-          ]
-        },
-        {
-          "name": "control_without_key",
           "type": "int64",
           "values": [
             null
@@ -450,6 +517,13 @@
           ]
         },
         {
+          "name": "first_stage_f",
+          "type": "double",
+          "values": [
+            null
+          ]
+        },
+        {
           "name": "control_mean",
           "type": "double",
           "values": [
@@ -501,7 +575,17 @@
           "values": []
         },
         {
-          "name": "k_true",
+          "name": "obs_true",
+          "type": "int64",
+          "values": []
+        },
+        {
+          "name": "obs_key",
+          "type": "int64",
+          "values": []
+        },
+        {
+          "name": "params_true",
           "type": "int64",
           "values": []
         },
@@ -522,11 +606,6 @@
         },
         {
           "name": "r_squared",
-          "type": "double",
-          "values": []
-        },
-        {
-          "name": "first_stage_f",
           "type": "double",
           "values": []
         },
@@ -595,6 +674,80 @@
           "values": []
         }
       ]
+    },
+    "support.parquet": {
+      "columns": [
+        {
+          "name": "table",
+          "type": "string",
+          "values": [
+            "table_1"
+          ]
+        },
+        {
+          "name": "model",
+          "type": "string",
+          "values": [
+            "model_a"
+          ]
+        },
+        {
+          "name": "outcome",
+          "type": "string",
+          "values": [
+            null
+          ]
+        },
+        {
+          "name": "group_1",
+          "type": "string",
+          "values": [
+            null
+          ]
+        },
+        {
+          "name": "group_2",
+          "type": "string",
+          "values": [
+            null
+          ]
+        },
+        {
+          "name": "group_3",
+          "type": "string",
+          "values": [
+            null
+          ]
+        },
+        {
+          "name": "term",
+          "type": "string",
+          "values": [
+            "term_x"
+          ]
+        },
+        {
+          "name": "cell",
+          "type": "string",
+          "values": [
+            "all"
+          ]
+        },
+        {
+          "name": "cell_true",
+          "type": "int64",
+          "values": [
+            12
+          ]
+        },
+        {
+          "name": "cell_key",
+          "type": "int64",
+          "values": [
+            67108864
+          ]
+        }
+      ]
     }
   },
   "expect": {
@@ -617,8 +770,8 @@
         "rule": "cell_key_invalid"
       },
       {
-        "file": "coefficients.parquet",
-        "column": "k_key",
+        "file": "support.parquet",
+        "column": "cell_key",
         "rule": "cell_key_invalid"
       }
     ]
