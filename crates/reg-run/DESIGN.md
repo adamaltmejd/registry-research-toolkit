@@ -388,10 +388,12 @@ host, into a new gate folder per run that the runner owns and the job never sees
 
 ```text
 reg-export-gate check --staging <run staging> --output <run gate folder>/export
-  --schema <server schema> --policy <server policy>
+  --schema <server schema> --policy <server policy> --source <run commit>
 ```
 
-The gate writes `export/` and, beside it, `.diagnostics/` (report and review), so the
+`--source` is the full commit the runner checked out and the human approved to start,
+which the gate records in the receipt (from gate 0.10.0); the job cannot change it. The
+gate writes `export/` and, beside it, `.diagnostics/` (report and review), so the
 whole gate folder is the run's and concurrent runs never share one.
 
 From gate 0.9.0 the check rewrites, not only checks: it writes every published count
@@ -490,10 +492,10 @@ app in `reg_webapp/frontend` built at release and embedded, after it).
 - **Suppressions are marked.** The render gives each file's count of suppressed cells
   and each row's suppressed columns and rules, from the sealed receipt; the page marks
   those cells, so the reviewer tells the gate's nulls from the pipeline's.
-- **Review flags.** A rendered row may carry one `flag`, a closed code the pipeline set
-  (`small_group`, `nested_sample`, `sensitive_outcome`, `few_clusters`,
-  `discrete_outcome`, `dominance`: the list the gate note proposes for the default
-  policy). The page shows a warning pill on a flagged row, a stronger one when a flagged
+- **Review flags.** A rendered row may carry `flags`, a list of closed codes: the
+  pipeline's (`small_group`, `nested_sample`, `sensitive_outcome`, `few_clusters`,
+  `discrete_outcome`, `dominance`), then the gate's own (`dominance`, `balanced_panel`;
+  gate 0.10.0). The page shows a warning pill per code on a flagged row, a stronger one when a flagged
   row is `changed` or `new` against the baseline, and a "flagged only" filter. A removed
   row has no flag: flags are the current export's.
 - **It never shows** staging, true figures or cell keys. Those, and the raw logs, are
@@ -671,7 +673,10 @@ rename; the lock and the temporary file live in that folder, which a project's
   cache folders, and the mock keys in `.regmeta/keys/`;
 - then the gate: `reg-export-gate` from `PATH`, with the project's pinned copies of the
   schema and policy at `src/<name>.schema.json` and `src/<name>.policy.json` (the names
-  `[gate]` gives), each checked against `[gate]` as the server checks its own files;
+  `[gate]` gives), each checked against `[gate]` as the server checks its own files,
+  and `HEAD` as its source: the copy may hold uncommitted files, so a mock run's
+  receipt names the commit the work stands on, not exactly its files (it is never
+  released), and a project with no commit yet cannot start;
 - it prints the status the server would give as its last stdout line and exits 0 for
   `awaiting_review`, 10 for any other status, 2 when it cannot start; the job's and the
   gate's output show on the terminal (it is mock), and the gate folder is kept in the

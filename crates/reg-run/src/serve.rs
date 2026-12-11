@@ -749,7 +749,7 @@ fn render_file(file: &serde_json::Value, flagged_only: bool) -> String {
     for (value, rows) in &tables {
         let count = |status: &str| rows.iter().filter(|r| r["status"] == status).count();
         let (changed, new, removed) = (count("changed"), count("new"), count("removed"));
-        let flagged = rows.iter().filter(|r| !r["flag"].is_null()).count();
+        let flagged = rows.iter().filter(|r| !r["flags"].is_null()).count();
         if flagged_only && flagged == 0 {
             continue;
         }
@@ -781,7 +781,7 @@ fn render_file(file: &serde_json::Value, flagged_only: bool) -> String {
              {flagged} flagged, {suppressed} suppressed</summary>\n<table>\n{head}"
         );
         for row in rows {
-            if flagged_only && row["flag"].is_null() {
+            if flagged_only && row["flags"].is_null() {
                 continue;
             }
             html.push_str(&render_row(row, columns));
@@ -795,13 +795,20 @@ fn render_file(file: &serde_json::Value, flagged_only: bool) -> String {
 fn render_row(row: &serde_json::Value, columns: &[serde_json::Value]) -> String {
     let empty = Vec::new();
     let status = row["status"].as_str().unwrap_or_default();
-    let flag = match row["flag"].as_str() {
-        None => String::new(),
-        Some(code) if matches!(status, "changed" | "new") => {
-            format!("<strong class=\"flag strong\">{}</strong>", escape(code))
-        }
-        Some(code) => format!("<span class=\"flag\">{}</span>", escape(code)),
-    };
+    // A row's flags, the pipeline's then the gate's, one pill each.
+    let flag: String = row["flags"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(serde_json::Value::as_str)
+        .map(|code| {
+            if matches!(status, "changed" | "new") {
+                format!("<strong class=\"flag strong\">{}</strong>", escape(code))
+            } else {
+                format!("<span class=\"flag\">{}</span>", escape(code))
+            }
+        })
+        .collect();
     let mut html = format!(
         "<tr class=\"{}\"><td>{}</td><td>{flag}</td>",
         escape(status),

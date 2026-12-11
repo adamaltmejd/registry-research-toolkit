@@ -33,6 +33,7 @@ const MOCK_KEYS: &str = ".regmeta/keys/cell_keys.csv";
 /// What to fix before a mock run can start.
 pub fn run(job: &str) -> Result<Status, String> {
     let root = toplevel()?;
+    let source = head(&root)?;
     if !root.join(MOCK_DATA).is_dir() {
         return Err(format!(
             "no mock data in {MOCK_DATA}/: make it first (the mock-data skill, reg-mock)"
@@ -81,6 +82,7 @@ pub fn run(job: &str) -> Result<Status, String> {
         gate: &gate,
         schema: &schema,
         policy: &policy,
+        source: &source,
         library: runner.environment.as_ref().map(|e| e.library.as_str()),
     };
     let status = steps(&files, spec, &cancel_on_signal()).unwrap_or_else(|e| {
@@ -113,6 +115,8 @@ struct Files<'a> {
     gate: &'a Path,
     schema: &'a Path,
     policy: &'a Path,
+    /// The commit `HEAD` names, the gate's source.
+    source: &'a str,
     /// The project's library path (`runner.toml`'s `[environment] library`).
     library: Option<&'a str>,
 }
@@ -179,6 +183,7 @@ fn steps(f: &Files<'_>, job: &Job, cancel: &Arc<AtomicBool>) -> io::Result<Statu
             output: &gate_dir.join("export"),
             schema: f.schema,
             policy: f.policy,
+            source: f.source,
         })?,
         cwd: f.scratch.to_owned(),
         base_env: BaseEnv::Caller,
@@ -195,6 +200,24 @@ fn steps(f: &Files<'_>, job: &Job, cancel: &Arc<AtomicBool>) -> io::Result<Statu
 }
 
 /// The root of the git repository around the working directory.
+/// The commit `HEAD` names: a mock run's source in its receipt. The copy the
+/// job runs on may hold uncommitted files, so it names the commit the work
+/// stands on, not exactly the files (a local receipt is never released).
+fn head(root: &Path) -> Result<String, String> {
+    let out = Command::new("git")
+        .arg("-C")
+        .arg(root)
+        .args(["rev-parse", "--verify", "--quiet", "HEAD^{commit}"])
+        .stderr(Stdio::null())
+        .output()
+        .map_err(|e| format!("git: {e}"))?;
+    let text = String::from_utf8(out.stdout).unwrap_or_default();
+    match text.trim() {
+        id if out.status.success() && !id.is_empty() => Ok(id.to_owned()),
+        _ => Err("no commit yet: commit the project first".to_owned()),
+    }
+}
+
 pub(crate) fn toplevel() -> Result<PathBuf, String> {
     let out = Command::new("git")
         .args(["rev-parse", "--show-toplevel"])

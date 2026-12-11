@@ -1445,6 +1445,10 @@ impl Engine {
         {
             return Self::fail(run, "the gate binary", &"not the pinned one");
         }
+        // A run that started resolved its commit; the gate records it.
+        let Some(commit) = run.commit.clone() else {
+            return Self::fail(run, "the run's commit", &"unknown");
+        };
         run.gate_attempts += 1;
         let dir = self.store.run_dir(run.id);
         let gate_dir = dir.join(format!("gate-{}", run.gate_attempts));
@@ -1458,6 +1462,7 @@ impl Engine {
                     output: &gate_dir.join("export"),
                     schema: &dir.join("pins/schema.json"),
                     policy: &dir.join("pins/policy.json"),
+                    source: &commit,
                 })?,
                 cwd: gate_dir.clone(),
                 base_env: BaseEnv::Empty,
