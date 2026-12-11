@@ -128,10 +128,13 @@ fn an_unreviewed_export_expires() {
 /// corpus's passing export) is reviewed in full, with the pipeline's review flags
 /// as pills. Once it is approved, a second run on another branch (the corpus's
 /// `suppress-group-cell-too-small` export) is compared with it, with the gate's
-/// suppressions marked and the approval naming its own receipt. A sealed
-/// gate-time review changed after sealing gives a fixed error and no approval.
-/// Fails if the page loses the flags, the suppressions or the baseline, or offers
-/// an approval on a review that is not the sealed one.
+/// suppressions marked and the approval naming its own receipt (main's approval
+/// is its baseline: the branch has none). Once that is approved too, a third run on
+/// main still compares with main's approval, not the newer one on the branch. A
+/// sealed gate-time review changed after sealing gives a fixed error and no
+/// approval. Fails if the page loses the flags, the suppressions or the baseline,
+/// if the baseline is taken from another branch than the run's or main, or if it
+/// offers an approval on a review that is not the sealed one.
 #[test]
 fn the_review_page_shows_flags_suppressions_and_the_baseline() {
     let server = Server::start();
@@ -194,14 +197,28 @@ fn the_review_page_shows_flags_suppressions_and_the_baseline() {
     ] {
         assert!(shown.contains(want), "no {want:?} in\n{shown}");
     }
-    let review = server.run_dir(second).join("gate-review.json");
+    // With the branch's export approved, the newest approval, a third run on main
+    // still compares with main's own.
+    let approve = format!("receipt={}", receipt(second));
+    let path = format!("/runs/{second}/approve");
+    assert_eq!(
+        server.request("POST", &path, &[&auth, form], &approve).0,
+        204
+    );
+    let third = server.submit("p", "main").1["id"].as_u64().unwrap();
+    assert_eq!(server.settle(third).last().unwrap(), "awaiting_review");
+    let shown = page(third);
+    let baseline = |id: u64| format!("receipt <code>{}</code>", receipt(id));
+    assert!(shown.contains(&baseline(first)), "{shown}");
+    assert!(!shown.contains(&baseline(second)), "{shown}");
+    let review = server.run_dir(third).join("gate-review.json");
     Command::new("chmod")
         .arg("u+w")
         .arg(&review)
         .status()
         .unwrap();
     fs::write(&review, b"{}").unwrap();
-    let refused = page(second);
+    let refused = page(third);
     assert!(refused.contains("review_not_sealed"), "{refused}");
     assert!(
         !refused.contains("/approve"),

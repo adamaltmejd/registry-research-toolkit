@@ -131,10 +131,16 @@ pub struct Run {
     pub note: Option<String>,
     /// Whether retention has removed the run's working folders.
     pub swept: bool,
-    /// The cell-key epoch the job reported using (`epoch` beside `$REGMETA_KEYS`).
+    /// The cell-key epoch the job reported using (`epoch` beside `$RRT_KEYS`).
     pub key_epoch: Option<String>,
     /// The library variable and path the job gets, fixed when the run starts.
     pub library: Option<(String, String)>,
+    /// The built environment the run uses (its key), fixed when the run starts:
+    /// retention keeps it while the run keeps its folders.
+    pub env: Option<String>,
+    /// The job's data folder (`$RRT_DATA`), fixed when the run starts: a reload
+    /// while `validate` runs cannot move it.
+    pub data: Option<String>,
     /// The cache the job uses (`runner.toml`'s `cache`, else the job's name), fixed
     /// when the run starts.
     pub cache: Option<String>,
@@ -239,7 +245,7 @@ impl Store {
             .join(name)
     }
 
-    /// The project's cell-key file, `$REGMETA_KEYS`, in the template's layout
+    /// The project's cell-key file, `$RRT_KEYS`, in the template's layout
     /// (DESIGN.md, "Cell keys").
     #[must_use]
     pub fn keys(&self, project: &str) -> PathBuf {
@@ -411,6 +417,9 @@ impl Store {
         fs::read_dir(self.root.join("envs"))
             .ok()?
             .flatten()
+            // Not one being built (`.<key>.tmp-<pid>`) or set aside for removal
+            // (`.<key>.gone`): both still hold a record.
+            .filter(|e| !e.file_name().as_encoded_bytes().starts_with(b"."))
             .filter_map(|e| fs::read(e.path().join(ENV_RECORD)).ok())
             .filter_map(|b| serde_json::from_slice::<EnvRecord>(&b).ok())
             .filter(|r| r.project == project)

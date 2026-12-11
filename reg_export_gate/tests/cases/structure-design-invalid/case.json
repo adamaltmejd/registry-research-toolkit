@@ -2,7 +2,7 @@
   "gate_min": "0.9.0",
   "description": "Impossible design figures refuse as structure (design_invalid), one per row: a rank of 0, 41 clusters among 40 true persons, an inference label outside the schema's closed values (normal, resampling), and a p-value on a normal row, which the reader derives from the interval.",
   "schema": "../../../schemas/aggregates.schema.json",
-  "policy": "../../../schemas/aggregates.policy.json",
+  "policy": "../../../schemas/aggregates-min10.policy.json",
   "candidate": {
     "counts.parquet": {
       "columns": [

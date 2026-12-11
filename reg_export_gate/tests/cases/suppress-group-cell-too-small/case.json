@@ -2,7 +2,7 @@
   "gate_min": "0.9.0",
   "description": "A dummy that singles out 10 of 19 true persons leaves a reference group of 9, and the intercept describes those 9: the intercept is their mean, and the dummy's estimate with it reproduces it. Estimate and standard error are suppressed on both rows (group_cell_too_small), through the dummy's complement and the intercept's group, and the run passes; the 19, the dummy's 10 and the rank are published, and the intercept's group count of 9 is suppressed as a count. The allowed twin, 10 of 20, is in pass-aggregates. The other files are empty, as a project that exports only a model writes them.",
   "schema": "../../../schemas/aggregates.schema.json",
-  "policy": "../../../schemas/aggregates.policy.json",
+  "policy": "../../../schemas/aggregates-min10.policy.json",
   "candidate": {
     "counts.parquet": {
       "columns": [

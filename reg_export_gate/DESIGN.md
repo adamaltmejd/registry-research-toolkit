@@ -225,7 +225,7 @@ is `policy_invalid`.
 
 ### The shipped files
 
-`schemas/aggregates.schema.json` (version 3) and `schemas/aggregates.policy.json`
+`schemas/aggregates.schema.json` (version 3) and `schemas/aggregates-min10.policy.json`
 (`aggregates-min10`, version 3), the toolkit's default for a real project's aggregate
 results (maintainer, 2026-11-17, 2026-12-09), in long form so one schema fits any
 project, and the only shipped pair. A project may replace it with its own. A file the
@@ -1354,8 +1354,9 @@ runner's:
 - **The approval record.** The runner keeps every approved package; the agent fetches
   one through the runner's API and checks it against the receipt and the approved hash.
   Nothing is written to a folder an agent can read.
-- **The baseline is the job's latest approved release on any branch**, from the
-  runner's approval records (the MONA template keeps its `src/approved.txt`).
+- **The baseline is the job's latest approved release on the run's branch, else on
+  `main`**, from the runner's approval records (the MONA template keeps its
+  `src/approved.txt`).
 - **Check-only schemas work on the server.** The runner's one `check` reads staging, so
   the `aggregates` default, whose every count and statistic rests on check-only truths,
   runs there as on MONA.
@@ -1373,10 +1374,11 @@ human's, on the server or in the runner's review page.
 
 - `description`: the behavior, and so the regression that breaks it.
 - `schema`, `policy`: paths relative to the case folder, or null for "not given". The
-  shipped pair is `../../../schemas/aggregates.*.json`; cases that need only some
-  valid pair use the corpus pair in `pass-minimal/` (`schema.json`, `policy.json`:
-  persons by year and group, a mean by year, the shipped p-table, a floor of 10 and 4
-  digits); a setup case carries its own beside `case.json`.
+  shipped pair is `../../../schemas/aggregates.schema.json` and
+  `../../../schemas/aggregates-min10.policy.json`; cases that need only some valid
+  pair use the corpus pair in `pass-minimal/` (`schema.json`, `policy.json`: persons
+  by year and group, a mean by year, the shipped p-table, a floor of 10 and 4 digits);
+  a setup case carries its own beside `case.json`.
 - `candidate`: the staging folder, by file name. A Parquet file is
   `{"columns": [{"name", "type", "values", "metadata"}], "metadata": {...}, "inner_bytes": "..."}`
   with Arrow types `int32`, `int64`, `double`, `string`, `bool`, JSON `null` for a null

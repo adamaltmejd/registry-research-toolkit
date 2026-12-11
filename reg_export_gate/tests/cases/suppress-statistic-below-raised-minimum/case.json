@@ -2,7 +2,7 @@
   "gate_min": "0.9.0",
   "description": "Quantiles rest on their column's raised minimum, tested on the truth: on 39 true persons the quartiles (minimum 40) and the outer deciles (100) are suppressed and the median (20) is published, as is the count; on 40 the quartiles are published too. The minimum is 10 divided by the smaller tail, so no quantile is one of fewer than 10 persons' values.",
   "schema": "../../../schemas/aggregates.schema.json",
-  "policy": "../../../schemas/aggregates.policy.json",
+  "policy": "../../../schemas/aggregates-min10.policy.json",
   "candidate": {
     "counts.parquet": {
       "columns": [

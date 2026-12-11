@@ -112,26 +112,40 @@ impl Client {
         self.answer(self.request(path).call())
     }
 
-    /// `GET` of a release: the status code, the approved receipt's SHA-256 from
-    /// its header, and the bytes.
+    /// `GET` of a release: the status code, the run's record from its headers
+    /// (the approved receipt's SHA-256, the job and the commit; `None` when one is
+    /// missing), and the bytes.
     ///
     /// # Errors
     /// When the runner cannot be reached.
-    pub fn get_release(&self, path: &str) -> Result<(u16, Option<String>, Vec<u8>), String> {
+    pub fn get_release(&self, id: u64) -> Result<(u16, Option<ManifestEntry>, Vec<u8>), String> {
         let unreachable = |e: ureq::Error| format!("the runner at {}: {e}", self.url);
-        let mut response = self.request(path).call().map_err(unreachable)?;
-        let receipt = response
-            .headers()
-            .get("reg-run-receipt-sha256")
-            .and_then(|v| v.to_str().ok())
-            .map(str::to_owned);
+        let mut response = self
+            .request(&format!("/runs/{id}/release"))
+            .call()
+            .map_err(unreachable)?;
+        let header = |name: &str| {
+            response
+                .headers()
+                .get(name)
+                .and_then(|v| v.to_str().ok())
+                .map(str::to_owned)
+        };
+        let entry = (|| {
+            Some(ManifestEntry {
+                run: id,
+                job: header("reg-run-job")?,
+                commit: header("reg-run-commit")?,
+                receipt_sha256: header("reg-run-receipt-sha256")?,
+            })
+        })();
         let bytes = response
             .body_mut()
             .with_config()
             .limit(MAX_PACKAGE_BYTES)
             .read_to_vec()
             .map_err(unreachable)?;
-        Ok((response.status().as_u16(), receipt, bytes))
+        Ok((response.status().as_u16(), entry, bytes))
     }
 
     /// `DELETE`: the status code.
@@ -226,13 +240,17 @@ const RETRY: Duration = Duration::from_secs(5);
 /// `reg-run wait <run>`: short held requests, again after a dropped forward or a
 /// laptop's sleep, until the run is final or needs a human; an approved package is
 /// checked and installed into `results/<run>/` of the project around the working
-/// directory.
+/// directory, and recorded in `results/manifest.json`.
 ///
 /// # Errors
-/// When it cannot start: no `$REG_RUN_URL`, not in a git repository, no such run.
+/// When it cannot start: no `$REG_RUN_URL`, not in a git repository, no such run,
+/// a `results/manifest.json` that is not valid; or when an installed run cannot
+/// be recorded (a rerun records it).
 pub fn wait(id: u64) -> Result<Waited, String> {
     let client = Client::from_env()?;
     let results = crate::local::toplevel()?.join("results");
+    // A manifest that cannot take the run stops the wait before it starts.
+    read_manifest(&results)?;
     let mut answered = Instant::now();
     // Held only while the run is in progress: the first answer, and one on a run
     // that needs a human or is final, come at once.
@@ -258,13 +276,22 @@ pub fn wait(id: u64) -> Result<Waited, String> {
         hold = HOLD;
         if status == Status::Approved {
             let since = *approved_at.get_or_insert_with(Instant::now);
-            match client.get_release(&format!("/runs/{id}/release")) {
-                Ok((200, Some(receipt), bytes)) => {
-                    return Ok(install(&results, id, &bytes, &receipt)
-                        .map_or_else(Waited::BadPackage, Waited::Installed));
+            match client.get_release(id) {
+                Ok((200, Some(entry), bytes)) if entry.valid() => {
+                    let path = match install(&results, id, &bytes, &entry.receipt_sha256) {
+                        Ok(path) => path,
+                        Err(e) => return Ok(Waited::BadPackage(e)),
+                    };
+                    // Recorded once installed; a rerun records an install a
+                    // failure here left out.
+                    record(&results, entry)
+                        .map_err(|e| format!("installed in {}, but {e}", path.display()))?;
+                    return Ok(Waited::Installed(path));
                 }
-                Ok((200, None, _)) => {
-                    return Ok(Waited::BadPackage("no approved receipt SHA-256".into()));
+                Ok((200, ..)) => {
+                    return Ok(Waited::BadPackage(
+                        "no approved receipt SHA-256, job or commit".into(),
+                    ));
                 }
                 Ok((500, ..)) => return Ok(Waited::BadPackage("package_mismatch".into())),
                 _ if since.elapsed() > NO_ANSWER => return Ok(Waited::NoAnswer),
@@ -328,4 +355,131 @@ fn install(results: &Path, id: u64, bytes: &[u8], receipt: &str) -> Result<PathB
         fsx::remove(&old).map_err(io)?;
     }
     Ok(target)
+}
+
+/// The record of the runs installed in `results/`, `results/manifest.json`: which
+/// approved runs a project's results come from, committed with the project. It
+/// holds no value: each run's id, job, commit and approved receipt SHA-256.
+const MANIFEST: &str = "manifest.json";
+const MANIFEST_FORMAT: &str = "reg-run/results-manifest";
+const MANIFEST_VERSION: u32 = 1;
+
+#[derive(Debug, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Manifest {
+    format: String,
+    format_version: u32,
+    /// Sorted by run, one entry each.
+    runs: Vec<ManifestEntry>,
+}
+
+/// One installed run in `results/manifest.json`.
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ManifestEntry {
+    pub run: u64,
+    pub job: String,
+    pub commit: String,
+    pub receipt_sha256: String,
+}
+
+impl ManifestEntry {
+    fn valid(&self) -> bool {
+        reg_core::is_slug(&self.job)
+            && matches!(self.commit.len(), 40 | 64)
+            && self
+                .commit
+                .bytes()
+                .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+            && reg_core::is_sha256_hex(&self.receipt_sha256)
+    }
+}
+
+/// The runs `results/manifest.json` records; none when it is missing.
+///
+/// # Errors
+/// When it cannot be read or is not a valid manifest.
+fn read_manifest(results: &Path) -> Result<Vec<ManifestEntry>, String> {
+    let path = results.join(MANIFEST);
+    let shown = path.display();
+    let bytes = match fs::read(&path) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
+        other => other.map_err(|e| format!("{shown}: {e}"))?,
+    };
+    let manifest: Manifest = serde_json::from_slice(&bytes).map_err(|e| format!("{shown}: {e}"))?;
+    if manifest.format != MANIFEST_FORMAT || manifest.format_version != MANIFEST_VERSION {
+        return Err(format!(
+            "{shown}: not a {MANIFEST_FORMAT} version {MANIFEST_VERSION}"
+        ));
+    }
+    if let Some(bad) = manifest.runs.iter().find(|r| !r.valid()) {
+        return Err(format!("{shown}: run {} is not a valid entry", bad.run));
+    }
+    if !manifest.runs.is_sorted_by(|a, b| a.run < b.run) {
+        return Err(format!("{shown}: the runs are not sorted, one entry each"));
+    }
+    Ok(manifest.runs)
+}
+
+/// Records `entry` in `results/manifest.json`, made if missing: in place of an
+/// entry for the same run, sorted by run, written through a rename. A manifest
+/// that already holds it is left as it is.
+///
+/// # Errors
+/// When the manifest cannot be read, is not valid, or cannot be written.
+fn record(results: &Path, entry: ManifestEntry) -> Result<(), String> {
+    // Two `wait`s that finish together take turns, from the read to the rename:
+    // neither loses the other's entry. The lock and the temporary file sit in
+    // `results/.lock/`, a folder, which the project's `results/*/` ignores, so
+    // neither is ever committed, even after a crash.
+    let io = |e: std::io::Error| format!("{}: {e}", results.display());
+    let private = results.join(".lock");
+    fs::create_dir_all(&private).map_err(io)?;
+    // A real folder, never a link: the lock and the temporary file stay here.
+    if !fs::symlink_metadata(&private).is_ok_and(|m| m.is_dir()) {
+        return Err(format!(
+            "{} is not a folder (a symlink, say): remove it",
+            private.display()
+        ));
+    }
+    let lock = fs::OpenOptions::new()
+        .create(true)
+        .truncate(false)
+        .write(true)
+        .open(private.join("manifest"))
+        .map_err(io)?;
+    lock.lock().map_err(io)?;
+    let mut runs = read_manifest(results)?;
+    if runs.contains(&entry) {
+        return Ok(());
+    }
+    runs.retain(|r| r.run != entry.run);
+    runs.push(entry);
+    runs.sort_by_key(|r| r.run);
+    let manifest = Manifest {
+        format: MANIFEST_FORMAT.to_owned(),
+        format_version: MANIFEST_VERSION,
+        runs,
+    };
+    let mut bytes = serde_json::to_vec_pretty(&manifest).map_err(|e| e.to_string())?;
+    bytes.push(b'\n');
+    // This process's own temporary file, made new: a file or link already at its
+    // path (a crash's leftover) is removed, never written through.
+    let tmp = private.join(format!("manifest.json.tmp-{}", std::process::id()));
+    let write = || -> std::io::Result<()> {
+        match fs::remove_file(&tmp) {
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(e),
+            _ => {}
+        }
+        let mut file = fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&tmp)?;
+        std::io::Write::write_all(&mut file, &bytes)?;
+        fs::rename(&tmp, results.join(MANIFEST))
+    };
+    write().map_err(|e| {
+        let _ = fs::remove_file(&tmp);
+        format!("{}: {e}", results.join(MANIFEST).display())
+    })
 }

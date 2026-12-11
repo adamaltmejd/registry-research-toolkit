@@ -57,9 +57,10 @@ pub struct Project {
     /// them exactly.
     pub schema: PathBuf,
     pub policy: PathBuf,
-    /// The job's input data: one entry of `$REGMETA_DATA` per name.
-    #[serde(default)]
-    pub data: BTreeMap<String, PathBuf>,
+    /// The job's input data, one folder (`<data-root>/<project>`): `$RRT_DATA`
+    /// is this folder itself, organised as the project likes (`raw/`, `processed/`).
+    /// Read-only to the job is the server setup's work: the runner does not own it.
+    pub data: PathBuf,
     /// Whether an agent's run waits for a human before any of its code runs
     /// (DESIGN.md, "A run, start to end", 2). On unless the config turns it off: the
     /// process backend has no isolation.
@@ -81,10 +82,9 @@ pub struct EnvConfig {
     pub toolchain: String,
     /// The sync command, run in a snapshot of the commit: `["rv", "sync", "--locked"]`.
     pub sync: Vec<String>,
-    /// The variable that gives a job the library, and the library's path in the
-    /// synced snapshot (`R_LIBS`, `rv/library/4.4/x86_64`).
+    /// The variable that gives a job the library's path (`R_LIBS`); the path
+    /// itself is the project's (`runner.toml`'s `[environment] library`).
     pub library_var: String,
-    pub library: String,
     /// The package repository's hosts, the only ones the sync's proxy reaches.
     pub hosts: Vec<String>,
 }
@@ -125,29 +125,31 @@ impl Config {
             if !is_slug(name) {
                 return Err(format!("project name is not a slug: {name:?}"));
             }
-            let paths = [&project.schema, &project.policy];
-            if paths
+            if [&project.schema, &project.policy, &project.data]
                 .iter()
-                .chain(project.data.values().collect::<Vec<_>>().iter())
                 .any(|p| !p.is_absolute())
             {
                 return Err(format!("projects.{name}: paths must be absolute"));
             }
-            if let Some(bad) = project.data.keys().find(|k| !is_slug(k)) {
-                return Err(format!("projects.{name}.data: not a slug: {bad:?}"));
+            if let Some(env) = &project.environment
+                && (env.sync.is_empty() || env.hosts.is_empty() || env.library_var.is_empty())
+            {
+                return Err(format!(
+                    "projects.{name}.environment: a sync command, hosts and a library variable"
+                ));
             }
+            // The library variable is set after the job's own: it must not replace
+            // one (`RRT_MODE=real`, say) or the scratch folders and `PATH`.
             if let Some(env) = &project.environment {
-                let library = Path::new(&env.library);
-                if env.sync.is_empty()
-                    || env.hosts.is_empty()
-                    || env.library_var.is_empty()
-                    || library.is_absolute()
-                    || library
-                        .components()
-                        .any(|c| matches!(c, std::path::Component::ParentDir))
-                {
+                let var = &env.library_var;
+                if var.contains(['=', '\0']) {
                     return Err(format!(
-                        "projects.{name}.environment: a sync command, hosts, a library variable and a relative library path"
+                        "projects.{name}.environment.library_var: {var:?} is not a variable name"
+                    ));
+                }
+                if var.starts_with("RRT_") || ["PATH", "HOME", "TMPDIR"].contains(&var.as_str()) {
+                    return Err(format!(
+                        "projects.{name}.environment.library_var: {var:?} is reserved: the runner sets it"
                     ));
                 }
             }

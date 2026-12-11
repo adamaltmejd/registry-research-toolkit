@@ -24,6 +24,7 @@ struct Case {
     validate: Option<String>,
     timeout: Option<String>,
     schema_sha256: Option<String>,
+    lockfile: Option<String>,
     expect: String,
 }
 
@@ -39,8 +40,8 @@ fn local(dir: &Path) -> (Option<i32>, String, String) {
         .args(["local", "main"])
         .current_dir(dir)
         .env("PATH", path)
-        // A caller's own REGMETA_* never reaches a step.
-        .env("REGMETA_DATA", "/caller")
+        // A caller's own RRT_* never reaches a step: this run stays mock.
+        .env("RRT_MODE", "real")
         .output()
         .expect("reg-run");
     let stderr = String::from_utf8_lossy(&out.stderr).into_owned();
@@ -75,7 +76,7 @@ fn local_runs_give_the_server_status() {
                             validate: case.validate.as_deref().unwrap_or("echo main"),
                             timeout: case.timeout.as_deref().unwrap_or("1m"),
                             schema_sha256: case.schema_sha256.as_deref(),
-                            lockfile: None,
+                            lockfile: case.lockfile.as_deref(),
                         },
                     );
                     let (code, status, stderr) = local(&dir);

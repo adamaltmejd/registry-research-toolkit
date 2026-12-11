@@ -18,9 +18,9 @@ gate files from the plugin's `project-setup` skill.
 From this folder of the toolkit:
 
 ```text
-export_gate.R                   the check (version in its EXPORT_GATE_VERSION line)
-schemas/aggregates.schema.json  which files and columns the export may hold
-schemas/aggregates.policy.json  the disclosure policy: cell key, floor of 10, 4 digits
+export_gate.R                         the check (version in its EXPORT_GATE_VERSION line)
+schemas/aggregates.schema.json        which files and columns the export may hold
+schemas/aggregates-min10.policy.json  the disclosure policy: cell key, floor of 10, 4 digits
 ```
 
 Upload all three unchanged; MONA's upload accepts `.json`. Do not paste their contents
@@ -35,7 +35,7 @@ Put everything in one project folder:
 export_gate_trial\
   export_gate.R
   aggregates.schema.json
-  aggregates.policy.json
+  aggregates-min10.policy.json
   staging\          the pipeline writes its output here; the gate only reads it
   export\           appears only when the check passes: the gate's files plus receipt.json
   .diagnostics\     the gate's report and review; stays on MONA, never exported
@@ -138,7 +138,7 @@ export_gate(
   staging,
   output = file.path(trial, "export"),
   schema = schema,
-  policy = file.path(trial, "aggregates.policy.json")
+  policy = file.path(trial, "aggregates-min10.policy.json")
 )
 ```
 

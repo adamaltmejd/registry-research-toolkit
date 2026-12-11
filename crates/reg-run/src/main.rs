@@ -12,9 +12,10 @@
 //! - `submit <project> <ref> <job>`: submits a run at the runner `$REG_RUN_URL` names
 //!   and prints its id; with `$REG_RUN_TOKEN_FILE` (the laptop only) as a human.
 //! - `wait <run>`: waits for a run at `$REG_RUN_URL` and installs an approved package
-//!   into `results/<run>/`. Exit status: 0 installed, 10 a final status with no
-//!   release, 11 the run needs a human, 12 no answer for ten minutes, 13 the package
-//!   failed verification (each printed), 2 when it cannot start.
+//!   into `results/<run>/`, recorded in `results/manifest.json`. Exit status: 0
+//!   installed, 10 a final status with no release, 11 the run needs a human, 12 no
+//!   answer for ten minutes, 13 the package failed verification (each printed), 2
+//!   when it cannot start or cannot record an installed run.
 //! - `connect <server> [--port PORT --agent ADDRESS]`: on the laptop, the ssh
 //!   forwards (the human socket to 127.0.0.1:PORT, 7650 by default; the agent socket
 //!   to ADDRESS, 127.0.0.1:7651), the token kept in `~/.config/reg-run/<server>.token`,
@@ -23,6 +24,7 @@
 //!   (the same PORT): installs the
 //!   environment of the commit's lockfile on the server (exit 0 built, 1 declined
 //!   or failed).
+//! - `--version`: the `reg_meta` release the binary ships in.
 //! - `supervise <step dir>` and `hook pre-receive`: internal.
 //!
 //! The config is `--config`, else `$REG_RUN_CONFIG`, else
@@ -46,6 +48,7 @@ const USAGE: &str = "usage:
   reg-run log [--config FILE] <run>
   reg-run submit <project> <ref> <job>
   reg-run wait <run>
+  reg-run --version
 ";
 
 fn usage() -> ExitCode {
@@ -74,6 +77,10 @@ fn main() -> ExitCode {
         }
     };
     match (command, rest) {
+        ("--version", []) if args.len() == 1 => {
+            println!("reg-run {}", env!("REG_META_VERSION"));
+            ExitCode::SUCCESS
+        }
         ("local", [job]) if args.len() == 2 => local(job),
         ("serve", []) => done(reg_run::serve::serve(&config_path)),
         ("token", []) => done(token(&config_path)),
@@ -215,7 +222,7 @@ fn wait(id: u64) -> ExitCode {
 
 /// `reg-run keys new-epoch <project>` (DESIGN.md, "Cell keys"): on the server, by a
 /// human, with no real run of the project in flight. The runner starts the next
-/// real run with `REGMETA_NEW_EPOCH=1` and disarms it as that run starts.
+/// real run with `RRT_NEW_EPOCH=1` and disarms it as that run starts.
 fn new_epoch(config_path: &Path, project: &str) -> Result<(), String> {
     let config = Config::load(config_path)?;
     if !config.projects.contains_key(project) {

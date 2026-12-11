@@ -42,6 +42,9 @@ impl Server {
         let root = scratch();
         let files = root.join("files");
         fs::create_dir_all(&files).unwrap();
+        // The projects' one data folder.
+        fs::create_dir_all(files.join("data")).unwrap();
+        fs::write(files.join("data/persons.csv"), "id\n1\n").unwrap();
         fs::write(files.join("schema.json"), &gate.schema.bytes).unwrap();
         fs::write(files.join("policy.json"), &gate.policy.bytes).unwrap();
         let mut other = gate.schema.bytes.clone();
@@ -68,11 +71,13 @@ version = "{version}"
 [projects.p]
 schema = "{files}/schema.json"
 policy = "{files}/policy.json"
+data = "{files}/data"
 reviewers = ["{user}"]
 
 [projects.q]
 schema = "{files}/other-schema.json"
 policy = "{files}/policy.json"
+data = "{files}/data"
 reviewers = ["{user}"]
 {extra}"#,
                 state = root.join("state").display(),

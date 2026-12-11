@@ -5,26 +5,27 @@
 # `fails_if` names the regression the case catches.
 #
 # Fields: `run`, `validate` (default `echo main`), `timeout` (default `1m`),
-# `schema_sha256` (overrides the computed pin), `expect`.
+# `schema_sha256` (overrides the computed pin), `lockfile` (declares `[environment]`
+# with the library `lib`, git-ignored and present in the working tree), `expect`.
 
 [[case]]
 name = "late-writer-in-group-reaches-gate"
-fails_if = "the job ends when its leader exits, not when its process group is empty (the gate sees empty staging: gate_refused:inventory); or the snapshot is not the files git would commit (code_error)"
-run = '''test -f untracked.txt && test ! -e ignored.txt || exit 3
-(sleep 1; cp fixture/*.parquet "$REGMETA_OUTPUT"/) &
+fails_if = "the job ends when its leader exits, not when its process group is empty (the gate sees empty staging: gate_refused:inventory); or the snapshot is not the files git would commit, the job gets a mode (unset is mock; the caller's RRT_MODE=real leaks), or RRT_DATA is not the mock data folder itself (code_error)"
+run = '''test -f untracked.txt && test ! -e ignored.txt && test -z "${RRT_MODE+set}" && test -f "$RRT_DATA/persons.csv" || exit 3
+(sleep 1; cp fixture/*.parquet "$RRT_OUTPUT"/) &
 exit 0'''
 expect = "awaiting_review"
 
 [[case]]
 name = "gate-refusal-maps-to-category"
 fails_if = "the gate's exit status is not mapped to its refusal category (inventory is exit 11)"
-run = '''cp fixture/*.parquet "$REGMETA_OUTPUT"/ && touch "$REGMETA_OUTPUT"/extra.txt'''
+run = '''cp fixture/*.parquet "$RRT_OUTPUT"/ && touch "$RRT_OUTPUT"/extra.txt'''
 expect = "gate_refused:inventory"
 
 [[case]]
 name = "job-writing-its-source-fails"
 fails_if = "the snapshot is writable, so a job that writes into its own source passes here but not on the server"
-run = '''echo x > written.txt && cp fixture/*.parquet "$REGMETA_OUTPUT"/'''
+run = '''echo x > written.txt && cp fixture/*.parquet "$RRT_OUTPUT"/'''
 expect = "code_error"
 
 [[case]]
@@ -36,14 +37,22 @@ expect = "timeout"
 
 [[case]]
 name = "validate-sees-no-data"
-fails_if = "validate gets the job's REGMETA_* variables (or the caller's), so it exits 0 and the run passes; or a failing validate is not pipeline_invalid"
-validate = '''test -n "$REGMETA_DATA$REGMETA_OUTPUT$REGMETA_CACHE$REGMETA_KEYS$REGMETA_MOCK"'''
-run = '''cp fixture/*.parquet "$REGMETA_OUTPUT"/'''
+fails_if = "validate gets the job's RRT_* variables (or the caller's RRT_MODE=real), so it exits 0 and the run passes; or a failing validate is not pipeline_invalid"
+validate = '''test -n "$RRT_DATA$RRT_OUTPUT$RRT_CACHE$RRT_KEYS$RRT_MODE"'''
+run = '''cp fixture/*.parquet "$RRT_OUTPUT"/'''
 expect = "pipeline_invalid"
 
 [[case]]
 name = "schema-not-the-pinned-one"
 fails_if = "the schema file is not checked against runner.toml's pin before the job"
 schema_sha256 = "0000000000000000000000000000000000000000000000000000000000000000"
-run = '''cp fixture/*.parquet "$REGMETA_OUTPUT"/'''
+run = '''cp fixture/*.parquet "$RRT_OUTPUT"/'''
 expect = "gate_config_mismatch"
+
+[[case]]
+name = "library-at-the-projects-own-path"
+fails_if = "the working tree's git-ignored library (runner.toml's [environment] library) is not placed at its own path in the read-only copy, so validate or the job finds no packages (an rv project's .Rprofile reads it there)"
+lockfile = "dep 1.0\n"
+validate = "test -f lib/ready && echo main"
+run = '''test -f lib/ready || exit 3; cp fixture/*.parquet "$RRT_OUTPUT"/'''
+expect = "awaiting_review"

@@ -57,7 +57,7 @@ fn restart_resumes_a_running_job() {
     pushed(
         &server,
         &Job {
-            run: r#"sleep 2; cp fixture/*.parquet "$REGMETA_OUTPUT"/"#,
+            run: r#"sleep 2; cp fixture/*.parquet "$RRT_OUTPUT"/"#,
             ..Job::default()
         },
     );
@@ -80,8 +80,8 @@ fn runs_of_one_project_never_overlap() {
     pushed(
         &server,
         &Job {
-            run: r#"busy="$REGMETA_KEYS.busy"; test ! -e "$busy" || exit 7
-touch "$busy"; sleep 1; rm "$busy"; cp fixture/*.parquet "$REGMETA_OUTPUT"/"#,
+            run: r#"busy="$RRT_KEYS.busy"; test ! -e "$busy" || exit 7
+touch "$busy"; sleep 1; rm "$busy"; cp fixture/*.parquet "$RRT_OUTPUT"/"#,
             ..Job::default()
         },
     );
@@ -102,7 +102,7 @@ fn a_check_job_shares_the_pipelines_cache_without_validate() {
     crate::support::project(
         &dir,
         &Job {
-            run: r#"touch "$REGMETA_CACHE/built"; cp fixture/*.parquet "$REGMETA_OUTPUT"/"#,
+            run: r#"touch "$RRT_CACHE/built"; cp fixture/*.parquet "$RRT_OUTPUT"/"#,
             ..Job::default()
         },
     );
@@ -110,7 +110,7 @@ fn a_check_job_shares_the_pipelines_cache_without_validate() {
     toml.push_str(
         r#"
 [jobs.check]
-run = 'test -e "$REGMETA_CACHE/built" || exit 7; cp fixture/*.parquet "$REGMETA_OUTPUT"/'
+run = 'test -e "$RRT_CACHE/built" || exit 7; cp fixture/*.parquet "$RRT_OUTPUT"/'
 cache = "main"
 cpus = 1
 memory = "1G"

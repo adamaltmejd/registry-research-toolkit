@@ -94,10 +94,12 @@ fn wait(server: &Server, id: u64) -> (Option<i32>, String) {
 }
 
 /// `wait` exits 11 while a run needs a human; after approval it installs exactly
-/// the gate's export into `results/<run>/` and exits 0; rerun, it puts back a
-/// changed file; on a rejected run it exits 10 with the human's note. Fails if an
-/// exit status changes, an install is not the gate's bytes, or a damaged install
-/// is left in place.
+/// the gate's export into `results/<run>/`, records the run in
+/// `results/manifest.json` (made when missing) and exits 0; rerun, it puts back a
+/// changed file and leaves the manifest as it was; on a rejected run it exits 10
+/// with the human's note. Fails if an exit status changes, an install is not the
+/// gate's bytes, a damaged install is left in place, or the manifest does not hold
+/// exactly the run's job, commit and approved receipt, or changes on a rerun.
 #[test]
 fn wait_installs_the_approved_package() {
     let server = Server::start();
@@ -125,9 +127,33 @@ fn wait_installs_the_approved_package() {
             })
     };
     assert!(same(), "the install is not the gate's export");
+    // The committed record of the install: the runner's own record of the run, no
+    // values.
+    let manifest = server.root.join("project/results/manifest.json");
+    let recorded = fs::read(&manifest).unwrap();
+    let run = server.record(one);
+    let want = serde_json::json!({
+        "format": "reg-run/results-manifest",
+        "format_version": 1,
+        "runs": [{
+            "run": one,
+            "job": run["job"],
+            "commit": run["commit"],
+            "receipt_sha256": run["approval"]["receipt_sha256"],
+        }],
+    });
+    assert_eq!(
+        serde_json::from_slice::<serde_json::Value>(&recorded).unwrap(),
+        want
+    );
     fs::write(installed.join("receipt.json"), "changed").unwrap();
     assert_eq!(wait(&server, one).0, Some(0));
     assert!(same(), "a changed install was left in place");
+    assert_eq!(
+        fs::read(&manifest).unwrap(),
+        recorded,
+        "a rerun changed the manifest"
+    );
     let (code, out) = wait(&server, two);
     assert_eq!(code, Some(10));
     assert_eq!(out, "rejected\nnote: Use the 2019 cohort.\n");

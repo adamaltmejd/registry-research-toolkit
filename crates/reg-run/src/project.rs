@@ -21,13 +21,17 @@ pub struct RunnerToml {
     pub environment: Option<Environment>,
 }
 
-/// What the project's environment is built from: its lockfile, whose SHA-256 is
-/// part of the environment's key.
+/// What the project's environment is built from and where its library lives: the
+/// lockfile, whose SHA-256 is part of the environment's key, and the library
+/// folder the project's own activation reads (rv's `.Rprofile`).
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Environment {
     /// The lockfile's path in the project, such as `rv.lock`.
     pub lockfile: String,
+    /// The library folder's path in the project, such as `rv/library`: the sync
+    /// writes it, and a run finds the built one there, read-only.
+    pub library: String,
 }
 
 /// The schema and policy the project expects; the files that count are the
@@ -95,11 +99,18 @@ impl RunnerToml {
             }
         }
         if let Some(env) = &parsed.environment {
-            let plain = Path::new(&env.lockfile)
-                .components()
-                .all(|c| matches!(c, std::path::Component::Normal(_)));
-            if env.lockfile.is_empty() || !plain {
-                return Err("environment.lockfile must be a path inside the project".into());
+            // Plain names joined by `/`, written as `Path` would give them back: no
+            // leading, doubled or trailing slash (`components()` drops a trailing one,
+            // where a link could not be made), and no `.` or `..`.
+            let plain = |path: &str| {
+                path.split('/')
+                    .all(|part| !part.is_empty() && part != "." && part != "..")
+            };
+            if !plain(&env.lockfile) || !plain(&env.library) {
+                return Err(
+                    "environment.lockfile and environment.library must be plain paths inside the project, such as rv/library"
+                        .into(),
+                );
             }
         }
         for (name, job) in &parsed.jobs {

@@ -44,6 +44,10 @@ const POLL: Duration = Duration::from_millis(200);
 const HOLD_WAIT: Duration = Duration::from_secs(55);
 /// The approved receipt's SHA-256 on a release.
 const RECEIPT_HEADER: &str = "reg-run-receipt-sha256";
+/// The approved run's job and commit on a release, as the release index gives
+/// them: `reg-run wait` records them in `results/manifest.json`.
+const JOB_HEADER: &str = "reg-run-job";
+const COMMIT_HEADER: &str = "reg-run-commit";
 
 /// The human socket's path in the state folder.
 #[must_use]
@@ -648,11 +652,19 @@ async fn release(State(app): State<App>, id: Result<UrlPath<String>, PathRejecti
     };
     let engine = app.engine.clone();
     match tokio::task::spawn_blocking(move || engine.release(id)).await {
-        Ok(Ok((package, receipt))) => (
+        Ok(Ok((package, release))) => (
             [
                 (header::CONTENT_TYPE, "application/x-tar".to_owned()),
                 (header::CACHE_CONTROL, "no-store".to_owned()),
-                (header::HeaderName::from_static(RECEIPT_HEADER), receipt),
+                (
+                    header::HeaderName::from_static(RECEIPT_HEADER),
+                    release.receipt_sha256,
+                ),
+                (header::HeaderName::from_static(JOB_HEADER), release.job),
+                (
+                    header::HeaderName::from_static(COMMIT_HEADER),
+                    release.commit,
+                ),
             ],
             package,
         )
@@ -693,62 +705,128 @@ fn cell(value: &serde_json::Value) -> String {
     }
 }
 
-/// One file of the rendered review as a table: each row's status, its flag (a
-/// stronger pill when the row is changed or new), its values with the gate's
-/// suppressions marked, and a changed row's baseline values beside the new.
+/// One file of the rendered review: its heading, then each of its tables (the
+/// rows of one `table` value, in the order they first appear; the whole file when
+/// it has no `table` column) folded under a `<details>` whose summary counts its
+/// changed, new, flagged and suppressed rows and cells, open only when it has a
+/// change or a flag. Each row shows its status, its flag (a stronger pill when the
+/// row is changed or new), its values with the gate's suppressions marked, and a
+/// changed row's baseline values beside the new. No script: the browser folds.
 fn render_file(file: &serde_json::Value, flagged_only: bool) -> String {
     let empty = Vec::new();
     let columns = file["columns"].as_array().unwrap_or(&empty);
+    let table_col = columns.iter().position(|c| c["name"] == "table");
+    // The rows of each table, in first-appearance order, grouped on the `table`
+    // value itself (its JSON text, so a null and an empty string stay apart); the
+    // label is made from it afterwards.
+    let null = serde_json::Value::Null;
+    let mut tables: Vec<(&serde_json::Value, Vec<&serde_json::Value>)> = Vec::new();
+    let mut index: HashMap<String, usize> = HashMap::new();
+    for row in file["rows"].as_array().unwrap_or(&empty) {
+        let values = row.get("values").or_else(|| row.get("baseline_values"));
+        let value = table_col
+            .and_then(|i| values.and_then(|v| v.get(i)))
+            .unwrap_or(&null);
+        let key = value.to_string();
+        if let Some(&i) = index.get(&key) {
+            tables[i].1.push(row);
+        } else {
+            index.insert(key, tables.len());
+            tables.push((value, vec![row]));
+        }
+    }
     let mut html = format!(
-        "<h2><code>{}</code>: {}, {} cells suppressed by the gate</h2>\n<table>\n<tr><th>Row</th><th>Flag</th>",
+        "<h2><code>{}</code>: {}, {} cells suppressed by the gate</h2>\n",
         cell(&file["name"]),
         cell(&file["status"]),
         cell(&file["suppressed"]),
     );
+    let mut head = String::from("<tr><th>Row</th><th>Flag</th>");
     for column in columns {
-        let _ = write!(html, "<th>{}</th>", cell(&column["name"]));
+        let _ = write!(head, "<th>{}</th>", cell(&column["name"]));
     }
-    html.push_str("</tr>\n");
-    for row in file["rows"].as_array().unwrap_or(&empty) {
-        let status = row["status"].as_str().unwrap_or_default();
-        if flagged_only && row["flag"].is_null() {
+    head.push_str("</tr>\n");
+    for (value, rows) in &tables {
+        let count = |status: &str| rows.iter().filter(|r| r["status"] == status).count();
+        let (changed, new, removed) = (count("changed"), count("new"), count("removed"));
+        let flagged = rows.iter().filter(|r| !r["flag"].is_null()).count();
+        if flagged_only && flagged == 0 {
             continue;
         }
-        let flag = match row["flag"].as_str() {
-            None => String::new(),
-            Some(code) if matches!(status, "changed" | "new") => {
-                format!("<strong class=\"flag strong\">{}</strong>", escape(code))
+        let suppressed: usize = rows
+            .iter()
+            .map(|r| r["suppressed"].as_array().map_or(0, Vec::len))
+            .sum();
+        let open = if changed + new + removed + flagged > 0 {
+            " open"
+        } else {
+            ""
+        };
+        let removed = if removed > 0 {
+            format!(", {removed} removed")
+        } else {
+            String::new()
+        };
+        let title = if table_col.is_some() {
+            match value {
+                serde_json::Value::Null => "<em>no table</em>".to_owned(),
+                value => format!("<code>{}</code>", cell(value)),
             }
-            Some(code) => format!("<span class=\"flag\">{}</span>", escape(code)),
+        } else {
+            "All rows".to_owned()
         };
         let _ = write!(
             html,
-            "<tr class=\"{}\"><td>{}</td><td>{flag}</td>",
-            escape(status),
-            escape(status)
+            "<details{open}><summary>{title}: {changed} changed, {new} new{removed}, \
+             {flagged} flagged, {suppressed} suppressed</summary>\n<table>\n{head}"
         );
-        let values = row.get("values").or_else(|| row.get("baseline_values"));
-        let suppressed = row["suppressed"].as_array().unwrap_or(&empty);
-        let changed = row["columns"].as_array().unwrap_or(&empty);
-        for (i, column) in columns.iter().enumerate() {
-            let name = &column["name"];
-            let value = values.and_then(|v| v.get(i)).map_or_else(String::new, cell);
-            let text = if let Some(s) = suppressed.iter().find(|s| s["column"] == *name) {
-                format!(
-                    "<mark title=\"suppressed by the gate: {}\">suppressed</mark>",
-                    cell(&s["rule"])
-                )
-            } else if changed.contains(name) {
-                let was = row["baseline_values"].get(i).map_or_else(String::new, cell);
-                format!("<ins>{value}</ins> <del>{was}</del>")
-            } else {
-                value
-            };
-            let _ = write!(html, "<td>{text}</td>");
+        for row in rows {
+            if flagged_only && row["flag"].is_null() {
+                continue;
+            }
+            html.push_str(&render_row(row, columns));
         }
-        html.push_str("</tr>\n");
+        html.push_str("</table>\n</details>\n");
     }
-    html.push_str("</table>\n");
+    html
+}
+
+/// One row of the rendered review ([`render_file`]).
+fn render_row(row: &serde_json::Value, columns: &[serde_json::Value]) -> String {
+    let empty = Vec::new();
+    let status = row["status"].as_str().unwrap_or_default();
+    let flag = match row["flag"].as_str() {
+        None => String::new(),
+        Some(code) if matches!(status, "changed" | "new") => {
+            format!("<strong class=\"flag strong\">{}</strong>", escape(code))
+        }
+        Some(code) => format!("<span class=\"flag\">{}</span>", escape(code)),
+    };
+    let mut html = format!(
+        "<tr class=\"{}\"><td>{}</td><td>{flag}</td>",
+        escape(status),
+        escape(status)
+    );
+    let values = row.get("values").or_else(|| row.get("baseline_values"));
+    let suppressed = row["suppressed"].as_array().unwrap_or(&empty);
+    let changed = row["columns"].as_array().unwrap_or(&empty);
+    for (i, column) in columns.iter().enumerate() {
+        let name = &column["name"];
+        let value = values.and_then(|v| v.get(i)).map_or_else(String::new, cell);
+        let text = if let Some(s) = suppressed.iter().find(|s| s["column"] == *name) {
+            format!(
+                "<mark title=\"suppressed by the gate: {}\">suppressed</mark>",
+                cell(&s["rule"])
+            )
+        } else if changed.contains(name) {
+            let was = row["baseline_values"].get(i).map_or_else(String::new, cell);
+            format!("<ins>{value}</ins> <del>{was}</del>")
+        } else {
+            value
+        };
+        let _ = write!(html, "<td>{text}</td>");
+    }
+    html.push_str("</tr>\n");
     html
 }
 
@@ -777,9 +855,12 @@ async fn page_review(
         ),
         Ok(review) => {
             let baseline = match review.get("baseline").filter(|b| !b.is_null()) {
-                None => "No approved release of this job yet: the review is in full.".to_owned(),
+                None => "No approved release of this job on this branch or on main yet: the \
+                         review is in full."
+                    .to_owned(),
                 Some(b) => format!(
-                    "Compared with the latest approved release of this job, receipt <code>{}</code> \
+                    "Compared with the latest approved release of this job on this branch, else \
+                     on main: receipt <code>{}</code> \
                      (verified: {}, same schema: {}, same policy: {}).",
                     cell(&b["receipt"]),
                     b["verified"],

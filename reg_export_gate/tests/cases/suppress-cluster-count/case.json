@@ -2,7 +2,7 @@
   "gate_min": "0.9.0",
   "description": "A cluster count is published exactly, so it is suppressed below the floor (9 clusters) and unless it lies at least 2D (10) below the published N, read from the N the gate wrote, not the truth: on 41 true persons published as 40, 31 clusters are suppressed and 30 published. Whenever a cluster count is suppressed, the row's supplied p-value and interval go with it, since a wild-cluster figure's resolution would show the count; the estimate and standard error stay.",
   "schema": "../../../schemas/aggregates.schema.json",
-  "policy": "../../../schemas/aggregates.policy.json",
+  "policy": "../../../schemas/aggregates-min10.policy.json",
   "candidate": {
     "counts.parquet": {
       "columns": [

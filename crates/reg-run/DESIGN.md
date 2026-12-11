@@ -90,10 +90,10 @@ could write the runner's config, approvals, key store and sockets, or leave a pr
 outside its group. Start approval (below) is the real guard on this backend. The cheap
 guards against accidents:
 
-- a scrubbed environment: only the `REGMETA_*` variables below, a fixed `PATH` from the
-  server config, the locale, and the environment's library path;
+- a scrubbed environment: only the `RRT_*` variables below, a fixed `PATH` from the
+  server config, the locale, and the environment's library variable;
 - `HOME` and `TMPDIR` in a scratch folder for the run; the working directory is the
-  read-only snapshot, where the job finds its code (its store is `$REGMETA_CACHE`);
+  read-only snapshot, where the job finds its code (its store is `$RRT_CACHE`);
 - the snapshot made read-only with `chmod`;
 - no socket path and no ssh agent in the job's environment.
 
@@ -147,14 +147,19 @@ Like a Containerfile's build steps against its run command, these are separate.
 kept.
 
 - Process backend: an `rv` library, synced through the package tunnel ("Package
-  installs"). The job sees it read-only through a library-path variable the server
-  config names for the project's toolchain, so the runner itself stays toolchain-blind.
+  installs"). A run finds it read-only at the project's own library path in its
+  snapshot (a link into the built environment, placed before `validate`), where the
+  project's own activation (rv's `.Rprofile`) looks, and through a library-path
+  variable the server config names for the project's toolchain. The runner itself
+  stays toolchain-blind (maintainer, 2026-12-11).
 - Container backend: an image built from the project's Containerfile on a machine with
   no data, copied over and pinned by digest.
 - A run whose commit has no environment ends `env_missing` before any data is read.
 
 Settled with the trial project (2026-12-09): `runner.toml`'s `[environment]` table
-names the lockfile (`lockfile = "rv.lock"` for an `rv` project), and the toolchain
+names the lockfile (`lockfile = "rv.lock"` for an `rv` project) and the library
+folder the sync writes (`library = "rv/library"`; settled 2026-12-11, so that
+`reg-run local`, which has no server config, knows it too), and the toolchain
 version is the server config's `toolchain` label, which the server's human writes, so
 the runner reads no R.
 
@@ -165,15 +170,19 @@ the runner reads no R.
 schema = { name = "aggregates", version = 3, sha256 = "…" }
 policy = { name = "aggregates-min10", version = 3, sha256 = "…" }
 
+[environment]
+lockfile = "rv.lock"
+library = "rv/library"
+
 [jobs.pipeline]
-run = "Rscript -e 'targets::tar_make(store = Sys.getenv(\"REGMETA_CACHE\"))'"
+run = "Rscript -e 'targets::tar_make(store = Sys.getenv(\"RRT_CACHE\"))'"
 validate = "Rscript -e 'cat(targets::tar_manifest()$name, sep = \"\\n\")'"
 cpus = 8
 memory = "64G"
 timeout = "12h"
 
 [jobs.check-dates]
-run = "Rscript -e 'targets::tar_make(check_dates, store = Sys.getenv(\"REGMETA_CACHE\"))'"
+run = "Rscript -e 'targets::tar_make(check_dates, store = Sys.getenv(\"RRT_CACHE\"))'"
 cache = "pipeline"
 cpus = 2
 memory = "16G"
@@ -190,11 +199,17 @@ checks it against the server's files ("The gate").
 
 **The job's contract.** The runner knows nothing about `targets` or R:
 
-- `$REGMETA_DATA`: input data, read-only. A runner-made folder with one entry per data
-  path the server config gives the project, each resolved when the run starts (an
-  upstream product's current generation is fixed for the run and recorded). Read-only
-  on the process backend is the server setup's job: the runner does not own the data.
-- `$REGMETA_OUTPUT`: an empty staging folder, new for each run, for the files the
+- `$RRT_DATA`: input data, read-only: the project's one data folder, the server
+  config's `data` (`<data-root>/<project>`) itself, which the project organises as it
+  likes (`raw/` and `processed/`, say). `reg-run local` gives `.regmeta/mock-data` the
+  same way, so a project reads the same paths in both (maintainer, 2026-12-11). The
+  path is fixed when the run starts, so a reload does not move it under a started run.
+  Read-only on the process backend is the server setup's job: the runner does not own
+  the data.
+- `$RRT_MODE`: `real` on the server, for `validate` and the job; unset is mock, and
+  `reg-run local` sets nothing (maintainer, 2026-12-11). Only the runner makes a run
+  real.
+- `$RRT_OUTPUT`: an empty staging folder, new for each run, for the files the
   declared schema describes, less the counts the gate writes. For each published
   count the job writes its true count and its cell key (check-only columns), never
   the published count: the gate adds the noise, suppresses what falls below the floor
@@ -207,17 +222,17 @@ checks it against the server's files ("The gate").
   (`clusters`), which the gate suppresses below the floor or where it would give N. It
   may also write a `review_flag` column, one closed code per row, for the reviewer
   ("Review").
-- `$REGMETA_CACHE`: a persistent, opaque cache for each (project, cache name, branch).
+- `$RRT_CACHE`: a persistent, opaque cache for each (project, cache name, branch).
   A job's `cache` (a slug) names it; without one the cache name is the job's own. Jobs
   naming the same cache share it (maintainer, 2026-12-10). Reusable file targets go
   here, never in staging.
-- `$REGMETA_KEYS`: the project's cell-key store ("Cell keys").
+- `$RRT_KEYS`: the project's cell-key store ("Cell keys").
 - **Exit status:** non-zero is `code_error`.
 - **`validate`** (optional, maintainer 2026-12-10) runs before the job, in the snapshot,
-  with `REGMETA_DATA` unset and no output, cache or keys. Non-zero is `pipeline_invalid`.
-  On success its stdout is the job's step list, one name per line, which the runner
-  stores. A job without `validate` goes straight to its job: no dry run, no step list,
-  never `pipeline_invalid`, and a hint can never name a step for it.
+  with `RRT_MODE=real`, `RRT_DATA` unset and no output, cache or keys. Non-zero is
+  `pipeline_invalid`. On success its stdout is the job's step list, one name per line,
+  which the runner stores. A job without `validate` goes straight to its job: no dry
+  run, no step list, never `pipeline_invalid`, and a hint can never name a step for it.
 - **Hint file (optional):** names one step. Passed to the agent only if the server config
   enables hints for the project and the name is in the stored step list; nothing else in
   the file is read. After the trial; where the job writes it is settled then.
@@ -240,6 +255,9 @@ every real run of a project is ("Cell keys"), so jobs sharing a cache never over
   corrupt main's cache.
   `always` rather than `auto` because `auto` falls back to a full copy, which is
   correct but can be large.
+- A branch's caches are scratch: retention removes them once the branch is gone from
+  the runner's repository, never main's, and never while a run on that branch is
+  queued, waiting to start or running (maintainer, 2026-12-11; "Retention").
 - Later: main adopts the cache of a branch merged at exactly the commit it last ran.
 
 **Cell keys.** One store per project, owned by the runner. It sits outside the cache, the
@@ -259,20 +277,24 @@ the published count. The job never perturbs a count, and the runner never reads 
   one project overlap; it is a template change and waits for a project that needs it
   (`simplify:` per-project serialization, until branches of one project queue behind
   each other).
-- **The store keeps the template's layout.** `$REGMETA_KEYS` is the key file's path,
+- **The store keeps the template's layout.** `$RRT_KEYS` is the key file's path,
   as `run.R` sets it today (`<project store>/keys/cell_keys.csv`), so the helper's
   "keys were made" marker one folder up (`<project store>/cell_keys.made`) still lives
   in the runner's store and a lost key file still stops the run. The epoch stays inside
   the key file, where the helper writes it.
 - **Epochs.** `reg-run keys new-epoch <project>` (on the server, a human, no real run
   of the project in flight) arms the project's next real run to start a new epoch: the
-  runner starts that run with `REGMETA_NEW_EPOCH=1`, which makes the helper call its
+  runner starts that run with `RRT_NEW_EPOCH=1`, which makes the helper call its
   new-epoch path (`ck_keys_create(..., new_epoch = TRUE)`), and disarms it once the run starts. Who
   may do so and when follows the gate's rules for key epochs: a table released under
   two epochs loses its protection. The run records the epoch the helper used, which the
-  helper reports in a file `epoch` beside `$REGMETA_KEYS` (`<project store>/keys/epoch`)
+  helper reports in a file `epoch` beside `$RRT_KEYS` (`<project store>/keys/epoch`)
   that the runner reads and never releases. The template change adopts both names.
 - Mock runs use separate mock keys (`reg-run local`).
+- Later: cell keys stored with the input data, one key store per data source, shared
+  by the projects that read it and backed up with the data, so one cell gets the same
+  noise in every project. Open: who may start an epoch, and how key writes from
+  several projects are serialized (maintainer, 2026-12-11).
 
 **Upstream projects** (a project whose product feeds others), deferred from v1 until a
 project needs one (the trial does not):
@@ -281,8 +303,9 @@ project needs one (the trial does not):
   new generation into a fresh folder the runner gives it, and on exit 0 the runner
   switches the product's pointer to it (a rename), so consumers see only completed
   generations;
-- a consumer's server config lists the product as a data path; each consuming run
-  records the generation it read;
+- a consumer reads the product through its data folder (how the product's current
+  generation appears there is settled with the first upstream project); each
+  consuming run records the generation it read;
 - a product never enters any release path: no gate, no review, no package.
 
 A producer run has no gate or review, so it needs a final status the closed list below
@@ -457,6 +480,10 @@ app in `reg_webapp/frontend` built at release and embedded, after it).
   suppressed by the gate, with no true figures); the change review against the baseline
   with before and after values; the commit and its diff; the logs, served with
   `Cache-Control: no-store`.
+- **Folded tables.** Each table of each file (the rows of one `table` value) sits under
+  a `<details>` whose summary gives its counts: changed, new (and removed, when there
+  are any), flagged and suppressed. It is open when it has a change or a flag, folded
+  otherwise. No JavaScript.
 - **Suppressions are marked.** The render gives each file's count of suppressed cells
   and each row's suppressed columns and rules, from the sealed receipt; the page marks
   those cells, so the reviewer tells the gate's nulls from the pipeline's.
@@ -488,8 +515,10 @@ app in `reg_webapp/frontend` built at release and embedded, after it).
   (`receipt_schema_mismatch`, exit 10). Each means the runner's sealed state or server
   config is wrong, not the project's code: the page shows a fixed error and offers no
   approval, the run stays `awaiting_review`, and the agent sees nothing new.
-- **The baseline** is the most recent approved release of the same job, on any branch:
-  its kept package, which is exactly a gate export, and the approved receipt SHA-256.
+- **The baseline** is the most recent approved release of the same job on the run's
+  branch, else on `main`, else none (maintainer, 2026-12-11): a branch's review shows
+  what the branch changed, not what another branch approved since. It is the release's
+  kept package, which is exactly a gate export, and the approved receipt SHA-256.
   With none, the review is in full. The render runs when the page is shown, so a
   baseline another approval moved during a review is compared afresh.
 - **Approval:** reviewers are set per project in the server config. A submitter may
@@ -498,13 +527,18 @@ app in `reg_webapp/frontend` built at release and embedded, after it).
   file is at most 8 MiB).
 - **Rejection** may carry a note.
 - **Rule in the docs:** never point a browser-driving agent at the review UI.
+- **Later:** the full review UI (the React app): a collapsed list of the tables, each
+  with a hint of what needs a look, one table expanded at a time, and the keyboard
+  (`n`: the next item) (maintainer, 2026-12-11).
 
 ## Release
 
 The sealed package (the gate's Parquet files plus `receipt.json`) as one archive: an
 uncompressed tar with entries in receipt order, fixed mode and no times, so the same
 package gives the same bytes. Results never travel through git and the runner never
-commits them. In a project `results/` is git-ignored.
+commits them. In a project the installed packages, `results/<run>/`, are git-ignored;
+`results/manifest.json`, the record of which runs they are, is committed
+(`reg-run wait`).
 
 ## Agents
 
@@ -514,14 +548,14 @@ it. Per-agent tokens come with a server several people's agents share.
 **The agent API** is a committed contract, like `reg-meta`'s OpenAPI snapshot
 (`openapi.json` in the crate, a snapshot test):
 
-| Request                                | Answer                                                                                       |
-| -------------------------------------- | -------------------------------------------------------------------------------------------- |
-| git under `/git/<project>.git/`        | fetch; push to `refs/heads/agent/*` only                                                     |
-| `POST /runs {project, ref, job}`       | the run id and the resolved commit (null if the ref did not resolve)                         |
-| `GET /runs/<id>?wait=<≤60>`            | one status code; held up to `wait` seconds and answered as soon as it changes                |
-| `GET /runs/<id>/release`               | the package archive, only once `approved`; the approved receipt SHA-256 in a response header |
-| `GET /runs/<id>/note`                  | the human's note on a failed or rejected run, if there is one                                |
-| `GET /projects/<p>/releases`           | approved releases of the project: run, job, commit, receipt SHA-256, in approval order       |
+| Request                                | Answer                                                                                             |
+| -------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| git under `/git/<project>.git/`        | fetch; push to `refs/heads/agent/*` only                                                           |
+| `POST /runs {project, ref, job}`       | the run id and the resolved commit (null if the ref did not resolve)                               |
+| `GET /runs/<id>?wait=<≤60>`            | one status code; held up to `wait` seconds and answered as soon as it changes                      |
+| `GET /runs/<id>/release`               | the package archive, only once `approved`; the approved receipt SHA-256, job and commit in headers |
+| `GET /runs/<id>/note`                  | the human's note on a failed or rejected run, if there is one                                      |
+| `GET /projects/<p>/releases`           | approved releases of the project: run, job, commit, receipt SHA-256, in approval order             |
 
 Before approval `/release` serves no package: a fixed refusal. Errors are fixed codes,
 never text from a run.
@@ -538,6 +572,8 @@ confirm step, and flags anything shaped like a personal identity number with
 `reg_core::identifier_shape`, the gate's backstop scan. The gate is never linked (it
 would bring its Parquet stack for one pure function); the function lives in `reg-core`,
 which the gate depends on, so both use the one implementation.
+Later: a small local model also checks a note for personal data, beside
+`identifier_shape` (maintainer, 2026-12-11).
 
 ## Humans
 
@@ -605,14 +641,31 @@ package that verifies is left alone. The installed receipt carries the gate's
 suppression record, by which the research skill reports the gate's nulls as suppressed
 ("Docs this changes").
 
+It then records the run in `results/manifest.json`, which the project commits: the
+record of which approved runs its results come from, holding no value (maintainer,
+2026-12-11). The file is `{"format": "reg-run/results-manifest", "format_version": 1,
+"runs": [...]}`, each run its `run`, `job`, `commit` and `receipt_sha256` as the
+release gives them (the release's `Reg-Run-Job` and `Reg-Run-Commit` headers, beside
+the receipt's), sorted by run, one entry each. It is made when missing, written through
+a rename, and left as it is when it already holds the run, so a rerun changes nothing.
+Two `wait`s take turns on a lock, `results/.lock/manifest`, from the read to the
+rename; the lock and the temporary file live in that folder, which a project's
+`results/*/` ignores. A manifest that is not valid stops `wait` before it waits (exit
+2), and a run installed but not recorded is recorded by a rerun.
+
 **`reg-run local <job>`** is the mock run:
 
 - it refuses to start without `.regmeta/mock-data/`, pointing to the `mock-data` skill;
 - it runs on a read-only copy of the files git would commit (tracked and untracked, not
-  ignored), so a job that writes into its own source fails here as on the server;
+  ignored), so a job that writes into its own source fails here as on the server; the
+  working tree's library (`[environment] library`, git-ignored) is linked at its own
+  path in that copy, as the server places the built one; the library itself stays
+  writable, so a job that writes into its library passes here and fails on the server
+  (`simplify:`, a copy each run costs too much); a copy that already holds something
+  at that path (a committed library) is refused, as on the server;
 - `validate` with no data if the job has one, then the job with
-  `REGMETA_DATA=.regmeta/mock-data`, `REGMETA_MOCK=1`, temporary staging and cache
-  folders, and the mock keys in `.regmeta/keys/`;
+  `RRT_DATA=.regmeta/mock-data`, no `RRT_MODE` (unset is mock), temporary staging and
+  cache folders, and the mock keys in `.regmeta/keys/`;
 - then the gate: `reg-export-gate` from `PATH`, with the project's pinned copies of the
   schema and policy at `src/<name>.schema.json` and `src/<name>.policy.json` (the names
   `[gate]` gives), each checked against `[gate]` as the server checks its own files;
@@ -621,7 +674,7 @@ suppression record, by which the research skill reports the gate's nulls as supp
   gate's output show on the terminal (it is mock), and the gate folder is kept in the
   system's temporary folder, its path on stderr;
 - the job keeps the caller's `HOME` (the toolchain's user config and caches) and
-  environment, less every `REGMETA_*` variable and the ssh agent's socket; Ctrl-C
+  environment, less every `RRT_*` variable and the ssh agent's socket; Ctrl-C
   stops its process group and the run is `cancelled`.
 
 Since value rules suppress and only structural rules refuse, a mock run that passes
@@ -675,6 +728,18 @@ rewrite applies, and the commit is fetched from the runner's repository.
 - **Deleted after N days** (server config): snapshots, logs, staging and gate folders
   (an approved run keeps its sealed package and its sealed gate-time review). A run
   awaiting review past N days becomes `expired`.
+- **Caches and environments** (maintainer, 2026-12-11), checked once a minute under the
+  run list's lock, so no run starts or fixes its environment meanwhile: a branch's caches
+  go once the branch is gone from the project's repository (never main's, nor one a
+  run in flight on that branch may still use); a built environment goes when no run
+  that keeps its folders uses it, no run waiting to start needs it, it is not the one
+  main's commit needs, and it is older than N days (so one a human just built for a
+  branch outlives the wait for its run). No environment goes while a package install holds
+  the queue, nor any of a project whose need cannot be read (a waiting run's or main's
+  `runner.toml` or lockfile, or main itself): a failed lookup never deletes one. An
+  environment is set aside by a rename before it is removed, and a removal that fails
+  is tried again, as a run's are. Only the runner makes the cache tree's folders down
+  to each branch's: a job writes inside its own branch's cache.
 - **Later:** an archive action that bundles a finished project's packages, receipts and
   approvals.
 
@@ -739,8 +804,8 @@ Accepted by the Operator with the build plan (2026-12-09), each stated where it 
   laptop.
 - The `env_missing` check lands with `reg-run packages`, once the trial names the
   lockfile; until then a run needs no environment.
-- The new-epoch variable is `REGMETA_NEW_EPOCH=1` and the epoch file is `epoch` beside
-  `$REGMETA_KEYS`.
+- The new-epoch variable is `RRT_NEW_EPOCH=1` and the epoch file is `epoch` beside
+  `$RRT_KEYS`.
 - Upstream producers and `published` are deferred until a project needs one.
 - The job's working directory is the read-only snapshot, not a scratch folder.
 
@@ -750,8 +815,8 @@ Settled with `reg-run serve` (human socket, queue, gate, sealing):
   watches each one the same way, and a lost gate step runs again into a fresh
   `gate-<n>` folder.
 - The server config's `[gate]` names the binary's `version` beside its path and
-  SHA-256. The gate has no version flag, and sealing checks every receipt against
-  the pinned version.
+  SHA-256 (`reg-export-gate --version` prints it), and sealing checks every receipt
+  against the pinned version.
 - A submission's `ref` is a branch name, resolved as `refs/heads/<ref>`. The run
   records the branch for its cache and the UI.
 - The queue: a run held back by its project's running run does not hold back other
@@ -789,9 +854,15 @@ version = "0.9.0"
 [projects.<name>]
 schema = "<data-root>/gate/aggregates.schema.json"
 policy = "<data-root>/gate/aggregates-min10.policy.json"
-data = { registers = "<data-root>/data/<name>" }
+data = "<data-root>/<name>"         # the one data folder, $RRT_DATA
 start_approval = true               # the default
 reviewers = ["<account>"]
+
+[projects.<name>.environment]       # where the project has one
+toolchain = "R 4.4.2"
+sync = ["rv", "sync", "--locked"]
+library_var = "R_LIBS"
+hosts = ["<package host>"]
 ```
 
 Settled with the agent socket and start approval:
@@ -827,9 +898,11 @@ Settled with review, approval and release:
 - `GET /runs/<id>/release` answers `not_approved` (409) before approval, and
   `package_mismatch` (500) when the sealed bytes are not the approved ones. Otherwise
   it serves `application/x-tar`, with the approved receipt's SHA-256 in
-  `Reg-Run-Receipt-Sha256`. The package is ustar, entries in receipt order then
-  `receipt.json`, mode 0444, owner 0, time 0, written by the runner itself (no tar
-  dependency). Sealing refuses a receipt listing a name the package cannot hold.
+  `Reg-Run-Receipt-Sha256` and the run's job and commit in `Reg-Run-Job` and
+  `Reg-Run-Commit` (what the release index already lists). The package is ustar,
+  entries in receipt order then `receipt.json`, mode 0444, owner 0, time 0, written by
+  the runner itself (no tar dependency). Sealing refuses a receipt listing a name the
+  package cannot hold.
 - Retention keeps `run.json` for every run, plus `sealed/`, `gate-review.json` and
   the pinned schema the render needs for an approved one; everything else in a run's
   folder goes, and a removal that fails is tried again. The window counts from the
@@ -860,8 +933,8 @@ Settled with `keys new-epoch` and `connect`:
   run of the project becomes queued or starts its job. That
   file sits beside the key store, not in it. The command is refused while a run of
   the project is queued or running. The next run to start its job takes the request
-  (`REGMETA_NEW_EPOCH=1`) and removes it once the job has started. Every run records the first line of `epoch`
-  beside `$REGMETA_KEYS` after its job as `key_epoch`.
+  (`RRT_NEW_EPOCH=1`) and removes it once the job has started. Every run records the first line of `epoch`
+  beside `$RRT_KEYS` after its job as `key_epoch`.
 - `reg-run token` prints the token, then `human:` and `agent:` with each socket's
   path, which `connect` reads over ssh.
 - `reg-run connect <server>` forwards the human socket to `127.0.0.1:7650` and the
@@ -874,11 +947,20 @@ Settled with `keys new-epoch` and `connect`:
 - A run whose commit's environment is not built ends `env_missing`, at submission
   and again at the start (a project the server config gives no `environment` needs
   none). The environment's key is the SHA-256 of the project, the platform, the
-  `toolchain` label, the sync command, the library path and the lockfile's SHA-256. A
-  built environment is `<state>/envs/<key>/`: the commit's snapshot as the sync left
-  it, made read-only, and `env.json` (written last). A sync whose snapshot has no
-  `library` builds nothing. A run fixes its library when it starts, and its job gets
-  `library_var` set to it. The sync's output goes to `<state>/envs/<key>.log`.
+  `toolchain` label, the sync command, the library path (`runner.toml`'s) and the
+  lockfile's SHA-256. A built environment is `<state>/envs/<key>/`: the commit's
+  snapshot as the sync left it, made read-only, and `env.json` (written last). A sync
+  whose snapshot has no library folder builds nothing. A run fixes its library when
+  it starts, links it at the project's library path in its snapshot before
+  `validate`, and gives `validate` and the job `library_var` set to it. The server
+  config refuses a `library_var` that is `RRT_*`, `PATH`, `HOME` or `TMPDIR`, which it
+  would replace; `runner.toml` refuses a `lockfile` or `library` that is not plain names
+  joined by `/`. A project never commits its library: before the sync, and before a run
+  links the built one, anything the commit holds at the library's path, or a symlink
+  on the way to it, is refused (`library_committed` for the sync), so neither the
+  sync, the build nor the link reaches outside its snapshot or replaces the commit's
+  files; after the sync the path must be a real folder. The sync's output goes to
+  `<state>/envs/<key>.log`.
 - `reg-run packages <server> <project> <ref>` (the server name is the laptop's ssh
   host, as for `connect`, whose token file it reads). It shows the lockfile's change
   since the project's last built environment (`git diff --no-index`) and asks; it then
@@ -938,15 +1020,17 @@ Open until answered on a real server; the design does not assume an answer.
     for `aggregates` cites its floor of 10, not 5. `aggregates` is the only pair it
     offers: the gate deletes `trial` and `mock-stats` (the gate's note, "One method").
   - The template: staging becomes the pipeline's last target, writing to
-    `$REGMETA_OUTPUT`; the store is `$REGMETA_CACHE`; a few lines exit non-zero if any
-    target failed; the hint file is written from the store's metadata. Mock mode comes
-    only from `REGMETA_MOCK`, set by `reg-run local` or `run.R`, never from `.Rprofile`
-    (project-setup stops writing that line), and is reconciled with `REGMETA_MODE`,
-    which the pipeline reads today. `run.R` stays MONA's entry point. The cell-key
-    helper takes its epoch from the runner. `ck_perturb()` becomes the key-sum helper
-    (each cell's true count and cell key); the p-table lookup moves to the gate and its
-    policy. Staging writes truths, keys and an optional `review_flag`, and the minimal
-    set: no degrees of freedom, adjusted R², model F or standard p-values and intervals.
+    `$RRT_OUTPUT`; the store is `$RRT_CACHE`; a few lines exit non-zero if any
+    target failed; the hint file is written from the store's metadata. A run is mock
+    unless `RRT_MODE=real`, which only the runner sets (on MONA, where a batch sets
+    no variable, `run.R` is real when its data folder exists), never from `.Rprofile`
+    (project-setup stops writing that line); the inputs are read from `$RRT_DATA`,
+    one folder, in both modes (maintainer, 2026-12-11). `run.R` stays MONA's entry
+    point. The cell-key helper takes its epoch from the runner. `ck_perturb()` becomes
+    the key-sum helper (each cell's true count and cell key); the p-table lookup
+    moves to the gate and its policy. Staging writes truths, keys and an optional
+    `review_flag`, and the minimal set: no degrees of freedom, adjusted R², model F or
+    standard p-values and intervals.
   - `research`: the mock run becomes `reg-run local`; the batch on a runner server
     becomes push to `agent/<name>`, `reg-run submit`, `reg-run wait`; results arrive
     in `results/<run>/`, git-ignored, and the runner's approval records replace

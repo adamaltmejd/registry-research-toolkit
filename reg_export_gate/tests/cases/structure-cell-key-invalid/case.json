@@ -2,7 +2,7 @@
   "gate_min": "0.9.0",
   "description": "A cell key must be possible evidence: a null key beside a truth (counts), a non-zero key on a true 0, the sum of no keys (statistics), a key beside a null truth (quantiles), and a key of 2^26, outside 0 to 2^26 - 1 (coefficients' k_key), each refuse as structure, located by the key column.",
   "schema": "../../../schemas/aggregates.schema.json",
-  "policy": "../../../schemas/aggregates.policy.json",
+  "policy": "../../../schemas/aggregates-min10.policy.json",
   "candidate": {
     "counts.parquet": {
       "columns": [
