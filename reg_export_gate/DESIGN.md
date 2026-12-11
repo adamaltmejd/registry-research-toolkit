@@ -1125,11 +1125,11 @@ included, after collinear columns are dropped. On a row where the published `n_o
 less `params_true` is below the floor plus D (15 under the shipped policy), the gate
 suppresses the row's model statistics (`residual_df_too_small`): in
 `coefficients.parquet` the estimate, standard error, supplied inference, `first_stage_f`
-and `clusters`, in `models.parquet` `r_squared`,
-`wald_chi2` and `clusters`. The counts, `rank`, `restrictions` and `control_mean` (on
-the comparison group, as in version 3) stay. The scope is named, not found by resolving
-supports to one truth as both gates do today: that resolution would find nothing once
-the rows and the persons are different truths.
+and `clusters`, in `models.parquet` `r_squared`, `wald_chi2` and `clusters`. The counts,
+`rank`, `restrictions` and `control_mean` (on the comparison group, as in version 3)
+stay. The scope is named, not found by resolving supports to one truth as both gates do
+today: that resolution would find nothing once the rows and the persons are different
+truths.
 
 - **On what the researcher knows** (refining the maintainer's 2026-12-11 answer, which
   put the rule on the truths). A decision on true rows less true parameters pins the
