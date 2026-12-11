@@ -13,8 +13,9 @@
 # exist: every build gets a new evidence directory (8a). The script uploads nothing.
 #
 # With RELEASE_BUILD_PRIVATE=<dir> (GitHub Actions), the output of `reg-build build` and
-# `verify`, which can quote the private inputs, goes to files in <dir> instead of the
-# terminal and the evidence: build.log, catalog-verify.txt and catalog-verify.err. The
+# `verify` and the build report, which can quote the private inputs, go to files in <dir>
+# instead of the terminal and the evidence: build.log, build-report.json,
+# catalog-verify.txt and catalog-verify.err. The
 # terminal then gets fixed lines only (steps, exit codes, counts). reg-build has no stable
 # error codes, so a failure names the step and its exit code.
 #
@@ -44,9 +45,13 @@ pin=$(sed -n 's/^commit = "\([0-9a-f]*\)"$/\1/p' curation/inputs.toml)
 [ -z "$(git -C "$inputs" status --porcelain --untracked-files=all)" ] ||
 	{ fail "$inputs is not clean"; exit 2; }
 [ -f "$prev" ] || { fail "previous catalog $prev not found"; exit 2; }
+crate=$(sed -n 's/^version = "\(.*\)"$/\1/p' crates/reg-meta/Cargo.toml | head -n 1)
+[ "$crate" = "$version" ] ||
+	{ fail "version $version is not crates/reg-meta/Cargo.toml's $crate at this checkout"; exit 2; }
 
 echo "== 8a build ($(git rev-parse HEAD), inputs $pin)"
-# Where `build` and `verify` write: the evidence and the terminal, or the private folder.
+# Where `build` and `verify` write (and the build report): the evidence and the terminal,
+# or the private folder.
 private=${RELEASE_BUILD_PRIVATE:-}
 if [ -n "$private" ]; then mkdir -p "$private"; private=$(cd "$private" && pwd); fi
 mkdir "$evidence"
@@ -57,7 +62,7 @@ rustc -vV > "$evidence/rustc.txt"
 cargo build --release --workspace --locked
 args=(build --inputs "$inputs" --assets "$assets"
 	--curation curation --out "$evidence/catalog/reg_meta.db"
-	--catalog-version "$version" --report "$evidence/build-report.json" --release)
+	--catalog-version "$version" --report "${private:-$evidence}/build-report.json" --release)
 printf '%s\n' "${args[@]}" > "$evidence/build-args.txt"
 status=0
 if [ -n "$private" ]; then
@@ -69,9 +74,9 @@ fi
 shasum -a 256 "$evidence/catalog/reg_meta.db" > "$evidence/base.sha256"
 base_sha=$(cut -d' ' -f1 "$evidence/base.sha256")
 echo "base $base_sha"
-# Counts only: the warnings quote the private inputs.
-jq -r '"build report: \(.warnings | length) warnings, \(.refusals | length) refusals"' \
-	"$evidence/build-report.json"
+# Counts and the generation id only: the warnings quote the private inputs.
+jq -r '"build report: \(.warnings | length) warnings, \(.refusals | length) refusals, generation \(.generation_id)"' \
+	"${private:-$evidence}/build-report.json"
 
 # 8b, 8c and 8d read the same base; each records its exit status in its own file.
 echo "== 8b verify, 8c diff, 8d conformance (in parallel)"
@@ -86,9 +91,11 @@ verify_out=${private:-$evidence}
 (
 	# Exit 0: no changes, 1: changes to review, 2: error.
 	status=0
-	target/release/reg-build diff "$prev" "$db" > "$evidence/catalog-diff.txt" || status=$?
+	target/release/reg-build diff "$prev" "$db" > "$evidence/catalog-diff.txt" \
+		2> "$evidence/catalog-diff.err" || status=$?
 	json=0
-	target/release/reg-build diff "$prev" "$db" --json > "$evidence/catalog-diff.json" || json=$?
+	target/release/reg-build diff "$prev" "$db" --json > "$evidence/catalog-diff.json" \
+		2>> "$evidence/catalog-diff.err" || json=$?
 	[ "$json" = "$status" ] || status=2
 	echo "$status" > "$evidence/.8c"
 ) &
@@ -108,7 +115,7 @@ if [ "$s8b" = 0 ]; then
 	echo "8b $base_sha" >> "$evidence/passed"
 	echo "8b verify: pass"
 	# Its fixed-format summary lines carry only counts and schema numbers.
-	grep -E '^(previous release.*: id changes: [0-9]+|cross-schema comparison: previous schema [0-9]+, current schema [0-9]+)$' \
+	grep -E '^previous release(: cross-schema comparison: previous schema [0-9]+, current schema [0-9]+| \(pre-v1\): id changes: [0-9]+)$' \
 		"$verify_out/catalog-verify.txt" || true
 else
 	fail "8b verify failed (exit $s8b): catalog-verify.txt, catalog-verify.err in $verify_out"
@@ -117,7 +124,7 @@ fi
 case $s8c in
 0) echo "8c diff: no changes" ;;
 1) echo "8c diff: changes to review in catalog-diff.txt" ;;
-*) fail "8c diff failed (exit $s8c): catalog-diff.txt"; failed=1 ;;
+*) fail "8c diff failed (exit $s8c): catalog-diff.err"; failed=1 ;;
 esac
 if [ "$s8d" = 0 ]; then
 	echo "8d conformance: pass; $(grep -m1 '^release order:' "$evidence/conformance.txt" || echo 'no release order line')"

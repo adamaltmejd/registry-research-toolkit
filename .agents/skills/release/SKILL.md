@@ -182,28 +182,35 @@ it does and what to read.
 GitHub-hosted runner at the draft's target commit. It fetches the pinned inputs and their
 release assets with the `INPUTS_TOKEN` secret (read access to the inputs repository) and
 the previous published release's DB (digest checked), uploads the evidence as the
-workflow artifact `release-evidence-X.Y.Z` on success and failure (kept 7 days; without
-the catalog, which is the draft's asset, and without the build report, whose warnings
-quote the private inputs), and uploads `reg_meta.db.zst` to the draft only when
-every check passed, then checks 8e's admission. The output of `reg-build build` and
-`verify` (`RELEASE_BUILD_PRIVATE`) stays on the runner: the log gets the steps, exit
-codes, counts and verify's id-change line. A red step names the check that failed.
-Dispatch it on main, as soon as the draft exists (step 4), then fetch the evidence:
+workflow artifact `release-evidence-X.Y.Z` on success and failure (kept 7 days, without
+the catalog, which is the draft's asset), and uploads `reg_meta.db.zst` to the draft only
+when every check passed and the draft is still a draft, still targets the built commit
+and has no asset yet; then it checks 8e's admission. The output of `reg-build build` and
+`verify` and the build report (`RELEASE_BUILD_PRIVATE`) stay on the runner, since they
+can quote the private inputs: the log gets the steps, exit codes, the report's warning
+and refusal counts and `generation_id`, and verify's id-change and cross-schema lines. A
+red step names the check that failed. One run per version: a new dispatch cancels a
+running one. Dispatch it on main as soon as the draft exists (step 4), wait for the new
+run (a plain `--limit 1` right after the dispatch can return the previous run), then
+fetch the evidence:
 
 ```sh
+last=$(gh run list --workflow release-build.yml --limit 1 --json databaseId -q '.[0].databaseId // 0')
 gh workflow run release-build.yml --ref main -f version=X.Y.Z
-run=$(gh run list --workflow release-build.yml --event workflow_dispatch --limit 1 \
-  --json databaseId -q '.[0].databaseId')
+run=$last
+while [ "$run" = "$last" ]; do
+  sleep 5
+  run=$(gh run list --workflow release-build.yml --limit 1 --json databaseId -q '.[0].databaseId // 0')
+done
 gh run watch "$run" --exit-status
 gh run download "$run" --name release-evidence-X.Y.Z \
   --dir /work/registry-research-toolkit/.local/release-X.Y.Z/evidence-<short sha>
 ```
 
-Read the build report's warning and refusal counts in the job summary (8a), the diff
-(8c, then append its mark to `passed`) and the release order line (8d). If the release commit moves, dispatch again: a rebuild
-on the runner costs no box time, and an unchanged builder closure rebuilds the same
-bytes, so the upload step admits the existing asset. A different digest fails the
-upload; delete the stale asset from the draft (`gh release delete-asset`) and rerun.
+Read the report's counts and `generation_id` in the job summary (8a), the diff (8c, then
+append its mark to `passed`) and the release order line (8d). If the release commit
+moves, delete the draft's asset (`gh release delete-asset`) and dispatch again: a rebuild
+on the runner costs no box time.
 
 **In the box (the fallback).** Prepare the inputs clone, the assets and the previous
 release's DB as in 8a and 8b, then run the same script from the release worktree root and
@@ -488,7 +495,8 @@ from `cargo pkgid -p reg-export-gate`), then `gh release upload reg_meta/vX.Y.Z 
 
 The global catalog has no public `/api`. Over `https://reg-meta.vqv.uk/mcp`, call `show`
 with no `ref`: it must answer and its `meta.catalog_version` must equal the version
-passed in step 8a. Compare `meta.generation` with the build report's `generation_id`.
+passed in step 8a. Compare `meta.generation` with the build report's `generation_id` (the
+release build's job summary carries it).
 Record what the check exercised in the release notes.
 
 Then move the plugin's worked example to the release, in a PR: its pin is set by hand,
