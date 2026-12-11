@@ -1,0 +1,171 @@
+name: Release build
+
+# Release steps 8a-8e (release skill, step 8) for a drafted reg_meta release: build the
+# catalog at the draft's target commit, verify, diff and run release conformance against
+# the previous published release (scripts/release-build.sh), and upload `reg_meta.db.zst`
+# to the draft only when every check passed. Nothing publishes: the release's operator
+# reads the evidence artifact, reviews the diff and publishes by hand (step 9).
+#
+#     gh workflow run release-build.yml --ref main -f version=X.Y.Z
+#
+# Dispatch on main: caches saved there are readable by the next release's run.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: The drafted reg_meta version, X.Y.Z (its draft release must exist).
+        required: true
+
+permissions:
+  contents: write
+
+# One run per version: a later dispatch (the draft moved, step 5) cancels an earlier one.
+concurrency:
+  group: release-build-${{ inputs.version }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    # The real build peaks near 10.5 GiB; the 16 GB runner holds it with the checks.
+    timeout-minutes: 75
+    env:
+      VERSION: ${{ inputs.version }}
+      TAG: reg_meta/v${{ inputs.version }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      # The draft's target is the bump commit (release skill, step 6); a draft has no git
+      # tag until it publishes, so check out the target, not the tag.
+      - name: Resolve the draft
+        id: draft
+        run: |
+          [[ $VERSION =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] ||
+            { echo "::error::version $VERSION is not X.Y.Z"; exit 1; }
+          draft=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft,targetCommitish)
+          [ "$(jq -r .isDraft <<< "$draft")" = true ] ||
+            { echo "::error::$TAG is not a draft release"; exit 1; }
+          commit=$(jq -r .targetCommitish <<< "$draft")
+          [[ $commit =~ ^[0-9a-f]{40}$ ]] ||
+            { echo "::error::$TAG targets $commit, not a commit SHA"; exit 1; }
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ steps.draft.outputs.commit }}
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      # The inputs tree (~6.5 GB), the catalogs and the evidence go to the runner's
+      # second disk; the workspace disk keeps the checkout and target/.
+      - name: Prepare the work disk
+        run: |
+          sudo install -d -o "$(id -u)" -g "$(id -g)" /mnt/release
+          echo "WORK=/mnt/release" >> "$GITHUB_ENV"
+          df -h / /mnt
+      # Private: nothing from the inputs repository is printed or uploaded.
+      - name: Fetch the pinned inputs
+        env:
+          INPUTS_TOKEN: ${{ secrets.INPUTS_TOKEN }}
+        run: |
+          repo=$(sed -n 's/^repo = "\(.*\)"$/\1/p' curation/inputs.toml)
+          commit=$(sed -n 's/^commit = "\([0-9a-f]*\)"$/\1/p' curation/inputs.toml)
+          [ -n "$INPUTS_TOKEN" ] || { echo "::error::the INPUTS_TOKEN secret is not set"; exit 1; }
+          if [ -z "$repo" ] || [ -z "$commit" ]; then
+            echo "::error::curation/inputs.toml has no inputs repo or commit"; exit 1
+          fi
+          auth=$(printf 'x-access-token:%s' "$INPUTS_TOKEN" | base64 -w0)
+          echo "::add-mask::$auth"
+          git init -q "$WORK/inputs"
+          git -C "$WORK/inputs" -c "http.extraHeader=Authorization: Basic $auth" \
+            fetch -q --depth 1 --no-tags "https://github.com/$repo.git" "$commit"
+          git -C "$WORK/inputs" -c advice.detachedHead=false checkout -q --detach FETCH_HEAD
+          # Each [[input]] with a `release` field is an asset of that release, read from
+          # <assets>/<release>/<path>; the reader checks its pinned SHA-256.
+          awk -F' = ' '
+            function flush() { if (release != "" && path != "") print release "\t" path; release = path = "" }
+            /^\[/ { flush() }
+            $1 == "release" { release = $2; gsub(/"/, "", release) }
+            $1 == "path" { path = $2; gsub(/"/, "", path) }
+            END { flush() }
+          ' curation/inputs.toml |
+            while IFS=$'\t' read -r release path; do
+              GH_TOKEN=$INPUTS_TOKEN gh release download "$release" --repo "$repo" \
+                --pattern "$path" --dir "$WORK/assets/$release"
+            done
+      # The immediately previous published release: the newest non-draft,
+      # non-prerelease reg_meta/v* release. Its asset must match GitHub's digest.
+      - name: Fetch the previous release's catalog
+        run: |
+          prev=$(gh release list --repo "$GITHUB_REPOSITORY" --exclude-drafts \
+            --exclude-pre-releases --limit 100 --json tagName \
+            --jq '[.[].tagName | select(startswith("reg_meta/v"))][0] // ""')
+          [ -n "$prev" ] || { echo "::error::no published reg_meta release"; exit 1; }
+          [ "$prev" != "$TAG" ] || { echo "::error::$TAG is already published"; exit 1; }
+          echo "previous release $prev"
+          gh release download "$prev" --repo "$GITHUB_REPOSITORY" \
+            --pattern reg_meta.db.zst --dir "$WORK/prev"
+          want=$(gh release view "$prev" --repo "$GITHUB_REPOSITORY" --json assets \
+            --jq '.assets[] | select(.name == "reg_meta.db.zst") | .digest')
+          test "$want" = "sha256:$(shasum -a 256 "$WORK/prev/reg_meta.db.zst" | cut -d' ' -f1)" ||
+            { echo "::error::$prev reg_meta.db.zst does not match its digest"; exit 1; }
+          zstd -q -d "$WORK/prev/reg_meta.db.zst" -o "$WORK/prev/reg_meta.db"
+          rm "$WORK/prev/reg_meta.db.zst"
+      # The output of `reg-build build` and `verify` can quote the private inputs: it goes to
+      # $WORK/private, never printed or uploaded; the log gets fixed lines and counts.
+      - name: Build and check (8a-8e)
+        run: |
+          RELEASE_BUILD_PRIVATE=$WORK/private bash scripts/release-build.sh "$VERSION" \
+            "$WORK/inputs" "$WORK/assets" "$WORK/prev/reg_meta.db" "$WORK/evidence"
+      - name: Summary
+        if: always()
+        run: |
+          e=$WORK/evidence
+          [ -f "$e/source-revision" ] || exit 0
+          # shellcheck disable=SC2016 # literal Markdown fences
+          block() { if [ -f "$e/$2" ]; then printf '%s:\n```\n%s\n```\n' "$1" "$3"; fi; }
+          {
+            echo "### $TAG at $(cat "$e/source-revision")"
+            block base base.sha256 "$(cat "$e/base.sha256" 2>/dev/null)"
+            block passed passed "$(cat "$e/passed" 2>/dev/null)"
+            if [ -f "$WORK/private/build-report.json" ]; then
+              jq -r '"build report: \(.warnings | length) warnings, \(.refusals | length) refusals, generation \(.generation_id)"' \
+                "$WORK/private/build-report.json"
+            fi
+            block conformance conformance.txt "$(grep '^release order:' "$e/conformance.txt" 2>/dev/null)"
+            block asset assets.sha256 "$(cat "$e/assets.sha256" 2>/dev/null)"
+            block 'diff (first 200 lines)' catalog-diff.txt "$(head -n 200 "$e/catalog-diff.txt" 2>/dev/null)"
+          } >> "$GITHUB_STEP_SUMMARY"
+      # The records and check outputs. Not the catalog (the draft carries it); the build
+      # report is in $WORK/private (its warnings quote the private inputs).
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: release-evidence-${{ inputs.version }}
+          path: |
+            ${{ env.WORK }}/evidence/
+            !${{ env.WORK }}/evidence/catalog/
+            !${{ env.WORK }}/evidence/reg_meta.db.zst
+          if-no-files-found: ignore
+          retention-days: 7
+      # Admission (step 8e): the draft holds exactly this one DB asset, at the digest in
+      # assets.sha256. The draft is read again first: the build takes long enough for the
+      # release to be published, moved to another commit (step 5) or given an asset by
+      # another run, and any of those refuses the upload. Never `--clobber`.
+      - name: Upload to the draft
+        run: |
+          asset=$WORK/evidence/reg_meta.db.zst
+          want="sha256:$(cut -d' ' -f1 "$WORK/evidence/assets.sha256")"
+          built=$(cat "$WORK/evidence/source-revision")
+          draft=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft,targetCommitish,assets)
+          [ "$(jq -r .isDraft <<< "$draft")" = true ] ||
+            { echo "::error::$TAG is no longer a draft"; exit 1; }
+          [ "$(jq -r .targetCommitish <<< "$draft")" = "$built" ] ||
+            { echo "::error::$TAG no longer targets $built, the commit this run built"; exit 1; }
+          [ "$(jq '.assets | length' <<< "$draft")" = 0 ] ||
+            { echo "::error::$TAG already has assets; delete them to upload this build"; exit 1; }
+          # gh may retry after the first attempt landed: the checks below decide.
+          gh release upload "$TAG" "$asset" --repo "$GITHUB_REPOSITORY" || true
+          assets=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets')
+          jq -r '.[] | [.name, .digest] | @tsv' <<< "$assets"
+          [ "$(jq -r '[.[] | select(.name == "reg_meta.db.zst") | .digest][0] // ""' <<< "$assets")" = "$want" ] ||
+            { echo "::error::the draft's reg_meta.db.zst is not $want"; exit 1; }
+          [ "$(jq length <<< "$assets")" = 1 ] ||
+            { echo "::error::the draft holds assets other than reg_meta.db.zst"; exit 1; }

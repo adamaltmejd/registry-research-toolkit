@@ -111,8 +111,8 @@ gh pr create --base main --head release/<package>-vX.Y.Z \
   --title "Bump <package> version to X.Y.Z" --body "Release bump; CI gates it."
 ```
 
-Do not wait: start the reg_meta base build (8a) at this commit while CI runs. CI and the
-build then name the same revision.
+Do not wait: create the draft at this commit (step 6) and dispatch the release build
+(step 8) while CI runs. CI and the build then name the same revision.
 
 ### 5. Fast-forward main
 
@@ -132,6 +132,10 @@ if [ "$(git rev-parse HEAD)" != "$(git rev-parse origin/main)" ]; then
 fi
 ```
 
+A red `ci.yml` on the bump stops the release: delete the draft and its tag
+(`gh release delete <package>/vX.Y.Z --cleanup-tag --yes`), fix the cause on main and
+restart from step 3.
+
 The push starts a `container-build.yml` run that is **expected to be red** at
 `schema-guard`'s release guard, as is every later main push until step 9: the crate
 version has no published release yet, so nothing deploys (a deploy here would ship the
@@ -139,17 +143,21 @@ new server on the previous catalog). The run that step 9's publication dispatche
 the deploy.
 
 `git push` refuses a non-fast-forward. If `main` moved meanwhile, rebase the bump onto
-it, push the branch again and wait for CI on the new commit. The base build made at the
-old bump commit is then reused or rebuilt by the rule in 8a.
+it, push the branch again and wait for CI on the new commit. Move the draft to the new
+commit (`gh release edit <package>/vX.Y.Z --target <new bump>`) and dispatch the release
+build again; in the box, the base build made at the old bump commit is reused or rebuilt
+by the rule in 8a.
 
 ### 6. Create draft GitHub release
 
 `publish_reg_meta.yml` fires on `release: published`, so a reg_meta release stays a
-**draft** until all its assets are uploaded. This creates the tag; do not tag
+**draft** until all its assets are uploaded. Create it at the bump commit during step 4,
+so the release build (step 8) can start while CI runs. The release build reads the
+draft's target, not a tag (a draft's tag may not exist until it publishes). Do not tag
 separately:
 
 ```sh
-target="$(git rev-parse origin/main)"
+target="$(git rev-parse HEAD)"  # the bump commit
 gh release create <package>/vX.Y.Z --draft --target "$target" --title "<package> vX.Y.Z" --notes-file <notes-file>
 ```
 
@@ -164,6 +172,56 @@ during this release, normally at the release commit; the one exception is reusin
 release's own earlier evidence build when the builder's inputs have not changed (8a,
 "Reusing an earlier build"). Steward holdings are not built here: each steward
 repository builds its own against the release it pins (step 10).
+
+`scripts/release-build.sh` runs 8a–8e: the build, then 8b, 8c and 8d in parallel, then
+8e's compression and checksum only when all three pass. It writes the evidence records
+below and appends `8b` to `passed`; it uploads nothing. The subsections below are what
+it does and what to read.
+
+**In GitHub Actions (the default).** `release-build.yml` runs the script on a
+GitHub-hosted runner at the draft's target commit. It fetches the pinned inputs and their
+release assets with the `INPUTS_TOKEN` secret (read access to the inputs repository) and
+the previous published release's DB (digest checked), uploads the evidence as the
+workflow artifact `release-evidence-X.Y.Z` on success and failure (kept 7 days, without
+the catalog, which is the draft's asset), and uploads `reg_meta.db.zst` to the draft only
+when every check passed and the draft is still a draft, still targets the built commit
+and has no asset yet; then it checks 8e's admission. The output of `reg-build build` and
+`verify` and the build report (`RELEASE_BUILD_PRIVATE`) stay on the runner, since they
+can quote the private inputs: the log gets the steps, exit codes, the report's warning
+and refusal counts and `generation_id`, and verify's id-change and cross-schema lines. A
+red step names the check that failed. One run per version: a new dispatch cancels a
+running one. Dispatch it on main as soon as the draft exists (step 4), wait for the new
+run (a plain `--limit 1` right after the dispatch can return the previous run), then
+fetch the evidence:
+
+```sh
+last=$(gh run list --workflow release-build.yml --limit 1 --json databaseId -q '.[0].databaseId // 0')
+gh workflow run release-build.yml --ref main -f version=X.Y.Z
+run=$last
+while [ "$run" = "$last" ]; do
+  sleep 5
+  run=$(gh run list --workflow release-build.yml --limit 1 --json databaseId -q '.[0].databaseId // 0')
+done
+gh run watch "$run" --exit-status
+gh run download "$run" --name release-evidence-X.Y.Z \
+  --dir /work/registry-research-toolkit/.local/release-X.Y.Z/evidence-<short sha>
+```
+
+Read the report's counts and `generation_id` in the job summary (8a), the diff (8c, then
+append its mark to `passed`) and the release order line (8d). If the release commit
+moves, delete the draft's asset (`gh release delete-asset`) and dispatch again: a rebuild
+on the runner costs no box time.
+
+**In the box (the fallback).** Prepare the inputs clone, the assets and the previous
+release's DB as in 8a and 8b, then run the same script from the release worktree root and
+upload the asset by hand (8e):
+
+```sh
+bash scripts/release-build.sh X.Y.Z "$inputs" "$assets" "$prev/reg_meta.db" "$evidence"
+```
+
+Reusing an earlier build (8a) applies to the box route, whose evidence keeps
+`catalog/reg_meta.db`.
 
 Variables used below (absolute paths, as in 8a):
 
@@ -291,8 +349,8 @@ and column on one side only, without diffing their rows. Review that section aga
 bump's PR. A query the older schema cannot answer exits 2 with
 `schema N is not comparable: <sqlite error>`, which needs the same reviewed procedure
 change as 8b. The builder agent reads the diff, confirms only intended changes, and puts
-its summary in the release notes. After 8b passes, and again after the diff review,
-record each step: `echo "8b $base_sha" >> "$evidence/passed"`,
+its summary in the release notes. The script records 8b when verify passes
+(`echo "8b $base_sha" >> "$evidence/passed"`); record 8c after the diff review:
 `echo "8c $base_sha" >> "$evidence/passed"`.
 
 #### 8d. Run conformance against the catalog
@@ -341,9 +399,14 @@ never re-uploaded**; a missing or wrong asset after publication is a new patch r
 
 ### 9. Publish the draft release
 
-Only after 8e's admission shows the DB asset. This fires `publish_reg_meta.yml`:
+Only after 8e's admission shows the DB asset, the diff review (8c) is done and the
+draft's target is the bump step 5 put on `origin/main`. This fires
+`publish_reg_meta.yml`:
 
 ```sh
+git fetch origin main
+[ "$(gh release view reg_meta/vX.Y.Z --json targetCommitish -q .targetCommitish)" = "$(git rev-parse HEAD)" ]
+git merge-base --is-ancestor HEAD origin/main
 gh release edit reg_meta/vX.Y.Z --draft=false
 ```
 
@@ -432,7 +495,8 @@ from `cargo pkgid -p reg-export-gate`), then `gh release upload reg_meta/vX.Y.Z 
 
 The global catalog has no public `/api`. Over `https://reg-meta.vqv.uk/mcp`, call `show`
 with no `ref`: it must answer and its `meta.catalog_version` must equal the version
-passed in step 8a. Compare `meta.generation` with the build report's `generation_id`.
+passed in step 8a. Compare `meta.generation` with the build report's `generation_id` (the
+release build's job summary carries it).
 Record what the check exercised in the release notes.
 
 Then move the plugin's worked example to the release, in a PR: its pin is set by hand,
