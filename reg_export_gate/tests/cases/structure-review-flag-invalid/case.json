@@ -1,5 +1,5 @@
 {
-  "gate_min": "0.9.0",
+  "gate_min": "0.10.0",
   "description": "A review flag outside the policy's closed codes refuses as structure, located by its column, never its text: a free-text flag would be a channel from the pipeline into the review.",
   "schema": "../../../schemas/aggregates.schema.json",
   "policy": "../../../schemas/aggregates-min10.policy.json",
@@ -47,6 +47,14 @@
           ]
         },
         {
+          "name": "unit",
+          "type": "string",
+          "values": [
+            null,
+            null
+          ]
+        },
+        {
           "name": "n_true",
           "type": "int64",
           "values": [
@@ -60,6 +68,22 @@
           "values": [
             33554432,
             33554432
+          ]
+        },
+        {
+          "name": "units_true",
+          "type": "int64",
+          "values": [
+            null,
+            null
+          ]
+        },
+        {
+          "name": "units_key",
+          "type": "int64",
+          "values": [
+            null,
+            null
           ]
         },
         {
@@ -100,6 +124,11 @@
           "values": []
         },
         {
+          "name": "unit",
+          "type": "string",
+          "values": []
+        },
+        {
           "name": "statistic",
           "type": "string",
           "values": []
@@ -112,6 +141,26 @@
         {
           "name": "n_key",
           "type": "int64",
+          "values": []
+        },
+        {
+          "name": "units_true",
+          "type": "int64",
+          "values": []
+        },
+        {
+          "name": "units_key",
+          "type": "int64",
+          "values": []
+        },
+        {
+          "name": "top_1_share",
+          "type": "double",
+          "values": []
+        },
+        {
+          "name": "top_2_share",
+          "type": "double",
           "values": []
         },
         {
@@ -154,6 +203,11 @@
           "values": []
         },
         {
+          "name": "unit",
+          "type": "string",
+          "values": []
+        },
+        {
           "name": "variable",
           "type": "string",
           "values": []
@@ -165,6 +219,16 @@
         },
         {
           "name": "n_key",
+          "type": "int64",
+          "values": []
+        },
+        {
+          "name": "units_true",
+          "type": "int64",
+          "values": []
+        },
+        {
+          "name": "units_key",
           "type": "int64",
           "values": []
         },
@@ -253,37 +317,22 @@
           "values": []
         },
         {
-          "name": "k_true",
+          "name": "obs_true",
           "type": "int64",
           "values": []
         },
         {
-          "name": "k_key",
+          "name": "obs_key",
+          "type": "int64",
+          "values": []
+        },
+        {
+          "name": "params_true",
           "type": "int64",
           "values": []
         },
         {
           "name": "control_n_true",
-          "type": "int64",
-          "values": []
-        },
-        {
-          "name": "control_with_true",
-          "type": "int64",
-          "values": []
-        },
-        {
-          "name": "control_with_key",
-          "type": "int64",
-          "values": []
-        },
-        {
-          "name": "control_without_true",
-          "type": "int64",
-          "values": []
-        },
-        {
-          "name": "control_without_key",
           "type": "int64",
           "values": []
         },
@@ -324,6 +373,11 @@
         },
         {
           "name": "ci_upper",
+          "type": "double",
+          "values": []
+        },
+        {
+          "name": "first_stage_f",
           "type": "double",
           "values": []
         },
@@ -377,7 +431,17 @@
           "values": []
         },
         {
-          "name": "k_true",
+          "name": "obs_true",
+          "type": "int64",
+          "values": []
+        },
+        {
+          "name": "obs_key",
+          "type": "int64",
+          "values": []
+        },
+        {
+          "name": "params_true",
           "type": "int64",
           "values": []
         },
@@ -398,11 +462,6 @@
         },
         {
           "name": "r_squared",
-          "type": "double",
-          "values": []
-        },
-        {
-          "name": "first_stage_f",
           "type": "double",
           "values": []
         },
@@ -468,6 +527,60 @@
         {
           "name": "value",
           "type": "double",
+          "values": []
+        }
+      ]
+    },
+    "support.parquet": {
+      "columns": [
+        {
+          "name": "table",
+          "type": "string",
+          "values": []
+        },
+        {
+          "name": "model",
+          "type": "string",
+          "values": []
+        },
+        {
+          "name": "outcome",
+          "type": "string",
+          "values": []
+        },
+        {
+          "name": "group_1",
+          "type": "string",
+          "values": []
+        },
+        {
+          "name": "group_2",
+          "type": "string",
+          "values": []
+        },
+        {
+          "name": "group_3",
+          "type": "string",
+          "values": []
+        },
+        {
+          "name": "term",
+          "type": "string",
+          "values": []
+        },
+        {
+          "name": "cell",
+          "type": "string",
+          "values": []
+        },
+        {
+          "name": "cell_true",
+          "type": "int64",
+          "values": []
+        },
+        {
+          "name": "cell_key",
+          "type": "int64",
           "values": []
         }
       ]

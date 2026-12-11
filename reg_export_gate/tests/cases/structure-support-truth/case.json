@@ -1,6 +1,6 @@
 {
-  "gate_min": "0.9.0",
-  "description": "A dummy that singles out 10 of 19 true persons leaves a reference group of 9, and the intercept describes those 9: the intercept is their mean, and the dummy's estimate with it reproduces it. Estimate and standard error are suppressed on both rows (group_cell_too_small), through the dummy's complement and the intercept's group, and the run passes; the 19, the dummy's 10 and the rank are published, and the intercept's group count of 9 is suppressed as a count. The allowed twin, 10 of 20, is in pass-aggregates. The other files are empty, as a project that exports only a model writes them.",
+  "gate_min": "0.10.0",
+  "description": "A support cell must be possible evidence, or the join fails closed: a declared cell with a null truth would match its row and pass the floor (design_invalid), and a cell of 50 persons under a row of 40 is not a subset of the row's persons (truth_invalid). Both refuse as structure, located by the support file's truth column.",
   "schema": "../../../schemas/aggregates.schema.json",
   "policy": "../../../schemas/aggregates-min10.policy.json",
   "candidate": {
@@ -32,12 +32,27 @@
           "values": []
         },
         {
+          "name": "unit",
+          "type": "string",
+          "values": []
+        },
+        {
           "name": "n_true",
           "type": "int64",
           "values": []
         },
         {
           "name": "n_key",
+          "type": "int64",
+          "values": []
+        },
+        {
+          "name": "units_true",
+          "type": "int64",
+          "values": []
+        },
+        {
+          "name": "units_key",
           "type": "int64",
           "values": []
         },
@@ -76,6 +91,11 @@
           "values": []
         },
         {
+          "name": "unit",
+          "type": "string",
+          "values": []
+        },
+        {
           "name": "statistic",
           "type": "string",
           "values": []
@@ -88,6 +108,26 @@
         {
           "name": "n_key",
           "type": "int64",
+          "values": []
+        },
+        {
+          "name": "units_true",
+          "type": "int64",
+          "values": []
+        },
+        {
+          "name": "units_key",
+          "type": "int64",
+          "values": []
+        },
+        {
+          "name": "top_1_share",
+          "type": "double",
+          "values": []
+        },
+        {
+          "name": "top_2_share",
+          "type": "double",
           "values": []
         },
         {
@@ -130,6 +170,11 @@
           "values": []
         },
         {
+          "name": "unit",
+          "type": "string",
+          "values": []
+        },
+        {
           "name": "variable",
           "type": "string",
           "values": []
@@ -141,6 +186,16 @@
         },
         {
           "name": "n_key",
+          "type": "int64",
+          "values": []
+        },
+        {
+          "name": "units_true",
+          "type": "int64",
+          "values": []
+        },
+        {
+          "name": "units_key",
           "type": "int64",
           "values": []
         },
@@ -190,16 +245,16 @@
           "name": "model",
           "type": "string",
           "values": [
-            "subgroup_ols",
-            "subgroup_ols"
+            "ols",
+            "ols"
           ]
         },
         {
           "name": "outcome",
           "type": "string",
           "values": [
-            "income",
-            "income"
+            "earnings",
+            "earnings"
           ]
         },
         {
@@ -230,8 +285,8 @@
           "name": "term",
           "type": "string",
           "values": [
-            "intercept",
-            "female"
+            "treated",
+            "age"
           ]
         },
         {
@@ -246,8 +301,8 @@
           "name": "n_true",
           "type": "int64",
           "values": [
-            19,
-            19
+            40,
+            40
           ]
         },
         {
@@ -259,15 +314,15 @@
           ]
         },
         {
-          "name": "k_true",
+          "name": "obs_true",
           "type": "int64",
           "values": [
-            9,
-            10
+            40,
+            40
           ]
         },
         {
-          "name": "k_key",
+          "name": "obs_key",
           "type": "int64",
           "values": [
             33554432,
@@ -275,39 +330,15 @@
           ]
         },
         {
+          "name": "params_true",
+          "type": "int64",
+          "values": [
+            2,
+            2
+          ]
+        },
+        {
           "name": "control_n_true",
-          "type": "int64",
-          "values": [
-            null,
-            null
-          ]
-        },
-        {
-          "name": "control_with_true",
-          "type": "int64",
-          "values": [
-            null,
-            null
-          ]
-        },
-        {
-          "name": "control_with_key",
-          "type": "int64",
-          "values": [
-            null,
-            null
-          ]
-        },
-        {
-          "name": "control_without_true",
-          "type": "int64",
-          "values": [
-            null,
-            null
-          ]
-        },
-        {
-          "name": "control_without_key",
           "type": "int64",
           "values": [
             null,
@@ -342,16 +373,16 @@
           "name": "estimate",
           "type": "double",
           "values": [
-            312000,
-            0.08
+            0.5,
+            0.5
           ]
         },
         {
           "name": "std_error",
           "type": "double",
           "values": [
-            4567,
-            0.1
+            0.25,
+            0.25
           ]
         },
         {
@@ -372,6 +403,14 @@
         },
         {
           "name": "ci_upper",
+          "type": "double",
+          "values": [
+            null,
+            null
+          ]
+        },
+        {
+          "name": "first_stage_f",
           "type": "double",
           "values": [
             null,
@@ -431,7 +470,17 @@
           "values": []
         },
         {
-          "name": "k_true",
+          "name": "obs_true",
+          "type": "int64",
+          "values": []
+        },
+        {
+          "name": "obs_key",
+          "type": "int64",
+          "values": []
+        },
+        {
+          "name": "params_true",
           "type": "int64",
           "values": []
         },
@@ -452,11 +501,6 @@
         },
         {
           "name": "r_squared",
-          "type": "double",
-          "values": []
-        },
-        {
-          "name": "first_stage_f",
           "type": "double",
           "values": []
         },
@@ -525,60 +569,126 @@
           "values": []
         }
       ]
-    }
-  },
-  "expect": {
-    "result": "pass",
-    "export": {
-      "coefficients.parquet": {
-        "n_persons": [
-          19,
-          19
-        ],
-        "n_group": [
-          null,
-          10
-        ],
-        "rank": [
-          2,
-          2
-        ],
-        "estimate": [
-          null,
-          null
-        ],
-        "std_error": [
-          null,
-          null
-        ]
-      }
     },
-    "suppressed": {
-      "coefficients.parquet": [
+    "support.parquet": {
+      "columns": [
         {
-          "column": "n_group",
-          "rule": "count_units_too_small",
-          "rows": [
-            1
+          "name": "table",
+          "type": "string",
+          "values": [
+            "table_1",
+            "table_1",
+            "table_1",
+            "table_1"
           ]
         },
         {
-          "column": "estimate",
-          "rule": "group_cell_too_small",
-          "rows": [
-            1,
-            2
+          "name": "model",
+          "type": "string",
+          "values": [
+            "ols",
+            "ols",
+            "ols",
+            "ols"
           ]
         },
         {
-          "column": "std_error",
-          "rule": "group_cell_too_small",
-          "rows": [
-            1,
-            2
+          "name": "outcome",
+          "type": "string",
+          "values": [
+            "earnings",
+            "earnings",
+            "earnings",
+            "earnings"
+          ]
+        },
+        {
+          "name": "group_1",
+          "type": "string",
+          "values": [
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "name": "group_2",
+          "type": "string",
+          "values": [
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "name": "group_3",
+          "type": "string",
+          "values": [
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "name": "term",
+          "type": "string",
+          "values": [
+            "treated",
+            "treated",
+            "treated",
+            "age"
+          ]
+        },
+        {
+          "name": "cell",
+          "type": "string",
+          "values": [
+            "treated",
+            "control",
+            "missing",
+            "all"
+          ]
+        },
+        {
+          "name": "cell_true",
+          "type": "int64",
+          "values": [
+            20,
+            20,
+            null,
+            50
+          ]
+        },
+        {
+          "name": "cell_key",
+          "type": "int64",
+          "values": [
+            33554432,
+            33554432,
+            null,
+            33554432
           ]
         }
       ]
     }
+  },
+  "expect": {
+    "result": "refused",
+    "code": "structure",
+    "findings": [
+      {
+        "file": "support.parquet",
+        "column": "cell_true",
+        "rule": "design_invalid"
+      },
+      {
+        "file": "support.parquet",
+        "column": "cell_true",
+        "rule": "truth_invalid"
+      }
+    ]
   }
 }

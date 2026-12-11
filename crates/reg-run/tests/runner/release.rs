@@ -169,10 +169,7 @@ fn the_review_page_shows_flags_suppressions_and_the_baseline() {
         204
     );
     // The second export, on a branch of its own.
-    candidate(
-        "suppress-group-cell-too-small",
-        &dir.join("fixture-suppressed"),
-    );
+    candidate("suppress-cell-too-small", &dir.join("fixture-suppressed"));
     let toml = fs::read_to_string(dir.join("runner.toml")).unwrap();
     fs::write(
         dir.join("runner.toml"),
@@ -188,7 +185,7 @@ fn the_review_page_shows_flags_suppressions_and_the_baseline() {
     let shown = page(second);
     // The fixture's suppressions: estimate and std_error on rows 1 and 2.
     let marked = shown
-        .matches("title=\"suppressed by the gate: group_cell_too_small\"")
+        .matches("title=\"suppressed by the gate: cell_too_small\"")
         .count();
     assert_eq!(marked, 4, "{shown}");
     for want in [

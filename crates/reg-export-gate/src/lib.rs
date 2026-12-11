@@ -3,6 +3,7 @@
 //! never a value or an author's name.
 
 mod backstop;
+mod cells;
 mod disclosure;
 mod export;
 mod inventory;
@@ -10,6 +11,7 @@ mod model;
 mod review;
 mod rules;
 mod schema;
+mod source;
 mod structure;
 
 use std::path::Path;
@@ -18,6 +20,7 @@ pub use review::{Baseline, render};
 pub use schema::{
     Bound, CellKey, Column, ColumnType, File, Policy, PtableRow, Role, Schema, SchemaRef,
 };
+pub use source::{Source, source_hash};
 pub use structure::{MAX_DECODED_BYTES, MAX_FILE_BYTES, MAX_RECORD_BYTES, MAX_ROWS};
 
 /// The receipt's reserved name: never a data file, never in staging.
@@ -66,7 +69,7 @@ impl Code {
 /// One located finding. `file` and `column` are names the schema declares (or
 /// the receipt's); an undeclared file or column is located by its 1-based
 /// `position`, since its name is the author's and can be a value.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct Finding {
     pub file: Option<String>,
     pub column: Option<String>,
@@ -128,7 +131,7 @@ struct Exported {
     schema: Schema,
     policy: Policy,
     files: Vec<(String, Vec<u8>)>,
-    flags: Vec<Vec<(usize, String)>>,
+    flags: Vec<Vec<(usize, Vec<String>)>>,
 }
 
 fn run(
@@ -136,17 +139,21 @@ fn run(
     output: &Path,
     schema: Option<&Path>,
     policy: Option<&Path>,
+    source: &Source,
 ) -> Result<Exported, Refusal> {
     export::check_paths(staging, output)?;
     export::clear_output(output)?;
     let schema = schema::load_schema(schema)?;
     let policy = schema::load_policy(policy, &schema)?;
+    if !source.valid() {
+        return Err(Refusal::setup(Finding::rule("source_invalid")));
+    }
     inventory::check(staging, &schema)?;
     let candidates = structure::check(staging, &schema, &policy)?;
     disclosure::check(&candidates)?;
     let mut published = disclosure::apply(&candidates, &policy);
     backstop::check(&published)?;
-    let files = export::export(output, &schema, &policy, &published)?;
+    let files = export::export(output, &schema, &policy, source, &published)?;
     let flags = published
         .iter_mut()
         .map(|p| std::mem::take(&mut p.flags))
@@ -190,6 +197,7 @@ pub fn export_gate(
     output: &Path,
     schema: Option<&Path>,
     policy: Option<&Path>,
+    source: &Source,
     baseline: Option<&Baseline>,
 ) -> Result<usize, Refusal> {
     // `out/` names the same folder as `out`, but a trailing separator makes
@@ -197,7 +205,7 @@ pub fn export_gate(
     let output = &output
         .file_name()
         .map_or_else(|| output.to_path_buf(), |n| export::parent(output).join(n));
-    let result = caught(|| run(staging, output, schema, policy));
+    let result = caught(|| run(staging, output, schema, policy, source));
     // Apart from the check: no review, or a review that fails, changes a pass.
     let review = result.as_ref().ok().and_then(|e| {
         caught(|| {

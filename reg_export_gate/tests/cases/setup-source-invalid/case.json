@@ -1,0 +1,106 @@
+{
+  "gate_min": "0.10.0",
+  "description": "A source that is not a full commit id (Rust, from the runner) or 64 lowercase hex digits (R, the tree hash run.R computes) refuses as setup (source_invalid): the receipt would carry whatever text the caller chose. It is checked after the schema and policy load, so after the previous export is cleared: the refusal leaves no stale export.",
+  "schema": "../pass-minimal/schema.json",
+  "policy": "../pass-minimal/policy.json",
+  "source": "HEAD",
+  "candidate": {
+    "persons_by_year_group.parquet": {
+      "columns": [
+        {
+          "name": "year",
+          "type": "int32",
+          "values": [
+            2019,
+            2019,
+            2020,
+            2020
+          ]
+        },
+        {
+          "name": "group",
+          "type": "string",
+          "values": [
+            "Stockholm",
+            "2019-2020 cohort",
+            "batch 19121212121212",
+            "2019-2020 cohort"
+          ]
+        },
+        {
+          "name": "n_true",
+          "type": "int64",
+          "values": [
+            10,
+            120,
+            null,
+            37
+          ]
+        },
+        {
+          "name": "n_key",
+          "type": "int32",
+          "values": [
+            33554432,
+            33554432,
+            null,
+            33554432
+          ]
+        }
+      ]
+    },
+    "summary_by_year.parquet": {
+      "columns": [
+        {
+          "name": "year",
+          "type": "int32",
+          "values": [
+            2019,
+            2020
+          ]
+        },
+        {
+          "name": "n_true",
+          "type": "int32",
+          "values": [
+            125,
+            null
+          ]
+        },
+        {
+          "name": "n_key",
+          "type": "int32",
+          "values": [
+            33554432,
+            null
+          ]
+        },
+        {
+          "name": "mean_value",
+          "type": "double",
+          "values": [
+            312.5,
+            null
+          ]
+        }
+      ]
+    }
+  },
+  "output_before": {
+    "receipt.json": {
+      "text": "{\"format\": \"reg-export-gate/receipt\", \"format_version\": 1, \"files\": [{\"name\": \"old.parquet\", \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000000\"}]}"
+    },
+    "old.parquet": {
+      "text": "old"
+    }
+  },
+  "expect": {
+    "result": "refused",
+    "code": "setup",
+    "findings": [
+      {
+        "rule": "source_invalid"
+      }
+    ]
+  }
+}

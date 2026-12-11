@@ -21,6 +21,8 @@ pub struct Check<'a> {
     pub output: &'a Path,
     pub schema: &'a Path,
     pub policy: &'a Path,
+    /// The commit the run checked out, which the gate records in its receipt.
+    pub source: &'a str,
 }
 
 /// The check's command line.
@@ -39,6 +41,8 @@ pub fn argv(c: &Check<'_>) -> io::Result<Vec<String>> {
         utf8(c.schema)?,
         "--policy".into(),
         utf8(c.policy)?,
+        "--source".into(),
+        c.source.to_owned(),
     ])
 }
 

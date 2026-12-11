@@ -1,5 +1,5 @@
 {
-  "gate_min": "0.9.0",
+  "gate_min": "0.10.0",
   "description": "Rows are matched on their dimension columns, not their position: a key the approved export lacks (2021 north, 2021 south) is new, one only it holds (2020 south) is removed (by its row there), a key both hold whose count moved (15 to 16 true persons) is changed, naming that column, and a key both hold with the same count is unchanged though it moved. A file written with zero rows (as a project writes one it does not use) has no row to call new, and its approved row is removed. The review carries the pipeline's flag by row of this export; the receipt records the gate's suppression of the new 2021 south count (a truth of 9).",
   "schema": "../../../schemas/aggregates.schema.json",
   "policy": "../../../schemas/aggregates-min10.policy.json",
@@ -56,6 +56,15 @@
             ]
           },
           {
+            "name": "unit",
+            "type": "string",
+            "values": [
+              null,
+              null,
+              null
+            ]
+          },
+          {
             "name": "n_true",
             "type": "int64",
             "values": [
@@ -71,6 +80,24 @@
               0,
               33554432,
               33554432
+            ]
+          },
+          {
+            "name": "units_true",
+            "type": "int64",
+            "values": [
+              null,
+              null,
+              null
+            ]
+          },
+          {
+            "name": "units_key",
+            "type": "int64",
+            "values": [
+              null,
+              null,
+              null
             ]
           },
           {
@@ -122,6 +149,13 @@
             ]
           },
           {
+            "name": "unit",
+            "type": "string",
+            "values": [
+              null
+            ]
+          },
+          {
             "name": "statistic",
             "type": "string",
             "values": [
@@ -140,6 +174,34 @@
             "type": "int64",
             "values": [
               33554432
+            ]
+          },
+          {
+            "name": "units_true",
+            "type": "int64",
+            "values": [
+              null
+            ]
+          },
+          {
+            "name": "units_key",
+            "type": "int64",
+            "values": [
+              null
+            ]
+          },
+          {
+            "name": "top_1_share",
+            "type": "double",
+            "values": [
+              null
+            ]
+          },
+          {
+            "name": "top_2_share",
+            "type": "double",
+            "values": [
+              null
             ]
           },
           {
@@ -186,6 +248,11 @@
             "values": []
           },
           {
+            "name": "unit",
+            "type": "string",
+            "values": []
+          },
+          {
             "name": "variable",
             "type": "string",
             "values": []
@@ -197,6 +264,16 @@
           },
           {
             "name": "n_key",
+            "type": "int64",
+            "values": []
+          },
+          {
+            "name": "units_true",
+            "type": "int64",
+            "values": []
+          },
+          {
+            "name": "units_key",
             "type": "int64",
             "values": []
           },
@@ -285,37 +362,22 @@
             "values": []
           },
           {
-            "name": "k_true",
+            "name": "obs_true",
             "type": "int64",
             "values": []
           },
           {
-            "name": "k_key",
+            "name": "obs_key",
+            "type": "int64",
+            "values": []
+          },
+          {
+            "name": "params_true",
             "type": "int64",
             "values": []
           },
           {
             "name": "control_n_true",
-            "type": "int64",
-            "values": []
-          },
-          {
-            "name": "control_with_true",
-            "type": "int64",
-            "values": []
-          },
-          {
-            "name": "control_with_key",
-            "type": "int64",
-            "values": []
-          },
-          {
-            "name": "control_without_true",
-            "type": "int64",
-            "values": []
-          },
-          {
-            "name": "control_without_key",
             "type": "int64",
             "values": []
           },
@@ -356,6 +418,11 @@
           },
           {
             "name": "ci_upper",
+            "type": "double",
+            "values": []
+          },
+          {
+            "name": "first_stage_f",
             "type": "double",
             "values": []
           },
@@ -409,7 +476,17 @@
             "values": []
           },
           {
-            "name": "k_true",
+            "name": "obs_true",
+            "type": "int64",
+            "values": []
+          },
+          {
+            "name": "obs_key",
+            "type": "int64",
+            "values": []
+          },
+          {
+            "name": "params_true",
             "type": "int64",
             "values": []
           },
@@ -430,11 +507,6 @@
           },
           {
             "name": "r_squared",
-            "type": "double",
-            "values": []
-          },
-          {
-            "name": "first_stage_f",
             "type": "double",
             "values": []
           },
@@ -503,6 +575,60 @@
             "values": []
           }
         ]
+      },
+      "support.parquet": {
+        "columns": [
+          {
+            "name": "table",
+            "type": "string",
+            "values": []
+          },
+          {
+            "name": "model",
+            "type": "string",
+            "values": []
+          },
+          {
+            "name": "outcome",
+            "type": "string",
+            "values": []
+          },
+          {
+            "name": "group_1",
+            "type": "string",
+            "values": []
+          },
+          {
+            "name": "group_2",
+            "type": "string",
+            "values": []
+          },
+          {
+            "name": "group_3",
+            "type": "string",
+            "values": []
+          },
+          {
+            "name": "term",
+            "type": "string",
+            "values": []
+          },
+          {
+            "name": "cell",
+            "type": "string",
+            "values": []
+          },
+          {
+            "name": "cell_true",
+            "type": "int64",
+            "values": []
+          },
+          {
+            "name": "cell_key",
+            "type": "int64",
+            "values": []
+          }
+        ]
       }
     }
   },
@@ -560,6 +686,16 @@
           ]
         },
         {
+          "name": "unit",
+          "type": "string",
+          "values": [
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
           "name": "n_true",
           "type": "int64",
           "values": [
@@ -577,6 +713,26 @@
             0,
             33554432,
             33554432
+          ]
+        },
+        {
+          "name": "units_true",
+          "type": "int64",
+          "values": [
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "name": "units_key",
+          "type": "int64",
+          "values": [
+            null,
+            null,
+            null,
+            null
           ]
         },
         {
@@ -619,6 +775,11 @@
           "values": []
         },
         {
+          "name": "unit",
+          "type": "string",
+          "values": []
+        },
+        {
           "name": "statistic",
           "type": "string",
           "values": []
@@ -631,6 +792,26 @@
         {
           "name": "n_key",
           "type": "int64",
+          "values": []
+        },
+        {
+          "name": "units_true",
+          "type": "int64",
+          "values": []
+        },
+        {
+          "name": "units_key",
+          "type": "int64",
+          "values": []
+        },
+        {
+          "name": "top_1_share",
+          "type": "double",
+          "values": []
+        },
+        {
+          "name": "top_2_share",
+          "type": "double",
           "values": []
         },
         {
@@ -673,6 +854,11 @@
           "values": []
         },
         {
+          "name": "unit",
+          "type": "string",
+          "values": []
+        },
+        {
           "name": "variable",
           "type": "string",
           "values": []
@@ -684,6 +870,16 @@
         },
         {
           "name": "n_key",
+          "type": "int64",
+          "values": []
+        },
+        {
+          "name": "units_true",
+          "type": "int64",
+          "values": []
+        },
+        {
+          "name": "units_key",
           "type": "int64",
           "values": []
         },
@@ -772,37 +968,22 @@
           "values": []
         },
         {
-          "name": "k_true",
+          "name": "obs_true",
           "type": "int64",
           "values": []
         },
         {
-          "name": "k_key",
+          "name": "obs_key",
+          "type": "int64",
+          "values": []
+        },
+        {
+          "name": "params_true",
           "type": "int64",
           "values": []
         },
         {
           "name": "control_n_true",
-          "type": "int64",
-          "values": []
-        },
-        {
-          "name": "control_with_true",
-          "type": "int64",
-          "values": []
-        },
-        {
-          "name": "control_with_key",
-          "type": "int64",
-          "values": []
-        },
-        {
-          "name": "control_without_true",
-          "type": "int64",
-          "values": []
-        },
-        {
-          "name": "control_without_key",
           "type": "int64",
           "values": []
         },
@@ -843,6 +1024,11 @@
         },
         {
           "name": "ci_upper",
+          "type": "double",
+          "values": []
+        },
+        {
+          "name": "first_stage_f",
           "type": "double",
           "values": []
         },
@@ -896,7 +1082,17 @@
           "values": []
         },
         {
-          "name": "k_true",
+          "name": "obs_true",
+          "type": "int64",
+          "values": []
+        },
+        {
+          "name": "obs_key",
+          "type": "int64",
+          "values": []
+        },
+        {
+          "name": "params_true",
           "type": "int64",
           "values": []
         },
@@ -917,11 +1113,6 @@
         },
         {
           "name": "r_squared",
-          "type": "double",
-          "values": []
-        },
-        {
-          "name": "first_stage_f",
           "type": "double",
           "values": []
         },
@@ -990,6 +1181,60 @@
           "values": []
         }
       ]
+    },
+    "support.parquet": {
+      "columns": [
+        {
+          "name": "table",
+          "type": "string",
+          "values": []
+        },
+        {
+          "name": "model",
+          "type": "string",
+          "values": []
+        },
+        {
+          "name": "outcome",
+          "type": "string",
+          "values": []
+        },
+        {
+          "name": "group_1",
+          "type": "string",
+          "values": []
+        },
+        {
+          "name": "group_2",
+          "type": "string",
+          "values": []
+        },
+        {
+          "name": "group_3",
+          "type": "string",
+          "values": []
+        },
+        {
+          "name": "term",
+          "type": "string",
+          "values": []
+        },
+        {
+          "name": "cell",
+          "type": "string",
+          "values": []
+        },
+        {
+          "name": "cell_true",
+          "type": "int64",
+          "values": []
+        },
+        {
+          "name": "cell_key",
+          "type": "int64",
+          "values": []
+        }
+      ]
     }
   },
   "expect": {
@@ -1044,7 +1289,9 @@
           "flags": [
             {
               "row": 1,
-              "code": "small_group"
+              "codes": [
+                "small_group"
+              ]
             }
           ]
         },
@@ -1080,6 +1327,13 @@
         },
         {
           "name": "design.parquet",
+          "status": "unchanged",
+          "new": [],
+          "changed": [],
+          "removed": []
+        },
+        {
+          "name": "support.parquet",
           "status": "unchanged",
           "new": [],
           "changed": [],

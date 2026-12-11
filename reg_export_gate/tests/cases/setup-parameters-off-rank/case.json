@@ -1,0 +1,17 @@
+{
+  "gate_min": "0.10.0",
+  "description": "The residual degrees-of-freedom rule reads parameters on rank, beside an n_obs count, and nowhere else: a schema that declares them on another statistic (estimate) would leave the rule inactive while its check-only column counted as used, so it refuses (schema_invalid).",
+  "schema": "schema.json",
+  "policy": "../../../schemas/aggregates-min10.policy.json",
+  "candidate": {},
+  "expect": {
+    "result": "refused",
+    "code": "setup",
+    "findings": [
+      {
+        "file": "schema.json",
+        "rule": "schema_invalid"
+      }
+    ]
+  }
+}

@@ -14,13 +14,22 @@ use std::process::{Command, Output};
 
 use bytes::Bytes;
 use parquet::file::reader::{FileReader, SerializedFileReader};
-use reg_export_gate::{Baseline, Finding, RECEIPT, Refusal, VERSION, export_gate};
+use reg_export_gate::{Baseline, Finding, RECEIPT, Refusal, Source, VERSION, export_gate};
 use serde_json::{Map, Value};
 
 const CASES: &str = concat!(
     env!("CARGO_MANIFEST_DIR"),
     "/../../reg_export_gate/tests/cases"
 );
+
+/// The source a case runs under unless it gives its own (`source`): a commit
+/// id here, a tree hash in the R gate, so 64 hex digits fit both.
+const SOURCE: &str = "5ca1ab1e5ca1ab1e5ca1ab1e5ca1ab1e5ca1ab1e5ca1ab1e5ca1ab1e5ca1ab1e";
+
+/// The case's source id.
+fn source_of(case: &Value) -> String {
+    case["source"].as_str().unwrap_or(SOURCE).to_owned()
+}
 
 fn sha256(bytes: &[u8]) -> String {
     reg_core::sha256_hex(bytes)
@@ -208,6 +217,7 @@ struct Run {
     output: PathBuf,
     schema: Option<PathBuf>,
     policy: Option<PathBuf>,
+    source: Source,
     baseline: Option<Baseline>,
     result: Result<usize, Refusal>,
     staged: Vec<(String, Option<Vec<u8>>)>,
@@ -235,6 +245,7 @@ fn prepare(name: &str, case_dir: &Path, case: &Value, attempt: u32) -> Run {
     let baseline = case
         .get("baseline")
         .map(|b| make_baseline(&root, case_dir, b, schema.as_deref(), policy.as_deref()));
+    let source = Source::Commit(source_of(case));
     let staged = snapshot(&staging);
     Run {
         root,
@@ -242,6 +253,7 @@ fn prepare(name: &str, case_dir: &Path, case: &Value, attempt: u32) -> Run {
         output,
         schema,
         policy,
+        source,
         baseline,
         result: Ok(0),
         staged,
@@ -274,6 +286,7 @@ fn make_baseline(
         &folder,
         own_schema.as_deref().or(schema),
         own_policy.as_deref().or(policy),
+        &Source::Commit(SOURCE.to_owned()),
         None,
     );
     assert!(
@@ -296,6 +309,7 @@ fn run_case(name: &str, case_dir: &Path, case: &Value, attempt: u32) -> Run {
         &run.output,
         run.schema.as_deref(),
         run.policy.as_deref(),
+        &run.source,
         run.baseline.as_ref(),
     );
     run
@@ -311,7 +325,9 @@ fn run_binary(name: &str, case_dir: &Path, case: &Value) -> (Run, Output) {
         .arg("--staging")
         .arg(&run.staging)
         .arg("--output")
-        .arg(&run.output);
+        .arg(&run.output)
+        .arg("--source")
+        .arg(source_of(case));
     if let Some(schema) = &run.schema {
         command.arg("--schema").arg(schema);
     }
@@ -455,7 +471,7 @@ fn expect_review(f: &mut Failures, case: &Value, run: &Run, declared: &[String],
     };
     let golden = serde_json::json!({
         "format": "reg-export-gate/review",
-        "format_version": 2,
+        "format_version": 3,
         "gate": { "implementation": "rust", "version": VERSION },
         "receipt": sha256(&std::fs::read(run.output.join(RECEIPT)).expect("a receipt")),
         "baseline": baseline,
@@ -591,6 +607,7 @@ fn expect_pass(
         "gate",
         "schema",
         "policy",
+        "source",
         "files",
     ]
     .iter()
@@ -599,7 +616,7 @@ fn expect_pass(
     f.check(
         order.iter().all(Option::is_some)
             && order.is_sorted()
-            && receipt.as_object().is_some_and(|m| m.len() == 6),
+            && receipt.as_object().is_some_and(|m| m.len() == 7),
         || "receipt keys not the format's".into(),
     );
     // The receipt is exactly its golden: these fields and no others, so no
@@ -611,7 +628,7 @@ fn expect_pass(
         serde_json::from_slice(&std::fs::read(policy_path).expect("policy")).expect("policy JSON");
     let golden = serde_json::json!({
         "format": "reg-export-gate/receipt",
-        "format_version": 2,
+        "format_version": 3,
         "gate": { "implementation": "rust", "version": VERSION },
         "schema": {
             "name": schema["name"], "version": schema["version"],
@@ -621,6 +638,7 @@ fn expect_pass(
             "name": policy["name"], "version": policy["version"],
             "sha256": file_hash(policy_path),
         },
+        "source": { "commit": source_of(case) },
         "files": declared.iter().map(|name| serde_json::json!({
             "name": name, "sha256": file_hash(&run.output.join(name)),
             "suppressed": case["expect"]["suppressed"].get(name).cloned()

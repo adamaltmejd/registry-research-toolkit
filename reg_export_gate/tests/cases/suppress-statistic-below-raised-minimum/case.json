@@ -1,5 +1,5 @@
 {
-  "gate_min": "0.9.0",
+  "gate_min": "0.10.0",
   "description": "Quantiles rest on their column's raised minimum, tested on the truth: on 39 true persons the quartiles (minimum 40) and the outer deciles (100) are suppressed and the median (20) is published, as is the count; on 40 the quartiles are published too. The minimum is 10 divided by the smaller tail, so no quantile is one of fewer than 10 persons' values.",
   "schema": "../../../schemas/aggregates.schema.json",
   "policy": "../../../schemas/aggregates-min10.policy.json",
@@ -32,12 +32,27 @@
           "values": []
         },
         {
+          "name": "unit",
+          "type": "string",
+          "values": []
+        },
+        {
           "name": "n_true",
           "type": "int64",
           "values": []
         },
         {
           "name": "n_key",
+          "type": "int64",
+          "values": []
+        },
+        {
+          "name": "units_true",
+          "type": "int64",
+          "values": []
+        },
+        {
+          "name": "units_key",
           "type": "int64",
           "values": []
         },
@@ -76,6 +91,11 @@
           "values": []
         },
         {
+          "name": "unit",
+          "type": "string",
+          "values": []
+        },
+        {
           "name": "statistic",
           "type": "string",
           "values": []
@@ -88,6 +108,26 @@
         {
           "name": "n_key",
           "type": "int64",
+          "values": []
+        },
+        {
+          "name": "units_true",
+          "type": "int64",
+          "values": []
+        },
+        {
+          "name": "units_key",
+          "type": "int64",
+          "values": []
+        },
+        {
+          "name": "top_1_share",
+          "type": "double",
+          "values": []
+        },
+        {
+          "name": "top_2_share",
+          "type": "double",
           "values": []
         },
         {
@@ -145,6 +185,14 @@
           ]
         },
         {
+          "name": "unit",
+          "type": "string",
+          "values": [
+            null,
+            null
+          ]
+        },
+        {
           "name": "variable",
           "type": "string",
           "values": [
@@ -166,6 +214,22 @@
           "values": [
             33554432,
             33554432
+          ]
+        },
+        {
+          "name": "units_true",
+          "type": "int64",
+          "values": [
+            null,
+            null
+          ]
+        },
+        {
+          "name": "units_key",
+          "type": "int64",
+          "values": [
+            null,
+            null
           ]
         },
         {
@@ -271,37 +335,22 @@
           "values": []
         },
         {
-          "name": "k_true",
+          "name": "obs_true",
           "type": "int64",
           "values": []
         },
         {
-          "name": "k_key",
+          "name": "obs_key",
+          "type": "int64",
+          "values": []
+        },
+        {
+          "name": "params_true",
           "type": "int64",
           "values": []
         },
         {
           "name": "control_n_true",
-          "type": "int64",
-          "values": []
-        },
-        {
-          "name": "control_with_true",
-          "type": "int64",
-          "values": []
-        },
-        {
-          "name": "control_with_key",
-          "type": "int64",
-          "values": []
-        },
-        {
-          "name": "control_without_true",
-          "type": "int64",
-          "values": []
-        },
-        {
-          "name": "control_without_key",
           "type": "int64",
           "values": []
         },
@@ -342,6 +391,11 @@
         },
         {
           "name": "ci_upper",
+          "type": "double",
+          "values": []
+        },
+        {
+          "name": "first_stage_f",
           "type": "double",
           "values": []
         },
@@ -395,7 +449,17 @@
           "values": []
         },
         {
-          "name": "k_true",
+          "name": "obs_true",
+          "type": "int64",
+          "values": []
+        },
+        {
+          "name": "obs_key",
+          "type": "int64",
+          "values": []
+        },
+        {
+          "name": "params_true",
           "type": "int64",
           "values": []
         },
@@ -416,11 +480,6 @@
         },
         {
           "name": "r_squared",
-          "type": "double",
-          "values": []
-        },
-        {
-          "name": "first_stage_f",
           "type": "double",
           "values": []
         },
@@ -486,6 +545,60 @@
         {
           "name": "value",
           "type": "double",
+          "values": []
+        }
+      ]
+    },
+    "support.parquet": {
+      "columns": [
+        {
+          "name": "table",
+          "type": "string",
+          "values": []
+        },
+        {
+          "name": "model",
+          "type": "string",
+          "values": []
+        },
+        {
+          "name": "outcome",
+          "type": "string",
+          "values": []
+        },
+        {
+          "name": "group_1",
+          "type": "string",
+          "values": []
+        },
+        {
+          "name": "group_2",
+          "type": "string",
+          "values": []
+        },
+        {
+          "name": "group_3",
+          "type": "string",
+          "values": []
+        },
+        {
+          "name": "term",
+          "type": "string",
+          "values": []
+        },
+        {
+          "name": "cell",
+          "type": "string",
+          "values": []
+        },
+        {
+          "name": "cell_true",
+          "type": "int64",
+          "values": []
+        },
+        {
+          "name": "cell_key",
+          "type": "int64",
           "values": []
         }
       ]

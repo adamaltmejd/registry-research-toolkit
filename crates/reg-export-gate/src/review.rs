@@ -70,7 +70,7 @@ struct Changed {
 #[derive(Serialize)]
 struct Flag {
     row: usize,
-    code: String,
+    codes: Vec<String>,
 }
 
 #[derive(Serialize)]
@@ -96,7 +96,7 @@ pub(crate) struct Review {
 /// One cell, compared exactly: a double by value (`-0` is `0`), null equal
 /// to null.
 #[derive(Clone, PartialEq, Eq, Hash)]
-enum Cell {
+pub(crate) enum Cell {
     Null,
     Int(i64),
     Float(u64),
@@ -142,7 +142,7 @@ impl Cell {
     }
 }
 
-fn cells(array: &ArrayRef) -> Option<Vec<Cell>> {
+pub(crate) fn cells(array: &ArrayRef) -> Option<Vec<Cell>> {
     let n = array.len();
     let cell = |i: usize, f: &dyn Fn(usize) -> Cell| {
         if array.is_null(i) { Cell::Null } else { f(i) }
@@ -309,7 +309,11 @@ fn verify(folder: &Path, receipt: &str) -> Option<(Value, HashMap<String, Vec<u8
         return None;
     }
     let doc: Value = serde_json::from_slice(&bytes).ok()?;
-    if doc.get("format").and_then(Value::as_str) != Some("reg-export-gate/receipt") {
+    // Its format version too: an export of another receipt format is not this
+    // gate's to compare, and its rows show as new.
+    if doc.get("format").and_then(Value::as_str) != Some(crate::export::RECEIPT_FORMAT)
+        || doc.get("format_version").and_then(Value::as_u64) != Some(crate::export::RECEIPT_VERSION)
+    {
         return None;
     }
     let listed: Vec<(String, String)> = doc
@@ -374,7 +378,7 @@ pub(crate) fn review(
     schema: &Schema,
     policy: &Policy,
     written: &[(String, Vec<u8>)],
-    flags: &[Vec<(usize, String)>],
+    flags: &[Vec<(usize, Vec<String>)>],
     baseline: Option<&Baseline>,
 ) -> Option<Review> {
     let bytes_of = |name: &str| {
@@ -398,9 +402,9 @@ pub(crate) fn review(
             let mut review = compare(&spec.name, &current, prior.as_ref());
             review.flags = flags
                 .iter()
-                .map(|(row, code)| Flag {
+                .map(|(row, codes)| Flag {
                     row: *row,
-                    code: code.clone(),
+                    codes: codes.clone(),
                 })
                 .collect();
             Some(review)
@@ -408,7 +412,7 @@ pub(crate) fn review(
         .collect::<Option<_>>()?;
     Some(Review {
         format: REVIEW_FORMAT,
-        format_version: 2,
+        format_version: 3,
         gate: GATE,
         receipt: sha256_hex(bytes_of(RECEIPT).unwrap_or_default()),
         baseline: baseline.map(|b| state(b, &verified, &schema.sha256, &policy.sha256)),
@@ -425,12 +429,13 @@ fn delivery() -> Refusal {
 
 /// The gate-time review's flags by file name and row, if it is a gate review
 /// naming the export `receipt`.
-fn read_flags(path: &Path, receipt: &str) -> Option<HashMap<String, HashMap<u64, String>>> {
+fn read_flags(path: &Path, receipt: &str) -> Option<HashMap<String, HashMap<u64, Value>>> {
     let Outcome::Ok(bytes) = structure::read_record(path) else {
         return None;
     };
     let doc: Value = serde_json::from_slice(&bytes).ok()?;
     if doc.get("format").and_then(Value::as_str) != Some(REVIEW_FORMAT)
+        || doc.get("format_version").and_then(Value::as_u64) != Some(3)
         || doc.get("receipt").and_then(Value::as_str) != Some(receipt)
     {
         return None;
@@ -444,10 +449,9 @@ fn read_flags(path: &Path, receipt: &str) -> Option<HashMap<String, HashMap<u64,
                 .as_array()?
                 .iter()
                 .map(|flag| {
-                    Some((
-                        flag.get("row")?.as_u64()?,
-                        flag.get("code")?.as_str()?.to_owned(),
-                    ))
+                    let codes = flag.get("codes")?.as_array()?;
+                    codes.iter().all(Value::is_string).then_some(())?;
+                    Some((flag.get("row")?.as_u64()?, Value::Array(codes.clone())))
                 })
                 .collect::<Option<_>>()?;
             Some((f.get("name")?.as_str()?.to_owned(), flags))
@@ -544,8 +548,8 @@ pub fn render(
                 r.insert("row".into(), row.into());
                 r.insert("values".into(), values(row_cells));
             }
-            if let Some(code) = file_flags.and_then(|f| f.get(&(row as u64))) {
-                r.insert("flag".into(), code.clone().into());
+            if let Some(codes) = file_flags.and_then(|f| f.get(&(row as u64))) {
+                r.insert("flags".into(), codes.clone());
             }
             if let Some(s) = suppressed.get(&(row as u64)) {
                 r.insert("suppressed".into(), Value::Array(s.clone()));
@@ -575,7 +579,7 @@ pub fn render(
     let schema_sha = schema.sha256.clone();
     Ok(json!({
         "format": RENDER_FORMAT,
-        "format_version": 1,
+        "format_version": 2,
         "gate": GATE,
         "receipt": receipt,
         "baseline": baseline.map(|b| state(b, &verified, &schema_sha, policy_sha)),

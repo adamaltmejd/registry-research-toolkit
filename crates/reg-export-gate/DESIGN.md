@@ -119,29 +119,58 @@ control"):
   `design_invalid` and `review_flag_invalid` run on the decoded files in the structure
   step, beside the decoding findings. The model rules read their columns by name
   (`model.rs`).
+- **The support join** (`cells.rs`) runs in the structure step too, after every file
+  decodes: per naming file, rows are keyed by the support file's dimensions it shares
+  (as the review's typed cells, so `int32` and `int64` keys match), each support row is
+  matched through a hash map that summarizes each key (whether a cell has a truth, the
+  smallest positive and the largest), so memory stays linear in the rows however many
+  cells share a key; each row keeps its key's summary for the disclosure step. A
+  support row's dimension that the naming file lacks must be null. The join's
+  findings (a duplicate or orphan cell, a null cell truth, a cell above `within`) are
+  located on the support file; an orphan is told only once every file naming the
+  support file decoded, so a decoding refusal elsewhere adds no second finding.
 - **Suppression** (`disclosure.rs`) runs on the truths after the noise, so a null
   spreads in one pass: a count's statistics, and a term's inference columns with its
-  estimate. The residual-df and cluster rules read the published N, the count the
-  gate has just written on the statistic's resolved truth (before suppression), never
-  the truth itself; the cluster rule also reads the p-table's D and suppresses the
-  row's supplied inference with a suppressed cluster count. Each suppression is a (file, column, rule, row) record, sorted by
-  column in schema order, then rule, for the receipt.
+  estimate. Counts naming `persons` are floored on them too, statistics on their
+  `unit_support`, and statistics with `cells` on their row's cells (`cell_too_small`).
+  The residual-df rule reads the `n_obs` the gate has just written (before
+  suppression) less `params_true`, at the floor plus D, over a named list of model
+  statistics; the cluster rule reads the count written on the statistic's resolved
+  truth and the p-table's D, and suppresses the row's supplied inference with a
+  suppressed cluster count. Neither reads a truth the reader cannot see. Each
+  suppression is a (file, column, rule, row) record, sorted by column in schema order,
+  then rule, for the receipt.
 - **Rounding** writes the double nearest the `%.*e` rendering (`format!` and `parse`,
   both correctly rounded).
 - **The backstop** runs on what is published, after the control.
 - **Review flags** are checked against the policy's closed list, dropped in the rewrite
-  and written into the review by row.
+  and written into the review by row, as a list: the pipeline's code, then the gate's
+  `dominance` (a published statistic whose shares reach the policy's (n, k) pairs,
+  compared as doubles, k parsed as a p-table bound is) and `balanced_panel` (a
+  published count from which a reader who knows the periods and the missing rows gets
+  the exact persons, tested exactly in `i128` at the shortest design that holds the true
+  rows, and with the missing rows as a margin at the two T beside the larger of the true
+  and the published count over the persons), each once.
 
 ## The binary
 
-- `reg-export-gate check --staging DIR --output DIR [--schema FILE] [--policy FILE]
-  [--baseline DIR --baseline-receipt SHA256]`: the gate as the R gate's `export_gate()`
-  runs it, for the runner, the corpus and a researcher running it by hand. The baseline
+- `reg-export-gate check --staging DIR --output DIR --source COMMIT [--schema FILE]
+  [--policy FILE] [--baseline DIR --baseline-receipt SHA256]`: the gate as the R gate's
+  `export_gate()` runs it, for the runner, the corpus and a researcher running it by
+  hand. `--source` is required (a usage error without it), and any text that is not a
+  full commit id refuses `setup` (`source_invalid`) once the schema and policy load; the
+  receipt records it as `{"commit": …}`. The baseline
   is the approved export the review compares with; one flag without the other is a
   usage error. A receipt that is not a hash only fails to verify, as in R.
 - `reg-export-gate review --export DIR --receipt SHA256 --schema FILE --flags FILE
   [--baseline DIR --baseline-receipt SHA256]`: the rendered review of a sealed export
   (below). `SHA256` is 64 lowercase hex digits, as `sha256sum` prints them.
+- `reg-export-gate source-hash DIR PATH...`: the tree hash MONA's `run.R` records as
+  the source (`reg_export_gate/DESIGN.md`, "The source id in the receipt"), of PATH
+  under DIR, so a researcher can match a MONA receipt to a commit's checkout. It prints
+  the hash, or exits 1 (a fixed line on stderr, no path) when a path is outside the
+  grammar or an entry is a link, another type, unreadable or resolves outside DIR;
+  `tests/source_hash/` holds it to the shared fixture.
 
 `check` prints one line on stdout, `pass` or `refused: <code>`, and nothing else, so its
 caller learns only the category; findings go to the report. `review` prints the render
@@ -157,7 +186,7 @@ The gate runs as a child process of the runner. The runner calls the explicit fo
 
 ```text
 reg-export-gate check --staging <run staging> --output <run gate folder>/export
-  --schema <configured schema> --policy <configured policy>
+  --schema <configured schema> --policy <configured policy> --source <run commit>
 ```
 
 with a new gate folder per run that the runner owns and the job never sees, apart from
@@ -249,7 +278,7 @@ binary takes the same one.
 this one, naming the gate version it matches in `EXPORT_GATE_VERSION`. Where it cannot
 match is in `reg_export_gate/DESIGN.md`, "The R file". A corpus change lands with the
 Rust change, and R follows in the same change wherever a MONA project needs the
-behavior; both are at 0.9.0. R reads a rounded rendering back through jsonlite (C
+behavior; both are at 0.10.0. R reads a rounded rendering back through jsonlite (C
 `strtod`), since `as.numeric` is not correctly rounded at extreme exponents, and reads
 p-table bounds through the same parser, so both gates compare the same doubles. Integer
 truth rules compare in `i128` here; R has no `i128`, so it widens to Arrow's

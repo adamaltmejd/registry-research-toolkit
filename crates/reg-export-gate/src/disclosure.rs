@@ -3,20 +3,24 @@
 //!
 //! Refused: a NaN in any `double` column, whatever its role (a NaN is not null,
 //! and its payload bits survive Parquet and the rewrite, so a cell that looks
-//! suppressed could carry a value), and a non-null statistic whose truth or
-//! group is null (`unsupported_statistic`). Null-ness is Arrow's validity,
-//! which is exactly what the rewrite writes.
+//! suppressed could carry a value), and a non-null statistic without its
+//! evidence (`unsupported_statistic`): its truth null, no support cell where it
+//! rests on cells, or, for a model statistic, its estimation rows or
+//! parameters null. Null-ness is Arrow's validity, which is exactly what the
+//! rewrite writes.
 //!
 //! Applied, on the truths, in one pass per file: each count is written as its
 //! truth plus the p-table's noise for its cell key; then the value-dependent
 //! rules null what falls below the floor, each cell under the first rule that
-//! reaches it, in this order: a count's truth (`count_units_too_small`), a
-//! statistic's support (`statistic_support_too_small`) and group
-//! (`group_cell_too_small`), the residual degrees of freedom
+//! reaches it, in this order: a count's truth and its persons
+//! (`count_units_too_small`), a statistic's support and second unit
+//! (`statistic_support_too_small`), its row's support cells
+//! (`cell_too_small`), the residual degrees of freedom
 //! (`residual_df_too_small`) and the cluster count
 //! (`cluster_count_too_small`). A cell the pipeline left null is not the
-//! gate's and is not recorded. Last, every non-null `double` statistic is
-//! rounded to the policy's significant digits. Integer rules compare in
+//! gate's and is not recorded. Every non-null `double` statistic is rounded to
+//! the policy's significant digits. Last, each row's review flags: the
+//! pipeline's, then the gate's (`dominance`, `balanced_panel`). Integer rules compare in
 //! `i128`, so no sum or difference of two `int64` values wraps.
 
 use std::collections::BTreeMap;
@@ -29,6 +33,7 @@ use arrow_schema::DataType;
 
 use crate::model::{self, Model};
 use crate::rules::{doubles, has_nan, integers, is_double_statistic, truth_of};
+use crate::schema::{BALANCED_PANEL, DOMINANCE};
 use crate::structure::Candidate;
 use crate::{Code, ColumnType, File, Finding, Policy, Refusal, Role};
 
@@ -46,13 +51,18 @@ pub(crate) struct Published {
     pub spec: File,
     pub columns: Vec<ArrayRef>,
     pub suppressed: Vec<Suppressed>,
-    pub flags: Vec<(usize, String)>,
+    pub flags: Vec<(usize, Vec<String>)>,
 }
 
 pub(crate) fn check(candidates: &[Candidate]) -> Result<(), Refusal> {
     let mut findings = Vec::new();
     for cand in candidates {
         let file = cand.spec.name.as_str();
+        let df = Model::of(cand).df().map(|(n_obs, parameters)| {
+            let obs = integers(cand.array(n_obs.units.as_deref().expect("units")));
+            let params = integers(cand.array(parameters));
+            (obs, params)
+        });
         for col in cand.spec.columns.iter().filter(|c| c.role.is_staged()) {
             let array = cand.array(&col.name);
             if col.ty == ColumnType::Double && has_nan(array) {
@@ -66,10 +76,16 @@ pub(crate) fn check(candidates: &[Candidate]) -> Result<(), Refusal> {
                 .as_deref()
                 .expect("a statistic names its support");
             let truth = integers(cand.array(truth_of(cand, support)));
-            let group = col.group.as_deref().map(|g| integers(cand.array(g)));
+            let cells = cand.cells.as_ref().filter(|_| col.cells == Some(true));
+            // The degrees-of-freedom rule's truths, beside a model statistic.
+            let df = df
+                .as_ref()
+                .filter(|_| model::DF_SCOPE.contains(&col.name.as_str()));
             let unsupported = (0..array.len()).any(|i| {
                 array.is_valid(i)
-                    && (truth[i].is_none() || group.as_ref().is_some_and(|g| g[i].is_none()))
+                    && (truth[i].is_none()
+                        || cells.is_some_and(|c| !c[i].has)
+                        || df.is_some_and(|(obs, params)| obs[i].is_none() || params[i].is_none()))
             });
             if unsupported {
                 findings.push(Finding::column("unsupported_statistic", file, &col.name));
@@ -143,6 +159,7 @@ impl Pass<'_> {
         for col in cand.spec.columns.iter().filter(|c| c.role.is_count()) {
             let truth = integers(cand.array(col.units.as_deref().expect("units")));
             let key = integers(cand.array(col.cell_key.as_deref().expect("a cell key")));
+            let persons = col.persons.as_deref().map(|p| integers(cand.array(p)));
             let mut written = Vec::with_capacity(truth.len());
             for (row, (t, k)) in truth.iter().zip(&key).enumerate() {
                 written.push(t.map(|t| {
@@ -150,7 +167,15 @@ impl Pass<'_> {
                     let noise = policy.cell_key.noise(t, k.unwrap_or(0));
                     t.checked_add(noise).expect("held within int64")
                 }));
-                if t.is_some_and(|t| self.small(i128::from(t))) {
+                // Floored on its own truth and on the persons it counts for; a
+                // null count is the pipeline's, not the gate's.
+                let on_persons = persons.as_ref().and_then(|p| p[row]);
+                if t.is_some()
+                    && [*t, on_persons]
+                        .iter()
+                        .flatten()
+                        .any(|x| self.small(i128::from(*x)))
+                {
                     self.suppress(&col.name, row, "count_units_too_small");
                 }
             }
@@ -171,26 +196,73 @@ impl Pass<'_> {
                 .as_deref()
                 .expect("a statistic names its support");
             let truth = integers(cand.array(truth_of(cand, support)));
-            let group = col.group.as_deref().map(|g| integers(cand.array(g)));
+            // A row's second unit, where it has one, at the same minimum.
+            let units = col.unit_support.as_deref().map(|u| integers(cand.array(u)));
             let min = self.floor.max(col.min_support.map_or(0, i128::from));
             for (row, n) in truth.iter().enumerate() {
-                let Some(n) = n.map(i128::from) else {
-                    continue;
-                };
-                if n < min {
+                let unit = units.as_ref().and_then(|u| u[row]);
+                if [*n, unit].iter().flatten().any(|x| i128::from(*x) < min) {
                     self.suppress(&col.name, row, "statistic_support_too_small");
-                } else if let Some(k) = group.as_ref().and_then(|g| g[row]).map(i128::from)
-                    && (self.small(k) || self.small(n - k))
+                }
+            }
+        }
+    }
+
+    /// A row with a support cell of 1 to the floor less one loses every
+    /// statistic resting on its cells.
+    fn cells(&mut self) {
+        let cand = self.cand;
+        let Some(cells) = &cand.cells else {
+            return;
+        };
+        for col in cand.spec.columns.iter().filter(|c| c.cells == Some(true)) {
+            for (row, row_cells) in cells.iter().enumerate() {
+                if row_cells
+                    .smallest
+                    .is_some_and(|t| self.small(i128::from(t)))
                 {
-                    self.suppress(&col.name, row, "group_cell_too_small");
+                    self.suppress(&col.name, row, "cell_too_small");
+                }
+            }
+        }
+    }
+
+    /// Where the published estimation rows less every estimated parameter are
+    /// below the floor plus D, the model statistics are suppressed. The rule
+    /// reads the published `n_obs` and the parameters the researcher knows, so
+    /// whether it fires says nothing the package and the specification do not;
+    /// with `n_obs` at most D above its truth, a row it passes has true degrees
+    /// of freedom of at least the floor on every draw.
+    fn residual_df(&mut self, d: i32) {
+        let cand = self.cand;
+        let Some((n_obs, parameters)) = Model::of(cand).df() else {
+            return;
+        };
+        let published = self.counts[n_obs.name.as_str()].clone();
+        let params = integers(cand.array(parameters));
+        let min = self.floor + i128::from(d);
+        let scope: Vec<&str> = model::DF_SCOPE
+            .into_iter()
+            .filter(|name| {
+                cand.spec
+                    .column(name)
+                    .is_some_and(|c| c.role == Role::Statistic)
+            })
+            .collect();
+        for (row, (n, p)) in published.iter().zip(&params).enumerate() {
+            if let (Some(n), Some(p)) = (n, p)
+                && i128::from(*n) - i128::from(*p) < min
+            {
+                for name in &scope {
+                    self.suppress(name, row, "residual_df_too_small");
                 }
             }
         }
     }
 
     /// The count the gate wrote on `truth` (before suppression), by row: the
-    /// published N the residual-df and cluster rules read. `None` if no count
-    /// rests on that truth.
+    /// published N the cluster rule reads. `None` if no count rests on that
+    /// truth.
     fn published_on(&self, truth: &str) -> Option<Vec<Option<i64>>> {
         self.cand
             .spec
@@ -199,49 +271,6 @@ impl Pass<'_> {
             .find(|c| c.role.is_count() && c.units.as_deref() == Some(truth))
             .and_then(|c| self.counts.get(c.name.as_str()))
             .cloned()
-    }
-
-    /// Where the published N less the rank is below the floor, the statistics
-    /// resting on the rank's truth, but the rank and `restrictions`, are
-    /// suppressed. The rule reads the published N, never the truth, so whether
-    /// it fires says nothing the reader cannot see (N stays perturbed).
-    fn residual_df(&mut self) {
-        let cand = self.cand;
-        let m = Model::of(cand);
-        let Some(rank) = m.integers(model::RANK) else {
-            return;
-        };
-        let support = |name: &str| {
-            cand.spec
-                .column(name)
-                .and_then(|c| c.support.as_deref())
-                .map(|s| truth_of(cand, s))
-        };
-        let truth = support(model::RANK).expect("a statistic");
-        let published = self.published_on(truth);
-        let scope: Vec<&str> = cand
-            .spec
-            .columns
-            .iter()
-            .filter(|c| {
-                c.role == Role::Statistic
-                    && support(&c.name) == Some(truth)
-                    && c.name != model::RANK
-                    && c.name != model::RESTRICTIONS
-            })
-            .map(|c| c.name.as_str())
-            .collect();
-        for (row, r) in rank.iter().enumerate() {
-            let Some(r) = r else {
-                continue;
-            };
-            let n = published.as_ref().and_then(|p| p[row]);
-            if n.is_none_or(|n| i128::from(n) - i128::from(*r) < self.floor) {
-                for name in &scope {
-                    self.suppress(name, row, "residual_df_too_small");
-                }
-            }
-        }
     }
 
     /// A cluster count is published only at or above the floor and at least
@@ -280,6 +309,105 @@ impl Pass<'_> {
             }
         }
     }
+
+    /// Each row's review flags: the pipeline's code, then the gate's, in a
+    /// fixed order, each once. The gate flags a published magnitude the
+    /// policy's dominance rule reaches, and a published count that divides
+    /// back to its exact persons (`balanced_panel`). A suppressed figure gets
+    /// no flag of the gate's.
+    fn flags(&self, policy: &Policy) -> Vec<(usize, Vec<String>)> {
+        let cand = self.cand;
+        let mut by_row: Vec<Vec<String>> = vec![Vec::new(); cand.rows()];
+        if let Some(c) = cand
+            .spec
+            .columns
+            .iter()
+            .find(|c| c.role == Role::ReviewFlag)
+        {
+            for (row, code) in crate::rules::strings(cand.array(&c.name))
+                .iter()
+                .enumerate()
+            {
+                by_row[row].extend(code.map(str::to_owned));
+            }
+        }
+        let mut add = |row: usize, code: &str| {
+            if !by_row[row].iter().any(|c| c == code) {
+                by_row[row].push(code.to_owned());
+            }
+        };
+        let rules = policy.dominance.as_deref().unwrap_or_default();
+        for col in &cand.spec.columns {
+            let Some([top_1, top_2]) = col.dominance.as_deref() else {
+                continue;
+            };
+            let value = cand.array(&col.name);
+            let (s1, s12) = (doubles(cand.array(top_1)), doubles(cand.array(top_2)));
+            for row in 0..cand.rows() {
+                if value.is_null(row) || self.suppressed(&col.name, row) {
+                    continue;
+                }
+                let reached = rules.iter().any(|r| {
+                    let share = if r.0 == 1 { s1[row] } else { s12[row] };
+                    share.is_some_and(|s| s >= r.1.0)
+                });
+                if reached {
+                    add(row, DOMINANCE);
+                }
+            }
+        }
+        let d = i128::from(policy.cell_key.d);
+        for col in cand.spec.columns.iter().filter(|c| c.role.is_count()) {
+            let Some(persons) = col.persons.as_deref() else {
+                continue;
+            };
+            let x = integers(cand.array(col.units.as_deref().expect("units")));
+            let p = integers(cand.array(persons));
+            let y = &self.counts[col.name.as_str()];
+            for row in 0..cand.rows() {
+                if let (Some(x), Some(y), Some(p)) = (x[row], y[row], p[row])
+                    && !self.suppressed(&col.name, row)
+                    && divides_back(i128::from(x), i128::from(y), i128::from(p), d)
+                {
+                    add(row, BALANCED_PANEL);
+                }
+            }
+        }
+        by_row
+            .into_iter()
+            .enumerate()
+            .filter(|(_, codes)| !codes.is_empty())
+            .map(|(row, codes)| (row + 1, codes))
+            .collect()
+    }
+}
+
+/// Whether the published count `y` of `x` true rows gives back exactly `p`
+/// persons to a reader who knows the panel's design: its periods T >= 2 and
+/// its missing rows m. The true rows lie within d of `y`.
+///
+/// - Missing rows known: the reader adds m back, so the persons are the P with
+///   |y + m - TP| <= d. As x = Tp - m, `p` is the only one when T > d + |y - x|.
+///   The gate cannot see T; it takes the shortest design that holds the rows,
+///   T = ceil(x / p) (fewer than p rows missing), so every count of 2d + 1 or
+///   more rows a person is flagged whatever the draw. The test rises with T: a
+///   longer design with p or more rows missing gives back as much, unflagged.
+/// - Missing rows only bounded (up to m = |x - Tp|): `p` is the only
+///   P with |y - TP| <= d + m when T > d + m + |y - Tp|. T less the right side
+///   rises with T until T passes both x / p and y / p, then falls by at least
+///   2p - 1 a step, so only the two T beside the larger quotient can meet it.
+///   It is kept beside the first: for a small p against a large d it can flag a
+///   longer design the first does not.
+fn divides_back(x: i128, y: i128, p: i128, d: i128) -> bool {
+    if p <= 0 {
+        return false;
+    }
+    let shortest = (x + p - 1) / p;
+    let top = x.max(y);
+    (shortest >= 2 && shortest > d + (y - x).abs())
+        || [top / p, top / p + 1]
+            .into_iter()
+            .any(|t| t >= 2 && t > d + (x - t * p).abs() + (y - t * p).abs())
 }
 
 /// A staged column as the export writes it: an `int32` widened to `int64`.
@@ -311,7 +439,8 @@ fn publish(cand: &Candidate, policy: &Policy) -> Published {
     };
     pass.write_counts(policy);
     pass.statistics();
-    pass.residual_df();
+    pass.cells();
+    pass.residual_df(policy.cell_key.d);
     pass.clusters(policy.cell_key.d);
     let mut columns = Vec::with_capacity(spec.columns.len());
     let mut suppressed = Vec::new();
@@ -346,18 +475,7 @@ fn publish(cand: &Candidate, policy: &Policy) -> Published {
             rows,
         }));
     }
-    let flags = cand
-        .spec
-        .columns
-        .iter()
-        .find(|c| c.role == Role::ReviewFlag)
-        .map_or_else(Vec::new, |c| {
-            crate::rules::strings(cand.array(&c.name))
-                .iter()
-                .enumerate()
-                .filter_map(|(row, code)| code.map(|code| (row + 1, code.to_owned())))
-                .collect()
-        });
+    let flags = pass.flags(policy);
     Published {
         spec,
         columns,

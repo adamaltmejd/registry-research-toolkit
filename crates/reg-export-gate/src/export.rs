@@ -18,9 +18,11 @@ use reg_core::sha256_hex;
 
 use crate::disclosure::{Published, Suppressed};
 use crate::structure::{MAX_FILE_BYTES, MAX_RECORD_BYTES};
-use crate::{Code, ColumnType, Finding, Policy, RECEIPT, Refusal, Schema, VERSION};
+use crate::{Code, ColumnType, Finding, Policy, RECEIPT, Refusal, Schema, Source, VERSION};
 
-const RECEIPT_FORMAT: &str = "reg-export-gate/receipt";
+pub(crate) const RECEIPT_FORMAT: &str = "reg-export-gate/receipt";
+/// The receipt format this gate writes, and the only one a baseline verifies under.
+pub(crate) const RECEIPT_VERSION: u64 = 3;
 const REPORT: &str = "export_gate_report.json";
 const REVIEW: &str = "export_gate_review.json";
 const DIAGNOSTICS: &str = ".diagnostics";
@@ -278,6 +280,7 @@ struct Receipt<'a> {
     gate: Gate,
     schema: Pinned<'a>,
     policy: Pinned<'a>,
+    source: &'a Source,
     files: Vec<Written<'a>>,
 }
 
@@ -295,6 +298,7 @@ pub(crate) fn json_bytes<T: Serialize>(value: &T) -> Vec<u8> {
 pub(crate) fn rewritten(
     schema: &Schema,
     policy: &Policy,
+    source: &Source,
     published: &[Published],
 ) -> Result<Vec<(String, Vec<u8>)>, Refusal> {
     let mut out = Vec::new();
@@ -320,7 +324,7 @@ pub(crate) fn rewritten(
     }
     let receipt = Receipt {
         format: RECEIPT_FORMAT,
-        format_version: 2,
+        format_version: RECEIPT_VERSION,
         gate: Gate {
             implementation: "rust",
             version: VERSION,
@@ -335,6 +339,7 @@ pub(crate) fn rewritten(
             version: policy.version,
             sha256: &policy.sha256,
         },
+        source,
         files,
     };
     let receipt = json_bytes(&receipt);
@@ -375,9 +380,10 @@ pub(crate) fn export(
     output: &Path,
     schema: &Schema,
     policy: &Policy,
+    source: &Source,
     published: &[Published],
 ) -> Result<Vec<(String, Vec<u8>)>, Refusal> {
-    let files = rewritten(schema, policy, published)?;
+    let files = rewritten(schema, policy, source, published)?;
     place(output, &files)?;
     Ok(files)
 }

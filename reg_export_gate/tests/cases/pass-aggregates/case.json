@@ -1,6 +1,6 @@
 {
-  "gate_min": "0.9.0",
-  "description": "The shipped aggregates schema and policy pass a complete export, with a row in every file, and the gate writes what it publishes. Counts come from truths and cell keys at the p-table's edges: key 0 draws -5 (a truth of 10 published as 5), key 2^26 - 1 draws +5, keys 54784707 and 54784708 sit either side of a bound (+2, +3), keys 28849671 and 28849672 either side of another (-1, 0), and a true 0 with key 0 publishes 0. A comparison row rests on exactly 10 true persons on each side and carries a supplied robust interval; a clustered model publishes its cluster count at both edges, exactly the floor of 10 and exactly 2D below its published N of 25. Statistics are rounded to 4 significant digits. Two rows carry review flags, which reach the review and no exported file; nothing here is suppressed. The sentinel truths and keys reach no file the gate writes.",
+  "gate_min": "0.10.0",
+  "description": "The shipped aggregates schema and policy pass a complete export, with a row in every file, and the gate writes what it publishes. Counts come from truths and cell keys at the p-table's edges: key 0 draws -5 (a truth of 10 published as 5), key 2^26 - 1 draws +5, keys 54784707 and 54784708 sit either side of a bound (+2, +3), keys 28849671 and 28849672 either side of another (-1, 0), and a true 0 with key 0 publishes 0. A count of schools is published beside its persons. A discontinuity rests on exactly 10 true persons on each side of the cutoff (two support cells) and carries a supplied robust interval; a binary outcome's comparison declares its control side's ones and zeros as cells, the zeros a true 0, which is allowed and publishes 0; a first-stage F is its own row with its own cells; every support cell's count is published. Estimation rows less parameters are exactly 15 on the discontinuity (19 published rows, 4 parameters), the least that passes. A clustered model publishes its cluster count at both edges, exactly the floor of 10 and exactly 2D below its published N of 25. Statistics are rounded to 4 significant digits; a magnitude's dominance shares below the policy's rule raise no flag. Two rows carry review flags, which reach the review and no exported file; nothing here is suppressed. The sentinel truths and keys reach no file the gate writes.",
   "schema": "../../../schemas/aggregates.schema.json",
   "policy": "../../../schemas/aggregates-min10.policy.json",
   "sentinels": [
@@ -18,6 +18,7 @@
             "table_1",
             "table_1",
             "table_1",
+            "table_1",
             "table_1"
           ]
         },
@@ -27,6 +28,7 @@
           "values": [
             2020,
             2020,
+            2021,
             2021,
             2021
           ]
@@ -38,13 +40,15 @@
             "women",
             "men",
             "women",
-            "men"
+            "men",
+            "women"
           ]
         },
         {
           "name": "group_2",
           "type": "string",
           "values": [
+            null,
             null,
             null,
             null,
@@ -58,7 +62,19 @@
             null,
             null,
             null,
+            null,
             null
+          ]
+        },
+        {
+          "name": "unit",
+          "type": "string",
+          "values": [
+            null,
+            null,
+            null,
+            null,
+            "school"
           ]
         },
         {
@@ -68,7 +84,8 @@
             7340033,
             0,
             10,
-            12
+            12,
+            40
           ]
         },
         {
@@ -78,7 +95,30 @@
             54784707,
             0,
             0,
-            54784708
+            54784708,
+            33554432
+          ]
+        },
+        {
+          "name": "units_true",
+          "type": "int64",
+          "values": [
+            null,
+            null,
+            null,
+            null,
+            12
+          ]
+        },
+        {
+          "name": "units_key",
+          "type": "int64",
+          "values": [
+            null,
+            null,
+            null,
+            null,
+            0
           ]
         },
         {
@@ -88,7 +128,8 @@
             null,
             null,
             null,
-            "small_group"
+            "small_group",
+            null
           ]
         }
       ]
@@ -131,6 +172,13 @@
           ]
         },
         {
+          "name": "unit",
+          "type": "string",
+          "values": [
+            null
+          ]
+        },
+        {
           "name": "statistic",
           "type": "string",
           "values": [
@@ -149,6 +197,34 @@
           "type": "int32",
           "values": [
             67108863
+          ]
+        },
+        {
+          "name": "units_true",
+          "type": "int64",
+          "values": [
+            null
+          ]
+        },
+        {
+          "name": "units_key",
+          "type": "int64",
+          "values": [
+            null
+          ]
+        },
+        {
+          "name": "top_1_share",
+          "type": "double",
+          "values": [
+            0.25
+          ]
+        },
+        {
+          "name": "top_2_share",
+          "type": "double",
+          "values": [
+            0.4
           ]
         },
         {
@@ -205,6 +281,13 @@
           ]
         },
         {
+          "name": "unit",
+          "type": "string",
+          "values": [
+            null
+          ]
+        },
+        {
           "name": "variable",
           "type": "string",
           "values": [
@@ -223,6 +306,20 @@
           "type": "int32",
           "values": [
             28849672
+          ]
+        },
+        {
+          "name": "units_true",
+          "type": "int64",
+          "values": [
+            null
+          ]
+        },
+        {
+          "name": "units_key",
+          "type": "int64",
+          "values": [
+            null
           ]
         },
         {
@@ -277,7 +374,8 @@
           "values": [
             "table_4",
             "table_5",
-            "table_5"
+            "table_5",
+            "table_4"
           ]
         },
         {
@@ -286,7 +384,8 @@
           "values": [
             "rd_triangular_mserd",
             "ols_cluster_school",
-            "ols_cluster_class"
+            "ols_cluster_class",
+            "rd_first_stage"
           ]
         },
         {
@@ -295,13 +394,15 @@
           "values": [
             "earnings",
             "earnings",
-            "employed"
+            "employed",
+            "enrolled"
           ]
         },
         {
           "name": "group_1",
           "type": "string",
           "values": [
+            null,
             null,
             null,
             null
@@ -313,6 +414,7 @@
           "values": [
             null,
             null,
+            null,
             null
           ]
         },
@@ -320,6 +422,7 @@
           "name": "group_3",
           "type": "string",
           "values": [
+            null,
             null,
             null,
             null
@@ -331,7 +434,8 @@
           "values": [
             "jump",
             "treated",
-            "treated"
+            "treated",
+            "enrolled"
           ]
         },
         {
@@ -340,6 +444,7 @@
           "values": [
             "normal",
             "resampling",
+            null,
             null
           ]
         },
@@ -349,7 +454,8 @@
           "values": [
             20,
             40,
-            30
+            30,
+            20
           ]
         },
         {
@@ -358,25 +464,38 @@
           "values": [
             28849671,
             33554432,
-            0
+            0,
+            28849671
           ]
         },
         {
-          "name": "k_true",
+          "name": "obs_true",
           "type": "int64",
           "values": [
-            10,
             20,
-            15
+            40,
+            30,
+            20
           ]
         },
         {
-          "name": "k_key",
+          "name": "obs_key",
           "type": "int32",
           "values": [
-            38259193,
+            28849671,
             33554432,
-            33554432
+            0,
+            28849671
+          ]
+        },
+        {
+          "name": "params_true",
+          "type": "int64",
+          "values": [
+            4,
+            3,
+            2,
+            4
           ]
         },
         {
@@ -385,43 +504,8 @@
           "values": [
             10,
             null,
+            null,
             null
-          ]
-        },
-        {
-          "name": "control_with_true",
-          "type": "int64",
-          "values": [
-            null,
-            null,
-            12
-          ]
-        },
-        {
-          "name": "control_with_key",
-          "type": "int32",
-          "values": [
-            null,
-            null,
-            33554432
-          ]
-        },
-        {
-          "name": "control_without_true",
-          "type": "int64",
-          "values": [
-            null,
-            null,
-            0
-          ]
-        },
-        {
-          "name": "control_without_key",
-          "type": "int32",
-          "values": [
-            null,
-            null,
-            0
           ]
         },
         {
@@ -429,6 +513,7 @@
           "type": "string",
           "values": [
             "nested_sample",
+            null,
             null,
             null
           ]
@@ -439,7 +524,8 @@
           "values": [
             4,
             3,
-            2
+            2,
+            4
           ]
         },
         {
@@ -448,7 +534,8 @@
           "values": [
             null,
             10,
-            15
+            15,
+            null
           ]
         },
         {
@@ -457,7 +544,8 @@
           "values": [
             0.123456,
             1.5,
-            0.02
+            0.02,
+            null
           ]
         },
         {
@@ -466,7 +554,8 @@
           "values": [
             0.0456789,
             0.25,
-            0.01
+            0.01,
+            null
           ]
         },
         {
@@ -475,6 +564,7 @@
           "values": [
             null,
             0.0123,
+            null,
             null
           ]
         },
@@ -484,6 +574,7 @@
           "values": [
             -0.01234,
             1.01,
+            null,
             null
           ]
         },
@@ -493,7 +584,18 @@
           "values": [
             0.258912,
             1.99,
+            null,
             null
+          ]
+        },
+        {
+          "name": "first_stage_f",
+          "type": "double",
+          "values": [
+            null,
+            null,
+            null,
+            23.456789
           ]
         },
         {
@@ -501,6 +603,7 @@
           "type": "double",
           "values": [
             1234.567,
+            null,
             null,
             null
           ]
@@ -574,11 +677,27 @@
           ]
         },
         {
-          "name": "k_true",
+          "name": "obs_true",
           "type": "int64",
           "values": [
-            20,
-            3670017
+            40,
+            7340033
+          ]
+        },
+        {
+          "name": "obs_key",
+          "type": "int32",
+          "values": [
+            33554432,
+            54784707
+          ]
+        },
+        {
+          "name": "params_true",
+          "type": "int64",
+          "values": [
+            3,
+            5
           ]
         },
         {
@@ -610,14 +729,6 @@
           "type": "double",
           "values": [
             0.123456,
-            null
-          ]
-        },
-        {
-          "name": "first_stage_f",
-          "type": "double",
-          "values": [
-            null,
             null
           ]
         },
@@ -722,6 +833,210 @@
           ]
         }
       ]
+    },
+    "support.parquet": {
+      "columns": [
+        {
+          "name": "table",
+          "type": "string",
+          "values": [
+            "table_4",
+            "table_4",
+            "table_5",
+            "table_5",
+            "table_5",
+            "table_5",
+            "table_5",
+            "table_5",
+            "table_4",
+            "table_4",
+            "table_5",
+            "table_5",
+            "table_5",
+            "table_5"
+          ]
+        },
+        {
+          "name": "model",
+          "type": "string",
+          "values": [
+            "rd_triangular_mserd",
+            "rd_triangular_mserd",
+            "ols_cluster_school",
+            "ols_cluster_school",
+            "ols_cluster_class",
+            "ols_cluster_class",
+            "ols_cluster_class",
+            "ols_cluster_class",
+            "rd_first_stage",
+            "rd_first_stage",
+            "ols_cluster_school",
+            "ols_cluster_school",
+            "joint_test",
+            "joint_test"
+          ]
+        },
+        {
+          "name": "outcome",
+          "type": "string",
+          "values": [
+            "earnings",
+            "earnings",
+            "earnings",
+            "earnings",
+            "employed",
+            "employed",
+            "employed",
+            "employed",
+            "enrolled",
+            "enrolled",
+            "earnings",
+            "earnings",
+            "earnings",
+            "earnings"
+          ]
+        },
+        {
+          "name": "group_1",
+          "type": "string",
+          "values": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "name": "group_2",
+          "type": "string",
+          "values": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "name": "group_3",
+          "type": "string",
+          "values": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "name": "term",
+          "type": "string",
+          "values": [
+            "jump",
+            "jump",
+            "treated",
+            "treated",
+            "treated",
+            "treated",
+            "treated",
+            "treated",
+            "enrolled",
+            "enrolled",
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "name": "cell",
+          "type": "string",
+          "values": [
+            "above",
+            "below",
+            "treated",
+            "control",
+            "treated",
+            "control",
+            "control_1",
+            "control_0",
+            "above",
+            "below",
+            "treated",
+            "control",
+            "smallest",
+            "rest"
+          ]
+        },
+        {
+          "name": "cell_true",
+          "type": "int64",
+          "values": [
+            10,
+            10,
+            20,
+            20,
+            15,
+            15,
+            12,
+            0,
+            10,
+            10,
+            20,
+            20,
+            3670017,
+            3670016
+          ]
+        },
+        {
+          "name": "cell_key",
+          "type": "int32",
+          "values": [
+            38259193,
+            0,
+            33554432,
+            33554432,
+            33554432,
+            54784707,
+            33554432,
+            0,
+            67108863,
+            33554432,
+            33554432,
+            33554432,
+            54784708,
+            33554432
+          ]
+        }
+      ]
     }
   },
   "expect": {
@@ -732,7 +1047,15 @@
           7340035,
           0,
           5,
-          15
+          15,
+          40
+        ],
+        "n_units": [
+          null,
+          null,
+          null,
+          null,
+          7
         ]
       },
       "statistics.parquet": {
@@ -767,66 +1090,76 @@
         "n_persons": [
           19,
           40,
-          25
+          25,
+          19
         ],
-        "n_group": [
-          11,
-          20,
-          15
+        "n_obs": [
+          19,
+          40,
+          25,
+          19
         ],
         "rank": [
           4,
           3,
-          2
+          2,
+          4
         ],
         "clusters": [
           null,
           10,
-          15
+          15,
+          null
         ],
         "estimate": [
           0.1235,
           1.5,
-          0.02
+          0.02,
+          null
         ],
         "std_error": [
           0.04568,
           0.25,
-          0.01
+          0.01,
+          null
         ],
         "p_value": [
           null,
           0.0123,
+          null,
           null
         ],
         "ci_lower": [
           -0.01234,
           1.01,
+          null,
           null
         ],
         "ci_upper": [
           0.2589,
           1.99,
+          null,
           null
+        ],
+        "first_stage_f": [
+          null,
+          null,
+          null,
+          23.46
         ],
         "control_mean": [
           1235,
           null,
+          null,
           null
-        ],
-        "control_with": [
-          null,
-          null,
-          12
-        ],
-        "control_without": [
-          null,
-          null,
-          0
         ]
       },
       "models.parquet": {
         "n_persons": [
+          40,
+          7340035
+        ],
+        "n_obs": [
           40,
           7340035
         ],
@@ -852,6 +1185,24 @@
           1.235,
           0
         ]
+      },
+      "support.parquet": {
+        "n_persons": [
+          11,
+          5,
+          20,
+          20,
+          15,
+          17,
+          12,
+          0,
+          15,
+          10,
+          20,
+          20,
+          3670020,
+          3670016
+        ]
       }
     },
     "review": {
@@ -863,14 +1214,17 @@
             1,
             2,
             3,
-            4
+            4,
+            5
           ],
           "changed": [],
           "removed": [],
           "flags": [
             {
               "row": 4,
-              "code": "small_group"
+              "codes": [
+                "small_group"
+              ]
             }
           ]
         },
@@ -898,14 +1252,17 @@
           "new": [
             1,
             2,
-            3
+            3,
+            4
           ],
           "changed": [],
           "removed": [],
           "flags": [
             {
               "row": 1,
-              "code": "nested_sample"
+              "codes": [
+                "nested_sample"
+              ]
             }
           ]
         },
@@ -925,6 +1282,28 @@
           "new": [
             1,
             2
+          ],
+          "changed": [],
+          "removed": []
+        },
+        {
+          "name": "support.parquet",
+          "status": "new",
+          "new": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14
           ],
           "changed": [],
           "removed": []
