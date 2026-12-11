@@ -1354,8 +1354,9 @@ runner's:
 - **The approval record.** The runner keeps every approved package; the agent fetches
   one through the runner's API and checks it against the receipt and the approved hash.
   Nothing is written to a folder an agent can read.
-- **The baseline is the job's latest approved release on any branch**, from the
-  runner's approval records (the MONA template keeps its `src/approved.txt`).
+- **The baseline is the job's latest approved release on the run's branch, else on
+  `main`**, from the runner's approval records (the MONA template keeps its
+  `src/approved.txt`).
 - **Check-only schemas work on the server.** The runner's one `check` reads staging, so
   the `aggregates` default, whose every count and statistic rests on check-only truths,
   runs there as on MONA.

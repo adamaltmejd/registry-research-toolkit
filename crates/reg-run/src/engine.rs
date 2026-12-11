@@ -650,6 +650,12 @@ impl Engine {
     /// no run keeping its folders uses, that no run waiting to start needs, that is
     /// not the one main's commit needs, and that is older than the retention
     /// window. A removal that fails is tried again at the next pass.
+    ///
+    /// `simplify:` a config reload or a push landing between the lookups and the
+    /// removals can still remove a cache or an environment that has just become
+    /// needed; the worst case is a rebuild (`env_missing`, then `reg-run packages`,
+    /// or a cold cache). Take the reload lock and the repository's refs as one
+    /// snapshot if the server gets several users or cleans more often.
     fn clean(&self, runs: &BTreeMap<u64, Run>, config: &Config) {
         {
             let mut cleaned = locked(&self.cleaned);
@@ -672,8 +678,12 @@ impl Engine {
             )
         };
         for project in config.projects.keys() {
-            let Ok(branches) = repo::branches(&self.store.repo(project)) else {
-                continue;
+            let branches = match repo::branches(&self.store.repo(project)) {
+                Ok(branches) => branches,
+                Err(e) => {
+                    eprintln!("reg-run: retention: keeping {project}'s caches: its branches: {e}");
+                    continue;
+                }
             };
             let mut keep: BTreeSet<String> = branches
                 .iter()
@@ -1014,7 +1024,7 @@ impl Engine {
         let envs = self.store.root.join("envs");
         let tmp = envs.join(format!(".{}.tmp-{}", info.key, std::process::id()));
         let log = envs.join(format!("{}.log", info.key));
-        let built = (|| -> io::Result<bool> {
+        let built = (|| -> io::Result<Result<(), &'static str>> {
             fsx::remove(&tmp)?;
             fs::create_dir_all(tmp.join("project"))?;
             fs::create_dir_all(tmp.join("home"))?;
@@ -1023,6 +1033,12 @@ impl Engine {
                 &info.commit,
                 &tmp.join("project"),
             )?;
+            // The sync runs in the snapshot: with a committed symlink on the
+            // library's path it could write outside, and a committed library would
+            // be built over. A project never commits its library.
+            if !fsx::library_path_free(&tmp.join("project"), &info.library)? {
+                return Ok(Err("library_committed"));
+            }
             let mut vars = vec![
                 ("PATH".to_owned(), config.path.clone()),
                 ("HOME".to_owned(), utf8(&tmp.join("home"))?),
@@ -1055,7 +1071,7 @@ impl Engine {
                 stderr: Some(log.clone()),
             };
             if backend::supervise(&step, &|| false, &mut |_| {})? != (End::Exited { code: 0 }) {
-                return Ok(false);
+                return Ok(Err("sync_failed"));
             }
             // A sync that left no library at the configured path built nothing a job
             // can use; a symlink on that path (a committed `lib -> /elsewhere`) would
@@ -1063,7 +1079,7 @@ impl Engine {
             if fsx::symlink_on_path(&tmp.join("project"), &info.library)?
                 || !tmp.join("project").join(&info.library).is_dir()
             {
-                return Ok(false);
+                return Ok(Err("sync_failed"));
             }
             fsx::read_only(&tmp.join("project"))?;
             let record = EnvRecord {
@@ -1079,12 +1095,12 @@ impl Engine {
                 serde_json::to_vec_pretty(&record).map_err(io::Error::other)?,
             )?;
             fs::rename(&tmp, self.store.env_dir(&info.key))?;
-            Ok(true)
+            Ok(Ok(()))
         })();
         let _ = fsx::remove(&tmp);
         match built {
-            Ok(true) => Ok(info.key.clone()),
-            Ok(false) => Err("sync_failed"),
+            Ok(Ok(())) => Ok(info.key.clone()),
+            Ok(Err(code)) => Err(code),
             Err(e) => {
                 eprintln!("reg-run: {project}: the environment: {e}");
                 Err("runner_error")

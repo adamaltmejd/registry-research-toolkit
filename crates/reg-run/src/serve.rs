@@ -716,19 +716,23 @@ fn render_file(file: &serde_json::Value, flagged_only: bool) -> String {
     let empty = Vec::new();
     let columns = file["columns"].as_array().unwrap_or(&empty);
     let table_col = columns.iter().position(|c| c["name"] == "table");
-    // The rows of each table, in first-appearance order.
-    let mut tables: Vec<(String, Vec<&serde_json::Value>)> = Vec::new();
+    // The rows of each table, in first-appearance order, grouped on the `table`
+    // value itself (its JSON text, so a null and an empty string stay apart); the
+    // label is made from it afterwards.
+    let null = serde_json::Value::Null;
+    let mut tables: Vec<(&serde_json::Value, Vec<&serde_json::Value>)> = Vec::new();
     let mut index: HashMap<String, usize> = HashMap::new();
     for row in file["rows"].as_array().unwrap_or(&empty) {
         let values = row.get("values").or_else(|| row.get("baseline_values"));
-        let name = table_col
-            .and_then(|i| values.and_then(|v| v.get(i)).map(cell))
-            .unwrap_or_default();
-        if let Some(&i) = index.get(&name) {
+        let value = table_col
+            .and_then(|i| values.and_then(|v| v.get(i)))
+            .unwrap_or(&null);
+        let key = value.to_string();
+        if let Some(&i) = index.get(&key) {
             tables[i].1.push(row);
         } else {
-            index.insert(name.clone(), tables.len());
-            tables.push((name, vec![row]));
+            index.insert(key, tables.len());
+            tables.push((value, vec![row]));
         }
     }
     let mut html = format!(
@@ -742,7 +746,7 @@ fn render_file(file: &serde_json::Value, flagged_only: bool) -> String {
         let _ = write!(head, "<th>{}</th>", cell(&column["name"]));
     }
     head.push_str("</tr>\n");
-    for (name, rows) in &tables {
+    for (value, rows) in &tables {
         let count = |status: &str| rows.iter().filter(|r| r["status"] == status).count();
         let (changed, new, removed) = (count("changed"), count("new"), count("removed"));
         let flagged = rows.iter().filter(|r| !r["flag"].is_null()).count();
@@ -764,7 +768,10 @@ fn render_file(file: &serde_json::Value, flagged_only: bool) -> String {
             String::new()
         };
         let title = if table_col.is_some() {
-            format!("<code>{name}</code>")
+            match value {
+                serde_json::Value::Null => "<em>no table</em>".to_owned(),
+                value => format!("<code>{}</code>", cell(value)),
+            }
         } else {
             "All rows".to_owned()
         };
@@ -848,9 +855,12 @@ async fn page_review(
         ),
         Ok(review) => {
             let baseline = match review.get("baseline").filter(|b| !b.is_null()) {
-                None => "No approved release of this job yet: the review is in full.".to_owned(),
+                None => "No approved release of this job on this branch or on main yet: the \
+                         review is in full."
+                    .to_owned(),
                 Some(b) => format!(
-                    "Compared with the latest approved release of this job, receipt <code>{}</code> \
+                    "Compared with the latest approved release of this job on this branch, else \
+                     on main: receipt <code>{}</code> \
                      (verified: {}, same schema: {}, same policy: {}).",
                     cell(&b["receipt"]),
                     b["verified"],

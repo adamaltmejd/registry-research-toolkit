@@ -95,26 +95,43 @@ pub fn percent_encode(text: &str) -> String {
 
 /// Puts the built library at the project's own library path `at` (relative,
 /// validated as plain names) in the snapshot `source`, as a symlink to `built`, so
-/// the project's activation (rv's `.Rprofile`) finds it. Whatever the snapshot has
-/// there goes first. A symlink on the way (a committed `rv -> /elsewhere`), or at
-/// `at` itself, is refused before anything changes: the removal and the folders
-/// made must stay inside the snapshot. The link is left as it is by [`read_only`]
-/// and [`remove`], so `built` is never touched through it.
+/// the project's activation (rv's `.Rprofile`) finds it. The snapshot must hold
+/// nothing at `at` and no symlink on the way ([`library_path_free`]), checked before
+/// anything changes, so the folders made stay inside the snapshot and nothing the
+/// commit holds is replaced. The link is left as it is by [`read_only`] and
+/// [`remove`], so `built` is never touched through it.
 ///
 /// # Errors
-/// When the path holds a symlink, cannot be cleared, or the link cannot be made.
+/// When the path is not free, or the link cannot be made.
 pub fn place_library(source: &Path, at: &str, built: &Path) -> io::Result<()> {
-    if symlink_on_path(source, at)? {
+    if !library_path_free(source, at)? {
         return Err(io::Error::other(format!(
-            "the library path {at} passes through a symlink in the snapshot"
+            "the commit holds {at}, the library's path, or a symlink on the way to it: a project never commits its library"
         )));
     }
     let link = source.join(at);
-    remove(&link)?;
     if let Some(parent) = link.parent() {
         fs::create_dir_all(parent)?;
     }
     std::os::unix::fs::symlink(built, link)
+}
+
+/// Whether the library path `at` is free in a snapshot of a commit: nothing there
+/// (a project never commits its library), and no symlink on the way to it (a
+/// committed `rv -> /elsewhere`), so a sync or a link made there stays inside
+/// `root`.
+///
+/// # Errors
+/// When a prefix's metadata cannot be read.
+pub fn library_path_free(root: &Path, at: &str) -> io::Result<bool> {
+    if symlink_on_path(root, at)? {
+        return Ok(false);
+    }
+    match fs::symlink_metadata(root.join(at)) {
+        Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(true),
+        Err(e) => Err(e),
+        Ok(_) => Ok(false),
+    }
 }
 
 /// Whether any of `rel`'s prefixes under `root` (`rv`, then `rv/library`) is a

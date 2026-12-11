@@ -429,15 +429,17 @@ fn read_manifest(results: &Path) -> Result<Vec<ManifestEntry>, String> {
 /// When the manifest cannot be read, is not valid, or cannot be written.
 fn record(results: &Path, entry: ManifestEntry) -> Result<(), String> {
     // Two `wait`s that finish together take turns, from the read to the rename:
-    // neither loses the other's entry, and the temporary file is only ever one
-    // writer's. The lock file sits under `results/`, which git ignores.
+    // neither loses the other's entry. The lock and the temporary file sit in
+    // `results/.lock/`, a folder, which the project's `results/*/` ignores, so
+    // neither is ever committed, even after a crash.
     let io = |e: std::io::Error| format!("{}: {e}", results.display());
-    fs::create_dir_all(results).map_err(io)?;
+    let private = results.join(".lock");
+    fs::create_dir_all(&private).map_err(io)?;
     let lock = fs::OpenOptions::new()
         .create(true)
         .truncate(false)
         .write(true)
-        .open(results.join(".manifest.lock"))
+        .open(private.join("manifest"))
         .map_err(io)?;
     lock.lock().map_err(io)?;
     let mut runs = read_manifest(results)?;
@@ -454,6 +456,23 @@ fn record(results: &Path, entry: ManifestEntry) -> Result<(), String> {
     };
     let mut bytes = serde_json::to_vec_pretty(&manifest).map_err(|e| e.to_string())?;
     bytes.push(b'\n');
-    let path = results.join(MANIFEST);
-    fsx::write_atomic(&path, &bytes).map_err(|e| format!("{}: {e}", path.display()))
+    // This process's own temporary file, made new: a file or link already at its
+    // path (a crash's leftover) is removed, never written through.
+    let tmp = private.join(format!("manifest.json.tmp-{}", std::process::id()));
+    let write = || -> std::io::Result<()> {
+        match fs::remove_file(&tmp) {
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(e),
+            _ => {}
+        }
+        let mut file = fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&tmp)?;
+        std::io::Write::write_all(&mut file, &bytes)?;
+        fs::rename(&tmp, results.join(MANIFEST))
+    };
+    write().map_err(|e| {
+        let _ = fs::remove_file(&tmp);
+        format!("{}: {e}", results.join(MANIFEST).display())
+    })
 }

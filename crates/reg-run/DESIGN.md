@@ -647,9 +647,11 @@ record of which approved runs its results come from, holding no value (maintaine
 "runs": [...]}`, each run its `run`, `job`, `commit` and `receipt_sha256` as the
 release gives them (the release's `Reg-Run-Job` and `Reg-Run-Commit` headers, beside
 the receipt's), sorted by run, one entry each. It is made when missing, written through
-a rename, and left as it is when it already holds the run, so a rerun changes nothing;
-a manifest that is not valid stops `wait` before it waits (exit 2), and a run
-installed but not recorded is recorded by a rerun.
+a rename, and left as it is when it already holds the run, so a rerun changes nothing.
+Two `wait`s take turns on a lock, `results/.lock/manifest`, from the read to the
+rename; the lock and the temporary file live in that folder, which a project's
+`results/*/` ignores. A manifest that is not valid stops `wait` before it waits (exit
+2), and a run installed but not recorded is recorded by a rerun.
 
 **`reg-run local <job>`** is the mock run:
 
@@ -659,7 +661,8 @@ installed but not recorded is recorded by a rerun.
   working tree's library (`[environment] library`, git-ignored) is linked at its own
   path in that copy, as the server places the built one; the library itself stays
   writable, so a job that writes into its library passes here and fails on the server
-  (`simplify:`, a copy each run costs too much);
+  (`simplify:`, a copy each run costs too much); a copy that already holds something
+  at that path (a committed library) is refused, as on the server;
 - `validate` with no data if the job has one, then the job with
   `RRT_DATA=.regmeta/mock-data`, no `RRT_MODE` (unset is mock), temporary staging and
   cache folders, and the mock keys in `.regmeta/keys/`;
@@ -952,9 +955,12 @@ Settled with `keys new-epoch` and `connect`:
   `validate`, and gives `validate` and the job `library_var` set to it. The server
   config refuses a `library_var` that is `RRT_*`, `PATH`, `HOME` or `TMPDIR`, which it
   would replace; `runner.toml` refuses a `lockfile` or `library` that is not plain names
-  joined by `/`, and a run refuses a symlink on the library's path, in the sync's
-  snapshot or in its own, so neither the build nor the link reaches outside them. The sync's
-  output goes to `<state>/envs/<key>.log`.
+  joined by `/`. A project never commits its library: before the sync, and before a run
+  links the built one, anything the commit holds at the library's path, or a symlink
+  on the way to it, is refused (`library_committed` for the sync), so neither the
+  sync, the build nor the link reaches outside its snapshot or replaces the commit's
+  files; after the sync the path must be a real folder. The sync's output goes to
+  `<state>/envs/<key>.log`.
 - `reg-run packages <server> <project> <ref>` (the server name is the laptop's ssh
   host, as for `connect`, whose token file it reads). It shows the lockfile's change
   since the project's last built environment (`git diff --no-index`) and asks; it then
