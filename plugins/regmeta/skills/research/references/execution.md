@@ -11,15 +11,19 @@ packaging, verified import, interpretation, figures/tables, HTML, paper and slid
 Restricted server: ingestion, persistent private intermediate caches, real assertions,
 investigations, aggregate data files and the mandatory final export-gate check
 ([export-gate.md](export-gate.md)). MONA returns the gate's output folder as a ZIP;
-flexible servers return the checked file set through rsync. No model calls or automatic
+a runner server releases the approved package to `reg-run wait` ([runner.md](runner.md)). No model calls or automatic
 raw-data synchronization. Tables and figures are rendered locally.
 
 The real input folder is outside the project, on the server that holds the data. Mock
-inputs are in the project's Git-ignored `.regmeta/mock-data/`. A run is real unless
-`REGMETA_MOCK` is set (`run.R`); it stops when its input folder is missing, and a mock
-run stops where the real folder exists. Before anything that can fail, invalidate the
-previous run's review copies and manifest; the gate removes the previous export. An
-unreadable directory, invalid input or failed assertion in the selected mode halts execution; never retry with another mode.
+inputs are in the project's Git-ignored `.regmeta/mock-data/`, laid out as the real
+folder is. A run is mock unless the server makes it real: a runner sets
+`RRT_MODE=real`. On MONA `run.R` is real when `DATA_DIR` exists and there is no mock
+data, mock the other way round, and stops, naming both folders, when both exist or
+neither does. Unless the run is a confirmed mock run, it removes the previous real
+export, review copies and manifest before anything that can fail; a mock run keeps its
+own state and output (`.regmeta/mock-run/`, `output/mock/`). An unreadable directory,
+invalid input or failed assertion in the selected mode halts execution; never retry
+with another mode.
 Print the selected mode prominently. Verify that mock inputs belong to an approved
 invented input set before reading them; a mode flag or filename is not sufficient:
 `reg-mock` lists its files in `mock_manifest.json` and labels each with `reg_mock`
@@ -69,48 +73,22 @@ exported or pasted to the agent.
 Use manual MONA upload/export. A simulated local run establishes packaging only. Do not
 open the restricted desktop or use a remote model to inspect its data.
 
-## Other servers
+## Runner servers
 
-Use operator-run rsync over SSH with independent upload, run and download steps. The
-agent prepares source selection, placeholder configuration and reviewed commands; the
-researcher privately configures and runs the connection. Never ask for server aliases,
-credentials or private paths, and never inspect or invoke the operator's connection
-configuration. A local fake-data simulation can test the transfer sequence without a
-network connection.
+A private server with the toolkit's runner takes the code by git push and runs it as a
+job, the gate after it, and a human's review before any release
+([runner.md](runner.md)). There is no upload, no sync script and no server path in the
+project: `runner.toml` names the jobs, and the server's own config holds the data paths,
+the gate files and the reviewers. Never ask for a server alias, credentials or a
+private path, and never use ssh.
 
-Keep the same project layout locally and remotely. A short `sync.sh up|down [--dry-run]`
-may wrap rsync: the upload with the root .gitignore as its exclusions plus an explicit
-.git exclusion, the download of the checked `output/export/` folder only. Keep this file to simple rsync-compatible exclude patterns;
-rsync does not implement full Git-ignore semantics. If advanced Git rules become
-necessary, use Git to select files rather than writing a custom parser. Real results are
-eligible only after disclosure checking and human review. Do not delete destination
-files by default; explicitly remove obsolete files after review. Sync is directional
-copying, not a merge: do not sync during a run or overwrite concurrent local edits.
-
-Before upload, verify executable inputs match the locally recorded commit. A small
-ignored execution manifest can carry that commit and source hashes so the remote runner
-verifies source without .git. The researcher inspects uploaded code and runs it manually
-(for Python, `uv run run.py`). Dependencies and caches remain machine-local. Keep
-synchronization separate from execution, disclosure checking and approval; no remote
-commands or cross-step deployment lock belong in the sync helper.
-
-Use fixed current paths for code, mode-specific caches/results and exports. Invalidate
-completion before a new run; a failure must not present stale output as current.
-Reassemble the export from declared current outputs, check its entire contents, and
-publish only after successful completion. Keep temporary staging bounded. Before
-downloading the project, the researcher reviews the checked export and all other
-transfer-eligible remote content. A failed gate blocks download. Keep raw logs,
-intermediates and caches excluded; see [operator-review.md](operator-review.md).
-
-Git history stays local; .git is never synchronized. Approved real aggregate results may
-be committed locally. Hosted publication remains a separate explicit decision. Only
-human-approved real outputs may become readable by the model/tool identity; an automatic
-check alone never grants that approval.
+A server without the runner is not supported by this skill: ask the researcher how its
+runs, reviews and releases are done before writing anything for it.
 
 ## Incremental builds
 
 The R template uses `targets`: `src/pipeline.R` declares the steps and the cache is in
-`.regmeta/targets/`, so a refused gate costs only the steps that changed. For another
+`.regmeta/targets/` on MONA and `$RRT_CACHE` on a runner server, so a refused gate costs only the steps that changed. For another
 stack use an established dependency-aware tool (for example pytask for a
 Python/file-based pipeline) rather than writing a cache manager. A Makefile may expose
 convenient commands; if Make is the dependency engine, explicitly handle

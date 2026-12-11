@@ -2,22 +2,27 @@ options(echo = FALSE) # the batch runner: keep the code out of the .Rout
 
 # The runner. Submit this file as it is: it takes no arguments.
 #   On MONA:  upload it once to the project folder, submit it to the batch runner.
-#   Locally:  Rscript run.R   (mock data: the project's .Rprofile sets REGMETA_MOCK;
-#             without that file, REGMETA_MOCK=1 Rscript run.R)
-# A run is real unless REGMETA_MOCK is set. Order: prepare -> pipeline (src/) ->
-# staging -> export gate, with only the review copies and the manifest after it.
+#   Locally:  Rscript run.R   (a mock run, on .regmeta/mock-data/)
+# A run is real when DATA_DIR exists and there is no mock data, and mock when the mock
+# data exists and DATA_DIR does not; with both or neither it stops. A mock run keeps
+# its own keys, staging and archive (.regmeta/mock-run/) and output (output/mock/), so
+# it never touches a real run's.
+# Order: prepare -> pipeline (src/, ending in staging) -> export gate, with only the
+# review copies and the manifest after it.
 # Each batch uploads every file in src/; this file does not change between batches.
 # data/ holds the project's own reference files, uploaded when one changes.
 
 # ---- Settings (written by project-setup; nothing here is edited on MONA) ----
-DATA_DIR <- "" # the delivered files' absolute folder on the server that holds them
+# The delivered files' absolute folder on the server that holds them: never data/ or a
+# folder in it, which holds the project's own reference files.
+DATA_DIR <- ""
 SCHEMA <- "aggregates.schema.json" # in src/
-POLICY <- "aggregates.policy.json" # in src/
+POLICY <- "aggregates-min10.policy.json" # in src/
 # The pinned files in src/: SHA-256 of each, line endings normalized to LF.
 PINS <- c(
   "export_gate.R" = "e395be3dc691a55b73cb1743c0eced90fca988d3ed3b5f20e4573f2924acc044",
   "aggregates.schema.json" = "4405395e6ce4d18f9f1eef56f5e63ca488c20aa4601b717388e047ce3d20f655",
-  "aggregates.policy.json" = "9cb746d8f6f5ed2b8af3de98f2e9c99e4ecd06efa07a216bf477e39c230ebd7f",
+  "aggregates-min10.policy.json" = "9cb746d8f6f5ed2b8af3de98f2e9c99e4ecd06efa07a216bf477e39c230ebd7f",
   "cell_key.R" = "b212156a299b5ff6886a9ee426fe6a86ac6e58113085c9e79097713ea05e72f2"
 )
 # Every package the run loads. Locally the same names are in rproject.toml (rv).
@@ -47,32 +52,72 @@ setwd(project_dir())
 say("project folder:", getwd())
 
 # ---- Prepare ----
-mock <- nzchar(Sys.getenv("REGMETA_MOCK"))
+mock_data <- file.path(".regmeta", "mock-data")
+delivered <- nzchar(DATA_DIR) && dir.exists(DATA_DIR)
+# Unless this is a confirmed mock run, the last real export, its review copies and its
+# manifest go first, before any check can stop the run: a run that stops must never
+# leave the previous batch's export looking like this one's.
+if (delivered || !dir.exists(mock_data)) {
+  real_output <- file.path("output", c("export", "review", "run_manifest.json"))
+  unlink(real_output, recursive = TRUE)
+  if (any(file.exists(real_output))) {
+    stop("could not remove the previous run's output")
+  }
+}
+if (delivered == dir.exists(mock_data)) {
+  stop(
+    if (delivered) "both" else "neither",
+    " the delivered data (DATA_DIR, '",
+    DATA_DIR,
+    if (delivered) "') and" else "') nor",
+    " mock data (",
+    mock_data,
+    ") exist: a run reads exactly one. ",
+    if (delivered) {
+      "Remove the mock data from this folder"
+    } else {
+      "On the server, check DATA_DIR in run.R; locally, make the mock data"
+    }
+  )
+}
+mock <- !delivered
 mode <- if (mock) "mock" else "real"
 say("==== MODE:", toupper(mode), "====")
-if (mock && nzchar(DATA_DIR) && dir.exists(DATA_DIR)) {
-  stop("a mock run where the delivered data exists (", DATA_DIR, ")")
+if (!mock) {
+  # The source id hashes data/, and the delivery would be read as reference files.
+  same_path <- function(x) {
+    x <- normalizePath(x, winslash = "/", mustWork = FALSE)
+    if (.Platform$OS.type == "windows") tolower(x) else x
+  }
+  delivered <- same_path(DATA_DIR)
+  own <- same_path(file.path(getwd(), "data"))
+  if (delivered == own || startsWith(delivered, paste0(own, "/"))) {
+    stop(
+      "DATA_DIR is the project's data/ folder or a folder in it: data/ holds the ",
+      "project's own reference files. Keep the delivered files in another folder"
+    )
+  }
 }
 
-staging <- file.path(".regmeta", "staging")
-export <- file.path("output", "export")
-review <- file.path("output", "review")
-manifest <- file.path("output", "run_manifest.json")
-gate_review <- file.path("output", ".diagnostics", "export_gate_review.json")
+# A mock run's state and output are its own, so it never reads the real keys or
+# replaces the real export.
+state <- if (mock) file.path(".regmeta", "mock-run") else ".regmeta"
+out <- if (mock) file.path("output", "mock") else "output"
+staging <- file.path(state, "staging")
+export <- file.path(out, "export")
+review <- file.path(out, "review")
+manifest <- file.path(out, "run_manifest.json")
+gate_review <- file.path(out, ".diagnostics", "export_gate_review.json")
+keys_file <- file.path(state, "keys", "cell_keys.csv")
 # Every export that passed, by the first 16 hex of its receipt's SHA-256: the export
 # and its manifest. Data-side: never uploaded, committed or exported.
-archive <- file.path(".regmeta", "exports")
+archive <- file.path(state, "exports")
 # The receipt SHA-256 of each export imported after review, newest last.
 APPROVED <- "approved.txt"
-dir.create(
-  file.path(".regmeta", "keys"),
-  recursive = TRUE,
-  showWarnings = FALSE
-)
-dir.create("output", showWarnings = FALSE)
-# Nothing from an earlier run may look current, whatever fails below: this comes
-# before every other check. Only a mock run where the real data is has stopped
-# already, with the real run's output untouched.
+dir.create(dirname(keys_file), recursive = TRUE, showWarnings = FALSE)
+dir.create(out, recursive = TRUE, showWarnings = FALSE)
+# Nothing from an earlier run of this mode may look current, whatever fails below:
+# this comes before every other check.
 unlink(c(export, review, manifest), recursive = TRUE)
 if (any(file.exists(c(export, review, manifest)))) {
   stop("could not remove the previous run's output")
@@ -171,17 +216,7 @@ if (length(non_ascii)) {
 }
 say("code: ASCII")
 
-data_dir <- if (mock) file.path(".regmeta", "mock-data") else DATA_DIR
-if (!nzchar(data_dir) || !dir.exists(data_dir)) {
-  stop(
-    "the ",
-    mode,
-    " input folder does not exist: '",
-    data_dir,
-    "'",
-    if (!mock) ". For a mock run, start it as: REGMETA_MOCK=1 Rscript run.R"
-  )
-}
+data_dir <- if (mock) mock_data else DATA_DIR
 
 missing <- PACKAGES[
   !vapply(PACKAGES, requireNamespace, logical(1), quietly = TRUE)
@@ -238,13 +273,15 @@ for (name in names(PINS)) {
 say("pinned files: ok")
 
 # ---- Pipeline ----
-# src/pipeline.R declares the steps as targets and ends in the target `release`: the
-# disclosure-treated tables, named by the schema's file names. Unchanged steps are
-# skipped; their results are in .regmeta/targets/.
+# src/pipeline.R declares the steps as targets and ends in the target `staged`, which
+# writes the disclosure-treated tables to staging (RRT_OUTPUT) on every run. Unchanged
+# steps are skipped; their results are in .regmeta/targets/.
+unlink(staging, recursive = TRUE)
 Sys.setenv(
-  REGMETA_MODE = mode,
-  REGMETA_DATA = normalizePath(data_dir),
-  REGMETA_KEYS = file.path(getwd(), ".regmeta", "keys", "cell_keys.csv")
+  RRT_MODE = mode,
+  RRT_DATA = normalizePath(data_dir),
+  RRT_OUTPUT = file.path(getwd(), staging),
+  RRT_KEYS = file.path(getwd(), keys_file)
 )
 # One store per mode: a real run never reuses a mock run's results.
 store <- file.path(".regmeta", "targets", mode)
@@ -274,13 +311,15 @@ if (mock && length(warned)) {
     "\")"
   )
 }
-release <- targets::tar_read_raw("release", store = store)
+if (!length(list.files(staging))) {
+  stop(
+    "the pipeline wrote nothing to staging: its last target is `staged` (src/staging.R)"
+  )
+}
 
-source(file.path("src", "staging.R"))
 source(file.path("src", "review.R"))
 source(file.path("src", "cell_key.R"))
 source(file.path("src", "export_gate.R"))
-write_staging(release, file.path("src", SCHEMA), staging)
 
 # ---- The baseline: the last approved export, as archived on this server ----
 # The last line of src/approved.txt names it by its receipt's SHA-256. The gate verifies
@@ -333,7 +372,7 @@ or_remove_export({
     1,
     8
   )
-  keys <- Sys.getenv("REGMETA_KEYS")
+  keys <- Sys.getenv("RRT_KEYS")
   key_epoch <- if (file.exists(keys)) {
     ck_keys_read(keys)$key_epoch[[1]]
   } else {

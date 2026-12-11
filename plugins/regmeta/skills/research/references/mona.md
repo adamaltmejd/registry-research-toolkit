@@ -61,7 +61,9 @@ Everything the project writes on MONA stays inside it.
    `SRC_FILES` in `src/pipeline.R` does not list, a removed one included. The source id
    covers every file in `data\`, a retired one too.
 4. **The run** reads `PXXXX_Data`, creates or extends the cell keys, builds the
-   pipeline and ends with the export gate ([export-gate.md](export-gate.md)).
+   pipeline and ends with the export gate ([export-gate.md](export-gate.md)). It is
+   real because `DATA_DIR` exists and MONA holds no mock data; a `DATA_DIR` that is
+   misspelled or not reachable stops the run at once, naming both folders.
    Any failure, a refused gate included, leaves no `export\`. The researcher tells the
    agent only the refusal's category code (`setup`, `inventory`, `structure`,
    `disclosure`, `backstop`), or the step a run stopped in before the gate, never the
@@ -94,8 +96,9 @@ Everything the project writes on MONA stays inside it.
 
 A data steward holds an extract of register data in MONA and delivers from it. Its
 catalog knows its holdings and its own file and column names, and its release can lag
-the global catalog: the project's `reg_meta_version`, `reg-mock` and the export gate
-follow the steward's release (`catalog-search` skill, `references/data-stewards.md`).
+the global catalog: the project's `reg_meta_version` and `reg-mock` follow the
+steward's release (`catalog-search` skill, `references/data-stewards.md`); the export
+gate is the plugin's, whatever the release.
 
 The researcher sends the reviewed `project_data.json` to the steward following the
 steward's `order_instructions` (in `data.steward_config.presentation` of

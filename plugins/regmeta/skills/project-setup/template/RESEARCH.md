@@ -15,7 +15,7 @@ format.>
 
 ## Where it runs
 
-<MONA, project code PXXXX; or the server. No agent runs there.>
+<MONA, project code PXXXX; or a runner server, project <name>. No agent runs there.>
 
 ## Language
 

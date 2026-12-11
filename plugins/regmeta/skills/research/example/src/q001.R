@@ -19,11 +19,11 @@ income_by_sex <- function(lisa) {
 
 # The disclosure stage for this question: each count as its true persons and cell key,
 # each statistic as computed. The gate perturbs, suppresses and rounds.
-# `cell_keys` is the pipeline's target, taken only as a dependency: a new key epoch or
-# key file runs this step again. The step reads the keys once, for all its tables.
+# `cell_keys` is the key step's target: the step runs after it, and again after a new
+# key epoch or key file. The step reads the keys once, for all its tables.
 disclose_income_by_sex <- function(persons, cell_keys) {
   by <- c("year", "group_1")
-  keys <- step_keys(persons)
+  keys <- read_keys(cell_keys)
   counts <- cell_counts(persons, by, keys)
   counts$table <- "income_by_sex"
 

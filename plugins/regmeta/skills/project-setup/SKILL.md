@@ -13,33 +13,37 @@ Setup prepares the folder. It does no research: it proposes no research question
 writes no analysis and runs no pipeline. The `research` skill does that work afterwards,
 and the first mock run happens there.
 
-The row-level data is on a server no agent runs on (MONA, or a private server). The
-agent works in the project folder, on code, catalog metadata and mock data. Read only
-the project folder and the sources the user names. Never ask for or use the user's
-server access.
+The row-level data is on a server no agent runs on: MONA, or a private server with the
+toolkit's runner (`reg-run`). The agent works in the project folder, on code, catalog
+metadata and mock data. Read only the project folder and the sources the user names.
+Never ask for or use the user's server access.
 
 ## 1. Look, then ask
 
 Look at the folder first: is it a Git repository and is it clean, and which of
-`AGENTS.md` or `CLAUDE.md`, `RESEARCH.md`, `project_data.json`, `run.R`, `src/` and
-other code exist. Then ask only for what the folder does not answer, in one round:
+`AGENTS.md` or `CLAUDE.md`, `RESEARCH.md`, `project_data.json`, `run.R`, `runner.toml`,
+`_targets.R`, `src/` and other code exist. Then ask only for what the folder does not
+answer, in one round:
 
 1. Is this a new project or an existing one? The folder the agent was started in is the
    project folder.
 2. What is the research about, in a few sentences? Skip it if `RESEARCH.md` says.
-3. Does it run on MONA? If so, the project number (`P` and four digits) and the full path
-   of the folder the project's code goes in. MONA normally gives a project `P<nnnn>_Data`
-   (read-only; delivered files, often in a subfolder) and `P<nnnn>_Gem` (shared space for
-   the code). Offer these defaults, with forward slashes, and let the user correct them
-   (some projects use another layout; never assume the path):
-   `//micro.intra/projekt/P<nnnn>$/P<nnnn>_Gem/<project>` for the code. If not on MONA,
-   ask where.
-4. Is the data delivered? If so, the full path of the folder the files are in, and their
-   format. On MONA offer `//micro.intra/projekt/P<nnnn>$/P<nnnn>_Data/<subfolder>`.
+3. Where does it run: on MONA, or on a server with the toolkit's runner?
+   - **MONA:** the project number (`P` and four digits) and the full path of the folder
+     the project's code goes in. MONA normally gives a project `P<nnnn>_Data`
+     (read-only; delivered files, often in a subfolder) and `P<nnnn>_Gem` (shared space
+     for the code). Offer these defaults, with forward slashes, and let the user correct
+     them (some projects use another layout; never assume the path):
+     `//micro.intra/projekt/P<nnnn>$/P<nnnn>_Gem/<project>` for the code.
+   - **A runner server:** the project's name on the runner (a slug, which the server's
+     human sets up). Nothing else: the server's config holds its paths and data.
+4. MONA only: is the data delivered? If so, the full path of the folder the files are
+   in, and their format. Offer `//micro.intra/projekt/P<nnnn>$/P<nnnn>_Data/<subfolder>`.
    Accept only an absolute path: `D:/...` or `//server/share/...` on Windows (`/delivery`
-   and `D:delivery` are not absolute there), `/...` on a POSIX server. `run.R` changes to
-   the code folder, so a relative path would look for the data beneath it. Ask again
-   rather than write a relative one.
+   and `D:delivery` are not absolute there). `run.R` changes to the code folder, so a
+   relative path would look for the data beneath it. Ask again rather than write a
+   relative one. The folder is never the project's `data/` or a folder in it (`run.R`
+   stops on that): `data/` holds the project's own reference files.
 5. Which catalog: the global one, or a data steward's host?
 
 Do not ask about populations, estimands, outcomes or outputs. Those belong to a
@@ -52,18 +56,22 @@ question, later.
 - **Uncommitted changes**: stop. Ask the user to commit or set them aside first.
 - **Files but no Git**: stop and ask the user how to proceed.
 
-Add no remote and push nothing unless the user asks.
+Add no remote and push nothing unless the user asks. A runner project's remote, the
+runner's own repository, comes with the first batch (`research` skill).
 
 ## 3. What setup writes
 
 ```text
-AGENTS.md  RESEARCH.md  project_data.json  run.R
-rproject.toml  rv/  .Rprofile  air.toml  jarl.toml    local R tooling
+AGENTS.md  RESEARCH.md  project_data.json
+run.R                 MONA: the batch script
+runner.toml           a runner server: the jobs and the gate pins
+rproject.toml  rv/  rv.lock  .Rprofile  air.toml  jarl.toml    R tooling
 src/       flat, text only: what runs on the server
 data/      flat, text only: reference files the project writes (when it has one)
 tests/     local tests on small fixtures
-output/    a run's export, review copies, manifest and diagnostics (ignored)
-results/   approved real exports, by date
+output/    MONA: a run's export, review copies, manifest and diagnostics (ignored)
+results/   approved exports: MONA by date, committed; runner by run, ignored but for
+           manifest.json
 .regmeta/  mock rules (committed); mock data, keys, staging, cache, exports (ignored)
 ```
 
@@ -71,47 +79,57 @@ results/   approved real exports, by date
    answers, half a page. Leave what is not known as "not decided".
 2. **The catalog.** For a data steward's host, follow the `catalog-search` skill's
    `references/data-stewards.md`. The global catalog needs nothing.
-3. **The pipeline**, copied unchanged from [template/](template/): `run.R` and
-   `src/pipeline.R`, `src/inputs.R`, `src/disclosure.R`, `src/staging.R`,
-   `src/review.R`. Set `DATA_DIR` in `run.R` to the absolute folder from the answer to
-   question 4, with forward slashes (never a relative path), or leave it empty until the
-   data is delivered.
-   Later only `PACKAGES` changes, when the project adds a package.
-4. **The pinned files**, in `src/`: `cell_key.R` copied from
-   [scripts/cell_key.R](scripts/cell_key.R), and `export_gate.R`,
-   `aggregates.schema.json` and `aggregates.policy.json` from the toolkit at the
-   `reg_meta` tag of the catalog release in use (the `research` skill's
-   `references/export-gate.md` has the address). Check each file's SHA-256 against
-   `PINS` in `run.R`. If one differs, stop and report it: never edit a pin to match.
-5. **Local R tooling.** None of it goes to the server.
+3. **The pipeline**, copied unchanged from [template/src/](template/src/):
+   `src/pipeline.R`, `src/inputs.R`, `src/disclosure.R`, `src/staging.R`. Then, by where
+   the project runs:
+   - **MONA:** [template/run.R](template/run.R) and `src/review.R`. Set `DATA_DIR` in
+     `run.R` to the absolute folder from question 4, with forward slashes (never a
+     relative path), or leave it empty until the data is delivered. Later only
+     `PACKAGES` changes, when the project adds a package.
+   - **A runner server:** [template/runner.toml](template/runner.toml) and
+     `src/make.R`, the job. No `run.R`, no `src/review.R`, no `export_gate.R` and no
+     `src/approved.txt`: the runner runs the gate itself and keeps the approvals.
+4. **The pinned files**, in `src/`, copied byte for byte from [pinned/](pinned/), which
+   ships them with this plugin: `cell_key.R`, `aggregates.schema.json` and
+   `aggregates-min10.policy.json` always, and on MONA `export_gate.R` too. Never fetch
+   them from the network, and never edit one. On MONA, check each file's SHA-256 against
+   `PINS` in `run.R`; on a runner server, the schema's and the policy's against `[gate]`
+   in `runner.toml`. If one differs, stop and report it: never edit a pin to match. The
+   gate's version is the plugin's, not the catalog release's: a project ordered from an
+   older `reg_meta_version` keeps that version for its order and its mock data.
+5. **R tooling.** None of it goes to MONA; on a runner server the lockfile is what the
+   server's environment is built from.
    - Packages with [rv](https://github.com/A2-ai/rv): in the project folder,
      `rv init --add targets --add arrow --add jsonlite --add openssl`, then `rv sync`.
-     The names are `PACKAGES` in `run.R`; a mock run stops if the two lists differ.
-     Commit `rproject.toml`, the lock file, `rv/scripts/` and the `.Rprofile` rv writes.
-   - Add the line `Sys.setenv(REGMETA_MOCK = "1")` to that `.Rprofile`. A local run is
-     then always a mock run: `Rscript run.R`.
+     Commit `rproject.toml`, `rv.lock`, `rv/scripts/` and the `.Rprofile` rv writes. On
+     MONA the names are also `PACKAGES` in `run.R`, and a mock run stops if the two lists
+     differ. On a runner server `runner.toml`'s `[environment]` names `rv.lock` and the
+     library `rv/library`.
+   - A run is a mock run unless it is told otherwise: `Rscript run.R` locally on MONA's
+     template, `reg-run local pipeline` on a runner's. Add no mode line to `.Rprofile`.
    - Formatting with [air](https://posit-dev.github.io/air/) and linting with
      [jarl](https://jarl.etiennebacher.com/): copy [template/air.toml](template/air.toml)
      and [template/jarl.toml](template/jarl.toml). Both leave the pinned files and `rv/`
      alone.
 
-   If `rv`, `air` or `jarl` is not installed, say which and give the user the install
-   command to run; do not install tools yourself. Without rv, skip `.Rprofile`: a mock
-   run is then `REGMETA_MOCK=1 Rscript run.R`. A project that already has a package
-   manager (renv, its own `.Rprofile`) keeps it; add the mock line only with the user's
-   agreement.
+   If `rv`, `air`, `jarl`, or for a runner project `reg-run` and `reg-export-gate`, is not
+   installed, say which and give the user the install command to run; do not install
+   tools yourself. A project that already has a package manager (renv, its own
+   `.Rprofile`) keeps it.
 6. **`.gitignore`**, from [template/gitignore](template/gitignore), and the empty
-   `tests/` and `.regmeta/` folders. Add to an existing `.gitignore`; do not replace it.
+   `tests/` and `.regmeta/` folders, keeping its last block (`results/*/`) only for a
+   runner project. Add to an existing `.gitignore`; do not replace it.
 7. **`AGENTS.md`**, from [template/AGENTS.md](template/AGENTS.md), with the project's
-   values filled in, including the MONA project number and the code folder from
-   question 3. It holds pointers, not explanations: keep it that short. If the
-   project already has an instructions file (`AGENTS.md` or `CLAUDE.md`), add to it; do
-   not replace it or write a second one. For a server other than MONA, rewrite the batch
-   section from the `research` skill's `references/operator-review.md`.
+   values filled in and only the batch section for where it runs (MONA's with its
+   project number and code folder, or the runner's with the project's name). It holds
+   pointers, not explanations: keep it that short. If the project already has an
+   instructions file (`AGENTS.md` or `CLAUDE.md`), add to it; do not replace it or
+   write a second one.
 
 The template is R, and reads Parquet files. For a project in another language, write
 everything but the pipeline, and tell the user that its run script and gate call are
-theirs to write (`references/export-gate.md` in the `research` skill, "A Python pipeline").
+theirs to write (`references/export-gate.md` in the `research` skill, "A Python
+pipeline").
 
 ## 4. An existing project
 
@@ -126,6 +144,11 @@ Do the same steps around the code that is there, in dialogue with the user:
 3. Do not rewrite an analysis. Wiring existing code into `src/pipeline.R` and the
    disclosure stage is work for the `research` skill, one analysis at a time.
 
+An existing `targets` project moving to a runner server need not move at all:
+[references/porting-targets.md](references/porting-targets.md) says how `runner.toml`
+points at its `_targets.R`, its `_targets.yaml` projects, shared caches, submodules and
+mock inputs for another project's output.
+
 Never delete a file the user has not agreed to delete.
 
 ## 5. Hand over
@@ -135,7 +158,8 @@ Setup ends with the data, in this order:
 1. The `project-data` skill writes `project_data.json`. If the data is delivered, it
    starts from a data summary the user makes on the server; if not, from the first
    order.
-2. The `mock-data` skill writes mock files shaped like the delivery.
+2. The `mock-data` skill writes mock files shaped like the delivery, in
+   `.regmeta/mock-data/` laid out as the server's input folder is.
 
 Then report: what was written, what is still missing (an empty `DATA_DIR`, an undecided
 part of `RESEARCH.md`), and that the `research` skill takes the first question. Nothing

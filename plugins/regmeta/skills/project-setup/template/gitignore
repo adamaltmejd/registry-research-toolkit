@@ -3,7 +3,11 @@ output/
 .regmeta/keys/
 .regmeta/cell_keys.made
 .regmeta/staging/
+.regmeta/mock-run/
 .regmeta/targets/
 .regmeta/exports/
 .envrc
 *.Rout
+# A runner project only (delete on MONA): installed packages stay out of Git;
+# results/manifest.json, the record of approved runs, is committed.
+results/*/

@@ -1,0 +1,23 @@
+# The project's jobs on a runner server (reg-run). Nothing here grants anything: the
+# server's config decides what runs and which gate files count, and checks them
+# against [gate]. `reg-run local pipeline` is the mock run, with the same contract.
+
+# The gate's schema and policy: the copies in src/, by their own name, version and
+# the SHA-256 of their bytes.
+[gate]
+schema = { name = "aggregates", version = 3, sha256 = "4405395e6ce4d18f9f1eef56f5e63ca488c20aa4601b717388e047ce3d20f655" }
+policy = { name = "aggregates-min10", version = 3, sha256 = "9cb746d8f6f5ed2b8af3de98f2e9c99e4ecd06efa07a216bf477e39c230ebd7f" }
+
+# The packages: the server builds them from the lockfile (reg-run packages, by a human)
+# and places the library at the project's own path, where rv's .Rprofile finds it.
+[environment]
+lockfile = "rv.lock"
+library = "rv/library"
+
+# The whole pipeline, ending in the staging folder the gate checks.
+[jobs.pipeline]
+run = "Rscript src/make.R"
+validate = "Rscript -e 'cat(targets::tar_manifest(script = \"src/pipeline.R\")$name, sep = \"\\n\")'"
+cpus = 4
+memory = "32G"
+timeout = "12h"

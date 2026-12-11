@@ -1,7 +1,9 @@
 # The delivered files, from the order answer (project-data skill): each source's files
 # by delivery year (never parsed from a file name) and its stored column names by the
 # project's names. A file that pools several years is listed without a year name and
-# maps the delivery's year column to `year`. Mock data mirrors them.
+# maps the delivery's year column to `year`. A file is a path inside the one input
+# folder (RRT_DATA), which the project organises (`raw/<file>.parquet`,
+# `processed/...`); the mock folder, .regmeta/mock-data/, has the same layout.
 SOURCES <- list(
   # <source> = list(
   #   files = c("<year>" = "<file>.parquet"),
@@ -18,7 +20,7 @@ source_files <- function(name) {
   if (is.null(source)) {
     stop("no source named ", name, " in SOURCES")
   }
-  file.path(Sys.getenv("REGMETA_DATA"), unname(source$files))
+  file.path(Sys.getenv("RRT_DATA"), unname(source$files))
 }
 
 # One source as a data frame with the project's column names and `year`.
@@ -48,11 +50,12 @@ read_source <- function(name, files = source_files(name)) {
 }
 
 # Every file SOURCES names exists; other files in the folder are never read. A mock
-# file is listed in reg-mock's manifest and carries its "reg_mock" metadata; a real
-# file does not carry it.
+# file is listed in the mock_manifest.json reg-mock wrote beside it and carries its
+# "reg_mock" metadata; a real file does not carry it. The run is mock unless the
+# runner says real (RRT_MODE=real; run.R sets it when DATA_DIR exists).
 check_inputs <- function() {
-  dir <- Sys.getenv("REGMETA_DATA")
-  mock <- Sys.getenv("REGMETA_MODE") == "mock"
+  dir <- Sys.getenv("RRT_DATA")
+  mock <- !identical(Sys.getenv("RRT_MODE"), "real")
   # Two sources can share one file.
   files <- unique(unlist(lapply(SOURCES, function(s) unname(s$files))))
   absent <- files[!file.exists(file.path(dir, files))]
@@ -60,13 +63,17 @@ check_inputs <- function() {
     stop("not in the input folder: ", paste(absent, collapse = ", "))
   }
   if (mock) {
-    listed <- vapply(
-      jsonlite::read_json(file.path(dir, "mock_manifest.json"))$files,
-      function(f) f$file,
-      ""
-    )
-    if (!all(files %in% listed)) {
-      stop("a mock input file is not in mock_manifest.json")
+    # One manifest per folder reg-mock wrote (raw/, processed/, ...).
+    for (folder in unique(dirname(files))) {
+      listed <- vapply(
+        jsonlite::read_json(file.path(dir, folder, "mock_manifest.json"))$files,
+        function(f) f$file,
+        ""
+      )
+      here <- basename(files[dirname(files) == folder])
+      if (!all(here %in% listed)) {
+        stop("a mock input file is not in its folder's mock_manifest.json")
+      }
     }
   }
   for (file in files) {
