@@ -293,7 +293,10 @@ say("pinned files: ok")
 # The source id the receipt records: the gate's tree hash of run.R and src/, taken
 # before any project code runs, so it cannot depend on the data. The researcher matches
 # it to a commit with `reg-export-gate source-hash <checkout> run.R src`.
+# The pinned helpers are loaded here, just after their pin check: nothing the pipeline
+# writes later can change what runs.
 source(file.path("src", "export_gate.R"))
+source(file.path("src", "cell_key.R"))
 source_tree <- source_hash(".", c("run.R", "src"))
 say("source tree:", source_tree)
 
@@ -342,7 +345,6 @@ if (!length(list.files(staging))) {
   )
 }
 
-source(file.path("src", "cell_key.R"))
 
 # ---- The baseline: the last approved export, as archived on this server ----
 # The last line of src/approved.txt names it by its receipt's SHA-256. The gate verifies
@@ -368,9 +370,6 @@ export_gate(
 )
 
 # ---- After a pass: the record of what ran, the reading copies, the archive. ----
-# review.R is sourced only now: no project file runs here between the source hash and
-# the gate call.
-source(file.path("src", "review.R"))
 # None of it leaves. The record must be written: if it fails, the export goes too, so a
 # run that did not finish leaves nothing. The review copies and the archive only help
 # the reviewer: a failure in either is reported and the export stays. A baseline that
@@ -449,7 +448,12 @@ render <- function(baseline_export, reviewed) {
   tryCatch(
     {
       unlink(review, recursive = TRUE)
-      write_review_copies(
+      # review.R is loaded only here, after the gate call, so no project file runs
+      # between the source hash and the gate; a file that fails to load is a review
+      # failure like any other, and the export and its manifest stand.
+      copies <- new.env()
+      sys.source(file.path("src", "review.R"), envir = copies)
+      copies$write_review_copies(
         export,
         baseline_export,
         reviewed,

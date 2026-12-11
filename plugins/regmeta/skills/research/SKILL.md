@@ -157,7 +157,8 @@ the model's covariance, the same as the published standard errors. A model row
   left to drop rows itself would count persons it never used. An estimator can still
   drop complete rows (`fixest` drops singleton fixed-effect groups): build the ids, the
   cells, the outcome and the weights on the rows it kept (`obs(fit)` in `fixest`), and
-  check `nobs(fit)` equals their number before `term_counts()`. A person on several rows
+  check that `nobs(fit)` equals the number of those rows with a positive weight (an
+  estimator drops zero weights too) before `term_counts()`. A person on several rows
   (one row per cutoff applied to, per year) is one person in `n_true` and a cell, and
   each row counts in `obs_true` and `obs_key`, which `term_counts()` writes; the gate
   writes `n_obs` from them.
@@ -197,14 +198,16 @@ which the gate floors like any cell and publishes. The split is by person: with 
 per person the ones and zeros partition each cell, and a reader derives a share from
 the noisy counts. Where a person has several rows (a panel, several cutoffs) a person
 can be in both, and the two counts give no share; publish a descriptive share from a
-person-level outcome or from counts of rows (`cell_counts(..., unit_rows = TRUE)`). A term whose smallest cell has fewer than 300 persons also gets the review
-flag `discrete_outcome`: a share on a few hundred persons can still give its exact
+person-level outcome or from counts of rows (`cell_counts(..., unit_rows = TRUE)`). A
+term whose smallest cell has fewer than 300 persons also gets the review flag
+`discrete_outcome`: a share on a few hundred persons can still give its exact
 denominator. The reviewer decides; the agent never drops or nulls such a row itself.
 
-A control group's share of a 0/1 outcome is its `below_1` and `below_0` counts, never
-`control_mean`. A weighted share cannot be derived from counts: publish it as a
-coefficient row (an intercept-only weighted fit) with its ones and zeros as cells, never
-as a statistic.
+A control group's share of a 0/1 outcome is its `below_1` and `below_0` counts only
+where they partition the side (one row per person; above); otherwise it comes from a
+person-level outcome or counts of rows, never `control_mean`. A weighted share cannot
+be derived from counts: publish it as a coefficient row (an intercept-only weighted
+fit) with its ones and zeros as cells, never as a statistic.
 
 ### Designs the schema fits
 

@@ -111,8 +111,11 @@ the staging writer. It writes, for each table:
    (the research skill, "Regression terms"); the toolkit infers no cell from a model.
    The gate floors each cell, suppresses a row's cell statistics when one has 1 to 9
    true persons (`cell_too_small`), and publishes each cell's count. A 0/1 outcome's
-   cells are split into ones and zeros (`outcome =`), so a share is derived from noisy
-   counts; a control group's share is its `below_1` and `below_0` cells. `rank` is the
+   cells are split into ones and zeros by person (`outcome =`). Where they partition a
+   cell (one row per person), a share, a control group's too, is derived from their
+   noisy counts (`below_1`, `below_0`); where a person has rows on both sides of the
+   outcome they do not, and a share comes from a person-level outcome or counts of
+   rows. `rank` is the
    rank without absorbed levels; `clusters` the cluster count, the smaller one under
    multiway clustering.
 3. **Statistics as computed.** Means, quantiles, estimates and standard errors
@@ -430,7 +433,7 @@ and `template/`, never by hand.
   result holding `coefficients.parquet` and `support.parquet`. Drop `k_true`, `k_key`,
   the `control_with*` and `control_without*` columns and `n_group`: a group's count is
   its cell's in `support.parquet`, and a binary control share is the `below_1` and
-  `below_0` cells (`outcome =`). A model row with `r_squared` or `wald_chi2` declares
+  `below_0` cells (`outcome =`) where those partition the side (one row per person). A model row with `r_squared` or `wald_chi2` declares
   its cells too (`model_counts()`). `first_stage_f` moves to its own
   `coefficients.parquet` row under the endogenous variable. `rank` leaves out absorbed
   levels; `clusters` under multiway clustering is the smaller count. A mean of a
