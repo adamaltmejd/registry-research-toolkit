@@ -383,16 +383,29 @@ impl Pass<'_> {
 }
 
 /// Whether the published count `y` of `x` true rows gives back exactly `p`
-/// persons to a reader who knows the panel's periods T >= 2 and its missing
-/// rows m = |x - Tp|: the true rows lie within d of `y`, so the persons are the
-/// P with |y - TP| <= d + m, and `p` is the only one when T > d + m + |y - Tp|.
-/// T less the right side rises with T until T passes both x / p and y / p,
-/// then falls by at least 2p - 1 a step, so only the two T beside the larger
-/// quotient can meet it.
+/// persons to a reader who knows the panel's design: its periods T >= 2 and
+/// its missing rows m. The true rows lie within d of `y`.
+///
+/// - Missing rows known: the reader adds m back, so the persons are the P with
+///   |y + m - TP| <= d. As x = Tp - m, `p` is the only one when T > d + |y - x|.
+///   The gate cannot see T; it takes the shortest design that holds the rows,
+///   T = ceil(x / p) (fewer than p rows missing), so every count of 2d + 1 or
+///   more rows a person is flagged whatever the draw. The test rises with T: a
+///   longer design with p or more rows missing gives back as much, unflagged.
+/// - Missing rows only bounded (up to m = |x - Tp|): `p` is the only
+///   P with |y - TP| <= d + m when T > d + m + |y - Tp|. T less the right side
+///   rises with T until T passes both x / p and y / p, then falls by at least
+///   2p - 1 a step, so only the two T beside the larger quotient can meet it.
+///   It is kept beside the first: for a small p against a large d it can flag a
+///   longer design the first does not.
 fn divides_back(x: i128, y: i128, p: i128, d: i128) -> bool {
+    if p <= 0 {
+        return false;
+    }
+    let shortest = (x + p - 1) / p;
     let top = x.max(y);
-    p > 0
-        && [top / p, top / p + 1]
+    (shortest >= 2 && shortest > d + (y - x).abs())
+        || [top / p, top / p + 1]
             .into_iter()
             .any(|t| t >= 2 && t > d + (x - t * p).abs() + (y - t * p).abs())
 }

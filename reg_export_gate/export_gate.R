@@ -1185,18 +1185,34 @@ export_gate <- local({
   }
 
   # Per row: whether the published count `y` of `x` true rows gives back
-  # exactly `p` persons to a reader who knows the panel's periods T >= 2 and
-  # its missing rows m = |x - Tp|: the true rows lie within d of `y`, so the
-  # persons are the P with |y - TP| <= d + m, and `p` is the only one when
-  # T > d + m + |y - Tp|. T less the right side rises with T until T passes
-  # both x / p and y / p, then falls, so only the two T beside the larger
-  # quotient can meet it. With top = max(x, y), T = top %/% p and r = top - Tp
-  # (no overflow), x - Tp is (x - top) + r, and one T more takes p off it.
+  # exactly `p` persons to a reader who knows the panel's design: its periods
+  # T >= 2 and its missing rows m. The true rows lie within d of `y`.
+  # - Missing rows known: the reader adds m back, so the persons are the P with
+  #   |y + m - TP| <= d. As x = Tp - m, `p` is the only one when
+  #   T > d + |y - x|. The gate cannot see T; it takes the shortest design that
+  #   holds the rows, T = ceil(x / p) (fewer than p rows missing), so every
+  #   count of 2d + 1 or more rows a person is flagged whatever the draw.
+  # - Missing rows only bounded (up to m = |x - Tp|): `p` is the only P with
+  #   |y - TP| <= d + m when T > d + m + |y - Tp|. T less the right side rises
+  #   with T until T passes both x / p and y / p, then falls, so only the two T
+  #   beside the larger quotient can meet it. With top = max(x, y),
+  #   T = top %/% p and r = top - Tp (no overflow), x - Tp is (x - top) + r,
+  #   and one T more takes p off it. Kept beside the first: for a small p
+  #   against a large d it can flag a longer design the first does not.
   # Exact in Arrow integers and decimals, as the Rust gate is in i128.
   divides_back <- function(x, y, p, d) {
     ok <- !is_null(x) & !is_null(y) & !is_null(p) & compare("greater", p, int64(0)) %in% TRUE
     one <- arrow::call_function(
       "if_else", arrow::Array$create(ok), p, arrow::Array$create(rep(1, length(ok)))$cast(arrow::int64())
+    )
+    x <- x$cast(arrow::int64())
+    q <- arrow::call_function("divide", x, one)
+    rest <- compare("greater", difference(x, arrow::call_function("multiply", q, one)), bound(0))
+    shortest <- arrow::call_function(
+      "add", wide(q), wide(arrow::Array$create(as.integer(rest))$cast(arrow::int64()))
+    )
+    known <- compare("greater_equal", shortest, bound(2)) & compare(
+      "greater", shortest, arrow::call_function("add", arrow::call_function("abs", difference(y, x)), bound(d))
     )
     top <- arrow::call_function("max_element_wise", x, y)
     t <- arrow::call_function("divide", top, one)
@@ -1214,7 +1230,7 @@ export_gate <- local({
     }
     at <- meets(wide(t), bound(0))
     above <- meets(arrow::call_function("add", wide(t), bound(1)), wide(one))
-    ok & ((at | above) %in% TRUE)
+    ok & ((known | at | above) %in% TRUE)
   }
 
   # One file under the disclosure control, in one pass on the truths: each
@@ -1808,15 +1824,15 @@ export_gate <- local({
         stop("source_hash: an entry is missing")
       }
     }
-    # One grammar in both gates: /-separated names, none empty, . or .., and
-    # no folder on the way a link (it would hash files outside the root).
+    # One grammar in both gates: /-separated names, none empty, . or .., none
+    # holding \ or : (a Windows separator or drive), and no folder on the way
+    # a link (it would hash files outside the root).
     paths <- sub("/+$", "", paths)
     parts <- strsplit(paths, "/", fixed = TRUE)
     inside <- vapply(seq_along(paths), function(i) {
       p <- parts[[i]]
       length(p) > 0L && !startsWith(paths[[i]], "/") &&
-        all(nzchar(p) & p != "." & p != ".." & !grepl("\\", p, fixed = TRUE)) &&
-        !grepl("^[A-Za-z]:", paths[[i]])
+        all(nzchar(p) & p != "." & p != ".." & !grepl("[\\\\:]", p))
     }, NA)
     if (!length(paths) || !all(inside)) {
       stop("source_hash: a path outside the root")
@@ -1828,6 +1844,11 @@ export_gate <- local({
       }
     }
     files <- unique(unlist(lapply(paths, walk)))
+    # Each file resolves inside the root: Sys.readlink cannot see a Windows
+    # junction, which would hash bytes from outside the code.
+    base <- paste0(sub("/+$", "", normalizePath(root, winslash = "/", mustWork = TRUE)), "/")
+    real <- normalizePath(file.path(root, files), winslash = "/", mustWork = TRUE)
+    if (!all(startsWith(real, base))) stop("source_hash: a file outside the root")
     files <- sort(enc2utf8(files), method = "radix")
     if (any(grepl("\n", files, fixed = TRUE))) stop("source_hash: a name holding a newline")
     lines <- vapply(files, function(f) {

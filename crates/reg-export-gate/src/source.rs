@@ -64,9 +64,10 @@ fn walk(root: &Path, rel: &str, out: &mut Vec<(String, Vec<u8>)>) -> std::io::Re
 /// SHA-256 of a manifest with one line `<SHA-256 of the file>  <path>\n` per
 /// regular file under them, by its relative path with `/` separators, sorted
 /// by path bytes. The same as `sha256sum` lines over those files, sorted and
-/// hashed. A path is `/`-separated names, none empty, `.` or `..`; a link
-/// anywhere on it or under it, another entry type or a name holding a newline
-/// is an error.
+/// hashed. A path is `/`-separated names, none empty, `.` or `..` and none
+/// holding `\` or `:`; a link anywhere on it or under it, a file that resolves
+/// outside the root, another entry type or a name holding a newline is an
+/// error.
 ///
 /// # Errors
 ///
@@ -76,12 +77,13 @@ pub fn source_hash(root: &Path, paths: &[&str]) -> std::io::Result<String> {
         |what: &str| std::io::Error::new(std::io::ErrorKind::InvalidInput, what.to_owned());
     let mut files = Vec::new();
     for rel in paths {
-        // One grammar in both gates: `/`-separated names, none empty, `.` or `..`.
+        // One grammar in both gates: `/`-separated names, none empty, `.` or
+        // `..`, none holding `\` or `:` (a Windows separator or drive).
         let rel = rel.trim_end_matches('/');
         let names: Vec<&str> = rel.split('/').collect();
         let plain = names
             .iter()
-            .all(|n| !n.is_empty() && *n != "." && *n != ".." && !n.contains('\\'));
+            .all(|n| !n.is_empty() && *n != "." && *n != ".." && !n.contains(['\\', ':']));
         if !plain || Path::new(rel).is_absolute() {
             return Err(invalid("a path outside the root"));
         }
@@ -95,6 +97,14 @@ pub fn source_hash(root: &Path, paths: &[&str]) -> std::io::Result<String> {
     }
     files.sort_by(|a, b| a.0.as_bytes().cmp(b.0.as_bytes()));
     files.dedup_by(|a, b| a.0 == b.0);
+    // Each file resolves inside the root: a link the checks above cannot see
+    // (a Windows junction) would hash bytes from outside the code.
+    let base = std::fs::canonicalize(root)?;
+    for (rel, _) in &files {
+        if !std::fs::canonicalize(root.join(rel))?.starts_with(&base) {
+            return Err(invalid("a file outside the root"));
+        }
+    }
     let mut manifest = String::new();
     for (rel, bytes) in &files {
         if rel.contains('\n') {

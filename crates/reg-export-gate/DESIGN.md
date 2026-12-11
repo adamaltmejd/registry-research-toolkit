@@ -148,7 +148,8 @@ control"):
   `dominance` (a published statistic whose shares reach the policy's (n, k) pairs,
   compared as doubles, k parsed as a p-table bound is) and `balanced_panel` (a
   published count from which a reader who knows the periods and the missing rows gets
-  the exact persons, tested exactly in `i128` at the two T beside the larger of the true
+  the exact persons, tested exactly in `i128` at the shortest design that holds the true
+  rows, and with the missing rows as a margin at the two T beside the larger of the true
   and the published count over the persons), each once.
 
 ## The binary
@@ -167,8 +168,9 @@ control"):
 - `reg-export-gate source-hash DIR PATH...`: the tree hash MONA's `run.R` records as
   the source (`reg_export_gate/DESIGN.md`, "The source id in the receipt"), of PATH
   under DIR, so a researcher can match a MONA receipt to a commit's checkout. It prints
-  the hash, or exits 1 (a fixed line on stderr, no path) when an entry is a link,
-  another type or unreadable; `tests/source_hash/` holds it to the shared fixture.
+  the hash, or exits 1 (a fixed line on stderr, no path) when a path is outside the
+  grammar or an entry is a link, another type, unreadable or resolves outside DIR;
+  `tests/source_hash/` holds it to the shared fixture.
 
 `check` prints one line on stdout, `pass` or `refused: <code>`, and nothing else, so its
 caller learns only the category; findings go to the report. `review` prints the render

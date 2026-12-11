@@ -1221,32 +1221,43 @@ rows beside a suppressed 3, and 30 / 10 gives it back.
   gives the persons within (m + D) / T. When that is under one half, every draw rounds
   back to the exact persons: a 30-year panel missing 8 rows does. Two such panels a few
   persons apart give the size of the dropped group.
-- **The flag** (maintainer, 2026-12-11; the test refined in review, below). The gate
-  flags a published `n_obs` with the review flag `balanced_panel` when the count it
-  published gives back the exact persons to a reader who knows the panel's periods T ≥ 2
-  and its missing rows m = |`obs_true` − T · `n_true`|: the true rows lie within D of
-  `n_obs`, so the persons are the P with |`n_obs` − T · P| ≤ D + m, and `n_true` is the
-  only one when T > D + m + |`n_obs` − T · `n_true`|. D is the policy p-table's largest
-  noise (`cell_key.d`, 5). The design first flagged only a panel that every draw gives
-  back (2 · (m + D) < T); review showed that the draw the gate made can give it back
-  where others would not: 40 persons over 10 complete periods published as 400 leave one
-  multiple of 10 within ±5, so two such panels a person apart, 400 and 410, give the
-  dropped person, and the every-draw test (10 < 10) missed it. The realized test flags
-  every row the every-draw test does, and more. Both gates test it in integers at the
-  two T beside the larger of `obs_true` / `n_true` and `n_obs` / `n_true`: T less the
-  right side rises with T until T passes both, then falls, so no other T can meet it.
-  None when `n_true` is 0. The schema ties a count to its persons with the count
-  field `persons` (settled in the build), which also floors the count on them; a schema
-  with such a count needs `balanced_panel` among the policy's flags. It is a flag, as
-  `dominance` is ("A dominance flag"): the reviewer decides; nothing is suppressed. The
-  same test runs on a descriptive row's published `n_units` against its `units_true`
-  ("Counts of other units"). A suppressed count gets no flag.
-- **What it does not catch.** The test is exact recovery from the published count. A
-  short or ragged panel can still narrow the persons without pinning them: 10 periods
-  published at the edge of the noise (405 for 400 rows) leave two candidates, 3
-  periods several. Those rows are not flagged: a large panel that passes the person
-  floor is fine (maintainer, 2026-12-11), and the reviewer reads a panel's design, not
-  only its flags.
+- **The threat model** (COS, 2026-12-11, in review). The reader knows the panel's design:
+  its periods T and its missing rows m (a cohort followed 10 years, those who emigrated
+  dropped), as a paper's methods section tells them. Knowing m exactly, the reader adds
+  it back: `n_obs` + m is T times the persons plus the noise, so the persons are the P
+  with |`n_obs` + m − T · P| ≤ D, and the true persons are the only one when
+  T > D + |`n_obs` − `obs_true`|. m adds no uncertainty.
+- **The flag** (maintainer, 2026-12-11; the test refined twice in review). The gate
+  flags a published `n_obs` with the review flag `balanced_panel` when that test holds
+  for the shortest design that holds the rows, T = ⌈`obs_true` / `n_true`⌉ ≥ 2 (fewer
+  missing rows than persons). D is the policy p-table's largest noise (`cell_key.d`, 5).
+  So every count of 2D + 1 (11) or more rows a person is flagged whatever the draw, and
+  below that the draw decides: 40 persons over 10 complete periods published as 400
+  leave one multiple of 10 within ±5 and are flagged, as are nested panels of 40 and 41
+  persons each 4 rows short and published as 396 and 406 (adding 4 gives 400 and 410,
+  and the difference is a person). The gate also keeps the earlier test, for a reader
+  who knows only that at most m = |`obs_true` − T · `n_true`| rows are missing: the
+  persons are the P with |`n_obs` − T · P| ≤ D + m, and the true persons are the only
+  one when T > D + m + |`n_obs` − T · `n_true`|, tested at the two T beside the larger of
+  `obs_true` / `n_true` and `n_obs` / `n_true` (T less the right side rises with T until
+  T passes both, then falls, so no other T can meet it). It adds a flag only where the
+  persons are few against D. History: the design first flagged a panel only when every
+  draw gives it back (2 · (m + D) < T), which missed the 400 and 410 pair; the first
+  review fix tested the draw with m as uncertainty, which missed 396 and 406. Both gates
+  test in integers (`i128`, R's `decimal128`). None when `n_true` is 0. The schema ties a
+  count to its persons with the count field `persons` (settled in the build), which also
+  floors the count on them; a schema with such a count needs `balanced_panel` among the
+  policy's flags. It is a flag, as `dominance` is ("A dominance flag"): the reviewer
+  decides; nothing is suppressed. The same test runs on a descriptive row's published
+  `n_units` against its `units_true` ("Counts of other units"). A suppressed count gets
+  no flag.
+- **What it does not catch.** The gate cannot see the design, so it assumes the shortest
+  one. A longer design with p or more rows missing (a whole period's worth) gives the
+  persons back as readily (the test only gets easier as T grows) and is not flagged.
+  Below 2D + 1 rows a person, a draw at the edge of the noise leaves two candidates (405
+  for 400 rows over 10 periods), so those rows narrow the persons without pinning them.
+  The reviewer reads a panel's design, not only its flags, and a large panel that passes
+  the person floor is fine (maintainer, 2026-12-11).
 
 The reader's derivation uses `n_obs` less `rank` as the degrees of freedom only for a
 model that absorbs nothing: the published `rank` excludes absorbed levels (below).
@@ -1424,13 +1435,16 @@ trusted:
   `sha256sum`'s lines (`<SHA-256 of the file> <path>\n`) over every regular file under
   the paths, by relative path with `/` separators, sorted by bytes, so `find run.R src
   -type f | LC_ALL=C sort | xargs sha256sum | sha256sum` gives it too. A path is
-  `/`-separated names, none empty, `.` or `..`, the same grammar in both gates; a link
-  anywhere on a path or under it, or a name holding a newline, is an error, so the hash
-  never reads outside the root (settled in the build and in review;
-  `tests/source-hash.json` pins it for both gates). On Windows R's `Sys.readlink()` may
-  not see a junction, as for staging ("The R file"). Taken before the job starts, it
-  cannot depend on the data. The researcher matches it to a commit by hashing that
-  commit's folder the same way (`reg-export-gate source-hash DIR run.R src`).
+  `/`-separated names, none empty, `.` or `..` and none holding `\` or `:` (a Windows
+  separator or drive), the same grammar in both gates; a link anywhere on a path or under
+  it, or a name holding a newline, is an error. Since R's `Sys.readlink()` may not see a
+  Windows junction (MONA runs Windows), both gates also resolve each file (R
+  `normalizePath(mustWork = TRUE)`, Rust `canonicalize`) and refuse one that lands
+  outside the resolved root, so the hash never takes bytes from outside the code (settled
+  in the build and in review; `tests/source-hash.json` pins it for both gates). Taken
+  before the job starts, it cannot depend on the data. The researcher matches it to a
+  commit by hashing that commit's folder the same way
+  (`reg-export-gate source-hash DIR run.R src`).
 - `source` is `{"commit": "<hex>"}` or `{"tree": "<hex>"}`, between `policy` and `files`
   in the receipt. A runner `--source` that is not a full commit id (40 or 64 lowercase
   hex digits, SHA-1 or SHA-256 git), or a MONA source that is not 64 lowercase hex
@@ -1497,8 +1511,9 @@ are built; the template and the skills are next):
   below the rows (valid); a statistic over 10 units on fewer than 10 persons
   (suppressed); a share at exactly 0.5 (flagged); `balanced_panel` on the published
   count: a complete 10-period panel published as 400 (flagged) beside the same panel
-  published as 405 (not), and a 30-period panel 10 rows from balanced (30 > 5 + 10 + 10,
-  flagged) beside 13 (31, not); 3 persons over 10 years (`n_obs` suppressed with
+  published as 405 (not), nested 10-period panels 4 rows short published as 396 and 406
+  (both flagged), and a 30-period panel 13 rows short at the largest draw (flagged, 2D + 1
+  or more rows a person); 3 persons over 10 years (`n_obs` suppressed with
   `n_persons`); the source in the receipt and `source_invalid`. Cases that pin
   `group_cell_too_small`, `n_group` and `control_with` go with the code. The cases are
   `suppress-cell-too-small`, `suppress-binary-outcome-cells`, `structure-support-truth`,
