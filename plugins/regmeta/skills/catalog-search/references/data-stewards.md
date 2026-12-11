@@ -22,8 +22,8 @@ what the steward holds (below), and adds:
 
 Use the steward's catalog when the project's data comes from that steward's holdings.
 The steward runs the toolkit release it pins, which can be older than the global
-catalog's: every response's `meta.catalog_version` names it, and the project, `reg-mock`,
-`extract.R` and the export gate follow that release.
+catalog's: every response's `meta.catalog_version` names it, and the project, `reg-mock`
+and `extract.R` follow that release. The export gate is the one the plugin ships.
 
 ## What a steward's catalog answers
 

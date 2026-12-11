@@ -16,9 +16,11 @@ bundles five skills:
 Start a project with `project-setup`. The catalog tools need nothing beyond the plugin.
 Mock data needs the `reg-mock` binary (the [repository README's Mock data
 section](https://github.com/adamaltmejd/registry-research-toolkit#mock-data)), and a
-project's pipeline and export gate need R where they run. Locally the project template
-uses [rv](https://github.com/A2-ai/rv) for packages, [air](https://posit-dev.github.io/air/)
-for formatting and [jarl](https://jarl.etiennebacher.com/) for linting.
+project's pipeline and export gate need R where they run; a project on a private server
+with the toolkit's runner also needs the `reg-run` binary, from the same releases. Locally
+the project template uses [rv](https://github.com/A2-ai/rv) for packages,
+[air](https://posit-dev.github.io/air/) for formatting and
+[jarl](https://jarl.etiennebacher.com/) for linting.
 
 ## Install
 
@@ -70,7 +72,8 @@ has the steps it follows:
    `materialize_order` does not answer `holdings_unavailable`.
 
 A steward runs the toolkit release it pins, which can be older than the global
-catalog's; the project, `reg-mock`, `extract.R` and the export gate follow that release.
+catalog's; the project, `reg-mock` and `extract.R` follow that release. The export gate
+is the one this plugin ships, whatever the release.
 
 Some stewards sit behind a sign-in: `/api/context` then answers `401` (a password; a
 browser gets the site's sign-in page and stays signed in for 30 days), or redirects to

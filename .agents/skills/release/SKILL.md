@@ -449,13 +449,16 @@ reg-mock compile --project project_data.json --rules mock/mock_rules.json \
   --answers mock/answers --out mock/mock_spec.json
 ```
 
-If the release changed `export_gate.R`, the `aggregates` schema or policy, or the
-plugin's `cell_key.R`, set their hashes in `PINS` in
-`plugins/regmeta/skills/project-setup/template/run.R` and in the `research` skill's
-`references/export-gate.md` in the same PR.
+If the release changed `export_gate.R` or the `aggregates` schema or policy, copy them
+from `reg_export_gate/` into `plugins/regmeta/skills/project-setup/pinned/` (the policy
+as `aggregates-min10.policy.json`) in the same PR, and set their hashes in `PINS` in
+`plugins/regmeta/skills/project-setup/template/run.R`, `[gate]` in its `runner.toml`, and
+the table in the `research` skill's `references/export-gate.md`, with a "What changed"
+entry there. The same goes for the plugin's own `pinned/cell_key.R` whenever it changes.
 
-The plugin's gate `PINS` and the first release it names move only here, after the tag
-exists: the plugin downloads these files from that tag, so never repin before it.
+The plugin ships the gate files itself, so projects never fetch them from a tag. Its
+gate moves only here, after the release that ships the same gate version as the
+`reg-export-gate` binary, which runner servers and `reg-run local` run beside it.
 
 ## Error recovery
 

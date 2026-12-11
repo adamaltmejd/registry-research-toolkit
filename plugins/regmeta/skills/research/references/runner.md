@@ -1,0 +1,105 @@
+# A project on a runner server
+
+A runner server is a private research server that holds register data and runs the
+toolkit's runner, `reg-run serve`. The agent never reaches the server itself: it works
+in the project folder, in its box, and talks to the runner only through the agent
+route, which carries git and the runner's agent API. A human on the laptop reviews and
+approves through the runner's own page. The runner's design is
+`crates/reg-run/DESIGN.md` in the toolkit repository.
+
+## What the runner does with a run
+
+A run is a project, a branch and a job from `runner.toml`. The runner resolves the
+branch to a commit, waits for a human to approve the start, runs the job on a
+read-only copy of that commit, then runs the export gate itself (the `reg-export-gate`
+binary, with the server's own schema and policy, which must match `[gate]`), seals the
+gate's export by its receipt and waits for a human's review. Only an approved run's
+package leaves, and the bytes released are the bytes reviewed.
+
+The job's contract, the variables it gets:
+
+| Variable        | What                                                                   |
+| --------------- | ---------------------------------------------------------------------- |
+| `RRT_DATA`      | the input folder, read-only: one folder the project organises (`raw/`, `processed/`) |
+| `RRT_OUTPUT`    | an empty staging folder, new each run: the schema's files, truths and keys |
+| `RRT_CACHE`     | the job's cache (the `targets` store), kept per branch                 |
+| `RRT_KEYS`      | the project's cell-key file, kept by the runner                        |
+| `RRT_NEW_EPOCH` | `1` for the one run that starts a new key epoch, armed by a human      |
+| `RRT_MODE`      | `real` on the server; unset in a mock run, which is then mock          |
+
+The template's `src/make.R` builds the pipeline into `$RRT_CACHE` and exits non-zero
+when a step failed; `staged`, the last target, always runs and writes `$RRT_OUTPUT`.
+
+## Setting up the remote
+
+The agent route's address is `$REG_RUN_URL` in the box; the project's repository on the
+runner is `$REG_RUN_URL/git/<project>.git`. Once per project folder:
+
+```bash
+git remote add runner "$REG_RUN_URL/git/<project>.git"
+```
+
+Everything pushed there is visible to every agent of the project, so only code goes
+there. An agent pushes only to `agent/*` branches; `main` is a human's.
+
+## Commands
+
+| Command                                   | What it does                                                 |
+| ----------------------------------------- | ------------------------------------------------------------ |
+| `reg-run local pipeline`                  | the mock run, with the server's contract and the gate        |
+| `git push runner HEAD:agent/<name>`       | the code to the runner                                       |
+| `reg-run submit <project> agent/<name> pipeline` | a run; prints its id                                  |
+| `reg-run wait <id>`                       | waits; installs an approved package in `results/<id>/`       |
+
+`reg-run wait` exits 0 when the package is installed, 10 for a final status with no
+release (the status and a human's note, if any, are printed), 11 when the run needs a
+human (rerun `wait` after telling the researcher), 12 when the runner has not answered
+for ten minutes, and 13 when the package failed verification (nothing installed).
+`reg-run local` exits 0 for `awaiting_review`, 10 for any other status (printed as its
+last line) and 2 when it cannot start (no `.regmeta/mock-data/`, a pin that differs).
+
+## Status codes
+
+- **In progress:** `queued`, `running`.
+- **A human's turn:** `awaiting_start_approval`, `awaiting_review`.
+- **Before the code read data:** `ref_not_found` (the branch is not on the runner: push
+  first), `job_not_found` (no such job, or `runner.toml` does not parse), `env_missing`
+  (the server has no packages for this lockfile: a human runs `reg-run packages`),
+  `gate_config_mismatch` (`[gate]` differs from the server's files), `pipeline_invalid`
+  (`validate` failed: the pipeline does not load; reproduce with `reg-run local`),
+  `start_rejected`, `cancelled`.
+- **After:** `code_error` (the job exited non-zero), `timeout`, `gate_refused:<category>`
+  (as on MONA: `setup` is a human's; any other is the pipeline's bug, which the mock run
+  shows too but for a backstop finding on a real value), `approved`, `rejected`,
+  `expired`.
+- **The runner's own:** `interrupted`, `runner_error`. Tell the researcher.
+
+A `code_error` comes with no text. Reproduce it on mock data, shaped to provoke what the
+real data might hold (missing values, duplicate keys, an empty subset), or ask the
+researcher whether a human's note explains it; the note says what, never a value.
+
+## Results
+
+`reg-run wait` installs an approved package into `results/<id>/`: the gate's Parquet
+files and `receipt.json`, each checked against the receipt and the receipt against the
+SHA-256 the human approved. `results/` is Git-ignored but for `results/manifest.json`,
+the committed record of the installed runs (the `research` skill, "Results"). The
+receipt lists the gate's suppressions: report those cells as suppressed by the gate.
+
+Approved packages are never edited. A fresh clone gets them back with `reg-run wait
+<id>` for each run in the manifest, which checks them again.
+
+## Keys
+
+The runner keeps the project's key file and gives its path in `RRT_KEYS`. The pipeline's
+key step makes it on the first real run and extends it; nobody opens it. A new key epoch
+is a human's decision, armed on the server (`reg-run keys new-epoch <project>`); the
+next real run starts it (`RRT_NEW_EPOCH=1`), and every count then has new noise. A mock
+run's keys are separate, in `.regmeta/keys/`.
+
+## The review
+
+The human sees the gate's rewritten tables, what changed since the last approved run of
+the same job (on the run's branch, else on `main`), the suppressions, the review flags,
+the commit's diff and the log. The agent sees none of it. Never point a browser-driving
+agent at the review page.

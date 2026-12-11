@@ -5,39 +5,46 @@ is the `reg_export_gate/` folder of the toolkit repository
 (<https://github.com/adamaltmejd/registry-research-toolkit/tree/main/reg_export_gate>):
 `export_gate.R`, the schemas and policies in `schemas/`, the MONA steps in `README.md`
 and the design in `DESIGN.md`. There is one copy of the check, there; a project holds a
-pinned copy of its bytes and never a variant.
+pinned copy of its bytes and never a variant. The R file imitates the Rust gate
+(`crates/reg-export-gate`, the `reg-export-gate` binary a runner server and
+`reg-run local` run), which is the reference and can be ahead of it.
 
-**Pinned version: `EXPORT_GATE_VERSION <- "0.9.0"`.** Take `export_gate.R` from the
-`reg_meta` tag the project's `reg_meta_version` names (0.9.0 is in `reg_meta`
-`v0.100.0` and later):
-`https://raw.githubusercontent.com/adamaltmejd/registry-research-toolkit/reg_meta/vX.Y.Z/reg_export_gate/export_gate.R`.
-Check the version line in the copy; its SHA-256 goes in `PINS` in `run.R`. In that release the
-file is `e395be3dc691a55b73cb1743c0eced90fca988d3ed3b5f20e4573f2924acc044`. The default
-`aggregates` schema, version 3, is
-`4405395e6ce4d18f9f1eef56f5e63ca488c20aa4601b717388e047ce3d20f655` and its policy (internal
-name `aggregates-min10`), version 3,
-`9cb746d8f6f5ed2b8af3de98f2e9c99e4ecd06efa07a216bf477e39c230ebd7f`, in `reg_meta`
-`v0.100.0` and later. A newer gate
-version is a deliberate update of this pin, not something to pick up silently.
+**Pinned version: export gate 0.9.0, cell key 0.6.0.** The files ship with this plugin,
+in the `project-setup` skill's `pinned/` folder, and a project copies them from there,
+byte for byte: never from the network. The gate's version is the plugin's, independent
+of the catalog release a project orders from (`reg_meta_version` in
+`project_data.json`), so a project ordered at an older release keeps that release for
+its order and mock data and still runs this gate. A newer gate arrives with a plugin
+update and is a deliberate re-pin ("What changed"), never picked up silently.
 
-The R file imitates the Rust gate (`crates/reg-export-gate`), which is the reference and
-can be ahead of it. A schema or policy that uses a field a gate predates is refused as
-`setup` (`schema_invalid`, `policy_invalid`), so on MONA use only pairs the R version
-accepts: 0.9.0 accepts everything the shipped schemas and policies use.
+| File                           | SHA-256                                                            |
+| ------------------------------ | ------------------------------------------------------------------ |
+| `export_gate.R` (0.9.0)        | `e395be3dc691a55b73cb1743c0eced90fca988d3ed3b5f20e4573f2924acc044` |
+| `aggregates.schema.json` (3)   | `4405395e6ce4d18f9f1eef56f5e63ca488c20aa4601b717388e047ce3d20f655` |
+| `aggregates-min10.policy.json` (3) | `9cb746d8f6f5ed2b8af3de98f2e9c99e4ecd06efa07a216bf477e39c230ebd7f` |
+| `cell_key.R` (0.6.0)           | `e32e48d7ee399e623242cbdab2f3b19e498c3eebdb154759ab61db8d0c2f7a18` |
+
+A schema or policy that uses a field a gate predates is refused as `setup`
+(`schema_invalid`, `policy_invalid`), so on MONA use only pairs the R version accepts:
+0.9.0 accepts everything the shipped schema and policy use.
 
 ## What the project holds
 
-- `export_gate.R`, byte for byte as the toolkit ships it. Never edit, wrap or
-  concatenate it into project code: every receipt names its version.
-- The schema and its policy, by file name in the toolkit's `reg_export_gate/schemas/`:
-  `schemas/aggregates.schema.json` (version 3: long-form counts, means, quantiles,
-  model estimates, model tests and estimator settings by groups) with
-  `schemas/aggregates.policy.json`, whose internal policy name is `aggregates-min10`
-  (there is no `aggregates-min10.policy.json`); both unchanged from the toolkit. It is
-  the only pair the toolkit ships. If the project needs a different policy, see "The
-  disclosure policy" below.
-- The pins: `PINS` in `run.R` holds each file's SHA-256, and a run stops on a file that
-  differs. The project instructions name the gate version and the schema and policy.
+- The schema and its policy, `aggregates.schema.json` (version 3: long-form counts,
+  means, quantiles, model estimates, model tests and estimator settings by groups) and
+  `aggregates-min10.policy.json` (the policy named `aggregates-min10`; the file is named
+  by its policy), both unchanged. It is the only pair the toolkit ships. If the project
+  needs a different policy, see "The disclosure policy" below.
+- `cell_key.R`, the key-sum helper ("The disclosure stage").
+- On MONA, `export_gate.R`, byte for byte. Never edit, wrap or concatenate it into
+  project code: every receipt names its version. A runner project holds no copy: the
+  server runs its own pinned `reg-export-gate` binary, and `reg-run local` the one on the
+  path.
+- The pins: on MONA `PINS` in `run.R` holds each file's SHA-256 (line endings
+  normalized), and a run stops on a file that differs; on a runner server `[gate]` in
+  `runner.toml` names the schema's and the policy's name, version and SHA-256, which the
+  runner checks against the server's own files and `reg-run local` against the
+  project's. The project instructions name the gate version and the schema and policy.
 
 The files live in `src/`, committed, and travel unchanged with every batch.
 
@@ -81,8 +88,12 @@ the staging writer. It writes, for each table:
 
 1. **Counts as truths and keys.** Every published count comes from `cell_counts()`
    (`src/disclosure.R`, through `ck_key_sum()` in
-   [cell_key.R](../../project-setup/scripts/cell_key.R), with the keys `step_keys()` reads
+   [cell_key.R](../../project-setup/pinned/cell_key.R), with the keys `read_keys()` reads
    once for the step), from the persons behind the cell, never from a computed count.
+   A regression's terms come from `term_counts()` (through `ck_term_sums()`), which gives
+   every term's `n_true`, `n_key`, `k_true` and `k_key` from the model matrix and each
+   row's person id in one call: a term's group is the persons with a 1 in a 0/1 column,
+   the reference group for the intercept, the whole sample for a continuous term.
    It returns `n_true` and `n_key`; rename them to the schema's columns where a file has
    more than one count (`k_true` and `k_key` for a term's group, `control_with_true`
    and `control_with_key`, ...). The gate writes `n_persons` (and `n_group`,
@@ -93,7 +104,9 @@ the staging writer. It writes, for each table:
    ratio; a binary control group's share is `control_with` and `control_without`.
 2. **Statistics as computed.** Means, quantiles, estimates and standard errors
    unrounded and unsuppressed: the gate does both. A statistic is null only where it
-   does not apply.
+   does not apply. A non-finite one (0/0, a mean over an empty subset, which the mock
+   data may never produce) is such a null: the template's `release_tables()` nulls
+   every NaN and infinity, since the gate refuses a NaN (`disclosure`, `nan_value`).
 3. **The minimal set.** Never publish what a reader can derive from the published
    figures: no degrees of freedom, adjusted R², model F or its p-value, Wald p-value,
    and no p-value or interval on the normal or t reference from `estimate` and
@@ -110,8 +123,11 @@ the staging writer. It writes, for each table:
    `nested_sample` for one of samples a few persons apart (a bandwidth grid, horizons),
    `sensitive_outcome`, `few_clusters`, `discrete_outcome` for a mean, difference,
    standard error or resampling bound of a discrete outcome on fewer than a few hundred
-   persons, `dominance` for a magnitude over units one of which may dominate. The flag
-   goes to the human's review, never to the export.
+   persons, and for any figure of a 0/1 outcome whose group has fewer than 10 persons
+   with a 1 or with a 0 (the share times the published N gives that count back; the
+   research skill, "A binary outcome"; `term_counts(..., outcome =)` sets it), and
+   `dominance` for a magnitude over units one of which may dominate. The flag goes to
+   the human's review, never to the export.
 
 `n_true`, `n_key` and the other check-only columns stay true: the gate reads them and
 never exports them. Stage exactly the columns the schema stages for each file (all but
@@ -120,26 +136,30 @@ gives it `units` and `cell_key` columns the same way; setup refuses one without
 (`units_required`).
 
 `cell_key.R` is the toolkit's helper, shipped with the `project-setup` skill and copied
-unchanged into the project as `src/cell_key.R`, pinned in `run.R` beside the gate's
-files. Its record keys are a secret key file, `.regmeta/keys/cell_keys.csv` in the
-project folder on the server that holds the data. It is never uploaded, exported or
+unchanged into the project as `src/cell_key.R`, pinned beside the gate's files. Its
+record keys are a secret key file on the server that holds the data: on MONA
+`.regmeta/keys/cell_keys.csv` in the project folder, on a runner server the runner's
+own, at `$RRT_KEYS`. It is never uploaded, exported or
 committed, and the agent never opens it. On MONA the project folder is usually in
 `PXXXX_Gem`, which the MONA project's members share: they already read the data. The
 helper also writes the file with mode 0600, which a folder's inherited access rights (a
 default ACL, Windows permissions) can override. The keys come from a cryptographic
 generator, the `openssl` R package: it is the helper's one package requirement (install
 it on MONA from the configured repository; without it the helper refuses as
-`cell_key_openssl_missing`). Nobody runs a key script: `step_keys()` in
-`src/disclosure.R` creates the key file on the first run (key epoch 1) and adds keys for
-persons it lacks, in the same epoch; existing keys never change. A new epoch replaces
+`cell_key_openssl_missing`). Nobody runs a key script: the pipeline's one key
+step, the `cell_keys` target (`prepare_keys()` in `src/disclosure.R`), creates the key
+file on the first run (key epoch 1) and adds keys for persons it lacks, in the same
+epoch, before any table step; existing keys never change. Table steps only read it
+(`read_keys()`), so parallel workers never write it at once. A new epoch replaces
 every key, so a table published under two epochs loses its protection: make one only on
-the researcher's explicit request, with `REGMETA_NEW_EPOCH=1` for one run (a runner sets
+the researcher's explicit request, with `RRT_NEW_EPOCH=1` for one run (a runner sets
 it when a human arms a new epoch) or `ck_keys_create(..., new_epoch = TRUE)`. Each run
 writes the epoch it used to `epoch` beside the key file. Deleting the project folder on
 MONA deletes the keys and has the same effect. A key file that goes missing on its own
 stops the run (`.regmeta/cell_keys.made` records that one was made): restore it, or the
-researcher decides to start over. The run writes the `key_epoch` to
-`output/run_manifest.json`, never to staging or the export. A local mock run makes its
+researcher decides to start over. On MONA the run writes the `key_epoch` to
+`output/run_manifest.json`; a runner records it with the run; never in staging or the
+export. A local mock run makes its
 own key file from the mock person ids.
 
 **A project sets its own policy** as a `<name>.policy.json` (format
@@ -155,9 +175,11 @@ release.
 
 ## The pipeline's last step
 
-The pipeline writes its complete output into a fresh staging folder (delete and recreate
-it at the start of every run), then calls the gate as its final step, with nothing after
-it writing to the export folder. The call is in `run.R`, so no batch upload can drop it:
+The pipeline's last target, `staged`, writes its complete output into a fresh staging
+folder, `$RRT_OUTPUT`, on every run (`tar_cue(mode = "always")`: a skipped one would
+leave the folder empty). Then the gate runs, with nothing after it writing to the export
+folder. On a runner server the runner runs it, outside the job. On MONA the call is in
+`run.R`, so no batch upload can drop it:
 
 ```r
 source("src/export_gate.R")
@@ -197,9 +219,10 @@ leaves out the baseline arguments.
   name. It stays on the data side: never exported, synced or shown to the agent. The
   agent learns a refusal's category code from the user, nothing more.
 
-## The review
+## The review on MONA
 
-The researcher reads only what changed since the last export they sent out, the
+On a runner server the review is the runner's page ([runner.md](runner.md)). On MONA
+the researcher reads only what changed since the last export they sent out, the
 *baseline*. The gate checks every table on every run either way: an unchanged table is
 checked like any other, and the review never changes a pass or a refusal.
 
@@ -311,31 +334,79 @@ own case corpus covers it.
 Before reading an export, check each file's SHA-256 against `receipt.json` (it hashes
 the files the gate wrote), and the receipt's gate version and schema and policy hashes
 against the project's pins. A mismatch is a rejected import. The receipt is unsigned: it
-shows integrity, not that the gate ran.
+shows integrity, not that the gate ran. On a runner server `reg-run wait` does the file
+check, and checks the receipt against the SHA-256 the human approved, before it
+installs the package in `results/<run>/`.
 
-In a project with the baseline-aware `run.R` ("The review"), an accepted import
-appends the SHA-256 of its `receipt.json`, as received, to `src/approved.txt` (a new
-line, newest last), so the next run on the server reviews against it. Only an export
-the researcher sent out goes there.
+On MONA an accepted import appends the SHA-256 of its `receipt.json`, as received, to
+`src/approved.txt` (a new line, newest last), so the next run on the server reviews
+against it ("The review on MONA"). Only an export the researcher sent out goes there.
 
 A null the receipt lists under `suppressed` (file, column, rule, row) is the gate's:
 report it as suppressed by the gate, and the pipeline's own nulls as not applicable.
 Never rebuild a suppressed cell from margins. The figures the export does not publish
 are derived after import by [scripts/derived.R](../scripts/derived.R):
-`derived_inference("results/<date>")` gives, for `coefficients.parquet`, the degrees of
+`derived_inference("results/<folder>")` gives, for `coefficients.parquet`, the degrees of
 freedom, the normal- and t-reference p-value and 95% interval, and the few-cluster t
 reference on a published `clusters` (G − 1 degrees of freedom); for `models.parquet`,
 the degrees of freedom, adjusted R², the model F and its p-value, and the Wald p-value.
 Each rests on the published, perturbed N and is labelled so (`basis`): report it as
 derived from the perturbed N.
 
-## Other servers
+## Runner servers
 
 A private research server with the toolkit's runner (`reg-run`) runs the gate itself
 after each job, as the `reg-export-gate` binary (an asset of each `reg_meta/v*` release,
-named by the gate's own version), seals the export by its receipt and shows the human
-the rendered review before anything is released; the project never calls the gate
-there. The runner's design is `crates/reg-run/DESIGN.md` in the toolkit repository. A
-server without the runner runs the same R file as the last step, the same way as on
-MONA, and the human review of the export stays as described in
-[operator-review.md](operator-review.md).
+named by the gate's own version, which the server's config pins), with the server's own
+copies of the schema and policy, which must match `[gate]` in `runner.toml`. It seals
+the export by its receipt and shows the human the rendered review before anything is
+released; the project never calls the gate there ([runner.md](runner.md)).
+
+## What changed
+
+Each version of the gate or the template that a project re-pins to, newest first: which
+files to replace unchanged, what changes in the project's own code, and what the first
+review after it shows. Copy replaced files from the `project-setup` skill's `pinned/`
+and `template/`, never by hand.
+
+### Plugin 0.15: the runner, keys made once (gate 0.9.0, cell key 0.6.0)
+
+- **Replace unchanged:** `src/cell_key.R` (0.6.0: adds `ck_term_sums()`; keys and sums
+  unchanged), `src/disclosure.R`, `src/staging.R`, and on MONA `run.R` (upload it
+  again). Rename `src/aggregates.policy.json` to `src/aggregates-min10.policy.json`
+  (same bytes; on MONA its `PINS` entry and `POLICY` follow in the new `run.R`).
+  `export_gate.R`, the schema and the policy are unchanged; they now come from the
+  plugin, not a catalog release's tag.
+- **The project's code:** the variables are `RRT_*` (`RRT_DATA`, `RRT_KEYS`,
+  `RRT_MODE`, `RRT_NEW_EPOCH`; `REGMETA_MOCK` is gone): rename any the project's own
+  code reads. A run is mock unless it is told it is real; delete the
+  `Sys.setenv(REGMETA_MOCK = "1")` line from `.Rprofile`. In `src/inputs.R`,
+  `check_inputs()` takes the template's (mock unless `RRT_MODE` is `real`; a manifest
+  per mock folder). In `src/pipeline.R`: add `staging.R` to `SRC_FILES`; replace the
+  `cell_keys` target's `key_state()` with `prepare_keys(<every input whose persons a
+  table counts>)`, after those inputs; add the `staged` target last
+  (`write_staging(release, file.path("src", "aggregates.schema.json"))`,
+  `cue = always`). In each disclosure step, `step_keys(persons)` becomes
+  `read_keys(cell_keys)`. A project that computed regression terms' truths with one
+  `ck_key_sum()` per group may use `term_counts()` instead; one that nulled non-finite
+  statistics itself may drop that, since `release_tables()` does it.
+- **The first review:** nothing new from this change: the same keys give the same
+  published counts. A statistic that was NaN (and refused the run) is now a null.
+
+### Gate 0.9.0: `aggregates` version 3 (plugin 0.14)
+
+- **Replace unchanged:** `export_gate.R`, `aggregates.schema.json` (version 3), the
+  policy (`aggregates-min10`, version 3), `cell_key.R` (0.5.0), `src/disclosure.R`,
+  `src/staging.R`, `src/review.R` and `run.R`. The gate no longer reads version 2.
+- **The project's code:** `perturbed_counts()` becomes `cell_counts()`: counts are
+  written as their truths and keys (`n_true`, `n_key`, renamed per column), and the
+  project no longer perturbs, suppresses or rounds (`round_statistic()` is gone): the
+  gate does all three, with a floor of 10 (was 5). Coefficient rows carry `k_true` and
+  `k_key` on every term and the minimal set: no degrees of freedom, adjusted R², model
+  F or normal/t p-values and intervals, which `scripts/derived.R` derives after import.
+  Supplied inference is labelled `normal` or `resampling` (`inference`, a key column).
+  A row may carry a `review_flag`.
+- **The first review against a version 2 baseline:** every coefficient row is `new`
+  (its keys changed) and the version 2 rows `removed`. Counts and statistics compare
+  row by row: a cell the new floor of 10 suppresses, or whose rounding moved to the
+  gate, shows as `changed`; the reviewer reads those, not the whole export.

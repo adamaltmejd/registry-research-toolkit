@@ -2,23 +2,26 @@ options(echo = FALSE) # the batch runner: keep the code out of the .Rout
 
 # The runner. Submit this file as it is: it takes no arguments.
 #   On MONA:  upload it once to the project folder, submit it to the batch runner.
-#   Locally:  Rscript run.R   (mock data: the project's .Rprofile sets REGMETA_MOCK;
-#             without that file, REGMETA_MOCK=1 Rscript run.R)
-# A run is real unless REGMETA_MOCK is set. Order: prepare -> pipeline (src/) ->
-# staging -> export gate, with only the review copies and the manifest after it.
+#   Locally:  Rscript run.R   (a mock run, on .regmeta/mock-data/)
+# A run is real when DATA_DIR exists, and mock otherwise: locally the server's folder
+# does not exist; on MONA there is no mock data, so a run that finds neither stops.
+# Order: prepare -> pipeline (src/, ending in staging) -> export gate, with only the
+# review copies and the manifest after it.
 # Each batch uploads every file in src/; this file does not change between batches.
 # data/ holds the project's own reference files, uploaded when one changes.
 
 # ---- Settings (written by project-setup; nothing here is edited on MONA) ----
-DATA_DIR <- "" # the delivered files' absolute folder on the server that holds them
+# The delivered files' absolute folder on the server that holds them: never data/ or a
+# folder in it, which holds the project's own reference files.
+DATA_DIR <- ""
 SCHEMA <- "aggregates.schema.json" # in src/
-POLICY <- "aggregates.policy.json" # in src/
+POLICY <- "aggregates-min10.policy.json" # in src/
 # The pinned files in src/: SHA-256 of each, line endings normalized to LF.
 PINS <- c(
   "export_gate.R" = "e395be3dc691a55b73cb1743c0eced90fca988d3ed3b5f20e4573f2924acc044",
   "aggregates.schema.json" = "4405395e6ce4d18f9f1eef56f5e63ca488c20aa4601b717388e047ce3d20f655",
-  "aggregates.policy.json" = "9cb746d8f6f5ed2b8af3de98f2e9c99e4ecd06efa07a216bf477e39c230ebd7f",
-  "cell_key.R" = "b212156a299b5ff6886a9ee426fe6a86ac6e58113085c9e79097713ea05e72f2"
+  "aggregates-min10.policy.json" = "9cb746d8f6f5ed2b8af3de98f2e9c99e4ecd06efa07a216bf477e39c230ebd7f",
+  "cell_key.R" = "e32e48d7ee399e623242cbdab2f3b19e498c3eebdb154759ab61db8d0c2f7a18"
 )
 # Every package the run loads. Locally the same names are in rproject.toml (rv).
 PACKAGES <- c("targets", "arrow", "jsonlite", "openssl")
@@ -47,11 +50,23 @@ setwd(project_dir())
 say("project folder:", getwd())
 
 # ---- Prepare ----
-mock <- nzchar(Sys.getenv("REGMETA_MOCK"))
+mock <- !(nzchar(DATA_DIR) && dir.exists(DATA_DIR))
 mode <- if (mock) "mock" else "real"
 say("==== MODE:", toupper(mode), "====")
-if (mock && nzchar(DATA_DIR) && dir.exists(DATA_DIR)) {
-  stop("a mock run where the delivered data exists (", DATA_DIR, ")")
+if (!mock) {
+  # The source id hashes data/, and the delivery would be read as reference files.
+  same_path <- function(x) {
+    x <- normalizePath(x, winslash = "/", mustWork = FALSE)
+    if (.Platform$OS.type == "windows") tolower(x) else x
+  }
+  delivered <- same_path(DATA_DIR)
+  own <- same_path(file.path(getwd(), "data"))
+  if (delivered == own || startsWith(delivered, paste0(own, "/"))) {
+    stop(
+      "DATA_DIR is the project's data/ folder or a folder in it: data/ holds the ",
+      "project's own reference files. Keep the delivered files in another folder"
+    )
+  }
 }
 
 staging <- file.path(".regmeta", "staging")
@@ -172,14 +187,13 @@ if (length(non_ascii)) {
 say("code: ASCII")
 
 data_dir <- if (mock) file.path(".regmeta", "mock-data") else DATA_DIR
-if (!nzchar(data_dir) || !dir.exists(data_dir)) {
+if (!dir.exists(data_dir)) {
   stop(
-    "the ",
-    mode,
-    " input folder does not exist: '",
+    "no input folder: neither the delivered data (DATA_DIR, '",
+    DATA_DIR,
+    "') nor mock data (",
     data_dir,
-    "'",
-    if (!mock) ". For a mock run, start it as: REGMETA_MOCK=1 Rscript run.R"
+    ") exists. On the server, check DATA_DIR in run.R; locally, make the mock data"
   )
 }
 
@@ -238,13 +252,15 @@ for (name in names(PINS)) {
 say("pinned files: ok")
 
 # ---- Pipeline ----
-# src/pipeline.R declares the steps as targets and ends in the target `release`: the
-# disclosure-treated tables, named by the schema's file names. Unchanged steps are
-# skipped; their results are in .regmeta/targets/.
+# src/pipeline.R declares the steps as targets and ends in the target `staged`, which
+# writes the disclosure-treated tables to staging (RRT_OUTPUT) on every run. Unchanged
+# steps are skipped; their results are in .regmeta/targets/.
+unlink(staging, recursive = TRUE)
 Sys.setenv(
-  REGMETA_MODE = mode,
-  REGMETA_DATA = normalizePath(data_dir),
-  REGMETA_KEYS = file.path(getwd(), ".regmeta", "keys", "cell_keys.csv")
+  RRT_MODE = mode,
+  RRT_DATA = normalizePath(data_dir),
+  RRT_OUTPUT = file.path(getwd(), staging),
+  RRT_KEYS = file.path(getwd(), ".regmeta", "keys", "cell_keys.csv")
 )
 # One store per mode: a real run never reuses a mock run's results.
 store <- file.path(".regmeta", "targets", mode)
@@ -274,13 +290,15 @@ if (mock && length(warned)) {
     "\")"
   )
 }
-release <- targets::tar_read_raw("release", store = store)
+if (!length(list.files(staging))) {
+  stop(
+    "the pipeline wrote nothing to staging: its last target is `staged` (src/staging.R)"
+  )
+}
 
-source(file.path("src", "staging.R"))
 source(file.path("src", "review.R"))
 source(file.path("src", "cell_key.R"))
 source(file.path("src", "export_gate.R"))
-write_staging(release, file.path("src", SCHEMA), staging)
 
 # ---- The baseline: the last approved export, as archived on this server ----
 # The last line of src/approved.txt names it by its receipt's SHA-256. The gate verifies
@@ -333,7 +351,7 @@ or_remove_export({
     1,
     8
   )
-  keys <- Sys.getenv("REGMETA_KEYS")
+  keys <- Sys.getenv("RRT_KEYS")
   key_epoch <- if (file.exists(keys)) {
     ck_keys_read(keys)$key_epoch[[1]]
   } else {

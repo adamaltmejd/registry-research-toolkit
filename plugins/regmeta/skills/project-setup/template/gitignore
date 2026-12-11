@@ -7,3 +7,7 @@ output/
 .regmeta/exports/
 .envrc
 *.Rout
+# A runner project only (delete on MONA): installed packages stay out of Git; the
+# manifest of approved runs is committed.
+results/*
+!results/manifest.json

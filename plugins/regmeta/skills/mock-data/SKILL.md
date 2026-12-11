@@ -12,7 +12,7 @@ description: Generate local mock register data from a project_data.json with
 column names, the runner's types and format (`.dta`, Parquet or CSV), drawn from a
 simulated population built from SCB's public demography. It reads catalog metadata only,
 never a data row; every key is synthetic. A project's pipeline reads them in a mock run
-(`run.R` with `REGMETA_MOCK` set), in place of the delivered files.
+(`run.R` locally, or `reg-run local`), in place of the delivered files.
 
 The paths below are a project's as `project-setup` lays it out: answers, rules and spec
 in `.regmeta/mock/`, committed; the generated files in `.regmeta/mock-data/`, ignored.
@@ -139,6 +139,10 @@ and columns, and commit both.
 reg-mock generate --spec .regmeta/mock/mock_spec.json --out .regmeta/mock-data \
   [--seed 1] [--persons 10000]
 ```
+
+The mock folder is laid out as the server's input folder is: where the delivered files
+sit in a subfolder of it (`raw/`), generate into the same subfolder
+(`--out .regmeta/mock-data/raw`).
 
 The same spec, seed and size give the same bytes. More than 1 000 000 persons needs
 `--allow-large`.

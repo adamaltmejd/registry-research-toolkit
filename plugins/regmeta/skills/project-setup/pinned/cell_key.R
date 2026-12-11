@@ -24,13 +24,14 @@
 #   ck_keys_extend(ids, path)                     add keys for new persons
 #   ck_keys_read(path)                            the key file, read and checked
 #   ck_key_sum(data, by, id, keys)                true counts and cell keys by cell
+#   ck_term_sums(x, ids, keys, outcome = NULL)    the same for every regression term
 #
 # The key file stays on the server that holds the data, never in Git, never
 # exported. Its epoch is returned with every result (attribute "key_epoch"); the
 # pipeline writes it to the project's run record on the server, never to the
 # export.
 
-CELL_KEY_VERSION <- "0.5.0"
+CELL_KEY_VERSION <- "0.6.0"
 
 CK_MODULUS <- 2^26
 
@@ -242,6 +243,34 @@ ck_cells <- function(frame, by) {
   match(key, unique(key))
 }
 
+# The key file's table, from its path or from the table ck_keys_read() returned.
+ck_keys_table <- function(keys) {
+  if (inherits(keys, "cell_keys")) {
+    keys
+  } else if (is.character(keys) && length(keys) == 1L) {
+    ck_keys_read(keys)
+  } else {
+    ck_stop(
+      "cell_key_bad_keys",
+      "keys must be the key file's path or the table ck_keys_read() returned"
+    )
+  }
+}
+
+# Each id's record key, as a double (sums of them stay exact), from the key table.
+# Refuses ids the key file lacks: the pipeline's key step adds every person first.
+ck_record_keys <- function(ids, k) {
+  record_key <- k$key[match(ids, k$id)]
+  missing <- length(unique(ids[is.na(record_key)]))
+  if (missing > 0) {
+    ck_stop(
+      "cell_key_missing_ids",
+      paste(missing, "persons have no record key; add them with ck_keys_extend()")
+    )
+  }
+  as.double(record_key)
+}
+
 #' True person counts and cell keys by `by`.
 #'
 #' `data` holds one row per person and cell at least (duplicates are dropped:
@@ -262,24 +291,8 @@ ck_key_sum <- function(data, by, id, keys) {
   if (anyNA(ids)) {
     ck_stop("cell_key_bad_id", "a person id is missing")
   }
-  k <- if (inherits(keys, "cell_keys")) {
-    keys
-  } else if (is.character(keys) && length(keys) == 1L) {
-    ck_keys_read(keys)
-  } else {
-    ck_stop(
-      "cell_key_bad_keys",
-      "keys must be the key file's path or the table ck_keys_read() returned"
-    )
-  }
-  record_key <- k$key[match(ids, k$id)]
-  missing <- length(unique(ids[is.na(record_key)]))
-  if (missing > 0) {
-    ck_stop(
-      "cell_key_missing_ids",
-      paste(missing, "persons have no record key; add them with ck_keys_extend()")
-    )
-  }
+  k <- ck_keys_table(keys)
+  record_key <- ck_record_keys(ids, k)
 
   if (nrow(persons) == 0) {
     # An unused output: zero rows, as the export expects.
@@ -295,7 +308,7 @@ ck_key_sum <- function(data, by, id, keys) {
   out <- persons[first, by, drop = FALSE]
   out <- out[order(cell[first]), , drop = FALSE]
   # Exact: integer keys below 2^26, sums below 2^53.
-  key_sum <- rowsum(as.double(record_key), cell, reorder = TRUE)[, 1] %% CK_MODULUS
+  key_sum <- rowsum(record_key, cell, reorder = TRUE)[, 1] %% CK_MODULUS
   out$n_true <- as.integer(tabulate(cell))
   out$n_key <- as.integer(key_sum)
   # Rows in `by` order, not input order, so a rerun on reordered data is identical.
@@ -303,6 +316,100 @@ ck_key_sum <- function(data, by, id, keys) {
     out <- out[do.call(order, unname(as.list(out[by]))), , drop = FALSE]
   }
   rownames(out) <- NULL
+  attr(out, "key_epoch") <- k$key_epoch[[1]]
+  out
+}
+
+#' True person counts and cell keys for every term of a regression at once.
+#'
+#' `x` is the model's matrix (`model.matrix(fit)`: one row per observation the
+#' model used, one named column per term); `ids` the person id of each row;
+#' `keys` as for ck_key_sum(). A term's group (reg_export_gate/DESIGN.md, "Schema
+#' format", a statistic's `group`): for a 0/1 column (a factor level, an
+#' interaction of dummies), the persons with a 1; for the intercept, the column
+#' named "(Intercept)", the persons with a 0 in every other 0/1 column (the
+#' reference level of every categorical regressor); for any other column (a
+#' continuous term), the whole sample. A person with several rows is in a group
+#' when any of their rows is.
+#'
+#' Returns one row per column of `x`, in its order: `term`; `n_true` and `n_key`,
+#' the model's distinct persons and their cell key; `k_true` and `k_key`, the
+#' term's group's. With `outcome` (0 or 1 on each row, for a binary outcome),
+#' also `k_ones` and `k_zeros`: the group's distinct persons with a 1 and with a 0
+#' (a person with both is in both). All are true, check-only figures; staging
+#' keeps only the schema's columns, so `k_ones` and `k_zeros` never leave.
+#' Attribute "key_epoch" as for ck_key_sum().
+ck_term_sums <- function(x, ids, keys, outcome = NULL) {
+  if (!is.matrix(x) || !is.numeric(x) || is.null(colnames(x)) || anyNA(x)) {
+    ck_stop(
+      "cell_key_bad_matrix",
+      "x must be a numeric model matrix with column names and no missing value"
+    )
+  }
+  if (length(ids) != nrow(x)) {
+    ck_stop("cell_key_bad_matrix", "ids must give the person of each row of x")
+  }
+  binary_outcome <- function(y) !anyNA(y) && all(y == 0 | y == 1)
+  if (
+    !is.null(outcome) &&
+      (length(outcome) != nrow(x) || !is.numeric(outcome) && !is.logical(outcome) ||
+        !binary_outcome(outcome))
+  ) {
+    ck_stop("cell_key_bad_outcome", "outcome must be 0 or 1 on every row of x")
+  }
+  text <- ck_id_text(ids)
+  if (anyNA(text)) {
+    ck_stop("cell_key_bad_id", "a person id is missing")
+  }
+  k <- ck_keys_table(keys)
+  persons <- unique(text)
+  person <- match(text, persons) # each row's person
+  record_key <- ck_record_keys(persons, k)
+
+  # The distinct persons of the rows marked in `rows`, and their cell key. Exact:
+  # integer keys below 2^26, sums below 2^53.
+  in_group <- function(rows) {
+    hit <- logical(length(persons))
+    hit[person[rows]] <- TRUE
+    hit
+  }
+  key_of <- function(hit) as.integer(sum(record_key[hit]) %% CK_MODULUS)
+
+  everyone <- rep(TRUE, nrow(x))
+  intercept <- colnames(x) == "(Intercept)"
+  binary <- vapply(seq_len(ncol(x)), function(j) binary_outcome(x[, j]), NA)
+  reference <- everyone
+  for (j in which(binary & !intercept)) {
+    reference <- reference & x[, j] == 0
+  }
+  model <- in_group(everyone)
+  out <- data.frame(
+    term = colnames(x),
+    n_true = sum(model),
+    n_key = key_of(model),
+    k_true = NA_integer_,
+    k_key = NA_integer_
+  )
+  if (!is.null(outcome)) {
+    out$k_ones <- NA_integer_
+    out$k_zeros <- NA_integer_
+  }
+  for (j in seq_len(ncol(x))) {
+    rows <- if (intercept[[j]]) {
+      reference
+    } else if (binary[[j]]) {
+      x[, j] == 1
+    } else {
+      everyone
+    }
+    group <- in_group(rows)
+    out$k_true[[j]] <- sum(group)
+    out$k_key[[j]] <- key_of(group)
+    if (!is.null(outcome)) {
+      out$k_ones[[j]] <- sum(in_group(rows & outcome == 1))
+      out$k_zeros[[j]] <- sum(in_group(rows & outcome == 0))
+    }
+  }
   attr(out, "key_epoch") <- k$key_epoch[[1]]
   out
 }
