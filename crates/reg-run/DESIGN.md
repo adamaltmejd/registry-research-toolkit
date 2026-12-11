@@ -889,7 +889,8 @@ Settled with review, approval and release:
   `Reg-Run-Receipt-Sha256` and the run's job and commit in `Reg-Run-Job` and
   `Reg-Run-Commit` (what the release index already lists). The package is ustar,
   entries in receipt order then `receipt.json`, mode 0444, owner 0, time 0, written by
-  the runner itself (no tar dependency). Sealing refuses a receipt listing a name the package cannot hold.
+  the runner itself (no tar dependency). Sealing refuses a receipt listing a name the
+  package cannot hold.
 - Retention keeps `run.json` for every run, plus `sealed/`, `gate-review.json` and
   the pinned schema the render needs for an approved one; everything else in a run's
   folder goes, and a removal that fails is tried again. The window counts from the
