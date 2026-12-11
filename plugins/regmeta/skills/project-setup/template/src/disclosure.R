@@ -97,36 +97,99 @@ cell_counts <- function(persons, by, keys, id = "person_id") {
   ck_key_sum(persons, by, id, keys)
 }
 
-# Every regression term's truths and keys at once, from the model's matrix and the
-# person id of each of its rows (ck_term_sums() in cell_key.R): `n_true`, `n_key` for
-# the model, `k_true`, `k_key` for each term's group. For a 0/1 outcome pass `outcome`:
-# a term whose group has fewer than 10 persons with a 1, or with a 0, gets the review
-# flag `discrete_outcome`, since the term's share times its published N gives that
-# count back almost exactly. The flag goes to the reviewer; the gate does not check
-# this yet. Every call returns the same columns (NA where they do not apply), so the
-# terms of models with and without a binary outcome bind into one table.
+# Every staged regression term's truths and keys, from the group the pipeline declares
+# for it: the toolkit infers no group from a model. `terms` are the terms the step
+# stages (names(coef(fit)), say); `ids` the person id of each estimation row, in the
+# model's order (rows dropped for a missing value are not there); `groups` a named
+# list, term -> a logical vector over those rows, TRUE for the persons the term's
+# estimate rests on (the research skill, "Regression terms", has the common shapes).
+# A staged term with no declared group stops the step (`cell_key_missing_group`), as
+# does a group for a term not staged. `weights`, for a weighted fit (`weights(fit)`):
+# rows with weight 0 are outside the estimation sample and are dropped.
+#
+# Returns one row per term, in `terms` order: `n_true`, `n_key` over the estimation
+# rows, `k_true`, `k_key` over the term's group, `k_ones`, `k_zeros` (the group's
+# persons with a 1 and with a 0 when `outcome` is a 0/1 outcome, else NA) and
+# `review_flag`. Every call returns the same columns, so the terms of several models
+# bind into one table; staging keeps only the schema's columns.
+#
+# A term of a 0/1 outcome whose group has fewer than 10 persons with a 1, or with a 0,
+# gets the review flag `discrete_outcome`: its estimate times its published N gives
+# that count back almost exactly.
 # simplify: the flag is an interim reviewer prompt, not a check; it goes when the gate
 # checks a binary outcome's ones and zeros as truths with the floor on both (#2673).
 term_counts <- function(
-  x,
+  terms,
   ids,
+  groups,
   keys,
   outcome = NULL,
-  continuous = NULL,
   weights = NULL,
   floor = 10L
 ) {
-  terms <- ck_term_sums(x, ids, keys, outcome, continuous, weights)
-  terms$review_flag <- NA_character_
-  if (is.null(outcome)) {
-    terms$k_ones <- NA_integer_
-    terms$k_zeros <- NA_integer_
-  } else {
-    rare <- terms$k_ones < floor | terms$k_zeros < floor
-    terms$review_flag[rare] <- "discrete_outcome"
+  n <- length(ids)
+  missing_group <- setdiff(terms, names(groups))
+  if (length(missing_group)) {
+    stop(
+      "cell_key_missing_group: declare the group of ",
+      paste(missing_group, collapse = ", ")
+    )
   }
-  columns <- c("n_true", "n_key", "k_true", "k_key", "k_ones", "k_zeros")
-  terms[c("term", columns, "review_flag")]
+  extra <- setdiff(names(groups), terms)
+  if (length(extra)) {
+    stop(
+      "cell_key_missing_group: a group for a term not staged: ",
+      paste(extra, collapse = ", ")
+    )
+  }
+  for (term in terms) {
+    g <- groups[[term]]
+    if (!is.logical(g) || length(g) != n || anyNA(g)) {
+      stop("the group of ", term, " must be TRUE or FALSE on every estimation row")
+    }
+  }
+  binary <- function(y) length(y) == n && !anyNA(y) && all(y %in% c(0, 1))
+  if (!is.null(outcome) && !binary(outcome)) {
+    stop("outcome must be 0 or 1 on every estimation row")
+  }
+  used <- rep(TRUE, n)
+  if (!is.null(weights)) {
+    if (length(weights) != n || anyNA(weights) || any(weights < 0)) {
+      stop("weights must be 0 or more on every estimation row")
+    }
+    used <- weights > 0
+  }
+  # Distinct persons and their cell key over the marked rows, through ck_key_sum().
+  sums <- function(rows) {
+    persons <- data.frame(person_id = ids[rows & used])
+    cell <- ck_key_sum(persons, character(), "person_id", keys)
+    if (nrow(cell)) c(cell$n_true, cell$n_key) else c(0L, 0L)
+  }
+  model <- sums(rep(TRUE, n))
+  out <- data.frame(
+    term = terms,
+    n_true = model[[1]],
+    n_key = model[[2]],
+    k_true = NA_integer_,
+    k_key = NA_integer_,
+    k_ones = NA_integer_,
+    k_zeros = NA_integer_,
+    review_flag = NA_character_
+  )
+  for (i in seq_along(terms)) {
+    rows <- groups[[terms[[i]]]]
+    group <- sums(rows)
+    out$k_true[[i]] <- group[[1]]
+    out$k_key[[i]] <- group[[2]]
+    if (!is.null(outcome)) {
+      out$k_ones[[i]] <- sums(rows & outcome == 1)[[1]]
+      out$k_zeros[[i]] <- sums(rows & outcome == 0)[[1]]
+      if (out$k_ones[[i]] < floor || out$k_zeros[[i]] < floor) {
+        out$review_flag[[i]] <- "discrete_outcome"
+      }
+    }
+  }
+  out
 }
 
 # Every disclosed result, bound into the schema's files. A result is a list of data

@@ -9,7 +9,7 @@ pinned copy of its bytes and never a variant. The R file imitates the Rust gate
 (`crates/reg-export-gate`, the `reg-export-gate` binary a runner server and
 `reg-run local` run), which is the reference and can be ahead of it.
 
-**Pinned version: export gate 0.9.0, cell key 0.6.0.** The files ship with this plugin,
+**Pinned version: export gate 0.9.0, cell key 0.5.0.** The files ship with this plugin,
 in the `project-setup` skill's `pinned/` folder, and a project copies them from there,
 byte for byte: never from the network. The gate's version is the plugin's, independent
 of the catalog release a project orders from (`reg_meta_version` in
@@ -22,7 +22,7 @@ update and is a deliberate re-pin ("What changed"), never picked up silently.
 | `export_gate.R` (0.9.0)        | `e395be3dc691a55b73cb1743c0eced90fca988d3ed3b5f20e4573f2924acc044` |
 | `aggregates.schema.json` (3)   | `4405395e6ce4d18f9f1eef56f5e63ca488c20aa4601b717388e047ce3d20f655` |
 | `aggregates-min10.policy.json` (3) | `9cb746d8f6f5ed2b8af3de98f2e9c99e4ecd06efa07a216bf477e39c230ebd7f` |
-| `cell_key.R` (0.6.0)           | `3659bf5cba771fbdce328167e718452c4ea4610749813bf877bac89f356acaf0` |
+| `cell_key.R` (0.5.0)           | `b212156a299b5ff6886a9ee426fe6a86ac6e58113085c9e79097713ea05e72f2` |
 
 A schema or policy that uses a field a gate predates is refused as `setup`
 (`schema_invalid`, `policy_invalid`), so on MONA use only pairs the R version accepts:
@@ -90,10 +90,6 @@ the staging writer. It writes, for each table:
    (`src/disclosure.R`, through `ck_key_sum()` in
    [cell_key.R](../../project-setup/pinned/cell_key.R), with the keys `read_keys()` reads
    once for the step), from the persons behind the cell, never from a computed count.
-   A regression's terms come from `term_counts()` (through `ck_term_sums()`), which gives
-   every term's `n_true`, `n_key`, `k_true` and `k_key` from the model matrix and each
-   row's person id in one call: a term's group is the persons with a 1 in a 0/1 column,
-   the reference group for the intercept, the whole sample for a continuous term.
    It returns `n_true` and `n_key`; rename them to the schema's columns where a file has
    more than one count (`k_true` and `k_key` for a term's group, `control_with_true`
    and `control_with_key`, ...). The gate writes `n_persons` (and `n_group`,
@@ -102,6 +98,10 @@ the staging writer. It writes, for each table:
    written as a `statistics.parquet` value either (the gate cannot tell a count from a
    mean there). A share is one `counts.parquet` row per outcome category, never a
    ratio; a binary control group's share is `control_with` and `control_without`.
+   A regression's terms come from `term_counts()` (`src/disclosure.R`, through
+   `ck_key_sum()`): `n_true` and `n_key` over the estimation rows, `k_true` and `k_key`
+   over each term's group, which the pipeline declares (the research skill,
+   "Regression terms"); the toolkit infers no group from a model.
 2. **Statistics as computed.** Means, quantiles, estimates and standard errors
    unrounded and unsuppressed: the gate does both. A statistic is null only where it
    does not apply. A non-finite one (0/0, a mean over an empty subset, which the mock
@@ -371,14 +371,13 @@ files to replace unchanged, what changes in the project's own code, and what the
 review after it shows. Copy replaced files from the `project-setup` skill's `pinned/`
 and `template/`, never by hand.
 
-### Plugin 0.15: the runner, keys made once (gate 0.9.0, cell key 0.6.0)
+### Plugin 0.15: the runner, keys made once (gate 0.9.0, cell key 0.5.0)
 
-- **Replace unchanged:** `src/cell_key.R` (0.6.0: adds `ck_term_sums()`; keys and sums
-  unchanged), `src/disclosure.R`, `src/staging.R`, and on MONA `run.R` (upload it
-  again). Rename `src/aggregates.policy.json` to `src/aggregates-min10.policy.json`
-  (same bytes; on MONA its `PINS` entry and `POLICY` follow in the new `run.R`).
-  `export_gate.R`, the schema and the policy are unchanged; they now come from the
-  plugin, not a catalog release's tag.
+- **Replace unchanged:** `src/disclosure.R`, `src/staging.R`, and on MONA `run.R`
+  (upload it again). Rename `src/aggregates.policy.json` to
+  `src/aggregates-min10.policy.json` (same bytes; on MONA its `PINS` entry and `POLICY`
+  follow in the new `run.R`). `export_gate.R`, the schema, the policy and `cell_key.R`
+  (0.5.0) are unchanged; they now come from the plugin, not a catalog release's tag.
 - **The project's code:** the variables are `RRT_*` (`RRT_DATA`, `RRT_KEYS`,
   `RRT_MODE`, `RRT_NEW_EPOCH`; `REGMETA_MOCK` is gone): rename any the project's own
   code reads. A run is mock unless it is told it is real; delete the
@@ -391,7 +390,7 @@ and `template/`, never by hand.
   (`write_staging(release, file.path("src", "aggregates.schema.json"))`,
   `cue = always`). In each disclosure step, `step_keys(persons)` becomes
   `read_keys(cell_keys)`. A project that computed regression terms' truths with one
-  `ck_key_sum()` per group may use `term_counts()` instead; one that nulled non-finite
+  `ck_key_sum()` per group may use `term_counts()` instead, with the groups it declared; one that nulled non-finite
   statistics itself may drop that, since `release_tables()` does it.
 - **On MONA,** `run.R` now keeps a mock run's keys, staging, archive and output apart
   (`.regmeta/mock-run/`, `output/mock/`) and stops when both input folders exist or

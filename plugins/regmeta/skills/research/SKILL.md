@@ -69,17 +69,18 @@ Its `mock/` is a project's `.regmeta/mock/`.
    the keys `read_keys(cell_keys)` reads once per step), every statistic as computed,
    the minimal set only, and an optional `review_flag`. The gate perturbs, suppresses
    and rounds; nothing in the project does ([export-gate.md](references/export-gate.md),
-   "The disclosure policy"). For a regression, `term_counts()` gives every term's
-   `n_true`, `n_key`, `k_true` and `k_key` from the model matrix and each row's person
-   id at once. A statistic that is not finite (0/0, a mean over an empty subset) becomes
+   "The disclosure policy"). For a regression, `term_counts()` gives every staged
+   term's truths and keys from the group the pipeline declares for it ("Regression
+   terms"). A statistic that is not finite (0/0, a mean over an empty subset) becomes
    null, "not applicable", in `release_tables()`.
 4. **Pipeline** (`src/pipeline.R`). Add the question's file to `SRC_FILES`. Per input,
    a `format = "file"` target for its files that always runs, and one that reads them.
    The key step, `cell_keys` (`prepare_keys()`), takes the person ids of every input
    whose persons a table counts (a small `<input>_ids` target each, so the step, which
    runs every time, never loads a whole input) and is the only step that writes the key
-   file: add a new input's ids to it, never a second key step. Then one target per analysis and per disclosed result, each result
-   taking `cell_keys` and named in `release_tables()`. `staged` stays the last target.
+   file: add a new input's ids to it, never a second key step. Then one target per
+   analysis and per disclosed result, each result taking `cell_keys` and named in
+   `release_tables()`. `staged` stays the last target.
 
 Code is ASCII. MONA's R reads a file in code page 1252, not UTF-8, so a column name
 or label with å, ä or ö typed into code changes on the real run only. Write such text
@@ -87,6 +88,44 @@ with `\uXXXX` escapes (`"V\u00e5rd"` for Vård); comments may hold any text. On 
 every run checks `run.R` and the R files in `src/` and stops, naming file and line, on a
 non-ASCII character outside a comment. Write a runner project's code the same way,
 though nothing checks it there.
+
+### Regression terms
+
+A coefficient rests on a group of persons, and the gate checks that group's size
+(`k_true`) and what is left beside it. The toolkit infers no group from a model: the
+pipeline declares each staged term's group, as a logical vector over the estimation
+rows, and `term_counts(terms, ids, groups, keys)` sums the keys. A staged term without
+a declared group stops the step (`cell_key_missing_group`). The researcher writes the
+groups with the analysis, and the reviewer sees them in the diff of the start approval
+or the batch. The common shapes, for treatment-coded factors:
+
+| Term | Its group |
+| --- | --- |
+| the intercept | the reference cell: every categorical regressor at its reference level |
+| a dummy or a factor level | its persons |
+| a continuous main effect | everyone, or the reference group when it also interacts with dummies (it is that group's slope) |
+| dummy x continuous | the dummy's persons (the slope difference rests on them) |
+| dummy x dummy | the joint cell |
+
+A regression discontinuity, `y ~ treat * z` with `treat` the side above the cutoff:
+
+```r
+fit <- lm(y ~ treat * z, rows)
+groups <- list(
+  "(Intercept)" = rows$treat == 0, # the left side's level at the cutoff
+  treat = rows$treat == 1, # the jump: the right side, the left beside it
+  z = rows$treat == 0, # the left side's slope
+  "treat:z" = rows$treat == 1 # the slope difference: the right side
+)
+terms <- term_counts(names(coef(fit)), rows$person_id, groups, keys)
+```
+
+`ids` are the person ids of the estimation rows in the model's order (rows dropped for
+a missing value are not there). For a weighted fit, pass `weights = weights(fit)` (a
+glm's `fit$prior.weights`): a row with weight 0 is outside the estimation sample and
+never counts as support. A term no shape above covers (a computed term, a product of
+two continuous variables, a spline) gets the group its estimate rests on, stated in a
+comment beside it; when in doubt, ask the researcher.
 
 ### A binary outcome
 
@@ -99,14 +138,9 @@ A regression on a 0/1 outcome has the same exposure in its terms: a term's estim
 a share or a difference of shares, and times its group's published N it gives back the
 count of ones, almost exactly. A group with 1 to 9 persons with the outcome, or without
 it, then shows that count. Until the gate checks it (#2673), flag such terms for the
-reviewer: pass the outcome to `term_counts(x, ids, keys, outcome = y)`, which sets
-`review_flag` `discrete_outcome` on every term whose group has fewer than 10 ones or 10
-zeros. The reviewer then decides; the agent never drops or nulls such a row itself.
-
-For a weighted fit, pass `weights = weights(fit)` (a glm's `fit$prior.weights`): a row
-with weight 0 is outside the estimation sample and must not count as support. `ids` are
-the person ids of the rows of `model.matrix(fit)`, in its order (rows dropped for a
-missing value are not in it).
+reviewer: pass the outcome to `term_counts(..., outcome = y)`, which sets `review_flag`
+`discrete_outcome` on every term whose group has fewer than 10 ones or 10 zeros. The
+reviewer then decides; the agent never drops or nulls such a row itself.
 
 ## Files
 
@@ -245,10 +279,10 @@ output, point a browser at the review UI, or use ssh or any other route to the s
 approves it for model access. Then:
 
 1. Import only what the researcher sent out from the server, never a local mock run's
-   `output/mock/export/`: a receipt does not say which mode ran. Check every file against
-   `receipt.json`, and the receipt against the pins in `run.R`
-   ([export-gate.md](references/export-gate.md), "Importing an export"). A mismatch is
-   a rejected import.
+   `output/mock/export/`: a receipt does not say which mode ran. Check every file
+   against `receipt.json`, and the receipt against the pins in `run.R`
+   ([export-gate.md](references/export-gate.md), "Importing an export"). A mismatch
+   is a rejected import.
 2. Keep the export unchanged in `results/<date>/` and commit it. Append the SHA-256 of
    its `receipt.json` to `src/approved.txt` as a new last line and commit it with the
    export: the next run on the server then shows the researcher only what changed since
