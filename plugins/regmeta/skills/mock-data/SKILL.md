@@ -36,13 +36,22 @@ catalog's answers, write the rules and compile them into `mock_spec.json`, gener
     follow the standard names: the table's public id with `_` for `/` and `-`, one file
     per year (`scb_lsum_individer_sociala_agi_ku_2019`).
 - `reg-mock fetch` calls the catalog itself; it does not use the agent's MCP servers.
-  For a steward behind a sign-in it reads `STEWARD_HOST` (the steward's host name) and
-  either `STEWARD_PASSWORD` or the Access pair `CF_ACCESS_CLIENT_ID` and
-  `CF_ACCESS_CLIENT_SECRET` from the environment, the project's Git-ignored `.envrc`
-  (`catalog-search` skill, `references/data-stewards.md`), and sends the credential only
-  to that host, only over https. Without it such a steward is refused as
-  `access_required`; a half-set, doubled or unsendable credential as
-  `access_credentials`.
+  For a steward behind a sign-in it needs a credential, and a steward uses one of two
+  routes (`catalog-search` skill, `references/data-stewards.md`, which says how to tell
+  them apart: `401` "Password required" is a password, a redirect to
+  `cloudflareaccess.com` or `403` is Cloudflare Access):
+  - **a password**: `password` in the steward host's table of the user's credentials file
+    `~/.config/regmeta/credentials` (mode 600, which `reg-mock` refuses if others can
+    read it), or `STEWARD_PASSWORD` and `STEWARD_HOST` in the environment;
+  - **Cloudflare Access**: `cf_access_client_id` and `cf_access_client_secret` in that
+    table, or `CF_ACCESS_CLIENT_ID`, `CF_ACCESS_CLIENT_SECRET` and `STEWARD_HOST`.
+
+  The file works however the agent was started, so prefer it: the desktop app loads no
+  `.envrc`. The environment overrides the file. Both send the credential only to that
+  host, only over https. The user creates the file; never ask for its contents or write
+  a secret yourself. Without a credential such a steward is refused as `access_required`
+  (the message says which route); a half-set, doubled or unsendable credential, or a
+  file others can read, as `access_credentials`.
 - The project must validate first (`project-data` skill).
 
 ## 1. Save the answers

@@ -77,10 +77,12 @@ release. Anything else is not a steward deployment: a `Not found` (the global ca
 answers that), an HTML page, or a redirect, `401` or `403` (sign-in, below). Tell the user the
 steward's `name` and release before adding it.
 
-For a steward behind a sign-in, send the credential's headers from the environment that
-holds it (below), never with the values typed. The URL comes from `STEWARD_HOST`, so the
-credential goes only to its own host, and the headers go on standard input, so the
-secret is not in curl's argument list. With a password:
+For a steward behind a sign-in, the probe needs the credential in the environment of a
+shell the user starts with it (below); never type the values. The URL comes from
+`STEWARD_HOST`, so the credential goes only to its own host, and the headers go on
+standard input, so the secret is not in curl's argument list. Without that, a bare probe
+that answers `401`, a redirect or `403` already says it is a sign-in steward; go to the
+setup below. With a password:
 
 ```bash
 printf 'Authorization: Bearer %s\n' "$STEWARD_PASSWORD" |
@@ -118,6 +120,11 @@ commit them:
 
 Claude Code asks the user to approve a project's servers the first time it starts in the
 project. Its tools then appear as `mcp__steward-catalog__<tool>`.
+
+For a steward behind a sign-in, do not write this file: the user adds the server with its
+credential from a terminal (`claude mcp add`, "Stewards behind a sign-in" below), which
+lands in their local Claude Code configuration, and the tools appear under the same
+name.
 
 **Codex**: `.codex/config.toml` in the project, which Codex reads once the user trusts
 the project.
@@ -158,51 +165,58 @@ Some stewards protect their deployment. `/api/context` then answers instead of J
   The user asks the steward for a Cloudflare Access service token for an agent (a client
   id and a client secret).
 
+How to tell which one a steward uses: a `401` with the body "Password required" is the
+password; a redirect to `cloudflareaccess.com` or a `403` is Cloudflare Access. (Claude
+Code without a header reports a `401` as "Dynamic Client Registration rejected (HTTP
+401): Password required": that is the password route too.)
+
 The credential is the user's secret: it is never committed, and the agent never asks
-for its value or reads the file that holds it. It belongs to this project's steward
-only, so it lives in the project, not in the user's shell profile: with two protected
-stewards, a profile-wide credential would be sent to the wrong one. The user keeps it in
-a file at the project root that Git ignores, `.envrc` (add the line `.envrc` to
-`.gitignore` and commit that first). With a password:
+for its value or reads the file that holds it. It belongs to its steward's host only, so
+it is never put in the user's shell profile, where it would be sent to the wrong one.
+Two things hold it, both set up once by the user, neither in the repository:
 
-```sh
-export STEWARD_HOST=<steward-host>
-export STEWARD_PASSWORD=<password>
-```
+1. **The credentials file, for `reg-mock`.** The user creates
+   `~/.config/regmeta/credentials` (under `$XDG_CONFIG_HOME` when set) with mode 600
+   (`chmod 600`; `reg-mock` refuses a file others can read): a TOML table per steward
+   host. With a password:
 
-With an Access service token:
+   ```toml
+   ["<steward-host>"]
+   password = "<password>"
+   ```
 
-```sh
-export STEWARD_HOST=<steward-host>
-export CF_ACCESS_CLIENT_ID=<client id>
-export CF_ACCESS_CLIENT_SECRET=<client secret>
-```
+   With an Access service token:
 
-The user loads it only for the agent they start in the project: `direnv` does that on
-entering the folder and unloads it on leaving; by hand, start the agent in a subshell so
-the credential ends with it, `(set -a; . ./.envrc; exec claude)` (or `exec codex`). The
-project's server reads the credential from that environment; `reg-mock fetch` reads it
-and `STEWARD_HOST` (`mock-data` skill). In `.mcp.json`, with a password:
+   ```toml
+   ["<steward-host>"]
+   cf_access_client_id = "<client id>"
+   cf_access_client_secret = "<client secret>"
+   ```
 
-```json
-{
-  "mcpServers": {
-    "steward-catalog": {
-      "type": "http",
-      "url": "https://<steward-host>/mcp",
-      "headers": { "Authorization": "Bearer ${STEWARD_PASSWORD}" }
-    }
-  }
-}
-```
+   Several stewards are several tables. `reg-mock fetch` reads the table for the
+   catalog's host, however the agent was started (the desktop app loads no shell
+   profile or `.envrc`), so no `STEWARD_*` variable is needed; the variables still
+   override the file (`mock-data` skill). Tell the user to create the file themselves;
+   do not write the secret yourself.
+2. **The agent's own MCP connection.** With the password, the user adds the server once
+   per project folder (each worktree too) from a terminal, which keeps the password in
+   `~/.claude.json`, out of the repository:
 
-and with an Access service token, `"headers"` is
-`{ "CF-Access-Client-Id": "${CF_ACCESS_CLIENT_ID}", "CF-Access-Client-Secret": "${CF_ACCESS_CLIENT_SECRET}" }`.
+   ```sh
+   claude mcp add --transport http --scope local steward-catalog https://<steward-host>/mcp \
+     --header "Authorization: Bearer <password>"
+   ```
 
-In Codex's `.codex/config.toml`, the same server takes
-`bearer_token_env_var = "STEWARD_PASSWORD"` with a password, and
-`env_http_headers = { "CF-Access-Client-Id" = "CF_ACCESS_CLIENT_ID", "CF-Access-Client-Secret" = "CF_ACCESS_CLIENT_SECRET" }`
-with a token.
+   This works in the desktop app too. Do not also put a `steward-catalog` entry with an
+   `Authorization` header in `.mcp.json` for it: the header would come from an
+   environment variable the app never loads, the steward answers `401`, and Claude Code
+   then does not try OAuth. With an Access service token, the same command takes
+   `--header "CF-Access-Client-Id: <client id>" --header "CF-Access-Client-Secret: <client secret>"`.
+
+   In Codex, `.codex/config.toml` takes `bearer_token_env_var = "STEWARD_PASSWORD"` with
+   a password, and
+   `env_http_headers = { "CF-Access-Client-Id" = "CF_ACCESS_CLIENT_ID", "CF-Access-Client-Secret" = "CF_ACCESS_CLIENT_SECRET" }`
+   with a token; the user exports those variables in the shell that starts Codex.
 
 Without the credential, the user can still browse the steward's site in a browser where
 they have signed in, but the agent cannot use its catalog.

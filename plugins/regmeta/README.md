@@ -78,9 +78,9 @@ is the one this plugin ships, whatever the release.
 Some stewards sit behind a sign-in: `/api/context` then answers `401` (a password; a
 browser gets the site's sign-in page and stays signed in for 30 days), or redirects to
 a Cloudflare Access sign-in page or answers `403`. Ask the steward for the password or a
-service token and keep it in a Git-ignored file in that project, loaded into the
-environment the agent starts from, never in your shell profile or a committed file (the
-reference has the configuration).
+service token and keep it in `~/.config/regmeta/credentials` (mode 600) and the agent's
+local MCP configuration, never in the repository or your shell profile (the reference
+has the setup).
 
 ## Scope
 
