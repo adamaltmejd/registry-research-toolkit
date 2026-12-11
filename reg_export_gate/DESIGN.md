@@ -1004,8 +1004,10 @@ cell cannot be staged under another term's keys.
 What a cell counts is the pipeline's declaration: the persons whose rows the estimate
 rests on. Under absorbed fixed effects those are the persons in groups where the term
 varies, so 2 switchers among 200 always- or never-treated persons are a cell of 2, not
-of 102; in a weighted fit, only persons with a positive weight count. The research skill
-states both, and the reviewer checks them.
+of 102; in a weighted fit, only persons with a positive weight count. The gate cannot
+check that a declaration is complete, and the toolkit trusts the builder here
+(maintainer, 2026-12-11): the research skill states the rules, and the reviewer checks
+each declaration against the estimand, as the demeaned profile below shows.
 
 **Against numbered columns** (`cell_1_true`, `cell_1_key`, … on the row):
 
@@ -1083,18 +1085,20 @@ it; the template sets it. What goes is the interim flag for ones or zeros under 
 which the cells now suppress.
 
 **Binned means of a 0/1 outcome, demeaned within cutoff** (a discontinuity's profile
-figure). A bin's plain share is derived after release from the bin's counts of ones
-and zeros (`counts.parquet`). The demeaned profile is the coefficients of bin dummies in
-a regression with cutoff fixed effects, so it is a `coefficients.parquet` model like any
-other: one term per bin. A bin's coefficient is a contrast with the omitted reference
-bin, cutoff by cutoff, so its cells are the ones and zeros of the bin and of the
-reference bin within each cutoff where the bin has persons. A displayed bin with no
-ones beside a reference bin with 3 would otherwise give the 3. Any of those cells with
-1 to 9 suppresses the bin; with many sparse cutoffs most bins go, and the plain share
+figure). A bin's plain share is derived after release from the bin's counts of ones and
+zeros (`counts.parquet`). The demeaned profile is the coefficients of bin dummies in a
+regression with cutoff fixed effects, so it is a `coefficients.parquet` model like any
+other: one term per bin. With the cutoff effects absorbed, a bin's coefficient draws on
+every cutoff-by-bin cell its cutoffs link it to, not only its own and the reference
+bin's: a bridge bin shared by two cutoffs carries a comparison from one to the other,
+and 3 ones in a bridge bin at one cutoff can show in a displayed bin at the other. So
+each bin's term declares as cells the ones and zeros of every cutoff-by-bin cell of the
+model (of its connected cutoffs, where the design splits into parts). Any of them with 1
+to 9 suppresses the term; with many sparse cutoffs most bins go, and the plain share
 from counts is the figure that remains. Scatter plots of individual points are never
 published (maintainer, 2026-12-11). [O] p. 49 calls them generally disclosive, since
-each point is one data subject, and treats the plot as a frequency table, no cell
-under N; the outright rule is the toolkit's.
+each point is one data subject, and treats the plot as a frequency table, no cell under
+N; the outright rule is the toolkit's.
 
 **A zero beside a non-empty group is allowed** (maintainer, 2026-12-11). A group of 40
 with no ones publishes a share of 0: every person in it is without the outcome, which
@@ -1114,29 +1118,39 @@ persons in a well-supported model: up to 1.36 times on the trial's mock data, wh
 suppressed 87 of 3,193 estimates, all wrongly. Residual degrees of freedom are rows
 less parameters, not persons less parameters.
 
-**The rule.** `coefficients.parquet` and `models.parquet` gain two check-only truths:
-`obs_true`, the model's estimation rows, and `params_true`, every estimated parameter,
-absorbed fixed-effect levels included, after collinear columns are dropped. On a row
-where `obs_true` − `params_true` is below the floor, the gate suppresses the row's
-model statistics (`residual_df_too_small`): in `coefficients.parquet` the estimate,
-standard error, supplied inference, `first_stage_f` and `clusters`, in `models.parquet`
-`r_squared`, `wald_chi2` and `clusters`. The counts, `rank`, `restrictions` and
-`control_mean` (on the comparison group, as in version 3) stay. The scope is named, not
-found by resolving supports to one truth as both gates do today: that resolution would
-find nothing once the rows and the persons are different truths.
+**The rule.** `coefficients.parquet` and `models.parquet` gain the model's estimation
+rows as a count, `obs_true` and `obs_key` with a gate-written `n_obs` (below), and a
+check-only `params_true`: every estimated parameter, absorbed fixed-effect levels
+included, after collinear columns are dropped. On a row where the published `n_obs`
+less `params_true` is below the floor, the gate suppresses the row's model statistics
+(`residual_df_too_small`): in `coefficients.parquet` the estimate, standard error,
+supplied inference, `first_stage_f` and `clusters`, in `models.parquet` `r_squared`,
+`wald_chi2` and `clusters`. The counts, `rank`, `restrictions` and `control_mean` (on
+the comparison group, as in version 3) stay. The scope is named, not found by resolving
+supports to one truth as both gates do today: that resolution would find nothing once
+the rows and the persons are different truths.
 
-- **On the truth, not a published count** (maintainer, 2026-12-11). `params_true` is not
-  published and `n_obs` is noisy, so the rule reads the truths. It compares true rows
-  less true parameters with the floor, which is [O]'s rule as written: degrees of
-  freedom of at least N (p. 68), and at least N degrees of freedom and N units for any
-  modelled result (p. 71). The cost is one bit: a suppressed row says the true rows are
-  below the parameters plus 10, a bound that in a balanced panel of known length bounds
-  the persons. It narrows N only where that bound falls inside the noise window of the
-  published `n_persons`, at the edge of what a model can fit. This departs from the
-  2026-12-09 reading that the rule runs on the published N, which assumed the rows were
-  the persons.
-- `obs_true` is at least `n_true`, and `params_true` at least `rank`, each a
-  `truth_invalid` otherwise.
+- **On what the researcher knows** (refining the maintainer's 2026-12-11 answer, which
+  put the rule on the truths). A decision on true rows less true parameters pins the
+  truth: in a cross-section the rows are the persons and the parameters the published
+  rank, so a rank of 90 that passes beside a rank of 91 that is suppressed says the
+  cohort is exactly 100, whatever the noise. So the decision reads only the published
+  `n_obs` and the parameter count, which the researcher knows: the suppression tells a
+  reader nothing that the package and the researcher's own specification do not. It
+  still fixes the panel misfire, since `n_obs` counts rows, not persons. A cross-section
+  writes the persons as its rows, so its `n_obs` is its `n_persons` and the rule is
+  version 3's, now with the absorbed levels counted. Under person fixed effects
+  `params_true` counts the persons; a suppression then bounds them only where the rows
+  barely exceed the persons, a model with almost one row per person.
+- [O]'s rule is degrees of freedom of at least N (p. 68), and at least N degrees of
+  freedom and N units for any modelled result (p. 71). Reading it on a count noisy by
+  ±D lets a model with 5 true degrees of freedom pass; that is the price of a decision
+  that reveals nothing, as for the rest of version 3.
+- `obs_true`, `obs_key` and `params_true` are non-null on every row with a non-null
+  model statistic (`unsupported_statistic` otherwise), so a missing truth cannot skip
+  the rule. `obs_true` is at least `n_true`, and `params_true` at least `rank`, each a
+  `truth_invalid` otherwise. `params_true` is named by `rank` (`"parameters":
+  "params_true"`), so no check-only column is left unnamed.
 - `n_true`, its floor and `rank`'s support on it stay: every statistic still rests on 10
   true persons, and the degrees-of-freedom rule is the second check, against a
   saturated fit.
@@ -1151,40 +1165,38 @@ find nothing once the rows and the persons are different truths.
   model, clustered or not.
 
 **Observation counts are published** (maintainer, 2026-12-11). A regression table
-reports its observations, and panels are often unbalanced or large. The model files
-gain `obs_key` beside `obs_true` and a gate-written `n_obs`, perturbed like any count
-and floored on its truth.
+reports its observations, and panels are often unbalanced or large. `n_obs` is
+perturbed like any count from `obs_true` and `obs_key`, and floored twice: on its own
+truth and on the persons. With `n_true` of 1 to 9 it is suppressed with `n_persons`
+(`count_units_too_small`): 3 persons over 10 years would otherwise publish about 30
+rows beside a suppressed 3, and 30 / 10 gives it back.
 
 - `obs_key` is the sum over the rows of each row's person's record key, modulo 2^26: a
   person on three rows adds their key three times. Same rows, same noise; one row more
   draws unrelated noise, as for persons. A cross-section writes `obs_true` = `n_true`
   and `obs_key` = `n_key`, so `n_obs` equals `n_persons` exactly.
-- **The risk.** The noise is per count, not per person. In a balanced panel of T
-  periods, `n_obs` is T times the persons plus at most 5, so `n_obs` / T gives the
-  persons within 5 / T: exactly for T of 11 or more, and within one for T of 3 or more.
-  That is tighter than the persons' own noise, and two such panels a few persons apart
-  give the size of the dropped group.
-- **The flag** (maintainer, 2026-12-11). The gate tests each row: with T the nearest
-  integer to `obs_true` / `n_true`, when T ≥ 2 and `obs_true` lies within D of T ·
-  `n_true`, it gives the row the review flag `balanced_panel`, as it gives `dominance`
-  ("A dominance flag"). D is the policy p-table's largest noise (`cell_key.d`, 5), so
-  the flag tracks the noise: a panel a few rows short of balanced divides back as
-  closely, within (D + D) / T, and is the same risk. Both gates compute it in integers
-  (the distance is the smaller of `obs_true` mod `n_true` and `n_true` less that), so
-  they agree at the boundary. The reviewer decides; nothing is suppressed. The same test
-  runs on a descriptive row's `units_true` ("Counts of other units").
-- **What it catches, and what not.** With `n_true` of 2D + 1 or fewer (11 under the
-  shipped D), every row count of at least twice the persons lies within D of a
-  multiple, so every such small panel is flagged, as it should be. A panel more than D
-  rows from balanced gets no flag; `n_obs` / T then gives the persons only to within
-  more than (D + D) / T, and the reviewer still reads a panel's design, not only its
-  flags.
+- **The risk.** The noise is per count, not per person. In a panel of T periods with m
+  rows missing, `n_obs` is T times the persons, less m, plus at most D, so `n_obs` / T
+  gives the persons within (m + D) / T. When that is under one half, every draw rounds
+  back to the exact persons: a 30-year panel missing 8 rows does. Two such panels a few
+  persons apart give the size of the dropped group.
+- **The flag** (maintainer, 2026-12-11). The gate flags a published `n_obs` with the
+  review flag `balanced_panel` when some integer T ≥ 2 has |`obs_true` − T ·
+  `n_true`| + D < T / 2: then every `n_obs` the noise can draw, divided by T, rounds to
+  the true persons, with no tie. D is the policy p-table's largest noise (`cell_key.d`,
+  5). Both gates test it in integers, 2 · (|`obs_true` − T · `n_true`| + D) < T,
+  over the few T that can meet it, those with T · (2 · `n_true` − 1) < 2 ·
+  `obs_true` < T · (2 · `n_true` + 1); none when `n_true` is 0. It is a flag, as
+  `dominance` is ("A dominance flag"): the reviewer decides; nothing is suppressed. The
+  same test runs on a descriptive row's published `n_units` against its `units_true`
+  ("Counts of other units"). A suppressed count gets no flag.
+- **What it does not catch.** The test is exact recovery. A short or ragged panel can
+  still narrow the persons below their own noise without pinning them: 10 periods give
+  the persons within one, 3 periods within two. Those rows are not flagged, and the
+  reviewer reads a panel's design, not only its flags.
 
-The degrees-of-freedom rule still runs on the truths, not on `n_obs` (maintainer,
-2026-12-11): the published `rank` excludes absorbed levels (below), so `n_obs` less
-`rank` is the degrees of freedom only for a model that absorbs nothing, and that is
-what the reader's derivation uses it for.
-
+The reader's derivation uses `n_obs` less `rank` as the degrees of freedom only for a
+model that absorbs nothing: the published `rank` excludes absorbed levels (below).
 
 **`rank` excludes absorbed levels.** With person fixed effects, a rank that counts them
 is the persons plus a few, exact: two published ranks of 112 and 113 over a known year
@@ -1243,11 +1255,12 @@ on a row about persons only. `unit` is free text, as the other keys are (the ope
 channel the backstop and the reviewer cover); a closed list would be project-specific.
 
 - **Both floors.** `n_true`, `n_key` and `n_persons` stay: the persons behind the row,
-  floored as today. `n_units` is floored on `units_true`, and every statistic on a row
-  with a unit rests on both. Twenty person-years from two persons, or ten schools
-  holding six pupils, describe fewer than 10 persons, and the person floor suppresses
-  them. Where the register's units are not persons (a firm register), `n_true` counts
-  the protected units, firms, and `unit` is null.
+  floored as today. `n_units` is floored on `units_true` and on `n_true`, and every
+  statistic on a row with a unit rests on both: with 2 persons, a published count of 20
+  person-years would give them back. Twenty person-years from two persons, or ten
+  schools holding six pupils, describe fewer than 10 persons, and the person floor
+  suppresses them. Where the register's units are not persons (a firm register),
+  `n_true` counts the protected units, firms, and `unit` is null.
 - **Noise.** The pipeline writes the unit's true count and a cell key from that unit's
   record keys. The key store holds keys by unit and id, so a school's key is the same in
   every table, and the epochs are per store as today. Same p-table, same floor of 10.
@@ -1313,10 +1326,11 @@ largest together, s12. So:
   shares needs a policy with `dominance` (`policy_schema_mismatch`). The corpus pins a
   share at exactly 0.5.
 - The gate flags only rows whose statistic it publishes; a suppressed figure needs no
-  check. The flag joins the pipeline's: the review's `flags` lists a row once per
-  source (`"source": "pipeline"` or `"gate"`), at most twice, pipeline first, and the
-  rendered review's row `flag` becomes `flags`, a list. Both review formats get a new
-  version.
+  check. A row's flags are a list of distinct codes: the pipeline's `review_flag`
+  first, then the gate's in a fixed order (`dominance`, `balanced_panel`), so a mean
+  over person-years can carry both. The review's entry is `{ "row": 3, "codes":
+  ["nested_sample", "balanced_panel"] }`, and the rendered review's row `flag` becomes
+  `flags`, the same list. Both review formats get a new version.
 - **Weights.** A weighted mean is dominated by weight as well as by value: twenty
   contributors pass the floor when one carries nearly all the weight. The shares are of
   the weighted contributions (weight times value), and a weighted coefficient or a
@@ -1337,16 +1351,17 @@ trusted:
 
 - **Runner.** The runner, not the job, passes `check --source <commit>`: the full git
   commit it checked out and the human approved to start. The job cannot change it.
-- **MONA.** There is no trusted caller on MONA: the pipeline calls the gate, and a value
-  the pipeline passes, even one of hex shape, is a channel of 160 bits from the
-  microdata into the exported receipt, past the backstop. So the gate computes the id
-  itself: `export_gate(..., source = <folder>)` names the uploaded code folder, and the
-  gate writes the SHA-256 of its files (sorted relative paths and bytes). The receipt
-  already holds hashes of files the pipeline writes, so a hash of the code adds no
-  channel. The researcher matches it to a commit by hashing that commit's folder the
-  same way (`reg-export-gate source-hash`).
+- **MONA** (COS ruling on the maintainer's answer, 2026-12-11). There is no trusted
+  caller on MONA: a value the pipeline passes, even one of hex shape, is a channel of
+  256 bits from the microdata into the exported receipt, past the backstop. So `run.R`,
+  which is pinned toolkit code, computes the id before it runs any project code: it
+  calls the gate's `source_hash()` on the uploaded code (`run.R` and `src/`), the
+  SHA-256 of its files by sorted relative path and bytes, and passes the result to
+  `export_gate(..., source = )`. Taken before the job starts, it cannot depend on the
+  data. The researcher matches it to a commit by hashing that commit's folder the same
+  way (`reg-export-gate source-hash`).
 - `source` is `{"commit": "<hex>"}` or `{"tree": "<hex>"}`. A runner `--source` that is
-  not a full commit id, or a MONA folder that cannot be read, is `setup`
+  not a full commit id, or a MONA source that is not 64 lowercase hex digits, is `setup`
   (`source_invalid`), checked after the schema and policy load and before the prior
   export is cleared; in the binary a missing `--source` is a usage error like any
   missing required argument. `reg-run local` passes `HEAD` (a local receipt is never
@@ -1388,28 +1403,31 @@ What changes:
 - **Both gates, together** (Rust reference and `export_gate.R`, to 0.10.0, since every
   MONA project needs the change): the cells join and its structure rules,
   `cell_too_small`, `required`, the degrees-of-freedom rule on `obs_true` and
-  `params_true` with its named scope, the cluster bound on `obs_true`, statistics on two
-  truths (persons and units), check-only doubles, the dominance and `balanced_panel`
-  flags, `source` (the runner's commit, MONA's tree hash, `source-hash`) and the
-  receipt, the baseline's format version, the review's flags.
-  `crates/reg-export-gate/DESIGN.md` gets the join, the source and the review change.
+  `params_true` with its named scope on the published `n_obs`, the person floor on
+  `n_obs` and `n_units`, the cluster bound on `obs_true`, statistics on two truths
+  (persons and units), check-only doubles, the dominance and `balanced_panel` flags as a
+  list of codes per row, `source` (the runner's commit, MONA's tree hash, `source-hash`
+  and R's `source_hash()`) and the receipt, the baseline's format version, the review's
+  flags. `crates/reg-export-gate/DESIGN.md` gets the join, the source and the review
+  change.
 - **Corpus** (one case per behavior, at its hardest case): a group level whose own
   below-cutoff cell is 3 (passes in 0.9.0, suppressed now); a difference row with one
   small cell of four; ones and zeros as cells with a rare outcome; a support row with a
   null truth, an orphan support row and a row without cells (refusals); a panel at the
   boundary, true rows less parameters 9 (suppressed) beside 10 (passes), with persons
-  fewer than parameters; a cluster count above the persons and below the rows (valid);
-  a statistic over 10 units on fewer than 10 persons (suppressed); a share at exactly
-  0.5 (flagged); a panel of exactly 3 rows per person (flagged), D rows short of it
-  (flagged) and D + 1 short (not); the source in the receipt and `source_invalid`. Cases
-  that pin `group_cell_too_small`, `n_group` and `control_with` go with the code.
+  fewer than parameters; a cluster count above the persons and below the rows (valid); a
+  statistic over 10 units on fewer than 10 persons (suppressed); a share at exactly 0.5
+  (flagged); `balanced_panel` at its boundary in a 30-period panel, 9 rows from balanced
+  (2 · (9 + 5) = 28 < 30, flagged) beside 10 (30, not); 3 persons over 10 years
+  (`n_obs` suppressed with `n_persons`); the source in the receipt and `source_invalid`.
+  Cases that pin `group_cell_too_small`, `n_group` and `control_with` go with the code.
 - **Template** (`project-setup`): `cell_key.R` keeps keys by unit and id (a new
   version); `disclosure.R`: `term_counts()` takes a named list of cells per term and
   returns the terms and their support rows from one declaration, splits each cell by a
   0/1 `outcome`, writes `obs_true`, `obs_key` and `params_true`, and sets
   `discrete_outcome` on a 0/1 term under a few hundred persons; `cell_counts()` takes
   the unit; a helper for the two dominance shares; `staging.R` writes `support.parquet`;
-  `run.R` names the code folder as the source.
+  `run.R` hashes the code before the pipeline runs and passes it as the source.
 - **Skills**: the research skill's "Regression terms" (cells per term, the
   discontinuity cases above, what a cell counts under absorbed fixed effects and
   weights), "A binary outcome", the demeaned profile's cells, and its derivation
