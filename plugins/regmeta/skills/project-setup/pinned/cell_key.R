@@ -332,8 +332,11 @@ ck_key_sum <- function(data, by, id, keys) {
 #' `group`): for a 0/1 column (a factor level, an interaction of dummies), the
 #' persons with a 1; for the intercept, the column named "(Intercept)", the persons
 #' with a 0 in every other 0/1 column (the reference level of every categorical
-#' regressor); for a continuous term, the whole sample; for an interaction of
-#' dummies with continuous terms (`treat:z` in `y ~ treat * z`), the persons where
+#' regressor); for a continuous term, the whole sample, unless it also enters an
+#' interaction with dummies: then its coefficient is the slope of the reference
+#' group alone (`z` in `y ~ treat * z` is the slope where `treat` is 0), and its
+#' group is the persons with a 0 in every dummy it interacts with; for an
+#' interaction of dummies with continuous terms (`treat:z`), the persons where
 #' every dummy part is 1, since the term's estimate rests on them alone. A person
 #' with several rows is in a group when any of their rows is.
 #'
@@ -445,7 +448,18 @@ ck_term_sums <- function(
     parts <- strsplit(term, ":", fixed = TRUE)[[1]]
     if (length(parts) == 1L) {
       if (from_model || term %in% continuous) {
-        return(everyone)
+        # The reference group's slope: a 0 in every dummy the term interacts with.
+        rows <- everyone
+        interactions <- strsplit(terms[grepl(":", terms, fixed = TRUE)], ":", fixed = TRUE)
+        for (other in interactions) {
+          if (!term %in% other) next
+          for (at in match(other, terms)) {
+            if (!is.na(at) && binary[[at]] && !intercept[[at]]) {
+              rows <- rows & x[, at] == 0
+            }
+          }
+        }
+        return(rows)
       }
       unresolved(term, "not 0/1, and not named in `continuous`")
     }

@@ -22,7 +22,7 @@ update and is a deliberate re-pin ("What changed"), never picked up silently.
 | `export_gate.R` (0.9.0)        | `e395be3dc691a55b73cb1743c0eced90fca988d3ed3b5f20e4573f2924acc044` |
 | `aggregates.schema.json` (3)   | `4405395e6ce4d18f9f1eef56f5e63ca488c20aa4601b717388e047ce3d20f655` |
 | `aggregates-min10.policy.json` (3) | `9cb746d8f6f5ed2b8af3de98f2e9c99e4ecd06efa07a216bf477e39c230ebd7f` |
-| `cell_key.R` (0.6.0)           | `06d61439a6c891a7fdbe214dddf0962365130b63ad3d9661973811b7e33da911` |
+| `cell_key.R` (0.6.0)           | `3659bf5cba771fbdce328167e718452c4ea4610749813bf877bac89f356acaf0` |
 
 A schema or policy that uses a field a gate predates is refused as `setup`
 (`schema_invalid`, `policy_invalid`), so on MONA use only pairs the R version accepts:
@@ -395,8 +395,8 @@ and `template/`, never by hand.
   statistics itself may drop that, since `release_tables()` does it.
 - **On MONA,** `run.R` now keeps a mock run's keys, staging, archive and output apart
   (`.regmeta/mock-run/`, `output/mock/`) and stops when both input folders exist or
-  neither does: delete `.regmeta/mock-data/` from the MONA folder if it was copied
-  there.
+  neither does: add `.regmeta/mock-run/` to `.gitignore` (the template's has it), and
+  delete `.regmeta/mock-data/` from the MONA folder if it was copied there.
 - **The first review:** nothing new from this change: the same keys give the same
   published counts. A statistic that was NaN (and refused the run) is now a null.
 
