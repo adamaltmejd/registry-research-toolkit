@@ -919,8 +919,8 @@ above describe what is built.
 ### Support cells
 
 **What fails today.** A coefficient row declares one group (`k_true`), and the gate
-checks k and n − k against the floor. That fits a pooled comparison, where n − k is the
-other side. It does not fit a fully interacted model fitted once on all groups, the
+checks k and n − k against the floor. That fits a pooled comparison, where n − k is
+the other side. It does not fit a fully interacted model fitted once on all groups, the
 standard way to estimate a discontinuity by background group with one covariance:
 
 - A *level* row (the jump for one group) rests on two cells: that group's persons above
@@ -943,8 +943,8 @@ no one. The gate learns nothing about what a cell is: the pipeline declares the 
 the reviewer sees the declaration in the diff.
 
 **Today's rule is the two-cell case.** A version 3 term with group k declares two cells,
-the group (k) and the rest of the sample (n − k). Their truths are the same persons, so
-the two rules suppress the same rows. A continuous term declares one cell, the whole
+the group (k) and the rest of the sample (n − k). Their truths are the same persons,
+so the two rules suppress the same rows. A continuous term declares one cell, the whole
 sample, as its `k_true` is the whole sample today.
 
 **The discontinuity cases.** With `above` and `below` the persons within the bandwidth
@@ -1125,16 +1125,16 @@ standard error, supplied inference, `first_stage_f` and `clusters`, in `models.p
 found by resolving supports to one truth as both gates do today: that resolution would
 find nothing once the rows and the persons are different truths.
 
-- **On the truth, not a published count.** Neither truth is published (below), so the
-  rule cannot read a published figure as version 3 does. It compares true rows less
-  true parameters with the floor, which is [O]'s rule as written: degrees of freedom of
-  at least N (p. 68), and at least N degrees of freedom and N units for any modelled
-  result (p. 71). The cost is one bit: a suppressed row says the true rows are below
-  the parameters plus 10, a bound that in a balanced panel of known length bounds the
-  persons. It narrows N only where that bound falls inside the noise window of the
+- **On the truth, not a published count** (maintainer, 2026-12-11). `params_true` is not
+  published and `n_obs` is noisy, so the rule reads the truths. It compares true rows
+  less true parameters with the floor, which is [O]'s rule as written: degrees of
+  freedom of at least N (p. 68), and at least N degrees of freedom and N units for any
+  modelled result (p. 71). The cost is one bit: a suppressed row says the true rows are
+  below the parameters plus 10, a bound that in a balanced panel of known length bounds
+  the persons. It narrows N only where that bound falls inside the noise window of the
   published `n_persons`, at the edge of what a model can fit. This departs from the
-  2026-12-09 reading that the rule runs on the published N; that reading assumed the
-  rows were the persons.
+  2026-12-09 reading that the rule runs on the published N, which assumed the rows were
+  the persons.
 - `obs_true` is at least `n_true`, and `params_true` at least `rank`, each a
   `truth_invalid` otherwise.
 - `n_true`, its floor and `rank`'s support on it stay: every statistic still rests on 10
@@ -1150,15 +1150,33 @@ find nothing once the rows and the persons are different truths.
 - Clusters keep their own rule. The degrees-of-freedom rule runs on rows for every
   model, clustered or not.
 
-**No published observation count.** #2794 asked for one, noised like a person count. It
-cannot be: in a balanced panel of T periods, `n_obs` is T times the persons plus at
-most 5, so for T of 11 or more, `n_obs` / T rounds to the exact persons on every draw,
-and two such panels give the size of a dropped cohort of 1 to 9. The cell key's noise
-is per count, not per person, so a count of units that repeat persons a known number
-of times divides it away. So `obs_true` stays check-only. The reader derives degrees of
-freedom only for a model on one row per person that absorbs nothing, where the
-published N less `rank` is them; the derivation helper takes those models by name from
-the research code, and a panel uses the normal or the clustered reference.
+**Observation counts are published** (maintainer, 2026-12-11). A regression table
+reports its observations, and panels are often unbalanced or large. The model files
+gain `obs_key` beside `obs_true` and a gate-written `n_obs`, perturbed like any count
+and floored on its truth.
+
+- `obs_key` is the sum over the rows of each row's person's record key, modulo 2^26: a
+  person on three rows adds their key three times. Same rows, same noise; one row more
+  draws unrelated noise, as for persons. A cross-section writes `obs_true` = `n_true`
+  and `obs_key` = `n_key`, so `n_obs` equals `n_persons` exactly.
+- **The risk.** The noise is per count, not per person. In a balanced panel of T
+  periods, `n_obs` is T times the persons plus at most 5, so `n_obs` / T gives the
+  persons within 5 / T: exactly for T of 11 or more, and within one for T of 3 or more.
+  That is tighter than the persons' own noise, and two such panels a few persons apart
+  give the size of the dropped group.
+- **The flag.** The gate tests each row: when `obs_true` is an exact multiple T ·
+  `n_true` with T ≥ 2, it gives the row the review flag `balanced_panel`, as it gives
+  `dominance` ("A dominance flag"). The reviewer decides; nothing is suppressed. The
+  same test runs on a descriptive row's `units_true` ("Counts of other units").
+- **What is left.** The test is exact. A nearly balanced panel (one person missing one
+  year) is no exact multiple and gets no flag, though `n_obs` / T still gives the
+  persons within (5 + 1) / T. The reviewer reads a panel's design, not only its flags.
+
+The degrees-of-freedom rule still runs on the truths, not on `n_obs` (maintainer,
+2026-12-11): the published `rank` excludes absorbed levels (below), so `n_obs` less
+`rank` is the degrees of freedom only for a model that absorbs nothing, and that is
+what the reader's derivation uses it for.
+
 
 **`rank` excludes absorbed levels.** With person fixed effects, a rank that counts them
 is the persons plus a few, exact: two published ranks of 112 and 113 over a known year
@@ -1225,10 +1243,11 @@ channel the backstop and the reviewer cover); a closed list would be project-spe
 - **Noise.** The pipeline writes the unit's true count and a cell key from that unit's
   record keys. The key store holds keys by unit and id, so a school's key is the same in
   every table, and the epochs are per store as today. Same p-table, same floor of 10.
-- **Not a unit that repeats persons.** Observations, person-years and other rows of a
-  person are never a `unit`: their count divides back to the persons, as `n_obs` would
-  (above). A mean over person-years is a statistic on the persons. The gate cannot tell
-  what a unit is; the template and the reviewer hold the rule.
+- **Units that repeat persons.** A count of person-years is a `unit` like any other,
+  with its key summed over rows as for `obs_key`. Its statistics rest on the persons
+  too, so a mean over twenty person-years of two persons is suppressed. Its count
+  divides back to the persons as `n_obs` does, and the gate flags `balanced_panel` on
+  the same test (above).
 - **Why.** The unit of observation decides what disclosure means ([O] p. 21, "Unit of
   observation": individuals, businesses, households), and statistics about one kind of
   unit can disclose another: SCB's example is grade statistics by school revealing a
@@ -1264,27 +1283,27 @@ largest together, s12. So:
 - A magnitude statistic in `statistics.parquet` may carry two check-only `double`
   columns, `top_1_share` and `top_2_share`: the largest protected unit's share of the
   statistic's total, and the two largest units' combined share, each unit's rows summed
-  first (a person's years are one contribution). The statistic names them
-  (`"dominance": ["top_1_share", "top_2_share"]`). Check-only columns become `integer` or
-  `double`; a truth or key stays `integer`.
+  first (a person's years are one contribution). The statistic names them (`"dominance":
+  ["top_1_share", "top_2_share"]`). Check-only columns become `integer` or `double`; a
+  truth or key stays `integer`.
 - The combined share is supplied, not summed by the gate, so no comparison depends on
   the gate's floating-point addition: 0.55 + 0.15 is above 0.7 in doubles, 0.5 + 0.2
   is not. The template computes both shares from the sums, clamps them to [0, 1], and
   writes 0 for both on a zero total.
-- Structure: both null or both set, 0 ≤ s1 ≤ s12 ≤ 1, else `design_invalid`; a NaN is
-  `nan_value`, as in any `double` column. Null means the row is not a magnitude of a
+- Structure: both null or both set, 0 ≤ s1 ≤ s12 ≤ 1, else `design_invalid`; a NaN
+  is `nan_value`, as in any `double` column. Null means the row is not a magnitude of a
   non-negative variable, which is the pipeline's declaration: the gate cannot tell a
   magnitude from a mean of a score, as it cannot check a key sum, and the reviewer sees
   the template's step.
 - The policy's `dominance` holds the (n, k) pairs, `[[1, 0.5], [2, 0.7]]`: [S]'s pair
   for a market with a dominant firm (section 5.3, p. 45; maintainer, 2026-12-11). The
-  gate flags a row where s1 ≥ 0.5 or s12 ≥ 0.7: [S]'s definition is inclusive ("minst
-  k %", p. 44), the worked example on p. 45 says "more than", and a boundary case goes
-  to the reviewer at no cost to a figure. `n` is 1 or 2 and `k` in (0, 1]
+  gate flags a row where s1 ≥ 0.5 or s12 ≥ 0.7: [S]'s definition is inclusive
+  ("minst k %", p. 44), the worked example on p. 45 says "more than", and a boundary
+  case goes to the reviewer at no cost to a figure. `n` is 1 or 2 and `k` in (0, 1]
   (`policy_invalid` otherwise: two shares cannot evaluate a top-three rule); a policy
   with `dominance` must list `dominance` among its `review_flags`, and a schema naming
-  shares needs a policy with `dominance` (`policy_schema_mismatch`). The corpus pins
-  a share at exactly 0.5.
+  shares needs a policy with `dominance` (`policy_schema_mismatch`). The corpus pins a
+  share at exactly 0.5.
 - The gate flags only rows whose statistic it publishes; a suppressed figure needs no
   check. The flag joins the pipeline's: the review's `flags` lists a row once per
   source (`"source": "pipeline"` or `"gate"`), at most twice, pipeline first, and the
@@ -1334,10 +1353,11 @@ trusted:
 
 A strict subset table beside its superset, 1 to 9 persons apart, is protected only by
 the count noise ("N stays perturbed everywhere"). Every count added here (cells, other
-units) is perturbed from its own keys, so none reopens it; an observation count would
-have, and is not published. Publishing an exact N beside a mean, or narrowing the
-noise, would too. A suppression beside a published count of a known superset one person
-larger pins both truths (9 and 10); that is one of the two edges version 3 names, and a
+units) is perturbed from its own keys, so none reopens it, except that a count of
+rows from a balanced panel divides back to its persons (flagged `balanced_panel`,
+above). Publishing an exact N beside a mean, or narrowing the noise, would. A
+suppression beside a published count of a known superset one person larger pins both
+truths (9 and 10); that is one of the two edges version 3 names, and a
 rule across releases stays out of scope (maintainer, 2026-12-03; "Review").
 
 ### Building it
@@ -1351,19 +1371,20 @@ and its render to their next versions.
 What changes:
 
 - **Schema and policy** (`schemas/`): `support.parquet`; `cells` on the coefficient and
-  model files and their statistics (`control_mean` included), `group` gone; `obs_true`
-  and `params_true`; `first_stage_f` on its own term rows; `k_true`, `k_key`,
-  `n_group` and the `control_with*`/`control_without*` columns gone; `unit`,
+  model files and their statistics (`control_mean` included), `group` gone; `obs_true`,
+  `obs_key`, `n_obs` and `params_true`; `first_stage_f` on its own term rows; `k_true`,
+  `k_key`, `n_group` and the `control_with*`/`control_without*` columns gone; `unit`,
   `units_true`, `units_key` and `n_units` in the three descriptive files; the dominance
-  shares; `required` on `term` and `cell`. The policy gains `dominance`.
+  shares; `required` on `term` and `cell`. The policy gains `dominance`, and its
+  `review_flags` gain `balanced_panel`.
 - **Both gates, together** (Rust reference and `export_gate.R`, to 0.10.0, since every
   MONA project needs the change): the cells join and its structure rules,
   `cell_too_small`, `required`, the degrees-of-freedom rule on `obs_true` and
   `params_true` with its named scope, the cluster bound on `obs_true`, statistics on two
-  truths (persons and units), check-only doubles and the dominance flag, `source` (the
-  runner's commit, MONA's tree hash, `source-hash`) and the receipt, the baseline's
-  format version, the review's flags. `crates/reg-export-gate/DESIGN.md` gets the join,
-  the source and the review change.
+  truths (persons and units), check-only doubles, the dominance and `balanced_panel`
+  flags, `source` (the runner's commit, MONA's tree hash, `source-hash`) and the
+  receipt, the baseline's format version, the review's flags.
+  `crates/reg-export-gate/DESIGN.md` gets the join, the source and the review change.
 - **Corpus** (one case per behavior, at its hardest case): a group level whose own
   below-cutoff cell is 3 (passes in 0.9.0, suppressed now); a difference row with one
   small cell of four; ones and zeros as cells with a rare outcome; a support row with a
@@ -1371,19 +1392,21 @@ What changes:
   boundary, true rows less parameters 9 (suppressed) beside 10 (passes), with persons
   fewer than parameters; a cluster count above the persons and below the rows (valid);
   a statistic over 10 units on fewer than 10 persons (suppressed); a share at exactly
-  0.5 (flagged); the source in the receipt and `source_invalid`. Cases that pin
+  0.5 (flagged); a panel of exactly 3 rows per person (flagged) beside one row short
+  (not); the source in the receipt and `source_invalid`. Cases that pin
   `group_cell_too_small`, `n_group` and `control_with` go with the code.
 - **Template** (`project-setup`): `cell_key.R` keeps keys by unit and id (a new
   version); `disclosure.R`: `term_counts()` takes a named list of cells per term and
   returns the terms and their support rows from one declaration, splits each cell by a
-  0/1 `outcome`, writes `obs_true` and `params_true`, and sets `discrete_outcome` on a
-  0/1 term under a few hundred persons; `cell_counts()` takes the unit; a helper for the
-  two dominance shares; `staging.R` writes `support.parquet`; `run.R` names the code
-  folder as the source.
+  0/1 `outcome`, writes `obs_true`, `obs_key` and `params_true`, and sets
+  `discrete_outcome` on a 0/1 term under a few hundred persons; `cell_counts()` takes
+  the unit; a helper for the two dominance shares; `staging.R` writes `support.parquet`;
+  `run.R` names the code folder as the source.
 - **Skills**: the research skill's "Regression terms" (cells per term, the
   discontinuity cases above, what a cell counts under absorbed fixed effects and
-  weights), "A binary outcome", the demeaned profile's cells, and its derivation helper (degrees of freedom
-  only for a cross-section, the clustered test's F); its export-gate reference (pins,
+  weights), "A binary outcome", the demeaned profile's cells, and its derivation
+  helper (degrees of freedom from `n_obs` only for a model that absorbs nothing, the
+  clustered test's F); its export-gate reference (pins,
   the disclosure stage, the model files, `rank` without absorbed levels, multiway
   clusters, units that repeat persons); project-setup's pinned files and hashes; a
   plugin version bump.
