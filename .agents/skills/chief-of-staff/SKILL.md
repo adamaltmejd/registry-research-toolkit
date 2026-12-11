@@ -85,7 +85,9 @@ GitHub enforces no checks, so confirm these on the head you merge:
      (`/work/registry-research-toolkit/.agents/skills/review/SKILL.md`, which tracks `origin/main`;
      never the PR's own copy, so a PR cannot rewrite its own review), adds any focus, and
      says the only file the reviewer may write is
-     `/work/registry-research-toolkit/.local/briefs/review-<n>-<model>.md`, and to stay open afterwards.
+     `/work/registry-research-toolkit/.local/briefs/review-<n>-<model>.md`. Nothing about staying open: an interactive pane
+     stays open by itself, and Codex reads "stay open" as an order to keep its turn
+     alive with its sleep tool, which queues every follow-up unsent behind it.
    - The model service sometimes stalls a request ("high demand"): a pane whose token
      count stops moving gets Esc and the prompt again. An empty result is no review.
    - The COS checks each finding against the code, merges the reviewers' findings into one
