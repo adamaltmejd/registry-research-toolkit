@@ -1055,11 +1055,15 @@ each declaration against the estimand, as the demeaned profile below shows.
 
 The join is the cost, and it is a one-time cost in two implementations; the fixed
 most, the unnamed cells and the width are costs every project pays. The size is bounded
-by the existing caps, 100,000 rows and 8 MiB uncompressed: the trial project's 3,193
-estimates at 2 to 8 cells come to at most about 25,000 support rows, which fit the byte
-cap only at about 300 bytes a row, so short key strings matter (`simplify:` one file
-under the usual caps; check both caps against a real staging shape when building, and
-split the file by `table` if a project reaches them).
+by the existing caps, 100,000 rows and 8 MiB a staged file (and 64 MiB decoded): the
+trial project's 3,193 estimates at 2 to 8 cells come to at most about 25,000 support
+rows. Measured at the build (R arrow, 3,193 estimates times 8 cells, 25,544 rows, all
+six key dimensions filled with names of 5 to 31 characters): 0.40 MB as R's
+`write_parquet` writes it by default (Snappy, dictionary), 3.95 MB uncompressed without
+dictionary (155 bytes a row), and 4.0 MB decoded in Arrow. So the trial shape fits the
+byte cap with room even unencoded, and the row cap is the bound that binds first for a
+program writing defaults (`simplify:` one file under the usual caps; split the file by
+`table` if a project reaches them).
 
 **Publish each cell's count** (maintainer, 2026-12-11). A table of discontinuity
 estimates shows N on each side, and a reader needs it to judge the estimate. The

@@ -495,9 +495,9 @@ app in `reg_webapp/frontend` built at release and embedded, after it).
 - **Review flags.** A rendered row may carry `flags`, a list of closed codes: the
   pipeline's (`small_group`, `nested_sample`, `sensitive_outcome`, `few_clusters`,
   `discrete_outcome`, `dominance`), then the gate's own (`dominance`, `balanced_panel`;
-  gate 0.10.0). The page shows a warning pill per code on a flagged row, a stronger one when a flagged
-  row is `changed` or `new` against the baseline, and a "flagged only" filter. A removed
-  row has no flag: flags are the current export's.
+  gate 0.10.0). The page shows a warning pill per code on a flagged row, a stronger one
+  when a flagged row is `changed` or `new` against the baseline, and a "flagged only"
+  filter. A removed row has no flag: flags are the current export's.
 - **It never shows** staging, true figures or cell keys. Those, and the raw logs, are
   read on the server: `reg-run log <run>` over ssh.
 - **The renderer is the gate's.** The review JSON holds row numbers, not values, and the

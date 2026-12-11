@@ -17,12 +17,12 @@ const MINIMAL: &str = concat!(
     "/../../reg_export_gate/tests/cases/pass-minimal"
 );
 
-/// A fresh case root holding the minimal candidate in `staging`.
 /// Any valid source: these tests are about paths.
 fn source() -> Source {
     Source::Commit("0".repeat(40))
 }
 
+/// A fresh case root holding the minimal candidate in `staging`.
 fn minimal(name: &str) -> (PathBuf, PathBuf, PathBuf, PathBuf) {
     let root = Path::new(env!("CARGO_TARGET_TMPDIR"))
         .join("paths")

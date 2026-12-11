@@ -11,9 +11,9 @@
 //! - `design_invalid`: a string outside its dimension's `values`, a null in a
 //!   `required` dimension, dominance shares out of order, and the model
 //!   columns' rules, by name ([`model`](crate::model)).
+//! - `review_flag_invalid`: a flag outside the policy's codes.
 //!
 //! The support-cell join's rules are [`cells`](crate::cells)'.
-//! - `review_flag_invalid`: a flag outside the policy's codes.
 //!
 //! Integer rules compare in `i128`, so no sum or difference of two `int64`
 //! values wraps.

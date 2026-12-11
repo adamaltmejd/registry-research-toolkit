@@ -124,7 +124,8 @@ control"):
   (as the review's typed cells, so `int32` and `int64` keys match), each support row is
   matched through a hash map that summarizes each key (whether a cell has a truth, the
   smallest positive and the largest), so memory stays linear in the rows however many
-  cells share a key; each row keeps its key's summary for the disclosure step. A support row's dimension that the naming file lacks must be null. The join's
+  cells share a key; each row keeps its key's summary for the disclosure step. A
+  support row's dimension that the naming file lacks must be null. The join's
   findings (a duplicate or orphan cell, a null cell truth, a cell above `within`) are
   located on the support file; an orphan is told only once every file naming the
   support file decoded, so a decoding refusal elsewhere adds no second finding.
@@ -136,8 +137,9 @@ control"):
   suppression) less `params_true`, at the floor plus D, over a named list of model
   statistics; the cluster rule reads the count written on the statistic's resolved
   truth and the p-table's D, and suppresses the row's supplied inference with a
-  suppressed cluster count. Neither reads a truth the reader cannot see. Each suppression is a (file, column, rule, row) record, sorted by
-  column in schema order, then rule, for the receipt.
+  suppressed cluster count. Neither reads a truth the reader cannot see. Each
+  suppression is a (file, column, rule, row) record, sorted by column in schema order,
+  then rule, for the receipt.
 - **Rounding** writes the double nearest the `%.*e` rendering (`format!` and `parse`,
   both correctly rounded).
 - **The backstop** runs on what is published, after the control.

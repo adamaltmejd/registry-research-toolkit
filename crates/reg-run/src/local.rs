@@ -199,7 +199,6 @@ fn steps(f: &Files<'_>, job: &Job, cancel: &Arc<AtomicBool>) -> io::Result<Statu
     )?))
 }
 
-/// The root of the git repository around the working directory.
 /// The commit `HEAD` names: a mock run's source in its receipt. The copy the
 /// job runs on may hold uncommitted files, so it names the commit the work
 /// stands on, not exactly the files (a local receipt is never released).
@@ -218,6 +217,7 @@ fn head(root: &Path) -> Result<String, String> {
     }
 }
 
+/// The root of the git repository around the working directory.
 pub(crate) fn toplevel() -> Result<PathBuf, String> {
     let out = Command::new("git")
         .args(["rev-parse", "--show-toplevel"])
