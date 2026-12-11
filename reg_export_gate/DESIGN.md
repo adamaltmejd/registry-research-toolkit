@@ -1011,9 +1011,9 @@ by the existing cap of 100,000 rows: the trial project's 3,193 estimates at 2 to
 cells come to at most about 25,000 support rows (`simplify:` one file under the usual
 caps; raise the support file's row cap if a project reaches it).
 
-**Publish each cell's count** (maintainer's leaning; recommended). A table of
-discontinuity estimates shows N on each side, and a reader needs it to judge the
-estimate. Trade-off:
+**Publish each cell's count** (maintainer, 2026-12-11). A table of discontinuity
+estimates shows N on each side, and a reader needs it to judge the estimate. The
+trade-off, as weighed:
 
 - *For.* The counts are what a reader reports. Each is perturbed from its own persons,
   so it is as safe as any count in `counts.parquet`, and a cell published twice (the
@@ -1025,9 +1025,9 @@ estimate. Trade-off:
   feed the averaging that is the cell key method's known weakness ("Two known limits").
   A small group's cells are floored like any count, and the reviewer watches the
   overlaps.
-- *The other choice.* Cells check-only: the schema drops the support file's
-  `n_persons` and the gate only floors the truths. The pipeline still writes the keys,
-  so the choice is the schema's and can change without new code.
+- *Not chosen.* Cells check-only: the schema would drop the support file's
+  `n_persons` and the gate only floor the truths. The pipeline writes the keys either
+  way, so a project schema can still make that choice without new code.
 
 `n_group` goes: it is the group cell's count, now in the support file.
 
@@ -1065,13 +1065,13 @@ of either is suppressed. Scatter plots of individual points are never published 
 "Scatter plots", p. 49: each point is one data subject; its rule of thumb treats the
 plot as a frequency table, no cell under N).
 
-**Open: a zero beside a non-empty group.** A group of 40 with no ones publishes a share
-of 0: every person in it is without the outcome, which [O] calls attribution ("if a
-group of data subjects share one characteristic", p. 23). The count rule already allows
-it (a true 0 publishes 0, so a `counts.parquet` pair of 40 and 0 says the same), and
-the cell rule above follows the count rule. Making a 0 cell suppress would need the
-same change for counts, and a `counts.parquet` table of a rare outcome would lose its
-empty cells. Left as it is unless the maintainer rules otherwise.
+**A zero beside a non-empty group is allowed** (maintainer, 2026-12-11). A group of 40
+with no ones publishes a share of 0: every person in it is without the outcome, which
+[O] calls attribution ("if a group of data subjects share one characteristic", p. 23).
+The count rule already allows it (a true 0 publishes 0, so a `counts.parquet` pair of 40
+and 0 says the same), and the cell rule follows the count rule: a true 0 is not under
+the floor. Making a 0 cell suppress would need the same change for counts, and a
+`counts.parquet` table of a rare outcome would lose its empty cells.
 
 ### Residual degrees of freedom on observations
 
@@ -1117,14 +1117,13 @@ cutoff) the pipeline writes the smaller of the two counts, the G of the usual
 few-cluster reference (Cameron, Gelbach and Miller, *Robust inference with multiway
 clustering*, 2011). The research skill states it.
 
-**Open: a per-group degrees-of-freedom rule.** In a fully interacted model each group's
-estimates come from its own rows and its own parameters, so the model's rows less its
-rank can be large while one group's are below the floor. The cells floor that group's
-persons, not its degrees of freedom. The pipeline could write, on each row, the rank and
-observations of the part of the model the row rests on; the rule would then run per
-row as it does now. Not proposed: the model's rank is what a reader reports, and a
-saturated group's estimate still rests on cells of at least 10. Raised for the
-maintainer.
+**No per-group degrees-of-freedom rule** (maintainer, 2026-12-11). In a fully
+interacted model each group's estimates come from its own rows and its own parameters,
+so the model's rows less its rank can be large while one group's are below the floor.
+The cells floor that group's persons, not its degrees of freedom. The pipeline could
+write, on each row, the rank and observations of the part of the model the row rests
+on; the rule would then run per row as it does now. Not done: the model's rank is what
+a reader reports, and a saturated group's estimate still rests on cells of at least 10.
 
 ### First-stage F per endogenous variable
 
@@ -1164,12 +1163,13 @@ over firms rests on 10 true firms.
   p. 31).
 - **Observations.** A count of person-years is `unit` `person_year`, with the key
   summed over rows as for `obs_key`. In the model files it is `n_obs` (above).
-- **Clusters. Open.** A cluster count is a count of other units (persons, cutoffs,
-  schools). Version 3 publishes it exact, with the floor and the 2D rule (maintainer,
-  2026-12-09), because the few-cluster reference needs the exact G: G − 1 degrees of
-  freedom, where a noise of ±5 on 30 clusters moves the reference. Read literally, the
-  2026-12-11 position would perturb it. Recommended: keep `clusters` exact as a design
-  parameter of inference, with its rules, and say so in the note. For the maintainer.
+- **Clusters stay exact** (maintainer, 2026-12-11, keeping the 2026-12-09 ruling). A
+  model's cluster count is a count of other units (persons, cutoffs, schools). Version
+  3 publishes it exact, with the floor and the 2D rule, because the few-cluster
+  reference needs the exact G: G − 1 degrees of freedom, where a noise of ±5 on 30
+  clusters moves the reference. So `clusters` is a design parameter of inference with
+  its own rules, not a count under the noise. Counts of other units in the descriptive
+  files get the noise (above).
 
 ### A dominance flag the gate computes
 
@@ -1197,20 +1197,21 @@ Both rules need only the two largest contributions' shares of the total, s1 and 
   `integer`.
 - Structure: both null or both set, 0 ≤ s2 ≤ s1 ≤ 1 and s1 + s2 ≤ 1, else
   `design_invalid`.
-- The policy's `dominance` holds the (n, k) pairs, `[[1, 0.4]]` proposed from [O] (open:
-  [S]'s (1,50) with (2,70) is the other cited default). A row where s1 ≥ k1, or s1 + s2
-  ≥ k2, gets the review flag `dominance` from the gate.
+- The policy's `dominance` holds the (n, k) pairs, `[[1, 0.5], [2, 0.7]]`: [S]'s pair
+  for a market with a dominant firm, the largest unit over 50% or the two largest over
+  70% ([S] section 5.3, p. 45; maintainer, 2026-12-11). A row where s1 > 0.5, or
+  s1 + s2 > 0.7, gets the review flag `dominance` from the gate.
 - The flag joins the pipeline's: the review's `flags` may list a row twice, once per
   source, and the rendered review's row `flag` becomes `flags`, a list. Both review
   formats get a new version.
 - The gate cannot check the shares, as it cannot check a key sum: the template computes
   them, the reviewer sees the step.
 
-**Open: flag or suppress.** #2794 proposes a flag, which keeps the human's judgement as
-for the other review checks and costs no figure. Both sources treat a dominated cell as
-a risk cell that is not published as it is; suppression would be a value-dependent rule
-like the floor (`dominance_too_high`), suppress-and-pass. The design above flags; the
-switch is one rule and a policy field.
+**A flag, not a suppression** (maintainer, 2026-12-11). It keeps the human's judgement,
+as for the other review checks, and costs no figure. Both sources treat a dominated cell
+as a risk cell that is not published as it is; suppression would be a value-dependent
+rule like the floor (`dominance_too_high`), suppress-and-pass, one rule and a policy
+field away if a project needs it.
 
 ### The source id in the receipt
 
@@ -1286,17 +1287,6 @@ back.
 Not covered here, from the same report: more than three group keys, the mock-data marker
 for `.fst` inputs, warnings on mock runs, a job's CPU count and the key marker in the
 working tree. They are not disclosure format questions.
-
-### Open questions for the maintainer
-
-1. Publish each cell's count, or keep cells check-only (recommended: publish).
-2. A zero count of ones or zeros beside a non-empty group: allowed, as for counts today,
-   or suppressed, for counts too.
-3. Cluster counts: exact, as ruled on 2026-12-09 (recommended), or perturbed as counts
-   of other units.
-4. Dominance: flag (as designed) or suppress; and the default parameters, [O]'s (1, 40%)
-   or [S]'s (1, 50%) with (2, 70%).
-5. A per-group degrees-of-freedom rule for interacted models (not proposed).
 
 ## The export is a rewrite
 
