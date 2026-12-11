@@ -989,11 +989,10 @@ export_gate <- local({
       count <- Filter(function(c) c$role %in% COUNT_ROLES, spec$columns)[[1L]]
       list(dims = vapply(dims, function(c) c$name, ""), truth = count$units)
     }
+    # Prefixed, so a key of no dimensions is not "", which no list name matches.
     key_of <- function(cand, dims, n) {
-      if (!length(dims)) {
-        return(rep("", n))
-      }
-      do.call(paste, c(lapply(dims, function(d) tokens(cand$columns[[d]])), sep = "|"))
+      parts <- lapply(dims, function(d) tokens(cand$columns[[d]]))
+      do.call(paste, c(list(rep("k", n)), parts, sep = "|"))
     }
     take <- function(column, rows) {
       arrow::call_function("take", column, arrow::Array$create(rows - 1L, arrow::int64()))

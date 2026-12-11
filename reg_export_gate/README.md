@@ -104,7 +104,8 @@ counts <- cells(c("year", "group"))
 counts <- data.frame(
   table = "persons_by_year_group", year = as.integer(counts$year),
   group_1 = as.character(counts$group), group_2 = NA_character_,
-  group_3 = NA_character_, n_true = counts$n_true, n_key = counts$n_key,
+  group_3 = NA_character_, unit = NA_character_, n_true = counts$n_true,
+  n_key = counts$n_key, units_true = NA_integer_, units_key = NA_integer_,
   review_flag = NA_character_
 )
 
@@ -113,9 +114,10 @@ means <- aggregate(list(value = d$value), d["year"], mean, na.rm = TRUE)
 by_year <- merge(by_year, means)
 statistics <- data.frame(
   table = "mean_by_year", year = as.integer(by_year$year), group_1 = NA_character_,
-  group_2 = NA_character_, group_3 = NA_character_, statistic = "mean_value",
-  n_true = by_year$n_true, n_key = by_year$n_key, review_flag = NA_character_,
-  value = by_year$value
+  group_2 = NA_character_, group_3 = NA_character_, unit = NA_character_,
+  statistic = "mean_value", n_true = by_year$n_true, n_key = by_year$n_key,
+  units_true = NA_integer_, units_key = NA_integer_, top_1_share = NA_real_,
+  top_2_share = NA_real_, review_flag = NA_character_, value = by_year$value
 )
 # A mean over no values is NaN in R; the gate refuses NaN, so make it NA.
 statistics$value[is.nan(statistics$value)] <- NA
@@ -138,7 +140,10 @@ export_gate(
   staging,
   output = file.path(trial, "export"),
   schema = schema,
-  policy = file.path(trial, "aggregates-min10.policy.json")
+  policy = file.path(trial, "aggregates-min10.policy.json"),
+  # The code's tree hash, recorded in the receipt; a project's run.R hashes
+  # run.R and src/ before its pipeline runs.
+  source = source_hash(trial, "export_gate.R")
 )
 ```
 
@@ -151,11 +156,11 @@ Column types matter: R `integer` is the schema's `integer`, `numeric` its `doubl
 The console shows
 
 ```text
-export gate 0.9.0: pass, 6 files
+export gate 0.10.0: pass, 7 files
   written with receipt.json to \\micro.intra\...\export_gate_trial\export
 ```
 
-`export\` holds exactly the schema's six files and `receipt.json`. They are the gate's
+`export\` holds exactly the schema's seven files and `receipt.json`. They are the gate's
 own: `n_persons` is the true count plus the cell key's noise (at most 5 either way), a
 cell on 1 to 9 true persons is null with any figure resting on it, the means are
 rounded, and the true counts and keys are gone. The receipt lists each suppression
@@ -174,7 +179,7 @@ exported.
 The call stops with an error, for example
 
 ```text
-export gate 0.9.0: refused (structure)
+export gate 0.10.0: refused (structure)
   cell_key_invalid file=counts.parquet column=n_key
 Error: export gate refused (structure); report in ...\.diagnostics\export_gate_report.json
 ```
