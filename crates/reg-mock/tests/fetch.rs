@@ -94,6 +94,8 @@ fn fetch_saves_every_page_after_a_rate_limit() {
     std::fs::write(&project, fixture["project"].to_string()).expect("the project");
 
     let run = Command::new(env!("CARGO_BIN_EXE_reg-mock"))
+        .env("HOME", &out)
+        .env_remove("XDG_CONFIG_HOME")
         .args(["fetch", "--catalog", &url, "--mode", "order", "--project"])
         .arg(&project)
         .arg("--out")
@@ -121,12 +123,12 @@ fn fetch_saves_every_page_after_a_rate_limit() {
     assert_eq!(saved, expected);
 }
 
-/// Answers four calls: the login redirect, or an echo of the credential headers for a
+/// Answers `calls` calls: the login redirect, or an echo of the credential headers for a
 /// credentialed call. Returns the request headers seen, lowercased.
-fn access_stub(listener: TcpListener) -> std::thread::JoinHandle<Vec<String>> {
+fn access_stub(listener: TcpListener, calls: usize) -> std::thread::JoinHandle<Vec<String>> {
     std::thread::spawn(move || {
         let mut seen = Vec::new();
-        for _ in 0..4 {
+        for _ in 0..calls {
             // A deadline, so a client that never connects fails the test instead of hanging it.
             let deadline = std::time::Instant::now() + std::time::Duration::from_secs(20);
             let mut stream = loop {
@@ -196,7 +198,7 @@ fn fetch_sends_access_headers_only_to_the_steward() {
     let listener = TcpListener::bind("127.0.0.1:0").expect("a local port");
     listener.set_nonblocking(true).expect("nonblocking");
     let url = format!("http://{}/mcp", listener.local_addr().expect("bound"));
-    let seen = access_stub(listener);
+    let seen = access_stub(listener, 4);
     let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("reg-mock-access");
     std::fs::create_dir_all(&dir).expect("a directory");
     let project = dir.join("project.json");
@@ -215,6 +217,8 @@ fn fetch_sends_access_headers_only_to_the_steward() {
             .arg(&project)
             .arg("--out")
             .arg(&dir)
+            .env("HOME", &dir)
+            .env_remove("XDG_CONFIG_HOME")
             .env_remove("CF_ACCESS_CLIENT_ID")
             .env_remove("CF_ACCESS_CLIENT_SECRET")
             .env_remove("STEWARD_PASSWORD")
@@ -288,6 +292,8 @@ fn fetch_refuses_order_mode_on_a_steward() {
     let project = out.with_extension("project.json");
     std::fs::write(&project, json!({"catalog": "swecov"}).to_string()).expect("the project");
     let run = Command::new(env!("CARGO_BIN_EXE_reg-mock"))
+        .env("HOME", &out)
+        .env_remove("XDG_CONFIG_HOME")
         .args([
             "fetch",
             "--catalog",
@@ -304,4 +310,62 @@ fn fetch_refuses_order_mode_on_a_steward() {
     assert!(stderr.contains("\"code\":\"order_on_steward\""), "{stderr}");
     assert!(stderr.contains("\"at\":\"/catalog\""), "{stderr}");
     assert!(stderr.contains("--mode materialize"), "{stderr}");
+}
+
+/// The per-host credentials file (`~/.config/regmeta/credentials`) gives `fetch` the
+/// credential without any environment variable, for the host whose table it is; a file
+/// others can read is refused as `access_credentials` before any request, without its
+/// contents. A regression that ignores the file, sends it to another host or accepts a
+/// mode of 644 fails here.
+#[cfg(unix)]
+#[test]
+fn fetch_reads_the_credentials_file_and_refuses_a_readable_one() {
+    use std::os::unix::fs::PermissionsExt;
+    let listener = TcpListener::bind("127.0.0.1:0").expect("a local port");
+    listener.set_nonblocking(true).expect("nonblocking");
+    let url = format!("http://{}/mcp", listener.local_addr().expect("bound"));
+    let seen = access_stub(listener, 2);
+    let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("reg-mock-credentials-file");
+    let config = dir.join(".config").join("regmeta");
+    std::fs::create_dir_all(&config).expect("a directory");
+    let project = dir.join("project.json");
+    std::fs::write(&project, "{}").expect("the project");
+    let file = config.join("credentials");
+    let run = |mode: u32, host: &str| {
+        std::fs::write(&file, format!("[\"{host}\"]\npassword = \"fi1e-pa55\"\n"))
+            .expect("the file");
+        std::fs::set_permissions(&file, std::fs::Permissions::from_mode(mode)).expect("mode");
+        Command::new(env!("CARGO_BIN_EXE_reg-mock"))
+            .args(["fetch", "--catalog", &url, "--mode", "order", "--project"])
+            .arg(&project)
+            .arg("--out")
+            .arg(&dir)
+            .env("HOME", &dir)
+            .env_remove("XDG_CONFIG_HOME")
+            .env_remove("CF_ACCESS_CLIENT_ID")
+            .env_remove("CF_ACCESS_CLIENT_SECRET")
+            .env_remove("STEWARD_PASSWORD")
+            .env_remove("STEWARD_HOST")
+            .output()
+            .expect("runs")
+    };
+    let other = run(0o600, "steward.example");
+    let own = run(0o600, "127.0.0.1");
+    let open = run(0o644, "127.0.0.1");
+    let seen = seen.join().expect("the stub");
+    assert_eq!(seen.len(), 2, "the readable file sent no request");
+    assert!(!seen[0].contains("authorization"));
+    assert!(seen[1].contains("authorization: bearer fi1e-pa55\r\n"));
+    let stderr = String::from_utf8_lossy(&other.stderr);
+    assert!(stderr.contains("\"code\":\"access_required\""), "{stderr}");
+    assert_eq!(own.status.code(), Some(2));
+    let stderr = String::from_utf8_lossy(&open.stderr);
+    assert!(
+        stderr.contains("\"code\":\"access_credentials\""),
+        "{stderr}"
+    );
+    assert!(
+        stderr.contains("chmod 600") && !stderr.contains("fi1e-pa55"),
+        "{stderr}"
+    );
 }

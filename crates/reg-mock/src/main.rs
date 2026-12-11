@@ -21,7 +21,7 @@
 //! `fetch` sends a steward credential from the environment only to the host named by
 //! `STEWARD_HOST`: `CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET` as
 //! `CF-Access-Client-Id` and `CF-Access-Client-Secret` (a steward behind Cloudflare
-//! Access), or `STEWARD_PASSWORD` as `Authorization: Bearer` (a steward behind a password). `--version` prints the `reg_meta` release the binary ships in.
+//! Access), or `STEWARD_PASSWORD` as `Authorization: Bearer` (a steward behind a password). With none set, it reads the table for the catalog's host in `~/.config/regmeta/credentials` (mode 600; DESIGN.md, "Fetch"). `--version` prints the `reg_meta` release the binary ships in.
 //!
 //! A refusal prints `{"refusals": [...]}` (every located refusal at once) on stderr and
 //! exits 2; a usage error exits 64.

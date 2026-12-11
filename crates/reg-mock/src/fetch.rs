@@ -55,6 +55,15 @@ enum Credential {
     Password(String),
 }
 
+/// One host's table in the credentials file.
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct HostCredential {
+    password: Option<String>,
+    cf_access_client_id: Option<String>,
+    cf_access_client_secret: Option<String>,
+}
+
 impl Credential {
     const ID: &'static str = "CF_ACCESS_CLIENT_ID";
     const SECRET: &'static str = "CF_ACCESS_CLIENT_SECRET";
@@ -74,7 +83,97 @@ impl Credential {
     /// (anything but a loopback host) or with user-info in the URL. The error names the
     /// variable, never its value.
     fn from_env(url: &str) -> Result<Option<Self>, Refusal> {
-        Self::from_vars(url, |name| std::env::var(name).ok())
+        if let Some(credential) = Self::from_vars(url, |name| std::env::var(name).ok())? {
+            return Ok(Some(credential));
+        }
+        Self::from_file(
+            url,
+            std::env::var("XDG_CONFIG_HOME").ok(),
+            std::env::var("HOME").ok(),
+        )
+    }
+
+    /// The credential from the per-host file `<config>/regmeta/credentials`
+    /// (`$XDG_CONFIG_HOME`, else `$HOME/.config`): a TOML table per steward host,
+    /// `["steward.example"]`, holding `password`, or `cf_access_client_id` and
+    /// `cf_access_client_secret`. `None` when there is no file or no table for `url`'s
+    /// host. The table's name plays the part of `STEWARD_HOST`, so the same checks apply.
+    ///
+    /// # Errors
+    ///
+    /// `access_credentials` when the file is readable by anyone but its owner (Unix),
+    /// is not a table per host with those keys, or holds a credential
+    /// `from_vars` refuses. The error names the file, never its contents.
+    fn from_file(
+        url: &str,
+        xdg: Option<String>,
+        home: Option<String>,
+    ) -> Result<Option<Self>, Refusal> {
+        let refuse = |message: String| Refusal::new("access_credentials", url, message);
+        let Some(dir) = xdg
+            .filter(|d| !d.is_empty())
+            .map(PathBuf::from)
+            .or_else(|| {
+                home.filter(|h| !h.is_empty())
+                    .map(|h| Path::new(&h).join(".config"))
+            })
+        else {
+            return Ok(None);
+        };
+        let path = dir.join("regmeta").join("credentials");
+        let shown = path.display();
+        let mut file = match std::fs::File::open(&path) {
+            Ok(file) => file,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+            Err(e) => return Err(refuse(format!("cannot read {shown}: {}", e.kind()))),
+        };
+        // The mode is checked on the open handle, before a byte is read.
+        // simplify: Unix only; add an ACL check if Windows researchers keep stewards'
+        // secrets here.
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let mode = file
+                .metadata()
+                .map_err(|e| refuse(format!("cannot read {shown}: {}", e.kind())))?
+                .permissions()
+                .mode();
+            if mode & 0o077 != 0 {
+                return Err(refuse(format!(
+                    "{shown} is readable by others (mode {:o}): run chmod 600 on it",
+                    mode & 0o777
+                )));
+            }
+        }
+        let mut text = String::new();
+        std::io::Read::read_to_string(&mut file, &mut text)
+            .map_err(|e| refuse(format!("cannot read {shown}: {}", e.kind())))?;
+        let hosts: BTreeMap<String, HostCredential> = toml::from_str(&text).map_err(|e| {
+            // The parser's message quotes the offending text, which may be a secret.
+            let line = e.span().map_or(0, |s| text[..s.start].matches('\n').count() + 1);
+            refuse(format!(
+                "{shown} is not a table per host with password, or cf_access_client_id and cf_access_client_secret (line {line})"
+            ))
+        })?;
+        let host = url
+            .parse::<Uri>()
+            .ok()
+            .and_then(|u| u.host().map(str::to_owned))
+            .unwrap_or_default();
+        let Some((name, entry)) = hosts.iter().find(|(h, _)| h.eq_ignore_ascii_case(&host)) else {
+            return Ok(None);
+        };
+        Self::from_vars(url, |var| match var {
+            Self::ID => entry.cf_access_client_id.clone(),
+            Self::SECRET => entry.cf_access_client_secret.clone(),
+            Self::PASSWORD => entry.password.clone(),
+            Self::HOST => Some(name.clone()),
+            _ => None,
+        })
+        .map_err(|mut r| {
+            r.message = format!("in {shown}, table \"{name}\": {}", r.message);
+            r
+        })
     }
 
     fn from_vars(url: &str, var: impl Fn(&str) -> Option<String>) -> Result<Option<Self>, Refusal> {
@@ -331,19 +430,19 @@ impl Catalog {
                 "the token was not accepted: check that it is a service token with a policy for this steward and has not expired"
             }
             (Some(Credential::Password(_)), SignIn::Password) => {
-                "the password was not accepted: check STEWARD_PASSWORD with the steward"
+                "the password was not accepted: check STEWARD_PASSWORD, or password in ~/.config/regmeta/credentials, with the steward"
             }
             (Some(_), SignIn::Password) => {
-                "the steward asks for a password, not an Access token: set STEWARD_PASSWORD instead of CF_ACCESS_CLIENT_ID and CF_ACCESS_CLIENT_SECRET"
+                "the steward asks for a password, not an Access token: set STEWARD_PASSWORD (or password in ~/.config/regmeta/credentials) instead of the Access token"
             }
             (Some(_), SignIn::Access) => {
-                "the steward is behind Cloudflare Access, not a password: set CF_ACCESS_CLIENT_ID and CF_ACCESS_CLIENT_SECRET to a service token instead of STEWARD_PASSWORD"
+                "the steward is behind Cloudflare Access, not a password: set CF_ACCESS_CLIENT_ID and CF_ACCESS_CLIENT_SECRET to a service token (or cf_access_client_id and cf_access_client_secret in ~/.config/regmeta/credentials) instead of the password"
             }
             (None, SignIn::Password) => {
-                "the steward asks for a password: set STEWARD_PASSWORD to it and STEWARD_HOST to the steward's host (the password is sent to no other host)"
+                "the steward asks for a password: set STEWARD_PASSWORD and STEWARD_HOST, or put password under the host's table in ~/.config/regmeta/credentials (the password is sent to no other host)"
             }
             (None, SignIn::Access) => {
-                "the steward is behind Cloudflare Access: set CF_ACCESS_CLIENT_ID and CF_ACCESS_CLIENT_SECRET to a service token for it, and STEWARD_HOST to the steward's host (the token is sent to no other host)"
+                "the steward is behind Cloudflare Access: set CF_ACCESS_CLIENT_ID, CF_ACCESS_CLIENT_SECRET and STEWARD_HOST, or put cf_access_client_id and cf_access_client_secret under the host's table in ~/.config/regmeta/credentials (the token is sent to no other host)"
             }
         };
         Refusal::new(

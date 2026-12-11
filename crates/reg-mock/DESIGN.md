@@ -108,7 +108,13 @@ the fetch with the server's `catalog_mismatch`; fetch has no check of its own.
   `CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET`; a steward behind a password takes
   `STEWARD_PASSWORD`. `STEWARD_HOST` names the steward's host. They are environment
   variables, not flags, to keep the secret out of shell history; setting both kinds is
-  refused. Every call to the URL whose parsed host equals `STEWARD_HOST` carries the pair
+  refused. With none set for the URL's host, fetch reads the per-host file
+  `$XDG_CONFIG_HOME/regmeta/credentials` (else `~/.config/regmeta/credentials`), which an
+  agent started any way (the desktop app loads no `.envrc`) finds: a TOML table per host,
+  `["steward.example"]`, with `password`, or `cf_access_client_id` and
+  `cf_access_client_secret`; the table's name stands in for `STEWARD_HOST`, and every check
+  below applies. A file others can read (mode beyond 600, Unix) is refused as
+  `access_credentials` before a request, without printing its contents. Every call to the URL whose parsed host equals `STEWARD_HOST` carries the pair
   as `CF-Access-Client-Id` and `CF-Access-Client-Secret`, or the password as
   `Authorization: Bearer`; a fetch from the same shell to any other host (the public
   catalog) sends nothing. The credential goes only over https, or to a loopback host reached
