@@ -54,6 +54,9 @@ target/release/reg-build "${args[@]}" || { fail "8a build failed"; exit 2; }
 shasum -a 256 "$evidence/catalog/reg_meta.db" > "$evidence/base.sha256"
 base_sha=$(cut -d' ' -f1 "$evidence/base.sha256")
 echo "base $base_sha"
+# Counts only: the warnings quote the private inputs.
+jq -r '"build report: \(.warnings | length) warnings, \(.refusals | length) refusals"' \
+	"$evidence/build-report.json"
 
 # 8b, 8c and 8d read the same base; each records its exit status in its own file.
 echo "== 8b verify, 8c diff, 8d conformance (in parallel)"

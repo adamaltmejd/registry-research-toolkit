@@ -132,6 +132,10 @@ if [ "$(git rev-parse HEAD)" != "$(git rev-parse origin/main)" ]; then
 fi
 ```
 
+A red `ci.yml` on the bump stops the release: delete the draft and its tag
+(`gh release delete <package>/vX.Y.Z --cleanup-tag --yes`), fix the cause on main and
+restart from step 3.
+
 The push starts a `container-build.yml` run that is **expected to be red** at
 `schema-guard`'s release guard, as is every later main push until step 9: the crate
 version has no published release yet, so nothing deploys (a deploy here would ship the
@@ -178,8 +182,9 @@ it does and what to read.
 GitHub-hosted runner at the draft's target commit. It fetches the pinned inputs and their
 release assets with the `INPUTS_TOKEN` secret (read access to the inputs repository) and
 the previous published release's DB (digest checked), uploads the evidence as the
-workflow artifact `release-evidence-X.Y.Z` (without the catalog; it is the draft's
-asset) on success and failure, and uploads `reg_meta.db.zst` to the draft only when
+workflow artifact `release-evidence-X.Y.Z` on success and failure (kept 7 days; without
+the catalog, which is the draft's asset, and without the build report, whose warnings
+quote the private inputs), and uploads `reg_meta.db.zst` to the draft only when
 every check passed, then checks 8e's admission. A red step names the check that failed.
 Dispatch it on main, as soon as the draft exists (step 4), then fetch the evidence:
 
@@ -192,8 +197,8 @@ gh run download "$run" --name release-evidence-X.Y.Z \
   --dir /work/registry-research-toolkit/.local/release-X.Y.Z/evidence-<short sha>
 ```
 
-Read the build report's warnings (8a), the diff (8c, then append its mark to `passed`)
-and the release order line (8d). If the release commit moves, dispatch again: a rebuild
+Read the build report's warning and refusal counts in the job summary (8a), the diff
+(8c, then append its mark to `passed`) and the release order line (8d). If the release commit moves, dispatch again: a rebuild
 on the runner costs no box time, and an unchanged builder closure rebuilds the same
 bytes, so the upload step admits the existing asset. A different digest fails the
 upload; delete the stale asset from the draft (`gh release delete-asset`) and rerun.
