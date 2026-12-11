@@ -1122,7 +1122,8 @@ less parameters, not persons less parameters.
 rows as a count, `obs_true` and `obs_key` with a gate-written `n_obs` (below), and a
 check-only `params_true`: every estimated parameter, absorbed fixed-effect levels
 included, after collinear columns are dropped. On a row where the published `n_obs`
-less `params_true` is below the floor, the gate suppresses the row's model statistics
+less `params_true` is below the floor plus D (15 under the shipped policy), the gate
+suppresses the row's model statistics
 (`residual_df_too_small`): in `coefficients.parquet` the estimate, standard error,
 supplied inference, `first_stage_f` and `clusters`, in `models.parquet` `r_squared`,
 `wald_chi2` and `clusters`. The counts, `rank`, `restrictions` and `control_mean` (on
@@ -1139,13 +1140,16 @@ the rows and the persons are different truths.
   reader nothing that the package and the researcher's own specification do not. It
   still fixes the panel misfire, since `n_obs` counts rows, not persons. A cross-section
   writes the persons as its rows, so its `n_obs` is its `n_persons` and the rule is
-  version 3's, now with the absorbed levels counted. Under person fixed effects
-  `params_true` counts the persons; a suppression then bounds them only where the rows
-  barely exceed the persons, a model with almost one row per person.
+  version 3's, with the absorbed levels counted and D added (COS ruling, 2026-12-11).
+  Under person fixed effects `params_true` counts the persons; a suppression then bounds
+  them only where the rows barely exceed the persons, a model with almost one row per
+  person.
 - [O]'s rule is degrees of freedom of at least N (p. 68), and at least N degrees of
-  freedom and N units for any modelled result (p. 71). Reading it on a count noisy by
-  ±D lets a model with 5 true degrees of freedom pass; that is the price of a decision
-  that reveals nothing, as for the rest of version 3.
+  freedom and N units for any modelled result (p. 71). The published `n_obs` is at most
+  D above `obs_true`, so `n_obs` − `params_true` ≥ 10 + D gives true degrees of
+  freedom of at least 10 on every draw: the rule meets [O] while it reads only published
+  and known figures. The cost is up to 2D degrees of freedom of models suppressed that a
+  rule on the truth would pass, negligible beside the trial's panels.
 - `obs_true`, `obs_key` and `params_true` are non-null on every row with a non-null
   model statistic (`unsupported_statistic` otherwise), so a missing truth cannot skip
   the rule. `obs_true` is at least `n_true`, and `params_true` at least `rank`, each a
@@ -1192,7 +1196,8 @@ rows beside a suppressed 3, and 30 / 10 gives it back.
   ("Counts of other units"). A suppressed count gets no flag.
 - **What it does not catch.** The test is exact recovery. A short or ragged panel can
   still narrow the persons below their own noise without pinning them: 10 periods give
-  the persons within one, 3 periods within two. Those rows are not flagged, and the
+  the persons within one, 3 periods within two. Those rows are not flagged: a
+  large panel that passes the person floor is fine (maintainer, 2026-12-11), and the
   reviewer reads a panel's design, not only its flags.
 
 The reader's derivation uses `n_obs` less `rank` as the degrees of freedom only for a
@@ -1414,10 +1419,11 @@ What changes:
   below-cutoff cell is 3 (passes in 0.9.0, suppressed now); a difference row with one
   small cell of four; ones and zeros as cells with a rare outcome; a support row with a
   null truth, an orphan support row and a row without cells (refusals); a panel at the
-  boundary, true rows less parameters 9 (suppressed) beside 10 (passes), with persons
-  fewer than parameters; a cluster count above the persons and below the rows (valid); a
-  statistic over 10 units on fewer than 10 persons (suppressed); a share at exactly 0.5
-  (flagged); `balanced_panel` at its boundary in a 30-period panel, 9 rows from balanced
+  boundary, published `n_obs` less `params_true` 14 (suppressed) beside 15 (passes),
+  with persons fewer than parameters; a cluster count above the persons and below the
+  rows (valid); a statistic over 10 units on fewer than 10 persons (suppressed); a share
+  at exactly 0.5 (flagged); `balanced_panel` at its boundary in a 30-period panel, 9
+  rows from balanced
   (2 · (9 + 5) = 28 < 30, flagged) beside 10 (30, not); 3 persons over 10 years
   (`n_obs` suppressed with `n_persons`); the source in the receipt and `source_invalid`.
   Cases that pin `group_cell_too_small`, `n_group` and `control_with` go with the code.
