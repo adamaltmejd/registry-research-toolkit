@@ -1164,13 +1164,21 @@ and floored on its truth.
   persons within 5 / T: exactly for T of 11 or more, and within one for T of 3 or more.
   That is tighter than the persons' own noise, and two such panels a few persons apart
   give the size of the dropped group.
-- **The flag.** The gate tests each row: when `obs_true` is an exact multiple T ·
-  `n_true` with T ≥ 2, it gives the row the review flag `balanced_panel`, as it gives
-  `dominance` ("A dominance flag"). The reviewer decides; nothing is suppressed. The
-  same test runs on a descriptive row's `units_true` ("Counts of other units").
-- **What is left.** The test is exact. A nearly balanced panel (one person missing one
-  year) is no exact multiple and gets no flag, though `n_obs` / T still gives the
-  persons within (5 + 1) / T. The reviewer reads a panel's design, not only its flags.
+- **The flag** (maintainer, 2026-12-11). The gate tests each row: with T the nearest
+  integer to `obs_true` / `n_true`, when T ≥ 2 and `obs_true` lies within D of T ·
+  `n_true`, it gives the row the review flag `balanced_panel`, as it gives `dominance`
+  ("A dominance flag"). D is the policy p-table's largest noise (`cell_key.d`, 5), so
+  the flag tracks the noise: a panel a few rows short of balanced divides back as
+  closely, within (D + D) / T, and is the same risk. Both gates compute it in integers (the distance
+  is the smaller of `obs_true` mod `n_true` and `n_true` less that), so they agree at
+  the boundary. The reviewer decides; nothing is suppressed. The same test runs on a descriptive row's `units_true` ("Counts of other
+  units").
+- **What it catches, and what not.** With `n_true` of 2D + 1 or fewer (11 under the
+  shipped D), every row count of at least twice the persons lies within D of a
+  multiple, so every such small panel is flagged, as it should be. A panel more than D
+  rows from balanced gets no flag; `n_obs` / T then gives the persons only to within
+  more than (D + D) / T, and the reviewer still reads a panel's design, not only its
+  flags.
 
 The degrees-of-freedom rule still runs on the truths, not on `n_obs` (maintainer,
 2026-12-11): the published `rank` excludes absorbed levels (below), so `n_obs` less
@@ -1392,9 +1400,9 @@ What changes:
   boundary, true rows less parameters 9 (suppressed) beside 10 (passes), with persons
   fewer than parameters; a cluster count above the persons and below the rows (valid);
   a statistic over 10 units on fewer than 10 persons (suppressed); a share at exactly
-  0.5 (flagged); a panel of exactly 3 rows per person (flagged) beside one row short
-  (not); the source in the receipt and `source_invalid`. Cases that pin
-  `group_cell_too_small`, `n_group` and `control_with` go with the code.
+  0.5 (flagged); a panel of exactly 3 rows per person (flagged), D rows short of it
+  (flagged) and D + 1 short (not); the source in the receipt and `source_invalid`. Cases
+  that pin `group_cell_too_small`, `n_group` and `control_with` go with the code.
 - **Template** (`project-setup`): `cell_key.R` keeps keys by unit and id (a new
   version); `disclosure.R`: `term_counts()` takes a named list of cells per term and
   returns the terms and their support rows from one declaration, splits each cell by a
