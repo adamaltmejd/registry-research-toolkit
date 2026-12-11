@@ -545,14 +545,14 @@ it. Per-agent tokens come with a server several people's agents share.
 **The agent API** is a committed contract, like `reg-meta`'s OpenAPI snapshot
 (`openapi.json` in the crate, a snapshot test):
 
-| Request                                | Answer                                                                                       |
-| -------------------------------------- | -------------------------------------------------------------------------------------------- |
-| git under `/git/<project>.git/`        | fetch; push to `refs/heads/agent/*` only                                                     |
-| `POST /runs {project, ref, job}`       | the run id and the resolved commit (null if the ref did not resolve)                         |
-| `GET /runs/<id>?wait=<≤60>`            | one status code; held up to `wait` seconds and answered as soon as it changes                |
-| `GET /runs/<id>/release`               | the package archive, only once `approved`; the approved receipt SHA-256 in a response header |
-| `GET /runs/<id>/note`                  | the human's note on a failed or rejected run, if there is one                                |
-| `GET /projects/<p>/releases`           | approved releases of the project: run, job, commit, receipt SHA-256, in approval order       |
+| Request                                | Answer                                                                                             |
+| -------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| git under `/git/<project>.git/`        | fetch; push to `refs/heads/agent/*` only                                                           |
+| `POST /runs {project, ref, job}`       | the run id and the resolved commit (null if the ref did not resolve)                               |
+| `GET /runs/<id>?wait=<≤60>`            | one status code; held up to `wait` seconds and answered as soon as it changes                      |
+| `GET /runs/<id>/release`               | the package archive, only once `approved`; the approved receipt SHA-256, job and commit in headers |
+| `GET /runs/<id>/note`                  | the human's note on a failed or rejected run, if there is one                                      |
+| `GET /projects/<p>/releases`           | approved releases of the project: run, job, commit, receipt SHA-256, in approval order             |
 
 Before approval `/release` serves no package: a fixed refusal. Errors are fixed codes,
 never text from a run.
@@ -637,6 +637,16 @@ receipt against the approved SHA-256, then installs it atomically into `results/
 package that verifies is left alone. The installed receipt carries the gate's
 suppression record, by which the research skill reports the gate's nulls as suppressed
 ("Docs this changes").
+
+It then records the run in `results/manifest.json`, which the project commits: the
+record of which approved runs its results come from, holding no value (maintainer,
+2026-12-11). The file is `{"format": "reg-run/results-manifest", "format_version": 1,
+"runs": [...]}`, each run its `run`, `job`, `commit` and `receipt_sha256` as the
+release gives them (the release's `Reg-Run-Job` and `Reg-Run-Commit` headers, beside
+the receipt's), sorted by run, one entry each. It is made when missing, written through
+a rename, and left as it is when it already holds the run, so a rerun changes nothing;
+a manifest that is not valid stops `wait` before it waits (exit 2), and a run
+installed but not recorded is recorded by a rerun.
 
 **`reg-run local <job>`** is the mock run:
 
@@ -876,7 +886,8 @@ Settled with review, approval and release:
 - `GET /runs/<id>/release` answers `not_approved` (409) before approval, and
   `package_mismatch` (500) when the sealed bytes are not the approved ones. Otherwise
   it serves `application/x-tar`, with the approved receipt's SHA-256 in
-  `Reg-Run-Receipt-Sha256`. The package is ustar, entries in receipt order then
+  `Reg-Run-Receipt-Sha256` and the run's job and commit in `Reg-Run-Job` and
+  `Reg-Run-Commit` (what the release index already lists). The package is ustar, entries in receipt order then
   `receipt.json`, mode 0444, owner 0, time 0, written by the runner itself (no tar
   dependency). Sealing refuses a receipt listing a name the package cannot hold.
 - Retention keeps `run.json` for every run, plus `sealed/`, `gate-review.json` and

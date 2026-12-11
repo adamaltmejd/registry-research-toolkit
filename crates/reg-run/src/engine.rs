@@ -564,16 +564,17 @@ impl Engine {
 
     /// The release of run `id` (DESIGN.md, "Sealing" and "Release"): only once
     /// approved, built from the sealed copy, each file checked against the approved
-    /// receipt on the server before it is served. Gives the package and the approved
-    /// receipt's SHA-256.
+    /// receipt on the server before it is served. Gives the package and the run's
+    /// release record (its job, commit and approved receipt SHA-256), the one the
+    /// release index lists.
     ///
     /// # Errors
     /// A fixed code: `not_approved`, or `package_mismatch` when the sealed bytes are
     /// not the approved ones.
-    pub fn release(&self, id: u64) -> Result<(Vec<u8>, String), &'static str> {
+    pub fn release(&self, id: u64) -> Result<(Vec<u8>, Release), &'static str> {
         let run = self.run(id).ok_or("unknown_run")?;
-        let approval = match (&run.status, &run.approval) {
-            (Status::Approved, Some(approval)) => approval.clone(),
+        let (approval, commit) = match (&run.status, &run.approval, &run.commit) {
+            (Status::Approved, Some(approval), Some(commit)) => (approval.clone(), commit),
             _ => return Err("not_approved"),
         };
         let files = self
@@ -583,7 +584,13 @@ impl Engine {
                 "package_mismatch"
             })?;
         let package = package::write(&files).map_err(|_| "package_mismatch")?;
-        Ok((package, approval.receipt_sha256))
+        let release = Release {
+            run: id,
+            job: run.job.clone(),
+            commit: commit.clone(),
+            receipt_sha256: approval.receipt_sha256,
+        };
+        Ok((package, release))
     }
 
     /// Retention (DESIGN.md): a run that has sat `retention_days` since its last

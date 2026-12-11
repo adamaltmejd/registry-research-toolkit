@@ -137,14 +137,20 @@ fn run_status() {}
 
 /// The approved package: an uncompressed tar of the gate's files then its
 /// `receipt.json`, the same bytes on every fetch, with the approved receipt's
-/// SHA-256 in `Reg-Run-Receipt-Sha256`. Before approval, a fixed refusal.
+/// SHA-256 in `Reg-Run-Receipt-Sha256`, and the run's job and commit (as the
+/// release index lists them) in `Reg-Run-Job` and `Reg-Run-Commit`. Before
+/// approval, a fixed refusal.
 #[utoipa::path(
     get,
     path = "/runs/{id}/release",
     params(("id" = u64, Path, description = "The run")),
     responses(
         (status = 200, content_type = "application/x-tar", body = Package,
-         headers(("Reg-Run-Receipt-Sha256" = String, description = "The approved receipt's SHA-256"))),
+         headers(
+             ("Reg-Run-Receipt-Sha256" = String, description = "The approved receipt's SHA-256"),
+             ("Reg-Run-Job" = String, description = "The run's job"),
+             ("Reg-Run-Commit" = String, description = "The commit the run ran"),
+         )),
         (status = 404, body = Refusal, description = "`unknown_run`"),
         (status = 409, body = Refusal, description = "`not_approved`"),
         (status = 500, body = Refusal, description = "`package_mismatch`"),

@@ -12,9 +12,10 @@
 //! - `submit <project> <ref> <job>`: submits a run at the runner `$REG_RUN_URL` names
 //!   and prints its id; with `$REG_RUN_TOKEN_FILE` (the laptop only) as a human.
 //! - `wait <run>`: waits for a run at `$REG_RUN_URL` and installs an approved package
-//!   into `results/<run>/`. Exit status: 0 installed, 10 a final status with no
-//!   release, 11 the run needs a human, 12 no answer for ten minutes, 13 the package
-//!   failed verification (each printed), 2 when it cannot start.
+//!   into `results/<run>/`, recorded in `results/manifest.json`. Exit status: 0
+//!   installed, 10 a final status with no release, 11 the run needs a human, 12 no
+//!   answer for ten minutes, 13 the package failed verification (each printed), 2
+//!   when it cannot start or cannot record an installed run.
 //! - `connect <server> [--port PORT --agent ADDRESS]`: on the laptop, the ssh
 //!   forwards (the human socket to 127.0.0.1:PORT, 7650 by default; the agent socket
 //!   to ADDRESS, 127.0.0.1:7651), the token kept in `~/.config/reg-run/<server>.token`,

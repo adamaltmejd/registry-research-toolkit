@@ -209,7 +209,7 @@
     "/runs/{id}/release": {
       "get": {
         "tags": [],
-        "summary": "The approved package: an uncompressed tar of the gate's files then its\n`receipt.json`, the same bytes on every fetch, with the approved receipt's\nSHA-256 in `Reg-Run-Receipt-Sha256`. Before approval, a fixed refusal.",
+        "summary": "The approved package: an uncompressed tar of the gate's files then its\n`receipt.json`, the same bytes on every fetch, with the approved receipt's\nSHA-256 in `Reg-Run-Receipt-Sha256`, and the run's job and commit (as the\nrelease index lists them) in `Reg-Run-Job` and `Reg-Run-Commit`. Before\napproval, a fixed refusal.",
         "operationId": "release",
         "parameters": [
           {
@@ -227,6 +227,18 @@
         "responses": {
           "200": {
             "headers": {
+              "Reg-Run-Commit": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "The commit the run ran"
+              },
+              "Reg-Run-Job": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "The run's job"
+              },
               "Reg-Run-Receipt-Sha256": {
                 "schema": {
                   "type": "string"

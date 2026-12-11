@@ -44,6 +44,10 @@ const POLL: Duration = Duration::from_millis(200);
 const HOLD_WAIT: Duration = Duration::from_secs(55);
 /// The approved receipt's SHA-256 on a release.
 const RECEIPT_HEADER: &str = "reg-run-receipt-sha256";
+/// The approved run's job and commit on a release, as the release index gives
+/// them: `reg-run wait` records them in `results/manifest.json`.
+const JOB_HEADER: &str = "reg-run-job";
+const COMMIT_HEADER: &str = "reg-run-commit";
 
 /// The human socket's path in the state folder.
 #[must_use]
@@ -648,11 +652,19 @@ async fn release(State(app): State<App>, id: Result<UrlPath<String>, PathRejecti
     };
     let engine = app.engine.clone();
     match tokio::task::spawn_blocking(move || engine.release(id)).await {
-        Ok(Ok((package, receipt))) => (
+        Ok(Ok((package, release))) => (
             [
                 (header::CONTENT_TYPE, "application/x-tar".to_owned()),
                 (header::CACHE_CONTROL, "no-store".to_owned()),
-                (header::HeaderName::from_static(RECEIPT_HEADER), receipt),
+                (
+                    header::HeaderName::from_static(RECEIPT_HEADER),
+                    release.receipt_sha256,
+                ),
+                (header::HeaderName::from_static(JOB_HEADER), release.job),
+                (
+                    header::HeaderName::from_static(COMMIT_HEADER),
+                    release.commit,
+                ),
             ],
             package,
         )
