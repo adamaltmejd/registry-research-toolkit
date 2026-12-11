@@ -36,6 +36,11 @@ const AFTER_SYNC: Duration = Duration::from_mins(2);
 const GATE_ATTEMPTS: u32 = 3;
 /// The branch whose cache seeds a new branch's.
 const MAIN: &str = "main";
+/// How often retention looks for caches and environments to remove: it asks git
+/// for each project's branches.
+const CLEAN_EVERY: Duration = Duration::from_mins(1);
+/// The suffix of an environment set aside for removal.
+const GONE: &str = ".gone";
 
 /// Why a submission is refused with no run recorded.
 #[derive(Debug, PartialEq, Eq)]
@@ -56,6 +61,8 @@ pub struct Engine {
     /// Until when the queue is held for a package install: nothing starts while
     /// the package tunnel is open.
     hold: Mutex<Option<(u64, Instant)>>,
+    /// When caches and environments were last cleaned ([`CLEAN_EVERY`]).
+    cleaned: Mutex<Option<Instant>>,
     /// Held for the life of the process: one runner per state folder.
     _owner: fs::File,
 }
@@ -88,6 +95,7 @@ impl Engine {
             runs: Mutex::new(runs),
             children: Mutex::new(Vec::new()),
             hold: Mutex::new(None),
+            cleaned: Mutex::new(None),
             _owner: owner,
         })
     }
@@ -199,6 +207,7 @@ impl Engine {
             swept: false,
             key_epoch: None,
             library: None,
+            env: None,
             cache: None,
         };
         let status = match &commit {
@@ -374,18 +383,27 @@ impl Engine {
     }
 
     /// The baseline of `run` (DESIGN.md, "Review"): the most recent approved
-    /// release of the same job, on any branch, as its kept package and approved
-    /// receipt SHA-256.
+    /// release of the same job on the run's branch, else on main, else none, as
+    /// its kept package and approved receipt SHA-256.
     fn baseline(&self, run: &Run) -> Option<(PathBuf, String)> {
-        locked(&self.runs)
-            .values()
-            .filter(|r| r.project == run.project && r.job == run.job && r.id != run.id)
-            .filter_map(|r| {
-                r.approval
-                    .as_ref()
-                    .map(|a| (a.seq, r.id, a.receipt_sha256.clone()))
-            })
-            .max()
+        let runs = locked(&self.runs);
+        let latest_on = |branch: &str| {
+            runs.values()
+                .filter(|r| {
+                    r.project == run.project
+                        && r.job == run.job
+                        && r.branch == branch
+                        && r.id != run.id
+                })
+                .filter_map(|r| {
+                    r.approval
+                        .as_ref()
+                        .map(|a| (a.seq, r.id, a.receipt_sha256.clone()))
+                })
+                .max()
+        };
+        latest_on(&run.branch)
+            .or_else(|| latest_on(MAIN))
             .map(|(_, id, receipt)| (self.store.run_dir(id).join(SEALED), receipt))
     }
 
@@ -616,6 +634,116 @@ impl Engine {
         }
     }
 
+    /// Retention of caches and environments (DESIGN.md, "Retention"), every
+    /// [`CLEAN_EVERY`], under the run list's lock as the sweep is, so no run starts
+    /// or fixes its environment meanwhile. It removes a branch's caches once the
+    /// branch is gone from the project's repository (never main's, and never one a
+    /// run in flight on that branch may still use), and a built environment that
+    /// no run keeping its folders uses, that no run waiting to start needs, that is
+    /// not the one main's commit needs, and that is older than the retention
+    /// window. A removal that fails is tried again at the next pass.
+    fn clean(&self, runs: &BTreeMap<u64, Run>, config: &Config) {
+        {
+            let mut cleaned = locked(&self.cleaned);
+            if cleaned.is_some_and(|at| at.elapsed() < CLEAN_EVERY) {
+                return;
+            }
+            *cleaned = Some(Instant::now());
+        }
+        let in_flight = |r: &&Run| {
+            matches!(
+                r.status,
+                Status::Queued | Status::Running | Status::AwaitingStartApproval
+            )
+        };
+        let remove = |path: &Path| {
+            if let Err(e) = fsx::remove(path) {
+                eprintln!("reg-run: retention: {}: {e}", path.display());
+            }
+        };
+        for project in config.projects.keys() {
+            let Ok(branches) = repo::branches(&self.store.repo(project)) else {
+                continue;
+            };
+            let mut keep: BTreeSet<String> = branches
+                .iter()
+                .chain(
+                    runs.values()
+                        .filter(in_flight)
+                        .filter(|r| r.project == *project)
+                        .map(|r| &r.branch),
+                )
+                .map(|b| fsx::percent_encode(b))
+                .collect();
+            keep.insert(fsx::percent_encode(MAIN));
+            let caches = self.store.root.join("caches").join(project);
+            for cache in fs::read_dir(&caches).into_iter().flatten().flatten() {
+                for branch in fs::read_dir(cache.path()).into_iter().flatten().flatten() {
+                    if !branch
+                        .file_name()
+                        .to_str()
+                        .is_some_and(|b| keep.contains(b))
+                    {
+                        remove(&branch.path());
+                    }
+                }
+            }
+        }
+        // The environments still needed.
+        let mut needed: BTreeSet<String> = runs
+            .values()
+            .filter(|r| !r.swept)
+            .filter_map(|r| r.env.clone())
+            .collect();
+        let waiting = runs
+            .values()
+            .filter(|r| matches!(r.status, Status::Queued | Status::AwaitingStartApproval))
+            .filter_map(|r| Some((r.project.clone(), r.commit.clone()?)));
+        let mains = config.projects.keys().filter_map(|p| {
+            let commit = repo::resolve(&self.store.repo(p), MAIN)?;
+            Some((p.clone(), commit))
+        });
+        for (project, commit) in waiting.chain(mains) {
+            let repo = self.store.repo(&project);
+            if let Some(runner) = runner_toml(&repo, &commit)
+                && let Ok(Some((key, _))) = env_key(config, &project, &runner, &repo, &commit)
+            {
+                needed.insert(key);
+            }
+        }
+        let cutoff = now().saturating_sub(u64::from(config.retention_days) * 86_400);
+        let envs = self.store.root.join("envs");
+        for entry in fs::read_dir(&envs).into_iter().flatten().flatten() {
+            let Some(key) = entry.file_name().to_str().map(str::to_owned) else {
+                continue;
+            };
+            // One set aside by an earlier pass whose removal failed.
+            if key.ends_with(GONE) {
+                remove(&entry.path());
+                continue;
+            }
+            // Only a built environment: its record is written last.
+            let Some(record) = fs::read(entry.path().join(ENV_RECORD))
+                .ok()
+                .and_then(|b| serde_json::from_slice::<EnvRecord>(&b).ok())
+            else {
+                continue;
+            };
+            if record.key != key || needed.contains(&key) || record.at > cutoff {
+                continue;
+            }
+            // Set aside first: a removal cut short is no longer a built
+            // environment, and the next pass finishes it.
+            let gone = envs.join(format!(".{key}{GONE}"));
+            if let Err(e) = fs::rename(entry.path(), &gone) {
+                eprintln!("reg-run: retention: environment {key}: {e}");
+                continue;
+            }
+            remove(&envs.join(format!("{key}.log")));
+            remove(&gone);
+        }
+    }
+
     /// A human's note for the agent on a run that failed or was rejected: any final
     /// status but `approved`. Replaces an earlier note; the empty note removes it.
     ///
@@ -672,9 +800,10 @@ impl Engine {
         }
     }
 
-    /// The library variable and path a run's job gets, if its project has an
-    /// environment: fixed when the run starts, so a reload while `validate` runs
-    /// cannot point the job at an environment never checked.
+    /// The built library a run uses, if its project has an environment: the
+    /// variable that names it, its path under the environment, and the project's
+    /// own path for it (`runner.toml`). Fixed when the run starts, so a reload
+    /// while `validate` runs cannot point the job at an environment never checked.
     fn library(
         &self,
         config: &Config,
@@ -682,11 +811,17 @@ impl Engine {
         runner: &RunnerToml,
         repo: &Path,
         commit: &str,
-    ) -> Option<(String, String)> {
+    ) -> Option<Library> {
         let env = config.projects.get(project)?.environment.as_ref()?;
+        let at = runner.environment.as_ref()?.library.clone();
         let (key, _) = env_key(config, project, runner, repo, commit).ok()??;
-        let path = self.store.env_dir(&key).join("project").join(&env.library);
-        Some((env.library_var.clone(), path.to_str()?.to_owned()))
+        let path = self.store.env_dir(&key).join("project").join(&at);
+        Some(Library {
+            var: env.library_var.clone(),
+            path: path.to_str()?.to_owned(),
+            at,
+            key,
+        })
     }
 
     fn held(&self) -> bool {
@@ -766,6 +901,7 @@ impl Engine {
             key,
             commit: commit.to_owned(),
             lockfile: String::from_utf8_lossy(&lockfile).into_owned(),
+            library: runner.environment.ok_or("env_missing")?.library,
             previous: self.store.last_env(project).map(|r| r.lockfile),
             hosts: env.hosts.clone(),
         })
@@ -879,7 +1015,7 @@ impl Engine {
             }
             // A sync that left no library at the configured path built nothing a job
             // can use.
-            if !tmp.join("project").join(&env.library).is_dir() {
+            if !tmp.join("project").join(&info.library).is_dir() {
                 return Ok(false);
             }
             fsx::read_only(&tmp.join("project"))?;
@@ -935,6 +1071,7 @@ impl Engine {
             }
         }
         self.sweep(&mut runs, &config);
+        self.clean(&runs, &config);
         let running = || runs.values().filter(|r| r.status == Status::Running);
         let mut cpus: u32 = running().map(|r| r.cpus).sum();
         let mut memory: u64 = running().map(|r| r.memory).sum();
@@ -1080,7 +1217,9 @@ impl Engine {
         if !self.env_ready(config, &run.project, &runner, &repo, &commit) {
             return Self::finish(run, Status::EnvMissing);
         }
-        run.library = self.library(config, &run.project, &runner, &repo, &commit);
+        let library = self.library(config, &run.project, &runner, &repo, &commit);
+        run.library = library.as_ref().map(|l| (l.var.clone(), l.path.clone()));
+        run.env = library.as_ref().map(|l| l.key.clone());
         run.cache = Some(job.cache_name(&run.job).to_owned());
         let dir = self.store.run_dir(run.id);
         run.gate = Some(GateRecord {
@@ -1091,22 +1230,20 @@ impl Engine {
         });
         let source = dir.join("source");
         let prepared = (|| -> io::Result<()> {
-            for sub in [
-                "source", "data", "home", "tmp", "staging", "validate", "pins",
-            ] {
+            for sub in ["source", "home", "tmp", "staging", "validate", "pins"] {
                 fsx::remove(&dir.join(sub))?;
             }
-            for sub in ["source", "data", "home", "tmp", "staging", "pins"] {
+            for sub in ["source", "home", "tmp", "staging", "pins"] {
                 fs::create_dir(dir.join(sub))?;
             }
             // The gate reads copies of the bytes that passed the pin check.
             fs::write(dir.join("pins/schema.json"), &schema)?;
             fs::write(dir.join("pins/policy.json"), &policy)?;
             repo::archive(&repo, &commit, &source)?;
-            fsx::read_only(&source)?;
-            for (name, path) in &server.data {
-                std::os::unix::fs::symlink(path, dir.join("data").join(name))?;
+            if let Some(l) = &library {
+                fsx::place_library(&source, &l.at, Path::new(&l.path))?;
             }
+            fsx::read_only(&source)?;
             self.cache(run)?;
             let keys = self.store.keys(&run.project);
             fs::create_dir_all(keys.parent().expect("the keys folder"))?;
@@ -1124,7 +1261,7 @@ impl Engine {
                 argv: Step::shell(validate),
                 cwd: source,
                 base_env: BaseEnv::Empty,
-                env: base_env(config, &dir)?,
+                env: base_env(config, &dir, run)?,
                 timeout: job.timeout,
                 stdout: Some(dir.join("validate/steps.txt")),
                 stderr: Some(dir.join("validate/log")),
@@ -1191,22 +1328,21 @@ impl Engine {
                 .get(&run.job)
                 .ok_or_else(|| io::Error::other("the job is gone"))?;
             fs::create_dir(dir.join("job"))?;
-            let mut env = base_env(config, &dir)?;
+            let data = &config
+                .projects
+                .get(&run.project)
+                .ok_or_else(|| io::Error::other("the project is gone from the config"))?
+                .data;
+            let mut env = base_env(config, &dir, run)?;
             env.extend([
-                ("REGMETA_DATA".to_owned(), utf8(&dir.join("data"))?),
-                ("REGMETA_OUTPUT".to_owned(), utf8(&dir.join("staging"))?),
-                ("REGMETA_CACHE".to_owned(), utf8(&self.cache(run)?)?),
-                (
-                    "REGMETA_KEYS".to_owned(),
-                    utf8(&self.store.keys(&run.project))?,
-                ),
+                ("RRT_DATA".to_owned(), utf8(data)?),
+                ("RRT_OUTPUT".to_owned(), utf8(&dir.join("staging"))?),
+                ("RRT_CACHE".to_owned(), utf8(&self.cache(run)?)?),
+                ("RRT_KEYS".to_owned(), utf8(&self.store.keys(&run.project))?),
             ]);
-            if let Some((var, library)) = run.library.clone() {
-                env.push((var, library));
-            }
             // An armed new epoch goes to this run alone: disarmed once it has started.
             if new_epoch {
-                env.push(("REGMETA_NEW_EPOCH".to_owned(), "1".to_owned()));
+                env.push(("RRT_NEW_EPOCH".to_owned(), "1".to_owned()));
             }
             let log = Some(dir.join("job/log"));
             Ok(Step {
@@ -1338,15 +1474,18 @@ fn gate_files(
     ))
 }
 
-/// A step's scrubbed environment (DESIGN.md, "The process backend has no
-/// isolation"): the config's `PATH`, the runner's locale, and `HOME` and `TMPDIR`
-/// in the run's scratch folders.
-fn base_env(config: &Config, dir: &Path) -> io::Result<Vec<(String, String)>> {
+/// The scrubbed environment of a run's `validate` and job (DESIGN.md, "The
+/// process backend has no isolation"): the config's `PATH`, the runner's locale,
+/// `HOME` and `TMPDIR` in the run's scratch folders, `RRT_MODE=real` (unset is
+/// mock, so only the runner makes a run real), and the run's library variable.
+fn base_env(config: &Config, dir: &Path, run: &Run) -> io::Result<Vec<(String, String)>> {
     let mut env = vec![
         ("PATH".to_owned(), config.path.clone()),
         ("HOME".to_owned(), utf8(&dir.join("home"))?),
         ("TMPDIR".to_owned(), utf8(&dir.join("tmp"))?),
+        ("RRT_MODE".to_owned(), "real".to_owned()),
     ];
+    env.extend(run.library.clone());
     env.extend(std::env::vars().filter(|(k, _)| k == "LANG" || k.starts_with("LC_")));
     Ok(env)
 }
@@ -1367,6 +1506,8 @@ pub struct EnvInfo {
     pub ready: bool,
     pub commit: String,
     pub lockfile: String,
+    /// The library folder's path in the project (`runner.toml`).
+    pub library: String,
     pub previous: Option<String>,
     pub hosts: Vec<String>,
 }
@@ -1398,7 +1539,7 @@ fn env_key(
         std::env::consts::ARCH.to_owned(),
         env.toolchain.clone(),
         env.sync.join("\u{1f}"),
-        env.library.clone(),
+        lockfile.library.clone(),
         sha256_hex(&bytes),
     ]
     .join("\0");
@@ -1417,4 +1558,16 @@ pub struct StartReview {
     /// Files that ran under `export-ignore` at the base and run now: their whole
     /// contents are in the diff.
     pub let_in: Vec<String>,
+}
+
+/// A run's built library ([`Engine::library`]).
+struct Library {
+    /// The variable that names it (`library_var`) and its path under the
+    /// environment.
+    var: String,
+    path: String,
+    /// The project's own path for it, in the snapshot.
+    at: String,
+    /// The environment's key.
+    key: String,
 }

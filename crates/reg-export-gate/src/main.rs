@@ -7,6 +7,7 @@
 //! - `review --export DIR --receipt SHA256 --schema FILE --flags FILE
 //!   [--baseline DIR --baseline-receipt SHA256]`: the rendered review of a
 //!   sealed export, as JSON on stdout.
+//! - `--version`: the gate's version, as its receipts name it.
 //!
 //! `check` prints one line on stdout, `pass` or `refused: <code>`, and nothing
 //! else (findings go only to the report, since the pipeline reads its output).
@@ -28,6 +29,7 @@ const USAGE: &str = "usage:
                         [--baseline DIR --baseline-receipt SHA256]
   reg-export-gate review --export DIR --receipt SHA256 --schema FILE --flags FILE
                          [--baseline DIR --baseline-receipt SHA256]
+  reg-export-gate --version
 ";
 
 enum Command {
@@ -179,6 +181,11 @@ fn main() -> ExitCode {
     // (which defers to this one): the default hook prints the message, and a
     // message can quote a value.
     std::panic::set_hook(Box::new(|_| {}));
+    // The version a receipt names, which a server config pins.
+    if std::env::args_os().skip(1).eq(["--version"]) {
+        println!("reg-export-gate {}", env!("CARGO_PKG_VERSION"));
+        return ExitCode::SUCCESS;
+    }
     let Some(command) = parse(std::env::args_os().skip(1)) else {
         let _ = std::io::stderr().write_all(USAGE.as_bytes());
         return ExitCode::from(2);

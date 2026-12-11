@@ -2,7 +2,7 @@
   "gate_min": "0.9.0",
   "description": "Rows are matched on their dimension columns, not their position: a key the approved export lacks (2021 north, 2021 south) is new, one only it holds (2020 south) is removed (by its row there), a key both hold whose count moved (15 to 16 true persons) is changed, naming that column, and a key both hold with the same count is unchanged though it moved. A file written with zero rows (as a project writes one it does not use) has no row to call new, and its approved row is removed. The review carries the pipeline's flag by row of this export; the receipt records the gate's suppression of the new 2021 south count (a truth of 9).",
   "schema": "../../../schemas/aggregates.schema.json",
-  "policy": "../../../schemas/aggregates.policy.json",
+  "policy": "../../../schemas/aggregates-min10.policy.json",
   "sentinels": [
     7340033
   ],

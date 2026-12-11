@@ -23,6 +23,7 @@
 //!   (the same PORT): installs the
 //!   environment of the commit's lockfile on the server (exit 0 built, 1 declined
 //!   or failed).
+//! - `--version`: the `reg_meta` release the binary ships in.
 //! - `supervise <step dir>` and `hook pre-receive`: internal.
 //!
 //! The config is `--config`, else `$REG_RUN_CONFIG`, else
@@ -46,6 +47,7 @@ const USAGE: &str = "usage:
   reg-run log [--config FILE] <run>
   reg-run submit <project> <ref> <job>
   reg-run wait <run>
+  reg-run --version
 ";
 
 fn usage() -> ExitCode {
@@ -74,6 +76,10 @@ fn main() -> ExitCode {
         }
     };
     match (command, rest) {
+        ("--version", []) => {
+            println!("reg-run {}", env!("REG_META_VERSION"));
+            ExitCode::SUCCESS
+        }
         ("local", [job]) if args.len() == 2 => local(job),
         ("serve", []) => done(reg_run::serve::serve(&config_path)),
         ("token", []) => done(token(&config_path)),
@@ -215,7 +221,7 @@ fn wait(id: u64) -> ExitCode {
 
 /// `reg-run keys new-epoch <project>` (DESIGN.md, "Cell keys"): on the server, by a
 /// human, with no real run of the project in flight. The runner starts the next
-/// real run with `REGMETA_NEW_EPOCH=1` and disarms it as that run starts.
+/// real run with `RRT_NEW_EPOCH=1` and disarms it as that run starts.
 fn new_epoch(config_path: &Path, project: &str) -> Result<(), String> {
     let config = Config::load(config_path)?;
     if !config.projects.contains_key(project) {

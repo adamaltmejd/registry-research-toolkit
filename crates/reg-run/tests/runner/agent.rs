@@ -66,7 +66,7 @@ fn an_agent_run_waits_for_a_human() {
     project(
         &dir,
         &Job {
-            run: r#"test ! -e secret.txt || exit 3; cp fixture/*.parquet "$REGMETA_OUTPUT"/"#,
+            run: r#"test ! -e secret.txt || exit 3; cp fixture/*.parquet "$RRT_OUTPUT"/"#,
             ..Job::default()
         },
     );

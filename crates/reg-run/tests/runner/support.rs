@@ -104,14 +104,18 @@ pub struct Job<'a> {
     pub timeout: &'a str,
     /// Overrides the schema's pin in `[gate]`.
     pub schema_sha256: Option<&'a str>,
-    /// A lockfile (`lock.txt`), named by `[environment]`.
+    /// A lockfile (`lock.txt`), named by `[environment]` with the library `lib`;
+    /// the working tree has a git-ignored `lib/ready`, as a synced library would.
     pub lockfile: Option<&'a str>,
 }
 
 impl Default for Job<'_> {
     fn default() -> Self {
         Job {
-            run: r#"cp fixture/*.parquet "$REGMETA_OUTPUT"/"#,
+            // A real run: the runner sets the mode, and the data is the project's
+            // one folder (the harness puts `persons.csv` in it).
+            run: r#"test "$RRT_MODE" = real && test -f "$RRT_DATA/persons.csv" || exit 4
+cp fixture/*.parquet "$RRT_OUTPUT"/"#,
             validate: "echo main",
             timeout: "1m",
             schema_sha256: None,
@@ -169,10 +173,13 @@ pub fn project(dir: &Path, job: &Job<'_>) {
         fs::write(dir.join("lock.txt"), lock).unwrap();
         let mut env = toml::Table::new();
         env.insert("lockfile".into(), "lock.txt".into());
+        env.insert("library".into(), "lib".into());
+        fs::create_dir_all(dir.join("lib")).unwrap();
+        fs::write(dir.join("lib/ready"), "").unwrap();
         runner.insert("environment".into(), env.into());
     }
     fs::write(dir.join("runner.toml"), toml::to_string(&runner).unwrap()).unwrap();
-    fs::write(dir.join(".gitignore"), ".regmeta/\nignored.txt\n").unwrap();
+    fs::write(dir.join(".gitignore"), ".regmeta/\nignored.txt\nlib/\n").unwrap();
     git(dir, &["init", "-q", "-b", "main"]);
     git(dir, &["add", "."]);
     git(dir, &["commit", "-q", "-m", "project"]);

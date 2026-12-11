@@ -17,7 +17,6 @@ const ENVIRONMENT: &str = r#"
 toolchain = "test 1"
 sync = ["sh", "-c", "git ls-remote https://packages.invalid/dep main | grep -q refs/heads/main && mkdir lib && touch lib/ready"]
 library_var = "TEST_LIB"
-library = "lib"
 hosts = ["packages.invalid"]
 
 [git_dependencies.dep]
@@ -26,7 +25,8 @@ url = "https://packages.invalid/dep"
 
 /// Fails if a run starts without its environment, if a sync runs without the
 /// install's own hold or on a preview the human did not see, if a git dependency is not read from the runner's repository, if
-/// the job does not get the built library, or if a changed lockfile reuses the
+/// `validate` and the job do not find the built library at the project's own path
+/// (and the job by its variable), or if a changed lockfile reuses the
 /// old environment.
 #[test]
 fn a_run_needs_its_environment_built() {
@@ -45,7 +45,10 @@ fn a_run_needs_its_environment_built() {
     project(
         &dir,
         &Job {
-            run: r#"test -f "$TEST_LIB/ready" || exit 3; cp fixture/*.parquet "$REGMETA_OUTPUT"/"#,
+            // The built library at the project's own path in the snapshot, from
+            // `validate` on, and named by the library variable.
+            run: r#"test -f "$TEST_LIB/ready" && test -f lib/ready || exit 3; cp fixture/*.parquet "$RRT_OUTPUT"/"#,
+            validate: "test -f lib/ready && echo main",
             lockfile: Some("dep 1.0\n"),
             ..Job::default()
         },

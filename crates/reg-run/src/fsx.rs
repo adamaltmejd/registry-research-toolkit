@@ -92,3 +92,20 @@ pub fn percent_encode(text: &str) -> String {
     }
     out
 }
+
+/// Puts the built library at the project's own library path `at` (relative) in
+/// the snapshot `source`, as a symlink to `built`, so the project's activation
+/// (rv's `.Rprofile`) finds it. Whatever the snapshot has there goes first. The
+/// link is left as it is by [`read_only`] and [`remove`], so `built` is never
+/// touched through it.
+///
+/// # Errors
+/// When the path cannot be cleared or the link made.
+pub fn place_library(source: &Path, at: &str, built: &Path) -> io::Result<()> {
+    let link = source.join(at);
+    remove(&link)?;
+    if let Some(parent) = link.parent() {
+        fs::create_dir_all(parent)?;
+    }
+    std::os::unix::fs::symlink(built, link)
+}

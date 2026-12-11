@@ -3,6 +3,8 @@ name = "reg-run"
 version = "0.0.0"
 edition.workspace = true
 publish.workspace = true
+# `--version` names the `reg_meta` release, read as `reg-mock` reads it.
+build = "../reg-mock/build.rs"
 
 [dependencies]
 axum = { version = "0.8.9", default-features = false, features = ["form", "http1", "json", "query", "tokio"] }

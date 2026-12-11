@@ -104,6 +104,26 @@ pub fn resolve(repo: &Path, branch: &str) -> Option<String> {
     out.status.success().then(|| text.trim().to_owned())
 }
 
+/// The repository's branch names.
+///
+/// # Errors
+/// When git fails.
+pub fn branches(repo: &Path) -> io::Result<Vec<String>> {
+    let out = git(repo)
+        .args([
+            "for-each-ref",
+            "--format=%(refname:lstrip=2)",
+            "refs/heads/",
+        ])
+        .stderr(Stdio::null())
+        .output()?;
+    if !out.status.success() {
+        return Err(io::Error::other("git for-each-ref failed"));
+    }
+    let text = String::from_utf8(out.stdout).map_err(io::Error::other)?;
+    Ok(text.lines().map(str::to_owned).collect())
+}
+
 /// Keeps `commit` for run `id` under its hidden ref.
 ///
 /// # Errors

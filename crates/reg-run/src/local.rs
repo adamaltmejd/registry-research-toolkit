@@ -19,8 +19,9 @@ use crate::status::Status;
 
 /// The gate binary, looked up on `PATH`.
 const GATE: &str = "reg-export-gate";
-/// Under the project root: the mock data `REGMETA_DATA` names (the `mock-data`
-/// skill writes it) and the mock cell-key file `REGMETA_KEYS` names.
+/// Under the project root: the mock data `RRT_DATA` names (the `mock-data`
+/// skill writes it) and the mock cell-key file `RRT_KEYS` names. No `RRT_MODE`:
+/// unset is mock.
 const MOCK_DATA: &str = ".regmeta/mock-data";
 const MOCK_KEYS: &str = ".regmeta/keys/cell_keys.csv";
 
@@ -80,6 +81,7 @@ pub fn run(job: &str) -> Result<Status, String> {
         gate: &gate,
         schema: &schema,
         policy: &policy,
+        library: runner.environment.as_ref().map(|e| e.library.as_str()),
     };
     let status = steps(&files, spec, &cancel_on_signal()).unwrap_or_else(|e| {
         eprintln!("reg-run: {e}");
@@ -111,6 +113,8 @@ struct Files<'a> {
     gate: &'a Path,
     schema: &'a Path,
     policy: &'a Path,
+    /// The project's library path (`runner.toml`'s `[environment] library`).
+    library: Option<&'a str>,
 }
 
 /// Snapshot, `validate` if the job has one, the job, the gate: the status at the
@@ -126,7 +130,7 @@ fn steps(f: &Files<'_>, job: &Job, cancel: &Arc<AtomicBool>) -> io::Result<Statu
         fs::create_dir(dir)?;
     }
     fs::create_dir_all(f.root.join(MOCK_KEYS).parent().expect("a folder"))?;
-    snapshot(f.root, &source)?;
+    snapshot(f.root, &source, f.library)?;
     let cancelled = || cancel.load(Ordering::Relaxed);
     let tmp_env = ("TMPDIR".to_owned(), fsx::utf8(&tmp)?);
     if let Some(validate) = &job.validate {
@@ -152,11 +156,10 @@ fn steps(f: &Files<'_>, job: &Job, cancel: &Arc<AtomicBool>) -> io::Result<Statu
         base_env: BaseEnv::Caller,
         env: vec![
             tmp_env.clone(),
-            ("REGMETA_MOCK".to_owned(), "1".into()),
-            var("REGMETA_DATA", &f.root.join(MOCK_DATA))?,
-            var("REGMETA_OUTPUT", &staging)?,
-            var("REGMETA_CACHE", &cache)?,
-            var("REGMETA_KEYS", &f.root.join(MOCK_KEYS))?,
+            var("RRT_DATA", &f.root.join(MOCK_DATA))?,
+            var("RRT_OUTPUT", &staging)?,
+            var("RRT_CACHE", &cache)?,
+            var("RRT_KEYS", &f.root.join(MOCK_KEYS))?,
         ],
         timeout: job.timeout,
         stdout: None,
@@ -248,7 +251,7 @@ fn cancel_on_signal() -> Arc<AtomicBool> {
 
 /// A read-only copy of the files git would commit (tracked and untracked, not
 /// ignored), so a job that writes into its own source fails here as on the server.
-fn snapshot(root: &Path, dest: &Path) -> io::Result<()> {
+fn snapshot(root: &Path, dest: &Path, library: Option<&str>) -> io::Result<()> {
     let out = Command::new("git")
         .arg("-C")
         .arg(root)
@@ -291,6 +294,11 @@ fn snapshot(root: &Path, dest: &Path) -> io::Result<()> {
             fs::copy(&from, &to)?;
         }
         // A folder here is a submodule's: git would commit only its commit id.
+    }
+    // A link to the working tree's library at its own path, as the server places
+    // the built one; the library itself is the caller's and stays as it is.
+    if let Some(at) = library.filter(|at| root.join(at).is_dir()) {
+        fsx::place_library(dest, at, &root.join(at))?;
     }
     fsx::read_only(dest)
 }

@@ -2,7 +2,7 @@
   "gate_min": "0.9.0",
   "description": "The shipped aggregates schema and policy pass a complete export, with a row in every file, and the gate writes what it publishes. Counts come from truths and cell keys at the p-table's edges: key 0 draws -5 (a truth of 10 published as 5), key 2^26 - 1 draws +5, keys 54784707 and 54784708 sit either side of a bound (+2, +3), keys 28849671 and 28849672 either side of another (-1, 0), and a true 0 with key 0 publishes 0. A comparison row rests on exactly 10 true persons on each side and carries a supplied robust interval; a clustered model publishes its cluster count at both edges, exactly the floor of 10 and exactly 2D below its published N of 25. Statistics are rounded to 4 significant digits. Two rows carry review flags, which reach the review and no exported file; nothing here is suppressed. The sentinel truths and keys reach no file the gate writes.",
   "schema": "../../../schemas/aggregates.schema.json",
-  "policy": "../../../schemas/aggregates.policy.json",
+  "policy": "../../../schemas/aggregates-min10.policy.json",
   "sentinels": [
     7340033,
     3670017,

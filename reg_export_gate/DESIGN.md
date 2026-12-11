@@ -225,7 +225,7 @@ is `policy_invalid`.
 
 ### The shipped files
 
-`schemas/aggregates.schema.json` (version 3) and `schemas/aggregates.policy.json`
+`schemas/aggregates.schema.json` (version 3) and `schemas/aggregates-min10.policy.json`
 (`aggregates-min10`, version 3), the toolkit's default for a real project's aggregate
 results (maintainer, 2026-11-17, 2026-12-09), in long form so one schema fits any
 project, and the only shipped pair. A project may replace it with its own. A file the
@@ -1373,7 +1373,8 @@ human's, on the server or in the runner's review page.
 
 - `description`: the behavior, and so the regression that breaks it.
 - `schema`, `policy`: paths relative to the case folder, or null for "not given". The
-  shipped pair is `../../../schemas/aggregates.*.json`; cases that need only some
+  shipped pair is `../../../schemas/aggregates.schema.json` and
+  `aggregates-min10.policy.json`; cases that need only some
   valid pair use the corpus pair in `pass-minimal/` (`schema.json`, `policy.json`:
   persons by year and group, a mean by year, the shipped p-table, a floor of 10 and 4
   digits); a setup case carries its own beside `case.json`.

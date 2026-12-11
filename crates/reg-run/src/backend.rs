@@ -39,7 +39,7 @@ const EXIT: &str = "exit.json";
 pub enum BaseEnv {
     /// Nothing: the server's scrubbed environment.
     Empty,
-    /// The caller's, less every `REGMETA_*` variable and the ssh agent's socket
+    /// The caller's, less every `RRT_*` variable and the ssh agent's socket
     /// (`reg-run local`).
     Caller,
 }
@@ -169,7 +169,7 @@ pub fn supervise(
         }
         BaseEnv::Caller => {
             for (key, _) in std::env::vars_os() {
-                if key.to_str().is_some_and(|k| k.starts_with("REGMETA_")) {
+                if key.to_str().is_some_and(|k| k.starts_with("RRT_")) {
                     cmd.env_remove(key);
                 }
             }
