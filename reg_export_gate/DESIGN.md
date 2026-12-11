@@ -1375,10 +1375,10 @@ human's, on the server or in the runner's review page.
 - `description`: the behavior, and so the regression that breaks it.
 - `schema`, `policy`: paths relative to the case folder, or null for "not given". The
   shipped pair is `../../../schemas/aggregates.schema.json` and
-  `aggregates-min10.policy.json`; cases that need only some
-  valid pair use the corpus pair in `pass-minimal/` (`schema.json`, `policy.json`:
-  persons by year and group, a mean by year, the shipped p-table, a floor of 10 and 4
-  digits); a setup case carries its own beside `case.json`.
+  `../../../schemas/aggregates-min10.policy.json`; cases that need only some valid
+  pair use the corpus pair in `pass-minimal/` (`schema.json`, `policy.json`: persons
+  by year and group, a mean by year, the shipped p-table, a floor of 10 and 4 digits);
+  a setup case carries its own beside `case.json`.
 - `candidate`: the staging folder, by file name. A Parquet file is
   `{"columns": [{"name", "type", "values", "metadata"}], "metadata": {...}, "inner_bytes": "..."}`
   with Arrow types `int32`, `int64`, `double`, `string`, `bool`, JSON `null` for a null

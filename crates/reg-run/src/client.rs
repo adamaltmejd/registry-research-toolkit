@@ -435,6 +435,13 @@ fn record(results: &Path, entry: ManifestEntry) -> Result<(), String> {
     let io = |e: std::io::Error| format!("{}: {e}", results.display());
     let private = results.join(".lock");
     fs::create_dir_all(&private).map_err(io)?;
+    // A real folder, never a link: the lock and the temporary file stay here.
+    if !fs::symlink_metadata(&private).is_ok_and(|m| m.is_dir()) {
+        return Err(format!(
+            "{} is not a folder (a symlink, say): remove it",
+            private.display()
+        ));
+    }
     let lock = fs::OpenOptions::new()
         .create(true)
         .truncate(false)

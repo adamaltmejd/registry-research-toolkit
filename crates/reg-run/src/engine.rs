@@ -1076,6 +1076,9 @@ impl Engine {
             // A sync that left no library at the configured path built nothing a job
             // can use; a symlink on that path (a committed `lib -> /elsewhere`) would
             // point the environment outside its read-only snapshot.
+            // simplify: symlinks inside the synced library are left as they are (rv
+            // may link into its own cache); check them if a sync is seen linking
+            // outside the environment, or with the container backend.
             if fsx::symlink_on_path(&tmp.join("project"), &info.library)?
                 || !tmp.join("project").join(&info.library).is_dir()
             {

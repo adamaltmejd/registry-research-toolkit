@@ -105,9 +105,7 @@ pub fn percent_encode(text: &str) -> String {
 /// When the path is not free, or the link cannot be made.
 pub fn place_library(source: &Path, at: &str, built: &Path) -> io::Result<()> {
     if !library_path_free(source, at)? {
-        return Err(io::Error::other(format!(
-            "the commit holds {at}, the library's path, or a symlink on the way to it: a project never commits its library"
-        )));
+        return Err(library_not_free(at));
     }
     let link = source.join(at);
     if let Some(parent) = link.parent() {
@@ -151,4 +149,12 @@ pub fn symlink_on_path(root: &Path, rel: &str) -> io::Result<bool> {
         }
     }
     Ok(false)
+}
+
+/// Why the library path `at` is not free ([`library_path_free`]).
+#[must_use]
+pub fn library_not_free(at: &str) -> io::Error {
+    io::Error::other(format!(
+        "the commit holds {at}, the library's path, or a symlink on the way to it: a project never commits its library"
+    ))
 }

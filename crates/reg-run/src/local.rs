@@ -300,8 +300,15 @@ fn snapshot(root: &Path, dest: &Path, library: Option<&str>) -> io::Result<()> {
     // simplify: a job that writes into its library passes here and fails on the
     // server, whose library is read-only; copy the library read-only if a project
     // trips on it (a copy per mock run costs too much for now).
-    if let Some(at) = library.filter(|at| root.join(at).is_dir()) {
-        fsx::place_library(dest, at, &root.join(at))?;
+    if let Some(at) = library {
+        // A copy that holds anything at the path (a tracked library, a file, a
+        // link) is refused whether or not the working tree has a library to link.
+        if !fsx::library_path_free(dest, at)? {
+            return Err(fsx::library_not_free(at));
+        }
+        if root.join(at).is_dir() {
+            fsx::place_library(dest, at, &root.join(at))?;
+        }
     }
     fsx::read_only(dest)
 }
