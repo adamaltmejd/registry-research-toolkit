@@ -9,7 +9,7 @@
 //! HTTP proxy (`crate::upstream`).
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::io::{BufRead as _, BufReader, Write as _};
+use std::io::{BufRead as _, BufReader, IsTerminal as _, Write as _};
 use std::net::{Shutdown, TcpListener, TcpStream};
 use std::process::{Command, Stdio};
 use std::time::Duration;
@@ -75,6 +75,9 @@ pub fn packages(
         .map_err(|e| e.to_string())?;
     if read == 0 {
         println!();
+        if std::io::stdin().is_terminal() {
+            return Ok(None);
+        }
         let flag = if port == crate::connect::HUMAN_PORT {
             String::new()
         } else {
@@ -158,9 +161,10 @@ fn package_lines(info: &Value) -> Result<Vec<String>, String> {
         .ok_or("the runner's answer has no lockfile")?;
     let lock = Lock::parse(lockfile)?;
     let Some(previous) = info["previous"].as_str() else {
-        let all = lock.packages.values();
-        return Ok(all
-            .map(|p| format!("{} {}", p["name"], version(p)))
+        return Ok(lock
+            .packages
+            .iter()
+            .map(|(name, p)| format!("{name} {}", version(p)))
             .collect());
     };
     let previous = Lock::parse(previous)?;
@@ -190,10 +194,11 @@ fn package_lines(info: &Value) -> Result<Vec<String>, String> {
             .filter(|k| lock.rest.get(*k) != previous.rest.get(*k))
             .map(String::as_str)
             .collect();
-        lines.push(format!(
-            "no package changed; changed lockfile keys: {}",
-            changed.join(", ")
-        ));
+        lines.push(if changed.is_empty() {
+            "no package or lockfile key changed: the environment's key changed for another reason (toolchain, sync, library or lockfile formatting)".to_owned()
+        } else {
+            format!("no package changed; changed lockfile keys: {}", changed.join(", "))
+        });
     }
     Ok(lines)
 }
