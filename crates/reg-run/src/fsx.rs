@@ -361,13 +361,17 @@ pub fn tail(file: &mut fs::File, lines: usize, bytes: u64) -> io::Result<String>
     Ok(kept.join("\n"))
 }
 
-/// A new, empty file at `path`, open to read and write, never whatever was there
-/// (a symlink elsewhere, say): that is removed first.
+/// A new, empty file at `path`, open to read and write, never whatever file was
+/// there (a symlink elsewhere, say): that is unlinked first. A directory there is
+/// an error, never removed.
 ///
 /// # Errors
-/// When the old entry cannot be removed or the file created.
+/// When the old entry cannot be unlinked or the file created.
 pub fn create_fresh(path: &Path) -> io::Result<fs::File> {
-    remove(path)?;
+    match fs::remove_file(path) {
+        Err(e) if e.kind() != io::ErrorKind::NotFound => return Err(e),
+        _ => {}
+    }
     fs::OpenOptions::new()
         .read(true)
         .write(true)

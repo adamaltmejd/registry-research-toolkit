@@ -52,10 +52,12 @@ impl Upstream {
         // Never the URL itself in an error: it may hold a password.
         const BAD: &str = "HTTPS_PROXY is not an http://[user:password@]host[:port] URL (percent-encode a `/`, `?`, `#` or `@` in the password)";
         let url = url.trim();
-        // ureq would take a URL with no scheme as http: one is required here.
-        if !url
-            .get(..7)
-            .is_some_and(|s| s.eq_ignore_ascii_case("http://"))
+        // ureq would take a URL with no scheme as http: one is required here. A
+        // literal `#` starts a fragment the parser drops, cutting the authority short.
+        if url.contains('#')
+            || !url
+                .get(..7)
+                .is_some_and(|s| s.eq_ignore_ascii_case("http://"))
         {
             return Err(BAD.into());
         }
@@ -174,7 +176,11 @@ pub fn connect(upstream: Option<&Upstream>, host: &str) -> Result<TcpStream, Str
         }
     }
     stream.set_read_timeout(None).map_err(via)?;
-    let line = answer.split(|&b| b == b'\r').next().unwrap_or_default();
+    // The status line ends at the first line break, which must be CRLF.
+    let line = match answer.iter().position(|&b| b == b'\r' || b == b'\n') {
+        Some(end) if answer[end..].starts_with(b"\r\n") => &answer[..end],
+        _ => b"",
+    };
     let mut parts = line.splitn(3, |&b| b == b' ');
     let (version, code, reason) = (parts.next(), parts.next(), parts.next());
     let status = code.and_then(|c| StatusCode::from_bytes(c).ok());
