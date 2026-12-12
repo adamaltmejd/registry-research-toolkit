@@ -14,10 +14,14 @@ use std::fs;
 use std::io::Write as _;
 use std::os::unix::fs::{DirBuilderExt as _, OpenOptionsExt as _};
 use std::path::PathBuf;
-use std::process::{Command, Stdio};
+use std::process::{Child, Command, Stdio};
+use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
 
+use tokio::signal::unix::SignalKind;
+
 use crate::client::Client;
+use crate::signal;
 
 /// How often the runs that need a human are looked at.
 const POLL: Duration = Duration::from_secs(30);
@@ -116,20 +120,41 @@ fn notify(text: &str) {
     }
 }
 
-/// Runs until stopped (Ctrl-C).
+/// The ssh child that holds the forwards, stopped whenever `connect` lets go of it:
+/// on a signal, an error or a panic. Ctrl-C reaches it through the terminal's
+/// process group, but a launchd stop or a logout sends `connect` alone SIGTERM or
+/// SIGHUP, and a forward left behind keeps the addresses a new `connect` needs.
+struct Forwards(Child);
+
+impl Drop for Forwards {
+    fn drop(&mut self) {
+        let _ = self.0.kill();
+        let _ = self.0.wait();
+    }
+}
+
+/// Runs until stopped by SIGINT, SIGTERM or SIGHUP.
 ///
 /// # Errors
 /// When the server cannot be reached at the start, or the token cannot be kept.
 pub fn connect(server: &str, port: u16, agent: &str) -> Result<(), String> {
-    let remote = remote(server)?;
+    let stop = signal::flag_on(&[
+        SignalKind::interrupt(),
+        SignalKind::terminate(),
+        SignalKind::hangup(),
+    ]);
+    let stopped = || stop.load(Ordering::Relaxed);
+    let first = remote(server)?;
     let file = token_file(server)?;
-    keep_token(&file, &remote.token)?;
+    keep_token(&file, &first.token)?;
+    let mut token = first.token;
     let url = format!("http://127.0.0.1:{port}");
-    let client = Client::new(&url, Some(remote.token.clone()))?;
+    let mut client = Client::new(&url, Some(token.clone()))?;
     let quoted = format!("'{}'", file.display().to_string().replace('\'', "'\\''"));
     let mut announced = false;
+    let mut refused = false;
     let mut told = BTreeSet::new();
-    loop {
+    while !stopped() {
         // Both addresses must be free before ssh takes them: a listener already
         // there (another connect, any local service) would get the token.
         for address in [format!("127.0.0.1:{port}"), agent.to_owned()] {
@@ -137,54 +162,82 @@ pub fn connect(server: &str, port: u16, agent: &str) -> Result<(), String> {
                 format!("{address} is taken ({e}): choose others with --port and --agent")
             })?;
         }
-        let mut forwards = ssh(server)
-            .args([
-                "-N",
-                "-o",
-                "ExitOnForwardFailure=yes",
-                "-o",
-                "ServerAliveInterval=15",
-                "-o",
-                "ServerAliveCountMax=2",
-                "-L",
-                &format!("127.0.0.1:{port}:{}", remote.human),
-                "-L",
-                &format!("{agent}:{}", remote.agent),
-            ])
-            .stdin(Stdio::null())
-            .spawn()
-            .map_err(|e| format!("ssh: {e}"))?;
+        let mut forwards = Forwards(
+            ssh(server)
+                .args([
+                    "-N",
+                    "-o",
+                    "ExitOnForwardFailure=yes",
+                    "-o",
+                    "ServerAliveInterval=15",
+                    "-o",
+                    "ServerAliveCountMax=2",
+                    "-L",
+                    &format!("127.0.0.1:{port}:{}", first.human),
+                    "-L",
+                    &format!("{agent}:{}", first.agent),
+                ])
+                .stdin(Stdio::null())
+                .spawn()
+                .map_err(|e| format!("ssh: {e}"))?,
+        );
         // ssh binds or exits (`ExitOnForwardFailure`) within its start; only a forward
         // that is still up after it is asked for runs.
         let mut next = Instant::now() + SETTLE;
-        while matches!(forwards.try_wait(), Ok(None)) {
+        while matches!(forwards.0.try_wait(), Ok(None)) && !stopped() {
             if Instant::now() >= next {
                 next = Instant::now() + POLL;
-                if let Ok((200, body)) = client.get("/runs") {
-                    if !announced {
-                        announced = true;
-                        println!("reg-run: the UI is {url}/login?token={}", remote.token);
-                        println!(
-                            "reg-run: for the CLI and git: export REG_RUN_URL={url} REG_RUN_TOKEN_FILE={quoted}"
-                        );
-                        println!("reg-run: the agent route forwards to {agent}");
-                    }
-                    for run in body["runs"].as_array().into_iter().flatten() {
-                        let key = (run["id"].as_u64().unwrap_or(0), run["status"].to_string());
-                        if told.insert(key) {
-                            notify(&format!(
-                                "run {} of {} is {}",
-                                run["id"],
-                                run["project"].as_str().unwrap_or_default(),
-                                run["status"].as_str().unwrap_or_default()
-                            ));
+                match client.get("/runs") {
+                    Ok((200, body)) => {
+                        refused = false;
+                        if !announced {
+                            announced = true;
+                            println!("reg-run: the UI is {url}/login?token={token}");
+                            println!(
+                                "reg-run: for the CLI and git: export REG_RUN_URL={url} REG_RUN_TOKEN_FILE={quoted}"
+                            );
+                            println!("reg-run: the agent route forwards to {agent}");
+                        }
+                        for run in body["runs"].as_array().into_iter().flatten() {
+                            let key = (run["id"].as_u64().unwrap_or(0), run["status"].to_string());
+                            if told.insert(key) {
+                                notify(&format!(
+                                    "run {} of {} is {}",
+                                    run["id"],
+                                    run["project"].as_str().unwrap_or_default(),
+                                    run["status"].as_str().unwrap_or_default()
+                                ));
+                            }
                         }
                     }
+                    // The server's token was replaced: fetch it again, once per poll.
+                    Ok((401, _)) => match remote(server) {
+                        Ok(fresh) if fresh.token != token => {
+                            keep_token(&file, &fresh.token)?;
+                            token = fresh.token;
+                            client = Client::new(&url, Some(token.clone()))?;
+                            announced = false;
+                            next = Instant::now();
+                            println!("reg-run: {server} has a new token; {quoted} now holds it");
+                        }
+                        fetched if !refused => {
+                            refused = true;
+                            let why = fetched.err().unwrap_or_else(|| {
+                                "it refuses the token `reg-run token` gives".to_owned()
+                            });
+                            eprintln!("reg-run: {server}: {why}");
+                        }
+                        _ => {}
+                    },
+                    _ => {}
                 }
             }
             std::thread::sleep(Duration::from_secs(1));
         }
-        eprintln!("reg-run: the forwards to {server} closed; opening them again");
-        std::thread::sleep(RECONNECT);
+        if !stopped() {
+            eprintln!("reg-run: the forwards to {server} closed; opening them again");
+            std::thread::sleep(RECONNECT);
+        }
     }
+    Ok(())
 }

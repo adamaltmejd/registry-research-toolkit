@@ -11,10 +11,13 @@ use std::process::{Command, Stdio};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
+use tokio::signal::unix::SignalKind;
+
 use crate::backend::{BaseEnv, End, Step, supervise};
 use crate::fsx;
 use crate::gate::{self, Check};
 use crate::project::{Job, RUNNER_TOML, RunnerToml, pinned};
+use crate::signal;
 use crate::status::Status;
 
 /// The gate binary, looked up on `PATH`.
@@ -85,7 +88,14 @@ pub fn run(job: &str) -> Result<Status, String> {
         source: &source,
         library: runner.environment.as_ref().map(|e| e.library.as_str()),
     };
-    let status = steps(&files, spec, &cancel_on_signal()).unwrap_or_else(|e| {
+    let status = steps(
+        &files,
+        spec,
+        // The job's process group is its own, so the terminal's Ctrl-C reaches only
+        // the runner, which stops the group.
+        &signal::flag_on(&[SignalKind::interrupt(), SignalKind::terminate()]),
+    )
+    .unwrap_or_else(|e| {
         eprintln!("reg-run: {e}");
         Status::RunnerError
     });
@@ -245,33 +255,6 @@ fn scratch_dir() -> io::Result<PathBuf> {
     let dir = std::env::temp_dir().join(format!("reg-run-local-{}-{nanos}", std::process::id()));
     fs::create_dir(&dir)?;
     Ok(dir)
-}
-
-/// A flag that SIGINT or SIGTERM sets: the job's process group is its own, so the
-/// terminal's Ctrl-C reaches only the runner, which stops the group.
-fn cancel_on_signal() -> Arc<AtomicBool> {
-    let flag = Arc::new(AtomicBool::new(false));
-    let (int_flag, term_flag) = (flag.clone(), flag.clone());
-    let runtime = tokio::runtime::Builder::new_current_thread()
-        .enable_all()
-        .build()
-        .expect("a signal runtime");
-    std::thread::spawn(move || {
-        runtime.block_on(async move {
-            use tokio::signal::unix::{SignalKind, signal};
-            let mut int = signal(SignalKind::interrupt()).expect("a SIGINT handler");
-            let mut term = signal(SignalKind::terminate()).expect("a SIGTERM handler");
-            tokio::spawn(async move {
-                while int.recv().await.is_some() {
-                    int_flag.store(true, Ordering::Relaxed);
-                }
-            });
-            while term.recv().await.is_some() {
-                term_flag.store(true, Ordering::Relaxed);
-            }
-        });
-    });
-    flag
 }
 
 /// A read-only copy of the files git would commit (tracked and untracked, not

@@ -318,12 +318,54 @@ pub fn cancel(dir: &Path) -> io::Result<()> {
     std::fs::write(dir.join(CANCEL), b"")
 }
 
-/// Kills what is left of a lost step's job: its process group, if its leader
-/// still runs.
-pub fn kill_lost(dir: &Path) {
-    if let Some(job) = read_json::<Proc>(&dir.join(JOB)).filter(Proc::alive)
-        && let Ok(pid) = i32::try_from(job.pid)
-    {
-        let _ = killpg(Pid::from_raw(pid), Signal::SIGKILL);
+/// Kills what is left of a lost step's job, and says whether nothing of it is
+/// left. The job's process group outlives its leader when the job started a
+/// background worker, so the group is signalled while any member lives.
+///
+/// A group id is not reused while a member of the group lives, and the leader's
+/// pid is the group id, so a live process with that pid that is not the recorded
+/// leader means the job's group is gone. With no `job.json` nothing is known to
+/// kill (DESIGN.md, "Settled with `reg-run serve`").
+#[must_use]
+pub fn kill_lost(dir: &Path) -> bool {
+    let Some(job) = read_json::<Proc>(&dir.join(JOB)) else {
+        return true;
+    };
+    let Ok(pgid) = i32::try_from(job.pid) else {
+        return true;
+    };
+    if !job.alive() && start_time(job.pid).is_some() {
+        return true;
     }
+    if !group_alive(pgid) {
+        return true;
+    }
+    let _ = killpg(Pid::from_raw(pgid), Signal::SIGKILL);
+    false
+}
+
+/// Whether a live process (not a zombie) is in process group `pgid`.
+#[cfg(target_os = "linux")]
+fn group_alive(pgid: i32) -> bool {
+    let Ok(entries) = std::fs::read_dir("/proc") else {
+        return false;
+    };
+    entries.flatten().any(|entry| {
+        let Ok(stat) = std::fs::read_to_string(entry.path().join("stat")) else {
+            return false;
+        };
+        // After the command name in parentheses: the state, the parent, the group.
+        let mut fields = stat
+            .get(stat.rfind(')').map_or(stat.len(), |i| i + 2)..)
+            .unwrap_or_default()
+            .split(' ');
+        fields.next().is_some_and(|state| state != "Z")
+            && fields.nth(1).and_then(|g| g.parse().ok()) == Some(pgid)
+    })
+}
+
+/// Whether process group `pgid` has a member, by signal 0 (zombies count).
+#[cfg(not(target_os = "linux"))]
+fn group_alive(pgid: i32) -> bool {
+    killpg(Pid::from_raw(pgid), None).is_ok()
 }

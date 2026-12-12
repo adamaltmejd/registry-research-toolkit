@@ -1221,9 +1221,13 @@ impl Engine {
             {
                 return self.start_gate(run, config);
             }
+            // The run stays running, and so its project busy, until nothing of the
+            // job is left to write to the project's keys and cache.
             State::Lost => {
-                backend::kill_lost(&dir);
-                return Self::finish(run, Status::Interrupted);
+                if backend::kill_lost(&dir) {
+                    Self::finish(run, Status::Interrupted);
+                }
+                return;
             }
         };
         match run.step {

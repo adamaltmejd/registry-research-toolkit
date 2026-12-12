@@ -595,9 +595,11 @@ which through ssh is the ssh account. Logins come with a multi-user server.
 
 **A token on every request** to the human socket: UI, approvals, git and CLI.
 
-- Made at the runner's first start and kept in its state folder, mode 0600. The runner
-  prints the UI address with the token at startup; `reg-run token`, on the server, prints
-  it again (startup output is lost under systemd or cron).
+- Made at the runner's first start and kept in its state folder, mode 0600. Only
+  `reg-run token`, on the server, prints it. The runner's startup prints the two socket
+  paths and names that command: under systemd its output goes to the journal, which
+  keeps it, and on a shared server the `adm` group reads the journal (maintainer,
+  2026-12-12).
 - In the browser the token becomes a `SameSite=Strict` cookie. Host is checked on every
   request, and Origin on every browser request (git and the CLI send none; they carry
   the token in an `Authorization` header instead, git through `http.extraHeader`).
@@ -736,6 +738,29 @@ rewrite applies, and the commit is fetched from the runner's repository.
   Socket paths stay under about 108 bytes. Stale sockets are unlinked at start.
 - It is reached over ssh forwards that `reg-run connect` owns. Review happens on the
   laptop.
+- `connect` and `packages` run `ssh <server> reg-run …`, a non-interactive command,
+  whose PATH is the system's: `~/.local/bin` and other user folders are not on it on a
+  usual Linux server (Ubuntu's `~/.profile` adds them only for login shells, and
+  `~/.bashrc` returns early unless the shell is interactive). Without sudo, put an
+  `export PATH="$HOME/.local/bin:$PATH"` line at the top of `~/.bashrc`, before the
+  interactive check: bash reads `~/.bashrc` for a command that comes over ssh.
+- A project environment's `hosts` lists every host its package repository sends
+  downloads to, not only its own. Posit Package Manager (`p3m.dev`,
+  `packagemanager.posit.co`) answers a package download with a 307 to
+  `rspm-sync.rstudio.com`.
+- The `systemd --user` unit, with `loginctl enable-linger` (no sudo needed on a stock
+  Ubuntu 24.04; the runner came back after a reboot in the 2026-12-12 rehearsal), in
+  `~/.config/systemd/user/reg-run.service`, then
+  `systemctl --user enable --now reg-run`:
+
+  ```ini
+  [Service]
+  ExecStart=%h/.local/bin/reg-run serve
+  Restart=on-failure
+
+  [Install]
+  WantedBy=default.target
+  ```
 
 ## Retention
 
@@ -845,6 +870,16 @@ Settled with `reg-run serve` (human socket, queue, gate, sealing):
 - A run's record names each step before the step's supervisor starts. A restart
   in between finds the step lost, never a supervisor that no record watches. A
   lost gate step runs again at most three times in all.
+- A lost step's job is stopped as a process group, while any process of it is
+  left, not only its leader: a job's background worker outlives its shell. The run
+  stays `running`, so its project stays busy, until the group is gone; then it is
+  `interrupted`. A group id is not reused while a member lives, so a live process with
+  the leader's pid that is not the recorded leader means the group is gone. With no
+  `job.json` (the supervisor died between starting the job and recording it) nothing
+  is known to kill, and the job, in a group of its own, runs on unwatched
+  (`simplify:` the gap is the moments between the job's start and its record; close
+  it by starting the job stopped and recording it first if a lost run is ever seen
+  there).
 - A submission is acknowledged only once its record is written.
 - A reload is refused when a queued run needs more than the new budget, since that
   run would hold back the queue forever.
@@ -878,7 +913,7 @@ reviewers = ["<account>"]
 toolchain = "R 4.4.2"
 sync = ["rv", "sync", "--locked"]
 library_var = "R_LIBS"
-hosts = ["<package host>"]
+hosts = ["p3m.dev", "rspm-sync.rstudio.com"]  # and every host it redirects to
 ```
 
 Settled with the agent socket and start approval:
@@ -959,7 +994,14 @@ Settled with `keys new-epoch` and `connect`:
   `REG_RUN_URL`/`REG_RUN_TOKEN_FILE` pair for the CLI. It refuses addresses already
   taken, prints the login URL only once its forward answers, and reopens the forwards
   five seconds after they close. Every 30 seconds it reads the human socket's
-  `GET /runs` (the runs that need a human) and notifies once per run and status.
+  `GET /runs` (the runs that need a human) and notifies once per run and status. A
+  401 there means the server's token was replaced (its file removed, the runner
+  restarted): `connect` fetches it again over ssh, rewrites its token file and says
+  so. A fetch that fails is said once and tried again at the next poll.
+- `connect` stops its ssh child whenever it exits: on SIGINT, SIGTERM or SIGHUP (a
+  launchd stop or a logout signals `connect` alone, not the terminal's group), on an
+  error and on a panic. A forward left behind would keep the addresses a new
+  `connect` needs.
 - A run whose commit's environment is not built ends `env_missing`, at submission
   and again at the start (a project the server config gives no `environment` needs
   none). The environment's key is the SHA-256 of the project, the platform, the
