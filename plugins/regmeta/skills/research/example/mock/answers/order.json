@@ -1,7 +1,7 @@
 {
   "data": {
     "catalog": {
-      "catalog_version": "0.103.0",
+      "catalog_version": "0.104.1",
       "generation_id": "9f690fb7d2421a09d759e2c5af1cbc947bac800facaf33b1f511027f7971a500",
       "schema_version": "18"
     },
@@ -59,8 +59,8 @@
     "manual": [],
     "project": {
       "name": "reference-income-by-sex",
-      "project_hash": "e87d911afe582ddeaaab213502603b87d29d1327bc0cee27a5d0fbb2481ba3ec",
-      "reg_meta_version": "reg_meta/v0.103.0",
+      "project_hash": "1ed178aeef818c5f07d290c1b4c8c67150fe4ac83cc87327deaa6fe5631c958b",
+      "reg_meta_version": "reg_meta/v0.104.1",
       "schema_version": "8.1.0"
     },
     "row_keys": [
@@ -86,7 +86,7 @@
   },
   "meta": {
     "api_version": "7.1.0",
-    "catalog_version": "0.103.0",
+    "catalog_version": "0.104.1",
     "generation": "9f690fb7d2421a09d759e2c5af1cbc947bac800facaf33b1f511027f7971a500",
     "project_schema_version": "8.1.0"
   }
