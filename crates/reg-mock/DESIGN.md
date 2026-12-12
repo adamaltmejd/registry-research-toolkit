@@ -22,7 +22,7 @@ drives it lives in `plugins/regmeta`.
   reviewed by the researcher. Per project source: the unit (person or firm), the
   population (age bounds, whether departed units stay), rows per unit and year with a
   stated reason, and column rules (a unit attribute such as birth year or sex, its code
-  map, a missing rate, the delivery's own codes). Also file renames.
+  map, a missing rate, a share of zeros, the delivery's own codes). Also file renames.
 - `mock_spec.json` (`spec.rs`): everything `generate` reads, compiled. Committed in the
   project so a reviewer sees exactly what is generated.
 
@@ -226,6 +226,12 @@ agree, and the sources sharing a column must state the same rule for it. A colum
 that names no column is refused, since a misspelt name would otherwise do nothing. Every
 refusal is returned at once, located, with a stable code.
 
+`compile` warns (`person_keys`, stdout, exit 0) of a file with more than one
+`person_key` column, each the row's own id: a parent's id takes `mother_key` or
+`father_key` (#2816). A warning on the count, not a refusal of a column: an ordered row
+key stays `ordered` in an order file, and a person id that is no row key (a carried key,
+an event table's) may be a file's one `person_key`.
+
 ## Generate
 
 `reg-mock generate --spec --out DIR [--seed N] [--persons N] [--allow-large]`
@@ -256,11 +262,26 @@ has one employer for life (a `simplify:`). Keys are synthetic and disjoint: pers
 900 000 001, firms from 800 000 001, any other identifier from 700 000 001 (random, so
 it joins nothing; a rule marks a person or firm id as `person_key` or `firm_key`).
 
+**Parents** (#2816). A person born in the window or resident at its start has a mother
+and a father: a woman and a man of the population 15–45 years older at the birth and alive
+and in the country then, from the residents at the start for a resident, from those
+resident by the birth year for a birth; each unknown at 2%
+or when no one fits (most of the old). Residents at the start get parents too, so a cohort
+born before the window still links; an immigrant has none. `mother_key` and `father_key`
+write their keys; a key written as Parquet float32 (`real` storage), exact only below
+2^24, is refused (`key_inexact`). A stream of their own, drawn last, so no other draw
+changes.
+
 **Rows.** A person file holds, each year, the persons its population rules admit (age
 bounds, resident that year unless departed units stay). Each unit has one row with
 probability `rows_per_unit` when the mean is at most 1, else 1 plus a Poisson draw for
 the rest. A column draws its unit attribute when the rules name one, else one of its
-codes, else a value of its type (amounts lognormal, text short and random). A unit's
+codes, else a value of its type (amounts lognormal, text short and random). `zero_rate` is the
+probability that a row of an integer or decimal amount is forced to 0 (days of
+unemployment), drawn first; the missing rate applies to the other rows, and their
+ordinary draw may also be 0. On a coded column the 0 is its first non-sentinel code that
+is exactly 0, fits its storage and passes any code filter, compared as drawn (`zero_rate_no_zero` without one); on any other
+column it is refused (`zero_rate_not_amount`). A unit's
 municipality is drawn once from every municipality code in the spec, in its county where
 one is, so a column may hold a code its own value set lacks; with no codes at all it is
 the county seat (`<county>80`). A value set of sentinels only is drawn as such, text is

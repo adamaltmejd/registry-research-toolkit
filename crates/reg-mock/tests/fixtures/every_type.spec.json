@@ -24,6 +24,10 @@
         { "name": "Stor", "type": "decimal", "storage": { "type": "decimal", "precision": 20, "scale": 4 } },
         { "name": "Andel", "type": "decimal", "storage": { "type": "real" } },
         { "name": "Antal", "type": "integer", "storage": { "type": "bigint" } },
+        { "name": "Arbdagar", "type": "integer", "codes": [
+          { "code": "5", "sentinel": false },
+          { "code": "0", "sentinel": false }
+        ], "zero_rate": 1.0, "null_rate": 1.0 },
         { "name": "Flagga", "type": "boolean", "storage": { "type": "bit" } },
         { "name": "Registrerad", "type": "datetime", "storage": { "type": "datetime2" } },
         { "name": "Sun2000niva", "type": "text", "codes": [

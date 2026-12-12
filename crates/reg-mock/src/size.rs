@@ -6,13 +6,12 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 
-use reg_core::project::ExtractFormat;
-use serde::Serialize;
-
+use crate::Warning;
 use crate::generate::Kind;
 use crate::population::Population;
 use crate::spec::{Attribute, Spec, SpecColumn, SpecFile, Unit};
 use crate::write::{DtaStorage, dta_storage};
+use reg_core::project::ExtractFormat;
 
 /// A run estimated above this many bytes needs `--allow-large` (COS ruling, 2026-11-24;
 /// a 10 000-person run of a long-COVID spec wrote 915 MB, #2651).
@@ -182,14 +181,6 @@ pub fn human(bytes: u64) -> String {
         }
     }
     format!("{bytes} B")
-}
-
-/// A finding that does not stop `compile`.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-pub struct Warning {
-    pub code: &'static str,
-    pub at: String,
-    pub message: String,
 }
 
 /// Person sources whose expected rows per person across all their years, summed over the

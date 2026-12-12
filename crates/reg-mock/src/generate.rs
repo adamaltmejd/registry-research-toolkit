@@ -287,7 +287,11 @@ fn rows(
         .iter()
         .map(|c| Rng::new(seed, &format!("column/{}/{}", file.name, c.name)))
         .collect();
-    let pools: Vec<Pool<'_>> = file.columns.iter().map(Pool::of).collect();
+    let pools: Vec<Pool<'_>> = file
+        .columns
+        .iter()
+        .map(|c| Pool::of(file, c, spec.format))
+        .collect();
     // The runner keeps only the rows its code filter admits; so does the mock.
     let filtered = file.code_filter.as_ref().and_then(|f| {
         file.columns
@@ -392,10 +396,62 @@ fn firm_of(person_key: i64, firms: usize) -> usize {
 struct Pool<'a> {
     codes: Vec<&'a str>,
     sentinels: Vec<&'a str>,
+    /// What a forced zero is drawn as ([`zero_code`]).
+    zero: Zero<'a>,
+}
+
+/// What a `zero_rate` draw writes.
+#[derive(Clone, Copy)]
+pub(crate) enum Zero<'a> {
+    /// A plain 0: the column has no codes.
+    Plain,
+    /// The column's own spelling of 0.
+    Code(&'a str),
+    /// A coded column with no code 0 it may write.
+    None,
+}
+
+/// A plain 0 on a column without codes; on a coded one, its first code that is a number
+/// equal to 0, not a missing-value code, written exactly in its storage ([`holds`]), and admitted by the
+/// file's code filter on the column, so the zero
+/// stays in the value set and passes the filter as drawn, before any type conversion;
+/// [`Zero::None`] when it has none, which `compile` refuses.
+pub(crate) fn zero_code<'a>(
+    file: &SpecFile,
+    column: &'a SpecColumn,
+    format: ExtractFormat,
+) -> Zero<'a> {
+    if column.codes.is_empty() {
+        return Zero::Plain;
+    }
+    let filter = file
+        .code_filter
+        .as_ref()
+        .filter(|f| f.column == column.name);
+    let integer = crate::compile::integer_filtered(column);
+    column
+        .codes
+        .iter()
+        .find(|c| {
+            !c.sentinel
+                && exactly_zero(&c.code)
+                && holds(column, format, &c.code)
+                && filter.is_none_or(|f| f.admits(&c.code, integer))
+        })
+        .map_or(Zero::None, |c| Zero::Code(c.code.as_str()))
+}
+
+/// A decimal numeral of zero (`0`, `-0`, `0.00`): no other digit and no exponent, which
+/// a float parse would read `1e-400` as.
+fn exactly_zero(code: &str) -> bool {
+    let digits = code.trim().trim_start_matches(['-', '+']);
+    let (whole, fraction) = digits.split_once('.').unwrap_or((digits, ""));
+    !(whole.is_empty() && fraction.is_empty())
+        && whole.bytes().chain(fraction.bytes()).all(|b| b == b'0')
 }
 
 impl<'a> Pool<'a> {
-    fn of(column: &'a SpecColumn) -> Self {
+    fn of(file: &SpecFile, column: &'a SpecColumn, format: ExtractFormat) -> Self {
         let all_sentinel = column.codes.iter().all(|c| c.sentinel);
         // A value set of sentinels only documents no value: draw from it, invent none.
         let codes = column
@@ -410,7 +466,11 @@ impl<'a> Pool<'a> {
             .filter(|c| c.sentinel)
             .map(|c| c.code.as_str())
             .collect();
-        Self { codes, sentinels }
+        Self {
+            codes,
+            sentinels,
+            zero: zero_code(file, column, format),
+        }
     }
 }
 
@@ -491,7 +551,7 @@ fn packed_value(
 /// A cell and, when it was drawn as one of the column's codes, that code.
 fn cell<'a>(
     file: &SpecFile,
-    column: &SpecColumn,
+    column: &'a SpecColumn,
     kind: Kind,
     pool: &Pool<'a>,
     unit: &Unit_<'_>,
@@ -505,8 +565,23 @@ fn cell<'a>(
     let keyed = column.identifier
         || matches!(
             column.attribute,
-            Some(Attribute::PersonKey | Attribute::FirmKey | Attribute::Year)
+            Some(
+                Attribute::PersonKey
+                    | Attribute::MotherKey
+                    | Attribute::FatherKey
+                    | Attribute::FirmKey
+                    | Attribute::Year
+            )
         );
+    if column.zero_rate.is_some_and(|rate| rng.chance(rate)) {
+        let (value, code) = match pool.zero {
+            Zero::Plain => (from_int(0, kind), None),
+            Zero::Code(code) => (from_text(code, kind), Some(code)),
+            // Refused by compile; an edited spec may still hold it.
+            Zero::None => (None, None),
+        };
+        return Ok((value.ok_or_else(|| not_numeric(at()))?, code));
+    }
     if !keyed && rng.chance(null_rate) {
         if pool.sentinels.is_empty() {
             return Ok((Cell::Null, None));
@@ -643,6 +718,14 @@ fn attribute_cell(
     };
     Some(match attribute {
         Attribute::PersonKey => from_int(person?.key, kind)?,
+        Attribute::MotherKey => match person?.mother {
+            Some(key) => from_int(key, kind)?,
+            None => Cell::Null,
+        },
+        Attribute::FatherKey => match person?.father {
+            Some(key) => from_int(key, kind)?,
+            None => Cell::Null,
+        },
         Attribute::FirmKey => from_int(unit.firm?.key, kind)?,
         Attribute::Sex => {
             let sex = if person?.sex == 1 { "male" } else { "female" };

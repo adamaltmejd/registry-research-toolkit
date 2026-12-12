@@ -1,7 +1,8 @@
 //! Determinism is a tested property (AGENTS.md, "Testing policy"): the same spec, seed
 //! and size give byte-identical files in every format. A regression that iterates a
 //! hash map, stamps a time (the `.dta` header, Parquet's `created_by`) or shares a
-//! random stream between files fails here.
+//! random stream between files fails here; so does drawing the missing rate before
+//! `zero_rate`.
 
 use std::path::Path;
 
@@ -45,5 +46,24 @@ fn same_spec_and_seed_give_identical_bytes() {
         let second = run(&spec, &tmp.join(format!("{format:?}-2")));
         assert_eq!(first.len(), 3, "{format:?}: two files and the manifest");
         assert!(first == second, "{format:?}: a rerun changed the bytes");
+        // `zero_rate` is drawn before the missing rate: a coded amount with both rates 1
+        // holds its code 0 in every row, never a missing value (#2816).
+        if format == ExtractFormat::Csv {
+            let (_, bytes) = first
+                .iter()
+                .find(|(n, _)| n == "persons.csv")
+                .expect("persons");
+            let text = std::str::from_utf8(bytes).expect("CSV text");
+            let mut lines = text.lines();
+            let header: Vec<&str> = lines.next().expect("a header").split(',').collect();
+            let at = header
+                .iter()
+                .position(|c| *c == "Arbdagar")
+                .expect("Arbdagar");
+            assert!(
+                lines.all(|l| l.split(',').nth(at) == Some("0")),
+                "Arbdagar not all 0"
+            );
+        }
     }
 }

@@ -29,7 +29,7 @@
 use std::path::{Path, PathBuf};
 
 use reg_mock::Refusal;
-use reg_mock::compile::{compile, load_answers};
+use reg_mock::compile::{compile, key_warnings, load_answers};
 use reg_mock::fetch::{Catalog, Mode, fetch};
 use reg_mock::rules::Rules;
 use reg_mock::spec::{SPEC_VERSION, Spec};
@@ -132,7 +132,8 @@ fn run_compile(mut args: impl Iterator<Item = String>) -> ! {
     });
     let answers = load_answers(&answers).unwrap_or_else(|r| refuse(&[r]));
     let spec = compile(&project, &rules, &answers).unwrap_or_else(|r| refuse(&r));
-    let warnings = reg_mock::size::row_warnings(&spec);
+    let mut warnings = key_warnings(&spec);
+    warnings.extend(reg_mock::size::row_warnings(&spec));
     if !warnings.is_empty() {
         println!("{}", json!({ "warnings": warnings }));
     }

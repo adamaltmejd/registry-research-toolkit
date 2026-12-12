@@ -1,0 +1,24 @@
+{
+  "version": 2,
+  "format": "csv",
+  "layout": "standard",
+  "project": { "name": "Family", "hash": "fixture" },
+  "catalog_generation": "fixture",
+  "null_rate": 0.0,
+  "files": [
+    {
+      "name": "family",
+      "source": "flergen",
+      "unit": "person",
+      "rows_per_unit": 1.0,
+      "years": [2019, 2020],
+      "columns": [
+        { "name": "LopNr", "type": "identifier", "attribute": "person_key", "identifier": true },
+        { "name": "LopNrMor", "type": "identifier", "attribute": "mother_key", "identifier": true },
+        { "name": "LopNrFar", "type": "identifier", "attribute": "father_key", "identifier": true },
+        { "name": "Kon", "type": "integer", "attribute": "sex" },
+        { "name": "FodelseDatum", "type": "date", "attribute": "birth_date" }
+      ]
+    }
+  ]
+}

@@ -136,6 +136,11 @@ pub struct SpecColumn {
     pub identifier: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub null_rate: Option<f64>,
+    /// The probability that a row of an amount is forced to 0 (one most units lack), as
+    /// its own code 0 on a coded column; `null_rate` applies to the other rows, whose
+    /// ordinary draw may also be 0.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub zero_rate: Option<f64>,
     /// The separator of a packed column (the order file's `packed`): each value is one to
     /// three codes joined by it.
     #[serde(
@@ -163,6 +168,9 @@ pub struct Code {
 #[serde(rename_all = "snake_case")]
 pub enum Attribute {
     PersonKey,
+    /// The person's mother's and father's keys in the population, missing when unknown.
+    MotherKey,
+    FatherKey,
     FirmKey,
     Sex,
     BirthYear,

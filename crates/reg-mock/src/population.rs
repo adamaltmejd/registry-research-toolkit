@@ -128,6 +128,9 @@ pub struct Person {
     /// The year the person became resident: born, immigrated, or the first year.
     pub entered: i32,
     pub exit: Option<(i64, Exit)>,
+    /// The keys of the person's mother and father in the population, when known.
+    pub mother: Option<i64>,
+    pub father: Option<i64>,
 }
 
 impl Person {
@@ -177,6 +180,8 @@ impl Population {
                 county,
                 entered,
                 exit: None,
+                mother: None,
+                father: None,
             });
         };
         // Residents on 31 December of the year before.
@@ -189,6 +194,8 @@ impl Population {
                 }
             }
         }
+        // The residents at the start; every later person was born or immigrated.
+        let initial = persons.len();
         for year in first..=last {
             // Survivors to 31 December plus the year's infant deaths.
             for sex in [1, 2] {
@@ -229,6 +236,7 @@ impl Population {
                 person.exit = Some((day, exit));
             }
         }
+        link_parents(&mut persons, initial, seed);
         let firms = (0..(size / 20).max(1))
             .map(|i| Firm {
                 key: FIRM_KEY_BASE + 1 + i64::try_from(i).expect("fits"),
@@ -237,6 +245,84 @@ impl Population {
             .collect();
         Self { persons, firms }
     }
+}
+
+/// A parent's age at the child's birth, in whole years.
+const PARENT_AGE: (i32, i32) = (15, 45);
+/// The share of parents left unknown, each drawn alone.
+const PARENT_MISSING: f64 = 0.02;
+/// Draws of a parent before it is left unknown.
+const PARENT_TRIES: usize = 8;
+
+/// A mother and a father for each person resident at the start (the first `initial`) or
+/// born in the window, drawn from the persons of each sex 15–45 years older at the birth
+/// and not dead or emigrated before it: for a resident, among the residents; for a
+/// birth, among those resident by its year. An immigrant's parents are abroad: none.
+/// Its own stream, drawn after the population, so no other draw changes.
+fn link_parents(persons: &mut [Person], initial: usize, seed: u64) {
+    let mut rng = Rng::new(seed, "parents");
+    // Each sex's persons by birth day: a birth's candidates are one slice.
+    let by_birth = |sex: u8| {
+        let mut v: Vec<(i64, usize)> = persons
+            .iter()
+            .enumerate()
+            .filter(|(_, p)| p.sex == sex)
+            .map(|(i, p)| (p.birth, i))
+            .collect();
+        v.sort_unstable();
+        v
+    };
+    let (women, men) = (by_birth(2), by_birth(1));
+    for i in 0..persons.len() {
+        let child = &persons[i];
+        let resident = i < initial;
+        if !resident && child.birth_year() < child.entered {
+            continue;
+        }
+        // Born after `oldest` and on or before `youngest`.
+        let (oldest, youngest) = (
+            years_before(child.birth, PARENT_AGE.1 + 1),
+            years_before(child.birth, PARENT_AGE.0),
+        );
+        let mut draw = |candidates: &[(i64, usize)]| {
+            if rng.chance(PARENT_MISSING) {
+                return None;
+            }
+            let lo = candidates.partition_point(|&(b, _)| b <= oldest);
+            let hi = candidates.partition_point(|&(b, _)| b <= youngest);
+            let n = u64::try_from(hi - lo).expect("fits");
+            if n == 0 {
+                return None;
+            }
+            // simplify: rejection sampling, the parent left unknown after a few misses;
+            // index candidates by residence if a window's exits make misses common.
+            for _ in 0..PARENT_TRIES {
+                let at = lo + usize::try_from(rng.below(n)).expect("below n");
+                let (p, parent) = (candidates[at].1, &persons[candidates[at].1]);
+                // A resident's parent was resident at the start too.
+                if (p < initial || (!resident && parent.entered <= child.entered))
+                    && parent.exit.is_none_or(|(day, _)| day >= child.birth)
+                {
+                    return Some(parent.key);
+                }
+            }
+            None
+        };
+        let (mother, father) = (draw(&women), draw(&men));
+        persons[i].mother = mother;
+        persons[i].father = father;
+    }
+}
+
+/// The day `years` years before `day`; 29 February becomes the 28th.
+fn years_before(day: i64, years: i32) -> i64 {
+    let iso = reg_core::issue::iso_day(day);
+    let part = |at: std::ops::Range<usize>| iso[at].parse::<u32>().expect("an ISO day");
+    let (year, month, mut dom) = (part(0..4), part(5..7), part(8..10));
+    if month == 2 && dom == 29 {
+        dom = 28;
+    }
+    days_from_civil(i32::try_from(year).expect("a year") - years, month, dom)
 }
 
 /// A uniformly drawn day of `year`, in days from 1970-01-01.
