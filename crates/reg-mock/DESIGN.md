@@ -279,8 +279,8 @@ the rest. A column draws its unit attribute when the rules name one, else one of
 codes, else a value of its type (amounts lognormal, text short and random). `zero_rate` is the
 probability that a row of an integer or decimal amount is forced to 0 (days of
 unemployment), drawn first; the missing rate applies to the other rows, and their
-ordinary draw may also be 0. On a coded column the 0 is its own non-sentinel code that
-any code filter keeps, compared as drawn (`zero_rate_no_zero` without one); on any other
+ordinary draw may also be 0. On a coded column the 0 is its first non-sentinel code that
+is exactly 0, fits its storage and passes any code filter, compared as drawn (`zero_rate_no_zero` without one); on any other
 column it is refused (`zero_rate_not_amount`). A unit's
 municipality is drawn once from every municipality code in the spec, in its county where
 one is, so a column may hold a code its own value set lacks; with no codes at all it is

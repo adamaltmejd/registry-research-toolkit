@@ -38,7 +38,8 @@ fn parents_are_persons_of_their_sex_15_to_45_at_the_birth() {
         };
         (part(0), part(1), part(2))
     };
-    let (mut births, mut linked) = (0, 0);
+    // Each child born in the window, once (a row per year), and whether both parents link.
+    let mut births: BTreeMap<&str, bool> = BTreeMap::new();
     for row in &rows {
         let (child, born) = (row[0], date(row[4]));
         let newborn = born.0 >= 2019;
@@ -67,11 +68,11 @@ fn parents_are_persons_of_their_sex_15_to_45_at_the_birth() {
             );
         }
         if newborn {
-            births += 1;
-            linked += i32::from(both);
+            births.insert(child, both);
         }
     }
     // Each parent is unknown at 2%: about 96% of births have both.
+    let (births, linked) = (births.len(), births.values().filter(|b| **b).count());
     assert!(births > 50, "{births} births");
     assert!(
         linked * 100 >= births * 90,

@@ -287,7 +287,11 @@ fn rows(
         .iter()
         .map(|c| Rng::new(seed, &format!("column/{}/{}", file.name, c.name)))
         .collect();
-    let pools: Vec<Pool<'_>> = file.columns.iter().map(|c| Pool::of(file, c)).collect();
+    let pools: Vec<Pool<'_>> = file
+        .columns
+        .iter()
+        .map(|c| Pool::of(file, c, spec.format))
+        .collect();
     // The runner keeps only the rows its code filter admits; so does the mock.
     let filtered = file.code_filter.as_ref().and_then(|f| {
         file.columns
@@ -408,10 +412,15 @@ pub(crate) enum Zero<'a> {
 }
 
 /// A plain 0 on a column without codes; on a coded one, its first code that is a number
-/// equal to 0, not a missing-value code, and admitted by the file's code filter on the column, so the zero
+/// equal to 0, not a missing-value code, written exactly in its storage ([`holds`]), and admitted by the
+/// file's code filter on the column, so the zero
 /// stays in the value set and passes the filter as drawn, before any type conversion;
 /// [`Zero::None`] when it has none, which `compile` refuses.
-pub(crate) fn zero_code<'a>(file: &SpecFile, column: &'a SpecColumn) -> Zero<'a> {
+pub(crate) fn zero_code<'a>(
+    file: &SpecFile,
+    column: &'a SpecColumn,
+    format: ExtractFormat,
+) -> Zero<'a> {
     if column.codes.is_empty() {
         return Zero::Plain;
     }
@@ -425,14 +434,24 @@ pub(crate) fn zero_code<'a>(file: &SpecFile, column: &'a SpecColumn) -> Zero<'a>
         .iter()
         .find(|c| {
             !c.sentinel
-                && c.code.trim().parse::<f64>() == Ok(0.0)
+                && exactly_zero(&c.code)
+                && holds(column, format, &c.code)
                 && filter.is_none_or(|f| f.admits(&c.code, integer))
         })
         .map_or(Zero::None, |c| Zero::Code(c.code.as_str()))
 }
 
+/// A decimal numeral of zero (`0`, `-0`, `0.00`): no other digit and no exponent, which
+/// a float parse would read `1e-400` as.
+fn exactly_zero(code: &str) -> bool {
+    let digits = code.trim().trim_start_matches(['-', '+']);
+    let (whole, fraction) = digits.split_once('.').unwrap_or((digits, ""));
+    !(whole.is_empty() && fraction.is_empty())
+        && whole.bytes().chain(fraction.bytes()).all(|b| b == b'0')
+}
+
 impl<'a> Pool<'a> {
-    fn of(file: &SpecFile, column: &'a SpecColumn) -> Self {
+    fn of(file: &SpecFile, column: &'a SpecColumn, format: ExtractFormat) -> Self {
         let all_sentinel = column.codes.iter().all(|c| c.sentinel);
         // A value set of sentinels only documents no value: draw from it, invent none.
         let codes = column
@@ -450,7 +469,7 @@ impl<'a> Pool<'a> {
         Self {
             codes,
             sentinels,
-            zero: zero_code(file, column),
+            zero: zero_code(file, column, format),
         }
     }
 }

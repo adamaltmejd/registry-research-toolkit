@@ -1515,14 +1515,15 @@ fn check_draws(
              neither an identifier nor a unit attribute",
         ));
     } else if column.zero_rate.is_some_and(|r| r > 0.0)
-        && matches!(crate::generate::zero_code(file, column), Zero::None)
+        && matches!(crate::generate::zero_code(file, column, format), Zero::None)
     {
         refusals.push(Refusal::new(
             "zero_rate_no_zero",
             at(),
-            "zero_rate draws the code 0, and this column's codes hold none (that is not a \
-             missing-value code and that the file's code filter keeps): drop zero_rate, or \
-             state the delivery's codes with a 0 in the rules",
+            "zero_rate draws the code 0, and this column's codes hold none that is not a \
+             missing-value code, fits its storage and passes the file's code filter: drop \
+             zero_rate, or add a code 0 to the column's codes (the rules' `codes`, or \
+             `manual.codes` in project_data.json for a column entered by hand)",
         ));
     }
     let key = matches!(
