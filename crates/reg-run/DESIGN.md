@@ -734,7 +734,7 @@ design, since it depends on the real cell sizes. Mock keys give mock noise.
 The per-project package tunnels are replaced by `reg-run packages`, run by a human
 on the laptop:
 
-1. It shows the lockfile diff since the last synced environment and asks for approval.
+1. It shows the packages of the lockfile that changed since the last synced environment and asks for approval.
 2. It asks the runner to hold the queue and waits until nothing runs: **nothing runs
    while the tunnel is open.**
 3. It starts a proxy on the laptop that allows CONNECT only to the package repository's
@@ -1079,7 +1079,7 @@ Settled with `keys new-epoch` and `connect`:
   `<state>/envs/<key>.log`.
 - `reg-run packages <server> <project> <ref>` (the server name is the laptop's ssh
   host, as for `connect`, whose token file it reads). It shows the lockfile's change
-  since the project's last built environment (`git diff --no-index`) and asks; it then
+  since the project's last built environment (as `name version` lines) and asks; it then
   takes the queue's hold (`POST /hold`, which answers with the hold's id once nothing
   runs or after 55 seconds, renewed by id until idle, expiring after 30 minutes
   unrenewed; another install's hold is refused, `held`). It starts the

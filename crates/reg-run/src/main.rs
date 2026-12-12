@@ -40,27 +40,65 @@ use reg_run::config::{self, Config};
 use reg_run::status::Status;
 use reg_run::store::Store;
 
-const USAGE: &str = "usage:
-  reg-run local <job>
-  reg-run serve [--config FILE]
-  reg-run token [--config FILE]
-  reg-run keys [--config FILE] new-epoch <project>
-  reg-run connect <server> [--port PORT --agent ADDRESS]
-  reg-run packages <server> <project> <ref> [--port PORT]
-  reg-run log [--config FILE] <run>
-  reg-run submit <project> <ref> <job>
-  reg-run wait <run>
-  reg-run --version
-";
+/// Each subcommand's usage line; `-h`/`--help` and the usage errors print from here.
+const COMMANDS: &[(&str, &str)] = &[
+    ("local", "reg-run local <job>"),
+    ("serve", "reg-run serve [--config FILE]"),
+    ("token", "reg-run token [--config FILE]"),
+    ("keys", "reg-run keys [--config FILE] new-epoch <project>"),
+    (
+        "connect",
+        "reg-run connect <server> [--port PORT --agent ADDRESS]",
+    ),
+    (
+        "packages",
+        "reg-run packages <server> <project> <ref> [--port PORT]",
+    ),
+    ("log", "reg-run log [--config FILE] <run>"),
+    ("submit", "reg-run submit <project> <ref> <job>"),
+    ("wait", "reg-run wait <run>"),
+];
+
+fn usage_text(command: Option<&str>) -> String {
+    let lines: String = COMMANDS
+        .iter()
+        .filter(|(name, _)| command.is_none() || command == Some(name))
+        .flat_map(|(_, line)| ["  ", line, "\n"])
+        .collect();
+    let version = if command.is_none() {
+        "  reg-run --version\n"
+    } else {
+        ""
+    };
+    format!("usage:\n{lines}{version}")
+}
 
 fn usage() -> ExitCode {
-    eprint!("{USAGE}");
+    eprint!("{}", usage_text(None));
     ExitCode::from(2)
+}
+
+/// Only the explicit forms: `help`, `help <command>`, `-h`/`--help` alone, and
+/// `-h`/`--help` as a subcommand's first argument. Later arguments may be values
+/// (a git branch can be named `--help`), so they are never scanned. The usage goes to
+/// stdout and nothing runs.
+fn help(args: &[&str]) -> Option<ExitCode> {
+    let known = |c: &str| COMMANDS.iter().any(|(name, _)| *name == c);
+    let command = match args {
+        ["help" | "-h" | "--help"] => None,
+        ["help", c] | [c, "-h" | "--help", ..] if known(c) => Some(*c),
+        _ => return None,
+    };
+    print!("{}", usage_text(command));
+    Some(ExitCode::SUCCESS)
 }
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
+    if let Some(code) = help(&args) {
+        return code;
+    }
     // `--config FILE` may follow the command.
     let (command, rest) = match args.split_first() {
         Some((c, rest)) => (*c, rest),
