@@ -11,6 +11,7 @@ use reg_core::project::{Binding, ColumnType, ExtractFormat, ManualBinding, Proje
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 
+use crate::generate::{Kind, Zero};
 use crate::input::{Envelope, LogicalOrder, Segment, SegmentPage, ValuesPage};
 use crate::rules::{ColumnRules, DEFAULT_NULL_RATE, RULES_VERSION, Rules};
 use crate::spec::{
@@ -1496,6 +1497,51 @@ fn check_packed(
     }
 }
 
+/// `zero_rate` only on an amount (`zero_rate_not_amount`) and, when positive, on a coded
+/// column only with a code 0 it may write (`zero_rate_no_zero`); no key written as
+/// Parquet float32 (`key_inexact`), which holds integers exactly only below 2^24.
+fn check_draws(
+    file: &SpecFile,
+    column: &SpecColumn,
+    format: ExtractFormat,
+    refusals: &mut Vec<Refusal>,
+) {
+    let at = || format!("{}/{}", file.name, column.name);
+    if column.zero_rate.is_some() && !amount(column) {
+        refusals.push(Refusal::new(
+            "zero_rate_not_amount",
+            at(),
+            "zero_rate applies to an amount: an integer or decimal column that is \
+             neither an identifier nor a unit attribute",
+        ));
+    } else if column.zero_rate.is_some_and(|r| r > 0.0)
+        && matches!(crate::generate::zero_code(file, column), Zero::None)
+    {
+        refusals.push(Refusal::new(
+            "zero_rate_no_zero",
+            at(),
+            "zero_rate draws the code 0, and this column's codes hold none (that is not a \
+             missing-value code and that the file's code filter keeps): drop zero_rate, or \
+             state the delivery's codes with a 0 in the rules",
+        ));
+    }
+    let key = matches!(
+        column.attribute,
+        Some(
+            Attribute::PersonKey | Attribute::MotherKey | Attribute::FatherKey | Attribute::FirmKey
+        )
+    );
+    if key && format == ExtractFormat::Parquet && Kind::of(column, format) == Ok(Kind::Float32) {
+        refusals.push(Refusal::new(
+            "key_inexact",
+            at(),
+            "a key in `real` storage is written as Parquet float32, which cannot hold it \
+             exactly, so a join would match another unit: give the binding an exact `type` \
+             (identifier or integer) in project_data.json",
+        ));
+    }
+}
+
 /// A column drawn as a number from its type: what `zero_rate` applies to.
 fn amount(column: &SpecColumn) -> bool {
     matches!(column.dtype, ColumnType::Integer | ColumnType::Decimal)
@@ -1613,14 +1659,7 @@ fn check_files(
                     "a rate is between 0 and 1",
                 ));
             }
-            if column.zero_rate.is_some() && !amount(column) {
-                refusals.push(Refusal::new(
-                    "zero_rate_not_amount",
-                    format!("{}/{}", file.name, column.name),
-                    "zero_rate applies to an amount: an integer or decimal column that is \
-                     neither an identifier nor a unit attribute",
-                ));
-            }
+            check_draws(file, column, format, refusals);
             if let Some(separator) = &column.packed {
                 check_packed(file, column, separator, format, refusals);
             }

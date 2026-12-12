@@ -263,19 +263,25 @@ has one employer for life (a `simplify:`). Keys are synthetic and disjoint: pers
 it joins nothing; a rule marks a person or firm id as `person_key` or `firm_key`).
 
 **Parents** (#2816). A person born in the window or resident at its start has a mother
-and a father: a woman and a man of the population 15–45 years older at the birth, resident
-by the child's first year and alive and in the country at the birth; each unknown at 2%
+and a father: a woman and a man of the population 15–45 years older at the birth and alive
+and in the country then, from the residents at the start for a resident, from those
+resident by the birth year for a birth; each unknown at 2%
 or when no one fits (most of the old). Residents at the start get parents too, so a cohort
 born before the window still links; an immigrant has none. `mother_key` and `father_key`
-write their keys. A stream of their own, drawn last, so no other draw changes.
+write their keys; a key written as Parquet float32 (`real` storage), exact only below
+2^24, is refused (`key_inexact`). A stream of their own, drawn last, so no other draw
+changes.
 
 **Rows.** A person file holds, each year, the persons its population rules admit (age
 bounds, resident that year unless departed units stay). Each unit has one row with
 probability `rows_per_unit` when the mean is at most 1, else 1 plus a Poisson draw for
 the rest. A column draws its unit attribute when the rules name one, else one of its
-codes, else a value of its type (amounts lognormal, text short and random). `zero_rate` is the share of an
-integer or decimal amount's rows drawn as 0, before the missing rate (days of
-unemployment); on any other column it is refused (`zero_rate_not_amount`). A unit's
+codes, else a value of its type (amounts lognormal, text short and random). `zero_rate` is the
+probability that a row of an integer or decimal amount is forced to 0 (days of
+unemployment), drawn first; the missing rate applies to the other rows, and their
+ordinary draw may also be 0. On a coded column the 0 is its own non-sentinel code that
+any code filter keeps, compared as drawn (`zero_rate_no_zero` without one); on any other
+column it is refused (`zero_rate_not_amount`). A unit's
 municipality is drawn once from every municipality code in the spec, in its county where
 one is, so a column may hold a code its own value set lacks; with no codes at all it is
 the county seat (`<county>80`). A value set of sentinels only is drawn as such, text is

@@ -125,10 +125,12 @@ choice so the researcher can judge it:
   `person_key` or `firm_key` in every file it should join across; a parent's id
   (Flergenerationsregistret's mother and father columns) `mother_key` or `father_key`,
   which hold a woman and a man of the population 15–45 years older; any other
-  identifier is random. `zero_rate` is the share of an integer or decimal column's rows
-  drawn as 0, for a count most persons lack (days of unemployment) or a rare 0/1 flag
-  (Flergenerationsregistret's `AterPNr`: 0.998, the rest drawn from its codes); compile
-  refuses it on an identifier, an attribute or another type.
+  identifier is random. `zero_rate` is the probability that a row of an integer or decimal
+  column is forced to 0, for a count most persons lack (days of unemployment) or a rare
+  0/1 flag; `null_rate` applies to the other rows, which draw as usual and may also be 0.
+  For `AterPNr` with codes 0 and 1, 0.998 leaves 0.2% drawn from both codes: about
+  0.1% ones. Compile refuses it on an identifier, an attribute or another type, and on a
+  coded column without a code 0.
 - Optional: `null_rate` for the whole spec (default 0.02), `rename` from a compiled file
   name to the delivery's.
 - Columns and sources entered by hand (`manual` in `project_data.json`) need no answers:

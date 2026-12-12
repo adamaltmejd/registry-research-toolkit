@@ -136,8 +136,9 @@ pub struct SpecColumn {
     pub identifier: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub null_rate: Option<f64>,
-    /// The share of rows a numeric column holds 0 (an amount most units lack), drawn
-    /// before the missing rate.
+    /// The probability that a row of an amount is forced to 0 (one most units lack), as
+    /// its own code 0 on a coded column; `null_rate` applies to the other rows, whose
+    /// ordinary draw may also be 0.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub zero_rate: Option<f64>,
     /// The separator of a packed column (the order file's `packed`): each value is one to

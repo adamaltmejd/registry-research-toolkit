@@ -194,6 +194,8 @@ impl Population {
                 }
             }
         }
+        // The residents at the start; every later person was born or immigrated.
+        let initial = persons.len();
         for year in first..=last {
             // Survivors to 31 December plus the year's infant deaths.
             for sex in [1, 2] {
@@ -234,7 +236,7 @@ impl Population {
                 person.exit = Some((day, exit));
             }
         }
-        link_parents(&mut persons, first, seed);
+        link_parents(&mut persons, initial, seed);
         let firms = (0..(size / 20).max(1))
             .map(|i| Firm {
                 key: FIRM_KEY_BASE + 1 + i64::try_from(i).expect("fits"),
@@ -252,12 +254,12 @@ const PARENT_MISSING: f64 = 0.02;
 /// Draws of a parent before it is left unknown.
 const PARENT_TRIES: usize = 8;
 
-/// A mother and a father for each person born in the window or resident at its start,
-/// drawn from the persons of each sex 15–45 years older at the birth who were resident
-/// by the child's first year and had not died or emigrated before the birth. An
-/// immigrant's parents are abroad: none. Its own stream, drawn after the population, so
-/// no other draw changes.
-fn link_parents(persons: &mut [Person], first: i32, seed: u64) {
+/// A mother and a father for each person resident at the start (the first `initial`) or
+/// born in the window, drawn from the persons of each sex 15–45 years older at the birth
+/// and not dead or emigrated before it: for a resident, among the residents; for a
+/// birth, among those resident by its year. An immigrant's parents are abroad: none.
+/// Its own stream, drawn after the population, so no other draw changes.
+fn link_parents(persons: &mut [Person], initial: usize, seed: u64) {
     let mut rng = Rng::new(seed, "parents");
     // Each sex's persons by birth day: a birth's candidates are one slice.
     let by_birth = |sex: u8| {
@@ -273,7 +275,8 @@ fn link_parents(persons: &mut [Person], first: i32, seed: u64) {
     let (women, men) = (by_birth(2), by_birth(1));
     for i in 0..persons.len() {
         let child = &persons[i];
-        if child.entered > first && child.birth_year() < child.entered {
+        let resident = i < initial;
+        if !resident && child.birth_year() < child.entered {
             continue;
         }
         // Born after `oldest` and on or before `youngest`.
@@ -295,8 +298,9 @@ fn link_parents(persons: &mut [Person], first: i32, seed: u64) {
             // index candidates by residence if a window's exits make misses common.
             for _ in 0..PARENT_TRIES {
                 let at = lo + usize::try_from(rng.below(n)).expect("below n");
-                let parent = &persons[candidates[at].1];
-                if parent.entered <= child.entered
+                let (p, parent) = (candidates[at].1, &persons[candidates[at].1]);
+                // A resident's parent was resident at the start too.
+                if (p < initial || (!resident && parent.entered <= child.entered))
                     && parent.exit.is_none_or(|(day, _)| day >= child.birth)
                 {
                     return Some(parent.key);
