@@ -8,7 +8,7 @@
 //! config's) on port 443 and nothing else, straight or through the laptop's own
 //! HTTP proxy (`crate::upstream`).
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::io::{BufRead as _, BufReader, Write as _};
 use std::net::{Shutdown, TcpListener, TcpStream};
 use std::process::{Command, Stdio};
@@ -55,14 +55,33 @@ pub fn packages(
         println!("the environment of {project} at {branch} is built already");
         return Ok(Some(info["key"].as_str().unwrap_or_default().to_owned()));
     }
-    show_packages(&info)?;
+    let lines = package_lines(&info)?;
+    println!(
+        "{}",
+        if info["previous"].is_string() {
+            "Packages changed since the last built environment:"
+        } else {
+            "No environment of this project is built yet. Packages:"
+        }
+    );
+    for line in &lines {
+        println!("{line}");
+    }
     print!("Install these packages for {project} on {server}? [y/N] ");
     std::io::stdout().flush().map_err(|e| e.to_string())?;
     let mut answer = String::new();
-    if std::io::stdin().read_line(&mut answer).unwrap_or(0) == 0 {
+    let read = std::io::stdin()
+        .read_line(&mut answer)
+        .map_err(|e| e.to_string())?;
+    if read == 0 {
         println!();
+        let flag = if port == crate::connect::HUMAN_PORT {
+            String::new()
+        } else {
+            format!(" --port {port}")
+        };
         return Err(format!(
-            "no answer was read; a human confirms the install in a terminal: run `reg-run packages {server} {project} {branch}` there"
+            "no answer was read; a human confirms the install in a terminal: run `reg-run packages {server} {project} {branch}{flag}` there"
         ));
     }
     if !matches!(answer.trim(), "y" | "Y" | "yes") {
@@ -92,42 +111,91 @@ fn refusal(answer: &Value) -> String {
     }
 }
 
-/// The packages of an `rv.lock`: `(name, version)` of each `[[packages]]` table.
-fn lock_packages(lockfile: &str) -> Result<BTreeSet<(String, String)>, String> {
-    let lock: toml::Table = lockfile
-        .parse()
-        .map_err(|e| format!("the lockfile does not parse: {e}"))?;
-    let tables = lock.get("packages").and_then(toml::Value::as_array);
-    Ok(tables
-        .into_iter()
-        .flatten()
-        .filter_map(|p| {
-            let field = |key| p.get(key).and_then(toml::Value::as_str).map(str::to_owned);
-            Some((field("name")?, field("version")?))
-        })
-        .collect())
+/// A parsed `rv.lock`: its `[[packages]]` tables by name, and the other top-level keys.
+struct Lock {
+    packages: BTreeMap<String, toml::Table>,
+    rest: toml::Table,
 }
 
-/// The packages to approve as `name version` lines: the lockfile's change since the
-/// project's last built environment, or all of it for the first.
-fn show_packages(info: &Value) -> Result<(), String> {
-    let packages = lock_packages(info["lockfile"].as_str().unwrap_or_default())?;
-    let Some(previous) = info["previous"].as_str() else {
-        println!("No environment of this project is built yet. Packages:");
-        for (name, version) in &packages {
-            println!("{name} {version}");
+impl Lock {
+    fn parse(lockfile: &str) -> Result<Self, String> {
+        let mut rest: toml::Table = lockfile
+            .parse()
+            .map_err(|e| format!("the lockfile does not parse: {e}"))?;
+        let Some(toml::Value::Array(entries)) = rest.remove("packages") else {
+            return Err("the lockfile has no `packages` array".into());
+        };
+        let mut packages = BTreeMap::new();
+        for entry in entries {
+            let toml::Value::Table(table) = entry else {
+                return Err("the lockfile has a `packages` entry that is not a table".into());
+            };
+            let name = table.get("name").and_then(toml::Value::as_str);
+            if name.is_none() || table.get("version").and_then(toml::Value::as_str).is_none() {
+                return Err("the lockfile has a package without a string name and version".into());
+            }
+            let name = name.unwrap_or_default().to_owned();
+            if packages.insert(name.clone(), table).is_some() {
+                return Err(format!("the lockfile lists the package {name} twice"));
+            }
         }
-        return Ok(());
+        Ok(Self { packages, rest })
+    }
+}
+
+fn version(table: &toml::Table) -> &str {
+    table
+        .get("version")
+        .and_then(toml::Value::as_str)
+        .unwrap_or_default()
+}
+
+/// What the human approves, as lines: the lockfile's packages for the first
+/// environment, else its change since the project's last built environment.
+fn package_lines(info: &Value) -> Result<Vec<String>, String> {
+    let lockfile = info["lockfile"]
+        .as_str()
+        .ok_or("the runner's answer has no lockfile")?;
+    let lock = Lock::parse(lockfile)?;
+    let Some(previous) = info["previous"].as_str() else {
+        let all = lock.packages.values();
+        return Ok(all
+            .map(|p| format!("{} {}", p["name"], version(p)))
+            .collect());
     };
-    let previous = lock_packages(previous)?;
-    println!("Packages changed since the last built environment:");
-    for (name, version) in packages.difference(&previous) {
-        println!("{name} {version}");
+    let previous = Lock::parse(previous)?;
+    let mut lines = Vec::new();
+    for (name, new) in &lock.packages {
+        match previous.packages.get(name) {
+            None => lines.push(format!("{name} {}", version(new))),
+            Some(old) if version(old) != version(new) => {
+                lines.push(format!("{name} {} -> {}", version(old), version(new)));
+            }
+            Some(old) if old != new => {
+                lines.push(format!("{name} {} (source changed)", version(new)));
+            }
+            Some(_) => {}
+        }
     }
-    for (name, version) in previous.difference(&packages) {
-        println!("{name} {version} (replaced or removed)");
+    for (name, old) in &previous.packages {
+        if !lock.packages.contains_key(name) {
+            lines.push(format!("{name} {} (removed)", version(old)));
+        }
     }
-    Ok(())
+    if lines.is_empty() {
+        // No package differs, yet the key changed: the other top-level keys differ.
+        let keys: BTreeSet<&String> = lock.rest.keys().chain(previous.rest.keys()).collect();
+        let changed: Vec<&str> = keys
+            .into_iter()
+            .filter(|k| lock.rest.get(*k) != previous.rest.get(*k))
+            .map(String::as_str)
+            .collect();
+        lines.push(format!(
+            "no package changed; changed lockfile keys: {}",
+            changed.join(", ")
+        ));
+    }
+    Ok(lines)
 }
 
 fn install(

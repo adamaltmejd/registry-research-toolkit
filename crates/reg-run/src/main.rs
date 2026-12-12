@@ -78,18 +78,18 @@ fn usage() -> ExitCode {
     ExitCode::from(2)
 }
 
-/// `-h`/`--help` anywhere in a subcommand's arguments, or `help`/`--help` alone:
-/// the usage on stdout, nothing run.
+/// Only the explicit forms: `help`, `help <command>`, `-h`/`--help` alone, and
+/// `-h`/`--help` as a subcommand's first argument. Later arguments may be values
+/// (a git branch can be named `--help`), so they are never scanned. The usage goes to
+/// stdout and nothing runs.
 fn help(args: &[&str]) -> Option<ExitCode> {
-    let (command, rest) = args.split_first()?;
-    let known = COMMANDS.iter().any(|(name, _)| name == command);
-    if known && rest.iter().any(|a| matches!(*a, "-h" | "--help")) {
-        print!("{}", usage_text(Some(command)));
-    } else if rest.is_empty() && matches!(*command, "help" | "-h" | "--help") {
-        print!("{}", usage_text(None));
-    } else {
-        return None;
-    }
+    let known = |c: &str| COMMANDS.iter().any(|(name, _)| *name == c);
+    let command = match args {
+        ["help" | "-h" | "--help"] => None,
+        ["help", c] | [c, "-h" | "--help", ..] if known(c) => Some(*c),
+        _ => return None,
+    };
+    print!("{}", usage_text(command));
     Some(ExitCode::SUCCESS)
 }
 
