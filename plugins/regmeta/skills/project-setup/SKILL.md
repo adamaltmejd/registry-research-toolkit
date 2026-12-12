@@ -105,6 +105,15 @@ results/   approved exports: MONA by date, committed; runner by run, ignored but
      MONA the names are also `PACKAGES` in `run.R`, and a mock run stops if the two lists
      differ. On a runner server `runner.toml`'s `[environment]` names `rv.lock` and the
      library `rv/library`.
+   - On a runner server, rv writes the R minor in use into `rproject.toml` and `rv.lock`,
+     and the server's sync needs an installed R of that minor. Set `r_version` in
+     `rproject.toml` to the server's R minor (the server config's `toolchain` label; ask
+     the user if not known). The laptop needs that minor for mock runs (rig or the
+     platform's installer) and `rv` on its `PATH`; the server config's `path` must
+     include rv's folder. Set the job's `cpus` and `memory` in `runner.toml` within the
+     server's budget (ask the user): the template's are refused `over_budget` by a
+     smaller server. The server's human also installs the system libraries the packages
+     need (the `research` skill's `references/runner.md`).
    - A run is a mock run unless it is told otherwise: `Rscript run.R` locally on MONA's
      template, `reg-run local pipeline` on a runner's. Add no mode line to `.Rprofile`.
    - Formatting with [air](https://posit-dev.github.io/air/) and linting with

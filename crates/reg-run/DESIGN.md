@@ -164,6 +164,34 @@ folder the sync writes (`library = "rv/library"`; settled 2026-12-11, so that
 version is the server config's `toolchain` label, which the server's human writes, so
 the runner reads no R.
 
+Three things the end-to-end rehearsal (2026-12-12, Ubuntu 24.04, R 4.6.2, no egress)
+showed about the `rv` environment:
+
+- **The R version is the server's.** `rv` writes the R minor in use into `rproject.toml`
+  (`r_version`) and `rv.lock`, and `rv sync --locked` needs an installed R of that
+  minor: on an R 4.6 server a 4.5 lockfile failed with "Could not find an R version
+  matching 4.5". A runner project sets `r_version` to the server's R minor (the
+  `toolchain` label), and the laptop needs that minor for mock runs.
+- **`rv` must be on the path.** rv's `.Rprofile` calls the `rv` binary when R starts;
+  without it R warns "rv is not installed!" and finds no packages. The server config's
+  `path` includes the folder holding `rv`, and so does the caller's `PATH` for
+  `reg-run local`. rv's library is nested (`rv/library/<R x.y>/<arch>/<codename>`) and
+  its activation finds it. `library` names the root, which the runner links, and
+  `library_var` is set to that root (`Engine::library`, `engine.rs`), never to the
+  nested folder: the run worked with `R_LIBS` set so, and rv's activation is what puts
+  the nested library on R's path.
+- **System libraries are the server's.** Prebuilt Linux packages need system libraries
+  (`igraph`, a dependency of `targets`, needs `libglpk.so.40`, Ubuntu's `libglpk40`).
+  The sync succeeds without them and the run fails at `validate` with a `dyn.load`
+  error. `rv sysdeps` needs network: run it where there is network for the same OS
+  release, or check the built library offline with
+  `ldd <library>/*/libs/*.so | grep "not found"`. The server's human installs what is
+  missing.
+
+A job's `cpus` and `memory` must fit the server config's `[budget]`, or submit is
+refused `over_budget`, by design: the template's `cpus = 4`, `memory = "32G"` is refused
+by a smaller server.
+
 **Jobs** are in a committed `runner.toml`:
 
 ```toml

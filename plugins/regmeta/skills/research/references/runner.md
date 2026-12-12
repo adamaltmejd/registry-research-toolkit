@@ -60,6 +60,22 @@ for ten minutes, and 13 when the package failed verification (nothing installed)
 last line; a pin that differs is `gate_config_mismatch`) and 2 when it cannot start
 (no `.regmeta/mock-data/`).
 
+## What the server needs
+
+A human on the server provides these; tell the researcher what is missing.
+
+- **R version.** `rv.lock` and `rproject.toml` carry the R minor (`r_version = "4.5"`),
+  and the server's sync needs an installed R of that minor.
+- **`rv` on the server config's `path`.** Without it R warns "rv is not installed!" and
+  finds no packages. The laptop's `PATH` needs it too, for `reg-run local`.
+- **System libraries.** The sync succeeds without them; the run then fails at `validate`
+  with a `dyn.load` error naming a missing `.so` (`igraph` needs `libglpk40` on Ubuntu).
+- **Package `hosts`** in the server config list every host the repository redirects a
+  download to, not only its own (Posit Package Manager sends downloads to
+  `rspm-sync.rstudio.com`); a missing one fails the sync.
+- **Job size.** `cpus` and `memory` in `runner.toml` must fit the server's budget, or
+  `reg-run submit` is refused `over_budget`.
+
 ## Status codes
 
 - **In progress:** `queued`, `running`.
