@@ -147,7 +147,7 @@ pub(crate) fn token_file(server: &str) -> Result<PathBuf, String> {
 /// Replaces the token file whole, so `submit` or `packages` never reads it missing
 /// or part-written.
 fn keep_token(path: &Path, token: &str) -> Result<(), String> {
-    fsx::write_atomic(path, token.as_bytes(), 0o600).map_err(|e| format!("{}: {e}", path.display()))
+    fsx::write_private(path, token.as_bytes()).map_err(|e| format!("{}: {e}", path.display()))
 }
 
 /// A notification for a human: macOS's own where there is one, else a line.
@@ -246,8 +246,10 @@ pub fn connect(server: &str, port: u16, agent: &str) -> Result<(), String> {
         // that is still up after it is asked for runs.
         let mut next = Instant::now() + SETTLE;
         while matches!(forwards.0.try_wait(), Ok(None)) && !stopped() {
-            if Instant::now() >= next {
-                next = Instant::now() + POLL;
+            // One clock per poll: a slow request never skips the next fetch.
+            let now = Instant::now();
+            if now >= next {
+                next = now + POLL;
                 match client.get("/runs") {
                     Ok((200, body)) => {
                         said = None;
@@ -269,8 +271,8 @@ pub fn connect(server: &str, port: u16, agent: &str) -> Result<(), String> {
                     }
                     // The server's token was replaced: fetch it again, at most once
                     // per poll whatever reopens the forwards.
-                    Ok((401, _)) if last_fetch.elapsed() >= POLL => {
-                        last_fetch = Instant::now();
+                    Ok((401, _)) if now.duration_since(last_fetch) >= POLL => {
+                        last_fetch = now;
                         let fetched = remote(server, &stopped);
                         if stopped() {
                             break;
@@ -293,6 +295,11 @@ pub fn connect(server: &str, port: u16, agent: &str) -> Result<(), String> {
                             ),
                             Err(e) => report(&mut said, e),
                         }
+                    }
+                    // Refused with no fetch due, a just-installed token included:
+                    // said at once.
+                    Ok((401, _)) => {
+                        report(&mut said, format!("{server} refuses the token in {quoted}"));
                     }
                     _ => {}
                 }

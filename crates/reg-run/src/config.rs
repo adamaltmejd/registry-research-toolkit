@@ -147,7 +147,9 @@ impl Config {
                         "projects.{name}.environment.library_var: {var:?} is not a variable name"
                     ));
                 }
-                if var.starts_with("RRT_") || ["PATH", "HOME", "TMPDIR"].contains(&var.as_str()) {
+                if var.starts_with("RRT_")
+                    || ["PATH", "HOME", "TMPDIR", crate::backend::MARKER].contains(&var.as_str())
+                {
                     return Err(format!(
                         "projects.{name}.environment.library_var: {var:?} is reserved: the runner sets it"
                     ));

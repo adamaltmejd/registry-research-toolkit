@@ -69,6 +69,21 @@ impl Step {
     }
 }
 
+/// A launched step's `spec.json`: the step as launched, its marker included, and
+/// the boot it was launched in.
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Spec {
+    step: Step,
+    boot: Option<String>,
+}
+
+/// This boot's id (Linux), which a clock step does not move as it moves `btime`.
+fn boot_id() -> Option<String> {
+    let id = std::fs::read_to_string("/proc/sys/kernel/random/boot_id").ok()?;
+    Some(id.trim().to_owned()).filter(|id| !id.is_empty())
+}
+
 /// How a step ended.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "end", rename_all = "snake_case", deny_unknown_fields)]
@@ -94,45 +109,52 @@ pub struct Proc {
 }
 
 impl Proc {
+    /// The process `pid`, a zombie included: its start time is still its own.
     fn of(pid: u32) -> Option<Proc> {
-        start_time(pid).map(|start| Proc { pid, start })
+        started(pid).map(|(_, start)| Proc { pid, start })
     }
 
     /// Whether this process still runs: its id names a live process (not a
     /// zombie) that started when this one did.
     #[must_use]
     pub fn alive(&self) -> bool {
-        start_time(self.pid).as_ref() == Some(&self.start)
+        started(self.pid).is_some_and(|(zombie, start)| !zombie && start == self.start)
     }
 }
 
-/// A live process's start time, as the system gives it; `None` for a zombie or
-/// no process.
+/// The fields of `/proc/<pid>/stat` after the command name, which is in
+/// parentheses and may hold anything, spaces and bytes that are not UTF-8 included.
 #[cfg(target_os = "linux")]
-fn start_time(pid: u32) -> Option<String> {
-    let stat = std::fs::read_to_string(format!("/proc/{pid}/stat")).ok()?;
-    // After the command name in parentheses: the state, then field 22 of
-    // proc(5), the start time, 19 fields on.
-    let fields: Vec<&str> = stat.get(stat.rfind(')')? + 2..)?.split(' ').collect();
-    (*fields.first()? != "Z").then(|| fields.get(19).map(|s| (*s).to_owned()))?
+fn stat_fields(stat: &[u8]) -> Option<Vec<&[u8]>> {
+    let close = stat.iter().rposition(|&b| b == b')')?;
+    Some(stat.get(close + 2..)?.split(|&b| b == b' ').collect())
+}
+
+/// Whether process `pid` is a zombie, and its start time as the system gives it.
+#[cfg(target_os = "linux")]
+fn started(pid: u32) -> Option<(bool, String)> {
+    let stat = std::fs::read(format!("/proc/{pid}/stat")).ok()?;
+    let fields = stat_fields(&stat)?;
+    // The state, then field 22 of proc(5), the start time, 19 fields on.
+    let began = std::str::from_utf8(fields.get(19)?).ok()?.to_owned();
+    Some((*fields.first()? == b"Z", began))
 }
 
 #[cfg(not(target_os = "linux"))]
-fn start_time(pid: u32) -> Option<String> {
+fn started(pid: u32) -> Option<(bool, String)> {
     let out = Command::new("ps")
         .args(["-o", "stat=,lstart=", "-p", &pid.to_string()])
         .output()
         .ok()?;
     let text = String::from_utf8(out.stdout).ok()?;
     let (stat, start) = text.trim().split_once(' ')?;
-    (!stat.starts_with('Z')).then(|| start.trim().to_owned())
+    Some((stat.starts_with('Z'), start.trim().to_owned()))
 }
 
 fn json_file<T: Serialize>(path: &Path, value: &T) -> io::Result<()> {
     write_atomic(
         path,
         &serde_json::to_vec_pretty(value).map_err(io::Error::other)?,
-        0o666,
     )
 }
 
@@ -254,7 +276,13 @@ pub fn supervise(
 pub fn start(exe: &Path, dir: &Path, mut step: Step) -> io::Result<Child> {
     step.env
         .push((MARKER.to_owned(), dir.to_string_lossy().into_owned()));
-    json_file(&dir.join(SPEC), &step)?;
+    json_file(
+        &dir.join(SPEC),
+        &Spec {
+            step,
+            boot: boot_id(),
+        },
+    )?;
     let child = Command::new(exe)
         .arg("supervise")
         .arg(dir)
@@ -278,7 +306,8 @@ pub fn start(exe: &Path, dir: &Path, mut step: Step) -> io::Result<Child> {
 /// # Errors
 /// When the spec cannot be read, or the end cannot be written.
 pub fn run_supervisor(dir: &Path) -> io::Result<()> {
-    let step: Step = read_json(&dir.join(SPEC)).ok_or_else(|| io::Error::other("no spec"))?;
+    let Spec { step, .. } =
+        read_json(&dir.join(SPEC)).ok_or_else(|| io::Error::other("no spec"))?;
     let cancel = dir.join(CANCEL);
     let job = dir.join(JOB);
     let end = supervise(&step, &|| cancel.exists(), &mut |pid| {
@@ -325,115 +354,203 @@ pub fn cancel(dir: &Path) -> io::Result<()> {
 /// The environment variable every process of a launched step carries, set to the
 /// step's folder: unique to each attempt and each state folder, and inherited by
 /// whatever the step starts, so what a lost step left behind is found by it.
-const MARKER: &str = "REG_RUN_STEP";
+pub const MARKER: &str = "REG_RUN_STEP";
 
 /// Kills what is left of a lost step, and says whether nothing of it is left.
 ///
 /// On Linux: every process of the runner's own account whose environment holds the
-/// step's [`MARKER`] entry, whatever its process group (a job's background worker
-/// outlives its shell). A process of the account that cannot be told apart is
-/// named in the log and counts as left. After a reboot no process carries the
-/// marker. A job that clears its environment for a child escapes this; the
-/// container backend is the stronger plan (DESIGN.md).
+/// step's [`MARKER`] entry, as `spec.json` records it, whatever its process group
+/// (a job's background worker outlives its shell). After a reboot nothing carries
+/// the marker. Whatever cannot be told apart counts as left and is named in the
+/// log. A job that clears its environment for a child escapes this; the container
+/// backend is the stronger plan (DESIGN.md).
 #[cfg(target_os = "linux")]
 #[must_use]
 pub fn kill_lost(dir: &Path) -> bool {
-    use std::os::unix::fs::MetadataExt as _;
-
-    if before_boot(dir) {
+    let Some(spec) = read_json::<Spec>(&dir.join(SPEC)) else {
+        say(dir, "its spec.json cannot be read");
+        return false;
+    };
+    // A missing boot id proves nothing: scan.
+    if spec.boot.is_some() && boot_id().is_some() && spec.boot != boot_id() {
         return true;
     }
-    // A process that started before the step cannot hold its marker.
-    let step_start =
-        read_json::<Proc>(&dir.join(SUPERVISOR)).and_then(|p| p.start.parse::<u64>().ok());
-    // As [`start`] sets it.
-    let entry = format!("{MARKER}={}", dir.to_string_lossy()).into_bytes();
-    let me = nix::unistd::getuid().as_raw();
-    let procs = match std::fs::read_dir("/proc") {
-        Ok(procs) => procs,
-        Err(e) => {
-            eprintln!("reg-run: /proc: {e}; {} counts as left", dir.display());
-            return false;
-        }
+    let Some((key, value)) = spec.step.env.iter().find(|(k, _)| k == MARKER) else {
+        say(dir, "its spec.json names no marker");
+        return false;
     };
-    let mut gone = true;
-    for proc in procs.flatten() {
-        let Some(pid) = proc
-            .file_name()
-            .to_str()
-            .and_then(|s| s.parse::<i32>().ok())
-        else {
-            continue;
-        };
-        // Another account's process is never read; one that has exited is gone.
-        if !proc.metadata().is_ok_and(|m| m.uid() == me) {
-            continue;
-        }
-        match std::fs::read(proc.path().join("environ")) {
-            Ok(environ) => {
-                if environ.split(|&b| b == 0).any(|e| e == entry) {
-                    // simplify: the check and the signal are two steps, so a pid that
-                    // exits and is reused in between would be signalled; use a pidfd
-                    // once one is reachable without unsafe code.
-                    let _ = nix::sys::signal::kill(Pid::from_raw(pid), Signal::SIGKILL);
-                    gone = false;
-                }
-            }
-            // Exited since the folder was listed.
-            Err(e) if e.kind() == io::ErrorKind::NotFound || e.raw_os_error() == Some(3) => {}
-            // Unreadable (a process that made itself non-dumpable, as `ssh-agent`
-            // does): left, unless it is older than the step.
-            Err(_) if older(pid, step_start) => {}
-            Err(e) => {
-                unknown(pid, dir, &e);
-                gone = false;
-            }
+    let scan = Scan {
+        dir,
+        entry: format!("{key}={value}").into_bytes(),
+        me: nix::unistd::getuid().as_raw(),
+        // A process that started before the step cannot hold its marker.
+        start: read_json::<Proc>(&dir.join(SUPERVISOR)).and_then(|p| p.start.parse().ok()),
+    };
+    for _ in 0..PASSES {
+        match scan.pass() {
+            Pass::Clean => return true,
+            Pass::Left => return false,
+            Pass::Moved => {}
         }
     }
-    gone
+    say(
+        dir,
+        &format!("processes kept changing over {PASSES} passes"),
+    );
+    false
 }
 
-/// Whether the step in `dir` started before the machine's last boot, so nothing
-/// of it runs: its spec is older than `/proc/stat`'s `btime`.
+/// Full passes over `/proc` one call makes while processes vanish mid-pass.
 #[cfg(target_os = "linux")]
-fn before_boot(dir: &Path) -> bool {
-    let boot = std::fs::read_to_string("/proc/stat").ok().and_then(|stat| {
-        stat.lines()
-            .find_map(|l| l.strip_prefix("btime "))
-            .and_then(|s| s.trim().parse::<u64>().ok())
-    });
-    let spec = std::fs::metadata(dir.join(SPEC))
-        .and_then(|m| m.modified())
-        .ok()
-        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok());
-    matches!((boot, spec), (Some(boot), Some(spec)) if spec.as_secs() < boot)
+const PASSES: usize = 10;
+
+#[cfg(target_os = "linux")]
+enum Pass {
+    /// A full pass found nothing of the step and lost nothing.
+    Clean,
+    /// Something of the step was killed, or could not be told apart.
+    Left,
+    /// A process vanished before it was classified: a marked process may have
+    /// forked a child the listing missed.
+    Moved,
 }
 
-/// Whether process `pid` started before `start` (both in ticks since this boot).
 #[cfg(target_os = "linux")]
-fn older(pid: i32, start: Option<u64>) -> bool {
-    let started = u32::try_from(pid)
-        .ok()
-        .and_then(start_time)
-        .and_then(|s| s.parse::<u64>().ok());
-    matches!((started, start), (Some(started), Some(start)) if started < start)
+struct Scan<'a> {
+    dir: &'a Path,
+    entry: Vec<u8>,
+    me: u32,
+    start: Option<u64>,
+}
+
+#[cfg(target_os = "linux")]
+impl Scan<'_> {
+    fn pass(&self) -> Pass {
+        use std::os::unix::fs::MetadataExt as _;
+
+        let procs = match std::fs::read_dir("/proc") {
+            Ok(procs) => procs,
+            Err(e) => {
+                say(self.dir, &format!("/proc: {e}"));
+                return Pass::Left;
+            }
+        };
+        let (mut left, mut moved) = (false, false);
+        for proc in procs {
+            let proc = match proc {
+                Ok(proc) => proc,
+                Err(e) => {
+                    say(self.dir, &format!("listing /proc: {e}"));
+                    return Pass::Left;
+                }
+            };
+            let Some(pid) = proc
+                .file_name()
+                .to_str()
+                .and_then(|s| s.parse::<u32>().ok())
+            else {
+                continue;
+            };
+            let owner = match proc.metadata() {
+                Ok(m) => m.uid(),
+                Err(e) if gone(&e) => {
+                    moved = true;
+                    continue;
+                }
+                Err(e) => {
+                    unknown(pid, self.dir, &e);
+                    left = true;
+                    continue;
+                }
+            };
+            // Another account's process is never read.
+            if owner != self.me {
+                continue;
+            }
+            match std::fs::read(proc.path().join("environ")) {
+                Ok(environ) => {
+                    if environ.split(|&b| b == 0).any(|e| e == self.entry) {
+                        // simplify: the check and the signal are two steps, so a pid
+                        // reused in between would be signalled; pids are handed out in
+                        // sequence, so that takes a full wrap. Use a pidfd once `nix`
+                        // has one, or if pids are seen recycled fast on the server.
+                        if let Ok(pid) = i32::try_from(pid) {
+                            let _ = nix::sys::signal::kill(Pid::from_raw(pid), Signal::SIGKILL);
+                        }
+                        left = true;
+                    }
+                }
+                Err(e) if gone(&e) => moved = true,
+                // Unreadable: a process that made itself non-dumpable, as `ssh-agent`
+                // and an ssh login's `sshd` session do.
+                Err(e) => match self.foreign(pid) {
+                    Some(true) => {}
+                    Some(false) => {
+                        unknown(pid, self.dir, &e);
+                        left = true;
+                    }
+                    None => moved = true,
+                },
+            }
+        }
+        if left {
+            Pass::Left
+        } else if moved {
+            Pass::Moved
+        } else {
+            Pass::Clean
+        }
+    }
+
+    /// Whether an unreadable process cannot be the step's: it started before the
+    /// step, or its parent is another account's process other than pid 1 (an ssh
+    /// login's session under the root `sshd`). A step's processes have the step's
+    /// own, pid 1 or the account's subreaper as parent. `None` once it is gone.
+    fn foreign(&self, pid: u32) -> Option<bool> {
+        use std::os::unix::fs::MetadataExt as _;
+
+        let stat = std::fs::read(format!("/proc/{pid}/stat")).ok()?;
+        let fields = stat_fields(&stat)?;
+        let number =
+            |i: usize| -> Option<u64> { std::str::from_utf8(fields.get(i)?).ok()?.parse().ok() };
+        let (parent, started) = (number(1)?, number(19)?);
+        if self.start.is_some_and(|start| started < start) {
+            return Some(true);
+        }
+        Some(
+            parent != 1
+                && std::fs::metadata(format!("/proc/{parent}")).is_ok_and(|m| m.uid() != self.me),
+        )
+    }
+}
+
+/// Whether a `/proc` read failed because the process has exited.
+#[cfg(target_os = "linux")]
+fn gone(e: &io::Error) -> bool {
+    e.kind() == io::ErrorKind::NotFound || e.raw_os_error() == Some(nix::libc::ESRCH)
 }
 
 /// Names a process `kill_lost` cannot classify, once per process and step: the
 /// runner looks again every tick.
 #[cfg(target_os = "linux")]
-fn unknown(pid: i32, dir: &Path, e: &io::Error) {
+fn unknown(pid: u32, dir: &Path, e: &io::Error) {
+    say(
+        dir,
+        &format!("process {pid} may be left of it ({e}); the project waits for it"),
+    );
+}
+
+/// Says why a lost step counts as left, once per step and reason.
+#[cfg(target_os = "linux")]
+fn say(dir: &Path, why: &str) {
     use std::collections::BTreeSet;
     use std::sync::Mutex;
-    static SAID: Mutex<BTreeSet<(i32, PathBuf)>> = Mutex::new(BTreeSet::new());
+    static SAID: Mutex<BTreeSet<(PathBuf, String)>> = Mutex::new(BTreeSet::new());
     let mut said = SAID
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
-    if said.insert((pid, dir.to_owned())) {
-        eprintln!(
-            "reg-run: process {pid} may be left of {} (its environment: {e}); the project waits for it",
-            dir.display()
-        );
+    if said.insert((dir.to_owned(), why.to_owned())) {
+        eprintln!("reg-run: lost step {}: {why}", dir.display());
     }
 }
 

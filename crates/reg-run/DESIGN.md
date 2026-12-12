@@ -91,7 +91,8 @@ outside its group. Start approval (below) is the real guard on this backend. The
 guards against accidents:
 
 - a scrubbed environment: only the `RRT_*` variables below, a fixed `PATH` from the
-  server config, the locale, and the environment's library variable;
+  server config, the locale, the environment's library variable, and `REG_RUN_STEP`,
+  the runner's mark for a lost step's cleanup (a reserved name);
 - `HOME` and `TMPDIR` in a scratch folder for the run; the working directory is the
   read-only snapshot, where the job finds its code (its store is `$RRT_CACHE`);
 - the snapshot made read-only with `chmod`;
@@ -878,17 +879,27 @@ Settled with `reg-run serve` (human socket, queue, gate, sealing):
   lost gate step runs again at most three times in all.
 - Every step the runner launches (`validate`, the job, each gate attempt) carries
   `REG_RUN_STEP=<step folder>` in its environment, which whatever it starts inherits.
-  What a lost step left is found by that entry, not by process group, since a job's
-  background worker outlives its shell. On Linux the runner reads the environment of
-  each of its own account's processes (never another account's) and kills those
-  holding the entry. A process it cannot read (one that made itself non-dumpable,
-  as `ssh-agent` does) counts as left and is named in the log, unless it started
-  before the step. A step from before the last boot left nothing. The run stays
-  `running`, so its project stays busy, until a full pass finds nothing left; then
-  a lost gate attempt runs again and anything else lost is `interrupted`. A job that
-  clears its environment for a child escapes this; the container backend is the
-  stronger guard. Elsewhere, where no server runs, the job's process group is killed
-  if its leader still runs.
+  The step's `spec.json` records the entry as launched and the boot's id
+  (`/proc/sys/kernel/random/boot_id`). What a lost step left is found by that entry,
+  not by process group, since a job's background worker outlives its shell. On Linux
+  the runner reads the environment of each of its own account's processes (never
+  another account's) and kills those holding the entry.
+  - A process it cannot read (one that made itself non-dumpable, as `ssh-agent` and
+    an ssh login's `sshd` session do) counts as left and is named in the log. Two
+    exceptions: it started before the step, or its parent is another account's
+    process other than pid 1, as a login's session under the root `sshd` is. A step's
+    processes have the step's own, pid 1 or the account's subreaper as parent.
+  - A step launched in another boot left nothing; a missing boot id proves nothing.
+    A spec that cannot be read, a `/proc` listing that fails, or a process whose owner
+    cannot be read counts as left.
+  - "Nothing left" takes one full pass that finds no marked process and sees none
+    vanish before it is classified (a marked process may fork and exit between the
+    listing and the read). Passes repeat while processes vanish, up to ten a tick.
+  - The run stays `running`, so its project stays busy, until then. Then a lost gate
+    attempt runs again and anything else lost is `interrupted`.
+  - A job that clears its environment for a child escapes this; the container backend
+    is the stronger guard. Elsewhere, where no server runs, the job's process group
+    is killed if its leader still runs.
 - A submission is acknowledged only once its record is written.
 - A reload is refused when a queued run needs more than the new budget, since that
   run would hold back the queue forever.
@@ -1007,7 +1018,9 @@ Settled with `keys new-epoch` and `connect`:
   401 there means the server's token was replaced (its file removed, the runner
   restarted): `connect` fetches it again over ssh, at most once per 30 seconds,
   replaces its token file whole (so `submit` and `packages` never read it missing
-  or part-written) and says so. Why a fetch failed is said when the reason changes.
+  or part-written) and says so. Why a fetch failed, or that the server refuses the
+  token it holds (a just-installed one included), is said when the reason changes.
+  A token file it cannot write stops `connect`, its forwards with it.
 - `connect` stops promptly on SIGINT, SIGTERM or SIGHUP (a launchd stop or a logout
   signals `connect` alone, not the terminal's group): no wait of it is longer than
   a few seconds, and it stops its ssh children whenever it exits, on a signal, an
