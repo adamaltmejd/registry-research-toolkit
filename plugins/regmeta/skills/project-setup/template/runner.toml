@@ -15,6 +15,7 @@ lockfile = "rv.lock"
 library = "rv/library"
 
 # The whole pipeline, ending in the staging folder the gate checks.
+# cpus and memory must fit the server's budget, or submit is refused over_budget.
 [jobs.pipeline]
 run = "Rscript src/make.R"
 validate = "Rscript -e 'cat(targets::tar_manifest(script = \"src/pipeline.R\")$name, sep = \"\\n\")'"
