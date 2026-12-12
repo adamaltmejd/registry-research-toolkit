@@ -129,29 +129,20 @@ pub fn serve(config_path: &Path) -> Result<(), String> {
             token: token.clone(),
             role,
         };
-        // A failed flush (`fsx::sync_dir`) stops both sockets once the requests in
-        // flight have answered; a restart reads the state on disk.
         let agents = axum::serve(
             agent,
             agent_router(app(Role::Agent)).into_make_service_with_connect_info::<Peer>(),
-        )
-        .with_graceful_shutdown(diverged());
+        );
         let humans = axum::serve(
             human,
             human_router(app(Role::Human)).into_make_service_with_connect_info::<Peer>(),
-        )
-        .with_graceful_shutdown(diverged());
-        tokio::try_join!(agents.into_future(), humans.into_future())
-            .map_err(|e| e.to_string())?;
-        Err("a flush failed, so the state on disk may differ from the runner's: stopped; restart it once the disk is sound".to_owned())
+        );
+        tokio::select! {
+            r = agents => r,
+            r = humans => r,
+        }
+        .map_err(|e| e.to_string())
     })
-}
-
-/// Resolves once a flush has failed in this process.
-async fn diverged() {
-    while !crate::fsx::diverged() {
-        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
-    }
 }
 
 async fn reload_on_hangup(engine: Arc<Engine>, path: PathBuf) {

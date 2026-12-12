@@ -29,7 +29,9 @@
 //!
 //! The config is `--config`, else `$REG_RUN_CONFIG`, else
 //! `~/.config/reg-run/server.toml`. Usage errors exit 2; a server command that
-//! fails exits 1 with the reason on stderr.
+//! fails exits 1 with the reason on stderr. Any server-side process (`serve`, a
+//! supervisor, `token`, `keys`) exits 3 at once when a state change is visible
+//! but cannot be flushed to disk (`fsx::fatal`).
 
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;

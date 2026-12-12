@@ -1101,7 +1101,7 @@ impl Engine {
             // before it is in place.
             fsx::sync_tree(&tmp)?;
             fs::rename(&tmp, self.store.env_dir(&info.key))?;
-            fsx::sync_dir(&self.store.root.join("envs"))?;
+            fsx::sync_dir(&self.store.root.join("envs"));
             Ok(Ok(()))
         })();
         let _ = fsx::remove(&tmp);
@@ -1117,11 +1117,7 @@ impl Engine {
     /// Runs the engine forever, one [`Engine::tick`] per [`TICK`].
     pub fn run_forever(&self) -> ! {
         loop {
-            // Once a flush has failed, nothing more is started or recorded: the
-            // runner stops (`serve`) and a restart reads the state on disk.
-            if !fsx::diverged() {
-                self.tick();
-            }
+            self.tick();
             std::thread::sleep(TICK);
         }
     }
@@ -1326,7 +1322,7 @@ impl Engine {
             // the snapshot and the pins are on disk before either starts.
             fsx::sync_tree(&source)?;
             fsx::sync_tree(&dir.join("pins"))?;
-            fsx::sync_dir(&dir)?;
+            fsx::sync_dir(&dir);
             self.cache(run)?;
             let keys = self.store.keys(&run.project);
             fsx::make_dirs(keys.parent().expect("the keys folder"), 0o777)?;
@@ -1438,11 +1434,8 @@ impl Engine {
             })
         })();
         self.launch(run, StepName::Job, &dir.join("job"), step);
-        if new_epoch
-            && run.step == Some(StepName::Job)
-            && let Err(e) = self.store.clear_epoch_request(&run.project)
-        {
-            eprintln!("reg-run: run {}: disarming the new epoch: {e}", run.id);
+        if new_epoch && run.step == Some(StepName::Job) {
+            self.store.clear_epoch_request(&run.project);
         }
         drop(queue);
     }
@@ -1531,8 +1524,8 @@ impl Engine {
         // On disk before the run records the seal.
         fsx::sync_tree(&sealed)
             .and_then(|()| fsx::sync_tree(&review))
-            .and_then(|()| fsx::sync_dir(&dir))
             .map_err(|e| e.to_string())?;
+        fsx::sync_dir(&dir);
         Ok(Sealed {
             receipt_sha256: sha256_hex(&receipt_bytes),
             review_sha256: sha256_hex(&review_bytes),

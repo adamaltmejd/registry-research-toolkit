@@ -313,8 +313,16 @@ impl Store {
     pub fn save(&self, run: &Run) -> io::Result<()> {
         let dir = self.run_dir(run.id);
         make_dirs(&dir, 0o777)?;
+        let record = dir.join(RECORD);
+        let first = !record.exists();
         let bytes = serde_json::to_vec_pretty(run).map_err(io::Error::other)?;
-        write_atomic(&dir.join(RECORD), &bytes)
+        write_atomic(&record, &bytes)?;
+        // The run's folder may predate its record (a retry after a restart): its
+        // entry in `runs/` is on disk before the run is acknowledged.
+        if first {
+            crate::fsx::sync_dir(&self.root.join("runs"));
+        }
+        Ok(())
     }
 
     /// A run's raw logs, for a human: `validate`'s stderr, the job's output and
@@ -365,18 +373,15 @@ impl Store {
         self.epoch_request(project).exists()
     }
 
-    /// Disarms the request, once the run that takes it has started.
-    ///
-    /// # Errors
-    /// When the request cannot be removed.
-    pub fn clear_epoch_request(&self, project: &str) -> io::Result<()> {
+    /// Disarms the request, once the run that takes it has started. The job has
+    /// been told to start a new epoch, so a request that stays (or a power loss
+    /// brings back) would start a second one: a failure is fatal.
+    pub fn clear_epoch_request(&self, project: &str) {
         let request = self.epoch_request(project);
         match fs::remove_file(&request) {
-            Err(e) if e.kind() != io::ErrorKind::NotFound => Err(e),
-            // Flushed: a request a power loss brings back would start a second
-            // epoch.
-            Err(_) => Ok(()),
             Ok(()) => crate::fsx::sync_dir(&self.root.join("keys").join(project)),
+            Err(e) if e.kind() == io::ErrorKind::NotFound => {}
+            Err(e) => crate::fsx::fatal(&format!("removing {}", request.display()), &e),
         }
     }
 

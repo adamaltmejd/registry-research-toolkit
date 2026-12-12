@@ -6,7 +6,7 @@ use std::os::unix::fs::{
     DirBuilderExt as _, FileTypeExt as _, OpenOptionsExt as _, PermissionsExt as _,
 };
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicU64, Ordering};
 
 /// Writes `bytes` to a temporary file beside `path` and renames it over `path`:
 /// a reader sees the old file or the new one, never a part, and once this returns
@@ -21,7 +21,8 @@ pub fn write_atomic(path: &Path, bytes: &[u8]) -> io::Result<()> {
         let _ = fs::remove_file(&tmp);
         return Err(e);
     }
-    sync_dir(parent(path))
+    sync_dir(parent(path));
+    Ok(())
 }
 
 /// [`write_atomic`] for a file that must not be replaced: made with `mode`, and
@@ -35,7 +36,8 @@ pub fn write_new(path: &Path, bytes: &[u8], mode: u32) -> io::Result<()> {
     let linked = fs::hard_link(&tmp, path);
     let _ = fs::remove_file(&tmp);
     linked?;
-    sync_dir(parent(path))
+    sync_dir(parent(path));
+    Ok(())
 }
 
 /// `bytes` in a new, flushed temporary file beside `path`, made with `mode`, under
@@ -86,19 +88,36 @@ fn parent(path: &Path) -> &Path {
 /// path to a power loss.
 ///
 /// # Errors
-/// When a folder cannot be made or flushed.
+/// When a folder cannot be made, or something on the way is not a folder.
 pub fn make_dirs(path: &Path, mode: u32) -> io::Result<()> {
     match fs::metadata(path) {
-        Ok(_) => return Ok(()),
+        Ok(meta) => return is_dir(path, meta.is_dir()),
         Err(e) if e.kind() != io::ErrorKind::NotFound => return Err(e),
         Err(_) => {}
     }
     let up = parent(path);
     make_dirs(up, mode)?;
     match fs::DirBuilder::new().mode(mode).create(path) {
-        Ok(()) => sync_dir(up),
-        Err(e) if e.kind() == io::ErrorKind::AlreadyExists => Ok(()),
+        Ok(()) => {
+            sync_dir(up);
+            Ok(())
+        }
+        // Made meanwhile, or a dangling link.
+        Err(e) if e.kind() == io::ErrorKind::AlreadyExists => {
+            is_dir(path, fs::metadata(path).is_ok_and(|m| m.is_dir()))
+        }
         Err(e) => Err(e),
+    }
+}
+
+fn is_dir(path: &Path, dir: bool) -> io::Result<()> {
+    if dir {
+        Ok(())
+    } else {
+        Err(io::Error::other(format!(
+            "{} is not a folder",
+            path.display()
+        )))
     }
 }
 
@@ -129,30 +148,25 @@ pub fn sync_tree(path: &Path) -> io::Result<()> {
     fs::File::open(path)?.sync_all()
 }
 
-/// Whether a folder flush has failed in this process ([`sync_dir`]).
-static DIVERGED: AtomicBool = AtomicBool::new(false);
-
-/// Flushes the folder `dir`'s entries (names made, renamed or removed in it).
-/// It runs after the change is visible, so a failure means the disk is failing
-/// and what the process holds may differ from what a restart would read: it is
-/// logged and marks the process [`diverged`], and `reg-run serve` stops.
-///
-/// # Errors
-/// When the folder cannot be opened or flushed.
-pub fn sync_dir(dir: &Path) -> io::Result<()> {
-    fs::File::open(dir)
-        .and_then(|f| f.sync_all())
-        .inspect_err(|e| {
-            eprintln!("reg-run: flushing {}: {e}", dir.display());
-            DIVERGED.store(true, Ordering::SeqCst);
-        })
+/// Flushes the folder `dir`'s entries (names made, renamed or removed in it). It
+/// runs after the change is visible, so a failure is [`fatal`].
+pub fn sync_dir(dir: &Path) {
+    if let Err(e) = fs::File::open(dir).and_then(|f| f.sync_all()) {
+        fatal(&format!("flushing {}", dir.display()), &e);
+    }
 }
 
-/// Whether a folder flush has failed in this process: the state on disk may not
-/// be the state it holds.
-#[must_use]
-pub fn diverged() -> bool {
-    DIVERGED.load(Ordering::SeqCst)
+/// The exit status of a process whose state change is visible but may not be on
+/// disk ([`fatal`]).
+pub const FATAL_EXIT: i32 = 3;
+
+/// Ends the process at once: a change is visible that may not be on disk, so the
+/// disk is failing and what the process holds may differ from what a restart
+/// reads. Nothing more is saved or answered; a restart reads the state on disk and
+/// reattaches the supervisors.
+pub fn fatal(what: &str, e: &io::Error) -> ! {
+    eprintln!("reg-run: {what}: {e}: stopping; restart once the disk is sound");
+    std::process::exit(FATAL_EXIT)
 }
 
 /// Every file and folder under `path` (and `path`) without write bits; links are

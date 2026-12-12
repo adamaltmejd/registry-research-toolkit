@@ -367,9 +367,8 @@ is deterministic.
 State writes are durable: a record is written to a temporary file, flushed, renamed and
 its folder flushed, and the sealed export, its receipt and a built environment are on
 disk before anything records them, so a power loss leaves the old state or the new. A
-folder flush that fails after its change is visible stops the runner (exit 1, once the
-requests in flight have answered): the disk is failing and memory may differ from it,
-and a restart reads the state on disk. A damaged token (anything but 64 lowercase hex characters, an empty file after a power
+folder flush that fails after its change is visible ends the process at once (exit 3),
+with no further save or answer; a restart reads the state on disk. A damaged token (anything but 64 lowercase hex characters, an empty file after a power
 loss say) stops the runner with the file named; removing it makes a new one at the next
 start.
 
