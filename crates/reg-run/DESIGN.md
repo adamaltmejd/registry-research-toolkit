@@ -595,11 +595,12 @@ which through ssh is the ssh account. Logins come with a multi-user server.
 
 **A token on every request** to the human socket: UI, approvals, git and CLI.
 
-- Made at the runner's first start and kept in its state folder, mode 0600. Only
-  `reg-run token`, on the server, prints it. The runner's startup prints the two socket
+- Made at the runner's first start and kept in its state folder, mode 0600. On the
+  server only `reg-run token` prints it. The runner's startup prints the two socket
   paths and names that command: under systemd its output goes to the journal, which
   keeps it, and on a shared server the `adm` group reads the journal (maintainer,
-  2026-12-12).
+  2026-12-12). On the laptop `connect` prints the login link, token included, only
+  when its output is a terminal; otherwise it names the token file instead.
 - In the browser the token becomes a `SameSite=Strict` cookie. Host is checked on every
   request, and Origin on every browser request (git and the CLI send none; they carry
   the token in an `Authorization` header instead, git through `http.extraHeader`).
@@ -738,12 +739,15 @@ rewrite applies, and the commit is fetched from the runner's repository.
   Socket paths stay under about 108 bytes. Stale sockets are unlinked at start.
 - It is reached over ssh forwards that `reg-run connect` owns. Review happens on the
   laptop.
-- `connect` and `packages` run `ssh <server> reg-run …`, a non-interactive command,
-  whose PATH is the system's: `~/.local/bin` and other user folders are not on it on a
-  usual Linux server (Ubuntu's `~/.profile` adds them only for login shells, and
-  `~/.bashrc` returns early unless the shell is interactive). Without sudo, put an
+- `connect` runs `ssh <server> reg-run token`, a non-interactive command, whose PATH
+  is the system's: `~/.local/bin` and other user folders are not on it on a usual
+  Linux server (Ubuntu's `~/.profile` adds them only for login shells, and `~/.bashrc`
+  returns early unless the shell is interactive). Without sudo, put an
   `export PATH="$HOME/.local/bin:$PATH"` line at the top of `~/.bashrc`, before the
-  interactive check: bash reads `~/.bashrc` for a command that comes over ssh.
+  interactive check: bash reads `~/.bashrc` for a command that comes over ssh. The
+  forwards (`connect`'s `-L`, `packages`' `-R`) run no command there. Steps, the
+  environment sync included, run with the server config's `path`, never the
+  account's.
 - A project environment's `hosts` lists every host its package repository sends
   downloads to, not only its own. Posit Package Manager (`p3m.dev`,
   `packagemanager.posit.co`) answers a package download with a 307 to
@@ -757,6 +761,8 @@ rewrite applies, and the commit is fetched from the runner's repository.
   [Service]
   ExecStart=%h/.local/bin/reg-run serve
   Restart=on-failure
+  # Stop the runner only: its supervisors and jobs outlive it, as by design.
+  KillMode=process
 
   [Install]
   WantedBy=default.target
@@ -870,16 +876,19 @@ Settled with `reg-run serve` (human socket, queue, gate, sealing):
 - A run's record names each step before the step's supervisor starts. A restart
   in between finds the step lost, never a supervisor that no record watches. A
   lost gate step runs again at most three times in all.
-- A lost step's job is stopped as a process group, while any process of it is
-  left, not only its leader: a job's background worker outlives its shell. The run
-  stays `running`, so its project stays busy, until the group is gone; then it is
-  `interrupted`. A group id is not reused while a member lives, so a live process with
-  the leader's pid that is not the recorded leader means the group is gone. With no
-  `job.json` (the supervisor died between starting the job and recording it) nothing
-  is known to kill, and the job, in a group of its own, runs on unwatched
-  (`simplify:` the gap is the moments between the job's start and its record; close
-  it by starting the job stopped and recording it first if a lost run is ever seen
-  there).
+- Every step the runner launches (`validate`, the job, each gate attempt) carries
+  `REG_RUN_STEP=<step folder>` in its environment, which whatever it starts inherits.
+  What a lost step left is found by that entry, not by process group, since a job's
+  background worker outlives its shell. On Linux the runner reads the environment of
+  each of its own account's processes (never another account's) and kills those
+  holding the entry. A process it cannot read (one that made itself non-dumpable,
+  as `ssh-agent` does) counts as left and is named in the log, unless it started
+  before the step. A step from before the last boot left nothing. The run stays
+  `running`, so its project stays busy, until a full pass finds nothing left; then
+  a lost gate attempt runs again and anything else lost is `interrupted`. A job that
+  clears its environment for a child escapes this; the container backend is the
+  stronger guard. Elsewhere, where no server runs, the job's process group is killed
+  if its leader still runs.
 - A submission is acknowledged only once its record is written.
 - A reload is refused when a queued run needs more than the new budget, since that
   run would hold back the queue forever.
@@ -996,12 +1005,14 @@ Settled with `keys new-epoch` and `connect`:
   five seconds after they close. Every 30 seconds it reads the human socket's
   `GET /runs` (the runs that need a human) and notifies once per run and status. A
   401 there means the server's token was replaced (its file removed, the runner
-  restarted): `connect` fetches it again over ssh, rewrites its token file and says
-  so. A fetch that fails is said once and tried again at the next poll.
-- `connect` stops its ssh child whenever it exits: on SIGINT, SIGTERM or SIGHUP (a
-  launchd stop or a logout signals `connect` alone, not the terminal's group), on an
-  error and on a panic. A forward left behind would keep the addresses a new
-  `connect` needs.
+  restarted): `connect` fetches it again over ssh, at most once per 30 seconds,
+  replaces its token file whole (so `submit` and `packages` never read it missing
+  or part-written) and says so. Why a fetch failed is said when the reason changes.
+- `connect` stops promptly on SIGINT, SIGTERM or SIGHUP (a launchd stop or a logout
+  signals `connect` alone, not the terminal's group): no wait of it is longer than
+  a few seconds, and it stops its ssh children whenever it exits, on a signal, an
+  error or a panic. A forward left behind would keep the addresses a new `connect`
+  needs.
 - A run whose commit's environment is not built ends `env_missing`, at submission
   and again at the start (a project the server config gives no `environment` needs
   none). The environment's key is the SHA-256 of the project, the platform, the

@@ -9,13 +9,13 @@
 
 use std::io::{BufRead as _, BufReader, Write as _};
 use std::net::{Shutdown, TcpListener, TcpStream};
-use std::process::{Child, Command, Stdio};
+use std::process::{Command, Stdio};
 use std::time::Duration;
 
 use serde_json::Value;
 
 use crate::client::Client;
-use crate::connect::token_file;
+use crate::connect::{Ssh, token_file};
 use crate::fsx;
 
 /// The port on the server's loopback the sync's proxy is forwarded to.
@@ -130,22 +130,20 @@ fn install(
     let listener = TcpListener::bind("127.0.0.1:0").map_err(|e| e.to_string())?;
     let local = listener.local_addr().map_err(|e| e.to_string())?.port();
     std::thread::spawn(move || proxy(&listener, &hosts));
-    let mut tunnel = Tunnel(
-        Command::new("ssh")
-            .args([
-                "-o",
-                "BatchMode=yes",
-                "-o",
-                "ExitOnForwardFailure=yes",
-                "-N",
-                "-R",
-            ])
-            .arg(format!("127.0.0.1:{REMOTE_PORT}:127.0.0.1:{local}"))
-            .arg(server)
-            .stdin(Stdio::null())
-            .spawn()
-            .map_err(|e| format!("ssh: {e}"))?,
-    );
+    let mut tunnel = Ssh(Command::new("ssh")
+        .args([
+            "-o",
+            "BatchMode=yes",
+            "-o",
+            "ExitOnForwardFailure=yes",
+            "-N",
+            "-R",
+        ])
+        .arg(format!("127.0.0.1:{REMOTE_PORT}:127.0.0.1:{local}"))
+        .arg(server)
+        .stdin(Stdio::null())
+        .spawn()
+        .map_err(|e| format!("ssh: {e}"))?);
     std::thread::sleep(SETTLE);
     if !matches!(tunnel.0.try_wait(), Ok(None)) {
         return Err(format!("the tunnel to {server} did not open"));
@@ -163,16 +161,6 @@ fn install(
     match (status, answer["key"].as_str()) {
         (200, Some(key)) => Ok(key.to_owned()),
         _ => Err(refusal(&answer)),
-    }
-}
-
-/// The tunnel's ssh, stopped when it goes out of scope.
-struct Tunnel(Child);
-
-impl Drop for Tunnel {
-    fn drop(&mut self) {
-        let _ = self.0.kill();
-        let _ = self.0.wait();
     }
 }
 

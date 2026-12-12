@@ -1201,7 +1201,7 @@ impl Engine {
         if let Err(e) = self.store.save(run) {
             return Self::fail(run, "the record", &e);
         }
-        match backend::start(&self.exe, dir, &step) {
+        match backend::start(&self.exe, dir, step) {
             Ok(child) => locked(&self.children).push(child),
             Err(e) => Self::fail(run, "starting a step", &e),
         }
@@ -1214,21 +1214,17 @@ impl Engine {
         let end = match backend::state(&dir) {
             State::Running => return,
             State::Ended(end) => end,
-            // A gate step cut short is run again into a fresh folder: the gate is
-            // deterministic. Anything else lost is interrupted.
+            // What a lost step left is stopped first: the run stays running, and so
+            // its project busy, until nothing of it is left to write. Then a gate
+            // step cut short is run again into a fresh folder (the gate is
+            // deterministic), and anything else lost is interrupted.
+            State::Lost if !backend::kill_lost(&dir) => return,
             State::Lost
                 if run.step == Some(StepName::Gate) && run.gate_attempts < GATE_ATTEMPTS =>
             {
                 return self.start_gate(run, config);
             }
-            // The run stays running, and so its project busy, until nothing of the
-            // job is left to write to the project's keys and cache.
-            State::Lost => {
-                if backend::kill_lost(&dir) {
-                    Self::finish(run, Status::Interrupted);
-                }
-                return;
-            }
+            State::Lost => return Self::finish(run, Status::Interrupted),
         };
         match run.step {
             Some(StepName::Validate) => match end {

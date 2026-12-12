@@ -311,7 +311,7 @@ impl Store {
         let record = dir.join(RECORD);
         let first = !record.exists();
         let bytes = serde_json::to_vec_pretty(run).map_err(io::Error::other)?;
-        write_atomic(&record, &bytes)?;
+        write_atomic(&record, &bytes, 0o666)?;
         // The run's folder may predate its record (a retry after a restart): its
         // entry in `runs/` is on disk before the run is acknowledged.
         if first {
@@ -359,7 +359,7 @@ impl Store {
     /// When the request cannot be written.
     pub fn request_epoch(&self, project: &str) -> io::Result<()> {
         make_dirs(&self.root.join("keys").join(project), 0o777)?;
-        write_atomic(&self.epoch_request(project), b"")
+        write_atomic(&self.epoch_request(project), b"", 0o666)
     }
 
     /// Whether the project's next real run is to start a new epoch.

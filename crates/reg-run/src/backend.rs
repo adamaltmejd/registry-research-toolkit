@@ -132,6 +132,7 @@ fn json_file<T: Serialize>(path: &Path, value: &T) -> io::Result<()> {
     write_atomic(
         path,
         &serde_json::to_vec_pretty(value).map_err(io::Error::other)?,
+        0o666,
     )
 }
 
@@ -243,14 +244,17 @@ pub fn supervise(
 }
 
 /// Starts `step` under a supervisor, `exe supervise <dir>`, in a process group of
-/// its own so it outlives the runner. `dir` must exist and be empty. The caller
+/// its own so it outlives the runner. The step carries [`MARKER`] for
+/// [`kill_lost`]. `dir` must exist and be empty. The caller
 /// reaps the returned child; after a restart the supervisor is no one's child and
 /// [`state`] watches it by its [`Proc`].
 ///
 /// # Errors
 /// When the step folder cannot be written or the supervisor cannot start.
-pub fn start(exe: &Path, dir: &Path, step: &Step) -> io::Result<Child> {
-    json_file(&dir.join(SPEC), step)?;
+pub fn start(exe: &Path, dir: &Path, mut step: Step) -> io::Result<Child> {
+    step.env
+        .push((MARKER.to_owned(), dir.to_string_lossy().into_owned()));
+    json_file(&dir.join(SPEC), &step)?;
     let child = Command::new(exe)
         .arg("supervise")
         .arg(dir)
@@ -318,54 +322,130 @@ pub fn cancel(dir: &Path) -> io::Result<()> {
     std::fs::write(dir.join(CANCEL), b"")
 }
 
-/// Kills what is left of a lost step's job, and says whether nothing of it is
-/// left. The job's process group outlives its leader when the job started a
-/// background worker, so the group is signalled while any member lives.
+/// The environment variable every process of a launched step carries, set to the
+/// step's folder: unique to each attempt and each state folder, and inherited by
+/// whatever the step starts, so what a lost step left behind is found by it.
+const MARKER: &str = "REG_RUN_STEP";
+
+/// Kills what is left of a lost step, and says whether nothing of it is left.
 ///
-/// A group id is not reused while a member of the group lives, and the leader's
-/// pid is the group id, so a live process with that pid that is not the recorded
-/// leader means the job's group is gone. With no `job.json` nothing is known to
-/// kill (DESIGN.md, "Settled with `reg-run serve`").
+/// On Linux: every process of the runner's own account whose environment holds the
+/// step's [`MARKER`] entry, whatever its process group (a job's background worker
+/// outlives its shell). A process of the account that cannot be told apart is
+/// named in the log and counts as left. After a reboot no process carries the
+/// marker. A job that clears its environment for a child escapes this; the
+/// container backend is the stronger plan (DESIGN.md).
+#[cfg(target_os = "linux")]
 #[must_use]
 pub fn kill_lost(dir: &Path) -> bool {
-    let Some(job) = read_json::<Proc>(&dir.join(JOB)) else {
-        return true;
-    };
-    let Ok(pgid) = i32::try_from(job.pid) else {
-        return true;
-    };
-    if !job.alive() && start_time(job.pid).is_some() {
-        return true;
-    }
-    if !group_alive(pgid) {
-        return true;
-    }
-    let _ = killpg(Pid::from_raw(pgid), Signal::SIGKILL);
-    false
-}
+    use std::os::unix::fs::MetadataExt as _;
 
-/// Whether a live process (not a zombie) is in process group `pgid`.
-#[cfg(target_os = "linux")]
-fn group_alive(pgid: i32) -> bool {
-    let Ok(entries) = std::fs::read_dir("/proc") else {
-        return false;
-    };
-    entries.flatten().any(|entry| {
-        let Ok(stat) = std::fs::read_to_string(entry.path().join("stat")) else {
+    if before_boot(dir) {
+        return true;
+    }
+    // A process that started before the step cannot hold its marker.
+    let step_start =
+        read_json::<Proc>(&dir.join(SUPERVISOR)).and_then(|p| p.start.parse::<u64>().ok());
+    // As [`start`] sets it.
+    let entry = format!("{MARKER}={}", dir.to_string_lossy()).into_bytes();
+    let me = nix::unistd::getuid().as_raw();
+    let procs = match std::fs::read_dir("/proc") {
+        Ok(procs) => procs,
+        Err(e) => {
+            eprintln!("reg-run: /proc: {e}; {} counts as left", dir.display());
             return false;
+        }
+    };
+    let mut gone = true;
+    for proc in procs.flatten() {
+        let Some(pid) = proc
+            .file_name()
+            .to_str()
+            .and_then(|s| s.parse::<i32>().ok())
+        else {
+            continue;
         };
-        // After the command name in parentheses: the state, the parent, the group.
-        let mut fields = stat
-            .get(stat.rfind(')').map_or(stat.len(), |i| i + 2)..)
-            .unwrap_or_default()
-            .split(' ');
-        fields.next().is_some_and(|state| state != "Z")
-            && fields.nth(1).and_then(|g| g.parse().ok()) == Some(pgid)
-    })
+        // Another account's process is never read; one that has exited is gone.
+        if !proc.metadata().is_ok_and(|m| m.uid() == me) {
+            continue;
+        }
+        match std::fs::read(proc.path().join("environ")) {
+            Ok(environ) => {
+                if environ.split(|&b| b == 0).any(|e| e == entry) {
+                    // simplify: the check and the signal are two steps, so a pid that
+                    // exits and is reused in between would be signalled; use a pidfd
+                    // once one is reachable without unsafe code.
+                    let _ = nix::sys::signal::kill(Pid::from_raw(pid), Signal::SIGKILL);
+                    gone = false;
+                }
+            }
+            // Exited since the folder was listed.
+            Err(e) if e.kind() == io::ErrorKind::NotFound || e.raw_os_error() == Some(3) => {}
+            // Unreadable (a process that made itself non-dumpable, as `ssh-agent`
+            // does): left, unless it is older than the step.
+            Err(_) if older(pid, step_start) => {}
+            Err(e) => {
+                unknown(pid, dir, &e);
+                gone = false;
+            }
+        }
+    }
+    gone
 }
 
-/// Whether process group `pgid` has a member, by signal 0 (zombies count).
+/// Whether the step in `dir` started before the machine's last boot, so nothing
+/// of it runs: its spec is older than `/proc/stat`'s `btime`.
+#[cfg(target_os = "linux")]
+fn before_boot(dir: &Path) -> bool {
+    let boot = std::fs::read_to_string("/proc/stat").ok().and_then(|stat| {
+        stat.lines()
+            .find_map(|l| l.strip_prefix("btime "))
+            .and_then(|s| s.trim().parse::<u64>().ok())
+    });
+    let spec = std::fs::metadata(dir.join(SPEC))
+        .and_then(|m| m.modified())
+        .ok()
+        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok());
+    matches!((boot, spec), (Some(boot), Some(spec)) if spec.as_secs() < boot)
+}
+
+/// Whether process `pid` started before `start` (both in ticks since this boot).
+#[cfg(target_os = "linux")]
+fn older(pid: i32, start: Option<u64>) -> bool {
+    let started = u32::try_from(pid)
+        .ok()
+        .and_then(start_time)
+        .and_then(|s| s.parse::<u64>().ok());
+    matches!((started, start), (Some(started), Some(start)) if started < start)
+}
+
+/// Names a process `kill_lost` cannot classify, once per process and step: the
+/// runner looks again every tick.
+#[cfg(target_os = "linux")]
+fn unknown(pid: i32, dir: &Path, e: &io::Error) {
+    use std::collections::BTreeSet;
+    use std::sync::Mutex;
+    static SAID: Mutex<BTreeSet<(i32, PathBuf)>> = Mutex::new(BTreeSet::new());
+    let mut said = SAID
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    if said.insert((pid, dir.to_owned())) {
+        eprintln!(
+            "reg-run: process {pid} may be left of {} (its environment: {e}); the project waits for it",
+            dir.display()
+        );
+    }
+}
+
+/// Elsewhere (no server runs there): the job's process group, if its leader still
+/// runs.
 #[cfg(not(target_os = "linux"))]
-fn group_alive(pgid: i32) -> bool {
-    killpg(Pid::from_raw(pgid), None).is_ok()
+#[must_use]
+pub fn kill_lost(dir: &Path) -> bool {
+    if let Some(job) = read_json::<Proc>(&dir.join(JOB)).filter(Proc::alive)
+        && let Ok(pid) = i32::try_from(job.pid)
+    {
+        let _ = killpg(Pid::from_raw(pid), Signal::SIGKILL);
+    }
+    true
 }

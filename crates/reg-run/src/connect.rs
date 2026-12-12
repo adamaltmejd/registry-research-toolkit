@@ -11,9 +11,9 @@
 
 use std::collections::BTreeSet;
 use std::fs;
-use std::io::Write as _;
-use std::os::unix::fs::{DirBuilderExt as _, OpenOptionsExt as _};
-use std::path::PathBuf;
+use std::io::{IsTerminal as _, Read as _};
+use std::os::unix::fs::DirBuilderExt as _;
+use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
@@ -21,14 +21,19 @@ use std::time::{Duration, Instant};
 use tokio::signal::unix::SignalKind;
 
 use crate::client::Client;
-use crate::signal;
+use crate::{fsx, signal};
 
-/// How often the runs that need a human are looked at.
+/// How often the runs that need a human are looked at, and the token fetched again
+/// at most.
 const POLL: Duration = Duration::from_secs(30);
 /// The pause before the forwards are opened again.
 const RECONNECT: Duration = Duration::from_secs(5);
 /// How long ssh has to bind its forwards before the first request.
 const SETTLE: Duration = Duration::from_secs(3);
+/// How long one look at the runs may take, so a stop is not held up by it.
+const REQUEST: Duration = Duration::from_secs(5);
+/// How often a wait looks at the stop flag.
+const SLICE: Duration = Duration::from_millis(100);
 
 /// The ports `connect` forwards to, by default: the human socket's and the
 /// agent socket's.
@@ -42,24 +47,67 @@ struct Remote {
     agent: String,
 }
 
+/// An ssh child, stopped and reaped when it goes out of scope: on a signal, an
+/// error or a panic. Ctrl-C reaches it through the terminal's process group, but a
+/// launchd stop or a logout signals the laptop command alone, and a forward left
+/// behind keeps the addresses a new `connect` needs.
+pub(crate) struct Ssh(pub(crate) Child);
+
+impl Drop for Ssh {
+    fn drop(&mut self) {
+        let _ = self.0.kill();
+        let _ = self.0.wait();
+    }
+}
+
 fn ssh(server: &str) -> Command {
     let mut cmd = Command::new("ssh");
-    cmd.args(["-o", "BatchMode=yes"]).arg(server);
+    cmd.args(["-o", "BatchMode=yes", "-o", "ConnectTimeout=10"])
+        .arg(server);
     cmd
 }
 
-fn remote(server: &str) -> Result<Remote, String> {
-    let out = ssh(server)
+/// Sleeps for `time`, or until stopped.
+fn pause(time: Duration, stopped: &dyn Fn() -> bool) {
+    let end = Instant::now() + time;
+    while !stopped() {
+        let left = end.saturating_duration_since(Instant::now());
+        if left.is_zero() {
+            break;
+        }
+        std::thread::sleep(left.min(SLICE));
+    }
+}
+
+/// `reg-run token` on the server, given up (the ssh child stopped) once stopped.
+fn remote(server: &str, stopped: &dyn Fn() -> bool) -> Result<Remote, String> {
+    let mut child = Ssh(ssh(server)
         .args(["reg-run", "token"])
         .stdin(Stdio::null())
-        .output()
-        .map_err(|e| format!("ssh: {e}"))?;
-    if !out.status.success() {
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .map_err(|e| format!("ssh: {e}"))?);
+    // Its output, three short lines, fits the pipe while it runs.
+    let status = loop {
+        if stopped() {
+            return Err("stopped".into());
+        }
+        match child.0.try_wait() {
+            Ok(Some(status)) => break status,
+            Ok(None) => std::thread::sleep(SLICE),
+            Err(e) => return Err(format!("ssh: {e}")),
+        }
+    };
+    if !status.success() {
         return Err(format!("ssh {server} reg-run token failed"));
     }
-    let text = String::from_utf8_lossy(&out.stdout);
-    let mut lines = text.lines();
-    let token = lines.next().unwrap_or_default().trim().to_owned();
+    let mut text = String::new();
+    if let Some(mut out) = child.0.stdout.take() {
+        out.read_to_string(&mut text)
+            .map_err(|e| format!("ssh: {e}"))?;
+    }
+    let token = text.lines().next().unwrap_or_default().trim().to_owned();
     let field = |key: &str| {
         text.lines()
             .find_map(|l| l.strip_prefix(key))
@@ -96,16 +144,10 @@ pub(crate) fn token_file(server: &str) -> Result<PathBuf, String> {
     Ok(dir.join(format!("{server}.token")))
 }
 
-fn keep_token(path: &PathBuf, token: &str) -> Result<(), String> {
-    let _ = fs::remove_file(path);
-    let mut file = fs::OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .mode(0o600)
-        .open(path)
-        .map_err(|e| format!("{}: {e}", path.display()))?;
-    file.write_all(token.as_bytes())
-        .map_err(|e| format!("{}: {e}", path.display()))
+/// Replaces the token file whole, so `submit` or `packages` never reads it missing
+/// or part-written.
+fn keep_token(path: &Path, token: &str) -> Result<(), String> {
+    fsx::write_atomic(path, token.as_bytes(), 0o600).map_err(|e| format!("{}: {e}", path.display()))
 }
 
 /// A notification for a human: macOS's own where there is one, else a line.
@@ -120,16 +162,54 @@ fn notify(text: &str) {
     }
 }
 
-/// The ssh child that holds the forwards, stopped whenever `connect` lets go of it:
-/// on a signal, an error or a panic. Ctrl-C reaches it through the terminal's
-/// process group, but a launchd stop or a logout sends `connect` alone SIGTERM or
-/// SIGHUP, and a forward left behind keeps the addresses a new `connect` needs.
-struct Forwards(Child);
+/// The forwards, once both addresses are free: a listener already there (another
+/// connect, any local service) would get the token.
+fn open(server: &str, port: u16, agent: &str, remote: &Remote) -> Result<Ssh, String> {
+    for address in [format!("127.0.0.1:{port}"), agent.to_owned()] {
+        std::net::TcpListener::bind(&address).map_err(|e| {
+            format!("{address} is taken ({e}): choose others with --port and --agent")
+        })?;
+    }
+    let child = ssh(server)
+        .args([
+            "-N",
+            "-o",
+            "ExitOnForwardFailure=yes",
+            "-o",
+            "ServerAliveInterval=15",
+            "-o",
+            "ServerAliveCountMax=2",
+            "-L",
+            &format!("127.0.0.1:{port}:{}", remote.human),
+            "-L",
+            &format!("{agent}:{}", remote.agent),
+        ])
+        .stdin(Stdio::null())
+        .spawn()
+        .map_err(|e| format!("ssh: {e}"))?;
+    Ok(Ssh(child))
+}
 
-impl Drop for Forwards {
-    fn drop(&mut self) {
-        let _ = self.0.kill();
-        let _ = self.0.wait();
+/// A notification for each run that needs a human, once per run and status.
+fn notify_runs(body: &serde_json::Value, told: &mut BTreeSet<(u64, String)>) {
+    for run in body["runs"].as_array().into_iter().flatten() {
+        let key = (run["id"].as_u64().unwrap_or(0), run["status"].to_string());
+        if told.insert(key) {
+            notify(&format!(
+                "run {} of {} is {}",
+                run["id"],
+                run["project"].as_str().unwrap_or_default(),
+                run["status"].as_str().unwrap_or_default()
+            ));
+        }
+    }
+}
+
+/// Prints why the token could not be renewed, when the reason is new.
+fn report(said: &mut Option<String>, reason: String) {
+    if said.as_deref() != Some(reason.as_str()) {
+        eprintln!("reg-run: {reason}");
+        *said = Some(reason);
     }
 }
 
@@ -144,43 +224,24 @@ pub fn connect(server: &str, port: u16, agent: &str) -> Result<(), String> {
         SignalKind::hangup(),
     ]);
     let stopped = || stop.load(Ordering::Relaxed);
-    let first = remote(server)?;
+    let first = match remote(server, &stopped) {
+        _ if stopped() => return Ok(()),
+        first => first?,
+    };
     let file = token_file(server)?;
     keep_token(&file, &first.token)?;
-    let mut token = first.token;
+    let mut last_fetch = Instant::now();
+    let mut token = first.token.clone();
     let url = format!("http://127.0.0.1:{port}");
-    let mut client = Client::new(&url, Some(token.clone()))?;
+    let mut client = Client::with_timeout(&url, Some(token.clone()), REQUEST)?;
     let quoted = format!("'{}'", file.display().to_string().replace('\'', "'\\''"));
+    // The login link holds the token: only a terminal gets it, never a log.
+    let terminal = std::io::stdout().is_terminal();
     let mut announced = false;
-    let mut refused = false;
+    let mut said = None;
     let mut told = BTreeSet::new();
     while !stopped() {
-        // Both addresses must be free before ssh takes them: a listener already
-        // there (another connect, any local service) would get the token.
-        for address in [format!("127.0.0.1:{port}"), agent.to_owned()] {
-            std::net::TcpListener::bind(&address).map_err(|e| {
-                format!("{address} is taken ({e}): choose others with --port and --agent")
-            })?;
-        }
-        let mut forwards = Forwards(
-            ssh(server)
-                .args([
-                    "-N",
-                    "-o",
-                    "ExitOnForwardFailure=yes",
-                    "-o",
-                    "ServerAliveInterval=15",
-                    "-o",
-                    "ServerAliveCountMax=2",
-                    "-L",
-                    &format!("127.0.0.1:{port}:{}", first.human),
-                    "-L",
-                    &format!("{agent}:{}", first.agent),
-                ])
-                .stdin(Stdio::null())
-                .spawn()
-                .map_err(|e| format!("ssh: {e}"))?,
-        );
+        let mut forwards = open(server, port, agent, &first)?;
         // ssh binds or exits (`ExitOnForwardFailure`) within its start; only a forward
         // that is still up after it is asked for runs.
         let mut next = Instant::now() + SETTLE;
@@ -189,54 +250,58 @@ pub fn connect(server: &str, port: u16, agent: &str) -> Result<(), String> {
                 next = Instant::now() + POLL;
                 match client.get("/runs") {
                     Ok((200, body)) => {
-                        refused = false;
+                        said = None;
                         if !announced {
                             announced = true;
-                            println!("reg-run: the UI is {url}/login?token={token}");
+                            if terminal {
+                                println!("reg-run: the UI is {url}/login?token={token}");
+                            } else {
+                                println!(
+                                    "reg-run: the UI is {url}/login?token= followed by the token in {quoted}"
+                                );
+                            }
                             println!(
                                 "reg-run: for the CLI and git: export REG_RUN_URL={url} REG_RUN_TOKEN_FILE={quoted}"
                             );
                             println!("reg-run: the agent route forwards to {agent}");
                         }
-                        for run in body["runs"].as_array().into_iter().flatten() {
-                            let key = (run["id"].as_u64().unwrap_or(0), run["status"].to_string());
-                            if told.insert(key) {
-                                notify(&format!(
-                                    "run {} of {} is {}",
-                                    run["id"],
-                                    run["project"].as_str().unwrap_or_default(),
-                                    run["status"].as_str().unwrap_or_default()
-                                ));
+                        notify_runs(&body, &mut told);
+                    }
+                    // The server's token was replaced: fetch it again, at most once
+                    // per poll whatever reopens the forwards.
+                    Ok((401, _)) if last_fetch.elapsed() >= POLL => {
+                        last_fetch = Instant::now();
+                        let fetched = remote(server, &stopped);
+                        if stopped() {
+                            break;
+                        }
+                        match fetched {
+                            Ok(fresh) if fresh.token != token => {
+                                keep_token(&file, &fresh.token)?;
+                                token = fresh.token;
+                                client = Client::with_timeout(&url, Some(token.clone()), REQUEST)?;
+                                said = None;
+                                announced = false;
+                                next = Instant::now();
+                                println!(
+                                    "reg-run: {server} has a new token; {quoted} now holds it"
+                                );
                             }
+                            Ok(_) => report(
+                                &mut said,
+                                format!("{server} refuses the token `reg-run token` gives"),
+                            ),
+                            Err(e) => report(&mut said, e),
                         }
                     }
-                    // The server's token was replaced: fetch it again, once per poll.
-                    Ok((401, _)) => match remote(server) {
-                        Ok(fresh) if fresh.token != token => {
-                            keep_token(&file, &fresh.token)?;
-                            token = fresh.token;
-                            client = Client::new(&url, Some(token.clone()))?;
-                            announced = false;
-                            next = Instant::now();
-                            println!("reg-run: {server} has a new token; {quoted} now holds it");
-                        }
-                        fetched if !refused => {
-                            refused = true;
-                            let why = fetched.err().unwrap_or_else(|| {
-                                "it refuses the token `reg-run token` gives".to_owned()
-                            });
-                            eprintln!("reg-run: {server}: {why}");
-                        }
-                        _ => {}
-                    },
                     _ => {}
                 }
             }
-            std::thread::sleep(Duration::from_secs(1));
+            pause(Duration::from_secs(1), &stopped);
         }
         if !stopped() {
             eprintln!("reg-run: the forwards to {server} closed; opening them again");
-            std::thread::sleep(RECONNECT);
+            pause(RECONNECT, &stopped);
         }
     }
     Ok(())

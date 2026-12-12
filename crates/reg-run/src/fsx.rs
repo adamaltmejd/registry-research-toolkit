@@ -11,12 +11,12 @@ use std::sync::atomic::{AtomicU64, Ordering};
 /// Writes `bytes` to a temporary file beside `path` and renames it over `path`:
 /// a reader sees the old file or the new one, never a part, and once this returns
 /// the new one is on disk (the file and the folder's entry are flushed), so a power
-/// loss cannot take it back.
+/// loss cannot take it back. The file gets `mode`, less the umask.
 ///
 /// # Errors
 /// When the file cannot be written, flushed or renamed.
-pub fn write_atomic(path: &Path, bytes: &[u8]) -> io::Result<()> {
-    let tmp = staged(path, bytes, 0o666)?;
+pub fn write_atomic(path: &Path, bytes: &[u8], mode: u32) -> io::Result<()> {
+    let tmp = staged(path, bytes, mode)?;
     if let Err(e) = fs::rename(&tmp, path) {
         let _ = fs::remove_file(&tmp);
         return Err(e);
