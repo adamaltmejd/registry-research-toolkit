@@ -1704,10 +1704,15 @@ fn remove_logged(path: &Path) {
 }
 
 /// Whether the loader finds every system library the shared objects under
-/// `library` need; when not, each missing one goes to `log` as `<library> (needed
-/// by <file>)`, for the human who ran the sync. Only `ldd`'s `=> not found` lines
-/// are read: a file it does not take (not an ELF object) is no error.
+/// `library` need. `ldd` runs under `R CMD`, with R's own loader path (`libR.so`
+/// of a Posit or rig build is found only there). When one is missing, each goes
+/// to `log` once, with the first object that needs it, for the human who ran the
+/// sync: a missing library (`=> not found`) or a symbol version the server's is
+/// too old for (`version ... not found`). A file `ldd` does not take (not an ELF
+/// object) is no error.
 fn libraries_resolve(library: &Path, path: &str, log: Option<&mut fs::File>) -> io::Result<bool> {
+    // simplify: symlinked files and folders in the library are not followed (rv
+    // copies packages in); follow them if a sync is seen linking packages in.
     fn objects(dir: &Path, found: &mut Vec<PathBuf>) -> io::Result<()> {
         for entry in fs::read_dir(dir)? {
             let entry = entry?;
@@ -1723,25 +1728,30 @@ fn libraries_resolve(library: &Path, path: &str, log: Option<&mut fs::File>) -> 
     }
     let mut files = Vec::new();
     objects(library, &mut files)?;
-    let mut missing = BTreeSet::new();
+    files.sort();
+    // Missing library → (first object needing it, how many need it).
+    let mut missing: BTreeMap<String, (String, usize)> = BTreeMap::new();
     for file in files {
-        let out = Command::new("ldd")
+        let out = Command::new("R")
+            .args(["CMD", "ldd"])
             .arg(&file)
             .env_clear()
             .env("PATH", path)
             .stdin(Stdio::null())
-            .stderr(Stdio::null())
-            .output()?;
+            .output()
+            .map_err(|e| io::Error::new(e.kind(), format!("R CMD ldd: {e}")))?;
         let needed_by = file
             .strip_prefix(library)
             .unwrap_or(&file)
             .display()
             .to_string();
-        for line in String::from_utf8_lossy(&out.stdout).lines() {
-            if let Some((name, rest)) = line.split_once("=>")
-                && rest.trim() == "not found"
-            {
-                missing.insert(format!("{} (needed by {needed_by})", name.trim()));
+        let text = [out.stdout, out.stderr].concat();
+        for line in String::from_utf8_lossy(&text).lines() {
+            if let Some(name) = unresolved(line) {
+                missing
+                    .entry(name)
+                    .and_modify(|(_, n)| *n += 1)
+                    .or_insert((needed_by.clone(), 1));
             }
         }
     }
@@ -1755,9 +1765,27 @@ fn libraries_resolve(library: &Path, path: &str, log: Option<&mut fs::File>) -> 
             f,
             "reg-run: system libraries missing on this server; install them and run packages again:"
         )?;
-        for line in &missing {
-            writeln!(f, "  {line}")?;
+        for (name, (first, n)) in &missing {
+            let more = if *n > 1 {
+                format!(" and {} more", n - 1)
+            } else {
+                String::new()
+            };
+            writeln!(f, "  {name} (needed by {first}{more})")?;
         }
     }
     Ok(false)
+}
+
+/// The library an `ldd` line says the loader cannot find: `libglpk.so.40` from
+/// its `=> not found` line, or, from a line saying a symbol version of
+/// `/lib/libc.so.6` is `not found (required by ...)`, that library and version.
+fn unresolved(line: &str) -> Option<String> {
+    if let Some((name, rest)) = line.split_once("=>") {
+        return (rest.trim() == "not found").then(|| name.trim().to_owned());
+    }
+    let (head, _) = line.split_once(" not found (required by")?;
+    let (head, version) = head.rsplit_once(": version ")?;
+    let lib = head.rsplit_once(": ").map_or(head, |(_, lib)| lib);
+    Some(format!("{} version {version}", lib.trim()))
 }
