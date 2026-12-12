@@ -104,7 +104,12 @@ results/   approved exports: MONA by date, committed; runner by run, ignored but
    server's environment is built from.
    - Packages with [rv](https://github.com/A2-ai/rv): in the project folder,
      `rv init --add targets --add arrow --add jsonlite --add openssl`, then `rv sync`.
-     Commit `rproject.toml`, `rv.lock`, `rv/scripts/` and the `.Rprofile` rv writes. On
+     `rv init` takes its repositories from R's `repos` option; when that is empty it
+     writes `repositories = []` and the sync fails. Then set one repository in
+     `rproject.toml` before the sync:
+     `repositories = [{ alias = "PPM", url = "https://packagemanager.posit.co/cran/latest" }]`.
+     On a runner server, list only repositories the server config's `hosts` allow (ask
+     the user): another one fails the server's sync. Commit `rproject.toml`, `rv.lock`, `rv/scripts/` and the `.Rprofile` rv writes. On
      MONA the names are also `PACKAGES` in `run.R`, and a mock run stops if the two lists
      differ. On a runner server `runner.toml`'s `[environment]` names `rv.lock` and the
      library `rv/library`.
