@@ -142,7 +142,9 @@ src_files <- function() {
       } else {
         list(value)
       }
-      if (!all(vapply(args, function(a) is.character(a) && length(a) == 1, NA))) {
+      if (
+        !all(vapply(args, function(a) is.character(a) && length(a) == 1, NA))
+      ) {
         stop("SRC_FILES in src/pipeline.R must be a literal c(\"<file>\", ...)")
       }
       return(vapply(args, identity, ""))
@@ -280,7 +282,9 @@ sha256 <- function(bytes) paste(as.character(openssl::sha256(bytes)))
 file_hash <- function(path) {
   bytes <- readBin(path, "raw", file.size(path))
   n <- length(bytes)
-  crlf <- if (n > 1L) which(bytes[-n] == as.raw(13L) & bytes[-1L] == as.raw(10L))
+  crlf <- if (n > 1L) {
+    which(bytes[-n] == as.raw(13L) & bytes[-1L] == as.raw(10L))
+  }
   sha256(if (length(crlf)) bytes[-crlf] else bytes)
 }
 for (name in names(PINS)) {
@@ -510,28 +514,29 @@ or_remove_export(
 # one is copied into a temporary folder and renamed, so a half-written copy never
 # stands under the hash.
 archived <- file.path(archive, substr(receipt, 1, 16))
-archived_ok <- dir.exists(archived) || {
-  new <- file.path(archive, paste0("new-", substr(receipt, 1, 16)))
-  ok <- tryCatch(
-    {
+archived_ok <- dir.exists(archived) ||
+  {
+    new <- file.path(archive, paste0("new-", substr(receipt, 1, 16)))
+    ok <- tryCatch(
+      {
+        unlink(new, recursive = TRUE)
+        dir.create(file.path(new, "export"), recursive = TRUE)
+        copied <- c(
+          file.copy(
+            list.files(export, full.names = TRUE),
+            file.path(new, "export")
+          ),
+          file.copy(manifest, new)
+        )
+        all(copied) && file.rename(new, archived)
+      },
+      error = function(e) FALSE
+    )
+    if (!ok) {
       unlink(new, recursive = TRUE)
-      dir.create(file.path(new, "export"), recursive = TRUE)
-      copied <- c(
-        file.copy(
-          list.files(export, full.names = TRUE),
-          file.path(new, "export")
-        ),
-        file.copy(manifest, new)
-      )
-      all(copied) && file.rename(new, archived)
-    },
-    error = function(e) FALSE
-  )
-  if (!ok) {
-    unlink(new, recursive = TRUE)
+    }
+    ok
   }
-  ok
-}
 
 short <- substr(or(baseline, ""), 1, 16)
 baseline_text <- if (is.null(baseline)) {

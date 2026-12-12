@@ -42,7 +42,9 @@ the `catalog-search` skill.
    type is the catalog's (`segments`). Set the optional `type` only when the delivered
    column is known to differ from the catalog, in the catalog's type names (`integer`,
    `decimal`, `text`, `date`, `datetime`, `boolean`, `geometry`, `uuid`, `binary`,
-   `identifier`). It covers the whole binding: if only some years differ, split them
+   `identifier`). It also settles a type that changes within a year (an academic-year
+   register; `validate` says `form_change`, and `reg-mock compile` refuses with
+   `column_types_disagree` without it). It covers the whole binding: if only some years differ, split them
    into their own source by period. A `binding_type_differs` warning from `validate`
    then names both types; report it to the user, as the catalog may need fixing. A panel
    lists source names. A source cannot select an edition or a qualifier; final data is
@@ -184,6 +186,12 @@ A minimal document on the global catalog (set `schema_version`, `reg_meta_versio
 When the files are already on the server, start from a data summary: which files exist,
 their columns, types and row counts. It holds no observed value. File and column names
 are assumed not to be personal data.
+
+The steps below are MONA's. A runner has no route for a summary: the agent never reaches
+the server, and the runner runs only the jobs in `runner.toml`. Give the user the script
+(step 1, without a `DATA_DIR`) for the server's human to run there, with `DATA_DIR` set to
+the data folder (what the jobs get as `RRT_DATA`). They review `data_summary.csv` and send
+it out; the user saves it as `.regmeta/data_summary.csv`. Go on from step 3.
 
 1. Copy [scripts/data_summary.R](scripts/data_summary.R) to the project's
    `.regmeta/data_summary.R` and set `DATA_DIR` to the delivered files' absolute folder,

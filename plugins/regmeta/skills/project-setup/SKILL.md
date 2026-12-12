@@ -36,8 +36,11 @@ answer, in one round:
      them (some projects use another layout; never assume the path):
      `//micro.intra/projekt/P<nnnn>$/P<nnnn>_Gem/<project>` for the code.
    - **A runner server:** the project's name on the runner (a slug, which the server's
-     human sets up). Nothing else: the server's config holds its paths and data.
-4. MONA only: is the data delivered? If so, the full path of the folder the files are
+     human sets up), the server's R minor (its `toolchain` label, such as `4.5`) and the
+     job's `cpus` and `memory` within the server's budget. The server's config holds its
+     paths and data.
+4. Is the data delivered? On a runner server that is all to ask (the server's config holds
+   the folder). On MONA, if so, the full path of the folder the files are
    in, and their format. Offer `//micro.intra/projekt/P<nnnn>$/P<nnnn>_Data/<subfolder>`.
    Accept only an absolute path: `D:/...` or `//server/share/...` on Windows (`/delivery`
    and `D:delivery` are not absolute there). `run.R` changes to the code folder, so a
@@ -107,11 +110,10 @@ results/   approved exports: MONA by date, committed; runner by run, ignored but
      library `rv/library`.
    - On a runner server, rv writes the R minor in use into `rproject.toml` and `rv.lock`,
      and the server's sync needs an installed R of that minor. Set `r_version` in
-     `rproject.toml` to the server's R minor (the server config's `toolchain` label; ask
-     the user if not known). The laptop needs that minor for mock runs (rig or the
-     platform's installer) and `rv` on its `PATH`; the server config's `path` must
-     include rv's folder. Set the job's `cpus` and `memory` in `runner.toml` within the
-     server's budget (ask the user): the template's are refused `over_budget` by a
+     `rproject.toml` to the server's R minor (question 3). The laptop needs that minor for
+     mock runs (rig or the platform's installer) and `rv` on its `PATH`; the server
+     config's `path` must include rv's folder. Set the job's `cpus` and `memory` in
+     `runner.toml` from question 3: the template's are refused `over_budget` by a
      smaller server. The server's human also installs the system libraries the packages
      need (the `research` skill's `references/runner.md`).
    - A run is a mock run unless it is told otherwise: `Rscript run.R` locally on MONA's
@@ -131,6 +133,9 @@ results/   approved exports: MONA by date, committed; runner by run, ignored but
    in `.regmeta/` but `mock/` stays out of Git: mock data, mock keys (`keys/`) and their
    marker `cell_keys.made`, which `reg-run local` and `run.R` write into the working tree.
    A project that writes its own `.gitignore` must cover all of them, the marker too.
+   On a runner project also copy [template/gitattributes](template/gitattributes) to
+   `.gitattributes` (add to an existing one): the runner leaves `export-ignore` paths out
+   of a run, so `.regmeta/mock/answers/` stays out of the start review.
 7. **`AGENTS.md`**, from [template/AGENTS.md](template/AGENTS.md), with the project's
    values filled in and only the batch section for where it runs (MONA's with its
    project number and code folder, or the runner's with the project's name). It holds
@@ -168,8 +173,8 @@ Never delete a file the user has not agreed to delete.
 Setup ends with the data, in this order:
 
 1. The `project-data` skill writes `project_data.json`. If the data is delivered, it
-   starts from a data summary the user makes on the server; if not, from the first
-   order.
+   starts from a data summary made on the server (on a runner server, by its human); if
+   not, from the first order.
 2. The `mock-data` skill writes mock files shaped like the delivery, in
    `.regmeta/mock-data/` laid out as the server's input folder is.
 

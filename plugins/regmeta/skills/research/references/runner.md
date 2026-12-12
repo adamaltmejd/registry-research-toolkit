@@ -20,7 +20,7 @@ The job's contract, the variables it gets:
 
 | Variable        | What                                                                   |
 | --------------- | ---------------------------------------------------------------------- |
-| `RRT_DATA`      | the input folder, read-only: one folder the project organises (`raw/`, `processed/`) |
+| `RRT_DATA`      | the input folder, read-only: the server's data folder, which `.regmeta/mock-data/` mirrors |
 | `RRT_OUTPUT`    | an empty staging folder, new each run: the schema's files, truths and keys |
 | `RRT_CACHE`     | the job's cache (the `targets` store), kept per branch                 |
 | `RRT_KEYS`      | the project's cell-key file, kept by the runner                        |
@@ -72,7 +72,9 @@ A human on the server provides these; tell the researcher what is missing.
   with a `dyn.load` error naming a missing `.so` (`igraph` needs `libglpk40` on Ubuntu).
 - **Package `hosts`** in the server config list every host the repository redirects a
   download to, not only its own (Posit Package Manager sends downloads to
-  `rspm-sync.rstudio.com`); a missing one fails the sync.
+  `rspm-sync.rstudio.com`); a missing one fails the sync. The project's `rproject.toml`
+  repository (`https://packagemanager.posit.co/cran/latest` in the reference) must be on
+  the list.
 - **Job size.** `cpus` and `memory` in `runner.toml` must fit the server's budget, or
   `reg-run submit` is refused `over_budget`.
 

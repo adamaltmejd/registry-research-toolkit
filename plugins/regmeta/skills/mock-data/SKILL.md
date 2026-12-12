@@ -149,7 +149,8 @@ reg-mock generate --spec .regmeta/mock/mock_spec.json --out .regmeta/mock-data \
   [--seed 1] [--persons 10000]
 ```
 
-The mock folder is laid out as the server's input folder is: where the delivered files
+The mock folder mirrors the server's data folder, each file at the path it has there (the
+data summary shows it; else ask the server's human): where the delivered files
 sit in a subfolder of it (`raw/`), generate into the same subfolder
 (`--out .regmeta/mock-data/raw`).
 
@@ -176,5 +177,8 @@ metadata) and `mock_manifest.json` lists the files and row counts.
   survives beyond the population's age, sex, county and deaths. Never read a result off
   a mock run.
 - To make the mock closer for a specific test, add a post-step in the project that edits
-  the generated files; keep it in the project's own code, not in the spec.
+  the generated files; keep it in the project's own code, not in the spec. It must keep
+  each file's `reg_mock` metadata, which `arrow::write_parquet(df, ...)`
+  drops (the next mock run stops: `the mock label does not match the mode`): write an
+  Arrow Table that carries the original's `$metadata`.
 - Geometry, uuid and binary columns, and SQL storage the runner refuses, are refused.

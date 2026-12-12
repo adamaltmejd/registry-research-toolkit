@@ -108,7 +108,7 @@ the staging writer. It writes, for each table:
    estimation sample's persons, `obs_true` and `obs_key` over its rows (the gate writes
    `n_obs`), `params_true`, every estimated parameter with absorbed levels, and the
    support cells in `support.parquet`, one row per cell, which the pipeline declares
-   (the research skill, "Regression terms"); the toolkit infers no cell from a model.
+   (the research skill's `references/regression.md`); the toolkit infers no cell from a model.
    The gate floors each cell, suppresses a row's cell statistics when one has 1 to 9
    true persons (`cell_too_small`), and publishes each cell's count. A 0/1 outcome's
    cells are split into ones and zeros by person (`outcome =`). Where they partition a
@@ -382,7 +382,7 @@ The receipt's `source` names the code: on MONA a `tree` hash, which
 `reg-export-gate source-hash <checkout> run.R src` on the batch's commit reproduces; on
 a runner server the `commit` it ran.
 
-A null the receipt lists under `suppressed` (file, column, rule, row) is the gate's:
+A null the receipt lists, per file under `files[].suppressed` (column, rule, rows), is the gate's:
 report it as suppressed by the gate, and the pipeline's own nulls as not applicable.
 Never rebuild a suppressed cell from margins. The figures the export does not publish
 are derived after import by [scripts/derived.R](../scripts/derived.R):
@@ -428,7 +428,7 @@ and `template/`, never by hand.
 - **The project's code:** each `term_counts()` call takes cells instead of groups:
   `groups = list(treat = est$treat == 1)` becomes `cells = list(treat = list(above =
   est$treat == 1, below = est$treat == 0))`, every cell the estimate rests on (the
-  research skill, "Regression terms"), plus `params` (every parameter with absorbed
+  research skill's `references/regression.md`), plus `params` (every parameter with absorbed
   levels) and `at` (the row's keys, set on the terms and their cells). It returns a
   result holding `coefficients.parquet` and `support.parquet`. Drop `k_true`, `k_key`,
   the `control_with*` and `control_without*` columns and `n_group`: a group's count is
