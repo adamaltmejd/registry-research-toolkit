@@ -368,10 +368,15 @@ pub const MARKER: &str = "REG_RUN_STEP";
 #[must_use]
 pub fn kill_lost(dir: &Path) -> bool {
     // `spec.json` is written before the supervisor starts, so before anything
-    // carries the marker: with neither, nothing was launched.
+    // carries the marker: with neither confirmed absent, nothing was launched.
     let spec = match std::fs::read(dir.join(SPEC)) {
-        Err(e) if e.kind() == io::ErrorKind::NotFound && !dir.join(SUPERVISOR).exists() => {
-            return true;
+        Err(e) if e.kind() == io::ErrorKind::NotFound => {
+            match std::fs::symlink_metadata(dir.join(SUPERVISOR)) {
+                Err(e) if e.kind() == io::ErrorKind::NotFound => return true,
+                Err(e) => say(dir, &format!("no spec.json, and its supervisor.json: {e}")),
+                Ok(_) => say(dir, "no spec.json, but a supervisor.json"),
+            }
+            return false;
         }
         Err(e) => {
             say(dir, &format!("its spec.json: {e}"));
@@ -524,7 +529,13 @@ impl Scan<'_> {
             // read that does not match counts only from a process still there,
             // alive as it was before the read.
             Ok(_) => match Stat::of(pid) {
-                Ok(after) if after.start == before.start && after.zombie == before.zombie => {
+                Ok(after)
+                    if after.start == before.start
+                        && after.zombie == before.zombie
+                        // A zombie has the flag too; an exiting task not yet one is
+                        // mid-exit.
+                        && (!after.exiting || after.zombie) =>
+                {
                     Class::Other
                 }
                 Ok(_) => Class::Moved,
@@ -568,6 +579,8 @@ enum Class {
 #[cfg(target_os = "linux")]
 struct Stat {
     zombie: bool,
+    /// `PF_EXITING` in the flags: the task has begun to exit.
+    exiting: bool,
     parent: u64,
     start: u64,
 }
@@ -582,6 +595,8 @@ impl Stat {
             |i: usize| -> Option<u64> { std::str::from_utf8(fields.get(i)?).ok()?.parse().ok() };
         Ok(Stat {
             zombie: *fields.first().ok_or_else(malformed)? == b"Z",
+            // Field 9 of proc(5), the flags; `PF_EXITING` is 0x4.
+            exiting: number(6).ok_or_else(malformed)? & 0x4 != 0,
             parent: number(1).ok_or_else(malformed)?,
             start: number(19).ok_or_else(malformed)?,
         })

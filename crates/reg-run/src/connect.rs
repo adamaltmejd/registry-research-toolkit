@@ -312,6 +312,8 @@ pub fn connect(server: &str, port: u16, agent: &str) -> Result<(), String> {
                                         "reg-run: {server} has a new token; {quoted} now holds it"
                                     );
                                 }
+                                // The same token, its refusal already said above.
+                                Ok(_) if installed => {}
                                 Ok(_) => report(
                                     &mut said,
                                     format!("{server} refuses the token `reg-run token` gives"),
