@@ -21,3 +21,4 @@ pub mod serve;
 pub mod signal;
 pub mod status;
 pub mod store;
+pub mod upstream;

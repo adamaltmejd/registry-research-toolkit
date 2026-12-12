@@ -731,10 +731,15 @@ impl Engine {
             .values()
             .filter(|r| matches!(r.status, Status::Queued | Status::AwaitingStartApproval))
             .map(|r| (r.project.clone(), r.commit.clone()));
-        let mains = config
-            .projects
-            .keys()
-            .map(|p| (p.clone(), repo::resolve(&self.store.repo(p), MAIN)));
+        let mains = config.projects.keys().filter_map(|p| {
+            let repo = self.store.repo(p);
+            match repo::resolve(&repo, MAIN) {
+                Some(commit) => Some((p.clone(), Some(commit))),
+                // A project with no main yet: main needs no environment.
+                None if repo::branches(&repo).is_ok_and(|b| !b.iter().any(|b| b == MAIN)) => None,
+                None => Some((p.clone(), None)),
+            }
+        });
         for (project, commit) in waiting.chain(mains) {
             let has_env = config
                 .projects
@@ -793,7 +798,7 @@ impl Engine {
                 eprintln!("reg-run: retention: environment {key}: {e}");
                 continue;
             }
-            remove_logged(&envs.join(format!("{key}.log")));
+            remove_logged(&self.store.env_log(&key));
             remove_logged(&gone);
         }
     }
@@ -1023,7 +1028,7 @@ impl Engine {
             .ok_or("no_environment")?;
         let envs = self.store.root.join("envs");
         let tmp = envs.join(format!(".{}.tmp-{}", info.key, std::process::id()));
-        let log = envs.join(format!("{}.log", info.key));
+        let log = self.store.env_log(&info.key);
         let built = (|| -> io::Result<Result<(), &'static str>> {
             fsx::remove(&tmp)?;
             fs::create_dir_all(tmp.join("project"))?;

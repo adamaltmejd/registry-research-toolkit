@@ -5,7 +5,8 @@
 //! The queue is released at the end, also on a failure.
 //!
 //! The proxy takes `CONNECT` to the package repository's hosts (the server
-//! config's) on port 443 and nothing else.
+//! config's) on port 443 and nothing else, straight or through the laptop's own
+//! HTTP proxy (`crate::upstream`).
 
 use std::io::{BufRead as _, BufReader, Write as _};
 use std::net::{Shutdown, TcpListener, TcpStream};
@@ -17,6 +18,7 @@ use serde_json::Value;
 use crate::client::Client;
 use crate::connect::{Ssh, token_file};
 use crate::fsx;
+use crate::upstream::{self, Upstream};
 
 /// The port on the server's loopback the sync's proxy is forwarded to.
 pub const REMOTE_PORT: u16 = 7652;
@@ -35,6 +37,8 @@ pub fn packages(
     project: &str,
     branch: &str,
 ) -> Result<Option<String>, String> {
+    // Before the approval: an unusable proxy setting fails here, not mid-sync.
+    let upstream = Upstream::from_env()?;
     let token = std::fs::read_to_string(token_file(server)?)
         .map_err(|e| format!("no token for {server}: run reg-run connect {server} first ({e})"))?;
     let url = format!("http://127.0.0.1:{port}");
@@ -67,7 +71,7 @@ pub fn packages(
         .filter_map(|h| h.as_str().map(str::to_owned))
         .collect();
     let mut hold = None;
-    let result = install(&client, server, project, &info, hosts, &mut hold);
+    let result = install(&client, server, project, &info, hosts, upstream, &mut hold);
     // Released whatever happened, once the tunnel is closed.
     if let Some(id) = hold {
         let _ = client.delete(&format!("/hold/{id}"));
@@ -76,10 +80,12 @@ pub fn packages(
 }
 
 fn refusal(answer: &Value) -> String {
-    format!(
-        "refused: {}",
-        answer["error"].as_str().unwrap_or("runner_error")
-    )
+    let code = answer["error"].as_str().unwrap_or("runner_error");
+    match answer["log"].as_str() {
+        // A failed sync: its last lines say why.
+        Some(log) => format!("refused: {code}; the sync's last lines:\n{log}"),
+        None => format!("refused: {code}"),
+    }
 }
 
 /// The lockfile's change since the project's last built environment, or the
@@ -113,6 +119,7 @@ fn install(
     project: &str,
     info: &Value,
     hosts: Vec<String>,
+    upstream: Option<Upstream>,
     hold: &mut Option<u64>,
 ) -> Result<String, String> {
     loop {
@@ -129,7 +136,7 @@ fn install(
     }
     let listener = TcpListener::bind("127.0.0.1:0").map_err(|e| e.to_string())?;
     let local = listener.local_addr().map_err(|e| e.to_string())?.port();
-    std::thread::spawn(move || proxy(&listener, &hosts));
+    std::thread::spawn(move || proxy(&listener, &hosts, upstream.as_ref()));
     let mut tunnel = Ssh(Command::new("ssh")
         .args([
             "-o",
@@ -166,16 +173,20 @@ fn install(
 
 /// The CONNECT-only proxy: each connection names one of `hosts` on port 443, or
 /// is refused.
-fn proxy(listener: &TcpListener, hosts: &[String]) {
+fn proxy(listener: &TcpListener, hosts: &[String], upstream: Option<&Upstream>) {
     for client in listener.incoming().flatten() {
-        let hosts = hosts.to_vec();
+        let (hosts, upstream) = (hosts.to_vec(), upstream.cloned());
         std::thread::spawn(move || {
-            let _ = tunnel_one(client, &hosts);
+            let _ = tunnel_one(client, &hosts, upstream.as_ref());
         });
     }
 }
 
-fn tunnel_one(mut client: TcpStream, hosts: &[String]) -> std::io::Result<()> {
+fn tunnel_one(
+    mut client: TcpStream,
+    hosts: &[String],
+    route: Option<&Upstream>,
+) -> std::io::Result<()> {
     let mut reader = BufReader::new(client.try_clone()?);
     let mut line = String::new();
     reader.read_line(&mut line)?;
@@ -193,7 +204,15 @@ fn tunnel_one(mut client: TcpStream, hosts: &[String]) -> std::io::Result<()> {
         client.write_all(b"HTTP/1.1 403 Forbidden\r\n\r\n")?;
         return client.shutdown(Shutdown::Both);
     };
-    let upstream = TcpStream::connect((host, 443))?;
+    // Reported here, on the laptop: the server's sync sees only a failed download.
+    let upstream = match upstream::connect(route, host) {
+        Ok(stream) => stream,
+        Err(e) => {
+            eprintln!("reg-run: package proxy: {e}");
+            client.write_all(b"HTTP/1.1 502 Bad Gateway\r\n\r\n")?;
+            return client.shutdown(Shutdown::Both);
+        }
+    };
     client.write_all(b"HTTP/1.1 200 Connection established\r\n\r\n")?;
     let (mut up_read, mut up_write) = (upstream.try_clone()?, upstream);
     let mut down_write = client;
