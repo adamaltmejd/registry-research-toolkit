@@ -1117,7 +1117,11 @@ impl Engine {
     /// Runs the engine forever, one [`Engine::tick`] per [`TICK`].
     pub fn run_forever(&self) -> ! {
         loop {
-            self.tick();
+            // Once a flush has failed, nothing more is started or recorded: the
+            // runner stops (`serve`) and a restart reads the state on disk.
+            if !fsx::diverged() {
+                self.tick();
+            }
             std::thread::sleep(TICK);
         }
     }
@@ -1313,17 +1317,19 @@ impl Engine {
             // The gate reads copies of the bytes that passed the pin check.
             fs::write(dir.join("pins/schema.json"), &schema)?;
             fs::write(dir.join("pins/policy.json"), &policy)?;
-            // A restart may run the gate long after: the pins are on disk first.
-            fsx::sync_tree(&dir.join("pins"))?;
-            fsx::sync_dir(&dir)?;
             repo::archive(&repo, &commit, &source)?;
             if let Some(l) = &library {
                 fsx::place_library(&source, &l.at, Path::new(&l.path))?;
             }
             fsx::read_only(&source)?;
+            // A restart may go straight to the job, or run the gate long after:
+            // the snapshot and the pins are on disk before either starts.
+            fsx::sync_tree(&source)?;
+            fsx::sync_tree(&dir.join("pins"))?;
+            fsx::sync_dir(&dir)?;
             self.cache(run)?;
             let keys = self.store.keys(&run.project);
-            fs::create_dir_all(keys.parent().expect("the keys folder"))?;
+            fsx::make_dirs(keys.parent().expect("the keys folder"), 0o777)?;
             Ok(())
         })();
         if let Err(e) = prepared {

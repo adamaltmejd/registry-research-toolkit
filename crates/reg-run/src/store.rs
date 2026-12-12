@@ -19,13 +19,13 @@ use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::fs;
 use std::io::{self, Read as _};
-use std::os::unix::fs::{DirBuilderExt as _, OpenOptionsExt as _};
+use std::os::unix::fs::OpenOptionsExt as _;
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
 
-use crate::fsx::{write_atomic, write_new};
+use crate::fsx::{make_dirs, write_atomic, write_new};
 use crate::status::Status;
 
 const RECORD: &str = "run.json";
@@ -172,13 +172,11 @@ impl Store {
     /// # Errors
     /// When a folder cannot be made.
     pub fn open(root: &Path) -> io::Result<Store> {
-        let mut private = fs::DirBuilder::new();
-        private.recursive(true).mode(0o700);
-        private.create(root)?;
+        make_dirs(root, 0o700)?;
         for dir in [
             "sockets", "repos", "hooks", "runs", "caches", "keys", "envs",
         ] {
-            private.create(root.join(dir))?;
+            make_dirs(&root.join(dir), 0o700)?;
         }
         Ok(Store {
             root: root.to_owned(),
@@ -264,34 +262,29 @@ impl Store {
     /// When it cannot be read or made, or is damaged.
     pub fn token(&self) -> io::Result<String> {
         let path = self.root.join("token");
-        let token = match fs::read_to_string(&path) {
-            Ok(token) => token.trim().to_owned(),
+        let token = match fs::read(&path) {
+            Ok(token) => token,
             Err(e) if e.kind() != io::ErrorKind::NotFound => return Err(e),
             Err(_) => {
                 let mut bytes = [0u8; 32];
                 fs::File::open("/dev/urandom")?.read_exact(&mut bytes)?;
                 let token = reg_core::hex(&bytes);
                 match write_new(&path, token.as_bytes(), 0o600) {
-                    Ok(()) => token,
+                    Ok(()) => token.into_bytes(),
                     // Another process made it first.
-                    Err(e) if e.kind() == io::ErrorKind::AlreadyExists => {
-                        fs::read_to_string(&path)?.trim().to_owned()
-                    }
+                    Err(e) if e.kind() == io::ErrorKind::AlreadyExists => fs::read(&path)?,
                     Err(e) => return Err(e),
                 }
             }
         };
-        if token.len() != 64
-            || !token
-                .bytes()
-                .all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
-        {
-            return Err(io::Error::other(format!(
+        // Exactly the bytes the runner writes: no newline, nothing else.
+        match String::from_utf8(token) {
+            Ok(token) if reg_core::is_sha256_hex(&token) => Ok(token),
+            _ => Err(io::Error::other(format!(
                 "{} is damaged (not 64 lowercase hex characters): remove it and start reg-run serve to make a new token",
                 path.display()
-            )));
+            ))),
         }
-        Ok(token)
     }
 
     /// Every run's record, by id.
@@ -319,12 +312,7 @@ impl Store {
     /// When it cannot be written.
     pub fn save(&self, run: &Run) -> io::Result<()> {
         let dir = self.run_dir(run.id);
-        match fs::create_dir(&dir) {
-            // A new run's folder: its entry in `runs/` is flushed with its record.
-            Ok(()) => crate::fsx::sync_dir(&self.root.join("runs"))?,
-            Err(e) if e.kind() == io::ErrorKind::AlreadyExists => {}
-            Err(e) => return Err(e),
-        }
+        make_dirs(&dir, 0o777)?;
         let bytes = serde_json::to_vec_pretty(run).map_err(io::Error::other)?;
         write_atomic(&dir.join(RECORD), &bytes)
     }
@@ -367,7 +355,7 @@ impl Store {
     /// # Errors
     /// When the request cannot be written.
     pub fn request_epoch(&self, project: &str) -> io::Result<()> {
-        fs::create_dir_all(self.root.join("keys").join(project))?;
+        make_dirs(&self.root.join("keys").join(project), 0o777)?;
         write_atomic(&self.epoch_request(project), b"")
     }
 
@@ -401,7 +389,7 @@ impl Store {
     /// When the lock file cannot be opened or locked.
     pub fn project_lock(&self, project: &str) -> io::Result<fs::File> {
         let dir = self.root.join("keys").join(project);
-        fs::create_dir_all(&dir)?;
+        make_dirs(&dir, 0o777)?;
         let file = fs::OpenOptions::new()
             .create(true)
             .truncate(false)

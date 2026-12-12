@@ -2,8 +2,11 @@
 
 use std::fs;
 use std::io::{self, Write as _};
-use std::os::unix::fs::{OpenOptionsExt as _, PermissionsExt as _};
-use std::path::Path;
+use std::os::unix::fs::{
+    DirBuilderExt as _, FileTypeExt as _, OpenOptionsExt as _, PermissionsExt as _,
+};
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
 /// Writes `bytes` to a temporary file beside `path` and renames it over `path`:
 /// a reader sees the old file or the new one, never a part, and once this returns
@@ -14,7 +17,10 @@ use std::path::Path;
 /// When the file cannot be written, flushed or renamed.
 pub fn write_atomic(path: &Path, bytes: &[u8]) -> io::Result<()> {
     let tmp = staged(path, bytes, 0o666)?;
-    fs::rename(&tmp, path)?;
+    if let Err(e) = fs::rename(&tmp, path) {
+        let _ = fs::remove_file(&tmp);
+        return Err(e);
+    }
     sync_dir(parent(path))
 }
 
@@ -32,27 +38,39 @@ pub fn write_new(path: &Path, bytes: &[u8], mode: u32) -> io::Result<()> {
     sync_dir(parent(path))
 }
 
-/// `bytes` in a new, flushed temporary file beside `path`, made with `mode`; a
-/// file or link left at its path by a crash is removed, never written through.
-fn staged(path: &Path, bytes: &[u8], mode: u32) -> io::Result<std::path::PathBuf> {
+/// `bytes` in a new, flushed temporary file beside `path`, made with `mode`, under
+/// a name no other writer uses (this process's id and a count); a file or link a
+/// crash left at that name is removed, never written through.
+fn staged(path: &Path, bytes: &[u8], mode: u32) -> io::Result<PathBuf> {
+    static COUNT: AtomicU64 = AtomicU64::new(0);
     let name = path
         .file_name()
         .ok_or_else(|| io::Error::other("a file path"))?;
     let mut tmp_name = std::ffi::OsString::from(".");
     tmp_name.push(name);
-    tmp_name.push(".tmp");
+    tmp_name.push(format!(
+        ".tmp-{}-{}",
+        std::process::id(),
+        COUNT.fetch_add(1, Ordering::Relaxed)
+    ));
     let tmp = path.with_file_name(tmp_name);
     match fs::remove_file(&tmp) {
         Err(e) if e.kind() != io::ErrorKind::NotFound => return Err(e),
         _ => {}
     }
-    let mut file = fs::OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .mode(mode)
-        .open(&tmp)?;
-    file.write_all(bytes)?;
-    file.sync_all()?;
+    let written = (|| {
+        let mut file = fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .mode(mode)
+            .open(&tmp)?;
+        file.write_all(bytes)?;
+        file.sync_all()
+    })();
+    if let Err(e) = written {
+        let _ = fs::remove_file(&tmp);
+        return Err(e);
+    }
     Ok(tmp)
 }
 
@@ -63,31 +81,78 @@ fn parent(path: &Path) -> &Path {
     }
 }
 
+/// Makes the folder `path` and any missing folder on the way to it, with `mode`,
+/// each one's entry flushed in its parent, so a file flushed inside cannot lose its
+/// path to a power loss.
+///
+/// # Errors
+/// When a folder cannot be made or flushed.
+pub fn make_dirs(path: &Path, mode: u32) -> io::Result<()> {
+    match fs::metadata(path) {
+        Ok(_) => return Ok(()),
+        Err(e) if e.kind() != io::ErrorKind::NotFound => return Err(e),
+        Err(_) => {}
+    }
+    let up = parent(path);
+    make_dirs(up, mode)?;
+    match fs::DirBuilder::new().mode(mode).create(path) {
+        Ok(()) => sync_dir(up),
+        Err(e) if e.kind() == io::ErrorKind::AlreadyExists => Ok(()),
+        Err(e) => Err(e),
+    }
+}
+
 /// Flushes `path` to disk: a file, or a folder with everything under it (links
 /// are left). Not the entry naming `path` in its folder: that is [`sync_dir`] of
 /// the folder.
 ///
 /// # Errors
-/// When something under `path` cannot be opened or flushed.
+/// When something under `path` cannot be flushed, or is neither a file, a folder
+/// nor a link (a FIFO, say, which opening would wait on).
 pub fn sync_tree(path: &Path) -> io::Result<()> {
-    let meta = fs::symlink_metadata(path)?;
-    if meta.is_symlink() {
+    let kind = fs::symlink_metadata(path)?.file_type();
+    if kind.is_symlink() {
         return Ok(());
     }
-    if meta.is_dir() {
+    if kind.is_dir() {
         for entry in fs::read_dir(path)? {
             sync_tree(&entry?.path())?;
         }
+    } else if !kind.is_file() {
+        let what = if kind.is_fifo() {
+            "a FIFO"
+        } else {
+            "a special file"
+        };
+        return Err(io::Error::other(format!("{} is {what}", path.display())));
     }
     fs::File::open(path)?.sync_all()
 }
 
+/// Whether a folder flush has failed in this process ([`sync_dir`]).
+static DIVERGED: AtomicBool = AtomicBool::new(false);
+
 /// Flushes the folder `dir`'s entries (names made, renamed or removed in it).
+/// It runs after the change is visible, so a failure means the disk is failing
+/// and what the process holds may differ from what a restart would read: it is
+/// logged and marks the process [`diverged`], and `reg-run serve` stops.
 ///
 /// # Errors
 /// When the folder cannot be opened or flushed.
 pub fn sync_dir(dir: &Path) -> io::Result<()> {
-    fs::File::open(dir)?.sync_all()
+    fs::File::open(dir)
+        .and_then(|f| f.sync_all())
+        .inspect_err(|e| {
+            eprintln!("reg-run: flushing {}: {e}", dir.display());
+            DIVERGED.store(true, Ordering::SeqCst);
+        })
+}
+
+/// Whether a folder flush has failed in this process: the state on disk may not
+/// be the state it holds.
+#[must_use]
+pub fn diverged() -> bool {
+    DIVERGED.load(Ordering::SeqCst)
 }
 
 /// Every file and folder under `path` (and `path`) without write bits; links are
