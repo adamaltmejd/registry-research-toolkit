@@ -8,6 +8,7 @@
 //! config's) on port 443 and nothing else, straight or through the laptop's own
 //! HTTP proxy (`crate::upstream`).
 
+use std::collections::BTreeSet;
 use std::io::{BufRead as _, BufReader, Write as _};
 use std::net::{Shutdown, TcpListener, TcpStream};
 use std::process::{Command, Stdio};
@@ -54,13 +55,16 @@ pub fn packages(
         println!("the environment of {project} at {branch} is built already");
         return Ok(Some(info["key"].as_str().unwrap_or_default().to_owned()));
     }
-    show_diff(&info)?;
+    show_packages(&info)?;
     print!("Install these packages for {project} on {server}? [y/N] ");
     std::io::stdout().flush().map_err(|e| e.to_string())?;
     let mut answer = String::new();
-    std::io::stdin()
-        .read_line(&mut answer)
-        .map_err(|e| e.to_string())?;
+    if std::io::stdin().read_line(&mut answer).unwrap_or(0) == 0 {
+        println!();
+        return Err(format!(
+            "no answer was read; a human confirms the install in a terminal: run `reg-run packages {server} {project} {branch}` there"
+        ));
+    }
     if !matches!(answer.trim(), "y" | "Y" | "yes") {
         return Ok(None);
     }
@@ -88,29 +92,42 @@ fn refusal(answer: &Value) -> String {
     }
 }
 
-/// The lockfile's change since the project's last built environment, or the
-/// whole lockfile for the first.
-fn show_diff(info: &Value) -> Result<(), String> {
-    let lockfile = info["lockfile"].as_str().unwrap_or_default();
+/// The packages of an `rv.lock`: `(name, version)` of each `[[packages]]` table.
+fn lock_packages(lockfile: &str) -> Result<BTreeSet<(String, String)>, String> {
+    let lock: toml::Table = lockfile
+        .parse()
+        .map_err(|e| format!("the lockfile does not parse: {e}"))?;
+    let tables = lock.get("packages").and_then(toml::Value::as_array);
+    Ok(tables
+        .into_iter()
+        .flatten()
+        .filter_map(|p| {
+            let field = |key| p.get(key).and_then(toml::Value::as_str).map(str::to_owned);
+            Some((field("name")?, field("version")?))
+        })
+        .collect())
+}
+
+/// The packages to approve as `name version` lines: the lockfile's change since the
+/// project's last built environment, or all of it for the first.
+fn show_packages(info: &Value) -> Result<(), String> {
+    let packages = lock_packages(info["lockfile"].as_str().unwrap_or_default())?;
     let Some(previous) = info["previous"].as_str() else {
-        println!("No environment of this project is built yet. The lockfile:\n{lockfile}");
+        println!("No environment of this project is built yet. Packages:");
+        for (name, version) in &packages {
+            println!("{name} {version}");
+        }
         return Ok(());
     };
-    let dir = std::env::temp_dir().join(format!("reg-run-packages-{}", std::process::id()));
-    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-    std::fs::write(dir.join("before"), previous).map_err(|e| e.to_string())?;
-    std::fs::write(dir.join("after"), lockfile).map_err(|e| e.to_string())?;
-    let shown = Command::new("git")
-        .args(["diff", "--no-index", "--no-color", "before", "after"])
-        .current_dir(&dir)
-        .status();
-    let _ = std::fs::remove_dir_all(&dir);
-    // 0: no change, 1: a change shown; anything else is no diff to approve on.
-    match shown.map(|s| s.code()) {
-        Ok(Some(0 | 1)) => Ok(()),
-        Ok(_) => Err("git diff could not show the change".into()),
-        Err(e) => Err(format!("git diff: {e}")),
+    let previous = lock_packages(previous)?;
+    println!("Packages changed since the last built environment:");
+    for (name, version) in packages.difference(&previous) {
+        println!("{name} {version}");
     }
+    for (name, version) in previous.difference(&packages) {
+        println!("{name} {version} (replaced or removed)");
+    }
+    Ok(())
 }
 
 fn install(
