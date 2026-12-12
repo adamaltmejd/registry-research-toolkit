@@ -253,7 +253,7 @@ jobs:
           persist-credentials: false
       - uses: superfly/flyctl-actions/setup-flyctl@ed8efb33836e8b2096c7fd3ba1c8afe303ebbff1 # 1.6
         with:
-          version: "0.5.21"
+          version: "0.5.27"
       # The entrypoint gate and the Fly config's HTTP check must pass before flyctl
       # reports success. --ha=false keeps the single-machine topology.
       - run: flyctl deploy --config "$FLY_CONFIG" --app "$FLY_APP" --image "$IMAGE" --ha=false
@@ -315,7 +315,7 @@ jobs:
             (umask 077 && jq -n '{SITE_PASSWORD: env.SITE_PASSWORD}' > "$file")
             extra=(--var "ACCESS:password" --secrets-file "$file")
           fi
-          bunx wrangler@4.169.1 deploy --config "$WRANGLER_CONFIG" \
+          bunx wrangler@4.171.0 deploy --config "$WRANGLER_CONFIG" \
             --var "DEPLOY_VERSION:$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" "${extra[@]}"
         env:
           SITE_PASSWORD: ${{ secrets.SITE_PASSWORD }}
