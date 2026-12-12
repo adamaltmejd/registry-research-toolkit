@@ -890,11 +890,17 @@ Settled with `reg-run serve` (human socket, queue, gate, sealing):
     process other than pid 1, as a login's session under the root `sshd` is. A step's
     processes have the step's own, pid 1 or the account's subreaper as parent.
   - A step launched in another boot left nothing; a missing boot id proves nothing.
-    A spec that cannot be read, a `/proc` listing that fails, or a process whose owner
-    cannot be read counts as left.
+    With no `spec.json` and no `supervisor.json` nothing was launched: the spec is
+    written before the supervisor starts. A spec that cannot be read or parsed, a
+    `/proc` listing that fails, or a process whose owner, `stat` or environment
+    cannot be read for another reason than its exit counts as left, named with the
+    error.
   - "Nothing left" takes one full pass that finds no marked process and sees none
     vanish before it is classified (a marked process may fork and exit between the
-    listing and the read). Passes repeat while processes vanish, up to ten a tick.
+    listing and the read). An environment read without the marker counts only if
+    the process is still there afterwards, alive with the same start time: one read
+    as it exits can come back empty. Passes repeat while processes vanish, up to ten
+    a tick.
   - The run stays `running`, so its project stays busy, until then. Then a lost gate
     attempt runs again and anything else lost is `interrupted`.
   - A job that clears its environment for a child escapes this; the container backend
@@ -1035,11 +1041,11 @@ Settled with `keys new-epoch` and `connect`:
   whose snapshot has no library folder builds nothing. A run fixes its library when
   it starts, links it at the project's library path in its snapshot before
   `validate`, and gives `validate` and the job `library_var` set to it. The server
-  config refuses a `library_var` that is `RRT_*`, `PATH`, `HOME` or `TMPDIR`, which it
-  would replace; `runner.toml` refuses a `lockfile` or `library` that is not plain names
-  joined by `/`. A project never commits its library: before the sync, and before a run
-  links the built one, anything the commit holds at the library's path, or a symlink
-  on the way to it, is refused (`library_committed` for the sync), so neither the
+  config refuses a `library_var` that is `RRT_*`, `PATH`, `HOME`, `TMPDIR` or
+  `REG_RUN_STEP`, which it would replace; `runner.toml` refuses a `lockfile` or
+  `library` that is not plain names joined by `/`. A project never commits its
+  library: before the sync, and before a run links the built one, anything the
+  commit holds at the library's path, or a symlink on the way to it, is refused (`library_committed` for the sync), so neither the
   sync, the build nor the link reaches outside its snapshot or replaces the commit's
   files; after the sync the path must be a real folder. The sync's output goes to
   `<state>/envs/<key>.log`.

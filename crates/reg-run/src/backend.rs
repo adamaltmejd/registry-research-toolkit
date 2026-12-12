@@ -367,12 +367,28 @@ pub const MARKER: &str = "REG_RUN_STEP";
 #[cfg(target_os = "linux")]
 #[must_use]
 pub fn kill_lost(dir: &Path) -> bool {
-    let Some(spec) = read_json::<Spec>(&dir.join(SPEC)) else {
-        say(dir, "its spec.json cannot be read");
-        return false;
+    // `spec.json` is written before the supervisor starts, so before anything
+    // carries the marker: with neither, nothing was launched.
+    let spec = match std::fs::read(dir.join(SPEC)) {
+        Err(e) if e.kind() == io::ErrorKind::NotFound && !dir.join(SUPERVISOR).exists() => {
+            return true;
+        }
+        Err(e) => {
+            say(dir, &format!("its spec.json: {e}"));
+            return false;
+        }
+        Ok(bytes) => match serde_json::from_slice::<Spec>(&bytes) {
+            Ok(spec) => spec,
+            Err(e) => {
+                say(dir, &format!("its spec.json: {e}"));
+                return false;
+            }
+        },
     };
-    // A missing boot id proves nothing: scan.
-    if spec.boot.is_some() && boot_id().is_some() && spec.boot != boot_id() {
+    // Rebooted only when both ids are there and differ; anything else scans.
+    if let (Some(then), Some(now)) = (&spec.boot, boot_id())
+        && *then != now
+    {
         return true;
     }
     let Some((key, value)) = spec.step.env.iter().find(|(k, _)| k == MARKER) else {
@@ -467,30 +483,23 @@ impl Scan<'_> {
             if owner != self.me {
                 continue;
             }
-            match std::fs::read(proc.path().join("environ")) {
-                Ok(environ) => {
-                    if environ.split(|&b| b == 0).any(|e| e == self.entry) {
-                        // simplify: the check and the signal are two steps, so a pid
-                        // reused in between would be signalled; pids are handed out in
-                        // sequence, so that takes a full wrap. Use a pidfd once `nix`
-                        // has one, or if pids are seen recycled fast on the server.
-                        if let Ok(pid) = i32::try_from(pid) {
-                            let _ = nix::sys::signal::kill(Pid::from_raw(pid), Signal::SIGKILL);
-                        }
-                        left = true;
+            match self.classify(pid) {
+                Class::Other => {}
+                Class::Marked => {
+                    // simplify: the check and the signal are two steps, so a pid
+                    // reused in between would be signalled; pids are handed out in
+                    // sequence, so that takes a full wrap. Use a pidfd once `nix`
+                    // has one, or if pids are seen recycled fast on the server.
+                    if let Ok(pid) = i32::try_from(pid) {
+                        let _ = nix::sys::signal::kill(Pid::from_raw(pid), Signal::SIGKILL);
                     }
+                    left = true;
                 }
-                Err(e) if gone(&e) => moved = true,
-                // Unreadable: a process that made itself non-dumpable, as `ssh-agent`
-                // and an ssh login's `sshd` session do.
-                Err(e) => match self.foreign(pid) {
-                    Some(true) => {}
-                    Some(false) => {
-                        unknown(pid, self.dir, &e);
-                        left = true;
-                    }
-                    None => moved = true,
-                },
+                Class::Moved => moved = true,
+                Class::Unknown(e) => {
+                    unknown(pid, self.dir, &e);
+                    left = true;
+                }
             }
         }
         if left {
@@ -502,25 +511,80 @@ impl Scan<'_> {
         }
     }
 
+    /// What one of the account's own processes is to the step.
+    fn classify(&self, pid: u32) -> Class {
+        let before = match Stat::of(pid) {
+            Ok(stat) => stat,
+            Err(e) if gone(&e) => return Class::Moved,
+            Err(e) => return Class::Unknown(e),
+        };
+        match std::fs::read(format!("/proc/{pid}/environ")) {
+            Ok(environ) if environ.split(|&b| b == 0).any(|e| e == self.entry) => Class::Marked,
+            // An environment read as a process exits can come back empty, so a
+            // read that does not match counts only from a process still there,
+            // alive as it was before the read.
+            Ok(_) => match Stat::of(pid) {
+                Ok(after) if after.start == before.start && after.zombie == before.zombie => {
+                    Class::Other
+                }
+                Ok(_) => Class::Moved,
+                Err(e) if gone(&e) => Class::Moved,
+                Err(e) => Class::Unknown(e),
+            },
+            Err(e) if gone(&e) => Class::Moved,
+            // Unreadable: a process that made itself non-dumpable, as `ssh-agent`
+            // and an ssh login's `sshd` session do.
+            Err(_) if self.foreign(&before) => Class::Other,
+            Err(e) => Class::Unknown(e),
+        }
+    }
+
     /// Whether an unreadable process cannot be the step's: it started before the
     /// step, or its parent is another account's process other than pid 1 (an ssh
     /// login's session under the root `sshd`). A step's processes have the step's
-    /// own, pid 1 or the account's subreaper as parent. `None` once it is gone.
-    fn foreign(&self, pid: u32) -> Option<bool> {
+    /// own, pid 1 or the account's subreaper as parent.
+    fn foreign(&self, stat: &Stat) -> bool {
         use std::os::unix::fs::MetadataExt as _;
 
-        let stat = std::fs::read(format!("/proc/{pid}/stat")).ok()?;
-        let fields = stat_fields(&stat)?;
+        self.start.is_some_and(|start| stat.start < start)
+            || (stat.parent != 1
+                && std::fs::metadata(format!("/proc/{}", stat.parent))
+                    .is_ok_and(|m| m.uid() != self.me))
+    }
+}
+
+#[cfg(target_os = "linux")]
+enum Class {
+    /// Not the step's: no marker, or provably someone else's.
+    Other,
+    Marked,
+    /// Gone, or changed, before it was classified.
+    Moved,
+    /// Could not be read for another reason.
+    Unknown(io::Error),
+}
+
+/// What `kill_lost` reads of a process's `stat`.
+#[cfg(target_os = "linux")]
+struct Stat {
+    zombie: bool,
+    parent: u64,
+    start: u64,
+}
+
+#[cfg(target_os = "linux")]
+impl Stat {
+    fn of(pid: u32) -> io::Result<Stat> {
+        let stat = std::fs::read(format!("/proc/{pid}/stat"))?;
+        let malformed = || io::Error::other("a stat line it cannot parse");
+        let fields = stat_fields(&stat).ok_or_else(malformed)?;
         let number =
             |i: usize| -> Option<u64> { std::str::from_utf8(fields.get(i)?).ok()?.parse().ok() };
-        let (parent, started) = (number(1)?, number(19)?);
-        if self.start.is_some_and(|start| started < start) {
-            return Some(true);
-        }
-        Some(
-            parent != 1
-                && std::fs::metadata(format!("/proc/{parent}")).is_ok_and(|m| m.uid() != self.me),
-        )
+        Ok(Stat {
+            zombie: *fields.first().ok_or_else(malformed)? == b"Z",
+            parent: number(1).ok_or_else(malformed)?,
+            start: number(19).ok_or_else(malformed)?,
+        })
     }
 }
 

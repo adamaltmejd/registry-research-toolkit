@@ -205,6 +205,17 @@ fn notify_runs(body: &serde_json::Value, told: &mut BTreeSet<(u64, String)>) {
     }
 }
 
+/// The addresses, once the forwards answer. The login link holds the token, so it
+/// is printed whole only when given the token (a terminal), never into a log.
+fn announce(url: &str, token: Option<&str>, quoted: &str, agent: &str) {
+    match token {
+        Some(token) => println!("reg-run: the UI is {url}/login?token={token}"),
+        None => println!("reg-run: the UI is {url}/login?token= followed by the token in {quoted}"),
+    }
+    println!("reg-run: for the CLI and git: export REG_RUN_URL={url} REG_RUN_TOKEN_FILE={quoted}");
+    println!("reg-run: the agent route forwards to {agent}");
+}
+
 /// Prints why the token could not be renewed, when the reason is new.
 fn report(said: &mut Option<String>, reason: String) {
     if said.as_deref() != Some(reason.as_str()) {
@@ -239,6 +250,8 @@ pub fn connect(server: &str, port: u16, agent: &str) -> Result<(), String> {
     let terminal = std::io::stdout().is_terminal();
     let mut announced = false;
     let mut said = None;
+    // A token installed and not yet answered for.
+    let mut validating = false;
     let mut told = BTreeSet::new();
     while !stopped() {
         let mut forwards = open(server, port, agent, &first)?;
@@ -253,53 +266,59 @@ pub fn connect(server: &str, port: u16, agent: &str) -> Result<(), String> {
                 match client.get("/runs") {
                     Ok((200, body)) => {
                         said = None;
+                        validating = false;
                         if !announced {
                             announced = true;
-                            if terminal {
-                                println!("reg-run: the UI is {url}/login?token={token}");
-                            } else {
-                                println!(
-                                    "reg-run: the UI is {url}/login?token= followed by the token in {quoted}"
-                                );
-                            }
-                            println!(
-                                "reg-run: for the CLI and git: export REG_RUN_URL={url} REG_RUN_TOKEN_FILE={quoted}"
-                            );
-                            println!("reg-run: the agent route forwards to {agent}");
+                            announce(&url, terminal.then_some(token.as_str()), &quoted, agent);
                         }
                         notify_runs(&body, &mut told);
                     }
-                    // The server's token was replaced: fetch it again, at most once
-                    // per poll whatever reopens the forwards.
-                    Ok((401, _)) if now.duration_since(last_fetch) >= POLL => {
-                        last_fetch = now;
-                        let fetched = remote(server, &stopped);
-                        if stopped() {
-                            break;
+                    Ok((401, _)) => {
+                        // A just-installed token refused is said first, whatever the
+                        // fetch timer says.
+                        let installed = std::mem::take(&mut validating);
+                        if installed {
+                            report(
+                                &mut said,
+                                format!("{server} refuses the new token in {quoted}"),
+                            );
                         }
-                        match fetched {
-                            Ok(fresh) if fresh.token != token => {
-                                keep_token(&file, &fresh.token)?;
-                                token = fresh.token;
-                                client = Client::with_timeout(&url, Some(token.clone()), REQUEST)?;
-                                said = None;
-                                announced = false;
-                                next = Instant::now();
-                                println!(
-                                    "reg-run: {server} has a new token; {quoted} now holds it"
+                        // The server's token was replaced: fetch it again, at most
+                        // once per poll whatever reopens the forwards.
+                        if now.duration_since(last_fetch) < POLL {
+                            if !installed {
+                                report(
+                                    &mut said,
+                                    format!("{server} refuses the token in {quoted}"),
                                 );
                             }
-                            Ok(_) => report(
-                                &mut said,
-                                format!("{server} refuses the token `reg-run token` gives"),
-                            ),
-                            Err(e) => report(&mut said, e),
+                        } else {
+                            last_fetch = now;
+                            let fetched = remote(server, &stopped);
+                            if stopped() {
+                                break;
+                            }
+                            match fetched {
+                                Ok(fresh) if fresh.token != token => {
+                                    keep_token(&file, &fresh.token)?;
+                                    token = fresh.token;
+                                    client =
+                                        Client::with_timeout(&url, Some(token.clone()), REQUEST)?;
+                                    said = None;
+                                    announced = false;
+                                    validating = true;
+                                    next = Instant::now();
+                                    println!(
+                                        "reg-run: {server} has a new token; {quoted} now holds it"
+                                    );
+                                }
+                                Ok(_) => report(
+                                    &mut said,
+                                    format!("{server} refuses the token `reg-run token` gives"),
+                                ),
+                                Err(e) => report(&mut said, e),
+                            }
                         }
-                    }
-                    // Refused with no fetch due, a just-installed token included:
-                    // said at once.
-                    Ok((401, _)) => {
-                        report(&mut said, format!("{server} refuses the token in {quoted}"));
                     }
                     _ => {}
                 }
