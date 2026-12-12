@@ -218,3 +218,34 @@ fn human_socket_needs_the_token() {
     let write = server.request("POST", "/runs/1/cancel", &[&cookie], "");
     assert_eq!(write.0, 403);
 }
+
+/// A damaged token (empty after a power loss) stops the runner before it serves:
+/// exit 1, the file named, no socket. Fails if the token is read without its check,
+/// where the empty token would let `reg_run_token=` through.
+#[test]
+fn a_damaged_token_stops_the_runner() {
+    let mut server = Server::start();
+    server.kill();
+    fs::write(server.root.join("state/token"), "").unwrap();
+    let _ = fs::remove_file(server.socket());
+    let mut child = std::process::Command::new(env!("CARGO_BIN_EXE_reg-run"))
+        .args(["serve", "--config"])
+        .arg(&server.config)
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::piped())
+        .spawn()
+        .unwrap();
+    let deadline = Instant::now() + Duration::from_secs(10);
+    while child.try_wait().unwrap().is_none() {
+        if Instant::now() > deadline {
+            let _ = child.kill();
+            panic!("the runner started on a damaged token");
+        }
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    let out = child.wait_with_output().unwrap();
+    assert_eq!(out.status.code(), Some(1));
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(stderr.contains("state/token is damaged"), "{stderr}");
+    assert!(!server.socket().exists());
+}

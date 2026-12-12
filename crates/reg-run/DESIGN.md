@@ -364,6 +364,13 @@ gate; a live supervisor (pid and start time both match) is watched again; anythi
 is `interrupted`. A gate step cut short is run again into a fresh gate folder: the gate
 is deterministic.
 
+State writes are durable: a record is written to a temporary file, flushed, renamed and
+its folder flushed, and the sealed export, its receipt and a built environment are on
+disk before anything records them, so a power loss leaves the old state or the new. A
+damaged token (anything but 64 lowercase hex characters, an empty file after a power
+loss say) stops the runner with the file named; removing it makes a new one at the next
+start.
+
 ## Status codes
 
 A closed, versioned contract (the version is in every agent API response).

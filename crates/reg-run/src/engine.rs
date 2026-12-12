@@ -1097,7 +1097,11 @@ impl Engine {
                 tmp.join(ENV_RECORD),
                 serde_json::to_vec_pretty(&record).map_err(io::Error::other)?,
             )?;
+            // The record says the environment is built: everything is on disk
+            // before it is in place.
+            fsx::sync_tree(&tmp)?;
             fs::rename(&tmp, self.store.env_dir(&info.key))?;
+            fsx::sync_dir(&self.store.root.join("envs"))?;
             Ok(Ok(()))
         })();
         let _ = fsx::remove(&tmp);
@@ -1309,6 +1313,9 @@ impl Engine {
             // The gate reads copies of the bytes that passed the pin check.
             fs::write(dir.join("pins/schema.json"), &schema)?;
             fs::write(dir.join("pins/policy.json"), &policy)?;
+            // A restart may run the gate long after: the pins are on disk first.
+            fsx::sync_tree(&dir.join("pins"))?;
+            fsx::sync_dir(&dir)?;
             repo::archive(&repo, &commit, &source)?;
             if let Some(l) = &library {
                 fsx::place_library(&source, &l.at, Path::new(&l.path))?;
@@ -1515,6 +1522,11 @@ impl Engine {
         fs::write(&review, &review_bytes).map_err(|e| e.to_string())?;
         fsx::read_only(&sealed).map_err(|e| e.to_string())?;
         fsx::read_only(&review).map_err(|e| e.to_string())?;
+        // On disk before the run records the seal.
+        fsx::sync_tree(&sealed)
+            .and_then(|()| fsx::sync_tree(&review))
+            .and_then(|()| fsx::sync_dir(&dir))
+            .map_err(|e| e.to_string())?;
         Ok(Sealed {
             receipt_sha256: sha256_hex(&receipt_bytes),
             review_sha256: sha256_hex(&review_bytes),

@@ -1,16 +1,40 @@
 //! File leaves the runner's state and snapshots share.
 
 use std::fs;
-use std::io;
-use std::os::unix::fs::PermissionsExt as _;
+use std::io::{self, Write as _};
+use std::os::unix::fs::{OpenOptionsExt as _, PermissionsExt as _};
 use std::path::Path;
 
-/// Writes `bytes` to a temporary file beside `path`, then renames it over `path`:
-/// a reader sees the old file or the new one, never a part.
+/// Writes `bytes` to a temporary file beside `path` and renames it over `path`:
+/// a reader sees the old file or the new one, never a part, and once this returns
+/// the new one is on disk (the file and the folder's entry are flushed), so a power
+/// loss cannot take it back.
 ///
 /// # Errors
-/// When the file cannot be written or renamed.
+/// When the file cannot be written, flushed or renamed.
 pub fn write_atomic(path: &Path, bytes: &[u8]) -> io::Result<()> {
+    let tmp = staged(path, bytes, 0o666)?;
+    fs::rename(&tmp, path)?;
+    sync_dir(parent(path))
+}
+
+/// [`write_atomic`] for a file that must not be replaced: made with `mode`, and
+/// an `AlreadyExists` error when `path` is there.
+///
+/// # Errors
+/// When `path` exists, or the file cannot be written or flushed.
+pub fn write_new(path: &Path, bytes: &[u8], mode: u32) -> io::Result<()> {
+    let tmp = staged(path, bytes, mode)?;
+    // A link, unlike a rename, never replaces what is at `path`.
+    let linked = fs::hard_link(&tmp, path);
+    let _ = fs::remove_file(&tmp);
+    linked?;
+    sync_dir(parent(path))
+}
+
+/// `bytes` in a new, flushed temporary file beside `path`, made with `mode`; a
+/// file or link left at its path by a crash is removed, never written through.
+fn staged(path: &Path, bytes: &[u8], mode: u32) -> io::Result<std::path::PathBuf> {
     let name = path
         .file_name()
         .ok_or_else(|| io::Error::other("a file path"))?;
@@ -18,8 +42,52 @@ pub fn write_atomic(path: &Path, bytes: &[u8]) -> io::Result<()> {
     tmp_name.push(name);
     tmp_name.push(".tmp");
     let tmp = path.with_file_name(tmp_name);
-    fs::write(&tmp, bytes)?;
-    fs::rename(&tmp, path)
+    match fs::remove_file(&tmp) {
+        Err(e) if e.kind() != io::ErrorKind::NotFound => return Err(e),
+        _ => {}
+    }
+    let mut file = fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .mode(mode)
+        .open(&tmp)?;
+    file.write_all(bytes)?;
+    file.sync_all()?;
+    Ok(tmp)
+}
+
+fn parent(path: &Path) -> &Path {
+    match path.parent() {
+        Some(p) if !p.as_os_str().is_empty() => p,
+        _ => Path::new("."),
+    }
+}
+
+/// Flushes `path` to disk: a file, or a folder with everything under it (links
+/// are left). Not the entry naming `path` in its folder: that is [`sync_dir`] of
+/// the folder.
+///
+/// # Errors
+/// When something under `path` cannot be opened or flushed.
+pub fn sync_tree(path: &Path) -> io::Result<()> {
+    let meta = fs::symlink_metadata(path)?;
+    if meta.is_symlink() {
+        return Ok(());
+    }
+    if meta.is_dir() {
+        for entry in fs::read_dir(path)? {
+            sync_tree(&entry?.path())?;
+        }
+    }
+    fs::File::open(path)?.sync_all()
+}
+
+/// Flushes the folder `dir`'s entries (names made, renamed or removed in it).
+///
+/// # Errors
+/// When the folder cannot be opened or flushed.
+pub fn sync_dir(dir: &Path) -> io::Result<()> {
+    fs::File::open(dir)?.sync_all()
 }
 
 /// Every file and folder under `path` (and `path`) without write bits; links are

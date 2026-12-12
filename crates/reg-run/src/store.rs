@@ -18,14 +18,14 @@
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::fs;
-use std::io::{self, Read as _, Write as _};
+use std::io::{self, Read as _};
 use std::os::unix::fs::{DirBuilderExt as _, OpenOptionsExt as _};
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
 
-use crate::fsx::write_atomic;
+use crate::fsx::{write_atomic, write_new};
 use crate::status::Status;
 
 const RECORD: &str = "run.json";
@@ -256,26 +256,41 @@ impl Store {
     }
 
     /// The human socket's token, made at the first start: 32 random bytes as
-    /// hex, in a file only the runner's account reads.
+    /// hex, in a file only the runner's account reads. A file that holds anything
+    /// else (empty after a power loss, say) is refused, never replaced: the token
+    /// guards every human request.
     ///
     /// # Errors
-    /// When it cannot be read or made.
+    /// When it cannot be read or made, or is damaged.
     pub fn token(&self) -> io::Result<String> {
         let path = self.root.join("token");
-        match fs::read_to_string(&path) {
-            Ok(token) => return Ok(token.trim().to_owned()),
+        let token = match fs::read_to_string(&path) {
+            Ok(token) => token.trim().to_owned(),
             Err(e) if e.kind() != io::ErrorKind::NotFound => return Err(e),
-            Err(_) => {}
+            Err(_) => {
+                let mut bytes = [0u8; 32];
+                fs::File::open("/dev/urandom")?.read_exact(&mut bytes)?;
+                let token = reg_core::hex(&bytes);
+                match write_new(&path, token.as_bytes(), 0o600) {
+                    Ok(()) => token,
+                    // Another process made it first.
+                    Err(e) if e.kind() == io::ErrorKind::AlreadyExists => {
+                        fs::read_to_string(&path)?.trim().to_owned()
+                    }
+                    Err(e) => return Err(e),
+                }
+            }
+        };
+        if token.len() != 64
+            || !token
+                .bytes()
+                .all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
+        {
+            return Err(io::Error::other(format!(
+                "{} is damaged (not 64 lowercase hex characters): remove it and start reg-run serve to make a new token",
+                path.display()
+            )));
         }
-        let mut bytes = [0u8; 32];
-        fs::File::open("/dev/urandom")?.read_exact(&mut bytes)?;
-        let token = reg_core::hex(&bytes);
-        let mut file = fs::OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .mode(0o600)
-            .open(&path)?;
-        file.write_all(token.as_bytes())?;
         Ok(token)
     }
 
@@ -304,7 +319,12 @@ impl Store {
     /// When it cannot be written.
     pub fn save(&self, run: &Run) -> io::Result<()> {
         let dir = self.run_dir(run.id);
-        fs::create_dir_all(&dir)?;
+        match fs::create_dir(&dir) {
+            // A new run's folder: its entry in `runs/` is flushed with its record.
+            Ok(()) => crate::fsx::sync_dir(&self.root.join("runs"))?,
+            Err(e) if e.kind() == io::ErrorKind::AlreadyExists => {}
+            Err(e) => return Err(e),
+        }
         let bytes = serde_json::to_vec_pretty(run).map_err(io::Error::other)?;
         write_atomic(&dir.join(RECORD), &bytes)
     }
@@ -362,9 +382,13 @@ impl Store {
     /// # Errors
     /// When the request cannot be removed.
     pub fn clear_epoch_request(&self, project: &str) -> io::Result<()> {
-        match fs::remove_file(self.epoch_request(project)) {
+        let request = self.epoch_request(project);
+        match fs::remove_file(&request) {
             Err(e) if e.kind() != io::ErrorKind::NotFound => Err(e),
-            _ => Ok(()),
+            // Flushed: a request a power loss brings back would start a second
+            // epoch.
+            Err(_) => Ok(()),
+            Ok(()) => crate::fsx::sync_dir(&self.root.join("keys").join(project)),
         }
     }
 
