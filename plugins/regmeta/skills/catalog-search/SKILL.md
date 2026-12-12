@@ -9,7 +9,8 @@ description: Query Swedish register metadata (SCB, Socialstyrelsen and other hol
 
 # Register metadata queries
 
-The plugin's `catalog` MCP server answers questions about Swedish administrative
+The plugin's `catalog` MCP server (in some CLIs `regmeta_catalog`, its tools loaded on
+demand: look for them before reporting them missing) answers questions about Swedish administrative
 registers from the published global catalog (`https://reg-meta.vqv.uk/mcp`). A project
 whose data comes from a data steward adds the steward's catalog as its own
 `steward-catalog` server, which answers the same tools but only for what the steward holds (plus the shared

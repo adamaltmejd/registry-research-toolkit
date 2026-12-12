@@ -186,6 +186,10 @@ metadata) and `mock_manifest.json` lists the files and row counts.
   independently, so no relation between columns (income by age, diagnosis by sex)
   survives beyond the population's age, sex, county, deaths and parents. Never read a result off
   a mock run.
+- A numeric column without bounds in the catalog is drawn without a real-world cap: a
+  score that is 0–320 in the data can reach thousands in the mock. A range assertion
+  that holds on real data can fail on mock data; assert such a bound only on columns
+  the mock is shaped to.
 - To make the mock closer for a specific test, add a post-step in the project that edits
   the generated files; keep it in the project's own code, not in the spec. It must keep
   each file's `reg_mock` metadata, which `arrow::write_parquet(df, ...)`
