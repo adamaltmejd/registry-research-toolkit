@@ -1107,9 +1107,13 @@ impl Engine {
             // simplify: symlinks inside the synced library are left as they are (rv
             // may link into its own cache); check them if a sync is seen linking
             // outside the environment, or with the container backend.
-            if fsx::symlink_on_path(&tmp.join("project"), &info.library)?
-                || !tmp.join("project").join(&info.library).is_dir()
-            {
+            let library = tmp.join("project").join(&info.library);
+            if fsx::symlink_on_path(&tmp.join("project"), &info.library)? || !library.is_dir() {
+                return Ok(Err("sync_failed"));
+            }
+            // A prebuilt package's system libraries (igraph needs libglpk) are the
+            // server's: the sync succeeds without them and the run fails at `validate`.
+            if !libraries_resolve(&library, &config.path, log_file.as_mut())? {
                 return Ok(Err("sync_failed"));
             }
             fsx::read_only(&tmp.join("project"))?;
@@ -1697,4 +1701,63 @@ fn remove_logged(path: &Path) {
     if let Err(e) = fsx::remove(path) {
         eprintln!("reg-run: retention: {}: {e}", path.display());
     }
+}
+
+/// Whether the loader finds every system library the shared objects under
+/// `library` need; when not, each missing one goes to `log` as `<library> (needed
+/// by <file>)`, for the human who ran the sync. Only `ldd`'s `=> not found` lines
+/// are read: a file it does not take (not an ELF object) is no error.
+fn libraries_resolve(library: &Path, path: &str, log: Option<&mut fs::File>) -> io::Result<bool> {
+    fn objects(dir: &Path, found: &mut Vec<PathBuf>) -> io::Result<()> {
+        for entry in fs::read_dir(dir)? {
+            let entry = entry?;
+            let kind = entry.file_type()?;
+            let path = entry.path();
+            if kind.is_dir() {
+                objects(&path, found)?;
+            } else if kind.is_file() && path.extension().is_some_and(|e| e == "so") {
+                found.push(path);
+            }
+        }
+        Ok(())
+    }
+    let mut files = Vec::new();
+    objects(library, &mut files)?;
+    let mut missing = BTreeSet::new();
+    for file in files {
+        let out = Command::new("ldd")
+            .arg(&file)
+            .env_clear()
+            .env("PATH", path)
+            .stdin(Stdio::null())
+            .stderr(Stdio::null())
+            .output()?;
+        let needed_by = file
+            .strip_prefix(library)
+            .unwrap_or(&file)
+            .display()
+            .to_string();
+        for line in String::from_utf8_lossy(&out.stdout).lines() {
+            if let Some((name, rest)) = line.split_once("=>")
+                && rest.trim() == "not found"
+            {
+                missing.insert(format!("{} (needed by {needed_by})", name.trim()));
+            }
+        }
+    }
+    if missing.is_empty() {
+        return Ok(true);
+    }
+    if let Some(f) = log {
+        use io::{Seek as _, Write as _};
+        f.seek(io::SeekFrom::End(0))?;
+        writeln!(
+            f,
+            "reg-run: system libraries missing on this server; install them and run packages again:"
+        )?;
+        for line in &missing {
+            writeln!(f, "  {line}")?;
+        }
+    }
+    Ok(false)
 }

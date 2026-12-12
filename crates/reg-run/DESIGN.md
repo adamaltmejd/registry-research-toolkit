@@ -182,11 +182,12 @@ showed about the `rv` environment:
   the nested library on R's path.
 - **System libraries are the server's.** Prebuilt Linux packages need system libraries
   (`igraph`, a dependency of `targets`, needs `libglpk.so.40`, Ubuntu's `libglpk40`).
-  The sync succeeds without them and the run fails at `validate` with a `dyn.load`
-  error. `rv sysdeps` needs network: run it where there is network for the same OS
-  release, or check the built library offline with
-  `ldd <library>/*/libs/*.so | grep "not found"`. The server's human installs what is
-  missing.
+  The sync itself succeeds without them, so after it the runner runs `ldd` on every
+  `.so` in the built library and refuses the environment `sync_failed` when one is
+  `not found`, the log naming each missing library and the object that needs it;
+  without the check the run would fail later, at `validate`, with a `dyn.load` error.
+  The server's human installs what is missing (`rv sysdeps` needs network: run it where
+  there is network for the same OS release) and runs packages again.
 
 A job's `cpus` and `memory` must fit the server config's `[budget]`, or submit is
 refused `over_budget`, by design: the template's `cpus = 4`, `memory = "32G"` is refused
