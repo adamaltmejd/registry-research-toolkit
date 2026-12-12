@@ -27,7 +27,7 @@ use tokio::net::UnixListener;
 
 use crate::api::{MAX_WAIT, Note, Releases, RunStatus, Submission, Submitted};
 use crate::config::Config;
-use crate::engine::{Engine, Refused};
+use crate::engine::{Engine, Refused, SyncFailed};
 use crate::repo::ROLE_VAR;
 use crate::status::{STATUS_VERSION, Status};
 use crate::store::{Role, Submitter};
@@ -1001,7 +1001,16 @@ async fn sync(State(app): State<App>, UrlPath(project): UrlPath<String>, body: B
     .await;
     match built {
         Ok(Ok(key)) => axum::Json(serde_json::json!({ "key": key })).into_response(),
-        Ok(Err(code)) => refuse(StatusCode::CONFLICT, code),
+        // The human's own install: the sync's last lines say why.
+        Ok(Err(SyncFailed {
+            code,
+            log: Some(log),
+        })) => (
+            StatusCode::CONFLICT,
+            axum::Json(serde_json::json!({ "error": code, "log": log })),
+        )
+            .into_response(),
+        Ok(Err(SyncFailed { code, .. })) => refuse(StatusCode::CONFLICT, code),
         Err(_) => refuse(StatusCode::INTERNAL_SERVER_ERROR, "runner_error"),
     }
 }

@@ -416,6 +416,12 @@ impl Store {
         self.root.join("envs").join(key)
     }
 
+    /// The sync's output for the environment of `key`.
+    #[must_use]
+    pub fn env_log(&self, key: &str) -> PathBuf {
+        self.root.join("envs").join(format!("{key}.log"))
+    }
+
     /// Whether the environment of `key` is built: its record is there, written
     /// last.
     #[must_use]

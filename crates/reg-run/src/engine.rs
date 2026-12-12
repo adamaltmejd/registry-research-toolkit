@@ -34,6 +34,9 @@ const SYNC_TIMEOUT: Duration = Duration::from_hours(1);
 const AFTER_SYNC: Duration = Duration::from_mins(2);
 /// Gate runs a run may take; a lost one past this is the runner's error.
 const GATE_ATTEMPTS: u32 = 3;
+/// How much of a failed sync's log `reg-run packages` is shown: lines, and bytes.
+const SYNC_LOG_LINES: usize = 40;
+const SYNC_LOG_BYTES: u64 = 4096;
 /// The branch whose cache seeds a new branch's.
 const MAIN: &str = "main";
 /// How often retention looks for caches and environments to remove: it asks git
@@ -49,6 +52,21 @@ pub enum Refused {
     OverBudget,
     /// The run could not be recorded (a full state volume, say).
     NotRecorded,
+}
+
+/// Why a sync built no environment: a fixed code, and with `sync_failed` the last
+/// lines of the sync's own log, for the human who ran it (package-install text
+/// from a snapshot with no data in it).
+#[derive(Debug, PartialEq, Eq)]
+pub struct SyncFailed {
+    pub code: &'static str,
+    pub log: Option<String>,
+}
+
+impl From<&'static str> for SyncFailed {
+    fn from(code: &'static str) -> Self {
+        SyncFailed { code, log: None }
+    }
 }
 
 pub struct Engine {
@@ -731,10 +749,15 @@ impl Engine {
             .values()
             .filter(|r| matches!(r.status, Status::Queued | Status::AwaitingStartApproval))
             .map(|r| (r.project.clone(), r.commit.clone()));
-        let mains = config
-            .projects
-            .keys()
-            .map(|p| (p.clone(), repo::resolve(&self.store.repo(p), MAIN)));
+        let mains = config.projects.keys().filter_map(|p| {
+            let repo = self.store.repo(p);
+            match repo::resolve(&repo, MAIN) {
+                Some(commit) => Some((p.clone(), Some(commit))),
+                // A project with no main yet: main needs no environment.
+                None if repo::branch_missing(&repo, MAIN) => None,
+                None => Some((p.clone(), None)),
+            }
+        });
         for (project, commit) in waiting.chain(mains) {
             let has_env = config
                 .projects
@@ -793,7 +816,7 @@ impl Engine {
                 eprintln!("reg-run: retention: environment {key}: {e}");
                 continue;
             }
-            remove_logged(&envs.join(format!("{key}.log")));
+            remove_logged(&self.store.env_log(&key));
             remove_logged(&gone);
         }
     }
@@ -972,7 +995,8 @@ impl Engine {
     /// a rename, its record written last.
     ///
     /// # Errors
-    /// A fixed code; the sync's own output is in `<state>/envs/<key>.log`.
+    /// A fixed code; the sync's own output is in `<state>/envs/<key>.log`, and
+    /// its last lines come with `sync_failed`.
     pub fn sync(
         &self,
         hold: u64,
@@ -980,26 +1004,27 @@ impl Engine {
         commit: &str,
         key: &str,
         proxy: &str,
-    ) -> Result<String, &'static str> {
+    ) -> Result<String, SyncFailed> {
         // Only under the install's own hold, taken before, with nothing running.
         let own =
             locked(&self.hold).is_some_and(|(id, until)| id == hold && Instant::now() < until);
         if !own {
-            return Err("not_held");
+            return Err("not_held".into());
         }
         if !matches!(self.hold(Some(hold)), Ok((_, true))) {
-            return Err("not_idle");
+            return Err("not_idle".into());
         }
         *locked(&self.hold) = Some((hold, Instant::now() + SYNC_TIMEOUT + HOLD));
         // One config for the key and the build: a reload cannot slip between.
         let config = self.config();
         let result = self
             .environment_at(&config, project, commit)
+            .map_err(SyncFailed::from)
             .and_then(|info| {
                 if info.key == key {
                     self.build_env(&config, project, &info, proxy)
                 } else {
-                    Err("stale_preview")
+                    Err("stale_preview".into())
                 }
             });
         *locked(&self.hold) = Some((hold, Instant::now() + AFTER_SYNC));
@@ -1012,7 +1037,7 @@ impl Engine {
         project: &str,
         info: &EnvInfo,
         proxy: &str,
-    ) -> Result<String, &'static str> {
+    ) -> Result<String, SyncFailed> {
         if info.ready {
             return Ok(info.key.clone());
         }
@@ -1023,9 +1048,12 @@ impl Engine {
             .ok_or("no_environment")?;
         let envs = self.store.root.join("envs");
         let tmp = envs.join(format!(".{}.tmp-{}", info.key, std::process::id()));
-        let log = envs.join(format!("{}.log", info.key));
+        let log = self.store.env_log(&info.key);
+        let mut log_file = None;
         let built = (|| -> io::Result<Result<(), &'static str>> {
             fsx::remove(&tmp)?;
+            // A failed sync's lines are read from this handle, not the path.
+            log_file = Some(fsx::create_fresh(&log)?);
             fs::create_dir_all(tmp.join("project"))?;
             fs::create_dir_all(tmp.join("home"))?;
             repo::archive(
@@ -1107,10 +1135,16 @@ impl Engine {
         let _ = fsx::remove(&tmp);
         match built {
             Ok(Ok(())) => Ok(info.key.clone()),
-            Ok(Err(code)) => Err(code),
+            Ok(Err(code @ "sync_failed")) => Err(SyncFailed {
+                code,
+                log: log_file
+                    .as_mut()
+                    .and_then(|f| fsx::tail(f, SYNC_LOG_LINES, SYNC_LOG_BYTES).ok()),
+            }),
+            Ok(Err(code)) => Err(code.into()),
             Err(e) => {
                 eprintln!("reg-run: {project}: the environment: {e}");
-                Err("runner_error")
+                Err("runner_error".into())
             }
         }
     }

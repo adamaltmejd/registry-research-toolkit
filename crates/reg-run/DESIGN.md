@@ -1058,7 +1058,20 @@ Settled with `keys new-epoch` and `connect`:
   `CONNECT`-only proxy on the laptop behind `ssh -R 127.0.0.1:7652`, and the runner
   runs the sync (`POST /projects/<p>/environment`, naming the hold and the commit and
   key the human saw; a key that is no longer the commit's is `stale_preview`) with
-  `HTTPS_PROXY` at that port. The hold lasts through the sync and until the laptop,
+  `HTTPS_PROXY` at that port. The laptop's proxy reaches each allowed host straight,
+  or, when the laptop sets `https_proxy` or `HTTPS_PROXY` to an `http://[user:password@]host:port`
+  proxy and the host is not in `no_proxy` or `NO_PROXY`, through that proxy with
+  `CONNECT` (credentials as `Proxy-Authorization: Basic`): many company laptops have
+  no other way out. The allowlist is checked first, so the upstream proxy is a route,
+  never a widening. A host it cannot reach, or the upstream proxy's refusal, is
+  printed on the laptop with the host and the status code (the reason phrase with
+  the credential redacted; a malformed answer is not shown), and the sync gets a 502. A
+  proxy URL with a path, a bad port or an unencoded `/` in its password is refused
+  before the approval, never echoed.
+  A `sync_failed` answer carries the last 40 lines (at most 4 KiB) of the sync's log,
+  read from the file the runner created for that sync, never what the path holds
+  after it, and `packages` prints them: package-install text from a snapshot with no data in
+  it. The hold lasts through the sync and until the laptop,
   its tunnel closed, releases it (`DELETE /hold/<id>`, also on a failure), or two
   minutes after the sync. A git dependency's repository
   is a human's: the agent socket does not serve it.

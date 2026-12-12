@@ -322,3 +322,59 @@ pub fn library_not_free(at: &str) -> io::Error {
         "the commit holds {at}, the library's path, or a symlink on the way to it: a project never commits its library"
     ))
 }
+
+/// The last whole lines of `file`, at most `lines` of them and `bytes` bytes of
+/// UTF-8 (separators included; invalid bytes count as the replacement character
+/// they become). Reads at most `bytes + 1` bytes, wherever the file ends.
+///
+/// # Errors
+/// When the file cannot be read.
+pub fn tail(file: &mut fs::File, lines: usize, bytes: u64) -> io::Result<String> {
+    use io::{Read as _, Seek as _};
+    let len = file.metadata()?.len();
+    let start = len.saturating_sub(bytes);
+    // One byte more, before the window: whether its first line is whole.
+    let from = start.saturating_sub(1);
+    file.seek(io::SeekFrom::Start(from))?;
+    let mut window = Vec::new();
+    file.take(bytes + 1).read_to_end(&mut window)?;
+    let whole = if start == 0 {
+        &window[..]
+    } else {
+        match window.iter().position(|&b| b == b'\n') {
+            Some(i) => &window[i + 1..],
+            None => &[],
+        }
+    };
+    let text = String::from_utf8_lossy(whole);
+    let mut kept: Vec<&str> = Vec::new();
+    let mut size = 0;
+    for line in text.lines().rev().take(lines) {
+        let more = line.len() + usize::from(!kept.is_empty());
+        if size + more > usize::try_from(bytes).unwrap_or(usize::MAX) {
+            break;
+        }
+        size += more;
+        kept.push(line);
+    }
+    kept.reverse();
+    Ok(kept.join("\n"))
+}
+
+/// A new, empty file at `path`, open to read and write, never whatever file was
+/// there (a symlink elsewhere, say): that is unlinked first. A directory there is
+/// an error, never removed.
+///
+/// # Errors
+/// When the old entry cannot be unlinked or the file created.
+pub fn create_fresh(path: &Path) -> io::Result<fs::File> {
+    match fs::remove_file(path) {
+        Err(e) if e.kind() != io::ErrorKind::NotFound => return Err(e),
+        _ => {}
+    }
+    fs::OpenOptions::new()
+        .read(true)
+        .write(true)
+        .create_new(true)
+        .open(path)
+}
