@@ -505,8 +505,17 @@ fn cell<'a>(
     let keyed = column.identifier
         || matches!(
             column.attribute,
-            Some(Attribute::PersonKey | Attribute::FirmKey | Attribute::Year)
+            Some(
+                Attribute::PersonKey
+                    | Attribute::MotherKey
+                    | Attribute::FatherKey
+                    | Attribute::FirmKey
+                    | Attribute::Year
+            )
         );
+    if column.zero_rate.is_some_and(|rate| rng.chance(rate)) {
+        return Ok((from_int(0, kind).ok_or_else(|| not_numeric(at()))?, None));
+    }
     if !keyed && rng.chance(null_rate) {
         if pool.sentinels.is_empty() {
             return Ok((Cell::Null, None));
@@ -643,6 +652,14 @@ fn attribute_cell(
     };
     Some(match attribute {
         Attribute::PersonKey => from_int(person?.key, kind)?,
+        Attribute::MotherKey => match person?.mother {
+            Some(key) => from_int(key, kind)?,
+            None => Cell::Null,
+        },
+        Attribute::FatherKey => match person?.father {
+            Some(key) => from_int(key, kind)?,
+            None => Cell::Null,
+        },
         Attribute::FirmKey => from_int(unit.firm?.key, kind)?,
         Attribute::Sex => {
             let sex = if person?.sex == 1 { "male" } else { "female" };

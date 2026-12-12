@@ -118,11 +118,17 @@ choice so the researcher can judge it:
   mean count (events).
 - `columns`, by the column's name in the saved order answer (`order.json` or
   `manifest.json`), never the shorter `stata_name` a `.dta` file shows: `attribute`
-  (`person_key`, `firm_key`, `sex`, `birth_year`, `birth_date`, `age`, `county`,
-  `municipality`, `death_date`, `year`), `map` from an attribute's value to the
-  delivered code (`male`/`female` for sex), `null_rate`, or `codes` replacing the
-  catalog's. Mark every person or firm id that should join across files as `person_key`
-  or `firm_key`; any other identifier is random.
+  (`person_key`, `mother_key`, `father_key`, `firm_key`, `sex`, `birth_year`,
+  `birth_date`, `age`, `county`, `municipality`, `death_date`, `year`), `map` from an
+  attribute's value to the delivered code (`male`/`female` for sex), `null_rate`,
+  `zero_rate`, or `codes` replacing the catalog's. Mark the row's own person or firm id
+  `person_key` or `firm_key` in every file it should join across; a parent's id
+  (Flergenerationsregistret's mother and father columns) `mother_key` or `father_key`,
+  which hold a woman and a man of the population 15–45 years older; any other
+  identifier is random. `zero_rate` is the share of an integer or decimal column's rows
+  drawn as 0, for a count most persons lack (days of unemployment) or a rare 0/1 flag
+  (Flergenerationsregistret's `AterPNr`: 0.998, the rest drawn from its codes); compile
+  refuses it on an identifier, an attribute or another type.
 - Optional: `null_rate` for the whole spec (default 0.02), `rename` from a compiled file
   name to the delivery's.
 - Columns and sources entered by hand (`manual` in `project_data.json`) need no answers:
@@ -165,6 +171,8 @@ means a source with many years. Ordering fewer years changes the project, so `co
 answers (`answers_stale`): edit the project, run `fetch` again, then `compile`. Lowering only a source's `rows_per_unit` in the
 rules needs only `compile` again. `compile` warns (`rows_per_person` on stdout, exit 0) for a source whose
 expected rows per person across its years exceed 50; show the researcher that warning.
+It also warns (`person_keys`) of a file with more than one `person_key` column: fix the
+rules so only the row's own id is one.
 
 Delete `.regmeta/mock-data/` before generating again: `generate` leaves
 files from an earlier spec in place. Each file states it is mock data (the `.dta` label, Parquet
@@ -174,7 +182,7 @@ metadata) and `mock_manifest.json` lists the files and row counts.
 
 - The data are plausible in shape, not in content: values within a column are drawn
   independently, so no relation between columns (income by age, diagnosis by sex)
-  survives beyond the population's age, sex, county and deaths. Never read a result off
+  survives beyond the population's age, sex, county, deaths and parents. Never read a result off
   a mock run.
 - To make the mock closer for a specific test, add a post-step in the project that edits
   the generated files; keep it in the project's own code, not in the spec. It must keep

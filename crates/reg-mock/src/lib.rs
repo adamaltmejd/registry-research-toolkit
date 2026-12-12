@@ -71,3 +71,11 @@ impl Refusal {
         }
     }
 }
+
+/// A located finding that does not stop `compile`, printed on stdout.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Warning {
+    pub code: &'static str,
+    pub at: String,
+    pub message: String,
+}

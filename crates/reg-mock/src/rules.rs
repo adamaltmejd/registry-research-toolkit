@@ -59,6 +59,8 @@ pub struct ColumnRules {
     pub map: BTreeMap<String, String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub null_rate: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub zero_rate: Option<f64>,
     /// The delivery's codes, replacing the catalog's; a column entered by hand states
     /// its codes in the project instead (`codes_in_project`).
     #[serde(default, skip_serializing_if = "Option::is_none")]

@@ -11,13 +11,13 @@ use reg_core::project::{Binding, ColumnType, ExtractFormat, ManualBinding, Proje
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 
-use crate::Refusal;
 use crate::input::{Envelope, LogicalOrder, Segment, SegmentPage, ValuesPage};
 use crate::rules::{ColumnRules, DEFAULT_NULL_RATE, RULES_VERSION, Rules};
 use crate::spec::{
     Attribute, Code, Layout, Population, SPEC_VERSION, Spec, SpecColumn, SpecFile, SpecProject,
     Unit,
 };
+use crate::{Refusal, Warning};
 
 /// The order the saved answers describe: the logical order (any catalog), or the
 /// steward's order file, which fixes file and column names.
@@ -959,6 +959,7 @@ impl Context<'_> {
             years: Vec::new(),
             identifier: primary.identifier.unwrap_or(false),
             null_rate: None,
+            zero_rate: None,
             packed: None,
         })
     }
@@ -1115,6 +1116,7 @@ impl Context<'_> {
             // No segment states it: the stated type does.
             identifier: dtype == ColumnType::Identifier,
             null_rate: None,
+            zero_rate: None,
             packed: None,
         };
         // A delivery's column names are case-insensitive (SQL Server), so `lopnr` meets `LopNr`.
@@ -1306,6 +1308,7 @@ fn year_column(
         years: Vec::new(),
         identifier: false,
         null_rate: Some(0.0),
+        zero_rate: None,
         packed: None,
     })
 }
@@ -1428,6 +1431,7 @@ fn apply_rules(
             }
             column.map.clone_from(&column_rules.map);
             column.null_rate = column_rules.null_rate;
+            column.zero_rate = column_rules.zero_rate;
             if let Some(codes) = &column_rules.codes {
                 column.codes.clone_from(codes);
             }
@@ -1492,9 +1496,46 @@ fn check_packed(
     }
 }
 
+/// A column drawn as a number from its type: what `zero_rate` applies to.
+fn amount(column: &SpecColumn) -> bool {
+    matches!(column.dtype, ColumnType::Integer | ColumnType::Decimal)
+        && !column.identifier
+        && column.attribute.is_none()
+}
+
+/// A file with more than one `person_key` column writes the row's own person id in each,
+/// so a parent's or partner's id column marked `person_key` makes everyone their own
+/// mother (#2816). Not a refusal: it is the count that is wrong, not any one column, and
+/// the catalog's row keys are not in the spec to say which column is the row's own.
+#[must_use]
+pub fn key_warnings(spec: &Spec) -> Vec<Warning> {
+    spec.files
+        .iter()
+        .filter_map(|file| {
+            let keys: Vec<&str> = file
+                .columns
+                .iter()
+                .filter(|c| c.attribute == Some(Attribute::PersonKey))
+                .map(|c| c.name.as_str())
+                .collect();
+            (keys.len() > 1).then(|| Warning {
+                code: "person_keys",
+                at: file.name.clone(),
+                message: format!(
+                    "{} are all person_key, so each holds the row's own person id: mark only \
+                     the row's own id person_key, a parent's id mother_key or father_key, \
+                     and any other person's id nothing (a random id)",
+                    keys.join(", ")
+                ),
+            })
+        })
+        .collect()
+}
+
 /// File names the runner would accept, unique ignoring case; rates in `[0, 1]`, rows
 /// per unit above 0, an age range not reversed, a value map only on an attribute, a
-/// code filter on a column of its file, a packed column's type and codes.
+/// code filter on a column of its file, a packed column's type and codes; `zero_rate`
+/// only on an amount.
 fn check_files(
     files: &[SpecFile],
     null_rate: f64,
@@ -1561,11 +1602,23 @@ fn check_files(
                     "a value map applies to a unit attribute: state the column's attribute",
                 ));
             }
-            if column.null_rate.is_some_and(|r| !rate_ok(r)) {
+            if [column.null_rate, column.zero_rate]
+                .into_iter()
+                .flatten()
+                .any(|r| !rate_ok(r))
+            {
                 refusals.push(Refusal::new(
                     "rate_invalid",
                     format!("{}/{}", file.name, column.name),
                     "a rate is between 0 and 1",
+                ));
+            }
+            if column.zero_rate.is_some() && !amount(column) {
+                refusals.push(Refusal::new(
+                    "zero_rate_not_amount",
+                    format!("{}/{}", file.name, column.name),
+                    "zero_rate applies to an amount: an integer or decimal column that is \
+                     neither an identifier nor a unit attribute",
                 ));
             }
             if let Some(separator) = &column.packed {
