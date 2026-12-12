@@ -230,8 +230,10 @@ codes come from the catalog or from documentation.
    switch servers. Moving a project to another catalog is the user's decision, made by
    editing `catalog`; never change it to make a check pass.
 2. Call `order` with `operation: "order"` and the document as `project`. It returns the
-   logical order: per source, the table, the period and the entries, each with the
-   spelling delivered, and the `manual` list of columns entered by hand. Ambiguous
+   logical order as flat lists, each element tagged with its `source`: `entries` (the
+   table, the period and the spelling delivered, per variable), `row_keys` (a table's
+   row-key columns), `manual` (columns entered by hand), `clips` (periods that cannot be
+   delivered) and `findings`. Ambiguous
    windows block it: the call fails with `order_blocked` and lists every issue, and
    `validate` lists the same issues. A window only a preliminary release covers does not
    block; it is warned (`preliminary_data`), so tell the user. There are no physical files yet; give the user the logical order and the

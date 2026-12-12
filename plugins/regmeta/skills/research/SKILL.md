@@ -63,7 +63,8 @@ Its `mock/` is a project's `.regmeta/mock/`.
 2. **Analysis** (the question's file, `src/q<NNN>.R`, named by the ticket's id). A
    function from input rows to person-level rows, never counts or statistics. Put the
    data assertions in it (`stopifnot` on keys, ranges, uniqueness): they run on mock
-   and real data alike.
+   and real data alike, so assert a real-world bound only where the mock is shaped to it
+   (`mock-data`, Limits).
 3. **Disclosure** (the end of the same file). One function turns the rows into the
    schema's tables: every count as its true persons and cell key (`cell_counts()`, with
    the keys `read_keys(cell_keys)` reads once per step), every statistic as computed,
@@ -194,7 +195,9 @@ A run is a mock run unless the server says otherwise, so every local run is one.
   `output/mock/.diagnostics/export_gate_report.json`, readable on a mock run. A real
   run on MONA writes the same under `output/`.
 - **A runner server:** `reg-run local pipeline` runs the job as the server would, on a
-  read-only copy of the files Git would commit, with `.regmeta/mock-data/` as
+  read-only copy of the working tree's tracked and untracked files that `.gitignore`
+  does not ignore, committed or not (`export-ignore` applies only on the server, and
+  `git push` sends only commits), with `.regmeta/mock-data/` as
   `RRT_DATA`, fresh staging and cache folders, the mock keys in `.regmeta/keys/`, then
   the gate (`reg-export-gate` on the path, with the project's pinned schema and policy).
   Its last line is the status the server would give: `awaiting_review` is a pass.
