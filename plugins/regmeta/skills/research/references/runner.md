@@ -68,8 +68,11 @@ A human on the server provides these; tell the researcher what is missing.
   and the server's sync needs an installed R of that minor.
 - **`rv` on the server config's `path`.** Without it R warns "rv is not installed!" and
   finds no packages. The laptop's `PATH` needs it too, for `reg-run local`.
-- **System libraries.** The sync succeeds without them; the run then fails at `validate`
-  with a `dyn.load` error naming a missing `.so` (`igraph` needs `libglpk40` on Ubuntu).
+- **System libraries.** `reg-run packages` refuses `sync_failed` when a built package
+  needs a system library the server lacks (or a newer glibc); its log names each one
+  (`igraph` needs `libglpk.so.40`, Ubuntu's `libglpk40`). The server's human installs
+  it and runs packages again. The check runs `R CMD ldd`: `ldd` must be on the server
+  config's `path`.
 - **Package `hosts`** in the server config list every host the repository redirects a
   download to, not only its own (Posit Package Manager sends downloads to
   `rspm-sync.rstudio.com`); a missing one fails the sync. The project's `rproject.toml`
