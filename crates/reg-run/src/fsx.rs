@@ -165,7 +165,10 @@ pub const FATAL_EXIT: i32 = 3;
 /// reads. Nothing more is saved or answered; a restart reads the state on disk and
 /// reattaches the supervisors.
 pub fn fatal(what: &str, e: &io::Error) -> ! {
-    eprintln!("reg-run: {what}: {e}: stopping; restart once the disk is sound");
+    let _ = writeln!(
+        io::stderr().lock(),
+        "reg-run: {what}: {e}: stopping; restart once the disk is sound"
+    );
     std::process::exit(FATAL_EXIT)
 }
 
