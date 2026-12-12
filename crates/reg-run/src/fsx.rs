@@ -1,25 +1,175 @@
 //! File leaves the runner's state and snapshots share.
 
 use std::fs;
-use std::io;
-use std::os::unix::fs::PermissionsExt as _;
-use std::path::Path;
+use std::io::{self, Write as _};
+use std::os::unix::fs::{
+    DirBuilderExt as _, FileTypeExt as _, OpenOptionsExt as _, PermissionsExt as _,
+};
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 
-/// Writes `bytes` to a temporary file beside `path`, then renames it over `path`:
-/// a reader sees the old file or the new one, never a part.
+/// Writes `bytes` to a temporary file beside `path` and renames it over `path`:
+/// a reader sees the old file or the new one, never a part, and once this returns
+/// the new one is on disk (the file and the folder's entry are flushed), so a power
+/// loss cannot take it back.
 ///
 /// # Errors
-/// When the file cannot be written or renamed.
+/// When the file cannot be written, flushed or renamed.
 pub fn write_atomic(path: &Path, bytes: &[u8]) -> io::Result<()> {
+    let tmp = staged(path, bytes, 0o666)?;
+    if let Err(e) = fs::rename(&tmp, path) {
+        let _ = fs::remove_file(&tmp);
+        return Err(e);
+    }
+    sync_dir(parent(path));
+    Ok(())
+}
+
+/// [`write_atomic`] for a file that must not be replaced: made with `mode`, and
+/// an `AlreadyExists` error when `path` is there.
+///
+/// # Errors
+/// When `path` exists, or the file cannot be written or flushed.
+pub fn write_new(path: &Path, bytes: &[u8], mode: u32) -> io::Result<()> {
+    let tmp = staged(path, bytes, mode)?;
+    // A link, unlike a rename, never replaces what is at `path`.
+    let linked = fs::hard_link(&tmp, path);
+    let _ = fs::remove_file(&tmp);
+    linked?;
+    sync_dir(parent(path));
+    Ok(())
+}
+
+/// `bytes` in a new, flushed temporary file beside `path`, made with `mode`, under
+/// a name no other writer uses (this process's id and a count); a file or link a
+/// crash left at that name is removed, never written through.
+fn staged(path: &Path, bytes: &[u8], mode: u32) -> io::Result<PathBuf> {
+    static COUNT: AtomicU64 = AtomicU64::new(0);
     let name = path
         .file_name()
         .ok_or_else(|| io::Error::other("a file path"))?;
     let mut tmp_name = std::ffi::OsString::from(".");
     tmp_name.push(name);
-    tmp_name.push(".tmp");
+    tmp_name.push(format!(
+        ".tmp-{}-{}",
+        std::process::id(),
+        COUNT.fetch_add(1, Ordering::Relaxed)
+    ));
     let tmp = path.with_file_name(tmp_name);
-    fs::write(&tmp, bytes)?;
-    fs::rename(&tmp, path)
+    match fs::remove_file(&tmp) {
+        Err(e) if e.kind() != io::ErrorKind::NotFound => return Err(e),
+        _ => {}
+    }
+    let written = (|| {
+        let mut file = fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .mode(mode)
+            .open(&tmp)?;
+        file.write_all(bytes)?;
+        file.sync_all()
+    })();
+    if let Err(e) = written {
+        let _ = fs::remove_file(&tmp);
+        return Err(e);
+    }
+    Ok(tmp)
+}
+
+fn parent(path: &Path) -> &Path {
+    match path.parent() {
+        Some(p) if !p.as_os_str().is_empty() => p,
+        _ => Path::new("."),
+    }
+}
+
+/// Makes the folder `path` and any missing folder on the way to it, with `mode`,
+/// each one's entry flushed in its parent, so a file flushed inside cannot lose its
+/// path to a power loss.
+///
+/// # Errors
+/// When a folder cannot be made, or something on the way is not a folder.
+pub fn make_dirs(path: &Path, mode: u32) -> io::Result<()> {
+    match fs::metadata(path) {
+        Ok(meta) => return is_dir(path, meta.is_dir()),
+        Err(e) if e.kind() != io::ErrorKind::NotFound => return Err(e),
+        Err(_) => {}
+    }
+    let up = parent(path);
+    make_dirs(up, mode)?;
+    match fs::DirBuilder::new().mode(mode).create(path) {
+        Ok(()) => {
+            sync_dir(up);
+            Ok(())
+        }
+        // Made meanwhile, or a dangling link.
+        Err(e) if e.kind() == io::ErrorKind::AlreadyExists => {
+            is_dir(path, fs::metadata(path).is_ok_and(|m| m.is_dir()))
+        }
+        Err(e) => Err(e),
+    }
+}
+
+fn is_dir(path: &Path, dir: bool) -> io::Result<()> {
+    if dir {
+        Ok(())
+    } else {
+        Err(io::Error::other(format!(
+            "{} is not a folder",
+            path.display()
+        )))
+    }
+}
+
+/// Flushes `path` to disk: a file, or a folder with everything under it (links
+/// are left). Not the entry naming `path` in its folder: that is [`sync_dir`] of
+/// the folder.
+///
+/// # Errors
+/// When something under `path` cannot be flushed, or is neither a file, a folder
+/// nor a link (a FIFO, say, which opening would wait on).
+pub fn sync_tree(path: &Path) -> io::Result<()> {
+    let kind = fs::symlink_metadata(path)?.file_type();
+    if kind.is_symlink() {
+        return Ok(());
+    }
+    if kind.is_dir() {
+        for entry in fs::read_dir(path)? {
+            sync_tree(&entry?.path())?;
+        }
+    } else if !kind.is_file() {
+        let what = if kind.is_fifo() {
+            "a FIFO"
+        } else {
+            "a special file"
+        };
+        return Err(io::Error::other(format!("{} is {what}", path.display())));
+    }
+    fs::File::open(path)?.sync_all()
+}
+
+/// Flushes the folder `dir`'s entries (names made, renamed or removed in it). It
+/// runs after the change is visible, so a failure is [`fatal`].
+pub fn sync_dir(dir: &Path) {
+    if let Err(e) = fs::File::open(dir).and_then(|f| f.sync_all()) {
+        fatal(&format!("flushing {}", dir.display()), &e);
+    }
+}
+
+/// The exit status of a process whose state change is visible but may not be on
+/// disk ([`fatal`]).
+pub const FATAL_EXIT: i32 = 3;
+
+/// Ends the process at once: a change is visible that may not be on disk, so the
+/// disk is failing and what the process holds may differ from what a restart
+/// reads. Nothing more is saved or answered; a restart reads the state on disk and
+/// reattaches the supervisors.
+pub fn fatal(what: &str, e: &io::Error) -> ! {
+    let _ = writeln!(
+        io::stderr().lock(),
+        "reg-run: {what}: {e}: stopping; restart once the disk is sound"
+    );
+    std::process::exit(FATAL_EXIT)
 }
 
 /// Every file and folder under `path` (and `path`) without write bits; links are

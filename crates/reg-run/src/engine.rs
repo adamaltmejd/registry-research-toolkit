@@ -1097,7 +1097,11 @@ impl Engine {
                 tmp.join(ENV_RECORD),
                 serde_json::to_vec_pretty(&record).map_err(io::Error::other)?,
             )?;
+            // The record says the environment is built: everything is on disk
+            // before it is in place.
+            fsx::sync_tree(&tmp)?;
             fs::rename(&tmp, self.store.env_dir(&info.key))?;
+            fsx::sync_dir(&self.store.root.join("envs"));
             Ok(Ok(()))
         })();
         let _ = fsx::remove(&tmp);
@@ -1314,9 +1318,14 @@ impl Engine {
                 fsx::place_library(&source, &l.at, Path::new(&l.path))?;
             }
             fsx::read_only(&source)?;
+            // A restart may go straight to the job, or run the gate long after:
+            // the snapshot and the pins are on disk before either starts.
+            fsx::sync_tree(&source)?;
+            fsx::sync_tree(&dir.join("pins"))?;
+            fsx::sync_dir(&dir);
             self.cache(run)?;
             let keys = self.store.keys(&run.project);
-            fs::create_dir_all(keys.parent().expect("the keys folder"))?;
+            fsx::make_dirs(keys.parent().expect("the keys folder"), 0o777)?;
             Ok(())
         })();
         if let Err(e) = prepared {
@@ -1425,11 +1434,8 @@ impl Engine {
             })
         })();
         self.launch(run, StepName::Job, &dir.join("job"), step);
-        if new_epoch
-            && run.step == Some(StepName::Job)
-            && let Err(e) = self.store.clear_epoch_request(&run.project)
-        {
-            eprintln!("reg-run: run {}: disarming the new epoch: {e}", run.id);
+        if new_epoch && run.step == Some(StepName::Job) {
+            self.store.clear_epoch_request(&run.project);
         }
         drop(queue);
     }
@@ -1515,6 +1521,11 @@ impl Engine {
         fs::write(&review, &review_bytes).map_err(|e| e.to_string())?;
         fsx::read_only(&sealed).map_err(|e| e.to_string())?;
         fsx::read_only(&review).map_err(|e| e.to_string())?;
+        // On disk before the run records the seal.
+        fsx::sync_tree(&sealed)
+            .and_then(|()| fsx::sync_tree(&review))
+            .map_err(|e| e.to_string())?;
+        fsx::sync_dir(&dir);
         Ok(Sealed {
             receipt_sha256: sha256_hex(&receipt_bytes),
             review_sha256: sha256_hex(&review_bytes),

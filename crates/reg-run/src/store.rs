@@ -18,14 +18,14 @@
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::fs;
-use std::io::{self, Read as _, Write as _};
-use std::os::unix::fs::{DirBuilderExt as _, OpenOptionsExt as _};
+use std::io::{self, Read as _};
+use std::os::unix::fs::OpenOptionsExt as _;
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
 
-use crate::fsx::write_atomic;
+use crate::fsx::{make_dirs, write_atomic, write_new};
 use crate::status::Status;
 
 const RECORD: &str = "run.json";
@@ -172,13 +172,11 @@ impl Store {
     /// # Errors
     /// When a folder cannot be made.
     pub fn open(root: &Path) -> io::Result<Store> {
-        let mut private = fs::DirBuilder::new();
-        private.recursive(true).mode(0o700);
-        private.create(root)?;
+        make_dirs(root, 0o700)?;
         for dir in [
             "sockets", "repos", "hooks", "runs", "caches", "keys", "envs",
         ] {
-            private.create(root.join(dir))?;
+            make_dirs(&root.join(dir), 0o700)?;
         }
         Ok(Store {
             root: root.to_owned(),
@@ -256,27 +254,37 @@ impl Store {
     }
 
     /// The human socket's token, made at the first start: 32 random bytes as
-    /// hex, in a file only the runner's account reads.
+    /// hex, in a file only the runner's account reads. A file that holds anything
+    /// else (empty after a power loss, say) is refused, never replaced: the token
+    /// guards every human request.
     ///
     /// # Errors
-    /// When it cannot be read or made.
+    /// When it cannot be read or made, or is damaged.
     pub fn token(&self) -> io::Result<String> {
         let path = self.root.join("token");
-        match fs::read_to_string(&path) {
-            Ok(token) => return Ok(token.trim().to_owned()),
+        let token = match fs::read(&path) {
+            Ok(token) => token,
             Err(e) if e.kind() != io::ErrorKind::NotFound => return Err(e),
-            Err(_) => {}
+            Err(_) => {
+                let mut bytes = [0u8; 32];
+                fs::File::open("/dev/urandom")?.read_exact(&mut bytes)?;
+                let token = reg_core::hex(&bytes);
+                match write_new(&path, token.as_bytes(), 0o600) {
+                    Ok(()) => token.into_bytes(),
+                    // Another process made it first.
+                    Err(e) if e.kind() == io::ErrorKind::AlreadyExists => fs::read(&path)?,
+                    Err(e) => return Err(e),
+                }
+            }
+        };
+        // Exactly the bytes the runner writes: no newline, nothing else.
+        match String::from_utf8(token) {
+            Ok(token) if reg_core::is_sha256_hex(&token) => Ok(token),
+            _ => Err(io::Error::other(format!(
+                "{} is damaged (not 64 lowercase hex characters): remove it and start reg-run serve to make a new token",
+                path.display()
+            ))),
         }
-        let mut bytes = [0u8; 32];
-        fs::File::open("/dev/urandom")?.read_exact(&mut bytes)?;
-        let token = reg_core::hex(&bytes);
-        let mut file = fs::OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .mode(0o600)
-            .open(&path)?;
-        file.write_all(token.as_bytes())?;
-        Ok(token)
     }
 
     /// Every run's record, by id.
@@ -304,9 +312,17 @@ impl Store {
     /// When it cannot be written.
     pub fn save(&self, run: &Run) -> io::Result<()> {
         let dir = self.run_dir(run.id);
-        fs::create_dir_all(&dir)?;
+        make_dirs(&dir, 0o777)?;
+        let record = dir.join(RECORD);
+        let first = !record.exists();
         let bytes = serde_json::to_vec_pretty(run).map_err(io::Error::other)?;
-        write_atomic(&dir.join(RECORD), &bytes)
+        write_atomic(&record, &bytes)?;
+        // The run's folder may predate its record (a retry after a restart): its
+        // entry in `runs/` is on disk before the run is acknowledged.
+        if first {
+            crate::fsx::sync_dir(&self.root.join("runs"));
+        }
+        Ok(())
     }
 
     /// A run's raw logs, for a human: `validate`'s stderr, the job's output and
@@ -347,7 +363,7 @@ impl Store {
     /// # Errors
     /// When the request cannot be written.
     pub fn request_epoch(&self, project: &str) -> io::Result<()> {
-        fs::create_dir_all(self.root.join("keys").join(project))?;
+        make_dirs(&self.root.join("keys").join(project), 0o777)?;
         write_atomic(&self.epoch_request(project), b"")
     }
 
@@ -357,14 +373,15 @@ impl Store {
         self.epoch_request(project).exists()
     }
 
-    /// Disarms the request, once the run that takes it has started.
-    ///
-    /// # Errors
-    /// When the request cannot be removed.
-    pub fn clear_epoch_request(&self, project: &str) -> io::Result<()> {
-        match fs::remove_file(self.epoch_request(project)) {
-            Err(e) if e.kind() != io::ErrorKind::NotFound => Err(e),
-            _ => Ok(()),
+    /// Disarms the request, once the run that takes it has started. The job has
+    /// been told to start a new epoch, so a request that stays (or a power loss
+    /// brings back) would start a second one: a failure is fatal.
+    pub fn clear_epoch_request(&self, project: &str) {
+        let request = self.epoch_request(project);
+        match fs::remove_file(&request) {
+            Ok(()) => crate::fsx::sync_dir(&self.root.join("keys").join(project)),
+            Err(e) if e.kind() == io::ErrorKind::NotFound => {}
+            Err(e) => crate::fsx::fatal(&format!("removing {}", request.display()), &e),
         }
     }
 
@@ -377,7 +394,7 @@ impl Store {
     /// When the lock file cannot be opened or locked.
     pub fn project_lock(&self, project: &str) -> io::Result<fs::File> {
         let dir = self.root.join("keys").join(project);
-        fs::create_dir_all(&dir)?;
+        make_dirs(&dir, 0o777)?;
         let file = fs::OpenOptions::new()
             .create(true)
             .truncate(false)
