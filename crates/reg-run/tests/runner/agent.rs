@@ -66,13 +66,19 @@ fn an_agent_run_waits_for_a_human() {
     project(
         &dir,
         &Job {
-            run: r#"test ! -e secret.txt || exit 3; cp fixture/*.parquet "$RRT_OUTPUT"/"#,
+            run: r#"test ! -e secret.txt && test ! -e private || exit 3; cp fixture/*.parquet "$RRT_OUTPUT"/"#,
             ..Job::default()
         },
     );
     fs::write(dir.join("secret.txt"), "s").unwrap();
-    fs::write(dir.join(".gitattributes"), "secret.txt export-ignore\n").unwrap();
-    git(&dir, &["add", "secret.txt", ".gitattributes"]);
+    fs::create_dir_all(dir.join("private")).unwrap();
+    fs::write(dir.join("private/p.txt"), "s").unwrap();
+    fs::write(
+        dir.join(".gitattributes"),
+        "secret.txt export-ignore\nprivate/ export-ignore\n",
+    )
+    .unwrap();
+    git(&dir, &["add", "secret.txt", "private", ".gitattributes"]);
     git(&dir, &["commit", "-q", "-m", "ignored"]);
     assert!(agent_push(&server, &dir, "HEAD:refs/heads/agent/try"));
     let id = submit(&server, "agent/try");
@@ -88,6 +94,7 @@ fn an_agent_run_waits_for_a_human() {
     let (code, page) = server.request("GET", &format!("/runs/{id}/start"), &[&auth], "");
     assert_eq!(code, 200);
     assert!(page.contains("<li><code>secret.txt</code></li>"), "{page}");
+    assert!(page.contains("<li><code>private</code></li>"), "{page}");
     assert_eq!(server.api("POST", &format!("/runs/{id}/start"), "").0, 204);
     assert_eq!(
         server.settle(id),
