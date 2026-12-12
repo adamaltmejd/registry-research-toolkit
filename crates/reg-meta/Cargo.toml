@@ -1,6 +1,6 @@
 [package]
 name = "reg-meta"
-version = "0.103.1"
+version = "0.104.0"
 edition.workspace = true
 publish.workspace = true
 
