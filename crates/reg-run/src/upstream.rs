@@ -9,6 +9,9 @@ use std::io::{Read as _, Write as _};
 use std::net::TcpStream;
 use std::time::Duration;
 
+use ureq::http::StatusCode;
+use ureq::{Proxy, ProxyProtocol};
+
 /// How long the upstream proxy has to answer a `CONNECT`.
 const ANSWER: Duration = Duration::from_secs(30);
 /// The longest `CONNECT` answer read, headers included.
@@ -19,8 +22,10 @@ const MAX_ANSWER: usize = 16 << 10;
 pub struct Upstream {
     /// `host:port`, never the credentials.
     addr: String,
-    /// The `Proxy-Authorization` value.
+    /// The `Proxy-Authorization: Basic` token.
     auth: Option<String>,
+    /// The decoded password, kept out of anything printed.
+    password: Option<String>,
     /// `no_proxy`'s entries, lowercased, without a leading dot.
     no_proxy: Vec<String>,
 }
@@ -44,47 +49,56 @@ impl Upstream {
     }
 
     fn parse(url: &str, no_proxy: &str) -> Result<Upstream, String> {
+        // Never the URL itself in an error: it may hold a password.
+        const BAD: &str = "HTTPS_PROXY is not an http://[user:password@]host[:port] URL (percent-encode a `/`, `?`, `#` or `@` in the password)";
         let url = url.trim();
-        let rest = url
+        // ureq would take a URL with no scheme as http: one is required here.
+        if !url
             .get(..7)
-            .filter(|scheme| scheme.eq_ignore_ascii_case("http://"))
-            .map(|_| &url[7..])
-            .ok_or("HTTPS_PROXY: only an http:// proxy is supported")?;
-        let authority = rest.split('/').next().unwrap_or_default();
-        let (userinfo, host) = match authority.rsplit_once('@') {
-            Some((userinfo, host)) => (Some(userinfo), host),
-            None => (None, authority),
-        };
-        if host.is_empty() {
-            return Err("HTTPS_PROXY: the proxy URL names no host".into());
+            .is_some_and(|s| s.eq_ignore_ascii_case("http://"))
+        {
+            return Err(BAD.into());
         }
-        // A bare host (or bracketed IPv6 address) takes http's port.
-        let has_port = host.rsplit_once(':').is_some_and(|(name, port)| {
-            !name.is_empty() && !port.is_empty() && !port.contains(']')
-        });
-        let addr = if has_port {
-            host.to_owned()
-        } else {
-            format!("{host}:80")
+        let proxy = Proxy::new(url).map_err(|_| BAD)?;
+        let uri = proxy.uri();
+        let authority = uri.authority().ok_or(BAD)?;
+        // What follows the host, read raw: the parsed port is none for `h:abc`.
+        let host_port = authority.as_str().rsplit('@').next().unwrap_or_default();
+        let port = match host_port.strip_prefix(authority.host()).ok_or(BAD)? {
+            "" => 80,
+            rest => rest
+                .strip_prefix(':')
+                .and_then(|p| p.parse::<u16>().ok())
+                .filter(|&p| p != 0)
+                .ok_or(BAD)?,
         };
-        let auth = userinfo.map(|u| {
-            let (user, password) = u.split_once(':').unwrap_or((u, ""));
-            let pair = [
-                percent_decode(user),
-                b":".to_vec(),
-                percent_decode(password),
-            ]
-            .concat();
-            format!("Basic {}", base64(&pair))
-        });
+        if proxy.protocol() != ProxyProtocol::Http
+            || authority.host().is_empty()
+            || !matches!(uri.path(), "" | "/")
+            || uri.query().is_some()
+        {
+            return Err(BAD.into());
+        }
+        let (auth, password) = match proxy.username() {
+            Some(user) => {
+                let password = proxy.password().unwrap_or_default();
+                let token = base64(format!("{user}:{password}").as_bytes());
+                (
+                    Some(token),
+                    Some(password.to_owned()).filter(|p| !p.is_empty()),
+                )
+            }
+            None => (None, None),
+        };
         let no_proxy = no_proxy
             .split(',')
             .map(|e| e.trim().trim_start_matches('.').to_ascii_lowercase())
             .filter(|e| !e.is_empty())
             .collect();
         Ok(Upstream {
-            addr,
+            addr: format!("{}:{port}", authority.host()),
             auth,
+            password,
             no_proxy,
         })
     }
@@ -100,6 +114,26 @@ impl Upstream {
                     .is_some_and(|sub| sub.ends_with('.'))
         })
     }
+
+    /// A proxy's reason phrase as printed: printable ASCII, at most 200
+    /// characters, with the credential it was sent (or its password) redacted.
+    fn shown(&self, reason: &[u8]) -> String {
+        // Redacted before it is cut, so no part of a secret is left at the cut.
+        let mut text = String::from_utf8_lossy(reason).into_owned();
+        for secret in self.auth.iter().chain(&self.password) {
+            text = text.replace(secret.as_str(), "[redacted]");
+        }
+        text.chars()
+            .map(|c| {
+                if c.is_ascii_graphic() || c == ' ' {
+                    c
+                } else {
+                    '?'
+                }
+            })
+            .take(200)
+            .collect()
+    }
 }
 
 /// A stream to `host:443`, straight or through `upstream`.
@@ -112,10 +146,9 @@ pub fn connect(upstream: Option<&Upstream>, host: &str) -> Result<TcpStream, Str
     };
     let via = |e: std::io::Error| format!("{host}:443 through the proxy {}: {e}", up.addr);
     let mut stream = TcpStream::connect(&up.addr).map_err(via)?;
-    let auth = up
-        .auth
-        .as_ref()
-        .map_or_else(String::new, |a| format!("Proxy-Authorization: {a}\r\n"));
+    let auth = up.auth.as_ref().map_or_else(String::new, |a| {
+        format!("Proxy-Authorization: Basic {a}\r\n")
+    });
     let request = format!("CONNECT {host}:443 HTTP/1.1\r\nHost: {host}:443\r\n{auth}\r\n");
     stream.write_all(request.as_bytes()).map_err(via)?;
     stream.set_read_timeout(Some(ANSWER)).map_err(via)?;
@@ -141,40 +174,23 @@ pub fn connect(upstream: Option<&Upstream>, host: &str) -> Result<TcpStream, Str
         }
     }
     stream.set_read_timeout(None).map_err(via)?;
-    let status = String::from_utf8_lossy(&answer);
-    let status = status.lines().next().unwrap_or_default();
-    let code = status.split(' ').nth(1).unwrap_or_default();
-    if status.starts_with("HTTP/1.") && code.len() == 3 && code.starts_with('2') {
-        Ok(stream)
-    } else {
-        Err(format!(
-            "{host}:443: the proxy {} refused: {status}",
+    let line = answer.split(|&b| b == b'\r').next().unwrap_or_default();
+    let mut parts = line.splitn(3, |&b| b == b' ');
+    let (version, code, reason) = (parts.next(), parts.next(), parts.next());
+    let status = code.and_then(|c| StatusCode::from_bytes(c).ok());
+    match (version, status) {
+        (Some(b"HTTP/1.0" | b"HTTP/1.1"), Some(status)) if status.is_success() => Ok(stream),
+        (Some(b"HTTP/1.0" | b"HTTP/1.1"), Some(status)) => Err(format!(
+            "{host}:443: the proxy {} refused: {} {}",
+            up.addr,
+            status.as_u16(),
+            up.shown(reason.unwrap_or_default())
+        )),
+        _ => Err(format!(
+            "{host}:443: the proxy {} gave no HTTP status line",
             up.addr
-        ))
+        )),
     }
-}
-
-fn percent_decode(text: &str) -> Vec<u8> {
-    let bytes = text.as_bytes();
-    let mut out = Vec::with_capacity(bytes.len());
-    let mut i = 0;
-    while i < bytes.len() {
-        let hex = bytes
-            .get(i + 1..i + 3)
-            .and_then(|h| std::str::from_utf8(h).ok())
-            .and_then(|h| u8::from_str_radix(h, 16).ok());
-        match (bytes[i], hex) {
-            (b'%', Some(b)) => {
-                out.push(b);
-                i += 3;
-            }
-            (b, _) => {
-                out.push(b);
-                i += 1;
-            }
-        }
-    }
-    out
 }
 
 fn base64(bytes: &[u8]) -> String {

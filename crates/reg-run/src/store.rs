@@ -422,28 +422,6 @@ impl Store {
         self.root.join("envs").join(format!("{key}.log"))
     }
 
-    /// The last [`SYNC_LOG_LINES`] lines of the sync's output, at most
-    /// [`SYNC_LOG_BYTES`]: what `reg-run packages` shows of a failed sync.
-    /// Package-install text from a snapshot with no data in it.
-    #[must_use]
-    pub fn env_log_tail(&self, key: &str) -> Option<String> {
-        let mut file = fs::File::open(self.env_log(key)).ok()?;
-        let len = file.metadata().ok()?.len();
-        let start = len.saturating_sub(SYNC_LOG_BYTES);
-        io::Seek::seek(&mut file, io::SeekFrom::Start(start)).ok()?;
-        let mut bytes = Vec::new();
-        file.read_to_end(&mut bytes).ok()?;
-        let text = String::from_utf8_lossy(&bytes);
-        // A cut line at the start is dropped whole.
-        let text = if start > 0 {
-            text.split_once('\n').map_or("", |(_, rest)| rest)
-        } else {
-            &text
-        };
-        let lines: Vec<&str> = text.lines().collect();
-        Some(lines[lines.len().saturating_sub(SYNC_LOG_LINES)..].join("\n"))
-    }
-
     /// Whether the environment of `key` is built: its record is there, written
     /// last.
     #[must_use]
@@ -466,10 +444,6 @@ impl Store {
             .max_by_key(|r| r.at)
     }
 }
-
-/// How much of a failed sync's log [`Store::env_log_tail`] gives: lines, and bytes.
-const SYNC_LOG_LINES: usize = 40;
-const SYNC_LOG_BYTES: u64 = 4096;
 
 /// A built environment's record, `env.json` in its folder.
 pub const ENV_RECORD: &str = "env.json";

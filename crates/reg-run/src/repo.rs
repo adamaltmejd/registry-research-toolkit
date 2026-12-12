@@ -104,6 +104,18 @@ pub fn resolve(repo: &Path, branch: &str) -> Option<String> {
     out.status.success().then(|| text.trim().to_owned())
 }
 
+/// Whether git says `branch` does not exist: a ref that cannot be read, or a git
+/// too old for `show-ref --exists` (2.43), is not missing.
+#[must_use]
+pub fn branch_missing(repo: &Path, branch: &str) -> bool {
+    git(repo)
+        .args(["show-ref", "--exists", &format!("refs/heads/{branch}")])
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status()
+        .is_ok_and(|s| s.code() == Some(2))
+}
+
 /// The repository's branch names.
 ///
 /// # Errors

@@ -27,7 +27,7 @@ use tokio::net::UnixListener;
 
 use crate::api::{MAX_WAIT, Note, Releases, RunStatus, Submission, Submitted};
 use crate::config::Config;
-use crate::engine::{Engine, Refused};
+use crate::engine::{Engine, Refused, SyncFailed};
 use crate::repo::ROLE_VAR;
 use crate::status::{STATUS_VERSION, Status};
 use crate::store::{Role, Submitter};
@@ -996,24 +996,21 @@ async fn sync(State(app): State<App>, UrlPath(project): UrlPath<String>, body: B
     };
     let engine = app.engine.clone();
     let built = tokio::task::spawn_blocking(move || {
-        let built = engine.sync(req.hold, &project, &req.commit, &req.key, &req.proxy);
-        // `sync_failed` comes only after the key matched the commit's, so the
-        // log's path is the runner's own.
-        let log = (built == Err("sync_failed"))
-            .then(|| engine.store.env_log_tail(&req.key))
-            .flatten();
-        (built, log)
+        engine.sync(req.hold, &project, &req.commit, &req.key, &req.proxy)
     })
     .await;
     match built {
-        Ok((Ok(key), _)) => axum::Json(serde_json::json!({ "key": key })).into_response(),
+        Ok(Ok(key)) => axum::Json(serde_json::json!({ "key": key })).into_response(),
         // The human's own install: the sync's last lines say why.
-        Ok((Err(code @ "sync_failed"), Some(log))) => (
+        Ok(Err(SyncFailed {
+            code,
+            log: Some(log),
+        })) => (
             StatusCode::CONFLICT,
             axum::Json(serde_json::json!({ "error": code, "log": log })),
         )
             .into_response(),
-        Ok((Err(code), _)) => refuse(StatusCode::CONFLICT, code),
+        Ok(Err(SyncFailed { code, .. })) => refuse(StatusCode::CONFLICT, code),
         Err(_) => refuse(StatusCode::INTERNAL_SERVER_ERROR, "runner_error"),
     }
 }
