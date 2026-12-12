@@ -117,10 +117,14 @@ pub fn serve(config_path: &Path) -> Result<(), String> {
         .into();
     let runtime = tokio::runtime::Runtime::new().map_err(|e| e.to_string())?;
     runtime.block_on(async move {
-        let human = bind(&human_socket(&engine.store.root))?;
-        let agent = bind(&agent_socket(&engine.store.root))?;
-        println!("reg-run: listening in {}", engine.store.sockets().display());
-        println!("reg-run: the UI is /login?token={token}");
+        let human_path = human_socket(&engine.store.root);
+        let agent_path = agent_socket(&engine.store.root);
+        let human = bind(&human_path)?;
+        let agent = bind(&agent_path)?;
+        // Never the token: under systemd this output goes to the journal, which keeps it.
+        println!("reg-run: human socket {}", human_path.display());
+        println!("reg-run: agent socket {}", agent_path.display());
+        println!("reg-run: `reg-run token` prints the login link");
         let ticking = engine.clone();
         std::thread::spawn(move || ticking.run_forever());
         tokio::spawn(reload_on_hangup(engine.clone(), config_path.to_owned()));

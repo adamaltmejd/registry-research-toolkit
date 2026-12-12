@@ -91,7 +91,8 @@ outside its group. Start approval (below) is the real guard on this backend. The
 guards against accidents:
 
 - a scrubbed environment: only the `RRT_*` variables below, a fixed `PATH` from the
-  server config, the locale, and the environment's library variable;
+  server config, the locale, the environment's library variable, and `REG_RUN_STEP`,
+  the runner's mark for a lost step's cleanup (a reserved name);
 - `HOME` and `TMPDIR` in a scratch folder for the run; the working directory is the
   read-only snapshot, where the job finds its code (its store is `$RRT_CACHE`);
 - the snapshot made read-only with `chmod`;
@@ -595,9 +596,12 @@ which through ssh is the ssh account. Logins come with a multi-user server.
 
 **A token on every request** to the human socket: UI, approvals, git and CLI.
 
-- Made at the runner's first start and kept in its state folder, mode 0600. The runner
-  prints the UI address with the token at startup; `reg-run token`, on the server, prints
-  it again (startup output is lost under systemd or cron).
+- Made at the runner's first start and kept in its state folder, mode 0600. On the
+  server only `reg-run token` prints it. The runner's startup prints the two socket
+  paths and names that command: under systemd its output goes to the journal, which
+  keeps it, and on a shared server the `adm` group reads the journal (maintainer,
+  2026-12-12). On the laptop `connect` prints the login link, token included, only
+  when its output is a terminal; otherwise it names the token file instead.
 - In the browser the token becomes a `SameSite=Strict` cookie. Host is checked on every
   request, and Origin on every browser request (git and the CLI send none; they carry
   the token in an `Authorization` header instead, git through `http.extraHeader`).
@@ -736,6 +740,34 @@ rewrite applies, and the commit is fetched from the runner's repository.
   Socket paths stay under about 108 bytes. Stale sockets are unlinked at start.
 - It is reached over ssh forwards that `reg-run connect` owns. Review happens on the
   laptop.
+- `connect` runs `ssh <server> reg-run token`, a non-interactive command, whose PATH
+  is the system's: `~/.local/bin` and other user folders are not on it on a usual
+  Linux server (Ubuntu's `~/.profile` adds them only for login shells, and `~/.bashrc`
+  returns early unless the shell is interactive). Without sudo, put an
+  `export PATH="$HOME/.local/bin:$PATH"` line at the top of `~/.bashrc`, before the
+  interactive check: bash reads `~/.bashrc` for a command that comes over ssh. The
+  forwards (`connect`'s `-L`, `packages`' `-R`) run no command there. Steps, the
+  environment sync included, run with the server config's `path`, never the
+  account's.
+- A project environment's `hosts` lists every host its package repository sends
+  downloads to, not only its own. Posit Package Manager (`p3m.dev`,
+  `packagemanager.posit.co`) answers a package download with a 307 to
+  `rspm-sync.rstudio.com`.
+- The `systemd --user` unit, with `loginctl enable-linger` (no sudo needed on a stock
+  Ubuntu 24.04; the runner came back after a reboot in the 2026-12-12 rehearsal), in
+  `~/.config/systemd/user/reg-run.service`, then
+  `systemctl --user enable --now reg-run`:
+
+  ```ini
+  [Service]
+  ExecStart=%h/.local/bin/reg-run serve
+  Restart=on-failure
+  # Stop the runner only: its supervisors and jobs outlive it, as by design.
+  KillMode=process
+
+  [Install]
+  WantedBy=default.target
+  ```
 
 ## Retention
 
@@ -845,6 +877,35 @@ Settled with `reg-run serve` (human socket, queue, gate, sealing):
 - A run's record names each step before the step's supervisor starts. A restart
   in between finds the step lost, never a supervisor that no record watches. A
   lost gate step runs again at most three times in all.
+- Every step the runner launches (`validate`, the job, each gate attempt) carries
+  `REG_RUN_STEP=<step folder>` in its environment, which whatever it starts inherits.
+  The step's `spec.json` records the entry as launched and the boot's id
+  (`/proc/sys/kernel/random/boot_id`). What a lost step left is found by that entry,
+  not by process group, since a job's background worker outlives its shell. On Linux
+  the runner reads the environment of each of its own account's processes (never
+  another account's) and kills those holding the entry.
+  - A process it cannot read (one that made itself non-dumpable, as `ssh-agent` and
+    an ssh login's `sshd` session do) counts as left and is named in the log. Two
+    exceptions: it started before the step, or its parent is another account's
+    process other than pid 1, as a login's session under the root `sshd` is. A step's
+    processes have the step's own, pid 1 or the account's subreaper as parent.
+  - A step launched in another boot left nothing; a missing boot id proves nothing.
+    With no `spec.json` and no `supervisor.json` nothing was launched: the spec is
+    written before the supervisor starts. A spec that cannot be read or parsed, a
+    `/proc` listing that fails, or a process whose owner, `stat` or environment
+    cannot be read for another reason than its exit counts as left, named with the
+    error.
+  - "Nothing left" takes one full pass that finds no marked process and sees none
+    vanish before it is classified (a marked process may fork and exit between the
+    listing and the read). An environment read without the marker counts only if
+    the process is still there afterwards, alive with the same start time: one read
+    as it exits can come back empty. Passes repeat while processes vanish, up to ten
+    a tick.
+  - The run stays `running`, so its project stays busy, until then. Then a lost gate
+    attempt runs again and anything else lost is `interrupted`.
+  - A job that clears its environment for a child escapes this; the container backend
+    is the stronger guard. Elsewhere, where no server runs, the job's process group
+    is killed if its leader still runs.
 - A submission is acknowledged only once its record is written.
 - A reload is refused when a queued run needs more than the new budget, since that
   run would hold back the queue forever.
@@ -878,7 +939,7 @@ reviewers = ["<account>"]
 toolchain = "R 4.4.2"
 sync = ["rv", "sync", "--locked"]
 library_var = "R_LIBS"
-hosts = ["<package host>"]
+hosts = ["p3m.dev", "rspm-sync.rstudio.com"]  # and every host it redirects to
 ```
 
 Settled with the agent socket and start approval:
@@ -959,7 +1020,18 @@ Settled with `keys new-epoch` and `connect`:
   `REG_RUN_URL`/`REG_RUN_TOKEN_FILE` pair for the CLI. It refuses addresses already
   taken, prints the login URL only once its forward answers, and reopens the forwards
   five seconds after they close. Every 30 seconds it reads the human socket's
-  `GET /runs` (the runs that need a human) and notifies once per run and status.
+  `GET /runs` (the runs that need a human) and notifies once per run and status. A
+  401 there means the server's token was replaced (its file removed, the runner
+  restarted): `connect` fetches it again over ssh, at most once per 30 seconds,
+  replaces its token file whole (so `submit` and `packages` never read it missing
+  or part-written) and says so. Why a fetch failed, or that the server refuses the
+  token it holds (a just-installed one included), is said when the reason changes.
+  A token file it cannot write stops `connect`, its forwards with it.
+- `connect` stops promptly on SIGINT, SIGTERM or SIGHUP (a launchd stop or a logout
+  signals `connect` alone, not the terminal's group): no wait of it is longer than
+  a few seconds, and it stops its ssh children whenever it exits, on a signal, an
+  error or a panic. A forward left behind would keep the addresses a new `connect`
+  needs.
 - A run whose commit's environment is not built ends `env_missing`, at submission
   and again at the start (a project the server config gives no `environment` needs
   none). The environment's key is the SHA-256 of the project, the platform, the
@@ -969,11 +1041,11 @@ Settled with `keys new-epoch` and `connect`:
   whose snapshot has no library folder builds nothing. A run fixes its library when
   it starts, links it at the project's library path in its snapshot before
   `validate`, and gives `validate` and the job `library_var` set to it. The server
-  config refuses a `library_var` that is `RRT_*`, `PATH`, `HOME` or `TMPDIR`, which it
-  would replace; `runner.toml` refuses a `lockfile` or `library` that is not plain names
-  joined by `/`. A project never commits its library: before the sync, and before a run
-  links the built one, anything the commit holds at the library's path, or a symlink
-  on the way to it, is refused (`library_committed` for the sync), so neither the
+  config refuses a `library_var` that is `RRT_*`, `PATH`, `HOME`, `TMPDIR` or
+  `REG_RUN_STEP`, which it would replace; `runner.toml` refuses a `lockfile` or
+  `library` that is not plain names joined by `/`. A project never commits its
+  library: before the sync, and before a run links the built one, anything the
+  commit holds at the library's path, or a symlink on the way to it, is refused (`library_committed` for the sync), so neither the
   sync, the build nor the link reaches outside its snapshot or replaces the commit's
   files; after the sync the path must be a real folder. The sync's output goes to
   `<state>/envs/<key>.log`.

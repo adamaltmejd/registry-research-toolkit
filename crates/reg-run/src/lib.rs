@@ -18,5 +18,6 @@ pub mod packages;
 pub mod project;
 pub mod repo;
 pub mod serve;
+pub mod signal;
 pub mod status;
 pub mod store;

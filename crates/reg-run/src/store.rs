@@ -207,11 +207,6 @@ impl Store {
     }
 
     #[must_use]
-    pub fn sockets(&self) -> PathBuf {
-        self.root.join("sockets")
-    }
-
-    #[must_use]
     pub fn repos(&self) -> PathBuf {
         self.root.join("repos")
     }
