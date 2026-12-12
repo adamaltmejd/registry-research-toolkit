@@ -325,8 +325,21 @@ pub fn files_under(repo: &Path, commit: &str, path: &str) -> io::Result<Vec<Stri
 /// When git fails.
 pub fn export_ignored(repo: &Path, commit: &str) -> io::Result<Vec<String>> {
     let mut list = git(repo);
-    list.args(["ls-tree", "-r", "-t", "-z", "--name-only", commit]);
-    let (listed, _) = bounded(list, usize::MAX >> 1)?;
+    list.args(["ls-tree", "-r", "-t", "-z", commit]);
+    let (tree, _) = bounded(list, usize::MAX >> 1)?;
+    // A folder-only pattern (`dir/`) matches a tree only when asked as `dir/`,
+    // as `git archive` does; a pattern without the slash matches both forms.
+    let mut listed = Vec::new();
+    for entry in tree.split(|&b| b == 0).filter(|e| !e.is_empty()) {
+        let Some(tab) = entry.iter().position(|&b| b == b'\t') else {
+            continue;
+        };
+        listed.extend_from_slice(&entry[tab + 1..]);
+        if entry[..tab].split(|&b| b == b' ').nth(1) == Some(b"tree".as_slice()) {
+            listed.push(b'/');
+        }
+        listed.push(0);
+    }
     let mut check = git(repo)
         .args([
             "check-attr",
@@ -354,7 +367,9 @@ pub fn export_ignored(repo: &Path, commit: &str) -> io::Result<Vec<String>> {
     let mut ignored: Vec<String> = Vec::new();
     for f in out.stdout.split(|&b| b == 0).collect::<Vec<_>>().chunks(3) {
         if f.len() == 3 && f[2] == b"set" {
-            let path = String::from_utf8_lossy(f[0]).into_owned();
+            let path = String::from_utf8_lossy(f[0])
+                .trim_end_matches('/')
+                .to_owned();
             if !ignored
                 .iter()
                 .any(|dir| path.starts_with(&format!("{dir}/")))
