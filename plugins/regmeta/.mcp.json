@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "catalog": {
+      "type": "http",
+      "url": "https://reg-meta.vqv.uk/mcp"
+    }
+  }
+}

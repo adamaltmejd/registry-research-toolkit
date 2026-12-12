@@ -44,7 +44,11 @@ write_epoch <- function(epoch) {
 prepare_keys <- function(..., id = "person_id") {
   keys <- keys_path()
   inputs <- list(...)
-  named <- if (is.null(names(inputs))) rep(FALSE, length(inputs)) else nzchar(names(inputs))
+  named <- if (is.null(names(inputs))) {
+    rep(FALSE, length(inputs))
+  } else {
+    nzchar(names(inputs))
+  }
   persons <- lapply(inputs[!named], function(x) {
     ck_id_text(if (is.data.frame(x)) x[[id]] else x)
   })
@@ -92,7 +96,9 @@ prepare_keys <- function(..., id = "person_id") {
 # target, taken so the step runs after the key step and again after a new epoch.
 read_keys <- function(cell_keys) {
   if (identical(cell_keys, "none")) {
-    stop("no cell keys: give prepare_keys() the inputs whose persons this step counts")
+    stop(
+      "no cell keys: give prepare_keys() the inputs whose persons this step counts"
+    )
   }
   ck_keys_read(keys_path())
 }
@@ -157,7 +163,9 @@ dominance_shares <- function(rows, by, value, id = "person_id", weight = NULL) {
   for (col in c(by, value, id, weight)) {
     if (!col %in% names(rows)) stop("dominance_shares: no column ", col)
   }
-  if (!is.numeric(rows[[value]])) stop("dominance_shares: ", value, " is not numeric")
+  if (!is.numeric(rows[[value]])) {
+    stop("dominance_shares: ", value, " is not numeric")
+  }
   rows <- rows[!is.na(rows[[value]]), , drop = FALSE]
   w <- if (is.null(weight)) rep(1, nrow(rows)) else rows[[weight]]
   if (!is.numeric(w) || !all(is.finite(w)) || any(w < 0)) {
@@ -177,7 +185,9 @@ dominance_shares <- function(rows, by, value, id = "person_id", weight = NULL) {
   o <- order(unit_cell, -contribution)
   rank <- sequence(tabulate(unit_cell))
   top_1 <- contribution[o][rank == 1]
-  top_2 <- rowsum(contribution[o] * (rank <= 2), unit_cell[o], reorder = TRUE)[, 1]
+  top_2 <- rowsum(contribution[o] * (rank <= 2), unit_cell[o], reorder = TRUE)[,
+    1
+  ]
   total <- rowsum(contribution, unit_cell, reorder = TRUE)[, 1]
   share <- function(x) ifelse(total == 0, 0, pmin(pmax(x / total, 0), 1))
   first <- !duplicated(cell)
@@ -251,8 +261,18 @@ term_counts <- function(
       paste(extra, collapse = ", ")
     )
   }
-  declared_counts(terms, ids, cells[terms], keys, params, at, outcome, weights,
-    discrete_below, "coefficients.parquet")
+  declared_counts(
+    terms,
+    ids,
+    cells[terms],
+    keys,
+    params,
+    at,
+    outcome,
+    weights,
+    discrete_below,
+    "coefficients.parquet"
+  )
 }
 
 # A model's row and its support cells (term null), as term_counts() gives a term's:
@@ -268,8 +288,18 @@ model_counts <- function(
   weights = NULL,
   discrete_below = 300L
 ) {
-  declared_counts(NA_character_, ids, list(cells), keys, params, at, outcome,
-    weights, discrete_below, "models.parquet")
+  declared_counts(
+    NA_character_,
+    ids,
+    list(cells),
+    keys,
+    params,
+    at,
+    outcome,
+    weights,
+    discrete_below,
+    "models.parquet"
+  )
 }
 
 declared_counts <- function(
@@ -288,31 +318,51 @@ declared_counts <- function(
   label <- function(term) if (is.na(term)) "the model" else term
   for (i in seq_along(terms)) {
     declared <- cells[[i]]
-    names_ok <- is.list(declared) && length(declared) > 0 &&
-      !is.null(names(declared)) && all(nzchar(names(declared))) &&
+    names_ok <- is.list(declared) &&
+      length(declared) > 0 &&
+      !is.null(names(declared)) &&
+      all(nzchar(names(declared))) &&
       !anyDuplicated(names(declared))
     if (!names_ok) {
-      stop("the cells of ", label(terms[[i]]), " must be a list of named cells, each once")
+      stop(
+        "the cells of ",
+        label(terms[[i]]),
+        " must be a list of named cells, each once"
+      )
     }
     for (cell in declared) {
       if (!is.logical(cell) || length(cell) != n || anyNA(cell)) {
-        stop("each cell of ", label(terms[[i]]), " must be TRUE or FALSE on every estimation row")
+        stop(
+          "each cell of ",
+          label(terms[[i]]),
+          " must be TRUE or FALSE on every estimation row"
+        )
       }
     }
   }
-  whole <- is.numeric(params) && length(params) == 1 && is.finite(params) &&
-    params >= 1 && params == round(params) && params <= .Machine$integer.max
+  whole <- is.numeric(params) &&
+    length(params) == 1 &&
+    is.finite(params) &&
+    params >= 1 &&
+    params == round(params) &&
+    params <= .Machine$integer.max
   if (!whole) {
     stop(
       "params must be the model's parameter count, a whole number, ",
       "absorbed levels included"
     )
   }
-  keys_ok <- is.list(at) && !is.null(names(at)) &&
-    all(names(at) %in% c("table", "model", "outcome", "group_1", "group_2", "group_3")) &&
+  keys_ok <- is.list(at) &&
+    !is.null(names(at)) &&
+    all(
+      names(at) %in%
+        c("table", "model", "outcome", "group_1", "group_2", "group_3")
+    ) &&
     all(lengths(at) == 1)
   if (!keys_ok) {
-    stop("at must name the row's keys: table, model, outcome, group_1 to group_3")
+    stop(
+      "at must name the row's keys: table, model, outcome, group_1 to group_3"
+    )
   }
   binary <- function(y) length(y) == n && !anyNA(y) && all(y %in% c(0, 1))
   if (!is.null(outcome) && !binary(outcome)) {
@@ -321,8 +371,10 @@ declared_counts <- function(
   used <- rep(TRUE, n)
   if (!is.null(weights)) {
     if (
-      !is.numeric(weights) || length(weights) != n ||
-        !all(is.finite(weights)) || any(weights < 0)
+      !is.numeric(weights) ||
+        length(weights) != n ||
+        !all(is.finite(weights)) ||
+        any(weights < 0)
     ) {
       stop("weights must be finite numbers, 0 or more, on every estimation row")
     }
@@ -353,7 +405,10 @@ declared_counts <- function(
       split <- unlist(
         lapply(names(declared), function(name) {
           setNames(
-            list(declared[[name]] & outcome == 1, declared[[name]] & outcome == 0),
+            list(
+              declared[[name]] & outcome == 1,
+              declared[[name]] & outcome == 0
+            ),
             paste0(name, c("_1", "_0"))
           )
         }),
@@ -361,7 +416,12 @@ declared_counts <- function(
       )
       clash <- intersect(names(split), names(declared))
       if (length(clash)) {
-        stop("a cell of ", label(terms[[i]]), " is named like a split: ", clash[[1]])
+        stop(
+          "a cell of ",
+          label(terms[[i]]),
+          " is named like a split: ",
+          clash[[1]]
+        )
       }
       sides <- vapply(declared, function(cell) sums(cell)[[1]], 0L)
       if (min(sides) < discrete_below) {

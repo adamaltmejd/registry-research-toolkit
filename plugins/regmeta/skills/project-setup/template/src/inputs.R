@@ -2,8 +2,8 @@
 # by delivery year (never parsed from a file name) and its stored column names by the
 # project's names. A file that pools several years is listed without a year name and
 # maps the delivery's year column to `year`. A file is a path inside the one input
-# folder (RRT_DATA), which the project organises (`raw/<file>.parquet`,
-# `processed/...`); the mock folder, .regmeta/mock-data/, has the same layout.
+# folder (RRT_DATA), the server's data folder, which the mock folder,
+# .regmeta/mock-data/, mirrors (`raw/<file>.parquet`, say).
 SOURCES <- list(
   # <source> = list(
   #   files = c("<year>" = "<file>.parquet"),

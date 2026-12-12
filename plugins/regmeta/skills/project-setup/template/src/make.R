@@ -66,7 +66,11 @@ if (failed || length(errored)) {
 
 # The steps whose result came with warnings, by name only: a warning's text can hold
 # row values.
-meta <- targets::tar_meta(fields = "warnings", targets_only = TRUE, store = store)
+meta <- targets::tar_meta(
+  fields = "warnings",
+  targets_only = TRUE,
+  store = store
+)
 warned <- meta$name[!is.na(meta$warnings) & meta$name %in% progress$name]
 warned <- sort(warned, method = "radix")
 cat(
@@ -78,18 +82,30 @@ if (mode == "mock") {
   # A target stays warned if any warning (a piece of the joined text) matches no pattern.
   allowed <- function(name, text) {
     pieces <- strsplit(text, ". ", fixed = TRUE)[[1]]
-    all(vapply(pieces, function(piece) {
-      any(vapply(ALLOWED_WARNINGS[[name]], grepl, NA, x = piece))
-    }, NA))
+    all(vapply(
+      pieces,
+      function(piece) {
+        any(vapply(ALLOWED_WARNINGS[[name]], grepl, NA, x = piece))
+      },
+      NA
+    ))
   }
-  warned <- warned[!vapply(warned, function(name) {
-    allowed(name, meta$warnings[meta$name == name])
-  }, NA)]
+  warned <- warned[
+    !vapply(
+      warned,
+      function(name) {
+        allowed(name, meta$warnings[meta$name == name])
+      },
+      NA
+    )
+  ]
 }
 if (mode == "mock" && length(warned)) {
   # Mock data holds no real values, so a mock run shows the warnings themselves.
   shown <- meta[meta$name %in% warned, ]
   cat(paste0(shown$name, ": ", shown$warnings, "\n"), sep = "")
-  cat("A mock run stops on target warnings: fix the cause or list it in ALLOWED_WARNINGS with its reason.\n")
+  cat(
+    "A mock run stops on target warnings: fix the cause or list it in ALLOWED_WARNINGS with its reason.\n"
+  )
   quit(save = "no", status = 1)
 }

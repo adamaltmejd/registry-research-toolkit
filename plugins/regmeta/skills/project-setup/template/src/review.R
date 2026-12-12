@@ -42,7 +42,9 @@ write_review_copies <- function(export, baseline, review, schema, dir) {
     # Per row: the review flags (the pipeline's, then the gate's) and the gate's
     # suppressions.
     flag <- rep("", nrow(current))
-    for (f in entry$flags) flag[[f$row]] <- paste(unlist(f$codes), collapse = " ")
+    for (f in entry$flags) {
+      flag[[f$row]] <- paste(unlist(f$codes), collapse = " ")
+    }
     suppressed <- rep("", nrow(current))
     listed_file <- Find(function(f) identical(f$name, name), receipt$files)
     for (s in listed_file$suppressed) {
