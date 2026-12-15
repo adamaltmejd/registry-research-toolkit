@@ -493,9 +493,14 @@ whose `bump.yml` calls `steward-bump.yml` at the new tag, then
 Its daily `bump.yml` calls `steward-bump.yml@reg_meta/v0.105.0`, which sees no `v*`
 release and exits green. First merge the steward's rename patch
 (`.local/briefs/patches/regkit-rename-<steward>.patch`: its workflows read both tag
-forms). Then, per steward, push a branch whose `bump.yml` calls `steward-bump.yml` at the
-new `vX.Y.Z` and dispatch it as above. That run moves the pin and every `steward-*.yml@`
-ref to `vX.Y.Z`. Keep the toolkit's `reg_meta/` arms until both bump PRs have merged.
+forms). Then, per steward, push a temporary dispatch branch (any name but
+`bump/vX.Y.Z`, which the job reserves for its own PR) that changes **only** `bump.yml`'s
+`uses:` ref to `steward-bump.yml@vX.Y.Z`. This is the one exception to the one-pin rule:
+leave `toolkit.toml` at `reg_meta/v0.105.0`, or the job reads the new release as already
+pinned and exits green without a PR. Dispatch it as above. That run moves the pin and
+every other `steward-*.yml@` ref to `vX.Y.Z` and opens the bump PR. Merge only that
+generated PR, never the dispatch branch, and delete the dispatch branch afterwards.
+Keep the toolkit's `reg_meta/` arms until both bump PRs have merged.
 
 **Steward holdings check.** Gates each steward's bump PR (it consumes the published
 release's assets), before you merge it. Clone the steward to `/work/stewards/<name>` if
