@@ -865,6 +865,31 @@ async fn logs(State(app): State<App>, UrlPath(id): UrlPath<u64>) -> Response {
 struct ReviewQuery {
     #[serde(default)]
     flagged: Option<String>,
+    /// The table paged to: its file's and its own place on the page, and the first
+    /// row shown. Every other table shows its first rows.
+    #[serde(default)]
+    file: Option<usize>,
+    #[serde(default)]
+    table: Option<usize>,
+    #[serde(default)]
+    start: Option<usize>,
+}
+
+/// The most rows a table shows at once: a browser takes seconds to a minute to lay
+/// out a table of 100,000 rows or more. `simplify:` the gate still renders every row
+/// and the runner reads them on each view; the gate's own range is #2848.
+const PAGE_ROWS: usize = 200;
+
+/// A row's place in a table's order: flagged first, then changed, new or removed,
+/// then the rest.
+fn rank(row: &serde_json::Value) -> u8 {
+    if !row["flags"].is_null() {
+        0
+    } else if matches!(row["status"].as_str(), Some("changed" | "new" | "removed")) {
+        1
+    } else {
+        2
+    }
 }
 
 /// A rendered value: empty for null, the decimal string or number as it is.
@@ -883,7 +908,17 @@ fn cell(value: &serde_json::Value) -> String {
 /// change or a flag. Each row shows its status, its flag (a stronger pill when the
 /// row is changed or new), its values with the gate's suppressions marked, and a
 /// changed row's baseline values beside the new. No script: the browser folds.
-fn render_file(file: &serde_json::Value, flagged_only: bool) -> String {
+///
+/// A table shows at most [`PAGE_ROWS`] rows, those needing a look first ([`rank`],
+/// each rank in file order), with links to the rows before and after. `place` is
+/// the file's place on the page; `at` is the table paged to (its place in the file)
+/// and its first row. The summary counts every row.
+fn render_file(
+    file: &serde_json::Value,
+    place: usize,
+    flagged_only: bool,
+    at: Option<(usize, usize)>,
+) -> String {
     let empty = Vec::new();
     let columns = file["columns"].as_array().unwrap_or(&empty);
     let table_col = columns.iter().position(|c| c["name"] == "table");
@@ -917,7 +952,8 @@ fn render_file(file: &serde_json::Value, flagged_only: bool) -> String {
         let _ = write!(head, "<th>{}</th>", cell(&column["name"]));
     }
     head.push_str("</tr>\n");
-    for (value, rows) in &tables {
+    let flagged_param = if flagged_only { "flagged=1&amp;" } else { "" };
+    for (number, (value, rows)) in tables.iter().enumerate() {
         let count = |status: &str| rows.iter().filter(|r| r["status"] == status).count();
         let (changed, new, removed) = (count("changed"), count("new"), count("removed"));
         let flagged = rows.iter().filter(|r| !r["flags"].is_null()).count();
@@ -946,20 +982,59 @@ fn render_file(file: &serde_json::Value, flagged_only: bool) -> String {
         } else {
             "All rows".to_owned()
         };
-        let _ = write!(
+        let mut shown: Vec<&serde_json::Value> = rows
+            .iter()
+            .copied()
+            .filter(|r| !flagged_only || !r["flags"].is_null())
+            .collect();
+        shown.sort_by_key(|r| rank(r));
+        let total = shown.len();
+        let paged = at.and_then(|(table, start)| (table == number).then_some(start));
+        // A start past the end shows the last page.
+        let last = total.saturating_sub(1) / PAGE_ROWS * PAGE_ROWS;
+        let start = paged.unwrap_or(0).min(last);
+        let end = (start + PAGE_ROWS).min(total);
+        let open = if paged.is_some() { " open" } else { open };
+        let id = format!("t{place}-{number}");
+        let _ = writeln!(
             html,
-            "<details{open}><summary>{title}: {changed} changed, {new} new{removed}, \
-             {flagged} flagged, {suppressed} suppressed</summary>\n<table>\n{head}"
+            "<details id=\"{id}\"{open}><summary>{title}: {changed} changed, {new} new{removed}, \
+             {flagged} flagged, {suppressed} suppressed</summary>"
         );
-        for row in rows {
-            if flagged_only && row["flags"].is_null() {
-                continue;
-            }
+        if total > PAGE_ROWS {
+            let base = format!("?{flagged_param}file={place}&amp;table={number}");
+            html.push_str(&page_nav(&base, &id, start, end, total));
+        }
+        let _ = write!(html, "<table>\n{head}");
+        for row in &shown[start..end] {
             html.push_str(&render_row(row, columns));
         }
         html.push_str("</table>\n</details>\n");
     }
     html
+}
+
+/// A paged table's line: which rows it shows, and links to the rows before and
+/// after (`base` is the table's query, `id` its anchor).
+fn page_nav(base: &str, id: &str, start: usize, end: usize, total: usize) -> String {
+    let link =
+        |from: usize, text: &str| format!("<a href=\"{base}&amp;start={from}#{id}\">{text}</a>");
+    let mut nav = format!(
+        "<p>Rows {}–{end} of {total}: flagged first, then changed, new and removed.",
+        start + 1
+    );
+    if start > 0 {
+        let _ = write!(
+            nav,
+            " {}",
+            link(start.saturating_sub(PAGE_ROWS), "Previous")
+        );
+    }
+    if end < total {
+        let _ = write!(nav, " {}", link(end, "Next"));
+    }
+    nav.push_str("</p>\n");
+    nav
 }
 
 /// One row of the rendered review ([`render_file`]).
@@ -1050,8 +1125,13 @@ async fn page_review(
                 "<p>{baseline}</p>\n<p><a href=\"?flagged=1\">Flagged rows only</a> · \
                  <a href=\"?\">All rows</a></p>\n"
             );
-            for file in review["files"].as_array().into_iter().flatten() {
-                html.push_str(&render_file(file, flagged_only));
+            for (place, file) in review["files"].as_array().into_iter().flatten().enumerate() {
+                let at = q
+                    .file
+                    .zip(q.table)
+                    .filter(|&(f, _)| f == place)
+                    .map(|(_, table)| (table, q.start.unwrap_or(0)));
+                html.push_str(&render_file(file, place, flagged_only, at));
             }
             if run.status == Status::AwaitingReview {
                 let receipt = cell(&review["receipt"]);

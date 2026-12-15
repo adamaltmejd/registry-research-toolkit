@@ -547,6 +547,14 @@ app in `reg_webapp/frontend` built at release and embedded, after it).
   a `<details>` whose summary gives its counts: changed, new (and removed, when there
   are any), flagged and suppressed. It is open when it has a change or a flag, folded
   otherwise. No JavaScript.
+- **Paged tables.** A table shows at most 200 rows at once: flagged rows first, then
+  changed, new and removed, then the rest, each in file order, with "rows a–b of M" and
+  links to the rows before and after (`?file=&table=&start=`, which opens that table);
+  the summary counts every row, and "flagged only" pages the same way. Measured on one
+  file of 150,000 rows and 5 columns, a first review: unpaged, 12.8 MB of HTML that
+  headless Chromium took 42–49 s to lay out (100,000 rows: 14 s); paged, 19 KB and
+  1.5 s (2026-12-15). The gate still renders every row and the runner reads it on each
+  view, 0.5–0.9 s at that size (`simplify:`; the gate's own row range is #2848).
 - **Suppressions are marked.** The render gives each file's count of suppressed cells
   and each row's suppressed columns and rules, from the sealed receipt; the page marks
   those cells, so the reviewer tells the gate's nulls from the pipeline's.
