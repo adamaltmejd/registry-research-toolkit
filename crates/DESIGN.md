@@ -130,7 +130,7 @@ dependency.
 **Distribution.** The server image is one static binary plus the baked `reg_meta.db`,
 fetched in the Dockerfile with `curl`, SHA-256 verification against GitHub's asset
 digests, and `zstd`. Each `v*` release ships only assets with a consumer, each
-verified against GitHub's per-asset SHA-256 digest (no checksum files):
+verified against GitHub's per-asset SHA-256 digest:
 
 - `reg_meta.db.zst`, the one DB asset (documents included; no separate docs asset);
 - `reg-meta` for Linux x86_64, the server a steward deploy runs;
@@ -145,7 +145,12 @@ verified against GitHub's per-asset SHA-256 digest (no checksum files):
   (the data server; the agent box: `wait`, `submit`, `local`), the runner for private
   research servers;
 - the SPA bundle `reg-webapp-spa-<version>.tar.zst` (the built
-  `reg_webapp/frontend/dist`), which a steward deploy serves.
+  `reg_webapp/frontend/dist`), which a steward deploy serves;
+- `install.sh` (the plugin's `scripts/install.sh`, which installs `reg-mock`, `reg-run` and
+  `reg-export-gate` on a researcher's machine and checks them against the latest
+  release) and `SHA256SUMS` over the binaries, the bundle and `install.sh`, uploaded
+  last, so its presence marks a complete release. Each binary carries a build
+  provenance attestation.
 
 A steward repository downloads `reg-build`, `reg-meta` and the SPA bundle at its pinned
 tag. The MONA runner `extract.R` is one self-contained file, read from the source tree

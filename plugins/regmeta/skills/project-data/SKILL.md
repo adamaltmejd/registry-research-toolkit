@@ -16,7 +16,8 @@ file from what it holds ("Delivered data" below). The agent drafts and checks th
 contract.
 
 The catalog server's `search`, `show`, `segments` and `coverage` tools are described in
-the `catalog-search` skill.
+the `catalog-search` skill. `reg-mock`, used below, is a local tool at the latest release
+(`project-setup` skill, `references/local-tools.md`).
 
 ## Drafting a project
 

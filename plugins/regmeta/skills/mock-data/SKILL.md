@@ -22,10 +22,8 @@ catalog's answers, write the rules and compile them into `mock_spec.json`, gener
 
 ## 0. The binary and the catalog
 
-- `reg-mock` ships for macOS arm64, Linux x86_64, Linux arm64 and Windows x86_64 on each
-  `v*` GitHub release; the download and SHA-256 check are in the repository
-  README's Mock data section. Use the release that matches `regkit_version` in
-  `project_data.json`.
+- `reg-mock` is a local tool, always at the latest release: the `project-setup` skill's
+  `references/local-tools.md` has the check and the install command.
 - The answers come from the catalog the project orders from, the one its `catalog`
   names, over MCP (a server for another catalog refuses with `catalog_mismatch`):
   - a steward's catalog (the project's `steward-catalog` server,

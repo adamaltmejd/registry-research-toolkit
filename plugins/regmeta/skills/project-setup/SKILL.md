@@ -98,8 +98,9 @@ results/   approved exports: MONA by date, committed; runner by run, ignored but
    them from the network, and never edit one. On MONA, check each file's SHA-256 against
    `PINS` in `run.R`; on a runner server, the schema's and the policy's against `[gate]`
    in `runner.toml`. If one differs, stop and report it: never edit a pin to match. The
-   gate's version is the plugin's, not the catalog release's: a project ordered from an
-   older `regkit_version` keeps that version for its order and its mock data.
+   gate's version is the plugin's, not the catalog release's. A project's
+   `regkit_version` records the release its order was written against; the local tools
+   are always the latest release ([references/local-tools.md](references/local-tools.md)).
 5. **R tooling.** None of it goes to MONA; on a runner server the lockfile is what the
    server's environment is built from.
    - Packages with [rv](https://github.com/A2-ai/rv): in the project folder,
@@ -128,10 +129,11 @@ results/   approved exports: MONA by date, committed; runner by run, ignored but
      and [template/jarl.toml](template/jarl.toml). Both leave the pinned files and `rv/`
      alone.
 
-   If `rv`, `air`, `jarl`, or for a runner project `reg-run` and `reg-export-gate`, is not
-   installed, say which and give the user the install command to run; do not install
-   tools yourself. A project that already has a package manager (renv, its own
-   `.Rprofile`) keeps it.
+   If `rv`, `air` or `jarl` is not installed, say which and give the user the install
+   command to run; do not install them yourself. A runner project also needs `reg-run`
+   and `reg-export-gate`: [references/local-tools.md](references/local-tools.md) has the
+   check and the install command. A project that already has a package manager (renv,
+   its own `.Rprofile`) keeps it.
 6. **`.gitignore`**, from [template/gitignore](template/gitignore), and the empty
    `tests/` and `.regmeta/` folders, keeping its last block (`results/*/`) only for a
    runner project. Add to an existing `.gitignore`; do not replace it. Everything
