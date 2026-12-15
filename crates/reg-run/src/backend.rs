@@ -33,6 +33,20 @@ const JOB: &str = "job.json";
 const CANCEL: &str = "cancel";
 const EXIT: &str = "exit.json";
 
+/// The runner's own locale (`LANG`, `LC_*`), which a step's cleared environment
+/// keeps. Selected by name before any value is read, so a variable that is not
+/// UTF-8 elsewhere in the environment never stops a run; a locale value that is
+/// not UTF-8 is left out.
+#[must_use]
+pub fn locale() -> Vec<(String, String)> {
+    std::env::vars_os()
+        .filter_map(|(k, v)| {
+            let k = k.into_string().ok()?;
+            (k == "LANG" || k.starts_with("LC_")).then_some((k, v.into_string().ok()?))
+        })
+        .collect()
+}
+
 /// The environment a step starts from, before [`Step::env`] is set over it.
 #[derive(Clone, Copy, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]

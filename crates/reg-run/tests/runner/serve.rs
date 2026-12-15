@@ -6,7 +6,7 @@ use std::fs;
 use std::time::{Duration, Instant};
 
 use crate::harness::{Server, pushed};
-use crate::support::{Job, git};
+use crate::support::{Job, git, project, scratch};
 
 /// Fails if sealing keeps other bytes than the gate wrote, or files the receipt
 /// does not list, or the status sequence of a passing run changes.
@@ -205,9 +205,17 @@ fn submission_checks() {
 
 /// The human socket's guard, each refusal beside its allowed twin: no token is
 /// 401; the cookie with a foreign Origin is 403, with its own Origin it passes;
-/// a cookie write without an Origin is 403. Fails if any guard is dropped.
+/// a cookie write without an Origin is 403. The token as a `Basic` password
+/// passes on git alone: real git pushes to the remote `reg-run remote` sets up,
+/// and the same credential on a human action is 401. Fails if any guard is
+/// dropped, if git is not told to ask for a credential, if the remote does not get
+/// the token from `reg-run credential`, or if `Basic` reaches past `/git/` (a
+/// browser caches it).
 #[test]
 fn human_socket_needs_the_token() {
+    use std::io::Write as _;
+    use std::os::unix::fs::PermissionsExt as _;
+    use std::process::{Command, Stdio};
     let server = Server::start();
     assert_eq!(server.request("GET", "/runs/1", &[], "").0, 401);
     let cookie = format!("Cookie: reg_run_token={}", server.token);
@@ -217,6 +225,53 @@ fn human_socket_needs_the_token() {
     assert_eq!(own.0, 200);
     let write = server.request("POST", "/runs/1/cancel", &[&cookie], "");
     assert_eq!(write.0, 403);
+    // The laptop's files, as `connect` keeps them, in a HOME of the test's own.
+    let home = scratch();
+    let laptop = home.join(".config/reg-run");
+    fs::create_dir_all(&laptop).unwrap();
+    fs::set_permissions(&laptop, fs::Permissions::from_mode(0o700)).unwrap();
+    fs::write(laptop.join("srv.token"), &server.token).unwrap();
+    fs::write(laptop.join("srv.url"), &server.git_url).unwrap();
+    let dir = server.root.join("project");
+    project(&dir, &Job::default());
+    let in_project = |program: &str| {
+        let mut cmd = Command::new(program);
+        cmd.current_dir(&dir)
+            .env("HOME", &home)
+            .env("GIT_TERMINAL_PROMPT", "0");
+        cmd
+    };
+    let remote = in_project(env!("CARGO_BIN_EXE_reg-run"))
+        .args(["remote", "srv", "p"])
+        .output()
+        .unwrap();
+    assert!(remote.status.success(), "{remote:?}");
+    let push = in_project("git")
+        .args(["push", "-q", "srv", "main"])
+        .output()
+        .unwrap();
+    assert!(push.status.success(), "{push:?}");
+    // The same credential, encoded outside the code under test.
+    let mut encode = Command::new("base64")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut stdin = encode.stdin.take().unwrap();
+    stdin
+        .write_all(format!("reg-run:{}", server.token).as_bytes())
+        .unwrap();
+    drop(stdin);
+    let encoded = encode.wait_with_output().unwrap();
+    assert!(encoded.status.success());
+    let basic = String::from_utf8(encoded.stdout).unwrap().replace('\n', "");
+    let action = server.request(
+        "POST",
+        "/runs/1/cancel",
+        &[&format!("Authorization: Basic {basic}")],
+        "",
+    );
+    assert_eq!(action.0, 401);
 }
 
 /// A damaged token (empty after a power loss) stops the runner before it serves:

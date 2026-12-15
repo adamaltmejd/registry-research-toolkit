@@ -10,9 +10,9 @@
 
 [[case]]
 name = "late-writer-in-group-reaches-gate"
-fails_if = "the job ends when its leader exits, not when its process group is empty (the gate sees empty staging: gate_refused:inventory); or the snapshot is not the files git would commit, the job gets a mode (unset is mock; the caller's RRT_MODE=real leaks), or RRT_DATA is not the mock data folder itself, or RRT_CPUS is not runner.toml's cpus (code_error)"
+fails_if = "the job ends when its leader exits, not when its process group is empty (the gate sees empty staging: gate_refused:inventory); or the snapshot is not the files git would commit, the job gets a mode (unset is mock; the caller's RRT_MODE=real or R_LIBS leaks, or HOME is the caller's and not a scratch folder), or RRT_DATA is not the mock data folder itself, or RRT_CPUS is not runner.toml's cpus (code_error)"
 validate = '''test "$RRT_CPUS" = 1 && echo main'''
-run = '''test -f untracked.txt && test ! -e ignored.txt && test -z "${RRT_MODE+set}" && test "$RRT_CPUS" = 1 && test -f "$RRT_DATA/persons.csv" || exit 3
+run = '''test -f untracked.txt && test ! -e ignored.txt && test -z "${RRT_MODE+set}${R_LIBS+set}" && test "$HOME" != /caller-home && test -d "$HOME" && test "$RRT_CPUS" = 1 && test -f "$RRT_DATA/persons.csv" || exit 3
 (sleep 1; cp fixture/*.parquet "$RRT_OUTPUT"/) &
 exit 0'''
 expect = "awaiting_review"
@@ -38,8 +38,8 @@ expect = "timeout"
 
 [[case]]
 name = "validate-sees-no-data"
-fails_if = "validate gets the job's RRT_* variables (or the caller's RRT_MODE=real), so it exits 0 and the run passes; or a failing validate is not pipeline_invalid"
-validate = '''test -n "$RRT_DATA$RRT_OUTPUT$RRT_CACHE$RRT_KEYS$RRT_MODE"'''
+fails_if = "validate gets the job's RRT_* variables (or the caller's RRT_MODE=real or R_LIBS), so it exits 0 and the run passes; or a failing validate is not pipeline_invalid"
+validate = '''test -n "$RRT_DATA$RRT_OUTPUT$RRT_CACHE$RRT_KEYS$RRT_MODE$R_LIBS"'''
 run = '''cp fixture/*.parquet "$RRT_OUTPUT"/'''
 expect = "pipeline_invalid"
 

@@ -63,6 +63,27 @@ pub struct SyncFailed {
     pub log: Option<String>,
 }
 
+/// A package install's hold on the queue: its id, until when it lasts, and the
+/// account that took it (named when another install is refused).
+#[derive(Clone, Debug)]
+struct Hold {
+    id: u64,
+    until: Instant,
+    holder: String,
+    /// A sync runs under it: a release only marks it cancelled, and the hold goes
+    /// once the sync has stopped and cleaned up.
+    syncing: bool,
+    cancelled: bool,
+}
+
+/// Why a hold was not given: `held` names the install that holds the queue and
+/// how long its hold lasts unrenewed.
+#[derive(Debug)]
+pub enum HoldRefused {
+    Held { holder: String, seconds_left: u64 },
+    Error(&'static str),
+}
+
 impl From<&'static str> for SyncFailed {
     fn from(code: &'static str) -> Self {
         SyncFailed { code, log: None }
@@ -78,7 +99,7 @@ pub struct Engine {
     children: Mutex<Vec<Child>>,
     /// Until when the queue is held for a package install: nothing starts while
     /// the package tunnel is open.
-    hold: Mutex<Option<(u64, Instant)>>,
+    hold: Mutex<Option<Hold>>,
     /// When caches and environments were last cleaned ([`CLEAN_EVERY`]).
     cleaned: Mutex<Option<Instant>>,
     /// Held for the life of the process: one runner per state folder.
@@ -915,31 +936,58 @@ impl Engine {
     }
 
     fn held(&self) -> bool {
-        locked(&self.hold).is_some_and(|(_, until)| Instant::now() < until)
+        locked(&self.hold)
+            .as_ref()
+            .is_some_and(|h| Instant::now() < h.until)
     }
 
-    /// Takes the queue's hold for a package install, or renews the one `id` names
-    /// ([`HOLD`] from now), and says whether nothing runs: the install may begin
-    /// once it does. The hold is exclusive: another install's is refused while it
-    /// lasts.
+    /// Whether the sync under the hold `id` names is to stop: the hold was
+    /// released, or is gone.
+    fn sync_cancelled(&self, id: u64) -> bool {
+        !locked(&self.hold)
+            .as_ref()
+            .is_some_and(|h| h.id == id && !h.cancelled)
+    }
+
+    /// Takes the queue's hold for a package install, for `holder`, or renews the
+    /// one `id` names ([`HOLD`] from now), and says whether nothing runs: the
+    /// install may begin once it does. The hold is exclusive: another install's is
+    /// refused while it lasts.
     ///
     /// # Errors
-    /// `held`: another install holds the queue.
-    pub fn hold(&self, id: Option<u64>) -> Result<(u64, bool), &'static str> {
+    /// `held`, naming the install that holds the queue and how long its hold lasts.
+    pub fn hold(&self, id: Option<u64>, holder: &str) -> Result<(u64, bool), HoldRefused> {
         let mut hold = locked(&self.hold);
         let now = Instant::now();
-        let id = match (*hold, id) {
-            (Some((current, until)), Some(id)) if current == id && now < until => id,
-            (Some((_, until)), _) if now < until => return Err("held"),
+        let id = match (hold.as_ref(), id) {
+            (Some(h), Some(id)) if h.id == id && now < h.until => id,
+            (Some(h), _) if now < h.until => {
+                return Err(HoldRefused::Held {
+                    holder: h.holder.clone(),
+                    seconds_left: h.until.duration_since(now).as_secs(),
+                });
+            }
             _ => {
                 let mut bytes = [0u8; 8];
                 fs::File::open("/dev/urandom")
                     .and_then(|mut f| io::Read::read_exact(&mut f, &mut bytes))
-                    .map_err(|_| "runner_error")?;
+                    .map_err(|_| HoldRefused::Error("runner_error"))?;
                 u64::from_le_bytes(bytes)
             }
         };
-        *hold = Some((id, now + HOLD));
+        match hold.as_mut() {
+            // A renewal never shortens a sync's longer hold.
+            Some(h) if h.id == id => h.until = h.until.max(now + HOLD),
+            _ => {
+                *hold = Some(Hold {
+                    id,
+                    until: now + HOLD,
+                    holder: holder.to_owned(),
+                    syncing: false,
+                    cancelled: false,
+                });
+            }
+        }
         drop(hold);
         let idle = !locked(&self.runs)
             .values()
@@ -947,10 +995,60 @@ impl Engine {
         Ok((id, idle))
     }
 
-    /// Releases the hold `id` names; another install's is left alone.
+    /// Releases the hold `id` names; another install's is left alone. While a sync
+    /// runs under it, the sync is stopped and the hold goes once the sync has
+    /// stopped and cleaned up, so nothing starts beside a dying sync.
     pub fn release_hold(&self, id: u64) {
         let mut hold = locked(&self.hold);
-        if hold.is_some_and(|(current, _)| current == id) {
+        let syncing = match hold.as_mut() {
+            Some(h) if h.id == id => {
+                h.cancelled = true;
+                h.syncing
+            }
+            _ => return,
+        };
+        if !syncing {
+            *hold = None;
+        }
+    }
+
+    /// Starts a sync under the hold `id` names, in one step: it still lasts, no
+    /// other sync runs under it, and nothing runs. It then lasts the sync out.
+    fn begin_sync(&self, id: u64) -> Result<(), &'static str> {
+        // The tick's order: runs, then the hold.
+        let runs = locked(&self.runs);
+        let mut hold = locked(&self.hold);
+        let now = Instant::now();
+        let Some(h) = hold
+            .as_mut()
+            .filter(|h| h.id == id && now < h.until && !h.cancelled)
+        else {
+            return Err("not_held");
+        };
+        if h.syncing {
+            return Err("held");
+        }
+        if runs.values().any(|r| r.status == Status::Running) {
+            return Err("not_idle");
+        }
+        h.syncing = true;
+        h.until = now + SYNC_TIMEOUT + HOLD;
+        Ok(())
+    }
+
+    /// Ends the sync under the hold `id` names: a released hold goes now, else it
+    /// lasts [`AFTER_SYNC`] for the laptop to close its tunnel and release it.
+    fn end_sync(&self, id: u64) {
+        let mut hold = locked(&self.hold);
+        let cancelled = match hold.as_mut() {
+            Some(h) if h.id == id => {
+                h.syncing = false;
+                h.until = Instant::now() + AFTER_SYNC;
+                h.cancelled
+            }
+            _ => return,
+        };
+        if cancelled {
             *hold = None;
         }
     }
@@ -1003,7 +1101,8 @@ impl Engine {
     /// runs in a fresh snapshot, with `proxy` as its only way out and each git
     /// dependency read from the runner's own repository, only under the install's
     /// own hold with nothing running. The hold stays until the laptop releases it
-    /// (or [`AFTER_SYNC`] passes), so nothing starts while its tunnel is open. The
+    /// (or [`AFTER_SYNC`] passes), so nothing starts while its tunnel is open; a
+    /// release while the sync runs (the laptop stopped) stops it, `sync_cancelled`. The
     /// environment is made read-only, its library checked, and it takes its place by
     /// a rename, its record written last.
     ///
@@ -1019,15 +1118,7 @@ impl Engine {
         proxy: &str,
     ) -> Result<String, SyncFailed> {
         // Only under the install's own hold, taken before, with nothing running.
-        let own =
-            locked(&self.hold).is_some_and(|(id, until)| id == hold && Instant::now() < until);
-        if !own {
-            return Err("not_held".into());
-        }
-        if !matches!(self.hold(Some(hold)), Ok((_, true))) {
-            return Err("not_idle".into());
-        }
-        *locked(&self.hold) = Some((hold, Instant::now() + SYNC_TIMEOUT + HOLD));
+        self.begin_sync(hold)?;
         // One config for the key and the build: a reload cannot slip between.
         let config = self.config();
         let result = self
@@ -1035,13 +1126,46 @@ impl Engine {
             .map_err(SyncFailed::from)
             .and_then(|info| {
                 if info.key == key {
-                    self.build_env(&config, project, &info, proxy)
+                    self.build_env(&config, project, &info, proxy, hold)
                 } else {
                     Err("stale_preview".into())
                 }
             });
-        *locked(&self.hold) = Some((hold, Instant::now() + AFTER_SYNC));
+        self.end_sync(hold);
         result
+    }
+
+    /// The sync's environment: the config's `PATH`, `home`, `proxy` as its only
+    /// way out, and each git dependency read from the runner's own repository.
+    fn sync_env(
+        &self,
+        config: &Config,
+        home: &Path,
+        proxy: &str,
+    ) -> io::Result<Vec<(String, String)>> {
+        let mut vars = vec![
+            ("PATH".to_owned(), config.path.clone()),
+            ("HOME".to_owned(), utf8(home)?),
+        ];
+        for name in ["HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy"] {
+            vars.push((name.to_owned(), proxy.to_owned()));
+        }
+        // Per command, never global: each dependency's URL reads the runner's own
+        // repository.
+        vars.push((
+            "GIT_CONFIG_COUNT".to_owned(),
+            config.git_dependencies.len().to_string(),
+        ));
+        for (i, (name, dep)) in config.git_dependencies.iter().enumerate() {
+            let local = utf8(&self.store.repo(name))?;
+            vars.push((
+                format!("GIT_CONFIG_KEY_{i}"),
+                format!("url.{local}.insteadOf"),
+            ));
+            vars.push((format!("GIT_CONFIG_VALUE_{i}"), dep.url.clone()));
+        }
+        vars.extend(backend::locale());
+        Ok(vars)
     }
 
     fn build_env(
@@ -1050,6 +1174,7 @@ impl Engine {
         project: &str,
         info: &EnvInfo,
         proxy: &str,
+        hold: u64,
     ) -> Result<String, SyncFailed> {
         if info.ready {
             return Ok(info.key.clone());
@@ -1060,7 +1185,8 @@ impl Engine {
             .and_then(|p| p.environment.as_ref())
             .ok_or("no_environment")?;
         let envs = self.store.root.join("envs");
-        let tmp = envs.join(format!(".{}.tmp-{}", info.key, std::process::id()));
+        // The hold in the name too: a quick retry never shares a dying sync's folder.
+        let tmp = envs.join(format!(".{}.tmp-{}-{hold}", info.key, std::process::id()));
         let log = self.store.env_log(&info.key);
         let mut log_file = None;
         let built = (|| -> io::Result<Result<(), &'static str>> {
@@ -1080,39 +1206,19 @@ impl Engine {
             if !fsx::library_path_free(&tmp.join("project"), &info.library)? {
                 return Ok(Err("library_committed"));
             }
-            let mut vars = vec![
-                ("PATH".to_owned(), config.path.clone()),
-                ("HOME".to_owned(), utf8(&tmp.join("home"))?),
-            ];
-            for name in ["HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy"] {
-                vars.push((name.to_owned(), proxy.to_owned()));
-            }
-            // Per command, never global: each dependency's URL reads the runner's
-            // own repository.
-            vars.push((
-                "GIT_CONFIG_COUNT".to_owned(),
-                config.git_dependencies.len().to_string(),
-            ));
-            for (i, (name, dep)) in config.git_dependencies.iter().enumerate() {
-                let local = utf8(&self.store.repo(name))?;
-                vars.push((
-                    format!("GIT_CONFIG_KEY_{i}"),
-                    format!("url.{local}.insteadOf"),
-                ));
-                vars.push((format!("GIT_CONFIG_VALUE_{i}"), dep.url.clone()));
-            }
-            vars.extend(std::env::vars().filter(|(k, _)| k == "LANG" || k.starts_with("LC_")));
             let step = Step {
                 argv: env.sync.clone(),
                 cwd: tmp.join("project"),
                 base_env: BaseEnv::Empty,
-                env: vars,
+                env: self.sync_env(config, &tmp.join("home"), proxy)?,
                 timeout: SYNC_TIMEOUT,
                 stdout: Some(log.clone()),
                 stderr: Some(log.clone()),
             };
-            if backend::supervise(&step, &|| false, &mut |_| {})? != (End::Exited { code: 0 }) {
-                return Ok(Err("sync_failed"));
+            match backend::supervise(&step, &|| self.sync_cancelled(hold), &mut |_| {})? {
+                End::Exited { code: 0 } => {}
+                End::Cancelled => return Ok(Err("sync_cancelled")),
+                _ => return Ok(Err("sync_failed")),
             }
             // A sync that left no library at the configured path built nothing a job
             // can use; a symlink on that path (a committed `lib -> /elsewhere`) would
@@ -1145,6 +1251,10 @@ impl Engine {
             // The record says the environment is built: everything is on disk
             // before it is in place.
             fsx::sync_tree(&tmp)?;
+            // A release after the sync ended still stops the environment going in place.
+            if self.sync_cancelled(hold) {
+                return Ok(Err("sync_cancelled"));
+            }
             fs::rename(&tmp, self.store.env_dir(&info.key))?;
             fsx::sync_dir(&self.store.root.join("envs"));
             Ok(Ok(()))
@@ -1646,7 +1756,7 @@ fn base_env(config: &Config, dir: &Path, run: &Run) -> io::Result<Vec<(String, S
         ("RRT_CPUS".to_owned(), run.cpus.to_string()),
     ];
     env.extend(run.library.clone());
-    env.extend(std::env::vars().filter(|(k, _)| k == "LANG" || k.starts_with("LC_")));
+    env.extend(backend::locale());
     Ok(env)
 }
 

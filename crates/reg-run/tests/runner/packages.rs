@@ -12,11 +12,11 @@ use crate::support::{Job, git, project, scratch};
 /// The project's environment: a stand-in sync that reaches its git dependency
 /// by the dependency's URL (which only the per-command `insteadOf` maps to the
 /// runner's repository; the proxy it is given leads nowhere) and writes the
-/// library.
+/// library. The `dep 1.1` lockfile's sync is slow, for a release to stop.
 const ENVIRONMENT: &str = r#"
 [projects.p.environment]
 toolchain = "test 1"
-sync = ["sh", "-c", "git ls-remote https://packages.invalid/dep main | grep -q refs/heads/main && mkdir lib && touch lib/ready"]
+sync = ["sh", "-c", "if grep -q 'dep 1.1' lock.txt; then sleep 60; fi; git ls-remote https://packages.invalid/dep main | grep -q refs/heads/main && mkdir lib && touch lib/ready"]
 library_var = "TEST_LIB"
 hosts = ["packages.invalid"]
 
@@ -27,8 +27,9 @@ url = "https://packages.invalid/dep"
 /// Fails if a run starts without its environment, if a sync runs without the
 /// install's own hold or on a preview the human did not see, if a git dependency is not read from the runner's repository, if
 /// `validate` and the job do not find the built library at the project's own path
-/// (and the job by its variable), or if a changed lockfile reuses the
-/// old environment.
+/// (and the job by its variable), if a changed lockfile reuses the old
+/// environment, or if releasing the hold during a sync does not stop it
+/// (`sync_cancelled`) and free the queue for the next install.
 #[test]
 fn a_run_needs_its_environment_built() {
     let server = Server::start_full(30, ENVIRONMENT);
@@ -91,6 +92,33 @@ fn a_run_needs_its_environment_built() {
     assert_eq!(info["ready"], false);
     assert_eq!(info["previous"], "dep 1.0\n");
     assert_eq!(info["lockfile"], "dep 1.1\n");
+    // The laptop stops mid-sync: its release stops the sync, and the hold goes
+    // with it.
+    let (_, held) = server.api("POST", "/hold", "");
+    let envs = server.root.join("state/envs");
+    let body = serde_json::json!({
+        "hold": held["hold"], "commit": info["commit"], "key": info["key"], "proxy": "http://127.0.0.1:9",
+    })
+    .to_string();
+    let cancelled = std::thread::scope(|s| {
+        let syncing = s.spawn(|| server.api("POST", "/projects/p/environment", &body));
+        let deadline = Instant::now() + Duration::from_secs(10);
+        while !fs::read_dir(&envs)
+            .unwrap()
+            .any(|e| e.unwrap().file_name().to_string_lossy().contains(".tmp-"))
+        {
+            assert!(Instant::now() < deadline, "the sync never started");
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        let release = format!("/hold/{}", held["hold"]);
+        assert_eq!(server.api("DELETE", &release, "").0, 204);
+        syncing.join().unwrap()
+    });
+    assert_eq!(
+        (cancelled.0, cancelled.1["error"].as_str()),
+        (409, Some("sync_cancelled"))
+    );
+    assert_eq!(server.api("POST", "/hold", "").0, 200);
 }
 
 /// Retention's cleanup at its hardest edge: a deleted branch's cache and an

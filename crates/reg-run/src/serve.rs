@@ -3,8 +3,10 @@
 //!
 //! The human socket takes the token on every request, in an `Authorization: Bearer`
 //! header (git and the CLI) or a `SameSite=Strict` cookie (the browser, set by
-//! `/login?token=`). Host is checked on every request, and Origin on every browser
-//! request. Identity is the socket's peer.
+//! `/login?token=`); on `/git/*` only, also as the password of `Authorization: Basic`
+//! (git's credential helper, `reg-run credential`). A browser may cache a Basic
+//! credential, so it never authorizes a page or a human action. Host is checked on
+//! every request, and Origin on every browser request. Identity is the socket's peer.
 
 use std::collections::HashMap;
 use std::fmt::Write as _;
@@ -27,7 +29,7 @@ use tokio::net::UnixListener;
 
 use crate::api::{MAX_WAIT, Note, Releases, RunStatus, Submission, Submitted};
 use crate::config::Config;
-use crate::engine::{Engine, Refused, SyncFailed};
+use crate::engine::{Engine, HoldRefused, Refused, SyncFailed};
 use crate::repo::ROLE_VAR;
 use crate::status::{STATUS_VERSION, Status};
 use crate::store::{Role, Submitter};
@@ -38,6 +40,8 @@ const MAX_SOCKET_PATH: usize = 103;
 /// stream them if a project's repository nears this size.
 const MAX_GIT_BYTES: usize = 256 << 20;
 const COOKIE: &str = "reg_run_token";
+/// The user name `reg-run credential` gives git; its password is the token.
+pub const GIT_USER: &str = "reg-run";
 /// How often a held status request looks again.
 const POLL: Duration = Duration::from_millis(200);
 /// How long a hold request waits for the running runs to end.
@@ -259,8 +263,13 @@ fn host_ok(headers: &HeaderMap) -> Option<String> {
 }
 
 fn equal(a: &str, b: &str) -> bool {
-    // Equal-length digests compared whole: no early exit on the token's bytes.
-    reg_core::sha256_hex(a) == reg_core::sha256_hex(b)
+    // Equal-length digests compared byte by byte to the end: no early exit.
+    let (a, b) = (reg_core::sha256_hex(a), reg_core::sha256_hex(b));
+    a.len() == b.len()
+        && a.bytes()
+            .zip(b.bytes())
+            .fold(0u8, |diff, (x, y)| diff | (x ^ y))
+            == 0
 }
 
 async fn human_guard(State(app): State<App>, req: Request, next: Next) -> Response {
@@ -286,13 +295,35 @@ async fn human_guard(State(app): State<App>, req: Request, next: Next) -> Respon
     if origin.is_some_and(|o| o != format!("http://{host}")) {
         return refuse(StatusCode::FORBIDDEN, "bad_origin");
     }
+    // Only git: a browser-cached Basic credential never reaches a page or an action.
+    let git = req.uri().path().starts_with("/git/");
+    let basic = headers
+        .get(header::AUTHORIZATION)
+        .and_then(|v| v.to_str().ok())
+        .and_then(|v| v.strip_prefix("Basic "))
+        .filter(|_| git);
     match (bearer, cookie) {
         (Some(t), _) if equal(t, &app.token) => {}
+        _ if basic.is_some_and(|b| {
+            equal(
+                b,
+                &crate::upstream::base64(format!("{GIT_USER}:{}", app.token).as_bytes()),
+            )
+        }) => {}
         // A browser's write carries its Origin.
         (None, Some(t)) if equal(&t, &app.token) => {
             if origin.is_none() && !matches!(*req.method(), Method::GET | Method::HEAD) {
                 return refuse(StatusCode::FORBIDDEN, "bad_origin");
             }
+        }
+        // git asks its credential helper only when told the scheme.
+        _ if git => {
+            let mut response = refuse(StatusCode::UNAUTHORIZED, "unauthorized");
+            response.headers_mut().insert(
+                header::WWW_AUTHENTICATE,
+                header::HeaderValue::from_static("Basic realm=\"reg-run\""),
+            );
+            return response;
         }
         _ => return unauthorized(req.headers()),
     }
@@ -1217,8 +1248,14 @@ struct HoldRequest {
 
 /// Takes or renews a package install's hold on the queue and says whether
 /// nothing runs; held up to [`HOLD_WAIT`] for the running runs to end. Another
-/// install's hold is refused (`held`).
-async fn hold(State(app): State<App>, body: Bytes) -> Response {
+/// install's hold is refused (`held`), naming its account and the seconds it lasts
+/// unrenewed.
+async fn hold(
+    State(app): State<App>,
+    ConnectInfo(peer): ConnectInfo<Peer>,
+    body: Bytes,
+) -> Response {
+    let holder = account(&peer);
     let request = if body.is_empty() {
         HoldRequest::default()
     } else {
@@ -1230,8 +1267,17 @@ async fn hold(State(app): State<App>, body: Bytes) -> Response {
     let deadline = tokio::time::Instant::now() + HOLD_WAIT;
     let mut id = request.hold;
     loop {
-        match app.engine.hold(id) {
-            Err(code) => return refuse(StatusCode::CONFLICT, code),
+        match app.engine.hold(id, &holder) {
+            Err(HoldRefused::Error(code)) => return refuse(StatusCode::CONFLICT, code),
+            Err(HoldRefused::Held {
+                holder,
+                seconds_left,
+            }) => {
+                let body = serde_json::json!({
+                    "error": "held", "holder": holder, "seconds_left": seconds_left,
+                });
+                return (StatusCode::CONFLICT, axum::Json(body)).into_response();
+            }
             Ok((held, idle)) => {
                 if idle || tokio::time::Instant::now() >= deadline {
                     return axum::Json(serde_json::json!({ "hold": held, "idle": idle }))

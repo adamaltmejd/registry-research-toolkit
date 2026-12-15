@@ -61,6 +61,30 @@ when the runner's answer is not valid (nothing shown or installed: tell the rese
 last line; a pin that differs is `gate_config_mismatch`) and 2 when it cannot start
 (no `.regmeta/mock-data/`).
 
+`reg-run local` runs `validate` and the job in the server's environment: only `PATH`
+and the locale of yours, and a scratch `HOME`, so your R user library, `R_LIBS` and
+`~/.Rprofile` are out of reach. Two warnings on stderr need acting on before a push:
+
+- **A package in R's own or site libraries that the lockfile lacks** (`R's own and site
+  libraries on this machine hold packages rv.lock does not list: ...`). The mock run finds it, but the
+  server builds only the lockfile's packages. Add each one the pipeline uses to the
+  lockfile (`rv add <name>`).
+- **A file near the gate's caps** (`<file> is near the gate's caps for real data: ...`),
+  printed once a file passes a tenth of the policy's byte or row cap. Mock data can
+  hold a tenth of the real combinations, so the real file may be refused `too_large`.
+  Split the file, or ask the researcher about raising the cap in the project's policy.
+
+## A human's commands on the laptop
+
+For the researcher, never the agent. `reg-run connect <server>` keeps reg-run's own ssh
+connection to the server (one key touch a session) with the forwards on it; it names
+the token's file and never prints the token (`--open` opens the UI logged in).
+`reg-run packages <server> <project> <ref>` and `reg-run submit` open that connection
+themselves when `connect` is not running. Once per project folder,
+`reg-run remote <server> <project>` adds the human's git remote, named after the server,
+whose credential comes from reg-run. A push to it needs `connect` running: without it
+git says `Failed to connect to 127.0.0.1 port 7650`.
+
 ## What the server needs
 
 A human on the server provides these; tell the researcher what is missing.

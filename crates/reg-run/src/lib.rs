@@ -19,6 +19,7 @@ pub mod project;
 pub mod repo;
 pub mod serve;
 pub mod signal;
+pub mod ssh;
 pub mod status;
 pub mod store;
 pub mod upstream;
