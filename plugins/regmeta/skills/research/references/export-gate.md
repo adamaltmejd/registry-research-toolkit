@@ -168,7 +168,7 @@ gives it `units` and `cell_key` columns the same way; setup refuses one without
 unchanged into the project as `src/cell_key.R`, pinned beside the gate's files. Its
 record keys are a secret key file on the server that holds the data: on MONA
 `.regmeta/keys/cell_keys.csv` in the project folder, on a runner server the runner's
-own, at `$RRT_KEYS`. It is never uploaded, exported or
+own, at `$REG_KEYS`. It is never uploaded, exported or
 committed, and the agent never opens it. On MONA the project folder is usually in
 `PXXXX_Gem`, which the MONA project's members share: they already read the data. The
 helper also writes the file with mode 0600, which a folder's inherited access rights (a
@@ -185,7 +185,7 @@ that keeps a re-pinned project's keys (cell key 0.5.0 wrote none), so its publis
 counts keep their noise. One epoch covers every unit. Table steps only read it
 (`read_keys()`), so parallel workers never write it at once. A new epoch replaces
 every key, so a table published under two epochs loses its protection: make one only on
-the researcher's explicit request, with `RRT_NEW_EPOCH=1` for one run (a runner sets
+the researcher's explicit request, with `REG_NEW_EPOCH=1` for one run (a runner sets
 it when a human arms a new epoch) or `ck_keys_create(..., new_epoch = TRUE)`. Each run
 writes the epoch it used to `epoch` beside the key file. Deleting the project folder on
 MONA deletes the keys and has the same effect. A key file that goes missing on its own
@@ -210,7 +210,7 @@ release.
 ## The pipeline's last step
 
 The pipeline's last target, `staged`, writes its complete output into a fresh staging
-folder, `$RRT_OUTPUT`, on every run (`tar_cue(mode = "always")`: a skipped one would
+folder, `$REG_OUTPUT`, on every run (`tar_cue(mode = "always")`: a skipped one would
 leave the folder empty). Then the gate runs, with nothing after it writing to the export
 folder. On a runner server the runner runs it, outside the job. On MONA the call is in
 `run.R`, so no batch upload can drop it:
@@ -425,6 +425,17 @@ files to replace unchanged, what changes in the project's own code, and what the
 review after it shows. Copy replaced files from the `project-setup` skill's `pinned/`
 and `template/`, never by hand.
 
+### Plugin 0.20: the job variables are `REG_*`
+
+- **Replace unchanged:** `run.R` and `src/disclosure.R`, `src/inputs.R`, `src/make.R`,
+  `src/staging.R` (upload `run.R` again on MONA, carrying the project's `DATA_DIR` and
+  `PACKAGES` into it first). The gate, schema, policy and `cell_key.R` are unchanged, so
+  the `PINS` hashes are the same.
+- **The project's code:** the job variables changed prefix, `RRT` to `REG` (`REG_DATA`, `REG_OUTPUT`,
+  `REG_CACHE`, `REG_KEYS`, `REG_MODE`, `REG_NEW_EPOCH`, `REG_CPUS`). Rename them in the
+  project's own code too; the old names are no longer set and nothing falls
+  back to them.
+
 ### Plugin 0.19: template and cell key fixes (cell key 0.7.0)
 
 - **Replace unchanged:** `cell_key.R` (0.7.0) and `src/disclosure.R`, and on MONA
@@ -434,7 +445,7 @@ and `template/`, never by hand.
   functions out of it into a file of their own (and into `SRC_FILES`).
 - **The key file:** cell key 0.7.0 reads and writes it as UTF-8. A key file whose ids are
   all ASCII is kept as it is. A project whose ids contain non-ASCII characters starts a
-  new key epoch when it re-pins (`RRT_NEW_EPOCH=1`, armed by a human: every count then has
+  new key epoch when it re-pins (`REG_NEW_EPOCH=1`, armed by a human: every count then has
   new noise), because older versions wrote the file in the machine's encoding and
   reading it as UTF-8 could give a published unit another unit's key. Some older
   encodings form valid UTF-8 (Windows-1252 `Å` + no-break space is `C5 A0`), which the
@@ -514,11 +525,11 @@ and `template/`, never by hand.
   `src/aggregates-min10.policy.json` (same bytes; on MONA its `PINS` entry and `POLICY`
   follow in the new `run.R`). `export_gate.R`, the schema, the policy and `cell_key.R`
   (0.5.0) are unchanged; they now come from the plugin, not a catalog release's tag.
-- **The project's code:** the variables are `RRT_*` (`RRT_DATA`, `RRT_KEYS`,
-  `RRT_MODE`, `RRT_NEW_EPOCH`; `REGMETA_MOCK` is gone): rename any the project's own
+- **The project's code:** the variables are `REG_*` (`REG_DATA`, `REG_KEYS`,
+  `REG_MODE`, `REG_NEW_EPOCH`; `REGMETA_MOCK` is gone): rename any the project's own
   code reads. A run is mock unless it is told it is real; delete the
   `Sys.setenv(REGMETA_MOCK = "1")` line from `.Rprofile`. In `src/inputs.R`,
-  `check_inputs()` takes the template's (mock unless `RRT_MODE` is `real`; a manifest
+  `check_inputs()` takes the template's (mock unless `REG_MODE` is `real`; a manifest
   per mock folder). In `src/pipeline.R`: add `staging.R` to `SRC_FILES`; replace the
   `cell_keys` target's `key_state()` with `prepare_keys()` on the ids of every input
   whose persons a table counts, each an `<input>_ids` target

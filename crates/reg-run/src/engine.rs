@@ -1593,14 +1593,14 @@ impl Engine {
                 .ok_or_else(|| io::Error::other("the run has no data folder"))?;
             let mut env = base_env(config, &dir, run)?;
             env.extend([
-                ("RRT_DATA".to_owned(), data),
-                ("RRT_OUTPUT".to_owned(), utf8(&dir.join("staging"))?),
-                ("RRT_CACHE".to_owned(), utf8(&self.cache(run)?)?),
-                ("RRT_KEYS".to_owned(), utf8(&self.store.keys(&run.project))?),
+                ("REG_DATA".to_owned(), data),
+                ("REG_OUTPUT".to_owned(), utf8(&dir.join("staging"))?),
+                ("REG_CACHE".to_owned(), utf8(&self.cache(run)?)?),
+                ("REG_KEYS".to_owned(), utf8(&self.store.keys(&run.project))?),
             ]);
             // An armed new epoch goes to this run alone: disarmed once it has started.
             if new_epoch {
-                env.push(("RRT_NEW_EPOCH".to_owned(), "1".to_owned()));
+                env.push(("REG_NEW_EPOCH".to_owned(), "1".to_owned()));
             }
             let log = Some(dir.join("job/log"));
             Ok(Step {
@@ -1745,15 +1745,15 @@ fn gate_files(
 
 /// The scrubbed environment of a run's `validate` and job (DESIGN.md, "The
 /// process backend has no isolation"): the config's `PATH`, the runner's locale,
-/// `HOME` and `TMPDIR` in the run's scratch folders, `RRT_CPUS` (the job's `cpus`), `RRT_MODE=real` (unset is
+/// `HOME` and `TMPDIR` in the run's scratch folders, `REG_CPUS` (the job's `cpus`), `REG_MODE=real` (unset is
 /// mock, so only the runner makes a run real), and the run's library variable.
 fn base_env(config: &Config, dir: &Path, run: &Run) -> io::Result<Vec<(String, String)>> {
     let mut env = vec![
         ("PATH".to_owned(), config.path.clone()),
         ("HOME".to_owned(), utf8(&dir.join("home"))?),
         ("TMPDIR".to_owned(), utf8(&dir.join("tmp"))?),
-        ("RRT_MODE".to_owned(), "real".to_owned()),
-        ("RRT_CPUS".to_owned(), run.cpus.to_string()),
+        ("REG_MODE".to_owned(), "real".to_owned()),
+        ("REG_CPUS".to_owned(), run.cpus.to_string()),
     ];
     env.extend(run.library.clone());
     env.extend(backend::locale());

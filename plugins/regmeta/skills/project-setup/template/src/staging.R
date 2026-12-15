@@ -1,7 +1,7 @@
 # The staging writer, the pipeline's last step: every file the schema declares,
 # exactly its staged columns (all but the counts, which the export gate writes from
 # their truths and cell keys), each cast to its declared type, into the staging folder
-# RRT_OUTPUT names (the runner's, or run.R's .regmeta/staging). A file with no table is
+# REG_OUTPUT names (the runner's, or run.R's .regmeta/staging). A file with no table is
 # written with zero rows; a staged column the table lacks is null; a column the schema
 # does not stage is dropped. The folder is emptied first: the runner gives a fresh one
 # each run, so this target always runs (tar_cue(mode = "always")); a skipped one would
@@ -14,9 +14,9 @@ CASTS <- list(
   date = as.Date
 )
 
-write_staging <- function(tables, schema, dir = Sys.getenv("RRT_OUTPUT")) {
+write_staging <- function(tables, schema, dir = Sys.getenv("REG_OUTPUT")) {
   if (!nzchar(dir)) {
-    stop("RRT_OUTPUT is not set: run the pipeline through run.R or reg-run")
+    stop("REG_OUTPUT is not set: run the pipeline through run.R or reg-run")
   }
   dir.create(dir, recursive = TRUE, showWarnings = FALSE)
   unlink(

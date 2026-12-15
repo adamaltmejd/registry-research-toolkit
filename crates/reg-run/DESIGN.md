@@ -88,16 +88,22 @@ One narrow interface: start, state, exit status, cancel.
   `--memory` limits. For a future multi-user Mac server. Only this backend reports
   `out_of_memory`. Not built now; the interface is shaped so it fits.
 
+**Variable names.** A tool's own settings are `REG_<TOOL>_*` (`REG_RUN_URL`, `REG_META_DB`).
+A job variable never starts with a tool name: the job's are `REG_DATA`, `REG_OUTPUT`,
+`REG_CACHE`, `REG_KEYS`, `REG_MODE`, `REG_NEW_EPOCH` and `REG_CPUS`, and the runner
+refuses a `library_var` that is one of them. `REG_RUN_STEP` is the runner's own mark, not
+a job variable.
+
 **The process backend has no isolation.** A job runs as the runner's account, so it
 could write the runner's config, approvals, key store and sockets, or leave a process
 outside its group. Start approval (below) is the real guard on this backend. The cheap
 guards against accidents:
 
-- a scrubbed environment: only the `RRT_*` variables below, a fixed `PATH` from the
+- a scrubbed environment: only the job variables below (`REG_DATA`, `REG_OUTPUT`, `REG_CACHE`, `REG_KEYS`, `REG_MODE`, `REG_NEW_EPOCH`, `REG_CPUS`), a fixed `PATH` from the
   server config, the locale, the environment's library variable, and `REG_RUN_STEP`,
   the runner's mark for a lost step's cleanup (a reserved name);
 - `HOME` and `TMPDIR` in a scratch folder for the run; the working directory is the
-  read-only snapshot, where the job finds its code (its store is `$RRT_CACHE`);
+  read-only snapshot, where the job finds its code (its store is `$REG_CACHE`);
 - the snapshot made read-only with `chmod`;
 - no socket path and no ssh agent in the job's environment.
 
@@ -211,14 +217,14 @@ lockfile = "rv.lock"
 library = "rv/library"
 
 [jobs.pipeline]
-run = "Rscript -e 'targets::tar_make(store = Sys.getenv(\"RRT_CACHE\"))'"
+run = "Rscript -e 'targets::tar_make(store = Sys.getenv(\"REG_CACHE\"))'"
 validate = "Rscript -e 'cat(targets::tar_manifest()$name, sep = \"\\n\")'"
 cpus = 8
 memory = "64G"
 timeout = "12h"
 
 [jobs.check-dates]
-run = "Rscript -e 'targets::tar_make(check_dates, store = Sys.getenv(\"RRT_CACHE\"))'"
+run = "Rscript -e 'targets::tar_make(check_dates, store = Sys.getenv(\"REG_CACHE\"))'"
 cache = "pipeline"
 cpus = 2
 memory = "16G"
@@ -235,20 +241,20 @@ checks it against the server's files ("The gate").
 
 **The job's contract.** The runner knows nothing about `targets` or R:
 
-- `$RRT_DATA`: input data, read-only: the project's one data folder, the server
+- `$REG_DATA`: input data, read-only: the project's one data folder, the server
   config's `data` (`<data-root>/<project>`) itself, which the project organises as it
   likes (`raw/` and `processed/`, say). `reg-run local` gives `.regmeta/mock-data` the
   same way, so a project reads the same paths in both (maintainer, 2026-12-11). The
   path is fixed when the run starts, so a reload does not move it under a started run.
   Read-only on the process backend is the server setup's job: the runner does not own
   the data.
-- `$RRT_CPUS`: the job's `cpus` from `runner.toml`, for `validate` and the job (`reg-run local`
+- `$REG_CPUS`: the job's `cpus` from `runner.toml`, for `validate` and the job (`reg-run local`
   too). A job sizes its workers from it, never from `parallel::detectCores()`, which is
   NA in a macOS sandbox (maintainer, 2026-12-11).
-- `$RRT_MODE`: `real` on the server, for `validate` and the job; unset is mock, and
+- `$REG_MODE`: `real` on the server, for `validate` and the job; unset is mock, and
   `reg-run local` sets nothing (maintainer, 2026-12-11). Only the runner makes a run
   real.
-- `$RRT_OUTPUT`: an empty staging folder, new for each run, for the files the
+- `$REG_OUTPUT`: an empty staging folder, new for each run, for the files the
   declared schema describes, less the counts the gate writes. For each published
   count the job writes its true count and its cell key (check-only columns), never
   the published count: the gate adds the noise, suppresses what falls below the floor
@@ -261,14 +267,14 @@ checks it against the server's files ("The gate").
   (`clusters`), which the gate suppresses below the floor or where it would give N. It
   may also write a `review_flag` column, one closed code per row, for the reviewer
   ("Review").
-- `$RRT_CACHE`: a persistent, opaque cache for each (project, cache name, branch).
+- `$REG_CACHE`: a persistent, opaque cache for each (project, cache name, branch).
   A job's `cache` (a slug) names it; without one the cache name is the job's own. Jobs
   naming the same cache share it (maintainer, 2026-12-10). Reusable file targets go
   here, never in staging.
-- `$RRT_KEYS`: the project's cell-key store ("Cell keys").
+- `$REG_KEYS`: the project's cell-key store ("Cell keys").
 - **Exit status:** non-zero is `code_error`.
 - **`validate`** (optional, maintainer 2026-12-10) runs before the job, in the snapshot,
-  with `RRT_MODE=real`, `RRT_DATA` unset and no output, cache or keys. Non-zero is
+  with `REG_MODE=real`, `REG_DATA` unset and no output, cache or keys. Non-zero is
   `pipeline_invalid`. On success its stdout is the job's step list, one name per line,
   which the runner stores. A job without `validate` goes straight to its job: no dry
   run, no step list, never `pipeline_invalid`, and a hint can never name a step for it.
@@ -316,18 +322,18 @@ the published count. The job never perturbs a count, and the runner never reads 
   one project overlap; it is a template change and waits for a project that needs it
   (`simplify:` per-project serialization, until branches of one project queue behind
   each other).
-- **The store keeps the template's layout.** `$RRT_KEYS` is the key file's path,
+- **The store keeps the template's layout.** `$REG_KEYS` is the key file's path,
   as `run.R` sets it today (`<project store>/keys/cell_keys.csv`), so the helper's
   "keys were made" marker one folder up (`<project store>/cell_keys.made`) still lives
   in the runner's store and a lost key file still stops the run. The epoch stays inside
   the key file, where the helper writes it.
 - **Epochs.** `reg-run keys new-epoch <project>` (on the server, a human, no real run
   of the project in flight) arms the project's next real run to start a new epoch: the
-  runner starts that run with `RRT_NEW_EPOCH=1`, which makes the helper call its
+  runner starts that run with `REG_NEW_EPOCH=1`, which makes the helper call its
   new-epoch path (`ck_keys_create(..., new_epoch = TRUE)`), and disarms it once the run starts. Who
   may do so and when follows the gate's rules for key epochs: a table released under
   two epochs loses its protection. The run records the epoch the helper used, which the
-  helper reports in a file `epoch` beside `$RRT_KEYS` (`<project store>/keys/epoch`)
+  helper reports in a file `epoch` beside `$REG_KEYS` (`<project store>/keys/epoch`)
   that the runner reads and never releases. The template change adopts both names.
 - Mock runs use separate mock keys (`reg-run local`).
 - Later: cell keys stored with the input data, one key store per data source, shared
@@ -822,7 +828,7 @@ rename; the lock and the temporary file live in that folder, which a project's
   (`simplify:`, a copy each run costs too much); a copy that already holds something
   at that path (a committed library) is refused, as on the server;
 - `validate` with no data if the job has one, then the job with
-  `RRT_DATA=.regmeta/mock-data`, no `RRT_MODE` (unset is mock), temporary staging and
+  `REG_DATA=.regmeta/mock-data`, no `REG_MODE` (unset is mock), temporary staging and
   cache folders, and the mock keys in `.regmeta/keys/`;
 - then the gate: `reg-export-gate` from `PATH`, with the project's pinned copies of the
   schema and policy at `src/<name>.schema.json` and `src/<name>.policy.json` (the names
@@ -836,7 +842,7 @@ rename; the lock and the temporary file live in that folder, which a project's
   system's temporary folder, its path on stderr;
 - `validate` and the job get the environment the server gives (`engine::base_env`):
   nothing of the caller's but `PATH` (the server's is its config's) and the locale,
-  `HOME` and `TMPDIR` in the run's scratch folder, and `RRT_CPUS` (trial, 2026-12-15:
+  `HOME` and `TMPDIR` in the run's scratch folder, and `REG_CPUS` (trial, 2026-12-15:
   a package found through the caller's environment passed here and failed on the
   server). The caller's R user library, `R_LIBS*`, `~/.Renviron` and `~/.Rprofile`
   are then out of reach, as on the server. R's own and site libraries cannot be
@@ -1009,8 +1015,8 @@ Accepted by the Operator with the build plan (2026-12-09), each stated where it 
   laptop.
 - The `env_missing` check lands with `reg-run packages`, once the trial names the
   lockfile; until then a run needs no environment.
-- The new-epoch variable is `RRT_NEW_EPOCH=1` and the epoch file is `epoch` beside
-  `$RRT_KEYS`.
+- The new-epoch variable is `REG_NEW_EPOCH=1` and the epoch file is `epoch` beside
+  `$REG_KEYS`.
 - Upstream producers and `published` are deferred until a project needs one.
 - The job's working directory is the read-only snapshot, not a scratch folder.
 
@@ -1088,7 +1094,7 @@ version = "0.9.0"
 [projects.<name>]
 schema = "<data-root>/gate/aggregates.schema.json"
 policy = "<data-root>/gate/aggregates-min10.policy.json"
-data = "<data-root>/<name>"         # the one data folder, $RRT_DATA
+data = "<data-root>/<name>"         # the one data folder, $REG_DATA
 start_approval = true               # the default
 reviewers = ["<account>"]
 
@@ -1171,8 +1177,8 @@ Settled with `keys new-epoch` and `connect`:
   run of the project becomes queued or starts its job. That
   file sits beside the key store, not in it. The command is refused while a run of
   the project is queued or running. The next run to start its job takes the request
-  (`RRT_NEW_EPOCH=1`) and removes it once the job has started. Every run records the first line of `epoch`
-  beside `$RRT_KEYS` after its job as `key_epoch`.
+  (`REG_NEW_EPOCH=1`) and removes it once the job has started. Every run records the first line of `epoch`
+  beside `$REG_KEYS` after its job as `key_epoch`.
 - `reg-run token` prints the token, then `human:` and `agent:` with each socket's
   path, which `connect` reads over ssh.
 - `reg-run connect <server>` forwards the human socket to `127.0.0.1:7650` and the
@@ -1208,7 +1214,7 @@ Settled with `keys new-epoch` and `connect`:
   whose snapshot has no library folder builds nothing. A run fixes its library when
   it starts, links it at the project's library path in its snapshot before
   `validate`, and gives `validate` and the job `library_var` set to it. The server
-  config refuses a `library_var` that is `RRT_*`, `PATH`, `HOME`, `TMPDIR` or
+  config refuses a `library_var` that is a job variable, `PATH`, `HOME`, `TMPDIR` or
   `REG_RUN_STEP`, which it would replace; `runner.toml` refuses a `lockfile` or
   `library` that is not plain names joined by `/`. A project never commits its
   library: before the sync, and before a run links the built one, anything the
@@ -1297,11 +1303,11 @@ Open until answered on a real server; the design does not assume an answer.
     for `aggregates` cites its floor of 10, not 5. `aggregates` is the only pair it
     offers: the gate deletes `trial` and `mock-stats` (the gate's note, "One method").
   - The template: staging becomes the pipeline's last target, writing to
-    `$RRT_OUTPUT`; the store is `$RRT_CACHE`; a few lines exit non-zero if any
+    `$REG_OUTPUT`; the store is `$REG_CACHE`; a few lines exit non-zero if any
     target failed; the hint file is written from the store's metadata. A run is mock
-    unless `RRT_MODE=real`, which only the runner sets (on MONA, where a batch sets
+    unless `REG_MODE=real`, which only the runner sets (on MONA, where a batch sets
     no variable, `run.R` is real when its data folder exists), never from `.Rprofile`
-    (project-setup stops writing that line); the inputs are read from `$RRT_DATA`,
+    (project-setup stops writing that line); the inputs are read from `$REG_DATA`,
     one folder, in both modes (maintainer, 2026-12-11). `run.R` stays MONA's entry
     point. The cell-key helper takes its epoch from the runner. `ck_perturb()` becomes
     the key-sum helper (each cell's true count and cell key); the p-table lookup

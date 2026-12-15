@@ -173,8 +173,8 @@ fn a_refusal_carries_the_gates_findings_and_no_undeclared_name() {
     pushed(
         &server,
         &Job {
-            run: r#"cp fixture/*.parquet "$RRT_OUTPUT"/
-cp fixture/counts.parquet "$RRT_OUTPUT"/199001011234.parquet"#,
+            run: r#"cp fixture/*.parquet "$REG_OUTPUT"/
+cp fixture/counts.parquet "$REG_OUTPUT"/199001011234.parquet"#,
             ..Job::default()
         },
     );

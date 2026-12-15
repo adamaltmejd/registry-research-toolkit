@@ -344,7 +344,7 @@ fn wait(id: u64) -> ExitCode {
 
 /// `reg-run keys new-epoch <project>` (DESIGN.md, "Cell keys"): on the server, by a
 /// human, with no real run of the project in flight. The runner starts the next
-/// real run with `RRT_NEW_EPOCH=1` and disarms it as that run starts.
+/// real run with `REG_NEW_EPOCH=1` and disarms it as that run starts.
 fn new_epoch(config_path: &Path, project: &str) -> Result<(), String> {
     let config = Config::load(config_path)?;
     if !config.projects.contains_key(project) {

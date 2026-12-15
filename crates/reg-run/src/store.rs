@@ -134,14 +134,14 @@ pub struct Run {
     pub findings: Option<crate::gate::Relayed>,
     /// Whether retention has removed the run's working folders.
     pub swept: bool,
-    /// The cell-key epoch the job reported using (`epoch` beside `$RRT_KEYS`).
+    /// The cell-key epoch the job reported using (`epoch` beside `$REG_KEYS`).
     pub key_epoch: Option<String>,
     /// The library variable and path the job gets, fixed when the run starts.
     pub library: Option<(String, String)>,
     /// The built environment the run uses (its key), fixed when the run starts:
     /// retention keeps it while the run keeps its folders.
     pub env: Option<String>,
-    /// The job's data folder (`$RRT_DATA`), fixed when the run starts: a reload
+    /// The job's data folder (`$REG_DATA`), fixed when the run starts: a reload
     /// while `validate` runs cannot move it.
     pub data: Option<String>,
     /// The cache the job uses (`runner.toml`'s `cache`, else the job's name), fixed
@@ -241,7 +241,7 @@ impl Store {
             .join(name)
     }
 
-    /// The project's cell-key file, `$RRT_KEYS`, in the template's layout
+    /// The project's cell-key file, `$REG_KEYS`, in the template's layout
     /// (DESIGN.md, "Cell keys").
     #[must_use]
     pub fn keys(&self, project: &str) -> PathBuf {

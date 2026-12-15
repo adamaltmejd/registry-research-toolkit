@@ -1,6 +1,6 @@
 //! Cell-key epochs (DESIGN.md, "Cell keys"): `reg-run keys new-epoch` arms the
-//! project's next real run, which alone gets `RRT_NEW_EPOCH=1`, and the run
-//! records the epoch the job reports beside `$RRT_KEYS`.
+//! project's next real run, which alone gets `REG_NEW_EPOCH=1`, and the run
+//! records the epoch the job reports beside `$REG_KEYS`.
 
 use std::process::{Command, Output};
 
@@ -26,9 +26,9 @@ fn a_new_epoch_goes_to_the_next_run_only() {
     pushed(
         &server,
         &Job {
-            run: r#"epoch="$(dirname "$RRT_KEYS")/epoch"
-if [ "$RRT_NEW_EPOCH" = 1 ]; then echo new > "$epoch"; else echo same > "$epoch"; fi
-sleep 1; cp fixture/*.parquet "$RRT_OUTPUT"/"#,
+            run: r#"epoch="$(dirname "$REG_KEYS")/epoch"
+if [ "$REG_NEW_EPOCH" = 1 ]; then echo new > "$epoch"; else echo same > "$epoch"; fi
+sleep 1; cp fixture/*.parquet "$REG_OUTPUT"/"#,
             ..Job::default()
         },
     );

@@ -57,7 +57,7 @@ pub struct Project {
     /// them exactly.
     pub schema: PathBuf,
     pub policy: PathBuf,
-    /// The job's input data, one folder (`<data-root>/<project>`): `$RRT_DATA`
+    /// The job's input data, one folder (`<data-root>/<project>`): `$REG_DATA`
     /// is this folder itself, organised as the project likes (`raw/`, `processed/`).
     /// Read-only to the job is the server setup's work: the runner does not own it.
     pub data: PathBuf,
@@ -139,7 +139,7 @@ impl Config {
                 ));
             }
             // The library variable is set after the job's own: it must not replace
-            // one (`RRT_MODE=real`, say) or the scratch folders and `PATH`.
+            // one (`REG_MODE=real`, say) or the scratch folders and `PATH`.
             if let Some(env) = &project.environment {
                 let var = &env.library_var;
                 if var.contains(['=', '\0']) {
@@ -147,7 +147,7 @@ impl Config {
                         "projects.{name}.environment.library_var: {var:?} is not a variable name"
                     ));
                 }
-                if var.starts_with("RRT_")
+                if crate::backend::JOB_VARS.contains(&var.as_str())
                     || ["PATH", "HOME", "TMPDIR", crate::backend::MARKER].contains(&var.as_str())
                 {
                     return Err(format!(

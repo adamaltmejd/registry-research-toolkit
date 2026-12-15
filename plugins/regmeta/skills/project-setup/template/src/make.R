@@ -6,7 +6,7 @@
 #   Rscript src/make.R [script]   script: the targets script; by default _targets.yaml's
 #                                 for TAR_PROJECT, else src/pipeline.R
 #
-# The run is mock unless the runner sets RRT_MODE=real. A mock run also fails on a step
+# The run is mock unless the runner sets REG_MODE=real. A mock run also fails on a step
 # that warned, and shows the warnings; a real run lists those steps by name in its log,
 # which only a human reads. ALLOWED_WARNINGS lists the warnings a mock run lets a step raise. With TAR_PROJECT set (a _targets.yaml project), the store
 # is that project's folder in the cache, so jobs that share a cache keep one store each.
@@ -32,14 +32,14 @@ script <- if (length(args)) {
 } else {
   file.path("src", "pipeline.R")
 }
-store <- Sys.getenv("RRT_CACHE")
+store <- Sys.getenv("REG_CACHE")
 if (!nzchar(store)) {
-  stop("RRT_CACHE is not set: start the job with reg-run")
+  stop("REG_CACHE is not set: start the job with reg-run")
 }
 if (nzchar(project)) {
   store <- file.path(store, project)
 }
-mode <- if (identical(Sys.getenv("RRT_MODE"), "real")) "real" else "mock"
+mode <- if (identical(Sys.getenv("REG_MODE"), "real")) "real" else "mock"
 cat("==== MODE:", toupper(mode), "====\n")
 
 # The error goes to the job's log, which only a human on the server reads.
