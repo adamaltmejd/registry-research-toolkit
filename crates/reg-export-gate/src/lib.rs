@@ -175,6 +175,20 @@ fn run(
     })
 }
 
+/// The schema and policy loaded exactly as [`export_gate`] loads them, and
+/// nothing more: whether this gate can check under them. A refusal is `setup`,
+/// its findings those a check would give; a panic is `internal_error`.
+///
+/// # Errors
+///
+/// The refusal.
+pub fn check_config(schema: &Path, policy: &Path) -> Result<(), Refusal> {
+    caught(|| {
+        let schema = schema::load_schema(Some(schema))?;
+        schema::load_policy(Some(policy), &schema).map(|_| ())
+    })
+}
+
 /// A panic is `internal_error`, with no message kept.
 fn caught<T>(f: impl FnOnce() -> Result<T, Refusal>) -> Result<T, Refusal> {
     std::panic::catch_unwind(std::panic::AssertUnwindSafe(f))

@@ -3,8 +3,10 @@
 //! folder in; the output folder, the report and the refusal code out. The
 //! corpus is the oracle shared with the R gate; everything a case asserts is in
 //! its JSON (`reg_export_gate/DESIGN.md`, "Case corpus"), and this runner
-//! asserts what the R runner does. Each case runs through the binary too.
+//! asserts what the R runner does. Each case runs through the binary too, and
+//! its schema and policy through `check-config`.
 
+mod config;
 mod export;
 mod materialize;
 mod sizes;
@@ -37,7 +39,7 @@ fn sha256(bytes: &[u8]) -> String {
 }
 
 /// A finding as the corpus and the report write it: an absent key is null.
-fn json_finding(f: &Value) -> Finding {
+pub(crate) fn json_finding(f: &Value) -> Finding {
     let text = |key: &str| f.get(key).and_then(Value::as_str).map(str::to_owned);
     Finding {
         file: text("file"),
@@ -752,6 +754,7 @@ fn expect_case(name: &str, case_dir: &Path, case: &Value) -> Vec<String> {
     }
     sizes::expect_sizes(&mut f, case, &run, &report);
     expect_binary(&mut f, name, case_dir, case, &run);
+    config::expect_config(&mut f, case_dir, case);
     f.0
 }
 

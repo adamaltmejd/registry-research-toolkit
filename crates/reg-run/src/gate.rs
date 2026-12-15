@@ -1,7 +1,8 @@
 //! The gate step (DESIGN.md, "The gate"): `reg-export-gate check` as a child
-//! process, never linked, and its exit status mapped to a run status. Nothing is
-//! read from its stdout; on a refusal its report's findings are kept, checked
-//! against the pinned schema, for the run page and the agent's status.
+//! process, never linked, and its exit status mapped to a run status; and
+//! `check-config` before the job. Nothing is read from the gate's stdout; on a
+//! refusal its report's findings are kept, checked against the pinned schema,
+//! for the run page and the agent's status.
 
 use std::fmt::Write as _;
 use std::io::{self, Read as _};
@@ -49,6 +50,25 @@ pub fn argv(c: &Check<'_>) -> io::Result<Vec<String>> {
         utf8(c.policy)?,
         "--source".into(),
         c.source.to_owned(),
+    ])
+}
+
+/// `check-config`'s time limit: it loads two small files.
+pub const CONFIG_TIMEOUT: Duration = Duration::from_secs(10);
+
+/// `check-config`'s command line: whether the gate loads `schema` and `policy`,
+/// before a job runs under them.
+///
+/// # Errors
+/// When a path is not UTF-8.
+pub fn config_argv(gate: &Path, schema: &Path, policy: &Path) -> io::Result<Vec<String>> {
+    Ok(vec![
+        utf8(gate)?,
+        "check-config".into(),
+        "--schema".into(),
+        utf8(schema)?,
+        "--policy".into(),
+        utf8(policy)?,
     ])
 }
 

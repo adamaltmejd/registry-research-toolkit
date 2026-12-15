@@ -377,15 +377,16 @@ macOS and would still need a wrapper.
    a run is recorded and checked in order: the ref resolves (`ref_not_found`); the
    commit's `runner.toml` parses and names the job (`job_not_found`; an unreadable
    `runner.toml` names no job, so it is this code too); `[gate]` matches the
-   server's files (`gate_config_mismatch`); an environment exists for the commit
-   (`env_missing`).
+   server's files and the pinned gate loads them (`gate_config_mismatch`, "The gate");
+   an environment exists for the commit (`env_missing`).
 2. **Start approval.** An agent-submitted run on an unisolated backend waits for a
    human, `awaiting_start_approval`, approved for its commit and job. A per-project
    server setting, on by default for unisolated backends. A human's run skips it.
    Rejected: `start_rejected`. `validate` runs after this step, because it is the
    agent's code running on the server.
 3. **Queue.** `queued` until the scheduler starts it. The gate pins are checked again
-   (the server config may have been reloaded).
+   (the server config may have been reloaded), and the gate loads the run's copies of
+   the files before `validate`.
 4. **Snapshot and validate.** `git archive`, read-only; `validate` if the job has one
    (`pipeline_invalid`).
 5. **Job.** `running`. Ends `code_error`, `timeout`, `out_of_memory` (container only) or
@@ -460,6 +461,17 @@ cell key, and a small cell never refuses a run.
   `gate_config_mismatch`. The server config also pins the gate binary by SHA-256, checked
   before each gate run. The gate version and the two file hashes are recorded with the
   run.
+- **The pinned gate must load them.** A pin match does not show that this gate can check
+  under the files (a policy field newer than the gate, say), so the runner runs
+  `reg-export-gate check-config --schema <file> --policy <file>` at submission, after
+  the pin check and outside the run list's lock, and again at the start, on the run's
+  `pins/` copies, before `validate`. As before every gate call, the binary's SHA-256 is
+  checked against `[gate]` first; it runs with the scrubbed environment (`PATH` only)
+  and stops after 10 s. Only exit 10 (`setup`) is `gate_config_mismatch`; a binary not
+  the pinned one, a timeout or any other end is `runner_error`, the runner's own
+  failure. The start's check runs on the scheduler's pass, which holds the run list:
+  `simplify:` at most 10 s per started run, move it off the lock if requests are seen
+  waiting.
 - **No baseline at check time.** The review page compares against the baseline current
   when it is shown (Review), so the gate-time review in `.diagnostics/` is a record and
   the source of the review flags ("Sealing"), never the page's comparison.
@@ -830,6 +842,11 @@ rename; the lock and the temporary file live in that folder, which a project's
 - `validate` with no data if the job has one, then the job with
   `REG_DATA=.regmeta/mock-data`, no `REG_MODE` (unset is mock), temporary staging and
   cache folders, and the mock keys in `.regmeta/keys/`;
+- before anything runs, `reg-export-gate check-config` on the pinned schema and policy
+  (below), so a stale gate stops in seconds, not after the job: a refusal (exit 10)
+  shows the gate's findings and is `gate_config_mismatch`; a gate older than the
+  command (its usage error, exit 2) or any other end cannot start (exit 2). Both name
+  the gate and its version and say where to update it;
 - then the gate: `reg-export-gate` from `PATH`, with the project's pinned copies of the
   schema and policy at `src/<name>.schema.json` and `src/<name>.policy.json` (the names
   `[gate]` gives), each checked against `[gate]` as the server checks its own files,
