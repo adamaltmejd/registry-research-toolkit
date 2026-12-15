@@ -289,15 +289,9 @@ fn compare(db: &Connection, previous: &Path) -> Result<()> {
             |r| r.get(0),
         )
         .map_err(|e| fail(e.to_string()))?;
-    let parts: Vec<Option<u64>> = catalog_version
-        .split('.')
-        .map(|part| part.parse().ok())
-        .collect();
-    let [Some(major), Some(_), Some(_)] = parts[..] else {
-        return Err(fail(format!(
-            "catalog_version {catalog_version:?} is not X.Y.Z"
-        ))
-        .into());
+    let parts: Vec<_> = catalog_version.split('.').map(str::parse::<u64>).collect();
+    let [Ok(major), Ok(_), Ok(_)] = parts[..] else {
+        return Err(fail(format!("catalog_version {catalog_version:?} is not X.Y.Z")).into());
     };
     let pre_v1 = major == 0;
     if prev != current {
