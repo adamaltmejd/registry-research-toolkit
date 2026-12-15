@@ -680,13 +680,22 @@ which through ssh is the ssh account. Logins come with a multi-user server.
   server only `reg-run token` prints it. The runner's startup prints the two socket
   paths and names that command: under systemd its output goes to the journal, which
   keeps it, and on a shared server the `adm` group reads the journal (maintainer,
-  2026-12-12). On the laptop `connect` prints the login link, token included, only
-  when its output is a terminal; otherwise it names the token file instead.
+  2026-12-12). On the laptop `connect` never prints the token: it names the token
+  file, and `connect --open` opens the UI logged in, through a 0600 page in that folder
+  that forwards the browser to the login link, so the token is in no command line
+  and no output (a printed link was pasted into chats, trial 2026-12-14).
 - In the browser the token becomes a `SameSite=Strict` cookie. Host is checked on every
   request, and Origin on every browser request (git and the CLI send none; they carry
-  the token in an `Authorization` header instead, git through `http.extraHeader`).
+  the token in an `Authorization` header instead).
 - The CLI reaches the socket through the same local TCP forward as the browser and the
-  human git remote, with the token in its `Authorization` header.
+  human git remote, with the token as `Authorization: Bearer`.
+- The human git remote carries it as the password of `Authorization: Basic` (user
+  `reg-run`), from git's credential helper `reg-run credential <server>`, which
+  `reg-run remote` sets as the remote URL's only helper (an empty helper first clears
+  any other, so no keychain stores the token). The socket takes `Basic` on `/git/*`
+  only, and answers a refused git request with `WWW-Authenticate: Basic` so git asks
+  the helper; a page or a human action never accepts it, since a browser may cache a
+  `Basic` credential (maintainer, 2026-12-15). The comparison is the token check's.
 - On the laptop, `reg-run connect` fetches the token over ssh (`reg-run token`) and
   keeps it in a laptop file, mode 0600, outside any folder the agent box mounts; the
   laptop commands and the human git remote read it from there. The box never holds it:
@@ -721,24 +730,56 @@ settings, the retention window and the package repository's hosts.
 | `reg-run token`                      | server (ssh)  | print the human socket's token and UI address                                            |
 | `reg-run log [-f] <run>`             | server (ssh)  | a run's raw logs, for a human; `-f` follows them while the run is in flight           |
 | `reg-run keys new-epoch <project>`   | server (ssh)  | start the next key epoch                                                                 |
-| `reg-run connect <server>`           | laptop        | own the ssh forwards; notify when a run needs a human                                    |
-| `reg-run packages <project> <ref>`   | laptop        | the package install ("Package installs")                                                 |
+| `reg-run connect <server>`           | laptop        | own the ssh connection and its forwards; notify when a run needs a human                 |
+| `reg-run packages <server> <project> <ref>` | laptop | the package install ("Package installs")                                                |
+| `reg-run remote <server> <project>`  | laptop        | the human git remote, with its credential helper                                         |
 | `reg-run submit <project> <ref> <job>` | box, laptop | `POST /runs`; print the run id, and its page's address on stderr                         |
 | `reg-run wait <run>`                 | box           | wait for a run; install an approved package                                              |
 | `reg-run local <job>`                | box, laptop   | a mock run with the server's contract                                                    |
 
 `submit` is a thin client added here so the skill text has a command, not a `curl` line.
 The page address it prints is the human socket's: on the laptop, which holds the token,
-built from `$REG_RUN_URL`'s host and port alone, else `connect`'s default port, since
-the box has no route to the page. A `$REG_RUN_URL` with a user, password, query or
-fragment is refused.
-`supervise` and the git hook are internal subcommands.
+`connect`'s address (a one-off connection's port closes when `submit` exits); with
+`$REG_RUN_URL` and a token, built from its host and port alone; else `connect`'s default
+port, since the box has no route to the page. A `$REG_RUN_URL` with a user, password,
+query or fragment is refused.
+`supervise`, `credential` (git's) and the git hook are internal subcommands.
 
 **`reg-run connect <server>`** reads the ssh host from the laptop's own config, never
 from a file the box's shells load. It forwards the human socket to one local TCP port for
 the browser, the CLI and the human git remote, and the agent socket to the address
 the agent route forwards into the box. It restores them after sleep, and raises a macOS
 notification when a run needs a human (the box is Linux and cannot).
+
+**One ssh connection, reg-run's own** (trial, 2026-12-14: the layer was "too unstable
+and cryptic"). Each laptop command used to open its own ssh connection (a key touch
+each, with nothing printed while it waited), and under a user's `ControlMaster auto`
+`connect`'s `ssh -N -L` handed its forwards to the user's master and exited, which
+`connect` took for a closed forward, in a loop. Now (`ssh.rs`):
+
+- reg-run opens one master connection of its own: `ControlMaster=yes`,
+  `ControlPersist=no`, its own `ControlPath` and `ClearAllForwardings=yes`, on the
+  command line, so the user's sharing settings and the forwards in their ssh config
+  never apply. It runs in its own process group, so a Ctrl-C reaches reg-run, which
+  removes its forwards and closes the connection. It prints "connecting to <server>…"
+  first. Every command goes over it as a client (`-S`, `ControlMaster=no`, `-F
+  /dev/null` and `ProxyCommand=false`, so a missing master fails instead of opening a
+  second connection): `reg-run token`, the forwards (`-O forward -L`, `-O forward -R`,
+  removed with `-O cancel`; a cancel that fails is printed). One key touch a session.
+- `connect`'s master is `~/.config/reg-run/<server>.ssh`; a second `connect` to the
+  same server is refused while the first runs (a lock on `<server>.lock`). The folder
+  must be the user's own and closed to others (mode 0700). `packages` and the laptop's
+  `submit` use `connect`'s connection and forward when they answer, else open their
+  own (`<server>.<pid>.ssh`) with the human forward on a free local port for as long
+  as they run, so neither needs `connect` running. A `git push` does: git asks its credential helper
+  only after a refusal, so nothing of reg-run runs before git connects, and with no
+  forward git says `Failed to connect to 127.0.0.1 port 7650` (COS, 2026-12-15: no push
+  wrapper).
+- A command's failure over ssh says what ssh or the command printed, never only that
+  it failed: the token fetch's stderr is shown.
+- `connect` refuses to start where a server config is found or a `reg-run serve` of the
+  user's runs: "connect is the laptop's command" (run on the server it tried to ssh to
+  itself).
 
 **`reg-run wait <run>`** polls with short requests and reconnects after a dropped forward
 or laptop sleep. Exit codes:
@@ -792,9 +833,21 @@ rename; the lock and the temporary file live in that folder, which a project's
   `awaiting_review`, 10 for any other status, 2 when it cannot start; the job's and the
   gate's output show on the terminal (it is mock), and the gate folder is kept in the
   system's temporary folder, its path on stderr;
-- the job keeps the caller's `HOME` (the toolchain's user config and caches) and
-  environment, less every `RRT_*` variable and the ssh agent's socket; Ctrl-C
-  stops its process group and the run is `cancelled`.
+- `validate` and the job get the environment the server gives (`engine::base_env`):
+  nothing of the caller's but `PATH` (the server's is its config's) and the locale,
+  `HOME` and `TMPDIR` in the run's scratch folder, and `RRT_CPUS` (trial, 2026-12-15:
+  a package found through the caller's environment passed here and failed on the
+  server). The caller's R user library, `R_LIBS*`, `~/.Renviron` and `~/.Rprofile`
+  are then out of reach, as on the server. R's own and site libraries cannot be
+  hidden by the environment (CRAN's R on macOS installs a package in its own for an
+  admin account; Debian's R names a site library in its startup files), so a project
+  with a lockfile is warned, before the job, of each package in them that is neither
+  base, recommended nor in the lockfile; the server builds only the lockfile's. Ctrl-C stops the job's process group and the run is `cancelled`;
+- after the gate it reads the gate's report (`caps`, and each file's `staged_bytes`,
+  `rows` and `written_bytes`) and warns of each file past a tenth of the byte or row
+  cap in effect, with its share of the cap: mock data can hold a tenth of the real
+  combinations, so a mock file at a tenth of a cap can be refused `too_large` on the
+  server (trial, 2026-12-15). A report with no caps or no files gives none.
 
 Since value rules suppress and only structural rules refuse, a mock run that passes
 predicts a real run that passes; which cells are suppressed differs between the two, by
@@ -1059,9 +1112,13 @@ Settled with the agent socket and start approval:
   an `export-ignore` change lets in since that base is shown whole, since the diff
   would show only the attribute change. When git cannot give the diff or the list,
   there is no page and so no start.
-- `reg-run submit` reads the runner's address from `$REG_RUN_URL`, and on the laptop
-  the human token from `$REG_RUN_TOKEN_FILE`; `connect` will set both. The token is
-  sent only to a loopback `http` address.
+- `reg-run submit` reads the runner's address from `$REG_RUN_URL` (the box; with
+  `$REG_RUN_TOKEN_FILE` beside it, a token file). On the laptop, with `$REG_RUN_URL`
+  unset, it reads the address and token `connect` keeps (`~/.config/reg-run/<server>.url`
+  and `.token`) for the one server `connect` has run for, or `--server <host>` when
+  there are several, and opens reg-run's connection when `connect` is not running
+  (trial, 2026-12-14: setting both variables in every terminal, and the bare git error
+  without them). The token is sent only to a loopback `http` address.
 - Every human decision (start, reject, cancel) is answered only once recorded.
 
 Settled with review, approval and release:
@@ -1118,11 +1175,17 @@ Settled with `keys new-epoch` and `connect`:
 - `reg-run token` prints the token, then `human:` and `agent:` with each socket's
   path, which `connect` reads over ssh.
 - `reg-run connect <server>` forwards the human socket to `127.0.0.1:7650` and the
-  agent socket to `127.0.0.1:7651` (`--port` and `--agent` change them). It keeps the
-  token in `~/.config/reg-run/<server>.token` (0600, folder 0700) and prints the
-  `REG_RUN_URL`/`REG_RUN_TOKEN_FILE` pair for the CLI. It refuses addresses already
-  taken, prints the login URL only once its forward answers, and reopens the forwards
-  five seconds after they close. Every 30 seconds it reads the human socket's
+  agent socket to `127.0.0.1:7651` (`--port <number>` and `--agent <address>` change
+  them), both on its own ssh connection. It keeps the token in
+  `~/.config/reg-run/<server>.token` (0600, folder 0700) and the address in
+  `<server>.url` beside it, which the laptop commands and `reg-run remote` read. It
+  refuses addresses already taken, says it is connected (the UI's address and the
+  token file's path) only once its forward answers, and opens the connection again
+  after it closes: 5 seconds after the first failure in a row, doubling up to 5
+  minutes. It stops, saying why and how to start it again, on a refused login (ssh's
+  `Permission denied`, `agent refused operation`, a host key refused) at any point,
+  and after 10 failures in a row (about half an hour of waiting), so an unattended
+  laptop does not reconnect all night. Every 30 seconds it reads the human socket's
   `GET /runs` (the runs that need a human) and notifies once per run and status. A
   401 there means the server's token was replaced (its file removed, the runner
   restarted): `connect` fetches it again over ssh, at most once per 30 seconds,
@@ -1153,12 +1216,15 @@ Settled with `keys new-epoch` and `connect`:
   files; after the sync the path must be a real folder. The sync's output goes to
   `<state>/envs/<key>.log`.
 - `reg-run packages <server> <project> <ref>` (the server name is the laptop's ssh
-  host, as for `connect`, whose token file it reads). It shows the lockfile's change
+  host, as for `connect`, whose connection and token it uses, or its own connection
+  when `connect` is not running). It shows the lockfile's change
   since the project's last built environment (as `name version` lines) and asks; it then
   takes the queue's hold (`POST /hold`, which answers with the hold's id once nothing
   runs or after 55 seconds, renewed by id until idle, expiring after 30 minutes
-  unrenewed; another install's hold is refused, `held`). It starts the
-  `CONNECT`-only proxy on the laptop behind `ssh -R 127.0.0.1:7652`, and the runner
+  unrenewed; another install's hold is refused `held` with the account that holds it
+  and the seconds its hold lasts unrenewed, which `packages` prints). It starts the
+  `CONNECT`-only proxy on the laptop behind a `-R 127.0.0.1:7652` forward on the
+  connection, and the runner
   runs the sync (`POST /projects/<p>/environment`, naming the hold and the commit and
   key the human saw; a key that is no longer the commit's is `stale_preview`) with
   `HTTPS_PROXY` at that port. The laptop's proxy reaches each allowed host straight,
@@ -1168,7 +1234,13 @@ Settled with `keys new-epoch` and `connect`:
   no other way out. The allowlist is checked first, so the upstream proxy is a route,
   never a widening. A host it cannot reach, or the upstream proxy's refusal, is
   printed on the laptop with the host and the status code (the reason phrase with
-  the credential redacted; a malformed answer is not shown), and the sync gets a 502. A
+  the credential redacted; a malformed answer is not shown), and the sync gets a 502.
+  The proxy tries a host twice, 2 seconds apart (a first lookup or connect fails now and
+  then); a second failure ends the install: `packages` releases the hold, which stops
+  the sync, and says the laptop could not reach a package host (trial, 2026-12-14: on a
+  phone's connection the sync went on without an end). Ctrl-C does the same: a hold
+  released while its sync runs stops the sync (`sync_cancelled`), so the next
+  `packages` is not refused `held` by the one stopped. A
   proxy URL with a path, a bad port or an unencoded `/` in its password is refused
   before the approval, never echoed.
   A `sync_failed` answer carries the last 40 lines (at most 4 KiB) of the sync's log,

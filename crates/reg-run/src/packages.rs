@@ -1,8 +1,10 @@
 //! `reg-run packages <server> <project> <ref>` (DESIGN.md, "Package installs"), on
 //! the laptop, by a human: the lockfile's change since the project's last built
 //! environment, an approval, the queue held until nothing runs, then the server's
-//! sync with a proxy on the laptop as its only way out, behind one `ssh -R`.
-//! The queue is released at the end, also on a failure.
+//! sync with a proxy on the laptop as its only way out, behind one `-R` forward on
+//! reg-run's ssh connection (`connect`'s, or the command's own). The queue is
+//! released at the end, also on a failure or Ctrl-C, which stops the server's sync;
+//! a package host the laptop cannot reach ends the sync with that reason.
 //!
 //! The proxy takes `CONNECT` to the package repository's hosts (the server
 //! config's) on port 443 and nothing else, straight or through the laptop's own
@@ -11,39 +13,36 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::{BufRead as _, BufReader, IsTerminal as _, Write as _};
 use std::net::{Shutdown, TcpListener, TcpStream};
-use std::process::{Command, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex, mpsc};
 use std::time::Duration;
+
+use tokio::signal::unix::SignalKind;
 
 use serde_json::Value;
 
-use crate::client::Client;
-use crate::connect::{Ssh, token_file};
-use crate::fsx;
+use crate::connect::{Session, session};
 use crate::upstream::{self, Upstream};
+use crate::{fsx, signal};
 
 /// The port on the server's loopback the sync's proxy is forwarded to.
 pub const REMOTE_PORT: u16 = 7652;
 /// The longest a sync may take, and so its request.
 const SYNC: Duration = Duration::from_hours(2);
-/// How long ssh has to bind its forward.
-const SETTLE: Duration = Duration::from_secs(3);
+/// The pause before a package host is tried again, once.
+const RETRY: Duration = Duration::from_secs(2);
+/// How often a wait looks at the stop flag and the proxy.
+const SLICE: Duration = Duration::from_millis(100);
 
 /// Runs the install; `Ok(None)` when the human declined it.
 ///
 /// # Errors
 /// What failed: a refusal's code, or the transport.
-pub fn packages(
-    server: &str,
-    port: u16,
-    project: &str,
-    branch: &str,
-) -> Result<Option<String>, String> {
+pub fn packages(server: &str, project: &str, branch: &str) -> Result<Option<String>, String> {
     // Before the approval: an unusable proxy setting fails here, not mid-sync.
     let upstream = Upstream::from_env()?;
-    let token = std::fs::read_to_string(token_file(server)?)
-        .map_err(|e| format!("no token for {server}: run reg-run connect {server} first ({e})"))?;
-    let url = format!("http://127.0.0.1:{port}");
-    let client = Client::with_timeout(&url, Some(token.trim().to_owned()), SYNC)?;
+    let mut session = session(server, SYNC)?;
+    let client = session.client.clone();
     let (status, info) = client.get(&format!(
         "/projects/{project}/environment?ref={}",
         fsx::percent_encode(branch)
@@ -78,13 +77,8 @@ pub fn packages(
         if std::io::stdin().is_terminal() {
             return Ok(None);
         }
-        let flag = if port == crate::connect::HUMAN_PORT {
-            String::new()
-        } else {
-            format!(" --port {port}")
-        };
         return Err(format!(
-            "no answer was read; a human confirms the install in a terminal: run `reg-run packages {server} {project} {branch}{flag}` there"
+            "no answer was read; a human confirms the install in a terminal: run `reg-run packages {server} {project} {branch}` there"
         ));
     }
     if !matches!(answer.trim(), "y" | "Y" | "yes") {
@@ -96,17 +90,63 @@ pub fn packages(
         .flatten()
         .filter_map(|h| h.as_str().map(str::to_owned))
         .collect();
-    let mut hold = None;
-    let result = install(&client, server, project, &info, hosts, upstream, &mut hold);
-    // Released whatever happened, once the tunnel is closed.
-    if let Some(id) = hold {
-        let _ = client.delete(&format!("/hold/{id}"));
+    // From here a Ctrl-C stops the install, the server's sync and the hold with it.
+    let stop = signal::flag_on(&[SignalKind::interrupt(), SignalKind::terminate()]);
+    let mut held = Held::default();
+    let result = install(
+        &mut session,
+        server,
+        project,
+        &info,
+        hosts,
+        upstream,
+        &mut held,
+        &stop,
+    );
+    // Released whatever happened, once the tunnel is closed (nothing runs while it
+    // is open): a release while the sync runs stops it.
+    let released = match (held.hold, &held.tunnel) {
+        (None, _) => Ok(()),
+        (Some(_), Some(tunnel)) => Err(format!(
+            "the package tunnel ({tunnel}) would not close, so the server's queue stays held: stop reg-run connect {server} to close it; the hold then ends within 30 minutes"
+        )),
+        (Some(id), None) => match client.delete(&format!("/hold/{id}")) {
+            Ok(204) => Ok(()),
+            Ok(code) => Err(format!(
+                "the server did not release the hold ({code}); it ends within 30 minutes"
+            )),
+            Err(e) => Err(format!(
+                "the hold was not released ({e}); it ends within 30 minutes"
+            )),
+        },
+    };
+    match (result, released) {
+        (Ok(key), Ok(())) => Ok(Some(key)),
+        (Err(e), Ok(())) if held.hold.is_some() => Err(format!(
+            "{e}\nThe install on {server} is stopped and its hold released"
+        )),
+        (Ok(_), Err(e)) | (Err(e), Ok(())) => Err(e),
+        (Err(e), Err(r)) => Err(format!("{e}\n{r}")),
     }
-    result.map(Some)
+}
+
+/// What an install holds on the server: the queue's hold, and the `-R` tunnel while
+/// it is open.
+#[derive(Default)]
+struct Held {
+    hold: Option<u64>,
+    tunnel: Option<String>,
 }
 
 fn refusal(answer: &Value) -> String {
     let code = answer["error"].as_str().unwrap_or("runner_error");
+    if let (Some(holder), Some(left)) = (answer["holder"].as_str(), answer["seconds_left"].as_u64())
+    {
+        return format!(
+            "refused: held: {holder}'s package install holds the server's queue; its hold ends when that install finishes or is stopped, at the latest in {} min",
+            left.div_ceil(60)
+        );
+    }
     match answer["log"].as_str() {
         // A failed sync: its last lines say why.
         Some(log) => format!("refused: {code}; the sync's last lines:\n{log}"),
@@ -115,13 +155,13 @@ fn refusal(answer: &Value) -> String {
 }
 
 /// A parsed `rv.lock`: its `[[packages]]` tables by name, and the other top-level keys.
-struct Lock {
-    packages: BTreeMap<String, toml::Table>,
+pub(crate) struct Lock {
+    pub(crate) packages: BTreeMap<String, toml::Table>,
     rest: toml::Table,
 }
 
 impl Lock {
-    fn parse(lockfile: &str) -> Result<Self, String> {
+    pub(crate) fn parse(lockfile: &str) -> Result<Self, String> {
         let mut rest: toml::Table = lockfile
             .parse()
             .map_err(|e| format!("the lockfile does not parse: {e}"))?;
@@ -203,22 +243,35 @@ fn package_lines(info: &Value) -> Result<Vec<String>, String> {
     Ok(lines)
 }
 
+/// Why the install stopped early: a Ctrl-C, or a package host the laptop cannot
+/// reach (the proxy's first such failure, after its retry).
+type Failed = Arc<Mutex<Option<String>>>;
+
+#[allow(clippy::too_many_arguments)]
 fn install(
-    client: &Client,
+    session: &mut Session,
     server: &str,
     project: &str,
     info: &Value,
     hosts: Vec<String>,
     upstream: Option<Upstream>,
-    hold: &mut Option<u64>,
+    held: &mut Held,
+    stop: &Arc<AtomicBool>,
 ) -> Result<String, String> {
+    let stopped = || stop.load(Ordering::Relaxed);
+    let stopped_text = || "stopped".to_owned();
+    // Each request answers within a minute; a Ctrl-C is acted on at its answer, so
+    // the hold it takes is known and released.
     loop {
-        let body = serde_json::json!({ "hold": *hold });
-        let (status, answer) = client.post("/hold", &body)?;
+        let body = serde_json::json!({ "hold": held.hold });
+        let (status, answer) = session.client.post("/hold", &body)?;
         if status != 200 {
             return Err(refusal(&answer));
         }
-        *hold = answer["hold"].as_u64();
+        held.hold = answer["hold"].as_u64();
+        if stopped() {
+            return Err(stopped_text());
+        }
         if answer["idle"] == true {
             break;
         }
@@ -226,35 +279,50 @@ fn install(
     }
     let listener = TcpListener::bind("127.0.0.1:0").map_err(|e| e.to_string())?;
     let local = listener.local_addr().map_err(|e| e.to_string())?.port();
-    std::thread::spawn(move || proxy(&listener, &hosts, upstream.as_ref()));
-    let mut tunnel = Ssh(Command::new("ssh")
-        .args([
-            "-o",
-            "BatchMode=yes",
-            "-o",
-            "ExitOnForwardFailure=yes",
-            "-N",
-            "-R",
-        ])
-        .arg(format!("127.0.0.1:{REMOTE_PORT}:127.0.0.1:{local}"))
-        .arg(server)
-        .stdin(Stdio::null())
-        .spawn()
-        .map_err(|e| format!("ssh: {e}"))?);
-    std::thread::sleep(SETTLE);
-    if !matches!(tunnel.0.try_wait(), Ok(None)) {
-        return Err(format!("the tunnel to {server} did not open"));
-    }
+    let failed: Failed = Arc::default();
+    let proxy_failed = failed.clone();
+    std::thread::spawn(move || proxy(&listener, &hosts, upstream.as_ref(), &proxy_failed));
+    let tunnel = format!("127.0.0.1:{REMOTE_PORT}:127.0.0.1:{local}");
+    session.connection.forward("-R", &tunnel)?;
+    held.tunnel = Some(tunnel.clone());
     // The commit and key the human reviewed: the server refuses a stale preview.
     let body = serde_json::json!({
-        "hold": *hold,
+        "hold": held.hold,
         "commit": info["commit"],
         "key": info["key"],
         "proxy": format!("http://127.0.0.1:{REMOTE_PORT}"),
     });
-    let (status, answer) = client.post(&format!("/projects/{project}/environment"), &body)?;
+    let (tx, rx) = mpsc::channel();
+    let client = session.client.clone();
+    let path = format!("/projects/{project}/environment");
+    std::thread::spawn(move || {
+        let _ = tx.send(client.post(&path, &body));
+    });
+    let answered = loop {
+        if stopped() {
+            break Err(stopped_text());
+        }
+        if let Some(reason) = failed
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .take()
+        {
+            break Err(format!(
+                "{reason}\nThe laptop could not reach a package host, so the sync on {server} is stopped. Check the laptop's network (and its proxy settings), then run packages again"
+            ));
+        }
+        match rx.recv_timeout(SLICE) {
+            Ok(answer) => break answer,
+            Err(mpsc::RecvTimeoutError::Timeout) => {}
+            Err(mpsc::RecvTimeoutError::Disconnected) => break Err("runner_error".into()),
+        }
+    };
     // The tunnel closes before the hold is released.
-    drop(tunnel);
+    match session.connection.cancel("-R", &tunnel) {
+        Ok(()) => held.tunnel = None,
+        Err(e) => eprintln!("reg-run: {e}"),
+    }
+    let (status, answer) = answered?;
     match (status, answer["key"].as_str()) {
         (200, Some(key)) => Ok(key.to_owned()),
         _ => Err(refusal(&answer)),
@@ -263,11 +331,11 @@ fn install(
 
 /// The CONNECT-only proxy: each connection names one of `hosts` on port 443, or
 /// is refused.
-fn proxy(listener: &TcpListener, hosts: &[String], upstream: Option<&Upstream>) {
+fn proxy(listener: &TcpListener, hosts: &[String], upstream: Option<&Upstream>, failed: &Failed) {
     for client in listener.incoming().flatten() {
-        let (hosts, upstream) = (hosts.to_vec(), upstream.cloned());
+        let (hosts, upstream, failed) = (hosts.to_vec(), upstream.cloned(), failed.clone());
         std::thread::spawn(move || {
-            let _ = tunnel_one(client, &hosts, upstream.as_ref());
+            let _ = tunnel_one(client, &hosts, upstream.as_ref(), &failed);
         });
     }
 }
@@ -276,6 +344,7 @@ fn tunnel_one(
     mut client: TcpStream,
     hosts: &[String],
     route: Option<&Upstream>,
+    failed: &Failed,
 ) -> std::io::Result<()> {
     let mut reader = BufReader::new(client.try_clone()?);
     let mut line = String::new();
@@ -294,11 +363,20 @@ fn tunnel_one(
         client.write_all(b"HTTP/1.1 403 Forbidden\r\n\r\n")?;
         return client.shutdown(Shutdown::Both);
     };
-    // Reported here, on the laptop: the server's sync sees only a failed download.
-    let upstream = match upstream::connect(route, host) {
+    // Tried twice (a first lookup or connect fails now and then); a second failure
+    // ends the install with its reason, said here on the laptop: the server's sync
+    // sees only a failed download.
+    let upstream = match upstream::connect(route, host).or_else(|_| {
+        std::thread::sleep(RETRY);
+        upstream::connect(route, host)
+    }) {
         Ok(stream) => stream,
         Err(e) => {
             eprintln!("reg-run: package proxy: {e}");
+            failed
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .get_or_insert(format!("package proxy: {e}"));
             client.write_all(b"HTTP/1.1 502 Bad Gateway\r\n\r\n")?;
             return client.shutdown(Shutdown::Both);
         }

@@ -11,21 +11,26 @@
 //! - `keys [--config FILE] new-epoch <project>`: arms the project's next real run to
 //!   start a new cell-key epoch; refused while a run of the project is queued or
 //!   running.
-//! - `submit <project> <ref> <job>`: submits a run at the runner `$REG_RUN_URL` names
-//!   and prints its id, and its page's address on stderr; with `$REG_RUN_TOKEN_FILE` (the laptop only) as a human.
+//! - `submit <project> <ref> <job> [--server HOST]`: submits a run and prints its id,
+//!   and its page's address on stderr: at the runner `$REG_RUN_URL` names (the box),
+//!   else on the laptop as a human, at the server `connect` has run for (or HOST),
+//!   opening reg-run's ssh connection when `connect` is not running.
 //! - `wait <run>`: waits for a run at `$REG_RUN_URL` and installs an approved package
 //!   into `results/<run>/`, recorded in `results/manifest.json`. Exit status: 0
 //!   installed, 10 a final status with no release, 11 the run needs a human, 12 no
 //!   answer for ten minutes, 13 the package failed verification, 14 the status
-//!   answer is not the contract (each printed), 2 when it cannot start or cannot record an installed run.
-//! - `connect <server> [--port PORT --agent ADDRESS]`: on the laptop, the ssh
-//!   forwards (the human socket to 127.0.0.1:PORT, 7650 by default; the agent socket
-//!   to ADDRESS, 127.0.0.1:7651), the token kept in `~/.config/reg-run/<server>.token`,
-//!   and a notification when a run needs a human.
-//! - `packages <server> <project> <ref> [--port PORT]`: on the laptop, after `connect`
-//!   (the same PORT): installs the
-//!   environment of the commit's lockfile on the server (exit 0 built, 1 declined
-//!   or failed).
+//!   answer is not the contract (each printed), 2 when it cannot start or cannot
+//!   record an installed run.
+//! - `connect <server> [--port NUMBER] [--agent ADDRESS] [--open]`: on the laptop,
+//!   reg-run's own ssh connection and its forwards (the human socket to
+//!   127.0.0.1:NUMBER, 7650 by default; the agent socket to ADDRESS, 127.0.0.1:7651),
+//!   the token and the address kept in `~/.config/reg-run/`, and a notification when
+//!   a run needs a human; `--open` opens the UI logged in.
+//! - `packages <server> <project> <ref>`: on the laptop: installs the environment of
+//!   the commit's lockfile on the server (exit 0 built, 1 declined or failed).
+//! - `remote <server> <project>`: on the laptop, in the project's folder: the human
+//!   git remote, named after the server, with `credential` as its helper.
+//! - `credential <server> <operation>`: git's credential helper (internal).
 //! - `--version`: the `reg_meta` release the binary ships in.
 //! - `supervise <step dir>` and `hook pre-receive`: internal.
 //!
@@ -50,14 +55,15 @@ const COMMANDS: &[(&str, &str)] = &[
     ("keys", "reg-run keys [--config FILE] new-epoch <project>"),
     (
         "connect",
-        "reg-run connect <server> [--port PORT --agent ADDRESS]",
+        "reg-run connect <server> [--port <number>] [--agent <address>] [--open]",
     ),
-    (
-        "packages",
-        "reg-run packages <server> <project> <ref> [--port PORT]",
-    ),
+    ("packages", "reg-run packages <server> <project> <ref>"),
+    ("remote", "reg-run remote <server> <project>"),
     ("log", "reg-run log [--config FILE] [-f] <run>"),
-    ("submit", "reg-run submit <project> <ref> <job>"),
+    (
+        "submit",
+        "reg-run submit <project> <ref> <job> [--server <host>]",
+    ),
     ("wait", "reg-run wait <run>"),
 ];
 
@@ -110,6 +116,7 @@ fn main() -> ExitCode {
         ["--config", file, rest @ ..] => (Some(PathBuf::from(file)), rest),
         rest => (None, rest),
     };
+    let has_config = config_flag.is_some();
     let config_path = config::path(config_flag);
     let done = |result: Result<(), String>| match result {
         Ok(()) => ExitCode::SUCCESS,
@@ -127,16 +134,8 @@ fn main() -> ExitCode {
         ("serve", []) => done(reg_run::serve::serve(&config_path)),
         ("token", []) => done(token(&config_path)),
         ("keys", ["new-epoch", project]) => done(new_epoch(&config_path, project)),
-        ("packages", [server, project, branch, flags @ ..]) => {
-            let port = match flags {
-                [] => reg_run::connect::HUMAN_PORT,
-                ["--port", port] => match port.parse() {
-                    Ok(port) => port,
-                    Err(_) => return usage(),
-                },
-                _ => return usage(),
-            };
-            match reg_run::packages::packages(server, port, project, branch) {
+        ("packages", [server, project, branch]) => {
+            match reg_run::packages::packages(server, project, branch) {
                 Ok(Some(key)) => {
                     println!("environment {key} is built");
                     ExitCode::SUCCESS
@@ -151,15 +150,18 @@ fn main() -> ExitCode {
                 }
             }
         }
-        ("connect", [server]) => done(reg_run::connect::connect(
-            server,
-            reg_run::connect::HUMAN_PORT,
-            reg_run::connect::AGENT_ADDRESS,
-        )),
-        ("connect", [server, "--port", port, "--agent", agent]) => match port.parse() {
-            Ok(port) => done(reg_run::connect::connect(server, port, agent)),
-            Err(_) => usage(),
+        ("connect", [server, flags @ ..]) => match connect_flags(flags) {
+            Some((port, agent, open)) => done(reg_run::connect::connect(
+                server,
+                port,
+                agent,
+                open,
+                &config_path,
+            )),
+            None => usage(),
         },
+        ("remote", [server, project]) => done(reg_run::client::remote(server, project)),
+        ("credential", [server, operation]) => done(reg_run::client::credential(server, operation)),
         ("log", [run]) => match run.parse() {
             Ok(id) => done(log(&config_path, id)),
             Err(_) => usage(),
@@ -171,8 +173,13 @@ fn main() -> ExitCode {
         ("supervise", [dir]) if args.len() == 2 => {
             done(reg_run::backend::run_supervisor(Path::new(dir)).map_err(|e| e.to_string()))
         }
-        ("submit", [project, branch, job]) if args.len() == 4 => {
-            match reg_run::client::submit(project, branch, job) {
+        ("submit", [project, branch, job, server @ ..]) if !has_config => {
+            let server = match server {
+                [] => None,
+                ["--server", host] => Some(*host),
+                _ => return usage(),
+            };
+            match reg_run::client::submit(project, branch, job, server) {
                 Ok((id, page)) => {
                     println!("{id}");
                     eprintln!("run page: {page}");
@@ -190,6 +197,31 @@ fn main() -> ExitCode {
         },
         ("hook", ["pre-receive"]) if args.len() == 2 => reg_run::repo::pre_receive(),
         _ => usage(),
+    }
+}
+
+/// `connect`'s flags, in any order: the port, the agent address, and `--open`.
+fn connect_flags<'a>(mut flags: &[&'a str]) -> Option<(u16, &'a str, bool)> {
+    let mut port = reg_run::connect::HUMAN_PORT;
+    let mut agent = reg_run::connect::AGENT_ADDRESS;
+    let mut open = false;
+    loop {
+        flags = match flags {
+            [] => return Some((port, agent, open)),
+            ["--port", value, rest @ ..] => {
+                port = value.parse().ok()?;
+                rest
+            }
+            ["--agent", value, rest @ ..] => {
+                agent = value;
+                rest
+            }
+            ["--open", rest @ ..] => {
+                open = true;
+                rest
+            }
+            _ => return None,
+        };
     }
 }
 

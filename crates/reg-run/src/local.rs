@@ -2,6 +2,7 @@
 //! contract, on the researcher's machine or in the agent box. Its output is mock, so
 //! unlike the server it shows the job's and the gate's output.
 
+use std::collections::BTreeSet;
 use std::ffi::OsStr;
 use std::fs;
 use std::io;
@@ -87,6 +88,7 @@ pub fn run(job: &str) -> Result<Status, String> {
         policy: &policy,
         source: &source,
         library: runner.environment.as_ref().map(|e| e.library.as_str()),
+        lockfile: runner.environment.as_ref().map(|e| e.lockfile.as_str()),
     };
     let status = steps(
         &files,
@@ -105,6 +107,7 @@ pub fn run(job: &str) -> Result<Status, String> {
         "tmp",
         "staging",
         "cache",
+        "home",
         "steps.txt",
         "schema.json",
         "policy.json",
@@ -129,31 +132,47 @@ struct Files<'a> {
     source: &'a str,
     /// The project's library path (`runner.toml`'s `[environment] library`).
     library: Option<&'a str>,
+    /// The project's lockfile path (`runner.toml`'s `[environment] lockfile`).
+    lockfile: Option<&'a str>,
 }
 
 /// Snapshot, `validate` if the job has one, the job, the gate: the status at the
 /// first that fails.
 fn steps(f: &Files<'_>, job: &Job, cancel: &Arc<AtomicBool>) -> io::Result<Status> {
     let source = f.scratch.join("source");
-    let (tmp, staging, cache) = (
+    let (tmp, staging, cache, home) = (
         f.scratch.join("tmp"),
         f.scratch.join("staging"),
         f.scratch.join("cache"),
+        f.scratch.join("home"),
     );
-    for dir in [&tmp, &staging, &cache] {
+    for dir in [&tmp, &staging, &cache, &home] {
         fs::create_dir(dir)?;
     }
     fs::create_dir_all(f.root.join(MOCK_KEYS).parent().expect("a folder"))?;
     snapshot(f.root, &source, f.library)?;
     let cancelled = || cancel.load(Ordering::Relaxed);
     let tmp_env = ("TMPDIR".to_owned(), fsx::utf8(&tmp)?);
-    let cpus_env = ("RRT_CPUS".to_owned(), job.cpus.to_string());
+    // The environment the server gives `validate` and the job (`engine::base_env`):
+    // nothing of the caller's but `PATH` (the server's is its config's) and the
+    // locale, and `HOME` in the scratch folder, so the caller's R user library,
+    // `~/.Renviron` and `~/.Rprofile` are out of reach as on the server.
+    let mut base = vec![
+        ("PATH".to_owned(), std::env::var("PATH").unwrap_or_default()),
+        ("HOME".to_owned(), fsx::utf8(&home)?),
+        tmp_env.clone(),
+        ("RRT_CPUS".to_owned(), job.cpus.to_string()),
+    ];
+    base.extend(crate::backend::locale());
+    if let Some(lockfile) = f.lockfile {
+        warn_r_library(&f.root.join(lockfile), &base, f.scratch);
+    }
     if let Some(validate) = &job.validate {
         let validate = Step {
             argv: Step::shell(validate),
             cwd: source.clone(),
-            base_env: BaseEnv::Caller,
-            env: vec![tmp_env.clone(), cpus_env.clone()],
+            base_env: BaseEnv::Empty,
+            env: base.clone(),
             timeout: job.timeout,
             stdout: Some(f.scratch.join("steps.txt")),
             stderr: None,
@@ -168,15 +187,17 @@ fn steps(f: &Files<'_>, job: &Job, cancel: &Arc<AtomicBool>) -> io::Result<Statu
     let run = Step {
         argv: Step::shell(&job.run),
         cwd: source,
-        base_env: BaseEnv::Caller,
-        env: vec![
-            tmp_env.clone(),
-            cpus_env,
-            var("RRT_DATA", &f.root.join(MOCK_DATA))?,
-            var("RRT_OUTPUT", &staging)?,
-            var("RRT_CACHE", &cache)?,
-            var("RRT_KEYS", &f.root.join(MOCK_KEYS))?,
-        ],
+        base_env: BaseEnv::Empty,
+        env: [
+            base,
+            vec![
+                var("RRT_DATA", &f.root.join(MOCK_DATA))?,
+                var("RRT_OUTPUT", &staging)?,
+                var("RRT_CACHE", &cache)?,
+                var("RRT_KEYS", &f.root.join(MOCK_KEYS))?,
+            ],
+        ]
+        .concat(),
         timeout: job.timeout,
         stdout: None,
         stderr: None,
@@ -202,11 +223,157 @@ fn steps(f: &Files<'_>, job: &Job, cancel: &Arc<AtomicBool>) -> io::Result<Statu
         stdout: None,
         stderr: None,
     };
-    Ok(gate::status_for(supervise(
-        &check,
-        &cancelled,
-        &mut |_| {},
-    )?))
+    let status = gate::status_for(supervise(&check, &cancelled, &mut |_| {})?);
+    warn_near_caps(&gate_dir);
+    Ok(status)
+}
+
+/// Mock data can hold a tenth of the real data's combinations, so a mock file past
+/// a tenth of a gate cap may pass here and be refused on the server.
+const MOCK_SHARE: u64 = 10;
+
+/// The gate report's size statistics (`reg_export_gate/DESIGN.md`, "Reports"); its
+/// other keys are not read here.
+#[derive(serde::Deserialize)]
+struct Report {
+    /// Null when the run was refused before the policy loaded.
+    caps: Option<Caps>,
+    /// Empty on a setup or inventory refusal. A report without the key (a gate
+    /// older than the size statistics) reads as empty.
+    #[serde(default)]
+    files: Vec<FileSize>,
+}
+
+#[derive(serde::Deserialize)]
+struct Caps {
+    max_file_bytes: u64,
+    max_rows: u64,
+}
+
+#[derive(serde::Deserialize)]
+struct FileSize {
+    file: String,
+    staged_bytes: u64,
+    /// Null when the gate could not read the file's footer.
+    rows: Option<u64>,
+    /// Null unless the run reached the rewrite.
+    written_bytes: Option<u64>,
+}
+
+/// Warns of each file past [`MOCK_SHARE`] of a cap, from the gate's report: its
+/// staged and written bytes and its rows against the caps in effect. A report
+/// with no caps or no files gives none; one that does not read as the gate
+/// writes it is said, since its warnings would be lost.
+fn warn_near_caps(gate_dir: &Path) {
+    let path = gate_dir.join(".diagnostics/export_gate_report.json");
+    let Ok(bytes) = fs::read(&path) else {
+        // No report: the gate stopped before writing one, and said why.
+        return;
+    };
+    let report = match serde_json::from_slice::<Report>(&bytes) {
+        Ok(report) => report,
+        Err(e) => {
+            return eprintln!(
+                "reg-run: {} does not read as the gate's report ({e}): no warning of files near the gate's caps",
+                path.display()
+            );
+        }
+    };
+    let Some(Caps {
+        max_file_bytes: max_bytes,
+        max_rows,
+    }) = report.caps
+    else {
+        return;
+    };
+    let mib = |n: u64| {
+        let tenths = n.saturating_mul(10) >> 20;
+        format!("{}.{} MiB", tenths / 10, tenths % 10)
+    };
+    let share = |n: u64, cap: u64| n.saturating_mul(100) / cap.max(1);
+    for file in &report.files {
+        let name = &file.file;
+        let mut near = Vec::new();
+        for (what, size) in [
+            ("staged", Some(file.staged_bytes)),
+            ("written", file.written_bytes),
+        ] {
+            if let Some(n) = size.filter(|n| n.saturating_mul(MOCK_SHARE) > max_bytes) {
+                near.push(format!(
+                    "{} {what} of the {} cap ({}%)",
+                    mib(n),
+                    mib(max_bytes),
+                    share(n, max_bytes)
+                ));
+            }
+        }
+        if let Some(n) = file
+            .rows
+            .filter(|n| n.saturating_mul(MOCK_SHARE) > max_rows)
+        {
+            near.push(format!(
+                "{n} of the {max_rows} rows cap ({}%)",
+                share(n, max_rows)
+            ));
+        }
+        if !near.is_empty() {
+            eprintln!(
+                "reg-run: {name} is near the gate's caps for real data: {}. Real data can hold ten times mock's combinations, and a file over a cap is refused too_large: split it, or raise the cap in the project's policy",
+                near.join(", ")
+            );
+        }
+    }
+}
+
+/// Warns of packages in R's own and site libraries that the lockfile does not
+/// list. Clearing the environment hides the caller's user library and `R_LIBS*`,
+/// but R always reads its own library (where CRAN's R on macOS installs packages
+/// for an admin account) and the site libraries its startup files name (Debian's
+/// R names them whatever the environment says); the server builds only the
+/// lockfile's packages, so a job that loads such a package passes here and fails
+/// there. Silent when R or the lockfile cannot be read: the
+/// job then says why.
+fn warn_r_library(lockfile: &Path, env: &[(String, String)], scratch: &Path) {
+    let Some(lock) = fs::read_to_string(lockfile)
+        .ok()
+        .and_then(|text| crate::packages::Lock::parse(&text).ok())
+    else {
+        return;
+    };
+    // Packages with no priority: neither base nor recommended, which every R has.
+    let Ok(out) = Command::new("Rscript")
+        .args([
+            "--vanilla",
+            "-e",
+            "ip <- installed.packages(c(.Library.site, .Library)); cat(rownames(ip)[is.na(ip[, 'Priority'])], sep = '\\n')",
+        ])
+        .env_clear()
+        .envs(env.iter().map(|(k, v)| (k, v)))
+        .current_dir(scratch)
+        .stdin(Stdio::null())
+        .stderr(Stdio::null())
+        .output()
+    else {
+        return;
+    };
+    if !out.status.success() {
+        return;
+    }
+    let text = String::from_utf8_lossy(&out.stdout);
+    let extra: BTreeSet<&str> = text
+        .lines()
+        .map(str::trim)
+        .filter(|name| !name.is_empty() && !lock.packages.contains_key(*name))
+        .collect();
+    if !extra.is_empty() {
+        eprintln!(
+            "reg-run: R's own and site libraries on this machine hold packages {} does not list: {}. A mock run finds them, but the server builds only the lockfile's packages: add each one the pipeline uses to the lockfile",
+            lockfile
+                .file_name()
+                .map_or_else(String::new, |n| n.to_string_lossy().into_owned()),
+            shown(&extra)
+        );
+    }
 }
 
 /// The commit `HEAD` names: a mock run's source in its receipt. The copy the
@@ -319,4 +486,14 @@ fn snapshot(root: &Path, dest: &Path, library: Option<&str>) -> io::Result<()> {
         }
     }
     fsx::read_only(dest)
+}
+
+/// Up to a dozen names, and how many more.
+fn shown(names: &BTreeSet<&str>) -> String {
+    const SHOWN: usize = 12;
+    let first: Vec<&str> = names.iter().take(SHOWN).copied().collect();
+    match names.len().saturating_sub(SHOWN) {
+        0 => first.join(", "),
+        more => format!("{} and {more} more", first.join(", ")),
+    }
 }

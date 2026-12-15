@@ -1,0 +1,425 @@
+//! reg-run's own ssh connection to a server, on the laptop (DESIGN.md, "Commands"):
+//! one master connection, opened once (one key touch), that carries `reg-run token`,
+//! `connect`'s forwards and `packages`' `-R` tunnel. The master is reg-run's alone:
+//! its own control socket and `ControlMaster=yes`, whatever the user's
+//! `~/.ssh/config` says about sharing, so a user's `ControlMaster auto` neither takes
+//! the forwards nor breaks them. The ssh host itself, and how to log in to it, is the
+//! laptop's own config; every request over the master reads no config at all.
+//!
+//! `connect`'s master is at `~/.config/reg-run/<server>.ssh`, held under
+//! `<server>.lock` for as long as it runs; a one-off command (`packages`, `submit`)
+//! uses it while `connect` runs, else opens its own, beside it, for as long as it runs.
+
+use std::fs::File;
+use std::io::{BufRead as _, BufReader, Read as _};
+use std::os::unix::process::CommandExt as _;
+use std::path::{Path, PathBuf};
+use std::process::{Child, Command, Stdio};
+use std::sync::{Arc, Mutex};
+use std::thread::JoinHandle;
+use std::time::Duration;
+
+/// How often a wait looks at the stop flag and the master.
+const SLICE: Duration = Duration::from_millis(100);
+/// ssh's last lines kept, for the reason a connection or a command failed.
+const KEEP_LINES: usize = 6;
+/// The longest control-socket path: under macOS's 104-byte socket limit, with
+/// room for the suffix ssh adds while it binds.
+const MAX_SOCKET_PATH: usize = 80;
+
+/// An ssh child, stopped and reaped when it goes out of scope: on a signal, an
+/// error or a panic.
+pub(crate) struct Ssh(pub(crate) Child);
+
+impl Drop for Ssh {
+    fn drop(&mut self) {
+        let _ = self.0.kill();
+        let _ = self.0.wait();
+    }
+}
+
+/// Why a connection or a command over it failed.
+#[derive(Debug)]
+pub enum Failure {
+    /// The server refused the login, or the host key: trying again cannot help.
+    Refused(String),
+    /// Anything else: the network, a sleep, the server's sshd.
+    Other(String),
+}
+
+impl Failure {
+    #[must_use]
+    pub fn text(&self) -> &str {
+        match self {
+            Failure::Refused(t) | Failure::Other(t) => t,
+        }
+    }
+
+    /// Classifies ssh's last lines.
+    fn from_ssh(server: &str, lines: &str) -> Failure {
+        let said = match lines.trim() {
+            "" => "ssh said nothing".to_owned(),
+            said => said.to_owned(),
+        };
+        // What OpenSSH prints when the login, a key or the host key is refused.
+        let refused = [
+            "Permission denied",
+            "agent refused operation",
+            "Too many authentication failures",
+            "Host key verification failed",
+            "REMOTE HOST IDENTIFICATION HAS CHANGED",
+        ];
+        // A ProxyCommand's own lines (gcloud's warnings) are not the reason: only the
+        // refusal is quoted.
+        let reason: Vec<&str> = said
+            .lines()
+            .filter(|l| refused.iter().any(|w| l.contains(w)))
+            .collect();
+        if reason.is_empty() {
+            return Failure::Other(format!("ssh {server}: {said}"));
+        }
+        let reason = reason.join("\n");
+        Failure::Refused(format!(
+            "{server} refused the ssh login: {reason}\nCheck that `ssh {server}` works in a terminal (the key, the agent, the host key)"
+        ))
+    }
+}
+
+/// The last [`KEEP_LINES`] of a pipe, read as they come, so the child never blocks
+/// on a full pipe.
+struct Tail {
+    lines: Arc<Mutex<Vec<String>>>,
+    reader: Option<JoinHandle<()>>,
+}
+
+impl Tail {
+    fn of(pipe: impl std::io::Read + Send + 'static) -> Tail {
+        let lines: Arc<Mutex<Vec<String>>> = Arc::default();
+        let kept = lines.clone();
+        let reader = std::thread::spawn(move || {
+            for line in BufReader::new(pipe).lines().map_while(Result::ok) {
+                if line.trim().is_empty() {
+                    continue;
+                }
+                let mut kept = kept
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner);
+                kept.push(line);
+                let excess = kept.len().saturating_sub(KEEP_LINES);
+                kept.drain(..excess);
+            }
+        });
+        Tail {
+            lines,
+            reader: Some(reader),
+        }
+    }
+
+    /// The lines, once the pipe is closed (the child has exited): none is lost.
+    fn finish(&mut self) -> String {
+        if let Some(reader) = self.reader.take() {
+            let _ = reader.join();
+        }
+        self.lines
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .join("\n")
+    }
+}
+
+/// A master connection: this process's own, or `connect`'s.
+pub struct Connection {
+    server: String,
+    socket: PathBuf,
+    /// The master and its stderr, when this process opened it; `None` when it is
+    /// `connect`'s.
+    master: Option<(Ssh, Tail)>,
+    /// `connect`'s lock on the server, held for as long as its master runs.
+    _lock: Option<File>,
+    /// The forwards this process added (`-L` or `-R`, and the spec), cancelled when
+    /// it drops a master that is not its own.
+    forwards: Vec<(&'static str, String)>,
+}
+
+/// `<server>.ssh` for `connect`; `<server>.<pid>.ssh` for a one-off command's own.
+fn socket_path(server: &str, own: bool) -> Result<PathBuf, String> {
+    let dir = crate::connect::laptop_dir(server)?;
+    let name = if own {
+        format!("{server}.{}.ssh", std::process::id())
+    } else {
+        format!("{server}.ssh")
+    };
+    let path = dir.join(name);
+    if path.as_os_str().len() > MAX_SOCKET_PATH {
+        return Err(format!(
+            "{}: ssh's control socket path is too long; use a shorter ssh host name or HOME",
+            path.display()
+        ));
+    }
+    Ok(path)
+}
+
+/// The control path as ssh reads it: `%` is its token character.
+fn control(socket: &Path) -> String {
+    socket.display().to_string().replace('%', "%%")
+}
+
+/// `ssh` for a request over the master at `socket`: no config file (a user's
+/// forwards or sharing settings never join the request), and no way to connect
+/// on its own: with the master gone it fails rather than open a second
+/// connection (another key touch). The caller adds its options, then the host.
+fn over(socket: &Path) -> Command {
+    let mut cmd = Command::new("ssh");
+    cmd.args(["-F", "/dev/null", "-S"])
+        .arg(control(socket))
+        .args([
+            "-o",
+            "ControlMaster=no",
+            "-o",
+            "BatchMode=yes",
+            "-o",
+            "ProxyCommand=false",
+        ]);
+    cmd
+}
+
+/// Whether a master answers at `socket`.
+fn alive_at(socket: &Path, server: &str) -> bool {
+    over(socket)
+        .args(["-O", "check", server])
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status()
+        .is_ok_and(|s| s.success())
+}
+
+impl Connection {
+    /// `connect`'s master, if one answers.
+    #[must_use]
+    pub fn of_connect(server: &str) -> Option<Connection> {
+        let socket = socket_path(server, false).ok()?;
+        alive_at(&socket, server).then(|| Connection {
+            server: server.to_owned(),
+            socket,
+            master: None,
+            _lock: None,
+            forwards: Vec::new(),
+        })
+    }
+
+    /// Opens a master: `connect`'s (`own` false), refused while another `connect`
+    /// to the server holds its lock, or a one-off command's own. Prints that it is
+    /// connecting, since a hardware key waits for a touch with no prompt.
+    ///
+    /// # Errors
+    /// Why the connection failed; [`Failure::Refused`] when retrying cannot help.
+    pub fn open(server: &str, own: bool, stopped: &dyn Fn() -> bool) -> Result<Self, Failure> {
+        let socket = socket_path(server, own).map_err(Failure::Refused)?;
+        let lock = if own {
+            None
+        } else {
+            let path = socket.with_extension("lock");
+            let file = File::options()
+                .create(true)
+                .truncate(false)
+                .write(true)
+                .open(&path)
+                .map_err(|e| Failure::Refused(format!("{}: {e}", path.display())))?;
+            if file.try_lock().is_err() {
+                return Err(Failure::Refused(format!(
+                    "another reg-run connect to {server} is running: stop it first"
+                )));
+            }
+            Some(file)
+        };
+        // A socket a crashed master left (under the lock, never a live one): ssh
+        // would not replace it.
+        let _ = std::fs::remove_file(&socket);
+        eprintln!("reg-run: connecting to {server}…");
+        let mut child = Command::new("ssh");
+        child
+            .arg("-N")
+            .arg("-S")
+            .arg(control(&socket))
+            .args([
+                "-o",
+                "ControlMaster=yes",
+                "-o",
+                "ControlPersist=no",
+                // The forwards are reg-run's alone, never the config's.
+                "-o",
+                "ClearAllForwardings=yes",
+                "-o",
+                "BatchMode=yes",
+                "-o",
+                "ConnectTimeout=10",
+                "-o",
+                "ServerAliveInterval=15",
+                "-o",
+                "ServerAliveCountMax=2",
+            ])
+            .arg(server)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::piped())
+            // Its own process group: the terminal's Ctrl-C reaches reg-run alone,
+            // which still needs the connection to release what it holds, and
+            // closes it last ([`Drop`]).
+            .process_group(0);
+        let mut child = Ssh(child
+            .spawn()
+            .map_err(|e| Failure::Other(format!("ssh: {e}")))?);
+        let Some(stderr) = child.0.stderr.take() else {
+            return Err(Failure::Other("ssh: no stderr".into()));
+        };
+        let tail = Tail::of(stderr);
+        let mut connection = Connection {
+            server: server.to_owned(),
+            socket,
+            master: Some((child, tail)),
+            _lock: lock,
+            forwards: Vec::new(),
+        };
+        loop {
+            if stopped() {
+                return Err(Failure::Other("stopped".into()));
+            }
+            connection.check()?;
+            if alive_at(&connection.socket, server) {
+                return Ok(connection);
+            }
+            std::thread::sleep(SLICE * 2);
+        }
+    }
+
+    /// Whether the master still answers; a closed one says why.
+    ///
+    /// # Errors
+    /// Why the master closed.
+    pub fn check(&mut self) -> Result<(), Failure> {
+        match &mut self.master {
+            Some((master, tail)) => match master.0.try_wait() {
+                Ok(None) => Ok(()),
+                _ => Err(Failure::from_ssh(&self.server, &tail.finish())),
+            },
+            None if alive_at(&self.socket, &self.server) => Ok(()),
+            None => Err(Failure::Other(format!(
+                "the connection reg-run connect keeps to {} closed",
+                self.server
+            ))),
+        }
+    }
+
+    /// Runs `command` on the server over the master: its stdout, given up (the ssh
+    /// child stopped) once stopped.
+    ///
+    /// # Errors
+    /// The command's failure with what it printed on stderr.
+    pub fn run(&self, command: &[&str], stopped: &dyn Fn() -> bool) -> Result<String, Failure> {
+        let mut child = Ssh(over(&self.socket)
+            .arg(&self.server)
+            .args(command)
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .map_err(|e| Failure::Other(format!("ssh: {e}")))?);
+        // Both pipes are read while it runs, so a long one never blocks it.
+        let (Some(mut stdout), Some(stderr)) = (child.0.stdout.take(), child.0.stderr.take())
+        else {
+            return Err(Failure::Other("ssh: no pipes".into()));
+        };
+        let out = std::thread::spawn(move || {
+            let mut text = String::new();
+            let _ = stdout.read_to_string(&mut text);
+            text
+        });
+        let mut err = Tail::of(stderr);
+        let status = loop {
+            if stopped() {
+                return Err(Failure::Other("stopped".into()));
+            }
+            match child.0.try_wait() {
+                Ok(Some(status)) => break status,
+                Ok(None) => std::thread::sleep(SLICE),
+                Err(e) => return Err(Failure::Other(format!("ssh: {e}"))),
+            }
+        };
+        let out = out.join().unwrap_or_default();
+        let err = err.finish();
+        if status.success() {
+            return Ok(out);
+        }
+        let shown = match err.trim() {
+            "" => "it printed nothing",
+            shown => shown,
+        };
+        Err(Failure::Other(format!(
+            "`{}` on {} failed: {shown}",
+            command.join(" "),
+            self.server
+        )))
+    }
+
+    /// Adds a forward to the master: `-L` (a laptop address to the server) or `-R`.
+    ///
+    /// # Errors
+    /// What ssh said when the forward could not be made.
+    pub fn forward(&mut self, kind: &'static str, spec: &str) -> Result<(), String> {
+        self.request("forward", kind, spec)?;
+        self.forwards.push((kind, spec.to_owned()));
+        Ok(())
+    }
+
+    /// Removes a forward this process added. One ssh refuses to remove stays on
+    /// the list, for the drop to try again.
+    ///
+    /// # Errors
+    /// What ssh said.
+    pub fn cancel(&mut self, kind: &'static str, spec: &str) -> Result<(), String> {
+        self.request("cancel", kind, spec)?;
+        self.forwards.retain(|(k, s)| !(*k == kind && s == spec));
+        Ok(())
+    }
+
+    fn request(&self, op: &str, kind: &str, spec: &str) -> Result<(), String> {
+        let out = over(&self.socket)
+            .args(["-O", op, kind, spec, &self.server])
+            .stdin(Stdio::null())
+            .output()
+            .map_err(|e| format!("ssh: {e}"))?;
+        if out.status.success() {
+            return Ok(());
+        }
+        let said = String::from_utf8_lossy(&out.stderr);
+        Err(format!(
+            "ssh could not {op} {kind} {spec} on the connection to {}: {}",
+            self.server,
+            said.trim()
+        ))
+    }
+}
+
+impl Drop for Connection {
+    fn drop(&mut self) {
+        if self.master.is_some() {
+            // Its forwards close with it.
+            let _ = over(&self.socket)
+                .args(["-O", "exit", &self.server])
+                .stdin(Stdio::null())
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .status();
+            // The master's own drop stops and reaps it, if `-O exit` did not.
+            self.master = None;
+            let _ = std::fs::remove_file(&self.socket);
+        } else {
+            for (kind, spec) in std::mem::take(&mut self.forwards) {
+                if let Err(e) = self.request("cancel", kind, &spec) {
+                    eprintln!("reg-run: {e}");
+                }
+            }
+        }
+    }
+}

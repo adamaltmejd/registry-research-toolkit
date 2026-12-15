@@ -2,9 +2,11 @@
 //! (`submit`, `wait`): plain HTTP to a local TCP address that a forward
 //! carries to the runner's socket.
 //!
-//! The address is `$REG_RUN_URL` (in the box, the agent route's; on the laptop,
-//! `reg-run connect`'s port). `$REG_RUN_TOKEN_FILE`, set only on the laptop, names
-//! the human socket's token; the box never holds it.
+//! The address is `$REG_RUN_URL` in the box (the agent route's), with no token. On
+//! the laptop, with `$REG_RUN_URL` unset, `submit` reads the address and the human
+//! token from where `reg-run connect` keeps them, and opens reg-run's ssh connection
+//! when `connect` is not running (`crate::connect::session`). `$REG_RUN_TOKEN_FILE`
+//! beside `$REG_RUN_URL` still names a token file; the box never holds one.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -20,6 +22,7 @@ use crate::{fsx, gate, package};
 /// ceiling of 64 MiB each.
 const MAX_PACKAGE_BYTES: u64 = 1 << 30;
 
+#[derive(Clone)]
 pub struct Client {
     agent: ureq::Agent,
     url: String,
@@ -197,17 +200,36 @@ impl Client {
     }
 }
 
-/// `reg-run submit <project> <ref> <job>`: the run id, and its page's address for
-/// a human, never with the token; or the runner's refusal code.
+/// `reg-run submit <project> <ref> <job> [--server <host>]`: the run id, and its
+/// page's address for a human, never with the token; or the runner's refusal code.
 ///
 /// # Errors
 /// The refusal or the transport failure, for stderr.
-pub fn submit(project: &str, branch: &str, job: &str) -> Result<(u64, String), String> {
-    let client = Client::from_env()?;
+pub fn submit(
+    project: &str,
+    branch: &str,
+    job: &str,
+    server: Option<&str>,
+) -> Result<(u64, String), String> {
+    let env_url = std::env::var("REG_RUN_URL").is_ok_and(|u| !u.is_empty());
+    // The laptop's connection, when it is one; kept open until the answer. Its page
+    // is at `connect`'s address: a one-off forward closes when submit exits.
+    let (client, _session, base) = match server {
+        None if env_url => (Client::from_env()?, None, None),
+        _ => {
+            let server = laptop_server(server)?;
+            let session = crate::connect::session(&server, Duration::from_secs(120))?;
+            let base = crate::connect::url(&server)?;
+            (session.client.clone(), Some(session), Some(base))
+        }
+    };
     let body = serde_json::json!({ "project": project, "ref": branch, "job": job });
     let (status, reply) = client.post("/runs", &body)?;
     match (status, reply["id"].as_u64()) {
-        (200, Some(id)) => Ok((id, client.page(id))),
+        (200, Some(id)) => Ok((
+            id,
+            base.map_or_else(|| client.page(id), |b| format!("{b}/runs/{id}")),
+        )),
         _ => Err(format!(
             "refused: {}",
             reply["error"].as_str().unwrap_or("runner_error")
@@ -234,6 +256,125 @@ impl Client {
             )
         }
     }
+}
+
+/// The server a laptop command talks to: the one named, else the one server
+/// `reg-run connect` has run for on this machine.
+fn laptop_server(named: Option<&str>) -> Result<String, String> {
+    if let Some(server) = named {
+        return Ok(server.to_owned());
+    }
+    match crate::connect::known_servers().as_slice() {
+        [one] => Ok(one.clone()),
+        [] => Err(
+            "REG_RUN_URL is not set and reg-run connect has not run on this machine: in the box, set REG_RUN_URL; on the laptop, run reg-run connect <server> once".into(),
+        ),
+        several => Err(format!(
+            "reg-run connect has run for several servers ({}): name one with --server",
+            several.join(", ")
+        )),
+    }
+}
+
+/// `reg-run credential <server> get`, git's credential helper for the human git
+/// remote (`reg-run remote`): the token `connect` keeps, as the password of the
+/// user name the runner expects, and only for the runner's own address (plain
+/// `http` to loopback at the port `connect` keeps), as the CLI sends it only
+/// there. Any other operation (`store`, `erase`) does nothing: the token stays
+/// only in its file.
+///
+/// # Errors
+/// When no token is kept for the server.
+pub fn credential(server: &str, operation: &str) -> Result<(), String> {
+    let mut request = String::new();
+    let _ = std::io::Read::read_to_string(&mut std::io::stdin(), &mut request);
+    if operation != "get" {
+        return Ok(());
+    }
+    let field = |key: &str| {
+        request
+            .lines()
+            .find_map(|l| l.strip_prefix(key)?.strip_prefix('='))
+    };
+    let base = crate::connect::url(server)?;
+    let host = base.strip_prefix("http://").unwrap_or_default();
+    if field("protocol") != Some("http") || field("host") != Some(host) {
+        // Not the runner: git goes on without this helper's answer.
+        return Ok(());
+    }
+    let token = crate::connect::kept_token(server)?
+        .ok_or_else(|| format!("no token for {server}: run reg-run connect {server}"))?;
+    println!("username={}\npassword={token}", crate::serve::GIT_USER);
+    Ok(())
+}
+
+/// `reg-run remote <server> <project>`, in the project's folder on the laptop: a git
+/// remote named after the server, at the runner's address `connect` keeps, with no
+/// proxy (git would send a loopback request, and its credential, to an
+/// `http_proxy`), and whose credential is `reg-run credential <server>` alone (no
+/// other helper stores the token). A remote of that name is pointed at the address;
+/// one with a `pushurl` elsewhere is refused.
+///
+/// # Errors
+/// When git fails, the saved address is not `connect`'s, or the project is not a
+/// slug.
+pub fn remote(server: &str, project: &str) -> Result<(), String> {
+    use std::process::{Command, Stdio};
+    if !reg_core::is_slug(project) {
+        return Err(format!("not a project name: {project:?}"));
+    }
+    let base = crate::connect::url(server)?;
+    let url = format!("{base}/git/{project}.git");
+    crate::local::toplevel()?;
+    let read = |args: &[&str]| {
+        Command::new("git")
+            .args(args)
+            .stderr(Stdio::null())
+            .output()
+            .ok()
+            .filter(|o| o.status.success())
+            .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_owned())
+    };
+    let git = |args: &[&str]| match Command::new("git").args(args).status() {
+        Ok(s) if s.success() => Ok(()),
+        Ok(_) => Err(format!("git {} failed", args.join(" "))),
+        Err(e) => Err(format!("git: {e}")),
+    };
+    let pushurl = format!("remote.{server}.pushurl");
+    if let Some(other) = read(&["config", "--get-all", &pushurl]).filter(|p| *p != url) {
+        return Err(format!(
+            "the remote {server} pushes to {other} (its pushurl): remove that with `git config --unset-all {pushurl}`, or name the server's remote otherwise"
+        ));
+    }
+    let exists = read(&["remote", "get-url", server]).is_some();
+    git(&[
+        "remote",
+        if exists { "set-url" } else { "add" },
+        server,
+        &url,
+    ])?;
+    git(&["config", &format!("remote.{server}.proxy"), ""])?;
+    // This binary by its path: a helper found on PATH could be another reg-run.
+    let exe = std::env::current_exe().map_err(|e| format!("reg-run's own path: {e}"))?;
+    let exe = exe.to_string_lossy().replace('\'', "'\\''");
+    // An empty helper first clears the helpers set before it (a keychain, say).
+    let key = format!("credential.{base}.helper");
+    git(&["config", "--replace-all", &key, ""])?;
+    git(&[
+        "config",
+        "--add",
+        &key,
+        &format!("!'{exe}' credential {server}"),
+    ])?;
+    if read(&["remote", "get-url", "--push", server]).as_deref() != Some(url.as_str()) {
+        return Err(format!(
+            "the remote {server} does not push to {url}: check `git remote -v`"
+        ));
+    }
+    println!(
+        "git remote {server} is {url}: push with `git push {server} <branch>` while reg-run connect {server} runs"
+    );
+    Ok(())
 }
 
 /// How `reg-run wait` ended; its exit status is [`Waited::code`].
