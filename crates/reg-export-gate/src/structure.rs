@@ -20,12 +20,33 @@ use arrow_schema::{DataType, Schema as ArrowSchema};
 use bytes::Bytes;
 use parquet::arrow::arrow_reader::{ArrowReaderOptions, ParquetRecordBatchReaderBuilder};
 
+use crate::export::{FileSize, Sizes};
 use crate::{Code, ColumnType, File, Finding, Policy, Refusal, Schema};
 
-/// The largest staging file read, in bytes (maintainer, 2026-11-04).
-pub const MAX_FILE_BYTES: u64 = 8 * 1024 * 1024;
-/// The most rows a staging file may hold (maintainer, 2026-11-04).
-pub const MAX_ROWS: usize = 100_000;
+/// A data file's size caps: its bytes (a staging file and its rewrite) and its
+/// rows. The policy sets them (`max_file_bytes`, `max_rows`), each at most its
+/// [`Caps::CEILING`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Caps {
+    pub bytes: u64,
+    pub rows: u64,
+}
+
+impl Caps {
+    /// A policy's caps where it sets none (maintainer, 2026-11-04).
+    pub const DEFAULT: Caps = Caps {
+        bytes: 8 * 1024 * 1024,
+        rows: 100_000,
+    };
+    /// The most a policy may set, and the caps a sealed export is read back
+    /// under, whatever policy wrote it (maintainer, 2026-12-15). The bytes are
+    /// the decoded bound's.
+    pub const CEILING: Caps = Caps {
+        bytes: MAX_DECODED_BYTES as u64,
+        rows: 1_000_000,
+    };
+}
+
 /// The most decoded Arrow memory a staging file may take. Not a disclosure
 /// rule: it stops a few compressed values expanding without bound, where the
 /// row cap does not (one huge string repeated). simplify: it counts finished
@@ -106,9 +127,9 @@ fn open(path: &Path) -> std::io::Result<std::fs::File> {
 /// if a project needs it.
 pub const MAX_RECORD_BYTES: u64 = 64 * 1024 * 1024;
 
-/// A staging or export data file's bytes ([`read_capped`] under the file cap).
-pub(crate) fn read(path: &Path) -> Outcome<Vec<u8>> {
-    read_capped(path, MAX_FILE_BYTES)
+/// A staging or export data file's bytes ([`read_capped`] under the byte cap).
+pub(crate) fn read(path: &Path, caps: Caps) -> Outcome<Vec<u8>> {
+    read_capped(path, caps.bytes)
 }
 
 /// A receipt's or review's bytes ([`read_capped`] under the record cap).
@@ -156,15 +177,25 @@ fn quiet_decoder_panics() {
     });
 }
 
-/// Decodes one schema file, or gives its findings. In order: the footer's row
-/// counts against the row cap, the columns against the schema (so a column
+/// Decodes one schema file under `caps`, or gives its findings. In order: the
+/// footer's row counts against the row cap, the columns against the schema (so a column
 /// that would be refused, a nested one say, is never decoded), then the rows,
 /// counted again and with their decoded size summed as they come. Anything that
 /// is not readable Parquet, a decoder panic included, is `unreadable`, with no
 /// error text kept.
-pub(crate) fn decode(spec: &File, bytes: Bytes) -> Result<Vec<ArrayRef>, Vec<Finding>> {
+pub(crate) fn decode(spec: &File, bytes: Bytes, caps: Caps) -> Result<Vec<ArrayRef>, Vec<Finding>> {
+    decode_counted(spec, bytes, caps).1
+}
+
+/// [`decode`], with the rows the footer declares where it was read.
+fn decode_counted(
+    spec: &File,
+    bytes: Bytes,
+    caps: Caps,
+) -> (Option<u64>, Result<Vec<ArrayRef>, Vec<Finding>>) {
     let file = spec.name.as_str();
     let refuse = |rule| Err(vec![Finding::file(rule, file)]);
+    let mut declared = None;
     quiet_decoder_panics();
     DECODING.with(|d| d.set(true));
     let decoded = catch_unwind(AssertUnwindSafe(|| {
@@ -174,7 +205,8 @@ pub(crate) fn decode(spec: &File, bytes: Bytes) -> Result<Vec<ArrayRef>, Vec<Fin
             return refuse("unreadable");
         };
         let metadata = builder.metadata();
-        let within = |n: i64| usize::try_from(n).is_ok_and(|n| n <= MAX_ROWS);
+        declared = u64::try_from(metadata.file_metadata().num_rows()).ok();
+        let within = |n: i64| u64::try_from(n).is_ok_and(|n| n <= caps.rows);
         // Each group checked and the sum without wrapping, so declared counts
         // cannot overflow back under the cap.
         let grouped = metadata.row_groups().iter().try_fold(0_i64, |sum, group| {
@@ -201,7 +233,7 @@ pub(crate) fn decode(spec: &File, bytes: Bytes) -> Result<Vec<ArrayRef>, Vec<Fin
             };
             rows += batch.num_rows();
             size += batch.get_array_memory_size();
-            if rows > MAX_ROWS || size > MAX_DECODED_BYTES {
+            if rows as u64 > caps.rows || size > MAX_DECODED_BYTES {
                 return refuse("too_large");
             }
             batches.push(batch);
@@ -221,7 +253,7 @@ pub(crate) fn decode(spec: &File, bytes: Bytes) -> Result<Vec<ArrayRef>, Vec<Fin
             .or_else(|_| refuse("unreadable"))
     }));
     DECODING.with(|d| d.set(false));
-    decoded.unwrap_or_else(|_| refuse("unreadable"))
+    (declared, decoded.unwrap_or_else(|_| refuse("unreadable")))
 }
 
 fn check_file(spec: &File, schema: &ArrowSchema, findings: &mut Vec<Finding>) {
@@ -252,21 +284,33 @@ fn check_file(spec: &File, schema: &ArrowSchema, findings: &mut Vec<Finding>) {
     }
 }
 
-/// Structure over each schema file in staging: its decoding, then the value
-/// rules on the files that decode (`rules`), all findings together.
+/// Structure over each schema file in staging: its decoding under the policy's
+/// caps, then the value rules on the files that decode (`rules`), all findings
+/// together. Each file's staged size and declared rows go in `sizes`.
 pub(crate) fn check(
     staging: &Path,
     schema: &Schema,
     policy: &Policy,
+    sizes: &mut Sizes,
 ) -> Result<Vec<Candidate>, Refusal> {
+    let caps = policy.caps();
     let mut findings = Vec::new();
     let mut candidates = Vec::new();
     for spec in &schema.files {
-        let decoded = match read(&staging.join(&spec.name)) {
-            Outcome::Ok(bytes) => decode(&spec.staged(), Bytes::from(bytes)),
-            Outcome::TooLarge => Err(vec![Finding::file("too_large", &spec.name)]),
-            Outcome::Unreadable => Err(vec![Finding::file("unreadable", &spec.name)]),
+        let path = staging.join(&spec.name);
+        // A stat beside the capped read: the report's size, never the check's.
+        let staged_bytes = std::fs::symlink_metadata(&path).ok().map(|m| m.len());
+        let (rows, decoded) = match read(&path, caps) {
+            Outcome::Ok(bytes) => decode_counted(&spec.staged(), Bytes::from(bytes), caps),
+            Outcome::TooLarge => (None, Err(vec![Finding::file("too_large", &spec.name)])),
+            Outcome::Unreadable => (None, Err(vec![Finding::file("unreadable", &spec.name)])),
         };
+        sizes.files.push(FileSize {
+            file: spec.name.clone(),
+            staged_bytes,
+            rows,
+            written_bytes: None,
+        });
         match decoded {
             Ok(columns) => candidates.push(Candidate {
                 spec: spec.clone(),
@@ -292,8 +336,9 @@ pub(crate) fn check(
     }
 }
 
-/// A folder's entries, each read once as staging files are (never through a
-/// link, under the byte cap; the receipt under the record cap), or `None` unless
+/// A sealed export's entries, each read once as staging files are (never
+/// through a link; a data file under the ceiling's byte cap, since any policy
+/// may have written it, and the receipt under the record cap), or `None` unless
 /// `folder` is a real folder holding exactly `names`, all regular files.
 pub(crate) fn read_folder(
     folder: &Path,
@@ -313,7 +358,7 @@ pub(crate) fn read_folder(
         let bytes = if name == crate::RECEIPT {
             read_record(&path)
         } else {
-            read(&path)
+            read(&path, Caps::CEILING)
         };
         files.insert(name, bytes);
     }

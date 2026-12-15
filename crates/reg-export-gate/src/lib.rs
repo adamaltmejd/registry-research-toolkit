@@ -21,7 +21,7 @@ pub use schema::{
     Bound, CellKey, Column, ColumnType, File, Policy, PtableRow, Role, Schema, SchemaRef,
 };
 pub use source::{Source, source_hash};
-pub use structure::{MAX_DECODED_BYTES, MAX_FILE_BYTES, MAX_RECORD_BYTES, MAX_ROWS};
+pub use structure::{Caps, MAX_DECODED_BYTES, MAX_RECORD_BYTES};
 
 /// The receipt's reserved name: never a data file, never in staging.
 pub const RECEIPT: &str = "receipt.json";
@@ -140,20 +140,22 @@ fn run(
     schema: Option<&Path>,
     policy: Option<&Path>,
     source: &Source,
+    sizes: &mut export::Sizes,
 ) -> Result<Exported, Refusal> {
     export::check_paths(staging, output)?;
     export::clear_output(output)?;
     let schema = schema::load_schema(schema)?;
     let policy = schema::load_policy(policy, &schema)?;
+    sizes.caps = Some(policy.caps());
     if !source.valid() {
         return Err(Refusal::setup(Finding::rule("source_invalid")));
     }
     inventory::check(staging, &schema)?;
-    let candidates = structure::check(staging, &schema, &policy)?;
+    let candidates = structure::check(staging, &schema, &policy, sizes)?;
     disclosure::check(&candidates)?;
     let mut published = disclosure::apply(&candidates, &policy);
     backstop::check(&published)?;
-    let files = export::export(output, &schema, &policy, source, &published)?;
+    let files = export::export(output, &schema, &policy, source, &published, sizes)?;
     let flags = published
         .iter_mut()
         .map(|p| std::mem::take(&mut p.flags))
@@ -205,7 +207,8 @@ pub fn export_gate(
     let output = &output
         .file_name()
         .map_or_else(|| output.to_path_buf(), |n| export::parent(output).join(n));
-    let result = caught(|| run(staging, output, schema, policy, source));
+    let mut sizes = export::Sizes::default();
+    let result = caught(|| run(staging, output, schema, policy, source, &mut sizes));
     // Apart from the check: no review, or a review that fails, changes a pass.
     let review = result.as_ref().ok().and_then(|e| {
         caught(|| {
@@ -218,7 +221,13 @@ pub fn export_gate(
         .map(|r| export::json_bytes(&r))
     });
     let _ = caught(|| {
-        export::write_report(staging, output, result.as_ref().err(), review.as_deref());
+        export::write_report(
+            staging,
+            output,
+            result.as_ref().err(),
+            &sizes,
+            review.as_deref(),
+        );
         Ok(())
     });
     result.map(|e| e.files.len() - 1)

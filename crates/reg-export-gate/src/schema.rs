@@ -9,7 +9,7 @@ use serde::Deserialize;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 
-use crate::{Finding, RECEIPT, Refusal};
+use crate::{Caps, Finding, RECEIPT, Refusal};
 
 const SCHEMA_FORMAT: &str = "reg-export-gate/schema";
 const POLICY_FORMAT: &str = "reg-export-gate/policy";
@@ -322,12 +322,27 @@ pub struct Policy {
     /// The closed list of review-flag codes; absent, a schema has no flag column.
     #[serde(default)]
     pub review_flags: Option<Vec<String>>,
+    /// The most bytes a data file, staged or rewritten, may hold; absent,
+    /// [`Caps::DEFAULT`]'s.
+    #[serde(default)]
+    pub max_file_bytes: Option<u32>,
+    /// The most rows a data file may hold; absent, [`Caps::DEFAULT`]'s.
+    #[serde(default)]
+    pub max_rows: Option<u32>,
     /// SHA-256 of the file as read, for the receipt.
     #[serde(skip)]
     pub sha256: String,
 }
 
 impl Policy {
+    /// The data files' size caps: the policy's, else the default's.
+    pub(crate) fn caps(&self) -> Caps {
+        Caps {
+            bytes: self.max_file_bytes.map_or(Caps::DEFAULT.bytes, u64::from),
+            rows: self.max_rows.map_or(Caps::DEFAULT.rows, u64::from),
+        }
+    }
+
     /// Whether `code` is one of the policy's review flags.
     pub(crate) fn flags(&self, code: &str) -> bool {
         self.review_flags
@@ -345,6 +360,15 @@ impl Policy {
                 .iter()
                 .all(|r| (1..=2).contains(&r.0) && r.1.0 > 0.0 && r.1.0 <= 1.0)
             && self.flags(DOMINANCE)
+    }
+
+    /// Each size cap the policy sets is at least 1 and at most the ceiling's.
+    fn within_ceiling(&self) -> bool {
+        let within = |field: Option<u32>, ceiling: u64| {
+            field.is_none_or(|n| (1..=ceiling).contains(&u64::from(n)))
+        };
+        within(self.max_file_bytes, Caps::CEILING.bytes)
+            && within(self.max_rows, Caps::CEILING.rows)
     }
 }
 
@@ -649,7 +673,8 @@ pub(crate) fn load_policy(path: Option<&Path>, schema: &Schema) -> Result<Policy
             .review_flags
             .as_ref()
             .is_none_or(|codes| distinct(codes) && codes.iter().all(|c| is_column_name(c)))
-        && policy.dominance.as_ref().is_none_or(|rules| policy.valid_dominance(rules));
+        && policy.dominance.as_ref().is_none_or(|rules| policy.valid_dominance(rules))
+        && policy.within_ceiling();
     if !ok {
         return Err(invalid());
     }

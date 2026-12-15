@@ -617,7 +617,7 @@ app in `reg_webapp/frontend` built at release and embedded, after it).
 - **Approval:** reviewers are set per project in the server config. A submitter may
   approve their own run; no four-eyes rule. The whole package or nothing. The approval
   record holds who, when and the receipt SHA-256. Every approved package is kept (each
-  file is at most 8 MiB).
+  file is at most the gate's ceiling, 64 MiB).
 - **Rejection** may carry a note.
 - **Rule in the docs:** never point a browser-driving agent at the review UI.
 - **Later:** the full review UI (the React app): a collapsed list of the tables, each

@@ -17,8 +17,8 @@ use serde_json::Value;
 use reg_core::sha256_hex;
 
 use crate::disclosure::{Published, Suppressed};
-use crate::structure::{MAX_FILE_BYTES, MAX_RECORD_BYTES};
-use crate::{Code, ColumnType, Finding, Policy, RECEIPT, Refusal, Schema, Source, VERSION};
+use crate::structure::MAX_RECORD_BYTES;
+use crate::{Caps, Code, ColumnType, Finding, Policy, RECEIPT, Refusal, Schema, Source, VERSION};
 
 pub(crate) const RECEIPT_FORMAT: &str = "reg-export-gate/receipt";
 /// The receipt format this gate writes, and the only one a baseline verifies under.
@@ -293,20 +293,23 @@ pub(crate) fn json_bytes<T: Serialize>(value: &T) -> Vec<u8> {
 /// The export's files, as written: each published table, in schema order,
 /// then `receipt.json` with each file's hash and the gate's suppressions. The
 /// same staging gives the same bytes under one gate version. A rewritten file
-/// over the staging byte cap is `too_large` (structure): the gate writes
+/// over the policy's byte cap is `too_large` (structure): the gate writes
 /// uncompressed, so a compressed staging file under the cap can grow past it.
+/// Each rewrite's size goes in `sizes`, refused or not.
 pub(crate) fn rewritten(
     schema: &Schema,
     policy: &Policy,
     source: &Source,
     published: &[Published],
+    sizes: &mut Sizes,
 ) -> Result<Vec<(String, Vec<u8>)>, Refusal> {
     let mut out = Vec::new();
     let mut files = Vec::new();
     let mut too_large = Vec::new();
     for file in published {
         let bytes = rewrite(file).ok_or_else(|| setup("internal_error"))?;
-        if bytes.len() as u64 > MAX_FILE_BYTES {
+        sizes.written(&file.spec.name, bytes.len() as u64);
+        if bytes.len() as u64 > policy.caps().bytes {
             too_large.push(Finding::file("too_large", &file.spec.name));
         }
         files.push(Written {
@@ -382,10 +385,48 @@ pub(crate) fn export(
     policy: &Policy,
     source: &Source,
     published: &[Published],
+    sizes: &mut Sizes,
 ) -> Result<Vec<(String, Vec<u8>)>, Refusal> {
-    let files = rewritten(schema, policy, source, published)?;
+    let files = rewritten(schema, policy, source, published, sizes)?;
     place(output, &files)?;
     Ok(files)
+}
+
+/// The caps in effect, as the report names them.
+#[derive(Serialize)]
+struct ReportCaps {
+    max_file_bytes: u64,
+    max_rows: u64,
+}
+
+/// One schema file's sizes in the report: sizes and a row count, never a value.
+#[derive(Debug, Serialize)]
+pub(crate) struct FileSize {
+    pub file: String,
+    /// The staged file's size on disk.
+    pub staged_bytes: Option<u64>,
+    /// The footer's declared rows; `None` if the footer was not read.
+    pub rows: Option<u64>,
+    /// The rewrite's size; `None` unless the run reached the rewrite.
+    pub written_bytes: Option<u64>,
+}
+
+/// What the report says of the files' sizes, filled in as the steps reach them
+/// (`reg_export_gate/DESIGN.md`, "Receipt"): the caps once the policy loads,
+/// each schema file's staged size and rows once structure reads it, its
+/// rewrite's size once written.
+#[derive(Debug, Default)]
+pub(crate) struct Sizes {
+    pub caps: Option<Caps>,
+    pub files: Vec<FileSize>,
+}
+
+impl Sizes {
+    fn written(&mut self, file: &str, bytes: u64) {
+        if let Some(f) = self.files.iter_mut().find(|f| f.file == file) {
+            f.written_bytes = Some(bytes);
+        }
+    }
 }
 
 #[derive(Serialize)]
@@ -402,18 +443,22 @@ struct Report<'a> {
     result: &'static str,
     code: Option<&'static str>,
     findings: Vec<ReportFinding<'a>>,
+    caps: Option<ReportCaps>,
+    files: &'a [FileSize],
 }
 
 /// Writes `.diagnostics/export_gate_report.json` beside `output`, never into
 /// it, and `export_gate_review.json` beside it when there is a review (a
-/// pass). Best effort: a report that cannot be written does not change the
-/// result. Each is written only where it cannot touch staging, the export (the paths check's rule, applied again since that check
-/// may be what refused), into a real folder, as a new file: a planted link or
+/// pass), with the sizes the run reached. Best effort: a report that cannot be
+/// written does not change the result. Each is written only where it cannot
+/// touch staging, the export (the paths check's rule, applied again since that
+/// check may be what refused), into a real folder, as a new file: a planted link or
 /// hard link named like the report is unlinked, never written through.
 pub(crate) fn write_report(
     staging: &Path,
     output: &Path,
     refusal: Option<&Refusal>,
+    sizes: &Sizes,
     review: Option<&[u8]>,
 ) {
     // Only beside a staging folder that resolves: a path that does not (absent,
@@ -443,6 +488,11 @@ pub(crate) fn write_report(
                 })
                 .collect()
         }),
+        caps: sizes.caps.map(|c| ReportCaps {
+            max_file_bytes: c.bytes,
+            max_rows: c.rows,
+        }),
+        files: &sizes.files,
     };
     if !std::fs::symlink_metadata(&dir).is_ok_and(|m| m.is_dir()) {
         return;

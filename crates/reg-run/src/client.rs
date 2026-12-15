@@ -16,7 +16,8 @@ use crate::gate::Finding;
 use crate::status::Status;
 use crate::{fsx, gate, package};
 
-/// The largest package `wait` takes: far above a package's files at 8 MiB each.
+/// The largest package `wait` takes: above a package's files at the gate's
+/// ceiling of 64 MiB each.
 const MAX_PACKAGE_BYTES: u64 = 1 << 30;
 
 pub struct Client {

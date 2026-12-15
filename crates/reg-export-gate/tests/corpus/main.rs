@@ -7,6 +7,7 @@
 
 mod export;
 mod materialize;
+mod sizes;
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -211,7 +212,7 @@ fn author_strings(files: &Map<String, Value>, schema: Option<&Path>) -> Vec<Stri
     out
 }
 
-struct Run {
+pub(crate) struct Run {
     root: PathBuf,
     staging: PathBuf,
     output: PathBuf,
@@ -421,7 +422,7 @@ fn kv_metadata_free(bytes: Vec<u8>) -> bool {
         .is_none()
 }
 
-fn row_count(bytes: Vec<u8>) -> usize {
+pub(crate) fn row_count(bytes: Vec<u8>) -> usize {
     let reader = SerializedFileReader::new(Bytes::from(bytes)).expect("an exported Parquet file");
     usize::try_from(reader.metadata().file_metadata().num_rows()).expect("a row count")
 }
@@ -483,7 +484,7 @@ fn expect_review(f: &mut Failures, case: &Value, run: &Run, declared: &[String],
 }
 
 /// Collects a case's failures.
-struct Failures(Vec<String>);
+pub(crate) struct Failures(Vec<String>);
 
 impl Failures {
     fn check(&mut self, ok: bool, what: impl FnOnce() -> String) {
@@ -669,21 +670,33 @@ fn expect_case(name: &str, case_dir: &Path, case: &Value) -> Vec<String> {
         .join(".diagnostics")
         .join("export_gate_review.json");
     let review_text = std::fs::read_to_string(&review_path).unwrap_or_default();
+    // Searched in the report's string values: its keys are the format's, held
+    // exactly below, and one of them can hold a short author string by chance
+    // (`staged_bytes`, "age").
+    let report_strings = strings(&report);
     for value in author_strings(candidate, run.schema.as_deref())
         .into_iter()
         .chain(hidden_strings(candidate))
     {
-        f.check(!report_text.contains(&value), || {
+        f.check(!report_strings.iter().any(|s| s.contains(&value)), || {
             format!("report holds {value:?}")
         });
     }
     // The report is exactly its golden: the gate version, the result, the
-    // code and the findings the case expects (compared below), nothing more.
+    // code and the findings the case expects (compared below), the caps and
+    // the files' sizes (`sizes`), nothing more.
     let refused = case["expect"]["result"] == "refused";
     f.check(
         report.as_object().is_some_and(|r| {
             r.keys().map(String::as_str).collect::<BTreeSet<_>>()
-                == BTreeSet::from(["code", "findings", "gate_version", "result"])
+                == BTreeSet::from([
+                    "caps",
+                    "code",
+                    "files",
+                    "findings",
+                    "gate_version",
+                    "result",
+                ])
         }) && report["gate_version"] == VERSION
             && report["result"] == if refused { "refused" } else { "pass" }
             && (refused || report["code"].is_null())
@@ -727,6 +740,7 @@ fn expect_case(name: &str, case_dir: &Path, case: &Value) -> Vec<String> {
     } else {
         expect_pass(&mut f, name, case_dir, case, &run, &report, &review_text);
     }
+    sizes::expect_sizes(&mut f, case, &run, &report);
     expect_binary(&mut f, name, case_dir, case, &run);
     f.0
 }
@@ -758,4 +772,14 @@ fn corpus() {
         }
     }
     assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+/// Every string value in `value`, at any depth.
+fn strings(value: &Value) -> Vec<&str> {
+    match value {
+        Value::String(s) => vec![s.as_str()],
+        Value::Array(items) => items.iter().flat_map(strings).collect(),
+        Value::Object(map) => map.values().flat_map(strings).collect(),
+        _ => Vec::new(),
+    }
 }

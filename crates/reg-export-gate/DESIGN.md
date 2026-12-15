@@ -38,9 +38,10 @@ imitates it (maintainer, 2026-10-25). Issue #1803.
   holds for other hints (a pyarrow `date64` stored as a Parquet date is `date` here),
   and a hint that contradicts the Parquet types is ignored rather than `unreadable`.
 - **Reading** opens each staging file once, with `O_NOFOLLOW | O_NONBLOCK`, checks the
-  open handle is a regular file and reads at most the byte cap plus one byte: a link or
-  FIFO swapped in after the inventory is `unreadable`, and nothing is read through a
-  link. (Off Unix the open follows links; the checks still run on the bytes read.)
+  open handle is a regular file and reads at most the policy's byte cap plus one byte
+  (`Caps`; a sealed export under the ceiling's, since any policy may have written it):
+  a link or FIFO swapped in after the inventory is `unreadable`, and nothing is read
+  through a link. (Off Unix the open follows links; the checks still run on the bytes read.)
 - **Decoding** checks the footer's row counts against the row cap (each row group, and
   their sum without wrapping), then the columns against the schema, and only then
   decodes rows, so a column that would be refused, a nested one say, is never expanded.
@@ -85,8 +86,10 @@ imitates it (maintainer, 2026-10-25). Issue #1803.
   `paths_overlap`.
 - **The report** is written beside `output` only where it can touch neither staging nor
   the export, checked again once its folder exists, and only when staging resolves (no
-  report on `staging_missing`). It goes into a real folder, as a new file (`O_NOFOLLOW`,
-  never over an existing one; a planted link or hard link named like the report is
+  report on `staging_missing`). Its sizes (`Sizes`: the caps in effect, each file's
+  staged bytes, rows and written bytes) are filled in as `run` reaches each step, so a
+  refusal reports what the steps before it saw. It goes into a real folder, as a new
+  file (`O_NOFOLLOW`, never over an existing one; a planted link or hard link named like the report is
   unlinked first). The export's own files are written the same way.
 - **The review** (`reg_export_gate/DESIGN.md`, "Review") is its own module,
   `review.rs`, which takes the files the gate wrote, their review flags and the named
@@ -279,7 +282,7 @@ binary takes the same one.
 this one, naming the gate version it matches in `EXPORT_GATE_VERSION`. Where it cannot
 match is in `reg_export_gate/DESIGN.md`, "The R file". A corpus change lands with the
 Rust change, and R follows in the same change wherever a MONA project needs the
-behavior; both are at 0.10.0. R reads a rounded rendering back through jsonlite (C
+behavior; both are at 0.11.0. R reads a rounded rendering back through jsonlite (C
 `strtod`), since `as.numeric` is not correctly rounded at extreme exponents, and reads
 p-table bounds through the same parser, so both gates compare the same doubles. Integer
 truth rules compare in `i128` here; R has no `i128`, so it widens to Arrow's

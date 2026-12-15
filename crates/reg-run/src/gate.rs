@@ -16,7 +16,7 @@ use crate::fsx::utf8;
 use crate::package::RECEIPT;
 use crate::status::{Refusal, Status};
 
-/// The gate's own time limit: it reads at most a few files of at most 8 MiB.
+/// The gate's own time limit: it reads at most a few files of at most 64 MiB.
 pub const TIMEOUT: Duration = Duration::from_secs(3600);
 
 /// The paths of one gate run. `output` is the gate folder's `export/`; the gate
