@@ -581,6 +581,9 @@ pub fn connect(
             pause(backoff.fail(server, failure)?, &stopped);
             continue;
         }
+        if stopped() {
+            break;
+        }
         // Published only now that this connect owns the connection and its forward.
         keep(&url_file(server)?, &url)?;
         backoff.reset();
@@ -615,12 +618,16 @@ pub struct Session {
 /// `connect`'s connection and forward when they answer, else a connection of its
 /// own with the human forward on a free port of its own, for as long as the
 /// command runs. `timeout` is each later request's; the look at `connect`'s
-/// forward takes [`REQUEST`] at most.
+/// forward takes [`REQUEST`] at most. Once `stopped`, it gives up, its own
+/// connection closed.
 ///
 /// # Errors
-/// Why the runner cannot be reached.
-pub fn session(server: &str, timeout: Duration) -> Result<Session, String> {
-    let never = || false;
+/// Why the runner cannot be reached, or `stopped`.
+pub fn session(
+    server: &str,
+    timeout: Duration,
+    stopped: &dyn Fn() -> bool,
+) -> Result<Session, String> {
     if let (Some(c), Some(token)) = (Connection::of_connect(server), kept_token(server)?) {
         let url = url(server)?;
         let probe = Client::with_timeout(&url, Some(token.clone()), REQUEST)?;
@@ -631,14 +638,17 @@ pub fn session(server: &str, timeout: Duration) -> Result<Session, String> {
             });
         }
     }
-    let mut c = Connection::open(server, true, &never).map_err(|f| f.text().to_owned())?;
-    let remote = remote(&c, server, &never).map_err(|f| f.text().to_owned())?;
+    let mut c = Connection::open(server, true, stopped).map_err(|f| f.text().to_owned())?;
+    let remote = remote(&c, server, stopped).map_err(|f| f.text().to_owned())?;
     keep(&token_file(server)?, &remote.token)?;
     let port = free_port()?;
     forward(&mut c, port, None, &remote).map_err(|f| f.text().to_owned())?;
     let url = format!("http://127.0.0.1:{port}");
     let probe = Client::with_timeout(&url, Some(remote.token.clone()), REQUEST)?;
-    if !answers(&probe, &never) {
+    if !answers(&probe, stopped) {
+        if stopped() {
+            return Err("stopped".into());
+        }
         return Err(format!(
             "the runner on {server} does not answer: is `reg-run serve` running there?"
         ));

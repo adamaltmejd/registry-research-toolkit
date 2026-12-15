@@ -41,12 +41,19 @@ const SLICE: Duration = Duration::from_millis(100);
 pub fn packages(server: &str, project: &str, branch: &str) -> Result<Option<String>, String> {
     // Before the approval: an unusable proxy setting fails here, not mid-sync.
     let upstream = Upstream::from_env()?;
-    let mut session = session(server, SYNC)?;
+    // From here a Ctrl-C stops the command, never kills it: its own ssh connection
+    // closes, and once the install has begun, the server's sync and the hold go too.
+    let stop = signal::flag_on(&[SignalKind::interrupt(), SignalKind::terminate()]);
+    let mut session = session(server, SYNC, &|| stop.load(Ordering::Relaxed))?;
     let client = session.client.clone();
-    let (status, info) = client.get(&format!(
+    let path = format!(
         "/projects/{project}/environment?ref={}",
         fsx::percent_encode(branch)
-    ))?;
+    );
+    let (status, info) = {
+        let client = client.clone();
+        signal::until_stopped(&stop, move || client.get(&path)).ok_or("stopped")??
+    };
     if status != 200 {
         return Err(refusal(&info));
     }
@@ -68,10 +75,15 @@ pub fn packages(server: &str, project: &str, branch: &str) -> Result<Option<Stri
     }
     print!("Install these packages for {project} on {server}? [y/N] ");
     std::io::stdout().flush().map_err(|e| e.to_string())?;
-    let mut answer = String::new();
-    let read = std::io::stdin()
-        .read_line(&mut answer)
-        .map_err(|e| e.to_string())?;
+    // Ctrl-C at the prompt is a no.
+    let Some(answered) = signal::until_stopped(&stop, || {
+        let mut answer = String::new();
+        std::io::stdin().read_line(&mut answer).map(|n| (n, answer))
+    }) else {
+        println!();
+        return Ok(None);
+    };
+    let (read, answer) = answered.map_err(|e| e.to_string())?;
     if read == 0 {
         println!();
         if std::io::stdin().is_terminal() {
@@ -90,8 +102,6 @@ pub fn packages(server: &str, project: &str, branch: &str) -> Result<Option<Stri
         .flatten()
         .filter_map(|h| h.as_str().map(str::to_owned))
         .collect();
-    // From here a Ctrl-C stops the install, the server's sync and the hold with it.
-    let stop = signal::flag_on(&[SignalKind::interrupt(), SignalKind::terminate()]);
     let mut held = Held::default();
     let result = install(
         &mut session,

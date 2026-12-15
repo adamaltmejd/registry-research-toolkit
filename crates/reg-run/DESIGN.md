@@ -761,8 +761,9 @@ each, with nothing printed while it waited), and under a user's `ControlMaster a
   `ControlPersist=no`, its own `ControlPath` and `ClearAllForwardings=yes`, on the
   command line, so the user's sharing settings and the forwards in their ssh config
   never apply. It runs in its own process group, so a Ctrl-C reaches reg-run, which
-  removes its forwards and closes the connection. It prints "connecting to <server>…"
-  first. Every command goes over it as a client (`-S`, `ControlMaster=no`, `-F
+  removes its forwards and closes the connection: `connect`, `packages` and `submit`
+  catch Ctrl-C from before they connect (at `packages`' prompt it is a no). It prints
+  "connecting to <server>…" first. Every command goes over it as a client (`-S`, `ControlMaster=no`, `-F
   /dev/null` and `ProxyCommand=false`, so a missing master fails instead of opening a
   second connection): `reg-run token`, the forwards (`-O forward -L`, `-O forward -R`,
   removed with `-O cancel`; a cancel that fails is printed). One key touch a session.

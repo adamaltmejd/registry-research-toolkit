@@ -253,7 +253,8 @@ struct Caps {
 #[derive(serde::Deserialize)]
 struct FileSize {
     file: String,
-    staged_bytes: u64,
+    /// Null when the gate could not stat the staged file.
+    staged_bytes: Option<u64>,
     /// Null when the gate could not read the file's footer.
     rows: Option<u64>,
     /// Null unless the run reached the rewrite.
@@ -295,7 +296,7 @@ fn warn_near_caps(gate_dir: &Path) {
         let name = &file.file;
         let mut near = Vec::new();
         for (what, size) in [
-            ("staged", Some(file.staged_bytes)),
+            ("staged", file.staged_bytes),
             ("written", file.written_bytes),
         ] {
             if let Some(n) = size.filter(|n| n.saturating_mul(MOCK_SHARE) > max_bytes) {
