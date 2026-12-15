@@ -294,6 +294,69 @@ pub(crate) fn staged_into(
     result
 }
 
+/// Write `source`, a catalog this binary would build byte for byte, to `out` as
+/// `version`: the bytes a fresh build at `version` writes (release skill, 8a "Carrying
+/// the catalog forward"). `meta.catalog_version` is the only value a build takes from
+/// its version (`generation_id` does not hash it); the file header's schema cookie is
+/// the other difference, because `VACUUM INTO` writes the source's cookie plus one.
+///
+/// # Errors
+/// A catalog of another schema, SQLite or builder version, a SQLite failure, or a
+/// failed post-write check.
+pub fn restamp(source: &Path, version: &str, out: &Path) -> Result<()> {
+    let db = Connection::open_with_flags(source, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)?;
+    let meta = |key: &str| -> Result<String> {
+        db.query_row("SELECT value FROM meta WHERE key = ?1", [key], |r| r.get(0))
+            .map_err(|e| format!("{}: meta {key}: {e}", source.display()).into())
+    };
+    for (key, this) in [
+        ("sqlite_version", rusqlite::version()),
+        ("builder_version", env!("CARGO_PKG_VERSION")),
+    ] {
+        let theirs = meta(key)?;
+        if theirs != this {
+            return Err(format!(
+                "{}: {key} {theirs}, this reg-build writes {this}: rebuild",
+                source.display()
+            )
+            .into());
+        }
+    }
+    let cookie: i64 = db.query_row("PRAGMA schema_version", [], |r| r.get(0))?;
+    drop(db);
+    let name = out
+        .file_name()
+        .map_or_else(String::new, |n| n.to_string_lossy().into_owned());
+    let scratch = out.with_file_name(format!(".{name}.scratch"));
+    let staged = out.with_file_name(format!(".{name}.staged"));
+    staged_into(&scratch, &staged, || {
+        std::fs::copy(source, &scratch).map_err(|e| format!("{}: {e}", scratch.display()))?;
+        let db = Connection::open(&scratch)?;
+        db.execute_batch(&format!(
+            "PRAGMA journal_mode = OFF; PRAGMA schema_version = {};",
+            cookie - 1
+        ))?;
+        db.execute(
+            "UPDATE meta SET value = ?1 WHERE key = 'catalog_version'",
+            [version],
+        )?;
+        db.execute("VACUUM INTO ?1", [staged.to_string_lossy().as_ref()])?;
+        drop(db);
+        let written: i64 =
+            Connection::open_with_flags(&staged, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)?
+                .query_row("PRAGMA schema_version", [], |r| r.get(0))?;
+        if written != cookie {
+            return Err(format!(
+                "restamp: schema cookie {written}, the source's is {cookie}: rebuild"
+            )
+            .into());
+        }
+        crate::verify::catalog(&staged, None)?;
+        std::fs::rename(&staged, out).map_err(|e| format!("{}: {e}", out.display()))?;
+        Ok(())
+    })
+}
+
 #[allow(clippy::too_many_lines)]
 fn stage(mut catalog: Catalog, scratch: &Path, staged: &Path) -> Result<()> {
     let mut rows = Rows::default();
