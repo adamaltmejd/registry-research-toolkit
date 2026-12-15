@@ -20,8 +20,11 @@ the `catalog-search` skill.
 
 ## Drafting a project
 
-1. Set the document's `schema_version` to `meta.project_schema_version` from a response
-   of the catalog you order from. Order from the catalog the data comes from: in a steward's
+1. Read `meta.project_schema_version` from a response of the catalog you order from.
+   This skill writes project schema `9.0.0` (the `regkit_version` field). If the server
+   advertises another version, stop and draft nothing: tell the user the catalog (a
+   steward's, usually) has to move to the current toolkit release first. Otherwise set
+   the document's `schema_version` to it. Order from the catalog the data comes from: in a steward's
    project, the project's `steward-catalog` server, for the steward's holdings
    (`catalog-search` skill, `references/data-stewards.md`); otherwise the
    plugin's `catalog`. Data found only in the global catalog cannot go in a steward's

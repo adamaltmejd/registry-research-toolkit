@@ -168,4 +168,9 @@ fn removed_membership_id_requires_retirement() {
         reported.stdout,
         read(&fixture.join("pre-v1-expected.txt")).unwrap()
     );
+    // A previous version that is not X.Y.Z refuses: reading it as pre-v1 (the old
+    // rule) would pass this removal with a report.
+    locked_build(&previous, "dev");
+    verify_previous(&current, &previous)
+        .refused(&["previous release: catalog_version \"dev\" is not X.Y.Z"]);
 }

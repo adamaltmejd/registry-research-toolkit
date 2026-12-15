@@ -4,7 +4,7 @@
 (version 8) that the steward's catalog wrote for one sub-project; the script writes the
 ordered columns into that sub-project's export folder, in the format the researcher
 chose for the project: Parquet, Stata `.dta` or CSV. Run it by hand in
-MONA. Use the copy at the `reg_meta` tag the steward pins:
+MONA. Use the copy at the release tag the steward pins:
 `https://raw.githubusercontent.com/adamaltmejd/registry-research-toolkit/vX.Y.Z/reg_mona_runner/extract.R`.
 `census.R` ("Census" below) collects the database facts the steward's holdings build
 reads, once per delivery.
@@ -179,7 +179,7 @@ columns, and duplicates of each declared row key.
 It writes two files to export, `storage_export.csv` and `census.csv`, with names, types
 and rounded counts only. Exact results stay in a state folder on MONA, and a rerun
 scans only what changed. Design and the `census.csv` format: [DESIGN.md](DESIGN.md),
-"Census". Use the copy at the `reg_meta` tag the steward pins, as for `extract.R`.
+"Census". Use the copy at the release tag the steward pins, as for `extract.R`.
 
 ### Settings
 

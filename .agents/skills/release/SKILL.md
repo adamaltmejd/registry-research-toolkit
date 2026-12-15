@@ -27,9 +27,10 @@ conformance, deploy, binaries).
 
 **First `v*` release only** (the tag rename, 2026-12-15): the previous release is
 `reg_meta/v0.105.0`, so use that tag wherever this skill says `vA.B.C`. Every lookup of
-the previous or newest release also matches `reg_meta/v*` for this one release. Once it
-has published, delete those arms (each says "delete in the next release's PR") in a PR,
-and this note with them.
+the previous or newest release also matches `reg_meta/v*` for this one release. The
+stewards don't bump themselves to it: step 10, "First `v*` release". Once it has
+published and both stewards are on it, delete those arms (each says "delete in the next
+release's PR") in a PR, and this note and step 10's with them.
 
 A release carries one DB asset, `reg_meta.db.zst` (step 8), the
 `reg-meta`, `reg-build`, `reg-export-gate` and `reg-mock` binaries and the SPA bundle
@@ -487,6 +488,14 @@ release's assets, so a release that renames or drops an asset the old pin downlo
 breaks that bump. Name it in the notes and bump each steward by hand: push a branch
 whose `bump.yml` calls `steward-bump.yml` at the new tag, then
 `gh workflow run Bump --repo <steward repo> --ref <branch>`.
+
+**First `v*` release** (delete in the next release's PR): every steward is bumped by hand.
+Its daily `bump.yml` calls `steward-bump.yml@reg_meta/v0.105.0`, which sees no `v*`
+release and exits green. First merge the steward's rename patch
+(`.local/briefs/patches/regkit-rename-<steward>.patch`: its workflows read both tag
+forms). Then, per steward, push a branch whose `bump.yml` calls `steward-bump.yml` at the
+new `vX.Y.Z` and dispatch it as above. That run moves the pin and every `steward-*.yml@`
+ref to `vX.Y.Z`. Keep the toolkit's `reg_meta/` arms until both bump PRs have merged.
 
 **Steward holdings check.** Gates each steward's bump PR (it consumes the published
 release's assets), before you merge it. Clone the steward to `/work/stewards/<name>` if

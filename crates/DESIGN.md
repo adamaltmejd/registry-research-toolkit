@@ -153,7 +153,7 @@ at the same tag (`reg_mona_runner/README.md`), not a release asset. Another targ
 added when a consumer needs it. Linux builds link the runner's glibc, so they need an
 Ubuntu 24.04-era distribution or newer. A steward's holdings
 (`reg_meta_<steward>.db.zst`, pinning the base's `catalog_sha256`) are released by its
-own repository against the `reg_meta` release it pins. There is no PyPI package, no
+own repository against the toolkit release it pins. There is no PyPI package, no
 `fetch` run mode and no local stdio MCP: agents use hosted MCP. The `regmeta`
 plugin declares one hosted MCP server whose URL is a user setting: the global catalog by
 default, a hosted steward catalog (`https://data.swecov.se/mcp`) instead.
@@ -1095,8 +1095,9 @@ anything derived from all of them lives no longer than its phase.**
   missing or newer schema version is not comparable; an older one is compared while the
   id queries still run on it (a missing table or column refuses as
   `schema N is not comparable: <sqlite error>`), and stdout records the cross-schema
-  comparison. When the previous release's catalog version has an integer major of at
-  least 1, removed ids from `ident` or `var_set` must appear with the same kind in
+  comparison. The previous release's `meta.catalog_version` must be `X.Y.Z`, each
+  part ASCII digits; anything else refuses the comparison. When its major is at least 1,
+  removed ids from `ident` or `var_set` must appear with the same kind in
   `ident_retired`, and existing retirements must remain. A published variable id's
   targets are its column-bearing occurrences' (table slug, folded spelling,
   `[start, end)` period) triples. Targets overlap when table and spelling match and
@@ -1106,9 +1107,10 @@ anything derived from all of them lives no longer than its phase.**
   sets are non-empty, and no old/new targets overlap, `verify --previous` refuses it as
   moved under that same version rule, naming the pid and both target sets; retire that
   id and mint a new one. Otherwise, missing unretired ids, moved ids and removed
-  retirements are reported on stdout, one line per id in id order with a total count,
-  without refusing. The rule follows the previous release's version, whatever the
-  candidate's: a `dev` or 1.0.0 candidate compared with a 0.x release is lenient. No
+  retirements are reported on stdout (a `0.y.z` previous release), one line per id in id
+  order with a total count, without refusing. The rule follows the previous release's
+  version, whatever the candidate's: a `dev` or 1.0.0 candidate compared with a 0.x
+  release is lenient. No
   flag changes this rule; other verification checks still apply. Overlapping targets,
   including growth, are allowed. `diff` lists and counts moved ids in its `ids` section.
   Registers and providers are excluded from this rule.
@@ -1738,7 +1740,7 @@ commit pin before e-holdings. Its access controls must protect the private input
 public metadata definitions do not authorize publishing private source files.
 
 The toolkit contains only generic compilation and serving code; it pins no steward. The
-steward repository pins a `reg_meta` release instead and builds its holdings from its
+steward repository pins a toolkit release instead and builds its holdings from its
 own checkout (maintainer 2026-11-04): `reg-build holdings` records the checkout's
 `origin` as `<host>/<owner>/<repo>` (scheme, user, port and `.git` dropped, lower-cased,
 so HTTPS and SSH clones pin alike; a local path or bare name is refused), its `HEAD`
@@ -3563,8 +3565,9 @@ has no tables, so the mismatch is shown.
 `regkit_version`, which holds the toolkit release as plain `X.Y.Z` (the release tag is
 `vX.Y.Z`; installer design, 2026-12-15). `/api/context` reports the same field under the
 same name, and `API_VERSION` 8.0.0 carries that rename. Every `project_hash` changes. An
-8.1.0 document is re-authored by setting `schema_version` and renaming the field;
-8.1.0 below holds otherwise.
+8.1.0 document is re-authored by setting `schema_version`, renaming the field and
+writing its value as plain `X.Y.Z` (`reg_meta/v0.105.0` becomes `0.105.0`; the structural
+layer checks only that it is a string); 8.1.0 below holds otherwise.
 
 ### Project document 8.1.0
 

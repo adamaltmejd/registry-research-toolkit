@@ -8,7 +8,7 @@
 #
 # Build context: a directory holding exactly
 #
-#   reg-meta                  the reg_meta release's reg-meta-x86_64-unknown-linux-gnu
+#   reg-meta                  the release's reg-meta-x86_64-unknown-linux-gnu
 #   docker-entrypoint.sh      reg_webapp/docker-entrypoint.sh at the same tag
 #   db/reg_meta.db            the release's base catalog, unpacked
 #   db/reg_meta_<id>.db       the steward's holdings, unpacked

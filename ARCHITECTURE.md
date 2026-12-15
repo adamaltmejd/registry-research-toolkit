@@ -36,7 +36,7 @@ Access), a remote-desktop environment. Three consequences shape the whole toolki
 
 Some research organizations re-license registry data from their own warehouses instead
 of each project going through SCB directly. Each steward has its own repository, which
-builds its holdings against a pinned `reg_meta` release, publishes them and deploys its
+builds its holdings against a pinned toolkit release, publishes them and deploys its
 own site through the toolkit's reusable workflows. SWECOV's site, data.swecov.se, serves
 `reg_meta_swecov.db` beside the base (`--catalog swecov`). The global server, served
 over MCP only (#1709), has no holdings: its `order` returns the logical order of a

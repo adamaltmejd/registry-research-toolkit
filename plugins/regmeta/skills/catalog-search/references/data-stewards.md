@@ -73,7 +73,9 @@ A steward answers JSON whose `data.steward_config.presentation` holds the stewar
 and `name`, and `order_instructions` when the steward has written them (how a researcher
 hands in an order: follow them when the project's order goes in);
 `data.steward_config.spaces` lists its databases, and `data.regkit_version` its
-release. Anything else is not a steward deployment: a `Not found` (the global catalog
+release. A steward that answers `data.reg_meta_version` instead is on a release before
+project schema `9.0.0`: the `project-data` skill can't draft for it until the steward
+moves to the current toolkit release, so tell the user that. Anything else is not a steward deployment: a `Not found` (the global catalog
 answers that), an HTML page, or a redirect, `401` or `403` (sign-in, "Stewards behind a sign-in" below). Tell the user the
 steward's `name` and release before adding it.
 

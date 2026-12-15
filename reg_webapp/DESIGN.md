@@ -387,7 +387,7 @@ deployments, their rollback and their secrets are documented in each steward rep
 ## Steward repositories (reusable workflows)
 
 A steward repository builds, publishes and deploys itself (maintainer 2026-11-04, SWECOV
-repository move R1, R8, R14). It pins one `reg_meta` release and calls three reusable
+repository move R1, R8, R14). It pins one toolkit release and calls three reusable
 workflows from the toolkit at that tag, passing the same tag as `reg_meta_tag`. None of
 them builds Rust for the steward: they download the release's `reg-build`, `reg-meta`,
 base catalog and SPA bundle, each checked against its digest. Each workflow's header

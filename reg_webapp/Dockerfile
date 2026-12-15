@@ -15,7 +15,7 @@
 #
 # (`gh release view vX.Y.Z --json assets` lists each asset's digest.)
 #
-# Three stages: (1) a DB-bake stage fetches the reg_meta release DB with curl,
+# Three stages: (1) a DB-bake stage fetches the release's catalog DB with curl,
 # verifies it and unpacks it with zstd — isolated so server edits don't re-download it
 # (#290), (2) a pinned Rust stage builds `reg-meta`, (3) a lean runtime that runs
 # `reg-meta serve` behind an entrypoint smoke gate.
