@@ -9,7 +9,7 @@
       "body": {
         "schema_version": "4.0.0",
         "steward": "global",
-        "reg_meta_version": "0.64.0",
+        "regkit_version": "0.64.0",
         "name": "Old",
         "sources": [
           {

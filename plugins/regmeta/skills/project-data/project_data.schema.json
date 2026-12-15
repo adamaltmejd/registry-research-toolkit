@@ -5,7 +5,7 @@
   "description": "The top-level `project_data.json` document.",
   "required": [
     "schema_version",
-    "reg_meta_version",
+    "regkit_version",
     "catalog",
     "name",
     "sources",
@@ -33,7 +33,7 @@
         "$ref": "#/$defs/ProjectPanel"
       }
     },
-    "reg_meta_version": {
+    "regkit_version": {
       "type": "string"
     },
     "schema_version": {

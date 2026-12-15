@@ -105,17 +105,17 @@ reg_mona_runner → the order manifest (a file, offline inside MONA; no code dep
 reg_export_gate → its schemas and policies (files, offline inside MONA; no code dependency)
 ```
 
-Nothing is published to PyPI. The runtime releases on `reg_meta/v*` tags: the `reg-meta`
+Nothing is published to PyPI. The runtime releases on `v*` tags: the `reg-meta`
 crate version, the catalog asset and the binaries with a consumer (`crates/DESIGN.md`,
 "Distribution"). The webapp ships as a container image built from the newest
-`reg_meta/v*` release's assets.
+`v*` release's assets.
 
 ### Why this split
 
 - **Runtime vs builder** — `reg-catalog` reads; `reg-build` writes. They share the
   artifact contract and `reg-core`. The built SQLite catalog (`reg_meta.db`, documents
   included) is distributed as one `reg_meta.db.zst` **GitHub release artifact** on
-  `reg_meta/v*` tags, fetched with `curl`, SHA-256 verification and `zstd`. See
+  `v*` tags, fetched with `curl`, SHA-256 verification and `zstd`. See
   [`crates/DESIGN.md`](crates/DESIGN.md) for the runtime and
   [`crates/reg-core/DESIGN.md`](crates/reg-core/DESIGN.md) for the project contract.
 - **Compile, don't resolve.** The artifact is immutable and rebuilt on every release, so
@@ -178,7 +178,7 @@ schemas and policy, the check, the receipt, MONA mode and the shared case corpus
 [`reg_export_gate/DESIGN.md`](reg_export_gate/DESIGN.md). The MONA check
 (`reg_export_gate/export_gate.R`) and the `reg-export-gate` Rust binary
 ([`crates/reg-export-gate/DESIGN.md`](crates/reg-export-gate/DESIGN.md)) are built; the
-binary is the reference the R check imitates, and ships with each `reg_meta/v*` release.
+binary is the reference the R check imitates, and ships with each `v*` release.
 
 ## Runner
 

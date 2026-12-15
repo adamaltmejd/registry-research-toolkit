@@ -72,7 +72,7 @@ curl -sSi https://<steward-host>/api/context
 A steward answers JSON whose `data.steward_config.presentation` holds the steward's `id`
 and `name`, and `order_instructions` when the steward has written them (how a researcher
 hands in an order: follow them when the project's order goes in);
-`data.steward_config.spaces` lists its databases, and `data.reg_meta_version` its
+`data.steward_config.spaces` lists its databases, and `data.regkit_version` its
 release. Anything else is not a steward deployment: a `Not found` (the global catalog
 answers that), an HTML page, or a redirect, `401` or `403` (sign-in, "Stewards behind a sign-in" below). Tell the user the
 steward's `name` and release before adding it.

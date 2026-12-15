@@ -11,9 +11,9 @@
 #
 #   GH_TOKEN=$(gh auth token) docker build -f reg_webapp/Dockerfile -t reg-webapp \
 #     --secret id=gh_token,env=GH_TOKEN \
-#     --build-arg REG_META_TAG=reg_meta/vX.Y.Z --build-arg REG_META_DB_SHA256=<hex> .
+#     --build-arg REG_META_TAG=vX.Y.Z --build-arg REG_META_DB_SHA256=<hex> .
 #
-# (`gh release view reg_meta/vX.Y.Z --json assets` lists each asset's digest.)
+# (`gh release view vX.Y.Z --json assets` lists each asset's digest.)
 #
 # Three stages: (1) a DB-bake stage fetches the reg_meta release DB with curl,
 # verifies it and unpacks it with zstd — isolated so server edits don't re-download it
@@ -63,7 +63,7 @@ ARG REG_META_TAG
 ARG REG_META_DB_SHA256
 WORKDIR /opt/reg_meta
 RUN --mount=type=secret,id=gh_token,required=true,env=GH_TOKEN \
-    : "${REG_META_TAG:?build arg REG_META_TAG (reg_meta/vX.Y.Z) is required}" \
+    : "${REG_META_TAG:?build arg REG_META_TAG (vX.Y.Z) is required}" \
     && : "${REG_META_DB_SHA256:?build arg REG_META_DB_SHA256 is required (the release has no such catalog asset?)}" \
     && api="https://api.github.com/repos/adamaltmejd/registry-research-toolkit/releases/tags/$(printf '%s' "$REG_META_TAG" | sed 's|/|%2F|g')" \
     && auth="Authorization: Bearer $GH_TOKEN" \

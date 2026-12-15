@@ -8,7 +8,7 @@
 #
 #     bash scripts/release-build.sh <version> <previous tag> <previous reg_meta.db> <evidence> [<inputs> <assets>]
 #
-# <previous tag> is the previous published release, reg_meta/vX.Y.Z, present in this clone,
+# <previous tag> is the previous published release, vX.Y.Z, present in this clone,
 # and <previous reg_meta.db> its catalog, decompressed. <evidence> must not exist: every
 # 8a gets a new evidence directory. 8a carries the previous catalog forward
 # (`reg-build restamp`) when `cargo xtask release-base-reuse --previous` finds the builder's

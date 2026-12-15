@@ -1588,7 +1588,7 @@
         "description": "What the site shell shows. Catalog identity is in every response's `meta`.",
         "required": [
           "period_span",
-          "reg_meta_version",
+          "regkit_version",
           "catalog"
         ],
         "properties": {
@@ -1607,9 +1607,9 @@
               }
             ]
           },
-          "reg_meta_version": {
+          "regkit_version": {
             "type": "string",
-            "description": "The server's version, which seeds a new project's `reg_meta_version`."
+            "description": "The server's version, which seeds a new project's `regkit_version`."
           },
           "steward_config": {
             "$ref": "#/components/schemas/StewardConfig"
@@ -3018,7 +3018,7 @@
         "required": [
           "name",
           "schema_version",
-          "reg_meta_version",
+          "regkit_version",
           "project_hash"
         ],
         "properties": {
@@ -3029,7 +3029,7 @@
             "type": "string",
             "description": "A hash of the project document."
           },
-          "reg_meta_version": {
+          "regkit_version": {
             "type": "string"
           },
           "schema_version": {
@@ -3326,7 +3326,7 @@
         "description": "The top-level `project_data.json` document.",
         "required": [
           "schema_version",
-          "reg_meta_version",
+          "regkit_version",
           "catalog",
           "name",
           "sources",
@@ -3354,7 +3354,7 @@
               "$ref": "#/components/schemas/ProjectPanel"
             }
           },
-          "reg_meta_version": {
+          "regkit_version": {
             "type": "string"
           },
           "schema_version": {

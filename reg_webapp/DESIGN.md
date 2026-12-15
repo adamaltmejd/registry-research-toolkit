@@ -308,7 +308,7 @@ side-project zone, chosen to keep the personal altmejd.se zone out of it.
   scoped by a `changes` paths-filter job. Image-affecting main pushes (Dockerfile COPY
   surfaces + bake inputs) build, push to `registry.fly.io` (SHA-tagged), and
   `flyctl deploy --image` the origin. The bake build-args are the RESOLVED newest
-  `reg_meta/v*` tag (never `latest` — a literal `latest` would make the bake layer's
+  `v*` tag (never `latest` — a literal `latest` would make the bake layer's
   buildx cache key insensitive to data-only releases and could even resurrect a stale
   cached layer after a pinned dispatch) and the SHA-256 digest GitHub records for
   `reg_meta.db.zst`, which the `schema-guard` job resolves with the tag; the bake has no
@@ -332,7 +332,7 @@ side-project zone, chosen to keep the personal altmejd.se zone out of it.
   origin lock requires on loopback too. The docs probe searches `lisa` and requires a
   `doc` field in a hit.
 - **Schema guard**: a standalone `schema-guard` job compares `CATALOG_SCHEMA_VERSION`
-  (`crates/reg-core/src/lib.rs`) with the same constant at the newest `reg_meta/v*` tag
+  (`crates/reg-core/src/lib.rs`) with the same constant at the newest `v*` tag
   (`git show <tag>:crates/reg-core/src/lib.rs`). Two outcomes: equal passes; different,
   or absent at the tag, fails red with both values and "publish the release first".
   There is no pending outcome and no pass-through, so between the merge of a schema
@@ -341,7 +341,7 @@ side-project zone, chosen to keep the personal altmejd.se zone out of it.
   **own** job so every deploy path consults it: `build-image`, `deploy` and
   `edge-deploy` all gate on `needs.schema-guard.result == 'success'`, including an
   edge-only push that has no bake to fail. Publishing the release auto-dispatches
-  `container-build.yml` (`publish_reg_meta.yml`'s `deploy-image` job), which then passes
+  `container-build.yml` (`publish.yml`'s `deploy-image` job), which then passes
   and deploys. A `workflow_dispatch` `reg_meta_tag` pin follows the same rule. A PR that
   bumps the constant is expected to be red at `schema-guard` until it merges and its
   release publishes; the check is not required on main. The maintainer runs the release
@@ -412,7 +412,7 @@ lists its inputs and an example call.
   send it, a probe without it must get 401 on every kind of path, and one signs in
   through the sign-in page.
   `dry_run` builds and runs the image and stops there.
-- `steward-bump.yml`: when a newer `reg_meta/v*` release exists, re-locks the curation
+- `steward-bump.yml`: when a newer `v*` release exists, re-locks the curation
   against its base, refreshes the config's `[pins]` digests (`reg-build pin`, which adds
   and drops no pin), moves `toolkit.toml` and every mention of the old tag in the
   caller's workflows (the `uses:` refs and `reg_meta_tag` inputs), and opens a PR with a

@@ -20,7 +20,7 @@ for MONA are in [README.md](README.md).
 ## Components
 
 - **`reg-export-gate`.** One Rust binary, in a crate of the same name in `crates/`,
-  released as an asset of each `reg_meta/v*` release. It runs the whole check and
+  released as an asset of each `v*` release. It runs the whole check and
   writes the export (`check`), and renders a sealed export's review with its values for
   a human (`review`). On a private research server the runner, `reg-run`, calls it
   ("Private-server runner"); an agent never reimplements it. The name says what it

@@ -40,7 +40,7 @@ use utoipa::openapi::{
 use crate::{API_VERSION, Catalog, Code, Error};
 
 /// What a running server answers from: the admitted catalog, the `context` computed
-/// when it was admitted and the server's version (`reg_meta_version`).
+/// when it was admitted and the server's version (`regkit_version`).
 pub struct Server {
     pub catalog: Catalog,
     context: context::Context,

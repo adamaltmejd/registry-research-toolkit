@@ -129,7 +129,7 @@ dependency.
 
 **Distribution.** The server image is one static binary plus the baked `reg_meta.db`,
 fetched in the Dockerfile with `curl`, SHA-256 verification against GitHub's asset
-digests, and `zstd`. Each `reg_meta/v*` release ships only assets with a consumer, each
+digests, and `zstd`. Each `v*` release ships only assets with a consumer, each
 verified against GitHub's per-asset SHA-256 digest (no checksum files):
 
 - `reg_meta.db.zst`, the one DB asset (documents included; no separate docs asset);
@@ -1397,7 +1397,7 @@ with `--catalog <steward>` ("Holdings").
 
 ## The logical order
 
-`order` runs the order check of design v4 §9 on an 8.1.0 project and returns the logical
+`order` runs the order check of design v4 §9 on a 9.0.0 project and returns the logical
 order of schema §2.3 as `data`, or the error `order_blocked`. `validate` runs the same
 check and returns the same findings as issues. Both transports call the one
 implementation in `reg-catalog`, which is what makes their results identical, except
@@ -1566,8 +1566,8 @@ and `sun2000niva`.
 {
   "data": {
     "catalog": {"generation_id": "9f2c…", "catalog_version": "0.65.0", "schema_version": "4"},
-    "project": {"name": "income-panel", "schema_version": "8.1.0",
-                "reg_meta_version": "0.65.0", "project_hash": "51ab…"},
+    "project": {"name": "income-panel", "schema_version": "9.0.0",
+                "regkit_version": "0.65.0", "project_hash": "51ab…"},
     "entries": [
       {"source": "lisa", "binding": 0, "provider": "scb", "register": "scb/lisa",
        "table": "scb/lisa/individ", "table_name": "Individer",
@@ -1619,7 +1619,7 @@ and `sun2000niva`.
        "variable_name": "Disponibel inkomst", "table_name": "Individer", "successor_name": null}
     ]
   },
-  "meta": {"api_version": "7.1.0", "project_schema_version": "8.1.0", "generation": "9f2c…", "catalog_version": "0.65.0"}
+  "meta": {"api_version": "8.0.0", "project_schema_version": "9.0.0", "generation": "9f2c…", "catalog_version": "0.65.0"}
 }
 ```
 
@@ -1649,7 +1649,7 @@ Request: source `lisa`, period `2018..2020`, bindings `kommun` and `dispink`.
       ]
     }
   },
-  "meta": {"api_version": "7.1.0", "project_schema_version": "8.1.0", "generation": "9f2c…", "catalog_version": "0.65.0"}
+  "meta": {"api_version": "8.0.0", "project_schema_version": "9.0.0", "generation": "9f2c…", "catalog_version": "0.65.0"}
 }
 ```
 
@@ -2698,7 +2698,7 @@ they must never be merged into recipient rows. This is a settled maintainer ruli
 recorded in `series/fk-vbbarn-lev4.toml` (2026-10-16).
 
 A steward's holdings layer, `reg_meta_<steward>.db.zst`, is published by the steward's
-repository against the `reg_meta/v*` release whose `reg_meta.db.zst`, the reference
+repository against the `v*` release whose `reg_meta.db.zst`, the reference
 catalog, it pins. They are a required pinned pair, not two copies of the reference
 catalog. In general, `reg-meta serve --catalog <steward> --db <dir>` opens `reg_meta.db`
 and `reg_meta_<steward>.db`, checks the configured owner, and verifies the pair. For
@@ -2730,7 +2730,7 @@ holdings pair come from startup configuration, with no request owner override. T
 order file is written in the project's `extract_format` (`dta`, `parquet` or `csv`),
 required from project schema 8.0.0 ("Project document 8.0.0"), so materialization
 resolves no default. `project.rs::SCHEMA_VERSION` admits
-8.1.0 exactly; every other version is `unsupported_schema_version`. Older projects are
+9.0.0 exactly; every other version is `unsupported_schema_version`. Older projects are
 re-authored, not migrated or admitted by a compatibility path (AGENTS.md, "Maturity and
 compatibility"; ARCHITECTURE.md, "Project schema version"). A project that states no
 format is refused with `missing_required_field` at `/extract_format`. The manifest
@@ -3557,6 +3557,15 @@ check of its own: it asks the server, which refuses. The SPA leaves a project dr
 on another catalog as it is (no study-window clamp at open) and checks it even when it
 has no tables, so the mismatch is shown.
 
+### Project document 9.0.0
+
+`schema_version` `9.0.0` renames the required top-level `reg_meta_version` to
+`regkit_version`, which holds the toolkit release as plain `X.Y.Z` (the release tag is
+`vX.Y.Z`; installer design, 2026-12-15). `/api/context` reports the same field under the
+same name, and `API_VERSION` 8.0.0 carries that rename. Every `project_hash` changes. An
+8.1.0 document is re-authored by setting `schema_version` and renaming the field;
+8.1.0 below holds otherwise.
+
 ### Project document 8.1.0
 
 `schema_version` `8.1.0` adds the optional catalog-binding field `filter`
@@ -3584,7 +3593,7 @@ id, the catalog the project is drafted on and ordered from (#2566; design note a
 maintainer ruling 2026-11-19). It reverses 5.0.0's removal of `steward`
 ([reg-core/DESIGN.md](reg-core/DESIGN.md), "Logical selection, not physical delivery").
 The field names the catalog by id only, never its URL (the user's MCP configuration)
-or a version (`reg_meta_version` records the release). The structural layer checks its
+or a version (`regkit_version` records the release). The structural layer checks its
 shape (`missing_required_field`, `invalid_field_type`, `invalid_slug`); the comparison
 is above. Every `project_hash` changes. A 6.3.0 document is re-authored by setting
 `schema_version` and adding `catalog`; 6.3.0 below holds otherwise.
@@ -4219,10 +4228,10 @@ and not FQID kinds.
   from the `project_data.json` schema (`reg_core::project::SCHEMA_VERSION`); `meta`
   reports both on every response, as `api_version` and `project_schema_version`, so a
   client reads the project version the server admits instead of copying it.
-- **Releases** are tagged per package (`reg_meta/vX.Y.Z`); each release carries the
-  `reg_meta.db.zst` catalog asset (documents included) and the binaries. Steward
-  holdings are released in each steward's repository. `project_data.json` records the
-  catalog release it was written against in that tag form.
+- **Releases** are tagged `vX.Y.Z`: one tag names the toolkit release. Each release
+  carries the `reg_meta.db.zst` catalog asset (documents included) and the binaries.
+  Steward holdings are released in each steward's repository. `project_data.json`
+  records the release it was written against as `regkit_version`, plain `X.Y.Z`.
 - **Determinism.** The same request on the same artifact returns the same bytes: stable
   ordering with a unique final tie-breaker, sorted JSON keys where the contract says so,
   no timing in `meta`, cursors bound to the generation.

@@ -99,7 +99,7 @@ results/   approved exports: MONA by date, committed; runner by run, ignored but
    `PINS` in `run.R`; on a runner server, the schema's and the policy's against `[gate]`
    in `runner.toml`. If one differs, stop and report it: never edit a pin to match. The
    gate's version is the plugin's, not the catalog release's: a project ordered from an
-   older `reg_meta_version` keeps that version for its order and its mock data.
+   older `regkit_version` keeps that version for its order and its mock data.
 5. **R tooling.** None of it goes to MONA; on a runner server the lockfile is what the
    server's environment is built from.
    - Packages with [rv](https://github.com/A2-ai/rv): in the project folder,

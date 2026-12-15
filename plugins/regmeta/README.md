@@ -60,7 +60,7 @@ The simplest way is to tell the agent, for example "use the plugin with the
 has the steps it follows:
 
 1. Check that `https://<steward-host>/api/context` answers JSON naming the steward
-   (`data.steward_config.presentation`) and its release (`data.reg_meta_version`).
+   (`data.steward_config.presentation`) and its release (`data.regkit_version`).
 2. Add the steward's catalog to the project, not to your machine: a server named
    `steward-catalog` with URL `https://<steward-host>/mcp` in the project's `.mcp.json`
    (Claude Code) or `.codex/config.toml` (Codex), committed with the project. The

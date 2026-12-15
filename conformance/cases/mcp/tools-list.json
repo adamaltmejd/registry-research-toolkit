@@ -5545,7 +5545,7 @@
               "description": "A hash of the project document.",
               "type": "string"
             },
-            "reg_meta_version": {
+            "regkit_version": {
               "type": "string"
             },
             "schema_version": {
@@ -5555,7 +5555,7 @@
           "required": [
             "name",
             "schema_version",
-            "reg_meta_version",
+            "regkit_version",
             "project_hash"
           ],
           "type": "object"

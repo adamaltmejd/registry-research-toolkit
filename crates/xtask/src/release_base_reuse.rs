@@ -2,7 +2,7 @@
 //!
 //! ```text
 //! cargo xtask release-base-reuse <earlier evidence dir>
-//! cargo xtask release-base-reuse --previous <reg_meta/vX.Y.Z> <its reg_meta.db>
+//! cargo xtask release-base-reuse --previous <vX.Y.Z> <its reg_meta.db>
 //! ```
 //!
 //! Run from the release checkout (clean, at the release commit). The catalog is a
@@ -64,7 +64,7 @@ const EXIT_REBUILD: u8 = 1;
 const EXIT_REFUSED: u8 = 2;
 
 const USAGE: &str = "usage: cargo xtask release-base-reuse <earlier evidence dir>
-       cargo xtask release-base-reuse --previous <reg_meta/vX.Y.Z> <its reg_meta.db>";
+       cargo xtask release-base-reuse --previous <vX.Y.Z> <its reg_meta.db>";
 
 const ALWAYS_BUILDER: [&str; 6] = [
     "curation",
@@ -183,8 +183,9 @@ fn version_only(built: &str, release: &str, path: &str, paths: &PathSets) -> boo
 
 /// The previous release's commit, once its catalog supports carrying it forward.
 fn check_previous(tag: &str, db: &Path, repo: &Path) -> Result<String, Refused> {
-    let Some(version) = tag.strip_prefix("reg_meta/v") else {
-        return Err(refused(format!("{tag} is not a reg_meta/vX.Y.Z tag")));
+    // The `reg_meta/` prefix is the pre-`v*` tag form: delete in the next release's PR.
+    let Some(version) = tag.strip_prefix("reg_meta/").unwrap_or(tag).strip_prefix('v') else {
+        return Err(refused(format!("{tag} is not a vX.Y.Z tag")));
     };
     let commit = output(
         "git",

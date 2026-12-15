@@ -618,7 +618,7 @@ fn project(
 ) -> Value {
     let mut project = json!({
         "schema_version": reg_core::project::SCHEMA_VERSION,
-        "reg_meta_version": "0.64.0",
+        "regkit_version": "0.64.0",
         "catalog": catalog,
         "name": "Release order",
         "extract_format": "parquet",

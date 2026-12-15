@@ -12,7 +12,7 @@ pinned copy of its bytes and never a variant. The R file imitates the Rust gate
 **Pinned version: export gate 0.11.0, cell key 0.7.0.** The files ship with this plugin,
 in the `project-setup` skill's `pinned/` folder, and a project copies them from there,
 byte for byte: never from the network. The gate's version is the plugin's, independent
-of the catalog release a project orders from (`reg_meta_version` in
+of the catalog release a project orders from (`regkit_version` in
 `project_data.json`), so a project ordered at an older release keeps that release for
 its order and mock data and still runs this gate. A newer gate arrives with a plugin
 update and is a deliberate re-pin ("What changed"), never picked up silently.
@@ -412,7 +412,7 @@ derived from the perturbed N.
 ## Runner servers
 
 A private research server with the toolkit's runner (`reg-run`) runs the gate itself
-after each job, as the `reg-export-gate` binary (an asset of each `reg_meta/v*` release,
+after each job, as the `reg-export-gate` binary (an asset of each `v*` release,
 named by the gate's own version, which the server's config pins), with the server's own
 copies of the schema and policy, which must match `[gate]` in `runner.toml`. It seals
 the export by its receipt and shows the human the rendered review before anything is

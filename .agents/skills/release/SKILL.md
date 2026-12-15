@@ -2,9 +2,9 @@
 name: release
 description: >-
   Registry Research Toolkit release workflow. Use when the user explicitly asks to run
-  the release workflow, bump and release reg_meta (the `reg-meta` crate and its DB
-  asset), create the tag and release, upload the reg_meta DB asset, or monitor the
-  release workflows. Usage: /release [reg_meta] (patch|minor|major)
+  the release workflow, bump and release the toolkit (the `reg-meta` crate version and
+  the catalog DB asset), create the tag and release, upload the catalog DB asset, or
+  monitor the release workflows. Usage: /release (patch|minor|major)
 ---
 
 # Release pipeline
@@ -19,13 +19,19 @@ draft or tag already exists, follow Error recovery first.
 
 The maintainer's go covers the whole release, from the bump to the steward deploys.
 
-## Packages
+## The release
 
-  | Package  | Version files                                   | Release workflow                                                                            |
-  | -------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------- |
-  | reg_meta | `crates/reg-meta/Cargo.toml` (and `Cargo.lock`) | `publish_reg_meta.yml` on `release: published` (CI, artifact conformance, deploy, binaries) |
+The version lives in `crates/reg-meta/Cargo.toml` (and `Cargo.lock`). The release is
+tagged `vX.Y.Z`, and `publish.yml` runs on `release: published` (CI, artifact
+conformance, deploy, binaries).
 
-A `reg_meta/v*` release carries one DB asset, `reg_meta.db.zst` (step 8), the
+**First `v*` release only** (the tag rename, 2026-12-15): the previous release is
+`reg_meta/v0.105.0`, so use that tag wherever this skill says `vA.B.C`. Every lookup of
+the previous or newest release also matches `reg_meta/v*` for this one release. Once it
+has published, delete those arms (each says "delete in the next release's PR") in a PR,
+and this note with them.
+
+A release carries one DB asset, `reg_meta.db.zst` (step 8), the
 `reg-meta`, `reg-build`, `reg-export-gate` and `reg-mock` binaries and the SPA bundle
 (step 10; the gate's is named by its own crate version).
 
@@ -33,20 +39,20 @@ A `reg_meta/v*` release carries one DB asset, `reg_meta.db.zst` (step 8), the
 
 1. **Bump level**: one of `patch`, `minor`, `major`. If none is given, stop and ask.
 
-2. **Package**: `reg_meta`; check for unreleased commits since its last
-   `<package>/vX.Y.Z` tag. `reg_meta` sources are `crates/`, `reg_webapp/` and
-   `conformance/`:
+2. **Unreleased commits**: check for commits since the last release tag. The release
+   sources are `crates/`, `reg_webapp/` and `conformance/`:
 
    ```sh
    git fetch --tags origin
-   tag="$(git tag --list '<package>/v*' --sort=-v:refname | head -n 1)"
+   # `reg_meta/` is the pre-`v*` tag form: delete in the next release's PR.
+   tag="$(git tag --list --sort=-v:refname | grep -E '^(reg_meta/)?v[0-9]' | head -n 1)"
    if [ -n "$tag" ]; then git log --oneline "$tag"..HEAD -- <paths>; else git log --oneline -- <paths>; fi
    ```
 
-   - **Also compare the builder and inputs since the last `reg_meta/v*` tag**: catalog
+   - **Also compare the builder and inputs since the last release tag**: catalog
      content or schema changes under `crates/reg-build/`, `crates/reg-resolve/`,
      `crates/reg-readers/`, `crates/reg-frame/` and `curation/` (including the inputs
-     pin) need a `reg_meta` release to refresh the assets. Steward repository commits do
+     pin) need a release to refresh the assets. Steward repository commits do
      not: a steward builds from its own checkout.
    - Nothing changed: say there is nothing to release.
 
@@ -58,7 +64,7 @@ A `reg_meta/v*` release carries one DB asset, `reg_meta.db.zst` (step 8), the
 ### 1–2. Version and release notes
 
 Apply the semver bump to the version file's current version. Notes: a brief grouped
-bullet list of `git log --oneline <package>/v<current>..HEAD -- <paths>`, no merges, PRs
+bullet list of `git log --oneline <prev-tag>..HEAD -- <paths>`, no merges, PRs
 linked inline; append `(HT @username)` to a non-owner's bullet
 (`gh pr list --search "is:merged merged:>=<last tag date>" --json number,author,title`).
 **Show the draft notes to the user before proceeding.**
@@ -70,13 +76,13 @@ The `version` line in `crates/reg-meta/Cargo.toml`, then
 
 The export gate too: bump `version` in `crates/reg-export-gate/Cargo.toml` (then
 `cargo update -p reg-export-gate --offline`) when its sources or its `Cargo.lock`
-dependency closure changed since the previous `reg_meta/v*`
+dependency closure changed since the previous release
 (`cargo tree -p reg-export-gate` against that tag's lock). Its asset is named by that
 version, receipts record it and `export` relies on byte identity per version, so two
 different binaries must never ship under one version. Unchanged: leave it, and the
 release ships the same version again.
 
-If `reg_export_gate/export_gate.R` changed since the previous `reg_meta/v*`, the gate
+If `reg_export_gate/export_gate.R` changed since the previous release, the gate
 changed: bump `crates/reg-export-gate` too even when its sources did not, and set
 `EXPORT_GATE_VERSION` to that new version, so neither gate ships a version it already carried.
 
@@ -99,16 +105,16 @@ allowed; the guard blocks deployment throughout it.
 
 ### 4. Gate the committed bump in CI
 
-The bump commit, `Bump <package> version to X.Y.Z`, contains **only** the version files
+The bump commit, `Bump version to X.Y.Z`, contains **only** the version files
 (and `Cargo.lock`). Commit it on `origin/main` and push it to a PR branch; CI is the
 gate, so there is no local `gate.sh all`. `ci.yml` runs every step `gate.sh all` runs
 (lint, the scripts suite, `rust` with the synthetic release admission, and, because the
 `webapp` filter matches `Cargo.toml`, the frontend and flows jobs):
 
 ```sh
-git push origin HEAD:refs/heads/release/<package>-vX.Y.Z
-gh pr create --base main --head release/<package>-vX.Y.Z \
-  --title "Bump <package> version to X.Y.Z" --body "Release bump; CI gates it."
+git push origin HEAD:refs/heads/release/vX.Y.Z
+gh pr create --base main --head release/vX.Y.Z \
+  --title "Bump version to X.Y.Z" --body "Release bump; CI gates it."
 ```
 
 Do not wait: create the draft at this commit (step 6) and dispatch the release build
@@ -133,7 +139,7 @@ fi
 ```
 
 A red `ci.yml` on the bump stops the release: delete the draft and its tag
-(`gh release delete <package>/vX.Y.Z --cleanup-tag --yes`), fix the cause on main and
+(`gh release delete vX.Y.Z --cleanup-tag --yes`), fix the cause on main and
 restart from step 3.
 
 The push starts a `container-build.yml` run that is **expected to be red** at
@@ -144,13 +150,13 @@ the deploy.
 
 `git push` refuses a non-fast-forward. If `main` moved meanwhile, rebase the bump onto
 it, push the branch again and wait for CI on the new commit. Move the draft to the new
-commit (`gh release edit <package>/vX.Y.Z --target <new bump>`) and dispatch the release
+commit (`gh release edit vX.Y.Z --target <new bump>`) and dispatch the release
 build again; in the box, the base build made at the old bump commit is reused or rebuilt
 by the rule in 8a.
 
 ### 6. Create draft GitHub release
 
-`publish_reg_meta.yml` fires on `release: published`, so a reg_meta release stays a
+`publish.yml` fires on `release: published`, so a release stays a
 **draft** until all its assets are uploaded. Create it at the bump commit during step 4,
 so the release build (step 8) can start while CI runs. The release build reads the
 draft's target, not a tag (a draft's tag may not exist until it publishes). Do not tag
@@ -158,7 +164,7 @@ separately:
 
 ```sh
 target="$(git rev-parse HEAD)"  # the bump commit
-gh release create <package>/vX.Y.Z --draft --target "$target" --title "<package> vX.Y.Z" --notes-file <notes-file>
+gh release create vX.Y.Z --draft --target "$target" --title "vX.Y.Z" --notes-file <notes-file>
 ```
 
 ### 8. Build and upload release assets
@@ -210,7 +216,7 @@ gh run download "$run" --name release-evidence-X.Y.Z \
   --dir /work/registry-research-toolkit/.local/release-X.Y.Z/evidence-<short sha>
 ```
 
-Read 8a's line in the job summary (`carried reg_meta/vA.B.C <commit>` or `built`, with
+Read 8a's line in the job summary (`carried vA.B.C <commit>` or `built`, with
 the report's counts and `generation_id` for a build), the diff (8c, then
 append its mark to `passed`) and the release order line (8d). If the release commit
 moves, delete the draft's asset (`gh release delete-asset`) and dispatch again: a rebuild
@@ -222,7 +228,7 @@ carry, then run the same script from the release worktree root and upload the as
 hand (8e):
 
 ```sh
-bash scripts/release-build.sh X.Y.Z reg_meta/vA.B.C "$prev/reg_meta.db" "$evidence" ["$inputs" "$assets"]
+bash scripts/release-build.sh X.Y.Z vA.B.C "$prev/reg_meta.db" "$evidence" ["$inputs" "$assets"]
 ```
 
 Reusing an earlier build (8a) applies to the box route, whose evidence keeps
@@ -238,10 +244,10 @@ prev=/absolute/path/to/previous-release-dir  # reg_meta.db, decompressed (8b)
 
 **Carrying the catalog forward** (maintainer decision 2026-12-15). First, from the clean
 release checkout with the previous release's tag fetched
-(`git fetch origin tag reg_meta/vA.B.C --no-tags`):
+(`git fetch origin tag vA.B.C --no-tags`):
 
 ```sh
-cargo xtask release-base-reuse --previous reg_meta/vA.B.C "$prev/reg_meta.db"
+cargo xtask release-base-reuse --previous vA.B.C "$prev/reg_meta.db"
 ```
 
 It diffs the previous release's commit and the release commit over the builder's inputs
@@ -412,8 +418,8 @@ After verification, diff review and conformance:
 [ "$(shasum -a 256 "$evidence/catalog/reg_meta.db" | cut -d' ' -f1)" = "$base_sha" ]
 zstd -19 "$evidence/catalog/reg_meta.db" -o "$evidence/reg_meta.db.zst"
 shasum -a 256 "$evidence/reg_meta.db.zst" > "$evidence/assets.sha256"
-gh release upload reg_meta/vX.Y.Z "$evidence/reg_meta.db.zst"
-gh release view reg_meta/vX.Y.Z --json assets --jq '.assets[] | [.name, .digest] | @tsv'
+gh release upload vX.Y.Z "$evidence/reg_meta.db.zst"
+gh release view vX.Y.Z --json assets --jq '.assets[] | [.name, .digest] | @tsv'
 ```
 
 Admission: the draft must hold exactly that one DB asset, with a SHA-256 digest equal to
@@ -423,7 +429,7 @@ Remove disposable downloads after the release. Keep this release's evidence; whe
 publishes, the COS deletes the evidence of older releases (chief-of-staff,
 "Housekeeping").
 
-**Publish ordering.** Publishing a release fires `publish_reg_meta.yml`, which
+**Publish ordering.** Publishing a release fires `publish.yml`, which
 dispatches `container-build.yml`. That workflow resolves the release's asset when it
 runs, so the asset is on the draft before step 9, and **a published release's assets are
 never re-uploaded**; a missing or wrong asset after publication is a new patch release.
@@ -432,18 +438,18 @@ never re-uploaded**; a missing or wrong asset after publication is a new patch r
 
 Only after 8e's admission shows the DB asset, the diff review (8c) is done and the
 draft's target is the bump step 5 put on `origin/main`. This fires
-`publish_reg_meta.yml`:
+`publish.yml`:
 
 ```sh
 git fetch origin main
-[ "$(gh release view reg_meta/vX.Y.Z --json targetCommitish -q .targetCommitish)" = "$(git rev-parse HEAD)" ]
+[ "$(gh release view vX.Y.Z --json targetCommitish -q .targetCommitish)" = "$(git rev-parse HEAD)" ]
 git merge-base --is-ancestor HEAD origin/main
-gh release edit reg_meta/vX.Y.Z --draft=false
+gh release edit vX.Y.Z --draft=false
 ```
 
 ### 10. Monitor the release workflow
 
-`publish_reg_meta.yml` checks that `ci.yml` is green on the tagged commit (the bump's CI
+`publish.yml` checks that `ci.yml` is green on the tagged commit (the bump's CI
 from step 4, not a re-run), then runs artifact conformance (`integration.yml`, on the
 global asset), and dispatches `container-build.yml`, which bakes and deploys the
 catalog. Integration and deployment dispatch both depend on that check, not on each
@@ -454,10 +460,10 @@ release; an unfiltered `--limit 1` can match a stale run:
 
 ```sh
 git fetch --tags origin
-target="$(git rev-list -n 1 reg_meta/vX.Y.Z)"
+target="$(git rev-list -n 1 vX.Y.Z)"
 run_id=""
 while [ -z "$run_id" ]; do
-  run_id="$(gh run list --workflow=publish_reg_meta.yml --event release --commit "$target" --json databaseId --jq '.[0].databaseId // ""')"
+  run_id="$(gh run list --workflow=publish.yml --event release --commit "$target" --json databaseId --jq '.[0].databaseId // ""')"
   [ -n "$run_id" ] || sleep 10
 done
 gh run watch "$run_id" --exit-status
@@ -507,20 +513,20 @@ steward repository downloads `reg-build`, `reg-meta` and the SPA bundle at its p
 tag; the MONA runner `extract.R` is read from the source at the tag. A binary added to
 the job's matrix needs its own case in the job's smoke test in the same change: a binary
 without one fails its leg, the matrix cancels the others and the release ships no
-binaries (0.100.1). Test the job with `gh workflow run publish_reg_meta.yml --ref
+binaries (0.100.1). Test the job with `gh workflow run publish.yml --ref
 <branch>` before the release. Confirm all fourteen:
 
 ```sh
-gh release view reg_meta/vX.Y.Z --json assets --jq '.assets[].name' |
+gh release view vX.Y.Z --json assets --jq '.assets[].name' |
   grep -E '^reg-(meta|build|export-gate|mock|run|webapp-spa)-'
 ```
 
 If one failed, fix the cause on main and upload by hand from the release commit, on
 the asset's target: `cargo build --release --locked -p <binary>`, copy to
 `<binary>-<target>` (the gate as `reg-export-gate-<gate version>-<target>`, the version
-from `cargo pkgid -p reg-export-gate`), then `gh release upload reg_meta/vX.Y.Z <asset>`.
+from `cargo pkgid -p reg-export-gate`), then `gh release upload vX.Y.Z <asset>`.
 
-`gh workflow run publish_reg_meta.yml --ref <branch>` tests the job without a release.
+`gh workflow run publish.yml --ref <branch>` tests the job without a release.
 
 ### 11. Verify the deployed artifact
 
@@ -533,7 +539,7 @@ Record what the check exercised in the release notes.
 
 Then move the plugin's worked example to the release, in a PR: its pin is set by hand,
 and its saved answers can only be fetched once the release serves the catalog. In
-`plugins/regmeta/skills/research/example/`, set `reg_meta_version` in
+`plugins/regmeta/skills/research/example/`, set `regkit_version` in
 `project_data.json`. The version enters the project hash, so don't edit `mock/answers/`
 by hand: from `example/`, refresh them and confirm the project compiles with this
 release's `reg-mock`:

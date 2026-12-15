@@ -69,8 +69,8 @@
   "manual": [],
   "project": {
     "name": "Order case",
-    "reg_meta_version": "0.64.0",
-    "schema_version": "8.1.0"
+    "regkit_version": "0.64.0",
+    "schema_version": "9.0.0"
   },
   "row_keys": []
 }

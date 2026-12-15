@@ -29,7 +29,7 @@ literal kind namespaces; malformed forms cannot resolve as another kind.
   (`is_slug`; `global` is one) is `invalid_slug`. This crate keeps no list of stewards:
   whether the id is the serving catalog's is `catalog_mismatch`, in `reg-catalog`
   ([../DESIGN.md](../DESIGN.md), "Project semantic validation"). It names the catalog
-  by id only: the URL is the user's deployment config, and `reg_meta_version` already
+  by id only: the URL is the user's deployment config, and `regkit_version` already
   records the release.
 - **`extract_format`** is a required top-level string (required from schema 8.0.0):
   `dta`, `parquet` or `csv`, the format each delivered file is written in. It has no
@@ -165,7 +165,7 @@ Out of scope on purpose:
 
 ## The supported version
 
-The structural layer requires `schema_version` and `reg_meta_version` to be present
+The structural layer requires `schema_version` and `regkit_version` to be present
 strings and does not compare them. The version decision is separate and runs first:
 `version_issue` accepts exactly `SCHEMA_VERSION` and reports anything else, an old
 major, a newer minor or a different patch, as one `unsupported_schema_version` issue
@@ -173,7 +173,7 @@ major, a newer minor or a different patch, as one `unsupported_schema_version` i
 would read the document as the current contract, the claim just rejected. Nothing is
 migrated or reinterpreted. An absent or non-string `schema_version` is a malformed
 document, not a version claim, and gets the structural layer's `missing_required_field`
-or `invalid_field_type`. `reg_meta_version` is a record, not a check: nothing compares
+or `invalid_field_type`. `regkit_version` is a record, not a check: nothing compares
 it with the loaded catalog, and the order manifest echoes it.
 
 `project::check` runs the two in that order and is the single entry point: the server's

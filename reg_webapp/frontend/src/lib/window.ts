@@ -23,11 +23,7 @@
 
 import type { Context } from "./api";
 import { clampYearWindow } from "./period";
-import {
-  type ProjectStudyWindow,
-  regMetaReleaseTag,
-  safeStudyWindow,
-} from "./project_data";
+import { type ProjectStudyWindow, safeStudyWindow } from "./project_data";
 import { projectStore } from "./project_store";
 import { defaultStudyWindow, windowBounds } from "./window_bounds";
 
@@ -163,7 +159,7 @@ export const windowStore = new WindowStore();
 export function createProject(context: Context): void {
   const bounds = windowBounds(context);
   projectStore.newProject({
-    reg_meta_version: regMetaReleaseTag(context.reg_meta_version),
+    regkit_version: context.regkit_version,
     catalog: context.catalog,
     window: clampYearWindow(
       windowStore.value ?? defaultStudyWindow(bounds),

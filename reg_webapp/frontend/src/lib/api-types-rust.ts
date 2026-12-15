@@ -399,8 +399,8 @@ export interface components {
              */
             catalog: string;
             period_span: components["schemas"]["Period"] | null;
-            /** @description The server's version, which seeds a new project's `reg_meta_version`. */
-            reg_meta_version: string;
+            /** @description The server's version, which seeds a new project's `regkit_version`. */
+            regkit_version: string;
             steward_config?: components["schemas"]["StewardConfig"];
         };
         Coverage: {
@@ -826,7 +826,7 @@ export interface components {
             name: string;
             /** @description A hash of the project document. */
             project_hash: string;
-            reg_meta_version: string;
+            regkit_version: string;
             schema_version: string;
         };
         /** @description A serving table's row-key columns over a period. */
@@ -941,7 +941,7 @@ export interface components {
             linkage?: components["schemas"]["ProjectLinkage"];
             name: string;
             panels?: components["schemas"]["ProjectPanel"][];
-            reg_meta_version: string;
+            regkit_version: string;
             schema_version: string;
             sources: components["schemas"]["ProjectSource"][];
             window?: components["schemas"]["ProjectStudyWindow"];

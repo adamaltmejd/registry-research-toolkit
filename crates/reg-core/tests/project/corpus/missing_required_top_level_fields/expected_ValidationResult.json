@@ -9,8 +9,8 @@
     {
       "level": "error",
       "code": "missing_required_field",
-      "path": "/reg_meta_version",
-      "message": "required top-level field 'reg_meta_version' is missing"
+      "path": "/regkit_version",
+      "message": "required top-level field 'regkit_version' is missing"
     },
     {
       "level": "error",

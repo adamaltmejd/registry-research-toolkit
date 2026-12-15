@@ -289,11 +289,17 @@ fn compare(db: &Connection, previous: &Path) -> Result<()> {
             |r| r.get(0),
         )
         .map_err(|e| fail(e.to_string()))?;
-    let pre_v1 = catalog_version
+    let parts: Vec<Option<u64>> = catalog_version
         .split('.')
-        .next()
-        .and_then(|major| major.parse::<u64>().ok())
-        .is_none_or(|major| major == 0);
+        .map(|part| part.parse().ok())
+        .collect();
+    let [Some(major), Some(_), Some(_)] = parts[..] else {
+        return Err(fail(format!(
+            "catalog_version {catalog_version:?} is not X.Y.Z"
+        ))
+        .into());
+    };
+    let pre_v1 = major == 0;
     if prev != current {
         println!(
             "previous release: cross-schema comparison: previous schema {prev}, current schema {current}"
