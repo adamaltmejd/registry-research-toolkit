@@ -81,7 +81,10 @@ prepare_keys <- function(..., id = "person_id") {
     old <- tryCatch(
       ck_keys_read(keys),
       cell_key_refusal = function(e) {
-        if (!identical(e$code, "cell_key_bad_key_file")) stop(e)
+        # Only the encoding refusal; a structurally bad file still stops the run.
+        encoding <- identical(e$code, "cell_key_bad_key_file") &&
+          grepl("not valid UTF-8", conditionMessage(e), fixed = TRUE)
+        if (!encoding) stop(e)
         NULL
       }
     )

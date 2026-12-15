@@ -436,8 +436,10 @@ and `template/`, never by hand.
   all ASCII is kept as it is. A project whose ids contain non-ASCII characters starts a
   new key epoch when it re-pins (`RRT_NEW_EPOCH=1`, armed by a human: every count then has
   new noise), because older versions wrote the file in the machine's encoding and
-  reading it as UTF-8 could give a published unit another unit's key; the new version
-  refuses such a file (`cell_key_bad_key_file`). An id that cannot be converted to UTF-8
+  reading it as UTF-8 could give a published unit another unit's key. Some older
+  encodings form valid UTF-8 (Windows-1252 `Å` + no-break space is `C5 A0`), which the
+  new version cannot tell from the right ids: arm the new epoch even when the file reads.
+  A file that is not valid UTF-8 is refused (`cell_key_bad_key_file`). An id that cannot be converted to UTF-8
   without loss is refused (`cell_key_bad_id`). A missing `openssl` is reported as
   `cell_key_openssl_missing`, and a failed write names its step and R's message.
 - **One source id.** `run.R` takes one tree hash over `run.R`, `src/` and `data/` before
