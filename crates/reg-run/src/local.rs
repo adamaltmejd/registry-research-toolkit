@@ -23,8 +23,8 @@ use crate::status::Status;
 
 /// The gate binary, looked up on `PATH`.
 const GATE: &str = "reg-export-gate";
-/// Under the project root: the mock data `RRT_DATA` names (the `mock-data`
-/// skill writes it) and the mock cell-key file `RRT_KEYS` names. No `RRT_MODE`:
+/// Under the project root: the mock data `REG_DATA` names (the `mock-data`
+/// skill writes it) and the mock cell-key file `REG_KEYS` names. No `REG_MODE`:
 /// unset is mock.
 const MOCK_DATA: &str = ".regmeta/mock-data";
 const MOCK_KEYS: &str = ".regmeta/keys/cell_keys.csv";
@@ -161,7 +161,7 @@ fn steps(f: &Files<'_>, job: &Job, cancel: &Arc<AtomicBool>) -> io::Result<Statu
         ("PATH".to_owned(), std::env::var("PATH").unwrap_or_default()),
         ("HOME".to_owned(), fsx::utf8(&home)?),
         tmp_env.clone(),
-        ("RRT_CPUS".to_owned(), job.cpus.to_string()),
+        ("REG_CPUS".to_owned(), job.cpus.to_string()),
     ];
     base.extend(crate::backend::locale());
     if let Some(lockfile) = f.lockfile {
@@ -191,10 +191,10 @@ fn steps(f: &Files<'_>, job: &Job, cancel: &Arc<AtomicBool>) -> io::Result<Statu
         env: [
             base,
             vec![
-                var("RRT_DATA", &f.root.join(MOCK_DATA))?,
-                var("RRT_OUTPUT", &staging)?,
-                var("RRT_CACHE", &cache)?,
-                var("RRT_KEYS", &f.root.join(MOCK_KEYS))?,
+                var("REG_DATA", &f.root.join(MOCK_DATA))?,
+                var("REG_OUTPUT", &staging)?,
+                var("REG_CACHE", &cache)?,
+                var("REG_KEYS", &f.root.join(MOCK_KEYS))?,
             ],
         ]
         .concat(),

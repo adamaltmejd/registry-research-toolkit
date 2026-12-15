@@ -61,7 +61,7 @@ Its `mock/` is a project's `.regmeta/mock/`.
    the input folder, and its stored column names by the project's names, from the order
    answer or the data summary (`project-data` skill). A file's year is never parsed from
    its name. `check_inputs()` reads Parquet metadata: a project with other formats
-   (`.fst`) adapts it with its own mock marker, checked against `RRT_MODE`.
+   (`.fst`) adapts it with its own mock marker, checked against `REG_MODE`.
 2. **Analysis** (the question's file, `src/q<NNN>.R`, named by the ticket's id). A
    function from input rows to person-level rows, never counts or statistics. Put the
    data assertions in it (`stopifnot` on keys, ranges, uniqueness): they run on mock
@@ -200,7 +200,7 @@ A run is a mock run unless the server says otherwise, so every local run is one.
   read-only copy of the working tree's tracked and untracked files that `.gitignore`
   does not ignore, committed or not (`export-ignore` applies only on the server, and
   `git push` sends only commits), with `.regmeta/mock-data/` as
-  `RRT_DATA`, fresh staging and cache folders, the mock keys in `.regmeta/keys/`, then
+  `REG_DATA`, fresh staging and cache folders, the mock keys in `.regmeta/keys/`, then
   the gate (`reg-export-gate` on the path, with the project's pinned schema and policy).
   Its last line is the status the server would give: `awaiting_review` is a pass.
   Everything is shown on the terminal; the gate folder's path is on stderr.

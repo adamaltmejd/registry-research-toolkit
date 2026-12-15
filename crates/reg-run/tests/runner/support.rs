@@ -114,9 +114,9 @@ impl Default for Job<'_> {
         Job {
             // A real run: the runner sets the mode, and the data is the project's
             // one folder (the harness puts `persons.csv` in it).
-            run: r#"test "$RRT_MODE" = real && test "$RRT_CPUS" = 1 && test -f "$RRT_DATA/persons.csv" || exit 4
-cp fixture/*.parquet "$RRT_OUTPUT"/"#,
-            validate: r#"test "$RRT_CPUS" = 1 && echo main"#,
+            run: r#"test "$REG_MODE" = real && test "$REG_CPUS" = 1 && test -f "$REG_DATA/persons.csv" || exit 4
+cp fixture/*.parquet "$REG_OUTPUT"/"#,
+            validate: r#"test "$REG_CPUS" = 1 && echo main"#,
             timeout: "1m",
             schema_sha256: None,
             lockfile: None,

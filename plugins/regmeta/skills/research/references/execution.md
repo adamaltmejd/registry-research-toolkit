@@ -17,7 +17,7 @@ raw-data synchronization. Tables and figures are rendered locally.
 The real input folder is outside the project, on the server that holds the data. Mock
 inputs are in the project's Git-ignored `.regmeta/mock-data/`, laid out as the real
 folder is. A run is mock unless the server makes it real: a runner sets
-`RRT_MODE=real`. On MONA `run.R` is real when `DATA_DIR` exists and there is no mock
+`REG_MODE=real`. On MONA `run.R` is real when `DATA_DIR` exists and there is no mock
 data, mock the other way round, and stops, naming both folders, when both exist or
 neither does. Unless the run is a confirmed mock run, it removes the previous real
 export, review copies and manifest before anything that can fail; a mock run keeps its
@@ -88,7 +88,7 @@ runs, reviews and releases are done before writing anything for it.
 ## Incremental builds
 
 The R template uses `targets`: `src/pipeline.R` declares the steps and the cache is in
-`.regmeta/targets/` on MONA and `$RRT_CACHE` on a runner server, so a refused gate costs only the steps that changed. For another
+`.regmeta/targets/` on MONA and `$REG_CACHE` on a runner server, so a refused gate costs only the steps that changed. For another
 stack use an established dependency-aware tool (for example pytask for a
 Python/file-based pipeline) rather than writing a cache manager. A Makefile may expose
 convenient commands; if Make is the dependency engine, explicitly handle

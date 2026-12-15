@@ -20,16 +20,16 @@ The job's contract, the variables it gets:
 
 | Variable        | What                                                                   |
 | --------------- | ---------------------------------------------------------------------- |
-| `RRT_DATA`      | the input folder, read-only: the server's data folder, which `.regmeta/mock-data/` mirrors |
-| `RRT_OUTPUT`    | an empty staging folder, new each run: the schema's files, truths and keys |
-| `RRT_CACHE`     | the job's cache (the `targets` store), kept per branch                 |
-| `RRT_KEYS`      | the project's cell-key file, kept by the runner                        |
-| `RRT_NEW_EPOCH` | `1` for the one run that starts a new key epoch, armed by a human      |
-| `RRT_CPUS`      | the job's `cpus` from `runner.toml`; size workers from it, never `parallel::detectCores()` (NA in a macOS sandbox) |
-| `RRT_MODE`      | `real` on the server; unset in a mock run, which is then mock          |
+| `REG_DATA`      | the input folder, read-only: the server's data folder, which `.regmeta/mock-data/` mirrors |
+| `REG_OUTPUT`    | an empty staging folder, new each run: the schema's files, truths and keys |
+| `REG_CACHE`     | the job's cache (the `targets` store), kept per branch                 |
+| `REG_KEYS`      | the project's cell-key file, kept by the runner                        |
+| `REG_NEW_EPOCH` | `1` for the one run that starts a new key epoch, armed by a human      |
+| `REG_CPUS`      | the job's `cpus` from `runner.toml`; size workers from it, never `parallel::detectCores()` (NA in a macOS sandbox) |
+| `REG_MODE`      | `real` on the server; unset in a mock run, which is then mock          |
 
-The template's `src/make.R` builds the pipeline into `$RRT_CACHE` and exits non-zero
-when a step failed; `staged`, the last target, always runs and writes `$RRT_OUTPUT`.
+The template's `src/make.R` builds the pipeline into `$REG_CACHE` and exits non-zero
+when a step failed; `staged`, the last target, always runs and writes `$REG_OUTPUT`.
 
 ## Setting up the remote
 
@@ -145,10 +145,10 @@ Approved packages are never edited. A fresh clone gets them back with `reg-run w
 
 ## Keys
 
-The runner keeps the project's key file and gives its path in `RRT_KEYS`. The pipeline's
+The runner keeps the project's key file and gives its path in `REG_KEYS`. The pipeline's
 key step makes it on the first real run and extends it; nobody opens it. A new key epoch
 is a human's decision, armed on the server (`reg-run keys new-epoch <project>`); the
-next real run starts it (`RRT_NEW_EPOCH=1`), and every count then has new noise. A mock
+next real run starts it (`REG_NEW_EPOCH=1`), and every count then has new noise. A mock
 run's keys are separate, in `.regmeta/keys/`.
 
 ## The review

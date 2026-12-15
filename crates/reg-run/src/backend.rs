@@ -53,7 +53,7 @@ pub fn locale() -> Vec<(String, String)> {
 pub enum BaseEnv {
     /// Nothing: the server's scrubbed environment.
     Empty,
-    /// The caller's, less every `RRT_*` variable and the ssh agent's socket
+    /// The caller's, less every job variable (`JOB_VARS`) and the ssh agent's socket
     /// (`reg-run local`).
     Caller,
 }
@@ -206,7 +206,7 @@ pub fn supervise(
         }
         BaseEnv::Caller => {
             for (key, _) in std::env::vars_os() {
-                if key.to_str().is_some_and(|k| k.starts_with("RRT_")) {
+                if key.to_str().is_some_and(|k| JOB_VARS.contains(&k)) {
                     cmd.env_remove(key);
                 }
             }
@@ -369,6 +369,17 @@ pub fn cancel(dir: &Path) -> io::Result<()> {
 /// step's folder: unique to each attempt and each state folder, and inherited by
 /// whatever the step starts, so what a lost step left behind is found by it.
 pub const MARKER: &str = "REG_RUN_STEP";
+
+/// The variables the runner sets for a job; the runner owns these names.
+pub const JOB_VARS: [&str; 7] = [
+    "REG_DATA",
+    "REG_OUTPUT",
+    "REG_CACHE",
+    "REG_KEYS",
+    "REG_MODE",
+    "REG_NEW_EPOCH",
+    "REG_CPUS",
+];
 
 /// Kills what is left of a lost step, and says whether nothing of it is left.
 ///

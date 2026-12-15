@@ -310,14 +310,14 @@ source_id <- substr(source_tree, 1, 8)
 
 # ---- Pipeline ----
 # src/pipeline.R declares the steps as targets and ends in the target `staged`, which
-# writes the disclosure-treated tables to staging (RRT_OUTPUT) on every run. Unchanged
+# writes the disclosure-treated tables to staging (REG_OUTPUT) on every run. Unchanged
 # steps are skipped; their results are in .regmeta/targets/.
 unlink(staging, recursive = TRUE)
 Sys.setenv(
-  RRT_MODE = mode,
-  RRT_DATA = normalizePath(data_dir),
-  RRT_OUTPUT = file.path(getwd(), staging),
-  RRT_KEYS = file.path(getwd(), keys_file)
+  REG_MODE = mode,
+  REG_DATA = normalizePath(data_dir),
+  REG_OUTPUT = file.path(getwd(), staging),
+  REG_KEYS = file.path(getwd(), keys_file)
 )
 # One store per mode: a real run never reuses a mock run's results.
 store <- file.path(".regmeta", "targets", mode)
@@ -400,7 +400,7 @@ or_remove_export({
     file.path("data", sort(data_files, method = "radix"))
   )
   hashes <- vapply(ran, file_hash, "")
-  keys <- Sys.getenv("RRT_KEYS")
+  keys <- Sys.getenv("REG_KEYS")
   key_epoch <- if (file.exists(keys)) {
     ck_keys_read(keys)$key_epoch[[1]]
   } else {

@@ -10,9 +10,9 @@
 keys_folder <- function() dirname(keys_path())
 
 keys_path <- function() {
-  keys <- Sys.getenv("RRT_KEYS")
+  keys <- Sys.getenv("REG_KEYS")
   if (!nzchar(keys)) {
-    stop("RRT_KEYS is not set: run the pipeline through run.R or reg-run")
+    stop("REG_KEYS is not set: run the pipeline through run.R or reg-run")
   }
   keys
 }
@@ -37,7 +37,7 @@ write_epoch <- function(epoch) {
 # its value changes only with a new key file or epoch, which reruns those steps.
 #
 # A key file that was made and is gone stops the run: new keys would give tables
-# already published new noise, and only the researcher decides that. RRT_NEW_EPOCH=1
+# already published new noise, and only the researcher decides that. REG_NEW_EPOCH=1
 # (set by the runner when a human arms `reg-run keys new-epoch`) starts a new epoch
 # here: every key is replaced, so a table published under both epochs loses its
 # protection.
@@ -75,7 +75,7 @@ prepare_keys <- function(..., id = "person_id") {
     dir.create(keys_folder(), recursive = TRUE, showWarnings = FALSE)
     ck_keys_create(ids, keys)
     writeLines(format(Sys.time(), tz = "UTC", usetz = TRUE), made)
-  } else if (identical(Sys.getenv("RRT_NEW_EPOCH"), "1")) {
+  } else if (identical(Sys.getenv("REG_NEW_EPOCH"), "1")) {
     # A file an older cell_key.R wrote in the machine's encoding is refused: the new
     # epoch keys the ids of this run alone.
     old <- tryCatch(

@@ -40,8 +40,8 @@ fn local(dir: &Path) -> (Option<i32>, String, String) {
         .args(["local", "main"])
         .current_dir(dir)
         .env("PATH", path)
-        // A caller's own RRT_* never reaches a step: this run stays mock.
-        .env("RRT_MODE", "real")
+        // A caller's own job variables never reaches a step: this run stays mock.
+        .env("REG_MODE", "real")
         // Nor does any other caller variable, or the caller's HOME.
         .env("R_LIBS", "/caller-r-libs")
         .env("HOME", "/caller-home")

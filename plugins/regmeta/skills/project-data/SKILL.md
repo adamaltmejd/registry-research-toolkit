@@ -190,7 +190,7 @@ are assumed not to be personal data.
 The steps below are MONA's. A runner has no route for a summary: the agent never reaches
 the server, and the runner runs only the jobs in `runner.toml`. Give the user the script
 (step 1, without a `DATA_DIR`) for the server's human to run there, with `DATA_DIR` set to
-the data folder (what the jobs get as `RRT_DATA`). They review `data_summary.csv` and send
+the data folder (what the jobs get as `REG_DATA`). They review `data_summary.csv` and send
 it out; the user saves it as `.regmeta/data_summary.csv`. Go on from step 3.
 
 1. Copy [scripts/data_summary.R](scripts/data_summary.R) to the project's

@@ -6,11 +6,11 @@ and a staging target. Nothing below moves its code into `src/pipeline.R`.
 
 ## The job
 
-The runner reads only the exit status, and the job's contract is the `RRT_*` variables:
-`RRT_DATA` (the input folder, read-only), `RRT_OUTPUT` (an empty staging folder, new each
-run), `RRT_CACHE` (the job's cache), `RRT_KEYS` (the cell-key file), `RRT_NEW_EPOCH`, `RRT_CPUS` (the job's `cpus`: size workers from it, never from
+The runner reads only the exit status, and the job's contract is the `REG_*` job variables:
+`REG_DATA` (the input folder, read-only), `REG_OUTPUT` (an empty staging folder, new each
+run), `REG_CACHE` (the job's cache), `REG_KEYS` (the cell-key file), `REG_NEW_EPOCH`, `REG_CPUS` (the job's `cpus`: size workers from it, never from
 `parallel::detectCores()`, which is NA in a macOS sandbox) and
-`RRT_MODE` (`real` on the server, unset in a mock run). Copy the template's
+`REG_MODE` (`real` on the server, unset in a mock run). Copy the template's
 [src/make.R](../template/src/make.R) into the project (as `src/make.R`, or beside
 `_targets.R`) and point `run` at the project's own script. Start from the template's
 [runner.toml](../template/runner.toml) and keep its `[gate]` block as it is: the
@@ -33,7 +33,7 @@ memory = "64G"
 timeout = "12h"
 ```
 
-`make.R` builds with the store at `$RRT_CACHE` and exits non-zero when a target errored.
+`make.R` builds with the store at `$REG_CACHE` and exits non-zero when a target errored.
 `[environment]` names the lockfile the server builds the packages from and the library
 path the project's own activation reads (`rv/library` for rv): the runner places the
 built library there in the job's copy. A project on renv names `renv.lock` and its
@@ -41,12 +41,12 @@ library folder.
 
 The pipeline must then:
 
-- read its inputs under `Sys.getenv("RRT_DATA")`, never a path of its own: one folder
+- read its inputs under `Sys.getenv("REG_DATA")`, never a path of its own: one folder
   the project organises (`raw/`, `processed/`), the same layout in
   `.regmeta/mock-data/`;
-- treat the run as mock unless `Sys.getenv("RRT_MODE") == "real"`;
+- treat the run as mock unless `Sys.getenv("REG_MODE") == "real"`;
 - end in a staging target that always runs (`cue = targets::tar_cue(mode = "always")`)
-  and writes the schema's files to `Sys.getenv("RRT_OUTPUT")`: the template's
+  and writes the schema's files to `Sys.getenv("REG_OUTPUT")`: the template's
   `src/staging.R` (`write_staging()`). A skipped staging target leaves the fresh folder
   empty, and the gate refuses the run (`gate_refused:inventory`);
 - make its cell keys in one key step before any table (the template's
@@ -79,10 +79,10 @@ but `mock/` (the template's `gitignore` does); a project with its own `.gitignor
 cover the marker too.
 
 With `TAR_PROJECT` set and no script argument, `make.R` builds the script
-`_targets.yaml` names for that project, with the store `$RRT_CACHE/<project>`. A job
+`_targets.yaml` names for that project, with the store `$REG_CACHE/<project>`. A job
 that reads another project's targets (`tar_read(x, store = ...)`) shares its cache
 (`cache = "clean"`): both stores are then in one cache, so `analysis` reads
-`file.path(Sys.getenv("RRT_CACHE"), "clean")`. Jobs sharing a cache never run at once.
+`file.path(Sys.getenv("REG_CACHE"), "clean")`. Jobs sharing a cache never run at once.
 Every job's run ends in the gate, so a job that only prepares data still writes the
 schema's files, with zero rows where it has nothing to publish.
 
