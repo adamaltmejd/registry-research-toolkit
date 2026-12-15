@@ -35,7 +35,7 @@
 # (attribute "key_epoch"); the pipeline writes it to the project's run record on
 # the server, never to the export.
 
-CELL_KEY_VERSION <- "0.6.0"
+CELL_KEY_VERSION <- "0.7.0"
 
 CK_MODULUS <- 2^26
 
@@ -125,33 +125,61 @@ ck_pair <- function(unit, id) paste0(nchar(unit), ":", unit, id, recycle0 = TRUE
 
 # Write to a temporary file beside the key file, created owner-only (umask
 # 077, so mode 0600 before any content), read it back, and only then rename it
-# over the key file. Any warning or mismatch keeps the old file and refuses.
+# over the key file. Any warning or mismatch keeps the old file and refuses,
+# naming the step and R's message (which holds no key or id). The file is UTF-8
+# whatever the locale: written and read as bytes, so a non-ASCII id reads back
+# as written under a C locale too.
 # On Windows the umask has no effect: the folder's access rights apply.
 # Returns the table read back, which is now the key file's.
 ck_keys_write <- function(keys, path) {
+  # Force the table first: a key draw that fails (openssl missing) is its own
+  # refusal, not a write failure.
+  force(keys)
   tmp <- tempfile("cell_key_", tmpdir = dirname(path), fileext = ".tmp")
   old_umask <- Sys.umask("077")
   on.exit(Sys.umask(old_umask), add = TRUE)
-  back <- tryCatch(
-    {
-      withCallingHandlers(
-        utils::write.csv(keys, tmp, row.names = FALSE),
-        warning = function(w) stop(conditionMessage(w))
-      )
-      back <- ck_keys_read(tmp)
-      same <- nrow(back) == nrow(keys) && identical(back$id, keys$id) &&
-        identical(back$unit, keys$unit) &&
-        identical(back$key, as.integer(keys$key))
-      if (same) back
-    },
-    error = function(e) NULL
-  )
-  if (is.null(back) || !file.rename(tmp, path)) {
+  fail <- function(step, why) {
     unlink(tmp, expand = FALSE)
     ck_stop(
       "cell_key_write_failed",
-      "could not write the key file; the previous key file is unchanged"
+      paste0(
+        "could not ", step, " the key file (", why,
+        "); the previous key file is unchanged"
+      )
     )
+  }
+  step <- function(name, expr) {
+    tryCatch(
+      withCallingHandlers(expr, warning = function(w) stop(conditionMessage(w))),
+      error = function(e) fail(name, conditionMessage(e))
+    )
+  }
+  quote_text <- function(x) {
+    paste0("\"", gsub("\"", "\"\"", enc2utf8(x), fixed = TRUE), "\"")
+  }
+  step("write", {
+    lines <- c(
+      "\"key_epoch\",\"unit\",\"id\",\"key\"",
+      paste(
+        as.integer(keys$key_epoch),
+        quote_text(keys$unit),
+        quote_text(keys$id),
+        as.integer(keys$key),
+        sep = ","
+      )
+    )
+    writeBin(charToRaw(paste0(paste(lines, collapse = "\n"), "\n")), tmp)
+  })
+  back <- step("read back", ck_keys_read(tmp))
+  same <- nrow(back) == nrow(keys) &&
+    identical(enc2utf8(back$id), enc2utf8(keys$id)) &&
+    identical(back$unit, keys$unit) &&
+    identical(back$key, as.integer(keys$key))
+  if (!same) {
+    fail("compare", "the file read back differs from the table written")
+  }
+  if (!file.rename(tmp, path)) {
+    fail("rename", "the rename over the key file failed")
   }
   back
 }
@@ -196,7 +224,8 @@ ck_keys_read <- function(path) {
   keys <- utils::read.csv(
     path,
     colClasses = classes[intersect(names(classes), header)],
-    na.strings = character()
+    na.strings = character(),
+    encoding = "UTF-8"
   )
   if (identical(names(keys), c("key_epoch", "id", "key"))) {
     keys <- data.frame(

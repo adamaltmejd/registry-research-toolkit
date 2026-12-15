@@ -24,7 +24,9 @@ treatment-coded factors:
 | dummy x continuous | the dummy's persons and the reference group's (the difference of their two slopes) |
 | dummy x dummy | the four cells of the two dummies |
 
-A discontinuity, with `above` and `below` the persons within the bandwidth on each side:
+Name each cell for what the estimate compares (`treated` and `control`, `women` and
+`men`, an interaction's four cells). A discontinuity is one case, with `above` and
+`below` the persons within the bandwidth on each side:
 
 | Row | Cells |
 | --- | --- |
@@ -61,7 +63,10 @@ endogenous variable as `term`, with each excluded instrument's cells, and those 
 other first stages' instruments for a conditional F (Sanderson and Windmeijer). It uses
 the model's covariance, the same as the published standard errors. A model row
 (`models.parquet`, whose `r_squared` and `wald_chi2` rest on cells) comes from
-`model_counts(ids, cells, keys, params, at)`, its cells under a null `term`.
+`model_counts(ids, cells, keys, params, at)`, its cells under a null `term`. A negative
+first-stage statistic (`fixest`'s Kleibergen-Paap under a clustered variance that is not
+positive definite) is refused as `design_invalid`: stage it as null (not applicable),
+with a comment saying why.
 
 - **The estimation rows.** The ids and the cells come from the same frame the model is
   fitted on. Build that complete estimation frame first (every variable of the model,
@@ -74,6 +79,12 @@ the model's covariance, the same as the published standard errors. A model row
   (one row per cutoff applied to, per year) is one person in `n_true` and a cell, and
   each row counts in `obs_true` and `obs_key`, which `term_counts()` writes; the gate
   writes `n_obs` from them.
+- **A row's cells cover every statistic on it**, not only the persons that identify the
+  estimate. A control mean over all controls, when some sit at a one-sided cutoff, needs
+  a `controls` cell: without it `below_1` can be 0 while the mean rests on 1 to 9
+  persons with a 1.
+- **A joint test** declares the cells of the terms it tests, so the row is suppressed
+  whenever one of those coefficients would be.
 - **What a cell counts** is the persons whose rows the estimate rests on. Under absorbed
   fixed effects those are the persons in groups where the term varies: 2 switchers among
   200 always- or never-treated persons are a cell of 2, not of 102. In a weighted fit,
@@ -82,8 +93,12 @@ the model's covariance, the same as the published standard errors. A model row
   `small_group`, as does a saturated block (a ninth-degree polynomial on ten distinct
   running values on one side), where a group's jump can be one person's outcome.
 - **The parameters.** `params` is every estimated parameter, absorbed fixed-effect levels
-  included, after collinear columns are dropped (`params_true`; `fixest`'s
-  `fit$nparams`, `lm`'s `fit$rank`). The gate suppresses a row's model statistics when
+  included, after collinear columns are dropped (`params_true`; `fixest_params(fit)` for a
+  `fixest` fit, `lm`'s `fit$rank`). `fit$nparams` is not that: it counts every absorbed
+  level, redundant ones across dimensions and the slopes of groups too small to identify
+  them, so it can exceed the rows and suppress a whole table. `fixest_params()` counts the
+  coefficients plus at most min(parameters, rows) per absorbed group, less one redundancy
+  per extra dimension: never below the identified number. The gate suppresses a row's model statistics when
   the published `n_obs` less `params_true` is below 15. The published `rank` counts only
   the estimated, non-absorbed parameters, the columns a reader sees: a rank that counted
   person fixed effects would be the persons plus a few, exactly.
@@ -105,7 +120,7 @@ count back ([export-gate.md](export-gate.md), "The disclosure stage").
 A regression on a 0/1 outcome has the same exposure in its terms: a term's estimate is
 a share or a difference of shares, and times its cell's published N it gives back the
 count of ones. So pass the outcome, `term_counts(..., outcome = y)`: each cell is also
-split into its persons with a 1 and with a 0 (`above_1`, `above_0` beside `above`),
+split into its persons with a 1 and with a 0 (`treated_1`, `treated_0` beside `treated`),
 which the gate floors like any cell and publishes. The split is by person: with one row
 per person the ones and zeros partition each cell, and a reader derives a share from
 the noisy counts. Where a person has several rows (a panel, several cutoffs) a person
@@ -115,7 +130,7 @@ term whose smallest cell has fewer than 300 persons also gets the review flag
 `discrete_outcome`: a share on a few hundred persons can still give its exact
 denominator. The reviewer decides; the agent never drops or nulls such a row itself.
 
-A control group's share of a 0/1 outcome is its `below_1` and `below_0` counts only
+A control group's share of a 0/1 outcome is its `control_1` and `control_0` counts only
 where they partition the side (one row per person; above); otherwise it comes from a
 person-level outcome or counts of rows, never `control_mean`. A weighted share cannot
 be derived from counts: publish it as a coefficient row (an intercept-only weighted

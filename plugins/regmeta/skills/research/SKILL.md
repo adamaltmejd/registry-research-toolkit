@@ -60,7 +60,8 @@ Its `mock/` is a project's `.regmeta/mock/`.
    that pools years has no year name and maps its own `year` column), as paths inside
    the input folder, and its stored column names by the project's names, from the order
    answer or the data summary (`project-data` skill). A file's year is never parsed from
-   its name.
+   its name. `check_inputs()` reads Parquet metadata: a project with other formats
+   (`.fst`) adapts it with its own mock marker, checked against `RRT_MODE`.
 2. **Analysis** (the question's file, `src/q<NNN>.R`, named by the ticket's id). A
    function from input rows to person-level rows, never counts or statistics. Put the
    data assertions in it (`stopifnot` on keys, ranges, uniqueness): they run on mock

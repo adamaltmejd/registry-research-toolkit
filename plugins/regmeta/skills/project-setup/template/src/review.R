@@ -2,7 +2,8 @@
 # sending an export out. The gate's review (.diagnostics/export_gate_review.json) names
 # rows and columns only; the values come from the export and the approved baseline.
 #   _changes.csv          per file, and per value of a `table` dimension: status and
-#                         row counts (new, changed, removed, unchanged, flagged)
+#                         row counts (new, changed, removed, unchanged, flagged) and the
+#                         columns left out of the copies (dropped_columns)
 #   <file>.csv            the new and changed rows (review.change,
 #                         review.changed_columns, review.flags, review.suppressed);
 #                         beside each changed column, its approved value in
@@ -52,6 +53,18 @@ write_review_copies <- function(export, baseline, review, schema, dir) {
       cell <- paste0(s$column, ":", s$rule)
       suppressed[at] <- trimws(paste(suppressed[at], cell))
     }
+    # Display only: a column null on every row, with no suppression and no change, is
+    # left out of the copies of the current rows; the export keeps the schema layout.
+    empty <- character()
+    if (nrow(current)) {
+      empty <- setdiff(
+        names(current)[vapply(current, function(x) all(is.na(x)), NA)],
+        c(
+          vapply(listed_file$suppressed, function(s) s$column, ""),
+          unlist(changed_columns)
+        )
+      )
+    }
 
     change <- rep("unchanged", nrow(current))
     change[new] <- "new"
@@ -69,7 +82,7 @@ write_review_copies <- function(export, baseline, review, schema, dir) {
         review.flags = flag[shown],
         review.suppressed = suppressed[shown]
       )
-      for (col in names(current)) {
+      for (col in setdiff(names(current), empty)) {
         out[[col]] <- current[[col]][shown]
         if (col %in% unlist(changed_columns)) {
           approved <- prior[[col]][rep(NA_integer_, length(shown))]
@@ -80,14 +93,16 @@ write_review_copies <- function(export, baseline, review, schema, dir) {
       write.csv(
         data.frame(out, check.names = FALSE),
         file.path(dir, paste0(stem, ".csv")),
-        row.names = FALSE
+        row.names = FALSE,
+        na = ""
       )
     }
     if (length(removed)) {
       write.csv(
         prior[removed, , drop = FALSE],
         file.path(dir, paste0(stem, ".removed.csv")),
-        row.names = FALSE
+        row.names = FALSE,
+        na = ""
       )
     }
     if (any(change == "unchanged")) {
@@ -97,17 +112,18 @@ write_review_copies <- function(export, baseline, review, schema, dir) {
         data.frame(
           review.flags = flag[kept],
           review.suppressed = suppressed[kept],
-          current[kept, , drop = FALSE],
+          current[kept, setdiff(names(current), empty), drop = FALSE],
           check.names = FALSE
         ),
         file.path(dir, "unchanged", paste0(stem, ".csv")),
-        row.names = FALSE
+        row.names = FALSE,
+        na = ""
       )
     }
 
     # flagged: rows with a review flag, unchanged ones included (a flag can change
     # while the values stay).
-    count <- function(table, status, change, removed, flags) {
+    count <- function(table, status, change, removed, flags, dropped = "") {
       data.frame(
         file = name,
         table = table,
@@ -116,7 +132,8 @@ write_review_copies <- function(export, baseline, review, schema, dir) {
         changed = sum(change == "changed"),
         removed = removed,
         unchanged = sum(change == "unchanged"),
-        flagged = sum(nzchar(flags))
+        flagged = sum(nzchar(flags)),
+        dropped_columns = dropped
       )
     }
     changes[[length(changes) + 1]] <- count(
@@ -124,7 +141,8 @@ write_review_copies <- function(export, baseline, review, schema, dir) {
       entry$status,
       change,
       length(removed),
-      flag
+      flag,
+      paste(empty, collapse = " ")
     )
     # What the researcher thinks of as a table: a value of the `table` dimension.
     by_table <- any(vapply(

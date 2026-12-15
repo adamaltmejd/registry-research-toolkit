@@ -202,6 +202,39 @@ dominance_shares <- function(rows, by, value, id = "person_id", weight = NULL) {
   out
 }
 
+# The parameters of a fixest fit for `params`: its coefficients (collinear ones are
+# already dropped) plus an upper bound on the identified fixed-effect parameters, so the
+# count is never below the identified number (an undercount would loosen the degrees-of-
+# freedom rule). `fit$nparams` counts every absorbed level, redundant ones across
+# dimensions and the slopes of groups too small to identify them. Per dimension a group
+# adds at most min(its parameters, its rows): an intercept and each slope variable, and
+# a group of one row identifies one parameter, not two. Dimensions sum, less one
+# redundancy per extra dimension (each dimension's indicators sum to the constant).
+# It stops on a fit without the fields it reads, rather than guess.
+fixest_params <- function(fit) {
+  n_coef <- length(stats::coef(fit))
+  sizes <- fit$fixef_sizes
+  if (is.null(sizes) || length(sizes) == 0L) {
+    return(as.integer(n_coef))
+  }
+  ids <- fit$fixef_id
+  flag <- fit$slope_flag
+  if (is.null(flag)) {
+    flag <- rep(0L, length(sizes))
+  }
+  if (length(ids) != length(sizes) || length(flag) != length(sizes)) {
+    stop("fixest_params: the fit's fixed-effect fields are not the expected ones")
+  }
+  # A positive flag: the intercept and that many slopes; negative: slopes alone.
+  per_group <- (flag >= 0L) + abs(flag)
+  fe <- sum(vapply(
+    seq_along(ids),
+    function(d) sum(pmin(per_group[[d]], tabulate(ids[[d]]))),
+    0
+  ))
+  as.integer(n_coef + fe - (length(ids) - 1L))
+}
+
 # A model's staged terms and their support cells, from one declaration: the toolkit
 # infers nothing from a model. `terms` are the terms the step stages (names(coef(fit)),
 # a first stage's endogenous variable for its F); `ids` the person id of each
@@ -461,7 +494,7 @@ release_tables <- function(...) {
       for (col in setdiff(columns, names(part))) {
         part[[col]] <- rep(NA, nrow(part))
       }
-      part[columns]
+      as.data.frame(part)[columns]
     })
     table <- do.call(rbind, parts)
     for (col in names(table)) {

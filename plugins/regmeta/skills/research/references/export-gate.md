@@ -9,7 +9,7 @@ pinned copy of its bytes and never a variant. The R file imitates the Rust gate
 (`crates/reg-export-gate`, the `reg-export-gate` binary a runner server and
 `reg-run local` run), which is the reference and can be ahead of it.
 
-**Pinned version: export gate 0.11.0, cell key 0.6.0.** The files ship with this plugin,
+**Pinned version: export gate 0.11.0, cell key 0.7.0.** The files ship with this plugin,
 in the `project-setup` skill's `pinned/` folder, and a project copies them from there,
 byte for byte: never from the network. The gate's version is the plugin's, independent
 of the catalog release a project orders from (`reg_meta_version` in
@@ -22,7 +22,7 @@ update and is a deliberate re-pin ("What changed"), never picked up silently.
 | `export_gate.R` (0.11.0)       | `1a849df86d79df92d92a49729ccf915bf3f2a11e3efd2b7a6b25eaf9f3a27aa7` |
 | `aggregates.schema.json` (4)   | `f932e8f5e99256adede35dc07ea55bdac23366d112079ebc893a43b30415ff20` |
 | `aggregates-min10.policy.json` (5) | `688bb56a74b807336d3e92541f277e1ef416f7454152e11cb751657524ba4502` |
-| `cell_key.R` (0.6.0)           | `cb37ed073ba452fc6e4a47545a77652c974912ce8c13b6972914d8e73ca72561` |
+| `cell_key.R` (0.7.0)           | `e4f21e6f6504584b578213659f1d3a1050d6c322fcbed6edcc575c9f2a3c94e5` |
 
 A schema or policy that uses a field a gate predates is refused as `setup`
 (`schema_invalid`, `policy_invalid`), so on MONA use only pairs the R version accepts:
@@ -66,7 +66,11 @@ every disclosure parameter is configurable per project. The default policy
   `n_obs` − `params_true`, are below 15 (the floor plus the noise's largest step);
 - the cell key method on every count (D 5, V 6.5, js 4), applied by the gate from the
   true count and the cell key. Every published N is perturbed, model output included;
-- 4 significant digits for every statistic, rounded by the gate;
+- 4 significant digits for every statistic, rounded by the gate. `statistic_significant_digits`
+  applies to every statistic: raising it for a large estimate also publishes shares,
+  small means and single-cell terms at that precision, which pins their N. Raise it
+  only when a project's statistics are large magnitudes; a coarser display scale can
+  always be applied after import;
 - review flag codes the pipeline may set on a row: `small_group`, `nested_sample`,
   `sensitive_outcome`, `few_clusters`, `discrete_outcome`, `dominance`;
 - two flags the gate sets for the reviewer, never a suppression: `dominance` on a
@@ -97,6 +101,8 @@ the staging writer. It writes, for each table:
    (`src/disclosure.R`, through `ck_key_sum()` in
    [cell_key.R](../../project-setup/pinned/cell_key.R), with the keys `read_keys()` reads
    once for the step), from the persons behind the cell, never from a computed count.
+   Every helper between a step and `cell_counts()` takes `keys`, one passed to
+   `lapply(..., keys = keys)` too: a helper that reads its own keys draws none.
    It returns `n_true` and `n_key`, and with `unit =` (and `unit_id =` or
    `unit_rows = TRUE`) also `unit`, `units_true` and `units_key`: a count of a second unit beside the persons (schools, firms, cutoffs,
    person-years), keyed by that unit's own record keys. The gate writes `n_persons` and
@@ -113,7 +119,7 @@ the staging writer. It writes, for each table:
    true persons (`cell_too_small`), and publishes each cell's count. A 0/1 outcome's
    cells are split into ones and zeros by person (`outcome =`). Where they partition a
    cell (one row per person), a share, a control group's too, is derived from their
-   noisy counts (`below_1`, `below_0`); where a person has rows on both sides of the
+   noisy counts (`control_1`, `control_0`); where a person has rows on both sides of the
    outcome they do not, and a share comes from a person-level outcome or counts of
    rows. `rank` is the
    rank without absorbed levels; `clusters` the cluster count, the smaller one under
@@ -210,7 +216,7 @@ folder. On a runner server the runner runs it, outside the job. On MONA the call
 
 ```r
 source("src/export_gate.R")
-source <- source_hash(".", c("run.R", "src")) # before the pipeline runs
+source <- source_hash(".", c("run.R", "src", "data")) # before the pipeline runs; "data" if the project has one
 # ... the pipeline ...
 export_gate(
   staging = ".regmeta/staging",
@@ -225,8 +231,8 @@ export_gate(
 
 After a pass `run.R` writes the review copies in `output/review/` and the manifest, and
 archives the export. Only `output/export/` leaves. `source` is the tree hash of the
-code, which the receipt records: `run.R` takes it before any project code runs, so it
-cannot depend on the data, and prints it as `source tree:`. Each file is hashed without
+code (`run.R`, `src/` and `data/`), which the receipt records: `run.R` takes it before any project code runs, so it
+cannot depend on the data, and prints its first 8 hex digits as the source id (`SOURCE ID`, also in the manifest). Each file is hashed without
 its carriage returns, so an upload that rewrites line endings keeps it. A Python
 pipeline's `run_gate.R` hashes its code paths with `source_hash()` itself, after
 `run.py`: sound only while `run.py` writes nothing under them. It leaves out the
@@ -380,7 +386,7 @@ On MONA an accepted import appends the SHA-256 of its `receipt.json`, as receive
 `src/approved.txt` (a new line, newest last), so the next run on the server reviews
 against it ("The review on MONA"). Only an export the researcher sent out goes there.
 The receipt's `source` names the code: on MONA a `tree` hash, which
-`reg-export-gate source-hash <checkout> run.R src` on the batch's commit reproduces; on
+`reg-export-gate source-hash <checkout> run.R src data` on the batch's commit reproduces; on
 a runner server the `commit` it ran.
 
 A null the receipt lists, per file under `files[].suppressed` (column, rule, rows), is the gate's:
@@ -445,6 +451,8 @@ and `template/`, never by hand.
   and on MONA `src/review.R` and `run.R` (upload it again). On a runner
   server, `[gate]` in `runner.toml` moves to the new hashes and version 4. The gate no
   longer reads version 3, and the server needs gate 0.10.0.
+- **Before replacing `src/disclosure.R`,** move the project's own functions out of it
+  into a file of their own (and into `SRC_FILES`); the replacement overwrites them.
 - **The key file is kept.** Cell key 0.6.0 keys by unit and id, and reads a key file
   without a `unit` column as person keys: the same keys give the same published counts.
   Never delete it for the re-pin.
