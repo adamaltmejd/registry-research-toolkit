@@ -20,9 +20,9 @@ SCHEMA <- "aggregates.schema.json" # in src/
 POLICY <- "aggregates-min10.policy.json" # in src/
 # The pinned files in src/: SHA-256 of each, line endings normalized to LF.
 PINS <- c(
-  "export_gate.R" = "345bbc34bf4622854ed0681698f9987ded2a6aac223eb2167c753ea1bb004db2",
+  "export_gate.R" = "1a849df86d79df92d92a49729ccf915bf3f2a11e3efd2b7a6b25eaf9f3a27aa7",
   "aggregates.schema.json" = "f932e8f5e99256adede35dc07ea55bdac23366d112079ebc893a43b30415ff20",
-  "aggregates-min10.policy.json" = "08093cf25fbfd117fa6da82a29f68afc7c4a7ce1abd69b356082159f2c5bc9bb",
+  "aggregates-min10.policy.json" = "688bb56a74b807336d3e92541f277e1ef416f7454152e11cb751657524ba4502",
   "cell_key.R" = "cb37ed073ba452fc6e4a47545a77652c974912ce8c13b6972914d8e73ca72561"
 )
 # Every package the run loads. Locally the same names are in rproject.toml (rv).

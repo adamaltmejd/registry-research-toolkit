@@ -12,9 +12,10 @@ too few true persons suppressed, every statistic rounded. It derives nothing ("T
 disclosure control"). The MONA check (`export_gate.R`), the schema and policy and the
 case corpus are built, and so is the Rust binary,
 [`crates/reg-export-gate`](../crates/reg-export-gate/DESIGN.md) (#1803), the reference
-the R check imitates. Both are at gate 0.10.0, which reads `aggregates` version 4 (support
+the R check imitates. Both are at gate 0.11.0, which reads `aggregates` version 4 (support
 cells, counts of other units, the dominance and `balanced_panel` flags, the source id;
-"`aggregates` version 4"). Trial steps for MONA are in [README.md](README.md).
+"`aggregates` version 4"), with the file caps set by the policy ("File caps"). Trial steps
+for MONA are in [README.md](README.md).
 
 ## Components
 
@@ -194,7 +195,7 @@ gate fails closed; the format version stays 1 across additions.
   "format": "reg-export-gate/policy",
   "format_version": 1,
   "name": "aggregates-min10",
-  "version": 4,
+  "version": 5,
   "description": "optional",
   "schema": { "name": "aggregates", "version": 4 },
   "min_cell_count": 10,
@@ -205,7 +206,9 @@ gate fails closed; the format version stays 1 across additions.
   },
   "dominance": [[1, 0.5], [2, 0.7]],
   "review_flags": ["small_group", "nested_sample", "sensitive_outcome", "few_clusters",
-    "discrete_outcome", "dominance", "balanced_panel"]
+    "discrete_outcome", "dominance", "balanced_panel"],
+  "max_file_bytes": 8388608,
+  "max_rows": 100000
 }
 ```
 
@@ -243,6 +246,10 @@ jsonlite, which gives those as doubles).
   names. A schema with a `review_flag` column under a policy without them is
   `policy_schema_mismatch`, and so is a schema with a count naming `persons` under a
   policy without `balanced_panel`.
+- `max_file_bytes` and `max_rows`, optional, each a positive integer: the most bytes a
+  data file may hold, as staged and as the gate writes it, and the most rows a staged
+  file may hold ("File caps"). Absent, 8 MiB (8,388,608) and 100,000. Above the
+  ceiling, 64 MiB (67,108,864) and 1,000,000, either is `policy_invalid`.
 
 A gate that predates a field refuses a policy naming it (`policy_invalid`), so an older
 gate fails closed; a policy without `cell_key`, as any written for gate 0.8.0 or older,
@@ -251,15 +258,16 @@ is `policy_invalid`.
 ### The shipped files
 
 `schemas/aggregates.schema.json` (version 4) and `schemas/aggregates-min10.policy.json`
-(`aggregates-min10`, version 4), the toolkit's default for a real project's aggregate
+(`aggregates-min10`, version 5: version 4's rules with the default file caps written
+out), the toolkit's default for a real project's aggregate
 results (maintainer, 2026-11-17, 2026-12-09), in long form so one schema fits any
 project, and the only shipped pair. A project may replace it with its own. A file the
 project does not use is written with zero rows. Its files, and what each field may
 reveal, are in "`aggregates` version 3" and "`aggregates` version 4"; its disclosure
 model is "The disclosure control". Versions 2 (a floor of 5, counts perturbed by the
 pipeline and checked by the gate) and 3 and the `trial` and `mock-stats` pairs are in
-git history; a project that pinned a copy of one keeps its copy, which gate 0.10.0
-refuses at setup (version 3's `group` is `schema_invalid`).
+git history; a project that pinned a copy of one keeps its copy, which gate 0.10.0 and
+later refuses at setup (version 3's `group` is `schema_invalid`).
 
 Known limits of the default: dominance is a reviewer flag, not a suppression, so a
 magnitude statistic over firms (a mean turnover) dominated by one firm is published and
@@ -288,8 +296,9 @@ partial run is never checked, so it cannot become a releasable output. In order:
 
 1. **Inventory.** The staging directory holds exactly the schema's files: none missing,
    none extra, no links, folders or hidden files, and no `receipt.json`.
-2. **Structure.** Each file is at most 8 MiB and 100,000 rows, and so is its rewrite,
-   which is uncompressed (`too_large`; maintainer, 2026-11-04), so a small compressed
+2. **Structure.** Each file is within the policy's caps (`max_file_bytes` and
+   `max_rows`; by default 8 MiB and 100,000 rows), and its rewrite, which is
+   uncompressed, within the byte cap (`too_large`; "File caps"), so a small compressed
    file cannot become a large table, is readable Parquet, and its columns are the
    schema's staged columns (all but the gate-written counts) in the schema's order, each
    of an accepted type. Then the values the pipeline supplies must be possible evidence:
@@ -354,6 +363,72 @@ not declare (an extra or hidden file, a folder, an extra column) is located by i
 pivot makes values into column names). A staging position counts the folder's entries
 sorted by bytes, not by the locale; a column position counts the file's columns as
 written.
+
+### File caps
+
+Each data file has a byte cap and a row cap (`too_large`). The byte cap applies to the
+staged file, read at most the cap plus one byte, and to the rewrite, which is
+uncompressed and has no dictionary, so it is the size the export and the review carry;
+the row cap applies to the footer's declared rows and again to the decoded rows. The
+caps exist for two reasons (maintainer, 2026-11-04): the gate holds each file in memory,
+and a human reviews what is published. Neither is a disclosure rule. Every row is under
+the same floor, suppressions and rounding at any size, so a larger file publishes more
+rows, each as safe as before.
+
+From gate 0.11.0 the caps are policy fields, `max_file_bytes` and `max_rows`, defaulting
+to the fixed caps they replace, 8 MiB and 100,000 rows (maintainer, 2026-12-15, #2846).
+A trial project's real `support.parquet` came to 90,000 to 120,000 rows and 12 to 16 MB
+as the gate writes it, where version 4 had sized it at about 25,000 rows ("Support
+cells"), and that `simplify:` note's trigger was reached: splitting the file by `table`
+across jobs does not help a project whose one model family is that large, and
+compressing the rewrite does not lift the row cap. A cap is a project's to set, as every
+disclosure parameter is ("Schemas"), and setting it is the same human, reviewed step as
+any policy change: the receipt records the policy's hash, a review against a baseline
+written under the old policy shows `same_policy: false`, and a runner server checks the
+policy against the project's `[gate]` pin.
+
+Above any policy, both gates keep a ceiling: 1,000,000 rows and 64 MiB a file. A policy
+above it is `policy_invalid`. 64 MiB is the binary's bound on a file's decoded Arrow
+memory (`MAX_DECODED_BYTES`, not a policy field), and the record cap on a receipt or
+review; 1,000,000 rows is the most the maintainer accepts a reviewer meeting in one
+file. The review exists to find patterns that risk disclosure, not to read every row
+(maintainer, 2026-12-15), so a review page at the ceiling must lead the reviewer to the
+flags, suppressions and changes rather than load every row ("The rendered review").
+
+- **A sealed export is read under the ceiling**, not the current policy's caps: a
+  review's baseline, the rendered review and the gate-time review decode files that any
+  valid policy may have written. A file's identity there is its receipt hash; the
+  ceiling only bounds memory.
+- **The binary passes only what it can read back.** The effective limit on a file is
+  not only its byte and row caps: the binary decodes each rewrite as the review does
+  (under the ceiling and the 64 MiB decoded bound) before anything is written, and a
+  rewrite it cannot decode is `too_large` on that file. Decoded Arrow memory exceeds
+  the rewrite's bytes where the rewrite widens `int32` to `int64` (every `integer` is
+  written as `int64`) and where a null, nearly free in Parquet, takes its column's
+  full width in Arrow; string offsets and validity add to it. So a wide or sparse file
+  near the ceiling can be `too_large` with its rewrite well under 64 MiB. The staged
+  file is held to the same decoded bound, with the check-only columns the rewrite
+  drops. Without this, such a file passed `check` and then could not be reviewed: no
+  gate-time review, a runner that cannot seal it, `review` answering
+  `receipt_mismatch`, and a later baseline that compares as all new. R has no decoded
+  bound ("Where R cannot match the binary") and its exports are read back only by R,
+  so it passes them. At the trial project's sizes (35 MB across its files) the bound is
+  far off.
+- **The review must fit its record cap.** The binary computes the gate-time review
+  before it writes the export, and a review over 64 MiB, the cap `review` reads it
+  under, is `too_large` on `export_gate_review.json` (structure), with every flag kept:
+  the review is never cut down to fit. It lists row numbers (every new row, every
+  flagged row with its codes), so 1,000,000 rows with most of them flagged can reach
+  it. A baseline is compared in the review, so here alone a baseline can change the
+  result: one that makes the review too large refuses. The R gate writes its review
+  after the export and nothing reads it back under a cap.
+- **The receipt's record cap is not raised.** A receipt lists suppressed row numbers;
+  at 1,000,000 rows with several suppressible columns it can pass 64 MiB, and is then
+  `too_large` on `receipt.json` ("Receipt").
+- **The report gives the sizes** a runner needs to warn before a cap is reached: the
+  caps in effect and each file's staged bytes, rows and written bytes ("Receipt").
+  Mock data can have a fraction of the real combinations, so a mock run that passes
+  with little room left is worth a warning.
 
 ## The disclosure control
 
@@ -1062,8 +1137,9 @@ six key dimensions filled with names of 5 to 31 characters): 0.40 MB as R's
 `write_parquet` writes it by default (Snappy, dictionary), 3.95 MB uncompressed without
 dictionary (155 bytes a row), and 4.0 MB decoded in Arrow. So the trial shape fits the
 byte cap with room even unencoded, and the row cap is the bound that binds first for a
-program writing defaults (`simplify:` one file under the usual caps; split the file by
-`table` if a project reaches them).
+program writing defaults. (A trial project reached the caps with 90,000 to 120,000
+support rows; gate 0.11.0 made them policy fields rather than splitting the file, "File
+caps".)
 
 **Publish each cell's count** (maintainer, 2026-12-11). A table of discontinuity
 estimates shows N on each side, and a reader needs it to judge the estimate. The
@@ -1668,9 +1744,9 @@ toolkit, not by the schema:
 {
   "format": "reg-export-gate/receipt",
   "format_version": 3,
-  "gate": { "implementation": "rust", "version": "0.10.0" },
+  "gate": { "implementation": "rust", "version": "0.11.0" },
   "schema": { "name": "aggregates", "version": 4, "sha256": "…" },
-  "policy": { "name": "aggregates-min10", "version": 4, "sha256": "…" },
+  "policy": { "name": "aggregates-min10", "version": 5, "sha256": "…" },
   "source": { "commit": "…" },
   "files": [
     {
@@ -1689,23 +1765,49 @@ are 1-based row numbers of the file, ascending. There is no timestamp, so a reru
 the same data under the same gate version (for R, the same arrow release) writes the
 same receipt. Hashes are of the file bytes the gate wrote; the schema and policy hashes
 are of the JSON files as read. A receipt lists row numbers, so it can grow past the data
-files' 8 MiB: both gates write and read back a receipt, and the binary its gate-time
+files' byte cap: both gates write and read back a receipt, and the binary its gate-time
 review, up to 64 MiB, and a receipt over that is `too_large` (structure) on
 `receipt.json`, so the gate never writes one it or the runner cannot read.
 
 Reports, logs and diagnostics go in a `.diagnostics/` folder beside the output folder
 and are never exported. The gate writes one, `.diagnostics/export_gate_report.json`: the
 gate version, `result` (`pass` or `refused`), `code` and `findings` (`file`, `column`,
-`position`, `rule`, each but `rule` null where it does not apply). On a pass the review
-goes beside it ("Review").
+`position`, `rule`, each but `rule` null where it does not apply), and the sizes the run
+reached, on a pass and on a refusal ("File caps"):
+
+```json
+{
+  "caps": { "max_file_bytes": 8388608, "max_rows": 100000 },
+  "files": [
+    { "file": "support.parquet", "staged_bytes": 612034, "rows": 24811,
+      "written_bytes": 3846122 }
+  ]
+}
+```
+
+- `caps`, the caps in effect (the policy's, else the defaults); null when the run
+  refused before the policy loaded.
+- `files`, one entry per schema file in schema order: empty before the structure step
+  (any setup or inventory refusal up to it), and kept from it on, so a later refusal,
+  `move_failed` included, reports them: `staged_bytes`, the staged file's size on
+  disk (a stat beside the capped read, so a file over the byte cap shows its real size;
+  null for a file gone since the inventory); `rows`, the rows its footer declares, null
+  where the footer was not read (a file over the byte cap, or not Parquet);
+  `written_bytes`, the rewrite's size, null
+  unless the run reached the rewrite, and set on a rewrite that is `too_large`.
+
+Sizes and counts only: no value and no name the schema does not declare. A runner reads
+them to warn when a file nears a cap. On a pass the review goes beside the report
+("Review").
 
 ## Review
 
 After a pass the gate writes `.diagnostics/export_gate_review.json` beside the report
 (#2725). It tells the human reviewer what changed since an approved export,
 the baseline, so they read only what is new or changed. It never changes a pass or a
-refusal: the gate reads the baseline only after a full check of all of staging, and an
-unchanged table is checked like any other. Every run that writes a report first removes
+refusal but in one case, a review too large to read back ("File caps"): the gate reads
+the baseline only after a full check of all of staging, and an unchanged table is
+checked like any other. Every run that writes a report first removes
 the previous review, and writes a new one only on a pass. A review that is there
 therefore names, by its receipt hash, the export it describes, and a reader checks that
 hash against the export.
@@ -1751,7 +1853,7 @@ schema change) is `new`, with every row new. The file's `status` is `new`, `chan
 {
   "format": "reg-export-gate/review",
   "format_version": 3,
-  "gate": { "implementation": "rust", "version": "0.10.0" },
+  "gate": { "implementation": "rust", "version": "0.11.0" },
   "receipt": "<SHA-256 of this export's receipt.json>",
   "baseline": {
     "receipt": "…", "verified": true, "same_schema": true, "same_policy": true
@@ -1852,7 +1954,7 @@ baseline that another approval has moved is compared afresh.
 {
   "format": "reg-export-gate/review-render",
   "format_version": 2,
-  "gate": { "implementation": "rust", "version": "0.10.0" },
+  "gate": { "implementation": "rust", "version": "0.11.0" },
   "receipt": "<SHA-256 of the export's receipt.json>",
   "baseline": { "receipt": "…", "verified": true, "same_schema": true, "same_policy": true },
   "files": [
@@ -1882,10 +1984,13 @@ baseline that another approval has moved is compared afresh.
 - `flags` are the row's review flags from the gate-time review, absent when none.
 - `columns` are the schema's published columns in order, with type and role. `rows`
   holds every row of the export in order, then the baseline's removed rows in theirs,
-  so the page shows the whole export as well as the change. At the caps (100,000 rows a
-  file) that is tens of MB of JSON a view; for the first trial project's exports, which
-  are far smaller, it is accepted (`simplify:` one document a view; page by file and
-  row range if a review page grows slow).
+  so the page shows the whole export as well as the change. At the default caps
+  (100,000 rows a file) that is tens of MB of JSON a view, and at the ceiling
+  (1,000,000 rows, "File caps") hundreds. The runner's page shows 200 rows a table at a
+  time, flagged and changed rows first (`crates/reg-run/DESIGN.md`, "Paged tables"),
+  but reads the whole render on each view (`simplify:` one document a view; the
+  render's own row range, #2848, is due when a policy raises the caps toward the
+  ceiling).
 - A value is `null`, a JSON string of decimal digits for an `integer` (no reader loses
   an `int64`), a JSON number for a `double` (its shortest decimal that reads back to the
   same double; an infinity, which JSON has no number for, is the string `Infinity` or
@@ -1921,7 +2026,7 @@ The Rust binary and the R file are two implementations of one check, an exceptio
 "one implementation per contract". One case corpus (schema and candidate folder →
 expected export or refusal) runs against both, so their agreement is the oracle. The
 binary is the reference; `EXPORT_GATE_VERSION` in the R file is its pin, in every
-receipt: it names the binary version the R file imitates (0.10.0, the binary's own;
+receipt: it names the binary version the R file imitates (0.11.0, the binary's own;
 `crates/reg-export-gate/DESIGN.md`, "The R gate follows"). The R file may lag the
 binary; the corpus marks a case with `gate_min`, and the R run skips a case past its
 version.
@@ -1984,9 +2089,12 @@ version.
     `int64` is `column_type` here and `integer` to the binary.
   - Only the footer's total row count is checked before decoding (arrow R exposes no
     per-row-group count); the recount after decoding catches a footer that understates.
-  - No 64 MiB bound on decoded memory: arrow R gives no decoded size on arrow 9.
+  - No 64 MiB bound on decoded memory: arrow R gives no decoded size on arrow 9. So R
+    neither refuses a staged file nor a rewrite on it, and it has no review record cap:
+    near the ceiling a wide or sparse file the binary refuses can pass here ("File
+    caps").
   - The rewrite's bytes differ from the binary's (arrow writes `ARROW:schema` and its
-    own `created_by`), so a rewrite within a few hundred bytes of the 8 MiB cap can be
+    own `created_by`), so a rewrite within a few hundred bytes of the byte cap can be
     `too_large` in one gate only.
   - The rewrite cap is checked on the files written into the new folder, so a folder
     that cannot be created is `export_not_writable` before `too_large`; the binary
@@ -2103,10 +2211,13 @@ human's, on the server or in the runner's review page.
   (the hashes, the implementation), each file's `flags` empty unless given. Both
   `export` and `suppressed` compare as values, so one expectation holds for both gates.
 
-Every case asserts that the report holds no string value, no metadata or inner bytes,
-and no file or column name the schema does not declare, and that staging is left as it
-was. A refusal asserts the code, the exact findings, no export and no review. A pass
-asserts the output folder holding exactly the schema's files and `receipt.json`, no
+Every case asserts that the report's string values hold no author string, no metadata or
+inner bytes, and no file or column name the schema does not declare; that its `caps`
+are the policy's and its `files` the staged files' sizes (on a pass, also the exported
+files' sizes and rows), with the report's shape exact (its keys, its findings' keys,
+and every size and count a number or null); and that staging is left as it was. A
+refusal asserts the code, the exact findings, no export and no review. A pass asserts
+the output folder holding exactly the schema's files and `receipt.json`, no
 key-value metadata and none of the candidate's metadata or inner bytes in the exported
 files, the receipt's hashes recomputed from the files as they landed, and a second run
 writing the same receipt. It also asserts the published values (`expect.export`), the

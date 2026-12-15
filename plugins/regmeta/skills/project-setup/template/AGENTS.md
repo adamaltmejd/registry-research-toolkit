@@ -72,7 +72,7 @@ results/           approved exports: MONA by date; runner results/<run>/ (ignore
 ## Pins
 
 - Catalog: <global | steward host>, release `reg_meta/v<X.Y.Z>`; `reg-mock` the same.
-- Export gate 0.10.0, schema `aggregates` (version 4), policy `aggregates-min10`, cell key
+- Export gate 0.11.0, schema `aggregates` (version 4), policy `aggregates-min10`, cell key
   0.6.0, as the `regmeta` plugin ships them. Their hashes are `PINS` in `run.R` or
   `[gate]` in `runner.toml`; a run stops on a file that differs.
 

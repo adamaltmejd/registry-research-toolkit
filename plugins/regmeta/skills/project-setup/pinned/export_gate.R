@@ -43,7 +43,7 @@
 #
 # Fixed toolkit code: copy it unchanged. Its version is in every receipt.
 
-EXPORT_GATE_VERSION <- "0.10.0"
+EXPORT_GATE_VERSION <- "0.11.0"
 
 export_gate <- local({
   RECEIPT <- "receipt.json"
@@ -53,13 +53,16 @@ export_gate <- local({
   ARROW_FLOOR <- "9.0.0"
   REPORT <- "export_gate_report.json"
   REVIEW <- "export_gate_review.json"
-  # The size caps (maintainer, 2026-11-04), the Rust gate's: a staging file and
-  # its rewrite are at most 8 MiB, a staging file at most 100,000 rows.
-  MAX_FILE_BYTES <- 8 * 1024 * 1024
+  # A data file's size caps, the Rust gate's: a policy's where it sets none
+  # (maintainer, 2026-11-04), and the most a policy may set, which a sealed
+  # export is read back under whatever policy wrote it (maintainer,
+  # 2026-12-15). A staging file and its rewrite are within the bytes, a staging
+  # file within the rows.
+  DEFAULT_CAPS <- list(bytes = 8 * 1024 * 1024, rows = 100000)
+  CEILING_CAPS <- list(bytes = 64 * 1024 * 1024, rows = 1000000)
   # A receipt or review lists row numbers, so it may grow past the files' cap;
   # the Rust gate's MAX_RECORD_BYTES.
   MAX_RECORD_BYTES <- 64 * 1024 * 1024
-  MAX_ROWS <- 100000
   # Schema type -> the Arrow types a Parquet column of that type may have.
   TYPES <- list(
     integer = c("int32", "int64"),
@@ -539,7 +542,14 @@ export_gate <- local({
         "min_cell_count",
         "cell_key"
       ),
-      c("description", "statistic_significant_digits", "dominance", "review_flags")
+      c(
+        "description",
+        "statistic_significant_digits",
+        "dominance",
+        "review_flags",
+        "max_file_bytes",
+        "max_rows"
+      )
     ) &&
       is_string(p$name) &&
       grepl(SLUG, p$name) &&
@@ -555,7 +565,12 @@ export_gate <- local({
       (is.null(p$review_flags) ||
         (is_strings(p$review_flags) &&
           all(grepl(COLUMN_NAME, unlist(p$review_flags))))) &&
-      (is.null(p$dominance) || valid_dominance(p$dominance, unlist(p$review_flags)))
+      (is.null(p$dominance) || valid_dominance(p$dominance, unlist(p$review_flags))) &&
+      # Each size cap the policy names is at least 1 and at most the ceiling's;
+      # only an absent one takes the default (jsonlite reads a null as NULL).
+      (!"max_file_bytes" %in% names(p) ||
+        (is_count(p$max_file_bytes) && p$max_file_bytes <= CEILING_CAPS$bytes)) &&
+      (!"max_rows" %in% names(p) || (is_count(p$max_rows) && p$max_rows <= CEILING_CAPS$rows))
     cell_key <- if (ok) cell_key_of(p$cell_key, p$min_cell_count)
     if (is.null(cell_key)) {
       refuse("setup", list(finding("policy_invalid", where)))
@@ -600,6 +615,10 @@ export_gate <- local({
       dominance = p$dominance,
       cell_key = cell_key,
       review_flags = unlist(p$review_flags),
+      caps = list(
+        bytes = if (is.null(p$max_file_bytes)) DEFAULT_CAPS$bytes else p$max_file_bytes,
+        rows = if (is.null(p$max_rows)) DEFAULT_CAPS$rows else p$max_rows
+      ),
       sha256 = read$sha256
     )
   }
@@ -650,8 +669,8 @@ export_gate <- local({
     tryCatch(expr, error = function(e) NULL, warning = function(w) NULL)
   }
 
-  # A file's bytes, at most the byte cap plus one, or NULL if unreadable.
-  read_capped <- function(path, cap = MAX_FILE_BYTES) {
+  # A file's bytes, at most `cap` plus one, or NULL if unreadable.
+  read_capped <- function(path, cap) {
     quiet({
       con <- file(path, "rb")
       on.exit(close(con))
@@ -659,15 +678,16 @@ export_gate <- local({
     })
   }
 
-  # Each schema file, read once into memory (at most the byte cap plus one
+  # Each schema file, read once into memory (at most the policy's byte cap plus one
   # byte) and parsed from those bytes, so no file handle stays open in staging.
   # The order is the Rust gate's: the byte cap, the footer's row count, the
   # columns against the schema, then the rows, counted again as decoded. The
   # result is a candidate with its columns (one per staged column: the
   # schema's less its gate-written counts, in schema order) or its structure
   # findings.
-  read_candidate <- function(staging, spec) {
-    cand <- decode_candidate(only(spec, staged), read_capped(file.path(staging, spec$name)))
+  read_candidate <- function(staging, spec, caps) {
+    bytes <- read_capped(file.path(staging, spec$name), caps$bytes)
+    cand <- decode_candidate(only(spec, staged), bytes, caps)
     cand$spec <- spec
     # One array per column: compute functions then take each column whole.
     cand$columns <- lapply(cand$columns, function(column) {
@@ -676,26 +696,29 @@ export_gate <- local({
     cand
   }
 
-  # The candidate decoded from a file's bytes (NULL: unreadable).
-  decode_candidate <- function(spec, bytes) {
+  # The candidate decoded from a file's bytes (NULL: unreadable) under `caps`,
+  # with `rows`, the footer's declared rows where it was read (for the report).
+  decode_candidate <- function(spec, bytes, caps) {
     file <- spec$name
+    rows <- NULL
     fail <- function(rule) {
-      list(spec = spec, findings = list(finding(rule, file)))
+      list(spec = spec, findings = list(finding(rule, file)), rows = rows)
     }
     if (is.null(bytes)) {
       return(fail("unreadable"))
     }
-    if (length(bytes) > MAX_FILE_BYTES) {
+    if (length(bytes) > caps$bytes) {
       return(fail("too_large"))
     }
     reader <- quiet(arrow::ParquetFileReader$create(bytes))
     if (is.null(reader)) {
       return(fail("unreadable"))
     }
+    rows <- reader$num_rows
     # simplify: the footer's total only; the Rust gate also checks each row
     # group's count and their sum before decoding. The recount after decoding
     # below catches a footer that understates, at the cost of decoding it.
-    if (reader$num_rows > MAX_ROWS) {
+    if (rows > caps$rows) {
       return(fail("too_large"))
     }
     schema <- quiet(reader$GetSchema())
@@ -704,13 +727,13 @@ export_gate <- local({
     }
     findings <- check_columns(spec, schema)
     if (length(findings)) {
-      return(list(spec = spec, findings = findings))
+      return(list(spec = spec, findings = findings, rows = rows))
     }
     table <- quiet(reader$ReadTable())
     if (is.null(table)) {
       return(fail("unreadable"))
     }
-    if (table$num_rows > MAX_ROWS) {
+    if (table$num_rows > caps$rows) {
       return(fail("too_large"))
     }
     have <- names(table)
@@ -723,7 +746,7 @@ export_gate <- local({
       }
     })
     names(columns) <- vapply(spec$columns, function(col) col$name, "")
-    list(spec = spec, columns = columns)
+    list(spec = spec, columns = columns, rows = rows)
   }
 
   # arrow R restores the author's Arrow types from the file's ARROW:schema
@@ -1077,8 +1100,20 @@ export_gate <- local({
     )
   }
 
-  check_structure <- function(staging, schema, policy) {
-    candidates <- lapply(schema$files, function(f) read_candidate(staging, f))
+  check_structure <- function(staging, schema, policy, sizes) {
+    candidates <- lapply(schema$files, function(f) read_candidate(staging, f, policy$caps))
+    # The report's sizes: each file's size on disk (a stat beside the capped
+    # read; null, not "NA", for one gone since the inventory) and the rows its
+    # footer declares.
+    sizes$files <- lapply(candidates, function(cand) {
+      size <- file.size(file.path(staging, cand$spec$name))
+      list(
+        file = cand$spec$name,
+        staged_bytes = if (!is.na(size)) size,
+        rows = cand$rows,
+        written_bytes = NULL
+      )
+    })
     findings <- unlist(lapply(candidates, `[[`, "findings"), recursive = FALSE)
     decoded <- Filter(function(cand) !length(cand$findings), candidates)
     joined <- join_cells(schema, candidates, policy$min_cell_count)
@@ -1511,7 +1546,7 @@ export_gate <- local({
   # `output`, then renames it to `output`: the files and the receipt appear
   # together or not at all. The folder is the gate's own, so on any failure it
   # is removed whole.
-  export <- function(output, schema, policy, source, tables) {
+  export <- function(output, schema, policy, source, tables, sizes) {
     fresh <- tempfile(".export-gate-", tmpdir = dirname(output))
     if (!dir.create(fresh, showWarnings = FALSE)) {
       refuse("setup", list(finding("export_not_writable")))
@@ -1521,9 +1556,12 @@ export_gate <- local({
     written <- lapply(tables, function(table) {
       write_checked(table, file.path(fresh, table$spec$name))
     })
+    for (i in seq_along(written)) {
+      sizes$files[[i]]$written_bytes <- written[[i]]$size
+    }
     # The rewrite is uncompressed, so a compressed staging file under the cap
     # can grow past it: such a file is too_large too.
-    big <- Filter(function(w) w$size > MAX_FILE_BYTES, written)
+    big <- Filter(function(w) w$size > policy$caps$bytes, written)
     if (length(big)) {
       refuse("structure", lapply(big, function(w) finding("too_large", w$name)))
     }
@@ -1558,8 +1596,9 @@ export_gate <- local({
     }
   }
 
-  # Best effort: a report that cannot be written does not change the result.
-  write_report <- function(dir, result, code, findings) {
+  # The report: the result, the findings and the sizes the run reached. Best
+  # effort: a report that cannot be written does not change the result.
+  write_report <- function(dir, result, code, findings, sizes) {
     if (is.null(dir) || !requireNamespace("jsonlite", quietly = TRUE)) {
       return(invisible(FALSE))
     }
@@ -1573,7 +1612,9 @@ export_gate <- local({
             code = code,
             findings = lapply(findings, function(f) {
               lapply(f, function(v) if (is.na(v)) NULL else v)
-            })
+            }),
+            caps = sizes$caps,
+            files = sizes$files
           ),
           file.path(dir, REPORT)
         )
@@ -1942,8 +1983,8 @@ export_gate <- local({
     }
     files <- list()
     for (f in listed) {
-      b <- read_capped(file.path(folder, f$name))
-      if (is.null(b) || length(b) > MAX_FILE_BYTES || sha256(b) != f$sha256) {
+      b <- read_capped(file.path(folder, f$name), CEILING_CAPS$bytes)
+      if (is.null(b) || length(b) > CEILING_CAPS$bytes || sha256(b) != f$sha256) {
         return(NULL)
       }
       files[[f$name]] <- b
@@ -1974,9 +2015,10 @@ export_gate <- local({
   }
 
   # An export file's rows (keys: its dimension cells; values: one token vector
-  # per other column), or NULL unless its bytes decode to exactly `spec`.
+  # per other column), or NULL unless its bytes decode to exactly `spec`, under
+  # the ceiling: a baseline may have been written under another policy's caps.
   export_rows <- function(spec, bytes) {
-    cand <- decode_candidate(spec, bytes)
+    cand <- decode_candidate(spec, bytes, CEILING_CAPS)
     if (length(cand$findings)) {
       return(NULL)
     }
@@ -2053,7 +2095,8 @@ export_gate <- local({
     }
     files <- Map(function(spec, flags) {
       spec <- only(spec, published)
-      current <- export_rows(spec, read_capped(file.path(output, spec$name)))
+      bytes <- read_capped(file.path(output, spec$name), CEILING_CAPS$bytes)
+      current <- export_rows(spec, bytes)
       if (is.null(current)) {
         stop("the gate's own export does not decode")
       }
@@ -2082,7 +2125,8 @@ export_gate <- local({
     policy_path,
     source,
     baseline,
-    receipt
+    receipt,
+    sizes
   ) {
     # A baseline comes with its receipt hash, both strings, or neither. (The
     # Rust binary refuses this as a usage error.)
@@ -2097,17 +2141,18 @@ export_gate <- local({
     clear_output(output)
     schema <- load_schema(schema_path)
     policy <- load_policy(policy_path, schema)
+    sizes$caps <- list(max_file_bytes = policy$caps$bytes, max_rows = policy$caps$rows)
     # The tree hash run.R took of the code before the pipeline ran; any other
     # text could carry a value into the receipt.
     if (!is_string(source) || !grepl(SHA256_HEX, source)) {
       refuse("setup", list(finding("source_invalid")))
     }
     check_inventory(staging, schema)
-    candidates <- check_structure(staging, schema, policy)
+    candidates <- check_structure(staging, schema, policy, sizes)
     check_disclosure(candidates)
     tables <- lapply(candidates, publish, policy = policy)
     check_backstop(tables)
-    export(output, schema, policy, source, tables)
+    export(output, schema, policy, source, tables, sizes)
     list(
       n = length(tables),
       schema = schema,
@@ -2128,6 +2173,9 @@ export_gate <- local({
     diagnostics <- if (is_string(output)) {
       file.path(dirname(output), ".diagnostics")
     }
+    # What the report says of sizes, filled in as the run reaches them.
+    sizes <- new.env()
+    sizes$files <- list()
     outcome <- tryCatch(
       withCallingHandlers(
         list(
@@ -2138,7 +2186,8 @@ export_gate <- local({
             policy,
             if (!missing(source)) source,
             baseline,
-            baseline_receipt
+            baseline_receipt,
+            sizes
           )
         ),
         # An R warning can quote a value: it refuses instead of printing.
@@ -2164,7 +2213,7 @@ export_gate <- local({
     }
     written <- outcome$written
     if (is.null(stopped)) {
-      write_report(report_dir, "pass", NULL, list())
+      write_report(report_dir, "pass", NULL, list(), sizes)
       # Apart from the check: no review, or a review that fails, changes a pass.
       write_review(
         report_dir,
@@ -2189,7 +2238,8 @@ export_gate <- local({
       report_dir,
       "refused",
       stopped$code,
-      stopped$findings
+      stopped$findings,
+      sizes
     )
     write_review(report_dir, NULL)
     say("export gate ", EXPORT_GATE_VERSION, ": refused (", stopped$code, ")")

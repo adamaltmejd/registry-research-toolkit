@@ -9,7 +9,7 @@ pinned copy of its bytes and never a variant. The R file imitates the Rust gate
 (`crates/reg-export-gate`, the `reg-export-gate` binary a runner server and
 `reg-run local` run), which is the reference and can be ahead of it.
 
-**Pinned version: export gate 0.10.0, cell key 0.6.0.** The files ship with this plugin,
+**Pinned version: export gate 0.11.0, cell key 0.6.0.** The files ship with this plugin,
 in the `project-setup` skill's `pinned/` folder, and a project copies them from there,
 byte for byte: never from the network. The gate's version is the plugin's, independent
 of the catalog release a project orders from (`reg_meta_version` in
@@ -19,14 +19,14 @@ update and is a deliberate re-pin ("What changed"), never picked up silently.
 
 | File                           | SHA-256                                                            |
 | ------------------------------ | ------------------------------------------------------------------ |
-| `export_gate.R` (0.10.0)       | `345bbc34bf4622854ed0681698f9987ded2a6aac223eb2167c753ea1bb004db2` |
+| `export_gate.R` (0.11.0)       | `1a849df86d79df92d92a49729ccf915bf3f2a11e3efd2b7a6b25eaf9f3a27aa7` |
 | `aggregates.schema.json` (4)   | `f932e8f5e99256adede35dc07ea55bdac23366d112079ebc893a43b30415ff20` |
-| `aggregates-min10.policy.json` (4) | `08093cf25fbfd117fa6da82a29f68afc7c4a7ce1abd69b356082159f2c5bc9bb` |
+| `aggregates-min10.policy.json` (5) | `688bb56a74b807336d3e92541f277e1ef416f7454152e11cb751657524ba4502` |
 | `cell_key.R` (0.6.0)           | `cb37ed073ba452fc6e4a47545a77652c974912ce8c13b6972914d8e73ca72561` |
 
 A schema or policy that uses a field a gate predates is refused as `setup`
 (`schema_invalid`, `policy_invalid`), so on MONA use only pairs the R version accepts:
-0.10.0 accepts everything the shipped schema and policy use.
+0.11.0 accepts everything the shipped schema and policy use.
 
 ## What the project holds
 
@@ -342,8 +342,8 @@ type the gate accepts for its schema type:
 
 Cast every output column explicitly in the final `SELECT` (`n::BIGINT`, `mean::DOUBLE`):
 `FLOAT` and `DECIMAL` are refused as `structure` (`column_type`). A dictionary column (an
-R factor, a pandas `category`) is read as its value type. A staging file over 8 MiB or
-100,000 rows is refused as `structure` (`too_large`). A null cell is SQL `NULL`, never `NaN` or
+R factor, a pandas `category`) is read as its value type. A staging file, or its rewrite, over the policy's caps
+(8 MiB and 100,000 rows in the shipped policy) is refused as `structure` (`too_large`). A null cell is SQL `NULL`, never `NaN` or
 `Infinity`: a `NaN` in any `double` column is refused as `disclosure` (`nan_value`). The gate writes
 `integer` columns as `int64`, `double` as `float64` and `date` as `date32`. It also
 refuses a published value shaped like a personnummer in any string, integer, date or
@@ -415,6 +415,28 @@ Each version of the gate or the template that a project re-pins to, newest first
 files to replace unchanged, what changes in the project's own code, and what the first
 review after it shows. Copy replaced files from the `project-setup` skill's `pinned/`
 and `template/`, never by hand.
+
+### Plugin 0.18: the file caps in the policy (gate 0.11.0, policy version 5)
+
+- **Replace unchanged:** `export_gate.R` (MONA) and `aggregates-min10.policy.json`
+  (version 5), and on MONA `run.R` for its `PINS`. On a runner server, `[gate]` in
+  `runner.toml` moves to the policy's new hash and version 5, and the server needs gate
+  0.11.0. The schema is unchanged (version 4).
+- **The caps are the policy's.** A data file, as staged and as the gate writes it
+  (uncompressed), is at most `max_file_bytes` and `max_rows`: 8 MiB and 100,000 rows in
+  the shipped policy, as before. A project whose real files need more raises either in
+  its own copy of the policy, up to the gate's ceiling of 64 MiB and 1,000,000 rows (a
+  higher value is `policy_invalid`). That is a policy change, so a human makes it and the
+  reviewer sees it: the policy's hash in the receipt and `[gate]` change with it. Raise
+  only what the real files need; the reviewer reads what is published. On a runner
+  server, near the ceiling a wide or sparse file (many nullable columns) can still be
+  `too_large`: the gate refuses a file or a review it could not read back for review.
+- **The report** (`.diagnostics/export_gate_report.json`) adds `caps`, the caps in
+  effect, and `files`: per schema file its staged bytes, its rows and the bytes the gate
+  wrote. Sizes and counts only.
+- **The project's code:** nothing changes.
+- **The first review:** nothing new from this change: the same staging gives the same
+  export. The baseline shows `same_policy: false`, since the policy's bytes changed.
 
 ### Plugin 0.16: `aggregates` version 4 (gate 0.10.0, cell key 0.6.0)
 

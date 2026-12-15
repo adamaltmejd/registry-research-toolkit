@@ -6,7 +6,8 @@
 const BLOCK: usize = 512;
 /// The longest name a ustar header holds without its prefix field.
 const MAX_NAME: usize = 100;
-/// Larger than any sealed file (8 MiB) or receipt, and inside 11 octal digits.
+/// No sealed file or receipt is larger (the gate's ceiling and record cap, 64 MiB
+/// each), and it fits 11 octal digits.
 const MAX_SIZE: usize = 64 << 20;
 
 fn octal(field: &mut [u8], value: usize) {

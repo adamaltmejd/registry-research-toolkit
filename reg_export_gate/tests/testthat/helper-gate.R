@@ -177,12 +177,17 @@ author_strings <- function(files, schema) {
   values[!is.na(values)]
 }
 
-finding_keys <- function(findings) {
-  key <- function(v) if (is.null(v)) "-" else as.character(v)
+# Each finding as JSON text with its four keys, an absent one null, sorted: a
+# report's findings as written compare equal to a case's expected ones only if
+# every value has the same shape too (an object where a name goes differs).
+finding_texts <- function(findings) {
+  keys <- c("file", "column", "position", "rule")
   sort(vapply(
     findings,
     function(f) {
-      paste(key(f$file), key(f$column), key(f$position), f$rule, sep = "|")
+      full <- lapply(keys, function(k) f[[k]])
+      names(full) <- keys
+      as.character(jsonlite::toJSON(full, auto_unbox = TRUE, null = "null"))
     },
     ""
   ))
@@ -377,14 +382,86 @@ expect_review <- function(run, gate_bin, declared) {
   )
 }
 
+# The report's caps and files, held to what the case's own files give: the
+# policy's caps (else the defaults), each staged file's size on disk, and on a
+# pass each exported file's size and rows; and the report's shape, exactly, so
+# its string-value scan (expect_case) misses nothing: its keys, its findings'
+# keys, and every size or count a JSON number or null. Fails if a gate reports
+# the default caps under a raised policy, a size or row count other than the
+# files', or anything but a count where a count goes.
+expect_sizes <- function(run) {
+  expect <- run$case$expect
+  report <- run$report
+  passed <- identical(expect$result, "pass")
+  count <- function(v) {
+    is.numeric(v) && length(v) == 1L && !is.na(v) && v >= 0 && v == floor(v)
+  }
+  count_or_null <- function(v) is.null(v) || count(v)
+  is_list_of <- function(x) is.list(x) && is.null(names(x))
+  expect_setequal(
+    names(report),
+    c("gate_version", "result", "code", "findings", "caps", "files")
+  )
+  expect_true(is_list_of(report$findings), label = "report findings an array")
+  for (f in report$findings) {
+    expect_setequal(names(f), c("file", "column", "position", "rule"))
+    expect_true(count_or_null(f$position), label = "finding position")
+  }
+  policy <- if (!is.null(run$policy) && file.exists(run$policy)) {
+    tryCatch(jsonlite::read_json(run$policy), error = function(e) list())
+  } else {
+    list()
+  }
+  or <- function(x, default) if (is.numeric(x) && length(x) == 1L) x else default
+  caps <- list(
+    max_file_bytes = or(policy$max_file_bytes, 8 * 1024 * 1024),
+    max_rows = or(policy$max_rows, 100000)
+  )
+  same_caps <- is.list(report$caps) &&
+    setequal(names(report$caps), names(caps)) &&
+    all(vapply(report$caps, count, NA)) &&
+    identical(as.numeric(unlist(report$caps[names(caps)])), as.numeric(unlist(caps)))
+  # The policy loads before every step but setup's own.
+  if (passed || !identical(expect$code, "setup")) {
+    expect_true(same_caps, label = "report caps")
+  } else {
+    expect_true(is.null(report$caps) || same_caps, label = "report caps")
+  }
+  expect_true(is_list_of(report$files), label = "report files an array")
+  if (!passed && expect$code %in% c("setup", "inventory")) {
+    expect_length(report$files, 0L)
+    return(invisible())
+  }
+  declared <- vapply(jsonlite::read_json(run$schema)$files, function(f) f$name, "")
+  expect_identical(
+    vapply(report$files, function(f) if (is.character(f$file)) f$file else "", ""),
+    declared
+  )
+  for (entry in report$files) {
+    expect_setequal(names(entry), c("file", "staged_bytes", "rows", "written_bytes"))
+    expect_equal(entry$staged_bytes, file.size(file.path(run$staging, entry$file)))
+    expect_true(count_or_null(entry$rows), label = "report rows")
+    expect_true(count_or_null(entry$written_bytes), label = "report written_bytes")
+    if (passed) {
+      path <- file.path(run$output, entry$file)
+      expect_equal(entry$written_bytes, file.size(path))
+      expect_equal(entry$rows, arrow::ParquetFileReader$create(path)$num_rows)
+    }
+  }
+}
+
 expect_case <- function(name, gate_bin = "R") {
   run <- run_case(name, gate_bin)
   expect <- run$case$expect
+  # Searched in the report's string values: its keys are the format's, held
+  # by expect_sizes(), and one of them can hold a short author string by
+  # chance (`staged_bytes`, "age").
+  report_strings <- unlist(rapply(run$report, function(x) x, classes = "character", how = "unlist"))
   for (value in c(
     author_strings(run$case$candidate, run$schema),
     hidden_strings(run$case$candidate)
   )) {
-    expect_false(grepl(value, run$report_text, fixed = TRUE), label = value)
+    expect_false(any(grepl(value, report_strings, fixed = TRUE)), label = value)
   }
   # A check-only truth (a sentinel) reaches no report, as text.
   sentinels <- as.numeric(unlist(run$case$sentinels))
@@ -395,6 +472,7 @@ expect_case <- function(name, gate_bin = "R") {
       expect_length(grepRaw(sprintf("%.0f", n), review, fixed = TRUE), 0L)
     }
   }
+  expect_sizes(run)
   # Pass or refusal, staging is left as it was.
   expect_identical(listing(run$staging), sort(names(run$case$candidate)))
   expect_identical(
@@ -403,11 +481,13 @@ expect_case <- function(name, gate_bin = "R") {
   )
   if (expect$result == "refused") {
     expect_identical(run$code, expect$code)
+    expect_identical(run$report$gate_version, gate$EXPORT_GATE_VERSION)
+    expect_identical(run$report$result, "refused")
     expect_identical(run$report$code, expect$code)
     expect_false(file.exists(run$review_path))
     expect_identical(
-      finding_keys(run$report$findings),
-      finding_keys(expect$findings)
+      finding_texts(run$report$findings),
+      finding_texts(expect$findings)
     )
     if (identical(expect$output, "unchanged")) {
       expect_identical(listing(run$output), sort(names(run$case$output_before)))
@@ -417,7 +497,9 @@ expect_case <- function(name, gate_bin = "R") {
     return(invisible())
   }
   expect_identical(run$code, "pass")
+  expect_identical(run$report$gate_version, gate$EXPORT_GATE_VERSION)
   expect_identical(run$report$result, "pass")
+  expect_null(run$report$code)
   expect_length(run$report$findings, 0L)
   declared <- vapply(
     jsonlite::read_json(run$schema)$files,
