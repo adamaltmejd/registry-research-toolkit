@@ -58,6 +58,17 @@ Every brief says:
 - Steer it with `rex send -b <block> '<one line>'` followed by
   `rex send-key -b <block> Enter`. Point to a file in `/work/registry-research-toolkit/.local/briefs/` for
   anything long.
+- After launching or messaging workers, always keep one background
+  `bash .agents/skills/chief-of-staff/agents-wait.sh --wait` running. It exits when an
+  agent pane other than your own reaches done or blocked, printing that pane and the full
+  listing. Read that pane's last report with `rex block capture -b <block>`, act on it,
+  and start the waiter again.
+- At session start and after a restart, start the waiter first, then run
+  `bash .agents/skills/chief-of-staff/agents-wait.sh` (no arguments): one line per agent
+  pane, `<block> <label> <state> <app> <time>`. The waiter misses a pane that finished
+  before it started, so act on any pane the listing shows as done.
+- A Codex pane can report `done` while still working. A Codex reviewer has finished when
+  its review file exists, not when its state says done.
 - One background `gh pr checks <n> --watch --fail-fast` per PR once it opens.
 - Other workers share the box: stop a process by its PID or a pattern scoped to its
   worktree, never a broad pattern that can match another worker's server.
