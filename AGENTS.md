@@ -249,7 +249,7 @@ enforced by `crates/xtask/tests/skill_gh_reads.rs`.
 - One worktree per PR, made with `git worktree add` under `.claude/worktrees/`; the COS
   removes it after the merge. Anything that must outlive the PR (release evidence,
   briefs, design notes, scratch worth keeping) goes in the main checkout's `.local/`
-  (`/work/registry-research-toolkit/.local/`), never inside the worktree. Disposable output (`target/`,
+  (`/work/regkit/.local/`), never inside the worktree. Disposable output (`target/`,
   throwaway scratch) stays in the worktree and goes with it.
 - Renovate (`renovate.json`) opens the routine dependency PRs: tools, CI and the SPA's
   deps nightly; every Cargo manifest weekly, plus a separate weekly lockfile-maintenance
