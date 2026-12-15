@@ -425,6 +425,29 @@ files to replace unchanged, what changes in the project's own code, and what the
 review after it shows. Copy replaced files from the `project-setup` skill's `pinned/`
 and `template/`, never by hand.
 
+### Plugin 0.19: template and cell key fixes (cell key 0.7.0)
+
+- **Replace unchanged:** `cell_key.R` (0.7.0), `src/disclosure.R`, `src/review.R`, and on
+  MONA `run.R` (upload it again) for its `PINS`. The gate, schema and policy are
+  unchanged. Before replacing `src/disclosure.R`, move the project's own functions out of
+  it into a file of their own (and into `SRC_FILES`).
+- **The key file is kept.** Cell key 0.7.0 reads and writes it as UTF-8. A file an older
+  `cell_key.R` wrote in another system encoding is read in that machine's locale, so the
+  same ids keep their keys, and is rewritten as UTF-8 on the next update; a session that
+  cannot read it refuses (`cell_key_bad_key_file`). An id that cannot be converted to
+  UTF-8 without loss is refused (`cell_key_bad_id`). A missing `openssl` is reported as
+  `cell_key_openssl_missing`, and a failed write names its step and R's message.
+- **One source id.** `run.R` takes one tree hash over `run.R`, `src/` and `data/` before
+  the run, prints its first 8 hex digits once as the source id (`SOURCE ID`), and records
+  the hash in the receipt and manifest. The id of a run differs from the one before this
+  version, so a reviewer matches the new id to the commit.
+- **The project's code:** a `fixest` fit's `params` come from `fixest_params(fit)`, not
+  `fit$nparams` (the research skill's `references/regression.md`). `release_tables()`
+  accepts a data.table part.
+- **The first review:** the review copies leave out columns that are null on every row,
+  with no suppression and no change, and `_changes.csv` lists them in `dropped_columns`;
+  an empty value is written blank, never `NA`.
+
 ### Plugin 0.18: the file caps in the policy (gate 0.11.0, policy version 5)
 
 - **Replace unchanged:** `export_gate.R` (MONA) and `aggregates-min10.policy.json`
