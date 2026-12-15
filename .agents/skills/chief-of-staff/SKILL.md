@@ -68,7 +68,8 @@ Every brief says:
   pane, `<block> <label> <state> <app> <time>`. The waiter misses a pane that finished
   before it started, so act on any pane the listing shows as done.
 - A Codex pane can report `done` while still working. A Codex reviewer has finished when
-  its review file exists, not when its state says done.
+  its review file has the new round's section (the file already exists after round 1),
+  not when its state says done.
 - One background `gh pr checks <n> --watch --fail-fast` per PR once it opens.
 - Other workers share the box: stop a process by its PID or a pattern scoped to its
   worktree, never a broad pattern that can match another worker's server.
