@@ -22,7 +22,7 @@ update and is a deliberate re-pin ("What changed"), never picked up silently.
 | `export_gate.R` (0.11.0)       | `1a849df86d79df92d92a49729ccf915bf3f2a11e3efd2b7a6b25eaf9f3a27aa7` |
 | `aggregates.schema.json` (4)   | `f932e8f5e99256adede35dc07ea55bdac23366d112079ebc893a43b30415ff20` |
 | `aggregates-min10.policy.json` (5) | `688bb56a74b807336d3e92541f277e1ef416f7454152e11cb751657524ba4502` |
-| `cell_key.R` (0.7.0)           | `e4f21e6f6504584b578213659f1d3a1050d6c322fcbed6edcc575c9f2a3c94e5` |
+| `cell_key.R` (0.7.0)           | `bee16563f94672e2870addd899bf2799ca6f1c77e3aaef953bd79f18cf9935eb` |
 
 A schema or policy that uses a field a gate predates is refused as `setup`
 (`schema_invalid`, `policy_invalid`), so on MONA use only pairs the R version accepts:
@@ -102,7 +102,8 @@ the staging writer. It writes, for each table:
    [cell_key.R](../../project-setup/pinned/cell_key.R), with the keys `read_keys()` reads
    once for the step), from the persons behind the cell, never from a computed count.
    Every helper between a step and `cell_counts()` takes `keys`, one passed to
-   `lapply(..., keys = keys)` too: a helper that reads its own keys draws none.
+   `lapply(..., keys = keys)` too: the step reads the key file once, and a helper that read it
+   itself would read and check it again on every call.
    It returns `n_true` and `n_key`, and with `unit =` (and `unit_id =` or
    `unit_rows = TRUE`) also `unit`, `units_true` and `units_key`: a count of a second unit beside the persons (schools, firms, cutoffs,
    person-years), keyed by that unit's own record keys. The gate writes `n_persons` and
@@ -216,7 +217,7 @@ folder. On a runner server the runner runs it, outside the job. On MONA the call
 
 ```r
 source("src/export_gate.R")
-source <- source_hash(".", c("run.R", "src", "data")) # before the pipeline runs; "data" if the project has one
+source <- source_hash(".", c("run.R", "src", if (dir.exists("data")) "data")) # before the pipeline runs
 # ... the pipeline ...
 export_gate(
   staging = ".regmeta/staging",
@@ -231,7 +232,7 @@ export_gate(
 
 After a pass `run.R` writes the review copies in `output/review/` and the manifest, and
 archives the export. Only `output/export/` leaves. `source` is the tree hash of the
-code (`run.R`, `src/` and `data/`), which the receipt records: `run.R` takes it before any project code runs, so it
+code (`run.R`, `src/` and `data/` when the project has one), which the receipt records: `run.R` takes it before any project code runs, so it
 cannot depend on the data, and prints its first 8 hex digits as the source id (`SOURCE ID`, also in the manifest). Each file is hashed without
 its carriage returns, so an upload that rewrites line endings keeps it. A Python
 pipeline's `run_gate.R` hashes its code paths with `source_hash()` itself, after
@@ -291,7 +292,9 @@ project to it is a deliberate re-pin, with `run.R` uploaded again.
 - **The copies.** `run.R` renders the review as CSV in `output/review/`:
   `_changes.csv` (per file, and per value of the `table` column: status and counts of
   new, changed, removed, unchanged and flagged rows; a flag can change while the values
-  stay, so a flagged unchanged row is read too), `<file>.csv` (the new and changed rows,
+  stay, so a flagged unchanged row is read too; `dropped_columns` names the columns left
+  out of the copies of a file because they are null on every row, with no suppression and
+  no change: the export keeps them), `<file>.csv` (the new and changed rows,
   with `review.change`, `review.changed_columns` and the approved value in
   `<column>.approved` beside each changed column; a dot never occurs in a schema
   column name), `<file>.removed.csv` and `unchanged/<file>.csv`. Every row also shows
@@ -386,7 +389,7 @@ On MONA an accepted import appends the SHA-256 of its `receipt.json`, as receive
 `src/approved.txt` (a new line, newest last), so the next run on the server reviews
 against it ("The review on MONA"). Only an export the researcher sent out goes there.
 The receipt's `source` names the code: on MONA a `tree` hash, which
-`reg-export-gate source-hash <checkout> run.R src data` on the batch's commit reproduces; on
+`reg-export-gate source-hash <checkout> run.R src data` (leave `data` out when the project has no `data/` folder) on the batch's commit reproduces; on
 a runner server the `commit` it ran.
 
 A null the receipt lists, per file under `files[].suppressed` (column, rule, rows), is the gate's:

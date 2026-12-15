@@ -1506,10 +1506,10 @@ trusted:
   caller on MONA: a value the pipeline passes, even one of hex shape, is a channel of
   256 bits from the microdata into the exported receipt, past the backstop. So `run.R`,
   which is pinned toolkit code, computes the id before it runs any project code: it
-  calls the gate's `source_hash(root, c("run.R", "src"))` on the uploaded code and
+  calls the gate's `source_hash(root, c("run.R", "src", "data"))` on the uploaded code (`data/`, the project's reference files, when it has one) and
   passes the result to `export_gate(..., source)`. The hash is the SHA-256 of
   `sha256sum`'s lines (`<SHA-256 of the file> <path>\n`) over every regular file under
-  the paths, by relative path with `/` separators, sorted by bytes, so `find run.R src
+  the paths, by relative path with `/` separators, sorted by bytes, so `find run.R src data
   -type f | LC_ALL=C sort | xargs sha256sum | sha256sum` gives it too on files with LF
   line endings. Each file is hashed with CRLF read as LF, `run.R`'s rule for its pins:
   a MONA upload may rewrite line endings, and the hash must still match the commit. A

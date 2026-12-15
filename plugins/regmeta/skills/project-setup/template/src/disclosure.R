@@ -206,14 +206,20 @@ dominance_shares <- function(rows, by, value, id = "person_id", weight = NULL) {
 # already dropped) plus an upper bound on the identified fixed-effect parameters, so the
 # count is never below the identified number (an undercount would loosen the degrees-of-
 # freedom rule). `fit$nparams` counts every absorbed level, redundant ones across
-# dimensions (unconnected blocks of two dimensions, nested dimensions). Per dimension a group
-# adds at most min(its parameters, its rows): an intercept and each slope variable, and
-# a group of one row identifies one parameter, not two. Dimensions sum, less one
-# redundancy per extra dimension (each dimension's indicators sum to the constant); two
-# plain dimensions are counted exactly, less one per connected component of their
-# levels (a person-by-year design split in unconnected blocks).
-# It stops on a fit without the fields it reads, rather than guess.
+# dimensions (unconnected blocks of two dimensions, nested dimensions) too. Per dimension
+# a group adds at most min(its parameters, its rows): an intercept and each slope
+# variable, so a group of one row identifies one parameter, not two. Dimensions sum, less
+# the redundancy of the dimensions that carry an intercept (their indicators each sum to
+# the constant): one per such dimension after the first. A slope-only dimension (`[[w]]`)
+# has no intercept and gets none. Two plain dimensions are counted exactly, less one per
+# connected component of their levels (a person-by-year design split in unconnected
+# blocks).
+# It takes the fit as estimated, never an aggregated (`agg`) one or a `fixest_multi`, and
+# stops on a fit without the fields it reads, rather than guess.
 fixest_params <- function(fit) {
+  if (!inherits(fit, "fixest") || inherits(fit, "fixest_multi") || isTRUE(fit$is_agg)) {
+    stop("fixest_params: pass one estimated fixest fit (no multiple estimation, no agg)")
+  }
   n_coef <- length(stats::coef(fit))
   sizes <- fit$fixef_sizes
   if (is.null(sizes) || length(sizes) == 0L) {
@@ -227,14 +233,15 @@ fixest_params <- function(fit) {
   if (length(ids) != length(sizes) || length(flag) != length(sizes)) {
     stop("fixest_params: the fit's fixed-effect fields are not the expected ones")
   }
-  # A positive flag: the intercept and that many slopes; negative: slopes alone.
+  # A flag of 0 or above: the intercept and that many slopes; below 0: slopes alone.
   per_group <- (flag >= 0L) + abs(flag)
   fe <- sum(vapply(
     seq_along(ids),
     function(d) sum(pmin(per_group[[d]], tabulate(ids[[d]]))),
     0
   ))
-  redundant <- length(ids) - 1L
+  with_intercept <- sum(flag >= 0L)
+  redundant <- max(with_intercept - 1L, 0L)
   if (length(ids) == 2L && all(flag == 0L)) {
     redundant <- fe_components(ids[[1]], ids[[2]])
   }

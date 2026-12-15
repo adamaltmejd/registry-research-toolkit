@@ -23,7 +23,7 @@ PINS <- c(
   "export_gate.R" = "1a849df86d79df92d92a49729ccf915bf3f2a11e3efd2b7a6b25eaf9f3a27aa7",
   "aggregates.schema.json" = "f932e8f5e99256adede35dc07ea55bdac23366d112079ebc893a43b30415ff20",
   "aggregates-min10.policy.json" = "688bb56a74b807336d3e92541f277e1ef416f7454152e11cb751657524ba4502",
-  "cell_key.R" = "e4f21e6f6504584b578213659f1d3a1050d6c322fcbed6edcc575c9f2a3c94e5"
+  "cell_key.R" = "bee16563f94672e2870addd899bf2799ca6f1c77e3aaef953bd79f18cf9935eb"
 )
 # Every package the run loads. Locally the same names are in rproject.toml (rv).
 PACKAGES <- c("targets", "arrow", "jsonlite", "openssl")
@@ -307,7 +307,6 @@ source_tree <- source_hash(
   c("run.R", "src", if (dir.exists("data")) "data")
 )
 source_id <- substr(source_tree, 1, 8)
-say("source id:", source_id)
 
 # ---- Pipeline ----
 # src/pipeline.R declares the steps as targets and ends in the target `staged`, which

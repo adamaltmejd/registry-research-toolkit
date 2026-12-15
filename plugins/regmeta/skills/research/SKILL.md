@@ -239,7 +239,7 @@ A batch is the committed `src/` and `data/` at one commit.
 1. `air format .` and `jarl check .`, then commit. From the clean checkout, run the
    tests and a mock run that ends in a pass.
 2. Write the commit and the printed source id in the ticket. The id is a hash of
-   `run.R` and every file in `src/` and `data/`, so the real run prints the same id
+   `run.R` and every file in `src/` and, when the project has a `data/` folder, in it, so the real run prints the same id
    when the files on the server are the committed ones.
 3. Tell the researcher what to do, in a few lines: empty `src/` on the server and
    upload every file in `src/` into it (and a changed `data/` file; delete one removed

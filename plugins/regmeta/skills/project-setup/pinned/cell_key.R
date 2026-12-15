@@ -71,10 +71,13 @@ ck_draw <- function(n) {
 # Person ids as text, one text per distinct id: character and factor ids as
 # they are, integer ids in full, and double ids only when whole and below 2^53,
 # where "%.0f" writes each distinct value differently (x + 0 turns -0 into 0).
-# Anything else could give two persons one key, so it is refused.
+# Anything else could give two persons one key, so it is refused. Text is UTF-8
+# in the key file: an id whose conversion would lose or change a character (bytes
+# in an encoding this session cannot read, as under a C locale) is refused, never
+# keyed as a garbled twin.
 ck_id_text <- function(x) {
   if (is.character(x) || is.factor(x)) {
-    return(as.character(x))
+    return(ck_utf8(as.character(x)))
   }
   if (is.integer(x) && is.null(attr(x, "class"))) {
     return(as.character(x))
@@ -92,6 +95,28 @@ ck_id_text <- function(x) {
       "convert the id column to character"
     )
   )
+}
+
+ck_utf8 <- function(x) {
+  from <- Encoding(x)
+  from[from == "unknown"] <- ""
+  out <- x
+  for (e in setdiff(unique(from[!is.na(x)]), "UTF-8")) {
+    at <- which(from == e & !is.na(x))
+    out[at] <- if (e == "bytes") NA_character_ else iconv(x[at], e, "UTF-8")
+  }
+  if (anyNA(out[!is.na(x)]) || !all(validUTF8(out[!is.na(out)]))) {
+    ck_stop(
+      "cell_key_bad_id",
+      paste(
+        "an id cannot be converted to UTF-8 without loss (the session\x27s encoding",
+        "is not the one the ids are in); run under a UTF-8 locale or",
+        "convert the id column"
+      )
+    )
+  }
+  Encoding(out) <- "UTF-8"
+  out
 }
 
 # The units and ids to key: a vector is person ids, a list is id vectors named
@@ -168,7 +193,8 @@ ck_keys_write <- function(keys, path) {
         sep = ","
       )
     )
-    writeBin(charToRaw(paste0(paste(lines, collapse = "\n"), "\n")), tmp)
+    con <- file(tmp, "wb")
+    tryCatch(writeLines(enc2utf8(lines), con, useBytes = TRUE), finally = close(con))
   })
   back <- step("read back", ck_keys_read(tmp))
   same <- nrow(back) == nrow(keys) &&
@@ -178,9 +204,7 @@ ck_keys_write <- function(keys, path) {
   if (!same) {
     fail("compare", "the file read back differs from the table written")
   }
-  if (!file.rename(tmp, path)) {
-    fail("rename", "the rename over the key file failed")
-  }
+  step("rename", if (!file.rename(tmp, path)) stop("file.rename returned FALSE"))
   back
 }
 
@@ -219,14 +243,39 @@ ck_keys_read <- function(path) {
     id = "character",
     key = "integer"
   )
-  header <- names(utils::read.csv(path, nrows = 0))
+  lines <- readLines(path, warn = FALSE)
+  header <- names(utils::read.csv(text = lines[1], nrows = 0))
+  # A key file is UTF-8. One an older cell_key.R wrote (before 0.7.0) holds the
+  # writing machine\x27s system encoding: read it as that, so the same ids keep the
+  # same keys, and convert to UTF-8 (the next write stores it as UTF-8). Under a
+  # session that cannot read those bytes it is refused, never read as other ids.
+  utf8 <- all(validUTF8(lines))
+  not_utf8 <- function(...) {
+    ck_stop(
+      "cell_key_bad_key_file",
+      paste(
+        "the key file is not UTF-8 (written by an older cell_key.R in the system",
+        "encoding of its machine); read it under that machine\x27s locale, which",
+        "rewrites it as UTF-8 on the next update"
+      )
+    )
+  }
   # na.strings: an id "NA" is an id, as ck_keys_write() wrote it.
-  keys <- utils::read.csv(
-    path,
-    colClasses = classes[intersect(names(classes), header)],
-    na.strings = character(),
-    encoding = "UTF-8"
+  keys <- tryCatch(
+    utils::read.csv(
+      path,
+      colClasses = classes[intersect(names(classes), header)],
+      na.strings = character(),
+      encoding = if (utf8) "UTF-8" else "unknown"
+    ),
+    error = if (!utf8) not_utf8 else stop
   )
+  if (!utf8) {
+    for (col in intersect(c("unit", "id"), names(keys))) {
+      keys[[col]] <- iconv(keys[[col]], "", "UTF-8")
+    }
+    if (anyNA(keys)) not_utf8()
+  }
   if (identical(names(keys), c("key_epoch", "id", "key"))) {
     keys <- data.frame(
       key_epoch = keys$key_epoch,
