@@ -1,0 +1,21 @@
+{
+  "name": "reg-webapp-spike-solid",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "check": "tsc --noEmit -p ."
+  },
+  "dependencies": {
+    "@solidjs/web": "2.0.5",
+    "@ui-sdk/core": "0.1.0-beta.25",
+    "@ui-sdk/solid": "0.1.0-beta.25",
+    "solid-js": "2.0.5"
+  },
+  "devDependencies": {
+    "@solidjs/vite-plugin": "3.0.1",
+    "typescript": "6.0.3",
+    "vite": "8.4.1"
+  }
+}
