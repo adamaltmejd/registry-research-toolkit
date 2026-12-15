@@ -245,7 +245,7 @@ fn log(config_path: &Path, id: u64) -> Result<(), String> {
 /// has left `queued`, `running` and `awaiting_start_approval`; a log's heading
 /// comes once, when it first appears. The bytes are written as the job wrote them.
 fn follow(config_path: &Path, id: u64) -> Result<(), String> {
-    use std::io::{Read as _, Seek as _, SeekFrom, Write as _};
+    use std::io::{Seek as _, SeekFrom, Write as _};
     let store = store(config_path)?;
     let mut offsets: std::collections::HashMap<String, u64> = std::collections::HashMap::new();
     let mut out = std::io::stdout().lock();
@@ -267,11 +267,7 @@ fn follow(config_path: &Path, id: u64) -> Result<(), String> {
             let mut file = std::fs::File::open(&path).map_err(|e| format!("{name}: {e}"))?;
             file.seek(SeekFrom::Start(*offset))
                 .map_err(|e| format!("{name}: {e}"))?;
-            let mut bytes = Vec::new();
-            file.read_to_end(&mut bytes)
-                .map_err(|e| format!("{name}: {e}"))?;
-            *offset += bytes.len() as u64;
-            out.write_all(&bytes).map_err(|e| e.to_string())?;
+            *offset += std::io::copy(&mut file, &mut out).map_err(|e| format!("{name}: {e}"))?;
         }
         out.flush().map_err(|e| e.to_string())?;
         if !live {
@@ -294,8 +290,13 @@ fn wait(id: u64) -> ExitCode {
         Waited::Installed(path) => println!("approved: installed in {}", path.display()),
         Waited::Final(status, findings, note) => {
             println!("{status}");
-            for f in findings {
-                println!("finding: {}", reg_run::gate::describe(f));
+            match findings {
+                Ok(findings) => {
+                    for f in findings {
+                        println!("finding: {}", reg_run::gate::describe(f));
+                    }
+                }
+                Err(_) => println!("findings: not shown, the runner's answer is not valid"),
             }
             if let Some(note) = note {
                 println!("note: {note}");

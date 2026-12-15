@@ -2,6 +2,7 @@
 //! one decisive behavior at the agent socket, and retention.
 
 use std::fs;
+use std::path::Path;
 use std::process::Command;
 use std::time::{Duration, Instant};
 
@@ -221,4 +222,57 @@ fn the_review_page_shows_flags_suppressions_and_the_baseline() {
         !refused.contains("/approve"),
         "an approval on an unsealed review"
     );
+}
+
+/// A table longer than a page (`paged_counts.json`: 250 rows of the corpus's
+/// passing `counts.parquet` shape, the last one flagged) shows 200 rows at a time,
+/// the flagged row first, and its next page the rest in file order. Fails if a
+/// page shows more than 200 rows, if a flag late in the file is not on the first
+/// page, or if paging skips or repeats a row.
+#[test]
+fn the_review_page_pages_a_long_table_flagged_rows_first() {
+    let server = Server::start();
+    let dir = pushed(&server, &Job::default());
+    let counts: serde_json::Value = serde_json::from_slice(
+        &fs::read(Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/runner/paged_counts.json"))
+            .unwrap(),
+    )
+    .unwrap();
+    crate::materialize::materialize(&dir.join("fixture"), counts.as_object().unwrap());
+    git(&dir, &["commit", "-q", "-am", "a long table"]);
+    server.push(&dir, "main");
+    let id = server.submit("p", "main").1["id"].as_u64().unwrap();
+    assert_eq!(server.settle(id).last().unwrap(), "awaiting_review");
+    let auth = format!("Authorization: Bearer {}", server.token);
+    let page = |query: &str| {
+        server
+            .request("GET", &format!("/runs/{id}/review{query}"), &[&auth], "")
+            .1
+    };
+    // The years of the table's rows, as the page shows them, in its order.
+    let years = |html: &str| -> Vec<u32> {
+        html.split("<tr class=")
+            .skip(1)
+            .filter(|row| row.contains("<td>table_1</td>"))
+            .filter_map(|row| {
+                row.split("<td>")
+                    .filter_map(|c| c.split('<').next()?.parse().ok())
+                    .find(|y| (1800..2050).contains(y))
+            })
+            .collect()
+    };
+    let first = page("");
+    assert!(first.contains("Rows 1–200 of 250"), "{first}");
+    let mut want: Vec<u32> = vec![2049];
+    want.extend(1800..1999);
+    assert_eq!(years(&first), want);
+    let next = first
+        .split("<a href=\"")
+        .find(|link| link.contains("start=200"))
+        .and_then(|link| link.split('"').next())
+        .unwrap()
+        .replace("&amp;", "&");
+    let second = page(next.split('#').next().unwrap());
+    assert!(second.contains("Rows 201–250 of 250"), "{second}");
+    assert_eq!(years(&second), (1999..2049).collect::<Vec<_>>());
 }

@@ -14,7 +14,7 @@ use serde_json::Value;
 
 use crate::gate::Finding;
 use crate::status::Status;
-use crate::{fsx, package};
+use crate::{fsx, gate, package};
 
 /// The largest package `wait` takes: far above a package's files at 8 MiB each.
 const MAX_PACKAGE_BYTES: u64 = 1 << 30;
@@ -64,6 +64,18 @@ impl Client {
         token: Option<String>,
         timeout: Duration,
     ) -> Result<Client, String> {
+        // An address only: no credentials, query or fragment, which the token's requests
+        // and the printed run page would carry.
+        let plain = url.parse::<ureq::http::Uri>().is_ok_and(|u| {
+            !u.authority().is_some_and(|a| a.as_str().contains('@')) && u.query().is_none()
+        }) && !url.contains('#');
+        if !plain {
+            return Err(
+                "REG_RUN_URL must be a plain address, such as http://127.0.0.1:7650: \
+                 no user, password, query or fragment"
+                    .into(),
+            );
+        }
         // The token goes only to a loopback forward, in the clear over HTTP.
         let loopback = url.parse::<ureq::http::Uri>().is_ok_and(|u| {
             u.scheme_str() == Some("http")
@@ -207,8 +219,13 @@ impl Client {
     /// token (the laptop); else at `reg-run connect`'s default port, since the
     /// agent socket serves no page.
     fn page(&self, id: u64) -> String {
-        if self.token.is_some() {
-            format!("{}/runs/{id}", self.url)
+        let uri = self.url.parse::<ureq::http::Uri>().ok();
+        let host = uri
+            .as_ref()
+            .and_then(|u| u.host().map(|h| (h, u.port_u16())));
+        if let (Some(_), Some((host, port))) = (&self.token, host) {
+            let port = port.map_or_default(|p| format!(":{p}"));
+            format!("http://{host}{port}/runs/{id}")
         } else {
             format!(
                 "http://127.0.0.1:{}/runs/{id} (on the laptop, through `reg-run connect`)",
@@ -223,9 +240,13 @@ impl Client {
 pub enum Waited {
     /// `approved`, and the package is installed in this folder.
     Installed(PathBuf),
-    /// A final status with no release, a refusal's gate findings, and the human's
-    /// note if there is one.
-    Final(Status, Vec<Finding>, Option<String>),
+    /// A final status with no release, a refusal's gate findings ([`findings`]), and
+    /// the human's note if there is one.
+    Final(
+        Status,
+        Result<Vec<Finding>, InvalidFindings>,
+        Option<String>,
+    ),
     /// The run needs a human; rerun `wait` to go on waiting.
     NeedsHuman(Status),
     /// No answer from the runner for [`NO_ANSWER`].
@@ -276,13 +297,14 @@ pub fn wait(id: u64) -> Result<Waited, String> {
     // Since the first `approved` answer: downloads that keep failing stop too.
     let mut approved_at: Option<Instant> = None;
     loop {
-        let mut findings = Vec::new();
+        let mut findings = Ok(Vec::new());
         let status = match client.get(&format!("/runs/{id}?wait={hold}")) {
             Ok((200, body)) => {
-                findings = serde_json::from_value(body["findings"].clone()).unwrap_or_default();
-                body["status"]
+                let status = body["status"]
                     .as_str()
-                    .and_then(|s| s.parse::<Status>().ok())
+                    .and_then(|s| s.parse::<Status>().ok());
+                findings = self::findings(status, body.get("findings"));
+                status
             }
             Ok((404, _)) => return Err(format!("no run {id}")),
             _ => None,
@@ -504,4 +526,28 @@ fn record(results: &Path, entry: ManifestEntry) -> Result<(), String> {
         let _ = fs::remove_file(&tmp);
         format!("{}: {e}", results.join(MANIFEST).display())
     })
+}
+
+/// A status answer whose findings are not a list the runner could have relayed.
+#[derive(Debug, PartialEq, Eq)]
+pub struct InvalidFindings;
+
+/// A status answer's findings, checked as a whole: none when the answer has none;
+/// [`InvalidFindings`], never the payload, when they are not a closed, well-formed
+/// list ([`gate::well_formed`]) on a `gate_refused:*`.
+fn findings(
+    status: Option<Status>,
+    value: Option<&Value>,
+) -> Result<Vec<Finding>, InvalidFindings> {
+    let Some(value) = value else {
+        return Ok(Vec::new());
+    };
+    let findings: Vec<Finding> =
+        serde_json::from_value(value.clone()).map_err(|_| InvalidFindings)?;
+    let refused = matches!(status, Some(Status::GateRefused(_)));
+    if refused && gate::well_formed(&findings) {
+        Ok(findings)
+    } else {
+        Err(InvalidFindings)
+    }
 }

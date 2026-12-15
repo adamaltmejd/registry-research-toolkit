@@ -1,0 +1,74 @@
+{
+  "description": "gate::relay: a gate report in, the findings the agent may get out (crates/reg-run/DESIGN.md, \"The gate\", ruling G3). Each case's `report` is the gate's export_gate_report.json for a run pinned to gate version `gate_version` and `schema`, refused in `category`. `repeat_first` puts that many copies of the report's first finding in its place, and `expect_repeat_first` the same in `expect`. An `expect` of null relays nothing.",
+  "schema": "../../../reg_export_gate/tests/cases/pass-minimal/schema.json",
+  "gate_version": "0.11.0",
+  "cases": [
+    {
+      "name": "a file or column the schema does not declare loses its name; declared names, the receipt and positions stay; other report fields are ignored",
+      "category": "structure",
+      "report": {
+        "gate_version": "0.11.0", "result": "refused", "code": "structure", "caps": null, "files": [],
+        "findings": [
+          { "file": "summary_by_year.parquet", "column": "mean_value", "position": null, "rule": "missing_column" },
+          { "file": "summary_by_year.parquet", "column": "199001011234", "position": null, "rule": "column_type" },
+          { "file": "199001011234.parquet", "column": "mean_value", "position": 3, "rule": "extra_column" },
+          { "file": "receipt.json", "column": null, "position": null, "rule": "too_large" }
+        ]
+      },
+      "expect": [
+        { "rule": "missing_column", "file": "summary_by_year.parquet", "column": "mean_value" },
+        { "rule": "column_type", "file": "summary_by_year.parquet" },
+        { "rule": "extra_column", "position": 3 },
+        { "rule": "too_large", "file": "receipt.json" }
+      ]
+    },
+    {
+      "name": "at most 100 findings are relayed",
+      "category": "structure",
+      "repeat_first": 101,
+      "report": {
+        "gate_version": "0.11.0", "result": "refused", "code": "structure",
+        "findings": [{ "file": "summary_by_year.parquet", "column": "mean_value", "position": null, "rule": "missing_column" }]
+      },
+      "expect_repeat_first": 100,
+      "expect": [{ "rule": "missing_column", "file": "summary_by_year.parquet", "column": "mean_value" }]
+    },
+    {
+      "name": "a rule that is not a closed code, even past the first 100, withholds every finding",
+      "category": "structure",
+      "repeat_first": 100,
+      "report": {
+        "gate_version": "0.11.0", "result": "refused", "code": "structure",
+        "findings": [
+          { "file": "summary_by_year.parquet", "column": "mean_value", "position": null, "rule": "missing_column" },
+          { "file": null, "column": null, "position": null, "rule": "Missing column 199001011234" }
+        ]
+      },
+      "expect": null
+    },
+    {
+      "name": "a refusal with no findings relays nothing",
+      "category": "setup",
+      "report": { "gate_version": "0.11.0", "result": "refused", "code": "setup", "findings": [] },
+      "expect": null
+    },
+    {
+      "name": "a report of another category than the run's status relays nothing",
+      "category": "structure",
+      "report": {
+        "gate_version": "0.11.0", "result": "refused", "code": "inventory",
+        "findings": [{ "file": null, "column": null, "position": 1, "rule": "extra_file" }]
+      },
+      "expect": null
+    },
+    {
+      "name": "a report of another gate version than the run's pin relays nothing",
+      "category": "inventory",
+      "report": {
+        "gate_version": "0.10.0", "result": "refused", "code": "inventory",
+        "findings": [{ "file": null, "column": null, "position": 1, "rule": "extra_file" }]
+      },
+      "expect": null
+    }
+  ]
+}

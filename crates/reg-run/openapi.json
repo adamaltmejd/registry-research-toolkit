@@ -292,7 +292,7 @@
     "schemas": {
       "Finding": {
         "type": "object",
-        "description": "One located finding of a refusal (DESIGN.md, \"The gate\"): the gate's rule, and\nthe file and column where the pinned schema declares them; a file or column it\ndoes not declare is located only by its 1-based `position`. Never a value.\nRead from the report, any other field is left behind: only these four are relayed.",
+        "description": "One located finding of a refusal (DESIGN.md, \"The gate\"): the gate's rule, and\nthe file and column where the pinned schema declares them; a file or column it\ndoes not declare is located only by its 1-based `position`. Never a value.",
         "required": [
           "rule"
         ],
@@ -320,7 +320,8 @@
           "rule": {
             "type": "string"
           }
-        }
+        },
+        "additionalProperties": false
       },
       "Note": {
         "type": "object",

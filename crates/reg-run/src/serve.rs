@@ -578,7 +578,7 @@ async fn page_run(State(app): State<App>, id: Result<UrlPath<String>, PathReject
         .await
         .ok()
         .and_then(Result::ok)
-        .unwrap_or_default();
+        .unwrap_or_else(|| "The logs could not be read.\n".to_owned());
     let note = if run.status.is_final() && run.status != Status::Approved {
         let current = run.note.as_deref().map_or_else(
             || "<p>No note yet.</p>".to_owned(),
@@ -873,6 +873,9 @@ struct ReviewQuery {
     table: Option<usize>,
     #[serde(default)]
     start: Option<usize>,
+    /// The baseline the paged-from page compared with: its receipt, or `none`.
+    #[serde(default)]
+    baseline: Option<String>,
 }
 
 /// The most rows a table shows at once: a browser takes seconds to a minute to lay
@@ -918,6 +921,7 @@ fn render_file(
     place: usize,
     flagged_only: bool,
     at: Option<(usize, usize)>,
+    baseline: &str,
 ) -> String {
     let empty = Vec::new();
     let columns = file["columns"].as_array().unwrap_or(&empty);
@@ -953,6 +957,8 @@ fn render_file(
     }
     head.push_str("</tr>\n");
     let flagged_param = if flagged_only { "flagged=1&amp;" } else { "" };
+    // The baseline goes with each page link: rows are ordered against it.
+    let baseline = escape(baseline);
     for (number, (value, rows)) in tables.iter().enumerate() {
         let count = |status: &str| rows.iter().filter(|r| r["status"] == status).count();
         let (changed, new, removed) = (count("changed"), count("new"), count("removed"));
@@ -1002,7 +1008,8 @@ fn render_file(
              {flagged} flagged, {suppressed} suppressed</summary>"
         );
         if total > PAGE_ROWS {
-            let base = format!("?{flagged_param}file={place}&amp;table={number}");
+            let base =
+                format!("?{flagged_param}baseline={baseline}&amp;file={place}&amp;table={number}");
             html.push_str(&page_nav(&base, &id, start, end, total));
         }
         let _ = write!(html, "<table>\n{head}");
@@ -1121,17 +1128,28 @@ async fn page_review(
                     b["same_policy"],
                 ),
             };
+            let compared = review["baseline"]["receipt"].as_str().unwrap_or("none");
+            // A page asked for against another baseline starts again from the first rows:
+            // an approval since may have reordered them.
+            let moved = q.baseline.as_deref().is_some_and(|b| b != compared);
+            let restarted = if moved {
+                "<p><strong>The baseline changed since the last page</strong> (a release was \
+                 approved): the tables start again from their first rows.</p>\n"
+            } else {
+                ""
+            };
             let mut html = format!(
-                "<p>{baseline}</p>\n<p><a href=\"?flagged=1\">Flagged rows only</a> · \
+                "<p>{baseline}</p>\n{restarted}<p><a href=\"?flagged=1\">Flagged rows only</a> · \
                  <a href=\"?\">All rows</a></p>\n"
             );
             for (place, file) in review["files"].as_array().into_iter().flatten().enumerate() {
                 let at = q
                     .file
                     .zip(q.table)
+                    .filter(|_| !moved)
                     .filter(|&(f, _)| f == place)
                     .map(|(_, table)| (table, q.start.unwrap_or(0)));
-                html.push_str(&render_file(file, place, flagged_only, at));
+                html.push_str(&render_file(file, place, flagged_only, at, compared));
             }
             if run.status == Status::AwaitingReview {
                 let receipt = cell(&review["receipt"]);

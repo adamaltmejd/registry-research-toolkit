@@ -376,28 +376,24 @@ impl Store {
         Ok(text)
     }
 
-    /// The last `max` bytes of each of a run's logs, for its page: each under a
-    /// heading, cut at a line start.
+    /// The end of each of a run's logs, at most `max` bytes of whole lines each
+    /// ([`crate::fsx::tail`]), for its page: each under a heading. A log that
+    /// cannot be read says so in its place; the others are still shown.
     ///
     /// # Errors
-    /// When there is no such run, or a log cannot be read.
+    /// When there is no such run.
     pub fn log_tail(&self, id: u64, max: u64) -> io::Result<String> {
-        use std::io::{Seek as _, SeekFrom};
         let mut text = String::new();
         for (name, path) in self.log_files(id)? {
-            let mut file = fs::File::open(path)?;
-            let len = file.metadata()?.len();
-            let start = len.saturating_sub(max);
-            file.seek(SeekFrom::Start(start))?;
-            let mut bytes = Vec::new();
-            file.take(max).read_to_end(&mut bytes)?;
-            let mut tail = String::from_utf8_lossy(&bytes).into_owned();
-            if start > 0 {
-                let cut = tail.find('\n').map_or(tail.len(), |i| i + 1);
-                tail.replace_range(..cut, "…\n");
-            }
             let _ = writeln!(text, "== {name}");
-            text.push_str(&tail);
+            match fs::File::open(path).and_then(|mut f| crate::fsx::tail(&mut f, usize::MAX, max)) {
+                Ok(tail) if tail.is_empty() => {}
+                Ok(tail) => {
+                    text.push_str(&tail);
+                    text.push('\n');
+                }
+                Err(_) => text.push_str("(this log could not be read)\n"),
+            }
         }
         Ok(text)
     }

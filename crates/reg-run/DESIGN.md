@@ -489,17 +489,32 @@ cell key, and a small cell never refuses a run.
   of them too, except a backstop finding on a value only the real data holds.
 
 - **A refusal's findings** (maintainer, 2026-12-15, ruling G3). On a `gate_refused:*`
-  the runner reads the gate folder's `.diagnostics/export_gate_report.json` once and
-  keeps its findings with the run: each a rule, a file, a column and a position, the
-  fields the gate's report gives (the gate's note, "Receipt"). The run page shows them
-  and the agent's status carries them. The report is relayed only when it is the
-  pinned gate version's refusal in the status's category; then every rule must be a
-  lowercase code, or none is relayed; and a file or column the run's pinned schema does
-  not declare loses its name (the gate never writes one; this is the backstop for a
-  report the gate did not write). The first 100 are kept (`simplify:`, the rest
-  dropped unsaid; count them if a refusal ever lists more). Any other field of the
-  report (sizes, caps) is not read. A report that cannot be relayed leaves the run
-  without findings, and the page says so.
+  the runner reads the gate's report once and keeps its findings with the run: each a
+  rule, a file, a column and a position, the fields the gate's report gives (the gate's
+  note, "Receipt"). The run page shows them and the agent's status carries them. Each
+  check below withholds them all when it fails (`gate::relay`, its corpus
+  `tests/relay_cases.json`):
+
+  - **Provenance.** The report is read only from the gate folder the runner made new
+    for this gate run (any folder of that name is removed first), as a regular file in
+    a real `.diagnostics` folder, never through a link, at most 1 MiB; and the run's
+    pinned schema must still have the bytes its gate record names.
+  - **The refusal it names.** The pinned gate version's refusal in the status's
+    category, with at least one finding.
+  - **Closed codes.** Every rule of the whole list, not only the first 100, is a
+    lowercase code.
+  - **Declared names.** A file or column the pinned schema does not declare loses its
+    name (the gate never writes one; this is the backstop for a report the gate did
+    not write). Names are short and plain.
+
+  At most 100 are kept (`simplify:`, the rest dropped unsaid; count them if a refusal
+  ever lists more). Any other field of the report (sizes, caps) is not read. A run
+  without findings on a refusal says so on its page. At each start the runner checks
+  stored findings again (`gate::verify`: a refusal's status, the count, the codes, every
+  name declared by the run's pinned schema, whose digest still matches) and serves none
+  that fail; retention keeps a refused run's `pins/` for that. `reg-run wait` checks
+  the answer as a whole (a refusal's status, the count, codes, plain names) and on a
+  malformed list prints a fixed line, never the payload.
 
 **The check is now the guard.** In the gate's server mode `check` was advisory, because
 the pipeline ran it and owned its output, and `export` re-checked. Here the runner runs
@@ -549,7 +564,10 @@ app in `reg_webapp/frontend` built at release and embedded, after it).
   otherwise. No JavaScript.
 - **Paged tables.** A table shows at most 200 rows at once: flagged rows first, then
   changed, new and removed, then the rest, each in file order, with "rows a–b of M" and
-  links to the rows before and after (`?file=&table=&start=`, which opens that table);
+  links to the rows before and after (`?file=&table=&start=`, which opens that table).
+  A link carries the baseline it was made against (`baseline=`); when an approval has
+  moved the baseline since, the tables start again from their first rows, with a
+  notice;
   the summary counts every row, and "flagged only" pages the same way. Measured on one
   file of 150,000 rows and 5 columns, a first review: unpaged, 12.8 MB of HTML that
   headless Chromium took 42–49 s to lay out (100,000 rows: 14 s); paged, 19 KB and
@@ -674,8 +692,9 @@ which through ssh is the ssh account. Logins come with a multi-user server.
 `Accept`; the CLI gets the status there): the run's job, project, commit, branch and
 submitter, each status it has had with its time (UTC), links to the start's diff, the
 review and the whole log, a refusal's gate findings, the note to the agent as one
-section (on a final run that is not approved), and the end of each log with the
-command that prints it on the server (`reg-run log <id>`, or `reg-run log -f <id>`
+section (on a final run that is not approved), and the last 32 KiB of whole lines
+of each log (one that cannot be read says so in its place) with the command that
+prints it on the server (`reg-run log <id>`, or `reg-run log -f <id>`
 while the run is queued, running or awaiting its start). The run list links each run
 to it, and `reg-run submit` prints its address beside the id (trial feedback,
 2026-12-15). A page opened in a browser without the token's cookie says how to log in
@@ -705,8 +724,10 @@ settings, the retention window and the package repository's hosts.
 | `reg-run local <job>`                | box, laptop   | a mock run with the server's contract                                                    |
 
 `submit` is a thin client added here so the skill text has a command, not a `curl` line.
-The page address it prints is the human socket's: `$REG_RUN_URL` on the laptop, which
-holds the token, else `connect`'s default port, since the box has no route to the page.
+The page address it prints is the human socket's: on the laptop, which holds the token,
+built from `$REG_RUN_URL`'s host and port alone, else `connect`'s default port, since
+the box has no route to the page. A `$REG_RUN_URL` with a user, password, query or
+fragment is refused.
 `supervise` and the git hook are internal subcommands.
 
 **`reg-run connect <server>`** reads the ssh host from the laptop's own config, never
@@ -850,8 +871,9 @@ rewrite applies, and the commit is fetched from the runner's repository.
 - **Kept forever:** run records, receipts, approvals, every approved package, the key
   store.
 - **Deleted after N days** (server config): snapshots, logs, staging and gate folders
-  (an approved run keeps its sealed package and its sealed gate-time review). A run
-  awaiting review past N days becomes `expired`.
+  (an approved run keeps its sealed package and its sealed gate-time review, and a run
+  with a refusal's findings its `pins/`, small, which the findings are checked against
+  at each start). A run awaiting review past N days becomes `expired`.
 - **Caches and environments** (maintainer, 2026-12-11), checked once a minute under the
   run list's lock, so no run starts or fixes its environment meanwhile: a branch's caches
   go once the branch is gone from the project's repository (never main's, nor one a
