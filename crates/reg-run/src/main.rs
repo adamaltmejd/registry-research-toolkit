@@ -5,12 +5,14 @@
 //!   review, 10 for any other status (printed), 2 when it cannot start.
 //! - `serve [--config FILE]`: the runner, on the server.
 //! - `token [--config FILE]`: the human socket's token and the UI's login path.
-//! - `log [--config FILE] <run>`: a run's raw logs, for a human on the server.
+//! - `log [--config FILE] [-f] <run>`: a run's raw logs, for a human on the server;
+//!   with `-f`, followed until the run is no longer queued, running or awaiting its
+//!   start.
 //! - `keys [--config FILE] new-epoch <project>`: arms the project's next real run to
 //!   start a new cell-key epoch; refused while a run of the project is queued or
 //!   running.
 //! - `submit <project> <ref> <job>`: submits a run at the runner `$REG_RUN_URL` names
-//!   and prints its id; with `$REG_RUN_TOKEN_FILE` (the laptop only) as a human.
+//!   and prints its id, and its page's address on stderr; with `$REG_RUN_TOKEN_FILE` (the laptop only) as a human.
 //! - `wait <run>`: waits for a run at `$REG_RUN_URL` and installs an approved package
 //!   into `results/<run>/`, recorded in `results/manifest.json`. Exit status: 0
 //!   installed, 10 a final status with no release, 11 the run needs a human, 12 no
@@ -54,7 +56,7 @@ const COMMANDS: &[(&str, &str)] = &[
         "packages",
         "reg-run packages <server> <project> <ref> [--port PORT]",
     ),
-    ("log", "reg-run log [--config FILE] <run>"),
+    ("log", "reg-run log [--config FILE] [-f] <run>"),
     ("submit", "reg-run submit <project> <ref> <job>"),
     ("wait", "reg-run wait <run>"),
 ];
@@ -162,13 +164,18 @@ fn main() -> ExitCode {
             Ok(id) => done(log(&config_path, id)),
             Err(_) => usage(),
         },
+        ("log", ["-f", run]) => match run.parse() {
+            Ok(id) => done(follow(&config_path, id)),
+            Err(_) => usage(),
+        },
         ("supervise", [dir]) if args.len() == 2 => {
             done(reg_run::backend::run_supervisor(Path::new(dir)).map_err(|e| e.to_string()))
         }
         ("submit", [project, branch, job]) if args.len() == 4 => {
             match reg_run::client::submit(project, branch, job) {
-                Ok(id) => {
+                Ok((id, page)) => {
                     println!("{id}");
+                    eprintln!("run page: {page}");
                     ExitCode::SUCCESS
                 }
                 Err(e) => {
@@ -234,6 +241,46 @@ fn log(config_path: &Path, id: u64) -> Result<(), String> {
     Ok(())
 }
 
+/// `reg-run log -f <run>`: the logs so far, then what each log gains, until the run
+/// has left `queued`, `running` and `awaiting_start_approval`; a log's heading
+/// comes once, when it first appears. The bytes are written as the job wrote them.
+fn follow(config_path: &Path, id: u64) -> Result<(), String> {
+    use std::io::{Read as _, Seek as _, SeekFrom, Write as _};
+    let store = store(config_path)?;
+    let mut offsets: std::collections::HashMap<String, u64> = std::collections::HashMap::new();
+    let mut out = std::io::stdout().lock();
+    loop {
+        // Read before the logs: the last pass after the run leaves these
+        // statuses has everything its steps wrote.
+        let live = matches!(
+            store
+                .load_run(id)
+                .map_err(|e| format!("run {id}: {e}"))?
+                .status,
+            Status::Queued | Status::Running | Status::AwaitingStartApproval
+        );
+        for (name, path) in store.log_files(id).map_err(|e| format!("run {id}: {e}"))? {
+            let offset = offsets.entry(name.clone()).or_insert_with(|| {
+                let _ = writeln!(out, "== {name}");
+                0
+            });
+            let mut file = std::fs::File::open(&path).map_err(|e| format!("{name}: {e}"))?;
+            file.seek(SeekFrom::Start(*offset))
+                .map_err(|e| format!("{name}: {e}"))?;
+            let mut bytes = Vec::new();
+            file.read_to_end(&mut bytes)
+                .map_err(|e| format!("{name}: {e}"))?;
+            *offset += bytes.len() as u64;
+            out.write_all(&bytes).map_err(|e| e.to_string())?;
+        }
+        out.flush().map_err(|e| e.to_string())?;
+        if !live {
+            return Ok(());
+        }
+        std::thread::sleep(std::time::Duration::from_secs(1));
+    }
+}
+
 fn wait(id: u64) -> ExitCode {
     use reg_run::client::Waited;
     let waited = match reg_run::client::wait(id) {
@@ -245,8 +292,11 @@ fn wait(id: u64) -> ExitCode {
     };
     match &waited {
         Waited::Installed(path) => println!("approved: installed in {}", path.display()),
-        Waited::Final(status, note) => {
+        Waited::Final(status, findings, note) => {
             println!("{status}");
+            for f in findings {
+                println!("finding: {}", reg_run::gate::describe(f));
+            }
             if let Some(note) = note {
                 println!("note: {note}");
             }

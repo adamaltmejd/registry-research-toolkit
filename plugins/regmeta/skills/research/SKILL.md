@@ -23,9 +23,10 @@ before writing the analysis.
 - The agent reads code, catalog metadata, mock data and results a human has approved
   for model access. Never a real run's log, error text, diagnostics file, screenshot or
   unapproved export. A gate pass is not that approval.
-- A failed real run is reported to the agent by a code only: on a runner server its
-  status (`code_error`, `gate_refused:structure`, ...) and perhaps a human's note; on
-  MONA the gate's category (`setup`, `inventory`, `structure`, `disclosure`,
+- A failed real run is reported to the agent by codes only: on a runner server its
+  status (`code_error`, `gate_refused:structure`, ...), a refusal's gate findings (rule,
+  file, column; an undeclared one by position, never a value) and perhaps a human's
+  note; on MONA the gate's category (`setup`, `inventory`, `structure`, `disclosure`,
   `backstop`) or the step a run stopped in before the gate (packages, pins, pipeline and
   which target). Reproduce it on mock data. A small cell never refuses (the gate
   suppresses it and passes), so most refusals are pipeline bugs the mock run shows too.

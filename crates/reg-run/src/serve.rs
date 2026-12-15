@@ -125,6 +125,7 @@ pub fn serve(config_path: &Path) -> Result<(), String> {
         println!("reg-run: human socket {}", human_path.display());
         println!("reg-run: agent socket {}", agent_path.display());
         println!("reg-run: `reg-run token` prints the login link");
+        warn_without_linger();
         let ticking = engine.clone();
         std::thread::spawn(move || ticking.run_forever());
         tokio::spawn(reload_on_hangup(engine.clone(), config_path.to_owned()));
@@ -149,6 +150,29 @@ pub fn serve(config_path: &Path) -> Result<(), String> {
     })
 }
 
+/// Warns at start when systemd runs here and the account's Linger is off: a
+/// `systemd --user` runner then stops at logout, as `inactive (dead)`, which
+/// `Restart=on-failure` does not catch. Linger's mark is a file named for the
+/// account (what `loginctl enable-linger` writes).
+fn warn_without_linger() {
+    if !Path::new("/run/systemd/system").exists() {
+        return;
+    }
+    let Ok(Some(user)) = nix::unistd::User::from_uid(nix::unistd::getuid()) else {
+        return;
+    };
+    if !Path::new("/var/lib/systemd/linger")
+        .join(&user.name)
+        .exists()
+    {
+        eprintln!(
+            "reg-run: systemd Linger is off for {0}: a `systemd --user` runner stops at logout. \
+             Turn it on with `loginctl enable-linger {0}`",
+            user.name
+        );
+    }
+}
+
 async fn reload_on_hangup(engine: Arc<Engine>, path: PathBuf) {
     use tokio::signal::unix::{SignalKind, signal};
     let Ok(mut hangup) = signal(SignalKind::hangup()) else {
@@ -166,7 +190,7 @@ fn human_router(app: App) -> Router {
     Router::new()
         .route("/", get(page_runs))
         .route("/runs", post(submit).get(needs_human))
-        .route("/runs/{id}", get(run_status))
+        .route("/runs/{id}", get(run))
         .route("/runs/{id}/cancel", post(cancel))
         .route("/runs/{id}/start", get(page_start).post(approve_start))
         .route("/runs/{id}/start/reject", post(reject_start))
@@ -176,7 +200,6 @@ fn human_router(app: App) -> Router {
         .route("/runs/{id}/release", get(release))
         .route("/runs/{id}/log", get(logs))
         .route("/runs/{id}/note", get(note).post(set_note))
-        .route("/runs/{id}/note/edit", get(page_note))
         .route("/projects/{project}/releases", get(releases))
         .route(
             "/projects/{project}/environment",
@@ -271,7 +294,7 @@ async fn human_guard(State(app): State<App>, req: Request, next: Next) -> Respon
                 return refuse(StatusCode::FORBIDDEN, "bad_origin");
             }
         }
-        _ => return refuse(StatusCode::UNAUTHORIZED, "unauthorized"),
+        _ => return unauthorized(req.headers()),
     }
     next.run(req).await
 }
@@ -286,7 +309,7 @@ async fn login(State(app): State<App>, headers: HeaderMap, Query(q): Query<Login
         return refuse(StatusCode::BAD_REQUEST, "bad_host");
     }
     if !equal(&q.token, &app.token) {
-        return refuse(StatusCode::UNAUTHORIZED, "unauthorized");
+        return unauthorized(&headers);
     }
     let cookie = format!("{COOKIE}={}; HttpOnly; SameSite=Strict; Path=/", q.token);
     ([(header::SET_COOKIE, cookie)], Redirect::to("/")).into_response()
@@ -349,9 +372,14 @@ async fn run_status(
         tokio::time::sleep(POLL).await;
         status = app.engine.status(id).unwrap_or(first);
     }
+    // The status and its findings from one record.
+    let Some(run) = app.engine.run(id) else {
+        return refuse(StatusCode::NOT_FOUND, "unknown_run");
+    };
     axum::Json(RunStatus {
         status_version: STATUS_VERSION,
-        status,
+        status: run.status,
+        findings: run.findings,
     })
     .into_response()
 }
@@ -448,25 +476,164 @@ fn note_fields() -> &'static str {
      personal identity number is not one</label></p>\n"
 }
 
-/// The note page: a human writes a note on a failed or rejected run.
-async fn page_note(State(app): State<App>, UrlPath(id): UrlPath<u64>) -> Response {
-    let Some(run) = app.engine.run(id) else {
+/// The most of each log the run page shows; `reg-run log` has all of it.
+const PAGE_LOG_BYTES: u64 = 32 << 10;
+
+/// A Unix time as UTC, `YYYY-MM-DD HH:MM:SS`.
+fn utc(secs: u64) -> String {
+    let secs = i64::try_from(secs).unwrap_or(i64::MAX);
+    let (day, s) = (secs.div_euclid(86_400), secs.rem_euclid(86_400));
+    format!(
+        "{} {:02}:{:02}:{:02}",
+        reg_core::issue::iso_day(day),
+        s / 3600,
+        s / 60 % 60,
+        s % 60
+    )
+}
+
+/// Whether a request is a browser's page view, by its `Accept`.
+fn wants_html(headers: &HeaderMap) -> bool {
+    headers
+        .get(header::ACCEPT)
+        .and_then(|v| v.to_str().ok())
+        .is_some_and(|a| a.contains("text/html"))
+}
+
+/// `GET /runs/{id}` on the human socket: the run page for a browser, the status
+/// for the CLI.
+async fn run(
+    state: State<App>,
+    headers: HeaderMap,
+    id: Result<UrlPath<String>, PathRejection>,
+    query: Query<HashMap<String, String>>,
+) -> Response {
+    if wants_html(&headers) {
+        page_run(state, id).await
+    } else {
+        run_status(state, id, query).await
+    }
+}
+
+/// The run page (DESIGN.md, "Humans"): the run, its status history, what to do
+/// next, a refusal's gate findings, the tail of its logs, and the note to the agent.
+async fn page_run(State(app): State<App>, id: Result<UrlPath<String>, PathRejection>) -> Response {
+    let Some(run) = run_id(id).and_then(|id| app.engine.run(id)) else {
         return refuse(StatusCode::NOT_FOUND, "unknown_run");
     };
-    let current = run.note.as_deref().map_or_else(
-        || "<p>No note yet.</p>".to_owned(),
-        |n| format!("<p>The note now: <q>{}</q></p>", escape(n)),
+    let id = run.id;
+    let mut links = String::from("<a href=\"/\">Runs</a>");
+    if run.commit.is_some() {
+        let _ = write!(links, " · <a href=\"/runs/{id}/start\">Commit and diff</a>");
+    }
+    if run.sealed.is_some() {
+        let _ = write!(links, " · <a href=\"/runs/{id}/review\">Review</a>");
+    }
+    let _ = write!(links, " · <a href=\"/runs/{id}/log\">Whole log</a>");
+    let mut history = String::new();
+    for change in &run.history {
+        let _ = writeln!(
+            history,
+            "<tr><td>{}</td><td>{} UTC</td></tr>",
+            change.status,
+            utc(change.at)
+        );
+    }
+    let live = matches!(
+        run.status,
+        Status::Queued | Status::Running | Status::AwaitingStartApproval
     );
+    let log_command = if live {
+        format!("<code>reg-run log -f {id}</code> follows it")
+    } else {
+        format!("<code>reg-run log {id}</code> prints it")
+    };
+    let mut findings = String::new();
+    if let Some(list) = &run.findings {
+        findings.push_str(
+            "<h2>The gate's findings</h2>\n<p>The agent's status carries these too: each is a \
+             rule, and the file and column where the schema declares them (an undeclared one \
+             by its position), never a value.</p>\n<table>\n<tr><th>Rule</th><th>File</th>\
+             <th>Column</th><th>Position</th></tr>\n",
+        );
+        for f in list {
+            let _ = writeln!(
+                findings,
+                "<tr><td><code>{}</code></td><td>{}</td><td>{}</td><td>{}</td></tr>",
+                escape(&f.rule),
+                escape(f.file.as_deref().unwrap_or_default()),
+                escape(f.column.as_deref().unwrap_or_default()),
+                f.position.map_or_default(|p| p.to_string()),
+            );
+        }
+        findings.push_str("</table>\n");
+    } else if matches!(run.status, Status::GateRefused(_)) {
+        findings.push_str(
+            "<h2>The gate's findings</h2>\n<p>The gate's report could not be read: the log \
+             below has the gate's output.</p>\n",
+        );
+    }
+    let engine = app.engine.clone();
+    let log = tokio::task::spawn_blocking(move || engine.store.log_tail(id, PAGE_LOG_BYTES))
+        .await
+        .ok()
+        .and_then(Result::ok)
+        .unwrap_or_default();
+    let note = if run.status.is_final() && run.status != Status::Approved {
+        let current = run.note.as_deref().map_or_else(
+            || "<p>No note yet.</p>".to_owned(),
+            |n| format!("<p>The note now: <q>{}</q></p>", escape(n)),
+        );
+        format!(
+            "<h2>A note for the agent</h2>\n{current}\n\
+             <form method=\"post\" action=\"/runs/{id}/note\">\n{fields}<button>Save the note</button></form>\n",
+            fields = note_fields(),
+        )
+    } else {
+        String::new()
+    };
     let page = format!(
-        "<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><title>Run {id}: note</title></head>\n\
-         <body><p><a href=\"/\">Runs</a></p>\n<h1>Run {id}: a note for the agent</h1>\n\
-         <p>Status: {status}.</p>\n{current}\n\
-         <form method=\"post\" action=\"/runs/{id}/note\">\n{fields}<button>Save the note</button></form>\n\
-         </body></html>\n",
+        "<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><title>Run {id}</title></head>\n\
+         <body><p>{links}</p>\n<h1>Run {id}: {job} of {project}</h1>\n\
+         <p>Status: <strong>{status}</strong>. Commit <code>{commit}</code> of branch <code>{branch}</code>, \
+         submitted by {user} ({role}).</p>\n\
+         <table>\n<tr><th>Status</th><th>Since</th></tr>\n{history}</table>\n\
+         {findings}{note}\
+         <h2>Log</h2>\n<p>For a human only, never the agent. On the server {log_command}; \
+         below, the end of each log.</p>\n<pre>{log}</pre>\n</body></html>\n",
+        job = escape(&run.job),
+        project = escape(&run.project),
         status = run.status,
-        fields = note_fields(),
+        commit = escape(run.commit.as_deref().unwrap_or("none")),
+        branch = escape(&run.branch),
+        user = escape(&run.submitter.user),
+        role = run.submitter.role.as_str(),
+        log = escape(&log),
     );
     ([(header::CACHE_CONTROL, "no-store")], Html(page)).into_response()
+}
+
+/// The answer to a request without the token: for a browser, a page that says how
+/// to log in; for git and the CLI, the fixed code.
+fn unauthorized(headers: &HeaderMap) -> Response {
+    if !wants_html(headers) {
+        return refuse(StatusCode::UNAUTHORIZED, "unauthorized");
+    }
+    (
+        StatusCode::UNAUTHORIZED,
+        [(header::CACHE_CONTROL, "no-store")],
+        Html(
+            "<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><title>Log in</title></head>\n\
+             <body><h1>This browser has no runner token</h1>\n\
+             <p>The runner's pages need its token, which this browser has not been given (or \
+             the runner made a new one). Log in once with the link \
+             <code>/login?token=&lt;token&gt;</code> on this address, then reload this page.</p>\n\
+             <p>The token is in the file <code>reg-run connect</code> keeps on the laptop, \
+             <code>~/.config/reg-run/&lt;server&gt;.token</code>; on the server, \
+             <code>reg-run token</code> prints it.</p>\n</body></html>\n",
+        ),
+    )
+        .into_response()
 }
 
 async fn set_note(
@@ -1046,9 +1213,6 @@ async fn page_runs(State(app): State<App>) -> Response {
         if run.sealed.is_some() {
             let _ = write!(action, "<a href=\"/runs/{}/review\">Review</a> ", run.id);
         }
-        if run.status.is_final() && run.status != Status::Approved {
-            let _ = write!(action, "<a href=\"/runs/{}/note/edit\">Note</a> ", run.id);
-        }
         if matches!(
             run.status,
             Status::Queued | Status::Running | Status::AwaitingStartApproval
@@ -1061,8 +1225,7 @@ async fn page_runs(State(app): State<App>) -> Response {
         }
         let _ = writeln!(
             rows,
-            "<tr><td>{}</td><td>{}</td><td>{}</td><td>{}</td><td><code>{}</code></td><td>{}</td><td>{}</td><td>{}</td></tr>",
-            run.id,
+            "<tr><td><a href=\"/runs/{id}\">{id}</a></td><td>{}</td><td>{}</td><td>{}</td><td><code>{}</code></td><td>{}</td><td>{}</td><td>{}</td></tr>",
             escape(&run.project),
             escape(&run.job),
             escape(&run.branch),
@@ -1070,6 +1233,7 @@ async fn page_runs(State(app): State<App>) -> Response {
             run.status,
             escape(&run.submitter.user),
             action,
+            id = run.id,
         );
     }
     let page = format!(

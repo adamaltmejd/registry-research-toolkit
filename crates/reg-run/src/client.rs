@@ -12,6 +12,7 @@ use std::time::{Duration, Instant};
 
 use serde_json::Value;
 
+use crate::gate::Finding;
 use crate::status::Status;
 use crate::{fsx, package};
 
@@ -183,21 +184,37 @@ impl Client {
     }
 }
 
-/// `reg-run submit <project> <ref> <job>`: the run id on stdout, or the runner's
-/// refusal code on stderr.
+/// `reg-run submit <project> <ref> <job>`: the run id, and its page's address for
+/// a human, never with the token; or the runner's refusal code.
 ///
 /// # Errors
 /// The refusal or the transport failure, for stderr.
-pub fn submit(project: &str, branch: &str, job: &str) -> Result<u64, String> {
+pub fn submit(project: &str, branch: &str, job: &str) -> Result<(u64, String), String> {
     let client = Client::from_env()?;
     let body = serde_json::json!({ "project": project, "ref": branch, "job": job });
     let (status, reply) = client.post("/runs", &body)?;
     match (status, reply["id"].as_u64()) {
-        (200, Some(id)) => Ok(id),
+        (200, Some(id)) => Ok((id, client.page(id))),
         _ => Err(format!(
             "refused: {}",
             reply["error"].as_str().unwrap_or("runner_error")
         )),
+    }
+}
+
+impl Client {
+    /// A run's page: on the human socket's address when this client holds the
+    /// token (the laptop); else at `reg-run connect`'s default port, since the
+    /// agent socket serves no page.
+    fn page(&self, id: u64) -> String {
+        if self.token.is_some() {
+            format!("{}/runs/{id}", self.url)
+        } else {
+            format!(
+                "http://127.0.0.1:{}/runs/{id} (on the laptop, through `reg-run connect`)",
+                crate::connect::HUMAN_PORT
+            )
+        }
     }
 }
 
@@ -206,8 +223,9 @@ pub fn submit(project: &str, branch: &str, job: &str) -> Result<u64, String> {
 pub enum Waited {
     /// `approved`, and the package is installed in this folder.
     Installed(PathBuf),
-    /// A final status with no release, and the human's note if there is one.
-    Final(Status, Option<String>),
+    /// A final status with no release, a refusal's gate findings, and the human's
+    /// note if there is one.
+    Final(Status, Vec<Finding>, Option<String>),
     /// The run needs a human; rerun `wait` to go on waiting.
     NeedsHuman(Status),
     /// No answer from the runner for [`NO_ANSWER`].
@@ -258,10 +276,14 @@ pub fn wait(id: u64) -> Result<Waited, String> {
     // Since the first `approved` answer: downloads that keep failing stop too.
     let mut approved_at: Option<Instant> = None;
     loop {
+        let mut findings = Vec::new();
         let status = match client.get(&format!("/runs/{id}?wait={hold}")) {
-            Ok((200, body)) => body["status"]
-                .as_str()
-                .and_then(|s| s.parse::<Status>().ok()),
+            Ok((200, body)) => {
+                findings = serde_json::from_value(body["findings"].clone()).unwrap_or_default();
+                body["status"]
+                    .as_str()
+                    .and_then(|s| s.parse::<Status>().ok())
+            }
             Ok((404, _)) => return Err(format!("no run {id}")),
             _ => None,
         };
@@ -309,7 +331,7 @@ pub fn wait(id: u64) -> Result<Waited, String> {
                 .get(&format!("/runs/{id}/note"))
                 .ok()
                 .and_then(|(_, body)| body["note"].as_str().map(str::to_owned));
-            return Ok(Waited::Final(status, note));
+            return Ok(Waited::Final(status, findings, note));
         }
     }
 }

@@ -66,6 +66,9 @@ A human on the server provides these; tell the researcher what is missing.
 
 - **R version.** `rv.lock` and `rproject.toml` carry the R minor (`r_version = "4.5"`),
   and the server's sync needs an installed R of that minor.
+- **Linger on the runner's account.** A runner kept up by a `systemd --user` unit stops
+  at logout without it (`inactive (dead)`); `reg-run serve` warns at start. The server's
+  human runs `loginctl enable-linger` once.
 - **`rv` on the server config's `path`.** Without it R warns "rv is not installed!" and
   finds no packages. The laptop's `PATH` needs it too, for `reg-run local`.
 - **System libraries.** `reg-run packages` refuses `sync_failed` when a built package
@@ -93,7 +96,9 @@ A human on the server provides these; tell the researcher what is missing.
   `start_rejected`, `cancelled`.
 - **After:** `code_error` (the job exited non-zero), `timeout`, `gate_refused:<category>`
   (as on MONA: `setup` is a human's; any other is the pipeline's bug, which the mock run
-  shows too but for a backstop finding on a real value), `approved`, `rejected`,
+  shows too but for a backstop finding on a real value; `reg-run wait` prints its
+  findings, one `finding:` line each: the rule, and the file and column where the schema
+  declares them, else a `position`), `approved`, `rejected`,
   `expired`.
 - **The runner's own:** `interrupted`, `runner_error`. Tell the researcher.
 

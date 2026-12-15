@@ -251,8 +251,9 @@ baseline arguments.
 - The report (rule, plus file and column where the schema declares them; never a value)
   is `output/.diagnostics/export_gate_report.json`. A file or column the schema does not
   declare is located by its `position` in the sorted listing or column order, never by
-  name. It stays on the data side: never exported, synced or shown to the agent. The
-  agent learns a refusal's category code from the user, nothing more.
+  name. The file stays on the data side, never exported or synced. On MONA the agent
+  learns a refusal's category code from the user; on a runner server the run's status
+  carries the findings themselves (rule, file, column, position), never the log.
 
 ## The review on MONA
 

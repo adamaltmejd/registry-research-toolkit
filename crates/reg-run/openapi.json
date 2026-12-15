@@ -290,6 +290,38 @@
   },
   "components": {
     "schemas": {
+      "Finding": {
+        "type": "object",
+        "description": "One located finding of a refusal (DESIGN.md, \"The gate\"): the gate's rule, and\nthe file and column where the pinned schema declares them; a file or column it\ndoes not declare is located only by its 1-based `position`. Never a value.\nRead from the report, any other field is left behind: only these four are relayed.",
+        "required": [
+          "rule"
+        ],
+        "properties": {
+          "column": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "file": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "position": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "minimum": 0
+          },
+          "rule": {
+            "type": "string"
+          }
+        }
+      },
       "Note": {
         "type": "object",
         "description": "A human's note on a failed or rejected run, if there is one. It never holds a\nvalue from the run: the note form says so and flags identity-number shapes.",
@@ -362,12 +394,21 @@
       },
       "RunStatus": {
         "type": "object",
-        "description": "A run's status.",
+        "description": "A run's status, and on a `gate_refused:*` the gate's findings: each a rule,\nand the file and column where the schema declares them (an undeclared one by\nits `position`), never a value. Absent when the run was not refused or its\nreport could not be relayed; at most 100.",
         "required": [
           "status_version",
           "status"
         ],
         "properties": {
+          "findings": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/Finding"
+            }
+          },
           "status": {
             "$ref": "#/components/schemas/Status"
           },

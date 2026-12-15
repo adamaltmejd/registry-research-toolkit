@@ -222,6 +222,7 @@ impl Engine {
             sealed: None,
             approval: None,
             note: None,
+            findings: None,
             swept: false,
             key_epoch: None,
             library: None,
@@ -1300,8 +1301,23 @@ impl Engine {
                 }
                 Err(e) => Self::fail(run, "sealing", &e),
             },
-            status => Self::finish(run, status),
+            status => {
+                if let Status::GateRefused(category) = status {
+                    run.findings = self.findings(run, category);
+                }
+                Self::finish(run, status);
+            }
         }
+    }
+
+    /// A refused gate run's findings, checked against the schema and gate version
+    /// the run was pinned to.
+    fn findings(&self, run: &Run, category: crate::status::Refusal) -> Option<Vec<gate::Finding>> {
+        let dir = self.store.run_dir(run.id);
+        let schema = fs::read(dir.join("pins/schema.json")).ok()?;
+        let gate_dir = dir.join(format!("gate-{}", run.gate_attempts));
+        let version = &run.gate.as_ref()?.version;
+        gate::findings(&gate_dir, &schema, version, category)
     }
 
     /// Queued to running: the gate pins again (the config may have been

@@ -129,6 +129,9 @@ pub struct Run {
     pub approval: Option<Approval>,
     /// A human's note on a failed or rejected run, for the agent. Never a value.
     pub note: Option<String>,
+    /// A gate refusal's findings, from its report (`gate::findings`); `None` when the
+    /// run was not refused or the report could not be relayed. Never a value.
+    pub findings: Option<Vec<crate::gate::Finding>>,
     /// Whether retention has removed the run's working folders.
     pub swept: bool,
     /// The cell-key epoch the job reported using (`epoch` beside `$RRT_KEYS`).
@@ -282,6 +285,17 @@ impl Store {
         }
     }
 
+    /// One run's record, as last written.
+    ///
+    /// # Errors
+    /// When there is no such run, or its record cannot be read.
+    pub fn load_run(&self, id: u64) -> io::Result<Run> {
+        let path = self.run_dir(id).join(RECORD);
+        let bytes = fs::read(&path)?;
+        serde_json::from_slice(&bytes)
+            .map_err(|e| io::Error::other(format!("{}: {e}", path.display())))
+    }
+
     /// Every run's record, by id.
     ///
     /// # Errors
@@ -320,29 +334,70 @@ impl Store {
         Ok(())
     }
 
-    /// A run's raw logs, for a human: `validate`'s stderr, the job's output and
-    /// each gate run's, each under a heading.
+    /// A run's log files, in step order: `validate`'s stderr, the job's output and
+    /// each gate run's, as (heading, path); only those that exist.
     ///
     /// # Errors
-    /// When there is no such run, or a log cannot be read.
-    pub fn logs(&self, id: u64) -> io::Result<String> {
+    /// When there is no such run.
+    pub fn log_files(&self, id: u64) -> io::Result<Vec<(String, PathBuf)>> {
         let dir = self.run_dir(id);
         if !dir.join(RECORD).exists() {
             return Err(io::Error::new(io::ErrorKind::NotFound, "no such run"));
         }
-        let mut paths = vec!["validate/log".to_owned(), "job/log".to_owned()];
+        let mut names = vec!["validate/log".to_owned(), "job/log".to_owned()];
         for n in 1.. {
             let gate = format!("gate-{n}/step/log");
             if !dir.join(&gate).exists() {
                 break;
             }
-            paths.push(gate);
+            names.push(gate);
         }
+        Ok(names
+            .into_iter()
+            .map(|name| {
+                let path = dir.join(&name);
+                (name, path)
+            })
+            .filter(|(_, path)| path.exists())
+            .collect())
+    }
+
+    /// A run's raw logs, for a human: each of [`Store::log_files`] under a heading.
+    ///
+    /// # Errors
+    /// When there is no such run, or a log cannot be read.
+    pub fn logs(&self, id: u64) -> io::Result<String> {
         let mut text = String::new();
-        for path in paths.iter().filter(|p| dir.join(p).exists()) {
-            let bytes = fs::read(dir.join(path))?;
-            let _ = writeln!(text, "== {path}");
+        for (name, path) in self.log_files(id)? {
+            let bytes = fs::read(path)?;
+            let _ = writeln!(text, "== {name}");
             text.push_str(&String::from_utf8_lossy(&bytes));
+        }
+        Ok(text)
+    }
+
+    /// The last `max` bytes of each of a run's logs, for its page: each under a
+    /// heading, cut at a line start.
+    ///
+    /// # Errors
+    /// When there is no such run, or a log cannot be read.
+    pub fn log_tail(&self, id: u64, max: u64) -> io::Result<String> {
+        use std::io::{Seek as _, SeekFrom};
+        let mut text = String::new();
+        for (name, path) in self.log_files(id)? {
+            let mut file = fs::File::open(path)?;
+            let len = file.metadata()?.len();
+            let start = len.saturating_sub(max);
+            file.seek(SeekFrom::Start(start))?;
+            let mut bytes = Vec::new();
+            file.take(max).read_to_end(&mut bytes)?;
+            let mut tail = String::from_utf8_lossy(&bytes).into_owned();
+            if start > 0 {
+                let cut = tail.find('\n').map_or(tail.len(), |i| i + 1);
+                tail.replace_range(..cut, "…\n");
+            }
+            let _ = writeln!(text, "== {name}");
+            text.push_str(&tail);
         }
         Ok(text)
     }

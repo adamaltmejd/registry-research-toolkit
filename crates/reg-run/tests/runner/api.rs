@@ -158,3 +158,33 @@ fn wait_installs_the_approved_package() {
     assert_eq!(code, Some(10));
     assert_eq!(out, "rejected\nnote: Use the 2019 cohort.\n");
 }
+
+/// A refused run's status carries the gate's findings (ruling G3), as the gate's
+/// corpus case `inventory-extra-file` expects them: a staged file the schema does
+/// not declare, named like a personal identity number, is located by its position
+/// alone. Fails if the findings stop reaching the agent, or if any name the schema
+/// does not declare (the author's, which can be a value) reaches it.
+#[test]
+fn a_refusal_carries_the_gates_findings_and_no_undeclared_name() {
+    let server = Server::start();
+    pushed(
+        &server,
+        &Job {
+            run: r#"cp fixture/*.parquet "$RRT_OUTPUT"/
+cp fixture/counts.parquet "$RRT_OUTPUT"/199001011234.parquet"#,
+            ..Job::default()
+        },
+    );
+    let id = server.submit("p", "main").1["id"].as_u64().unwrap();
+    server.settle(id);
+    let (code, answer) = server.agent_request("GET", &format!("/runs/{id}"), &[], "");
+    assert_eq!(code, 200);
+    assert_eq!(
+        serde_json::from_str::<serde_json::Value>(&answer).unwrap(),
+        serde_json::json!({
+            "status_version": 1,
+            "status": "gate_refused:inventory",
+            "findings": [{ "rule": "extra_file", "position": 1 }],
+        })
+    );
+}
