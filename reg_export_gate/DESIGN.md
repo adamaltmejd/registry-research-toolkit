@@ -1525,7 +1525,8 @@ trusted:
   in the build and in review; `tests/source-hash.json` pins it for both gates). Taken
   before the job starts, it cannot depend on the data. The researcher matches it to a
   commit by hashing that commit's folder the same way
-  (`reg-export-gate source-hash DIR run.R src data`, without `data` when the project has\n  no `data/` folder).
+  (`reg-export-gate source-hash DIR run.R src data`, without `data` when the project has
+  no `data/` folder).
 - `source` is `{"commit": "<hex>"}` or `{"tree": "<hex>"}`, between `policy` and `files`
   in the receipt. A runner `--source` that is not a full commit id (40 or 64 lowercase
   hex digits, SHA-1 or SHA-256 git), or a MONA source that is not 64 lowercase hex
