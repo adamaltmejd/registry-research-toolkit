@@ -11,16 +11,20 @@ status() {
 }
 if [ "${1:-}" = "--wait" ]; then
   # Event payload: .payload.event.payload = {block_id, name, payload: {record: {state, ...} | null}}.
-  rex events --all --json | jq -r --unbuffered '
-    .payload.event.payload
-    | select(.name? == "program_status_changed" and ((.payload.record.state? // "") | . == "done" or . == "blocked"))
-    | "\(.block_id[-6:]) \(.payload.record.state)"' |
-    while read -r id st; do
-      [ "$id" = "${me: -6}" ] && continue
-      echo "$id $st"
-      status
-      exit 0
-    done
+  coproc EV {
+    rex events --all --json | jq -r --unbuffered '
+      .payload.event.payload
+      | select(.name? == "program_status_changed" and ((.payload.record.state? // "") | . == "done" or . == "blocked"))
+      | "\(.block_id[-6:]) \(.payload.record.state)"'
+  }
+  # Stop the stream (the coproc's children, then the coproc) so the script exits at once.
+  trap 'pkill -P "$EV_PID" 2>/dev/null || true; kill "$EV_PID" 2>/dev/null || true' EXIT
+  while read -r id st <&"${EV[0]}"; do
+    [ "$id" = "${me: -6}" ] && continue
+    echo "$id $st"
+    status
+    exit 0
+  done
 else
   status
 fi
