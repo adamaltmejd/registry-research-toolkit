@@ -76,8 +76,17 @@ prepare_keys <- function(..., id = "person_id") {
     ck_keys_create(ids, keys)
     writeLines(format(Sys.time(), tz = "UTC", usetz = TRUE), made)
   } else if (identical(Sys.getenv("RRT_NEW_EPOCH"), "1")) {
-    old <- ck_keys_read(keys)
-    every <- c(split(old$id, old$unit), ids)
+    # A file an older cell_key.R wrote in the machine's encoding is refused: the new
+    # epoch keys the ids of this run alone.
+    old <- tryCatch(
+      ck_keys_read(keys),
+      cell_key_refusal = function(e) {
+        # Only the encoding refusal; a structurally bad file still stops the run.
+        if (!identical(e$code, "cell_key_key_file_not_utf8")) stop(e)
+        NULL
+      }
+    )
+    every <- c(if (!is.null(old)) split(old$id, old$unit), ids)
     every <- lapply(split(every, names(every)), function(x) unique(unlist(x)))
     epoch <- ck_keys_create(every, keys, new_epoch = TRUE)
     message("==== CELL KEYS: new key epoch ", epoch, " ====")
@@ -200,6 +209,78 @@ dominance_shares <- function(rows, by, value, id = "person_id", weight = NULL) {
   }
   rownames(out) <- NULL
   out
+}
+
+# The parameters of a fixest fit for `params`: its coefficients (collinear ones are
+# already dropped) plus an upper bound on the identified fixed-effect parameters, so the
+# count is never below the identified number (an undercount would loosen the degrees-of-
+# freedom rule). `fit$nparams` counts every absorbed level, redundant ones across
+# dimensions (unconnected blocks of two dimensions, nested dimensions) too. Per dimension
+# a group adds at most min(its parameters, its rows): an intercept and each slope
+# variable, so a group of one row identifies one parameter, not two. Dimensions sum, less
+# the redundancy of the dimensions that carry an intercept (their indicators each sum to
+# the constant): one per such dimension after the first. A slope-only dimension (`[[w]]`)
+# has no intercept and gets none. Two plain dimensions are counted exactly, less one per
+# connected component of their levels (a person-by-year design split in unconnected
+# blocks).
+# It takes the fit as estimated, never an aggregated (`agg`) one or a `fixest_multi`, and
+# stops on a fit without the fields it reads, rather than guess.
+fixest_params <- function(fit) {
+  if (
+    !inherits(fit, "fixest") ||
+    inherits(fit, "fixest_multi") ||
+    isTRUE(fit$is_agg) ||
+    !is.null(fit$summary_flags$agg)
+  ) {
+    stop("fixest_params: pass one estimated fixest fit (no multiple estimation, no agg)")
+  }
+  n_coef <- length(stats::coef(fit, agg = FALSE))
+  sizes <- fit$fixef_sizes
+  if (is.null(sizes) || length(sizes) == 0L) {
+    return(as.integer(n_coef))
+  }
+  ids <- fit$fixef_id
+  flag <- fit$slope_flag
+  if (is.null(flag)) {
+    flag <- rep(0L, length(sizes))
+  }
+  if (length(ids) != length(sizes) || length(flag) != length(sizes)) {
+    stop("fixest_params: the fit's fixed-effect fields are not the expected ones")
+  }
+  # A flag of 0 or above: the intercept and that many slopes; below 0: slopes alone.
+  per_group <- (flag >= 0L) + abs(flag)
+  fe <- sum(vapply(
+    seq_along(ids),
+    function(d) sum(pmin(per_group[[d]], tabulate(ids[[d]]))),
+    0
+  ))
+  with_intercept <- sum(flag >= 0L)
+  redundant <- max(with_intercept - 1L, 0L)
+  if (length(ids) == 2L && all(flag == 0L)) {
+    redundant <- fe_components(ids[[1]], ids[[2]])
+  }
+  as.integer(n_coef + fe - redundant)
+}
+
+# The connected components of two fixed-effect dimensions: levels are linked by the rows
+# that hold both. Labels fall to the smallest linked one, with pointer jumping, until
+# stable.
+fe_components <- function(a, b) {
+  a <- match(a, unique(a))
+  b <- match(b, unique(b)) + max(a)
+  lab <- seq_len(max(b))
+  repeat {
+    low <- pmin(lab[a], lab[b])
+    # The smallest label seen at each level (the last assignment wins).
+    ord <- order(low, decreasing = TRUE)
+    new <- lab
+    new[a[ord]] <- pmin(new[a[ord]], low[ord])
+    new[b[ord]] <- pmin(new[b[ord]], low[ord])
+    new <- new[new]
+    if (identical(new, lab)) break
+    lab <- new
+  }
+  length(unique(lab))
 }
 
 # A model's staged terms and their support cells, from one declaration: the toolkit
@@ -461,7 +542,7 @@ release_tables <- function(...) {
       for (col in setdiff(columns, names(part))) {
         part[[col]] <- rep(NA, nrow(part))
       }
-      part[columns]
+      as.data.frame(part)[columns]
     })
     table <- do.call(rbind, parts)
     for (col in names(table)) {

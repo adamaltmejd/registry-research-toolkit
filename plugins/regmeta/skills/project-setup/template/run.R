@@ -23,7 +23,7 @@ PINS <- c(
   "export_gate.R" = "1a849df86d79df92d92a49729ccf915bf3f2a11e3efd2b7a6b25eaf9f3a27aa7",
   "aggregates.schema.json" = "f932e8f5e99256adede35dc07ea55bdac23366d112079ebc893a43b30415ff20",
   "aggregates-min10.policy.json" = "688bb56a74b807336d3e92541f277e1ef416f7454152e11cb751657524ba4502",
-  "cell_key.R" = "cb37ed073ba452fc6e4a47545a77652c974912ce8c13b6972914d8e73ca72561"
+  "cell_key.R" = "9a107425471989e8b7d7ad4a5f76cd045684751e42745d6ffa09bd07540435c9"
 )
 # Every package the run loads. Locally the same names are in rproject.toml (rv).
 PACKAGES <- c("targets", "arrow", "jsonlite", "openssl")
@@ -294,15 +294,19 @@ for (name in names(PINS)) {
 }
 say("pinned files: ok")
 
-# The source id the receipt records: the gate's tree hash of run.R and src/, taken
-# before any project code runs, so it cannot depend on the data. The researcher matches
-# it to a commit with `reg-export-gate source-hash <checkout> run.R src`.
+# The source id: the gate's tree hash of run.R, src/ and data/ (when the project has
+# one), taken before any project code runs, so it cannot depend on the data. The receipt
+# records the hash, the manifest and the console its first 8 hex digits. The researcher
+# matches it to a commit with `reg-export-gate source-hash <checkout> run.R src [data]`.
 # The pinned helpers are loaded here, just after their pin check: nothing the pipeline
 # writes later can change what runs.
 source(file.path("src", "export_gate.R"))
 source(file.path("src", "cell_key.R"))
-source_tree <- source_hash(".", c("run.R", "src"))
-say("source tree:", source_tree)
+source_tree <- source_hash(
+  ".",
+  c("run.R", "src", if (dir.exists("data")) "data")
+)
+source_id <- substr(source_tree, 1, 8)
 
 # ---- Pipeline ----
 # src/pipeline.R declares the steps as targets and ends in the target `staged`, which
@@ -389,19 +393,13 @@ or_remove_export <- function(expr) {
 or_remove_export({
   receipt_path <- file.path(export, "receipt.json")
   receipt <- sha256(readBin(receipt_path, "raw", file.size(receipt_path)))
-  # Sorted by bytes, so the id does not depend on the machine's locale. data/ counts:
-  # a reference file that differs from the committed one changes the id.
+  # Sorted by bytes, so the list does not depend on the machine's locale.
   ran <- c(
     "run.R",
     file.path("src", sort(list.files("src"), method = "radix")),
     file.path("data", sort(data_files, method = "radix"))
   )
   hashes <- vapply(ran, file_hash, "")
-  source_id <- substr(
-    sha256(charToRaw(paste0(ran, ":", hashes, collapse = "\n"))),
-    1,
-    8
-  )
   keys <- Sys.getenv("RRT_KEYS")
   key_epoch <- if (file.exists(keys)) {
     ck_keys_read(keys)$key_epoch[[1]]
