@@ -1,7 +1,9 @@
 //! `cargo xtask release-base-reuse`: may a release reuse a catalog built earlier?
 //!
-//!     cargo xtask release-base-reuse <earlier evidence dir>
-//!     cargo xtask release-base-reuse --previous <reg_meta/vX.Y.Z> <its reg_meta.db>
+//! ```text
+//! cargo xtask release-base-reuse <earlier evidence dir>
+//! cargo xtask release-base-reuse --previous <reg_meta/vX.Y.Z> <its reg_meta.db>
+//! ```
 //!
 //! Run from the release checkout (clean, at the release commit). The catalog is a
 //! deterministic function of the `reg-build` binary, the curation tree (including the
