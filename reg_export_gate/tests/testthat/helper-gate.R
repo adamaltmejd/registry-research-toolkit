@@ -177,12 +177,17 @@ author_strings <- function(files, schema) {
   values[!is.na(values)]
 }
 
-finding_keys <- function(findings) {
-  key <- function(v) if (is.null(v)) "-" else as.character(v)
+# Each finding as JSON text with its four keys, an absent one null, sorted: a
+# report's findings as written compare equal to a case's expected ones only if
+# every value has the same shape too (an object where a name goes differs).
+finding_texts <- function(findings) {
+  keys <- c("file", "column", "position", "rule")
   sort(vapply(
     findings,
     function(f) {
-      paste(key(f$file), key(f$column), key(f$position), f$rule, sep = "|")
+      full <- lapply(keys, function(k) f[[k]])
+      names(full) <- keys
+      as.character(jsonlite::toJSON(full, auto_unbox = TRUE, null = "null"))
     },
     ""
   ))
@@ -476,11 +481,13 @@ expect_case <- function(name, gate_bin = "R") {
   )
   if (expect$result == "refused") {
     expect_identical(run$code, expect$code)
+    expect_identical(run$report$gate_version, gate$EXPORT_GATE_VERSION)
+    expect_identical(run$report$result, "refused")
     expect_identical(run$report$code, expect$code)
     expect_false(file.exists(run$review_path))
     expect_identical(
-      finding_keys(run$report$findings),
-      finding_keys(expect$findings)
+      finding_texts(run$report$findings),
+      finding_texts(expect$findings)
     )
     if (identical(expect$output, "unchanged")) {
       expect_identical(listing(run$output), sort(names(run$case$output_before)))
@@ -490,7 +497,9 @@ expect_case <- function(name, gate_bin = "R") {
     return(invisible())
   }
   expect_identical(run$code, "pass")
+  expect_identical(run$report$gate_version, gate$EXPORT_GATE_VERSION)
   expect_identical(run$report$result, "pass")
+  expect_null(run$report$code)
   expect_length(run$report$findings, 0L)
   declared <- vapply(
     jsonlite::read_json(run$schema)$files,

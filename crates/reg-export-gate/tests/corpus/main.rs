@@ -519,13 +519,23 @@ fn expect_refused(f: &mut Failures, case: &Value, run: &Run, report: &Value) {
     f.check(report["code"] == code, || {
         format!("report code {}", report["code"])
     });
-    let reported: Vec<Finding> = report["findings"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .map(json_finding)
-        .collect();
-    f.check(sorted(reported) == want, || "report findings differ".into());
+    // The report's findings as written, against the expected ones with each
+    // absent key null: a value of any other shape (an object where a name
+    // goes) differs, where reading both through `json_finding` would drop it.
+    let full = |f: &Value| {
+        let keys = ["file", "column", "position", "rule"];
+        let field = |k: &str| (k.to_owned(), f.get(k).cloned().unwrap_or(Value::Null));
+        Value::Object(keys.into_iter().map(field).collect()).to_string()
+    };
+    let texts = |items: &Value, each: &dyn Fn(&Value) -> String| {
+        let mut out: Vec<String> = items.as_array().into_iter().flatten().map(each).collect();
+        out.sort();
+        out
+    };
+    f.check(
+        texts(&report["findings"], &Value::to_string) == texts(&expect["findings"], &full),
+        || "report findings differ".into(),
+    );
     if expect["output"] == "unchanged" {
         let before: BTreeSet<String> = case["output_before"]
             .as_object()

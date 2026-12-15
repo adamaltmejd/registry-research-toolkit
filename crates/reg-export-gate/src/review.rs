@@ -5,7 +5,8 @@
 //! The review compares the export's files, row by row on their `dimension`
 //! columns, with a baseline export verified against the receipt hash the
 //! caller names, and gives row numbers, column names and the pipeline's
-//! review flags only, never a value. It never changes a pass or a refusal.
+//! review flags only, never a value. It changes a pass in one case only: a
+//! review over the record cap is `too_large` on the review ("File caps").
 //!
 //! The render is the same comparison with each row's values, the gate's
 //! suppressions (from the export's receipt) and the flags (from the gate-time

@@ -1,6 +1,6 @@
 {
   "gate_min": "0.11.0",
-  "description": "A byte cap one over the ceiling (64 MiB + 1) refuses, beside a row cap exactly at its ceiling. Fails if either gate drops the byte ceiling or checks max_file_bytes against the row ceiling.",
+  "description": "A byte cap one over the ceiling (64 MiB + 1) refuses, beside a row cap exactly at its ceiling. Fails if either gate drops the byte ceiling.",
   "schema": "../pass-minimal/schema.json",
   "policy": "policy.json",
   "candidate": {

@@ -96,12 +96,13 @@ imitates it (maintainer, 2026-10-25). Issue #1803.
   baseline, and gives the review JSON; the same module renders it with values
   (`review`, below). The JSON is the contract and the module the boundary.
   `run` computes the review once every rewrite has been read back and before the export
-  is placed, so a pass always has one: a review over the record cap is `too_large` on
-  the review, and a panic there is `internal_error`, like any other in the check
-  (`reg_export_gate/DESIGN.md`, "File caps"). It is written beside the report. It
-  decodes both exports with the structure step's `decode` under the ceiling, against
-  the schema's published columns, so a baseline file of other columns or types is not
-  comparable.
+  is placed: a review over the record cap is `too_large` on the review, and a panic
+  there is `internal_error`, like any other in the check (`reg_export_gate/DESIGN.md`,
+  "File caps"). So every pass has a review within the cap; writing it beside the report
+  is best effort, as the report is, and a write that fails leaves a pass without one.
+  It decodes both exports with the structure step's `decode` under the ceiling,
+  against the schema's published columns, so a baseline file of other columns or types
+  is not comparable.
 - **Setup loading is stricter than R** on toolkit files: `1.0` is not the integer 1, a
   non-string `description` is invalid, and a duplicate JSON key is `schema_invalid` or
   `policy_invalid`.
