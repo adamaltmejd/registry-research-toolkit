@@ -5,8 +5,8 @@
 use std::fs;
 use std::time::{Duration, Instant};
 
-use crate::harness::{Server, pushed};
-use crate::support::{Job, git, project, scratch};
+use crate::harness::{Server, pushed, refused_policy};
+use crate::support::{Job, gate, git, project, scratch};
 
 /// Fails if sealing keeps other bytes than the gate wrote, or files the receipt
 /// does not list, or the status sequence of a passing run changes.
@@ -156,8 +156,10 @@ fn cancel_stops_a_running_job() {
 /// Submission's refusals and its statuses before any code runs: an unknown
 /// project or a job over the whole budget is an HTTP refusal and no run; an
 /// unknown branch is `ref_not_found` with no commit; a server schema that is
-/// not the pinned one is `gate_config_mismatch`. Fails if any is recorded
-/// differently, or a refused submission leaves a run.
+/// not the pinned one is `gate_config_mismatch`, and so is a pinned policy the
+/// gate refuses, at submission, never queued. Fails if any is recorded
+/// differently (the gate's config check skipped at submission, say), or a
+/// refused submission leaves a run.
 #[test]
 fn submission_checks() {
     let server = Server::start();
@@ -186,6 +188,27 @@ fn submission_checks() {
     let (_, body) = server.submit("q", "main");
     let id = body["id"].as_u64().unwrap();
     assert_eq!(server.settle(id), ["gate_config_mismatch"]);
+    // Pins that match the server's files, which the gate refuses: never queued.
+    let toml = fs::read_to_string(dir.join("runner.toml")).unwrap();
+    let pinned = reg_core::sha256_hex(&gate().policy.bytes);
+    let refused = reg_core::sha256_hex(refused_policy());
+    fs::write(dir.join("runner.toml"), toml.replace(&pinned, &refused)).unwrap();
+    git(&dir, &["commit", "-q", "-am", "refused policy"]);
+    git(
+        &dir,
+        &[
+            "-c",
+            &header,
+            "push",
+            "-q",
+            &format!("{}/git/r.git", server.git_url),
+            "HEAD:refs/heads/main",
+        ],
+    );
+    let (_, body) = server.submit("r", "main");
+    let id = body["id"].as_u64().unwrap();
+    assert_eq!(server.settle(id), ["gate_config_mismatch"]);
+    git(&dir, &["reset", "-q", "--hard", "HEAD~1"]);
     // A job over the budget's 4 cpus, on a branch of its own.
     let toml = fs::read_to_string(dir.join("runner.toml")).unwrap();
     fs::write(

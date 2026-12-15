@@ -219,6 +219,9 @@ impl Engine {
         job: &str,
         submitter: Submitter,
     ) -> Result<(u64, Option<String>), Refused> {
+        // The gate's config check can take seconds, so it runs before the runs lock;
+        // a reload after it is caught by the check at start.
+        let checked = self.submit_check(project, branch, job);
         let config = self.config();
         let server = config
             .projects
@@ -228,35 +231,6 @@ impl Engine {
         let commit = repo::resolve(&repo, branch);
         // An agent's code waits for a human before it runs, where the project asks.
         let approve_first = submitter.role == Role::Agent && server.start_approval;
-        // Decided before the runs lock: the gate's config check can take seconds.
-        let mut size = (0, 0);
-        let status = match &commit {
-            None => Status::RefNotFound,
-            Some(commit) => match runner_toml(&repo, commit) {
-                Some(runner) if runner.jobs.contains_key(job) => {
-                    let spec = &runner.jobs[job];
-                    if spec.cpus > config.budget.cpus || spec.memory > config.budget.memory {
-                        return Err(Refused::OverBudget);
-                    }
-                    size = (spec.cpus, spec.memory);
-                    if gate_files(&runner, server).is_err() {
-                        Status::GateConfigMismatch
-                    } else if let Err(status) =
-                        config_check(&config, &server.schema, &server.policy, Path::new("/"))
-                            .map_err(|e| e.status(&format!("a submit of {project}")))
-                    {
-                        status
-                    } else if !self.env_ready(&config, project, &runner, &repo, commit) {
-                        Status::EnvMissing
-                    } else if approve_first {
-                        Status::AwaitingStartApproval
-                    } else {
-                        Status::Queued
-                    }
-                }
-                _ => Status::JobNotFound,
-            },
-        };
         let mut runs = locked(&self.runs);
         // A queued run is in flight for `keys new-epoch`: queued under its lock.
         let _queue = self
@@ -273,8 +247,8 @@ impl Engine {
             submitter,
             status: Status::Queued,
             history: Vec::new(),
-            cpus: size.0,
-            memory: size.1,
+            cpus: 0,
+            memory: 0,
             cancel_requested: false,
             step: None,
             gate_attempts: 0,
@@ -289,6 +263,31 @@ impl Engine {
             env: None,
             data: None,
             cache: None,
+        };
+        let status = match &commit {
+            None => Status::RefNotFound,
+            Some(commit) => match runner_toml(&repo, commit) {
+                Some(runner) if runner.jobs.contains_key(job) => {
+                    let spec = &runner.jobs[job];
+                    if spec.cpus > config.budget.cpus || spec.memory > config.budget.memory {
+                        return Err(Refused::OverBudget);
+                    }
+                    run.cpus = spec.cpus;
+                    run.memory = spec.memory;
+                    if gate_files(&runner, server).is_err() {
+                        Status::GateConfigMismatch
+                    } else if let Some(status) = checked {
+                        status
+                    } else if !self.env_ready(&config, project, &runner, &repo, commit) {
+                        Status::EnvMissing
+                    } else if approve_first {
+                        Status::AwaitingStartApproval
+                    } else {
+                        Status::Queued
+                    }
+                }
+                _ => Status::JobNotFound,
+            },
         };
         if let Some(commit) = &commit
             && let Err(e) = repo::keep(&repo, id, commit)
@@ -306,6 +305,21 @@ impl Engine {
         })?;
         runs.insert(id, run);
         Ok((id, commit))
+    }
+
+    /// `check-config` for a submission, on the config of the moment: the status it
+    /// gives when the job's `[gate]` matches the server's files and the gate refuses
+    /// them or fails, else `None`.
+    fn submit_check(&self, project: &str, branch: &str, job: &str) -> Option<Status> {
+        let config = self.config();
+        let server = config.projects.get(project)?;
+        let repo = self.store.repo(project);
+        let commit = repo::resolve(&repo, branch)?;
+        let runner = runner_toml(&repo, &commit).filter(|r| r.jobs.contains_key(job))?;
+        gate_files(&runner, server).ok()?;
+        config_check(&config, &server.schema, &server.policy, Path::new("/"))
+            .err()
+            .map(|e| e.status(&format!("a submit to {project}")))
     }
 
     /// Applies `change` to run `id` and records it; the run list takes the change

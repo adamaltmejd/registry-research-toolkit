@@ -125,12 +125,16 @@ fn stale_gate_stops_before_the_job() {
     let bin = root.join("bin");
     fs::create_dir(&bin).unwrap();
     let stub = bin.join("reg-export-gate");
-    fs::write(&stub, "#!/bin/sh\necho usage >&2\nexit 2\n").unwrap();
+    fs::write(
+        &stub,
+        "#!/bin/sh\n[ \"$1\" = --version ] && { echo reg-export-gate 0.0.1-stale; exit 0; }\necho usage >&2\nexit 2\n",
+    )
+    .unwrap();
     fs::set_permissions(&stub, fs::Permissions::from_mode(0o755)).unwrap();
     let (code, _, stderr) = local(&dir, &bin);
     assert_eq!(code, Some(2), "{stderr}");
     assert!(
-        stderr.contains("has no check-config") && stderr.contains("/releases/latest"),
+        stderr.contains(&stub.display().to_string()) && stderr.contains("0.0.1-stale"),
         "{stderr}"
     );
     assert!(!ran.exists(), "the job ran");

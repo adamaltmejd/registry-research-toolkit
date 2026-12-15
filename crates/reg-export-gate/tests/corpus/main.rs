@@ -4,7 +4,7 @@
 //! corpus is the oracle shared with the R gate; everything a case asserts is in
 //! its JSON (`reg_export_gate/DESIGN.md`, "Case corpus"), and this runner
 //! asserts what the R runner does. Each case runs through the binary too, and
-//! its schema and policy through `check-config`.
+//! each distinct schema and policy pair through `check-config`.
 
 mod config;
 mod export;
@@ -754,7 +754,6 @@ fn expect_case(name: &str, case_dir: &Path, case: &Value) -> Vec<String> {
     }
     sizes::expect_sizes(&mut f, case, &run, &report);
     expect_binary(&mut f, name, case_dir, case, &run);
-    config::expect_config(&mut f, case_dir, case);
     f.0
 }
 
@@ -767,6 +766,7 @@ fn corpus() {
     cases.sort();
     assert!(!cases.is_empty(), "no corpus case");
     let mut failures = Vec::new();
+    let mut parsed = Vec::new();
     for case_dir in &cases {
         let name = case_dir.file_name().unwrap().to_string_lossy().into_owned();
         let case: Value =
@@ -783,7 +783,9 @@ fn corpus() {
         for failure in expect_case(&name, case_dir, &case) {
             failures.push(format!("{name}: {failure}"));
         }
+        parsed.push((name, case_dir.clone(), case));
     }
+    failures.extend(config::expect_configs(&parsed));
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
