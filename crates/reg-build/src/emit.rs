@@ -305,6 +305,8 @@ pub(crate) fn staged_into(
 /// failed post-write check.
 pub fn restamp(source: &Path, version: &str, out: &Path) -> Result<()> {
     let db = Connection::open_with_flags(source, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)?;
+    crate::verify::schema_version(&db)
+        .map_err(|e| format!("{}: {e}: rebuild", source.display()))?;
     let meta = |key: &str| -> Result<String> {
         db.query_row("SELECT value FROM meta WHERE key = ?1", [key], |r| r.get(0))
             .map_err(|e| format!("{}: meta {key}: {e}", source.display()).into())
@@ -329,8 +331,19 @@ pub fn restamp(source: &Path, version: &str, out: &Path) -> Result<()> {
         .map_or_else(String::new, |n| n.to_string_lossy().into_owned());
     let scratch = out.with_file_name(format!(".{name}.scratch"));
     let staged = out.with_file_name(format!(".{name}.staged"));
+    for path in [&scratch, &staged] {
+        if path.exists() {
+            std::fs::remove_file(path).map_err(|e| format!("{}: {e}", path.display()))?;
+        }
+    }
     staged_into(&scratch, &staged, || {
-        std::fs::copy(source, &scratch).map_err(|e| format!("{}: {e}", scratch.display()))?;
+        let io = |e: std::io::Error| format!("{}: {e}", scratch.display());
+        std::fs::copy(source, &scratch).map_err(io)?;
+        // A published catalog is often read-only, and the copy keeps its mode.
+        let mut permissions = std::fs::metadata(&scratch).map_err(io)?.permissions();
+        #[allow(clippy::permissions_set_readonly_false)]
+        permissions.set_readonly(false);
+        std::fs::set_permissions(&scratch, permissions).map_err(io)?;
         let db = Connection::open(&scratch)?;
         db.execute_batch(&format!(
             "PRAGMA journal_mode = OFF; PRAGMA schema_version = {};",

@@ -31,7 +31,7 @@ FRONTEND=$ROOT/reg_webapp/frontend
 # The binaries `cargo build --workspace` writes; a per-worktree CARGO_TARGET_DIR moves them.
 BIN=${CARGO_TARGET_DIR:-$ROOT/target}/debug
 ALL="g0 rust flows frontend"
-# The builder's CI fixture (crates/reg-build/fixture), built twice by `rust`.
+# The builder's CI fixture (crates/reg-build/fixture), built twice and restamped by `rust`.
 FIXTURE=$ROOT/crates/reg-build/fixture
 # The SPA's reg-core .wasm, gzipped (crates/DESIGN.md, "Crates and run modes"). Over
 # it, the frontend step fails: raising the budget is a maintainer call. About 68 KB gz
@@ -107,6 +107,16 @@ rust() {
 		}
 	done
 	[ "$rc" -ne 0 ] || run cmp "$out/1.db" "$out/2.db" || rc=1
+	# Release 8a's carry: the first build restamped to another version is the bytes a
+	# fresh build at that version writes (crates/DESIGN.md, "Storage and determinism").
+	if [ "$rc" -eq 0 ]; then
+		run "$BIN/reg-build" build --inputs "$FIXTURE/inputs" \
+			--curation "$FIXTURE/curation" --assets "$FIXTURE/assets" \
+			--out "$out/v.db" --catalog-version 0.100.0 &&
+			run "$BIN/reg-build" restamp "$out/1.db" --catalog-version 0.100.0 \
+				--out "$out/r.db" &&
+			run cmp "$out/v.db" "$out/r.db" || rc=1
+	fi
 	rm -rf "$out"
 	[ "$rc" -eq 0 ] || return 1
 	# The conformance suite (crates/reg-conformance), then the release checks with the

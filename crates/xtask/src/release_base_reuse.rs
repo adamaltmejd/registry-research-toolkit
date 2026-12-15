@@ -42,9 +42,10 @@
 //! `base_sha` check always run at the release commit.
 //!
 //! A previous release's catalog must record that release's version as
-//! `meta.catalog_version` and this toolkit's catalog schema version; its toolchain is the
-//! pinned `rust-toolchain.toml` the diff covers. Every check runs again on the carried
-//! catalog (8b-8e).
+//! `meta.catalog_version`, and meet `reg-build restamp`'s preconditions: this toolkit's
+//! catalog schema version (`user_version` and `meta.schema_version`), its SQLite and its
+//! `reg-build` version. Its toolchain is the pinned `rust-toolchain.toml` the diff covers.
+//! Every check runs again on the carried catalog (8b-8e).
 //!
 //! A missing or inconsistent record fails closed. Exit 0: reuse (or carry) the catalog.
 //! Exit 1: rebuild it. Exit 2: the records do not support a reuse; rebuild it.
@@ -181,7 +182,7 @@ fn version_only(built: &str, release: &str, path: &str, paths: &PathSets) -> boo
 }
 
 /// The previous release's commit, once its catalog supports carrying it forward.
-fn check_previous(tag: &str, db: &Path) -> Result<String, Refused> {
+fn check_previous(tag: &str, db: &Path, repo: &Path) -> Result<String, Refused> {
     let Some(version) = tag.strip_prefix("reg_meta/v") else {
         return Err(refused(format!("{tag} is not a reg_meta/vX.Y.Z tag")));
     };
@@ -195,13 +196,34 @@ fn check_previous(tag: &str, db: &Path) -> Result<String, Refused> {
     if !db.is_file() {
         return Err(refused(format!("{} is missing", db.display())));
     }
+    // `reg-build restamp`'s preconditions, so a catalog it would refuse is rebuilt rather
+    // than carried into a failing restamp. One Cargo.lock: this SQLite is reg-build's.
+    let builder_version = read_toml(&repo.join("crates/reg-build/Cargo.toml"))
+        .map_err(refused)?
+        .get("package")
+        .and_then(|p| p.get("version"))
+        .and_then(toml::Value::as_str)
+        .ok_or_else(|| refused("crates/reg-build/Cargo.toml has no package.version"))?
+        .to_owned();
     let conn = open_ro(db).map_err(refused)?;
+    let user_version: u32 = conn
+        .query_row("PRAGMA user_version", [], |r| r.get(0))
+        .map_err(|e| refused(format!("{}: {e}", db.display())))?;
+    if user_version != reg_core::CATALOG_SCHEMA_VERSION {
+        return Err(refused(format!(
+            "{} user_version is {user_version}, not {}",
+            db.display(),
+            reg_core::CATALOG_SCHEMA_VERSION
+        )));
+    }
     for (key, want) in [
         ("catalog_version", version.to_owned()),
         (
             "schema_version",
             reg_core::CATALOG_SCHEMA_VERSION.to_string(),
         ),
+        ("sqlite_version", rusqlite::version().to_owned()),
+        ("builder_version", builder_version),
     ] {
         let have = meta_value(&conn, key).map_err(refused)?;
         if have.as_deref() != Some(want.as_str()) {
@@ -474,7 +496,7 @@ fn run(source: &Source) -> Result<u8, String> {
         Source::Evidence(evidence) => check_records(evidence, &repo)
             .map(|(built, sha)| (built, Some(sha), evidence.display().to_string())),
         Source::Previous { tag, db } => {
-            check_previous(tag, db).map(|built| (built, None, tag.clone()))
+            check_previous(tag, db, &repo).map(|built| (built, None, tag.clone()))
         }
     };
     let (built, base_sha, label) = match records {

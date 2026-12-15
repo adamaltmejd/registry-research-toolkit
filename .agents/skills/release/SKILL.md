@@ -527,7 +527,8 @@ from `cargo pkgid -p reg-export-gate`), then `gh release upload reg_meta/vX.Y.Z 
 The global catalog has no public `/api`. Over `https://reg-meta.vqv.uk/mcp`, call `show`
 with no `ref`: it must answer and its `meta.catalog_version` must equal the version
 passed in step 8a. Compare `meta.generation` with the build report's `generation_id` (the
-release build's job summary carries it).
+release build's job summary carries it). A carried release (8a) has no build report: its
+`meta.generation` is the previous release's, which the carry keeps.
 Record what the check exercised in the release notes.
 
 Then move the plugin's worked example to the release, in a PR: its pin is set by hand,

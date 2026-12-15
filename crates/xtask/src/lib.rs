@@ -12,6 +12,7 @@ pub mod usage;
 
 pub const USAGE: &str = "usage: cargo xtask gh-issue view <n> [--comments]
        cargo xtask release-base-reuse <earlier evidence dir>
+       cargo xtask release-base-reuse --previous <reg_meta/vX.Y.Z> <its reg_meta.db>
        cargo xtask gen-case-folding --source <CaseFolding.txt>
        cargo xtask search-eval [--url URL] [--limit N]
        cargo xtask usage volume|top|zero|perf|rollup [...]";
