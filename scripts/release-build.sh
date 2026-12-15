@@ -1,16 +1,21 @@
 #!/usr/bin/env bash
-# Release steps 8a-8e (release skill, step 8): build the catalog at this checkout, then
-# verify it against the previous release (8b), diff it (8c) and run release conformance
-# (8d) in parallel, and compress and checksum the asset (8e) only when all three pass.
-# Run from the repository root of a clean checkout at the release commit, by
-# `.github/workflows/release-build.yml` or by hand in the box.
+# Release steps 8a-8e (release skill, step 8): carry the previous release's catalog
+# forward or build it at this checkout (8a), then verify it against the previous release
+# (8b), diff it (8c) and run release conformance (8d) in parallel, and compress and
+# checksum the asset (8e) only when all three pass. Run from the repository root of a
+# clean checkout at the release commit, by `.github/workflows/release-build.yml` or by
+# hand in the box.
 #
-#     bash scripts/release-build.sh <version> <inputs> <assets> <previous reg_meta.db> <evidence>
+#     bash scripts/release-build.sh <version> <previous tag> <previous reg_meta.db> <evidence> [<inputs> <assets>]
 #
-# <inputs> is a clean checkout of the inputs repository at the commit `curation/inputs.toml`
-# pins, <assets> holds its pinned release assets as <release>/<path>, and <previous
-# reg_meta.db> is the previous published release's catalog, decompressed. <evidence> must not
-# exist: every build gets a new evidence directory (8a). The script uploads nothing.
+# <previous tag> is the previous published release, reg_meta/vX.Y.Z, present in this clone,
+# and <previous reg_meta.db> its catalog, decompressed. <evidence> must not exist: every
+# 8a gets a new evidence directory. 8a carries the previous catalog forward
+# (`reg-build restamp`) when `cargo xtask release-base-reuse --previous` finds the builder's
+# inputs unchanged since that release, and builds otherwise. A build needs <inputs>, a
+# clean checkout of the inputs repository at the commit `curation/inputs.toml` pins, and
+# <assets>, its pinned release assets as <release>/<path>; a carry reads neither. The
+# script uploads nothing.
 #
 # With RELEASE_BUILD_PRIVATE=<dir> (GitHub Actions), the output of `reg-build build` and
 # `verify` and the build report, which can quote the private inputs, go to files in <dir>
@@ -19,37 +24,33 @@
 # terminal then gets fixed lines only (steps, exit codes, counts). reg-build has no stable
 # error codes, so a failure names the step and its exit code.
 #
-# The evidence records are the ones `cargo xtask release-base-reuse` reads. `passed` gets
-# `8b <base sha>` when verify passes; `8c` stays the reviewer's mark, appended after reading
-# the diff. Exit status: 0 when every check passed and 8e wrote the asset, 1 when a check
-# failed, 2 on a setup or build error.
+# The evidence records 8a's choice in `8a` (`carried <tag> <commit>` or `built`) and the
+# reuse check's output in `reuse.txt`. A carry records `carried-from` (the previous tag,
+# its commit, its catalog's sha256); a build records the files `cargo xtask
+# release-base-reuse <evidence>` reads. `passed` gets `8b <base sha>` when verify passes;
+# `8c` stays the reviewer's mark, appended after reading the diff. Exit status: 0 when
+# every check passed and 8e wrote the asset, 1 when a check failed, 2 on a setup or build
+# error.
 set -euo pipefail
 trap 'exit 2' ERR
 
-if [ "$#" -ne 5 ]; then
-	echo "usage: bash scripts/release-build.sh <version> <inputs> <assets> <previous reg_meta.db> <evidence>" >&2
+if [ "$#" -ne 4 ] && [ "$#" -ne 6 ]; then
+	echo "usage: bash scripts/release-build.sh <version> <previous tag> <previous reg_meta.db> <evidence> [<inputs> <assets>]" >&2
 	exit 2
 fi
-version=$1 inputs=$2 assets=$3 prev=$4 evidence=$5
+version=$1 prev_tag=$2 prev=$3 evidence=$4 inputs=${5:-} assets=${6:-}
 
 fail() {
 	echo "release-build: $*" >&2
 	if [ "${GITHUB_ACTIONS:-}" = true ]; then echo "::error::$*"; fi
 }
 
-pin=$(sed -n 's/^commit = "\([0-9a-f]*\)"$/\1/p' curation/inputs.toml)
-[ -n "$pin" ] || { fail "curation/inputs.toml has no inputs commit"; exit 2; }
 [ -z "$(git status --porcelain)" ] || { fail "the checkout is not clean"; exit 2; }
-[ "$(git -C "$inputs" rev-parse HEAD)" = "$pin" ] ||
-	{ fail "$inputs is not at the pinned inputs commit $pin"; exit 2; }
-[ -z "$(git -C "$inputs" status --porcelain --untracked-files=all)" ] ||
-	{ fail "$inputs is not clean"; exit 2; }
 [ -f "$prev" ] || { fail "previous catalog $prev not found"; exit 2; }
 crate=$(sed -n 's/^version = "\(.*\)"$/\1/p' crates/reg-meta/Cargo.toml | head -n 1)
 [ "$crate" = "$version" ] ||
 	{ fail "version $version is not crates/reg-meta/Cargo.toml's $crate at this checkout"; exit 2; }
 
-echo "== 8a build ($(git rev-parse HEAD), inputs $pin)"
 # Where `build` and `verify` write (and the build report): the evidence and the terminal,
 # or the private folder.
 private=${RELEASE_BUILD_PRIVATE:-}
@@ -57,30 +58,59 @@ if [ -n "$private" ]; then mkdir -p "$private"; private=$(cd "$private" && pwd);
 mkdir "$evidence"
 evidence=$(cd "$evidence" && pwd)
 mkdir "$evidence/catalog"
+db=$evidence/catalog/reg_meta.db
 git rev-parse HEAD > "$evidence/source-revision"
 rustc -vV > "$evidence/rustc.txt"
 cargo build --release --workspace --locked
-args=(build --inputs "$inputs" --assets "$assets"
-	--curation curation --out "$evidence/catalog/reg_meta.db"
-	--catalog-version "$version" --report "${private:-$evidence}/build-report.json" --release)
-printf '%s\n' "${args[@]}" > "$evidence/build-args.txt"
-status=0
-if [ -n "$private" ]; then
-	target/release/reg-build "${args[@]}" > "$private/build.log" 2>&1 || status=$?
+
+# Exit 0: carry; 1: rebuild; 2: the records refuse a carry, rebuild. Its output names
+# commits and repository paths only.
+reuse=0
+target/release/xtask release-base-reuse --previous "$prev_tag" "$prev" \
+	> "$evidence/reuse.txt" 2>&1 || reuse=$?
+grep -v '^builder closure:' "$evidence/reuse.txt" || true
+if [ "$reuse" = 0 ]; then
+	prev_commit=$(git rev-parse "$prev_tag^{commit}")
+	echo "== 8a carry ($(git rev-parse HEAD), from $prev_tag at $prev_commit)"
+	echo "$prev_tag $prev_commit $(shasum -a 256 "$prev" | cut -d' ' -f1)" > "$evidence/carried-from"
+	status=0
+	target/release/reg-build restamp "$prev" --catalog-version "$version" --out "$db" || status=$?
+	[ "$status" = 0 ] || { fail "8a restamp failed (exit $status)"; exit 2; }
+	echo "carried $prev_tag $prev_commit" > "$evidence/8a"
 else
-	target/release/reg-build "${args[@]}" || status=$?
+	if [ -z "$inputs" ] || [ -z "$assets" ]; then
+		fail "8a must build (reuse check exit $reuse): pass <inputs> <assets>"
+		exit 2
+	fi
+	pin=$(sed -n 's/^commit = "\([0-9a-f]*\)"$/\1/p' curation/inputs.toml)
+	[ -n "$pin" ] || { fail "curation/inputs.toml has no inputs commit"; exit 2; }
+	[ "$(git -C "$inputs" rev-parse HEAD)" = "$pin" ] ||
+		{ fail "$inputs is not at the pinned inputs commit $pin"; exit 2; }
+	[ -z "$(git -C "$inputs" status --porcelain --untracked-files=all)" ] ||
+		{ fail "$inputs is not clean"; exit 2; }
+	echo "== 8a build ($(git rev-parse HEAD), inputs $pin)"
+	args=(build --inputs "$inputs" --assets "$assets"
+		--curation curation --out "$db"
+		--catalog-version "$version" --report "${private:-$evidence}/build-report.json" --release)
+	printf '%s\n' "${args[@]}" > "$evidence/build-args.txt"
+	status=0
+	if [ -n "$private" ]; then
+		target/release/reg-build "${args[@]}" > "$private/build.log" 2>&1 || status=$?
+	else
+		target/release/reg-build "${args[@]}" || status=$?
+	fi
+	[ "$status" = 0 ] || { fail "8a build failed (exit $status)"; exit 2; }
+	# Counts and the generation id only: the warnings quote the private inputs.
+	jq -r '"build report: \(.warnings | length) warnings, \(.refusals | length) refusals, generation \(.generation_id)"' \
+		"${private:-$evidence}/build-report.json"
+	echo built > "$evidence/8a"
 fi
-[ "$status" = 0 ] || { fail "8a build failed (exit $status)"; exit 2; }
-shasum -a 256 "$evidence/catalog/reg_meta.db" > "$evidence/base.sha256"
+shasum -a 256 "$db" > "$evidence/base.sha256"
 base_sha=$(cut -d' ' -f1 "$evidence/base.sha256")
 echo "base $base_sha"
-# Counts and the generation id only: the warnings quote the private inputs.
-jq -r '"build report: \(.warnings | length) warnings, \(.refusals | length) refusals, generation \(.generation_id)"' \
-	"${private:-$evidence}/build-report.json"
 
 # 8b, 8c and 8d read the same base; each records its exit status in its own file.
 echo "== 8b verify, 8c diff, 8d conformance (in parallel)"
-db=$evidence/catalog/reg_meta.db
 verify_out=${private:-$evidence}
 (
 	status=0

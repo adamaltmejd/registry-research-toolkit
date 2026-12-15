@@ -11,6 +11,7 @@
 //!                    --out FILE [--report FILE] [--findings FILE]
 //! reg-build pin --steward-repo DIR --config FILE
 //! reg-build diff [--holdings] OLD NEW [--json] [-n N]
+//! reg-build restamp FILE --catalog-version V --out FILE
 //! ```
 //!
 //! `verify` checks a written catalog file (`verify.rs`) and, with `--previous`, its ids
@@ -31,7 +32,8 @@
 //! steward's holdings database against a base catalog (a release build in production),
 //! and `verify --catalog`
 //! checks that pair; `lock --base` locks a steward repository's curation against a base
-//! catalog (`holdings/`).
+//! catalog (`holdings/`). `restamp` writes a catalog under another `--catalog-version`, the
+//! bytes a fresh build of the same inputs at that version writes (`emit::restamp`).
 
 mod curation;
 mod diff;
@@ -832,6 +834,34 @@ fn parse_verify(mut args: impl Iterator<Item = String>) -> Result<(PathBuf, Opti
     Ok((file.ok_or(usage)?, previous))
 }
 
+/// `restamp FILE --catalog-version V --out FILE`, after the command word.
+fn restamp(mut args: impl Iterator<Item = String>) -> Result<()> {
+    let usage = "usage: reg-build restamp FILE --catalog-version V --out FILE";
+    let (mut file, mut version, mut out) = (None, None, None);
+    while let Some(arg) = args.next() {
+        let slot = match arg.as_str() {
+            "--catalog-version" => &mut version,
+            "--out" => &mut out,
+            flag if flag.starts_with("--") => {
+                return Err(format!("unknown flag {flag:?}; {usage}").into());
+            }
+            _ if file.is_none() => {
+                file = Some(arg);
+                continue;
+            }
+            _ => return Err(usage.into()),
+        };
+        if slot.is_some() {
+            return Err(usage.into());
+        }
+        *slot = Some(args.next().ok_or(usage)?);
+    }
+    let (Some(file), Some(version), Some(out)) = (file, version, out) else {
+        return Err(usage.into());
+    };
+    emit::restamp(Path::new(&file), &version, Path::new(&out))
+}
+
 fn main() -> ExitCode {
     timing::start();
     let mut args = std::env::args().skip(1).peekable();
@@ -843,6 +873,8 @@ fn main() -> ExitCode {
         holdings::run(args)
     } else if args.next_if_eq("pin").is_some() {
         holdings::pin_args(args)
+    } else if args.next_if_eq("restamp").is_some() {
+        restamp(args)
     } else if args.next_if_eq("verify").is_some() {
         let args: Vec<String> = args.collect();
         if args.iter().any(|arg| arg == "--catalog") {

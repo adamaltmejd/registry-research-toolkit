@@ -122,7 +122,7 @@ fn types(db: &Connection) -> Result<()> {
 }
 
 /// `PRAGMA user_version` and `meta.schema_version` both equal the one constant.
-fn schema_version(db: &Connection) -> Result<()> {
+pub(crate) fn schema_version(db: &Connection) -> Result<()> {
     let user: i64 = db.query_row("PRAGMA user_version", [], |r| r.get(0))?;
     let meta: Option<String> = db
         .query_row(

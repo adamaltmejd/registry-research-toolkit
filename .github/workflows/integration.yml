@@ -54,7 +54,10 @@ jobs:
           echo "TAG=$tag" >> "$GITHUB_ENV"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: rustup toolchain install
+      # Only main saves: other refs' entries are unreadable elsewhere and evict main's.
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: cargo build --release --locked -p reg-meta
       # Tier 3 admits the downloaded artifact and its embedded import_manifest,
       # never synthetic data.

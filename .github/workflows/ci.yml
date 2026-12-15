@@ -36,7 +36,9 @@ jobs:
     runs-on: ubuntu-latest
     # ARCHITECTURE.md "Tiers"; sized for a cold rust-cache plus its save (#1410).
     # 15 min: a cold cache (after a lock change, every crate plus aws-lc-sys from
-    # ureq 3.6) runs about 13 min; warm about 5. The cache saves only on a finished job.
+    # ureq 3.6) runs about 13 min; warm about 5. Only a finished job on main saves: PRs
+    # restore main's cache, so their ~1.4 GB saves no longer evict the release build's
+    # entry from the repository's 10 GB cache.
     timeout-minutes: 15
     steps:
       # Without the curation locks, as in `lint` (the pattern is defined there).
@@ -47,6 +49,8 @@ jobs:
       # rust-toolchain.toml names the toolchain, its components and targets.
       - run: rustup toolchain install
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       # A prebuilt binary for `crates`' unused-dependency check; never compiled here.
       - uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
         with:
@@ -135,6 +139,8 @@ jobs:
         run: rustup toolchain install
       - &rust-cache
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - &wasm-bindgen
         uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
         with:

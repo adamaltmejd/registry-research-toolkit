@@ -166,22 +166,25 @@ gh release create <package>/vX.Y.Z --draft --target "$target" --title "<package>
 There is no step 7. The numbers stay because `cargo xtask release-base-reuse` and each
 evidence directory's `passed` marks name steps 8a–8c.
 
-Every release builds `reg_meta.db.zst` (the reference catalog, documents inside). There
-is no separate docs asset and no copying an asset from an older release. It is built
-during this release, normally at the release commit; the one exception is reusing this
-release's own earlier evidence build when the builder's inputs have not changed (8a,
-"Reusing an earlier build"). Steward holdings are not built here: each steward
+Every release uploads its own `reg_meta.db.zst` (the reference catalog, documents
+inside); there is no separate docs asset. 8a either carries the previous published
+release's catalog forward, restamped to this version, when the builder's inputs are
+unchanged since that release (maintainer decision 2026-12-15; 8a, "Carrying the catalog
+forward"), or builds it, normally at the release commit (in the box, an earlier evidence
+build of this release can be reused: 8a, "Reusing an earlier build"). Either way 8b–8e run
+against the previous release. Steward holdings are not built here: each steward
 repository builds its own against the release it pins (step 10).
 
-`scripts/release-build.sh` runs 8a–8e: the build, then 8b, 8c and 8d in parallel, then
-8e's compression and checksum only when all three pass. It writes the evidence records
+`scripts/release-build.sh` runs 8a–8e: the carry or the build, then 8b, 8c and 8d in
+parallel, then 8e's compression and checksum only when all three pass. It writes the evidence records
 below and appends `8b` to `passed`; it uploads nothing. The subsections below are what
 it does and what to read.
 
 **In GitHub Actions (the default).** `release-build.yml` runs the script on a
-GitHub-hosted runner at the draft's target commit. It fetches the pinned inputs and their
-release assets with the `INPUTS_TOKEN` secret (read access to the inputs repository) and
-the previous published release's DB (digest checked), uploads the evidence as the
+GitHub-hosted runner at the draft's target commit. It fetches the previous published
+release's tag and DB (digest checked), runs the carry check and, only when 8a must build,
+the pinned inputs and their release assets with the `INPUTS_TOKEN` secret (read access to
+the inputs repository). It uploads the evidence as the
 workflow artifact `release-evidence-X.Y.Z` on success and failure (kept 7 days, without
 the catalog, which is the draft's asset), and uploads `reg_meta.db.zst` to the draft only
 when every check passed and the draft is still a draft, still targets the built commit
@@ -207,17 +210,19 @@ gh run download "$run" --name release-evidence-X.Y.Z \
   --dir /work/registry-research-toolkit/.local/release-X.Y.Z/evidence-<short sha>
 ```
 
-Read the report's counts and `generation_id` in the job summary (8a), the diff (8c, then
+Read 8a's line in the job summary (`carried reg_meta/vA.B.C <commit>` or `built`, with
+the report's counts and `generation_id` for a build), the diff (8c, then
 append its mark to `passed`) and the release order line (8d). If the release commit
 moves, delete the draft's asset (`gh release delete-asset`) and dispatch again: a rebuild
 on the runner costs no box time.
 
-**In the box (the fallback).** Prepare the inputs clone, the assets and the previous
-release's DB as in 8a and 8b, then run the same script from the release worktree root and
-upload the asset by hand (8e):
+**In the box (the fallback).** Fetch the previous release's tag and DB (8b), and the
+inputs clone and assets (8a) unless `cargo xtask release-base-reuse --previous` says
+carry, then run the same script from the release worktree root and upload the asset by
+hand (8e):
 
 ```sh
-bash scripts/release-build.sh X.Y.Z "$inputs" "$assets" "$prev/reg_meta.db" "$evidence"
+bash scripts/release-build.sh X.Y.Z reg_meta/vA.B.C "$prev/reg_meta.db" "$evidence" ["$inputs" "$assets"]
 ```
 
 Reusing an earlier build (8a) applies to the box route, whose evidence keeps
@@ -229,8 +234,33 @@ Variables used below (absolute paths, as in 8a):
 prev=/absolute/path/to/previous-release-dir  # reg_meta.db, decompressed (8b)
 ```
 
-#### 8a. Build the catalog
+#### 8a. Carry or build the catalog
 
+**Carrying the catalog forward** (maintainer decision 2026-12-15). First, from the clean
+release checkout with the previous release's tag fetched
+(`git fetch origin tag reg_meta/vA.B.C --no-tags`):
+
+```sh
+cargo xtask release-base-reuse --previous reg_meta/vA.B.C "$prev/reg_meta.db"
+```
+
+It diffs the previous release's commit and the release commit over the builder's inputs
+(the same set as "Reusing an earlier build" below, plus `scripts/release-build.sh`),
+ignoring a change that only moves the version of a member outside the builder's closure
+(every bump moves `reg-meta`'s), and checks the previous DB records that release's
+version and the current schema. Exit 0 (`base: carry`): write the catalog with
+
+```sh
+target/release/reg-build restamp "$prev/reg_meta.db" --catalog-version "$version" --out "$evidence/catalog/reg_meta.db"
+```
+
+which writes the bytes a fresh build at this version would (it changes
+`meta.catalog_version` and refuses another SQLite or builder version), record
+`carried-from`, and go on to `base.sha256` and 8b. Exit 1 or 2: build, below. A carried
+catalog still goes through 8b–8e against the previous release; a published release's
+asset is never re-uploaded or edited, the carry writes a new asset for the new draft.
+
+**Building.**
 Build from a shared clone of the inputs repository at the exact repository and commit in
 `curation/inputs.toml` (build-db skill, "Select inputs"). Check its HEAD and clean
 status before building; never edit the pinned inputs in place or mix files from
@@ -289,7 +319,8 @@ cargo xtask release-base-reuse "$earlier_evidence"
 It diffs the two commits over the builder's dependency closure, read from
 `cargo metadata` (the workspace crates `reg-build` depends on), every workspace member's
 `Cargo.toml` (a `--workspace` build unifies features), plus `curation/` (including the
-inputs pin), `Cargo.toml`, `Cargo.lock`, `.cargo/` and any `rust-toolchain*`. It also
+inputs pin), `Cargo.toml`, `Cargo.lock`, `.cargo/`, any `rust-toolchain*` and
+`scripts/release-build.sh`, less version-only bumps of members outside the closure. It also
 checks the recorded toolchain, `--release`, `--catalog-version` and that the base still
 hashes to `base.sha256`. A missing or inconsistent record fails closed (exit 2). Follow
 what it prints:
@@ -496,7 +527,8 @@ from `cargo pkgid -p reg-export-gate`), then `gh release upload reg_meta/vX.Y.Z 
 The global catalog has no public `/api`. Over `https://reg-meta.vqv.uk/mcp`, call `show`
 with no `ref`: it must answer and its `meta.catalog_version` must equal the version
 passed in step 8a. Compare `meta.generation` with the build report's `generation_id` (the
-release build's job summary carries it).
+release build's job summary carries it). A carried release (8a) has no build report: its
+`meta.generation` is the previous release's, which the carry keeps.
 Record what the check exercised in the release notes.
 
 Then move the plugin's worked example to the release, in a PR: its pin is set by hand,
@@ -536,9 +568,11 @@ gate moves only here, after the release that ships the same gate version as the
   the checks at that revision.
 - Tag already exists for the target version: investigate before proceeding.
 - A `reg-build` build, verification or conformance failure stops the release: fix it,
-  rebuild with `reg-build` (or reuse the earlier base when
-  `cargo xtask release-base-reuse` says the fix cannot move it), and repeat steps
-  8b--8e; never copy an asset from an older release forward.
+  rerun 8a (it carries the previous release's catalog again only when
+  `cargo xtask release-base-reuse --previous` still says carry; in the box, reuse the
+  earlier base when `cargo xtask release-base-reuse` says the fix cannot move it), and
+  repeat steps 8b--8e; never copy an older release's asset forward except by 8a's carry,
+  which restamps it and checks it again.
 - **Once published, never delete, re-cut or re-upload a release's assets.** Deploys and
   release consumers reference the tag and digests. An asset that was published wrong is
   recovered by a new patch release. Fix downstream failures in place, or cut a new patch

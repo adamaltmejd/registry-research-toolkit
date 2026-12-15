@@ -1,12 +1,24 @@
-//! `cargo xtask release-base-reuse <earlier evidence dir>`: may a release reuse an
-//! earlier evidence base build?
+//! `cargo xtask release-base-reuse`: may a release reuse a catalog built earlier?
 //!
-//! Run from the release checkout (clean, at the release commit). The release skill's
-//! step 8 builds the real-seed base once per release; a later commit in the same release
-//! reuses that base when nothing the base build reads has changed (maintainer ruling
-//! 2026-11-04). The base is a deterministic function of the `reg-build` binary, the
-//! curation tree (including the inputs pin, `curation/inputs.toml`), the toolchain and
-//! the build flags, so a reuse is safe exactly when all of those are unchanged:
+//! ```text
+//! cargo xtask release-base-reuse <earlier evidence dir>
+//! cargo xtask release-base-reuse --previous <reg_meta/vX.Y.Z> <its reg_meta.db>
+//! ```
+//!
+//! Run from the release checkout (clean, at the release commit). The catalog is a
+//! deterministic function of the `reg-build` binary, the curation tree (including the
+//! inputs pin, `curation/inputs.toml`), the toolchain and the build flags, so a reuse is
+//! safe exactly when all of those are unchanged between the commit that built it and
+//! the release commit. Two sources:
+//!
+//! - An earlier evidence build of this release (maintainer ruling 2026-11-04): reused
+//!   as it is.
+//! - The previous published release's catalog (maintainer decision 2026-12-15): carried
+//!   forward with `reg-build restamp`, which writes the bytes a fresh build at this
+//!   release's version would. A carried catalog is itself those bytes, so the previous
+//!   release's commit stands for whichever commit built it.
+//!
+//! What the diff covers:
 //!
 //! - Builder closure: the workspace crates `reg-build` depends on (normal and build
 //!   dependencies, not dev), read from `cargo metadata` at the release commit, so a new
@@ -14,21 +26,29 @@
 //!   crate's `Cargo.toml`, which the diff sees. Every other member's `Cargo.toml` too:
 //!   the `--workspace` build unifies features, so a reader crate's manifest can change
 //!   what the builder links. Plus `curation/`, the root `Cargo.toml` and `Cargo.lock`,
-//!   `.cargo/` and any `rust-toolchain*`.
-//! - Toolchain: `rustc -vV` at the release checkout equals the recorded `rustc.txt`.
-//! - Flags: the recorded `build-args.txt` has `--release` and `--catalog-version` equal
-//!   to this release's `reg-meta` version and to the base's `meta.catalog_version`.
-//! - Bytes: `catalog/reg_meta.db` still hashes to the recorded `base.sha256`.
+//!   `.cargo/`, any `rust-toolchain*` and `scripts/release-build.sh` (step 8a's flags).
+//! - A change to `Cargo.lock` or a non-closure member's `Cargo.toml` that only moves
+//!   non-closure members' own versions (every release bump moves `reg-meta`'s) is not a
+//!   change: the builder neither links nor reads them. Anything else in those files, or
+//!   a file that does not parse, is.
 //!
-//! A step's result carries over only when the evidence's `passed` file lists it against
+//! An evidence directory must also hold what step 8a records for a build:
+//! `source-revision`, `rustc.txt` (equal to `rustc -vV` here), `build-args.txt` (`--release`
+//! and `--catalog-version` equal to this release's `reg-meta` version and to the base's
+//! `meta.catalog_version`), `base.sha256` and `catalog/reg_meta.db` still hashing to it. A
+//! step's result carries over only when the evidence's `passed` file lists it against
 //! this base digest (each step appends `<step> <base sha>` once it passes); only 8b and
 //! 8c can. Conformance (8d) runs the release commit's server, so it and the 8e
 //! `base_sha` check always run at the release commit.
 //!
-//! The evidence directory must hold what step 8a records: `source-revision`,
-//! `rustc.txt`, `build-args.txt`, `base.sha256` and `catalog/reg_meta.db`. A missing or
-//! inconsistent record fails closed. Exit 0: reuse the base. Exit 1: rebuild it. Exit 2:
-//! the records do not support a reuse; rebuild it.
+//! A previous release's catalog must record that release's version as
+//! `meta.catalog_version`, and meet `reg-build restamp`'s preconditions: this toolkit's
+//! catalog schema version (`user_version` and `meta.schema_version`), its SQLite and its
+//! `reg-build` version. Its toolchain is the pinned `rust-toolchain.toml` the diff covers.
+//! Every check runs again on the carried catalog (8b-8e).
+//!
+//! A missing or inconsistent record fails closed. Exit 0: reuse (or carry) the catalog.
+//! Exit 1: rebuild it. Exit 2: the records do not support a reuse; rebuild it.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -43,14 +63,16 @@ use sha2::{Digest, Sha256};
 const EXIT_REBUILD: u8 = 1;
 const EXIT_REFUSED: u8 = 2;
 
-const USAGE: &str = "usage: cargo xtask release-base-reuse <earlier evidence dir>";
+const USAGE: &str = "usage: cargo xtask release-base-reuse <earlier evidence dir>
+       cargo xtask release-base-reuse --previous <reg_meta/vX.Y.Z> <its reg_meta.db>";
 
-const ALWAYS_BUILDER: [&str; 5] = [
+const ALWAYS_BUILDER: [&str; 6] = [
     "curation",
     "Cargo.toml",
     "Cargo.lock",
     ".cargo",
     ":(glob)rust-toolchain*",
+    "scripts/release-build.sh",
 ];
 
 /// Step 8a's `reg-build build` value options.
@@ -65,11 +87,18 @@ const BUILD_VALUES: [&str; 6] = [
 
 #[must_use]
 pub fn main(args: &[String]) -> u8 {
-    let [evidence] = args else {
-        eprintln!("{USAGE}");
-        return EXIT_REFUSED;
+    let source = match args {
+        [evidence] => Source::Evidence(PathBuf::from(evidence)),
+        [flag, tag, db] if flag == "--previous" => Source::Previous {
+            tag: tag.clone(),
+            db: PathBuf::from(db),
+        },
+        _ => {
+            eprintln!("{USAGE}");
+            return EXIT_REFUSED;
+        }
     };
-    match run(Path::new(evidence)) {
+    match run(&source) {
         Ok(code) => code,
         Err(message) => {
             eprintln!("{message}");
@@ -101,13 +130,111 @@ fn output(program: &str, args: &[&str]) -> Result<String, String> {
     String::from_utf8(out.stdout).map_err(|e| format!("{program}: {e}"))
 }
 
-fn changed(built: &str, release: &str, paths: &[String]) -> Result<Vec<String>, String> {
+/// What the earlier catalog is.
+enum Source {
+    Evidence(PathBuf),
+    Previous { tag: String, db: PathBuf },
+}
+
+/// The builder paths that differ between `built` and `release`, less the files whose
+/// only change is a non-closure member's own version.
+fn changed(built: &str, release: &str, paths: &PathSets) -> Result<Vec<String>, String> {
     let mut args = vec!["diff", "--name-only", built, release, "--"];
-    args.extend(paths.iter().map(String::as_str));
+    args.extend(paths.builder.iter().map(String::as_str));
     Ok(output("git", &args)?
         .split_whitespace()
+        .filter(|path| !version_only(built, release, path, paths))
         .map(str::to_owned)
         .collect())
+}
+
+/// `path` differs between the two commits only in non-closure members' versions: in
+/// `Cargo.lock`, their own `[[package]]` entries' `version`; in a non-closure member's
+/// `Cargo.toml`, `package.version`. False for any other file, or one that is missing or
+/// does not parse on either side.
+fn version_only(built: &str, release: &str, path: &str, paths: &PathSets) -> bool {
+    let member_manifest = paths.reader_manifests.iter().any(|m| m == path);
+    if path != "Cargo.lock" && !member_manifest {
+        return false;
+    }
+    let read = |rev: &str| -> Option<toml::Table> {
+        let mut table: toml::Table = output("git", &["show", &format!("{rev}:{path}")])
+            .ok()?
+            .parse()
+            .ok()?;
+        if member_manifest {
+            table
+                .get_mut("package")?
+                .as_table_mut()?
+                .remove("version")?;
+        } else {
+            for package in table.get_mut("package")?.as_array_mut()? {
+                let package = package.as_table_mut()?;
+                let name = package.get("name")?.as_str()?;
+                if !package.contains_key("source") && paths.reader_names.contains(name) {
+                    package.remove("version")?;
+                }
+            }
+        }
+        Some(table)
+    };
+    matches!((read(built), read(release)), (Some(a), Some(b)) if a == b)
+}
+
+/// The previous release's commit, once its catalog supports carrying it forward.
+fn check_previous(tag: &str, db: &Path, repo: &Path) -> Result<String, Refused> {
+    let Some(version) = tag.strip_prefix("reg_meta/v") else {
+        return Err(refused(format!("{tag} is not a reg_meta/vX.Y.Z tag")));
+    };
+    let commit = output(
+        "git",
+        &["rev-parse", "--verify", &format!("{tag}^{{commit}}")],
+    )
+    .map_err(|_| refused(format!("tag {tag} is not in this clone: git fetch it")))?
+    .trim()
+    .to_owned();
+    if !db.is_file() {
+        return Err(refused(format!("{} is missing", db.display())));
+    }
+    // `reg-build restamp`'s preconditions, so a catalog it would refuse is rebuilt rather
+    // than carried into a failing restamp. One Cargo.lock: this SQLite is reg-build's.
+    let builder_version = read_toml(&repo.join("crates/reg-build/Cargo.toml"))
+        .map_err(refused)?
+        .get("package")
+        .and_then(|p| p.get("version"))
+        .and_then(toml::Value::as_str)
+        .ok_or_else(|| refused("crates/reg-build/Cargo.toml has no package.version"))?
+        .to_owned();
+    let conn = open_ro(db).map_err(refused)?;
+    let user_version: u32 = conn
+        .query_row("PRAGMA user_version", [], |r| r.get(0))
+        .map_err(|e| refused(format!("{}: {e}", db.display())))?;
+    if user_version != reg_core::CATALOG_SCHEMA_VERSION {
+        return Err(refused(format!(
+            "{} user_version is {user_version}, not {}",
+            db.display(),
+            reg_core::CATALOG_SCHEMA_VERSION
+        )));
+    }
+    for (key, want) in [
+        ("catalog_version", version.to_owned()),
+        (
+            "schema_version",
+            reg_core::CATALOG_SCHEMA_VERSION.to_string(),
+        ),
+        ("sqlite_version", rusqlite::version().to_owned()),
+        ("builder_version", builder_version),
+    ] {
+        let have = meta_value(&conn, key).map_err(refused)?;
+        if have.as_deref() != Some(want.as_str()) {
+            return Err(refused(format!(
+                "{} meta.{key} is {}, not {want}",
+                db.display(),
+                have.as_deref().unwrap_or("(none)")
+            )));
+        }
+    }
+    Ok(commit)
 }
 
 fn record(evidence: &Path, name: &str) -> Result<String, Refused> {
@@ -348,8 +475,15 @@ fn workspace_closure(
     Ok(seen)
 }
 
-fn run(evidence: &Path) -> Result<u8, String> {
-    let evidence = resolve(evidence);
+fn run(source: &Source) -> Result<u8, String> {
+    // Resolved before the directory change below.
+    let source = match source {
+        Source::Evidence(dir) => Source::Evidence(resolve(dir)),
+        Source::Previous { tag, db } => Source::Previous {
+            tag: tag.clone(),
+            db: resolve(db),
+        },
+    };
     let repo = PathBuf::from(output("git", &["rev-parse", "--show-toplevel"])?.trim());
     // Every pathspec below is repository-relative.
     std::env::set_current_dir(&repo).map_err(|e| format!("{}: {e}", repo.display()))?;
@@ -358,7 +492,14 @@ fn run(evidence: &Path) -> Result<u8, String> {
         return Ok(EXIT_REFUSED);
     }
     let release = output("git", &["rev-parse", "HEAD"])?.trim().to_owned();
-    let (built, base_sha) = match check_records(&evidence, &repo) {
+    let records = match &source {
+        Source::Evidence(evidence) => check_records(evidence, &repo)
+            .map(|(built, sha)| (built, Some(sha), evidence.display().to_string())),
+        Source::Previous { tag, db } => {
+            check_previous(tag, db, &repo).map(|built| (built, None, tag.clone()))
+        }
+    };
+    let (built, base_sha, label) = match records {
         Ok(records) => records,
         Err(Refused(message)) => {
             eprintln!("refused: {message}; rebuild the base");
@@ -366,15 +507,11 @@ fn run(evidence: &Path) -> Result<u8, String> {
         }
     };
 
-    let PathSets {
-        builder_dirs,
-        builder: builder_paths,
-    } = PathSets::read(&repo)?;
-
-    println!("built   {built} ({})", evidence.display());
+    let paths = PathSets::read(&repo)?;
+    println!("built   {built} ({label})");
     println!("release {release}");
-    println!("builder closure: {}", builder_dirs.join(" "));
-    let base = changed(&built, &release, &builder_paths)?;
+    println!("builder closure: {}", paths.builder_dirs.join(" "));
+    let base = changed(&built, &release, &paths)?;
     if !base.is_empty() {
         println!(
             "base: rebuild (builder input changed):\n  {}",
@@ -382,7 +519,12 @@ fn run(evidence: &Path) -> Result<u8, String> {
         );
         return Ok(EXIT_REBUILD);
     }
-    let passed = passed_steps(&evidence, &base_sha);
+    let Source::Evidence(evidence) = &source else {
+        println!("base: carry (reg-build restamp the previous release's catalog)");
+        println!("always: 8b, 8c, 8d and 8e on the carried catalog");
+        return Ok(0);
+    };
+    let passed = passed_steps(evidence, base_sha.as_deref().unwrap_or_default());
     println!("base: reuse");
     for step in ["8b", "8c"] {
         if passed.contains(step) {
@@ -401,6 +543,10 @@ struct PathSets {
     builder_dirs: Vec<String>,
     /// What the base build reads.
     builder: Vec<String>,
+    /// The members outside the closure: their package names and manifests, whose own
+    /// versions the builder does not read.
+    reader_names: BTreeSet<String>,
+    reader_manifests: Vec<String>,
 }
 
 impl PathSets {
@@ -417,6 +563,7 @@ impl PathSets {
             .filter_map(|m| m.as_str().map(str::to_owned))
             .collect();
         let mut dirs = BTreeMap::new();
+        let mut names = BTreeMap::new();
         for p in meta["packages"].as_array().into_iter().flatten() {
             let Some(id) = p["id"].as_str().filter(|id| members.contains(*id)) else {
                 continue;
@@ -427,6 +574,7 @@ impl PathSets {
                 .and_then(|d| d.strip_prefix(repo).ok())
                 .ok_or_else(|| format!("{} is outside {}", manifest.display(), repo.display()))?;
             dirs.insert(id.to_owned(), dir.display().to_string());
+            names.insert(id.to_owned(), p["name"].as_str().unwrap_or("").to_owned());
         }
         let builder = workspace_closure(&meta, &members, "reg-build")?;
         let sorted = |ids: Vec<&String>, suffix: &str| {
@@ -438,19 +586,22 @@ impl PathSets {
             v
         };
         let reader: Vec<&String> = members.difference(&builder).collect();
+        let reader_names = reader.iter().map(|id| names[*id].clone()).collect();
         let builder_dirs = sorted(builder.iter().collect(), "");
         // `--workspace` builds unify features across every member, so any member's
         // manifest can change what the builder links (e.g. a reader crate enabling a
         // feature of a shared dependency) without touching Cargo.lock.
-        let manifests = sorted(reader, "/Cargo.toml");
+        let reader_manifests = sorted(reader, "/Cargo.toml");
         Ok(Self {
             builder: [
                 builder_dirs.clone(),
-                manifests,
+                reader_manifests.clone(),
                 ALWAYS_BUILDER.map(str::to_owned).to_vec(),
             ]
             .concat(),
             builder_dirs,
+            reader_names,
+            reader_manifests,
         })
     }
 }

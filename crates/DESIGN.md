@@ -790,6 +790,14 @@ release assets are left unchanged.
   `VACUUM INTO`: their walk order follows the platform allocator, so Mac and Linux
   builds from the same pins would otherwise differ in bytes.
 - CI builds twice and compares bytes.
+- `catalog_version` is the one value a build takes from its version (`generation_id`
+  does not hash it), so `reg-build restamp FILE --catalog-version V --out FILE` writes
+  the bytes a fresh build at `V` would: it updates that meta row and `VACUUM INTO`s
+  from a copy whose schema cookie is one lower, so the written cookie matches a fresh
+  build's, and checks it. Release step 8a carries the previous release's catalog
+  forward with it when `cargo xtask release-base-reuse --previous` finds the builder's
+  inputs unchanged; published pairs (0.104.1 → 0.104.2, 0.104.2 → 0.105.0) restamp to
+  the fresh build's bytes.
 - The period grammar, interval algebra and text folds come from `reg-core`, as
   everything else does ("One implementation per contract").
 
