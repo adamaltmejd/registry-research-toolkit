@@ -19,7 +19,7 @@ update and is a deliberate re-pin ("What changed"), never picked up silently.
 
 | File                           | SHA-256                                                            |
 | ------------------------------ | ------------------------------------------------------------------ |
-| `export_gate.R` (0.11.0)       | `c58aa87dd4043f76bc5bcd5d87ad49d16041158fcd358009af6921f927dd5a55` |
+| `export_gate.R` (0.11.0)       | `1a849df86d79df92d92a49729ccf915bf3f2a11e3efd2b7a6b25eaf9f3a27aa7` |
 | `aggregates.schema.json` (4)   | `f932e8f5e99256adede35dc07ea55bdac23366d112079ebc893a43b30415ff20` |
 | `aggregates-min10.policy.json` (5) | `688bb56a74b807336d3e92541f277e1ef416f7454152e11cb751657524ba4502` |
 | `cell_key.R` (0.6.0)           | `cb37ed073ba452fc6e4a47545a77652c974912ce8c13b6972914d8e73ca72561` |
@@ -428,7 +428,9 @@ and `template/`, never by hand.
   its own copy of the policy, up to the gate's ceiling of 64 MiB and 1,000,000 rows (a
   higher value is `policy_invalid`). That is a policy change, so a human makes it and the
   reviewer sees it: the policy's hash in the receipt and `[gate]` change with it. Raise
-  only what the real files need; the reviewer reads what is published.
+  only what the real files need; the reviewer reads what is published. On a runner
+  server, near the ceiling a wide or sparse file (many nullable columns) can still be
+  `too_large`: the gate refuses a file or a review it could not read back for review.
 - **The report** (`.diagnostics/export_gate_report.json`) adds `caps`, the caps in
   effect, and `files`: per schema file its staged bytes, its rows and the bytes the gate
   wrote. Sizes and counts only.

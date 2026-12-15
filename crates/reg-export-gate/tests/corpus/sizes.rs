@@ -1,8 +1,9 @@
 //! The report's `caps` and `files` (`reg_export_gate/DESIGN.md`, "Receipt"),
 //! held to what the case's own files give: the policy's caps, the staged files'
 //! sizes on disk, and on a pass the exported files' sizes and rows. Fails if a
-//! gate reports the default caps under a raised policy, or a size or row count
-//! other than the files'.
+//! gate reports the default caps under a raised policy, a size or row count
+//! other than the files', or (on a refusal) anything but a count or null where
+//! a count goes.
 
 use serde_json::{Value, json};
 
@@ -41,7 +42,10 @@ pub(crate) fn expect_sizes(f: &mut Failures, case: &Value, run: &Run, report: &V
         },
         || format!("report caps {caps}"),
     );
-    let files = report["files"].as_array().cloned().unwrap_or_default();
+    let Some(files) = report["files"].as_array() else {
+        f.0.push(format!("report files not an array: {}", report["files"]));
+        return;
+    };
     if !passed && matches!(expect["code"].as_str(), Some("setup" | "inventory")) {
         f.check(files.is_empty(), || "report files before structure".into());
         return;
@@ -61,6 +65,9 @@ pub(crate) fn expect_sizes(f: &mut Failures, case: &Value, run: &Run, report: &V
     f.check(files.len() == names.len(), || {
         format!("report files {files:?}")
     });
+    // Where the files do not give a size or a count (a refusal before the
+    // rewrite), the report's is still a count or null, never anything else.
+    let count = |v: &Value| v.is_null() || v.is_u64();
     for (entry, name) in files.iter().zip(&names) {
         let staged = size(&run.staging.join(name));
         let mut want = json!({
@@ -74,8 +81,9 @@ pub(crate) fn expect_sizes(f: &mut Failures, case: &Value, run: &Run, report: &V
             want["written_bytes"] = size(&exported);
             want["rows"] = std::fs::read(&exported).map_or(Value::Null, |b| row_count(b).into());
         }
-        f.check(*entry == want, || {
-            format!("report sizes of {name}: {entry}, not {want}")
-        });
+        f.check(
+            *entry == want && count(&entry["rows"]) && count(&entry["written_bytes"]),
+            || format!("report sizes of {name}: {entry}, not {want}"),
+        );
     }
 }

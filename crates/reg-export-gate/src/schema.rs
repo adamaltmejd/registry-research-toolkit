@@ -674,7 +674,11 @@ pub(crate) fn load_policy(path: Option<&Path>, schema: &Schema) -> Result<Policy
             .as_ref()
             .is_none_or(|codes| distinct(codes) && codes.iter().all(|c| is_column_name(c)))
         && policy.dominance.as_ref().is_none_or(|rules| policy.valid_dominance(rules))
-        && policy.within_ceiling();
+        && policy.within_ceiling()
+        // Only an absent cap takes the default: serde reads a null as absent.
+        && ["max_file_bytes", "max_rows"]
+            .iter()
+            .all(|key| doc.get(key).is_none_or(|v| !v.is_null()));
     if !ok {
         return Err(invalid());
     }

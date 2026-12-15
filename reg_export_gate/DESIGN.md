@@ -399,11 +399,29 @@ flags, suppressions and changes rather than load every row ("The rendered review
   review's baseline, the rendered review and the gate-time review decode files that any
   valid policy may have written. A file's identity there is its receipt hash; the
   ceiling only bounds memory.
-- **The decoded bound can bind first** in the binary. A staged file within 64 MiB can
-  decode past 64 MiB in Arrow (string offsets, validity, and check-only columns the
-  rewrite drops), so a wide file near the ceiling is `too_large` in the binary and may
-  pass in R, which has no decoded bound ("Where R cannot match the binary"). At the
-  trial project's sizes (35 MB across its files) the bound is far off.
+- **The binary passes only what it can read back.** The effective limit on a file is
+  not only its byte and row caps: the binary decodes each rewrite as the review does
+  (under the ceiling and the 64 MiB decoded bound) before anything is written, and a
+  rewrite it cannot decode is `too_large` on that file. Decoded Arrow memory exceeds
+  the rewrite's bytes where the rewrite widens `int32` to `int64` (every `integer` is
+  written as `int64`) and where a null, nearly free in Parquet, takes its column's
+  full width in Arrow; string offsets and validity add to it. So a wide or sparse file
+  near the ceiling can be `too_large` with its rewrite well under 64 MiB. The staged
+  file is held to the same decoded bound, with the check-only columns the rewrite
+  drops. Without this, such a file passed `check` and then could not be reviewed: no
+  gate-time review, a runner that cannot seal it, `review` answering
+  `receipt_mismatch`, and a later baseline that compares as all new. R has no decoded
+  bound ("Where R cannot match the binary") and its exports are read back only by R,
+  so it passes them. At the trial project's sizes (35 MB across its files) the bound is
+  far off.
+- **The review must fit its record cap.** The binary computes the gate-time review
+  before it writes the export, and a review over 64 MiB, the cap `review` reads it
+  under, is `too_large` on `export_gate_review.json` (structure), with every flag kept:
+  the review is never cut down to fit. It lists row numbers (every new row, every
+  flagged row with its codes), so 1,000,000 rows with most of them flagged can reach
+  it. A baseline is compared in the review, so here alone a baseline can change the
+  result: one that makes the review too large refuses. The R gate writes its review
+  after the export and nothing reads it back under a cap.
 - **The receipt's record cap is not raised.** A receipt lists suppressed row numbers;
   at 1,000,000 rows with several suppressible columns it can pass 64 MiB, and is then
   `too_large` on `receipt.json` ("Receipt").
@@ -1728,7 +1746,7 @@ toolkit, not by the schema:
   "format_version": 3,
   "gate": { "implementation": "rust", "version": "0.11.0" },
   "schema": { "name": "aggregates", "version": 4, "sha256": "…" },
-  "policy": { "name": "aggregates-min10", "version": 4, "sha256": "…" },
+  "policy": { "name": "aggregates-min10", "version": 5, "sha256": "…" },
   "source": { "commit": "…" },
   "files": [
     {
@@ -1769,11 +1787,13 @@ reached, on a pass and on a refusal ("File caps"):
 
 - `caps`, the caps in effect (the policy's, else the defaults); null when the run
   refused before the policy loaded.
-- `files`, one entry per schema file in schema order once the structure step has run
-  (empty on a setup or inventory refusal): `staged_bytes`, the staged file's size on
-  disk (a stat beside the capped read, so a file over the byte cap shows its real
-  size); `rows`, the rows its footer declares, null where the footer was not read (a
-  file over the byte cap, or not Parquet); `written_bytes`, the rewrite's size, null
+- `files`, one entry per schema file in schema order: empty before the structure step
+  (any setup or inventory refusal up to it), and kept from it on, so a later refusal,
+  `move_failed` included, reports them: `staged_bytes`, the staged file's size on
+  disk (a stat beside the capped read, so a file over the byte cap shows its real size;
+  null for a file gone since the inventory); `rows`, the rows its footer declares, null
+  where the footer was not read (a file over the byte cap, or not Parquet);
+  `written_bytes`, the rewrite's size, null
   unless the run reached the rewrite, and set on a rewrite that is `too_large`.
 
 Sizes and counts only: no value and no name the schema does not declare. A runner reads
@@ -1785,8 +1805,9 @@ them to warn when a file nears a cap. On a pass the review goes beside the repor
 After a pass the gate writes `.diagnostics/export_gate_review.json` beside the report
 (#2725). It tells the human reviewer what changed since an approved export,
 the baseline, so they read only what is new or changed. It never changes a pass or a
-refusal: the gate reads the baseline only after a full check of all of staging, and an
-unchanged table is checked like any other. Every run that writes a report first removes
+refusal but in one case, a review too large to read back ("File caps"): the gate reads
+the baseline only after a full check of all of staging, and an unchanged table is
+checked like any other. Every run that writes a report first removes
 the previous review, and writes a new one only on a pass. A review that is there
 therefore names, by its receipt hash, the export it describes, and a reader checks that
 hash against the export.
@@ -2067,7 +2088,10 @@ version.
     `int64` is `column_type` here and `integer` to the binary.
   - Only the footer's total row count is checked before decoding (arrow R exposes no
     per-row-group count); the recount after decoding catches a footer that understates.
-  - No 64 MiB bound on decoded memory: arrow R gives no decoded size on arrow 9.
+  - No 64 MiB bound on decoded memory: arrow R gives no decoded size on arrow 9. So R
+    neither refuses a staged file nor a rewrite on it, and it has no review record cap:
+    near the ceiling a wide or sparse file the binary refuses can pass here ("File
+    caps").
   - The rewrite's bytes differ from the binary's (arrow writes `ARROW:schema` and its
     own `created_by`), so a rewrite within a few hundred bytes of the byte cap can be
     `too_large` in one gate only.
@@ -2189,9 +2213,10 @@ human's, on the server or in the runner's review page.
 Every case asserts that the report's string values hold no author string, no metadata or
 inner bytes, and no file or column name the schema does not declare; that its `caps`
 are the policy's and its `files` the staged files' sizes (on a pass, also the exported
-files' sizes and rows); and that staging is left as it was. A refusal asserts the code,
-the exact findings, no export and no review. A pass
-asserts the output folder holding exactly the schema's files and `receipt.json`, no
+files' sizes and rows), with the report's shape exact (its keys, its findings' keys,
+and every size and count a number or null); and that staging is left as it was. A
+refusal asserts the code, the exact findings, no export and no review. A pass asserts
+the output folder holding exactly the schema's files and `receipt.json`, no
 key-value metadata and none of the candidate's metadata or inner bytes in the exported
 files, the receipt's hashes recomputed from the files as they landed, and a second run
 writing the same receipt. It also asserts the published values (`expect.export`), the

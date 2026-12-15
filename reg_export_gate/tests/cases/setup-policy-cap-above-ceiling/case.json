@@ -1,6 +1,6 @@
 {
   "gate_min": "0.11.0",
-  "description": "A policy cap above the ceiling refuses: max_file_bytes one byte over 64 MiB, beside max_rows exactly at 1,000,000, which is allowed. Fails if either gate drops the ceiling on the byte cap, or makes the ceiling exclusive (the row cap would then refuse first, with the same finding, so this pins only the byte side).",
+  "description": "A byte cap one over the ceiling (64 MiB + 1) refuses, beside a row cap exactly at its ceiling. Fails if either gate drops the byte ceiling or checks max_file_bytes against the row ceiling.",
   "schema": "../pass-minimal/schema.json",
   "policy": "policy.json",
   "candidate": {

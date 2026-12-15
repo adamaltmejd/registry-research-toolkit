@@ -566,10 +566,11 @@ export_gate <- local({
         (is_strings(p$review_flags) &&
           all(grepl(COLUMN_NAME, unlist(p$review_flags))))) &&
       (is.null(p$dominance) || valid_dominance(p$dominance, unlist(p$review_flags))) &&
-      # Each size cap the policy sets is at least 1 and at most the ceiling's.
-      (is.null(p$max_file_bytes) ||
+      # Each size cap the policy names is at least 1 and at most the ceiling's;
+      # only an absent one takes the default (jsonlite reads a null as NULL).
+      (!"max_file_bytes" %in% names(p) ||
         (is_count(p$max_file_bytes) && p$max_file_bytes <= CEILING_CAPS$bytes)) &&
-      (is.null(p$max_rows) || (is_count(p$max_rows) && p$max_rows <= CEILING_CAPS$rows))
+      (!"max_rows" %in% names(p) || (is_count(p$max_rows) && p$max_rows <= CEILING_CAPS$rows))
     cell_key <- if (ok) cell_key_of(p$cell_key, p$min_cell_count)
     if (is.null(cell_key)) {
       refuse("setup", list(finding("policy_invalid", where)))
@@ -1102,11 +1103,13 @@ export_gate <- local({
   check_structure <- function(staging, schema, policy, sizes) {
     candidates <- lapply(schema$files, function(f) read_candidate(staging, f, policy$caps))
     # The report's sizes: each file's size on disk (a stat beside the capped
-    # read) and the rows its footer declares.
+    # read; null, not "NA", for one gone since the inventory) and the rows its
+    # footer declares.
     sizes$files <- lapply(candidates, function(cand) {
+      size <- file.size(file.path(staging, cand$spec$name))
       list(
         file = cand$spec$name,
-        staged_bytes = file.size(file.path(staging, cand$spec$name)),
+        staged_bytes = if (!is.na(size)) size,
         rows = cand$rows,
         written_bytes = NULL
       )

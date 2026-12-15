@@ -95,10 +95,13 @@ imitates it (maintainer, 2026-10-25). Issue #1803.
   `review.rs`, which takes the files the gate wrote, their review flags and the named
   baseline, and gives the review JSON; the same module renders it with values
   (`review`, below). The JSON is the contract and the module the boundary.
-  `export_gate()` computes the review after a pass, apart from the check (a panic there
-  means no review, never a refusal), and writes it beside the report. It decodes both
-  exports with the structure step's `decode`, against the schema's published columns, so
-  a baseline file of other columns or types is not comparable.
+  `run` computes the review once every rewrite has been read back and before the export
+  is placed, so a pass always has one: a review over the record cap is `too_large` on
+  the review, and a panic there is `internal_error`, like any other in the check
+  (`reg_export_gate/DESIGN.md`, "File caps"). It is written beside the report. It
+  decodes both exports with the structure step's `decode` under the ceiling, against
+  the schema's published columns, so a baseline file of other columns or types is not
+  comparable.
 - **Setup loading is stricter than R** on toolkit files: `1.0` is not the integer 1, a
   non-string `description` is invalid, and a duplicate JSON key is `schema_invalid` or
   `policy_invalid`.

@@ -126,12 +126,10 @@ impl Refusal {
     }
 }
 
-/// A pass: what the review needs.
+/// A pass: its file count and its review.
 struct Exported {
-    schema: Schema,
-    policy: Policy,
-    files: Vec<(String, Vec<u8>)>,
-    flags: Vec<Vec<(usize, Vec<String>)>>,
+    files: usize,
+    review: Vec<u8>,
 }
 
 fn run(
@@ -140,6 +138,7 @@ fn run(
     schema: Option<&Path>,
     policy: Option<&Path>,
     source: &Source,
+    baseline: Option<&Baseline>,
     sizes: &mut export::Sizes,
 ) -> Result<Exported, Refusal> {
     export::check_paths(staging, output)?;
@@ -153,18 +152,26 @@ fn run(
     inventory::check(staging, &schema)?;
     let candidates = structure::check(staging, &schema, &policy, sizes)?;
     disclosure::check(&candidates)?;
-    let mut published = disclosure::apply(&candidates, &policy);
+    let published = disclosure::apply(&candidates, &policy);
     backstop::check(&published)?;
-    let files = export::export(output, &schema, &policy, source, &published, sizes)?;
-    let flags = published
-        .iter_mut()
-        .map(|p| std::mem::take(&mut p.flags))
-        .collect();
+    let files = export::rewritten(&schema, &policy, source, &published, sizes)?;
+    // The review is part of a pass: the runner seals it beside the export and
+    // `review` reads it back, so one over the record cap refuses before
+    // anything is written. A pass always has one: every rewrite read back.
+    let flags: Vec<_> = published.into_iter().map(|p| p.flags).collect();
+    let review = review::review(&schema, &policy, &files, &flags, baseline)
+        .map(|r| export::json_bytes(&r))
+        .ok_or_else(|| Refusal::setup(Finding::rule("internal_error")))?;
+    if review.len() as u64 > MAX_RECORD_BYTES {
+        return Err(Refusal {
+            code: Code::Structure,
+            findings: vec![Finding::file("too_large", export::REVIEW)],
+        });
+    }
+    export::place(output, &files)?;
     Ok(Exported {
-        schema,
-        policy,
-        files,
-        flags,
+        files: files.len() - 1,
+        review,
     })
 }
 
@@ -188,7 +195,8 @@ fn caught<T>(f: impl FnOnce() -> Result<T, Refusal>) -> Result<T, Refusal> {
 /// touches neither it nor staging, and only if staging resolves; on a pass,
 /// the review beside it compares the export with `baseline`, if given, and
 /// carries the review flags (`reg_export_gate/DESIGN.md`, "Review"). The
-/// baseline never changes the result. Staging is left as it was. A panic is
+/// baseline changes the result only where it makes the review too large to
+/// read back (`too_large` on the review). Staging is left as it was. A panic is
 /// `internal_error`.
 ///
 /// # Errors
@@ -208,17 +216,10 @@ pub fn export_gate(
         .file_name()
         .map_or_else(|| output.to_path_buf(), |n| export::parent(output).join(n));
     let mut sizes = export::Sizes::default();
-    let result = caught(|| run(staging, output, schema, policy, source, &mut sizes));
-    // Apart from the check: no review, or a review that fails, changes a pass.
-    let review = result.as_ref().ok().and_then(|e| {
-        caught(|| {
-            Ok(review::review(
-                &e.schema, &e.policy, &e.files, &e.flags, baseline,
-            ))
-        })
-        .ok()
-        .flatten()
-        .map(|r| export::json_bytes(&r))
+    let result = caught(|| {
+        run(
+            staging, output, schema, policy, source, baseline, &mut sizes,
+        )
     });
     let _ = caught(|| {
         export::write_report(
@@ -226,9 +227,9 @@ pub fn export_gate(
             output,
             result.as_ref().err(),
             &sizes,
-            review.as_deref(),
+            result.as_ref().ok().map(|e| e.review.as_slice()),
         );
         Ok(())
     });
-    result.map(|e| e.files.len() - 1)
+    result.map(|e| e.files)
 }

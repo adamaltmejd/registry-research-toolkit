@@ -7,6 +7,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use arrow_array::RecordBatch;
 use arrow_schema::{DataType, Field, Schema as ArrowSchema};
+use bytes::Bytes;
 use parquet::arrow::ArrowWriter;
 use parquet::arrow::arrow_writer::ArrowWriterOptions;
 use parquet::basic::Compression;
@@ -24,7 +25,7 @@ pub(crate) const RECEIPT_FORMAT: &str = "reg-export-gate/receipt";
 /// The receipt format this gate writes, and the only one a baseline verifies under.
 pub(crate) const RECEIPT_VERSION: u64 = 3;
 const REPORT: &str = "export_gate_report.json";
-const REVIEW: &str = "export_gate_review.json";
+pub(crate) const REVIEW: &str = "export_gate_review.json";
 const DIAGNOSTICS: &str = ".diagnostics";
 /// The rows per row group the gate writes, as the R gate does.
 const ROW_GROUP_ROWS: usize = 1_048_576;
@@ -295,7 +296,10 @@ pub(crate) fn json_bytes<T: Serialize>(value: &T) -> Vec<u8> {
 /// same staging gives the same bytes under one gate version. A rewritten file
 /// over the policy's byte cap is `too_large` (structure): the gate writes
 /// uncompressed, so a compressed staging file under the cap can grow past it.
-/// Each rewrite's size goes in `sizes`, refused or not.
+/// So is one the gate cannot read back as its review does (under the ceiling and
+/// the decoded bound): a rewrite widens `int32` to `int64`, and a null costs
+/// its full width decoded, so a file within the byte cap can decode past the
+/// bound. Each rewrite's size goes in `sizes`, refused or not.
 pub(crate) fn rewritten(
     schema: &Schema,
     policy: &Policy,
@@ -309,7 +313,7 @@ pub(crate) fn rewritten(
     for file in published {
         let bytes = rewrite(file).ok_or_else(|| setup("internal_error"))?;
         sizes.written(&file.spec.name, bytes.len() as u64);
-        if bytes.len() as u64 > policy.caps().bytes {
+        if bytes.len() as u64 > policy.caps().bytes || !reads_back(file, &bytes)? {
             too_large.push(Finding::file("too_large", &file.spec.name));
         }
         files.push(Written {
@@ -357,6 +361,18 @@ pub(crate) fn rewritten(
     Ok(out)
 }
 
+/// Whether `bytes`, the rewrite of `file`, decode as the review decodes an
+/// export. Only `too_large` is an answer; any other failure to read the
+/// gate's own write is `internal_error`.
+fn reads_back(file: &Published, bytes: &[u8]) -> Result<bool, Refusal> {
+    let spec = file.spec.published();
+    match crate::structure::decode(&spec, Bytes::copy_from_slice(bytes), Caps::CEILING) {
+        Ok(_) => Ok(true),
+        Err(findings) if findings.iter().all(|f| f.rule == "too_large") => Ok(false),
+        Err(_) => Err(setup("internal_error")),
+    }
+}
+
 /// Writes `files` into a new folder beside `target`, then renames it to
 /// `target`: the files appear together or not at all. On any failure the new
 /// folder is removed whole.
@@ -376,20 +392,6 @@ pub(crate) fn place(target: &Path, files: &[(String, Vec<u8>)]) -> Result<(), Re
         let _ = std::fs::remove_dir_all(&fresh);
     }
     written
-}
-
-/// Writes the published tables and the receipt as `output`, and gives them.
-pub(crate) fn export(
-    output: &Path,
-    schema: &Schema,
-    policy: &Policy,
-    source: &Source,
-    published: &[Published],
-    sizes: &mut Sizes,
-) -> Result<Vec<(String, Vec<u8>)>, Refusal> {
-    let files = rewritten(schema, policy, source, published, sizes)?;
-    place(output, &files)?;
-    Ok(files)
 }
 
 /// The caps in effect, as the report names them.

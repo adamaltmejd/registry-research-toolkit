@@ -379,16 +379,29 @@ expect_review <- function(run, gate_bin, declared) {
 
 # The report's caps and files, held to what the case's own files give: the
 # policy's caps (else the defaults), each staged file's size on disk, and on a
-# pass each exported file's size and rows. Fails if a gate reports the default
-# caps under a raised policy, or a size or row count other than the files'.
+# pass each exported file's size and rows; and the report's shape, exactly, so
+# its string-value scan (expect_case) misses nothing: its keys, its findings'
+# keys, and every size or count a JSON number or null. Fails if a gate reports
+# the default caps under a raised policy, a size or row count other than the
+# files', or anything but a count where a count goes.
 expect_sizes <- function(run) {
   expect <- run$case$expect
   report <- run$report
   passed <- identical(expect$result, "pass")
+  count <- function(v) {
+    is.numeric(v) && length(v) == 1L && !is.na(v) && v >= 0 && v == floor(v)
+  }
+  count_or_null <- function(v) is.null(v) || count(v)
+  is_list_of <- function(x) is.list(x) && is.null(names(x))
   expect_setequal(
     names(report),
     c("gate_version", "result", "code", "findings", "caps", "files")
   )
+  expect_true(is_list_of(report$findings), label = "report findings an array")
+  for (f in report$findings) {
+    expect_setequal(names(f), c("file", "column", "position", "rule"))
+    expect_true(count_or_null(f$position), label = "finding position")
+  }
   policy <- if (!is.null(run$policy) && file.exists(run$policy)) {
     tryCatch(jsonlite::read_json(run$policy), error = function(e) list())
   } else {
@@ -399,27 +412,31 @@ expect_sizes <- function(run) {
     max_file_bytes = or(policy$max_file_bytes, 8 * 1024 * 1024),
     max_rows = or(policy$max_rows, 100000)
   )
-  same_caps <- !is.null(report$caps) &&
-    identical(as.numeric(unlist(report$caps[names(caps)])), as.numeric(unlist(caps))) &&
-    setequal(names(report$caps), names(caps))
+  same_caps <- is.list(report$caps) &&
+    setequal(names(report$caps), names(caps)) &&
+    all(vapply(report$caps, count, NA)) &&
+    identical(as.numeric(unlist(report$caps[names(caps)])), as.numeric(unlist(caps)))
   # The policy loads before every step but setup's own.
   if (passed || !identical(expect$code, "setup")) {
     expect_true(same_caps, label = "report caps")
   } else {
     expect_true(is.null(report$caps) || same_caps, label = "report caps")
   }
+  expect_true(is_list_of(report$files), label = "report files an array")
   if (!passed && expect$code %in% c("setup", "inventory")) {
     expect_length(report$files, 0L)
     return(invisible())
   }
   declared <- vapply(jsonlite::read_json(run$schema)$files, function(f) f$name, "")
   expect_identical(
-    vapply(report$files, function(f) f$file, ""),
+    vapply(report$files, function(f) if (is.character(f$file)) f$file else "", ""),
     declared
   )
   for (entry in report$files) {
     expect_setequal(names(entry), c("file", "staged_bytes", "rows", "written_bytes"))
     expect_equal(entry$staged_bytes, file.size(file.path(run$staging, entry$file)))
+    expect_true(count_or_null(entry$rows), label = "report rows")
+    expect_true(count_or_null(entry$written_bytes), label = "report written_bytes")
     if (passed) {
       path <- file.path(run$output, entry$file)
       expect_equal(entry$written_bytes, file.size(path))
