@@ -39,25 +39,25 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
-  # Manual escape hatch: rebuild + deploy after a DATA-only reg_meta
+  # Manual escape hatch: rebuild + deploy after a DATA-only
   # release. The bake build-arg always carries the CONCRETE
-  # newest reg_meta/v* tag (resolved per run, below), so a data-only release
+  # newest v* tag (resolved per run, below), so a data-only release
   # rebakes by itself — no input needed unless pinning an OLDER release.
-  # A reg_meta/v* release ALSO reaches this workflow indirectly: publish_reg_meta.yml
+  # A v* release ALSO reaches this workflow indirectly: publish.yml
   # dispatches this workflow after publishing, so an owed-bump or data-only release
   # auto-rebakes + deploys without a manual run (the #448 self-clearing path).
   workflow_dispatch:
     inputs:
       reg_meta_tag:
         description: >-
-          reg_meta release tag to bake (e.g. reg_meta/v0.9.0). Leave empty to
-          resolve the newest reg_meta/v* release.
+          release tag to bake (e.g. v0.9.0). Leave empty to
+          resolve the newest v* release.
         required: false
         default: ""
 
 env:
   # Image tag for the pushed artifact. Dispatch re-builds on
-  # an existing main HEAD (e.g. after a data-only reg_meta release) get a -<run_id>
+  # an existing main HEAD (e.g. after a data-only release) get a -<run_id>
   # suffix so they don't overwrite the plain :sha tag, keeping every pushed tag an
   # immutable rollback handle (#290). Push builds use the bare sha.
   IMAGE_TAG: ${{ github.event_name == 'workflow_dispatch' && format('{0}-{1}', github.sha, github.run_id) || github.sha }}
@@ -174,13 +174,13 @@ jobs:
               - ".github/workflows/container-build.yml"
 
   # Schema guard — its OWN job so EVERY deploy path can consult it, including an
-  # edge-only push that skips build-image. Resolves the reg_meta/v* tag to bake and
+  # edge-only push that skips build-image. Resolves the v* tag to bake and
   # fails closed unless the code's catalog schema constant equals the newest
   # release's, and (push and dispatch) unless that release is the one of the code's
   # `reg-meta` crate version. Two outcomes only, no pass-through: between the merge of
   # a schema change and its release, and between a release's bump commit and its
   # publication, every main push is red here and nothing deploys
-  # (plan: "Deploy window"). Publishing the release (publish_reg_meta.yml) dispatches
+  # (plan: "Deploy window"). Publishing the release (publish.yml) dispatches
   # this workflow, which then passes. Red, not a green skip: the `changes` resolver
   # reads a successful run as a deployed commit.
   schema-guard:
@@ -197,7 +197,7 @@ jobs:
     steps:
       # Only the code side's schema constants file and the `reg-meta` manifest (the
       # crate version): the schema guard below reads the released asset's side from the
-      # resolved reg_meta/v* tag, which it fetches alone, without blobs (a sparse path
+      # resolved v* tag, which it fetches alone, without blobs (a sparse path
       # missing here fails its guard: "code has 'absent'").
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -206,13 +206,13 @@ jobs:
             /crates/reg-meta/Cargo.toml
           sparse-checkout-cone-mode: false
           filter: blob:none
-      # Resolve the CONCRETE newest reg_meta/v* release tag for the bake
+      # Resolve the CONCRETE newest v* release tag for the bake
       # build-arg. A literal `latest` would name no release: the Dockerfile
       # requires a concrete tag, and the schema guard below reads that tag's source.
       #
       # Resolve GitHub's SHA-256 digest for reg_meta.db.zst as bare hex. A missing or
       # duplicated asset resolves empty, which the bake refuses.
-      - name: Resolve reg_meta release tag and asset digest
+      - name: Resolve the release tag and asset digest
         id: regmeta
         env:
           GH_TOKEN: ${{ github.token }}
@@ -220,12 +220,13 @@ jobs:
           set -euo pipefail
           tag="${{ inputs.reg_meta_tag }}"
           if [ -z "$tag" ]; then
+            # `reg_meta/` is the pre-`v*` tag form: delete in the next release's PR.
             tag=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 100 \
-              --json tagName -q '[.[].tagName | select(startswith("reg_meta/v"))][0]')
+              --json tagName -q '[.[].tagName | select(test("^(reg_meta/)?v[0-9]"))][0]')
           fi
-          [ -n "$tag" ] || { echo "FATAL: no reg_meta/v* release found" >&2; exit 1; }
+          [ -n "$tag" ] || { echo "FATAL: no release found" >&2; exit 1; }
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
-          echo "Baking reg_meta release: $tag"
+          echo "Baking release: $tag"
           digest=$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets \
             | jq -r '[.assets[] | select(.name == "reg_meta.db.zst") | .digest]
                   | if length == 1 then .[0] else "" end' | tr '[:upper:]' '[:lower:]' \
@@ -289,8 +290,9 @@ jobs:
             exit 0
           fi
           version=$(sed -n 's/^version = "\(.*\)"$/\1/p' crates/reg-meta/Cargo.toml | head -n 1)
-          if [ "$TAG" != "reg_meta/v${version:-absent}" ]; then
-            echo "::error::release-guard: reg-meta crate version is '${version:-absent}' but the newest published release is $TAG; deploys blocked until reg_meta/v${version:-absent} is published (its dispatched run deploys)."
+          # `reg_meta/` is the pre-`v*` tag form: delete in the next release's PR.
+          if [ "${TAG#reg_meta/}" != "v${version:-absent}" ]; then
+            echo "::error::release-guard: reg-meta crate version is '${version:-absent}' but the newest published release is $TAG; deploys blocked until v${version:-absent} is published (its dispatched run deploys)."
             exit 1
           fi
           echo "release-guard: $TAG is the release of crate version $version"

@@ -1,13 +1,13 @@
 name: Steward build
 
 # Reusable: a steward repository builds, verifies and compares its holdings against a
-# pinned reg_meta release (SWECOV move T5, R8 and R14; reg_webapp/DESIGN.md, "Steward
+# pinned toolkit release (SWECOV move T5, R8 and R14; reg_webapp/DESIGN.md, "Steward
 # repositories"). Call it at the tag the steward pins, and pass the same tag:
 #
 #   jobs:
 #     build:
-#       uses: adamaltmejd/registry-research-toolkit/.github/workflows/steward-build.yml@reg_meta/vX.Y.Z
-#       with: { steward: swecov, reg_meta_tag: reg_meta/vX.Y.Z, previous: swecov/vX.Y.Z-1 }
+#       uses: adamaltmejd/registry-research-toolkit/.github/workflows/steward-build.yml@vX.Y.Z
+#       with: { steward: swecov, reg_meta_tag: vX.Y.Z, previous: swecov/vX.Y.Z-1 }
 #
 # `build` downloads the release's `reg-build` and base catalog (public, digests checked
 # against GitHub's), runs `reg-build holdings` on the caller's checkout (which also runs
@@ -28,7 +28,7 @@ on:
         required: true
         type: string
       reg_meta_tag:
-        description: The pinned toolkit release, reg_meta/vX.Y.Z (the caller's `uses:` ref).
+        description: The pinned toolkit release, vX.Y.Z (the caller's `uses:` ref).
         required: true
         type: string
       config:
@@ -67,7 +67,7 @@ jobs:
       - name: Check the inputs
         run: |
           [[ "$STEWARD" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]] || { echo "::error::steward '$STEWARD' is not a slug"; exit 1; }
-          [[ "$TAG" =~ ^reg_meta/v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::reg_meta_tag '$TAG' is not reg_meta/vX.Y.Z"; exit 1; }
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::reg_meta_tag '$TAG' is not vX.Y.Z"; exit 1; }
       # Full blobs: the compiler reads every input and checks the config bytes against
       # HEAD. Nothing is written into this checkout: `reg-build holdings` refuses a
       # dirty tree, untracked files included, so every download goes to RUNNER_TEMP.

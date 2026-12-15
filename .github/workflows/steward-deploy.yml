@@ -6,10 +6,10 @@ name: Steward deploy
 #
 #   jobs:
 #     deploy:
-#       uses: adamaltmejd/registry-research-toolkit/.github/workflows/steward-deploy.yml@reg_meta/vX.Y.Z
+#       uses: adamaltmejd/registry-research-toolkit/.github/workflows/steward-deploy.yml@vX.Y.Z
 #       with:
 #         steward: swecov
-#         reg_meta_tag: reg_meta/vX.Y.Z
+#         reg_meta_tag: vX.Y.Z
 #         holdings_release: swecov/vX.Y.Z-1
 #         fly_app: reg-webapp-swecov
 #         fly_config: deploy/fly.toml
@@ -57,7 +57,7 @@ on:
         required: true
         type: string
       reg_meta_tag:
-        description: The pinned toolkit release, reg_meta/vX.Y.Z (the caller's `uses:` ref).
+        description: The pinned toolkit release, vX.Y.Z (the caller's `uses:` ref).
         required: true
         type: string
       holdings_release:
@@ -141,7 +141,9 @@ jobs:
           PASSWORD_SET: ${{ secrets.SITE_PASSWORD != '' }}
         run: |
           [[ "$STEWARD" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]] || { echo "::error::steward '$STEWARD' is not a slug"; exit 1; }
-          [[ "$TAG" =~ ^reg_meta/v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::reg_meta_tag '$TAG' is not reg_meta/vX.Y.Z"; exit 1; }
+          # `reg_meta/` is the pre-`v*` tag form (a rollback to an older steward release):
+          # delete in the next release's PR.
+          [[ "$TAG" =~ ^(reg_meta/)?v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::reg_meta_tag '$TAG' is not vX.Y.Z"; exit 1; }
           case "$ACCESS" in public | cloudflare-access | password) ;; *) echo "::error::access '$ACCESS' is not public, cloudflare-access or password"; exit 1 ;; esac
           if [ "$DRY_RUN" != true ]; then
             [ "$ACCESS" != password ] || [ "$PASSWORD_SET" = true ] || { echo "::error::SITE_PASSWORD is required with access: password"; exit 1; }
@@ -278,7 +280,9 @@ jobs:
           TAG: ${{ inputs.reg_meta_tag }}
         run: |
           set -euo pipefail
-          version=${TAG#reg_meta/v}
+          # `reg_meta/` is the pre-`v*` tag form: delete in the next release's PR.
+          version=${TAG#reg_meta/}
+          version=${version#v}
           spa="reg-webapp-spa-$version.tar.zst"
           gh release download "$TAG" --repo "$TOOLKIT" --dir "$RUNNER_TEMP" \
             --pattern "$spa"

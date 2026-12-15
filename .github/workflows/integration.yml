@@ -12,7 +12,7 @@ on:
   # GitHub delays/drops crons scheduled at :00 under load.
   schedule:
     - cron: "17 6 * * 1"
-  # Called by publish_reg_meta.yml after a reg_meta/v* release is published, to
+  # Called by publish.yml after a release is published, to
   # validate the just-published artifacts.
   workflow_call:
   # Manual on-demand run (e.g. after uploading a fresh DB asset).
@@ -29,10 +29,10 @@ jobs:
       # The release build: a debug server hashes the 1 GB catalog at boot.
       REG_META_BIN: ${{ github.workspace }}/target/release/reg-meta
     steps:
-      # The release under test must be the EXACT one: the reg_meta/v* release that
+      # The release under test must be the EXACT one: the release that
       # called this workflow (a `workflow_call` inherits the CALLER's `github` context,
       # so `event.release.tag_name` is that tag), or — for schedule/dispatch runs — the
-      # newest published reg_meta/v* release, resolved the same way container-build.yml
+      # newest published release, resolved the same way container-build.yml
       # resolves its bake tag, plus `--exclude-drafts`: a draft carries no published
       # assets, and a release sits in draft for the whole of the release skill's step 8.
       # (That flag is a deliberate divergence from container-build's resolver, not
@@ -46,10 +46,11 @@ jobs:
           set -euo pipefail
           tag="$TRIGGER_TAG"
           if [ -z "$tag" ]; then
+            # `reg_meta/` is the pre-`v*` tag form: delete in the next release's PR.
             tag=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 100 --exclude-drafts \
-              --json tagName -q '[.[].tagName | select(startswith("reg_meta/v"))][0] // empty')
+              --json tagName -q '[.[].tagName | select(test("^(reg_meta/)?v[0-9]"))][0] // empty')
           fi
-          [ -n "$tag" ] || { echo "::error::no published reg_meta/v* release to take the artifact from"; exit 1; }
+          [ -n "$tag" ] || { echo "::error::no published release to take the artifact from"; exit 1; }
           echo "DB source release: $tag"
           echo "TAG=$tag" >> "$GITHUB_ENV"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

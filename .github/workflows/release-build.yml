@@ -1,6 +1,6 @@
 name: Release build
 
-# Release steps 8a-8e (release skill, step 8) for a drafted reg_meta release: carry the
+# Release steps 8a-8e (release skill, step 8) for a drafted release: carry the
 # previous release's catalog forward when the builder's inputs are unchanged since it, or
 # build the catalog at the draft's target commit, then verify, diff and run release
 # conformance against the previous published release (scripts/release-build.sh), and
@@ -15,7 +15,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: The drafted reg_meta version, X.Y.Z (its draft release must exist).
+        description: The drafted release version, X.Y.Z (its draft release must exist).
         required: true
 
 permissions:
@@ -33,7 +33,7 @@ jobs:
     timeout-minutes: 75
     env:
       VERSION: ${{ inputs.version }}
-      TAG: reg_meta/v${{ inputs.version }}
+      TAG: v${{ inputs.version }}
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
       # The draft's target is the bump commit (release skill, step 6); a draft has no git
@@ -65,14 +65,15 @@ jobs:
           echo "WORK=/mnt/release" >> "$GITHUB_ENV"
           df -h / /mnt
       # The immediately previous published release: the newest non-draft,
-      # non-prerelease reg_meta/v* release. Its asset must match GitHub's digest; its tag
+      # non-prerelease release tagged `v*`. Its asset must match GitHub's digest; its tag
       # is fetched for 8a's carry check.
       - name: Fetch the previous release's catalog
         run: |
+          # `reg_meta/` is the pre-`v*` tag form: delete in the next release's PR.
           prev=$(gh release list --repo "$GITHUB_REPOSITORY" --exclude-drafts \
             --exclude-pre-releases --limit 100 --json tagName \
-            --jq '[.[].tagName | select(startswith("reg_meta/v"))][0] // ""')
-          [ -n "$prev" ] || { echo "::error::no published reg_meta release"; exit 1; }
+            --jq '[.[].tagName | select(test("^(reg_meta/)?v[0-9]"))][0] // ""')
+          [ -n "$prev" ] || { echo "::error::no published release"; exit 1; }
           [ "$prev" != "$TAG" ] || { echo "::error::$TAG is already published"; exit 1; }
           echo "previous release $prev"
           echo "PREV_TAG=$prev" >> "$GITHUB_ENV"

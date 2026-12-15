@@ -1,9 +1,9 @@
 name: Steward bump
 
 # Reusable: a steward repository's scheduled bump (SWECOV move T5, R10 and R13). When a
-# newer reg_meta/v* release than the steward's `toolkit.toml` pin exists, re-lock the
+# newer release than the steward's `toolkit.toml` pin exists, re-lock the
 # steward's curation against that release's base, move the pin and every
-# `steward-*.yml@reg_meta/v…` ref in the caller's workflows, and open a PR. The PR is
+# `steward-*.yml@v…` ref in the caller's workflows, and open a PR. The PR is
 # reviewed like any steward PR (a local holdings build, verify and diff against the
 # newest release); whether merging it releases is the caller's choice. A release that
 # breaks the steward contract fails the re-lock here, and the steward stays on its last
@@ -12,11 +12,11 @@ name: Steward bump
 #   on: { schedule: [{ cron: "23 5 * * *" }], workflow_dispatch: {} }
 #   jobs:
 #     bump:
-#       uses: adamaltmejd/registry-research-toolkit/.github/workflows/steward-bump.yml@reg_meta/vX.Y.Z
+#       uses: adamaltmejd/registry-research-toolkit/.github/workflows/steward-bump.yml@vX.Y.Z
 #       with: { steward: swecov }
 #       secrets: { BUMP_TOKEN: ${{ secrets.BUMP_TOKEN }} }
 #
-# `toolkit.toml` at the repository root holds the pin: `tag = "reg_meta/vX.Y.Z"`.
+# `toolkit.toml` at the repository root holds the pin: `tag = "vX.Y.Z"`.
 # BUMP_TOKEN is a fine-grained token on the steward repository with contents,
 # pull-requests and workflows write: GITHUB_TOKEN can neither push a change under
 # .github/workflows/ nor open a PR that triggers the PR's CI.
@@ -62,13 +62,14 @@ jobs:
         id: find
         run: |
           set -euo pipefail
-          current=$(sed -n 's/^tag = "\(reg_meta\/v[0-9.]*\)"$/\1/p' toolkit.toml)
-          [ -n "$current" ] || { echo "::error::toolkit.toml has no tag = \"reg_meta/vX.Y.Z\" line"; exit 1; }
+          # `reg_meta/` is the pre-`v*` tag form: delete in the next release's PR.
+          current=$(sed -En 's/^tag = "((reg_meta\/)?v[0-9.]+)"$/\1/p' toolkit.toml)
+          [ -n "$current" ] || { echo "::error::toolkit.toml has no tag = \"vX.Y.Z\" line"; exit 1; }
           newest=$(gh release list --repo "$TOOLKIT" --limit 100 --exclude-drafts --exclude-pre-releases \
-            --json tagName -q '.[].tagName | select(startswith("reg_meta/v"))' | sort -V | tail -n 1)
+            --json tagName -q '.[].tagName | select(test("^(reg_meta/)?v[0-9]"))' | sort -V | tail -n 1)
           echo "pinned $current, newest $newest"
           if [ "$newest" = "$current" ] || [ "$(printf '%s\n%s\n' "$current" "$newest" | sort -V | tail -n 1)" = "$current" ]; then
-            echo "::notice::$current is the newest reg_meta release"
+            echo "::notice::$current is the newest release"
             exit 0
           fi
           branch="bump/${newest//\//-}"
@@ -113,7 +114,7 @@ jobs:
           sed -i "s|^tag = \"$old\"$|tag = \"$NEWEST\"|" toolkit.toml
           # Every mention of the old pin in the caller's workflows moves with it: the
           # `steward-*.yml@` refs and the `reg_meta_tag` inputs that must name the same
-          # release. `reg_meta/v0.77.0` never matches inside `reg_meta/v0.77.01`.
+          # release. `v0.77.0` never matches inside `v0.77.01`.
           for f in .github/workflows/*.yml .github/workflows/*.yaml; do
             [ -f "$f" ] || continue
             perl -pi -e 's#\Q$ENV{CURRENT}\E(?![0-9.])#$ENV{NEWEST}#g' "$f"
@@ -122,8 +123,8 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch -c "$BRANCH"
           git add -A
-          git commit -q -m "chore($STEWARD): bump reg_meta to ${NEWEST#reg_meta/v} and re-lock"
+          git commit -q -m "chore($STEWARD): bump the toolkit to ${NEWEST#v} and re-lock"
           git push -q origin "$BRANCH"
           gh pr create --base "$DEFAULT_BRANCH" --head "$BRANCH" \
-            --title "chore($STEWARD): bump reg_meta to ${NEWEST#reg_meta/v} and re-lock" \
+            --title "chore($STEWARD): bump the toolkit to ${NEWEST#v} and re-lock" \
             --body "Moves the toolkit pin from \`$CURRENT\` to \`$NEWEST\` and re-locks the curation against its base. Review it with a local holdings build and diff against the newest release (AGENTS.md)."
