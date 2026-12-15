@@ -35,9 +35,9 @@ jobs:
   rust:
     runs-on: ubuntu-latest
     # ARCHITECTURE.md "Tiers"; sized for a cold rust-cache plus its save (#1410).
-    # 12 min: a cold cache after a lock change compiles aws-lc-sys (ureq 3.6) in both
-    # the dev and test profiles; the gate step takes about 8 min cold.
-    timeout-minutes: 12
+    # 15 min: a cold cache (after a lock change, every crate plus aws-lc-sys from
+    # ureq 3.6) runs about 13 min; warm about 5. The cache saves only on a finished job.
+    timeout-minutes: 15
     steps:
       # Without the curation locks, as in `lint` (the pattern is defined there).
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
