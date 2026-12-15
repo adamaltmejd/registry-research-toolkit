@@ -95,10 +95,11 @@ with a comment saying why.
 - **The parameters.** `params` is every estimated parameter, absorbed fixed-effect levels
   included, after collinear columns are dropped (`params_true`; `fixest_params(fit)` for a
   `fixest` fit, `lm`'s `fit$rank`). `fit$nparams` is not that: it counts every absorbed
-  level, redundant ones across dimensions and the slopes of groups too small to identify
-  them, so it can exceed the rows and suppress a whole table. `fixest_params()` counts the
-  coefficients plus at most min(parameters, rows) per absorbed group, less one redundancy
-  per extra dimension: never below the identified number. The gate suppresses a row's model statistics when
+  level, redundant ones across dimensions included (nested dimensions, unconnected blocks),
+  so it can exceed the identified number and suppress a whole table. `fixest_params()`
+  counts the coefficients plus at most min(parameters, rows) per absorbed group, less the
+  redundancy across dimensions (exact for two plain dimensions, one per extra dimension
+  otherwise): never below the identified number. The gate suppresses a row's model statistics when
   the published `n_obs` less `params_true` is below 15. The published `rank` counts only
   the estimated, non-absorbed parameters, the columns a reader sees: a rank that counted
   person fixed effects would be the persons plus a few, exactly.

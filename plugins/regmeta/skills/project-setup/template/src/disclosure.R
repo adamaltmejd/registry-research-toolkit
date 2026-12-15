@@ -206,10 +206,12 @@ dominance_shares <- function(rows, by, value, id = "person_id", weight = NULL) {
 # already dropped) plus an upper bound on the identified fixed-effect parameters, so the
 # count is never below the identified number (an undercount would loosen the degrees-of-
 # freedom rule). `fit$nparams` counts every absorbed level, redundant ones across
-# dimensions and the slopes of groups too small to identify them. Per dimension a group
+# dimensions (unconnected blocks of two dimensions, nested dimensions). Per dimension a group
 # adds at most min(its parameters, its rows): an intercept and each slope variable, and
 # a group of one row identifies one parameter, not two. Dimensions sum, less one
-# redundancy per extra dimension (each dimension's indicators sum to the constant).
+# redundancy per extra dimension (each dimension's indicators sum to the constant); two
+# plain dimensions are counted exactly, less one per connected component of their
+# levels (a person-by-year design split in unconnected blocks).
 # It stops on a fit without the fields it reads, rather than guess.
 fixest_params <- function(fit) {
   n_coef <- length(stats::coef(fit))
@@ -232,7 +234,32 @@ fixest_params <- function(fit) {
     function(d) sum(pmin(per_group[[d]], tabulate(ids[[d]]))),
     0
   ))
-  as.integer(n_coef + fe - (length(ids) - 1L))
+  redundant <- length(ids) - 1L
+  if (length(ids) == 2L && all(flag == 0L)) {
+    redundant <- fe_components(ids[[1]], ids[[2]])
+  }
+  as.integer(n_coef + fe - redundant)
+}
+
+# The connected components of two fixed-effect dimensions: levels are linked by the rows
+# that hold both. Labels fall to the smallest linked one, with pointer jumping, until
+# stable.
+fe_components <- function(a, b) {
+  a <- match(a, unique(a))
+  b <- match(b, unique(b)) + max(a)
+  lab <- seq_len(max(b))
+  repeat {
+    low <- pmin(lab[a], lab[b])
+    # The smallest label seen at each level (the last assignment wins).
+    ord <- order(low, decreasing = TRUE)
+    new <- lab
+    new[a[ord]] <- pmin(new[a[ord]], low[ord])
+    new[b[ord]] <- pmin(new[b[ord]], low[ord])
+    new <- new[new]
+    if (identical(new, lab)) break
+    lab <- new
+  }
+  length(unique(lab))
 }
 
 # A model's staged terms and their support cells, from one declaration: the toolkit
