@@ -98,18 +98,28 @@ ck_id_text <- function(x) {
 }
 
 ck_utf8 <- function(x) {
-  from <- Encoding(x)
-  from[from == "unknown"] <- ""
-  out <- x
-  for (e in setdiff(unique(from[!is.na(x)]), "UTF-8")) {
-    at <- which(from == e & !is.na(x))
-    out[at] <- if (e == "bytes") NA_character_ else iconv(x[at], e, "UTF-8")
-  }
-  if (anyNA(out[!is.na(x)]) || !all(validUTF8(out[!is.na(out)]))) {
+  # enc2utf8() reads each mark as R does (a "latin1" 0x92 is U+2019); "bytes" has no
+  # encoding, and an unmarked string is read in the session's encoding.
+  out <- enc2utf8(x)
+  bad <- Encoding(x) == "bytes"
+  if (any(bad & !is.na(x)) || anyNA(out[!is.na(x)]) || !all(validUTF8(out[!is.na(out)]))) {
     ck_stop(
       "cell_key_bad_id",
       paste(
-        "an id cannot be converted to UTF-8 without loss (the session\x27s encoding",
+        "an id cannot be converted to UTF-8 without loss (the session's encoding",
+        "is not the one the ids are in); run under a UTF-8 locale or",
+        "convert the id column"
+      )
+    )
+  }
+  # An unmarked string the session's encoding cannot read: enc2utf8() keeps escape
+  # text such as "<e5>", which is valid UTF-8 and wrong; iconv() returns NA.
+  unmarked <- which(!is.na(x) & Encoding(x) == "unknown")
+  if (anyNA(iconv(x[unmarked], "", "UTF-8"))) {
+    ck_stop(
+      "cell_key_bad_id",
+      paste(
+        "an id cannot be converted to UTF-8 without loss (the session's encoding",
         "is not the one the ids are in); run under a UTF-8 locale or",
         "convert the id column"
       )
@@ -245,37 +255,25 @@ ck_keys_read <- function(path) {
   )
   lines <- readLines(path, warn = FALSE)
   header <- names(utils::read.csv(text = lines[1], nrows = 0))
-  # A key file is UTF-8. One an older cell_key.R wrote (before 0.7.0) holds the
-  # writing machine\x27s system encoding: read it as that, so the same ids keep the
-  # same keys, and convert to UTF-8 (the next write stores it as UTF-8). Under a
-  # session that cannot read those bytes it is refused, never read as other ids.
-  utf8 <- all(validUTF8(lines))
-  not_utf8 <- function(...) {
+  # A key file is UTF-8. One an older cell_key.R wrote in the writing machine's
+  # encoding is refused: guessing that encoding could give a published unit another
+  # unit's key. A new key epoch replaces it (ck_keys_create(new_epoch = TRUE)).
+  if (!all(validUTF8(lines))) {
     ck_stop(
       "cell_key_bad_key_file",
       paste(
-        "the key file is not UTF-8 (written by an older cell_key.R in the system",
-        "encoding of its machine); read it under that machine\x27s locale, which",
-        "rewrites it as UTF-8 on the next update"
+        "the key file is not valid UTF-8 (an older cell_key.R wrote ids in the",
+        "machine's encoding); start a new key epoch with new_epoch = TRUE"
       )
     )
   }
   # na.strings: an id "NA" is an id, as ck_keys_write() wrote it.
-  keys <- tryCatch(
-    utils::read.csv(
-      path,
-      colClasses = classes[intersect(names(classes), header)],
-      na.strings = character(),
-      encoding = if (utf8) "UTF-8" else "unknown"
-    ),
-    error = if (!utf8) not_utf8 else stop
+  keys <- utils::read.csv(
+    path,
+    colClasses = classes[intersect(names(classes), header)],
+    na.strings = character(),
+    encoding = "UTF-8"
   )
-  if (!utf8) {
-    for (col in intersect(c("unit", "id"), names(keys))) {
-      keys[[col]] <- iconv(keys[[col]], "", "UTF-8")
-    }
-    if (anyNA(keys)) not_utf8()
-  }
   if (identical(names(keys), c("key_epoch", "id", "key"))) {
     keys <- data.frame(
       key_epoch = keys$key_epoch,
@@ -299,6 +297,17 @@ ck_keys_read <- function(path) {
   keys
 }
 
+# The epoch of a key file in any encoding: its first column, ASCII. A new epoch
+# must work on a file ck_keys_read() refuses as not UTF-8.
+ck_file_epoch <- function(path) {
+  lines <- readLines(path, warn = FALSE)
+  epoch <- unique(suppressWarnings(as.integer(sub(",.*$", "", lines[-1], useBytes = TRUE))))
+  if (length(epoch) != 1L || is.na(epoch) || epoch < 1L) {
+    ck_stop("cell_key_bad_key_file", "the key file is not a valid key file")
+  }
+  epoch
+}
+
 #' Write a key file for `ids`, epoch 1. If the file exists, refuses unless
 #' `new_epoch = TRUE`, which replaces every key of every unit and raises the
 #' epoch by one: tables under different epochs carry independent noise, so
@@ -315,7 +324,7 @@ ck_keys_create <- function(ids, path, new_epoch = FALSE) {
           "a key file exists; a new key epoch needs new_epoch = TRUE"
         )
       }
-      epoch <- ck_keys_read(path)$key_epoch[[1]] + 1L
+      epoch <- ck_file_epoch(path) + 1L
     }
     ck_keys_write(
       data.frame(

@@ -76,8 +76,16 @@ prepare_keys <- function(..., id = "person_id") {
     ck_keys_create(ids, keys)
     writeLines(format(Sys.time(), tz = "UTC", usetz = TRUE), made)
   } else if (identical(Sys.getenv("RRT_NEW_EPOCH"), "1")) {
-    old <- ck_keys_read(keys)
-    every <- c(split(old$id, old$unit), ids)
+    # A file an older cell_key.R wrote in the machine's encoding is refused: the new
+    # epoch keys the ids of this run alone.
+    old <- tryCatch(
+      ck_keys_read(keys),
+      cell_key_refusal = function(e) {
+        if (!identical(e$code, "cell_key_bad_key_file")) stop(e)
+        NULL
+      }
+    )
+    every <- c(if (!is.null(old)) split(old$id, old$unit), ids)
     every <- lapply(split(every, names(every)), function(x) unique(unlist(x)))
     epoch <- ck_keys_create(every, keys, new_epoch = TRUE)
     message("==== CELL KEYS: new key epoch ", epoch, " ====")
@@ -217,10 +225,15 @@ dominance_shares <- function(rows, by, value, id = "person_id", weight = NULL) {
 # It takes the fit as estimated, never an aggregated (`agg`) one or a `fixest_multi`, and
 # stops on a fit without the fields it reads, rather than guess.
 fixest_params <- function(fit) {
-  if (!inherits(fit, "fixest") || inherits(fit, "fixest_multi") || isTRUE(fit$is_agg)) {
+  if (
+    !inherits(fit, "fixest") ||
+    inherits(fit, "fixest_multi") ||
+    isTRUE(fit$is_agg) ||
+    !is.null(fit$summary_flags$agg)
+  ) {
     stop("fixest_params: pass one estimated fixest fit (no multiple estimation, no agg)")
   }
-  n_coef <- length(stats::coef(fit))
+  n_coef <- length(stats::coef(fit, agg = FALSE))
   sizes <- fit$fixef_sizes
   if (is.null(sizes) || length(sizes) == 0L) {
     return(as.integer(n_coef))
