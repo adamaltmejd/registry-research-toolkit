@@ -285,7 +285,7 @@ gate's own receipt for the run.
    `bun run test`. Run narrowed by package while iterating. Each package stays inside
    its budget below.
 2. **Push / CI.** Each job's `timeout-minutes` is its CI budget below. The `rust` job's
-   9-minute timeout covers `crates/` and the gate's `rust` step (`scripts/gate.sh`: the
+   12-minute timeout covers `crates/` and the gate's `rust` step (`scripts/gate.sh`: the
    workspace build, the whole conformance suite against the Rust server, then the
    release checks on the synthetic catalog artifact), with room for a cold rust-cache
    and its save. Each binary is built once, in `rust`. The `lint` job runs
@@ -324,11 +324,13 @@ run by hand, not by the gate or CI.
 
   | Suite                                | Local | CI job | Rationale                                                                                                                     |
   | ------------------------------------ | ----- | ------ | ----------------------------------------------------------------------------------------------------------------------------- |
-  | `crates/` (`cargo test --workspace`) | 10 s  | 9 min  | The Rust builder's and runtime's tests and the `crates/xtask` repo-policy lints; G0 always runs them.                         |
-  | conformance (`scripts/gate.sh rust`) | 30 s  | 9 min  | Session-built artifacts, then data-driven HTTP, MCP, order and validate cases against the Rust server; shares the `rust` job. |
+  | `crates/` (`cargo test --workspace`) | 10 s  | 12 min | The Rust builder's and runtime's tests and the `crates/xtask` repo-policy lints; G0 always runs them.                         |
+  | conformance (`scripts/gate.sh rust`) | 30 s  | 12 min | Session-built artifacts, then data-driven HTTP, MCP, order and validate cases against the Rust server; shares the `rust` job. |
   | frontend (`bun run test`)            | 15 s  | 6 min  | Pure-TS shell and utility contracts in jsdom. The CI job also installs, builds WASM, type-checks, lints and builds.           |
   | flows (`scripts/gate.sh flows`)      | —     | 6 min  | Production-build smoke and seven agent-browser user journeys; the job also builds the Rust server, WASM and the fixtures.     |
-  | runner (`reg-run`)                   | 20 s  | 9 min  | Real local git, sockets, a subprocess job and the real gate; its own step, sharing the `rust` job. |
+  | runner (`reg-run`)                   | 20 s  | 12 min | Real local git, sockets, a subprocess job and the real gate; its own step, sharing the `rust` job. |
+
+The `rust` job budget is 12 minutes because a cold cache after a lock change compiles aws-lc-sys, the C TLS backend ureq 3.6 brought in.
 
 One verification gate cuts across the tiers. It is named G0 so it is not confused with
 the tiers. G1 and G2 (the byte-for-byte differential harness against the previous
