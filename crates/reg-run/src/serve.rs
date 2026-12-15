@@ -379,7 +379,7 @@ async fn run_status(
     axum::Json(RunStatus {
         status_version: STATUS_VERSION,
         status: run.status,
-        findings: run.findings,
+        findings: run.findings.map(|r| r.findings),
     })
     .into_response()
 }
@@ -549,7 +549,7 @@ async fn page_run(State(app): State<App>, id: Result<UrlPath<String>, PathReject
         format!("<code>reg-run log {id}</code> prints it")
     };
     let mut findings = String::new();
-    if let Some(list) = &run.findings {
+    if let Some(list) = run.findings.as_ref().map(|r| &r.findings) {
         findings.push_str(
             "<h2>The gate's findings</h2>\n<p>The agent's status carries these too: each is a \
              rule, and the file and column where the schema declares them (an undeclared one \
@@ -873,7 +873,8 @@ struct ReviewQuery {
     table: Option<usize>,
     #[serde(default)]
     start: Option<usize>,
-    /// The baseline the paged-from page compared with: its receipt, or `none`.
+    /// The baseline the paged-from page was ordered against: its receipt (or `none`)
+    /// and whether it verified, as `<receipt>.<verified>`.
     #[serde(default)]
     baseline: Option<String>,
 }
@@ -1128,7 +1129,12 @@ async fn page_review(
                     b["same_policy"],
                 ),
             };
-            let compared = review["baseline"]["receipt"].as_str().unwrap_or("none");
+            // The baseline a page was ordered against: its receipt and whether it verified.
+            let compared = format!(
+                "{}.{}",
+                review["baseline"]["receipt"].as_str().unwrap_or("none"),
+                review["baseline"]["verified"]
+            );
             // A page asked for against another baseline starts again from the first rows:
             // an approval since may have reordered them.
             let moved = q.baseline.as_deref().is_some_and(|b| b != compared);
@@ -1149,7 +1155,7 @@ async fn page_review(
                     .filter(|_| !moved)
                     .filter(|&(f, _)| f == place)
                     .map(|(_, table)| (table, q.start.unwrap_or(0)));
-                html.push_str(&render_file(file, place, flagged_only, at, compared));
+                html.push_str(&render_file(file, place, flagged_only, at, &compared));
             }
             if run.status == Status::AwaitingReview {
                 let receipt = cell(&review["receipt"]);

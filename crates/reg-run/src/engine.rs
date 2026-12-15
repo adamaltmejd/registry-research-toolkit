@@ -1325,11 +1325,15 @@ impl Engine {
     /// A refused gate run's findings ([`gate::relay`]), from the report in the gate
     /// folder this run's gate step made new, checked against the gate version and
     /// the schema the run was pinned to.
-    fn findings(&self, run: &Run, category: crate::status::Refusal) -> Option<Vec<gate::Finding>> {
+    fn findings(&self, run: &Run, category: crate::status::Refusal) -> Option<gate::Relayed> {
         let dir = self.store.run_dir(run.id);
         let schema = pinned_schema(&self.store, run)?;
         let report = gate::report(&dir.join(format!("gate-{}", run.gate_attempts)))?;
-        gate::relay(&report, &schema, &run.gate.as_ref()?.version, category)
+        let findings = gate::relay(&report, &schema, &run.gate.as_ref()?.version, category)?;
+        Some(gate::Relayed {
+            category: category.as_str().to_owned(),
+            findings,
+        })
     }
 
     /// Queued to running: the gate pins again (the config may have been

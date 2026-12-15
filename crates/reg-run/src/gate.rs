@@ -91,6 +91,9 @@ const MAX_REPORT_BYTES: u64 = 1 << 20;
 pub const MAX_FINDINGS: usize = 100;
 /// The longest file or column name relayed.
 const MAX_NAME: usize = 128;
+/// The largest position relayed: a staged file's place in its folder or a column's
+/// in its file, far above any real one.
+const MAX_POSITION: u64 = 10_000;
 
 /// One located finding of a refusal (DESIGN.md, "The gate"): the gate's rule, and
 /// the file and column where the pinned schema declares them; a file or column it
@@ -105,6 +108,15 @@ pub struct Finding {
     pub column: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub position: Option<u64>,
+}
+
+/// A refusal's findings as the run keeps them, with the category they were relayed
+/// for, which [`verify`] compares with the run's status.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Relayed {
+    pub category: String,
+    pub findings: Vec<Finding>,
 }
 
 /// A finding as the gate's report gives it; any other field is left behind.
@@ -209,22 +221,23 @@ pub fn relay(
 }
 
 /// Whether stored findings are ones [`relay`] could have given for a run with
-/// `status` and the pinned `schema`: a refusal's, at least one and at most
+/// `status` and the pinned `schema`: relayed for the status's refusal category, at least one and at most
 /// [`MAX_FINDINGS`], every rule a closed code and every name one the schema
 /// declares.
 #[must_use]
-pub fn verify(findings: &[Finding], schema: &[u8], status: Status) -> bool {
+pub fn verify(relayed: &Relayed, schema: &[u8], status: Status) -> bool {
     let Some(declared) = Declared::parse(schema) else {
         return false;
     };
-    matches!(status, Status::GateRefused(_))
-        && well_formed(findings)
-        && findings.iter().all(|f| declared.holds(f))
+    matches!(status, Status::GateRefused(c) if c.as_str() == relayed.category)
+        && well_formed(&relayed.findings)
+        && relayed.findings.iter().all(|f| declared.holds(f))
 }
 
 /// Whether findings have the shape any relayed list has, for a reader without the
 /// schema (`reg-run wait`): at least one and at most [`MAX_FINDINGS`], every rule a
-/// closed code, every name short and plain, and no column without its file.
+/// closed code, every name short and plain, no column without its file, and a
+/// position 1-based, at most [`MAX_POSITION`] and never beside a named column.
 #[must_use]
 pub fn well_formed(findings: &[Finding]) -> bool {
     let plain = |name: &Option<String>| {
@@ -240,6 +253,8 @@ pub fn well_formed(findings: &[Finding]) -> bool {
                 && plain(&f.file)
                 && plain(&f.column)
                 && !(f.file.is_none() && f.column.is_some())
+                && f.position
+                    .is_none_or(|p| (1..=MAX_POSITION).contains(&p) && f.column.is_none())
         })
 }
 

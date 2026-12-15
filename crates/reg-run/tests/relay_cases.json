@@ -47,6 +47,18 @@
       "expect": null
     },
     {
+      "name": "an impossible position (0, where positions are 1-based) withholds every finding",
+      "category": "structure",
+      "report": {
+        "gate_version": "0.11.0", "result": "refused", "code": "structure",
+        "findings": [
+          { "file": "summary_by_year.parquet", "column": "mean_value", "position": null, "rule": "missing_column" },
+          { "file": "summary_by_year.parquet", "column": null, "position": 0, "rule": "extra_column" }
+        ]
+      },
+      "expect": null
+    },
+    {
       "name": "a refusal with no findings relays nothing",
       "category": "setup",
       "report": { "gate_version": "0.11.0", "result": "refused", "code": "setup", "findings": [] },

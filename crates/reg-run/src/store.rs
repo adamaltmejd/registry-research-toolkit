@@ -131,7 +131,7 @@ pub struct Run {
     pub note: Option<String>,
     /// A gate refusal's findings, from its report (`gate::findings`); `None` when the
     /// run was not refused or the report could not be relayed. Never a value.
-    pub findings: Option<Vec<crate::gate::Finding>>,
+    pub findings: Option<crate::gate::Relayed>,
     /// Whether retention has removed the run's working folders.
     pub swept: bool,
     /// The cell-key epoch the job reported using (`epoch` beside `$RRT_KEYS`).
@@ -335,43 +335,43 @@ impl Store {
     }
 
     /// A run's log files, in step order: `validate`'s stderr, the job's output and
-    /// each gate run's, as (heading, path); only those that exist.
+    /// each recorded gate attempt's, as (heading, path). Only a file that is not
+    /// there is left out: one that cannot be looked up is listed, so its reader
+    /// says it cannot be read.
     ///
     /// # Errors
-    /// When there is no such run.
+    /// When there is no such run, or its record cannot be read.
     pub fn log_files(&self, id: u64) -> io::Result<Vec<(String, PathBuf)>> {
+        let run = self.load_run(id)?;
         let dir = self.run_dir(id);
-        if !dir.join(RECORD).exists() {
-            return Err(io::Error::new(io::ErrorKind::NotFound, "no such run"));
-        }
         let mut names = vec!["validate/log".to_owned(), "job/log".to_owned()];
-        for n in 1.. {
-            let gate = format!("gate-{n}/step/log");
-            if !dir.join(&gate).exists() {
-                break;
-            }
-            names.push(gate);
-        }
+        names.extend((1..=run.gate_attempts).map(|n| format!("gate-{n}/step/log")));
         Ok(names
             .into_iter()
             .map(|name| {
                 let path = dir.join(&name);
                 (name, path)
             })
-            .filter(|(_, path)| path.exists())
+            .filter(|(_, path)| {
+                !matches!(fs::symlink_metadata(path), Err(e) if e.kind() == io::ErrorKind::NotFound)
+            })
             .collect())
     }
 
     /// A run's raw logs, for a human: each of [`Store::log_files`] under a heading.
     ///
     /// # Errors
-    /// When there is no such run, or a log cannot be read.
+    /// When there is no such run; a log that cannot be read says so in its place.
     pub fn logs(&self, id: u64) -> io::Result<String> {
         let mut text = String::new();
         for (name, path) in self.log_files(id)? {
-            let bytes = fs::read(path)?;
             let _ = writeln!(text, "== {name}");
-            text.push_str(&String::from_utf8_lossy(&bytes));
+            match fs::read(path) {
+                Ok(bytes) => text.push_str(&String::from_utf8_lossy(&bytes)),
+                Err(e) => {
+                    let _ = writeln!(text, "(this log could not be read: {e})");
+                }
+            }
         }
         Ok(text)
     }

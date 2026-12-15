@@ -240,19 +240,18 @@ impl Client {
 pub enum Waited {
     /// `approved`, and the package is installed in this folder.
     Installed(PathBuf),
-    /// A final status with no release, a refusal's gate findings ([`findings`]), and
-    /// the human's note if there is one.
-    Final(
-        Status,
-        Result<Vec<Finding>, InvalidFindings>,
-        Option<String>,
-    ),
+    /// A final status with no release, a refusal's gate findings, and the human's
+    /// note if there is one.
+    Final(Status, Vec<Finding>, Option<String>),
     /// The run needs a human; rerun `wait` to go on waiting.
     NeedsHuman(Status),
     /// No answer from the runner for [`NO_ANSWER`].
     NoAnswer,
     /// The package failed verification; nothing was installed.
     BadPackage(String),
+    /// A status answer that is not the closed contract ([`status_answer`]): nothing
+    /// is shown of it, and nothing installed.
+    InvalidAnswer,
 }
 
 impl Waited {
@@ -265,6 +264,7 @@ impl Waited {
             Waited::NeedsHuman(_) => 11,
             Waited::NoAnswer => 12,
             Waited::BadPackage(_) => 13,
+            Waited::InvalidAnswer => 14,
         }
     }
 }
@@ -297,15 +297,17 @@ pub fn wait(id: u64) -> Result<Waited, String> {
     // Since the first `approved` answer: downloads that keep failing stop too.
     let mut approved_at: Option<Instant> = None;
     loop {
-        let mut findings = Ok(Vec::new());
+        let mut findings = Vec::new();
         let status = match client.get(&format!("/runs/{id}?wait={hold}")) {
-            Ok((200, body)) => {
-                let status = body["status"]
-                    .as_str()
-                    .and_then(|s| s.parse::<Status>().ok());
-                findings = self::findings(status, body.get("findings"));
-                status
-            }
+            // An answer that is not the contract stops the wait at once, whatever
+            // its status: nothing is polled, installed or shown on it.
+            Ok((200, body)) => match status_answer(body) {
+                Ok((status, list)) => {
+                    findings = list;
+                    Some(status)
+                }
+                Err(InvalidAnswer) => return Ok(Waited::InvalidAnswer),
+            },
             Ok((404, _)) => return Err(format!("no run {id}")),
             _ => None,
         };
@@ -528,26 +530,44 @@ fn record(results: &Path, entry: ManifestEntry) -> Result<(), String> {
     })
 }
 
-/// A status answer whose findings are not a list the runner could have relayed.
+/// A status answer that is not the closed contract.
 #[derive(Debug, PartialEq, Eq)]
-pub struct InvalidFindings;
+pub struct InvalidAnswer;
 
-/// A status answer's findings, checked as a whole: none when the answer has none;
-/// [`InvalidFindings`], never the payload, when they are not a closed, well-formed
-/// list ([`gate::well_formed`]) on a `gate_refused:*`.
-fn findings(
-    status: Option<Status>,
-    value: Option<&Value>,
-) -> Result<Vec<Finding>, InvalidFindings> {
-    let Some(value) = value else {
-        return Ok(Vec::new());
+/// A status answer as the contract has it: no other field.
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct StatusAnswer {
+    status_version: u32,
+    status: Status,
+    #[serde(default)]
+    findings: Option<Vec<Value>>,
+}
+
+/// A status answer's status and findings, checked as a whole: the closed answer of
+/// [`crate::status::STATUS_VERSION`], its findings (none when absent) each a JSON
+/// object, closed and well-formed ([`gate::well_formed`]), only on a
+/// `gate_refused:*`. Anything else is [`InvalidAnswer`], never the payload.
+fn status_answer(body: Value) -> Result<(Status, Vec<Finding>), InvalidAnswer> {
+    let answer: StatusAnswer = serde_json::from_value(body).map_err(|_| InvalidAnswer)?;
+    if answer.status_version != crate::status::STATUS_VERSION {
+        return Err(InvalidAnswer);
+    }
+    let Some(list) = answer.findings else {
+        return Ok((answer.status, Vec::new()));
     };
-    let findings: Vec<Finding> =
-        serde_json::from_value(value.clone()).map_err(|_| InvalidFindings)?;
-    let refused = matches!(status, Some(Status::GateRefused(_)));
-    if refused && gate::well_formed(&findings) {
-        Ok(findings)
+    // Each an object: serde would also read a finding from a positional array.
+    if !list.iter().all(Value::is_object) {
+        return Err(InvalidAnswer);
+    }
+    let findings = list
+        .into_iter()
+        .map(serde_json::from_value)
+        .collect::<Result<Vec<Finding>, _>>()
+        .map_err(|_| InvalidAnswer)?;
+    if matches!(answer.status, Status::GateRefused(_)) && gate::well_formed(&findings) {
+        Ok((answer.status, findings))
     } else {
-        Err(InvalidFindings)
+        Err(InvalidAnswer)
     }
 }

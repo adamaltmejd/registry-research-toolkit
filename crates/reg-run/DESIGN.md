@@ -506,15 +506,19 @@ cell key, and a small cell never refuses a run.
   - **Declared names.** A file or column the pinned schema does not declare loses its
     name (the gate never writes one; this is the backstop for a report the gate did
     not write). Names are short and plain.
+  - **Possible positions.** A position is 1-based, at most 10,000, and never beside a
+    named column.
 
   At most 100 are kept (`simplify:`, the rest dropped unsaid; count them if a refusal
   ever lists more). Any other field of the report (sizes, caps) is not read. A run
   without findings on a refusal says so on its page. At each start the runner checks
-  stored findings again (`gate::verify`: a refusal's status, the count, the codes, every
-  name declared by the run's pinned schema, whose digest still matches) and serves none
-  that fail; retention keeps a refused run's `pins/` for that. `reg-run wait` checks
-  the answer as a whole (a refusal's status, the count, codes, plain names) and on a
-  malformed list prints a fixed line, never the payload.
+  stored findings again (`gate::verify`: kept with the category they were relayed for,
+  which must still be the status's; the count, the codes, the positions, every name
+  declared by the run's pinned schema, whose digest still matches) and serves none that
+  fail; retention keeps a refused run's `pins/` for that. `reg-run wait` reads the
+  status answer as the closed contract (its `status_version`, no other field, findings
+  only on a refusal, each a JSON object of the shape above) and on any other answer
+  stops at once, whatever the status, with a fixed line and exit 14, never the payload.
 
 **The check is now the guard.** In the gate's server mode `check` was advisory, because
 the pipeline ran it and owned its output, and `export` re-checked. Here the runner runs
@@ -565,9 +569,9 @@ app in `reg_webapp/frontend` built at release and embedded, after it).
 - **Paged tables.** A table shows at most 200 rows at once: flagged rows first, then
   changed, new and removed, then the rest, each in file order, with "rows a–b of M" and
   links to the rows before and after (`?file=&table=&start=`, which opens that table).
-  A link carries the baseline it was made against (`baseline=`); when an approval has
-  moved the baseline since, the tables start again from their first rows, with a
-  notice;
+  A link carries the baseline it was made against (`baseline=`: its receipt and whether
+  it verified); when either has changed since, the tables start again from their first
+  rows, with a notice;
   the summary counts every row, and "flagged only" pages the same way. Measured on one
   file of 150,000 rows and 5 columns, a first review: unpaged, 12.8 MB of HTML that
   headless Chromium took 42–49 s to lay out (100,000 rows: 14 s); paged, 19 KB and
@@ -744,6 +748,7 @@ or laptop sleep. Exit codes:
 - 11: the run needs a human (printed); rerun `wait` to go on waiting;
 - 12: no answer from the runner for ten minutes (transport);
 - 13: the package failed verification; nothing installed.
+- 14: the runner's status answer is not the contract; nothing shown or installed.
 
 On `approved` it downloads the package, checks each file against `receipt.json` and the
 receipt against the approved SHA-256, then installs it atomically into `results/<run>/`

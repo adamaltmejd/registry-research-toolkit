@@ -55,7 +55,8 @@ there. An agent pushes only to `agent/*` branches; `main` is a human's.
 `reg-run wait` exits 0 when the package is installed, 10 for a final status with no
 release (the status and a human's note, if any, are printed), 11 when the run needs a
 human (rerun `wait` after telling the researcher), 12 when the runner has not answered
-for ten minutes, and 13 when the package failed verification (nothing installed).
+for ten minutes, 13 when the package failed verification (nothing installed), and 14
+when the runner's answer is not valid (nothing shown or installed: tell the researcher).
 `reg-run local` exits 0 for `awaiting_review`, 10 for any other status (printed as its
 last line; a pin that differs is `gate_config_mismatch`) and 2 when it cannot start
 (no `.regmeta/mock-data/`).

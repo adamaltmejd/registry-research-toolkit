@@ -16,8 +16,8 @@
 //! - `wait <run>`: waits for a run at `$REG_RUN_URL` and installs an approved package
 //!   into `results/<run>/`, recorded in `results/manifest.json`. Exit status: 0
 //!   installed, 10 a final status with no release, 11 the run needs a human, 12 no
-//!   answer for ten minutes, 13 the package failed verification (each printed), 2
-//!   when it cannot start or cannot record an installed run.
+//!   answer for ten minutes, 13 the package failed verification, 14 the status
+//!   answer is not the contract (each printed), 2 when it cannot start or cannot record an installed run.
 //! - `connect <server> [--port PORT --agent ADDRESS]`: on the laptop, the ssh
 //!   forwards (the human socket to 127.0.0.1:PORT, 7650 by default; the agent socket
 //!   to ADDRESS, 127.0.0.1:7651), the token kept in `~/.config/reg-run/<server>.token`,
@@ -260,10 +260,11 @@ fn follow(config_path: &Path, id: u64) -> Result<(), String> {
             Status::Queued | Status::Running | Status::AwaitingStartApproval
         );
         for (name, path) in store.log_files(id).map_err(|e| format!("run {id}: {e}"))? {
-            let offset = offsets.entry(name.clone()).or_insert_with(|| {
-                let _ = writeln!(out, "== {name}");
-                0
-            });
+            if !offsets.contains_key(&name) {
+                writeln!(out, "== {name}").map_err(|e| e.to_string())?;
+                offsets.insert(name.clone(), 0);
+            }
+            let offset = offsets.entry(name.clone()).or_default();
             let mut file = std::fs::File::open(&path).map_err(|e| format!("{name}: {e}"))?;
             file.seek(SeekFrom::Start(*offset))
                 .map_err(|e| format!("{name}: {e}"))?;
@@ -290,13 +291,8 @@ fn wait(id: u64) -> ExitCode {
         Waited::Installed(path) => println!("approved: installed in {}", path.display()),
         Waited::Final(status, findings, note) => {
             println!("{status}");
-            match findings {
-                Ok(findings) => {
-                    for f in findings {
-                        println!("finding: {}", reg_run::gate::describe(f));
-                    }
-                }
-                Err(_) => println!("findings: not shown, the runner's answer is not valid"),
+            for f in findings {
+                println!("finding: {}", reg_run::gate::describe(f));
             }
             if let Some(note) = note {
                 println!("note: {note}");
@@ -304,6 +300,9 @@ fn wait(id: u64) -> ExitCode {
         }
         Waited::NeedsHuman(status) => println!("{status}: waiting for a human; run wait again"),
         Waited::NoAnswer => println!("no answer from the runner for ten minutes"),
+        Waited::InvalidAnswer => {
+            println!("the runner's status answer is not valid: nothing shown, nothing installed");
+        }
         Waited::BadPackage(e) => {
             println!("the package failed verification, nothing installed: {e}");
         }
