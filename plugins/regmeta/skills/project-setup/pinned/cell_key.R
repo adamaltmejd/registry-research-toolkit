@@ -260,7 +260,7 @@ ck_keys_read <- function(path) {
   # unit's key. A new key epoch replaces it (ck_keys_create(new_epoch = TRUE)).
   if (!all(validUTF8(lines))) {
     ck_stop(
-      "cell_key_bad_key_file",
+      "cell_key_key_file_not_utf8",
       paste(
         "the key file is not valid UTF-8 (an older cell_key.R wrote ids in the",
         "machine's encoding); start a new key epoch with new_epoch = TRUE"

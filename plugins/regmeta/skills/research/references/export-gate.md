@@ -22,7 +22,7 @@ update and is a deliberate re-pin ("What changed"), never picked up silently.
 | `export_gate.R` (0.11.0)       | `1a849df86d79df92d92a49729ccf915bf3f2a11e3efd2b7a6b25eaf9f3a27aa7` |
 | `aggregates.schema.json` (4)   | `f932e8f5e99256adede35dc07ea55bdac23366d112079ebc893a43b30415ff20` |
 | `aggregates-min10.policy.json` (5) | `688bb56a74b807336d3e92541f277e1ef416f7454152e11cb751657524ba4502` |
-| `cell_key.R` (0.7.0)           | `8a939d74d08b9b92c6cf7785701805cdc29f8ea9827276937ef15d6aadffa82a` |
+| `cell_key.R` (0.7.0)           | `9a107425471989e8b7d7ad4a5f76cd045684751e42745d6ffa09bd07540435c9` |
 
 A schema or policy that uses a field a gate predates is refused as `setup`
 (`schema_invalid`, `policy_invalid`), so on MONA use only pairs the R version accepts:
@@ -439,7 +439,7 @@ and `template/`, never by hand.
   reading it as UTF-8 could give a published unit another unit's key. Some older
   encodings form valid UTF-8 (Windows-1252 `Å` + no-break space is `C5 A0`), which the
   new version cannot tell from the right ids: arm the new epoch even when the file reads.
-  A file that is not valid UTF-8 is refused (`cell_key_bad_key_file`). An id that cannot be converted to UTF-8
+  A file that is not valid UTF-8 is refused (`cell_key_key_file_not_utf8`). An id that cannot be converted to UTF-8
   without loss is refused (`cell_key_bad_id`). A missing `openssl` is reported as
   `cell_key_openssl_missing`, and a failed write names its step and R's message.
 - **One source id.** `run.R` takes one tree hash over `run.R`, `src/` and `data/` before

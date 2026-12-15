@@ -82,9 +82,7 @@ prepare_keys <- function(..., id = "person_id") {
       ck_keys_read(keys),
       cell_key_refusal = function(e) {
         # Only the encoding refusal; a structurally bad file still stops the run.
-        encoding <- identical(e$code, "cell_key_bad_key_file") &&
-          grepl("not valid UTF-8", conditionMessage(e), fixed = TRUE)
-        if (!encoding) stop(e)
+        if (!identical(e$code, "cell_key_key_file_not_utf8")) stop(e)
         NULL
       }
     )
