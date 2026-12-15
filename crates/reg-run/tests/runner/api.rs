@@ -158,3 +158,61 @@ fn wait_installs_the_approved_package() {
     assert_eq!(code, Some(10));
     assert_eq!(out, "rejected\nnote: Use the 2019 cohort.\n");
 }
+
+/// A refused run's findings (ruling G3), as the gate's corpus case
+/// `inventory-extra-file` expects them: a staged file the schema does not declare,
+/// named like a personal identity number, is located by its position alone. The
+/// agent socket answers the status with them even to a browser's `Accept`, and
+/// `reg-run wait` prints them; the human socket shows them on the run page, and
+/// tells a browser without the token how to log in. Fails if the findings stop
+/// reaching the agent or the human, if any undeclared name reaches either, or if
+/// the agent socket serves the page.
+#[test]
+fn a_refusal_carries_the_gates_findings_and_no_undeclared_name() {
+    let server = Server::start();
+    pushed(
+        &server,
+        &Job {
+            run: r#"cp fixture/*.parquet "$RRT_OUTPUT"/
+cp fixture/counts.parquet "$RRT_OUTPUT"/199001011234.parquet"#,
+            ..Job::default()
+        },
+    );
+    let id = server.submit("p", "main").1["id"].as_u64().unwrap();
+    server.settle(id);
+    let path = format!("/runs/{id}");
+    let html = "Accept: text/html";
+    for headers in [&[][..], &[html][..]] {
+        let (code, answer) = server.agent_request("GET", &path, headers, "");
+        assert_eq!(code, 200);
+        assert_eq!(
+            serde_json::from_str::<serde_json::Value>(&answer).unwrap(),
+            serde_json::json!({
+                "status_version": 1,
+                "status": "gate_refused:inventory",
+                "findings": [{ "rule": "extra_file", "position": 1 }],
+            })
+        );
+    }
+    assert_eq!(
+        wait(&server, id),
+        (
+            Some(10),
+            "gate_refused:inventory\nfinding: extra_file position=1\n".to_owned()
+        )
+    );
+    let auth = format!("Authorization: Bearer {}", server.token);
+    let (code, page) = server.request("GET", &path, &[&auth, html], "");
+    assert_eq!(code, 200);
+    assert!(
+        page.contains("<tr><td><code>extra_file</code></td><td></td><td></td><td>1</td></tr>"),
+        "{page}"
+    );
+    assert!(!page.contains("199001011234"), "{page}");
+    let (code, login) = server.request("GET", &path, &[html], "");
+    assert_eq!(code, 401);
+    assert!(
+        login.contains("This browser has no runner token"),
+        "{login}"
+    );
+}

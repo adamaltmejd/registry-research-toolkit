@@ -1,13 +1,19 @@
 //! The gate step (DESIGN.md, "The gate"): `reg-export-gate check` as a child
 //! process, never linked, and its exit status mapped to a run status. Nothing is
-//! read from its stdout or report.
+//! read from its stdout; on a refusal its report's findings are kept, checked
+//! against the pinned schema, for the run page and the agent's status.
 
-use std::io;
+use std::fmt::Write as _;
+use std::io::{self, Read as _};
 use std::path::Path;
 use std::time::Duration;
 
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+
 use crate::backend::End;
 use crate::fsx::utf8;
+use crate::package::RECEIPT;
 use crate::status::{Refusal, Status};
 
 /// The gate's own time limit: it reads at most a few files of at most 8 MiB.
@@ -73,4 +79,233 @@ pub fn job_status(end: End) -> Option<Status> {
         End::Timeout => Some(Status::Timeout),
         End::Cancelled => Some(Status::Cancelled),
     }
+}
+
+/// The gate's diagnostics folder in a gate folder, and its report there.
+const DIAGNOSTICS: &str = ".diagnostics";
+const REPORT: &str = "export_gate_report.json";
+/// The largest report read: far above any schema's findings.
+const MAX_REPORT_BYTES: u64 = 1 << 20;
+/// The most findings relayed. `simplify:` the rest are dropped unsaid; count them if
+/// a refusal ever lists more.
+pub const MAX_FINDINGS: usize = 100;
+/// The longest file or column name relayed.
+const MAX_NAME: usize = 128;
+/// The largest position relayed: a staged file's place in its folder or a column's
+/// in its file, far above any real one.
+const MAX_POSITION: u64 = 10_000;
+
+/// One located finding of a refusal (DESIGN.md, "The gate"): the gate's rule, and
+/// the file and column where the pinned schema declares them; a file or column it
+/// does not declare is located only by its 1-based `position`. Never a value.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Finding {
+    pub rule: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub file: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub column: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub position: Option<u64>,
+}
+
+/// A refusal's findings as the run keeps them, with the category they were relayed
+/// for, which [`verify`] compares with the run's status.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Relayed {
+    pub category: String,
+    pub findings: Vec<Finding>,
+}
+
+/// A finding as the gate's report gives it; any other field is left behind.
+#[derive(Deserialize)]
+struct ReportFinding {
+    rule: String,
+    file: Option<String>,
+    column: Option<String>,
+    position: Option<u64>,
+}
+
+/// The fields of the report the runner reads; the rest (sizes, caps) it ignores.
+#[derive(Deserialize)]
+struct Report {
+    gate_version: String,
+    result: String,
+    code: Option<String>,
+    findings: Vec<ReportFinding>,
+}
+
+/// The names a schema declares: each file's name and its columns' names.
+struct Declared(Vec<(String, Vec<String>)>);
+
+impl Declared {
+    fn parse(schema: &[u8]) -> Option<Declared> {
+        let schema: Value = serde_json::from_slice(schema).ok()?;
+        let files = schema["files"].as_array()?;
+        let name = |v: &Value| v["name"].as_str().map(str::to_owned);
+        files
+            .iter()
+            .map(|f| {
+                let columns: Option<Vec<String>> =
+                    f["columns"].as_array()?.iter().map(name).collect();
+                Some((name(f)?, columns?))
+            })
+            .collect::<Option<_>>()
+            .map(Declared)
+    }
+
+    fn file(&self, file: &str) -> bool {
+        file == RECEIPT || self.0.iter().any(|(f, _)| f == file)
+    }
+
+    fn column(&self, file: &str, column: &str) -> bool {
+        self.0
+            .iter()
+            .any(|(f, columns)| f == file && columns.iter().any(|c| c == column))
+    }
+
+    /// Whether every name `f` holds is one this schema declares.
+    fn holds(&self, f: &Finding) -> bool {
+        match (&f.file, &f.column) {
+            (None, None) => true,
+            (Some(file), None) => self.file(file),
+            (Some(file), Some(column)) => self.column(file, column),
+            (None, Some(_)) => false,
+        }
+    }
+}
+
+/// The findings of a refusal in `category` from the gate's `report`, as the agent
+/// may get them: `None` unless the report is the pinned gate `version`'s refusal in
+/// that category with at least one finding, every rule a closed code. A file or
+/// column `schema` does not declare loses its name (the gate never writes one: this
+/// is the backstop), and at most [`MAX_FINDINGS`] are kept.
+#[must_use]
+pub fn relay(
+    report: &[u8],
+    schema: &[u8],
+    version: &str,
+    category: Refusal,
+) -> Option<Vec<Finding>> {
+    let report: Report = serde_json::from_slice(report).ok()?;
+    if report.gate_version != version
+        || report.result != "refused"
+        || report.code.as_deref() != Some(category.as_str())
+        || report.findings.is_empty()
+        || !report.findings.iter().all(|f| closed_code(&f.rule))
+    {
+        return None;
+    }
+    let declared = Declared::parse(schema)?;
+    let findings = report
+        .findings
+        .into_iter()
+        .take(MAX_FINDINGS)
+        .map(|f| {
+            let file = f.file.filter(|file| declared.file(file));
+            let column = match (&file, f.column) {
+                (Some(file), Some(column)) if declared.column(file, &column) => Some(column),
+                _ => None,
+            };
+            Finding {
+                rule: f.rule,
+                file,
+                column,
+                position: f.position,
+            }
+        })
+        .collect::<Vec<_>>();
+    well_formed(&findings).then_some(findings)
+}
+
+/// Whether stored findings are ones [`relay`] could have given for a run with
+/// `status` and the pinned `schema`: relayed for the status's refusal category, at least one and at most
+/// [`MAX_FINDINGS`], every rule a closed code and every name one the schema
+/// declares.
+#[must_use]
+pub fn verify(relayed: &Relayed, schema: &[u8], status: Status) -> bool {
+    let Some(declared) = Declared::parse(schema) else {
+        return false;
+    };
+    matches!(status, Status::GateRefused(c) if c.as_str() == relayed.category)
+        && well_formed(&relayed.findings)
+        && relayed.findings.iter().all(|f| declared.holds(f))
+}
+
+/// Whether findings have the shape any relayed list has, for a reader without the
+/// schema (`reg-run wait`): at least one and at most [`MAX_FINDINGS`], every rule a
+/// closed code, every name short and plain, no column without its file, and a
+/// position 1-based, at most [`MAX_POSITION`] and never beside a named column.
+#[must_use]
+pub fn well_formed(findings: &[Finding]) -> bool {
+    let plain = |name: &Option<String>| {
+        name.as_deref().is_none_or(|n| {
+            (1..=MAX_NAME).contains(&n.len())
+                && n.bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'.' | b'-'))
+        })
+    };
+    (1..=MAX_FINDINGS).contains(&findings.len())
+        && findings.iter().all(|f| {
+            closed_code(&f.rule)
+                && plain(&f.file)
+                && plain(&f.column)
+                && !(f.file.is_none() && f.column.is_some())
+                && f.position
+                    .is_none_or(|p| (1..=MAX_POSITION).contains(&p) && f.column.is_none())
+        })
+}
+
+/// The report in a gate folder the runner made new for this gate run, if it is a
+/// regular file in a real `.diagnostics` folder: never through a link.
+#[must_use]
+pub fn report(gate_dir: &Path) -> Option<Vec<u8>> {
+    use std::os::unix::fs::MetadataExt as _;
+    let dir = gate_dir.join(DIAGNOSTICS);
+    if !std::fs::symlink_metadata(&dir).is_ok_and(|m| m.is_dir()) {
+        return None;
+    }
+    let path = dir.join(REPORT);
+    let seen = std::fs::symlink_metadata(&path)
+        .ok()
+        .filter(std::fs::Metadata::is_file)?;
+    let mut file = std::fs::File::open(&path).ok()?;
+    // The file opened is the one looked at, not a link put in its place since.
+    let opened = file.metadata().ok()?;
+    if (opened.dev(), opened.ino()) != (seen.dev(), seen.ino()) {
+        return None;
+    }
+    let mut bytes = Vec::new();
+    (&mut file)
+        .take(MAX_REPORT_BYTES + 1)
+        .read_to_end(&mut bytes)
+        .ok()?;
+    (bytes.len() as u64 <= MAX_REPORT_BYTES).then_some(bytes)
+}
+
+/// A gate rule's shape: a lowercase snake-case code.
+fn closed_code(rule: &str) -> bool {
+    (1..=64).contains(&rule.len())
+        && rule.starts_with(|c: char| c.is_ascii_lowercase())
+        && rule
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_')
+}
+
+/// A finding on one line: its rule, then where it is (`file`, `column`, `position`).
+#[must_use]
+pub fn describe(f: &Finding) -> String {
+    let mut line = f.rule.clone();
+    if let Some(file) = &f.file {
+        let _ = write!(line, " file={file}");
+    }
+    if let Some(column) = &f.column {
+        let _ = write!(line, " column={column}");
+    }
+    if let Some(position) = f.position {
+        let _ = write!(line, " position={position}");
+    }
+    line
 }

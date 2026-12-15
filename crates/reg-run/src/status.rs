@@ -15,6 +15,20 @@ pub enum Refusal {
     Backstop,
 }
 
+impl Refusal {
+    /// The gate's category code, as its report and the status name it.
+    #[must_use]
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Refusal::Setup => "setup",
+            Refusal::Inventory => "inventory",
+            Refusal::Structure => "structure",
+            Refusal::Disclosure => "disclosure",
+            Refusal::Backstop => "backstop",
+        }
+    }
+}
+
 /// A run's status. `published` (an upstream producer's run) joins the list with
 /// producers, which v1 defers.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -57,11 +71,7 @@ impl fmt::Display for Status {
             Status::CodeError => "code_error",
             Status::Timeout => "timeout",
             Status::OutOfMemory => "out_of_memory",
-            Status::GateRefused(Refusal::Setup) => "gate_refused:setup",
-            Status::GateRefused(Refusal::Inventory) => "gate_refused:inventory",
-            Status::GateRefused(Refusal::Structure) => "gate_refused:structure",
-            Status::GateRefused(Refusal::Disclosure) => "gate_refused:disclosure",
-            Status::GateRefused(Refusal::Backstop) => "gate_refused:backstop",
+            Status::GateRefused(refusal) => return write!(f, "gate_refused:{}", refusal.as_str()),
             Status::AwaitingReview => "awaiting_review",
             Status::Approved => "approved",
             Status::Rejected => "rejected",

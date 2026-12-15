@@ -12,8 +12,9 @@ use std::time::{Duration, Instant};
 
 use serde_json::Value;
 
+use crate::gate::Finding;
 use crate::status::Status;
-use crate::{fsx, package};
+use crate::{fsx, gate, package};
 
 /// The largest package `wait` takes: far above a package's files at 8 MiB each.
 const MAX_PACKAGE_BYTES: u64 = 1 << 30;
@@ -63,6 +64,18 @@ impl Client {
         token: Option<String>,
         timeout: Duration,
     ) -> Result<Client, String> {
+        // An address only: no credentials, query or fragment, which the token's requests
+        // and the printed run page would carry.
+        let plain = url.parse::<ureq::http::Uri>().is_ok_and(|u| {
+            !u.authority().is_some_and(|a| a.as_str().contains('@')) && u.query().is_none()
+        }) && !url.contains('#');
+        if !plain {
+            return Err(
+                "REG_RUN_URL must be a plain address, such as http://127.0.0.1:7650: \
+                 no user, password, query or fragment"
+                    .into(),
+            );
+        }
         // The token goes only to a loopback forward, in the clear over HTTP.
         let loopback = url.parse::<ureq::http::Uri>().is_ok_and(|u| {
             u.scheme_str() == Some("http")
@@ -183,21 +196,42 @@ impl Client {
     }
 }
 
-/// `reg-run submit <project> <ref> <job>`: the run id on stdout, or the runner's
-/// refusal code on stderr.
+/// `reg-run submit <project> <ref> <job>`: the run id, and its page's address for
+/// a human, never with the token; or the runner's refusal code.
 ///
 /// # Errors
 /// The refusal or the transport failure, for stderr.
-pub fn submit(project: &str, branch: &str, job: &str) -> Result<u64, String> {
+pub fn submit(project: &str, branch: &str, job: &str) -> Result<(u64, String), String> {
     let client = Client::from_env()?;
     let body = serde_json::json!({ "project": project, "ref": branch, "job": job });
     let (status, reply) = client.post("/runs", &body)?;
     match (status, reply["id"].as_u64()) {
-        (200, Some(id)) => Ok(id),
+        (200, Some(id)) => Ok((id, client.page(id))),
         _ => Err(format!(
             "refused: {}",
             reply["error"].as_str().unwrap_or("runner_error")
         )),
+    }
+}
+
+impl Client {
+    /// A run's page: on the human socket's address when this client holds the
+    /// token (the laptop); else at `reg-run connect`'s default port, since the
+    /// agent socket serves no page.
+    fn page(&self, id: u64) -> String {
+        let uri = self.url.parse::<ureq::http::Uri>().ok();
+        let host = uri
+            .as_ref()
+            .and_then(|u| u.host().map(|h| (h, u.port_u16())));
+        if let (Some(_), Some((host, port))) = (&self.token, host) {
+            let port = port.map_or_default(|p| format!(":{p}"));
+            format!("http://{host}{port}/runs/{id}")
+        } else {
+            format!(
+                "http://127.0.0.1:{}/runs/{id} (on the laptop, through `reg-run connect`)",
+                crate::connect::HUMAN_PORT
+            )
+        }
     }
 }
 
@@ -206,14 +240,18 @@ pub fn submit(project: &str, branch: &str, job: &str) -> Result<u64, String> {
 pub enum Waited {
     /// `approved`, and the package is installed in this folder.
     Installed(PathBuf),
-    /// A final status with no release, and the human's note if there is one.
-    Final(Status, Option<String>),
+    /// A final status with no release, a refusal's gate findings, and the human's
+    /// note if there is one.
+    Final(Status, Vec<Finding>, Option<String>),
     /// The run needs a human; rerun `wait` to go on waiting.
     NeedsHuman(Status),
     /// No answer from the runner for [`NO_ANSWER`].
     NoAnswer,
     /// The package failed verification; nothing was installed.
     BadPackage(String),
+    /// A status answer that is not the closed contract ([`status_answer`]): nothing
+    /// is shown of it, and nothing installed.
+    InvalidAnswer,
 }
 
 impl Waited {
@@ -226,6 +264,7 @@ impl Waited {
             Waited::NeedsHuman(_) => 11,
             Waited::NoAnswer => 12,
             Waited::BadPackage(_) => 13,
+            Waited::InvalidAnswer => 14,
         }
     }
 }
@@ -258,10 +297,17 @@ pub fn wait(id: u64) -> Result<Waited, String> {
     // Since the first `approved` answer: downloads that keep failing stop too.
     let mut approved_at: Option<Instant> = None;
     loop {
+        let mut findings = Vec::new();
         let status = match client.get(&format!("/runs/{id}?wait={hold}")) {
-            Ok((200, body)) => body["status"]
-                .as_str()
-                .and_then(|s| s.parse::<Status>().ok()),
+            // An answer that is not the contract stops the wait at once, whatever
+            // its status: nothing is polled, installed or shown on it.
+            Ok((200, body)) => match status_answer(body) {
+                Ok((status, list)) => {
+                    findings = list;
+                    Some(status)
+                }
+                Err(InvalidAnswer) => return Ok(Waited::InvalidAnswer),
+            },
             Ok((404, _)) => return Err(format!("no run {id}")),
             _ => None,
         };
@@ -309,7 +355,7 @@ pub fn wait(id: u64) -> Result<Waited, String> {
                 .get(&format!("/runs/{id}/note"))
                 .ok()
                 .and_then(|(_, body)| body["note"].as_str().map(str::to_owned));
-            return Ok(Waited::Final(status, note));
+            return Ok(Waited::Final(status, findings, note));
         }
     }
 }
@@ -482,4 +528,46 @@ fn record(results: &Path, entry: ManifestEntry) -> Result<(), String> {
         let _ = fs::remove_file(&tmp);
         format!("{}: {e}", results.join(MANIFEST).display())
     })
+}
+
+/// A status answer that is not the closed contract.
+#[derive(Debug, PartialEq, Eq)]
+pub struct InvalidAnswer;
+
+/// A status answer as the contract has it: no other field.
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct StatusAnswer {
+    status_version: u32,
+    status: Status,
+    #[serde(default)]
+    findings: Option<Vec<Value>>,
+}
+
+/// A status answer's status and findings, checked as a whole: the closed answer of
+/// [`crate::status::STATUS_VERSION`], its findings (none when absent) each a JSON
+/// object, closed and well-formed ([`gate::well_formed`]), only on a
+/// `gate_refused:*`. Anything else is [`InvalidAnswer`], never the payload.
+fn status_answer(body: Value) -> Result<(Status, Vec<Finding>), InvalidAnswer> {
+    let answer: StatusAnswer = serde_json::from_value(body).map_err(|_| InvalidAnswer)?;
+    if answer.status_version != crate::status::STATUS_VERSION {
+        return Err(InvalidAnswer);
+    }
+    let Some(list) = answer.findings else {
+        return Ok((answer.status, Vec::new()));
+    };
+    // Each an object: serde would also read a finding from a positional array.
+    if !list.iter().all(Value::is_object) {
+        return Err(InvalidAnswer);
+    }
+    let findings = list
+        .into_iter()
+        .map(serde_json::from_value)
+        .collect::<Result<Vec<Finding>, _>>()
+        .map_err(|_| InvalidAnswer)?;
+    if matches!(answer.status, Status::GateRefused(_)) && gate::well_formed(&findings) {
+        Ok((answer.status, findings))
+    } else {
+        Err(InvalidAnswer)
+    }
 }

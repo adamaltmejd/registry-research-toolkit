@@ -125,6 +125,7 @@ pub fn serve(config_path: &Path) -> Result<(), String> {
         println!("reg-run: human socket {}", human_path.display());
         println!("reg-run: agent socket {}", agent_path.display());
         println!("reg-run: `reg-run token` prints the login link");
+        warn_without_linger();
         let ticking = engine.clone();
         std::thread::spawn(move || ticking.run_forever());
         tokio::spawn(reload_on_hangup(engine.clone(), config_path.to_owned()));
@@ -149,6 +150,29 @@ pub fn serve(config_path: &Path) -> Result<(), String> {
     })
 }
 
+/// Warns at start when systemd runs here and the account's Linger is off: a
+/// `systemd --user` runner then stops at logout, as `inactive (dead)`, which
+/// `Restart=on-failure` does not catch. Linger's mark is a file named for the
+/// account (what `loginctl enable-linger` writes).
+fn warn_without_linger() {
+    if !Path::new("/run/systemd/system").exists() {
+        return;
+    }
+    let Ok(Some(user)) = nix::unistd::User::from_uid(nix::unistd::getuid()) else {
+        return;
+    };
+    if !Path::new("/var/lib/systemd/linger")
+        .join(&user.name)
+        .exists()
+    {
+        eprintln!(
+            "reg-run: systemd Linger is off for {0}: a `systemd --user` runner stops at logout. \
+             Turn it on with `loginctl enable-linger {0}`",
+            user.name
+        );
+    }
+}
+
 async fn reload_on_hangup(engine: Arc<Engine>, path: PathBuf) {
     use tokio::signal::unix::{SignalKind, signal};
     let Ok(mut hangup) = signal(SignalKind::hangup()) else {
@@ -166,7 +190,7 @@ fn human_router(app: App) -> Router {
     Router::new()
         .route("/", get(page_runs))
         .route("/runs", post(submit).get(needs_human))
-        .route("/runs/{id}", get(run_status))
+        .route("/runs/{id}", get(run))
         .route("/runs/{id}/cancel", post(cancel))
         .route("/runs/{id}/start", get(page_start).post(approve_start))
         .route("/runs/{id}/start/reject", post(reject_start))
@@ -176,7 +200,6 @@ fn human_router(app: App) -> Router {
         .route("/runs/{id}/release", get(release))
         .route("/runs/{id}/log", get(logs))
         .route("/runs/{id}/note", get(note).post(set_note))
-        .route("/runs/{id}/note/edit", get(page_note))
         .route("/projects/{project}/releases", get(releases))
         .route(
             "/projects/{project}/environment",
@@ -271,7 +294,7 @@ async fn human_guard(State(app): State<App>, req: Request, next: Next) -> Respon
                 return refuse(StatusCode::FORBIDDEN, "bad_origin");
             }
         }
-        _ => return refuse(StatusCode::UNAUTHORIZED, "unauthorized"),
+        _ => return unauthorized(req.headers()),
     }
     next.run(req).await
 }
@@ -286,7 +309,7 @@ async fn login(State(app): State<App>, headers: HeaderMap, Query(q): Query<Login
         return refuse(StatusCode::BAD_REQUEST, "bad_host");
     }
     if !equal(&q.token, &app.token) {
-        return refuse(StatusCode::UNAUTHORIZED, "unauthorized");
+        return unauthorized(&headers);
     }
     let cookie = format!("{COOKIE}={}; HttpOnly; SameSite=Strict; Path=/", q.token);
     ([(header::SET_COOKIE, cookie)], Redirect::to("/")).into_response()
@@ -349,9 +372,14 @@ async fn run_status(
         tokio::time::sleep(POLL).await;
         status = app.engine.status(id).unwrap_or(first);
     }
+    // The status and its findings from one record.
+    let Some(run) = app.engine.run(id) else {
+        return refuse(StatusCode::NOT_FOUND, "unknown_run");
+    };
     axum::Json(RunStatus {
         status_version: STATUS_VERSION,
-        status,
+        status: run.status,
+        findings: run.findings.map(|r| r.findings),
     })
     .into_response()
 }
@@ -448,25 +476,164 @@ fn note_fields() -> &'static str {
      personal identity number is not one</label></p>\n"
 }
 
-/// The note page: a human writes a note on a failed or rejected run.
-async fn page_note(State(app): State<App>, UrlPath(id): UrlPath<u64>) -> Response {
-    let Some(run) = app.engine.run(id) else {
+/// The most of each log the run page shows; `reg-run log` has all of it.
+const PAGE_LOG_BYTES: u64 = 32 << 10;
+
+/// A Unix time as UTC, `YYYY-MM-DD HH:MM:SS`.
+fn utc(secs: u64) -> String {
+    let secs = i64::try_from(secs).unwrap_or(i64::MAX);
+    let (day, s) = (secs.div_euclid(86_400), secs.rem_euclid(86_400));
+    format!(
+        "{} {:02}:{:02}:{:02}",
+        reg_core::issue::iso_day(day),
+        s / 3600,
+        s / 60 % 60,
+        s % 60
+    )
+}
+
+/// Whether a request is a browser's page view, by its `Accept`.
+fn wants_html(headers: &HeaderMap) -> bool {
+    headers
+        .get(header::ACCEPT)
+        .and_then(|v| v.to_str().ok())
+        .is_some_and(|a| a.contains("text/html"))
+}
+
+/// `GET /runs/{id}` on the human socket: the run page for a browser, the status
+/// for the CLI.
+async fn run(
+    state: State<App>,
+    headers: HeaderMap,
+    id: Result<UrlPath<String>, PathRejection>,
+    query: Query<HashMap<String, String>>,
+) -> Response {
+    if wants_html(&headers) {
+        page_run(state, id).await
+    } else {
+        run_status(state, id, query).await
+    }
+}
+
+/// The run page (DESIGN.md, "Humans"): the run, its status history, what to do
+/// next, a refusal's gate findings, the tail of its logs, and the note to the agent.
+async fn page_run(State(app): State<App>, id: Result<UrlPath<String>, PathRejection>) -> Response {
+    let Some(run) = run_id(id).and_then(|id| app.engine.run(id)) else {
         return refuse(StatusCode::NOT_FOUND, "unknown_run");
     };
-    let current = run.note.as_deref().map_or_else(
-        || "<p>No note yet.</p>".to_owned(),
-        |n| format!("<p>The note now: <q>{}</q></p>", escape(n)),
+    let id = run.id;
+    let mut links = String::from("<a href=\"/\">Runs</a>");
+    if run.commit.is_some() {
+        let _ = write!(links, " · <a href=\"/runs/{id}/start\">Commit and diff</a>");
+    }
+    if run.sealed.is_some() {
+        let _ = write!(links, " · <a href=\"/runs/{id}/review\">Review</a>");
+    }
+    let _ = write!(links, " · <a href=\"/runs/{id}/log\">Whole log</a>");
+    let mut history = String::new();
+    for change in &run.history {
+        let _ = writeln!(
+            history,
+            "<tr><td>{}</td><td>{} UTC</td></tr>",
+            change.status,
+            utc(change.at)
+        );
+    }
+    let live = matches!(
+        run.status,
+        Status::Queued | Status::Running | Status::AwaitingStartApproval
     );
+    let log_command = if live {
+        format!("<code>reg-run log -f {id}</code> follows it")
+    } else {
+        format!("<code>reg-run log {id}</code> prints it")
+    };
+    let mut findings = String::new();
+    if let Some(list) = run.findings.as_ref().map(|r| &r.findings) {
+        findings.push_str(
+            "<h2>The gate's findings</h2>\n<p>The agent's status carries these too: each is a \
+             rule, and the file and column where the schema declares them (an undeclared one \
+             by its position), never a value.</p>\n<table>\n<tr><th>Rule</th><th>File</th>\
+             <th>Column</th><th>Position</th></tr>\n",
+        );
+        for f in list {
+            let _ = writeln!(
+                findings,
+                "<tr><td><code>{}</code></td><td>{}</td><td>{}</td><td>{}</td></tr>",
+                escape(&f.rule),
+                escape(f.file.as_deref().unwrap_or_default()),
+                escape(f.column.as_deref().unwrap_or_default()),
+                f.position.map_or_default(|p| p.to_string()),
+            );
+        }
+        findings.push_str("</table>\n");
+    } else if matches!(run.status, Status::GateRefused(_)) {
+        findings.push_str(
+            "<h2>The gate's findings</h2>\n<p>The gate's report could not be read: the log \
+             below has the gate's output.</p>\n",
+        );
+    }
+    let engine = app.engine.clone();
+    let log = tokio::task::spawn_blocking(move || engine.store.log_tail(id, PAGE_LOG_BYTES))
+        .await
+        .ok()
+        .and_then(Result::ok)
+        .unwrap_or_else(|| "The logs could not be read.\n".to_owned());
+    let note = if run.status.is_final() && run.status != Status::Approved {
+        let current = run.note.as_deref().map_or_else(
+            || "<p>No note yet.</p>".to_owned(),
+            |n| format!("<p>The note now: <q>{}</q></p>", escape(n)),
+        );
+        format!(
+            "<h2>A note for the agent</h2>\n{current}\n\
+             <form method=\"post\" action=\"/runs/{id}/note\">\n{fields}<button>Save the note</button></form>\n",
+            fields = note_fields(),
+        )
+    } else {
+        String::new()
+    };
     let page = format!(
-        "<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><title>Run {id}: note</title></head>\n\
-         <body><p><a href=\"/\">Runs</a></p>\n<h1>Run {id}: a note for the agent</h1>\n\
-         <p>Status: {status}.</p>\n{current}\n\
-         <form method=\"post\" action=\"/runs/{id}/note\">\n{fields}<button>Save the note</button></form>\n\
-         </body></html>\n",
+        "<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><title>Run {id}</title></head>\n\
+         <body><p>{links}</p>\n<h1>Run {id}: {job} of {project}</h1>\n\
+         <p>Status: <strong>{status}</strong>. Commit <code>{commit}</code> of branch <code>{branch}</code>, \
+         submitted by {user} ({role}).</p>\n\
+         <table>\n<tr><th>Status</th><th>Since</th></tr>\n{history}</table>\n\
+         {findings}{note}\
+         <h2>Log</h2>\n<p>For a human only, never the agent. On the server {log_command}; \
+         below, the end of each log.</p>\n<pre>{log}</pre>\n</body></html>\n",
+        job = escape(&run.job),
+        project = escape(&run.project),
         status = run.status,
-        fields = note_fields(),
+        commit = escape(run.commit.as_deref().unwrap_or("none")),
+        branch = escape(&run.branch),
+        user = escape(&run.submitter.user),
+        role = run.submitter.role.as_str(),
+        log = escape(&log),
     );
     ([(header::CACHE_CONTROL, "no-store")], Html(page)).into_response()
+}
+
+/// The answer to a request without the token: for a browser, a page that says how
+/// to log in; for git and the CLI, the fixed code.
+fn unauthorized(headers: &HeaderMap) -> Response {
+    if !wants_html(headers) {
+        return refuse(StatusCode::UNAUTHORIZED, "unauthorized");
+    }
+    (
+        StatusCode::UNAUTHORIZED,
+        [(header::CACHE_CONTROL, "no-store")],
+        Html(
+            "<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><title>Log in</title></head>\n\
+             <body><h1>This browser has no runner token</h1>\n\
+             <p>The runner's pages need its token, which this browser has not been given (or \
+             the runner made a new one). Log in once with the link \
+             <code>/login?token=&lt;token&gt;</code> on this address, then reload this page.</p>\n\
+             <p>The token is in the file <code>reg-run connect</code> keeps on the laptop, \
+             <code>~/.config/reg-run/&lt;server&gt;.token</code>; on the server, \
+             <code>reg-run token</code> prints it.</p>\n</body></html>\n",
+        ),
+    )
+        .into_response()
 }
 
 async fn set_note(
@@ -698,6 +865,35 @@ async fn logs(State(app): State<App>, UrlPath(id): UrlPath<u64>) -> Response {
 struct ReviewQuery {
     #[serde(default)]
     flagged: Option<String>,
+    /// The table paged to: its file's and its own place on the page, and the first
+    /// row shown. Every other table shows its first rows.
+    #[serde(default)]
+    file: Option<usize>,
+    #[serde(default)]
+    table: Option<usize>,
+    #[serde(default)]
+    start: Option<usize>,
+    /// The baseline the paged-from page was ordered against: its receipt (or `none`)
+    /// and whether it verified, as `<receipt>.<verified>`.
+    #[serde(default)]
+    baseline: Option<String>,
+}
+
+/// The most rows a table shows at once: a browser takes seconds to a minute to lay
+/// out a table of 100,000 rows or more. `simplify:` the gate still renders every row
+/// and the runner reads them on each view; the gate's own range is #2848.
+const PAGE_ROWS: usize = 200;
+
+/// A row's place in a table's order: flagged first, then changed, new or removed,
+/// then the rest.
+fn rank(row: &serde_json::Value) -> u8 {
+    if !row["flags"].is_null() {
+        0
+    } else if matches!(row["status"].as_str(), Some("changed" | "new" | "removed")) {
+        1
+    } else {
+        2
+    }
 }
 
 /// A rendered value: empty for null, the decimal string or number as it is.
@@ -716,7 +912,18 @@ fn cell(value: &serde_json::Value) -> String {
 /// change or a flag. Each row shows its status, its flag (a stronger pill when the
 /// row is changed or new), its values with the gate's suppressions marked, and a
 /// changed row's baseline values beside the new. No script: the browser folds.
-fn render_file(file: &serde_json::Value, flagged_only: bool) -> String {
+///
+/// A table shows at most [`PAGE_ROWS`] rows, those needing a look first ([`rank`],
+/// each rank in file order), with links to the rows before and after. `place` is
+/// the file's place on the page; `at` is the table paged to (its place in the file)
+/// and its first row. The summary counts every row.
+fn render_file(
+    file: &serde_json::Value,
+    place: usize,
+    flagged_only: bool,
+    at: Option<(usize, usize)>,
+    baseline: &str,
+) -> String {
     let empty = Vec::new();
     let columns = file["columns"].as_array().unwrap_or(&empty);
     let table_col = columns.iter().position(|c| c["name"] == "table");
@@ -750,7 +957,10 @@ fn render_file(file: &serde_json::Value, flagged_only: bool) -> String {
         let _ = write!(head, "<th>{}</th>", cell(&column["name"]));
     }
     head.push_str("</tr>\n");
-    for (value, rows) in &tables {
+    let flagged_param = if flagged_only { "flagged=1&amp;" } else { "" };
+    // The baseline goes with each page link: rows are ordered against it.
+    let baseline = escape(baseline);
+    for (number, (value, rows)) in tables.iter().enumerate() {
         let count = |status: &str| rows.iter().filter(|r| r["status"] == status).count();
         let (changed, new, removed) = (count("changed"), count("new"), count("removed"));
         let flagged = rows.iter().filter(|r| !r["flags"].is_null()).count();
@@ -779,20 +989,60 @@ fn render_file(file: &serde_json::Value, flagged_only: bool) -> String {
         } else {
             "All rows".to_owned()
         };
-        let _ = write!(
+        let mut shown: Vec<&serde_json::Value> = rows
+            .iter()
+            .copied()
+            .filter(|r| !flagged_only || !r["flags"].is_null())
+            .collect();
+        shown.sort_by_key(|r| rank(r));
+        let total = shown.len();
+        let paged = at.and_then(|(table, start)| (table == number).then_some(start));
+        // A start past the end shows the last page.
+        let last = total.saturating_sub(1) / PAGE_ROWS * PAGE_ROWS;
+        let start = paged.unwrap_or(0).min(last);
+        let end = (start + PAGE_ROWS).min(total);
+        let open = if paged.is_some() { " open" } else { open };
+        let id = format!("t{place}-{number}");
+        let _ = writeln!(
             html,
-            "<details{open}><summary>{title}: {changed} changed, {new} new{removed}, \
-             {flagged} flagged, {suppressed} suppressed</summary>\n<table>\n{head}"
+            "<details id=\"{id}\"{open}><summary>{title}: {changed} changed, {new} new{removed}, \
+             {flagged} flagged, {suppressed} suppressed</summary>"
         );
-        for row in rows {
-            if flagged_only && row["flags"].is_null() {
-                continue;
-            }
+        if total > PAGE_ROWS {
+            let base =
+                format!("?{flagged_param}baseline={baseline}&amp;file={place}&amp;table={number}");
+            html.push_str(&page_nav(&base, &id, start, end, total));
+        }
+        let _ = write!(html, "<table>\n{head}");
+        for row in &shown[start..end] {
             html.push_str(&render_row(row, columns));
         }
         html.push_str("</table>\n</details>\n");
     }
     html
+}
+
+/// A paged table's line: which rows it shows, and links to the rows before and
+/// after (`base` is the table's query, `id` its anchor).
+fn page_nav(base: &str, id: &str, start: usize, end: usize, total: usize) -> String {
+    let link =
+        |from: usize, text: &str| format!("<a href=\"{base}&amp;start={from}#{id}\">{text}</a>");
+    let mut nav = format!(
+        "<p>Rows {}–{end} of {total}: flagged first, then changed, new and removed.",
+        start + 1
+    );
+    if start > 0 {
+        let _ = write!(
+            nav,
+            " {}",
+            link(start.saturating_sub(PAGE_ROWS), "Previous")
+        );
+    }
+    if end < total {
+        let _ = write!(nav, " {}", link(end, "Next"));
+    }
+    nav.push_str("</p>\n");
+    nav
 }
 
 /// One row of the rendered review ([`render_file`]).
@@ -879,12 +1129,33 @@ async fn page_review(
                     b["same_policy"],
                 ),
             };
+            // The baseline a page was ordered against: its receipt and whether it verified.
+            let compared = format!(
+                "{}.{}",
+                review["baseline"]["receipt"].as_str().unwrap_or("none"),
+                review["baseline"]["verified"]
+            );
+            // A page asked for against another baseline starts again from the first rows:
+            // an approval since may have reordered them.
+            let moved = q.baseline.as_deref().is_some_and(|b| b != compared);
+            let restarted = if moved {
+                "<p><strong>The baseline changed since the last page</strong> (a release was \
+                 approved): the tables start again from their first rows.</p>\n"
+            } else {
+                ""
+            };
             let mut html = format!(
-                "<p>{baseline}</p>\n<p><a href=\"?flagged=1\">Flagged rows only</a> · \
+                "<p>{baseline}</p>\n{restarted}<p><a href=\"?flagged=1\">Flagged rows only</a> · \
                  <a href=\"?\">All rows</a></p>\n"
             );
-            for file in review["files"].as_array().into_iter().flatten() {
-                html.push_str(&render_file(file, flagged_only));
+            for (place, file) in review["files"].as_array().into_iter().flatten().enumerate() {
+                let at = q
+                    .file
+                    .zip(q.table)
+                    .filter(|_| !moved)
+                    .filter(|&(f, _)| f == place)
+                    .map(|(_, table)| (table, q.start.unwrap_or(0)));
+                html.push_str(&render_file(file, place, flagged_only, at, &compared));
             }
             if run.status == Status::AwaitingReview {
                 let receipt = cell(&review["receipt"]);
@@ -1046,9 +1317,6 @@ async fn page_runs(State(app): State<App>) -> Response {
         if run.sealed.is_some() {
             let _ = write!(action, "<a href=\"/runs/{}/review\">Review</a> ", run.id);
         }
-        if run.status.is_final() && run.status != Status::Approved {
-            let _ = write!(action, "<a href=\"/runs/{}/note/edit\">Note</a> ", run.id);
-        }
         if matches!(
             run.status,
             Status::Queued | Status::Running | Status::AwaitingStartApproval
@@ -1061,8 +1329,7 @@ async fn page_runs(State(app): State<App>) -> Response {
         }
         let _ = writeln!(
             rows,
-            "<tr><td>{}</td><td>{}</td><td>{}</td><td>{}</td><td><code>{}</code></td><td>{}</td><td>{}</td><td>{}</td></tr>",
-            run.id,
+            "<tr><td><a href=\"/runs/{id}\">{id}</a></td><td>{}</td><td>{}</td><td>{}</td><td><code>{}</code></td><td>{}</td><td>{}</td><td>{}</td></tr>",
             escape(&run.project),
             escape(&run.job),
             escape(&run.branch),
@@ -1070,6 +1337,7 @@ async fn page_runs(State(app): State<App>) -> Response {
             run.status,
             escape(&run.submitter.user),
             action,
+            id = run.id,
         );
     }
     let page = format!(

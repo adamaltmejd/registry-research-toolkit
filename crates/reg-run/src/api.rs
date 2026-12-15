@@ -4,7 +4,8 @@
 //! not in it: git's own protocol.
 //!
 //! It serves no logs, timings, counts, messages, unapproved files or review
-//! content. Errors are fixed codes, never text from a run.
+//! content; a refusal's gate findings are rules and declared names, never a
+//! value. Errors are fixed codes, never text from a run.
 
 use serde::{Deserialize, Serialize};
 use utoipa::openapi::schema::{KnownFormat, SchemaFormat};
@@ -12,6 +13,7 @@ use utoipa::openapi::{ObjectBuilder, RefOr, Schema, Type};
 use utoipa::{OpenApi, PartialSchema, ToSchema};
 
 use crate::engine::Release;
+use crate::gate::Finding;
 use crate::status::Status;
 
 /// The longest `wait` a status request may hold, in seconds.
@@ -62,11 +64,16 @@ pub struct Submitted {
     pub commit: Option<String>,
 }
 
-/// A run's status.
+/// A run's status, and on a `gate_refused:*` the gate's findings: each a rule,
+/// and the file and column where the schema declares them (an undeclared one by
+/// its `position`), never a value. Absent when the run was not refused or its
+/// report could not be relayed; at most 100.
 #[derive(Debug, Serialize, ToSchema)]
 pub struct RunStatus {
     pub status_version: u32,
     pub status: Status,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub findings: Option<Vec<Finding>>,
 }
 
 /// A human's note on a failed or rejected run, if there is one. It never holds a
@@ -95,7 +102,7 @@ pub struct Refusal {
     info(title = "reg-run agent API", version = "1"),
     paths(submit, run_status, release, note, releases),
     components(schemas(
-        Submission, Submitted, RunStatus, Note, Releases, Release, Refusal, Status
+        Submission, Submitted, RunStatus, Finding, Note, Releases, Release, Refusal, Status
     ))
 )]
 pub struct AgentApi;

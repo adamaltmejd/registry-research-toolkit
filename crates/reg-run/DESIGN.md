@@ -38,8 +38,11 @@ note and in
 - **Agents never run on a data server.** They run in the agent box on the researcher's
   laptop and reach the server only through the agent API. No shell, ssh or file access.
 - **Unreviewed output never reaches an agent or an external service**: no output file,
-  log, error message, true figure, gate finding or screenshot. A human approves every
-  release, and the bytes released are the bytes reviewed.
+  log, error message, true figure or screenshot. A human approves every release, and
+  the bytes released are the bytes reviewed. A refused run's gate findings are the one
+  exception, and they name no value: each is a gate rule, and the file and column where
+  the pinned schema declares them, an undeclared one only by its position (maintainer,
+  2026-12-15, ruling G3). The log can hold a value, so it stays human-only.
 - **Threat model: accidents and steering, not a hostile agent.** Nothing an agent
   receives automatically can carry a value. A run's status is a few bits an agent could
   in principle steer; there is no defence against deliberate extraction through them.
@@ -454,7 +457,8 @@ cell key, and a small cell never refuses a run.
 - **No baseline at check time.** The review page compares against the baseline current
   when it is shown (Review), so the gate-time review in `.diagnostics/` is a record and
   the source of the review flags ("Sealing"), never the page's comparison.
-- **Exit status to status code,** nothing read from stdout or the report:
+- **Exit status to status code,** nothing read from stdout; the report only for a
+  refusal's findings (below):
 
   | Gate exit                         | Status                    |
   | --------------------------------- | ------------------------- |
@@ -483,6 +487,38 @@ cell key, and a small cell never refuses a run.
 
   Every other refusal is a bug in the pipeline, never a cell size. A mock run shows all
   of them too, except a backstop finding on a value only the real data holds.
+
+- **A refusal's findings** (maintainer, 2026-12-15, ruling G3). On a `gate_refused:*`
+  the runner reads the gate's report once and keeps its findings with the run: each a
+  rule, a file, a column and a position, the fields the gate's report gives (the gate's
+  note, "Receipt"). The run page shows them and the agent's status carries them. Each
+  check below withholds them all when it fails (`gate::relay`, its corpus
+  `tests/relay_cases.json`):
+
+  - **Provenance.** The report is read only from the gate folder the runner made new
+    for this gate run (any folder of that name is removed first), as a regular file in
+    a real `.diagnostics` folder, never through a link, at most 1 MiB; and the run's
+    pinned schema must still have the bytes its gate record names.
+  - **The refusal it names.** The pinned gate version's refusal in the status's
+    category, with at least one finding.
+  - **Closed codes.** Every rule of the whole list, not only the first 100, is a
+    lowercase code.
+  - **Declared names.** A file or column the pinned schema does not declare loses its
+    name (the gate never writes one; this is the backstop for a report the gate did
+    not write). Names are short and plain.
+  - **Possible positions.** A position is 1-based, at most 10,000, and never beside a
+    named column.
+
+  At most 100 are kept (`simplify:`, the rest dropped unsaid; count them if a refusal
+  ever lists more). Any other field of the report (sizes, caps) is not read. A run
+  without findings on a refusal says so on its page. At each start the runner checks
+  stored findings again (`gate::verify`: kept with the category they were relayed for,
+  which must still be the status's; the count, the codes, the positions, every name
+  declared by the run's pinned schema, whose digest still matches) and serves none that
+  fail; retention keeps a refused run's `pins/` for that. `reg-run wait` reads the
+  status answer as the closed contract (its `status_version`, no other field, findings
+  only on a refusal, each a JSON object of the shape above) and on any other answer
+  stops at once, whatever the status, with a fixed line and exit 14, never the payload.
 
 **The check is now the guard.** In the gate's server mode `check` was advisory, because
 the pipeline ran it and owned its output, and `export` re-checked. Here the runner runs
@@ -530,6 +566,17 @@ app in `reg_webapp/frontend` built at release and embedded, after it).
   a `<details>` whose summary gives its counts: changed, new (and removed, when there
   are any), flagged and suppressed. It is open when it has a change or a flag, folded
   otherwise. No JavaScript.
+- **Paged tables.** A table shows at most 200 rows at once: flagged rows first, then
+  changed, new and removed, then the rest, each in file order, with "rows a–b of M" and
+  links to the rows before and after (`?file=&table=&start=`, which opens that table).
+  A link carries the baseline it was made against (`baseline=`: its receipt and whether
+  it verified); when either has changed since, the tables start again from their first
+  rows, with a notice;
+  the summary counts every row, and "flagged only" pages the same way. Measured on one
+  file of 150,000 rows and 5 columns, a first review: unpaged, 12.8 MB of HTML that
+  headless Chromium took 42–49 s to lay out (100,000 rows: 14 s); paged, 19 KB and
+  1.5 s (2026-12-15). The gate still renders every row and the runner reads it on each
+  view, 0.5–0.9 s at that size (`simplify:`; the gate's own row range is #2848).
 - **Suppressions are marked.** The render gives each file's count of suppressed cells
   and each row's suppressed columns and rules, from the sealed receipt; the page marks
   those cells, so the reviewer tells the gate's nulls from the pipeline's.
@@ -539,7 +586,7 @@ app in `reg_webapp/frontend` built at release and embedded, after it).
   gate 0.10.0). The page shows a warning pill per code on a flagged row, a stronger one
   when a flagged row is `changed` or `new` against the baseline, and a "flagged only"
   filter. A removed row has no flag: flags are the current export's.
-- **It never shows** staging, true figures or cell keys. Those, and the raw logs, are
+- **It never shows** staging, true figures or cell keys. The whole raw logs are also
   read on the server: `reg-run log <run>` over ssh.
 - **The renderer is the gate's.** The review JSON holds row numbers, not values, and the
   gate's Parquet reader is its own, so the page comes from `reg-export-gate review`
@@ -598,7 +645,7 @@ it. Per-agent tokens come with a server several people's agents share.
 | -------------------------------------- | -------------------------------------------------------------------------------------------------- |
 | git under `/git/<project>.git/`        | fetch; push to `refs/heads/agent/*` only                                                           |
 | `POST /runs {project, ref, job}`       | the run id and the resolved commit (null if the ref did not resolve)                               |
-| `GET /runs/<id>?wait=<≤60>`            | one status code; held up to `wait` seconds and answered as soon as it changes                      |
+| `GET /runs/<id>?wait=<≤60>`            | one status code, and a refusal's gate findings; held up to `wait` seconds and answered as soon as it changes |
 | `GET /runs/<id>/release`               | the package archive, only once `approved`; the approved receipt SHA-256, job and commit in headers |
 | `GET /runs/<id>/note`                  | the human's note on a failed or rejected run, if there is one                                      |
 | `GET /projects/<p>/releases`           | approved releases of the project: run, job, commit, receipt SHA-256, in approval order             |
@@ -610,10 +657,11 @@ never text from a run.
 unless hints are enabled. The release index leaves out approval times for that reason.
 It serves no review content either, so the review flags and the rendered review never
 reach an agent; the suppression record reaches it only inside an approved package's
-receipt.
+receipt. A refused run's gate findings are part of its status ("The gate").
 
-**Feedback to the agent** is the status code, an optional hint (off in the trial), or a
-human's note on a failed or rejected run. The note form shows the rule "no values" and a
+
+**Feedback to the agent** is the status code (with a refusal's gate findings), an
+optional hint (off in the trial), or a human's note on a failed or rejected run. The note form shows the rule "no values" and a
 confirm step, and flags anything shaped like a personal identity number with
 `reg_core::identifier_shape`, the gate's backstop scan. The gate is never linked (it
 would bring its Parquet stack for one pure function); the function lives in `reg-core`,
@@ -644,7 +692,21 @@ which through ssh is the ssh account. Logins come with a multi-user server.
   laptop commands and the human git remote read it from there. The box never holds it:
   its only route is the agent socket, which takes no token.
 
-**Server config:** TOML on the server, owned by the runner's account, in its config
+**The run page,** `/runs/<id>` on the human socket (a browser's request, by its
+`Accept`; the CLI gets the status there): the run's job, project, commit, branch and
+submitter, each status it has had with its time (UTC), links to the start's diff, the
+review and the whole log, a refusal's gate findings, the note to the agent as one
+section (on a final run that is not approved), and the last 32 KiB of whole lines
+of each log (one that cannot be read says so in its place) with the command that
+prints it on the server (`reg-run log <id>`, or `reg-run log -f <id>`
+while the run is queued, running or awaiting its start). The run list links each run
+to it, and `reg-run submit` prints its address beside the id (trial feedback,
+2026-12-15). A page opened in a browser without the token's cookie says how to log in
+(the login link, the token file `connect` keeps, `reg-run token` on the server)
+instead of the bare `unauthorized` that git and the CLI get.
+
+**Server config:**
+ TOML on the server, owned by the runner's account, in its config
 folder (optionally a local git repository there; never in this repository). Closed
 types, validated at start and on reload (`SIGHUP`;
 an invalid file leaves the running config in place). It holds projects, data paths,
@@ -657,15 +719,19 @@ settings, the retention window and the package repository's hosts.
 | ------------------------------------ | ------------- | ---------------------------------------------------------------------------------------- |
 | `reg-run serve`                      | server        | the runner                                                                               |
 | `reg-run token`                      | server (ssh)  | print the human socket's token and UI address                                            |
-| `reg-run log <run>`                  | server (ssh)  | a run's raw logs, for a human                                                            |
+| `reg-run log [-f] <run>`             | server (ssh)  | a run's raw logs, for a human; `-f` follows them while the run is in flight           |
 | `reg-run keys new-epoch <project>`   | server (ssh)  | start the next key epoch                                                                 |
 | `reg-run connect <server>`           | laptop        | own the ssh forwards; notify when a run needs a human                                    |
 | `reg-run packages <project> <ref>`   | laptop        | the package install ("Package installs")                                                 |
-| `reg-run submit <project> <ref> <job>` | box, laptop | `POST /runs` and print the run id                                                       |
+| `reg-run submit <project> <ref> <job>` | box, laptop | `POST /runs`; print the run id, and its page's address on stderr                         |
 | `reg-run wait <run>`                 | box           | wait for a run; install an approved package                                              |
 | `reg-run local <job>`                | box, laptop   | a mock run with the server's contract                                                    |
 
 `submit` is a thin client added here so the skill text has a command, not a `curl` line.
+The page address it prints is the human socket's: on the laptop, which holds the token,
+built from `$REG_RUN_URL`'s host and port alone, else `connect`'s default port, since
+the box has no route to the page. A `$REG_RUN_URL` with a user, password, query or
+fragment is refused.
 `supervise` and the git hook are internal subcommands.
 
 **`reg-run connect <server>`** reads the ssh host from the laptop's own config, never
@@ -682,6 +748,7 @@ or laptop sleep. Exit codes:
 - 11: the run needs a human (printed); rerun `wait` to go on waiting;
 - 12: no answer from the runner for ten minutes (transport);
 - 13: the package failed verification; nothing installed.
+- 14: the runner's status answer is not the contract; nothing shown or installed.
 
 On `approved` it downloads the package, checks each file against `receipt.json` and the
 receipt against the approved SHA-256, then installs it atomically into `results/<run>/`
@@ -788,7 +855,10 @@ rewrite applies, and the commit is fetched from the runner's repository.
 - The `systemd --user` unit, with `loginctl enable-linger` (no sudo needed on a stock
   Ubuntu 24.04; the runner came back after a reboot in the 2026-12-12 rehearsal), in
   `~/.config/systemd/user/reg-run.service`, then
-  `systemctl --user enable --now reg-run`:
+  `systemctl --user enable --now reg-run`. Without Linger the user's systemd manager
+  stops the runner at logout, as `inactive (dead)`, which `Restart=on-failure` does not
+  catch (trial feedback, 2026-12-15); `reg-run serve` warns at start where systemd runs
+  and `/var/lib/systemd/linger/<account>` is missing:
 
   ```ini
   [Service]
@@ -806,8 +876,9 @@ rewrite applies, and the commit is fetched from the runner's repository.
 - **Kept forever:** run records, receipts, approvals, every approved package, the key
   store.
 - **Deleted after N days** (server config): snapshots, logs, staging and gate folders
-  (an approved run keeps its sealed package and its sealed gate-time review). A run
-  awaiting review past N days becomes `expired`.
+  (an approved run keeps its sealed package and its sealed gate-time review, and a run
+  with a refusal's findings its `pins/`, small, which the findings are checked against
+  at each start). A run awaiting review past N days becomes `expired`.
 - **Caches and environments** (maintainer, 2026-12-11), checked once a minute under the
   run list's lock, so no run starts or fixes its environment meanwhile: a branch's caches
   go once the branch is gone from the project's repository (never main's, nor one a
@@ -1028,7 +1099,7 @@ Settled with the agent API and `wait`:
   (`simplify:` a notification if many agents wait).
 - A note can be written on any final run but an approved one, and on a rejection.
   It must be confirmed ("no values"), is at most 2000 characters, and an empty note
-  removes it. The human writes it at `/runs/<id>/note/edit`. A note holding a
+  removes it. The human writes it on the run page, `/runs/<id>`. A note holding a
   number shaped like a personal identity number (`reg_core::identifier_shape`, the
   gate's own scan) is refused (`note_identifier_shape`) unless a second box
   confirms the number is not one.
@@ -1176,8 +1247,9 @@ Open until answered on a real server; the design does not assume an answer.
     and model F are derived after install by the skill's reporting helper, from the
     perturbed N and labelled so, and a clustered model's few-cluster t reference from
     its published `clusters`. The skill says what the agent may do (push, submit, read
-    codes and notes, fetch released packages) and must never do (ask for logs, error
-    text, screenshots or unapproved output, or drive a browser to the review UI).
+    codes, a refusal's gate findings and notes, fetch released packages) and must
+    never do (ask for logs, error text, screenshots or unapproved output, or drive a
+    browser to the review UI).
   - Its "Other servers" text (rsync, the gate's server mode) is replaced by the runner.
   - The template's `AGENTS.md` gets a runner section beside the MONA one.
   - MONA's flow is unchanged, but its skill and template text takes the same gate

@@ -105,7 +105,16 @@ impl Engine {
         for dep in config.git_dependencies.keys() {
             repo::init_dependency(&store, dep)?;
         }
-        let runs = store.load_runs()?;
+        let mut runs = store.load_runs()?;
+        // Stored findings are served only while they still check against the run's
+        // status and pinned schema ([`gate::verify`]).
+        for run in runs.values_mut() {
+            if run.findings.as_ref().is_some_and(|f| {
+                !pinned_schema(&store, run).is_some_and(|s| gate::verify(f, &s, run.status))
+            }) {
+                run.findings = None;
+            }
+        }
         Ok(Engine {
             store,
             exe,
@@ -222,6 +231,7 @@ impl Engine {
             sealed: None,
             approval: None,
             note: None,
+            findings: None,
             swept: false,
             key_epoch: None,
             library: None,
@@ -637,6 +647,9 @@ impl Engine {
             };
             let keep: &[&str] = if run.status == Status::Approved {
                 &["run.json", SEALED, SEALED_REVIEW, "pins"]
+            } else if run.findings.is_some() {
+                // The schema its findings are checked against at each start.
+                &["run.json", "pins"]
             } else {
                 &["run.json"]
             };
@@ -1300,8 +1313,27 @@ impl Engine {
                 }
                 Err(e) => Self::fail(run, "sealing", &e),
             },
-            status => Self::finish(run, status),
+            status => {
+                if let Status::GateRefused(category) = status {
+                    run.findings = self.findings(run, category);
+                }
+                Self::finish(run, status);
+            }
         }
+    }
+
+    /// A refused gate run's findings ([`gate::relay`]), from the report in the gate
+    /// folder this run's gate step made new, checked against the gate version and
+    /// the schema the run was pinned to.
+    fn findings(&self, run: &Run, category: crate::status::Refusal) -> Option<gate::Relayed> {
+        let dir = self.store.run_dir(run.id);
+        let schema = pinned_schema(&self.store, run)?;
+        let report = gate::report(&dir.join(format!("gate-{}", run.gate_attempts)))?;
+        let findings = gate::relay(&report, &schema, &run.gate.as_ref()?.version, category)?;
+        Some(gate::Relayed {
+            category: category.as_str().to_owned(),
+            findings,
+        })
     }
 
     /// Queued to running: the gate pins again (the config may have been
@@ -1497,7 +1529,11 @@ impl Engine {
         let dir = self.store.run_dir(run.id);
         let gate_dir = dir.join(format!("gate-{}", run.gate_attempts));
         let step = (|| -> io::Result<Step> {
-            fs::create_dir_all(gate_dir.join("step"))?;
+            // A new folder, made here: only this gate run can have written a report
+            // in it (`gate::report`).
+            fsx::remove(&gate_dir)?;
+            fs::create_dir(&gate_dir)?;
+            fs::create_dir(gate_dir.join("step"))?;
             let log = Some(gate_dir.join("step/log"));
             Ok(Step {
                 argv: gate::argv(&Check {
@@ -1788,4 +1824,10 @@ fn unresolved(line: &str) -> Option<String> {
     let (head, version) = head.rsplit_once(": version ")?;
     let lib = head.rsplit_once(": ").map_or(head, |(_, lib)| lib);
     Some(format!("{} version {version}", lib.trim()))
+}
+
+/// The run's pinned schema, if its bytes are still the ones its gate record names.
+fn pinned_schema(store: &Store, run: &Run) -> Option<Vec<u8>> {
+    let schema = fs::read(store.run_dir(run.id).join("pins/schema.json")).ok()?;
+    (sha256_hex(&schema) == run.gate.as_ref()?.schema_sha256).then_some(schema)
 }

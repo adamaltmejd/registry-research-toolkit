@@ -55,7 +55,8 @@ there. An agent pushes only to `agent/*` branches; `main` is a human's.
 `reg-run wait` exits 0 when the package is installed, 10 for a final status with no
 release (the status and a human's note, if any, are printed), 11 when the run needs a
 human (rerun `wait` after telling the researcher), 12 when the runner has not answered
-for ten minutes, and 13 when the package failed verification (nothing installed).
+for ten minutes, 13 when the package failed verification (nothing installed), and 14
+when the runner's answer is not valid (nothing shown or installed: tell the researcher).
 `reg-run local` exits 0 for `awaiting_review`, 10 for any other status (printed as its
 last line; a pin that differs is `gate_config_mismatch`) and 2 when it cannot start
 (no `.regmeta/mock-data/`).
@@ -66,6 +67,9 @@ A human on the server provides these; tell the researcher what is missing.
 
 - **R version.** `rv.lock` and `rproject.toml` carry the R minor (`r_version = "4.5"`),
   and the server's sync needs an installed R of that minor.
+- **Linger on the runner's account.** A runner kept up by a `systemd --user` unit stops
+  at logout without it (`inactive (dead)`); `reg-run serve` warns at start. The server's
+  human runs `loginctl enable-linger` once.
 - **`rv` on the server config's `path`.** Without it R warns "rv is not installed!" and
   finds no packages. The laptop's `PATH` needs it too, for `reg-run local`.
 - **System libraries.** `reg-run packages` refuses `sync_failed` when a built package
@@ -93,7 +97,9 @@ A human on the server provides these; tell the researcher what is missing.
   `start_rejected`, `cancelled`.
 - **After:** `code_error` (the job exited non-zero), `timeout`, `gate_refused:<category>`
   (as on MONA: `setup` is a human's; any other is the pipeline's bug, which the mock run
-  shows too but for a backstop finding on a real value), `approved`, `rejected`,
+  shows too but for a backstop finding on a real value; `reg-run wait` prints its
+  findings, one `finding:` line each: the rule, and the file and column where the schema
+  declares them, else a `position`), `approved`, `rejected`,
   `expired`.
 - **The runner's own:** `interrupted`, `runner_error`. Tell the researcher.
 
