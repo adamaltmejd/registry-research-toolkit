@@ -1986,10 +1986,11 @@ baseline that another approval has moved is compared afresh.
   holds every row of the export in order, then the baseline's removed rows in theirs,
   so the page shows the whole export as well as the change. At the default caps
   (100,000 rows a file) that is tens of MB of JSON a view, and at the ceiling
-  (1,000,000 rows, "File caps") hundreds (`simplify:` one document a view, accepted
-  while exports stay near the default caps; the runner's page is to lead with the
-  flags, suppressions and changes and page the rest by file and row range, which a
-  policy raising the caps calls for).
+  (1,000,000 rows, "File caps") hundreds. The runner's page shows 200 rows a table at a
+  time, flagged and changed rows first (`crates/reg-run/DESIGN.md`, "Paged tables"),
+  but reads the whole render on each view (`simplify:` one document a view; the
+  render's own row range, #2848, is due when a policy raises the caps toward the
+  ceiling).
 - A value is `null`, a JSON string of decimal digits for an `integer` (no reader loses
   an `int64`), a JSON number for a `double` (its shortest decimal that reads back to the
   same double; an infinity, which JSON has no number for, is the string `Infinity` or
