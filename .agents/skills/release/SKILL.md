@@ -207,7 +207,7 @@ while [ "$run" = "$last" ]; do
 done
 gh run watch "$run" --exit-status
 gh run download "$run" --name release-evidence-X.Y.Z \
-  --dir /work/registry-research-toolkit/.local/release-X.Y.Z/evidence-<short sha>
+  --dir /work/regkit/.local/release-X.Y.Z/evidence-<short sha>
 ```
 
 Read 8a's line in the job summary (`carried reg_meta/vA.B.C <commit>` or `built`, with
@@ -275,7 +275,7 @@ The reader verifies the manifest's SHA-256. Keep the source revision, inputs com
 manifest, build report and subsequent check outputs in the release evidence directory.
 Use the full manifest: no register subset or diagnostic artifact. Build optimized
 (`target/release`): the real build is long and the verifiers and conformance run the
-same binaries. The evidence directory goes under `/work/registry-research-toolkit/.local/release-X.Y.Z/`.
+same binaries. The evidence directory goes under `/work/regkit/.local/release-X.Y.Z/`.
 
 ```sh
 set -euo pipefail

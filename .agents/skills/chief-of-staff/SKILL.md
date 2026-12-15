@@ -24,19 +24,19 @@ the PR is open, its review panes. The window is renamed `pr-<n>` when the PR ope
 
 ```sh
 git fetch origin main
-git worktree add -b <branch> /work/registry-research-toolkit/.claude/worktrees/<name> origin/main
+git worktree add -b <branch> /work/regkit/.claude/worktrees/<name> origin/main
 ```
 
 Start the pane in the worktree, or the agent opens in the home folder: it asks for trust
 there and loads none of the repo's settings. `--focus=false` keeps the maintainer's view.
 
 ```sh
-rex window new <name> --focus=false -c /work/registry-research-toolkit/.claude/worktrees/<name> -- <agent command>
+rex window new <name> --focus=false -c /work/regkit/.claude/worktrees/<name> -- <agent command>
 rex block rename <block> impl-<name>
 ```
 
 - Brief with a self-contained prompt; when it is long, write it to
-  `/work/registry-research-toolkit/.local/briefs/<name>.md` and brief by that path. The brief names the
+  `/work/regkit/.local/briefs/<name>.md` and brief by that path. The brief names the
   worktree, the branch and the push command (`git push -u origin HEAD:<branch>`).
 - Opus for design-heavy or large work, Sonnet for docs and mechanical edits.
 - Don't run two workers on the same contract surface or generated files (`curation.lock`,
@@ -56,7 +56,7 @@ Every brief says:
 
 - Follow each worker's messages in its pane.
 - Steer it with `rex send -b <block> '<one line>'` followed by
-  `rex send-key -b <block> Enter`. Point to a file in `/work/registry-research-toolkit/.local/briefs/` for
+  `rex send-key -b <block> Enter`. Point to a file in `/work/regkit/.local/briefs/` for
   anything long.
 - After launching or messaging workers, always keep one background
   `bash .agents/skills/chief-of-staff/agents-wait.sh --wait` running. It exits when an
@@ -94,23 +94,23 @@ GitHub enforces no checks, so confirm these on the head you merge:
      Neon and Codex (`codex -c model_reasoning_effort=high --dangerously-bypass-approvals-and-sandbox "<prompt>"`),
      or Neon and a Claude Opus session if Codex is out of tokens. Effort high for all.
    - The prompt names the PR and branch, loads the skill from the main checkout
-     (`/work/registry-research-toolkit/.agents/skills/review/SKILL.md`, which tracks `origin/main`;
+     (`/work/regkit/.agents/skills/review/SKILL.md`, which tracks `origin/main`;
      never the PR's own copy, so a PR cannot rewrite its own review), adds any focus, and
      says the only file the reviewer may write is
-     `/work/registry-research-toolkit/.local/briefs/review-<n>-<model>.md`. Nothing about staying open: an interactive pane
+     `/work/regkit/.local/briefs/review-<n>-<model>.md`. Nothing about staying open: an interactive pane
      stays open by itself, and Codex reads "stay open" as an order to keep its turn
      alive with its sleep tool, which queues every follow-up unsent behind it.
    - The model service sometimes stalls a request ("high demand"): a pane whose token
      count stops moving gets Esc and the prompt again. An empty result is no review.
    - The COS checks each finding against the code, merges the reviewers' findings into one
-     list for the implementer (`/work/registry-research-toolkit/.local/briefs/<name>-review-round<k>.md`), and after the
+     list for the implementer (`/work/regkit/.local/briefs/<name>-review-round<k>.md`), and after the
      fixes asks the same review panes to check the new commits. Ask for a fresh pane when
      the fixes were large.
 3. UI changes: a rendered `reg-webapp-design-reviewer` pass by a fresh agent.
 4. The worker's worktree is clean: it confirms `git status --porcelain` is empty and
    `git rev-parse HEAD` equals the PR head. Cleanup removes the worktree after the merge,
    so read anything extra first: what is worth keeping goes to a new PR or to
-   `/work/registry-research-toolkit/.local/`; the rest is discarded.
+   `/work/regkit/.local/`; the rest is discarded.
 
 Then `gh pr merge <n> --squash --match-head-commit <sha>`. Not while a release deploy
 runs. After each merge, open PRs that touch the same files rebase (`gate.sh regen` where
@@ -129,13 +129,13 @@ After every merge, for your own workers only, done by the COS itself:
    or is an ancestor of `origin/main` (never a branch with unmerged commits), and
    `git -C <path> status --porcelain --ignored --untracked-files=all` shows nothing worth
    keeping: an ignored `target/` or `node_modules/` is disposable; read anything else, and
-   what is worth keeping goes to a new PR or to `/work/registry-research-toolkit/.local/`. Take `<path>` from
+   what is worth keeping goes to a new PR or to `/work/regkit/.local/`. Take `<path>` from
    `git worktree list`, not from the branch name. No loops over `.claude/worktrees/`.
 4. `git worktree remove --force <path>`.
 5. Delete the local branch with `git branch -D <branch>` once its tip equals the merged
    PR's `headRefOid`, and the remote branch if it is still there (GitHub normally deletes
    merged head branches).
-6. Catch up the main checkout, `/work/registry-research-toolkit`: `git fetch origin main`, then
+6. Catch up the main checkout, `/work/regkit`: `git fetch origin main`, then
    `git merge --ff-only origin/main` there. Never switch branches in it.
 
 ## Housekeeping
@@ -154,13 +154,13 @@ question to the maintainer for regenerable output.
   files left by Codex reviews, once the review they served is done.
 - Steward clones live in `/work/stewards/<name>`. Keep them clean and at the steward's
   `main`; a clone no release or review needs is removable.
-- Release evidence under `/work/registry-research-toolkit/.local/release-*/`: keep only the evidence of a
+- Release evidence under `/work/regkit/.local/release-*/`: keep only the evidence of a
   release in progress and of the latest published release. When a release publishes,
   delete the older releases' evidence. A release never reads it: step 8b downloads the
   previous database from GitHub. Move a reusable script found in an old evidence folder
   into the repository first.
 - Not yours to delete: other tools' caches under `~/.local/cache`, `rustup`, the pinned
-  inputs in `/work/inputs`, and other notes in `/work/registry-research-toolkit/.local/` (archive, never delete). When
+  inputs in `/work/inputs`, and other notes in `/work/regkit/.local/` (archive, never delete). When
   these fill the disk, report them to the maintainer with sizes.
 - Look before deleting: list the target with size and last write time first. Report every
   deletion with the space freed.
