@@ -181,30 +181,6 @@ evidence = "python-builder-pre-cutover:curation/registers/scb/utbildningsanalyse
 
 [[statement]]
 kind = "set"
-subject = "ungdomar-utan-fullfoljd-gymnasieutbildning: f32a_06"
-fields = { "label" = "Framtidsplaner_Andra studier, t.ex. Komvux, folkhögskola — Till dem som arbetar:\nVad planerar du att göra det närmaste året?\nSvarsalternativ Läsa på folkhögskola" }
-evidence = "python-builder-pre-cutover:curation/registers/scb/utbildningsanalyser.toml:5239\n\nComplete accepted source audit: Utbildningsanalyser36 native families/314 originals, exact positive native definitions/operations and physical source types, actual panel prerequisites and support joins plus all bound canonical books. Finite full-field and source-edition ownership, no inferred dates, formulas, question ordinals or statistical equivalence. Proof: Batch50-Utbildningsanalyser36-source-proof.json."
-
-[[statement]]
-kind = "set"
-subject = "ungdomar-utan-fullfoljd-gymnasieutbildning: f32b_04"
-fields = { "label" = "Framtidsplaner_Andra studier, t.ex. Komvux, folkhögskola — Till dem som inte arbetar:\nVad planerar du att göra det närmaste året?\nSvarsalternativ Läsa på folkhögskola" }
-evidence = "python-builder-pre-cutover:curation/registers/scb/utbildningsanalyser.toml:5251\n\nComplete accepted source audit: Utbildningsanalyser36 native families/314 originals, exact positive native definitions/operations and physical source types, actual panel prerequisites and support joins plus all bound canonical books. Finite full-field and source-edition ownership, no inferred dates, formulas, question ordinals or statistical equivalence. Proof: Batch50-Utbildningsanalyser36-source-proof.json."
-
-[[statement]]
-kind = "set"
-subject = "ungdomar-utan-fullfoljd-gymnasieutbildning: f32a_08"
-fields = { "label" = "Framtidsplaner_Studera på universitet/högskola eller yrkeshögskola — Till dem som arbetar:\nVad planerar du att göra det närmaste året?\nSvarsalternativ Läsa på universitet/högskola" }
-evidence = "python-builder-pre-cutover:curation/registers/scb/utbildningsanalyser.toml:5263\n\nComplete accepted source audit: Utbildningsanalyser36 native families/314 originals, exact positive native definitions/operations and physical source types, actual panel prerequisites and support joins plus all bound canonical books. Finite full-field and source-edition ownership, no inferred dates, formulas, question ordinals or statistical equivalence. Proof: Batch50-Utbildningsanalyser36-source-proof.json."
-
-[[statement]]
-kind = "set"
-subject = "ungdomar-utan-fullfoljd-gymnasieutbildning: f32b_06"
-fields = { "label" = "Framtidsplaner_Studera på universitet/högskola eller yrkeshögskola — Till dem som inte arbetar:\nVad planerar du att göra det närmaste året?\nSvarsalternativ Läsa på universitet/högskola" }
-evidence = "python-builder-pre-cutover:curation/registers/scb/utbildningsanalyser.toml:5275\n\nComplete accepted source audit: Utbildningsanalyser36 native families/314 originals, exact positive native definitions/operations and physical source types, actual panel prerequisites and support joins plus all bound canonical books. Finite full-field and source-edition ownership, no inferred dates, formulas, question ordinals or statistical equivalence. Proof: Batch50-Utbildningsanalyser36-source-proof.json."
-
-[[statement]]
-kind = "set"
 subject = "doktorsexaminerades-villkor: forpeng_bdag_lisa2006"
 fields = { "label" = "Föräldrapenning, antal bruttodagar — ForPeng_Bdag_LISA2006" }
 evidence = "python-builder-pre-cutover:curation/registers/scb/utbildningsanalyser.toml:4855\n\nComplete accepted source audit: Utbildningsanalyser36 native families/314 originals, exact positive native definitions/operations and physical source types, actual panel prerequisites and support joins plus all bound canonical books. Finite full-field and source-edition ownership, no inferred dates, formulas, question ordinals or statistical equivalence. Proof: Batch50-Utbildningsanalyser36-source-proof.json."
@@ -1140,12 +1116,6 @@ fields = { "label" = "Utlandsvistelse inom olika utbildningsformer — Svar: nej
 evidence = "python-builder-pre-cutover:curation/registers/scb/utbildningsanalyser.toml:5227\n\nComplete accepted source audit: Utbildningsanalyser36 native families/314 originals, exact positive native definitions/operations and physical source types, actual panel prerequisites and support joins plus all bound canonical books. Finite full-field and source-edition ownership, no inferred dates, formulas, question ordinals or statistical equivalence. Proof: Batch50-Utbildningsanalyser36-source-proof.json."
 
 [[statement]]
-kind = "set"
-subject = "ungdomar-utan-fullfoljd-gymnasieutbildning: f18_2"
-fields = { "label" = "Ålder — Hur gammal var du när du fick det arbetet? (F18_2)" }
-evidence = "python-builder-pre-cutover:curation/registers/scb/utbildningsanalyser.toml:4219\n\nComplete accepted source audit: Utbildningsanalyser36 native families/314 originals, exact positive native definitions/operations and physical source types, actual panel prerequisites and support joins plus all bound canonical books. Finite full-field and source-edition ownership, no inferred dates, formulas, question ordinals or statistical equivalence. Proof: Batch50-Utbildningsanalyser36-source-proof.json."
-
-[[statement]]
 kind = "assert"
 subject = "distansundervisning-grundskola: PersonNr @2020..2022"
 fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Personnummer för eleven", "definition" = "Elevens personnummer, levererat som löpnummer.", "sensitive" = false, "identifier" = true } }
@@ -1168,12 +1138,6 @@ kind = "set"
 subject = "sjukskoterskor-utanfor-yrket: astkommun"
 fields = { "classification" = "class/lkf/lkf2016" }
 evidence = "python-builder-pre-cutover:curation/classifications/LKF2016.toml:31\n\nLegacy exact value-set label: LKF 2016-01-01/ Län, kommuner och församlingar"
-
-[[statement]]
-kind = "set"
-subject = "ungdomar-utan-fullfoljd-gymnasieutbildning: ssyk_4siffer"
-fields = { "classification" = "class/ssyk/ssyk2012" }
-evidence = "python-builder-pre-cutover:curation/classifications/SSYK2012.toml:39\n\nLegacy exact value-set label: SSYK 2012, alla nivåer"
 
 [[statement]]
 kind = "set"
@@ -7438,12 +7402,6 @@ kind = "set"
 subject = "var:hjalpvariabel-6-distans"
 fields = { "tags" = ["methods"] }
 evidence = "Källmnemoniken är ogenomskinlig.\ncatalog:variable_text:54086:18809:19174"
-
-[[statement]]
-kind = "set"
-subject = "var:heltid-deltid-forvarvsarbetande"
-fields = { "tags" = ["employment"] }
-evidence = "Samma källkolumn har en annan ägare i en tidigare period.\ncatalog:occurrence:511279\ncatalog:occurrence:511399"
 
 [[statement]]
 kind = "set"
@@ -14011,12 +13969,6 @@ evidence = "r102 measures the school's ability to motivate active pupil particip
 
 [[statement]]
 kind = "set"
-subject = "var:heltid-deltid-forvarvsarbetande"
-fields = { "sets" = ["veckoarbetstid"] }
-evidence = "The question asks whether the respondent worked full-time or part-time, explicitly included by the fixed definition (r67, r90).\ncatalog:08815422d710f377f3fd0d682b23bb643cf8cfe35f5636c8d278a04ab190b05e:variable:53741\ncatalog:5be4d4001342c07e74206c478f8b6b81c67d1d25a33fae1c7864379da8b6f01a:occurrence:511399\ncatalog:5be4d4001342c07e74206c478f8b6b81c67d1d25a33fae1c7864379da8b6f01a:valueset:8991"
-
-[[statement]]
-kind = "set"
 subject = "var:hsyss"
 fields = { "sets" = ["huvudsaklig-sysselsattning"] }
 evidence = "r74 asks about main activity during the reference week; r99 supplies work, study and other activity categories. | r74 asks about main activity during the reference week; r99 supplies work, study and other activity categories.\ncatalog:08815422d710f377f3fd0d682b23bb643cf8cfe35f5636c8d278a04ab190b05e:variable:53756\ncatalog:5be4d4001342c07e74206c478f8b6b81c67d1d25a33fae1c7864379da8b6f01a:occurrence:510580\ncatalog:5be4d4001342c07e74206c478f8b6b81c67d1d25a33fae1c7864379da8b6f01a:valueset:9634"
@@ -15385,12 +15337,6 @@ evidence = "#2100 group name: a member label slugifies to the group slug; kept o
 
 [[statement]]
 kind = "set"
-subject = "set:funktionsnedsattning-som-arbetshinder"
-fields = { "label" = "Funktionsnedsättning som arbetshinder" }
-evidence = "#2100 group name: slug words restored from catalog wording; kept on review."
-
-[[statement]]
-kind = "set"
 subject = "set:gemensamma-forhallningssatt-i-undervisningen"
 fields = { "label" = "Gemensamma förhållningssätt i undervisningen" }
 evidence = "#2100 group name: slug words restored from the member and register labels; kept on review."
@@ -15454,18 +15400,6 @@ kind = "set"
 subject = "set:karriarvagar-for-larare"
 fields = { "label" = "Karriärvägar för lärare" }
 evidence = "#2100 group name: slug words restored from the member and register labels; kept on review."
-
-[[statement]]
-kind = "set"
-subject = "set:kontakt-vid-avhopp-eller-utebliven-gymnasiestart"
-fields = { "label" = "Kontakt vid avhopp eller utebliven gymnasiestart" }
-evidence = "#2100 group name: slug words restored from catalog wording; kept on review."
-
-[[statement]]
-kind = "set"
-subject = "set:kontakter-for-studie-och-yrkesvagledning"
-fields = { "label" = "Kontakter för studie- och yrkesvägledning" }
-evidence = "#2100 group name: slug words restored from the member and register labels, then adjusted on review (suspended hyphen)."
 
 [[statement]]
 kind = "set"
@@ -15625,12 +15559,6 @@ evidence = "#2100 group name: slug words restored from catalog wording; kept on 
 
 [[statement]]
 kind = "set"
-subject = "set:satt-att-fa-arbete"
-fields = { "label" = "Sätt att få arbete" }
-evidence = "#2100 group name: slug words restored from the member and register labels; kept on review."
-
-[[statement]]
-kind = "set"
 subject = "set:sexuellt-krankande-handlingar-under-utbildningen"
 fields = { "label" = "Sexuellt kränkande handlingar under utbildningen" }
 evidence = "#2100 group name: slug words restored from the member and register labels; kept on review."
@@ -15646,12 +15574,6 @@ kind = "set"
 subject = "set:skal-att-byta-larararbete"
 fields = { "label" = "Skäl att byta lärararbete" }
 evidence = "#2100 group name: slug words restored from catalog wording; kept on review."
-
-[[statement]]
-kind = "set"
-subject = "set:skal-att-inte-paborja-gymnasieskolan"
-fields = { "label" = "Skäl att inte påbörja gymnasieskolan" }
-evidence = "#2100 group name: slug words restored from the member and register labels; kept on review."
 
 [[statement]]
 kind = "set"
@@ -15793,12 +15715,6 @@ evidence = "#2100 group name: the slug read as words, then adjusted on review (d
 
 [[statement]]
 kind = "set"
-subject = "set:typ-av-funktionsnedsattning"
-fields = { "label" = "Typ av funktionsnedsättning" }
-evidence = "#2100 group name: slug words restored from the member and register labels; kept on review."
-
-[[statement]]
-kind = "set"
 subject = "set:undantag-for-elever-som-inte-klarar-distansundervisning"
 fields = { "label" = "Undantag för elever som inte klarar distansundervisning" }
 evidence = "#2100 group name: slug words restored from catalog wording; kept on review."
@@ -15859,18 +15775,6 @@ evidence = "#2100 group name: slug words restored from the member and register l
 
 [[statement]]
 kind = "set"
-subject = "set:vagledning-och-stod-att-fullfolja-gymnasiet"
-fields = { "label" = "Vägledning och stöd att fullfölja gymnasiet" }
-evidence = "#2100 group name: slug words restored from catalog wording; kept on review."
-
-[[statement]]
-kind = "set"
-subject = "set:vagledningskontakternas-funktion"
-fields = { "label" = "Vägledningskontakternas funktion" }
-evidence = "#2100 group name: the slug read as words, then adjusted on review (diacritics)."
-
-[[statement]]
-kind = "set"
 subject = "set:variation-i-distansundervisning-mellan-klasser-och-program"
 fields = { "label" = "Variation i distansundervisning mellan klasser och program" }
 evidence = "#2100 group name: slug words restored from the member and register labels; kept on review."
@@ -15885,12 +15789,6 @@ evidence = "#2100 group name: slug words restored from the member and register l
 kind = "set"
 subject = "set:vistelsetid-utomlands"
 fields = { "label" = "Vistelsetid utomlands" }
-evidence = "#2100 group name: a member label slugifies to the group slug; kept on review."
-
-[[statement]]
-kind = "set"
-subject = "set:yrke"
-fields = { "label" = "Yrke" }
 evidence = "#2100 group name: a member label slugifies to the group slug; kept on review."
 
 [[statement]]
@@ -18255,12 +18153,6 @@ evidence = "Row key: eget-personnr is the table's only identifier and names its 
 
 [[statement]]
 kind = "set"
-subject = "ungdomar-utan-fullfoljd-gymnasieutbildning: var:personnr"
-fields.row_key = true
-evidence = "Row key: personnr is the table's only identifier and names its unit (K1 exact-name list; maintainer ruling 2026-11-14)."
-
-[[statement]]
-kind = "set"
 subject = "ungdomar-utan-fullfoljd-gymnasieutbildning: F2_10"
 fields = { "variable" = "f4b-13" }
 evidence = "Maintainer ruling 2026-11-16 (relayed by the Operator): variables of one register that share a label get a context-complete label. These columns carry one source variable (v15691), never delivered together in one table, so they are one variable renamed between releases: F2_10 2007-01-01..2007-06-30; F4b_13 2015-07-01..2015-12-31."
@@ -18321,12 +18213,6 @@ evidence = "Maintainer ruling 2026-11-17 (#2513, relayed by the Operator): one c
 
 [[statement]]
 kind = "set"
-subject = "set:funktionsnedsattning-som-arbetshinder"
-fields = { "description" = "Om en funktionsnedsättning har hindrat personen från att ha haft ett arbete som varat minst 6 månader. Variablerna avser personer som tidigare svarat att en funktionsnedsättning hindrade dem från att fullfölja respektive påbörja gymnasiet." }
-evidence = "Maintainer ruling 2026-11-17 (#2513, relayed by the Operator): one curated set-level description covers a set; a member gets a short addition only where it really differs; set members get no generated default description.\n\nSamma fråga för båda; skillnaden är det tidigare svaret (fullfölja eller påbörja gymnasiet).\ncatalog:variable_text:61074:16617:16801\ncatalog:variable_text:61075:16617:16801"
-
-[[statement]]
-kind = "set"
 subject = "set:handledning-under-utbildningen"
 fields = { "description" = "I vilken utsträckning påståenden om den handledare personen hade mest kontakt med under utbildningen stämmer. Variablerna avser handledarens återkoppling, engagemang, tid och uppmuntran." }
 evidence = "Maintainer ruling 2026-11-17 (#2513, relayed by the Operator): one curated set-level description covers a set; a member gets a short addition only where it really differs; set members get no generated default description.\n\nAlla medlemmar är påståenden om samma handledare; aspekten framgår av etiketten och påståendet.\ncatalog:variable_text:61100:17532:17897\ncatalog:variable_text:61101:17532:17897\ncatalog:variable_text:61102:17532:17897\ncatalog:variable_text:61103:17532:17897"
@@ -18342,12 +18228,6 @@ kind = "set"
 subject = "set:hemmavarande-barn"
 fields = { "description" = "Om personen hade hemmavarande barn, dvs. barn som bodde hemma hos personen minst halva tiden, när personen slutade sin senaste anställning som sjuksköterska inom vård och omsorg. Variablerna anger barn 11 år eller yngre, barn 12 år eller äldre respektive inga hemmavarande barn." }
 evidence = "Maintainer ruling 2026-11-17 (#2513, relayed by the Operator): one curated set-level description covers a set; a member gets a short addition only where it really differs; set members get no generated default description.\n\nTre svarsalternativ på samma fråga.\ncatalog:variable_text:61110:16801:17167\ncatalog:variable_text:61111:16801:17167\ncatalog:variable_text:61185:16801:17167"
-
-[[statement]]
-kind = "set"
-subject = "set:kontakter-for-studie-och-yrkesvagledning"
-fields = { "description" = "Vilka myndigheter eller organisationer personen kontaktat för studie- eller yrkesvägledning. Varje variabel avser ett svarsalternativ: Arbetsförmedlingen, Försäkringskassan, kommunen, socialtjänsten, annan (med fritext), minns inte eller inga kontakter." }
-evidence = "Maintainer ruling 2026-11-17 (#2513, relayed by the Operator): one curated set-level description covers a set; a member gets a short addition only where it really differs; set members get no generated default description.\n\nSvarsalternativ på samma fråga.\ncatalog:variable_text:60829:16617:16801\ncatalog:variable_text:61233:16617:16801\ncatalog:variable_text:61728:16617:16801"
 
 [[statement]]
 kind = "set"
@@ -18381,12 +18261,6 @@ evidence = "Maintainer ruling 2026-11-17 (#2513, relayed by the Operator): one c
 
 [[statement]]
 kind = "set"
-subject = "set:satt-att-fa-arbete"
-fields = { "description" = "På vilket sätt personen fick sitt arbete. Den ena variabeln anger svaret, den andra fritext för annat sätt." }
-evidence = "Maintainer ruling 2026-11-17 (#2513, relayed by the Operator): one curated set-level description covers a set; a member gets a short addition only where it really differs; set members get no generated default description.\n\nSamma fråga; skillnaden är kodat svar respektive fritext.\ncatalog:variable_text:60912:16617:16801\ncatalog:variable_text:61128:16617:16801"
-
-[[statement]]
-kind = "set"
 subject = "set:svensk-utlandsk-bakgrund"
 fields = { "description" = "Anger om en person har utländsk eller svensk bakgrund. Variablerna skiljer sig i indelning, till exempel två grupper, detaljerad indelning eller alternativ indelning." }
 evidence = "Maintainer ruling 2026-11-17 (#2513, relayed by the Operator): one curated set-level description covers a set; a member gets a short addition only where it really differs; set members get no generated default description.\n\nAlla medlemmar har samma grunddefinition; indelningen framgår av etiketterna.\ncatalog:variable_text:61804:17532:17897\ncatalog:variable_text:61816:16071:16436\ncatalog:variable_text:61819:16071:16436\ncatalog:variable_text:61821:16617:16801"
@@ -18399,12 +18273,6 @@ evidence = "Maintainer ruling 2026-11-17 (#2513, relayed by the Operator): one c
 
 [[statement]]
 kind = "set"
-subject = "set:typ-av-funktionsnedsattning"
-fields = { "description" = "Vilka typer av funktionsnedsättning som hindrat personen. Variablerna avser dels funktionsnedsättning som hindrat från att påbörja eller fullfölja gymnasieskolan, dels funktionsnedsättning som hindrat arbete i minst 6 månader. Varje variabel avser en typ: neuropsykiatrisk störning (t.ex. ADHD, Tourettes, Aspergers), språkstörning (t.ex. dyslexi), synnedsättning eller blindhet, hörselnedsättning eller dövhet, rörelsehinder eller annan funktionsnedsättning (med fritext)." }
-evidence = "Maintainer ruling 2026-11-17 (#2513, relayed by the Operator): one curated set-level description covers a set; a member gets a short addition only where it really differs; set members get no generated default description.\n\nSvarsalternativ på samma fråga; texterna nämner alltid gymnasieskolan men etiketterna och den lagrade texten visar att hälften gäller arbete, så båda anges.\ncatalog:variable_text:60619:16617:16801\ncatalog:variable_text:60620:16617:16801\ncatalog:variable_text:61076:16617:16801\ncatalog:variable_text:61078:16617:16801\ncatalog:variable_text:61080:16617:16801\ncatalog:variable_text:61122:16617:16801\ncatalog:variable_text:61513:16617:16801"
-
-[[statement]]
-kind = "set"
 subject = "set:utbildningsinriktning"
 fields = { "description" = "Inriktningen på personens utbildning: kursinriktning på folkhögskola, ämnesområde för högskoleutbildning indelat efter innehåll och utbildningsinriktning enligt Svensk utbildningsnomenklatur (SUN 2000)." }
 evidence = "Maintainer ruling 2026-11-17 (#2513, relayed by the Operator): one curated set-level description covers a set; a member gets a short addition only where it really differs; set members get no generated default description.\n\nMedlemmarna är olika mått på utbildningens inriktning; gemensamt är att de anger vad utbildningen handlar om.\ncatalog:variable_text:61286:13149:13514\ncatalog:variable_text:61407:13149:13514\ncatalog:variable_text:61797:12418:12784\ncatalog:variable_text:61798:12418:12784"
@@ -18414,12 +18282,6 @@ kind = "set"
 subject = "set:utlandsvistelse-for-utbildning-och-larande"
 fields = { "description" = "Om personen tillbringat tid utomlands inom ramen för sin utbildning eller för icke-formellt lärande, och inom vilken utbildningsform: grundskola, gymnasieskola, vuxenutbildning eller folkhögskola samt eftergymnasial utbildning. Variablerna är dels svar på enkätfrågorna per utbildningsform, dels variabler härledda ur flera frågor." }
 evidence = "Maintainer ruling 2026-11-17 (#2513, relayed by the Operator): one curated set-level description covers a set; a member gets a short addition only where it really differs; set members get no generated default description.\n\nMedlemmarna är svarsalternativ och härledda variabler kring utlandsvistelse; längdkrav varierar mellan frågorna och anges därför inte.\ncatalog:variable_text:61195:16071:16436\ncatalog:variable_text:61366:16071:16436\ncatalog:variable_text:61437:16071:16436\ncatalog:variable_text:61534:16071:16436\ncatalog:variable_text:61806:16071:16436\ncatalog:variable_text:61805:16071:16436"
-
-[[statement]]
-kind = "set"
-subject = "set:typ-av-funktionsnedsattning"
-fields = { "axes" = [{ "id" = "typ", "label" = "Typ" }, { "id" = "hinder", "label" = "Hinder" }] }
-evidence = "Set fault from the #2513 set-description sweep (set-faults list, fixes requested by the Operator 2026-11-17). Axis rule: crates/DESIGN.md \"Sets and tags\" (maintainer 2026-11-13): axes only for a set of more than two members in which some axis value is shared by several members.\n\nFjorton medlemmar: typ av funktionsnedsättning för hinder i arbete minst sex månader respektive i gymnasiet, enligt etiketterna.\ncatalog:variable_text:60619:16617:16801\ncatalog:variable_text:60620:16617:16801\ncatalog:variable_text:60874:16617:16801\ncatalog:variable_text:61073:16617:16801\ncatalog:variable_text:61076:16617:16801\ncatalog:variable_text:61077:16617:16801\ncatalog:variable_text:61078:16617:16801\ncatalog:variable_text:61079:16617:16801\ncatalog:variable_text:61080:16617:16801\ncatalog:variable_text:61122:16617:16801\ncatalog:variable_text:61123:16617:16801\ncatalog:variable_text:61513:16617:16801\ncatalog:variable_text:61514:16617:16801\ncatalog:variable_text:61753:16617:16801"
 
 [[statement]]
 kind = "set"

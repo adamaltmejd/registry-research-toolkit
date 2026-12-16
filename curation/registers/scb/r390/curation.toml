@@ -27,18 +27,6 @@ evidence = "python-builder-pre-cutover:curation/classifications/LKF2019.toml:25\
 
 [[statement]]
 kind = "set"
-subject = "fritidsfiske: kommun @2020"
-fields = { "classification" = "class/lkf/lkf2021" }
-evidence = "python-builder-pre-cutover:curation/classifications/LKF2021.toml:28\n\nLegacy exact value-set label: 2021-01-01/ Län, kommuner och församlingar"
-
-[[statement]]
-kind = "set"
-subject = "fritidsfiske: {kommun,lan} @2021"
-fields = { "classification" = "class/lkf/lkf2022" }
-evidence = "python-builder-pre-cutover:curation/classifications/LKF2022.toml:28\n\nLegacy exact value-set label: 2022-01-01/ Län, kommuner och församlingar"
-
-[[statement]]
-kind = "set"
 subject = "fritidsfiske: {kommun,lan} @2022..2023"
 fields = { "classification" = "class/lkf/lkf2023" }
 evidence = "python-builder-pre-cutover:curation/classifications/LKF2023.toml:27\n\nLegacy exact value-set label: 2023-01-01 /Län, kommuner och församlingar"
@@ -1029,12 +1017,6 @@ evidence = "#2100 group name: a member label slugifies to the group slug; kept o
 
 [[statement]]
 kind = "set"
-subject = "set:antal-burar-och-tinor"
-fields = { "label" = "Antal burar och tinor" }
-evidence = "#2100 group name: slug words restored from the member and register labels; kept on review."
-
-[[statement]]
-kind = "set"
 subject = "set:antal-fiskedagar"
 fields = { "label" = "Antal fiskedagar" }
 evidence = "#2100 group name: a member label slugifies to the group slug; kept on review."
@@ -1103,12 +1085,6 @@ evidence = "#2100 group name: slug words restored from catalog wording; kept on 
 kind = "set"
 subject = "set:lan"
 fields = { "label" = "Län" }
-evidence = "#2100 group name: slug words restored from catalog wording; kept on review."
-
-[[statement]]
-kind = "set"
-subject = "set:langd-fiskenat"
-fields = { "label" = "Längd fiskenät" }
 evidence = "#2100 group name: slug words restored from catalog wording; kept on review."
 
 [[statement]]
@@ -1571,12 +1547,6 @@ evidence = "Row key: personnr identify a row: survey of persons keys on the samp
 
 [[statement]]
 kind = "set"
-subject = "set:antal-burar-och-tinor"
-fields = { "description" = "Antal burar eller tinor som personen fiskade med, förlorade i vattnet, slängde eller köpte under tertialet. Varje variabel anger antalet för en av dessa fyra kategorier." }
-evidence = "Maintainer ruling 2026-11-17 (#2513, relayed by the Operator): one curated set-level description covers a set; a member gets a short addition only where it really differs; set members get no generated default description.\n\nGemensam definition; kategorin framgår av etikett.\ncatalog:variable_text:28454:18262:18628"
-
-[[statement]]
-kind = "set"
 subject = "set:antal-fiskedagar"
 fields = { "description" = "Antalet dagar en person har fiskat. Hit räknas allt fritidsfiske med spö, nät, bur med mera som sker utan yrkesfiskelicens. En fiskedag är en dag då personen har fiskat, oavsett hur länge eller om hen har fått någon fångst. Variablerna avser antingen hela enkätomgången eller en enskild månad i den." }
 evidence = "Maintainer ruling 2026-11-17 (#2513, relayed by the Operator): one curated set-level description covers a set; a member gets a short addition only where it really differs; set members get no generated default description.\n\nGemensam definition av fiskedag; omgång eller månad skiljer.\ncatalog:variable_text:28458:17897:18628\ncatalog:variable_text:28483:16801:17532"
@@ -1586,12 +1556,6 @@ kind = "set"
 subject = "set:barn-som-fritidsfiskat"
 fields = { "description" = "Barn under 16 år i personens hushåll som har fritidsfiskat under omgången. Variablerna anger antalet barn respektive om det finns sådana barn (ja eller nej)." }
 evidence = "Maintainer ruling 2026-11-17 (#2513, relayed by the Operator): one curated set-level description covers a set; a member gets a short addition only where it really differs; set members get no generated default description.\n\nGemensam definition; antal eller ja/nej skiljer.\ncatalog:variable_text:28453:16801:17532\ncatalog:variable_text:28488:16801:17532"
-
-[[statement]]
-kind = "set"
-subject = "set:langd-fiskenat"
-fields = { "description" = "Antal meter nät som personen fiskade med, förlorade i vattnet, slängde eller köpte under tertialet. Varje variabel anger antalet meter för en av dessa fyra kategorier." }
-evidence = "Maintainer ruling 2026-11-17 (#2513, relayed by the Operator): one curated set-level description covers a set; a member gets a short addition only where it really differs; set members get no generated default description.\n\nGemensam definition; kategorin framgår av etikett.\ncatalog:variable_text:28464:18262:18628"
 
 [[statement]]
 kind = "set"
