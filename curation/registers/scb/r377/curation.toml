@@ -329,7 +329,7 @@ evidence = "python-builder-pre-cutover:curation/classifications/NIVA-OLD.toml:35
 
 [[statement]]
 kind = "set"
-subject = "studerande-source-range-2005-2024: {sun2020niva_old,sun2020niva_old_far,sun2020niva_old_for,sun2020niva_old_mor} where release = 'r20121'"
+subject = "studerande-source-range-2005-2024: {sun2020niva_old,sun2020niva_old_far,sun2020niva_old_for,sun2020niva_old_mor} where release = 'r20591'"
 fields = { "classification" = "class/sun/niva-oldv1" }
 evidence = "python-builder-pre-cutover:curation/classifications/NIVA-OLD.toml:35\n\nLegacy exact value-set label: SUN 2020 NivaOld"
 
