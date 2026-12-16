@@ -427,10 +427,11 @@ and `template/`, never by hand.
 
 ### Plugin 0.23: the plugin is `regkit`, the state folder `.regkit/`
 
-- **Replace unchanged:** `run.R`, `.gitignore`, `.gitattributes` and `AGENTS.md` (upload
-  `run.R` again on MONA, carrying the project's `DATA_DIR` and `PACKAGES` into it
-  first). The gate, schema, policy and `cell_key.R` are unchanged, so the `PINS` hashes
-  are the same.
+- **Replace unchanged:** `run.R` (upload it again on MONA, carrying the project's
+  `DATA_DIR` and `PACKAGES` into it first). The gate, schema, policy and `cell_key.R` are
+  unchanged, so the `PINS` hashes are the same.
+- **Edit in place:** `.regmeta/` to `.regkit/` in `.gitignore` and `.gitattributes`
+  (runner projects), and `regmeta`/`.regmeta/` to `regkit`/`.regkit/` in `AGENTS.md`.
 - **On MONA, first:** rename the project's `.regmeta\` to `.regkit\` before the new
   `run.R` runs. Otherwise it finds no cell-key file, makes a new one and starts a new
   epoch.
