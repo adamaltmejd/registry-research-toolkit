@@ -10,7 +10,7 @@
 //! config: a new gate is printed as `[gate]` lines for the human to apply, since a
 //! reload changes disclosure behaviour; on a server whose reg-run is already current
 //! it still copies and prints a gate `[gate]` does not name. It prints the rollback
-//! command.
+//! command, then the next steps in order: the `[gate]` lines, the reload, `connect`.
 
 use std::fs;
 use std::io::{IsTerminal as _, Write as _};
@@ -429,8 +429,10 @@ fn switch(target: &str) -> String {
 const RESTART: &str = "systemctl --user restart reg-run";
 
 /// How the human checks which reg-run runs, and rolls back: the old `[gate]`
-/// lines first when the gate moves, then the switch back and the restart. Printed
-/// before the switch, and again when the switch or the restart fails.
+/// lines first when the gate moves, then the switch back and the restart (which forgets
+/// the package hold, so it repeats the install warning). Printed when the switch or
+/// the restart fails, else once after a successful update. Not before the switch: a
+/// dropped connection there fails `remote`, whose error carries it.
 fn recovery(server: &str, side: &Side, previous: &str, gate_moves: bool) -> String {
     let check = if side.unit {
         format!(
@@ -463,29 +465,51 @@ fn recovery(server: &str, side: &Side, previous: &str, gate_moves: bool) -> Stri
     format!("The reg-run that runs: {check}\nTo roll back:\n  {NO_INSTALL}\n{gate}{command}")
 }
 
-/// The new gate's lines, when the release's gate differs from `[gate]`: the
-/// human applies them, since a reload changes disclosure behaviour.
-fn gate_lines(server: &str, side: &Side, new_gate: &Gate) {
-    let reload = if side.unit {
-        format!(
-            "ssh {server} {}",
-            quote(&format!(
-                "{USER_BUS}; systemctl --user kill -s HUP --kill-who=main {UNIT}"
-            ))
-        )
-    } else {
-        format!("send SIGHUP to the `reg-run serve` process on {server} (`kill -HUP <its pid>`)")
-    };
-    println!(
-        "\nThe release's gate differs from [gate] in {config}. The new gate is part of the \
-         update: until it is set, a new submit can fail (`runner_error`), since the runner \
-         is built for its own release's gate. update does not set it, because a reload \
-         changes disclosure behaviour: a run awaiting review under the old gate can then \
-         not be approved (`gate_changed`; it is resubmitted). Set in {config}:\n\n{lines}\n\n\
-         then reload the runner: {reload}",
-        config = side.config,
-        lines = new_gate.lines(),
-    );
+/// What the human does next, in order, as the last lines `update` prints: the new
+/// gate's lines when the release's gate differs from `[gate]` (the human applies
+/// them, since a reload changes disclosure behaviour), the reload or the restart by
+/// hand, then `connect` again, which the old runner refused (`version_mismatch`).
+fn next_steps(server: &str, side: &Side, new_gate: Option<&Gate>, restart_by_hand: bool) {
+    let mut steps = Vec::new();
+    if let Some(gate) = new_gate {
+        println!(
+            "\nThe release's gate differs from [gate] in {config}. The new gate is part of the \
+             update: until it is set, a new submit can fail (`runner_error`), since the runner \
+             is built for its own release's gate. update does not set it, because a reload \
+             changes disclosure behaviour: a run awaiting review under the old gate can then \
+             not be approved (`gate_changed`; it is resubmitted).",
+            config = side.config,
+        );
+        steps.push(format!(
+            "Set these lines in [gate] in {}:\n\n{}\n",
+            side.config,
+            gate.lines()
+        ));
+    }
+    if restart_by_hand {
+        steps.push(format!(
+            "Stop `reg-run serve` on {server} and start it again."
+        ));
+    } else if new_gate.is_some() {
+        let reload = if side.unit {
+            format!(
+                "ssh {server} {}",
+                quote(&format!(
+                    "{USER_BUS}; systemctl --user kill -s HUP --kill-who=main {UNIT}"
+                ))
+            )
+        } else {
+            format!(
+                "send SIGHUP to the `reg-run serve` process on {server} (`kill -HUP <its pid>`)"
+            )
+        };
+        steps.push(format!("Reload the runner: {reload}"));
+    }
+    steps.push(format!("Then connect: reg-run connect {server}"));
+    println!("\nNext, in this order:");
+    for (i, step) in steps.iter().enumerate() {
+        println!("  {}. {step}", i + 1);
+    }
 }
 
 /// Asks y/N; a Ctrl-C or an empty line is a no.
@@ -608,7 +632,7 @@ fn gate_only(
         return Ok(());
     }
     upload(c, &release.version, "reg-export-gate", gate_bytes, &stopped)?;
-    gate_lines(server, side, new_gate);
+    next_steps(server, side, Some(new_gate), false);
     Ok(())
 }
 
@@ -672,7 +696,6 @@ pub fn update(server: &str) -> Result<(), String> {
     )?;
     let previous = prepare_switch(&c, server, &side, &stopped)?;
     let recovery = recovery(server, &side, &previous, gate_moves);
-    println!("\nIf anything below fails:\n{recovery}\n");
     let switched = format!(
         "{}\n{}",
         guard(side.unit),
@@ -695,13 +718,9 @@ pub fn update(server: &str) -> Result<(), String> {
         })?;
         println!("restarted the {UNIT} unit");
     } else {
-        println!(
-            "no {UNIT} systemd unit on {server}: stop `reg-run serve` there and start it again"
-        );
-    }
-    if gate_moves {
-        gate_lines(server, &side, &new_gate);
+        println!("no {UNIT} systemd unit on {server}: restart `reg-run serve` by hand (below)");
     }
     println!("\n{recovery}");
+    next_steps(server, &side, gate_moves.then_some(&new_gate), !side.unit);
     Ok(())
 }

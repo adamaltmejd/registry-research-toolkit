@@ -971,14 +971,15 @@ terminal, has no `--yes`, and needs `gh`.
    the unit and the binary must be what was validated before the question, else it
    stops and asks for a rerun. On a first update the binary in place is copied to its
    release's folder (staged beside it, renamed and compared; an earlier copy is reused
-   only when it is an executable file with the same bytes). Only then is the rollback printed. A guard runs in
+   only when it is an executable file with the same bytes). A guard runs in
    the same ssh command as the switch, and again before the restart: the unit still
    runs `~/.local/bin/reg-run` with `KillMode=process`. A package install in progress
    is not checked for, but see below. `~/.local/bin/reg-run` is pointed at the new binary with a
    temporary link and `mv -f -T` (one rename), refused unless the target is an
    executable file, so neither the switch nor the rollback leaves a broken link. Then `systemctl --user restart reg-run`; without a
    unit it says to restart by hand. A failed switch or restart says the outcome may be
-   unknown, how to check it, and repeats the rollback.
+   unknown, how to check it, and the rollback. The rollback is not printed before the
+   switch: a dropped connection fails the ssh command, and that error carries it.
 6. **Gate lines.** It never edits the server config. If the release's gate differs from
    `[gate]`, it prints the new `[gate]` lines (serialized as TOML) and the reload
    command, with the note that a reload changes disclosure behaviour ("The gate
@@ -988,9 +989,12 @@ terminal, has no `--yes`, and needs `gh`.
    which releases need it without a gate-compatibility record, so it says so every
    time. With a unit the reload is `systemctl --user kill -s HUP --kill-who=main
    reg-run`; without one, the human signals the `reg-run serve` process.
-7. **Rollback.** How to check which reg-run runs (the main process's executable), then
-   the old `[gate]` lines to put back first, and the guarded switch back to the previous
-   target with the restart (by hand without a unit). There is no `--to` mode.
+7. **Rollback, then next steps.** On success the rollback, printed once: how to check
+   which reg-run runs (the main process's executable), then the old `[gate]` lines to put
+   back first, and the guarded switch back to the previous target with the restart (by
+   hand without a unit). There is no `--to` mode. Last, the next steps in order: set the
+   `[gate]` lines, reload (or restart by hand without a unit), then `reg-run connect
+   <server>`, which the old runner refused (`version_mismatch`).
 
 **No package install across an update.** The package hold lives in the runner's
 memory, so a restart forgets it. The open tunnel holds the queue of the new runner

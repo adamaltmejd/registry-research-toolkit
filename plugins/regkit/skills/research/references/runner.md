@@ -60,7 +60,8 @@ when the runner's answer is not valid (nothing shown or installed: tell the rese
 `submit` and `wait` stop at once with `version_mismatch` when the box's `reg-run` and the
 server's speak different runner protocols (different releases with the same protocol
 work); the message says which side to update. Tell the researcher: the server is
-updated with `reg-run update <server>`, the box with the installer.
+updated with `reg-run update <server>` (see "A human's commands on the laptop"), the box
+with the installer.
 `reg-run local` exits 0 for `awaiting_review`, 10 for any other status (printed as its
 last line; a pin that differs is `gate_config_mismatch`) and 2 when it cannot start
 (no `.regkit/mock-data/`).
@@ -89,9 +90,17 @@ themselves when `connect` is not running. Once per project folder,
 whose credential comes from reg-run. A push to it needs `connect` running: without it
 git says `Failed to connect to 127.0.0.1 port 7650`.
 `reg-run update <server>` moves the server's reg-run and gate to the latest release, after
-one y/N at a terminal (an agent cannot run it); it prints any new `[gate]` lines for the
-server config, which the researcher applies by hand, and the rollback command. A run
-awaiting review under the old gate can then not be approved (`gate_changed`): resubmit it.
+one y/N at a terminal (an agent cannot run it); it prints the rollback command, then the
+next steps in order: any new `[gate]` lines for the server config, which the researcher
+applies by hand, the reload, then `connect`. A run awaiting review under the old gate
+can then not be approved (`gate_changed`): resubmit it.
+
+**Update the server before connecting.** `connect`, `packages` and `submit` stop with
+`version_mismatch` while the server's reg-run speaks an older runner protocol than the
+laptop's. After a toolkit release (once per server) the order is: `reg-run update
+<server>`, apply its `[gate]` lines and reload, then `reg-run connect <server>`. Never
+tell the researcher to `connect` before the server is on the current release: when the
+laptop's reg-run is newer than the server's, name `update` first.
 
 ## What the server needs
 
