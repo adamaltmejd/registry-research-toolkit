@@ -4,6 +4,9 @@
 //!   [--policy FILE] [--baseline DIR --baseline-receipt SHA256]`: the gate as
 //!   the R gate's `export_gate()` runs it; the source is the commit the caller
 //!   ran, and the baseline the approved export its review compares with.
+//! - `check-config --schema FILE --policy FILE`: loads the schema and policy as
+//!   `check` does and checks nothing else, so a caller learns before a job
+//!   runs whether this gate can check under them.
 //! - `source-hash DIR PATH...`: the tree hash of PATH (files or folders
 //!   under DIR), as MONA's `run.R` records it, so a researcher can match a
 //!   receipt's `tree` to a commit.
@@ -14,8 +17,9 @@
 //!
 //! `check` prints one line on stdout, `pass` or `refused: <code>`, and nothing
 //! else (findings go only to the report, since the pipeline reads its output).
-//! `review` prints the render on a pass; on a refusal, `refused: <code>` on
-//! stdout and its findings on stderr. Exit status: 0 pass, 2 usage, then the
+//! `review` prints the render on a pass and `check-config` prints `pass`; on a
+//! refusal, each prints `refused: <code>` on stdout and its findings on stderr
+//! (`check-config` refuses only `setup`). Exit status: 0 pass, 2 usage, then the
 //! refusal's category (10 setup, 11 inventory, 12 structure, 13 disclosure,
 //! 14 backstop, 15 delivery). `source-hash` prints the hash, or exits 1 when
 //! it cannot read an entry or the entry is a link or another type.
@@ -25,7 +29,9 @@ use std::io::Write as _;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-use reg_export_gate::{Baseline, Code, Refusal, Source, export_gate, render, source_hash};
+use reg_export_gate::{
+    Baseline, Code, Refusal, Source, check_config, export_gate, render, source_hash,
+};
 
 /// Fixed text: an argument is never echoed, since the pipeline chose it.
 const USAGE: &str = "usage:
@@ -34,6 +40,7 @@ const USAGE: &str = "usage:
                         [--baseline DIR --baseline-receipt SHA256]
   reg-export-gate review --export DIR --receipt SHA256 --schema FILE --flags FILE
                          [--baseline DIR --baseline-receipt SHA256]
+  reg-export-gate check-config --schema FILE --policy FILE
   reg-export-gate source-hash DIR PATH...
   reg-export-gate --version
 ";
@@ -54,6 +61,10 @@ enum Command {
         flags: PathBuf,
         baseline: Option<Baseline>,
     },
+    Config {
+        schema: PathBuf,
+        policy: PathBuf,
+    },
 }
 
 /// The command, or `None` for anything else: an unknown mode or flag, a flag
@@ -61,11 +72,10 @@ enum Command {
 /// or a baseline without its receipt (or the reverse).
 fn parse(mut args: impl Iterator<Item = OsString>) -> Option<Command> {
     let mode = args.next()?;
-    let review = match mode.to_str()? {
-        "check" => false,
-        "review" => true,
-        _ => return None,
-    };
+    let mode = mode.to_str()?;
+    if !["check", "review", "check-config"].contains(&mode) {
+        return None;
+    }
     let mut flags: [(&str, Option<OsString>); 10] = [
         ("--staging", None),
         ("--output", None),
@@ -107,7 +117,17 @@ fn parse(mut args: impl Iterator<Item = OsString>) -> Option<Command> {
         }),
         _ => return None,
     };
-    if review {
+    if mode == "check-config" {
+        let others = [staging, output, export, receipt, flags_file, source];
+        if baseline.is_some() || others.iter().any(Option::is_some) {
+            return None;
+        }
+        return Some(Command::Config {
+            schema: schema?.into(),
+            policy: policy?.into(),
+        });
+    }
+    if mode == "review" {
         if staging.is_some() || output.is_some() || policy.is_some() || source.is_some() {
             return None;
         }
@@ -186,6 +206,7 @@ fn run(command: &Command) -> Result<Option<Vec<u8>>, Refusal> {
             bytes.push(b'\n');
             Some(bytes)
         }),
+        Command::Config { schema, policy } => check_config(schema, policy).map(|()| None),
     }
 }
 
@@ -259,7 +280,7 @@ fn main() -> ExitCode {
             ExitCode::SUCCESS
         }
         Err(refusal) => {
-            if matches!(command, Command::Review { .. }) {
+            if !matches!(command, Command::Check { .. }) {
                 print_findings(&refusal);
             }
             let _ = writeln!(out, "refused: {}", refusal.code.as_str());

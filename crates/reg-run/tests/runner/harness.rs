@@ -24,9 +24,10 @@ pub struct Server {
 }
 
 impl Server {
-    /// A runner with project `p` (the gate's own schema and policy) and project
-    /// `q`, whose server schema is not the one the project pins. The test's
-    /// account reviews both; files are kept 30 days.
+    /// A runner with project `p` (the gate's own schema and policy), project
+    /// `q`, whose server schema is not the one the project pins, and project `r`,
+    /// whose server policy the gate refuses ([`refused_policy`]). The test's
+    /// account reviews each; files are kept 30 days.
     pub fn start() -> Server {
         Server::start_with(30)
     }
@@ -50,6 +51,7 @@ impl Server {
         let mut other = gate.schema.bytes.clone();
         other.push(b'\n');
         fs::write(files.join("other-schema.json"), other).unwrap();
+        fs::write(files.join("refused-policy.json"), refused_policy()).unwrap();
         let bin = fs::read(&gate.bin).unwrap();
         let config = root.join("server.toml");
         fs::write(
@@ -77,6 +79,12 @@ reviewers = ["{user}"]
 [projects.q]
 schema = "{files}/other-schema.json"
 policy = "{files}/policy.json"
+data = "{files}/data"
+reviewers = ["{user}"]
+
+[projects.r]
+schema = "{files}/schema.json"
+policy = "{files}/refused-policy.json"
 data = "{files}/data"
 reviewers = ["{user}"]
 {extra}"#,
@@ -261,6 +269,15 @@ pub fn pushed(server: &Server, job: &Job<'_>) -> PathBuf {
     project(&dir, job);
     server.push(&dir, "main");
     dir
+}
+
+/// The gate's policy with `max_rows` one over the gate's ceiling of 1,000,000: its
+/// own name and version, so a project can pin it, but the gate refuses it
+/// (`policy_invalid`).
+pub fn refused_policy() -> Vec<u8> {
+    let mut policy: serde_json::Value = serde_json::from_slice(&gate().policy.bytes).unwrap();
+    policy["max_rows"] = 1_000_001.into();
+    serde_json::to_vec_pretty(&policy).unwrap()
 }
 
 /// One HTTP/1.1 request on `socket`: the status code and the body.

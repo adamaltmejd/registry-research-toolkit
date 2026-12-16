@@ -73,6 +73,10 @@ pub fn run(job: &str) -> Result<Status, String> {
             return Ok(Status::GateConfigMismatch);
         }
     };
+    // A stale gate stops here, in seconds, not after the job.
+    if let Some(status) = config_check(&gate, &schema, &policy)? {
+        return Ok(status);
+    }
     let scratch = scratch_dir().map_err(|e| format!("a scratch folder: {e}"))?;
     // The gate reads copies of the bytes that passed the pin check.
     let (schema, policy) = (scratch.join("schema.json"), scratch.join("policy.json"));
@@ -120,6 +124,49 @@ pub fn run(job: &str) -> Result<Status, String> {
         let _ = fs::remove_dir(&scratch);
     }
     Ok(status)
+}
+
+/// Where the gate is updated from. `simplify:` one fixed line until the installer
+/// ships; it names the install command then.
+const UPDATE: &str =
+    "update it from https://github.com/adamaltmejd/registry-research-toolkit/releases/latest";
+
+/// `check-config` on the project's pinned schema and policy: `None` when the gate
+/// loads them, `gate_config_mismatch` when it refuses them (its findings on
+/// stderr), and an error naming the stale gate when it has no `check-config` (an
+/// older gate's usage error, exit 2) or ends any other way.
+fn config_check(gate: &Path, schema: &Path, policy: &Path) -> Result<Option<Status>, String> {
+    let step = Step {
+        argv: gate::config_argv(gate, schema, policy).map_err(|e| e.to_string())?,
+        cwd: PathBuf::from("/"),
+        base_env: BaseEnv::Caller,
+        env: Vec::new(),
+        timeout: gate::CONFIG_TIMEOUT,
+        stdout: Some(PathBuf::from("/dev/null")),
+        stderr: None,
+    };
+    let end =
+        supervise(&step, &|| false, &mut |_| {}).map_err(|e| format!("{}: {e}", gate.display()))?;
+    if end == (End::Exited { code: 0 }) {
+        return Ok(None);
+    }
+    let gate = gate.display();
+    match end {
+        End::Exited { code: 10 } => {
+            eprintln!(
+                "reg-run: {gate} does not load {} and {}: if it is not the latest release's, {UPDATE}",
+                schema.display(),
+                policy.display()
+            );
+            Ok(Some(Status::GateConfigMismatch))
+        }
+        End::Exited { code: 2 } => Err(format!(
+            "{gate} has no check-config: it is older than this reg-run; {UPDATE}"
+        )),
+        end => Err(format!(
+            "{gate} did not finish its config check ({end:?}); {UPDATE}"
+        )),
+    }
 }
 
 struct Files<'a> {

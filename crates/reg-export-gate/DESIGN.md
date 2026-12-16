@@ -172,6 +172,13 @@ control"):
 - `reg-export-gate review --export DIR --receipt SHA256 --schema FILE --flags FILE
   [--baseline DIR --baseline-receipt SHA256]`: the rendered review of a sealed export
   (below). `SHA256` is 64 lowercase hex digits, as `sha256sum` prints them.
+- `reg-export-gate check-config --schema FILE --policy FILE`: loads the schema and
+  policy with `check`'s own code (`check_config`, the setup rules `check` applies to
+  them) and nothing else: no staging, no output, no report. A runner calls it before a
+  job, so a gate that cannot check under the files (one older than a policy field, say)
+  stops the run in seconds, not after the job. A gate older than the command answers
+  with its usage error, exit 2, which the runner reads as a stale gate. The corpus runs
+  it on every case that names both files.
 - `reg-export-gate source-hash DIR PATH...`: the tree hash MONA's `run.R` records as
   the source (`reg_export_gate/DESIGN.md`, "The source id in the receipt"), of PATH
   under DIR, so a researcher can match a MONA receipt to a commit's checkout (each file
@@ -182,15 +189,21 @@ control"):
 
 `check` prints one line on stdout, `pass` or `refused: <code>`, and nothing else, so its
 caller learns only the category; findings go to the report. `review` prints the render
-on a pass; on a refusal, `refused: <code>` on stdout and the findings on stderr, one per
-line (rule, then file, column, position: never a value). Arguments are parsed by hand,
+on a pass and `check-config` prints `pass`; on a refusal, each prints `refused: <code>`
+on stdout and the findings on stderr, one per line (rule, then file, column, position:
+never a value). `check-config` refuses only `setup`. Arguments are parsed by hand,
 as `reg-meta` does, and a usage error prints fixed text, never an argument. Exit status:
 0 pass, 2 usage, 10 setup, 11 inventory, 12 structure, 13 disclosure, 14 backstop, 15
 delivery (`review` only).
 
 ## How the runner calls the gate
 
-The gate runs as a child process of the runner. The runner calls the explicit form,
+Before the job, `reg-run` runs `check-config` on the files it will pass to `check`
+(`crates/reg-run/DESIGN.md`, "The gate"): exit 10 is `gate_config_mismatch`, and on the
+server anything else but 0 is `runner_error`.
+
+The gate runs as a child process of the runner. After the job, the runner calls the
+explicit form,
 
 ```text
 reg-export-gate check --staging <run staging> --output <run gate folder>/export

@@ -21,8 +21,9 @@ for MONA are in [README.md](README.md).
 
 - **`reg-export-gate`.** One Rust binary, in a crate of the same name in `crates/`,
   released as an asset of each `v*` release. It runs the whole check and
-  writes the export (`check`), and renders a sealed export's review with its values for
-  a human (`review`). On a private research server the runner, `reg-run`, calls it
+  writes the export (`check`), loads only a schema and policy so a caller learns before
+  a job runs whether this gate can check under them (`check-config`), and renders a
+  sealed export's review with its values for a human (`review`). On a private research server the runner, `reg-run`, calls it
   ("Private-server runner"); an agent never reimplements it. The name says what it
   does: the check is disclosure control on aggregates, not only PII detection, so "pii"
   is avoided.
@@ -2160,7 +2161,9 @@ human's, on the server or in the runner's review page.
 `tests/cases/<case>/case.json`, one behavior per case, run by hand through
 `tests/testthat/` (neither the gate nor CI runs it; with `REG_EXPORT_GATE` naming a
 `reg-export-gate` binary it runs each case through both gates) and by the Rust crate's
-`corpus` test. It is data: every expectation is in the JSON.
+`corpus` test, which also runs `check-config` on each case that names both files: it
+refuses `setup` with the case's findings where the case refuses on its schema or policy,
+and passes otherwise. It is data: every expectation is in the JSON.
 
 - `description`: the behavior, and so the regression that breaks it.
 - `schema`, `policy`: paths relative to the case folder, or null for "not given". The

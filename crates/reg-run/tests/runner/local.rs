@@ -28,10 +28,10 @@ struct Case {
     expect: String,
 }
 
-/// `reg-run local main` in the project: its exit status, last stdout line and
-/// stderr.
-fn local(dir: &Path) -> (Option<i32>, String, String) {
-    let bin_dir = gate().bin.parent().unwrap().to_owned();
+/// `reg-run local main` in the project, with the gate found in `bin_dir`: its exit
+/// status, last stdout line and stderr.
+fn local(dir: &Path, bin_dir: &Path) -> (Option<i32>, String, String) {
+    let bin_dir = bin_dir.to_owned();
     let path = std::env::join_paths(std::iter::once(bin_dir).chain(std::env::split_paths(
         &std::env::var_os("PATH").unwrap_or_default(),
     )))
@@ -82,7 +82,7 @@ fn local_runs_give_the_server_status() {
                             lockfile: case.lockfile.as_deref(),
                         },
                     );
-                    let (code, status, stderr) = local(&dir);
+                    let (code, status, stderr) = local(&dir, gate().bin.parent().unwrap());
                     let want_code = if case.expect == "awaiting_review" {
                         0
                     } else {
@@ -103,5 +103,33 @@ fn local_runs_give_the_server_status() {
             .collect()
     });
     assert!(failures.is_empty(), "{}", failures.join("\n"));
+    let _ = fs::remove_dir_all(&root);
+}
+
+/// A gate older than `check-config` answers it with a usage error (exit 2): the
+/// run stops before the job and names the gate to update. Fails if `reg-run local`
+/// skips the config check, runs it after the job, or reads exit 2 as a pass.
+#[test]
+fn stale_gate_stops_before_the_job() {
+    use std::os::unix::fs::PermissionsExt as _;
+    let root = scratch();
+    let ran = root.join("job-ran");
+    let dir = root.join("project");
+    project(
+        &dir,
+        &Job {
+            run: &format!("touch {}", ran.display()),
+            ..Job::default()
+        },
+    );
+    let bin = root.join("bin");
+    fs::create_dir(&bin).unwrap();
+    let stub = bin.join("reg-export-gate");
+    fs::write(&stub, "#!/bin/sh\necho usage >&2\nexit 2\n").unwrap();
+    fs::set_permissions(&stub, fs::Permissions::from_mode(0o755)).unwrap();
+    let (code, _, stderr) = local(&dir, &bin);
+    assert_eq!(code, Some(2), "{stderr}");
+    assert!(stderr.contains(&stub.display().to_string()), "{stderr}");
+    assert!(!ran.exists(), "the job ran");
     let _ = fs::remove_dir_all(&root);
 }

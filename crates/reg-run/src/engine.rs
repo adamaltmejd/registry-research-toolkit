@@ -165,7 +165,9 @@ impl Engine {
             return Err("state cannot change while the runner runs".into());
         }
         // A queued run bigger than the new budget would hold back the queue forever.
-        if let Some(run) = locked(&self.runs).values().find(|r| {
+        // Checked, and the config swapped, under the runs lock, where `submit` reads it.
+        let runs = locked(&self.runs);
+        if let Some(run) = runs.values().find(|r| {
             r.status == Status::Queued
                 && (r.cpus > config.budget.cpus || r.memory > config.budget.memory)
         }) {
@@ -206,8 +208,9 @@ impl Engine {
 
     /// Records a run of `job` at `branch`'s commit, checked in order (DESIGN.md,
     /// "A run, start to end", 1): the branch resolves, `runner.toml` names the
-    /// job, and `[gate]` matches the server's files. An unknown project or a job
-    /// bigger than the whole budget is refused with no run.
+    /// job, `[gate]` matches the server's files, and the pinned gate loads them
+    /// (`check-config`). An unknown project or a job bigger than the whole budget
+    /// is refused with no run.
     ///
     /// # Errors
     /// The refusal.
@@ -218,16 +221,26 @@ impl Engine {
         job: &str,
         submitter: Submitter,
     ) -> Result<(u64, Option<String>), Refused> {
+        if !self.config().projects.contains_key(project) {
+            return Err(Refused::UnknownProject);
+        }
+        let repo = self.store.repo(project);
+        // Resolved once: the gate checks the commit the run records.
+        let commit = repo::resolve(&repo, branch);
+        // The gate's config check can take seconds, so it runs before the runs lock;
+        // a reload after it is caught by the check at start.
+        let checked = commit
+            .as_deref()
+            .and_then(|commit| self.submit_check(project, &repo, commit, job));
+        let mut runs = locked(&self.runs);
+        // Read under the runs lock, which `reload` holds to check the queue and swap.
         let config = self.config();
         let server = config
             .projects
             .get(project)
             .ok_or(Refused::UnknownProject)?;
-        let repo = self.store.repo(project);
-        let commit = repo::resolve(&repo, branch);
         // An agent's code waits for a human before it runs, where the project asks.
         let approve_first = submitter.role == Role::Agent && server.start_approval;
-        let mut runs = locked(&self.runs);
         // A queued run is in flight for `keys new-epoch`: queued under its lock.
         let _queue = self
             .store
@@ -272,6 +285,8 @@ impl Engine {
                     run.memory = spec.memory;
                     if gate_files(&runner, server).is_err() {
                         Status::GateConfigMismatch
+                    } else if let Some(status) = checked {
+                        status
                     } else if !self.env_ready(&config, project, &runner, &repo, commit) {
                         Status::EnvMissing
                     } else if approve_first {
@@ -299,6 +314,19 @@ impl Engine {
         })?;
         runs.insert(id, run);
         Ok((id, commit))
+    }
+
+    /// `check-config` for a submission, on the config of the moment: the status it
+    /// gives when the job's `[gate]` matches the server's files and the gate refuses
+    /// them or fails, else `None`.
+    fn submit_check(&self, project: &str, repo: &Path, commit: &str, job: &str) -> Option<Status> {
+        let config = self.config();
+        let server = config.projects.get(project)?;
+        let runner = runner_toml(repo, commit).filter(|r| r.jobs.contains_key(job))?;
+        gate_files(&runner, server).ok()?;
+        config_check(&config, &server.schema, &server.policy, Path::new("/"))
+            .err()
+            .map(|e| e.status(&format!("a submit to {project}")))
     }
 
     /// Applies `change` to run `id` and records it; the run list takes the change
@@ -1447,8 +1475,8 @@ impl Engine {
     }
 
     /// Queued to running: the gate pins again (the config may have been
-    /// reloaded), the snapshot, the run's folders, then `validate`, or the job
-    /// straight away when it has none.
+    /// reloaded), the snapshot, the run's folders, the gate's config check on the
+    /// run's pins, then `validate`, or the job straight away when it has none.
     fn start(&self, run: &mut Run, config: &Config) {
         let repo = self.store.repo(&run.project);
         let commit = run.commit.clone().unwrap_or_default();
@@ -1510,6 +1538,17 @@ impl Engine {
         })();
         if let Err(e) = prepared {
             return Self::fail(run, "preparing the run", &e);
+        }
+        let pins = dir.join("pins");
+        let checked = config_check(
+            config,
+            &pins.join("schema.json"),
+            &pins.join("policy.json"),
+            &dir,
+        );
+        if let Err(e) = checked {
+            let status = e.status(&format!("run {}", run.id));
+            return Self::finish(run, status);
         }
         let Some(validate) = &job.validate else {
             return self.start_job(run, config);
@@ -1741,6 +1780,62 @@ fn gate_files(
         pinned(&server.schema, &runner.gate.schema)?,
         pinned(&server.policy, &runner.gate.policy)?,
     ))
+}
+
+/// Why the gate's config check did not pass.
+enum ConfigCheck {
+    /// The gate does not load the files (`check-config` exit 10).
+    Refused,
+    /// The runner's own failure: the binary is not the pinned one, or the check
+    /// timed out or ended any other way.
+    Failed(String),
+}
+
+impl ConfigCheck {
+    /// The run status, with a runner failure logged for `what`.
+    fn status(self, what: &str) -> Status {
+        match self {
+            ConfigCheck::Refused => Status::GateConfigMismatch,
+            ConfigCheck::Failed(e) => {
+                eprintln!("reg-run: {what}: the gate's config check: {e}");
+                Status::RunnerError
+            }
+        }
+    }
+}
+
+/// `reg-export-gate check-config` on `schema` and `policy` (DESIGN.md, "A run,
+/// start to end"): the binary checked against `[gate]` first, as before every
+/// gate call, then run in the scrubbed environment under its time limit.
+fn config_check(
+    config: &Config,
+    schema: &Path,
+    policy: &Path,
+    cwd: &Path,
+) -> Result<(), ConfigCheck> {
+    let binary = fs::read(&config.gate.binary).map_err(|e| ConfigCheck::Failed(e.to_string()))?;
+    if sha256_hex(&binary) != config.gate.sha256 {
+        return Err(ConfigCheck::Failed(
+            "the gate binary is not the pinned one".into(),
+        ));
+    }
+    let null = Some(PathBuf::from("/dev/null"));
+    let step = Step {
+        argv: gate::config_argv(&config.gate.binary, schema, policy)
+            .map_err(|e| ConfigCheck::Failed(e.to_string()))?,
+        cwd: cwd.to_owned(),
+        base_env: BaseEnv::Empty,
+        env: vec![("PATH".to_owned(), config.path.clone())],
+        timeout: gate::CONFIG_TIMEOUT,
+        stdout: null.clone(),
+        stderr: null,
+    };
+    match backend::supervise(&step, &|| false, &mut |_| {}) {
+        Ok(End::Exited { code: 0 }) => Ok(()),
+        Ok(End::Exited { code: 10 }) => Err(ConfigCheck::Refused),
+        Ok(end) => Err(ConfigCheck::Failed(format!("{end:?}"))),
+        Err(e) => Err(ConfigCheck::Failed(e.to_string())),
+    }
 }
 
 /// The scrubbed environment of a run's `validate` and job (DESIGN.md, "The
