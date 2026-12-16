@@ -733,6 +733,7 @@ fn feedback_note_leaves_scrubbed() {
     let (is_error, document) =
         call(own.port, "feedback", &json!({"message": "x".repeat(2001)})).unwrap();
     assert!(is_error, "{document}");
+    assert_eq!(document["error"]["code"], "invalid_parameter", "{document}");
     assert_eq!(
         document["error"]["fields"],
         json!({"parameter": "message"}),
