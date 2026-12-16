@@ -136,7 +136,7 @@ reg_webapp/
   steward.Dockerfile      # a steward's image from released binaries
   docker-entrypoint.sh    # server startup and readiness probes
   fly.toml                # global origin deployment
-  edge/                   # edge worker: global hosted MCP, steward SPA
+  edge/                   # edge worker: API and MCP forwards, the SPA, the global site
   frontend/               # the SPA
   site/                   # regkit.se static pages
   dev/                    # local dev servers and browser driver
@@ -206,9 +206,15 @@ exists. Only a 200 carries the ETag and tier.
 
 The server owns each read operation's cache tier. Context revalidates always; catalog
 and search reads use a short browser lifetime and a longer shared-cache lifetime;
-document reads use a day. The global edge forwards only MCP, so these HTTP read cache
-headers apply to direct API clients. Origin cache headers do not establish that a public
-edge served a response from cache.
+document reads use a day. Every edge worker, global and steward, forwards `/api` and
+`/openapi.json` reads stamped with `__edge_v=DEPLOY_VERSION` and leaves `/mcp`
+unstamped, so the zone cache keeps reads per deploy generation. Each public host
+(`regkit.se` and each public steward host) needs two things for that: its zone's
+`/api/*` Cache Rule, without which Cloudflare caches none of these extensionless paths,
+and a fresh `DEPLOY_VERSION` on every edge deploy (`container-build.yml`,
+`steward-deploy.yml`), without which a redeploy keeps serving the previous generation's
+entries for up to their 24-hour shared TTL. Origin cache headers do not establish that a
+public edge served a response from cache.
 
 ## Production performance budgets
 
@@ -382,11 +388,17 @@ downloads a draft `project_data.json`, with no Generate order (frontend/DESIGN.m
   app's shared IPv4 + dedicated IPv6, plus a `_fly-ownership` TXT record (proves
   ownership behind the proxy) and a grey-cloud `_acme-challenge` CNAME (DNS-01 cert
   issuance — the reliable path behind a proxy; never proxy a hostname pointing at
-  `*.fly.dev`: Fly's edge has no cert for the custom SNI → 525). SSL mode Full (strict).
-  No dedicated IPv4 — the free shared IPv4 works behind the proxy. The Cloudflare token
+  `*.fly.dev`: Fly's edge has no cert for the custom SNI → 525). SSL mode Full (strict)
+  covers only the hop to Fly. **Always Use HTTPS** (SSL/TLS → Edge Certificates) is
+  on, set once the edge certificate is active: the site and the SPA are answered at the
+  edge and never reach Fly's `force_https`, so without it a browser on `http://` would
+  send its drafts in the clear. No dedicated IPv4 — the free shared IPv4 works behind the proxy. The Cloudflare token
   must see zone regkit.se; the edge job checks that before deploying. The zone carries
   the `/api/*` Cache Rule (the extensionless API paths need it) and the `/api/`
   rate-limiting rule, as a steward zone does, and Email Routing for the feedback mail.
+  `wrangler deploy` adds the worker's routes but, with a zone-scoped token, can leave an
+  old one in place: a retired host's route is removed by hand (Workers & Pages → the
+  worker → Settings → Domains & Routes) before its DNS records and Fly certificate.
 - **Edge worker** (`reg_webapp/edge/`): `wrangler.jsonc` deploys
   `reg-webapp-global-edge` on `regkit.se/*` with an assembled assets directory
   (`site/assemble.sh`): the site's pages, the SPA's tokens and fonts, and the SPA bundle
@@ -499,9 +511,9 @@ differences:
   navigations. `/assets/*` also runs the worker first: an HTML fallback becomes a
   `no-store` 404. Existing hashed assets receive the immutable one-year policy from
   `frontend/public/_headers`, copied to `dist/`. The SPA HTML keeps Workers' default
-  revalidation policy. Only this assets-enabled worker stamps its API/OpenAPI forwards
-  with `__edge_v=DEPLOY_VERSION` (`/mcp` is never stamped); `steward-deploy.yml`
-  supplies a fresh version per deploy, so earlier `/api/*` zone-cache entries, with
+  revalidation policy. The worker stamps its API/OpenAPI forwards with
+  `__edge_v=DEPLOY_VERSION` as the global one does (`/mcp` is never stamped);
+  `steward-deploy.yml` supplies a fresh version per deploy, so earlier `/api/*` zone-cache entries, with
   their 24-hour shared TTL, become unreachable. The server ignores the parameter for
   operation validation and ETags. The steward's zone needs an `/api/*` Cache Rule: these
   extensionless paths need explicit cache eligibility, using the origin cache headers

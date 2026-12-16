@@ -16,7 +16,9 @@
   "compatibility_date": "2026-06-01",
   // APP_SHELL is the SPA's index.html, renamed catalog.html by assemble.sh.
   "vars": { "STEWARD": "global", "APP_SHELL": "/catalog", "FEEDBACK_FROM": "feedback@regkit.se" },
-  // `wrangler deploy` replaces the worker's routes with this list.
+  // `wrangler deploy` adds these routes but may leave others in place (a zone-scoped
+  // token publishes route by route): an old route is removed by hand in the dashboard
+  // (reg_webapp/DESIGN.md → "Deployment").
   "routes": [{ "pattern": "regkit.se/*", "zone_name": "regkit.se" }],
   "assets": {
     "directory": "./dist",
@@ -24,6 +26,7 @@
     "not_found_handling": "404-page",
     // LOCKSTEP with ORIGIN_PATHS, MCP_PATH, ASSETS_PATH and SPA_PATHS in src/index.ts.
     "run_worker_first": [
+      "/api",
       "/api/*",
       "/openapi.json",
       "/mcp",
