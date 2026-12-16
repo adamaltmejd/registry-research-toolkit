@@ -32,6 +32,11 @@ const LIB: &str = ".local/lib/regkit";
 const UNIT: &str = "reg-run";
 /// Over a non-interactive ssh command the user bus may not be named: systemd's own
 /// default for it.
+/// A restart forgets the runner's in-memory package hold (DESIGN.md, "Updating the
+/// server").
+const NO_INSTALL: &str = "Stop any `reg-run packages` install on the server first, and run none until this is done: \
+     the restart forgets its hold, so a run could start during the install.";
+
 const USER_BUS: &str = r#"export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}""#;
 
 /// The latest release, as `gh` gives it.
@@ -185,7 +190,7 @@ if [ -d /run/systemd/system ]; then
   command -v systemctl >/dev/null 2>&1 || { echo "systemd runs here, but systemctl is not on the PATH of an ssh command" >&2; exit 1; }
   export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
   echo systemd=yes
-  systemctl --user show -p LoadState -p KillMode -p ExecStart -p Environment reg-run
+  systemctl --user show -p LoadState -p KillMode -p ExecStart -p Environment -p EnvironmentFiles reg-run
 fi"#;
 
 /// Reads the server: its target, its `reg-run`, the unit and the config `serve`
@@ -229,16 +234,25 @@ fn read(c: &Connection, server: &str, stopped: &dyn Fn() -> bool) -> Result<Side
         let argv = exec_argv(field(&out, "ExecStart").unwrap_or_default());
         // The guard checks the binary and KillMode again before the switch.
         unit_ok(&argv, field(&out, "KillMode"), &home, server)?;
-        argv.windows(2)
+        let flag = argv
+            .windows(2)
             .find(|w| w[0] == "--config")
-            .map(|w| w[1].to_owned())
-            .or_else(|| {
-                // `simplify:` whitespace-split; a quoted value with spaces is misread.
-                field(&out, "Environment")?
-                    .split_whitespace()
-                    .find_map(|kv| kv.strip_prefix("REG_RUN_CONFIG="))
-                    .map(str::to_owned)
-            })
+            .map(|w| w[1].to_owned());
+        // An environment file may set REG_RUN_CONFIG, and update does not read it.
+        if flag.is_none() && field(&out, "EnvironmentFiles").is_some_and(|f| !f.is_empty()) {
+            return Err(format!(
+                "the {UNIT} unit on {server} reads an EnvironmentFile and has no --config, so update \
+                 cannot tell which config serve reads: add `--config <path>` to its ExecStart, \
+                 then update again"
+            ));
+        }
+        flag.or_else(|| {
+            // `simplify:` whitespace-split; a quoted value with spaces is misread.
+            field(&out, "Environment")?
+                .split_whitespace()
+                .find_map(|kv| kv.strip_prefix("REG_RUN_CONFIG="))
+                .map(str::to_owned)
+        })
     } else {
         field(&out, "config_env")
             .filter(|c| !c.is_empty())
@@ -439,7 +453,7 @@ fn recovery(server: &str, side: &Side, previous: &str, gate_moves: bool) -> Stri
             quote(&back)
         )
     };
-    format!("The reg-run that runs: {check}\nTo roll back:\n{gate}{command}")
+    format!("The reg-run that runs: {check}\nTo roll back:\n  {NO_INSTALL}\n{gate}{command}")
 }
 
 /// The new gate's lines, when the release's gate differs from `[gate]`: the
@@ -547,8 +561,9 @@ fn prepare_switch(
     let keep = format!(
         r#"set -e
 d="$HOME/{LIB}/{v}"; mkdir -p "$d"
-cmp -s "$HOME/{BIN}" "$d/reg-run" || {{ cp -p "$HOME/{BIN}" "$d/.reg-run.tmp.$$"; mv -f "$d/.reg-run.tmp.$$" "$d/reg-run"; }}
-cmp -s "$HOME/{BIN}" "$d/reg-run""#,
+kept() {{ [ -f "$d/reg-run" ] && [ -x "$d/reg-run" ] && cmp -s "$HOME/{BIN}" "$d/reg-run"; }}
+kept || {{ cp -p "$HOME/{BIN}" "$d/.reg-run.tmp.$$"; chmod u+x "$d/.reg-run.tmp.$$"; mv -f "$d/.reg-run.tmp.$$" "$d/reg-run"; }}
+kept"#,
         v = side.version
     );
     remote(c, "keeping the old reg-run", &keep, stopped)
@@ -600,6 +615,7 @@ pub fn update(server: &str) -> Result<(), String> {
         "{server}: reg-run {} → {}, gate {} → {}",
         side.version, release.version, side.gate.version, new_gate.version
     );
+    println!("{NO_INSTALL}");
     if !confirm(&format!("Update {server}?"), &stop)? {
         println!("nothing changed");
         return Ok(());

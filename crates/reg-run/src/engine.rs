@@ -115,19 +115,39 @@ fn locked<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
 /// `-R` forward to [`REMOTE_PORT`]). The hold lives in memory, so a runner restarted
 /// during an install (by `update`, a crash or a human) has none: the open tunnel
 /// holds the queue instead, until it closes. On Linux, read from the IPv4 socket
-/// table (the forward binds 127.0.0.1): a listener on the port, or a table that
-/// cannot be read, counts as open. A bind probe is not used there: some network
-/// stacks let a second `SO_REUSEADDR` socket bind a listening port.
+/// table: a listener on the forward's 127.0.0.1 or on 0.0.0.0, port [`REMOTE_PORT`],
+/// counts as open, and so does a table that cannot be read (logged once on entering
+/// that state). A bind probe is not used there: some network stacks let a second
+/// `SO_REUSEADDR` socket bind a listening port.
 #[cfg(target_os = "linux")]
 fn tunnel_open() -> bool {
-    let Ok(table) = fs::read_to_string("/proc/net/tcp") else {
-        return true;
+    use std::sync::atomic::{AtomicBool, Ordering};
+    static UNREADABLE: AtomicBool = AtomicBool::new(false);
+    let table = match fs::read_to_string("/proc/net/tcp") {
+        Ok(table) => {
+            UNREADABLE.store(false, Ordering::Relaxed);
+            table
+        }
+        Err(e) => {
+            if !UNREADABLE.swap(true, Ordering::Relaxed) {
+                eprintln!(
+                    "reg-run: cannot read /proc/net/tcp ({e}): queued runs wait until it can be read, \
+                     since a package install's tunnel may be open"
+                );
+            }
+            return true;
+        }
     };
-    let port = format!(":{REMOTE_PORT:04X}");
+    // The table prints each address as the in-memory u32, so in host byte order.
+    let loopback = format!(
+        "{:08X}:{REMOTE_PORT:04X}",
+        u32::from_ne_bytes([127, 0, 0, 1])
+    );
+    let any = format!("00000000:{REMOTE_PORT:04X}");
     table.lines().skip(1).any(|line| {
         let fields: Vec<&str> = line.split_whitespace().collect();
         // `local_address` and `st`; 0A is LISTEN.
-        fields.get(1).is_some_and(|a| a.ends_with(&port)) && fields.get(3) == Some(&"0A")
+        fields.get(1).is_some_and(|a| *a == loopback || *a == any) && fields.get(3) == Some(&"0A")
     })
 }
 

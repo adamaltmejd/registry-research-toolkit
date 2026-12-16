@@ -941,10 +941,11 @@ terminal, has no `--yes`, and needs `gh`.
 1. **Both sides.** The latest release from `gh release view --repo …`. From the server
    (shell only): `uname -sm` (Linux x86_64 or aarch64), `~/.local/bin/reg-run
    --version`, where that path links, the `systemd --user` unit (`LoadState`,
-   `KillMode`, `ExecStart`, `Environment`, with `XDG_RUNTIME_DIR` defaulted as systemd
+   `KillMode`, `ExecStart`, `Environment`, `EnvironmentFiles`, with `XDG_RUNTIME_DIR` defaulted as systemd
    does, since a non-interactive ssh command may lack it), and the config `serve`
    reads: the unit's `--config`, else its `REG_RUN_CONFIG`, else the default (with no
-   unit, the account's `REG_RUN_CONFIG`), parsed and validated as `serve` does (an
+   unit, the account's `REG_RUN_CONFIG`; a unit with an `EnvironmentFile` and no
+   `--config` stops it, since the file may set the path), parsed and validated as `serve` does (an
    error never quotes the file). Only a host without systemd or a unit systemd does
    not find (`LoadState=not-found`) is run by hand; a failed inspection or any other
    state stops it. A unit that runs another binary than `~/.local/bin/reg-run`, or
@@ -955,7 +956,7 @@ terminal, has no `--yes`, and needs `gh`.
    asset name) and `SHA256SUMS` with `gh release download --repo …`, into a temporary
    folder; each checked against `SHA256SUMS` and with `gh attestation verify`. A missing
    asset means the release is still uploading.
-3. **Confirm.** "reg-run A → B, gate X → Y", then one y/N; nothing changes before the
+3. **Confirm.** "reg-run A → B, gate X → Y", the warning below, then one y/N; nothing changes before the
    yes, and Ctrl-C is a no.
 4. **Copy.** Both binaries to `~/.local/lib/regkit/<version>/`, piped over ssh stdin
    into a temporary file the server checks against its SHA-256 before the rename.
@@ -963,11 +964,10 @@ terminal, has no `--yes`, and needs `gh`.
    the unit and the binary must be what was validated before the question, else it
    stops and asks for a rerun. On a first update the binary in place is copied to its
    release's folder (staged beside it, renamed and compared; an earlier copy is reused
-   only when it is the same file). Only then is the rollback printed. A guard runs in
+   only when it is an executable file with the same bytes). Only then is the rollback printed. A guard runs in
    the same ssh command as the switch, and again before the restart: the unit still
    runs `~/.local/bin/reg-run` with `KillMode=process`. A package install in progress
-   needs no check: the restarted runner holds its queue while the tunnel is open
-   ("Package installs"). `~/.local/bin/reg-run` is pointed at the new binary with a
+   is not checked for, but see below. `~/.local/bin/reg-run` is pointed at the new binary with a
    temporary link and `mv -f -T` (one rename), refused unless the target is an
    executable file, so neither the switch nor the rollback leaves a broken link. Then `systemctl --user restart reg-run`; without a
    unit it says to restart by hand. A failed switch or restart says the outcome may be
@@ -980,6 +980,14 @@ terminal, has no `--yes`, and needs `gh`.
 7. **Rollback.** How to check which reg-run runs (the main process's executable), then
    the old `[gate]` lines to put back first, and the guarded switch back to the previous
    target with the restart (by hand without a unit). There is no `--to` mode.
+
+**No package install across an update.** The package hold lives in the runner's
+memory, so a restart forgets it. The open tunnel holds the queue of the new runner
+("Package installs"), but two cases escape it: a `reg-run packages` that received an
+idle hold and has not yet opened its forward, and a rollback to a runner older than the
+tunnel check. Both commands are typed by one human on one laptop, so `update` and its
+rollback text say to stop any install first and start none until they finish, rather
+than carrying the hold across the restart (#2864 review, round 3).
 
 ## Package installs (process backend)
 
@@ -1381,8 +1389,9 @@ Settled with `keys new-epoch` and `connect`:
 - **A restart during an install.** The hold lives in the runner's memory, so a runner
   restarted during an install (by `reg-run update`, a crash or a human) has none. The
   tunnel itself holds the queue: no run starts while its port (7652) listens on the
-  server's loopback, and the queue goes on once the tunnel closes. On Linux the runner
-  reads the IPv4 socket table, and an unreadable table counts as open; elsewhere it
+  server's loopback (127.0.0.1 or 0.0.0.0), and the queue goes on once the tunnel
+  closes. On Linux the runner reads the IPv4 socket table, and an unreadable table counts
+  as open (logged once on entering that state); elsewhere it
   probes the port by binding it (#2864 review, round 2).
 
 ## Open questions
