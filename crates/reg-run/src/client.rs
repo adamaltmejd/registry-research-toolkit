@@ -323,7 +323,10 @@ pub fn submit(
     match (status, reply["id"].as_u64()) {
         (200, Some(id)) => Ok((
             id,
-            base.map_or_else(|| client.page(id), |b| format!("{b}/runs/{id}")),
+            base.map_or_else(
+                || client.page(id),
+                |b| format!("{b}/runs/{id} (open while `reg-run connect` runs)"),
+            ),
         )),
         _ => Err(format!(
             "refused: {}",
@@ -335,7 +338,7 @@ pub fn submit(
 impl Client {
     /// A run's page: on the human socket's address when this client holds the
     /// token (the laptop); else at `reg-run connect`'s default port, since the
-    /// agent socket serves no page.
+    /// agent socket serves no page. Either opens while `reg-run connect` runs.
     fn page(&self, id: u64) -> String {
         let uri = self.url.parse::<ureq::http::Uri>().ok();
         let host = uri
@@ -343,10 +346,10 @@ impl Client {
             .and_then(|u| u.host().map(|h| (h, u.port_u16())));
         if let (Some(_), Some((host, port))) = (&self.token, host) {
             let port = port.map_or_default(|p| format!(":{p}"));
-            format!("http://{host}{port}/runs/{id}")
+            format!("http://{host}{port}/runs/{id} (open while `reg-run connect` runs)")
         } else {
             format!(
-                "http://127.0.0.1:{}/runs/{id} (on the laptop, through `reg-run connect`)",
+                "http://127.0.0.1:{}/runs/{id} (on the laptop, open while `reg-run connect` runs)",
                 crate::connect::HUMAN_PORT
             )
         }
@@ -861,9 +864,7 @@ fn status_answer(body: Value) -> Result<(Status, Details), InvalidAnswer> {
     let mismatch = match answer.mismatch {
         None => None,
         Some(m) => {
-            let [m]: [Mismatch; 1] = objects(vec![m])?
-                .try_into()
-                .map_err(|_| InvalidAnswer)?;
+            let [m]: [Mismatch; 1] = objects(vec![m])?.try_into().map_err(|_| InvalidAnswer)?;
             if !(answer.status == Status::GateConfigMismatch && m.well_formed()) {
                 return Err(InvalidAnswer);
             }

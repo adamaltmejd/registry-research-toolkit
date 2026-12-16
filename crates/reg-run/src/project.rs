@@ -193,7 +193,10 @@ impl Mismatch {
     #[must_use]
     pub fn well_formed(&self) -> bool {
         matches!(self.file.as_str(), "schema" | "policy")
-            && matches!(self.reason.as_str(), "unreadable" | "sha256" | "name_version")
+            && matches!(
+                self.reason.as_str(),
+                "unreadable" | "sha256" | "name_version"
+            )
             && self.sha256.as_deref().is_none_or(is_sha256_hex)
             && is_sha256_hex(&self.pinned_sha256)
     }
@@ -210,7 +213,9 @@ impl Mismatch {
                 "the {file} has the pinned SHA-256 {pinned}, but not the name and version runner.toml gives it"
             ),
             (_, None) => {
-                format!("the {file} is missing or cannot be read; runner.toml pins SHA-256 {pinned}")
+                format!(
+                    "the {file} is missing or cannot be read; runner.toml pins SHA-256 {pinned}"
+                )
             }
             _ => format!("the {file} is not JSON; runner.toml pins SHA-256 {pinned}"),
         }

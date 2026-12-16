@@ -192,9 +192,11 @@ impl Engine {
             }) {
                 run.findings = None;
             }
-            if run.mismatch.as_ref().is_some_and(|m| {
-                run.status != Status::GateConfigMismatch || !m.well_formed()
-            }) {
+            if run
+                .mismatch
+                .as_ref()
+                .is_some_and(|m| run.status != Status::GateConfigMismatch || !m.well_formed())
+            {
                 run.mismatch = None;
             }
         }
