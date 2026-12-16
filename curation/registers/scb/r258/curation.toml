@@ -20526,14 +20526,3 @@ subject = "it-anvandning-i-foretag: ENV_DSRD where key = 'v45781'"
 fields = { "variable" = "foretaget-saljer-vidare-forbrukad-it-utrustning" }
 evidence = "SCB's December 2026 export documents the 2026 release of this column under the source key (VarID) and label of a neighbouring question (ENV_DKPT under ENVCEI's v45780, ENV_DSRD under ENV_DREC's v45781), while 2022–2025 keep their own; the column keeps its variable, as in the March 2026 export."
 
-[[statement]]
-kind = "set"
-subject = "it-anvandning-i-foretag: ENV_DKPT where key = 'v45782'"
-fields = { "variable" = "foretaget-forvarar-forbrukad-it-utrustning-pa-foretaget" }
-evidence = "The 2022–2025 releases of this column keep their own source key; with the 2026 release assigned above they form one variable, as in the March 2026 export."
-
-[[statement]]
-kind = "set"
-subject = "it-anvandning-i-foretag: ENV_DSRD where key = 'v45783'"
-fields = { "variable" = "foretaget-saljer-vidare-forbrukad-it-utrustning" }
-evidence = "The 2022–2025 releases of this column keep their own source key; with the 2026 release assigned above they form one variable, as in the March 2026 export."
