@@ -100114,523 +100114,523 @@ evidence = "SCB's December 2026 export files HA0688 for 2002 and 2003 under the 
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: HA0604 where key = 'v48044'"
+subject = "individer-16plus-ulf: HA0604 @2002,2003,2004 where key = 'v48044'"
 fields = { "variable" = "allmant-halsotillstand" }
 evidence = "#2709 rule (maintainer ruling 2026-12-01): SCB's December 2026 export documents this ULF column under a new source key (VarID). The question and the code scale agree with the variable's earlier releases (wording and missing-value codes aside), so it stays one variable, as in the March 2026 export."
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: BO0750 where key = 'v1286'"
+subject = "individer-16plus-ulf: BO0750 @2002,2003,2004 where key = 'v1286'"
 fields = { "variable" = "antal-barn-0-17-ar-ulf" }
 evidence = "#2709 rule (maintainer ruling 2026-12-01): SCB's December 2026 export documents this ULF column under a new source key (VarID). The question and the code scale agree with the variable's earlier releases (wording and missing-value codes aside), so it stays one variable, as in the March 2026 export."
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: BO0880 where key = 'v46376'"
+subject = "individer-16plus-ulf: BO0880 @2002,2003,2004 where key = 'v46376'"
 fields = { "variable" = "antal-i-karnfamiljen" }
 evidence = "#2709 rule (maintainer ruling 2026-12-01): SCB's December 2026 export documents this ULF column under a new source key (VarID). The question and the code scale agree with the variable's earlier releases (wording and missing-value codes aside), so it stays one variable, as in the March 2026 export."
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: BO0890 where key = 'v46377'"
+subject = "individer-16plus-ulf: BO0890 @2002,2003,2004 where key = 'v46377'"
 fields = { "variable" = "antal-i-lagenheten" }
 evidence = "#2709 rule (maintainer ruling 2026-12-01): SCB's December 2026 export documents this ULF column under a new source key (VarID). The question and the code scale agree with the variable's earlier releases (wording and missing-value codes aside), so it stays one variable, as in the March 2026 export."
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: BA3002 where key = 'v47861'"
+subject = "individer-16plus-ulf: BA3002 @2002,2003,2004 where key = 'v47861'"
 fields = { "variable" = "antal-med-kod-02-i-tablan" }
 evidence = "#2709 rule (maintainer ruling 2026-12-01): SCB's December 2026 export documents this ULF column under a new source key (VarID). The question and the code scale agree with the variable's earlier releases (wording and missing-value codes aside), so it stays one variable, as in the March 2026 export."
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: BA3003 where key = 'v47862'"
+subject = "individer-16plus-ulf: BA3003 @2002,2003,2004 where key = 'v47862'"
 fields = { "variable" = "antal-med-kod-03-i-tablan" }
 evidence = "#2709 rule (maintainer ruling 2026-12-01): SCB's December 2026 export documents this ULF column under a new source key (VarID). The question and the code scale agree with the variable's earlier releases (wording and missing-value codes aside), so it stays one variable, as in the March 2026 export."
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: BA3014 where key = 'v49740'"
+subject = "individer-16plus-ulf: BA3014 @2002,2003,2004 where key = 'v49740'"
 fields = { "variable" = "antal-med-kod-14-i-tablan" }
 evidence = "#2709 rule (maintainer ruling 2026-12-01): SCB's December 2026 export documents this ULF column under a new source key (VarID). The question and the code scale agree with the variable's earlier releases (wording and missing-value codes aside), so it stays one variable, as in the March 2026 export."
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: BO0101 where key = 'v35764'"
+subject = "individer-16plus-ulf: BO0101 @2002,2003,2004 where key = 'v35764'"
 fields = { "variable" = "antal-rum-exkl-kok" }
 evidence = "#2709 rule (maintainer ruling 2026-12-01): SCB's December 2026 export documents this ULF column under a new source key (VarID). The question and the code scale agree with the variable's earlier releases (wording and missing-value codes aside), so it stays one variable, as in the March 2026 export."
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: SY0102 where key = 'v23990'"
+subject = "individer-16plus-ulf: SY0102 @2002,2003,2004 where key = 'v23990'"
 fields = { "variable" = "arbetsgivare-sektor" }
 evidence = "#2709 rule (maintainer ruling 2026-12-01): SCB's December 2026 export documents this ULF column under a new source key (VarID). The question and the code scale agree with the variable's earlier releases (wording and missing-value codes aside), so it stays one variable, as in the March 2026 export."
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: BA0181 where key = 'v47820'"
+subject = "individer-16plus-ulf: BA0181 @2002,2003,2004 where key = 'v47820'"
 fields = { "variable" = "artal-person-1" }
 evidence = "#2709 rule (maintainer ruling 2026-12-01): SCB's December 2026 export documents this ULF column under a new source key (VarID). The question and the code scale agree with the variable's earlier releases (wording and missing-value codes aside), so it stays one variable, as in the March 2026 export."
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: BA3540 where key = 'v47963'"
+subject = "individer-16plus-ulf: BA3540 @2004 where key = 'v47963'"
 fields = { "variable" = "artal-person-10" }
 evidence = "#2709 rule (maintainer ruling 2026-12-01): SCB's December 2026 export documents this ULF column under a new source key (VarID). The question and the code scale agree with the variable's earlier releases (wording and missing-value codes aside), so it stays one variable, as in the March 2026 export."
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: BA3541 where key = 'v50101'"
+subject = "individer-16plus-ulf: BA3541 @2004 where key = 'v50101'"
 fields = { "variable" = "artal-person-11" }
 evidence = "#2709 rule (maintainer ruling 2026-12-01): SCB's December 2026 export documents this ULF column under a new source key (VarID). The question and the code scale agree with the variable's earlier releases (wording and missing-value codes aside), so it stays one variable, as in the March 2026 export."
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: BA0182 where key = 'v47822'"
+subject = "individer-16plus-ulf: BA0182 @2002,2003,2004 where key = 'v47822'"
 fields = { "variable" = "artal-person-2" }
 evidence = "#2709 rule (maintainer ruling 2026-12-01): SCB's December 2026 export documents this ULF column under a new source key (VarID). The question and the code scale agree with the variable's earlier releases (wording and missing-value codes aside), so it stays one variable, as in the March 2026 export."
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: BA0183 where key = 'v47821'"
+subject = "individer-16plus-ulf: BA0183 @2002,2003,2004 where key = 'v47821'"
 fields = { "variable" = "artal-person-3" }
 evidence = "#2709 rule (maintainer ruling 2026-12-01): SCB's December 2026 export documents this ULF column under a new source key (VarID). The question and the code scale agree with the variable's earlier releases (wording and missing-value codes aside), so it stays one variable, as in the March 2026 export."
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: BA0184 where key = 'v47826'"
+subject = "individer-16plus-ulf: BA0184 @2002,2003,2004 where key = 'v47826'"
 fields = { "variable" = "artal-person-4" }
 evidence = "#2709 rule (maintainer ruling 2026-12-01): SCB's December 2026 export documents this ULF column under a new source key (VarID). The question and the code scale agree with the variable's earlier releases (wording and missing-value codes aside), so it stays one variable, as in the March 2026 export."
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: BA0185 where key = 'v47825'"
+subject = "individer-16plus-ulf: BA0185 @2002,2003,2004 where key = 'v47825'"
 fields = { "variable" = "artal-person-5" }
 evidence = "#2709 rule (maintainer ruling 2026-12-01): SCB's December 2026 export documents this ULF column under a new source key (VarID). The question and the code scale agree with the variable's earlier releases (wording and missing-value codes aside), so it stays one variable, as in the March 2026 export."
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: BA0186 where key = 'v47824'"
+subject = "individer-16plus-ulf: BA0186 @2002,2003,2004 where key = 'v47824'"
 fields = { "variable" = "artal-person-6" }
 evidence = "#2709 rule (maintainer ruling 2026-12-01): SCB's December 2026 export documents this ULF column under a new source key (VarID). The question and the code scale agree with the variable's earlier releases (wording and missing-value codes aside), so it stays one variable, as in the March 2026 export."
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: BA0187 where key = 'v47823'"
+subject = "individer-16plus-ulf: BA0187 @2002,2003,2004 where key = 'v47823'"
 fields = { "variable" = "artal-person-7" }
 evidence = "#2709 rule (maintainer ruling 2026-12-01): SCB's December 2026 export documents this ULF column under a new source key (VarID). The question and the code scale agree with the variable's earlier releases (wording and missing-value codes aside), so it stays one variable, as in the March 2026 export."
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: BA0188 where key = 'v47819'"
+subject = "individer-16plus-ulf: BA0188 @2002,2003,2004 where key = 'v47819'"
 fields = { "variable" = "artal-person-8" }
 evidence = "#2709 rule (maintainer ruling 2026-12-01): SCB's December 2026 export documents this ULF column under a new source key (VarID). The question and the code scale agree with the variable's earlier releases (wording and missing-value codes aside), so it stays one variable, as in the March 2026 export."
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: ZP0010 where key = 'v31041'"
+subject = "individer-16plus-ulf: ZP0010 @2002,2003,2004,2005,2007 where key = 'v31041'"
 fields = { "variable" = "artal-pof" }
 evidence = "#2709 rule (maintainer ruling 2026-12-01): SCB's December 2026 export documents this ULF column under a new source key (VarID). The question and the code scale agree with the variable's earlier releases (wording and missing-value codes aside), so it stays one variable, as in the March 2026 export."
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: EK0231 where key = 'v35817'"
+subject = "individer-16plus-ulf: EK0231 @2002,2003,2004 where key = 'v35817'"
 fields = { "variable" = "barntillsynskostnad-manad" }
 evidence = "#2709 rule (maintainer ruling 2026-12-01): SCB's December 2026 export documents this ULF column under a new source key (VarID). The question and the code scale agree with the variable's earlier releases (wording and missing-value codes aside), so it stays one variable, as in the March 2026 export."
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: HA0444 where key = 'v48036'"
+subject = "individer-16plus-ulf: HA0444 @2002,2003,2004 where key = 'v48036'"
 fields = { "variable" = "besvar-med-somnen" }
 evidence = "#2709 rule (maintainer ruling 2026-12-01): SCB's December 2026 export documents this ULF column under a new source key (VarID). The question and the code scale agree with the variable's earlier releases (wording and missing-value codes aside), so it stays one variable, as in the March 2026 export."
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: BO0942 where key = 'v35773'"
+subject = "individer-16plus-ulf: BO0942 @2002,2003,2004 where key = 'v35773'"
 fields = { "variable" = "bo0942" }
 evidence = "#2709 rule (maintainer ruling 2026-12-01): SCB's December 2026 export documents this ULF column under a new source key (VarID). The question and the code scale agree with the variable's earlier releases (wording and missing-value codes aside), so it stays one variable, as in the March 2026 export."
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: BO0990 where key = 'v35767'"
+subject = "individer-16plus-ulf: BO0990 @2002,2003,2004 where key = 'v35767'"
 fields = { "variable" = "bo0990" }
 evidence = "#2709 rule (maintainer ruling 2026-12-01): SCB's December 2026 export documents this ULF column under a new source key (VarID). The question and the code scale agree with the variable's earlier releases (wording and missing-value codes aside), so it stays one variable, as in the March 2026 export."
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: BA0032 where key = 'v49671'"
+subject = "individer-16plus-ulf: BA0032 @2002,2003,2004 where key = 'v49671'"
 fields = { "variable" = "bostadshushallsvikt" }
 evidence = "#2709 rule (maintainer ruling 2026-12-01): SCB's December 2026 export documents this ULF column under a new source key (VarID). The question and the code scale agree with the variable's earlier releases (wording and missing-value codes aside), so it stays one variable, as in the March 2026 export."
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: BA0034 where key = 'v49673'"
+subject = "individer-16plus-ulf: BA0034 @2002,2003,2004,2005,2007 where key = 'v49673'"
 fields = { "variable" = "bostadshushallsvikt-nya" }
 evidence = "#2709 rule (maintainer ruling 2026-12-01): SCB's December 2026 export documents this ULF column under a new source key (VarID). The question and the code scale agree with the variable's earlier releases (wording and missing-value codes aside), so it stays one variable, as in the March 2026 export."
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: AM0200 where key = 'v35855'"
+subject = "individer-16plus-ulf: AM0200 @2002,2003,2004 where key = 'v35855'"
 fields = { "variable" = "enformigt" }
 evidence = "#2709 rule (maintainer ruling 2026-12-01): SCB's December 2026 export documents this ULF column under a new source key (VarID). The question and the code scale agree with the variable's earlier releases (wording and missing-value codes aside), so it stays one variable, as in the March 2026 export."
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: BA0033 where key = 'v49672'"
+subject = "individer-16plus-ulf: BA0033 @2002,2003,2004 where key = 'v49672'"
 fields = { "variable" = "familjehushallsvikt" }
 evidence = "#2709 rule (maintainer ruling 2026-12-01): SCB's December 2026 export documents this ULF column under a new source key (VarID). The question and the code scale agree with the variable's earlier releases (wording and missing-value codes aside), so it stays one variable, as in the March 2026 export."
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: BA0035 where key = 'v49674'"
+subject = "individer-16plus-ulf: BA0035 @2002,2003,2004,2005,2007 where key = 'v49674'"
 fields = { "variable" = "familjehushallsvikt-nya" }
 evidence = "#2709 rule (maintainer ruling 2026-12-01): SCB's December 2026 export documents this ULF column under a new source key (VarID). The question and the code scale agree with the variable's earlier releases (wording and missing-value codes aside), so it stays one variable, as in the March 2026 export."
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: BO0091 where key = 'v47985'"
+subject = "individer-16plus-ulf: BO0091 @2002,2003,2004 where key = 'v47985'"
 fields = { "variable" = "finns-hiss-vid-flerfamhus" }
 evidence = "#2709 rule (maintainer ruling 2026-12-01): SCB's December 2026 export documents this ULF column under a new source key (VarID). The question and the code scale agree with the variable's earlier releases (wording and missing-value codes aside), so it stays one variable, as in the March 2026 export."
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: BA0231 where key = 'v38249'"
+subject = "individer-16plus-ulf: BA0231 @2002,2003,2004 where key = 'v38249'"
 fields = { "variable" = "fodd-var" }
 evidence = "#2709 rule (maintainer ruling 2026-12-01): SCB's December 2026 export documents this ULF column under a new source key (VarID). The question and the code scale agree with the variable's earlier releases (wording and missing-value codes aside), so it stays one variable, as in the March 2026 export."
 
 [[statement]]
 kind = "set"
-subject = "individer-16-84-ar-ulf: BM0320 where key = 'v47856'"
+subject = "individer-16-84-ar-ulf: BM0320 @1994,1995 where key = 'v47856'"
+fields = { "variable" = "fodelseland-make-maka-num" }
+evidence = "SCB's December 2026 export files BM0320 (födelseland make/maka) of 1994-1995 under v47856, the key it gives BA0320 (the person's own birth country); BM0320 stays the spouse's birth country, as in the March 2026 export."
+
+[[statement]]
+kind = "set"
+subject = "individer-16plus-ulf: BA0320 @2002,2003,2004 where key = 'v47856'"
 fields = { "variable" = "fodelseland-numeriskt" }
 evidence = "#2709 rule (maintainer ruling 2026-12-01): SCB's December 2026 export documents this ULF column under a new source key (VarID). The question and the code scale agree with the variable's earlier releases (wording and missing-value codes aside), so it stays one variable, as in the March 2026 export."
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: BA0320 where key = 'v47856'"
-fields = { "variable" = "fodelseland-numeriskt" }
-evidence = "#2709 rule (maintainer ruling 2026-12-01): SCB's December 2026 export documents this ULF column under a new source key (VarID). The question and the code scale agree with the variable's earlier releases (wording and missing-value codes aside), so it stays one variable, as in the March 2026 export."
-
-[[statement]]
-kind = "set"
-subject = "individer-16plus-ulf: BA0040 where key = 'v22327'"
+subject = "individer-16plus-ulf: BA0040 @2002,2003,2004 where key = 'v22327'"
 fields = { "variable" = "folkbokforingsforsamling" }
 evidence = "#2709 rule (maintainer ruling 2026-12-01): SCB's December 2026 export documents this ULF column under a new source key (VarID). The question and the code scale agree with the variable's earlier releases (wording and missing-value codes aside), so it stays one variable, as in the March 2026 export."
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: BO0830 where key = 'v46375'"
+subject = "individer-16plus-ulf: BO0830 @2002,2003,2004 where key = 'v46375'"
 fields = { "variable" = "foraldrar-till-up-sambo" }
 evidence = "#2709 rule (maintainer ruling 2026-12-01): SCB's December 2026 export documents this ULF column under a new source key (VarID). The question and the code scale agree with the variable's earlier releases (wording and missing-value codes aside), so it stays one variable, as in the March 2026 export."
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: BO0670 where key = 'v47902'"
+subject = "individer-16plus-ulf: BO0670 @2002,2003,2004 where key = 'v47902'"
 fields = { "variable" = "forekomst-av-make-maka" }
 evidence = "#2709 rule (maintainer ruling 2026-12-01): SCB's December 2026 export documents this ULF column under a new source key (VarID). The question and the code scale agree with the variable's earlier releases (wording and missing-value codes aside), so it stays one variable, as in the March 2026 export."
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: BO0680 where key = 'v47904'"
+subject = "individer-16plus-ulf: BO0680 @2002,2003,2004 where key = 'v47904'"
 fields = { "variable" = "forekomst-av-samboende" }
 evidence = "#2709 rule (maintainer ruling 2026-12-01): SCB's December 2026 export documents this ULF column under a new source key (VarID). The question and the code scale agree with the variable's earlier releases (wording and missing-value codes aside), so it stays one variable, as in the March 2026 export."
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: MA0214 where key = 'v49212'"
+subject = "individer-16plus-ulf: MA0214 @2002,2003,2004 where key = 'v49212'"
 fields = { "variable" = "formaga-att-overklaga" }
 evidence = "#2709 rule (maintainer ruling 2026-12-01): SCB's December 2026 export documents this ULF column under a new source key (VarID). The question and the code scale agree with the variable's earlier releases (wording and missing-value codes aside), so it stays one variable, as in the March 2026 export."
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: HA0682 where key = 'v48081'"
+subject = "individer-16plus-ulf: HA0682 @2002,2003,2004 where key = 'v48081'"
 fields = { "variable" = "ga-i-trappor" }
 evidence = "#2709 rule (maintainer ruling 2026-12-01): SCB's December 2026 export documents this ULF column under a new source key (VarID). The question and the code scale agree with the variable's earlier releases (wording and missing-value codes aside), so it stays one variable, as in the March 2026 export."
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: BA0250 where key = 'v47942'"
+subject = "individer-16plus-ulf: BA0250 @2002,2003,2004 where key = 'v47942'"
 fields = { "variable" = "hade-ej-far-fosterfar" }
 evidence = "#2709 rule (maintainer ruling 2026-12-01): SCB's December 2026 export documents this ULF column under a new source key (VarID). The question and the code scale agree with the variable's earlier releases (wording and missing-value codes aside), so it stays one variable, as in the March 2026 export."
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: BA0260 where key = 'v47943'"
+subject = "individer-16plus-ulf: BA0260 @2002,2003,2004 where key = 'v47943'"
 fields = { "variable" = "hade-ej-mor-fostermor" }
 evidence = "#2709 rule (maintainer ruling 2026-12-01): SCB's December 2026 export documents this ULF column under a new source key (VarID). The question and the code scale agree with the variable's earlier releases (wording and missing-value codes aside), so it stays one variable, as in the March 2026 export."
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: BO1074 where key = 'v29482'"
+subject = "individer-16plus-ulf: BO1074 @2002,2003 where key = 'v29482'"
 fields = { "variable" = "hemforsakring-for-bostaden" }
 evidence = "#2709 rule (maintainer ruling 2026-12-01): SCB's December 2026 export documents this ULF column under a new source key (VarID). The question and the code scale agree with the variable's earlier releases (wording and missing-value codes aside), so it stays one variable, as in the March 2026 export."
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: AM0190 where key = 'v24840'"
+subject = "individer-16plus-ulf: AM0190 @2002,2003,2004 where key = 'v24840'"
 fields = { "variable" = "jaktigt" }
 evidence = "#2709 rule (maintainer ruling 2026-12-01): SCB's December 2026 export documents this ULF column under a new source key (VarID). The question and the code scale agree with the variable's earlier releases (wording and missing-value codes aside), so it stays one variable, as in the March 2026 export."
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: BA0097 where key = 'v49133'"
+subject = "individer-16plus-ulf: BA0097 @2002,2003,2004,2005 where key = 'v49133'"
 fields = { "variable" = "kommunal-utdebitering" }
 evidence = "#2709 rule (maintainer ruling 2026-12-01): SCB's December 2026 export documents this ULF column under a new source key (VarID). The question and the code scale agree with the variable's earlier releases (wording and missing-value codes aside), so it stays one variable, as in the March 2026 export."
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: BA0082 where key = 'v49676'"
+subject = "individer-16plus-ulf: BA0082 @2002,2003,2004 where key = 'v49676'"
 fields = { "variable" = "kommunstorlek-ulf" }
 evidence = "#2709 rule (maintainer ruling 2026-12-01): SCB's December 2026 export documents this ULF column under a new source key (VarID). The question and the code scale agree with the variable's earlier releases (wording and missing-value codes aside), so it stays one variable, as in the March 2026 export."
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: BA0211 where key = 'v47846'"
+subject = "individer-16plus-ulf: BA0211 @2002,2003,2004 where key = 'v47846'"
 fields = { "variable" = "kon-person-1" }
 evidence = "#2709 rule (maintainer ruling 2026-12-01): SCB's December 2026 export documents this ULF column under a new source key (VarID). The question and the code scale agree with the variable's earlier releases (wording and missing-value codes aside), so it stays one variable, as in the March 2026 export."
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: BA3520 where key = 'v47962'"
+subject = "individer-16plus-ulf: BA3520 @2004 where key = 'v47962'"
 fields = { "variable" = "kon-person-10" }
 evidence = "#2709 rule (maintainer ruling 2026-12-01): SCB's December 2026 export documents this ULF column under a new source key (VarID). The question and the code scale agree with the variable's earlier releases (wording and missing-value codes aside), so it stays one variable, as in the March 2026 export."
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: BA0070 where key = 'v49128'"
+subject = "individer-16plus-ulf: BA0070 @2002,2003,2004 where key = 'v49128'"
 fields = { "variable" = "medborgarskap-individ-ba0070" }
 evidence = "#2709 rule (maintainer ruling 2026-12-01): SCB's December 2026 export documents this ULF column under a new source key (VarID). The question and the code scale agree with the variable's earlier releases (wording and missing-value codes aside), so it stays one variable, as in the March 2026 export."
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: BA0028 where key = 'v49664'"
+subject = "individer-16plus-ulf: BA0028 @2002,2003,2004,2005,2007 where key = 'v49664'"
 fields = { "variable" = "ny-ny-bostadshushallsvikt" }
 evidence = "#2709 rule (maintainer ruling 2026-12-01): SCB's December 2026 export documents this ULF column under a new source key (VarID). The question and the code scale agree with the variable's earlier releases (wording and missing-value codes aside), so it stays one variable, as in the March 2026 export."
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: BA0029 where key = 'v49670'"
+subject = "individer-16plus-ulf: BA0029 @2002,2003,2004,2005,2007 where key = 'v49670'"
 fields = { "variable" = "ny-ny-familjehushallsvikt" }
 evidence = "#2709 rule (maintainer ruling 2026-12-01): SCB's December 2026 export documents this ULF column under a new source key (VarID). The question and the code scale agree with the variable's earlier releases (wording and missing-value codes aside), so it stays one variable, as in the March 2026 export."
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: MA0210 where key = 'v49209'"
+subject = "individer-16plus-ulf: MA0210 @2002,2003,2004 where key = 'v49209'"
 fields = { "variable" = "overklaga-myndighetsbeslut" }
 evidence = "#2709 rule (maintainer ruling 2026-12-01): SCB's December 2026 export documents this ULF column under a new source key (VarID). The question and the code scale agree with the variable's earlier releases (wording and missing-value codes aside), so it stays one variable, as in the March 2026 export."
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: BA0190 where key = 'v47827'"
+subject = "individer-16plus-ulf: BA0190 @2002,2003,2004 where key = 'v47827'"
 fields = { "variable" = "partners-fodelsear" }
 evidence = "#2709 rule (maintainer ruling 2026-12-01): SCB's December 2026 export documents this ULF column under a new source key (VarID). The question and the code scale agree with the variable's earlier releases (wording and missing-value codes aside), so it stays one variable, as in the March 2026 export."
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: BA0191 where key = 'v47828'"
+subject = "individer-16plus-ulf: BA0191 @2002,2003,2004 where key = 'v47828'"
 fields = { "variable" = "person-1-fodelsear" }
 evidence = "#2709 rule (maintainer ruling 2026-12-01): SCB's December 2026 export documents this ULF column under a new source key (VarID). The question and the code scale agree with the variable's earlier releases (wording and missing-value codes aside), so it stays one variable, as in the March 2026 export."
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: BA3510 where key = 'v48883'"
+subject = "individer-16plus-ulf: BA3510 @2004 where key = 'v48883'"
 fields = { "variable" = "person-10-fodelsear" }
 evidence = "#2709 rule (maintainer ruling 2026-12-01): SCB's December 2026 export documents this ULF column under a new source key (VarID). The question and the code scale agree with the variable's earlier releases (wording and missing-value codes aside), so it stays one variable, as in the March 2026 export."
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: BA0192 where key = 'v47829'"
+subject = "individer-16plus-ulf: BA0192 @2002,2003,2004 where key = 'v47829'"
 fields = { "variable" = "person-2-fodelsear" }
 evidence = "#2709 rule (maintainer ruling 2026-12-01): SCB's December 2026 export documents this ULF column under a new source key (VarID). The question and the code scale agree with the variable's earlier releases (wording and missing-value codes aside), so it stays one variable, as in the March 2026 export."
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: BA0193 where key = 'v47830'"
+subject = "individer-16plus-ulf: BA0193 @2002,2003,2004 where key = 'v47830'"
 fields = { "variable" = "person-3-fodelsear" }
 evidence = "#2709 rule (maintainer ruling 2026-12-01): SCB's December 2026 export documents this ULF column under a new source key (VarID). The question and the code scale agree with the variable's earlier releases (wording and missing-value codes aside), so it stays one variable, as in the March 2026 export."
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: BA0194 where key = 'v47831'"
+subject = "individer-16plus-ulf: BA0194 @2002,2003,2004 where key = 'v47831'"
 fields = { "variable" = "person-4-fodelsear" }
 evidence = "#2709 rule (maintainer ruling 2026-12-01): SCB's December 2026 export documents this ULF column under a new source key (VarID). The question and the code scale agree with the variable's earlier releases (wording and missing-value codes aside), so it stays one variable, as in the March 2026 export."
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: BA0195 where key = 'v47832'"
+subject = "individer-16plus-ulf: BA0195 @2002,2003,2004 where key = 'v47832'"
 fields = { "variable" = "person-5-fodelsear" }
 evidence = "#2709 rule (maintainer ruling 2026-12-01): SCB's December 2026 export documents this ULF column under a new source key (VarID). The question and the code scale agree with the variable's earlier releases (wording and missing-value codes aside), so it stays one variable, as in the March 2026 export."
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: BA0196 where key = 'v47833'"
+subject = "individer-16plus-ulf: BA0196 @2002,2003,2004 where key = 'v47833'"
 fields = { "variable" = "person-6-fodelsear" }
 evidence = "#2709 rule (maintainer ruling 2026-12-01): SCB's December 2026 export documents this ULF column under a new source key (VarID). The question and the code scale agree with the variable's earlier releases (wording and missing-value codes aside), so it stays one variable, as in the March 2026 export."
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: BA0197 where key = 'v47834'"
+subject = "individer-16plus-ulf: BA0197 @2002,2003,2004 where key = 'v47834'"
 fields = { "variable" = "person-7-fodelsear" }
 evidence = "#2709 rule (maintainer ruling 2026-12-01): SCB's December 2026 export documents this ULF column under a new source key (VarID). The question and the code scale agree with the variable's earlier releases (wording and missing-value codes aside), so it stays one variable, as in the March 2026 export."
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: BA0198 where key = 'v47835'"
+subject = "individer-16plus-ulf: BA0198 @2002,2003,2004 where key = 'v47835'"
 fields = { "variable" = "person-8-fodelsear" }
 evidence = "#2709 rule (maintainer ruling 2026-12-01): SCB's December 2026 export documents this ULF column under a new source key (VarID). The question and the code scale agree with the variable's earlier releases (wording and missing-value codes aside), so it stays one variable, as in the March 2026 export."
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: BA3509 where key = 'v47897'"
+subject = "individer-16plus-ulf: BA3509 @2002,2004 where key = 'v47897'"
 fields = { "variable" = "person-9-fodelsear" }
 evidence = "#2709 rule (maintainer ruling 2026-12-01): SCB's December 2026 export documents this ULF column under a new source key (VarID). The question and the code scale agree with the variable's earlier releases (wording and missing-value codes aside), so it stays one variable, as in the March 2026 export."
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: HA0686 where key = 'v48083'"
+subject = "individer-16plus-ulf: HA0686 @2002,2003,2004 where key = 'v48083'"
 fields = { "variable" = "promenad-i-rask-takt" }
 evidence = "#2709 rule (maintainer ruling 2026-12-01): SCB's December 2026 export documents this ULF column under a new source key (VarID). The question and the code scale agree with the variable's earlier releases (wording and missing-value codes aside), so it stays one variable, as in the March 2026 export."
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: AM0210 where key = 'v35856'"
+subject = "individer-16plus-ulf: AM0210 @2002,2003,2004 where key = 'v35856'"
 fields = { "variable" = "psykisk-anstrangning" }
 evidence = "#2709 rule (maintainer ruling 2026-12-01): SCB's December 2026 export documents this ULF column under a new source key (VarID). The question and the code scale agree with the variable's earlier releases (wording and missing-value codes aside), so it stays one variable, as in the March 2026 export."
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: BA3531 where key = 'v50102'"
+subject = "individer-16plus-ulf: BA3531 @2004 where key = 'v50102'"
 fields = { "variable" = "relation-11-1994" }
 evidence = "#2709 rule (maintainer ruling 2026-12-01): SCB's December 2026 export documents this ULF column under a new source key (VarID). The question and the code scale agree with the variable's earlier releases (wording and missing-value codes aside), so it stays one variable, as in the March 2026 export."
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: AT0030 where key = 'v49734'"
+subject = "individer-16plus-ulf: AT0030 @2002,2003,2004,2005 where key = 'v49734'"
 fields = { "variable" = "restid-till-arbete" }
 evidence = "#2709 rule (maintainer ruling 2026-12-01): SCB's December 2026 export documents this ULF column under a new source key (VarID). The question and the code scale agree with the variable's earlier releases (wording and missing-value codes aside), so it stays one variable, as in the March 2026 export."
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: BA0092 where key = 'v49132'"
+subject = "individer-16plus-ulf: BA0092 @2002,2003,2004 where key = 'v49132'"
 fields = { "variable" = "riksomrade" }
 evidence = "#2709 rule (maintainer ruling 2026-12-01): SCB's December 2026 export documents this ULF column under a new source key (VarID). The question and the code scale agree with the variable's earlier releases (wording and missing-value codes aside), so it stays one variable, as in the March 2026 export."
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: HA0270 where key = 'v48023'"
+subject = "individer-16plus-ulf: HA0270 @2002,2003,2004 where key = 'v48023'"
 fields = { "variable" = "rorelseformaga-2" }
 evidence = "#2709 rule (maintainer ruling 2026-12-01): SCB's December 2026 export documents this ULF column under a new source key (VarID). The question and the code scale agree with the variable's earlier releases (wording and missing-value codes aside), so it stays one variable, as in the March 2026 export."
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: HA0180 where key = 'v48175'"
+subject = "individer-16plus-ulf: HA0180 @2002,2003,2004 where key = 'v48175'"
 fields = { "variable" = "rorelsehindrade" }
 evidence = "#2709 rule (maintainer ruling 2026-12-01): SCB's December 2026 export documents this ULF column under a new source key (VarID). The question and the code scale agree with the variable's earlier releases (wording and missing-value codes aside), so it stays one variable, as in the March 2026 export."
 
 [[statement]]
 kind = "set"
-subject = "individer-16-84-ar-ulf: BA0331 where key = 'v47857'"
+subject = "individer-16-84-ar-ulf: BA0331 @1994,1995 where key = 'v47857'"
 fields = { "variable" = "senaste-invandringsar-ip" }
 evidence = "#2709 rule (maintainer ruling 2026-12-01): SCB's December 2026 export documents this ULF column under a new source key (VarID). The question and the code scale agree with the variable's earlier releases (wording and missing-value codes aside), so it stays one variable, as in the March 2026 export."
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: BA0331 where key = 'v47857'"
+subject = "individer-16plus-ulf: BA0331 @2002,2003,2004,2005,2007 where key = 'v47857'"
 fields = { "variable" = "senaste-invandringsar-ip" }
 evidence = "#2709 rule (maintainer ruling 2026-12-01): SCB's December 2026 export documents this ULF column under a new source key (VarID). The question and the code scale agree with the variable's earlier releases (wording and missing-value codes aside), so it stays one variable, as in the March 2026 export."
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: HA0680 where key = 'v48080'"
+subject = "individer-16plus-ulf: HA0680 @2002,2003,2004 where key = 'v48080'"
 fields = { "variable" = "springa-kortare-stracka" }
 evidence = "#2709 rule (maintainer ruling 2026-12-01): SCB's December 2026 export documents this ULF column under a new source key (VarID). The question and the code scale agree with the variable's earlier releases (wording and missing-value codes aside), so it stays one variable, as in the March 2026 export."
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: AM0240 where key = 'v23623'"
+subject = "individer-16plus-ulf: AM0240 @2002,2003,2004 where key = 'v23623'"
 fields = { "variable" = "svettigt" }
 evidence = "#2709 rule (maintainer ruling 2026-12-01): SCB's December 2026 export documents this ULF column under a new source key (VarID). The question and the code scale agree with the variable's earlier releases (wording and missing-value codes aside), so it stays one variable, as in the March 2026 export."
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: BO0140 where key = 'v46374'"
+subject = "individer-16plus-ulf: BO0140 @2002,2003,2004 where key = 'v46374'"
 fields = { "variable" = "tillgang-dusch-bad" }
 evidence = "#2709 rule (maintainer ruling 2026-12-01): SCB's December 2026 export documents this ULF column under a new source key (VarID). The question and the code scale agree with the variable's earlier releases (wording and missing-value codes aside), so it stays one variable, as in the March 2026 export."
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: BO0092 where key = 'v47987'"
+subject = "individer-16plus-ulf: BO0092 @2002,2003,2004 where key = 'v47987'"
 fields = { "variable" = "tillganglighet-bostad" }
 evidence = "#2709 rule (maintainer ruling 2026-12-01): SCB's December 2026 export documents this ULF column under a new source key (VarID). The question and the code scale agree with the variable's earlier releases (wording and missing-value codes aside), so it stays one variable, as in the March 2026 export."
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: HA0440 where key = 'v49146'"
+subject = "individer-16plus-ulf: HA0440 @2002,2003,2004 where key = 'v49146'"
 fields = { "variable" = "trott" }
 evidence = "#2709 rule (maintainer ruling 2026-12-01): SCB's December 2026 export documents this ULF column under a new source key (VarID). The question and the code scale agree with the variable's earlier releases (wording and missing-value codes aside), so it stays one variable, as in the March 2026 export."
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: HA0442 where key = 'v48033'"
+subject = "individer-16plus-ulf: HA0442 @2002,2003,2004 where key = 'v48033'"
 fields = { "variable" = "trott-dagar" }
 evidence = "#2709 rule (maintainer ruling 2026-12-01): SCB's December 2026 export documents this ULF column under a new source key (VarID). The question and the code scale agree with the variable's earlier releases (wording and missing-value codes aside), so it stays one variable, as in the March 2026 export."
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: HA0443 where key = 'v48034'"
+subject = "individer-16plus-ulf: HA0443 @2002,2003,2004 where key = 'v48034'"
 fields = { "variable" = "trott-kvallar" }
 evidence = "#2709 rule (maintainer ruling 2026-12-01): SCB's December 2026 export documents this ULF column under a new source key (VarID). The question and the code scale agree with the variable's earlier releases (wording and missing-value codes aside), so it stays one variable, as in the March 2026 export."
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: HA0441 where key = 'v48035'"
+subject = "individer-16plus-ulf: HA0441 @2002,2003,2004 where key = 'v48035'"
 fields = { "variable" = "trott-morgnar" }
 evidence = "#2709 rule (maintainer ruling 2026-12-01): SCB's December 2026 export documents this ULF column under a new source key (VarID). The question and the code scale agree with the variable's earlier releases (wording and missing-value codes aside), so it stays one variable, as in the March 2026 export."
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: AM0220 where key = 'v35857'"
+subject = "individer-16plus-ulf: AM0220 @2002,2003,2004 where key = 'v35857'"
 fields = { "variable" = "upprepade-rorelser" }
 evidence = "#2709 rule (maintainer ruling 2026-12-01): SCB's December 2026 export documents this ULF column under a new source key (VarID). The question and the code scale agree with the variable's earlier releases (wording and missing-value codes aside), so it stays one variable, as in the March 2026 export."
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: UT0770 where key = 'v49626'"
+subject = "individer-16plus-ulf: UT0770 @2002,2003,2004 where key = 'v49626'"
 fields = { "variable" = "utbildning-1-fullbordad" }
 evidence = "#2709 rule (maintainer ruling 2026-12-01): SCB's December 2026 export documents this ULF column under a new source key (VarID). The question and the code scale agree with the variable's earlier releases (wording and missing-value codes aside), so it stays one variable, as in the March 2026 export."
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: UT0780 where key = 'v49627'"
+subject = "individer-16plus-ulf: UT0780 @2002,2003,2004 where key = 'v49627'"
 fields = { "variable" = "utbildning-2-fullbordad" }
 evidence = "#2709 rule (maintainer ruling 2026-12-01): SCB's December 2026 export documents this ULF column under a new source key (VarID). The question and the code scale agree with the variable's earlier releases (wording and missing-value codes aside), so it stays one variable, as in the March 2026 export."
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: UT0790 where key = 'v49628'"
+subject = "individer-16plus-ulf: UT0790 @2002,2003,2004 where key = 'v49628'"
 fields = { "variable" = "utbildning-3-fullbordad" }
 evidence = "#2709 rule (maintainer ruling 2026-12-01): SCB's December 2026 export documents this ULF column under a new source key (VarID). The question and the code scale agree with the variable's earlier releases (wording and missing-value codes aside), so it stays one variable, as in the March 2026 export."
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: BO0431 where key = 'v48332'"
+subject = "individer-16plus-ulf: BO0431 @2002,2003,2004 where key = 'v48332'"
 fields = { "variable" = "utbyte-av-tjanster" }
 evidence = "#2709 rule (maintainer ruling 2026-12-01): SCB's December 2026 export documents this ULF column under a new source key (VarID). The question and the code scale agree with the variable's earlier releases (wording and missing-value codes aside), so it stays one variable, as in the March 2026 export."
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: BO0480 where key = 'v48333'"
+subject = "individer-16plus-ulf: BO0480 @2002,2003,2004 where key = 'v48333'"
 fields = { "variable" = "vanligt-med-skadegorelse" }
 evidence = "#2709 rule (maintainer ruling 2026-12-01): SCB's December 2026 export documents this ULF column under a new source key (VarID). The question and the code scale agree with the variable's earlier releases (wording and missing-value codes aside), so it stays one variable, as in the March 2026 export."
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: HA0755 where key = 'v48091'"
+subject = "individer-16plus-ulf: HA0755 @2002,2003,2004 where key = 'v48091'"
 fields = { "variable" = "vark-extremiteter" }
 evidence = "#2709 rule (maintainer ruling 2026-12-01): SCB's December 2026 export documents this ULF column under a new source key (VarID). The question and the code scale agree with the variable's earlier releases (wording and missing-value codes aside), so it stays one variable, as in the March 2026 export."
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: HA0750 where key = 'v48089'"
+subject = "individer-16plus-ulf: HA0750 @2002,2003,2004 where key = 'v48089'"
 fields = { "variable" = "vark-i-skuldror" }
 evidence = "#2709 rule (maintainer ruling 2026-12-01): SCB's December 2026 export documents this ULF column under a new source key (VarID). The question and the code scale agree with the variable's earlier releases (wording and missing-value codes aside), so it stays one variable, as in the March 2026 export."
 
