@@ -13,12 +13,12 @@ bundles five skills:
   | `project-setup`              | Skill: sets up a project folder, new or existing: research spec, run script, pipeline layout, pinned export gate, agent instructions.               |
   | `research`                   | Skill: the work in a set-up project: questions, analyses, mock runs, batches for MONA or another server, and importing approved results.            |
 
-Start a project with `project-setup`. The catalog tools need nothing beyond the plugin.
-Mock data needs the `reg-mock` binary, and a project's pipeline and export gate need R
-where they run; a project on a private server with the toolkit's runner also needs the
-`reg-run` and `reg-export-gate` binaries ("Local tools" below). Locally
-the project template uses [rv](https://github.com/A2-ai/rv) for packages,
-[air](https://posit-dev.github.io/air/) for formatting and
+Start a project with `project-setup`; projects are written in R. The catalog tools need
+nothing beyond the plugin. Mock data needs the `reg-mock` binary, and a project's
+pipeline and export gate need R where they run; a project on a private server with the
+toolkit's runner also needs the `reg-run` and `reg-export-gate` binaries ("Local tools"
+below). Locally the project template uses [rv](https://github.com/A2-ai/rv) for
+packages, [air](https://posit-dev.github.io/air/) for formatting and
 [jarl](https://jarl.etiennebacher.com/) for linting.
 
 ## Install

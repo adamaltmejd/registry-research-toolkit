@@ -283,8 +283,7 @@ checks it against the server's files ("The gate").
   the file is read. After the trial; where the job writes it is settled then.
 
 Read the data, use the cache and keys, write the declared output with its truths and
-cell keys to staging, exit 0: that is the whole contract. Python and Stata projects
-declare their own commands.
+cell keys to staging, exit 0: that is the whole contract.
 
 ## Caches, keys, upstream data
 

@@ -27,7 +27,7 @@ Access), a remote-desktop environment. Three consequences shape the whole toolki
 - **PII may not leave MONA.** Only aggregate, disclosure-controlled outputs are
   exported. This is the contractual basis for data access, not a nice-to-have.
 - **No internet on MONA.** Code that runs there is self-contained: dependencies are
-  pre-installed (WinPython, incl. duckdb/pyodbc/numpy) or uploaded with the code.
+  pre-installed or uploaded with the code. Projects are written in R.
 - **LLM agents are not allowed inside MONA.** Researchers develop analysis code with
   coding agents *outside* MONA. Local mock data generated from a `project_data.json` is
   written by `reg-mock`, driven by the plugin's `mock-data` skill.

@@ -150,10 +150,9 @@ results/   approved exports: MONA by date, committed; runner by run, ignored but
    instructions file (`AGENTS.md` or `CLAUDE.md`), add to it; do not replace it or
    write a second one.
 
-The template is R, and reads Parquet files. For a project in another language, write
-everything but the pipeline, and tell the user that its run script and gate call are
-theirs to write (`references/export-gate.md` in the `research` skill, "A Python
-pipeline").
+Projects use R: the template is R, and reads Parquet files. The toolkit supports no
+other language. If the user's analysis is in another language, say so before writing
+anything.
 
 ## 4. An existing project
 

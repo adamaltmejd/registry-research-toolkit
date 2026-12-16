@@ -234,10 +234,7 @@ After a pass `run.R` writes the review copies in `output/review/` and the manife
 archives the export. Only `output/export/` leaves. `source` is the tree hash of the
 code (`run.R`, `src/` and `data/` when the project has one), which the receipt records: `run.R` takes it before any project code runs, so it
 cannot depend on the data, and prints its first 8 hex digits as the source id (`SOURCE ID`, also in the manifest). Each file is hashed without
-its carriage returns, so an upload that rewrites line endings keeps it. A Python
-pipeline's `run_gate.R` hashes its code paths with `source_hash()` itself, after
-`run.py`: sound only while `run.py` writes nothing under them. It leaves out the
-baseline arguments.
+its carriage returns, so an upload that rewrites line endings keeps it.
 
 - The output files are Parquet, one per schema file; column types as the schema says (R
   `integer` for truths and keys); a statistic that does not apply is `NA` (null), never
@@ -270,9 +267,9 @@ the researcher reads only what changed since the last export they sent out, the
 checked like any other, and the review never changes a pass or a refusal.
 
 This needs the template's baseline-aware `run.R` (gate 0.7.0 or later: it sets
-`APPROVED` and sources `src/review.R`). A project with an older `run.R`, or a Python
-pipeline's `run_gate.R`, has no baseline and keeps no `src/approved.txt` (an older
-`run.R` stops on it as an unlisted file); its reviewer reads every row. Moving a
+`APPROVED` and sources `src/review.R`). A project with an older `run.R` has no baseline
+and keeps no `src/approved.txt` (that `run.R` stops on it as an unlisted file); its
+reviewer reads every row. Moving a
 project to it is a deliberate re-pin, with `run.R` uploaded again.
 
 - **The archive.** After each pass `run.R` copies `output/export/` and
@@ -320,45 +317,28 @@ project to it is a deliberate re-pin, with `run.R` uploaded again.
 statistic beside its approved value can reveal the few persons who moved it, which the
 reviewer judges. The agent sees nothing of the review.
 
-## A Python pipeline
+## Column types
 
-The gate is R even when the pipeline is not. With a Python/DuckDB stack,
-`run.py` writes the staging Parquet files and exits; the gate then runs as its own R
-step:
+The gate checks each column's Arrow type as Parquet stores it. arrow writes each R type
+as a type the gate accepts for its schema type:
 
-```sh
-uv run run.py          # writes .regkit/staging; non-zero exit on any failure
-Rscript run_gate.R     # the gate, only if run.py succeeded
-```
+  | Schema type | Arrow types accepted     | R type      |
+  | ----------- | ------------------------ | ----------- |
+  | `integer`   | `int32`, `int64`         | `integer`   |
+  | `double`    | `double` (float64)       | `double`    |
+  | `string`    | `string`, `large_string` | `character` |
+  | `boolean`   | `bool`                   | `logical`   |
+  | `date`      | `date32[day]`            | `Date`      |
 
-`run_gate.R` is a few lines of project code: it `source()`s the pinned `export_gate.R`
-and makes the `export_gate()` call above with the paths `run.py` used. It adds no checks
-and never edits the gate. Here "the execution file's last step" means the gate is the
-last command of the run: `run.py` never writes to `output/export`, and nothing runs after
-`Rscript`. A refusal makes `Rscript` exit non-zero; the category code is in its console
-line and in the report.
-
-The gate checks each column's Arrow type as Parquet stores it. Write each column with a
-type the gate accepts for its schema type:
-
-  | Schema type | Arrow types accepted     | Write from DuckDB as  |
-  | ----------- | ------------------------ | --------------------- |
-  | `integer`   | `int32`, `int64`         | `INTEGER` or `BIGINT` |
-  | `double`    | `double` (float64)       | `DOUBLE`              |
-  | `string`    | `string`, `large_string` | `VARCHAR`             |
-  | `boolean`   | `bool`                   | `BOOLEAN`             |
-  | `date`      | `date32[day]`            | `DATE`                |
-
-Cast every output column explicitly in the final `SELECT` (`n::BIGINT`, `mean::DOUBLE`):
-`FLOAT` and `DECIMAL` are refused as `structure` (`column_type`). A dictionary column (an
-R factor, a pandas `category`) is read as its value type. A staging file, or its rewrite, over the policy's caps
-(8 MiB and 100,000 rows in the shipped policy) is refused as `structure` (`too_large`). A null cell is SQL `NULL`, never `NaN` or
-`Infinity`: a `NaN` in any `double` column is refused as `disclosure` (`nan_value`). The gate writes
-`integer` columns as `int64`, `double` as `float64` and `date` as `date32`. It also
-refuses a published value shaped like a personnummer in any string, integer, date or
-the whole-number part of a double (`backstop`, `identifier_pattern`). The run writes
-truths and cell keys as `BIGINT` or `INTEGER` (a key is below 2^26) and statistics
-unrounded: the gate suppresses and rounds.
+A `float32` or decimal column is refused as `structure` (`column_type`). A dictionary
+column (an R factor) is read as its value type. A staging file, or its rewrite, over the
+policy's caps (8 MiB and 100,000 rows in the shipped policy) is refused as `structure`
+(`too_large`). A null cell is `NA`, never `NaN` or `Inf`: a `NaN` in any `double` column
+is refused as `disclosure` (`nan_value`). The gate writes `integer` columns as `int64`,
+`double` as `float64` and `date` as `date32`. It also refuses a published value shaped
+like a personnummer in any string, integer, date or the whole-number part of a double
+(`backstop`, `identifier_pattern`). The run writes truths and cell keys as `integer` (a
+key is below 2^26) and statistics unrounded: the gate suppresses and rounds.
 
 ## Preflight
 
@@ -367,7 +347,6 @@ base `tools::sha256sum` on R 4.5 or newer, else the `digest` package. Each call 
 whichever is missing or too old into R's default library from the configured repository;
 one it cannot install refuses as `setup` (`arrow_missing`, `arrow_too_old`,
 `jsonlite_missing`, `sha256_missing`). Step 3 of the gate README says what to do then.
-Check that `Rscript` is on the path where `run.py` runs.
 
 ## Locally, on mocks
 

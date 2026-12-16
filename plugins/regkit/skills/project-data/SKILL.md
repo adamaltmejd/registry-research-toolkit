@@ -93,9 +93,8 @@ the `catalog-search` skill. `reg-mock`, used below, is a local tool at the lates
    tell the user that the extract runner does not deliver these columns, so the data
    manager adds them by hand.
 6. Set `extract_format` (required), the format each delivered file is written in:
-   `parquet`, `dta` (Stata) or `csv`. Write `"extract_format": "parquet"` unless
-   the analysis runs in Stata or the user asks for another format; the `project-setup`
-   pipeline reads Parquet.
+   `parquet`, `dta` (Stata) or `csv`. Write `"extract_format": "parquet"` unless the
+   user asks for another format; the `project-setup` pipeline reads Parquet.
 7. Call `order` with `operation: "validate"` and the document as `project`. Fix every
    issue whose `level` is `error` and validate again until `ok` is true; report the
    warnings to the user. A variable whose code list (municipality codes, say) changes
