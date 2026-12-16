@@ -2005,7 +2005,7 @@ what the export releases and what an earlier approval released.
 
 ## Output format
 
-One Parquet file per schema file, readable from Rust, R and Python. Outputs are Parquet
+One Parquet file per schema file, readable from Rust and R. Outputs are Parquet
 only. On MONA they are written with the `arrow` R package. The `duckdb` R package is
 also installed there, but DuckDB is a reader only: no `.duckdb` files are outputs.
 Column types come from the schema; the gate writes each as one Arrow type ("The export

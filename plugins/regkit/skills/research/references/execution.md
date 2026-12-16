@@ -49,11 +49,10 @@ keeps no folders, so `src/` is flat and holds only what runs on MONA; `run.R` is
 uploaded once and does not change between batches. The run's last step calls the pinned
 `export_gate.R`, uploaded unchanged in `src/` with the chosen schema and policy, never
 folded into the project's own code: the receipt's gate version must name those exact
-bytes. A Python pipeline runs the gate as a separate `Rscript` step after it
-([export-gate.md](export-gate.md)). What leaves is the zip of `output/export/` (the
-schema's Parquet files and `receipt.json`), never `.diagnostics/`, the review copies or
-staging. Verify accepted formats and runtime before claiming compatibility; do not
-concatenate modules into one file. Small nonpersonal reference files the project writes
+bytes. What leaves is the zip of `output/export/` (the schema's Parquet files and
+`receipt.json`), never `.diagnostics/`, the review copies or staging. Verify accepted
+formats and runtime before claiming compatibility; do not concatenate modules into one
+file. Small nonpersonal reference files the project writes
 (a country key) go in `data/` as text, uploaded once to the project folder's `data\`
 and again when one changes; never in `src/`.
 
@@ -87,13 +86,11 @@ runs, reviews and releases are done before writing anything for it.
 
 ## Incremental builds
 
-The R template uses `targets`: `src/pipeline.R` declares the steps and the cache is in
-`.regkit/targets/` on MONA and `$REG_CACHE` on a runner server, so a refused gate costs only the steps that changed. For another
-stack use an established dependency-aware tool (for example pytask for a
-Python/file-based pipeline) rather than writing a cache manager. A Makefile may expose
-convenient commands; if Make is the dependency engine, explicitly handle
-code/configuration/environment changes rather than relying on output existence alone.
-This skill does not mandate a particular engine.
+Projects are R, and the template uses `targets`: `src/pipeline.R` declares the steps
+and the cache is in `.regkit/targets/` on MONA and `$REG_CACHE` on a runner server, so a
+refused gate costs only the steps that changed. Keep `targets` as the dependency engine
+rather than writing a cache manager; a Makefile may expose convenient commands that call
+it.
 
 Keep one current cached artifact per active target plus the small dependency state
 required by the engine. Model the dependencies between source versions, source adapters,
