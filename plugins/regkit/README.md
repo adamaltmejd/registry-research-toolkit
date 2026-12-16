@@ -49,8 +49,11 @@ Then open the Codex plugin marketplace, find `regkit` under
 `reg-mock`, `reg-run` and `reg-export-gate` always run at the latest release. The
 plugin's `scripts/install.sh` installs or updates them in `~/.local/bin` on macOS arm64,
 Linux x86_64 and Linux arm64. It checks each file against the release's `SHA256SUMS`,
-and its build attestation when `gh` is signed in. Without the plugin, fetch the
-installer from the latest release:
+and its build attestation when `gh` is signed in. Checking attestations reaches the
+Sigstore TUF hosts (`tuf-repo-cdn.sigstore.dev`, `tuf-repo.github.com`) and GitHub's
+attestation storage, `tmaproduction.blob.core.windows.net`, so a network with an egress
+allowlist must allow all three. Without the plugin, fetch the installer from the latest
+release:
 
 ```sh
 f=$(mktemp) &&

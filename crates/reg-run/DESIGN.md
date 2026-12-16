@@ -931,6 +931,10 @@ mismatch (rulings R2 and "always latest", installer plan round 8).
   runner that owns the sockets. They differ only between a switch and a restart, which
   `update` does itself with a unit, and says to do by hand without one (Codex review
   of #2864, declined).
+  The same holds for a second, older `reg-run` ahead of `~/.local/bin` on the ssh
+  `PATH` (a shell startup file adding another folder first): `token` and `connect`'s
+  check would see that binary's protocol, not the runner's. Keep one `reg-run` on the
+  server's ssh `PATH` (update rehearsal, 0.106.0).
 
 ### Updating the server
 
@@ -957,7 +961,9 @@ terminal, has no `--yes`, and needs `gh`.
 2. **Download and verify.** The target's `reg-run`, the gate (its version read from the
    asset name) and `SHA256SUMS` with `gh release download --repo …`, into a temporary
    folder; each checked against `SHA256SUMS` and with `gh attestation verify`. A missing
-   asset means the release is still uploading.
+   asset means the release is still uploading. The check reaches the Sigstore TUF hosts
+   and GitHub's attestation storage, `tmaproduction.blob.core.windows.net`; a laptop
+   behind an egress allowlist must allow them all (the plugin README names the hosts).
 3. **Confirm.** "reg-run A → B, gate X → Y", the warning below, then one y/N; nothing changes before the
    yes, and Ctrl-C is a no.
 4. **Copy.** Both binaries to `~/.local/lib/regkit/<version>/`, piped over ssh stdin
