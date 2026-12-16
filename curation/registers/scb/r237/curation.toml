@@ -95308,12 +95308,6 @@ evidence = "Row key: personnr and personnr-2 identify a row: the respondent pers
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: var:personnr-2"
-fields.row_key = true
-evidence = "Row key: personnr and personnr-2 identify a row: the respondent personnummer, delivered under a different variable per era, identifies the person; ubnr and uenr are survey numbers, attributes (maintainer ruling 2026-11-14)."
-
-[[statement]]
-kind = "set"
 subject = "ulf-2021: var:personnr"
 fields.row_key = true
 evidence = "Row key: personnr identify a row: the personnummer identifies the surveyed person; survey person, household, parent and partner ids are attributes (maintainer ruling 2026-11-14)."
