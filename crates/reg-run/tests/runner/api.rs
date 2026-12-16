@@ -195,7 +195,7 @@ cp fixture/counts.parquet "$REG_OUTPUT"/199001011234.parquet"#,
         assert_eq!(
             serde_json::from_str::<serde_json::Value>(&answer).unwrap(),
             serde_json::json!({
-                "status_version": 1,
+                "status_version": 2,
                 "status": "gate_refused:inventory",
                 "findings": [{ "rule": "extra_file", "position": 1 }],
             })

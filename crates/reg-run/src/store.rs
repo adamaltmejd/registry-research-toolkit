@@ -132,6 +132,8 @@ pub struct Run {
     /// A gate refusal's findings, from its report (`gate::findings`); `None` when the
     /// run was not refused or the report could not be relayed. Never a value.
     pub findings: Option<crate::gate::Relayed>,
+    /// On `gate_config_mismatch`, the gate file that is not the pinned one. Never a value.
+    pub mismatch: Option<crate::project::Mismatch>,
     /// Whether retention has removed the run's working folders.
     pub swept: bool,
     /// The cell-key epoch the job reported using (`epoch` beside `$REG_KEYS`).

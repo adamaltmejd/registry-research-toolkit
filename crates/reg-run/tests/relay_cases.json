@@ -1,13 +1,17 @@
 {
-  "description": "gate::relay: a gate report in, the findings the agent may get out (crates/reg-run/DESIGN.md, \"The gate\", ruling G3). Each case's `report` is the gate's export_gate_report.json for a run pinned to gate version `gate_version` and `schema`, refused in `category`. `repeat_first` puts that many copies of the report's first finding in its place, and `expect_repeat_first` the same in `expect`. An `expect` of null relays nothing.",
+  "description": "gate::relay: a gate report in, the findings the agent may get out (crates/reg-run/DESIGN.md, \"The gate\", ruling G3). Each case's `report` is the gate's export_gate_report.json for a run pinned to gate version `gate_version` and `schema`, refused in `category`. `repeat_first` puts that many copies of the report's first finding in its place, and `expect_repeat_first` the same in `expect`. An `expect` of null relays nothing; `expect_files`, absent for none, is the file sizes relayed beside a `too_large`.",
   "schema": "../../../reg_export_gate/tests/cases/pass-minimal/schema.json",
   "gate_version": "0.11.0",
   "cases": [
     {
-      "name": "a file or column the schema does not declare loses its name; declared names, the receipt and positions stay; other report fields are ignored",
+      "name": "a file or column the schema does not declare loses its name, and its sizes beside a too_large go; declared names, the receipt and positions stay; other report fields are ignored",
       "category": "structure",
       "report": {
-        "gate_version": "0.11.0", "result": "refused", "code": "structure", "caps": null, "files": [],
+        "gate_version": "0.11.0", "result": "refused", "code": "structure", "caps": null,
+        "files": [
+          { "file": "summary_by_year.parquet", "staged_bytes": 9000000, "rows": 12, "written_bytes": null },
+          { "file": "199001011234.parquet", "staged_bytes": 10, "rows": 1, "written_bytes": null }
+        ],
         "findings": [
           { "file": "summary_by_year.parquet", "column": "mean_value", "position": null, "rule": "missing_column" },
           { "file": "summary_by_year.parquet", "column": "199001011234", "position": null, "rule": "column_type" },
@@ -20,7 +24,8 @@
         { "rule": "column_type", "file": "summary_by_year.parquet" },
         { "rule": "extra_column", "position": 3 },
         { "rule": "too_large", "file": "receipt.json" }
-      ]
+      ],
+      "expect_files": [{ "file": "summary_by_year.parquet", "staged_bytes": 9000000, "rows": 12 }]
     },
     {
       "name": "at most 100 findings are relayed",

@@ -334,16 +334,22 @@ fn wait(id: u64) -> ExitCode {
     };
     match &waited {
         Waited::Installed(path) => println!("approved: installed in {}", path.display()),
-        Waited::Final(status, findings, note) => {
+        Waited::Final(status, details, note) => {
             println!("{status}");
-            for f in findings {
+            for f in &details.findings {
                 println!("finding: {}", reg_run::gate::describe(f));
+            }
+            for f in &details.files {
+                println!("size: {}", reg_run::gate::describe_size(f));
+            }
+            if let Some(m) = &details.mismatch {
+                println!("mismatch: {}", m.describe());
             }
             if let Some(note) = note {
                 println!("note: {note}");
             }
         }
-        Waited::NeedsHuman(status) => println!("{status}: waiting for a human; run wait again"),
+        Waited::NeedsHuman(status) => println!("{status}: waiting for a human review; run wait again"),
         Waited::NoAnswer => println!("no answer from the runner for ten minutes"),
         Waited::InvalidAnswer => {
             println!("the runner's status answer is not valid: nothing shown, nothing installed");

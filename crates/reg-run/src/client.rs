@@ -14,7 +14,8 @@ use std::time::{Duration, Instant};
 
 use serde_json::Value;
 
-use crate::gate::Finding;
+use crate::gate::{FileSize, Finding};
+use crate::project::Mismatch;
 use crate::protocol::{PROTOCOL_HEADER, RUNNER_PROTOCOL, VERSION, VERSION_HEADER};
 use crate::status::Status;
 use crate::{fsx, gate, package};
@@ -476,10 +477,10 @@ pub fn remote(server: &str, project: &str) -> Result<(), String> {
 pub enum Waited {
     /// `approved`, and the package is installed in this folder.
     Installed(PathBuf),
-    /// A final status with no release, a refusal's gate findings, and the human's
-    /// note if there is one.
-    Final(Status, Vec<Finding>, Option<String>),
-    /// The run needs a human; rerun `wait` to go on waiting.
+    /// A final status with no release, what the status answer gave beside it, and
+    /// the human's note if there is one.
+    Final(Status, Details, Option<String>),
+    /// The run awaits review; rerun `wait` to go on waiting.
     NeedsHuman(Status),
     /// No answer from the runner for [`NO_ANSWER`].
     NoAnswer,
@@ -505,6 +506,17 @@ impl Waited {
     }
 }
 
+/// What a status answer gives beside the status, each only where [`status_answer`]
+/// allows it: a refusal's gate findings, the declared files' sizes beside a
+/// `too_large`, and on `gate_config_mismatch` the gate file that is not the pinned
+/// one. Never a value.
+#[derive(Debug, Default)]
+pub struct Details {
+    pub findings: Vec<Finding>,
+    pub files: Vec<FileSize>,
+    pub mismatch: Option<Mismatch>,
+}
+
 /// How long `wait` goes on without an answer before it gives up.
 const NO_ANSWER: Duration = Duration::from_secs(600);
 /// How long each status request is held.
@@ -513,9 +525,10 @@ const HOLD: u64 = 30;
 const RETRY: Duration = Duration::from_secs(5);
 
 /// `reg-run wait <run>`: short held requests, again after a dropped forward or a
-/// laptop's sleep, until the run is final or needs a human; an approved package is
-/// checked and installed into `results/<run>/` of the project around the working
-/// directory, and recorded in `results/manifest.json`.
+/// laptop's sleep, until the run is final or awaits review: through start approval,
+/// with one line on stderr the first time. An approved package is checked and
+/// installed into `results/<run>/` of the project around the working directory,
+/// and recorded in `results/manifest.json`.
 ///
 /// # Errors
 /// When it cannot start: no `$REG_RUN_URL`, not in a git repository, no such run,
@@ -532,14 +545,15 @@ pub fn wait(id: u64) -> Result<Waited, String> {
     let mut hold = 0;
     // Since the first `approved` answer: downloads that keep failing stop too.
     let mut approved_at: Option<Instant> = None;
+    let mut told = false;
     loop {
-        let mut findings = Vec::new();
+        let mut details = Details::default();
         let status = match client.get(&format!("/runs/{id}?wait={hold}")) {
             // An answer that is not the contract stops the wait at once, whatever
             // its status: nothing is polled, installed or shown on it.
             Ok((200, body)) => match status_answer(body) {
-                Ok((status, list)) => {
-                    findings = list;
+                Ok((status, answer)) => {
+                    details = answer;
                     Some(status)
                 }
                 Err(InvalidAnswer) => return Ok(Waited::InvalidAnswer),
@@ -586,6 +600,16 @@ pub fn wait(id: u64) -> Result<Waited, String> {
                 }
             }
         }
+        if status == Status::AwaitingStartApproval {
+            if !told {
+                eprintln!(
+                    "waiting for a human to approve the start at {}",
+                    client.page(id)
+                );
+                told = true;
+            }
+            continue;
+        }
         if status.needs_human() {
             return Ok(Waited::NeedsHuman(status));
         }
@@ -597,7 +621,7 @@ pub fn wait(id: u64) -> Result<Waited, String> {
                     .ok()
                     .and_then(|(_, body)| body["note"].as_str().map(str::to_owned)),
             };
-            return Ok(Waited::Final(status, findings, note));
+            return Ok(Waited::Final(status, details, note));
         }
     }
 }
@@ -784,32 +808,74 @@ struct StatusAnswer {
     status: Status,
     #[serde(default)]
     findings: Option<Vec<Value>>,
+    #[serde(default)]
+    files: Option<Vec<Value>>,
+    #[serde(default)]
+    mismatch: Option<Value>,
 }
 
-/// A status answer's status and findings, checked as a whole: the closed answer of
-/// [`crate::status::STATUS_VERSION`], its findings (none when absent) each a JSON
-/// object, closed and well-formed ([`gate::well_formed`]), only on a
-/// `gate_refused:*`. Anything else is [`InvalidAnswer`], never the payload.
-fn status_answer(body: Value) -> Result<(Status, Vec<Finding>), InvalidAnswer> {
+/// Each entry a JSON object, read as `T`: serde would also read one from a
+/// positional array.
+fn objects<T: serde::de::DeserializeOwned>(list: Vec<Value>) -> Result<Vec<T>, InvalidAnswer> {
+    if !list.iter().all(Value::is_object) {
+        return Err(InvalidAnswer);
+    }
+    list.into_iter()
+        .map(serde_json::from_value)
+        .collect::<Result<_, _>>()
+        .map_err(|_| InvalidAnswer)
+}
+
+/// A status answer's status and details, checked as a whole: the closed answer of
+/// [`crate::status::STATUS_VERSION`]; findings (none when absent) only on a
+/// `gate_refused:*`, each a closed JSON object, well-formed ([`gate::well_formed`]);
+/// file sizes only beside them ([`gate::sizes_well_formed`]); a mismatch only on
+/// `gate_config_mismatch`, well-formed ([`Mismatch::well_formed`]). Anything else
+/// is [`InvalidAnswer`], never the payload.
+fn status_answer(body: Value) -> Result<(Status, Details), InvalidAnswer> {
     let answer: StatusAnswer = serde_json::from_value(body).map_err(|_| InvalidAnswer)?;
     if answer.status_version != crate::status::STATUS_VERSION {
         return Err(InvalidAnswer);
     }
-    let Some(list) = answer.findings else {
-        return Ok((answer.status, Vec::new()));
+    let refused = matches!(answer.status, Status::GateRefused(_));
+    let findings = match answer.findings {
+        None => Vec::new(),
+        Some(list) => {
+            let list = objects(list)?;
+            if !(refused && gate::well_formed(&list)) {
+                return Err(InvalidAnswer);
+            }
+            list
+        }
     };
-    // Each an object: serde would also read a finding from a positional array.
-    if !list.iter().all(Value::is_object) {
-        return Err(InvalidAnswer);
-    }
-    let findings = list
-        .into_iter()
-        .map(serde_json::from_value)
-        .collect::<Result<Vec<Finding>, _>>()
-        .map_err(|_| InvalidAnswer)?;
-    if matches!(answer.status, Status::GateRefused(_)) && gate::well_formed(&findings) {
-        Ok((answer.status, findings))
-    } else {
-        Err(InvalidAnswer)
-    }
+    let files = match answer.files {
+        None => Vec::new(),
+        Some(list) => {
+            let list: Vec<FileSize> = objects(list)?;
+            if !(refused && gate::sizes_well_formed(&findings, Some(&list))) {
+                return Err(InvalidAnswer);
+            }
+            list
+        }
+    };
+    let mismatch = match answer.mismatch {
+        None => None,
+        Some(m) => {
+            let [m]: [Mismatch; 1] = objects(vec![m])?
+                .try_into()
+                .map_err(|_| InvalidAnswer)?;
+            if !(answer.status == Status::GateConfigMismatch && m.well_formed()) {
+                return Err(InvalidAnswer);
+            }
+            Some(m)
+        }
+    };
+    Ok((
+        answer.status,
+        Details {
+            findings,
+            files,
+            mismatch,
+        },
+    ))
 }

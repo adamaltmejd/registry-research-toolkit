@@ -4,7 +4,7 @@
 
 use std::path::Path;
 
-use reg_run::gate::{Finding, relay};
+use reg_run::gate::{FileSize, Finding, relay};
 use reg_run::status::Status;
 use serde_json::Value;
 
@@ -19,7 +19,8 @@ fn repeated(mut list: Vec<Value>, n: Option<u64>) -> Vec<Value> {
 }
 
 /// Fails if a name the schema does not declare reaches the agent, a malformed or
-/// another refusal's report is relayed, or more than 100 findings are.
+/// another refusal's report is relayed, more than 100 findings are, or an
+/// undeclared file's sizes reach the agent beside a `too_large`.
 #[test]
 fn relay_matches_its_cases() {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests");
@@ -51,6 +52,10 @@ fn relay_matches_its_cases() {
             version,
             category,
         );
-        assert_eq!(got, expect, "{name}");
+        let expect_files: Option<Vec<FileSize>> = case["expect_files"]
+            .as_array()
+            .map(|list| serde_json::from_value(Value::Array(list.clone())).unwrap());
+        assert_eq!(got.as_ref().map(|r| &r.findings), expect.as_ref(), "{name}");
+        assert_eq!(got.and_then(|r| r.files), expect_files, "{name}: files");
     }
 }

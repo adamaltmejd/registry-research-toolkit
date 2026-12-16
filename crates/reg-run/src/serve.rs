@@ -440,7 +440,9 @@ async fn run_status(
     axum::Json(RunStatus {
         status_version: STATUS_VERSION,
         status: run.status,
+        files: run.findings.as_ref().and_then(|r| r.files.clone()),
         findings: run.findings.map(|r| r.findings),
+        mismatch: run.mismatch,
     })
     .into_response()
 }
@@ -628,6 +630,32 @@ async fn page_run(State(app): State<App>, id: Result<UrlPath<String>, PathReject
             );
         }
         findings.push_str("</table>\n");
+        if let Some(files) = run.findings.as_ref().and_then(|r| r.files.as_ref()) {
+            findings.push_str(
+                "<p>The sizes the gate measured:</p>\n<table>\n<tr><th>File</th>\
+                 <th>Staged bytes</th><th>Rows</th><th>Written bytes</th></tr>\n",
+            );
+            for f in files {
+                let cell = |v: Option<u64>| v.map_or_default(|v| v.to_string());
+                let _ = writeln!(
+                    findings,
+                    "<tr><td>{}</td><td>{}</td><td>{}</td><td>{}</td></tr>",
+                    escape(&f.file),
+                    cell(f.staged_bytes),
+                    cell(f.rows),
+                    cell(f.written_bytes),
+                );
+            }
+            findings.push_str("</table>\n");
+        }
+    } else if let Some(m) = &run.mismatch {
+        let _ = write!(
+            findings,
+            "<h2>The gate files</h2>\n<p>On this server, {}. The agent's status carries this too. Copy the \
+             project's pinned file to the server's gate folder, or pin the server's file in \
+             <code>runner.toml</code>.</p>\n",
+            escape(&m.describe()),
+        );
     } else if matches!(run.status, Status::GateRefused(_)) {
         findings.push_str(
             "<h2>The gate's findings</h2>\n<p>The gate's report could not be read: the log \
