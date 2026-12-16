@@ -481,7 +481,7 @@ fn materialize_tool_matches_http() {
     global["catalog"] = json!("global");
     let manual_only = json!({
         "schema_version": project["schema_version"],
-        "reg_meta_version": project["reg_meta_version"],
+        "regkit_version": project["regkit_version"],
         "catalog": project["catalog"],
         "name": "Manual only",
         "extract_format": "parquet",

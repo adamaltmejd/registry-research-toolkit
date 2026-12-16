@@ -589,7 +589,7 @@ pub struct OrderCatalog {
 pub struct OrderProject {
     name: String,
     schema_version: String,
-    reg_meta_version: String,
+    regkit_version: String,
     /// A hash of the project document.
     project_hash: String,
 }
@@ -869,7 +869,7 @@ fn order_check(
         project: OrderProject {
             name: project.name.clone(),
             schema_version: project.schema_version.clone(),
-            reg_meta_version: project.reg_meta_version.clone(),
+            regkit_version: project.regkit_version.clone(),
             project_hash: reg_core::project::project_hash(project),
         },
         entries,

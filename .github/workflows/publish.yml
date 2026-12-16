@@ -1,6 +1,6 @@
-name: Release reg_meta
+name: Release
 
-# A published reg_meta/v* release ships no package (no PyPI;
+# A published release ships no package (no PyPI;
 # crates/DESIGN.md, "Distribution"): its DB asset is checked by artifact conformance and baked
 # into the origin image by container-build.yml. The `binaries` job attaches the
 # `reg-meta` binaries.
@@ -8,7 +8,7 @@ on:
   release:
     types: [published]
   # Build-only: builds and smoke-tests the binaries as workflow artifacts on any ref.
-  # `wait-ci` is gated on a reg_meta/v* release tag, so a dispatch skips it and every
+  # `wait-ci` is gated on a `v*` release tag, so a dispatch skips it and every
   # job that needs it (integration, deploy-image), and it uploads no release asset.
   workflow_dispatch:
 
@@ -18,24 +18,24 @@ jobs:
   # than re-run ci.yml on the tag: a tag on a commit whose CI failed, or never ran,
   # still stops integration and deploy (fails, or times out after 20 minutes).
   wait-ci:
-    if: startsWith(github.event.release.tag_name, 'reg_meta/v')
+    if: startsWith(github.event.release.tag_name, 'v')
     uses: ./.github/workflows/wait-ci.yml
 
   # Post-release check of this release's DB asset: conformance against the global
   # artifact, served by the Rust server (integration.yml). Inherits the
-  # reg_meta/v* gate via `needs: wait-ci` (a skipped `wait-ci` skips it), so it never fires for
+  # `v*` gate via `needs: wait-ci` (a skipped `wait-ci` skips it), so it never fires for
   # a release under another tag prefix.
   integration:
     needs: wait-ci
     uses: ./.github/workflows/integration.yml
 
-  # Deploy after a release: a reg_meta release can ship the DB asset an
+  # Deploy after a release: a release can ship the DB asset an
   # already-merged schema bump was waiting on. container-build.yml's schema-guard
   # fails closed (red, nothing deploys) while the newest release's schema differs
   # from main's. Publishing the release fires THIS workflow, not container-build.yml,
   # so without this the origin would sit on the old image until the next
   # image-affecting push or a manual dispatch. Dispatch container-build.yml on main so it re-resolves the
-  # newest reg_meta/v* release (now this one), rebakes its asset, and deploys.
+  # newest release (now this one), rebakes its asset, and deploys.
   # Reuses container-build's workflow_dispatch path (everything-changed, run_id-
   # suffixed image tag, HEAD guards). workflow_dispatch is the documented
   # exception to the GITHUB_TOKEN no-recursion rule, so the default token works.
@@ -67,7 +67,7 @@ jobs:
   binaries:
     if: >-
       github.event_name == 'workflow_dispatch'
-      || startsWith(github.event.release.tag_name, 'reg_meta/v')
+      || startsWith(github.event.release.tag_name, 'v')
     strategy:
       matrix:
         include:

@@ -98,7 +98,7 @@ Everything the project writes on MONA stays inside it.
 
 A data steward holds an extract of register data in MONA and delivers from it. Its
 catalog knows its holdings and its own file and column names, and its release can lag
-the global catalog: the project's `reg_meta_version` and `reg-mock` follow the
+the global catalog: the project's `regkit_version` and `reg-mock` follow the
 steward's release (`catalog-search` skill, `references/data-stewards.md`); the export
 gate is the plugin's, whatever the release.
 

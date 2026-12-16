@@ -58,7 +58,7 @@ fn check(repo: &Path, db: &Path, lock: bool) -> (i32, String) {
     git(repo, &["add", "-A"]);
     git(repo, &["commit", "-qm", "case"]);
     let db = db.to_str().unwrap();
-    let args = ["release-base-reuse", "--previous", "reg_meta/v0.1.0", db];
+    let args = ["release-base-reuse", "--previous", "v0.1.0", db];
     let out = run(repo, env!("CARGO_BIN_EXE_xtask"), &args);
     (
         out.status.code().unwrap_or(-1),
@@ -67,7 +67,7 @@ fn check(repo: &Path, db: &Path, lock: bool) -> (i32, String) {
 }
 
 /// A workspace (`reg-build` → `reg-core`, and `reader` outside the closure) committed
-/// and tagged `reg_meta/v0.1.0`, and that release's catalog as far as the check reads
+/// and tagged `v0.1.0`, and that release's catalog as far as the check reads
 /// it: its meta records. Returns the scratch root, the repository and the catalog.
 fn previous_release() -> (PathBuf, PathBuf, PathBuf) {
     let root = std::env::temp_dir().join(format!(
@@ -110,7 +110,7 @@ fn previous_release() -> (PathBuf, PathBuf, PathBuf) {
     run(&repo, "cargo", &["generate-lockfile", "--offline"]);
     git(&repo, &["add", "-A"]);
     git(&repo, &["commit", "-qm", "previous release"]);
-    git(&repo, &["tag", "reg_meta/v0.1.0"]);
+    git(&repo, &["tag", "v0.1.0"]);
 
     let db = root.join("prev.db");
     let schema = reg_core::CATALOG_SCHEMA_VERSION;
@@ -130,7 +130,7 @@ fn previous_release() -> (PathBuf, PathBuf, PathBuf) {
 #[test]
 fn carry_only_when_the_builder_cannot_change() {
     let (root, repo, db) = previous_release();
-    let reset = || git(&repo, &["reset", "-q", "--hard", "reg_meta/v0.1.0"]);
+    let reset = || git(&repo, &["reset", "-q", "--hard", "v0.1.0"]);
 
     write(
         &repo,

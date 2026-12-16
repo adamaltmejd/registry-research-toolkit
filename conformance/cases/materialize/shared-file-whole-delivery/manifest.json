@@ -12,7 +12,7 @@
       "owner": "fixture"
     },
     "project": {
-      "schema_version": "8.1.0",
+      "schema_version": "9.0.0",
       "name": "Shared whole delivery"
     }
   },

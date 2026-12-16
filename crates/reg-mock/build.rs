@@ -1,5 +1,5 @@
 //! `reg-mock` and `reg-run` (whose manifest names this file as its build script) ship
-//! in the `reg_meta` release, whose version lives only in `crates/reg-meta/Cargo.toml`
+//! in the toolkit release, whose version lives only in `crates/reg-meta/Cargo.toml`
 //! (the release skill bumps that line alone). Read it from there so `--version` names
 //! the release the binary was built in.
 

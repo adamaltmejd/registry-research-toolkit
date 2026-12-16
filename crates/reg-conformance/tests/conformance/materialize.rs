@@ -184,7 +184,7 @@ fn an_order_draws_from_one_database() {
     };
     let mut project = json!({
         "schema_version": reg_core::project::SCHEMA_VERSION,
-        "reg_meta_version": "0.79.0",
+        "regkit_version": "0.79.0",
         "catalog": "fixture",
         "name": "Two databases",
         "extract_format": "parquet",

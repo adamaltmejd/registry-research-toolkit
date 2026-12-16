@@ -31,7 +31,7 @@
 //! - `remote <server> <project>`: on the laptop, in the project's folder: the human
 //!   git remote, named after the server, with `credential` as its helper.
 //! - `credential <server> <operation>`: git's credential helper (internal).
-//! - `--version`: the `reg_meta` release the binary ships in.
+//! - `--version`: the toolkit release the binary ships in.
 //! - `supervise <step dir>` and `hook pre-receive`: internal.
 //!
 //! The config is `--config`, else `$REG_RUN_CONFIG`, else

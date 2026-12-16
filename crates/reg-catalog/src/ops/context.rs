@@ -28,8 +28,8 @@ pub struct Context {
     /// hull is open at both ends.
     #[schema(required = true)]
     period_span: Option<Period>,
-    /// The server's version, which seeds a new project's `reg_meta_version`.
-    reg_meta_version: String,
+    /// The server's version, which seeds a new project's `regkit_version`.
+    regkit_version: String,
     /// The catalog served, `global` or the steward id, which seeds a new project's
     /// `catalog`.
     catalog: String,
@@ -64,7 +64,7 @@ impl Context {
                 }
                 _ => None,
             },
-            reg_meta_version: version.to_owned(),
+            regkit_version: version.to_owned(),
             catalog: catalog.id(),
             steward_config: catalog.steward_config(),
         })

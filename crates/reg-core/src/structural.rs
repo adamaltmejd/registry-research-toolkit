@@ -32,7 +32,7 @@ use crate::validation::{IssueLevel, ValidationIssue, ValidationResult};
 
 const PROJECT_REQUIRED: [&str; 6] = [
     "schema_version",
-    "reg_meta_version",
+    "regkit_version",
     "catalog",
     "name",
     "extract_format",
@@ -427,7 +427,7 @@ fn check_top_level(root: &Map<String, Value>, issues: &mut Issues) {
     }
     for field in [
         "schema_version",
-        "reg_meta_version",
+        "regkit_version",
         "catalog",
         "name",
         "extract_format",

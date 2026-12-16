@@ -4,7 +4,7 @@ name: Wait for CI
 # called workflow inherits the caller's `github` context), fails when that run failed
 # and times out after 20 minutes. Matches runs by SHA whatever their trigger, so a PR
 # run on the same head counts. container-build.yml gates every deploy on it;
-# publish_reg_meta.yml gates the release's integration and deploy on it instead of
+# publish.yml gates the release's integration and deploy on it instead of
 # re-running CI on the tag.
 on:
   workflow_call:

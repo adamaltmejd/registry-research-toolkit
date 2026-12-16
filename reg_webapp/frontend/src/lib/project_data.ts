@@ -40,7 +40,7 @@ export function catalogBindings(
 }
 
 export interface ProjectSeed {
-  reg_meta_version: string;
+  regkit_version: string;
   catalog: string;
   window?: ProjectStudyWindow;
 }
@@ -48,7 +48,7 @@ export interface ProjectSeed {
 export function newProjectData(seed: ProjectSeed): ProjectData {
   return {
     schema_version: projectSchemaVersion(),
-    reg_meta_version: seed.reg_meta_version,
+    regkit_version: seed.regkit_version,
     catalog: seed.catalog,
     // No name until the reader gives one: both downloads wait for it.
     name: "",
@@ -57,10 +57,6 @@ export function newProjectData(seed: ProjectSeed): ProjectData {
     sources: [],
     ...(seed.window ? { window: { ...seed.window } } : {}),
   };
-}
-
-export function regMetaReleaseTag(packageVersion: string): string {
-  return packageVersion ? `reg_meta/v${packageVersion}` : "";
 }
 
 /** This accessor also serves the no-project study-window store. */

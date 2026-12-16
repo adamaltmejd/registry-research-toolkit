@@ -20,19 +20,21 @@ the `catalog-search` skill.
 
 ## Drafting a project
 
-1. Set the document's `schema_version` to `meta.project_schema_version` from a response
-   of the catalog you order from. Order from the catalog the data comes from: in a steward's
+1. Read `meta.project_schema_version` from a response of the catalog you order from.
+   This skill writes project schema `9.0.0` (the `regkit_version` field). If the server
+   advertises another version, stop and draft nothing: tell the user the catalog (a
+   steward's, usually) has to move to the current toolkit release first. Otherwise set
+   the document's `schema_version` to it. Order from the catalog the data comes from: in a steward's
    project, the project's `steward-catalog` server, for the steward's holdings
    (`catalog-search` skill, `references/data-stewards.md`); otherwise the
    plugin's `catalog`. Data found only in the global catalog cannot go in a steward's
    order. Set `catalog` (required) to that catalog's id: `meta.steward.owner` from one of
    its responses, or `global` when `meta` has no `steward`. `validate`, `order` and
    `materialize_order` refuse the project on any other catalog's server
-   (`catalog_mismatch`). Set `reg_meta_version` (required) to the serving
-   catalog's release tag, `reg_meta/vX.Y.Z`. Read `meta.catalog_version` from a catalog
-   tool response and format its release version `X.Y.Z` as that tag. If it is not a
-   release version (for example, `dev`), ask which catalog release to use. Never infer it
-   from the local executable or from memory.
+   (`catalog_mismatch`). Set `regkit_version` (required) to the serving
+   catalog's release, plain `X.Y.Z`: `meta.catalog_version` from a catalog tool
+   response, as it is. If it is not a release version (for example, `dev`), ask which
+   catalog release to use. Never infer it from the local executable or from memory.
 2. Find each variable with `search` and `show`, then `segments` for the table that
    delivers it over the study period. To list the variables on one table, page
    `schema` (`ref` = the table, `period`, `limit`, `cursor`); `show` on a large register
@@ -147,14 +149,14 @@ ordinary variables: `scb/flergenreg/ateranvant-personnr` and the per-parent
 `aterpnrfar`, `aterpnrmor` and adoptive variants, code `1` for a reused personnummer and
 `0` for not. Bind them when needed. `SenPNr` is only in `sos/lova`.
 
-A minimal document on the global catalog (set `schema_version`, `reg_meta_version` and
+A minimal document on the global catalog (set `schema_version`, `regkit_version` and
 `catalog` as in step 1). `sources` is a list, each source holds its own `bindings`, and
 `period` is a range in one source and a year list in the other:
 
 ```json
 {
-  "schema_version": "8.1.0",
-  "reg_meta_version": "reg_meta/vX.Y.Z",
+  "schema_version": "9.0.0",
+  "regkit_version": "X.Y.Z",
   "catalog": "global",
   "name": "example",
   "extract_format": "parquet",

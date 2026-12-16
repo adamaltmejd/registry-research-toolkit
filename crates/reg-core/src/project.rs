@@ -23,7 +23,7 @@ use crate::{
 };
 
 /// The `project_data.json` contract this runtime reads, exactly.
-pub const SCHEMA_VERSION: &str = "8.1.0";
+pub const SCHEMA_VERSION: &str = "9.0.0";
 
 /// The project in `raw`, or the issues that reject it without a catalog: the single
 /// entry point the server's validate and order operations share.
@@ -167,7 +167,7 @@ str_enum!(
 #[serde(deny_unknown_fields)]
 pub struct ProjectData {
     pub schema_version: String,
-    pub reg_meta_version: String,
+    pub regkit_version: String,
     /// The catalog the project is drafted on and ordered from: `global`, or a steward
     /// id. `validate`, `order` and `materialize_order` refuse a document whose catalog
     /// is not the one serving them (`catalog_mismatch`).
@@ -206,7 +206,7 @@ pub struct Linkage {
 #[serde(deny_unknown_fields)]
 struct Fields {
     schema_version: String,
-    reg_meta_version: String,
+    regkit_version: String,
     catalog: String,
     name: String,
     sources: Vec<Source>,
@@ -247,7 +247,7 @@ impl ProjectData {
         let f = Fields::deserialize(value).expect("an accepted project deserializes");
         Ok(Self {
             schema_version: f.schema_version,
-            reg_meta_version: f.reg_meta_version,
+            regkit_version: f.regkit_version,
             catalog: f.catalog,
             name: f.name,
             sources: f.sources,

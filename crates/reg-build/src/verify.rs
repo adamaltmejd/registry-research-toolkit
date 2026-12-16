@@ -289,11 +289,10 @@ fn compare(db: &Connection, previous: &Path) -> Result<()> {
             |r| r.get(0),
         )
         .map_err(|e| fail(e.to_string()))?;
-    let pre_v1 = catalog_version
-        .split('.')
-        .next()
-        .and_then(|major| major.parse::<u64>().ok())
-        .is_none_or(|major| major == 0);
+    let Some(major) = release_major(&catalog_version) else {
+        return Err(fail(format!("catalog_version {catalog_version:?} is not X.Y.Z")).into());
+    };
+    let pre_v1 = major == 0;
     if prev != current {
         println!(
             "previous release: cross-schema comparison: previous schema {prev}, current schema {current}"
@@ -336,4 +335,14 @@ fn compare(db: &Connection, previous: &Path) -> Result<()> {
         println!("previous release (pre-v1): id changes: {}", changes.len());
     }
     Ok(())
+}
+
+/// The major of a release version `X.Y.Z`, each part ASCII digits (`u64` parsing alone
+/// would admit a leading `+`); `None` for anything else.
+fn release_major(version: &str) -> Option<u64> {
+    let digits = |p: &&str| !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit());
+    match version.split('.').collect::<Vec<_>>()[..] {
+        [major, minor, patch] if [major, minor, patch].iter().all(digits) => major.parse().ok(),
+        _ => None,
+    }
 }
