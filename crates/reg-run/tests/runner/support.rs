@@ -126,14 +126,14 @@ cp fixture/*.parquet "$REG_OUTPUT"/"#,
 
 /// The synthetic project, committed on `main`, in `dir`: `fixture/` (the gate's
 /// passing candidate), the pinned schema and policy in `src/`, `runner.toml`,
-/// `.regmeta/mock-data/`, an untracked `untracked.txt` and an ignored
+/// `.regkit/mock-data/`, an untracked `untracked.txt` and an ignored
 /// `ignored.txt`.
 pub fn project(dir: &Path, job: &Job<'_>) {
     let gate = gate();
     fs::create_dir_all(dir.join("src")).unwrap();
     fs::create_dir_all(dir.join("fixture")).unwrap();
-    fs::create_dir_all(dir.join(".regmeta/mock-data")).unwrap();
-    fs::write(dir.join(".regmeta/mock-data/persons.csv"), "id\n1\n").unwrap();
+    fs::create_dir_all(dir.join(".regkit/mock-data")).unwrap();
+    fs::write(dir.join(".regkit/mock-data/persons.csv"), "id\n1\n").unwrap();
     for entry in fs::read_dir(&gate.candidate).unwrap() {
         let entry = entry.unwrap();
         fs::copy(entry.path(), dir.join("fixture").join(entry.file_name())).unwrap();
@@ -179,7 +179,7 @@ pub fn project(dir: &Path, job: &Job<'_>) {
         runner.insert("environment".into(), env.into());
     }
     fs::write(dir.join("runner.toml"), toml::to_string(&runner).unwrap()).unwrap();
-    fs::write(dir.join(".gitignore"), ".regmeta/\nignored.txt\nlib/\n").unwrap();
+    fs::write(dir.join(".gitignore"), ".regkit/\nignored.txt\nlib/\n").unwrap();
     git(dir, &["init", "-q", "-b", "main"]);
     git(dir, &["add", "."]);
     git(dir, &["commit", "-q", "-m", "project"]);

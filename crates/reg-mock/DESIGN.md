@@ -3,7 +3,7 @@
 Mock data lets a researcher write and run analysis code before the real extract exists,
 on their own machine, against files that look like the delivery. Issue #707; the plan
 and its maintainer rulings (2026-11-04, 2026-11-05) are summarized here. The skill that
-drives it lives in `plugins/regmeta`.
+drives it lives in `plugins/regkit`.
 
 ## Boundaries
 
@@ -109,7 +109,7 @@ the fetch with the server's `catalog_mismatch`; fetch has no check of its own.
   `STEWARD_PASSWORD`. `STEWARD_HOST` names the steward's host. They are environment
   variables, not flags, to keep the secret out of shell history; setting both kinds is
   refused. With none set for the URL's host, fetch reads the per-host file
-  `$XDG_CONFIG_HOME/regmeta/credentials` (else `~/.config/regmeta/credentials`), which an
+  `$XDG_CONFIG_HOME/regkit/credentials` (else `~/.config/regkit/credentials`), which an
   agent started any way (the desktop app loads no `.envrc`) finds: a TOML table per host,
   `["steward.example"]`, with `password`, or `cf_access_client_id` and
   `cf_access_client_secret`; the table's name stands in for `STEWARD_HOST`, and every check

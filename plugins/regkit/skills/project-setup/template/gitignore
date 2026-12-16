@@ -1,0 +1,13 @@
+output/
+.regkit/mock-data/
+.regkit/keys/
+.regkit/cell_keys.made
+.regkit/staging/
+.regkit/mock-run/
+.regkit/targets/
+.regkit/exports/
+.envrc
+*.Rout
+# A runner project only (delete on MONA): installed packages stay out of Git;
+# results/manifest.json, the record of approved runs, is committed.
+results/*/

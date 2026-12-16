@@ -93,7 +93,7 @@ impl Credential {
         )
     }
 
-    /// The credential from the per-host file `<config>/regmeta/credentials`
+    /// The credential from the per-host file `<config>/regkit/credentials`
     /// (`$XDG_CONFIG_HOME`, else `$HOME/.config`): a TOML table per steward host,
     /// `["steward.example"]`, holding `password`, or `cf_access_client_id` and
     /// `cf_access_client_secret`. `None` when there is no file or no table for `url`'s
@@ -120,7 +120,7 @@ impl Credential {
         else {
             return Ok(None);
         };
-        let path = dir.join("regmeta").join("credentials");
+        let path = dir.join("regkit").join("credentials");
         let shown = path.display();
         let mut file = match std::fs::File::open(&path) {
             Ok(file) => file,
@@ -430,19 +430,19 @@ impl Catalog {
                 "the token was not accepted: check that it is a service token with a policy for this steward and has not expired"
             }
             (Some(Credential::Password(_)), SignIn::Password) => {
-                "the password was not accepted: check STEWARD_PASSWORD, or password in ~/.config/regmeta/credentials, with the steward"
+                "the password was not accepted: check STEWARD_PASSWORD, or password in ~/.config/regkit/credentials, with the steward"
             }
             (Some(_), SignIn::Password) => {
-                "the steward asks for a password, not an Access token: set STEWARD_PASSWORD (or password in ~/.config/regmeta/credentials) instead of the Access token"
+                "the steward asks for a password, not an Access token: set STEWARD_PASSWORD (or password in ~/.config/regkit/credentials) instead of the Access token"
             }
             (Some(_), SignIn::Access) => {
-                "the steward is behind Cloudflare Access, not a password: set CF_ACCESS_CLIENT_ID and CF_ACCESS_CLIENT_SECRET to a service token (or cf_access_client_id and cf_access_client_secret in ~/.config/regmeta/credentials) instead of the password"
+                "the steward is behind Cloudflare Access, not a password: set CF_ACCESS_CLIENT_ID and CF_ACCESS_CLIENT_SECRET to a service token (or cf_access_client_id and cf_access_client_secret in ~/.config/regkit/credentials) instead of the password"
             }
             (None, SignIn::Password) => {
-                "the steward asks for a password: set STEWARD_PASSWORD and STEWARD_HOST, or put password under the host's table in ~/.config/regmeta/credentials (the password is sent to no other host)"
+                "the steward asks for a password: set STEWARD_PASSWORD and STEWARD_HOST, or put password under the host's table in ~/.config/regkit/credentials (the password is sent to no other host)"
             }
             (None, SignIn::Access) => {
-                "the steward is behind Cloudflare Access: set CF_ACCESS_CLIENT_ID, CF_ACCESS_CLIENT_SECRET and STEWARD_HOST, or put cf_access_client_id and cf_access_client_secret under the host's table in ~/.config/regmeta/credentials (the token is sent to no other host)"
+                "the steward is behind Cloudflare Access: set CF_ACCESS_CLIENT_ID, CF_ACCESS_CLIENT_SECRET and STEWARD_HOST, or put cf_access_client_id and cf_access_client_secret under the host's table in ~/.config/regkit/credentials (the token is sent to no other host)"
             }
         };
         Refusal::new(

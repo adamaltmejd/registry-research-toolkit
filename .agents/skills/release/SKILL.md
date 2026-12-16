@@ -558,7 +558,7 @@ Record what the check exercised in the release notes.
 
 Then move the plugin's worked example to the release, in a PR: its pin is set by hand,
 and its saved answers can only be fetched once the release serves the catalog. In
-`plugins/regmeta/skills/research/example/`, set `regkit_version` in
+`plugins/regkit/skills/research/example/`, set `regkit_version` in
 `project_data.json`. The version enters the project hash, so don't edit `mock/answers/`
 by hand: from `example/`, refresh them and confirm the project compiles with this
 release's `reg-mock`:
@@ -571,9 +571,9 @@ reg-mock compile --project project_data.json --rules mock/mock_rules.json \
 ```
 
 If the release changed `export_gate.R` or the `aggregates` schema or policy, copy them
-from `reg_export_gate/` into `plugins/regmeta/skills/project-setup/pinned/` under the same
+from `reg_export_gate/` into `plugins/regkit/skills/project-setup/pinned/` under the same
 names in the same PR, and set their hashes in `PINS` in
-`plugins/regmeta/skills/project-setup/template/run.R`, `[gate]` in its `runner.toml`
+`plugins/regkit/skills/project-setup/template/run.R`, `[gate]` in its `runner.toml`
 (each pin's `name`, `version` and `sha256`, the first two from the file's own `name` and
 `version`), and the table in the `research` skill's `references/export-gate.md`, with a
 "What changed" entry there (`plugin_gate_pins` in `crates/xtask` checks all three).

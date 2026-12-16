@@ -312,7 +312,7 @@ fn fetch_refuses_order_mode_on_a_steward() {
     assert!(stderr.contains("--mode materialize"), "{stderr}");
 }
 
-/// The per-host credentials file (`~/.config/regmeta/credentials`) gives `fetch` the
+/// The per-host credentials file (`~/.config/regkit/credentials`) gives `fetch` the
 /// credential without any environment variable, for the host whose table it is; a file
 /// others can read is refused as `access_credentials` before any request, without its
 /// contents. A regression that ignores the file, sends it to another host or accepts a
@@ -326,7 +326,7 @@ fn fetch_reads_the_credentials_file_and_refuses_a_readable_one() {
     let url = format!("http://{}/mcp", listener.local_addr().expect("bound"));
     let seen = access_stub(listener, 2);
     let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("reg-mock-credentials-file");
-    let config = dir.join(".config").join("regmeta");
+    let config = dir.join(".config").join("regkit");
     std::fs::create_dir_all(&config).expect("a directory");
     let project = dir.join("project.json");
     std::fs::write(&project, "{}").expect("the project");

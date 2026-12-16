@@ -5,10 +5,10 @@
   },
   "plugins": [
     {
-      "name": "regmeta",
+      "name": "regkit",
       "source": {
         "source": "local",
-        "path": "./plugins/regmeta"
+        "path": "./plugins/regkit"
       },
       "policy": {
         "installation": "AVAILABLE",
