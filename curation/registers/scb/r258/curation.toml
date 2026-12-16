@@ -20513,3 +20513,15 @@ kind = "set"
 subject = "it-anvandning-i-foretag: ENVCEI"
 fields = { "variable" = "miljohansyn-val-it-tjanster-utrustning" }
 evidence = "SCB's December 2026 export files ENVCEI under a source key (VarID) another column of the register also carries, which would merge the two variables. ENVCEI stays its own variable, as in the March 2026 export; whether the two are one variable is a curation decision (#2709), not a consequence of SCB's key."
+
+[[statement]]
+kind = "set"
+subject = "it-anvandning-i-foretag: ENV_DKPT where key = 'v45780'"
+fields = { "variable" = "foretaget-forvarar-forbrukad-it-utrustning-pa-foretaget" }
+evidence = "SCB's December 2026 export documents the 2026 release of this column under the source key (VarID) and label of a neighbouring question (ENV_DKPT under ENVCEI's v45780, ENV_DSRD under ENV_DREC's v45781), while 2022–2025 keep their own; the column keeps its variable, as in the March 2026 export."
+
+[[statement]]
+kind = "set"
+subject = "it-anvandning-i-foretag: ENV_DSRD where key = 'v45781'"
+fields = { "variable" = "foretaget-saljer-vidare-forbrukad-it-utrustning" }
+evidence = "SCB's December 2026 export documents the 2026 release of this column under the source key (VarID) and label of a neighbouring question (ENV_DKPT under ENVCEI's v45780, ENV_DSRD under ENV_DREC's v45781), while 2022–2025 keep their own; the column keeps its variable, as in the March 2026 export."

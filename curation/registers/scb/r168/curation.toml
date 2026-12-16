@@ -8953,3 +8953,69 @@ kind = "set"
 subject = "var:namn"
 fields.identifier = true
 evidence = "Identifier: Namn names the firm in FEK's firm-level tables (Slutdata företagsenhet and verksamhetsenhet, Preliminära data, and Investeringar per kommun, which carries the firm's bokslutsmånad and urvalsvikt beside a separate Kommun column) (maintainer ruling 2026-11-28, #2677: a generic Namn that names a unit (firm, workplace, establishment, person) is an identifier, checked per register; flag-more only). Provider definition: \"Övergripande begrepp för namnsättning av olika objekt\""
+
+[[statement]]
+kind = "set"
+subject = "fek-slutdata: fgb0362"
+fields = { "variable" = "utdelning" }
+evidence = "SCB's December 2026 export documents the FEK Slutdata (företagsenhet) columns fgb361–fgb368 from 2006 under other source keys (VarIDs) and labels than the same columns in FEK Preliminära data, which keep theirs (fgb361 Fondemission, fgb362 Utdelning, …); the same column cannot mean two things in the preliminary and final data of one statistic, so the export's slutdata keys are taken as a documentation shift. The column keeps its variable, as in the March 2026 export; the 1997–2005 column fgb03NN keeps its unchanged key and its variable."
+
+[[statement]]
+kind = "set"
+subject = "fek-slutdata: fgb0363"
+fields = { "variable" = "aktieagartillskott-eget-kapital" }
+evidence = "SCB's December 2026 export documents the FEK Slutdata (företagsenhet) columns fgb361–fgb368 from 2006 under other source keys (VarIDs) and labels than the same columns in FEK Preliminära data, which keep theirs (fgb361 Fondemission, fgb362 Utdelning, …); the same column cannot mean two things in the preliminary and final data of one statistic, so the export's slutdata keys are taken as a documentation shift. The column keeps its variable, as in the March 2026 export; the 1997–2005 column fgb03NN keeps its unchanged key and its variable."
+
+[[statement]]
+kind = "set"
+subject = "fek-slutdata: fgb0364"
+fields = { "variable" = "koncernbidrag-eget-kapital" }
+evidence = "SCB's December 2026 export documents the FEK Slutdata (företagsenhet) columns fgb361–fgb368 from 2006 under other source keys (VarIDs) and labels than the same columns in FEK Preliminära data, which keep theirs (fgb361 Fondemission, fgb362 Utdelning, …); the same column cannot mean two things in the preliminary and final data of one statistic, so the export's slutdata keys are taken as a documentation shift. The column keeps its variable, as in the March 2026 export; the 1997–2005 column fgb03NN keeps its unchanged key and its variable."
+
+[[statement]]
+kind = "set"
+subject = "fek-slutdata: fgb0365"
+fields = { "variable" = "nedskrivning-mot-uppskrivningsfond" }
+evidence = "SCB's December 2026 export documents the FEK Slutdata (företagsenhet) columns fgb361–fgb368 from 2006 under other source keys (VarIDs) and labels than the same columns in FEK Preliminära data, which keep theirs (fgb361 Fondemission, fgb362 Utdelning, …); the same column cannot mean two things in the preliminary and final data of one statistic, so the export's slutdata keys are taken as a documentation shift. The column keeps its variable, as in the March 2026 export; the 1997–2005 column fgb03NN keeps its unchanged key and its variable."
+
+[[statement]]
+kind = "set"
+subject = "fek-slutdata: fgb361"
+fields = { "variable" = "fondemission" }
+evidence = "SCB's December 2026 export documents the FEK Slutdata (företagsenhet) columns fgb361–fgb368 from 2006 under other source keys (VarIDs) and labels than the same columns in FEK Preliminära data, which keep theirs (fgb361 Fondemission, fgb362 Utdelning, …); the same column cannot mean two things in the preliminary and final data of one statistic, so the export's slutdata keys are taken as a documentation shift. The column keeps its variable, as in the March 2026 export; the 1997–2005 column fgb03NN keeps its unchanged key and its variable."
+
+[[statement]]
+kind = "set"
+subject = "fek-slutdata: fgb362"
+fields = { "variable" = "utdelning" }
+evidence = "SCB's December 2026 export documents the FEK Slutdata (företagsenhet) columns fgb361–fgb368 from 2006 under other source keys (VarIDs) and labels than the same columns in FEK Preliminära data, which keep theirs (fgb361 Fondemission, fgb362 Utdelning, …); the same column cannot mean two things in the preliminary and final data of one statistic, so the export's slutdata keys are taken as a documentation shift. The column keeps its variable, as in the March 2026 export; the 1997–2005 column fgb03NN keeps its unchanged key and its variable."
+
+[[statement]]
+kind = "set"
+subject = "fek-slutdata: fgb363"
+fields = { "variable" = "aktieagartillskott-eget-kapital" }
+evidence = "SCB's December 2026 export documents the FEK Slutdata (företagsenhet) columns fgb361–fgb368 from 2006 under other source keys (VarIDs) and labels than the same columns in FEK Preliminära data, which keep theirs (fgb361 Fondemission, fgb362 Utdelning, …); the same column cannot mean two things in the preliminary and final data of one statistic, so the export's slutdata keys are taken as a documentation shift. The column keeps its variable, as in the March 2026 export; the 1997–2005 column fgb03NN keeps its unchanged key and its variable."
+
+[[statement]]
+kind = "set"
+subject = "fek-slutdata: fgb364"
+fields = { "variable" = "koncernbidrag-eget-kapital" }
+evidence = "SCB's December 2026 export documents the FEK Slutdata (företagsenhet) columns fgb361–fgb368 from 2006 under other source keys (VarIDs) and labels than the same columns in FEK Preliminära data, which keep theirs (fgb361 Fondemission, fgb362 Utdelning, …); the same column cannot mean two things in the preliminary and final data of one statistic, so the export's slutdata keys are taken as a documentation shift. The column keeps its variable, as in the March 2026 export; the 1997–2005 column fgb03NN keeps its unchanged key and its variable."
+
+[[statement]]
+kind = "set"
+subject = "fek-slutdata: fgb365"
+fields = { "variable" = "nedskrivning-mot-uppskrivningsfond" }
+evidence = "SCB's December 2026 export documents the FEK Slutdata (företagsenhet) columns fgb361–fgb368 from 2006 under other source keys (VarIDs) and labels than the same columns in FEK Preliminära data, which keep theirs (fgb361 Fondemission, fgb362 Utdelning, …); the same column cannot mean two things in the preliminary and final data of one statistic, so the export's slutdata keys are taken as a documentation shift. The column keeps its variable, as in the March 2026 export; the 1997–2005 column fgb03NN keeps its unchanged key and its variable."
+
+[[statement]]
+kind = "set"
+subject = "fek-slutdata: fgb367"
+fields = { "variable" = "egna-insattningar-hb-kb" }
+evidence = "SCB's December 2026 export documents the FEK Slutdata (företagsenhet) columns fgb361–fgb368 from 2006 under other source keys (VarIDs) and labels than the same columns in FEK Preliminära data, which keep theirs (fgb361 Fondemission, fgb362 Utdelning, …); the same column cannot mean two things in the preliminary and final data of one statistic, so the export's slutdata keys are taken as a documentation shift. The column keeps its variable, as in the March 2026 export; the 1997–2005 column fgb03NN keeps its unchanged key and its variable."
+
+[[statement]]
+kind = "set"
+subject = "fek-slutdata: fgb368"
+fields = { "variable" = "egna-uttag-hb-kb" }
+evidence = "SCB's December 2026 export documents the FEK Slutdata (företagsenhet) columns fgb361–fgb368 from 2006 under other source keys (VarIDs) and labels than the same columns in FEK Preliminära data, which keep theirs (fgb361 Fondemission, fgb362 Utdelning, …); the same column cannot mean two things in the preliminary and final data of one statistic, so the export's slutdata keys are taken as a documentation shift. The column keeps its variable, as in the March 2026 export; the 1997–2005 column fgb03NN keeps its unchanged key and its variable."

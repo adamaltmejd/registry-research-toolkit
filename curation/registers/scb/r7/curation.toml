@@ -4714,3 +4714,9 @@ kind = "set"
 subject = "fastigheter: ArBygg where key = 'v3649'"
 fields = { "variable" = "byggnadsar" }
 evidence = "SCB's December 2026 export documents ArBygg of release r4477 under the source key (VarID) and label of ArTaxFrom (Taxeringsår för taxeringsenheten); every other release documents it as the building year under v635. It stays with byggnadsar, as in the March 2026 export."
+
+[[statement]]
+kind = "set"
+subject = "fastigheter: ArBygg where key = 'v635'"
+fields = { "variable" = "byggnadsar" }
+evidence = "ArBygg is the building year (v635, Året då byggnaden togs i bruk) in every release; it stays with byggnadsar, as in the March 2026 export."
