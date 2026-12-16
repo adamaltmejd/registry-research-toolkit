@@ -419,7 +419,7 @@ Admission: the draft must hold exactly that one DB asset, with a SHA-256 digest 
 the local compressed file (`assets.sha256`). Only then publish (step 9). Keep the
 checksums with the evidence; the binaries are uploaded by step 10.
 Remove disposable downloads after the release. Keep this release's evidence; when it
-publishes, the COS deletes the evidence of older releases (chief-of-staff,
+publishes, OPS deletes the evidence of older releases (ops,
 "Housekeeping").
 
 **Publish ordering.** Publishing a release fires `publish.yml`, which

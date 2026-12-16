@@ -110,7 +110,7 @@ result. Preserve seed inputs and keep row-level data on MONA.
 
 Commit only this upgrade and its required fixes. Prepare a PR with the tested head,
 version changes, compatibility constraints and verification limits. A manual PR requires
-green CI and, when the COS judges it needs one, an independent review with the
+green CI and, when OPS judges it needs one, an independent review with the
 [review](../review/SKILL.md) skill (AGENTS.md, "Git"). A skill does not grant publication authority.
 Coordinate the merge so only one writer advances main at a time, then verify the
 integrated source.
