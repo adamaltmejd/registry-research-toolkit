@@ -245,12 +245,12 @@ never paste it into an agent session unread; an issue from it is in the maintain
 # Git
 
 - Develop on an isolated branch or worktree. A PR needs green CI, and an independent
-  review when the COS judges it needs one (a fresh agent that did not write the change,
+  review when OPS judges it needs one (a fresh agent that did not write the change,
   using the [review](.agents/skills/review/SKILL.md) skill and `REVIEW.md`; a small docs
   change usually needs none) before it merges.
   Coordinate concurrent work and keep main to a single write path.
-- One worktree per PR, made with `git worktree add` under `.claude/worktrees/`; the COS
-  removes it after the merge. Anything that must outlive the PR (release evidence,
+- One worktree per PR under `.claude/worktrees/`, made by OPS with `rex do task_start`
+  (a copy-on-write worktree); OPS removes it after the merge. Anything that must outlive the PR (release evidence,
   briefs, design notes, scratch worth keeping) goes in the main checkout's `.local/`
   (`/work/regkit/.local/`), never inside the worktree. Disposable output (`target/`,
   throwaway scratch) stays in the worktree and goes with it.
