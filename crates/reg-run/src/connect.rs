@@ -267,8 +267,8 @@ fn notify_runs(body: &serde_json::Value, told: &mut BTreeSet<(u64, String)>) {
 
 /// Opens the UI logged in, through a page in the laptop's private folder that
 /// sends the browser to the login link: the token is never in a process's
-/// arguments or the opener's output.
-fn open_browser(server: &str, url: &str, token: &str) {
+/// arguments or the opener's output. Whether the opener ran; why not is printed.
+fn open_browser(server: &str, url: &str, token: &str) -> bool {
     let opener = if cfg!(target_os = "macos") {
         "open"
     } else {
@@ -276,13 +276,17 @@ fn open_browser(server: &str, url: &str, token: &str) {
     };
     let page = match laptop_dir(server).map(|d| d.join(format!("{server}.login.html"))) {
         Ok(page) => page,
-        Err(e) => return eprintln!("reg-run: the browser was not opened: {e}"),
+        Err(e) => {
+            eprintln!("reg-run: the browser was not opened: {e}");
+            return false;
+        }
     };
     let html = format!(
         "<!doctype html><meta http-equiv=\"refresh\" content=\"0; url={url}/login?token={token}\"><title>reg-run</title>\n"
     );
     if let Err(e) = keep(&page, &html) {
-        return eprintln!("reg-run: the browser was not opened: {e}");
+        eprintln!("reg-run: the browser was not opened: {e}");
+        return false;
     }
     match Command::new(opener)
         .arg(&page)
@@ -291,21 +295,35 @@ fn open_browser(server: &str, url: &str, token: &str) {
         .stderr(std::process::Stdio::null())
         .status()
     {
-        Ok(s) if s.success() => {}
+        Ok(s) if s.success() => return true,
         Ok(s) => eprintln!("reg-run: the browser was not opened: {opener} exited with {s}"),
         Err(e) => eprintln!("reg-run: the browser was not opened: {opener}: {e}"),
     }
+    false
 }
 
-/// The addresses, once the forwards answer. The token stays in its file.
-fn announce(server: &str, url: &str, file: &Path, agent: &str) {
-    println!("reg-run: connected to {server}");
-    println!(
-        "reg-run: the UI is {url}; log in at {url}/login?token= followed by the token in {} (or start connect with --open)",
-        file.display()
-    );
-    println!("reg-run: the git remote, once per project folder: reg-run remote {server} <project>");
+/// The addresses, once the forwards answer: the UI and `login`, how its browser is
+/// logged in; the remote command while the working folder has no remote named after
+/// the server; and the agent route. The token stays in its file.
+fn announce(server: &str, url: &str, login: &str, agent: &str) {
+    println!("reg-run: connected to {server}: {url}{login}");
+    if !has_remote(server) {
+        println!(
+            "reg-run: in the project's folder, `reg-run remote {server} <project>` adds the git remote {server}"
+        );
+    }
     println!("reg-run: the agent route forwards to {agent}");
+}
+
+/// Whether the working folder's git repository has a remote named `server`.
+fn has_remote(server: &str) -> bool {
+    Command::new("git")
+        .args(["remote", "get-url", server])
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .status()
+        .is_ok_and(|s| s.success())
 }
 
 /// Prints why the token could not be renewed, when the reason is new.
@@ -411,6 +429,17 @@ fn answers(client: &Client, stopped: &dyn Fn() -> bool) -> Result<bool, String> 
     Ok(false)
 }
 
+/// The UI's browser, as `connect` knows it.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Browser {
+    /// To be opened logged in at the first answer (not `--no-open`).
+    ToOpen,
+    /// Opened logged in with the current token.
+    Opened,
+    /// Not opened, or logged in with a token since replaced.
+    LoggedOut,
+}
+
 /// What `connect` keeps between its looks at the runner: the token and its client,
 /// what was said, and the runs already notified.
 struct Watch<'a> {
@@ -418,8 +447,7 @@ struct Watch<'a> {
     url: String,
     file: PathBuf,
     agent: &'a str,
-    /// Whether the browser is still to be opened, once (`--open`).
-    open: bool,
+    browser: Browser,
     told: BTreeSet<(u64, String)>,
     token: String,
     client: Option<Client>,
@@ -439,6 +467,10 @@ impl Watch<'_> {
             Some(token.clone()),
             REQUEST,
         )?);
+        // A browser logged in with another token is logged out.
+        if token != self.token && self.browser == Browser::Opened {
+            self.browser = Browser::LoggedOut;
+        }
         self.token = token;
         self.announced = false;
         self.said = None;
@@ -466,10 +498,22 @@ impl Watch<'_> {
                 self.validating = false;
                 if !self.announced {
                     self.announced = true;
-                    announce(self.server, &self.url, &self.file, self.agent);
-                    if std::mem::take(&mut self.open) {
-                        open_browser(self.server, &self.url, &self.token);
-                    }
+                    let (browser, login) = match self.browser {
+                        Browser::ToOpen if open_browser(self.server, &self.url, &self.token) => {
+                            (Browser::Opened, " (opened in your browser)".to_owned())
+                        }
+                        Browser::Opened => (Browser::Opened, String::new()),
+                        _ => (
+                            Browser::LoggedOut,
+                            format!(
+                                "; log in at {}/login?token= followed by the token in {}",
+                                self.url,
+                                self.file.display()
+                            ),
+                        ),
+                    };
+                    self.browser = browser;
+                    announce(self.server, &self.url, &login, self.agent);
                 }
                 notify_runs(&body, &mut self.told);
             }
@@ -566,7 +610,11 @@ pub fn connect(
         url: url.clone(),
         file: token_file(server)?,
         agent,
-        open,
+        browser: if open {
+            Browser::ToOpen
+        } else {
+            Browser::LoggedOut
+        },
         told: BTreeSet::new(),
         token: String::new(),
         client: None,

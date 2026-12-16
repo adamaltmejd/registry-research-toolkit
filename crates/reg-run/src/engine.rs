@@ -19,7 +19,7 @@ use crate::fsx::{self, utf8};
 use crate::gate::{self, Check};
 use crate::package::{self, RECEIPT, Receipt};
 use crate::packages::REMOTE_PORT;
-use crate::project::{Job, RUNNER_TOML, RunnerToml, pinned};
+use crate::project::{Job, Mismatch, RUNNER_TOML, RunnerToml, pinned};
 use crate::repo;
 use crate::status::Status;
 use crate::store::{Approval, GateRecord, Role, Run, Sealed, StepName, Store, Submitter, now};
@@ -192,6 +192,13 @@ impl Engine {
             }) {
                 run.findings = None;
             }
+            if run
+                .mismatch
+                .as_ref()
+                .is_some_and(|m| run.status != Status::GateConfigMismatch || !m.well_formed())
+            {
+                run.mismatch = None;
+            }
         }
         Ok(Engine {
             store,
@@ -323,6 +330,7 @@ impl Engine {
             approval: None,
             note: None,
             findings: None,
+            mismatch: None,
             swept: false,
             key_epoch: None,
             library: None,
@@ -340,7 +348,8 @@ impl Engine {
                     }
                     run.cpus = spec.cpus;
                     run.memory = spec.memory;
-                    if gate_files(&runner, server).is_err() {
+                    if let Err(mismatch) = gate_files(&runner, server) {
+                        run.mismatch = Some(mismatch);
                         Status::GateConfigMismatch
                     } else if let Some(status) = checked {
                         status
@@ -359,6 +368,8 @@ impl Engine {
             && let Err(e) = repo::keep(&repo, id, commit)
         {
             eprintln!("reg-run: run {id}: keeping its commit: {e}");
+            // The mismatch belongs to `gate_config_mismatch` alone.
+            run.mismatch = None;
             run.set(Status::RunnerError);
         } else {
             run.set(status);
@@ -1540,11 +1551,7 @@ impl Engine {
         let dir = self.store.run_dir(run.id);
         let schema = pinned_schema(&self.store, run)?;
         let report = gate::report(&dir.join(format!("gate-{}", run.gate_attempts)))?;
-        let findings = gate::relay(&report, &schema, &run.gate.as_ref()?.version, category)?;
-        Some(gate::Relayed {
-            category: category.as_str().to_owned(),
-            findings,
-        })
+        gate::relay(&report, &schema, &run.gate.as_ref()?.version, category)
     }
 
     /// Queued to running: the gate pins again (the config may have been
@@ -1562,8 +1569,12 @@ impl Engine {
         let Some(job) = runner.jobs.get(&run.job) else {
             return Self::finish(run, Status::JobNotFound);
         };
-        let Ok((schema, policy)) = gate_files(&runner, server) else {
-            return Self::finish(run, Status::GateConfigMismatch);
+        let (schema, policy) = match gate_files(&runner, server) {
+            Ok(files) => files,
+            Err(mismatch) => {
+                run.mismatch = Some(mismatch);
+                return Self::finish(run, Status::GateConfigMismatch);
+            }
         };
         if !self.env_ready(config, &run.project, &runner, &repo, &commit) {
             return Self::finish(run, Status::EnvMissing);
@@ -1848,10 +1859,10 @@ fn runner_toml(repo: &Path, commit: &str) -> Option<RunnerToml> {
 fn gate_files(
     runner: &RunnerToml,
     server: &crate::config::Project,
-) -> Result<(Vec<u8>, Vec<u8>), String> {
+) -> Result<(Vec<u8>, Vec<u8>), Mismatch> {
     Ok((
-        pinned(&server.schema, &runner.gate.schema)?,
-        pinned(&server.policy, &runner.gate.policy)?,
+        pinned(&server.schema, &runner.gate.schema, "schema")?,
+        pinned(&server.policy, &runner.gate.policy, "policy")?,
     ))
 }
 

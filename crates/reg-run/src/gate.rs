@@ -109,6 +109,8 @@ const MAX_REPORT_BYTES: u64 = 1 << 20;
 /// The most findings relayed. `simplify:` the rest are dropped unsaid; count them if
 /// a refusal ever lists more.
 pub const MAX_FINDINGS: usize = 100;
+/// The cap finding, beside which the report's file sizes are relayed.
+const TOO_LARGE: &str = "too_large";
 /// The longest file or column name relayed.
 const MAX_NAME: usize = 128;
 /// The largest position relayed: a staged file's place in its folder or a column's
@@ -137,6 +139,26 @@ pub struct Finding {
 pub struct Relayed {
     pub category: String,
     pub findings: Vec<Finding>,
+    /// Beside a `too_large` finding, the report's sizes of the files the schema
+    /// declares.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub files: Option<Vec<FileSize>>,
+}
+
+/// One file's sizes from the gate's report, relayed beside a `too_large` finding so
+/// the agent sees how far over the policy's caps it is: the staged file's bytes, its
+/// rows, and the rewrite's bytes, each absent where the gate did not reach it.
+/// Never a value.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
+#[serde(deny_unknown_fields)]
+pub struct FileSize {
+    pub file: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub staged_bytes: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rows: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub written_bytes: Option<u64>,
 }
 
 /// A finding as the gate's report gives it; any other field is left behind.
@@ -148,13 +170,24 @@ struct ReportFinding {
     position: Option<u64>,
 }
 
-/// The fields of the report the runner reads; the rest (sizes, caps) it ignores.
+/// The fields of the report the runner reads; the rest (the caps) it ignores.
 #[derive(Deserialize)]
 struct Report {
     gate_version: String,
     result: String,
     code: Option<String>,
     findings: Vec<ReportFinding>,
+    #[serde(default)]
+    files: Vec<ReportFile>,
+}
+
+/// A file's sizes as the gate's report gives them; any other field is left behind.
+#[derive(Deserialize)]
+struct ReportFile {
+    file: String,
+    staged_bytes: Option<u64>,
+    rows: Option<u64>,
+    written_bytes: Option<u64>,
 }
 
 /// The names a schema declares: each file's name and its columns' names.
@@ -201,14 +234,11 @@ impl Declared {
 /// may get them: `None` unless the report is the pinned gate `version`'s refusal in
 /// that category with at least one finding, every rule a closed code. A file or
 /// column `schema` does not declare loses its name (the gate never writes one: this
-/// is the backstop), and at most [`MAX_FINDINGS`] are kept.
+/// is the backstop), and at most [`MAX_FINDINGS`] are kept. Beside a `too_large`
+/// finding come the report's sizes of the files `schema` declares; an undeclared
+/// file's are dropped.
 #[must_use]
-pub fn relay(
-    report: &[u8],
-    schema: &[u8],
-    version: &str,
-    category: Refusal,
-) -> Option<Vec<Finding>> {
+pub fn relay(report: &[u8], schema: &[u8], version: &str, category: Refusal) -> Option<Relayed> {
     let report: Report = serde_json::from_slice(report).ok()?;
     if report.gate_version != version
         || report.result != "refused"
@@ -237,13 +267,35 @@ pub fn relay(
             }
         })
         .collect::<Vec<_>>();
-    well_formed(&findings).then_some(findings)
+    let files = findings
+        .iter()
+        .any(|f| f.rule == TOO_LARGE)
+        .then(|| {
+            report
+                .files
+                .into_iter()
+                .filter(|f| declared.file(&f.file))
+                .take(MAX_FINDINGS)
+                .map(|f| FileSize {
+                    file: f.file,
+                    staged_bytes: f.staged_bytes,
+                    rows: f.rows,
+                    written_bytes: f.written_bytes,
+                })
+                .collect::<Vec<_>>()
+        })
+        .filter(|files| !files.is_empty());
+    (well_formed(&findings) && sizes_well_formed(&findings, files.as_deref())).then(|| Relayed {
+        category: category.as_str().to_owned(),
+        findings,
+        files,
+    })
 }
 
 /// Whether stored findings are ones [`relay`] could have given for a run with
-/// `status` and the pinned `schema`: relayed for the status's refusal category, at least one and at most
-/// [`MAX_FINDINGS`], every rule a closed code and every name one the schema
-/// declares.
+/// `status` and the pinned `schema`: relayed for the status's refusal category, at
+/// least one and at most [`MAX_FINDINGS`], every rule a closed code and every name
+/// one the schema declares, sizes only beside a `too_large`.
 #[must_use]
 pub fn verify(relayed: &Relayed, schema: &[u8], status: Status) -> bool {
     let Some(declared) = Declared::parse(schema) else {
@@ -252,6 +304,24 @@ pub fn verify(relayed: &Relayed, schema: &[u8], status: Status) -> bool {
     matches!(status, Status::GateRefused(c) if c.as_str() == relayed.category)
         && well_formed(&relayed.findings)
         && relayed.findings.iter().all(|f| declared.holds(f))
+        && sizes_well_formed(&relayed.findings, relayed.files.as_deref())
+        && relayed
+            .files
+            .iter()
+            .flatten()
+            .all(|f| declared.file(&f.file))
+}
+
+/// Whether `files` may stand beside `findings`, for a reader without the schema
+/// (`reg-run wait`): none, or at least one and at most [`MAX_FINDINGS`] beside a
+/// `too_large` finding, each name short and plain.
+#[must_use]
+pub fn sizes_well_formed(findings: &[Finding], files: Option<&[FileSize]>) -> bool {
+    files.is_none_or(|files| {
+        findings.iter().any(|f| f.rule == TOO_LARGE)
+            && (1..=MAX_FINDINGS).contains(&files.len())
+            && files.iter().all(|f| plain_name(&f.file))
+    })
 }
 
 /// Whether findings have the shape any relayed list has, for a reader without the
@@ -260,13 +330,7 @@ pub fn verify(relayed: &Relayed, schema: &[u8], status: Status) -> bool {
 /// position 1-based, at most [`MAX_POSITION`] and never beside a named column.
 #[must_use]
 pub fn well_formed(findings: &[Finding]) -> bool {
-    let plain = |name: &Option<String>| {
-        name.as_deref().is_none_or(|n| {
-            (1..=MAX_NAME).contains(&n.len())
-                && n.bytes()
-                    .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'.' | b'-'))
-        })
-    };
+    let plain = |name: &Option<String>| name.as_deref().is_none_or(plain_name);
     (1..=MAX_FINDINGS).contains(&findings.len())
         && findings.iter().all(|f| {
             closed_code(&f.rule)
@@ -276,6 +340,13 @@ pub fn well_formed(findings: &[Finding]) -> bool {
                 && f.position
                     .is_none_or(|p| (1..=MAX_POSITION).contains(&p) && f.column.is_none())
         })
+}
+
+/// A relayed file or column name's shape: short and plain.
+fn plain_name(n: &str) -> bool {
+    (1..=MAX_NAME).contains(&n.len())
+        && n.bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'.' | b'-'))
 }
 
 /// The report in a gate folder the runner made new for this gate run, if it is a
@@ -326,6 +397,22 @@ pub fn describe(f: &Finding) -> String {
     }
     if let Some(position) = f.position {
         let _ = write!(line, " position={position}");
+    }
+    line
+}
+
+/// One line for a relayed file's sizes, as `wait` prints it.
+#[must_use]
+pub fn describe_size(f: &FileSize) -> String {
+    let mut line = f.file.clone();
+    for (name, value) in [
+        ("staged_bytes", f.staged_bytes),
+        ("rows", f.rows),
+        ("written_bytes", f.written_bytes),
+    ] {
+        if let Some(value) = value {
+            let _ = write!(line, " {name}={value}");
+        }
     }
     line
 }

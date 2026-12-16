@@ -20,15 +20,15 @@
 //!   opening reg-run's ssh connection when `connect` is not running.
 //! - `wait <run>`: waits for a run at `$REG_RUN_URL` and installs an approved package
 //!   into `results/<run>/`, recorded in `results/manifest.json`. Exit status: 0
-//!   installed, 10 a final status with no release, 11 the run needs a human, 12 no
+//!   installed, 10 a final status with no release, 11 the run awaits review, 12 no
 //!   answer for ten minutes, 13 the package failed verification, 14 the status
 //!   answer is not the contract (each printed), 2 when it cannot start or cannot
 //!   record an installed run.
-//! - `connect <server> [--port NUMBER] [--agent ADDRESS] [--open]`: on the laptop,
+//! - `connect <server> [--port NUMBER] [--agent ADDRESS] [--no-open]`: on the laptop,
 //!   reg-run's own ssh connection and its forwards (the human socket to
 //!   127.0.0.1:NUMBER, 7650 by default; the agent socket to ADDRESS, 127.0.0.1:7651),
 //!   the token and the address kept in `~/.config/reg-run/`, and a notification when
-//!   a run needs a human; `--open` opens the UI logged in.
+//!   a run needs a human; it opens the UI logged in unless `--no-open`.
 //! - `packages <server> <project> <ref>`: on the laptop: installs the environment of
 //!   the commit's lockfile on the server (exit 0 built, 1 declined or failed).
 //! - `remote <server> <project>`: on the laptop, in the project's folder: the human
@@ -62,10 +62,14 @@ const COMMANDS: &[(&str, &str)] = &[
     ("gate", "reg-run gate [--config FILE] [pin <binary>]"),
     (
         "connect",
-        "reg-run connect <server> [--port <number>] [--agent <address>] [--open]",
+        "reg-run connect <server> [--port <number>] [--agent <address>] [--no-open]",
     ),
     ("packages", "reg-run packages <server> <project> <ref>"),
-    ("remote", "reg-run remote <server> <project>"),
+    (
+        "remote",
+        "reg-run remote <server> <project>\n    adds a git remote named after the server, whose credential helper is reg-run, \
+         so `git push <server>` works while `reg-run connect` runs",
+    ),
     ("update", "reg-run update <server>"),
     ("log", "reg-run log [--config FILE] [-f] <run>"),
     (
@@ -211,11 +215,11 @@ fn main() -> ExitCode {
     }
 }
 
-/// `connect`'s flags, in any order: the port, the agent address, and `--open`.
+/// `connect`'s flags, in any order: the port, the agent address, and `--no-open`.
 fn connect_flags<'a>(mut flags: &[&'a str]) -> Option<(u16, &'a str, bool)> {
     let mut port = reg_run::connect::HUMAN_PORT;
     let mut agent = reg_run::connect::AGENT_ADDRESS;
-    let mut open = false;
+    let mut open = true;
     loop {
         flags = match flags {
             [] => return Some((port, agent, open)),
@@ -227,8 +231,8 @@ fn connect_flags<'a>(mut flags: &[&'a str]) -> Option<(u16, &'a str, bool)> {
                 agent = value;
                 rest
             }
-            ["--open", rest @ ..] => {
-                open = true;
+            ["--no-open", rest @ ..] => {
+                open = false;
                 rest
             }
             _ => return None,
@@ -334,16 +338,24 @@ fn wait(id: u64) -> ExitCode {
     };
     match &waited {
         Waited::Installed(path) => println!("approved: installed in {}", path.display()),
-        Waited::Final(status, findings, note) => {
+        Waited::Final(status, details, note) => {
             println!("{status}");
-            for f in findings {
+            for f in &details.findings {
                 println!("finding: {}", reg_run::gate::describe(f));
+            }
+            for f in &details.files {
+                println!("size: {}", reg_run::gate::describe_size(f));
+            }
+            if let Some(m) = &details.mismatch {
+                println!("mismatch: {}", m.describe());
             }
             if let Some(note) = note {
                 println!("note: {note}");
             }
         }
-        Waited::NeedsHuman(status) => println!("{status}: waiting for a human; run wait again"),
+        Waited::NeedsHuman(status) => {
+            println!("{status}: waiting for a human review; run wait again");
+        }
         Waited::NoAnswer => println!("no answer from the runner for ten minutes"),
         Waited::InvalidAnswer => {
             println!("the runner's status answer is not valid: nothing shown, nothing installed");

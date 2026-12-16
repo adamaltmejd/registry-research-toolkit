@@ -132,6 +132,8 @@ pub struct Run {
     /// A gate refusal's findings, from its report (`gate::findings`); `None` when the
     /// run was not refused or the report could not be relayed. Never a value.
     pub findings: Option<crate::gate::Relayed>,
+    /// On `gate_config_mismatch`, the gate file that is not the pinned one. Never a value.
+    pub mismatch: Option<crate::project::Mismatch>,
     /// Whether retention has removed the run's working folders.
     pub swept: bool,
     /// The cell-key epoch the job reported using (`epoch` beside `$REG_KEYS`).
@@ -334,17 +336,21 @@ impl Store {
         Ok(())
     }
 
-    /// A run's log files, in step order: `validate`'s stderr, the job's output and
-    /// each recorded gate attempt's, as (heading, path). Only a file that is not
-    /// there is left out: one that cannot be looked up is listed, so its reader
-    /// says it cannot be read.
+    /// A run's log files, in step order: `validate`'s stderr and the steps it
+    /// listed (its stdout), the job's output and each recorded gate attempt's, as
+    /// (heading, path). Only a file that is not there is left out: one that cannot
+    /// be looked up is listed, so its reader says it cannot be read.
     ///
     /// # Errors
     /// When there is no such run, or its record cannot be read.
     pub fn log_files(&self, id: u64) -> io::Result<Vec<(String, PathBuf)>> {
         let run = self.load_run(id)?;
         let dir = self.run_dir(id);
-        let mut names = vec!["validate/log".to_owned(), "job/log".to_owned()];
+        let mut names = vec![
+            "validate/log".to_owned(),
+            "validate/steps.txt".to_owned(),
+            "job/log".to_owned(),
+        ];
         names.extend((1..=run.gate_attempts).map(|n| format!("gate-{n}/step/log")));
         Ok(names
             .into_iter()
@@ -358,7 +364,9 @@ impl Store {
             .collect())
     }
 
-    /// A run's raw logs, for a human: each of [`Store::log_files`] under a heading.
+    /// A run's raw logs, for a human: each of [`Store::log_files`] under a heading;
+    /// with none, one line on why: retention removed them, the run ended before a
+    /// step ran, or it has not reached one yet.
     ///
     /// # Errors
     /// When there is no such run; a log that cannot be read says so in its place.
@@ -372,6 +380,17 @@ impl Store {
                     let _ = writeln!(text, "(this log could not be read: {e})");
                 }
             }
+        }
+        if text.is_empty() {
+            let run = self.load_run(id)?;
+            let status = run.status;
+            text = if run.swept {
+                format!("no log: retention removed the logs of this {status} run\n")
+            } else if status.is_final() {
+                format!("no log: the run ended at {status} before a step ran\n")
+            } else {
+                format!("no log yet: the run is {status}\n")
+            };
         }
         Ok(text)
     }

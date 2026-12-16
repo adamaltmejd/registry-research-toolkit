@@ -64,12 +64,13 @@ pub fn run(job: &str) -> Result<Status, String> {
     let schema = root.join(format!("src/{}.schema.json", runner.gate.schema.name));
     let policy = root.join(format!("src/{}.policy.json", runner.gate.policy.name));
     let pins = match (
-        pinned(&schema, &runner.gate.schema),
-        pinned(&policy, &runner.gate.policy),
+        pinned(&schema, &runner.gate.schema, "schema"),
+        pinned(&policy, &runner.gate.policy, "policy"),
     ) {
         (Ok(schema), Ok(policy)) => [schema, policy],
         (Err(e), _) | (_, Err(e)) => {
-            eprintln!("{e}");
+            let path = if e.file == "schema" { &schema } else { &policy };
+            eprintln!("{}: {}", path.display(), e.describe());
             return Ok(Status::GateConfigMismatch);
         }
     };

@@ -440,7 +440,9 @@ async fn run_status(
     axum::Json(RunStatus {
         status_version: STATUS_VERSION,
         status: run.status,
+        files: run.findings.as_ref().and_then(|r| r.files.clone()),
         findings: run.findings.map(|r| r.findings),
+        mismatch: run.mismatch,
     })
     .into_response()
 }
@@ -609,31 +611,7 @@ async fn page_run(State(app): State<App>, id: Result<UrlPath<String>, PathReject
     } else {
         format!("<code>reg-run log {id}</code> prints it")
     };
-    let mut findings = String::new();
-    if let Some(list) = run.findings.as_ref().map(|r| &r.findings) {
-        findings.push_str(
-            "<h2>The gate's findings</h2>\n<p>The agent's status carries these too: each is a \
-             rule, and the file and column where the schema declares them (an undeclared one \
-             by its position), never a value.</p>\n<table>\n<tr><th>Rule</th><th>File</th>\
-             <th>Column</th><th>Position</th></tr>\n",
-        );
-        for f in list {
-            let _ = writeln!(
-                findings,
-                "<tr><td><code>{}</code></td><td>{}</td><td>{}</td><td>{}</td></tr>",
-                escape(&f.rule),
-                escape(f.file.as_deref().unwrap_or_default()),
-                escape(f.column.as_deref().unwrap_or_default()),
-                f.position.map_or_default(|p| p.to_string()),
-            );
-        }
-        findings.push_str("</table>\n");
-    } else if matches!(run.status, Status::GateRefused(_)) {
-        findings.push_str(
-            "<h2>The gate's findings</h2>\n<p>The gate's report could not be read: the log \
-             below has the gate's output.</p>\n",
-        );
-    }
+    let mut findings = gate_section(&run);
     let live = &app.engine.config().gate;
     if run.status == Status::AwaitingReview && !crate::engine::gated_by(&run, live) {
         findings.push_str(&gate_changed(&run, live));
@@ -676,6 +654,63 @@ async fn page_run(State(app): State<App>, id: Result<UrlPath<String>, PathReject
         log = escape(&log),
     );
     ([(header::CACHE_CONTROL, "no-store")], Html(page)).into_response()
+}
+
+/// The run page's gate section: a refusal's findings and sizes, or the gate file
+/// that is not the pinned one. Never a value.
+fn gate_section(run: &Run) -> String {
+    let mut findings = String::new();
+    if let Some(list) = run.findings.as_ref().map(|r| &r.findings) {
+        findings.push_str(
+            "<h2>The gate's findings</h2>\n<p>The agent's status carries these too: each is a \
+             rule, and the file and column where the schema declares them (an undeclared one \
+             by its position), never a value.</p>\n<table>\n<tr><th>Rule</th><th>File</th>\
+             <th>Column</th><th>Position</th></tr>\n",
+        );
+        for f in list {
+            let _ = writeln!(
+                findings,
+                "<tr><td><code>{}</code></td><td>{}</td><td>{}</td><td>{}</td></tr>",
+                escape(&f.rule),
+                escape(f.file.as_deref().unwrap_or_default()),
+                escape(f.column.as_deref().unwrap_or_default()),
+                f.position.map_or_default(|p| p.to_string()),
+            );
+        }
+        findings.push_str("</table>\n");
+        if let Some(files) = run.findings.as_ref().and_then(|r| r.files.as_ref()) {
+            findings.push_str(
+                "<p>The sizes the gate measured:</p>\n<table>\n<tr><th>File</th>\
+                 <th>Staged bytes</th><th>Rows</th><th>Written bytes</th></tr>\n",
+            );
+            for f in files {
+                let cell = |v: Option<u64>| v.map_or_default(|v| v.to_string());
+                let _ = writeln!(
+                    findings,
+                    "<tr><td>{}</td><td>{}</td><td>{}</td><td>{}</td></tr>",
+                    escape(&f.file),
+                    cell(f.staged_bytes),
+                    cell(f.rows),
+                    cell(f.written_bytes),
+                );
+            }
+            findings.push_str("</table>\n");
+        }
+    } else if let Some(m) = &run.mismatch {
+        let _ = write!(
+            findings,
+            "<h2>The gate files</h2>\n<p>On this server, {}. The agent's status carries this too. Copy the \
+             project's pinned file to the server's gate folder, or pin the server's file in \
+             <code>runner.toml</code>.</p>\n",
+            escape(&m.describe()),
+        );
+    } else if matches!(run.status, Status::GateRefused(_)) {
+        findings.push_str(
+            "<h2>The gate's findings</h2>\n<p>The gate's report could not be read: the log \
+             below has the gate's output.</p>\n",
+        );
+    }
+    findings
 }
 
 /// The answer to a request without the token: for a browser, a page that says how
@@ -1248,17 +1283,25 @@ async fn page_review(
             }
             if run.status == Status::AwaitingReview {
                 let receipt = cell(&review["receipt"]);
-                let _ = write!(
+                let _ = writeln!(
                     html,
                     "<form method=\"post\" action=\"/runs/{id}/approve\">\
                      <input type=\"hidden\" name=\"receipt\" value=\"{receipt}\">\
-                     <button>Approve the whole package</button></form>\n\
-                     <form method=\"post\" action=\"/runs/{id}/reject\">\n{fields}<button>Reject</button></form>\n",
-                    fields = note_fields(),
+                     <button>Approve the whole package</button></form>",
                 );
             }
             html
         }
+    };
+    // Rejecting needs no render: a run whose render is refused (a changed gate) can
+    // still be rejected, so it does not wait for retention.
+    let reject = if run.status == Status::AwaitingReview {
+        format!(
+            "<form method=\"post\" action=\"/runs/{id}/reject\">\n{fields}<button>Reject</button></form>\n",
+            fields = note_fields(),
+        )
+    } else {
+        String::new()
     };
     let page = format!(
         "<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><title>Run {id}: review</title>\n\
@@ -1267,7 +1310,7 @@ async fn page_review(
          td,th{{padding:.1em .5em;text-align:left}}</style></head>\n\
          <body><p><a href=\"/\">Runs</a> · <a href=\"/runs/{id}/start\">Commit and diff</a> · \
          <a href=\"/runs/{id}/log\">Logs</a></p>\n<h1>Run {id}: review {job} of {project}</h1>\n\
-         <p>Status: {status}. Commit <code>{commit}</code> of branch <code>{branch}</code>.</p>\n{body}</body></html>\n",
+         <p>Status: {status}. Commit <code>{commit}</code> of branch <code>{branch}</code>.</p>\n{body}{reject}</body></html>\n",
         job = escape(&run.job),
         project = escape(&run.project),
         status = run.status,

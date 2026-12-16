@@ -387,6 +387,43 @@
   },
   "components": {
     "schemas": {
+      "FileSize": {
+        "type": "object",
+        "description": "One file's sizes from the gate's report, relayed beside a `too_large` finding so\nthe agent sees how far over the policy's caps it is: the staged file's bytes, its\nrows, and the rewrite's bytes, each absent where the gate did not reach it.\nNever a value.",
+        "required": [
+          "file"
+        ],
+        "properties": {
+          "file": {
+            "type": "string"
+          },
+          "rows": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "minimum": 0
+          },
+          "staged_bytes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "minimum": 0
+          },
+          "written_bytes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "minimum": 0
+          }
+        },
+        "additionalProperties": false
+      },
       "Finding": {
         "type": "object",
         "description": "One located finding of a refusal (DESIGN.md, \"The gate\"): the gate's rule, and\nthe file and column where the pinned schema declares them; a file or column it\ndoes not declare is located only by its 1-based `position`. Never a value.",
@@ -416,6 +453,37 @@
           },
           "rule": {
             "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Mismatch": {
+        "type": "object",
+        "description": "Why a gate file is not the one `[gate]` pins (DESIGN.md, \"The gate\"): which file\nand its SHA-256 against the pin. Hashes and a closed role, never a path or a\nvalue, so the agent's status may carry it.",
+        "required": [
+          "file",
+          "reason",
+          "pinned_sha256"
+        ],
+        "properties": {
+          "file": {
+            "type": "string",
+            "description": "`schema` or `policy`."
+          },
+          "pinned_sha256": {
+            "type": "string",
+            "description": "The SHA-256 `runner.toml` pins."
+          },
+          "reason": {
+            "type": "string",
+            "description": "`unreadable` (missing or not JSON), `sha256` (other bytes), or `name_version`\n(the pinned bytes, but not the `name` and `version` the pin gives)."
+          },
+          "sha256": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The file's SHA-256; absent when it cannot be read."
           }
         },
         "additionalProperties": false
@@ -492,12 +560,21 @@
       },
       "RunStatus": {
         "type": "object",
-        "description": "A run's status, and on a `gate_refused:*` the gate's findings: each a rule,\nand the file and column where the schema declares them (an undeclared one by\nits `position`), never a value. Absent when the run was not refused or its\nreport could not be relayed; at most 100.",
+        "description": "A run's status, and on a `gate_refused:*` the gate's findings: each a rule,\nand the file and column where the schema declares them (an undeclared one by\nits `position`), never a value. Absent when the run was not refused or its\nreport could not be relayed; at most 100. Beside a `too_large` finding, `files`:\nthe report's sizes of the declared files. On `gate_config_mismatch`,\n`mismatch`: which gate file is not the pinned one, and both SHA-256s.",
         "required": [
           "status_version",
           "status"
         ],
         "properties": {
+          "files": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/FileSize"
+            }
+          },
           "findings": {
             "type": [
               "array",
@@ -506,6 +583,16 @@
             "items": {
               "$ref": "#/components/schemas/Finding"
             }
+          },
+          "mismatch": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Mismatch"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "status": {
             "$ref": "#/components/schemas/Status"

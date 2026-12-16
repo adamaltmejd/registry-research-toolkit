@@ -7,7 +7,7 @@ use std::path::Path;
 use std::time::Duration;
 
 use reg_core::{is_sha256_hex, is_slug, sha256_hex};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 /// The file's name at the project's root.
 pub const RUNNER_TOML: &str = "runner.toml";
@@ -170,31 +170,88 @@ fn amount(text: &str, unit: impl Fn(char) -> Option<u64>) -> Option<u64> {
     digits.parse::<u64>().ok()?.checked_mul(unit(last)?)
 }
 
+/// Why a gate file is not the one `[gate]` pins (DESIGN.md, "The gate"): which file
+/// and its SHA-256 against the pin. Hashes and a closed role, never a path or a
+/// value, so the agent's status may carry it.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Mismatch {
+    /// `schema` or `policy`.
+    pub file: String,
+    /// `unreadable` (missing or not JSON), `sha256` (other bytes), or `name_version`
+    /// (the pinned bytes, but not the `name` and `version` the pin gives).
+    pub reason: String,
+    /// The file's SHA-256; absent when it cannot be read.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sha256: Option<String>,
+    /// The SHA-256 `runner.toml` pins.
+    pub pinned_sha256: String,
+}
+
+impl Mismatch {
+    /// Whether it has a shape [`pinned`] gives, for a reader without the files.
+    #[must_use]
+    pub fn well_formed(&self) -> bool {
+        let sha256 = self.sha256.as_deref();
+        matches!(self.file.as_str(), "schema" | "policy")
+            && match self.reason.as_str() {
+                // A file that cannot be read has no digest; one not JSON has.
+                "unreadable" => sha256.is_none_or(is_sha256_hex),
+                "sha256" | "name_version" => sha256.is_some_and(is_sha256_hex),
+                _ => false,
+            }
+            && is_sha256_hex(&self.pinned_sha256)
+    }
+
+    /// One line for a human: the file, what differs, and both hashes.
+    #[must_use]
+    pub fn describe(&self) -> String {
+        let (file, pinned) = (&self.file, &self.pinned_sha256);
+        match (self.reason.as_str(), &self.sha256) {
+            ("sha256", Some(sha)) => {
+                format!("the {file} has SHA-256 {sha}; runner.toml pins {pinned}")
+            }
+            ("name_version", _) => format!(
+                "the {file} has the pinned SHA-256 {pinned}, but not the name and version runner.toml gives it"
+            ),
+            (_, None) => {
+                format!(
+                    "the {file} is missing or cannot be read; runner.toml pins SHA-256 {pinned}"
+                )
+            }
+            _ => format!("the {file} is not JSON; runner.toml pins SHA-256 {pinned}"),
+        }
+    }
+}
+
 /// The bytes of the gate file at `path` if it is the one `pin` names: the SHA-256
 /// of its bytes, and its own `name` and `version`. The caller hands the gate a copy
 /// of these bytes, never the path again, so a later edit cannot reach the check.
+/// `file` is its role, `schema` or `policy`.
 ///
 /// # Errors
-/// What differs, or why the file cannot be read.
-pub fn pinned(path: &Path, pin: &Pin) -> Result<Vec<u8>, String> {
-    let shown = path.display();
-    let bytes = std::fs::read(path).map_err(|e| format!("{shown}: {e}"))?;
+/// What differs.
+pub fn pinned(path: &Path, pin: &Pin, file: &str) -> Result<Vec<u8>, Mismatch> {
+    let mismatch = |reason: &str, sha256: Option<String>| Mismatch {
+        file: file.to_owned(),
+        reason: reason.to_owned(),
+        sha256,
+        pinned_sha256: pin.sha256.clone(),
+    };
+    let Ok(bytes) = std::fs::read(path) else {
+        return Err(mismatch("unreadable", None));
+    };
     let digest = sha256_hex(&bytes);
     if digest != pin.sha256 {
-        return Err(format!(
-            "{shown}: SHA-256 {digest}, runner.toml pins {}",
-            pin.sha256
-        ));
+        return Err(mismatch("sha256", Some(digest)));
     }
-    let json: serde_json::Value =
-        serde_json::from_slice(&bytes).map_err(|e| format!("{shown}: {e}"))?;
+    let Ok(json) = serde_json::from_slice::<serde_json::Value>(&bytes) else {
+        return Err(mismatch("unreadable", Some(digest)));
+    };
     let name = json.get("name").and_then(serde_json::Value::as_str);
     let version = json.get("version").and_then(serde_json::Value::as_u64);
     if name != Some(pin.name.as_str()) || version != Some(pin.version) {
-        return Err(format!(
-            "{shown}: names {name:?} version {version:?}, runner.toml pins {} version {}",
-            pin.name, pin.version
-        ));
+        return Err(mismatch("name_version", Some(digest)));
     }
     Ok(bytes)
 }
