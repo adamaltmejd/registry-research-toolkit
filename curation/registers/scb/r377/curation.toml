@@ -569,18 +569,6 @@ evidence = "Gruppering efter födelseland.\ncatalog:variable_text:55452:16071:17
 
 [[statement]]
 kind = "set"
-subject = "var:fodelsear"
-fields = { "sets" = [] }
-evidence = "Födelseår är en demografisk uppgift.\ncatalog:variable_text:55453:12784:20089"
-
-[[statement]]
-kind = "set"
-subject = "var:fodelsear"
-fields = { "tags" = ["demographics"] }
-evidence = "Födelseår är en demografisk uppgift.\ncatalog:variable_text:55453:12784:20089"
-
-[[statement]]
-kind = "set"
 subject = "var:fodelseland"
 fields = { "sets" = ["fodelseland"] }
 evidence = "Samma källkolumn har överlappande ägare.\ncatalog:occurrence:516124\ncatalog:occurrence:516125"
@@ -593,18 +581,6 @@ evidence = "Samma källkolumn har överlappande ägare.\ncatalog:occurrence:5161
 
 [[statement]]
 kind = "set"
-subject = "var:fodelseland-fodelselandnamn-flergen"
-fields = { "sets" = ["fodelseland"] }
-evidence = "Samma begrepp som födelseland-rtb är uppdelat på angränsande perioder.\ncatalog:occurrence:516574\ncatalog:occurrence:516609"
-
-[[statement]]
-kind = "set"
-subject = "var:fodelseland-fodelselandnamn-flergen"
-fields = { "tags" = ["demographics"] }
-evidence = "Samma begrepp som födelseland-rtb är uppdelat på angränsande perioder.\ncatalog:occurrence:516574\ncatalog:occurrence:516609"
-
-[[statement]]
-kind = "set"
 subject = "var:fodelseland-gruppering-yh"
 fields = { "sets" = ["fodelseland"] }
 evidence = "Gruppering av födelseland.\ncatalog:variable_text:55456:17532:20089"
@@ -614,18 +590,6 @@ kind = "set"
 subject = "var:fodelseland-gruppering-yh"
 fields = { "tags" = ["demographics"] }
 evidence = "Gruppering av födelseland.\ncatalog:variable_text:55456:17532:20089"
-
-[[statement]]
-kind = "set"
-subject = "var:fodelseland-rtb"
-fields = { "sets" = ["fodelseland"] }
-evidence = "Samma källkolumn har överlappande ägare; den angränsande uppdelningen mot födelseland-fodelselandnamn-flergen avser samma begrepp.\ncatalog:occurrence:516124\ncatalog:occurrence:516125\ncatalog:occurrence:516574\ncatalog:occurrence:516609"
-
-[[statement]]
-kind = "set"
-subject = "var:fodelseland-rtb"
-fields = { "tags" = ["demographics"] }
-evidence = "Samma källkolumn har överlappande ägare; den angränsande uppdelningen mot födelseland-fodelselandnamn-flergen avser samma begrepp.\ncatalog:occurrence:516124\ncatalog:occurrence:516125\ncatalog:occurrence:516574\ncatalog:occurrence:516609"
 
 [[statement]]
 kind = "set"
@@ -650,18 +614,6 @@ kind = "set"
 subject = "var:fodelseland-varldsdel-2"
 fields = { "tags" = ["demographics"] }
 evidence = "Suffixet 2 är en räknare som inte finns i källkolumnen.\ncatalog:occurrence:516123\ncatalog:variable_text:55459:16071:20089"
-
-[[statement]]
-kind = "set"
-subject = "var:fodelseland-varldsdel-flergen"
-fields = { "sets" = ["fodelseland"] }
-evidence = "Gruppering av födelseland.\ncatalog:variable_text:55460:17532:20089"
-
-[[statement]]
-kind = "set"
-subject = "var:fodelseland-varldsdel-flergen"
-fields = { "tags" = ["demographics"] }
-evidence = "Gruppering av födelseland.\ncatalog:variable_text:55460:17532:20089"
 
 [[statement]]
 kind = "set"
@@ -806,18 +758,6 @@ kind = "set"
 subject = "var:inhoppare"
 fields = { "tags" = ["education"] }
 evidence = "Indikator för deltagare som tillkommit under utbildningen. Coordinator group membership: Fälten anger påbörjade eller bedrivna studier och deltagande under olika perioder. Inhoppare anger deltagare som tillkommit under utbildningen och omfattas därför också. Enbart ansökan och antagning utesluts.\ncatalog:variable_text:55418:12784:20089\ncatalog:variable_text:55419:18262:20089\ncatalog:variable_text:55420:12784:20089\ncatalog:variable_text:55448:12784:20089\ncatalog:variable_text:55449:12784:20089\ncatalog:variable_text:55450:12784:20089\ncatalog:variable_text:55472:16071:20089\ncatalog:variable_text:55499:17897:20089\ncatalog:variable_text:55500:12784:20089\ncatalog:variable_text:55559:12784:20089\ncatalog:variable_text:55560:12784:20089"
-
-[[statement]]
-kind = "set"
-subject = "var:kommun"
-fields = { "sets" = [] }
-evidence = "Kommun är geografisk tillhörighet; fältnamnet anger ingen kommunroll.\ncatalog:variable_text:55473:12784:20089"
-
-[[statement]]
-kind = "set"
-subject = "var:kommun"
-fields = { "tags" = ["geography"] }
-evidence = "Kommun är geografisk tillhörighet; fältnamnet anger ingen kommunroll.\ncatalog:variable_text:55473:12784:20089"
 
 [[statement]]
 kind = "set"
@@ -1025,18 +965,6 @@ evidence = "Startmånad hör till utbildningsomgångens start.\ncatalog:occurren
 
 [[statement]]
 kind = "set"
-subject = "var:studerande-utbildningsform"
-fields = { "sets" = ["studiedeltagande"] }
-evidence = "Samma källkolumn har överlappande ägare.\ncatalog:occurrence:516149\ncatalog:occurrence:516150"
-
-[[statement]]
-kind = "set"
-subject = "var:studerande-utbildningsform"
-fields = { "tags" = ["education"] }
-evidence = "Samma källkolumn har överlappande ägare.\ncatalog:occurrence:516149\ncatalog:occurrence:516150"
-
-[[statement]]
-kind = "set"
 subject = "var:studerande-yh"
 fields = { "sets" = ["studiedeltagande"] }
 evidence = "Samma källkolumn har överlappande ägare.\ncatalog:occurrence:516149\ncatalog:occurrence:516150"
@@ -1085,18 +1013,6 @@ evidence = "Kod för senaste studiekommun.\ncatalog:variable_text:55503:12784:20
 
 [[statement]]
 kind = "set"
-subject = "var:studiekommun-slut"
-fields = { "sets" = ["studiekommun"] }
-evidence = "Studiekommun vid avslut.\ncatalog:variable_text:55504:16071:17532\ncatalog:variable_text:55504:17897:18262"
-
-[[statement]]
-kind = "set"
-subject = "var:studiekommun-slut"
-fields = { "tags" = ["geography"] }
-evidence = "Studiekommun vid avslut.\ncatalog:variable_text:55504:16071:17532\ncatalog:variable_text:55504:17897:18262"
-
-[[statement]]
-kind = "set"
 subject = "var:studiekommun-start"
 fields = { "sets" = ["studiekommun"] }
 evidence = "Studiekommun vid start.\ncatalog:variable_text:55505:16071:20089"
@@ -1214,42 +1130,6 @@ kind = "set"
 subject = "var:studielannamn-utb"
 fields = { "tags" = ["geography"] }
 evidence = "Variabeln anger studielänets namn.\ncatalog:occurrence-locators:variable:55514\ncatalog:variable_text:55514:12784:20089"
-
-[[statement]]
-kind = "set"
-subject = "var:studieort-senaste"
-fields = { "sets" = ["studieort"] }
-evidence = "Senaste studieort är geografisk tillhörighet.\ncatalog:variable_text:55515:18262:20089"
-
-[[statement]]
-kind = "set"
-subject = "var:studieort-senaste"
-fields = { "tags" = ["geography"] }
-evidence = "Senaste studieort är geografisk tillhörighet.\ncatalog:variable_text:55515:18262:20089"
-
-[[statement]]
-kind = "set"
-subject = "var:studieort-slut"
-fields = { "sets" = ["studieort"] }
-evidence = "Studieort vid avslut är geografisk tillhörighet.\ncatalog:variable_text:55516:16071:17532"
-
-[[statement]]
-kind = "set"
-subject = "var:studieort-slut"
-fields = { "tags" = ["geography"] }
-evidence = "Studieort vid avslut är geografisk tillhörighet.\ncatalog:variable_text:55516:16071:17532"
-
-[[statement]]
-kind = "set"
-subject = "var:studieort-start"
-fields = { "sets" = ["studieort"] }
-evidence = "Studieort vid start är geografisk tillhörighet.\ncatalog:variable_text:55517:18262:20089"
-
-[[statement]]
-kind = "set"
-subject = "var:studieort-start"
-fields = { "tags" = ["geography"] }
-evidence = "Studieort vid start är geografisk tillhörighet.\ncatalog:variable_text:55517:18262:20089"
 
 [[statement]]
 kind = "set"
@@ -1346,18 +1226,6 @@ kind = "set"
 subject = "var:sun2000niva"
 fields = { "tags" = ["education"] }
 evidence = "Individens utbildningsnivå.\ncatalog:variable_text:55525:18262:20089"
-
-[[statement]]
-kind = "set"
-subject = "var:sun2000niva-1"
-fields = { "sets" = ["utbildningsniva"] }
-evidence = "SUN är en klassifikationskod som inte framgår av etiketten; båda medlemmarna i familjen ges samma läsbarhetsbedömning.\ncatalog:variable_text:55526:12784:16071"
-
-[[statement]]
-kind = "set"
-subject = "var:sun2000niva-1"
-fields = { "tags" = ["education"] }
-evidence = "SUN är en klassifikationskod som inte framgår av etiketten; båda medlemmarna i familjen ges samma läsbarhetsbedömning.\ncatalog:variable_text:55526:12784:16071"
 
 [[statement]]
 kind = "set"
@@ -1826,18 +1694,6 @@ kind = "set"
 subject = "var:utbildningslangdveckor-utb-heltid"
 fields = { "tags" = ["education"] }
 evidence = "Variabeln anger utbildningens längd i heltidsveckor.\ncatalog:occurrence-locators:variable:55565\ncatalog:variable_text:55565:18262:20089"
-
-[[statement]]
-kind = "set"
-subject = "var:utbildningslangdveckoryh-utb"
-fields = { "sets" = ["utbildningslangd"] }
-evidence = "Variabeln anger utbildningens längd i veckor.\ncatalog:occurrence-locators:variable:55566\ncatalog:variable_text:55566:18262:20089"
-
-[[statement]]
-kind = "set"
-subject = "var:utbildningslangdveckoryh-utb"
-fields = { "tags" = ["education"] }
-evidence = "Variabeln anger utbildningens längd i veckor.\ncatalog:occurrence-locators:variable:55566\ncatalog:variable_text:55566:18262:20089"
 
 [[statement]]
 kind = "set"
@@ -2244,12 +2100,6 @@ evidence = "#2102 same-label cluster 'Studieregion, start' (2 variables): judged
 
 [[statement]]
 kind = "set"
-subject = "var:fodelseland-fodelselandnamn-flergen"
-fields = { "label" = "Födelseland (FodelseLandNamn_Flergen)" }
-evidence = "#2102 same-label cluster 'Födelseland' (2 variables): judged different meaning, medium confidence; Två samtidiga kolumner i samma tabell från 2019; ingen källtext anger hur FodelseLandNamn_Flergen skiljer sig, så rå kolumnkod används."
-
-[[statement]]
-kind = "set"
 subject = "var:fodelseland-gruppering-yh"
 fields = { "label" = "Födelseland, världsdel/landgrupp (landgrupp, FodelseLand_gruppering_YH)" }
 evidence = "#2102 same-label cluster 'Födelseland, världsdel/landgrupp' (4 variables): judged different meaning, medium confidence; Gruppering_YH och gruppering har samma fem landgrupper (olika tabeller, samma variabel); Varldsdel och Varldsdel_Flergen är separata samtidiga kolumner utan kodlista."
@@ -2264,12 +2114,6 @@ evidence = "#2102 same-label cluster 'Födelseland, världsdel/landgrupp' (4 var
 kind = "set"
 subject = "var:fodelseland-varldsdel-2"
 fields = { "label" = "Födelseland, världsdel/landgrupp (världsdel)" }
-evidence = "#2102 same-label cluster 'Födelseland, världsdel/landgrupp' (4 variables): judged different meaning, medium confidence; Gruppering_YH och gruppering har samma fem landgrupper (olika tabeller, samma variabel); Varldsdel och Varldsdel_Flergen är separata samtidiga kolumner utan kodlista."
-
-[[statement]]
-kind = "set"
-subject = "var:fodelseland-varldsdel-flergen"
-fields = { "label" = "Födelseland, världsdel/landgrupp (världsdel, FodelseLand_Varldsdel_Flergen)" }
 evidence = "#2102 same-label cluster 'Födelseland, världsdel/landgrupp' (4 variables): judged different meaning, medium confidence; Gruppering_YH och gruppering har samma fem landgrupper (olika tabeller, samma variabel); Varldsdel och Varldsdel_Flergen är separata samtidiga kolumner utan kodlista."
 
 [[statement]]
@@ -2444,12 +2288,6 @@ evidence = "#2102 same-label cluster 'Utbildningsinriktning' (2 variables): judg
 kind = "set"
 subject = "var:sun2000niva"
 fields = { "label" = "Utbildningsnivå (SUN 2000)" }
-evidence = "#2102 same-label cluster 'Utbildningsnivå' (21 variables): judged different meaning, medium confidence; Olika indelningar: SUN 2000 och SUN 2020 (detaljerad, 7 nivåer, grov 4 nivåer, 1-siffernivå), en egen grov indelning med 3 nivåer, samt klartextkolumner; årssuffixade kolumner i sökande är samma variabel över tid."
-
-[[statement]]
-kind = "set"
-subject = "var:sun2000niva-1"
-fields = { "label" = "Utbildningsnivå (SUN 2000, 1-siffernivå)" }
 evidence = "#2102 same-label cluster 'Utbildningsnivå' (21 variables): judged different meaning, medium confidence; Olika indelningar: SUN 2000 och SUN 2020 (detaljerad, 7 nivåer, grov 4 nivåer, 1-siffernivå), en egen grov indelning med 3 nivåer, samt klartextkolumner; årssuffixade kolumner i sökande är samma variabel över tid."
 
 [[statement]]
@@ -2654,12 +2492,6 @@ evidence = "#2102 same-label cluster 'Utbildningslängd' (3 variables): judged d
 kind = "set"
 subject = "var:utbildningslangdveckor-utb-heltid"
 fields = { "label" = "Utbildningslängd, veckor (heltid)" }
-evidence = "#2102 same-label cluster 'Utbildningslängd' (3 variables): judged different meaning, medium confidence; UtbildningsLangdGrp är grupperad längd; de två andra anger antal veckor (opdef: heltid, poäng/5, respektive YH)."
-
-[[statement]]
-kind = "set"
-subject = "var:utbildningslangdveckoryh-utb"
-fields = { "label" = "Utbildningslängd, veckor (YH)" }
 evidence = "#2102 same-label cluster 'Utbildningslängd' (3 variables): judged different meaning, medium confidence; UtbildningsLangdGrp är grupperad längd; de två andra anger antal veckor (opdef: heltid, poäng/5, respektive YH)."
 
 [[statement]]

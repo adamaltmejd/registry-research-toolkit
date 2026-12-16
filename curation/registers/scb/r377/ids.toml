@@ -140,7 +140,6 @@ public = "yrkeshogskolan"
 "utbildningsform" = ["Studerande och examinerade: UtbildningsForm_Utb"]
 "utbildningslangdgrp-utb" = ["Studerande och examinerade: UtbildningsLangdGrp_Utb"]
 "utbildningslangdveckor-utb-heltid" = ["Studerande kurser: UtbildningsLangdveckor_Utb_Heltid"]
-"utbildningslangdveckoryh-utb" = ["Studerande kurser: UtbildningslangdVeckorYH_Utb"]
 "utbildningsnamn-utb" = ["Studerande kurser: UtbildningsNamn_Utb"]
 "utbildningsniva" = ["Studerande kurser: Utbildningsniva_grov"]
 "utbildningsniva-grov-klartext" = ["Studerande kurser: Utbildningsniva_grov_klartext"]

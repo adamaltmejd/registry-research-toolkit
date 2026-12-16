@@ -1015,18 +1015,6 @@ evidence = "Benämning för TPI-produktgrupp på sjusiffernivå.\ncatalog:variab
 
 [[statement]]
 kind = "set"
-subject = "var:produktgrupp"
-fields = { "sets" = [] }
-evidence = "Variabeln kodar en allmän produktgrupp.\ncatalog:variable_text:40908:13514:14610"
-
-[[statement]]
-kind = "set"
-subject = "var:produktgrupp"
-fields = { "tags" = ["business"] }
-evidence = "Variabeln kodar en allmän produktgrupp.\ncatalog:variable_text:40908:13514:14610"
-
-[[statement]]
-kind = "set"
 subject = "var:produktgrupp-beskrivnsv"
 fields = { "tags" = ["business"] }
 evidence = "Variabeln beskriver allmän produktgrupp.\ncatalog:variable_text:40909:18993:20819"
@@ -1096,18 +1084,6 @@ kind = "set"
 subject = "var:produktgruppsnamn-namnsv"
 fields = { "tags" = ["business"] }
 evidence = "Produktgruppsnamnet hör till den allmänna produktgruppsindelningen.\ncatalog:variable_text:40918:16071:16436"
-
-[[statement]]
-kind = "set"
-subject = "var:produktgruppsvikt"
-fields = { "sets" = ["produktgruppsvikt"] }
-evidence = "Variabeln mäter produktgruppens vikt.\ncatalog:variable_text:40919:13514:14610"
-
-[[statement]]
-kind = "set"
-subject = "var:produktgruppsvikt"
-fields = { "tags" = ["methods"] }
-evidence = "Variabeln mäter produktgruppens vikt.\ncatalog:variable_text:40919:13514:14610"
 
 [[statement]]
 kind = "set"
@@ -1556,12 +1532,6 @@ kind = "set"
 subject = "var:prodnamn"
 fields = { "label" = "Produktgrupp sjusiffernivå TPI (namn)" }
 evidence = "#2102 same-label cluster 'Produktgrupp sjusiffernivå TPI' (2 variables): judged different meaning, high confidence; ProdNamn is the name; ProdKod is the seven-digit code (value set labels=codes)."
-
-[[statement]]
-kind = "set"
-subject = "var:produktgrupp"
-fields = { "label" = "Produktgrupp (kod, varukod)" }
-evidence = "#2102 same-label cluster 'Produktgrupp' (6 variables): judged different meaning, medium confidence; varukod, pg and ProdGrpKod are the code column under successive names with the same value set; BeskrivnSV, Namn and NamnSV are separate name/description columns in ppi."
 
 [[statement]]
 kind = "set"

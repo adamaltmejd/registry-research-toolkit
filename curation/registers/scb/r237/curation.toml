@@ -17227,18 +17227,6 @@ evidence = "AM0182 is an opaque source code. The variable measures exposure to s
 
 [[statement]]
 kind = "set"
-subject = "var:hur-ofta-dagligen-starkt-buller"
-fields = { "sets" = [] }
-evidence = "AM0184 is an opaque source code. The variable measures frequency of strong workplace noise.\ncatalog:variable_text:46028:8401:8766\ncatalog:variable_text:46029:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:hur-ofta-dagligen-starkt-buller"
-fields = { "tags" = ["employment"] }
-evidence = "AM0184 is an opaque source code. The variable measures frequency of strong workplace noise.\ncatalog:variable_text:46028:8401:8766\ncatalog:variable_text:46029:6940:7305"
-
-[[statement]]
-kind = "set"
 subject = "var:anvander-horselskydd"
 fields = { "sets" = [] }
 evidence = "AM0185 är en opak källkod; etiketten anger användning av hörselskydd i arbetet.\ncatalog:variable_text:46030:13149:13514"
@@ -17740,126 +17728,6 @@ kind = "set"
 subject = "var:am0619"
 fields = { "tags" = ["employment"] }
 evidence = "Opaque source code.\ncatalog:variable_text:46077:3652:4383"
-
-[[statement]]
-kind = "set"
-subject = "var:behov-av-vidareutbildning"
-fields = { "sets" = [] }
-evidence = "Opaque source code.\ncatalog:variable_text:46078:5844:6209"
-
-[[statement]]
-kind = "set"
-subject = "var:behov-av-vidareutbildning"
-fields = { "tags" = ["education", "employment"] }
-evidence = "Opaque source code.\ncatalog:variable_text:46078:5844:6209"
-
-[[statement]]
-kind = "set"
-subject = "var:vidareutbildning-langd"
-fields = { "sets" = [] }
-evidence = "Opaque source code.\ncatalog:variable_text:46079:5844:6209"
-
-[[statement]]
-kind = "set"
-subject = "var:vidareutbildning-langd"
-fields = { "tags" = ["education", "employment"] }
-evidence = "Opaque source code.\ncatalog:variable_text:46079:5844:6209"
-
-[[statement]]
-kind = "set"
-subject = "var:forvarvsarbete-10-ar-sedan"
-fields = { "sets" = [] }
-evidence = "Opaque source code.\ncatalog:variable_text:46080:5844:6574"
-
-[[statement]]
-kind = "set"
-subject = "var:forvarvsarbete-10-ar-sedan"
-fields = { "tags" = ["employment"] }
-evidence = "Opaque source code.\ncatalog:variable_text:46080:5844:6574"
-
-[[statement]]
-kind = "set"
-subject = "var:arbetsplats-10-ar-sedan"
-fields = { "sets" = [] }
-evidence = "Källkolumnen är en ogenomskinlig kod.\ncatalog:variable_text:46081:5844:6574"
-
-[[statement]]
-kind = "set"
-subject = "var:arbetsplats-10-ar-sedan"
-fields = { "tags" = ["employment"] }
-evidence = "Källkolumnen är en ogenomskinlig kod.\ncatalog:variable_text:46081:5844:6574"
-
-[[statement]]
-kind = "set"
-subject = "var:arbetsuppgifter-10-ar-sedan"
-fields = { "sets" = [] }
-evidence = "Källkolumnen är en ogenomskinlig kod.\ncatalog:variable_text:46082:5844:6574"
-
-[[statement]]
-kind = "set"
-subject = "var:arbetsuppgifter-10-ar-sedan"
-fields = { "tags" = ["employment"] }
-evidence = "Källkolumnen är en ogenomskinlig kod.\ncatalog:variable_text:46082:5844:6574"
-
-[[statement]]
-kind = "set"
-subject = "var:inflytande-arbetsplanering-nu-10-ar-sedan"
-fields = { "sets" = [] }
-evidence = "Källkolumnen är en ogenomskinlig kod.\ncatalog:variable_text:46083:5844:6574"
-
-[[statement]]
-kind = "set"
-subject = "var:inflytande-arbetsplanering-nu-10-ar-sedan"
-fields = { "tags" = ["employment"] }
-evidence = "Källkolumnen är en ogenomskinlig kod.\ncatalog:variable_text:46083:5844:6574"
-
-[[statement]]
-kind = "set"
-subject = "var:jakt-arbetet-nu-10-ar-sedan"
-fields = { "sets" = [] }
-evidence = "AM0740 är en ogenomskinlig källkod. Etiketten anger jämförelse av jäkt i arbetet.\ncatalog:variable_text:46084:5844:6574"
-
-[[statement]]
-kind = "set"
-subject = "var:jakt-arbetet-nu-10-ar-sedan"
-fields = { "tags" = ["employment"] }
-evidence = "AM0740 är en ogenomskinlig källkod. Etiketten anger jämförelse av jäkt i arbetet.\ncatalog:variable_text:46084:5844:6574"
-
-[[statement]]
-kind = "set"
-subject = "var:trivsel-arbetsuppgifter-nu-10-ar-sedan"
-fields = { "sets" = [] }
-evidence = "Källkoden är opak.\ncatalog:variable_text:46085:5844:6574"
-
-[[statement]]
-kind = "set"
-subject = "var:trivsel-arbetsuppgifter-nu-10-ar-sedan"
-fields = { "tags" = ["employment"] }
-evidence = "Källkoden är opak.\ncatalog:variable_text:46085:5844:6574"
-
-[[statement]]
-kind = "set"
-subject = "var:fysisk-anstrangning-arbetet-nu-10-ar-sedan"
-fields = { "sets" = [] }
-evidence = "Källkolumnen är en ogenomskinlig kod.\ncatalog:variable_text:46086:5844:6574"
-
-[[statement]]
-kind = "set"
-subject = "var:fysisk-anstrangning-arbetet-nu-10-ar-sedan"
-fields = { "tags" = ["employment"] }
-evidence = "Källkolumnen är en ogenomskinlig kod.\ncatalog:variable_text:46086:5844:6574"
-
-[[statement]]
-kind = "set"
-subject = "var:psykisk-anstrangning-arbetet-nu-10-ar-sedan"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:46087:5844:6574"
-
-[[statement]]
-kind = "set"
-subject = "var:psykisk-anstrangning-arbetet-nu-10-ar-sedan"
-fields = { "tags" = ["employment"] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:46087:5844:6574"
 
 [[statement]]
 kind = "set"
@@ -19471,42 +19339,6 @@ evidence = "Samma källkolumn har olika ägare.\ncatalog:occurrence:494484\ncata
 
 [[statement]]
 kind = "set"
-subject = "var:antal-timmar-i-hemmet-sy1111"
-fields = { "sets" = [] }
-evidence = "Arbetstid i hemmet.\ncatalog:variable_text:46236:5844:6209\ncatalog:variable_text:46254:9131:9496"
-
-[[statement]]
-kind = "set"
-subject = "var:antal-timmar-i-hemmet-sy1111"
-fields = { "tags" = ["employment"] }
-evidence = "Arbetstid i hemmet.\ncatalog:variable_text:46236:5844:6209\ncatalog:variable_text:46254:9131:9496"
-
-[[statement]]
-kind = "set"
-subject = "var:antal-timmar-tillfalligt-arbete-sy1222"
-fields = { "sets" = [] }
-evidence = "Variabeln mäter arbetstid för ett tillfälligt arbete.\ncatalog:variable_text:46237:5844:6209\ncatalog:variable_text:46238:5844:6209"
-
-[[statement]]
-kind = "set"
-subject = "var:antal-timmar-tillfalligt-arbete-sy1222"
-fields = { "tags" = ["employment"] }
-evidence = "Variabeln mäter arbetstid för ett tillfälligt arbete.\ncatalog:variable_text:46237:5844:6209\ncatalog:variable_text:46238:5844:6209"
-
-[[statement]]
-kind = "set"
-subject = "var:antal-timmar-tillfalligt-arbete-sy1232"
-fields = { "sets" = [] }
-evidence = "Variabeln mäter arbetstid för ett tillfälligt arbete.\ncatalog:variable_text:46237:5844:6209\ncatalog:variable_text:46238:5844:6209"
-
-[[statement]]
-kind = "set"
-subject = "var:antal-timmar-tillfalligt-arbete-sy1232"
-fields = { "tags" = ["employment"] }
-evidence = "Variabeln mäter arbetstid för ett tillfälligt arbete.\ncatalog:variable_text:46237:5844:6209\ncatalog:variable_text:46238:5844:6209"
-
-[[statement]]
-kind = "set"
 subject = "var:antal-understallda"
 fields = { "sets" = [] }
 evidence = "Antal underställda i arbetet.\ncatalog:variable_text:46239:3287:3652"
@@ -19699,102 +19531,6 @@ evidence = "Arbetstid i hemmet.\ncatalog:variable_text:46236:5844:6209\ncatalog:
 
 [[statement]]
 kind = "set"
-subject = "var:arbete-i-bostaden-annat-sy1118"
-fields = { "sets" = [] }
-evidence = "Arbetsuppgifter i bostaden.\ncatalog:variable_text:46247:9131:9496\ncatalog:variable_text:46255:5844:6209"
-
-[[statement]]
-kind = "set"
-subject = "var:arbete-i-bostaden-annat-sy1118"
-fields = { "tags" = ["employment"] }
-evidence = "Arbetsuppgifter i bostaden.\ncatalog:variable_text:46247:9131:9496\ncatalog:variable_text:46255:5844:6209"
-
-[[statement]]
-kind = "set"
-subject = "var:arbete-i-bostaden-dator"
-fields = { "sets" = [] }
-evidence = "Datorarbete i bostaden.\ncatalog:variable_text:46256:5844:6209\ncatalog:variable_text:46257:5844:6209"
-
-[[statement]]
-kind = "set"
-subject = "var:arbete-i-bostaden-dator"
-fields = { "tags" = ["employment"] }
-evidence = "Datorarbete i bostaden.\ncatalog:variable_text:46256:5844:6209\ncatalog:variable_text:46257:5844:6209"
-
-[[statement]]
-kind = "set"
-subject = "var:arbete-i-bostaden-dator-sy1117"
-fields = { "sets" = [] }
-evidence = "Datorarbete i bostaden.\ncatalog:variable_text:46256:5844:6209\ncatalog:variable_text:46257:5844:6209"
-
-[[statement]]
-kind = "set"
-subject = "var:arbete-i-bostaden-dator-sy1117"
-fields = { "tags" = ["employment"] }
-evidence = "Datorarbete i bostaden.\ncatalog:variable_text:46256:5844:6209\ncatalog:variable_text:46257:5844:6209"
-
-[[statement]]
-kind = "set"
-subject = "var:arbete-i-bostaden-forberedelse-sy1114"
-fields = { "sets" = [] }
-evidence = "Arbetsuppgifter i bostaden.\ncatalog:variable_text:46248:9131:9496\ncatalog:variable_text:46258:5844:6209"
-
-[[statement]]
-kind = "set"
-subject = "var:arbete-i-bostaden-forberedelse-sy1114"
-fields = { "tags" = ["employment"] }
-evidence = "Arbetsuppgifter i bostaden.\ncatalog:variable_text:46248:9131:9496\ncatalog:variable_text:46258:5844:6209"
-
-[[statement]]
-kind = "set"
-subject = "var:arbete-i-bostaden-inlasning-sy1112"
-fields = { "sets" = [] }
-evidence = "Arbetsuppgifter i bostaden.\ncatalog:variable_text:46249:9131:9496\ncatalog:variable_text:46259:5844:6209"
-
-[[statement]]
-kind = "set"
-subject = "var:arbete-i-bostaden-inlasning-sy1112"
-fields = { "tags" = ["employment"] }
-evidence = "Arbetsuppgifter i bostaden.\ncatalog:variable_text:46249:9131:9496\ncatalog:variable_text:46259:5844:6209"
-
-[[statement]]
-kind = "set"
-subject = "var:arbete-i-bostaden-jour-sy1115"
-fields = { "sets" = [] }
-evidence = "Arbetsuppgifter i bostaden.\ncatalog:variable_text:46250:9131:9496\ncatalog:variable_text:46260:5844:6209"
-
-[[statement]]
-kind = "set"
-subject = "var:arbete-i-bostaden-jour-sy1115"
-fields = { "tags" = ["employment"] }
-evidence = "Arbetsuppgifter i bostaden.\ncatalog:variable_text:46250:9131:9496\ncatalog:variable_text:46260:5844:6209"
-
-[[statement]]
-kind = "set"
-subject = "var:arbete-i-bostaden-kundkontakt-sy1116"
-fields = { "sets" = [] }
-evidence = "Arbetsuppgifter i bostaden.\ncatalog:variable_text:46251:9131:9496\ncatalog:variable_text:46261:5844:6209"
-
-[[statement]]
-kind = "set"
-subject = "var:arbete-i-bostaden-kundkontakt-sy1116"
-fields = { "tags" = ["employment"] }
-evidence = "Arbetsuppgifter i bostaden.\ncatalog:variable_text:46251:9131:9496\ncatalog:variable_text:46261:5844:6209"
-
-[[statement]]
-kind = "set"
-subject = "var:arbete-i-bostaden-skrivarbete-sy1113"
-fields = { "sets" = [] }
-evidence = "Arbetsuppgifter i bostaden.\ncatalog:variable_text:46252:9131:9496\ncatalog:variable_text:46262:5844:6209"
-
-[[statement]]
-kind = "set"
-subject = "var:arbete-i-bostaden-skrivarbete-sy1113"
-fields = { "tags" = ["employment"] }
-evidence = "Arbetsuppgifter i bostaden.\ncatalog:variable_text:46252:9131:9496\ncatalog:variable_text:46262:5844:6209"
-
-[[statement]]
-kind = "set"
 subject = "var:arbete-i-hemmet"
 fields = { "sets" = [] }
 evidence = "Arbete i hemmet.\ncatalog:variable_text:46263:9131:9496\ncatalog:variable_text:46264:5844:6209"
@@ -19802,18 +19538,6 @@ evidence = "Arbete i hemmet.\ncatalog:variable_text:46263:9131:9496\ncatalog:var
 [[statement]]
 kind = "set"
 subject = "var:arbete-i-hemmet"
-fields = { "tags" = ["employment"] }
-evidence = "Arbete i hemmet.\ncatalog:variable_text:46263:9131:9496\ncatalog:variable_text:46264:5844:6209"
-
-[[statement]]
-kind = "set"
-subject = "var:arbete-i-hemmet-sy1110"
-fields = { "sets" = [] }
-evidence = "Arbete i hemmet.\ncatalog:variable_text:46263:9131:9496\ncatalog:variable_text:46264:5844:6209"
-
-[[statement]]
-kind = "set"
-subject = "var:arbete-i-hemmet-sy1110"
 fields = { "tags" = ["employment"] }
 evidence = "Arbete i hemmet.\ncatalog:variable_text:46263:9131:9496\ncatalog:variable_text:46264:5844:6209"
 
@@ -19850,18 +19574,6 @@ evidence = "Arbete utanför arbetsplatsen.\ncatalog:variable_text:46267:9131:949
 [[statement]]
 kind = "set"
 subject = "var:arbete-utanfor-arbetsplatsen"
-fields = { "tags" = ["employment"] }
-evidence = "Arbete utanför arbetsplatsen.\ncatalog:variable_text:46267:9131:9496\ncatalog:variable_text:46268:5844:6209"
-
-[[statement]]
-kind = "set"
-subject = "var:arbete-utanfor-arbetsplatsen-sy1153"
-fields = { "sets" = [] }
-evidence = "Arbete utanför arbetsplatsen.\ncatalog:variable_text:46267:9131:9496\ncatalog:variable_text:46268:5844:6209"
-
-[[statement]]
-kind = "set"
-subject = "var:arbete-utanfor-arbetsplatsen-sy1153"
 fields = { "tags" = ["employment"] }
 evidence = "Arbete utanför arbetsplatsen.\ncatalog:variable_text:46267:9131:9496\ncatalog:variable_text:46268:5844:6209"
 
@@ -20263,30 +19975,6 @@ evidence = "Katalogen anger en perioduppdelning mot en annan variabel.\ncatalog:
 
 [[statement]]
 kind = "set"
-subject = "var:mer-an-en-deltidsanstallning"
-fields = { "sets" = [] }
-evidence = "Källkoden är opak och etiketten anger variabelns innebörd.\ncatalog:variable_text:46329:5844:6574"
-
-[[statement]]
-kind = "set"
-subject = "var:mer-an-en-deltidsanstallning"
-fields = { "tags" = ["employment"] }
-evidence = "Källkoden är opak och etiketten anger variabelns innebörd.\ncatalog:variable_text:46329:5844:6574"
-
-[[statement]]
-kind = "set"
-subject = "var:timmar-deltidsarbete-1"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig och etiketten anger begreppet.\ncatalog:variable_text:46330:5844:6574"
-
-[[statement]]
-kind = "set"
-subject = "var:timmar-deltidsarbete-1"
-fields = { "tags" = ["employment"] }
-evidence = "Källkoden är ogenomskinlig och etiketten anger begreppet.\ncatalog:variable_text:46330:5844:6574"
-
-[[statement]]
-kind = "set"
 subject = "var:antal-ar-deltid"
 fields = { "sets" = [] }
 evidence = "Källkoden är ogenomskinlig och etiketten anger antal år med deltidsarbete.\ncatalog:variable_text:46331:3287:3652"
@@ -20296,18 +19984,6 @@ kind = "set"
 subject = "var:antal-ar-deltid"
 fields = { "tags" = ["employment"] }
 evidence = "Källkoden är ogenomskinlig och etiketten anger antal år med deltidsarbete.\ncatalog:variable_text:46331:3287:3652"
-
-[[statement]]
-kind = "set"
-subject = "var:timmar-deltidsarbete-2"
-fields = { "sets" = [] }
-evidence = "AT0046 är en opak källkod.\ncatalog:variable_text:46332:5844:6574"
-
-[[statement]]
-kind = "set"
-subject = "var:timmar-deltidsarbete-2"
-fields = { "tags" = ["employment"] }
-evidence = "AT0046 är en opak källkod.\ncatalog:variable_text:46332:5844:6574"
 
 [[statement]]
 kind = "set"
@@ -20440,66 +20116,6 @@ kind = "set"
 subject = "var:kortare-arbetstid-skal-make-maka-sambo-pensionerad-deltid"
 fields = { "tags" = ["employment"] }
 evidence = "Opaque source code.\ncatalog:variable_text:46343:11688:12418"
-
-[[statement]]
-kind = "set"
-subject = "var:kortare-arbetstid-hur"
-fields = { "sets" = [] }
-evidence = "Opaque source code.\ncatalog:variable_text:46344:5844:6574"
-
-[[statement]]
-kind = "set"
-subject = "var:kortare-arbetstid-hur"
-fields = { "tags" = ["employment"] }
-evidence = "Opaque source code.\ncatalog:variable_text:46344:5844:6574"
-
-[[statement]]
-kind = "set"
-subject = "var:ej-kortare-arbetstid-skal-1"
-fields = { "sets" = [] }
-evidence = "Opaque source code.\ncatalog:variable_text:46345:5844:6574"
-
-[[statement]]
-kind = "set"
-subject = "var:ej-kortare-arbetstid-skal-1"
-fields = { "tags" = ["employment"] }
-evidence = "Opaque source code.\ncatalog:variable_text:46345:5844:6574"
-
-[[statement]]
-kind = "set"
-subject = "var:ej-kortare-arbetstid-skal-2"
-fields = { "sets" = [] }
-evidence = "Opaque source code.\ncatalog:variable_text:46346:5844:6574"
-
-[[statement]]
-kind = "set"
-subject = "var:ej-kortare-arbetstid-skal-2"
-fields = { "tags" = ["employment"] }
-evidence = "Opaque source code.\ncatalog:variable_text:46346:5844:6574"
-
-[[statement]]
-kind = "set"
-subject = "var:ej-kortare-arbetstid-skal-3"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:46347:5844:6574"
-
-[[statement]]
-kind = "set"
-subject = "var:ej-kortare-arbetstid-skal-3"
-fields = { "tags" = ["employment"] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:46347:5844:6574"
-
-[[statement]]
-kind = "set"
-subject = "var:ej-kortare-arbetstid-skal-4"
-fields = { "sets" = [] }
-evidence = "Opaque source code.\ncatalog:variable_text:46348:5844:6574"
-
-[[statement]]
-kind = "set"
-subject = "var:ej-kortare-arbetstid-skal-4"
-fields = { "tags" = ["employment"] }
-evidence = "Opaque source code.\ncatalog:variable_text:46348:5844:6574"
 
 [[statement]]
 kind = "set"
@@ -21052,42 +20668,6 @@ kind = "set"
 subject = "var:rasttid-per-dag"
 fields = { "tags" = ["employment"] }
 evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:46409:6209:6574"
-
-[[statement]]
-kind = "set"
-subject = "var:tid-pa-jobbet"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig; de tre måtten gäller tid på jobbet.\ncatalog:variable_text:46410:6209:6574\ncatalog:variable_text:46411:6209:6574\ncatalog:variable_text:46412:6209:6574"
-
-[[statement]]
-kind = "set"
-subject = "var:tid-pa-jobbet"
-fields = { "tags" = ["employment"] }
-evidence = "Källkoden är ogenomskinlig; de tre måtten gäller tid på jobbet.\ncatalog:variable_text:46410:6209:6574\ncatalog:variable_text:46411:6209:6574\ncatalog:variable_text:46412:6209:6574"
-
-[[statement]]
-kind = "set"
-subject = "var:tid-pa-jobbet-raster"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig; måttet härleds från tid på jobbet.\ncatalog:variable_text:46410:6209:6574\ncatalog:variable_text:46411:6209:6574\ncatalog:variable_text:46412:6209:6574"
-
-[[statement]]
-kind = "set"
-subject = "var:tid-pa-jobbet-raster"
-fields = { "tags" = ["employment"] }
-evidence = "Källkoden är ogenomskinlig; måttet härleds från tid på jobbet.\ncatalog:variable_text:46410:6209:6574\ncatalog:variable_text:46411:6209:6574\ncatalog:variable_text:46412:6209:6574"
-
-[[statement]]
-kind = "set"
-subject = "var:tid-pa-jobbet-raster-overtid"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig; måttet härleds från tid på jobbet.\ncatalog:variable_text:46410:6209:6574\ncatalog:variable_text:46411:6209:6574\ncatalog:variable_text:46412:6209:6574"
-
-[[statement]]
-kind = "set"
-subject = "var:tid-pa-jobbet-raster-overtid"
-fields = { "tags" = ["employment"] }
-evidence = "Källkoden är ogenomskinlig; måttet härleds från tid på jobbet.\ncatalog:variable_text:46410:6209:6574\ncatalog:variable_text:46411:6209:6574\ncatalog:variable_text:46412:6209:6574"
 
 [[statement]]
 kind = "set"
@@ -22393,30 +21973,6 @@ evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:46545:13149:135
 
 [[statement]]
 kind = "set"
-subject = "var:uppvaxtortens-h-region-1990"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:46546:5844:6574"
-
-[[statement]]
-kind = "set"
-subject = "var:uppvaxtortens-h-region-1990"
-fields = { "tags" = ["geography"] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:46546:5844:6574"
-
-[[statement]]
-kind = "set"
-subject = "var:h-region-1990-indelning"
-fields = { "sets" = [] }
-evidence = "BA0290 is an opaque source code for the H-region classification.\ncatalog:variable_text:46547:5844:6574"
-
-[[statement]]
-kind = "set"
-subject = "var:h-region-1990-indelning"
-fields = { "tags" = ["geography"] }
-evidence = "BA0290 is an opaque source code for the H-region classification.\ncatalog:variable_text:46547:5844:6574"
-
-[[statement]]
-kind = "set"
 subject = "var:vistelseland-mor"
 fields = { "sets" = [] }
 evidence = "Opaque source code.\ncatalog:variable_text:46548:8401:12418"
@@ -23521,54 +23077,6 @@ evidence = "The label identifies the child and parent relationship.\ncatalog:var
 
 [[statement]]
 kind = "set"
-subject = "var:barn-1-langvarig-fodelsear"
-fields = { "sets" = [] }
-evidence = "Variabeln anger födelseår.\ncatalog:variable_text:46652:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:barn-1-langvarig-fodelsear"
-fields = { "tags" = ["demographics"] }
-evidence = "Variabeln anger födelseår.\ncatalog:variable_text:46652:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:barn-1-langvarig-sjukdom-diagnos"
-fields = { "sets" = [] }
-evidence = "Sjukdomsdiagnos.\ncatalog:variable_text:46653:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:barn-1-langvarig-sjukdom-diagnos"
-fields = { "tags" = ["health"] }
-evidence = "Sjukdomsdiagnos.\ncatalog:variable_text:46653:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:barn-1-medicin-diagnos"
-fields = { "sets" = [] }
-evidence = "Diagnos för sjukdom som medicineras.\ncatalog:variable_text:46654:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:barn-1-medicin-diagnos"
-fields = { "tags" = ["health"] }
-evidence = "Diagnos för sjukdom som medicineras.\ncatalog:variable_text:46654:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:barn-1-sjuk-diagnos"
-fields = { "sets" = [] }
-evidence = "Sjukdomsdiagnos.\ncatalog:variable_text:46655:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:barn-1-sjuk-diagnos"
-fields = { "tags" = ["health"] }
-evidence = "Sjukdomsdiagnos.\ncatalog:variable_text:46655:6940:7305"
-
-[[statement]]
-kind = "set"
 subject = "var:barn-1-tillsammans"
 fields = { "sets" = [] }
 evidence = "The catalog records a period-split counterpart.\ncatalog:occurrence:478965\ncatalog:occurrence:482515"
@@ -23614,18 +23122,6 @@ kind = "set"
 subject = "var:barn-2-foraldrar"
 fields = { "tags" = ["family-household"] }
 evidence = "The label identifies the child and parent relationship.\ncatalog:variable_text:46659:18262:18628"
-
-[[statement]]
-kind = "set"
-subject = "var:barn-2-langvarig-fodelsear"
-fields = { "sets" = [] }
-evidence = "Variabeln anger födelseår.\ncatalog:variable_text:46660:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:barn-2-langvarig-fodelsear"
-fields = { "tags" = ["demographics"] }
-evidence = "Variabeln anger födelseår.\ncatalog:variable_text:46660:6940:7305"
 
 [[statement]]
 kind = "set"
@@ -25426,18 +24922,6 @@ kind = "set"
 subject = "var:bildskarmsarbete"
 fields = { "tags" = ["digital", "employment"] }
 evidence = "The counterpart measures the same screen work in a separate period.\ncatalog:occurrence:496107\ncatalog:occurrence:498444\ncatalog:variable_text:46812:13149:13514"
-
-[[statement]]
-kind = "set"
-subject = "var:bilforman"
-fields = { "sets" = [] }
-evidence = "Variabeln mäter ett skattepliktigt förmånsbelopp.\ncatalog:variable_text:46816:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:bilforman"
-fields = { "tags" = ["income"] }
-evidence = "Variabeln mäter ett skattepliktigt förmånsbelopp.\ncatalog:variable_text:46816:6940:7305"
 
 [[statement]]
 kind = "set"
@@ -27481,18 +26965,6 @@ evidence = "Opaque source code.\ncatalog:variable_text:47004:10592:10957"
 
 [[statement]]
 kind = "set"
-subject = "var:besvar-trafikbuller-bostaden"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig; närliggande variabler mäter bullerbesvär.\ncatalog:variable_text:47005:5844:6209\ncatalog:variable_text:47006:16071:16801\ncatalog:variable_text:47011:3287:3652"
-
-[[statement]]
-kind = "set"
-subject = "var:besvar-trafikbuller-bostaden"
-fields = { "tags" = ["environment", "housing"] }
-evidence = "Källkoden är ogenomskinlig; närliggande variabler mäter bullerbesvär.\ncatalog:variable_text:47005:5844:6209\ncatalog:variable_text:47006:16071:16801\ncatalog:variable_text:47011:3287:3652"
-
-[[statement]]
-kind = "set"
 subject = "var:besvar-av-buller"
 fields = { "sets" = [] }
 evidence = "Källkoden är ogenomskinlig; närliggande variabler mäter bullerbesvär.\ncatalog:variable_text:47005:5844:6209\ncatalog:variable_text:47006:16071:16801\ncatalog:variable_text:47011:3287:3652"
@@ -28330,30 +27802,6 @@ kind = "set"
 subject = "var:civilstand-ba0170"
 fields = { "tags" = ["family-household"] }
 evidence = "Variabeln beskriver civilstånd.\ncatalog:variable_text:47079:8401:12418"
-
-[[statement]]
-kind = "set"
-subject = "var:datorhjalpmedel-i-bostaden"
-fields = { "sets" = [] }
-evidence = "The legacy group dissolves; both variables measure computer equipment for work at home.\ncatalog:variable_text:47081:5844:6209\ncatalog:variable_text:47082:5844:6209"
-
-[[statement]]
-kind = "set"
-subject = "var:datorhjalpmedel-i-bostaden"
-fields = { "tags" = ["digital", "employment"] }
-evidence = "The legacy group dissolves; both variables measure computer equipment for work at home.\ncatalog:variable_text:47081:5844:6209\ncatalog:variable_text:47082:5844:6209"
-
-[[statement]]
-kind = "set"
-subject = "var:datorhjalpmedel-i-bostaden-sy1121"
-fields = { "sets" = [] }
-evidence = "The legacy group dissolves; both variables measure computer equipment for work at home.\ncatalog:variable_text:47081:5844:6209\ncatalog:variable_text:47082:5844:6209"
-
-[[statement]]
-kind = "set"
-subject = "var:datorhjalpmedel-i-bostaden-sy1121"
-fields = { "tags" = ["digital", "employment"] }
-evidence = "The legacy group dissolves; both variables measure computer equipment for work at home.\ncatalog:variable_text:47081:5844:6209\ncatalog:variable_text:47082:5844:6209"
 
 [[statement]]
 kind = "set"
@@ -29233,18 +28681,6 @@ evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:47173:10592:109
 
 [[statement]]
 kind = "set"
-subject = "var:barntillsynskostnader"
-fields = { "sets" = [] }
-evidence = "EK0230 är en ogenomskinlig källkod.\ncatalog:variable_text:47174:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:barntillsynskostnader"
-fields = { "tags" = ["consumption", "social-care"] }
-evidence = "EK0230 är en ogenomskinlig källkod.\ncatalog:variable_text:47174:6940:7305"
-
-[[statement]]
-kind = "set"
 subject = "var:arliga-barntillsynskostnader"
 fields = { "sets" = [] }
 evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:47175:8401:8766"
@@ -31285,18 +30721,6 @@ evidence = "Numret är en källplats; fördelen avser arbete.\ncatalog:variable_
 
 [[statement]]
 kind = "set"
-subject = "var:fordel-arbete-i-bostaden-1-sy1131"
-fields = { "sets" = [] }
-evidence = "Suffixet återger källkolumnen och fördelen avser arbete.\ncatalog:variable_text:47384:5844:6209"
-
-[[statement]]
-kind = "set"
-subject = "var:fordel-arbete-i-bostaden-1-sy1131"
-fields = { "tags" = ["employment"] }
-evidence = "Suffixet återger källkolumnen och fördelen avser arbete.\ncatalog:variable_text:47384:5844:6209"
-
-[[statement]]
-kind = "set"
 subject = "var:fordel-arbete-i-bostaden-2"
 fields = { "sets" = [] }
 evidence = "Numret är en källplats; fördelen avser arbete.\ncatalog:variable_text:47385:9131:9496"
@@ -31306,18 +30730,6 @@ kind = "set"
 subject = "var:fordel-arbete-i-bostaden-2"
 fields = { "tags" = ["employment"] }
 evidence = "Numret är en källplats; fördelen avser arbete.\ncatalog:variable_text:47385:9131:9496"
-
-[[statement]]
-kind = "set"
-subject = "var:fordel-arbete-i-bostaden-2-sy1132"
-fields = { "sets" = [] }
-evidence = "Suffixet återger källkolumnen och fördelen avser arbete.\ncatalog:variable_text:47386:5844:6209"
-
-[[statement]]
-kind = "set"
-subject = "var:fordel-arbete-i-bostaden-2-sy1132"
-fields = { "tags" = ["employment"] }
-evidence = "Suffixet återger källkolumnen och fördelen avser arbete.\ncatalog:variable_text:47386:5844:6209"
 
 [[statement]]
 kind = "set"
@@ -31333,18 +30745,6 @@ evidence = "Numret är en källplats; fördelen avser arbete.\ncatalog:variable_
 
 [[statement]]
 kind = "set"
-subject = "var:fordel-arbete-i-bostaden-3-sy1133"
-fields = { "sets" = [] }
-evidence = "Suffixet återger källkolumnen och fördelen avser arbete.\ncatalog:variable_text:47388:5844:6209"
-
-[[statement]]
-kind = "set"
-subject = "var:fordel-arbete-i-bostaden-3-sy1133"
-fields = { "tags" = ["employment"] }
-evidence = "Suffixet återger källkolumnen och fördelen avser arbete.\ncatalog:variable_text:47388:5844:6209"
-
-[[statement]]
-kind = "set"
 subject = "var:fordel-arbete-i-bostaden-4"
 fields = { "sets" = [] }
 evidence = "Numret är en källplats; fördelen avser arbete.\ncatalog:variable_text:47389:9131:9496"
@@ -31354,18 +30754,6 @@ kind = "set"
 subject = "var:fordel-arbete-i-bostaden-4"
 fields = { "tags" = ["employment"] }
 evidence = "Numret är en källplats; fördelen avser arbete.\ncatalog:variable_text:47389:9131:9496"
-
-[[statement]]
-kind = "set"
-subject = "var:fordel-arbete-i-bostaden-4-sy1134"
-fields = { "sets" = [] }
-evidence = "Suffixet återger källkolumnen och fördelen avser arbete.\ncatalog:variable_text:47390:5844:6209"
-
-[[statement]]
-kind = "set"
-subject = "var:fordel-arbete-i-bostaden-4-sy1134"
-fields = { "tags" = ["employment"] }
-evidence = "Suffixet återger källkolumnen och fördelen avser arbete.\ncatalog:variable_text:47390:5844:6209"
 
 [[statement]]
 kind = "set"
@@ -31381,18 +30769,6 @@ evidence = "Numret är en källplats; fördelen avser arbete.\ncatalog:variable_
 
 [[statement]]
 kind = "set"
-subject = "var:fordel-arbete-i-bostaden-5-sy1135"
-fields = { "sets" = [] }
-evidence = "Suffixet återger källkolumnen och fördelen avser arbete.\ncatalog:variable_text:47392:5844:6209"
-
-[[statement]]
-kind = "set"
-subject = "var:fordel-arbete-i-bostaden-5-sy1135"
-fields = { "tags" = ["employment"] }
-evidence = "Suffixet återger källkolumnen och fördelen avser arbete.\ncatalog:variable_text:47392:5844:6209"
-
-[[statement]]
-kind = "set"
 subject = "var:fordel-arbete-i-bostaden-6"
 fields = { "sets" = [] }
 evidence = "Numret är en källplats; fördelen avser arbete.\ncatalog:variable_text:47393:9131:9496"
@@ -31405,18 +30781,6 @@ evidence = "Numret är en källplats; fördelen avser arbete.\ncatalog:variable_
 
 [[statement]]
 kind = "set"
-subject = "var:fordel-arbete-i-bostaden-6-sy1136"
-fields = { "sets" = [] }
-evidence = "Suffixet återger källkolumnen och fördelen avser arbete.\ncatalog:variable_text:47394:5844:6209"
-
-[[statement]]
-kind = "set"
-subject = "var:fordel-arbete-i-bostaden-6-sy1136"
-fields = { "tags" = ["employment"] }
-evidence = "Suffixet återger källkolumnen och fördelen avser arbete.\ncatalog:variable_text:47394:5844:6209"
-
-[[statement]]
-kind = "set"
 subject = "var:fordel-arbete-i-bostaden-7"
 fields = { "sets" = [] }
 evidence = "Numret är en källplats; fördelen avser arbete.\ncatalog:variable_text:47395:9131:9496"
@@ -31426,18 +30790,6 @@ kind = "set"
 subject = "var:fordel-arbete-i-bostaden-7"
 fields = { "tags" = ["employment"] }
 evidence = "Numret är en källplats; fördelen avser arbete.\ncatalog:variable_text:47395:9131:9496"
-
-[[statement]]
-kind = "set"
-subject = "var:fordel-arbete-i-bostaden-7-sy1137"
-fields = { "sets" = [] }
-evidence = "Källan avser en fördel med arbete i bostaden.\ncatalog:variable_text:47396:5844:6209"
-
-[[statement]]
-kind = "set"
-subject = "var:fordel-arbete-i-bostaden-7-sy1137"
-fields = { "tags" = ["employment"] }
-evidence = "Källan avser en fördel med arbete i bostaden.\ncatalog:variable_text:47396:5844:6209"
 
 [[statement]]
 kind = "set"
@@ -32590,30 +31942,6 @@ kind = "set"
 subject = "var:reparera-hemma-bilen-mm"
 fields = { "tags" = ["culture"] }
 evidence = "Id är en ogenomskinlig källkod.\ncatalog:variable_text:47497:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:utstallning-eller-museum"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:47498:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:utstallning-eller-museum"
-fields = { "tags" = ["culture"] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:47498:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:textil-tra-eller-metallslojd"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:47499:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:textil-tra-eller-metallslojd"
-fields = { "tags" = ["culture"] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:47499:6940:7305"
 
 [[statement]]
 kind = "set"
@@ -35797,54 +35125,6 @@ evidence = "Källkolumnen är en ogenomskinlig kod.\ncatalog:variable_text:47791
 
 [[statement]]
 kind = "set"
-subject = "var:person-i-hushallet-nedsatt-horsel-telefonsamtal"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:47792:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:person-i-hushallet-nedsatt-horsel-telefonsamtal"
-fields = { "tags" = ["disability", "health"] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:47792:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:fu0602"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:47793:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:fu0602"
-fields = { "tags" = ["disability", "health"] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:47793:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:rorelsehindrad-person-i-hushallet"
-fields = { "sets" = [] }
-evidence = "Källkolumnen är en ogenomskinlig kod.\ncatalog:variable_text:47794:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:rorelsehindrad-person-i-hushallet"
-fields = { "tags" = ["disability"] }
-evidence = "Källkolumnen är en ogenomskinlig kod.\ncatalog:variable_text:47794:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:fu0604"
-fields = { "sets" = [] }
-evidence = "Källkolumnen är en ogenomskinlig kod.\ncatalog:variable_text:47795:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:fu0604"
-fields = { "tags" = ["disability", "social-care"] }
-evidence = "Källkolumnen är en ogenomskinlig kod.\ncatalog:variable_text:47795:6940:7305"
-
-[[statement]]
-kind = "set"
 subject = "var:syskon-under-uppvaxten"
 fields = { "sets" = [] }
 evidence = "Källkoden är ogenomskinlig och etiketten beskriver familjerelationen.\ncatalog:variable_text:47796:8401:8766"
@@ -40897,18 +40177,6 @@ evidence = "GO0125 är en källkod; etiketten identifierar avstånd till tillsyn
 
 [[statement]]
 kind = "set"
-subject = "var:fodelsear-skolbarn-1"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig; födelseår är en demografisk uppgift.\ncatalog:variable_text:48309:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:fodelsear-skolbarn-1"
-fields = { "tags" = ["demographics"] }
-evidence = "Källkoden är ogenomskinlig; födelseår är en demografisk uppgift.\ncatalog:variable_text:48309:6940:7305"
-
-[[statement]]
-kind = "set"
 subject = "var:go0160"
 fields = { "sets" = [] }
 evidence = "Samma källkolumn har olika ägare i på varandra följande observerade perioder.\ncatalog:occurrence:497614\ncatalog:occurrence:498788"
@@ -41074,18 +40342,6 @@ kind = "set"
 subject = "var:avstand-tillsyn-barn-2"
 fields = { "tags" = ["social-care"] }
 evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:48324:10592:10957"
-
-[[statement]]
-kind = "set"
-subject = "var:fodelsear-skolbarn-2"
-fields = { "sets" = [] }
-evidence = "GO0251 är en opak källkod.\ncatalog:variable_text:48325:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:fodelsear-skolbarn-2"
-fields = { "tags" = ["demographics"] }
-evidence = "GO0251 är en opak källkod.\ncatalog:variable_text:48325:6940:7305"
 
 [[statement]]
 kind = "set"
@@ -41257,18 +40513,6 @@ evidence = "Opaque source code.\ncatalog:variable_text:48340:10592:10957"
 
 [[statement]]
 kind = "set"
-subject = "var:fodelsear-skolbarn-3"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:48341:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:fodelsear-skolbarn-3"
-fields = { "tags" = ["demographics"] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:48341:6940:7305"
-
-[[statement]]
-kind = "set"
 subject = "var:go0360"
 fields = { "sets" = [] }
 evidence = "Katalogen visar en perioddelning för GO0361.\ncatalog:occurrence:497636\ncatalog:occurrence:498801"
@@ -41389,18 +40633,6 @@ evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:48355:2922:3287
 
 [[statement]]
 kind = "set"
-subject = "var:fodelsear-skolbarn-4"
-fields = { "sets" = [] }
-evidence = "Id är en ogenomskinlig källkod.\ncatalog:variable_text:48357:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:fodelsear-skolbarn-4"
-fields = { "tags" = ["demographics"] }
-evidence = "Id är en ogenomskinlig källkod.\ncatalog:variable_text:48357:6940:7305"
-
-[[statement]]
-kind = "set"
 subject = "var:go0460"
 fields = { "sets" = [] }
 evidence = "Katalogen anger en perioddelad identitet.\ncatalog:occurrence:497647\ncatalog:occurrence:498805"
@@ -41518,18 +40750,6 @@ kind = "set"
 subject = "var:avstand-tillsyn-barn-5"
 fields = { "tags" = ["transport"] }
 evidence = "Opaque source code.\ncatalog:variable_text:48371:10592:10957"
-
-[[statement]]
-kind = "set"
-subject = "var:fodelsear-skolbarn-5"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:48372:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:fodelsear-skolbarn-5"
-fields = { "tags" = ["demographics"] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:48372:6940:7305"
 
 [[statement]]
 kind = "set"
@@ -43501,30 +42721,6 @@ evidence = "Källkoden är ogenomskinlig och etiketten anger biblioteksbesök.\n
 
 [[statement]]
 kind = "set"
-subject = "var:barnhalsa-fodelsear-barn-1-0-15-ar"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:48543:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:barnhalsa-fodelsear-barn-1-0-15-ar"
-fields = { "tags" = ["demographics"] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:48543:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:pa-sjukhus-barn-1"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:48544:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:pa-sjukhus-barn-1"
-fields = { "tags" = ["healthcare"] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:48544:6940:7305"
-
-[[statement]]
-kind = "set"
 subject = "var:barnhalsa-fodelsear-barn-1-3-15ar"
 fields = { "sets" = [] }
 evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:48545:12418:12784"
@@ -43621,18 +42817,6 @@ evidence = "GO1111 är en källkod; etiketten anger eksem hos barn 1.\ncatalog:v
 
 [[statement]]
 kind = "set"
-subject = "var:krampsjukdom-barn-1"
-fields = { "sets" = [] }
-evidence = "GO1112 är en källkod; etiketten anger krampsjukdom hos barn 1.\ncatalog:variable_text:48553:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:krampsjukdom-barn-1"
-fields = { "tags" = ["health"] }
-evidence = "GO1112 är en källkod; etiketten anger krampsjukdom hos barn 1.\ncatalog:variable_text:48553:6940:7305"
-
-[[statement]]
-kind = "set"
 subject = "var:diabetes-barn-1"
 fields = { "sets" = [] }
 evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:48554:9496:10227"
@@ -43714,30 +42898,6 @@ kind = "set"
 subject = "var:nickelallergi-barn-1"
 fields = { "tags" = ["health"] }
 evidence = "GO1119 är en opak källkod; etiketten anger nickelallergi för barn 1.\ncatalog:variable_text:48560:12418:12784"
-
-[[statement]]
-kind = "set"
-subject = "var:barnhalsa-fodelsear-barn-2-0-15-ar"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:48561:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:barnhalsa-fodelsear-barn-2-0-15-ar"
-fields = { "tags" = ["demographics"] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:48561:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:pa-sjukhus-barn-2"
-fields = { "sets" = [] }
-evidence = "GO1202 är en källkod; etiketten och enheten anger sjukhusdagar för barn 2.\ncatalog:variable_text:48562:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:pa-sjukhus-barn-2"
-fields = { "tags" = ["healthcare"] }
-evidence = "GO1202 är en källkod; etiketten och enheten anger sjukhusdagar för barn 2.\ncatalog:variable_text:48562:6940:7305"
 
 [[statement]]
 kind = "set"
@@ -43837,18 +42997,6 @@ evidence = "GO1211 är en källkod; etiketten anger eksem hos barn 2.\ncatalog:v
 
 [[statement]]
 kind = "set"
-subject = "var:krampsjukdom-barn-2"
-fields = { "sets" = [] }
-evidence = "GO1212 är en källkod; etiketten anger krampsjukdom hos barn 2.\ncatalog:variable_text:48571:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:krampsjukdom-barn-2"
-fields = { "tags" = ["health"] }
-evidence = "GO1212 är en källkod; etiketten anger krampsjukdom hos barn 2.\ncatalog:variable_text:48571:6940:7305"
-
-[[statement]]
-kind = "set"
 subject = "var:diabetes-barn-2"
 fields = { "sets" = [] }
 evidence = "GO1213 är en källkod; etiketten anger diabetes hos barn 2.\ncatalog:variable_text:48572:9496:10227"
@@ -43930,30 +43078,6 @@ kind = "set"
 subject = "var:nickelallergi-barn-2"
 fields = { "tags" = ["health"] }
 evidence = "Källkoden är ogenomskinlig; allergi mäts för flera barnslotar.\ncatalog:variable_text:48578:12418:12784\ncatalog:variable_text:48596:12418:12784\ncatalog:variable_text:48632:12418:12784"
-
-[[statement]]
-kind = "set"
-subject = "var:barnhalsa-fodelsear-barn-3-0-15-ar"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:48579:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:barnhalsa-fodelsear-barn-3-0-15-ar"
-fields = { "tags" = ["demographics"] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:48579:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:pa-sjukhus-barn-3"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:48580:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:pa-sjukhus-barn-3"
-fields = { "tags" = ["healthcare"] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:48580:6940:7305"
 
 [[statement]]
 kind = "set"
@@ -44053,18 +43177,6 @@ evidence = "GO1311 är en källkod; etiketten anger eksem hos barn 3.\ncatalog:v
 
 [[statement]]
 kind = "set"
-subject = "var:krampsjukdom-barn-3"
-fields = { "sets" = [] }
-evidence = "GO1312 är en opak källkod; etiketten anger krampsjukdom för barn 3.\ncatalog:variable_text:48589:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:krampsjukdom-barn-3"
-fields = { "tags" = ["health"] }
-evidence = "GO1312 är en opak källkod; etiketten anger krampsjukdom för barn 3.\ncatalog:variable_text:48589:6940:7305"
-
-[[statement]]
-kind = "set"
 subject = "var:diabetes-barn-3"
 fields = { "sets" = [] }
 evidence = "GO1313 är en opak källkod; etiketten anger diabetes för barn 3.\ncatalog:variable_text:48590:9496:10227"
@@ -44146,30 +43258,6 @@ kind = "set"
 subject = "var:go1319"
 fields = { "tags" = ["health"] }
 evidence = "Källkoden är ogenomskinlig, men definitionen anger ett annat barnnummer än etiketten.\ncatalog:variable_text:48578:12418:12784\ncatalog:variable_text:48596:12418:12784\ncatalog:variable_text:48632:12418:12784"
-
-[[statement]]
-kind = "set"
-subject = "var:barnhalsa-fodelsear-barn-4"
-fields = { "sets" = [] }
-evidence = "Opaque source code.\ncatalog:variable_text:48597:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:barnhalsa-fodelsear-barn-4"
-fields = { "tags" = ["demographics"] }
-evidence = "Opaque source code.\ncatalog:variable_text:48597:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:pa-sjukhus-barn-4"
-fields = { "sets" = [] }
-evidence = "Opaque source code.\ncatalog:variable_text:48598:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:pa-sjukhus-barn-4"
-fields = { "tags" = ["healthcare"] }
-evidence = "Opaque source code.\ncatalog:variable_text:48598:6940:7305"
 
 [[statement]]
 kind = "set"
@@ -44269,18 +43357,6 @@ evidence = "GO1411 är en källkod; etiketten anger eksem hos barn 4.\ncatalog:v
 
 [[statement]]
 kind = "set"
-subject = "var:krampsjukdom-barn-4"
-fields = { "sets" = [] }
-evidence = "GO1412 är en källkod; etiketten anger krampsjukdom hos barn 4.\ncatalog:variable_text:48607:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:krampsjukdom-barn-4"
-fields = { "tags" = ["health"] }
-evidence = "GO1412 är en källkod; etiketten anger krampsjukdom hos barn 4.\ncatalog:variable_text:48607:6940:7305"
-
-[[statement]]
-kind = "set"
 subject = "var:diabetes-barn-4"
 fields = { "sets" = [] }
 evidence = "GO1413 är en källkod; etiketten anger diabetes hos barn 4.\ncatalog:variable_text:48608:9496:10227"
@@ -44362,30 +43438,6 @@ kind = "set"
 subject = "var:nickelallergi-barn-4"
 fields = { "tags" = ["health"] }
 evidence = "Källkoden är opak.\ncatalog:variable_text:48614:12418:12784"
-
-[[statement]]
-kind = "set"
-subject = "var:barnhalsa-fodelsear-barn-5"
-fields = { "sets" = [] }
-evidence = "Id är en opak källkod.\ncatalog:variable_text:48615:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:barnhalsa-fodelsear-barn-5"
-fields = { "tags" = ["demographics"] }
-evidence = "Id är en opak källkod.\ncatalog:variable_text:48615:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:pa-sjukhus-barn-5"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:48616:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:pa-sjukhus-barn-5"
-fields = { "tags" = ["healthcare"] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:48616:6940:7305"
 
 [[statement]]
 kind = "set"
@@ -44485,18 +43537,6 @@ evidence = "Id är en opak källkod.\ncatalog:variable_text:48624:12418:12784\nc
 
 [[statement]]
 kind = "set"
-subject = "var:krampsjukdom-barn-5"
-fields = { "sets" = [] }
-evidence = "Id är en opak källkod.\ncatalog:variable_text:48625:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:krampsjukdom-barn-5"
-fields = { "tags" = ["health"] }
-evidence = "Id är en opak källkod.\ncatalog:variable_text:48625:6940:7305"
-
-[[statement]]
-kind = "set"
 subject = "var:diabetes-barn-5"
 fields = { "sets" = [] }
 evidence = "GO1513 är en ogenomskinlig källkod.\ncatalog:variable_text:48626:9496:10227"
@@ -44578,30 +43618,6 @@ kind = "set"
 subject = "var:go1519"
 fields = { "tags" = ["health"] }
 evidence = "Definitionen och etiketten anger olika barnnummer.\ncatalog:variable_text:48578:12418:12784\ncatalog:variable_text:48596:12418:12784\ncatalog:variable_text:48632:12418:12784"
-
-[[statement]]
-kind = "set"
-subject = "var:barnhalsa-fodelsear-barn-6-0-15-ar"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:48633:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:barnhalsa-fodelsear-barn-6-0-15-ar"
-fields = { "tags" = ["demographics"] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:48633:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:pa-sjukhus-barn-6"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:48634:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:pa-sjukhus-barn-6"
-fields = { "tags" = ["healthcare"] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:48634:6940:7305"
 
 [[statement]]
 kind = "set"
@@ -44698,18 +43714,6 @@ kind = "set"
 subject = "var:eksem-barn-6"
 fields = { "tags" = ["health"] }
 evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:48642:12418:12784"
-
-[[statement]]
-kind = "set"
-subject = "var:krampsjukdom-barn-6"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:48643:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:krampsjukdom-barn-6"
-fields = { "tags" = ["health"] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:48643:6940:7305"
 
 [[statement]]
 kind = "set"
@@ -44962,402 +43966,6 @@ kind = "set"
 subject = "var:klarar-sig-sjalv-barn-7"
 fields = { "tags" = ["family-household"] }
 evidence = "GO1720 är en ogenomskinlig källkod.\ncatalog:variable_text:48664:10957:12418"
-
-[[statement]]
-kind = "set"
-subject = "var:lakare-barn-psoriasis"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:48665:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:lakare-barn-psoriasis"
-fields = { "tags" = ["healthcare"] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:48665:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:nojd-behandling-barn-psoriasis"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:48666:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:nojd-behandling-barn-psoriasis"
-fields = { "tags" = ["healthcare"] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:48666:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:barn-artrit"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:48667:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:barn-artrit"
-fields = { "tags" = ["health"] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:48667:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:barn-1-sjuk-fodelsear"
-fields = { "sets" = [] }
-evidence = "GO1801 är en ogenomskinlig källkod.\ncatalog:variable_text:48668:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:barn-1-sjuk-fodelsear"
-fields = { "tags" = ["demographics"] }
-evidence = "GO1801 är en ogenomskinlig källkod.\ncatalog:variable_text:48668:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:barn-2-sjuk-fodelsear"
-fields = { "sets" = [] }
-evidence = "GO1811 är en ogenomskinlig källkod.\ncatalog:variable_text:48669:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:barn-2-sjuk-fodelsear"
-fields = { "tags" = ["demographics"] }
-evidence = "GO1811 är en ogenomskinlig källkod.\ncatalog:variable_text:48669:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:barn-2-sjuk-diagnos"
-fields = { "sets" = [] }
-evidence = "GO1812 är en ogenomskinlig källkod.\ncatalog:variable_text:48670:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:barn-2-sjuk-diagnos"
-fields = { "tags" = ["health"] }
-evidence = "GO1812 är en ogenomskinlig källkod.\ncatalog:variable_text:48670:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:barn-3-sjuk-fodelsear"
-fields = { "sets" = [] }
-evidence = "GO1821 är en ogenomskinlig källkod.\ncatalog:variable_text:48671:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:barn-3-sjuk-fodelsear"
-fields = { "tags" = ["demographics"] }
-evidence = "GO1821 är en ogenomskinlig källkod.\ncatalog:variable_text:48671:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:barn-3-sjuk-diagnos"
-fields = { "sets" = [] }
-evidence = "GO1822 är en ogenomskinlig källkod.\ncatalog:variable_text:48672:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:barn-3-sjuk-diagnos"
-fields = { "tags" = ["health"] }
-evidence = "GO1822 är en ogenomskinlig källkod.\ncatalog:variable_text:48672:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:annan-langvarig-sjukdom-handikapp-hemmaboende-barn-0-15-ar"
-fields = { "sets" = [] }
-evidence = "GO1830 är en ogenomskinlig källkod.\ncatalog:variable_text:48673:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:annan-langvarig-sjukdom-handikapp-hemmaboende-barn-0-15-ar"
-fields = { "tags" = ["health"] }
-evidence = "GO1830 är en ogenomskinlig källkod.\ncatalog:variable_text:48673:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:barn-2-langvarig-sjukdom-diagnos"
-fields = { "sets" = [] }
-evidence = "GO1842 är en ogenomskinlig källkod.\ncatalog:variable_text:48674:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:barn-2-langvarig-sjukdom-diagnos"
-fields = { "tags" = ["health"] }
-evidence = "GO1842 är en ogenomskinlig källkod.\ncatalog:variable_text:48674:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:barn-3-langvarig-sjukdom-fodelsear"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:48675:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:barn-3-langvarig-sjukdom-fodelsear"
-fields = { "tags" = ["demographics"] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:48675:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:barn-3-langvarig-sjukdom-diagnos"
-fields = { "sets" = [] }
-evidence = "GO1852 är en ogenomskinlig källkod.\ncatalog:variable_text:48676:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:barn-3-langvarig-sjukdom-diagnos"
-fields = { "tags" = ["health"] }
-evidence = "GO1852 är en ogenomskinlig källkod.\ncatalog:variable_text:48676:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:regelbunden-medicin-barn"
-fields = { "sets" = [] }
-evidence = "GO1860 är en ogenomskinlig källkod.\ncatalog:variable_text:48677:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:regelbunden-medicin-barn"
-fields = { "tags" = ["medicines"] }
-evidence = "GO1860 är en ogenomskinlig källkod.\ncatalog:variable_text:48677:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:barn-1-medicin-fodelsear"
-fields = { "sets" = [] }
-evidence = "GO1861 är en ogenomskinlig källkod.\ncatalog:variable_text:48678:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:barn-1-medicin-fodelsear"
-fields = { "tags" = ["demographics"] }
-evidence = "GO1861 är en ogenomskinlig källkod.\ncatalog:variable_text:48678:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:barn-2-medicin-fodelsear"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:48679:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:barn-2-medicin-fodelsear"
-fields = { "tags" = ["demographics"] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:48679:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:barn-2-medicin-diagnos"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:48680:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:barn-2-medicin-diagnos"
-fields = { "tags" = ["health"] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:48680:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:barn-3-medicin-fodelsear"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:48681:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:barn-3-medicin-fodelsear"
-fields = { "tags" = ["demographics"] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:48681:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:barn-3-medicin-diagnos"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:48682:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:barn-3-medicin-diagnos"
-fields = { "tags" = ["health"] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:48682:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:merkostnad-diabetes-barn"
-fields = { "sets" = [] }
-evidence = "Id är en opak källkod.\ncatalog:variable_text:48683:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:merkostnad-diabetes-barn"
-fields = { "tags" = ["consumption", "health"] }
-evidence = "Id är en opak källkod.\ncatalog:variable_text:48683:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:merkostnad-kost-diabetes-barn"
-fields = { "sets" = [] }
-evidence = "GO1901 är en ogenomskinlig källkod.\ncatalog:variable_text:48684:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:merkostnad-kost-diabetes-barn"
-fields = { "tags" = ["consumption"] }
-evidence = "GO1901 är en ogenomskinlig källkod.\ncatalog:variable_text:48684:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:merkostnad-fotvard-diabetes-barn"
-fields = { "sets" = [] }
-evidence = "GO1902 är en ogenomskinlig källkod.\ncatalog:variable_text:48685:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:merkostnad-fotvard-diabetes-barn"
-fields = { "tags" = ["consumption", "healthcare"] }
-evidence = "GO1902 är en ogenomskinlig källkod.\ncatalog:variable_text:48685:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:merkostnad-tandvard-diabetes-barn"
-fields = { "sets" = [] }
-evidence = "GO1903 är en ogenomskinlig källkod.\ncatalog:variable_text:48686:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:merkostnad-tandvard-diabetes-barn"
-fields = { "tags" = ["consumption", "healthcare"] }
-evidence = "GO1903 är en ogenomskinlig källkod.\ncatalog:variable_text:48686:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:merkostnad-ogonvard-diabetes-barn"
-fields = { "sets" = [] }
-evidence = "GO1904 är en ogenomskinlig källkod.\ncatalog:variable_text:48687:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:merkostnad-ogonvard-diabetes-barn"
-fields = { "tags" = ["consumption", "healthcare"] }
-evidence = "GO1904 är en ogenomskinlig källkod.\ncatalog:variable_text:48687:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:merkostnad-hjartvard-diabetes-barn"
-fields = { "sets" = [] }
-evidence = "GO1905 är en ogenomskinlig källkod.\ncatalog:variable_text:48688:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:merkostnad-hjartvard-diabetes-barn"
-fields = { "tags" = ["consumption", "healthcare"] }
-evidence = "GO1905 är en ogenomskinlig källkod.\ncatalog:variable_text:48688:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:merkostnad-njurvard-diabetes-barn"
-fields = { "sets" = [] }
-evidence = "GO1906 är en ogenomskinlig källkod.\ncatalog:variable_text:48689:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:merkostnad-njurvard-diabetes-barn"
-fields = { "tags" = ["consumption", "healthcare"] }
-evidence = "GO1906 är en ogenomskinlig källkod.\ncatalog:variable_text:48689:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:merkostnad-an-vard-diabetes-barn"
-fields = { "sets" = [] }
-evidence = "GO1907 är en ogenomskinlig källkod.\ncatalog:variable_text:48690:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:merkostnad-an-vard-diabetes-barn"
-fields = { "tags" = ["consumption", "healthcare"] }
-evidence = "GO1907 är en ogenomskinlig källkod.\ncatalog:variable_text:48690:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:merkostnad-ovrigt-diabetes-barn"
-fields = { "sets" = [] }
-evidence = "GO1908 är en ogenomskinlig källkod.\ncatalog:variable_text:48691:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:merkostnad-ovrigt-diabetes-barn"
-fields = { "tags" = ["consumption"] }
-evidence = "GO1908 är en ogenomskinlig källkod.\ncatalog:variable_text:48691:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:kompensation-for-extra-utgifter"
-fields = { "sets" = [] }
-evidence = "GO1909 är en ogenomskinlig källkod.\ncatalog:variable_text:48692:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:kompensation-for-extra-utgifter"
-fields = { "tags" = ["transfers"] }
-evidence = "GO1909 är en ogenomskinlig källkod.\ncatalog:variable_text:48692:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:kompensation-gm-skatteavdrag"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:48693:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:kompensation-gm-skatteavdrag"
-fields = { "tags" = ["taxation"] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:48693:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:kompensation-gm-hemsjukvardsbidrag"
-fields = { "sets" = [] }
-evidence = "GO1911 är en ogenomskinlig källkod.\ncatalog:variable_text:48694:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:kompensation-gm-hemsjukvardsbidrag"
-fields = { "tags" = ["transfers"] }
-evidence = "GO1911 är en ogenomskinlig källkod.\ncatalog:variable_text:48694:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:kompensation-gm-handikappersattn"
-fields = { "sets" = [] }
-evidence = "GO1912 är en ogenomskinlig källkod.\ncatalog:variable_text:48695:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:kompensation-gm-handikappersattn"
-fields = { "tags" = ["transfers"] }
-evidence = "GO1912 är en ogenomskinlig källkod.\ncatalog:variable_text:48695:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:kompensation-gm-vardbidrag"
-fields = { "sets" = [] }
-evidence = "GO1913 är en ogenomskinlig källkod.\ncatalog:variable_text:48696:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:kompensation-gm-vardbidrag"
-fields = { "tags" = ["transfers"] }
-evidence = "GO1913 är en ogenomskinlig källkod.\ncatalog:variable_text:48696:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:kompensation-gm-annat"
-fields = { "sets" = [] }
-evidence = "GO1914 är en ogenomskinlig källkod.\ncatalog:variable_text:48697:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:kompensation-gm-annat"
-fields = { "tags" = ["transfers"] }
-evidence = "GO1914 är en ogenomskinlig källkod.\ncatalog:variable_text:48697:6940:7305"
 
 [[statement]]
 kind = "set"
@@ -47113,18 +45721,6 @@ evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:48844:3652:4383
 
 [[statement]]
 kind = "set"
-subject = "var:alternativ-vard"
-fields = { "sets" = [] }
-evidence = "Opaque source code.\ncatalog:variable_text:48845:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:alternativ-vard"
-fields = { "tags" = ["healthcare"] }
-evidence = "Opaque source code.\ncatalog:variable_text:48845:6940:7305"
-
-[[statement]]
-kind = "set"
 subject = "var:behov-av-lakarvard"
 fields = { "sets" = [] }
 evidence = "Opaque source code.\ncatalog:variable_text:48846:6940:7305"
@@ -47377,18 +45973,6 @@ evidence = "Ogenomskinlig källkod.\ncatalog:variable_text:48867:15340:16071"
 
 [[statement]]
 kind = "set"
-subject = "var:tid-syn-inte-mer-an-ledsyn"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:48868:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:tid-syn-inte-mer-an-ledsyn"
-fields = { "tags" = ["disability", "health"] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:48868:6940:7305"
-
-[[statement]]
-kind = "set"
 subject = "var:synbesvar"
 fields = { "sets" = [] }
 evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:48869:4018:4383"
@@ -47482,18 +46066,6 @@ kind = "set"
 subject = "var:horsel-4"
 fields = { "tags" = ["disability", "health"] }
 evidence = "Källkoden är ogenomskinlig; närliggande hörselmått finns.\ncatalog:variable_text:48874:2922:5113\ncatalog:variable_text:48876:12418:12784\ncatalog:variable_text:48879:4018:4383"
-
-[[statement]]
-kind = "set"
-subject = "var:horsel-5"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:48877:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:horsel-5"
-fields = { "tags" = ["disability", "health"] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:48877:6940:7305"
 
 [[statement]]
 kind = "set"
@@ -47749,18 +46321,6 @@ evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:48899:2922:6574
 
 [[statement]]
 kind = "set"
-subject = "var:far-regelbunden-hjalp"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:48900:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:far-regelbunden-hjalp"
-fields = { "tags" = ["social-care"] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:48900:6940:7305"
-
-[[statement]]
-kind = "set"
 subject = "var:regelbunden-hjalp"
 fields = { "sets" = [] }
 evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:48901:7670:8035"
@@ -47806,18 +46366,6 @@ kind = "set"
 subject = "var:kronor-per-manad-hjalp"
 fields = { "tags" = ["consumption", "social-care"] }
 evidence = "HA0332 är en ogenomskinlig källkod.\ncatalog:variable_text:48905:3652:4383"
-
-[[statement]]
-kind = "set"
-subject = "var:ha0333"
-fields = { "sets" = [] }
-evidence = "HA0333 är en ogenomskinlig källkod.\ncatalog:variable_text:48906:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:ha0333"
-fields = { "tags" = ["disability", "health"] }
-evidence = "HA0333 är en ogenomskinlig källkod.\ncatalog:variable_text:48906:6940:7305"
 
 [[statement]]
 kind = "set"
@@ -48037,30 +46585,6 @@ evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:48924:3652:4383
 
 [[statement]]
 kind = "set"
-subject = "var:kommunal-hemhjalp"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig; båda variablerna beskriver kommunal hemhjälp.\ncatalog:variable_text:48925:6940:7305\ncatalog:variable_text:48926:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:kommunal-hemhjalp"
-fields = { "tags" = ["social-care"] }
-evidence = "Källkoden är ogenomskinlig; båda variablerna beskriver kommunal hemhjälp.\ncatalog:variable_text:48925:6940:7305\ncatalog:variable_text:48926:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:antal-personer-kommunal-hemhjalp"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig; båda variablerna beskriver kommunal hemhjälp.\ncatalog:variable_text:48925:6940:7305\ncatalog:variable_text:48926:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:antal-personer-kommunal-hemhjalp"
-fields = { "tags" = ["social-care"] }
-evidence = "Källkoden är ogenomskinlig; båda variablerna beskriver kommunal hemhjälp.\ncatalog:variable_text:48925:6940:7305\ncatalog:variable_text:48926:6940:7305"
-
-[[statement]]
-kind = "set"
 subject = "var:antal-timmar-hjalp-fr-kommunen"
 fields = { "sets" = [] }
 evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:48927:9496:10227"
@@ -48070,30 +46594,6 @@ kind = "set"
 subject = "var:antal-timmar-hjalp-fr-kommunen"
 fields = { "tags" = ["social-care"] }
 evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:48927:9496:10227"
-
-[[statement]]
-kind = "set"
-subject = "var:medicinsk-vard-i-hemmet-2"
-fields = { "sets" = [] }
-evidence = "Källkoden är opak.\ncatalog:variable_text:48928:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:medicinsk-vard-i-hemmet-2"
-fields = { "tags" = ["healthcare"] }
-evidence = "Källkoden är opak.\ncatalog:variable_text:48928:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:medicinsk-vard-i-hemmet-av-vem"
-fields = { "sets" = [] }
-evidence = "Id är en ogenomskinlig källkod.\ncatalog:variable_text:48929:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:medicinsk-vard-i-hemmet-av-vem"
-fields = { "tags" = ["healthcare"] }
-evidence = "Id är en ogenomskinlig källkod.\ncatalog:variable_text:48929:6940:7305"
 
 [[statement]]
 kind = "set"
@@ -48193,18 +46693,6 @@ evidence = "Etiketten anger vinter men frågetexten anger sommar; avgör konflik
 
 [[statement]]
 kind = "set"
-subject = "var:motion-ganger-per-ar"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:48938:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:motion-ganger-per-ar"
-fields = { "tags" = ["health"] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:48938:6940:7305"
-
-[[statement]]
-kind = "set"
 subject = "var:antal-ar-motion-ofta"
 fields = { "sets" = [] }
 evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:48939:9496:10227"
@@ -48238,246 +46726,6 @@ kind = "set"
 subject = "var:alkohol-12-man"
 fields = { "tags" = ["health"] }
 evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:48941:12418:12784"
-
-[[statement]]
-kind = "set"
-subject = "var:folkol-gram-per-vecka"
-fields = { "sets" = [] }
-evidence = "Opaque source code.\ncatalog:variable_text:48942:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:folkol-gram-per-vecka"
-fields = { "tags" = ["health"] }
-evidence = "Opaque source code.\ncatalog:variable_text:48942:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:starkol-gram-per-vecka"
-fields = { "sets" = [] }
-evidence = "Opaque source code.\ncatalog:variable_text:48943:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:starkol-gram-per-vecka"
-fields = { "tags" = ["health"] }
-evidence = "Opaque source code.\ncatalog:variable_text:48943:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:starksprit-gram-per-vecka"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:48944:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:starksprit-gram-per-vecka"
-fields = { "tags" = ["health"] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:48944:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:lattvin-gram-per-vecka"
-fields = { "sets" = [] }
-evidence = "Opaque source code.\ncatalog:variable_text:48945:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:lattvin-gram-per-vecka"
-fields = { "tags" = ["health"] }
-evidence = "Opaque source code.\ncatalog:variable_text:48945:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:starkvin-gram-per-vecka"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:48946:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:starkvin-gram-per-vecka"
-fields = { "tags" = ["health"] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:48946:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:alkoholkonsumtion-gram-per-vecka"
-fields = { "sets" = [] }
-evidence = "Id är en ogenomskinlig källkod.\ncatalog:variable_text:48947:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:alkoholkonsumtion-gram-per-vecka"
-fields = { "tags" = ["health"] }
-evidence = "Id är en ogenomskinlig källkod.\ncatalog:variable_text:48947:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:alkoholklass"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:48948:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:alkoholklass"
-fields = { "tags" = ["health"] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:48948:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:flaskor-folkol"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:48949:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:flaskor-folkol"
-fields = { "tags" = ["health"] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:48949:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:burkar-folkol"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:48950:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:burkar-folkol"
-fields = { "tags" = ["health"] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:48950:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:flaskor-starkol"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:48951:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:flaskor-starkol"
-fields = { "tags" = ["health"] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:48951:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:burkar-starkol"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:48952:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:burkar-starkol"
-fields = { "tags" = ["health"] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:48952:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:glas-starksprit"
-fields = { "sets" = [] }
-evidence = "Id är en ogenomskinlig källkod.\ncatalog:variable_text:48953:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:glas-starksprit"
-fields = { "tags" = ["health"] }
-evidence = "Id är en ogenomskinlig källkod.\ncatalog:variable_text:48953:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:halv-flaska-starksprit"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:48954:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:halv-flaska-starksprit"
-fields = { "tags" = ["health"] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:48954:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:flaskor-starksprit"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:48955:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:flaskor-starksprit"
-fields = { "tags" = ["health"] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:48955:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:glas-lattvin"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:48956:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:glas-lattvin"
-fields = { "tags" = ["health"] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:48956:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:halv-flaska-lattvin"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig och etiketten anger en halv flaska lättvin.\ncatalog:variable_text:48957:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:halv-flaska-lattvin"
-fields = { "tags" = ["health"] }
-evidence = "Källkoden är ogenomskinlig och etiketten anger en halv flaska lättvin.\ncatalog:variable_text:48957:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:flaskor-lattvin"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:48958:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:flaskor-lattvin"
-fields = { "tags" = ["health"] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:48958:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:glas-starkvin"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:48959:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:glas-starkvin"
-fields = { "tags" = ["health"] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:48959:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:halv-flaska-starkvin"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:48960:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:halv-flaska-starkvin"
-fields = { "tags" = ["health"] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:48960:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:flaskor-starkvin"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:48961:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:flaskor-starkvin"
-fields = { "tags" = ["health"] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:48961:6940:7305"
 
 [[statement]]
 kind = "set"
@@ -48778,18 +47026,6 @@ kind = "set"
 subject = "var:antal-natter-sjukhus-3"
 fields = { "tags" = ["healthcare"] }
 evidence = "Källkolumnen är en ogenomskinlig kod och flera variabler mäter sjukhusnätter.\ncatalog:variable_text:48984:3652:4383\ncatalog:variable_text:48986:3652:4383"
-
-[[statement]]
-kind = "set"
-subject = "var:antal-natter-sammanlagt-sjukhus"
-fields = { "sets" = [] }
-evidence = "Källkolumnen är en ogenomskinlig kod och flera variabler mäter sjukhusnätter.\ncatalog:variable_text:48984:3652:4383\ncatalog:variable_text:48987:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:antal-natter-sammanlagt-sjukhus"
-fields = { "tags" = ["healthcare"] }
-evidence = "Källkolumnen är en ogenomskinlig kod och flera variabler mäter sjukhusnätter.\ncatalog:variable_text:48984:3652:4383\ncatalog:variable_text:48987:6940:7305"
 
 [[statement]]
 kind = "set"
@@ -50857,18 +49093,6 @@ evidence = "Källkoden är ogenomskinlig; HA0741 kodar fast läkare.\ncatalog:va
 
 [[statement]]
 kind = "set"
-subject = "var:epilepsi"
-fields = { "sets" = [] }
-evidence = "Källkoden är opak.\ncatalog:variable_text:49172:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:epilepsi"
-fields = { "tags" = ["health"] }
-evidence = "Källkoden är opak.\ncatalog:variable_text:49172:6940:7305"
-
-[[statement]]
-kind = "set"
 subject = "var:blaskatarr-urininkontinens"
 fields = { "sets" = [] }
 evidence = "Källkoden är opak; beskrivningen behåller formuleringens ändring.\ncatalog:variable_text:49173:11688:12784"
@@ -51289,18 +49513,6 @@ evidence = "Källkoden är ogenomskinlig; variabeln mäter förmåga att bära.\
 
 [[statement]]
 kind = "set"
-subject = "var:bara-tungt-2"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig; variabeln mäter förmåga att bära.\ncatalog:variable_text:49207:14245:16071\ncatalog:variable_text:49208:5844:6209"
-
-[[statement]]
-kind = "set"
-subject = "var:bara-tungt-2"
-fields = { "tags" = ["disability", "health"] }
-evidence = "Källkoden är ogenomskinlig; variabeln mäter förmåga att bära.\ncatalog:variable_text:49207:14245:16071\ncatalog:variable_text:49208:5844:6209"
-
-[[statement]]
-kind = "set"
 subject = "var:handikappanpassad-bostad"
 fields = { "sets" = [] }
 evidence = "Källkoden är opak.\ncatalog:variable_text:49209:3652:4383"
@@ -51310,186 +49522,6 @@ kind = "set"
 subject = "var:handikappanpassad-bostad"
 fields = { "tags" = ["disability", "housing"] }
 evidence = "Källkoden är opak.\ncatalog:variable_text:49209:3652:4383"
-
-[[statement]]
-kind = "set"
-subject = "var:vill-flytta"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig; flyttönskemål mäts även av följdfrågan.\ncatalog:variable_text:49210:6940:7305\ncatalog:variable_text:49211:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:vill-flytta"
-fields = { "tags" = ["housing"] }
-evidence = "Källkoden är ogenomskinlig; flyttönskemål mäts även av följdfrågan.\ncatalog:variable_text:49210:6940:7305\ncatalog:variable_text:49211:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:vill-flytta-senare"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig; flyttönskemål mäts även av föregående fråga.\ncatalog:variable_text:49210:6940:7305\ncatalog:variable_text:49211:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:vill-flytta-senare"
-fields = { "tags" = ["housing"] }
-evidence = "Källkoden är ogenomskinlig; flyttönskemål mäts även av föregående fråga.\ncatalog:variable_text:49210:6940:7305\ncatalog:variable_text:49211:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:vill-flytta-till-boendeform"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:49212:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:vill-flytta-till-boendeform"
-fields = { "tags" = ["housing"] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:49212:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:skal-att-flytta"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:49213:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:skal-att-flytta"
-fields = { "tags" = ["housing"] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:49213:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:skal-att-bo-kvar"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:49214:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:skal-att-bo-kvar"
-fields = { "tags" = ["housing"] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:49214:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:tillganglighet-till-och-fran-bostaden"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:49215:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:tillganglighet-till-och-fran-bostaden"
-fields = { "tags" = ["disability", "housing"] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:49215:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:trappor-inne"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig; bostadshindren är separata komponenter.\ncatalog:variable_text:49216:6940:7305\ncatalog:variable_text:49217:6940:7305\ncatalog:variable_text:49218:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:trappor-inne"
-fields = { "tags" = ["disability", "housing"] }
-evidence = "Källkoden är ogenomskinlig; bostadshindren är separata komponenter.\ncatalog:variable_text:49216:6940:7305\ncatalog:variable_text:49217:6940:7305\ncatalog:variable_text:49218:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:trosklar"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig; bostadshindren är separata komponenter.\ncatalog:variable_text:49216:6940:7305\ncatalog:variable_text:49217:6940:7305\ncatalog:variable_text:49218:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:trosklar"
-fields = { "tags" = ["disability", "housing"] }
-evidence = "Källkoden är ogenomskinlig; bostadshindren är separata komponenter.\ncatalog:variable_text:49216:6940:7305\ncatalog:variable_text:49217:6940:7305\ncatalog:variable_text:49218:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:kok-eller-badrum"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig; bostadshindren är separata komponenter.\ncatalog:variable_text:49216:6940:7305\ncatalog:variable_text:49217:6940:7305\ncatalog:variable_text:49218:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:kok-eller-badrum"
-fields = { "tags" = ["disability", "housing"] }
-evidence = "Källkoden är ogenomskinlig; bostadshindren är separata komponenter.\ncatalog:variable_text:49216:6940:7305\ncatalog:variable_text:49217:6940:7305\ncatalog:variable_text:49218:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:kyla-drag-i-bostad"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:49219:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:kyla-drag-i-bostad"
-fields = { "tags" = ["disability", "housing"] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:49219:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:trappor-ute"
-fields = { "sets" = [] }
-evidence = "Källkoden är ett opakt id.\ncatalog:variable_text:49220:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:trappor-ute"
-fields = { "tags" = ["disability", "housing"] }
-evidence = "Källkoden är ett opakt id.\ncatalog:variable_text:49220:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:svart-med-rullstol"
-fields = { "sets" = [] }
-evidence = "Källkoden är ett opakt id.\ncatalog:variable_text:49221:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:svart-med-rullstol"
-fields = { "tags" = ["disability", "housing"] }
-evidence = "Källkoden är ett opakt id.\ncatalog:variable_text:49221:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:tung-ytterdorr"
-fields = { "sets" = [] }
-evidence = "Källkoden är ett opakt id.\ncatalog:variable_text:49222:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:tung-ytterdorr"
-fields = { "tags" = ["disability", "housing"] }
-evidence = "Källkoden är ett opakt id.\ncatalog:variable_text:49222:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:tradgardsskotsel"
-fields = { "sets" = [] }
-evidence = "Källkoden är ett opakt id.\ncatalog:variable_text:49223:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:tradgardsskotsel"
-fields = { "tags" = ["disability", "housing"] }
-evidence = "Källkoden är ett opakt id.\ncatalog:variable_text:49223:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:svart-med-annat"
-fields = { "sets" = [] }
-evidence = "Källkoden är ett opakt id.\ncatalog:variable_text:49224:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:svart-med-annat"
-fields = { "tags" = ["disability", "housing"] }
-evidence = "Källkoden är ett opakt id.\ncatalog:variable_text:49224:6940:7305"
 
 [[statement]]
 kind = "set"
@@ -51553,126 +49585,6 @@ evidence = "HA0998 är en källkod; etiketten och svarskategorierna anger vem hj
 
 [[statement]]
 kind = "set"
-subject = "var:matinkop-hjalp-av-make"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:49233:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:matinkop-hjalp-av-make"
-fields = { "tags" = ["social-care"] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:49233:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:matinkop-hjalp-av-annan-hushmedlem"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:49234:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:matinkop-hjalp-av-annan-hushmedlem"
-fields = { "tags" = ["social-care"] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:49234:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:matinkop-hjalp-av-nara-slakt"
-fields = { "sets" = [] }
-evidence = "HA1013 är en källkod; etiketten anger hjälp med matinköp från nära släkt.\ncatalog:variable_text:49235:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:matinkop-hjalp-av-nara-slakt"
-fields = { "tags" = ["social-care"] }
-evidence = "HA1013 är en källkod; etiketten anger hjälp med matinköp från nära släkt.\ncatalog:variable_text:49235:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:matinkop-hjalp-av-slakt-van"
-fields = { "sets" = [] }
-evidence = "HA1014 är en källkod; etiketten anger hjälp med matinköp från släkt eller vän.\ncatalog:variable_text:49236:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:matinkop-hjalp-av-slakt-van"
-fields = { "tags" = ["social-care"] }
-evidence = "HA1014 är en källkod; etiketten anger hjälp med matinköp från släkt eller vän.\ncatalog:variable_text:49236:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:matinkop-hjalp-av-hemhjalp"
-fields = { "sets" = [] }
-evidence = "Opaque source code.\ncatalog:variable_text:49237:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:matinkop-hjalp-av-hemhjalp"
-fields = { "tags" = ["social-care"] }
-evidence = "Opaque source code.\ncatalog:variable_text:49237:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:matinkop-hjalp-av-distriktsskot"
-fields = { "sets" = [] }
-evidence = "Källkoden är opak och etiketten anger hjälp med matinköp.\ncatalog:variable_text:49238:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:matinkop-hjalp-av-distriktsskot"
-fields = { "tags" = ["social-care"] }
-evidence = "Källkoden är opak och etiketten anger hjälp med matinköp.\ncatalog:variable_text:49238:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:matinkop-hjalp-av-annan-person"
-fields = { "sets" = [] }
-evidence = "Källkoden är opak.\ncatalog:variable_text:49239:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:matinkop-hjalp-av-annan-person"
-fields = { "tags" = ["social-care"] }
-evidence = "Källkoden är opak.\ncatalog:variable_text:49239:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:matinkop-far-ingen-hjalp"
-fields = { "sets" = [] }
-evidence = "Källkoden är opak.\ncatalog:variable_text:49240:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:matinkop-far-ingen-hjalp"
-fields = { "tags" = ["social-care"] }
-evidence = "Källkoden är opak.\ncatalog:variable_text:49240:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:matinkop-hjalp-i-forsta-hand"
-fields = { "sets" = [] }
-evidence = "Källkoden är opak.\ncatalog:variable_text:49241:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:matinkop-hjalp-i-forsta-hand"
-fields = { "tags" = ["social-care"] }
-evidence = "Källkoden är opak.\ncatalog:variable_text:49241:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:hjalp-i-forsta-hand-matinkop"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:49242:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:hjalp-i-forsta-hand-matinkop"
-fields = { "tags" = ["social-care"] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:49242:6940:7305"
-
-[[statement]]
-kind = "set"
 subject = "var:matinkop-sjalv"
 fields = { "sets" = [] }
 evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:49243:9496:10957"
@@ -51682,126 +49594,6 @@ kind = "set"
 subject = "var:matinkop-sjalv"
 fields = { "tags" = ["disability"] }
 evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:49243:9496:10957"
-
-[[statement]]
-kind = "set"
-subject = "var:ha1031"
-fields = { "sets" = [] }
-evidence = "Källkoden är opak.\ncatalog:variable_text:49245:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:ha1031"
-fields = { "tags" = ["social-care"] }
-evidence = "Källkoden är opak.\ncatalog:variable_text:49245:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:ha1032"
-fields = { "sets" = [] }
-evidence = "Källkoden är opak.\ncatalog:variable_text:49246:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:ha1032"
-fields = { "tags" = ["social-care"] }
-evidence = "Källkoden är opak.\ncatalog:variable_text:49246:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:ha1033"
-fields = { "sets" = [] }
-evidence = "Källkoden är opak.\ncatalog:variable_text:49247:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:ha1033"
-fields = { "tags" = ["social-care"] }
-evidence = "Källkoden är opak.\ncatalog:variable_text:49247:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:matlagning-hjalp-av-slakt-van"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:49248:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:matlagning-hjalp-av-slakt-van"
-fields = { "tags" = ["social-care"] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:49248:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:matlagning-hjalp-av-hemhjalp"
-fields = { "sets" = [] }
-evidence = "Källkoden är opak.\ncatalog:variable_text:49249:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:matlagning-hjalp-av-hemhjalp"
-fields = { "tags" = ["social-care"] }
-evidence = "Källkoden är opak.\ncatalog:variable_text:49249:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:ha1036"
-fields = { "sets" = [] }
-evidence = "Källkoden är opak.\ncatalog:variable_text:49250:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:ha1036"
-fields = { "tags" = ["social-care"] }
-evidence = "Källkoden är opak.\ncatalog:variable_text:49250:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:matlagning-hjalp-av-annan-person"
-fields = { "sets" = [] }
-evidence = "Källkoden är opak och etiketten anger hjälp med matlagning.\ncatalog:variable_text:49251:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:matlagning-hjalp-av-annan-person"
-fields = { "tags" = ["social-care"] }
-evidence = "Källkoden är opak och etiketten anger hjälp med matlagning.\ncatalog:variable_text:49251:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:ha1038"
-fields = { "sets" = [] }
-evidence = "Källkoden är opak och etiketten anger utebliven hjälp med matlagning.\ncatalog:variable_text:49252:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:ha1038"
-fields = { "tags" = ["social-care"] }
-evidence = "Källkoden är opak och etiketten anger utebliven hjälp med matlagning.\ncatalog:variable_text:49252:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:ha1039"
-fields = { "sets" = [] }
-evidence = "Källkoden är opak.\ncatalog:variable_text:49253:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:ha1039"
-fields = { "tags" = ["social-care"] }
-evidence = "Källkoden är opak.\ncatalog:variable_text:49253:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:matlagning-hjalp-i-forsta-hand-harledd"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:49254:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:matlagning-hjalp-i-forsta-hand-harledd"
-fields = { "tags" = ["social-care"] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:49254:6940:7305"
 
 [[statement]]
 kind = "set"
@@ -51817,126 +49609,6 @@ evidence = "Källkoden är opak.\ncatalog:variable_text:49255:9496:10957"
 
 [[statement]]
 kind = "set"
-subject = "var:ha1051"
-fields = { "sets" = [] }
-evidence = "Källkoden är opak och etiketten anger hjälp med tvätt.\ncatalog:variable_text:49257:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:ha1051"
-fields = { "tags" = ["social-care"] }
-evidence = "Källkoden är opak och etiketten anger hjälp med tvätt.\ncatalog:variable_text:49257:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:ha1052"
-fields = { "sets" = [] }
-evidence = "Källkoden är opak och etiketten anger hjälp med tvätt.\ncatalog:variable_text:49258:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:ha1052"
-fields = { "tags" = ["social-care"] }
-evidence = "Källkoden är opak och etiketten anger hjälp med tvätt.\ncatalog:variable_text:49258:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:ha1053"
-fields = { "sets" = [] }
-evidence = "Källkoden är opak och etiketten anger hjälp med tvätt.\ncatalog:variable_text:49259:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:ha1053"
-fields = { "tags" = ["social-care"] }
-evidence = "Källkoden är opak och etiketten anger hjälp med tvätt.\ncatalog:variable_text:49259:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:tvatt-hjalp-av-slakt-van"
-fields = { "sets" = [] }
-evidence = "Källkoden är opak.\ncatalog:variable_text:49260:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:tvatt-hjalp-av-slakt-van"
-fields = { "tags" = ["social-care"] }
-evidence = "Källkoden är opak.\ncatalog:variable_text:49260:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:tvatt-hjalp-av-hemhjalp"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:49261:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:tvatt-hjalp-av-hemhjalp"
-fields = { "tags" = ["social-care"] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:49261:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:ha1056"
-fields = { "sets" = [] }
-evidence = "Källkoden är opak och etiketten anger hjälp med tvätt.\ncatalog:variable_text:49262:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:ha1056"
-fields = { "tags" = ["social-care"] }
-evidence = "Källkoden är opak och etiketten anger hjälp med tvätt.\ncatalog:variable_text:49262:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:tvatt-hjalp-av-annan-person"
-fields = { "sets" = [] }
-evidence = "Källkoden är opak och etiketten anger hjälp med tvätt.\ncatalog:variable_text:49263:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:tvatt-hjalp-av-annan-person"
-fields = { "tags" = ["social-care"] }
-evidence = "Källkoden är opak och etiketten anger hjälp med tvätt.\ncatalog:variable_text:49263:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:ha1058"
-fields = { "sets" = [] }
-evidence = "Källkoden är opak och etiketten anger utebliven hjälp med tvätt.\ncatalog:variable_text:49264:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:ha1058"
-fields = { "tags" = ["social-care"] }
-evidence = "Källkoden är opak och etiketten anger utebliven hjälp med tvätt.\ncatalog:variable_text:49264:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:ha1059"
-fields = { "sets" = [] }
-evidence = "Källkoden är opak och etiketten anger huvudsaklig hjälp med tvätt.\ncatalog:variable_text:49265:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:ha1059"
-fields = { "tags" = ["social-care"] }
-evidence = "Källkoden är opak och etiketten anger huvudsaklig hjälp med tvätt.\ncatalog:variable_text:49265:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:tvatt-hjalp-i-forsta-hand-harledd"
-fields = { "sets" = [] }
-evidence = "Opaque source code.\ncatalog:variable_text:49266:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:tvatt-hjalp-i-forsta-hand-harledd"
-fields = { "tags" = ["social-care"] }
-evidence = "Opaque source code.\ncatalog:variable_text:49266:6940:7305"
-
-[[statement]]
-kind = "set"
 subject = "var:tvattar-sjalv"
 fields = { "sets" = [] }
 evidence = "Källkoden är opak.\ncatalog:variable_text:49267:9496:10957"
@@ -51946,126 +49618,6 @@ kind = "set"
 subject = "var:tvattar-sjalv"
 fields = { "tags" = ["disability"] }
 evidence = "Källkoden är opak.\ncatalog:variable_text:49267:9496:10957"
-
-[[statement]]
-kind = "set"
-subject = "var:ha1071"
-fields = { "sets" = [] }
-evidence = "Källkoden är opak och etiketten anger hjälp med städning.\ncatalog:variable_text:49269:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:ha1071"
-fields = { "tags" = ["social-care"] }
-evidence = "Källkoden är opak och etiketten anger hjälp med städning.\ncatalog:variable_text:49269:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:ha1072"
-fields = { "sets" = [] }
-evidence = "Källkoden är opak och etiketten anger hjälp med städning.\ncatalog:variable_text:49270:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:ha1072"
-fields = { "tags" = ["social-care"] }
-evidence = "Källkoden är opak och etiketten anger hjälp med städning.\ncatalog:variable_text:49270:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:ha1073"
-fields = { "sets" = [] }
-evidence = "Källkoden är opak och etiketten anger hjälp med städning.\ncatalog:variable_text:49271:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:ha1073"
-fields = { "tags" = ["social-care"] }
-evidence = "Källkoden är opak och etiketten anger hjälp med städning.\ncatalog:variable_text:49271:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:stadning-hjalp-av-slakt-van"
-fields = { "sets" = [] }
-evidence = "Källkoden är opak och etiketten anger hjälp med städning.\ncatalog:variable_text:49272:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:stadning-hjalp-av-slakt-van"
-fields = { "tags" = ["social-care"] }
-evidence = "Källkoden är opak och etiketten anger hjälp med städning.\ncatalog:variable_text:49272:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:stadning-hjalp-av-hemhjalp"
-fields = { "sets" = [] }
-evidence = "Källkoden är opak och etiketten anger hjälp med städning.\ncatalog:variable_text:49273:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:stadning-hjalp-av-hemhjalp"
-fields = { "tags" = ["social-care"] }
-evidence = "Källkoden är opak och etiketten anger hjälp med städning.\ncatalog:variable_text:49273:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:ha1076"
-fields = { "sets" = [] }
-evidence = "Källkoden är opak.\ncatalog:variable_text:49274:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:ha1076"
-fields = { "tags" = ["social-care"] }
-evidence = "Källkoden är opak.\ncatalog:variable_text:49274:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:stadning-hjalp-av-annan-person"
-fields = { "sets" = [] }
-evidence = "HA1077 är en opak källkod; etiketten anger hjälp med städning.\ncatalog:variable_text:49275:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:stadning-hjalp-av-annan-person"
-fields = { "tags" = ["social-care"] }
-evidence = "HA1077 är en opak källkod; etiketten anger hjälp med städning.\ncatalog:variable_text:49275:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:ha1078"
-fields = { "sets" = [] }
-evidence = "HA1078 är en opak källkod; etiketten anger utebliven hjälp med städning.\ncatalog:variable_text:49276:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:ha1078"
-fields = { "tags" = ["social-care"] }
-evidence = "HA1078 är en opak källkod; etiketten anger utebliven hjälp med städning.\ncatalog:variable_text:49276:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:stadning-hjalp-i-forsta-hand-flera-alternativ"
-fields = { "sets" = [] }
-evidence = "HA1079 är en opak källkod; etiketten anger vem som främst hjälper med städning.\ncatalog:variable_text:49277:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:stadning-hjalp-i-forsta-hand-flera-alternativ"
-fields = { "tags" = ["social-care"] }
-evidence = "HA1079 är en opak källkod; etiketten anger vem som främst hjälper med städning.\ncatalog:variable_text:49277:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:stadning-hjalp-i-forsta-hand-ett-eller-flera-alternativ"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:49278:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:stadning-hjalp-i-forsta-hand-ett-eller-flera-alternativ"
-fields = { "tags" = ["social-care"] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:49278:6940:7305"
 
 [[statement]]
 kind = "set"
@@ -52081,126 +49633,6 @@ evidence = "Källkoden är opak och etiketten anger om personen själv städar.\
 
 [[statement]]
 kind = "set"
-subject = "var:ha1091"
-fields = { "sets" = [] }
-evidence = "HA1091 är en opak källkod; etiketten anger hjälp av make med att stiga upp.\ncatalog:variable_text:49281:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:ha1091"
-fields = { "tags" = ["social-care"] }
-evidence = "HA1091 är en opak källkod; etiketten anger hjälp av make med att stiga upp.\ncatalog:variable_text:49281:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:ha1092"
-fields = { "sets" = [] }
-evidence = "HA1092 är en opak källkod; etiketten anger hjälp av annan hushållsmedlem med att stiga upp.\ncatalog:variable_text:49282:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:ha1092"
-fields = { "tags" = ["social-care"] }
-evidence = "HA1092 är en opak källkod; etiketten anger hjälp av annan hushållsmedlem med att stiga upp.\ncatalog:variable_text:49282:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:ha1093"
-fields = { "sets" = [] }
-evidence = "HA1093 är en opak källkod; etiketten anger hjälp av nära släkt med att stiga upp.\ncatalog:variable_text:49283:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:ha1093"
-fields = { "tags" = ["social-care"] }
-evidence = "HA1093 är en opak källkod; etiketten anger hjälp av nära släkt med att stiga upp.\ncatalog:variable_text:49283:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:stiga-upp-hjalp-av-slakt-van"
-fields = { "sets" = [] }
-evidence = "HA1094 är en opak källkod; etiketten anger hjälp av släkt eller vän med att stiga upp.\ncatalog:variable_text:49284:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:stiga-upp-hjalp-av-slakt-van"
-fields = { "tags" = ["social-care"] }
-evidence = "HA1094 är en opak källkod; etiketten anger hjälp av släkt eller vän med att stiga upp.\ncatalog:variable_text:49284:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:stiga-upp-hjalp-av-hemhjalp"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:49285:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:stiga-upp-hjalp-av-hemhjalp"
-fields = { "tags" = ["social-care"] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:49285:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:ha1096"
-fields = { "sets" = [] }
-evidence = "HA1096 är en opak källkod; etiketten anger hjälp av distriktssköterska med att stiga upp.\ncatalog:variable_text:49286:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:ha1096"
-fields = { "tags" = ["social-care"] }
-evidence = "HA1096 är en opak källkod; etiketten anger hjälp av distriktssköterska med att stiga upp.\ncatalog:variable_text:49286:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:stiga-upp-hjalp-av-annan-person"
-fields = { "sets" = [] }
-evidence = "HA1097 är en opak källkod; etiketten anger hjälp av annan person med att stiga upp.\ncatalog:variable_text:49287:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:stiga-upp-hjalp-av-annan-person"
-fields = { "tags" = ["social-care"] }
-evidence = "HA1097 är en opak källkod; etiketten anger hjälp av annan person med att stiga upp.\ncatalog:variable_text:49287:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:ha1098"
-fields = { "sets" = [] }
-evidence = "HA1098 är en opak källkod; etiketten anger utebliven hjälp med att stiga upp.\ncatalog:variable_text:49288:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:ha1098"
-fields = { "tags" = ["social-care"] }
-evidence = "HA1098 är en opak källkod; etiketten anger utebliven hjälp med att stiga upp.\ncatalog:variable_text:49288:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:stiga-upp-hjalp-i-forsta-hand-flera-alternativ"
-fields = { "sets" = [] }
-evidence = "HA1099 är en opak källkod; etiketten anger vem som främst hjälper med att stiga upp.\ncatalog:variable_text:49289:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:stiga-upp-hjalp-i-forsta-hand-flera-alternativ"
-fields = { "tags" = ["social-care"] }
-evidence = "HA1099 är en opak källkod; etiketten anger vem som främst hjälper med att stiga upp.\ncatalog:variable_text:49289:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:hjalp-i-forsta-hand-ur-sangen"
-fields = { "sets" = [] }
-evidence = "HA1100 är en ogenomskinlig källkod för huvudsaklig hjälp att komma ur sängen.\ncatalog:variable_text:49290:6940:7305\ncatalog:variable_text:49301:6940:7305\ncatalog:variable_text:49312:6940:7305\ncatalog:variable_text:49323:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:hjalp-i-forsta-hand-ur-sangen"
-fields = { "tags" = ["social-care"] }
-evidence = "HA1100 är en ogenomskinlig källkod för huvudsaklig hjälp att komma ur sängen.\ncatalog:variable_text:49290:6940:7305\ncatalog:variable_text:49301:6940:7305\ncatalog:variable_text:49312:6940:7305\ncatalog:variable_text:49323:6940:7305"
-
-[[statement]]
-kind = "set"
 subject = "var:ha1109"
 fields = { "sets" = [] }
 evidence = "Samma källkolumn har olika ägare i skilda observerade perioder.\ncatalog:occurrence:497939\ncatalog:occurrence:499482\ncatalog:variable_text:49291:13879:16071"
@@ -52210,126 +49642,6 @@ kind = "set"
 subject = "var:ha1109"
 fields = { "tags" = ["disability"] }
 evidence = "Samma källkolumn har olika ägare i skilda observerade perioder.\ncatalog:occurrence:497939\ncatalog:occurrence:499482\ncatalog:variable_text:49291:13879:16071"
-
-[[statement]]
-kind = "set"
-subject = "var:kla-pa-o-av-hjalp-av-make"
-fields = { "sets" = [] }
-evidence = "HA1111 is an opaque source code. The variable concerns help with dressing from a spouse.\ncatalog:variable_text:49292:6940:7305\ncatalog:variable_text:49293:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:kla-pa-o-av-hjalp-av-make"
-fields = { "tags" = ["disability"] }
-evidence = "HA1111 is an opaque source code. The variable concerns help with dressing from a spouse.\ncatalog:variable_text:49292:6940:7305\ncatalog:variable_text:49293:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:kla-pa-o-av-hjalp-av-annan-hushmed"
-fields = { "sets" = [] }
-evidence = "HA1112 is an opaque source code. The variable concerns help with dressing from another household member.\ncatalog:variable_text:49292:6940:7305\ncatalog:variable_text:49293:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:kla-pa-o-av-hjalp-av-annan-hushmed"
-fields = { "tags" = ["disability"] }
-evidence = "HA1112 is an opaque source code. The variable concerns help with dressing from another household member.\ncatalog:variable_text:49292:6940:7305\ncatalog:variable_text:49293:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:kla-pa-o-av-hjalp-av-nara-slakt"
-fields = { "sets" = [] }
-evidence = "HA1113 är en ogenomskinlig källkod för hjälp med på- och avklädning från nära släkt.\ncatalog:variable_text:49294:6940:7305\ncatalog:variable_text:49295:6940:7305\ncatalog:variable_text:49296:6940:7305\ncatalog:variable_text:49297:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:kla-pa-o-av-hjalp-av-nara-slakt"
-fields = { "tags" = ["social-care"] }
-evidence = "HA1113 är en ogenomskinlig källkod för hjälp med på- och avklädning från nära släkt.\ncatalog:variable_text:49294:6940:7305\ncatalog:variable_text:49295:6940:7305\ncatalog:variable_text:49296:6940:7305\ncatalog:variable_text:49297:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:kla-pa-o-av-hjalp-av-slakt-van"
-fields = { "sets" = [] }
-evidence = "HA1114 är en ogenomskinlig källkod för hjälp med på- och avklädning från släkt eller vän.\ncatalog:variable_text:49294:6940:7305\ncatalog:variable_text:49295:6940:7305\ncatalog:variable_text:49296:6940:7305\ncatalog:variable_text:49297:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:kla-pa-o-av-hjalp-av-slakt-van"
-fields = { "tags" = ["social-care"] }
-evidence = "HA1114 är en ogenomskinlig källkod för hjälp med på- och avklädning från släkt eller vän.\ncatalog:variable_text:49294:6940:7305\ncatalog:variable_text:49295:6940:7305\ncatalog:variable_text:49296:6940:7305\ncatalog:variable_text:49297:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:kla-pa-o-av-hjalp-av-hemhjalp"
-fields = { "sets" = [] }
-evidence = "HA1115 är en ogenomskinlig källkod för hjälp med på- och avklädning från hemhjälp.\ncatalog:variable_text:49294:6940:7305\ncatalog:variable_text:49295:6940:7305\ncatalog:variable_text:49296:6940:7305\ncatalog:variable_text:49297:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:kla-pa-o-av-hjalp-av-hemhjalp"
-fields = { "tags" = ["social-care"] }
-evidence = "HA1115 är en ogenomskinlig källkod för hjälp med på- och avklädning från hemhjälp.\ncatalog:variable_text:49294:6940:7305\ncatalog:variable_text:49295:6940:7305\ncatalog:variable_text:49296:6940:7305\ncatalog:variable_text:49297:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:kla-pa-o-av-hjalp-av-distriktsskot"
-fields = { "sets" = [] }
-evidence = "HA1116 är en ogenomskinlig källkod för hjälp med på- och avklädning från distriktssköterska.\ncatalog:variable_text:49294:6940:7305\ncatalog:variable_text:49295:6940:7305\ncatalog:variable_text:49296:6940:7305\ncatalog:variable_text:49297:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:kla-pa-o-av-hjalp-av-distriktsskot"
-fields = { "tags" = ["healthcare"] }
-evidence = "HA1116 är en ogenomskinlig källkod för hjälp med på- och avklädning från distriktssköterska.\ncatalog:variable_text:49294:6940:7305\ncatalog:variable_text:49295:6940:7305\ncatalog:variable_text:49296:6940:7305\ncatalog:variable_text:49297:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:kla-pa-o-av-hjalp-av-annan-person"
-fields = { "sets" = [] }
-evidence = "HA1117 is an opaque source code; the label identifies help with dressing and undressing from another person.\ncatalog:variable_text:49298:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:kla-pa-o-av-hjalp-av-annan-person"
-fields = { "tags" = ["social-care"] }
-evidence = "HA1117 is an opaque source code; the label identifies help with dressing and undressing from another person.\ncatalog:variable_text:49298:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:kla-pa-o-av-far-ingen-hjalp"
-fields = { "sets" = [] }
-evidence = "HA1118 is an opaque source code; the label identifies absence of help with dressing and undressing.\ncatalog:variable_text:49299:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:kla-pa-o-av-far-ingen-hjalp"
-fields = { "tags" = ["social-care"] }
-evidence = "HA1118 is an opaque source code; the label identifies absence of help with dressing and undressing.\ncatalog:variable_text:49299:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:kla-pa-o-av-hjalp-i-forsta-hand"
-fields = { "sets" = [] }
-evidence = "HA1119 is an opaque source code; the label identifies the principal source of help with dressing and undressing.\ncatalog:valueset:1904\ncatalog:variable_text:49300:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:kla-pa-o-av-hjalp-i-forsta-hand"
-fields = { "tags" = ["social-care"] }
-evidence = "HA1119 is an opaque source code; the label identifies the principal source of help with dressing and undressing.\ncatalog:valueset:1904\ncatalog:variable_text:49300:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:hjalp-i-forsta-hand-kla-pa"
-fields = { "sets" = [] }
-evidence = "HA1120 är en ogenomskinlig källkod för huvudsaklig hjälp med på- och avklädning.\ncatalog:variable_text:49290:6940:7305\ncatalog:variable_text:49301:6940:7305\ncatalog:variable_text:49312:6940:7305\ncatalog:variable_text:49323:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:hjalp-i-forsta-hand-kla-pa"
-fields = { "tags" = ["social-care"] }
-evidence = "HA1120 är en ogenomskinlig källkod för huvudsaklig hjälp med på- och avklädning.\ncatalog:variable_text:49290:6940:7305\ncatalog:variable_text:49301:6940:7305\ncatalog:variable_text:49312:6940:7305\ncatalog:variable_text:49323:6940:7305"
 
 [[statement]]
 kind = "set"
@@ -52345,126 +49657,6 @@ evidence = "HA1130 är en ogenomskinlig källkod för behov av hjälp vid toalet
 
 [[statement]]
 kind = "set"
-subject = "var:toalett-hjalp-av-make"
-fields = { "sets" = [] }
-evidence = "HA1131 är en ogenomskinlig källkod; etiketten anger hjälp av make vid toalettbesök.\ncatalog:variable_text:49303:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:toalett-hjalp-av-make"
-fields = { "tags" = ["social-care"] }
-evidence = "HA1131 är en ogenomskinlig källkod; etiketten anger hjälp av make vid toalettbesök.\ncatalog:variable_text:49303:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:toalett-hjalp-av-annan-hushmedlem"
-fields = { "sets" = [] }
-evidence = "HA1132 är en ogenomskinlig källkod; etiketten anger hjälp av annan hushållsmedlem vid toalettbesök.\ncatalog:variable_text:49304:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:toalett-hjalp-av-annan-hushmedlem"
-fields = { "tags" = ["social-care"] }
-evidence = "HA1132 är en ogenomskinlig källkod; etiketten anger hjälp av annan hushållsmedlem vid toalettbesök.\ncatalog:variable_text:49304:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:toalett-hjalp-av-nara-slakt"
-fields = { "sets" = [] }
-evidence = "HA1133 är en ogenomskinlig källkod; etiketten anger hjälp av nära släkt vid toalettbesök.\ncatalog:variable_text:49305:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:toalett-hjalp-av-nara-slakt"
-fields = { "tags" = ["social-care"] }
-evidence = "HA1133 är en ogenomskinlig källkod; etiketten anger hjälp av nära släkt vid toalettbesök.\ncatalog:variable_text:49305:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:toalett-hjalp-av-slakt-van"
-fields = { "sets" = [] }
-evidence = "HA1134 är en ogenomskinlig källkod; etiketten anger hjälp av släkt eller vän vid toalettbesök.\ncatalog:variable_text:49306:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:toalett-hjalp-av-slakt-van"
-fields = { "tags" = ["social-care"] }
-evidence = "HA1134 är en ogenomskinlig källkod; etiketten anger hjälp av släkt eller vän vid toalettbesök.\ncatalog:variable_text:49306:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:toalett-hjalp-av-hemhjalp"
-fields = { "sets" = [] }
-evidence = "HA1135 är en ogenomskinlig källkod; etiketten anger hemhjälp vid toalettbesök.\ncatalog:variable_text:49307:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:toalett-hjalp-av-hemhjalp"
-fields = { "tags" = ["social-care"] }
-evidence = "HA1135 är en ogenomskinlig källkod; etiketten anger hemhjälp vid toalettbesök.\ncatalog:variable_text:49307:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:toalett-hjalp-av-distriktsskot"
-fields = { "sets" = [] }
-evidence = "HA1136 är en ogenomskinlig källkod; etiketten anger hjälp av distriktssköterska vid toalettbesök.\ncatalog:variable_text:49308:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:toalett-hjalp-av-distriktsskot"
-fields = { "tags" = ["healthcare"] }
-evidence = "HA1136 är en ogenomskinlig källkod; etiketten anger hjälp av distriktssköterska vid toalettbesök.\ncatalog:variable_text:49308:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:toalett-hjalp-av-annan-person"
-fields = { "sets" = [] }
-evidence = "HA1137 är en ogenomskinlig källkod; etiketten anger hjälp av annan person vid toalettbesök.\ncatalog:variable_text:49309:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:toalett-hjalp-av-annan-person"
-fields = { "tags" = ["social-care"] }
-evidence = "HA1137 är en ogenomskinlig källkod; etiketten anger hjälp av annan person vid toalettbesök.\ncatalog:variable_text:49309:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:toalett-far-ingen-hjalp"
-fields = { "sets" = [] }
-evidence = "HA1138 är en ogenomskinlig källkod; etiketten anger att personen inte får hjälp vid toalettbesök.\ncatalog:variable_text:49310:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:toalett-far-ingen-hjalp"
-fields = { "tags" = ["social-care"] }
-evidence = "HA1138 är en ogenomskinlig källkod; etiketten anger att personen inte får hjälp vid toalettbesök.\ncatalog:variable_text:49310:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:toalett-hjalp-i-forsta-hand"
-fields = { "sets" = [] }
-evidence = "HA1139 är en ogenomskinlig källkod; etiketten anger huvudsaklig hjälpgivare vid toalettbesök.\ncatalog:variable_text:49311:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:toalett-hjalp-i-forsta-hand"
-fields = { "tags" = ["social-care"] }
-evidence = "HA1139 är en ogenomskinlig källkod; etiketten anger huvudsaklig hjälpgivare vid toalettbesök.\ncatalog:variable_text:49311:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:hjalp-i-forsta-hand-toalett"
-fields = { "sets" = [] }
-evidence = "HA1140 är en ogenomskinlig källkod för huvudsaklig hjälp vid toalettbesök.\ncatalog:variable_text:49290:6940:7305\ncatalog:variable_text:49301:6940:7305\ncatalog:variable_text:49312:6940:7305\ncatalog:variable_text:49323:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:hjalp-i-forsta-hand-toalett"
-fields = { "tags" = ["social-care"] }
-evidence = "HA1140 är en ogenomskinlig källkod för huvudsaklig hjälp vid toalettbesök.\ncatalog:variable_text:49290:6940:7305\ncatalog:variable_text:49301:6940:7305\ncatalog:variable_text:49312:6940:7305\ncatalog:variable_text:49323:6940:7305"
-
-[[statement]]
-kind = "set"
 subject = "var:ha1149"
 fields = { "sets" = [] }
 evidence = "Katalogen visar olika ägare för samma källkolumn i efterföljande observerade perioder; underlaget för motpartens innebörd räcker inte för att fastställa uppdelningen.\ncatalog:occurrence:497940\ncatalog:occurrence:499483\ncatalog:variable_text:49313:13879:16071"
@@ -52474,126 +49666,6 @@ kind = "set"
 subject = "var:ha1149"
 fields = { "tags" = ["disability"] }
 evidence = "Katalogen visar olika ägare för samma källkolumn i efterföljande observerade perioder; underlaget för motpartens innebörd räcker inte för att fastställa uppdelningen.\ncatalog:occurrence:497940\ncatalog:occurrence:499483\ncatalog:variable_text:49313:13879:16071"
-
-[[statement]]
-kind = "set"
-subject = "var:ha1151"
-fields = { "sets" = [] }
-evidence = "HA1151 is an opaque source code; the label identifies help with bathing from a spouse.\ncatalog:variable_text:49314:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:ha1151"
-fields = { "tags" = ["social-care"] }
-evidence = "HA1151 is an opaque source code; the label identifies help with bathing from a spouse.\ncatalog:variable_text:49314:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:ha1152"
-fields = { "sets" = [] }
-evidence = "HA1152 is an opaque source code; the label identifies help with bathing from another household member.\ncatalog:variable_text:49315:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:ha1152"
-fields = { "tags" = ["social-care"] }
-evidence = "HA1152 is an opaque source code; the label identifies help with bathing from another household member.\ncatalog:variable_text:49315:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:ha1153"
-fields = { "sets" = [] }
-evidence = "HA1153 is an opaque source code; the label identifies help with bathing from close relatives.\ncatalog:variable_text:49316:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:ha1153"
-fields = { "tags" = ["social-care"] }
-evidence = "HA1153 is an opaque source code; the label identifies help with bathing from close relatives.\ncatalog:variable_text:49316:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:bad-hjalp-av-slakt-van"
-fields = { "sets" = [] }
-evidence = "HA1154 is an opaque source code; the label identifies help with bathing from relatives or friends.\ncatalog:variable_text:49317:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:bad-hjalp-av-slakt-van"
-fields = { "tags" = ["social-care"] }
-evidence = "HA1154 is an opaque source code; the label identifies help with bathing from relatives or friends.\ncatalog:variable_text:49317:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:bad-hjalp-av-hemhjalp"
-fields = { "sets" = [] }
-evidence = "HA1155 is an opaque source code; the label identifies help with bathing from home help.\ncatalog:variable_text:49318:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:bad-hjalp-av-hemhjalp"
-fields = { "tags" = ["social-care"] }
-evidence = "HA1155 is an opaque source code; the label identifies help with bathing from home help.\ncatalog:variable_text:49318:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:ha1156"
-fields = { "sets" = [] }
-evidence = "HA1156 is an opaque source code; the label identifies help with bathing from a district nurse.\ncatalog:variable_text:49319:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:ha1156"
-fields = { "tags" = ["social-care"] }
-evidence = "HA1156 is an opaque source code; the label identifies help with bathing from a district nurse.\ncatalog:variable_text:49319:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:bad-hjalp-av-annan-person"
-fields = { "sets" = [] }
-evidence = "HA1157 är en ogenomskinlig källkod; etiketten anger hjälp av annan person vid bad.\ncatalog:variable_text:49320:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:bad-hjalp-av-annan-person"
-fields = { "tags" = ["social-care"] }
-evidence = "HA1157 är en ogenomskinlig källkod; etiketten anger hjälp av annan person vid bad.\ncatalog:variable_text:49320:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:ha1158"
-fields = { "sets" = [] }
-evidence = "HA1158 är en ogenomskinlig källkod; etiketten anger att personen inte får hjälp vid bad.\ncatalog:variable_text:49321:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:ha1158"
-fields = { "tags" = ["social-care"] }
-evidence = "HA1158 är en ogenomskinlig källkod; etiketten anger att personen inte får hjälp vid bad.\ncatalog:variable_text:49321:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:bad-hjalp-i-forsta-hand-flera-alternativ"
-fields = { "sets" = [] }
-evidence = "HA1159 är en ogenomskinlig källkod; etiketten anger huvudsaklig hjälpgivare vid bad.\ncatalog:variable_text:49322:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:bad-hjalp-i-forsta-hand-flera-alternativ"
-fields = { "tags" = ["social-care"] }
-evidence = "HA1159 är en ogenomskinlig källkod; etiketten anger huvudsaklig hjälpgivare vid bad.\ncatalog:variable_text:49322:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:hjalp-i-forsta-hand-bada"
-fields = { "sets" = [] }
-evidence = "HA1160 är en ogenomskinlig källkod för huvudsaklig hjälp med bad.\ncatalog:variable_text:49290:6940:7305\ncatalog:variable_text:49301:6940:7305\ncatalog:variable_text:49312:6940:7305\ncatalog:variable_text:49323:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:hjalp-i-forsta-hand-bada"
-fields = { "tags" = ["social-care"] }
-evidence = "HA1160 är en ogenomskinlig källkod för huvudsaklig hjälp med bad.\ncatalog:variable_text:49290:6940:7305\ncatalog:variable_text:49301:6940:7305\ncatalog:variable_text:49312:6940:7305\ncatalog:variable_text:49323:6940:7305"
 
 [[statement]]
 kind = "set"
@@ -52801,282 +49873,6 @@ evidence = "HA1193 is an opaque source code. The variable measures monthly expen
 
 [[statement]]
 kind = "set"
-subject = "var:merkostnad-diabetes"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:49341:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:merkostnad-diabetes"
-fields = { "tags" = ["consumption", "health"] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:49341:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:speciell-kost-diabetes"
-fields = { "sets" = [] }
-evidence = "HA1202 är en källkod; etiketten anger speciell kost vid diabetes.\ncatalog:variable_text:49342:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:speciell-kost-diabetes"
-fields = { "tags" = ["consumption", "health"] }
-evidence = "HA1202 är en källkod; etiketten anger speciell kost vid diabetes.\ncatalog:variable_text:49342:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:fotvard-diabetes"
-fields = { "sets" = [] }
-evidence = "Id är en opak källkod.\ncatalog:variable_text:49343:6940:7305\ncatalog:variable_text:49347:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:fotvard-diabetes"
-fields = { "tags" = ["consumption", "healthcare"] }
-evidence = "Id är en opak källkod.\ncatalog:variable_text:49343:6940:7305\ncatalog:variable_text:49347:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:tandvard-diabetes"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:49344:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:tandvard-diabetes"
-fields = { "tags" = ["consumption", "healthcare"] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:49344:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:ogonvard-diabetes"
-fields = { "sets" = [] }
-evidence = "HA1205 är en källkod; etiketten anger ögonvård vid diabetes.\ncatalog:variable_text:49345:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:ogonvard-diabetes"
-fields = { "tags" = ["consumption", "healthcare"] }
-evidence = "HA1205 är en källkod; etiketten anger ögonvård vid diabetes.\ncatalog:variable_text:49345:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:hjartbesvar-diabetes"
-fields = { "sets" = [] }
-evidence = "HA1206 är en källkod; etiketten anger hjärtbesvär vid diabetes.\ncatalog:variable_text:49346:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:hjartbesvar-diabetes"
-fields = { "tags" = ["consumption", "healthcare"] }
-evidence = "HA1206 är en källkod; etiketten anger hjärtbesvär vid diabetes.\ncatalog:variable_text:49346:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:njurbesvar-diabetes"
-fields = { "sets" = [] }
-evidence = "Id är en opak källkod.\ncatalog:variable_text:49343:6940:7305\ncatalog:variable_text:49347:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:njurbesvar-diabetes"
-fields = { "tags" = ["consumption", "healthcare"] }
-evidence = "Id är en opak källkod.\ncatalog:variable_text:49343:6940:7305\ncatalog:variable_text:49347:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:annan-sjukvard-diabetes"
-fields = { "sets" = [] }
-evidence = "Id är en opak källkod.\ncatalog:variable_text:49343:6940:7305\ncatalog:variable_text:49348:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:annan-sjukvard-diabetes"
-fields = { "tags" = ["consumption", "healthcare"] }
-evidence = "Id är en opak källkod.\ncatalog:variable_text:49343:6940:7305\ncatalog:variable_text:49348:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:merkostnad-ovrigt-diabetes"
-fields = { "sets" = [] }
-evidence = "Id är en opak källkod.\ncatalog:variable_text:49343:6940:7305\ncatalog:variable_text:49349:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:merkostnad-ovrigt-diabetes"
-fields = { "tags" = ["consumption", "health"] }
-evidence = "Id är en opak källkod.\ncatalog:variable_text:49343:6940:7305\ncatalog:variable_text:49349:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:kompensation-diabetes"
-fields = { "sets" = [] }
-evidence = "HA1210 är en källkod; etiketten anger kompensation för diabetesrelaterade utgifter.\ncatalog:variable_text:49350:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:kompensation-diabetes"
-fields = { "tags" = ["transfers"] }
-evidence = "HA1210 är en källkod; etiketten anger kompensation för diabetesrelaterade utgifter.\ncatalog:variable_text:49350:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:skatteavdrag-diabetes"
-fields = { "sets" = [] }
-evidence = "HA1211 är en källkod; etiketten anger skatteavdrag vid diabetes.\ncatalog:variable_text:49351:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:skatteavdrag-diabetes"
-fields = { "tags" = ["taxation"] }
-evidence = "HA1211 är en källkod; etiketten anger skatteavdrag vid diabetes.\ncatalog:variable_text:49351:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:hemsjukvardsbidrag-diabetes"
-fields = { "sets" = [] }
-evidence = "HA1212 är en källkod; etiketten anger hemsjukvårdsbidrag vid diabetes.\ncatalog:variable_text:49352:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:hemsjukvardsbidrag-diabetes"
-fields = { "tags" = ["transfers"] }
-evidence = "HA1212 är en källkod; etiketten anger hemsjukvårdsbidrag vid diabetes.\ncatalog:variable_text:49352:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:handikappersattning-diabetes"
-fields = { "sets" = [] }
-evidence = "HA1213 är en källkod; etiketten anger handikappersättning vid diabetes.\ncatalog:variable_text:49353:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:handikappersattning-diabetes"
-fields = { "tags" = ["transfers"] }
-evidence = "HA1213 är en källkod; etiketten anger handikappersättning vid diabetes.\ncatalog:variable_text:49353:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:annat-diabetes"
-fields = { "sets" = [] }
-evidence = "HA1214 är en källkod; etiketten anger annan kompensation vid diabetes.\ncatalog:variable_text:49354:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:annat-diabetes"
-fields = { "tags" = ["transfers"] }
-evidence = "HA1214 är en källkod; etiketten anger annan kompensation vid diabetes.\ncatalog:variable_text:49354:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:lakare-psoriasis"
-fields = { "sets" = [] }
-evidence = "HA1221 är en opak källkod; etiketten anger läkare för psoriasisbesvär.\ncatalog:variable_text:49355:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:lakare-psoriasis"
-fields = { "tags" = ["healthcare"] }
-evidence = "HA1221 är en opak källkod; etiketten anger läkare för psoriasisbesvär.\ncatalog:variable_text:49355:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:behandling-psoriasis"
-fields = { "sets" = [] }
-evidence = "Källkoden är opak och etiketten anger behandling av psoriasis.\ncatalog:variable_text:49356:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:behandling-psoriasis"
-fields = { "tags" = ["healthcare"] }
-evidence = "Källkoden är opak och etiketten anger behandling av psoriasis.\ncatalog:variable_text:49356:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:ledbesvar-psoriasis"
-fields = { "sets" = [] }
-evidence = "Källkoden är opak och etiketten anger ledbesvär vid psoriasis.\ncatalog:variable_text:49357:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:ledbesvar-psoriasis"
-fields = { "tags" = ["health"] }
-evidence = "Källkoden är opak och etiketten anger ledbesvär vid psoriasis.\ncatalog:variable_text:49357:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:epilepsi-svart-med-arbete"
-fields = { "sets" = [] }
-evidence = "HA1231 är en opak källkod; etiketten anger svårigheter att få arbete vid epilepsi.\ncatalog:variable_text:49358:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:epilepsi-svart-med-arbete"
-fields = { "tags" = ["employment", "health"] }
-evidence = "HA1231 är en opak källkod; etiketten anger svårigheter att få arbete vid epilepsi.\ncatalog:variable_text:49358:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:smarta-brostet-gang-backar-trappor-eller-fort-plan-mark"
-fields = { "sets" = [] }
-evidence = "Källkoden är opak och etiketten anger smärta i bröstet.\ncatalog:variable_text:49359:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:smarta-brostet-gang-backar-trappor-eller-fort-plan-mark"
-fields = { "tags" = ["health"] }
-evidence = "Källkoden är opak och etiketten anger smärta i bröstet.\ncatalog:variable_text:49359:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:smarta-i-brostet-2"
-fields = { "sets" = [] }
-evidence = "Id är en opak källkod.\ncatalog:variable_text:49360:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:smarta-i-brostet-2"
-fields = { "tags" = ["health"] }
-evidence = "Id är en opak källkod.\ncatalog:variable_text:49360:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:atgard-smartor-i-brostet"
-fields = { "sets" = [] }
-evidence = "HA1243 är en opak källkod; etiketten anger åtgärd vid bröstsmärtor.\ncatalog:variable_text:49361:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:atgard-smartor-i-brostet"
-fields = { "tags" = ["health"] }
-evidence = "HA1243 är en opak källkod; etiketten anger åtgärd vid bröstsmärtor.\ncatalog:variable_text:49361:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:smartorna-forsvinner"
-fields = { "sets" = [] }
-evidence = "Id är en opak källkod.\ncatalog:variable_text:49362:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:smartorna-forsvinner"
-fields = { "tags" = ["health"] }
-evidence = "Id är en opak källkod.\ncatalog:variable_text:49362:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:hur-fort-smartlindring"
-fields = { "sets" = [] }
-evidence = "Källkoden är opak och etiketten anger hur fort smärtlindring inträffar.\ncatalog:variable_text:49363:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:hur-fort-smartlindring"
-fields = { "tags" = ["health"] }
-evidence = "Källkoden är opak och etiketten anger hur fort smärtlindring inträffar.\ncatalog:variable_text:49363:6940:7305"
-
-[[statement]]
-kind = "set"
 subject = "var:barneksem"
 fields = { "sets" = [] }
 evidence = "Källkoden är opak och etiketten anger barneksem.\ncatalog:variable_text:49364:12418:12784"
@@ -53170,18 +49966,6 @@ kind = "set"
 subject = "var:medicin-for-astma-nar"
 fields = { "tags" = ["medicines"] }
 evidence = "HA1264 är en opak källkod; etiketten anger när astmamedicin tas.\ncatalog:variable_text:49371:12418:12784"
-
-[[statement]]
-kind = "set"
-subject = "var:hjalp-i-andra-hand-vid-sanglage"
-fields = { "sets" = [] }
-evidence = "HA1272 är en opak källkod; etiketten anger hjälp i andra hand vid sängläge.\ncatalog:variable_text:49372:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:hjalp-i-andra-hand-vid-sanglage"
-fields = { "tags" = ["social-care"] }
-evidence = "HA1272 är en opak källkod; etiketten anger hjälp i andra hand vid sängläge.\ncatalog:variable_text:49372:6940:7305"
 
 [[statement]]
 kind = "set"
@@ -59545,30 +56329,6 @@ evidence = "Variabeln gäller arbetskraftstillhörighet.\ncatalog:variable_text:
 
 [[statement]]
 kind = "set"
-subject = "var:i-bostaden-tillfalligt-arbete-sy1223"
-fields = { "sets" = [] }
-evidence = "Variabeln mäter arbete i bostaden och har en motsvarande variabel för ett annat arbete.\ncatalog:variable_text:49930:5844:6209\ncatalog:variable_text:49931:5844:6209"
-
-[[statement]]
-kind = "set"
-subject = "var:i-bostaden-tillfalligt-arbete-sy1223"
-fields = { "tags" = ["employment"] }
-evidence = "Variabeln mäter arbete i bostaden och har en motsvarande variabel för ett annat arbete.\ncatalog:variable_text:49930:5844:6209\ncatalog:variable_text:49931:5844:6209"
-
-[[statement]]
-kind = "set"
-subject = "var:i-bostaden-tillfalligt-arbete-sy1233"
-fields = { "sets" = [] }
-evidence = "Variabeln mäter arbete i bostaden och har en motsvarande variabel för ett annat arbete.\ncatalog:variable_text:49930:5844:6209\ncatalog:variable_text:49931:5844:6209"
-
-[[statement]]
-kind = "set"
-subject = "var:i-bostaden-tillfalligt-arbete-sy1233"
-fields = { "tags" = ["employment"] }
-evidence = "Variabeln mäter arbete i bostaden och har en motsvarande variabel för ett annat arbete.\ncatalog:variable_text:49930:5844:6209\ncatalog:variable_text:49931:5844:6209"
-
-[[statement]]
-kind = "set"
 subject = "var:idrott-barn-1"
 fields = { "sets" = [] }
 evidence = "Frågan gäller idrott på fritiden.\ncatalog:variable_text:49933:10592:10957"
@@ -60565,18 +57325,6 @@ evidence = "Källkoden är ogenomskinlig och etiketten anger bilförmån.\ncatal
 
 [[statement]]
 kind = "set"
-subject = "var:inkomst-av-rorelse"
-fields = { "sets" = [] }
-evidence = "Id är en ogenomskinlig källkod.\ncatalog:variable_text:50042:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:inkomst-av-rorelse"
-fields = { "tags" = ["income"] }
-evidence = "Id är en ogenomskinlig källkod.\ncatalog:variable_text:50042:6940:7305"
-
-[[statement]]
-kind = "set"
 subject = "var:kommunal-inkomstskatt-ip"
 fields = { "sets" = [] }
 evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:50043:2922:3652"
@@ -60829,18 +57577,6 @@ evidence = "Id är en ogenomskinlig källkod.\ncatalog:variable_text:50065:2922:
 
 [[statement]]
 kind = "set"
-subject = "var:inkomst-rorelse-maka-make-sambo-partner"
-fields = { "sets" = [] }
-evidence = "Id är en ogenomskinlig källkod.\ncatalog:variable_text:50066:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:inkomst-rorelse-maka-make-sambo-partner"
-fields = { "tags" = ["income"] }
-evidence = "Id är en ogenomskinlig källkod.\ncatalog:variable_text:50066:6940:7305"
-
-[[statement]]
-kind = "set"
 subject = "var:kommunal-inkomstskatt-make"
 fields = { "sets" = [] }
 evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:50067:2922:3652"
@@ -60886,18 +57622,6 @@ kind = "set"
 subject = "var:sjukp-annat-forvarvsarbete-make"
 fields = { "tags" = ["transfers"] }
 evidence = "Opaque source code.\ncatalog:variable_text:50070:3287:3652"
-
-[[statement]]
-kind = "set"
-subject = "var:sjukpenning-skattepliktig-make"
-fields = { "sets" = [] }
-evidence = "Källkolumnen är en ogenomskinlig kod.\ncatalog:variable_text:50071:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:sjukpenning-skattepliktig-make"
-fields = { "tags" = ["transfers"] }
-evidence = "Källkolumnen är en ogenomskinlig kod.\ncatalog:variable_text:50071:6940:7305"
 
 [[statement]]
 kind = "set"
@@ -61801,18 +58525,6 @@ evidence = "Frågan avser en vårdvistelse.\ncatalog:variable_text:50163:12418:1
 
 [[statement]]
 kind = "set"
-subject = "var:legat-pa-sjukhus-eller-sjukhem-ha0449"
-fields = { "sets" = [] }
-evidence = "Frågan avser en vårdvistelse.\ncatalog:variable_text:50163:12418:12784\ncatalog:variable_text:50164:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:legat-pa-sjukhus-eller-sjukhem-ha0449"
-fields = { "tags" = ["healthcare"] }
-evidence = "Frågan avser en vårdvistelse.\ncatalog:variable_text:50163:12418:12784\ncatalog:variable_text:50164:6940:7305"
-
-[[statement]]
-kind = "set"
 subject = "var:legat-pa-sjukhus-sjukhem"
 fields = { "sets" = [] }
 evidence = "Vistelse på sjukhus eller sjukhem; legacy-gruppen upplöses.\ncatalog:variable_text:50165:12418:12784"
@@ -62161,18 +58873,6 @@ evidence = "Källkoden är opak.\ncatalog:variable_text:50194:7670:8035"
 
 [[statement]]
 kind = "set"
-subject = "var:friluftsforening-mote"
-fields = { "sets" = [] }
-evidence = "Källkoden är opak.\ncatalog:variable_text:50195:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:friluftsforening-mote"
-fields = { "tags" = ["culture"] }
-evidence = "Källkoden är opak.\ncatalog:variable_text:50195:6940:7305"
-
-[[statement]]
-kind = "set"
 subject = "var:aktiv-idrottsforening-nu-da"
 fields = { "sets" = [] }
 evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:50196:2191:2557"
@@ -62965,42 +59665,6 @@ evidence = "Identitetsfakten kräver granskning av motparten.\ncatalog:occurrenc
 
 [[statement]]
 kind = "set"
-subject = "var:medlem-forening"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:50264:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:medlem-forening"
-fields = { "tags" = ["culture"] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:50264:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:deltar-aktivt-forening"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:50265:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:deltar-aktivt-forening"
-fields = { "tags" = ["culture"] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:50265:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:handikapporganisation-mote"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:50266:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:handikapporganisation-mote"
-fields = { "tags" = ["culture"] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:50266:6940:7305"
-
-[[statement]]
-kind = "set"
 subject = "var:kontakt-fackforening"
 fields = { "sets" = [] }
 evidence = "Källkoden är opak.\ncatalog:variable_text:50267:10957:11688"
@@ -63466,18 +60130,6 @@ kind = "set"
 subject = "var:paverkan-annat-satt"
 fields = { "tags" = ["democracy"] }
 evidence = "Id är en ogenomskinlig källkod.\ncatalog:variable_text:50305:5113:5479"
-
-[[statement]]
-kind = "set"
-subject = "var:arbetsnedlaggelse-strejk"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:50306:5844:6209"
-
-[[statement]]
-kind = "set"
-subject = "var:arbetsnedlaggelse-strejk"
-fields = { "tags" = ["democracy"] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:50306:5844:6209"
 
 [[statement]]
 kind = "set"
@@ -67261,18 +63913,6 @@ evidence = "Moderns nationalitet.\ncatalog:variable_text:50652:13149:13514"
 
 [[statement]]
 kind = "set"
-subject = "var:mojligt-antal-timmar-i-hemmet-sy1152"
-fields = { "sets" = [] }
-evidence = "Motsvarande mått finns för företagare och andra arbetande; legacy-gruppen upplöses.\ncatalog:variable_text:50655:5844:6209\ncatalog:variable_text:50658:5844:6209"
-
-[[statement]]
-kind = "set"
-subject = "var:mojligt-antal-timmar-i-hemmet-sy1152"
-fields = { "tags" = ["employment"] }
-evidence = "Motsvarande mått finns för företagare och andra arbetande; legacy-gruppen upplöses.\ncatalog:variable_text:50655:5844:6209\ncatalog:variable_text:50658:5844:6209"
-
-[[statement]]
-kind = "set"
 subject = "var:mojligt-arbeta-hemmet"
 fields = { "sets" = [] }
 evidence = "Motsvarande mått finns för företagare och andra arbetande; legacy-gruppen upplöses.\ncatalog:variable_text:50656:5844:6209\ncatalog:variable_text:50657:5844:6209"
@@ -67280,18 +63920,6 @@ evidence = "Motsvarande mått finns för företagare och andra arbetande; legacy
 [[statement]]
 kind = "set"
 subject = "var:mojligt-arbeta-hemmet"
-fields = { "tags" = ["employment"] }
-evidence = "Motsvarande mått finns för företagare och andra arbetande; legacy-gruppen upplöses.\ncatalog:variable_text:50656:5844:6209\ncatalog:variable_text:50657:5844:6209"
-
-[[statement]]
-kind = "set"
-subject = "var:mojligt-arbeta-i-hemmet-sy1151"
-fields = { "sets" = [] }
-evidence = "Motsvarande mått finns för företagare och andra arbetande; legacy-gruppen upplöses.\ncatalog:variable_text:50656:5844:6209\ncatalog:variable_text:50657:5844:6209"
-
-[[statement]]
-kind = "set"
-subject = "var:mojligt-arbeta-i-hemmet-sy1151"
 fields = { "tags" = ["employment"] }
 evidence = "Motsvarande mått finns för företagare och andra arbetande; legacy-gruppen upplöses.\ncatalog:variable_text:50656:5844:6209\ncatalog:variable_text:50657:5844:6209"
 
@@ -67558,90 +64186,6 @@ kind = "set"
 subject = "var:mycket-information-huvud"
 fields = { "tags" = ["employment"] }
 evidence = "Arbetskrav.\ncatalog:variable_text:50679:14610:15340"
-
-[[statement]]
-kind = "set"
-subject = "var:nackdel-arbete-i-bostaden-1-sy1141"
-fields = { "sets" = [] }
-evidence = "Källan beskriver en av flera nackdelar med arbete i bostaden.\ncatalog:variable_text:50680:5844:6209"
-
-[[statement]]
-kind = "set"
-subject = "var:nackdel-arbete-i-bostaden-1-sy1141"
-fields = { "tags" = ["employment"] }
-evidence = "Källan beskriver en av flera nackdelar med arbete i bostaden.\ncatalog:variable_text:50680:5844:6209"
-
-[[statement]]
-kind = "set"
-subject = "var:nackdel-arbete-i-bostaden-2-sy1142"
-fields = { "sets" = [] }
-evidence = "Källan beskriver en av flera nackdelar med arbete i bostaden.\ncatalog:variable_text:50681:5844:6209"
-
-[[statement]]
-kind = "set"
-subject = "var:nackdel-arbete-i-bostaden-2-sy1142"
-fields = { "tags" = ["employment"] }
-evidence = "Källan beskriver en av flera nackdelar med arbete i bostaden.\ncatalog:variable_text:50681:5844:6209"
-
-[[statement]]
-kind = "set"
-subject = "var:nackdel-arbete-i-bostaden-3-sy1143"
-fields = { "sets" = [] }
-evidence = "Källan beskriver en av flera nackdelar med arbete i bostaden.\ncatalog:variable_text:50682:5844:6209"
-
-[[statement]]
-kind = "set"
-subject = "var:nackdel-arbete-i-bostaden-3-sy1143"
-fields = { "tags" = ["employment"] }
-evidence = "Källan beskriver en av flera nackdelar med arbete i bostaden.\ncatalog:variable_text:50682:5844:6209"
-
-[[statement]]
-kind = "set"
-subject = "var:nackdel-arbete-i-bostaden-4-sy1144"
-fields = { "sets" = [] }
-evidence = "Källan beskriver en av flera nackdelar med arbete i bostaden.\ncatalog:variable_text:50683:5844:6209"
-
-[[statement]]
-kind = "set"
-subject = "var:nackdel-arbete-i-bostaden-4-sy1144"
-fields = { "tags" = ["employment"] }
-evidence = "Källan beskriver en av flera nackdelar med arbete i bostaden.\ncatalog:variable_text:50683:5844:6209"
-
-[[statement]]
-kind = "set"
-subject = "var:nackdel-arbete-i-bostaden-5-sy1145"
-fields = { "sets" = [] }
-evidence = "Källan beskriver en av flera nackdelar med arbete i bostaden.\ncatalog:variable_text:50684:5844:6209"
-
-[[statement]]
-kind = "set"
-subject = "var:nackdel-arbete-i-bostaden-5-sy1145"
-fields = { "tags" = ["employment"] }
-evidence = "Källan beskriver en av flera nackdelar med arbete i bostaden.\ncatalog:variable_text:50684:5844:6209"
-
-[[statement]]
-kind = "set"
-subject = "var:nackdel-arbete-i-bostaden-6-sy1146"
-fields = { "sets" = [] }
-evidence = "Källan beskriver en av flera nackdelar med arbete i bostaden.\ncatalog:variable_text:50685:5844:6209"
-
-[[statement]]
-kind = "set"
-subject = "var:nackdel-arbete-i-bostaden-6-sy1146"
-fields = { "tags" = ["employment"] }
-evidence = "Källan beskriver en av flera nackdelar med arbete i bostaden.\ncatalog:variable_text:50685:5844:6209"
-
-[[statement]]
-kind = "set"
-subject = "var:nackdel-arbete-i-bostaden-7-sy1147"
-fields = { "sets" = [] }
-evidence = "Källan beskriver en av flera nackdelar med arbete i bostaden.\ncatalog:variable_text:50686:5844:6209"
-
-[[statement]]
-kind = "set"
-subject = "var:nackdel-arbete-i-bostaden-7-sy1147"
-fields = { "tags" = ["employment"] }
-evidence = "Källan beskriver en av flera nackdelar med arbete i bostaden.\ncatalog:variable_text:50686:5844:6209"
 
 [[statement]]
 kind = "set"
@@ -74089,18 +70633,6 @@ evidence = "The source records a change from hectare counts to classes.\ncatalog
 
 [[statement]]
 kind = "set"
-subject = "var:antal-anstallda-i-jordbruk-maka"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:51319:5844:6574"
-
-[[statement]]
-kind = "set"
-subject = "var:antal-anstallda-i-jordbruk-maka"
-fields = { "tags" = ["agriculture", "employment"] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:51319:5844:6574"
-
-[[statement]]
-kind = "set"
 subject = "var:naringsgren-foretagare-make-maka-sambo"
 fields = { "sets" = [] }
 evidence = "Källkoden är ogenomskinlig; näringsgren framgår av definitionen.\ncatalog:variable_text:51320:13149:13514"
@@ -74878,18 +71410,6 @@ kind = "set"
 subject = "var:barnvakt1"
 fields = { "tags" = ["family-household"] }
 evidence = "Identiteten är en källkod.\ncatalog:variable_text:51386:5113:5844"
-
-[[statement]]
-kind = "set"
-subject = "var:hjalp-lana-1000-kronor"
-fields = { "sets" = [] }
-evidence = "SO0017 är en opak källkod.\ncatalog:variable_text:51391:5844:6209"
-
-[[statement]]
-kind = "set"
-subject = "var:hjalp-lana-1000-kronor"
-fields = { "tags" = ["finance"] }
-evidence = "SO0017 är en opak källkod.\ncatalog:variable_text:51391:5844:6209"
 
 [[statement]]
 kind = "set"
@@ -77881,18 +74401,6 @@ evidence = "Källkoden är ogenomskinlig och etiketten anger fackförbund.\ncata
 
 [[statement]]
 kind = "set"
-subject = "var:fackforbund-1986-1989"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:51815:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:fackforbund-1986-1989"
-fields = { "tags" = ["employment"] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:51815:6940:7305"
-
-[[statement]]
-kind = "set"
 subject = "var:fackforbund-1990-1991"
 fields = { "sets" = [] }
 evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:51816:7670:8035"
@@ -78385,18 +74893,6 @@ evidence = "Källkoden är en ogenomskinlig förkortning; etiketten anger arbets
 
 [[statement]]
 kind = "set"
-subject = "var:arbetsgivare-sektor-egen-uppgift"
-fields = { "sets" = [] }
-evidence = "Ogenomskinlig källkod.\ncatalog:variable_text:51858:5844:6574"
-
-[[statement]]
-kind = "set"
-subject = "var:arbetsgivare-sektor-egen-uppgift"
-fields = { "tags" = ["employment"] }
-evidence = "Ogenomskinlig källkod.\ncatalog:variable_text:51858:5844:6574"
-
-[[statement]]
-kind = "set"
 subject = "var:naringsgren-anstallda-1975-1995"
 fields = { "sets" = [] }
 evidence = "Källkoden är ogenomskinlig; källan beskriver anställdas näringsgren.\ncatalog:variable_text:51859:8401:9496"
@@ -78625,78 +75121,6 @@ evidence = "Id är en ogenomskinlig källkod.\ncatalog:variable_text:51877:5844:
 
 [[statement]]
 kind = "set"
-subject = "var:lon-per-vecka"
-fields = { "sets" = [] }
-evidence = "Id är en ogenomskinlig källkod.\ncatalog:variable_text:51878:5844:6574"
-
-[[statement]]
-kind = "set"
-subject = "var:lon-per-vecka"
-fields = { "tags" = ["income"] }
-evidence = "Id är en ogenomskinlig källkod.\ncatalog:variable_text:51878:5844:6574"
-
-[[statement]]
-kind = "set"
-subject = "var:anstallningsforman-1"
-fields = { "sets" = [] }
-evidence = "SY0181 är en källkod; etiketten identifierar anställningsförmån 1.\ncatalog:variable_text:51879:5844:6209"
-
-[[statement]]
-kind = "set"
-subject = "var:anstallningsforman-1"
-fields = { "tags" = ["employment", "housing"] }
-evidence = "SY0181 är en källkod; etiketten identifierar anställningsförmån 1.\ncatalog:variable_text:51879:5844:6209"
-
-[[statement]]
-kind = "set"
-subject = "var:anstallningsforman-2"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig; variablerna kodar olika anställningsförmåner.\ncatalog:variable_text:51880:5844:6209\ncatalog:variable_text:51882:5844:6209"
-
-[[statement]]
-kind = "set"
-subject = "var:anstallningsforman-2"
-fields = { "tags" = ["employment"] }
-evidence = "Källkoden är ogenomskinlig; variablerna kodar olika anställningsförmåner.\ncatalog:variable_text:51880:5844:6209\ncatalog:variable_text:51882:5844:6209"
-
-[[statement]]
-kind = "set"
-subject = "var:anstallningsforman-3"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:51881:5844:6209"
-
-[[statement]]
-kind = "set"
-subject = "var:anstallningsforman-3"
-fields = { "tags" = ["employment"] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:51881:5844:6209"
-
-[[statement]]
-kind = "set"
-subject = "var:anstallningsforman-4"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig; variablerna kodar olika anställningsförmåner.\ncatalog:variable_text:51880:5844:6209\ncatalog:variable_text:51882:5844:6209"
-
-[[statement]]
-kind = "set"
-subject = "var:anstallningsforman-4"
-fields = { "tags" = ["employment"] }
-evidence = "Källkoden är ogenomskinlig; variablerna kodar olika anställningsförmåner.\ncatalog:variable_text:51880:5844:6209\ncatalog:variable_text:51882:5844:6209"
-
-[[statement]]
-kind = "set"
-subject = "var:anstallningsforman-5"
-fields = { "sets" = [] }
-evidence = "Id är en ogenomskinlig källkod.\ncatalog:variable_text:51883:5844:6209"
-
-[[statement]]
-kind = "set"
-subject = "var:anstallningsforman-5"
-fields = { "tags" = ["employment"] }
-evidence = "Id är en ogenomskinlig källkod.\ncatalog:variable_text:51883:5844:6209"
-
-[[statement]]
-kind = "set"
 subject = "var:facklig-variabel"
 fields = { "sets" = [] }
 evidence = "Ogenomskinlig källkod.\ncatalog:valueset:1664\ncatalog:variable_text:51884:8401:12784"
@@ -78874,30 +75298,6 @@ kind = "set"
 subject = "var:yrkeskod-fob85-anstallda"
 fields = { "tags" = ["employment"] }
 evidence = "The label and definition say occupation, but the omitted value set is named industry.\ncatalog:valueset:4198\ncatalog:variable_text:51900:8401:12053"
-
-[[statement]]
-kind = "set"
-subject = "var:yrkeskod-enligt-fob-deltid"
-fields = { "sets" = [] }
-evidence = "Id är en ogenomskinlig källkod.\ncatalog:variable_text:51901:5844:6574"
-
-[[statement]]
-kind = "set"
-subject = "var:yrkeskod-enligt-fob-deltid"
-fields = { "tags" = ["employment"] }
-evidence = "Id är en ogenomskinlig källkod.\ncatalog:variable_text:51901:5844:6574"
-
-[[statement]]
-kind = "set"
-subject = "var:yrkeskod-enligt-fob-10-ar-sedan"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:51902:5844:6574"
-
-[[statement]]
-kind = "set"
-subject = "var:yrkeskod-enligt-fob-10-ar-sedan"
-fields = { "tags" = ["employment"] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:51902:5844:6574"
 
 [[statement]]
 kind = "set"
@@ -79549,18 +75949,6 @@ evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:51963:5113:6574
 
 [[statement]]
 kind = "set"
-subject = "var:antal-anstallda-i-jordbruk"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:51964:5844:6574"
-
-[[statement]]
-kind = "set"
-subject = "var:antal-anstallda-i-jordbruk"
-fields = { "tags" = ["agriculture"] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:51964:5844:6574"
-
-[[statement]]
-kind = "set"
 subject = "var:naringsgren-foretagare-2003-2007"
 fields = { "sets" = [] }
 evidence = "Källkoden är ogenomskinlig; näringsgren framgår av definitionen.\ncatalog:variable_text:51965:13149:13514"
@@ -79738,30 +76126,6 @@ kind = "set"
 subject = "var:pensionstid"
 fields = { "tags" = ["transfers"] }
 evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:51985:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:tidigare-fortidspension"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig och etiketten anger tidigare förtidspension.\ncatalog:variable_text:51987:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:tidigare-fortidspension"
-fields = { "tags" = ["transfers"] }
-evidence = "Källkoden är ogenomskinlig och etiketten anger tidigare förtidspension.\ncatalog:variable_text:51987:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:antal-ar-fortidspension"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig och etiketten anger antal år med förtidspension.\ncatalog:variable_text:51988:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:antal-ar-fortidspension"
-fields = { "tags" = ["transfers"] }
-evidence = "Källkoden är ogenomskinlig och etiketten anger antal år med förtidspension.\ncatalog:variable_text:51988:6940:7305"
 
 [[statement]]
 kind = "set"
@@ -80050,18 +76414,6 @@ kind = "set"
 subject = "var:sokt-arbete-7"
 fields = { "tags" = ["employment"] }
 evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:52013:3287:5113"
-
-[[statement]]
-kind = "set"
-subject = "var:onskat-antal-timmar-veckoarbetstid-utanfor-ak-ej-heltid"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:52014:5844:6574"
-
-[[statement]]
-kind = "set"
-subject = "var:onskat-antal-timmar-veckoarbetstid-utanfor-ak-ej-heltid"
-fields = { "tags" = ["employment"] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:52014:5844:6574"
 
 [[statement]]
 kind = "set"
@@ -80521,30 +76873,6 @@ evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:52052:9131:9496
 
 [[statement]]
 kind = "set"
-subject = "var:antal-timmar-i-hemmet-deltid-1"
-fields = { "sets" = [] }
-evidence = "Källkoden är opak.\ncatalog:variable_text:52053:5844:6209"
-
-[[statement]]
-kind = "set"
-subject = "var:antal-timmar-i-hemmet-deltid-1"
-fields = { "tags" = ["employment"] }
-evidence = "Källkoden är opak.\ncatalog:variable_text:52053:5844:6209"
-
-[[statement]]
-kind = "set"
-subject = "var:antal-timmar-i-hemmet-deltid-2"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:52054:5844:6209"
-
-[[statement]]
-kind = "set"
-subject = "var:antal-timmar-i-hemmet-deltid-2"
-fields = { "tags" = ["employment"] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:52054:5844:6209"
-
-[[statement]]
-kind = "set"
 subject = "var:farre-arbetsresor"
 fields = { "sets" = [] }
 evidence = "Identiteten är en källkod.\ncatalog:variable_text:52055:9131:9496"
@@ -80578,30 +76906,6 @@ kind = "set"
 subject = "var:huvudsakl-fardmedel-till-arbetet"
 fields = { "tags" = ["transport"] }
 evidence = "Identiteten är en källkod.\ncatalog:variable_text:52057:9131:9496"
-
-[[statement]]
-kind = "set"
-subject = "var:sy12"
-fields = { "sets" = [] }
-evidence = "SY12 is an opaque source mnemonic; the label identifies hours of temporary work.\ncatalog:variable_text:52058:5844:6209"
-
-[[statement]]
-kind = "set"
-subject = "var:sy12"
-fields = { "tags" = ["employment"] }
-evidence = "SY12 is an opaque source mnemonic; the label identifies hours of temporary work.\ncatalog:variable_text:52058:5844:6209"
-
-[[statement]]
-kind = "set"
-subject = "var:tillfalliga-arbeten"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:52059:5844:6209"
-
-[[statement]]
-kind = "set"
-subject = "var:tillfalliga-arbeten"
-fields = { "tags" = ["employment"] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:52059:5844:6209"
 
 [[statement]]
 kind = "set"
@@ -82201,18 +78505,6 @@ evidence = "SY2335 är en ogenomskinlig källkod för orsak till arbetslöshet b
 
 [[statement]]
 kind = "set"
-subject = "var:orsak-till-arbetsloshet-2-arbetslosa"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:52195:5844:6574"
-
-[[statement]]
-kind = "set"
-subject = "var:orsak-till-arbetsloshet-2-arbetslosa"
-fields = { "tags" = ["employment"] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:52195:5844:6574"
-
-[[statement]]
-kind = "set"
 subject = "var:orsak-till-arbetsloshet-3-arbetslosa"
 fields = { "sets" = [] }
 evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:52196:8766:10957"
@@ -82750,18 +79042,6 @@ kind = "set"
 subject = "var:tidspress-i-arbetet"
 fields = { "tags" = ["employment"] }
 evidence = "Tidspress i arbetet gäller arbetsmiljö.\ncatalog:variable_text:52241:20089:20454"
-
-[[statement]]
-kind = "set"
-subject = "var:tillfalligt-arbete-i-bostaden"
-fields = { "sets" = [] }
-evidence = "Frågan gäller arbete i bostaden.\ncatalog:variable_text:52242:5844:6209"
-
-[[statement]]
-kind = "set"
-subject = "var:tillfalligt-arbete-i-bostaden"
-fields = { "tags" = ["employment"] }
-evidence = "Frågan gäller arbete i bostaden.\ncatalog:variable_text:52242:5844:6209"
 
 [[statement]]
 kind = "set"
@@ -83482,18 +79762,6 @@ kind = "set"
 subject = "var:tk0083"
 fields = { "tags" = ["transport"] }
 evidence = "Katalogen anger en perioduppdelad identitet.\ncatalog:occurrence:477418\ncatalog:occurrence:482116\ncatalog:occurrence:489632"
-
-[[statement]]
-kind = "set"
-subject = "var:avstand-vardcentral"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:52311:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:avstand-vardcentral"
-fields = { "tags" = ["healthcare"] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:52311:6940:7305"
 
 [[statement]]
 kind = "set"
@@ -84307,18 +80575,6 @@ evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:52387:9496:1241
 
 [[statement]]
 kind = "set"
-subject = "var:oro-bostad"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:52388:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:oro-bostad"
-fields = { "tags" = ["housing"] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:52388:6940:7305"
-
-[[statement]]
-kind = "set"
 subject = "var:radd-ga-ut-1"
 fields = { "sets" = [] }
 evidence = "Opaque source code.\ncatalog:variable_text:52389:13149:13514"
@@ -84340,18 +80596,6 @@ kind = "set"
 subject = "var:sett-vald"
 fields = { "tags" = ["crime"] }
 evidence = "TR0071 är en opak källkod.\ncatalog:variable_text:52390:10957:11688"
-
-[[statement]]
-kind = "set"
-subject = "var:radd-ga-ut-2"
-fields = { "sets" = [] }
-evidence = "Opaque source code.\ncatalog:variable_text:52391:5844:6209"
-
-[[statement]]
-kind = "set"
-subject = "var:radd-ga-ut-2"
-fields = { "tags" = ["crime"] }
-evidence = "Opaque source code.\ncatalog:variable_text:52391:5844:6209"
 
 [[statement]]
 kind = "set"
@@ -90943,102 +87187,6 @@ evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:53016:5113:6574
 
 [[statement]]
 kind = "set"
-subject = "var:utbildning-utomlands-1-antal-tim"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:53017:5844:6574\ncatalog:variable_text:53018:5844:6574"
-
-[[statement]]
-kind = "set"
-subject = "var:utbildning-utomlands-1-antal-tim"
-fields = { "tags" = ["education"] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:53017:5844:6574\ncatalog:variable_text:53018:5844:6574"
-
-[[statement]]
-kind = "set"
-subject = "var:utbildning-utomlands-2-antal-tim"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:53017:5844:6574\ncatalog:variable_text:53018:5844:6574"
-
-[[statement]]
-kind = "set"
-subject = "var:utbildning-utomlands-2-antal-tim"
-fields = { "tags" = ["education"] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:53017:5844:6574\ncatalog:variable_text:53018:5844:6574"
-
-[[statement]]
-kind = "set"
-subject = "var:utbildning-utomlands-3-antal-tim"
-fields = { "sets" = [] }
-evidence = "UT1260 är en opak källkod; etiketten anger utbildningens antal timmar.\ncatalog:variable_text:53019:5844:6574"
-
-[[statement]]
-kind = "set"
-subject = "var:utbildning-utomlands-3-antal-tim"
-fields = { "tags" = ["education"] }
-evidence = "UT1260 är en opak källkod; etiketten anger utbildningens antal timmar.\ncatalog:variable_text:53019:5844:6574"
-
-[[statement]]
-kind = "set"
-subject = "var:utbildning-av-arbetsgivare"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:53020:5844:6574"
-
-[[statement]]
-kind = "set"
-subject = "var:utbildning-av-arbetsgivare"
-fields = { "tags" = ["education"] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:53020:5844:6574"
-
-[[statement]]
-kind = "set"
-subject = "var:utbildning-1-arbetsgivare-vilken"
-fields = { "sets" = [] }
-evidence = "UT1280 är en opak källkod; etiketten anger utbildning bekostad av arbetsgivare.\ncatalog:variable_text:53021:5844:6574"
-
-[[statement]]
-kind = "set"
-subject = "var:utbildning-1-arbetsgivare-vilken"
-fields = { "tags" = ["education"] }
-evidence = "UT1280 är en opak källkod; etiketten anger utbildning bekostad av arbetsgivare.\ncatalog:variable_text:53021:5844:6574"
-
-[[statement]]
-kind = "set"
-subject = "var:utbildning-2-arbetsgivare-vilken"
-fields = { "sets" = [] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:53022:5844:6574"
-
-[[statement]]
-kind = "set"
-subject = "var:utbildning-2-arbetsgivare-vilken"
-fields = { "tags" = ["education"] }
-evidence = "Källkoden är ogenomskinlig.\ncatalog:variable_text:53022:5844:6574"
-
-[[statement]]
-kind = "set"
-subject = "var:utbildning-1-arbetsgivare"
-fields = { "sets" = [] }
-evidence = "Id är en opak källkod.\ncatalog:variable_text:53023:5844:6574"
-
-[[statement]]
-kind = "set"
-subject = "var:utbildning-1-arbetsgivare"
-fields = { "tags" = ["education", "employment"] }
-evidence = "Id är en opak källkod.\ncatalog:variable_text:53023:5844:6574"
-
-[[statement]]
-kind = "set"
-subject = "var:utbildning-2-arbetsgivare"
-fields = { "sets" = [] }
-evidence = "UT1310 är en källkod; etiketten och definitionen anger arbetsgivarens finansiering av utbildning.\ncatalog:variable_text:53024:5844:6574"
-
-[[statement]]
-kind = "set"
-subject = "var:utbildning-2-arbetsgivare"
-fields = { "tags" = ["education", "employment"] }
-evidence = "UT1310 är en källkod; etiketten och definitionen anger arbetsgivarens finansiering av utbildning.\ncatalog:variable_text:53024:5844:6574"
-
-[[statement]]
-kind = "set"
 subject = "var:utbildningstid-antal-ar"
 fields = { "sets" = [] }
 evidence = "UT1320 är en opak källkod; etiketten anger utbildningstid i år.\ncatalog:variable_text:53025:5844:6574"
@@ -91735,18 +87883,6 @@ evidence = "UT1972 är en opak källkod.\ncatalog:variable_text:53087:3287:3652"
 
 [[statement]]
 kind = "set"
-subject = "var:deltagande-pa-betald-arbetstid"
-fields = { "sets" = [] }
-evidence = "UT1974 är en opak källkod.\ncatalog:variable_text:53088:6209:6574"
-
-[[statement]]
-kind = "set"
-subject = "var:deltagande-pa-betald-arbetstid"
-fields = { "tags" = ["education", "employment"] }
-evidence = "UT1974 är en opak källkod.\ncatalog:variable_text:53088:6209:6574"
-
-[[statement]]
-kind = "set"
 subject = "var:kurs-2-arbetstid"
 fields = { "sets" = [] }
 evidence = "UT1980 är en opak källkod.\ncatalog:variable_text:53089:8766:12784"
@@ -92023,30 +88159,6 @@ evidence = "UT2140 är en ogenomskinlig källkod.\ncatalog:variable_text:53111:1
 
 [[statement]]
 kind = "set"
-subject = "var:kursdeltagande-5-ar"
-fields = { "sets" = [] }
-evidence = "UT2142 är en ogenomskinlig källkod.\ncatalog:variable_text:53112:5844:6574"
-
-[[statement]]
-kind = "set"
-subject = "var:kursdeltagande-5-ar"
-fields = { "tags" = ["education"] }
-evidence = "UT2142 är en ogenomskinlig källkod.\ncatalog:variable_text:53112:5844:6574"
-
-[[statement]]
-kind = "set"
-subject = "var:kurstid-5-ar"
-fields = { "sets" = [] }
-evidence = "UT2143 är en ogenomskinlig källkod.\ncatalog:variable_text:53113:5844:6574"
-
-[[statement]]
-kind = "set"
-subject = "var:kurstid-5-ar"
-fields = { "tags" = ["education"] }
-evidence = "UT2143 är en ogenomskinlig källkod.\ncatalog:variable_text:53113:5844:6574"
-
-[[statement]]
-kind = "set"
 subject = "var:kurs-1"
 fields = { "sets" = [] }
 evidence = "UT2150 är en ogenomskinlig källkod.\ncatalog:variable_text:53114:6209:6574"
@@ -92095,30 +88207,6 @@ evidence = "UT2180 är en ogenomskinlig källkod för kurs 4.\ncatalog:variable_
 
 [[statement]]
 kind = "set"
-subject = "var:kurs-5"
-fields = { "sets" = [] }
-evidence = "UT2190 är en ogenomskinlig källkod för kurs 5.\ncatalog:variable_text:53118:6209:6574"
-
-[[statement]]
-kind = "set"
-subject = "var:kurs-5"
-fields = { "tags" = ["education"] }
-evidence = "UT2190 är en ogenomskinlig källkod för kurs 5.\ncatalog:variable_text:53118:6209:6574"
-
-[[statement]]
-kind = "set"
-subject = "var:kurs-6"
-fields = { "sets" = [] }
-evidence = "UT2200 är en ogenomskinlig källkod.\ncatalog:variable_text:53119:6209:6574"
-
-[[statement]]
-kind = "set"
-subject = "var:kurs-6"
-fields = { "tags" = ["education"] }
-evidence = "UT2200 är en ogenomskinlig källkod.\ncatalog:variable_text:53119:6209:6574"
-
-[[statement]]
-kind = "set"
 subject = "var:studieintresse"
 fields = { "sets" = [] }
 evidence = "UT2210 är en ogenomskinlig källkod.\ncatalog:variable_text:53120:6209:6574"
@@ -92128,18 +88216,6 @@ kind = "set"
 subject = "var:studieintresse"
 fields = { "tags" = ["education"] }
 evidence = "UT2210 är en ogenomskinlig källkod.\ncatalog:variable_text:53120:6209:6574"
-
-[[statement]]
-kind = "set"
-subject = "var:motiv-kurs"
-fields = { "sets" = [] }
-evidence = "UT2220 är en ogenomskinlig källkod.\ncatalog:variable_text:53121:6209:6574"
-
-[[statement]]
-kind = "set"
-subject = "var:motiv-kurs"
-fields = { "tags" = ["education"] }
-evidence = "UT2220 är en ogenomskinlig källkod.\ncatalog:variable_text:53121:6209:6574"
 
 [[statement]]
 kind = "set"
@@ -93979,54 +90055,6 @@ evidence = "Samma kolumn växlar ägare och operationaliseringen anger ett annat
 
 [[statement]]
 kind = "set"
-subject = "var:yrke-tillfalligt-arbete"
-fields = { "sets" = [] }
-evidence = "Variabeln kodar yrke i tillfälligt arbete.\ncatalog:variable_text:53303:5844:6209"
-
-[[statement]]
-kind = "set"
-subject = "var:yrke-tillfalligt-arbete"
-fields = { "tags" = ["employment"] }
-evidence = "Variabeln kodar yrke i tillfälligt arbete.\ncatalog:variable_text:53303:5844:6209"
-
-[[statement]]
-kind = "set"
-subject = "var:yrke-tillfalligt-arbete-sy1221"
-fields = { "sets" = [] }
-evidence = "Variabeln anger yrke i tillfälligt arbete.\ncatalog:variable_text:53304:5844:6209\ncatalog:variable_text:53305:5844:6209"
-
-[[statement]]
-kind = "set"
-subject = "var:yrke-tillfalligt-arbete-sy1221"
-fields = { "tags" = ["employment"] }
-evidence = "Variabeln anger yrke i tillfälligt arbete.\ncatalog:variable_text:53304:5844:6209\ncatalog:variable_text:53305:5844:6209"
-
-[[statement]]
-kind = "set"
-subject = "var:yrke-tillfalligt-arbete-sy1231"
-fields = { "sets" = [] }
-evidence = "Variabeln anger yrke i tillfälligt arbete.\ncatalog:variable_text:53304:5844:6209\ncatalog:variable_text:53305:5844:6209"
-
-[[statement]]
-kind = "set"
-subject = "var:yrke-tillfalligt-arbete-sy1231"
-fields = { "tags" = ["employment"] }
-evidence = "Variabeln anger yrke i tillfälligt arbete.\ncatalog:variable_text:53304:5844:6209\ncatalog:variable_text:53305:5844:6209"
-
-[[statement]]
-kind = "set"
-subject = "var:yrkeskod-fob80-nyk-arbetslosa"
-fields = { "sets" = [] }
-evidence = "Samma yrkeskod för arbetslösa är uppdelad mellan perioder med yrkeskod-fob80-nyk-arbetslosa-pof.\ncatalog:occurrence:494629\ncatalog:occurrence:495866"
-
-[[statement]]
-kind = "set"
-subject = "var:yrkeskod-fob80-nyk-arbetslosa"
-fields = { "tags" = ["employment"] }
-evidence = "Samma yrkeskod för arbetslösa är uppdelad mellan perioder med yrkeskod-fob80-nyk-arbetslosa-pof.\ncatalog:occurrence:494629\ncatalog:occurrence:495866"
-
-[[statement]]
-kind = "set"
 subject = "var:yrkeskod-fob80-nyk-arbetslosa-pof"
 fields = { "sets" = [] }
 evidence = "Samma yrkeskod för arbetslösa är uppdelad mellan perioder med yrkeskod-fob80-nyk-arbetslosa.\ncatalog:occurrence:494629\ncatalog:occurrence:495866"
@@ -95325,12 +91353,6 @@ evidence = "r248 explicitly measures socializing with coworkers outside work, su
 
 [[statement]]
 kind = "set"
-subject = "var:hur-ofta-arbetskamrater-fritiden-2"
-fields = { "tags" = ["culture"] }
-evidence = "r249 explicitly measures socializing with coworkers during leisure time.\ncatalog:08815422d710f377f3fd0d682b23bb643cf8cfe35f5636c8d278a04ab190b05e:variable:49137\ncatalog:5be4d4001342c07e74206c478f8b6b81c67d1d25a33fae1c7864379da8b6f01a:variable:49324"
-
-[[statement]]
-kind = "set"
 subject = "var:hur-ofta-barndomsvan"
 fields = { "tags" = ["culture"] }
 evidence = "r250 measures how often respondents meet and spend time with childhood friends, supporting the leisure-activities theme.\ncatalog:08815422d710f377f3fd0d682b23bb643cf8cfe35f5636c8d278a04ab190b05e:variable:49147\ncatalog:5be4d4001342c07e74206c478f8b6b81c67d1d25a33fae1c7864379da8b6f01a:variable:49334"
@@ -95658,18 +91680,6 @@ kind = "set"
 subject = "var:sprak-hemma-2-kod"
 fields = { "tags" = ["language-religion"] }
 evidence = "The catalog labels and definitions explicitly concern language or religion. The authorized language and religion theme covers this measure; preserve existing themes.\ncatalog:variable:51757\ncatalog:variable_text:51757:4748:6209"
-
-[[statement]]
-kind = "set"
-subject = "var:talar-bast-vilket-sprak"
-fields = { "tags" = ["language-religion"] }
-evidence = "The catalog labels and definitions explicitly concern language or religion. The authorized language and religion theme covers this measure; preserve existing themes.\ncatalog:variable:51986\ncatalog:variable_text:51986:6940:7305"
-
-[[statement]]
-kind = "set"
-subject = "var:talar-bast-vilket-sprak-kod"
-fields = { "tags" = ["language-religion"] }
-evidence = "The catalog labels and definitions explicitly concern language or religion. The authorized language and religion theme covers this measure; preserve existing themes.\ncatalog:variable:51987\ncatalog:variable_text:51987:6940:7305"
 
 [[statement]]
 kind = "set"
@@ -96063,21 +92073,9 @@ evidence = "The item measures treatment in department stores or shops within the
 
 [[statement]]
 kind = "set"
-subject = "var:forfatta-skrivelse"
-fields = { "tags" = ["democracy"] }
-evidence = "Writing to an authority is the alternate MA0210 wording linked to the administrative-appeal and assistance battery (r156, r158, r187).\ncatalog:03f53feccdf0c38a2a106feac7371fbb6e3e83261caa9d4a9640e7f796cbc3cd:variable:48314\ncatalog:03f53feccdf0c38a2a106feac7371fbb6e3e83261caa9d4a9640e7f796cbc3cd:variable:48326\ncatalog:03f53feccdf0c38a2a106feac7371fbb6e3e83261caa9d4a9640e7f796cbc3cd:variable:49029\n\nMaintainer ruling 2026-11-02: the ULF appeal battery is democracy, not crime; appealing an authority decision is civic redress, not criminal-justice procedure."
-
-[[statement]]
-kind = "set"
 subject = "var:formaga-att-overklaga"
 fields = { "tags" = ["democracy"] }
 evidence = "Same measure as formaga-att-overklaga-harledd (MA0214), which the maintainer-approved audit assigned to democracy: capacity to appeal an authority's decision is a civic resource, not criminal-justice procedure.\ncatalog:03f53feccdf0c38a2a106feac7371fbb6e3e83261caa9d4a9640e7f796cbc3cd:valueset:11827\ncatalog:03f53feccdf0c38a2a106feac7371fbb6e3e83261caa9d4a9640e7f796cbc3cd:variable:48969\ncatalog:03f53feccdf0c38a2a106feac7371fbb6e3e83261caa9d4a9640e7f796cbc3cd:variable:48970"
-
-[[statement]]
-kind = "set"
-subject = "var:formaga-forfatta-skrivelse"
-fields = { "tags" = ["democracy"] }
-evidence = "The derived writing-and-assistance measure belongs to the authority-letter battery linked to administrative appeals and legal assistance (r159, r106, r156, r158).\ncatalog:03f53feccdf0c38a2a106feac7371fbb6e3e83261caa9d4a9640e7f796cbc3cd:valueset:4011\ncatalog:03f53feccdf0c38a2a106feac7371fbb6e3e83261caa9d4a9640e7f796cbc3cd:variable:48314\ncatalog:03f53feccdf0c38a2a106feac7371fbb6e3e83261caa9d4a9640e7f796cbc3cd:variable:48326\ncatalog:03f53feccdf0c38a2a106feac7371fbb6e3e83261caa9d4a9640e7f796cbc3cd:variable:48327\n\nMaintainer ruling 2026-11-02: the ULF appeal battery is democracy, not crime; appealing an authority decision is civic redress, not criminal-justice procedure."
 
 [[statement]]
 kind = "set"
@@ -96693,78 +92691,6 @@ evidence = "#2102 same-label cluster 'Bakgrund vid beräkning: Antal svarande' (
 
 [[statement]]
 kind = "set"
-subject = "var:antal-timmar-i-hemmet-sy1111"
-fields = { "label" = "Antal timmar i hemmet (arbete som företagare)" }
-evidence = "#2102 same-label cluster 'Antal timmar i hemmet' (2 variables): judged different meaning, medium confidence; Opdefs: SY1111 concerns the person's work as a self-employed; SY1011 is the employee chain (later both)."
-
-[[statement]]
-kind = "set"
-subject = "var:antal-timmar-tillfalligt-arbete-sy1222"
-fields = { "label" = "Antal timmar tillfälligt arbete (arbete 2)" }
-evidence = "#2102 same-label cluster 'Antal timmar tillfälligt arbete' (3 variables): judged different meaning, high confidence; Opdefs: SY1212, SY1222 and SY1232 are temporary jobs 1, 2 and 3."
-
-[[statement]]
-kind = "set"
-subject = "var:antal-timmar-tillfalligt-arbete-sy1232"
-fields = { "label" = "Antal timmar tillfälligt arbete (arbete 3)" }
-evidence = "#2102 same-label cluster 'Antal timmar tillfälligt arbete' (3 variables): judged different meaning, high confidence; Opdefs: SY1212, SY1222 and SY1232 are temporary jobs 1, 2 and 3."
-
-[[statement]]
-kind = "set"
-subject = "var:arbete-i-bostaden-annat-sy1118"
-fields = { "label" = "Arbete i bostaden annat (arbete som företagare)" }
-evidence = "#2102 same-label cluster 'Arbete i bostaden annat' (2 variables): judged different meaning, medium confidence; Opdefs: SY1118 concerns the person's work as a self-employed; SY1018 is the employee chain."
-
-[[statement]]
-kind = "set"
-subject = "var:arbete-i-bostaden-dator-sy1117"
-fields = { "label" = "Arbete i bostaden dator (arbete som företagare)" }
-evidence = "#2102 same-label cluster 'Arbete i bostaden dator' (2 variables): judged different meaning, medium confidence; Opdef: SY1117 concerns the person's work as a self-employed; SY1017 is the employee chain."
-
-[[statement]]
-kind = "set"
-subject = "var:arbete-i-bostaden-forberedelse-sy1114"
-fields = { "label" = "Arbete i bostaden förberedelse (arbete som företagare)" }
-evidence = "#2102 same-label cluster 'Arbete i bostaden förberedelse' (2 variables): judged different meaning, medium confidence; Opdefs: SY1114 concerns the person's work as a self-employed; SY1014 is the employee chain."
-
-[[statement]]
-kind = "set"
-subject = "var:arbete-i-bostaden-inlasning-sy1112"
-fields = { "label" = "Arbete i bostaden inläsning (arbete som företagare)" }
-evidence = "#2102 same-label cluster 'Arbete i bostaden inläsning' (2 variables): judged different meaning, medium confidence; Opdefs: SY1112 concerns the person's work as a self-employed; SY1012 is the employee chain."
-
-[[statement]]
-kind = "set"
-subject = "var:arbete-i-bostaden-jour-sy1115"
-fields = { "label" = "Arbete i bostaden jour (arbete som företagare)" }
-evidence = "#2102 same-label cluster 'Arbete i bostaden jour' (2 variables): judged different meaning, medium confidence; Opdefs: SY1115 concerns the person's work as a self-employed; SY1015 is the employee chain."
-
-[[statement]]
-kind = "set"
-subject = "var:arbete-i-bostaden-kundkontakt-sy1116"
-fields = { "label" = "Arbete i bostaden kundkontakt (arbete som företagare)" }
-evidence = "#2102 same-label cluster 'Arbete i bostaden kundkontakt' (2 variables): judged different meaning, medium confidence; Opdefs: SY1116 concerns the person's work as a self-employed; SY1016 is the employee chain."
-
-[[statement]]
-kind = "set"
-subject = "var:arbete-i-bostaden-skrivarbete-sy1113"
-fields = { "label" = "Arbete i bostaden skrivarbete (arbete som företagare)" }
-evidence = "#2102 same-label cluster 'Arbete i bostaden skrivarbete' (2 variables): judged different meaning, medium confidence; Opdefs: SY1113 concerns the person's work as a self-employed; SY1013 is the employee chain."
-
-[[statement]]
-kind = "set"
-subject = "var:arbete-i-hemmet-sy1110"
-fields = { "label" = "Arbete i hemmet (arbete som företagare)" }
-evidence = "#2102 same-label cluster 'Arbete i hemmet' (2 variables): judged different meaning, medium confidence; Opdefs: SY1110 concerns the person's work as a self-employed; SY1010 is the employee chain."
-
-[[statement]]
-kind = "set"
-subject = "var:arbete-utanfor-arbetsplatsen-sy1153"
-fields = { "label" = "Arbete utanför arbetsplatsen (arbete som företagare)" }
-evidence = "#2102 same-label cluster 'Arbete utanför arbetsplatsen' (2 variables): judged different meaning, medium confidence; Opdefs: SY1153 concerns the person's work as a self-employed; SY1053 is the employee chain."
-
-[[statement]]
-kind = "set"
 subject = "var:at0042"
 fields = { "label" = "Önskat antal timmar (AT0042)" }
 evidence = "#2102 same-label cluster 'Önskat antal timmar' (2 variables): judged different meaning, low confidence; AT0042 and SY0438 overlap in 1986-1988 in the same table with the same definition and no opdef; no text says how they differ, so qualified by column code."
@@ -96951,12 +92877,6 @@ evidence = "#2102 same-label cluster 'Bosättningsland' (3 variables): judged di
 
 [[statement]]
 kind = "set"
-subject = "var:datorhjalpmedel-i-bostaden-sy1121"
-fields = { "label" = "Datorhjälpmedel i bostaden (arbete som företagare)" }
-evidence = "#2102 same-label cluster 'Datorhjälpmedel i bostaden' (2 variables): judged different meaning, medium confidence; Opdef: SY1121 concerns the person's work as a self-employed; SY1021 is the employee chain."
-
-[[statement]]
-kind = "set"
 subject = "var:ej-heltid-resten-aret-arbetsloshet-permittering"
 fields = { "label" = "Ej heltid skäl 4 (SY0090)" }
 evidence = "#2102 same-label cluster 'Ej heltid skäl 4' (2 variables): judged different meaning, low confidence; SY0090 and SY0096 are parallel items in two chains over the same years with identical codes; nothing says how they differ, so raw codes."
@@ -97098,42 +93018,6 @@ kind = "set"
 subject = "var:forberedelsearbete-eller-kvallsarbete-hemmet"
 fields = { "label" = "Förberedelsearbete (AT0571)" }
 evidence = "#2102 same-label cluster 'Förberedelsearbete' (2 variables): judged different meaning, low confidence; AT0571 and AT0671 are concurrent items over 1994-1996 with identical codes; nothing says how they differ, so raw codes."
-
-[[statement]]
-kind = "set"
-subject = "var:fordel-arbete-i-bostaden-1-sy1131"
-fields = { "label" = "Fördel arbete i bostaden 1 (arbete som företagare)" }
-evidence = "#2102 same-label cluster 'Fördel arbete i bostaden 1' (2 variables): judged different meaning, medium confidence; Opdefs: SY1131 concerns the person's work as a self-employed; SY1031 is the employee chain."
-
-[[statement]]
-kind = "set"
-subject = "var:fordel-arbete-i-bostaden-2-sy1132"
-fields = { "label" = "Fördel arbete i bostaden 2 (arbete som företagare)" }
-evidence = "#2102 same-label cluster 'Fördel arbete i bostaden 2' (2 variables): judged different meaning, medium confidence; Opdefs: SY1132 concerns the person's work as a self-employed; SY1032 is the employee chain."
-
-[[statement]]
-kind = "set"
-subject = "var:fordel-arbete-i-bostaden-3-sy1133"
-fields = { "label" = "Fördel arbete i bostaden 3 (arbete som företagare)" }
-evidence = "#2102 same-label cluster 'Fördel arbete i bostaden 3' (2 variables): judged different meaning, medium confidence; Opdefs: SY1133 concerns the person's work as a self-employed; SY1033 is the employee chain."
-
-[[statement]]
-kind = "set"
-subject = "var:fordel-arbete-i-bostaden-4-sy1134"
-fields = { "label" = "Fördel arbete i bostaden 4 (arbete som företagare)" }
-evidence = "#2102 same-label cluster 'Fördel arbete i bostaden 4' (2 variables): judged different meaning, medium confidence; Opdefs: SY1134 concerns the person's work as a self-employed; SY1034 is the employee chain."
-
-[[statement]]
-kind = "set"
-subject = "var:fordel-arbete-i-bostaden-5-sy1135"
-fields = { "label" = "Fördel arbete i bostaden 5 (arbete som företagare)" }
-evidence = "#2102 same-label cluster 'Fördel arbete i bostaden 5' (2 variables): judged different meaning, medium confidence; Opdefs: SY1135 concerns the person's work as a self-employed; SY1035 is the employee chain."
-
-[[statement]]
-kind = "set"
-subject = "var:fordel-arbete-i-bostaden-7-sy1137"
-fields = { "label" = "Fördel arbete i bostaden 7 (arbete som företagare)" }
-evidence = "#2102 same-label cluster 'Fördel arbete i bostaden 7' (2 variables): judged different meaning, medium confidence; Opdefs: SY1137 concerns the person's work as a self-employed; SY1037 is the employee chain."
 
 [[statement]]
 kind = "set"
@@ -97287,18 +93171,6 @@ evidence = "#2102 same-label cluster 'Total disponibel inkomst före sociala tra
 
 [[statement]]
 kind = "set"
-subject = "var:i-bostaden-tillfalligt-arbete-sy1223"
-fields = { "label" = "I bostaden tillfälligt arbete (arbete 2)" }
-evidence = "#2102 same-label cluster 'I bostaden tillfälligt arbete' (3 variables): judged different meaning, high confidence; Opdefs: SY1213, SY1223 and SY1233 are the answers for temporary jobs 1, 2 and 3."
-
-[[statement]]
-kind = "set"
-subject = "var:i-bostaden-tillfalligt-arbete-sy1233"
-fields = { "label" = "I bostaden tillfälligt arbete (arbete 3)" }
-evidence = "#2102 same-label cluster 'I bostaden tillfälligt arbete' (3 variables): judged different meaning, high confidence; Opdefs: SY1213, SY1223 and SY1233 are the answers for temporary jobs 1, 2 and 3."
-
-[[statement]]
-kind = "set"
 subject = "var:id-x"
 fields = { "label" = "Löpnummer inom hushållet (16 år och äldre)" }
 evidence = "#2102 same-label cluster 'Löpnummer inom hushållet' (2 variables): judged different meaning, medium confidence; Opdefs: ID_X covers the sampled person and household members 16 and older, RB032 all household members; the numbering may differ between them."
@@ -97425,60 +93297,6 @@ evidence = "#2102 same-label cluster 'Kontakt svensk eller annan' (2 variables):
 
 [[statement]]
 kind = "set"
-subject = "var:mojligt-antal-timmar-i-hemmet-sy1152"
-fields = { "label" = "Möjligt antal timmar i hemmet (arbete som företagare)" }
-evidence = "#2102 same-label cluster 'Möjligt antal timmar i hemmet' (2 variables): judged different meaning, medium confidence; Opdef: SY1152 concerns the person's work as a self-employed; SY1052 is the employee chain."
-
-[[statement]]
-kind = "set"
-subject = "var:mojligt-arbeta-i-hemmet-sy1151"
-fields = { "label" = "Möjligt arbeta i hemmet (arbete som företagare)" }
-evidence = "#2102 same-label cluster 'Möjligt arbeta i hemmet' (2 variables): judged different meaning, medium confidence; Opdef: SY1151 concerns the person's work as a self-employed; SY1051 is the employee chain."
-
-[[statement]]
-kind = "set"
-subject = "var:nackdel-arbete-i-bostaden-1-sy1141"
-fields = { "label" = "Nackdel arbete i bostaden 1 (arbete som företagare)" }
-evidence = "#2102 same-label cluster 'Nackdel arbete i bostaden 1' (2 variables): judged different meaning, medium confidence; Opdef: SY1141 concerns the person's work as a self-employed; SY1041 is the employee chain."
-
-[[statement]]
-kind = "set"
-subject = "var:nackdel-arbete-i-bostaden-2-sy1142"
-fields = { "label" = "Nackdel arbete i bostaden 2 (arbete som företagare)" }
-evidence = "#2102 same-label cluster 'Nackdel arbete i bostaden 2' (2 variables): judged different meaning, medium confidence; Opdef: SY1142 concerns the person's work as a self-employed; SY1042 is the employee chain."
-
-[[statement]]
-kind = "set"
-subject = "var:nackdel-arbete-i-bostaden-3-sy1143"
-fields = { "label" = "Nackdel arbete i bostaden 3 (arbete som företagare)" }
-evidence = "#2102 same-label cluster 'Nackdel arbete i bostaden 3' (2 variables): judged different meaning, medium confidence; Opdef: SY1143 concerns the person's work as a self-employed; SY1043 is the employee chain."
-
-[[statement]]
-kind = "set"
-subject = "var:nackdel-arbete-i-bostaden-4-sy1144"
-fields = { "label" = "Nackdel arbete i bostaden 4 (arbete som företagare)" }
-evidence = "#2102 same-label cluster 'Nackdel arbete i bostaden 4' (2 variables): judged different meaning, medium confidence; Opdef: SY1144 concerns the person's work as a self-employed; SY1044 is the employee chain."
-
-[[statement]]
-kind = "set"
-subject = "var:nackdel-arbete-i-bostaden-5-sy1145"
-fields = { "label" = "Nackdel arbete i bostaden 5 (arbete som företagare)" }
-evidence = "#2102 same-label cluster 'Nackdel arbete i bostaden 5' (2 variables): judged different meaning, medium confidence; Opdef: SY1145 concerns the person's work as a self-employed; SY1045 is the employee chain."
-
-[[statement]]
-kind = "set"
-subject = "var:nackdel-arbete-i-bostaden-6-sy1146"
-fields = { "label" = "Nackdel arbete i bostaden 6 (arbete som företagare)" }
-evidence = "#2102 same-label cluster 'Nackdel arbete i bostaden 6' (2 variables): judged different meaning, medium confidence; Opdef: SY1146 concerns the person's work as a self-employed; SY1046 is the employee chain."
-
-[[statement]]
-kind = "set"
-subject = "var:nackdel-arbete-i-bostaden-7-sy1147"
-fields = { "label" = "Nackdel arbete i bostaden 7 (arbete som företagare)" }
-evidence = "#2102 same-label cluster 'Nackdel arbete i bostaden 7' (2 variables): judged different meaning, medium confidence; Opdef: SY1147 concerns the person's work as a self-employed; SY1047 is the employee chain."
-
-[[statement]]
-kind = "set"
 subject = "var:nedsatt-aktivitetsformaga-halsoproblem-barn-0-15-ar"
 fields = { "label" = "Nedsatt aktivitetsförmåga på grund av hälsoproblem (barn 0–15 år)" }
 evidence = "#2102 same-label cluster 'Nedsatt aktivitetsförmåga på grund av hälsoproblem' (2 variables): judged different meaning, high confidence; Opdefs: RCH020 covers children 0-15 (SILC child module), PH030 the sampled person."
@@ -97488,12 +93306,6 @@ kind = "set"
 subject = "var:nedsatt-aktivitetsformaga-halsoproblem-minst-6-manader"
 fields = { "label" = "Nedsatt aktivitetsförmåga på grund av hälsoproblem (urvalsperson)" }
 evidence = "#2102 same-label cluster 'Nedsatt aktivitetsförmåga på grund av hälsoproblem' (2 variables): judged different meaning, high confidence; Opdefs: RCH020 covers children 0-15 (SILC child module), PH030 the sampled person."
-
-[[statement]]
-kind = "set"
-subject = "var:onskat-antal-timmar-veckoarbetstid-utanfor-ak-ej-heltid"
-fields = { "label" = "Önskat antal timmar (SY0438)" }
-evidence = "#2102 same-label cluster 'Önskat antal timmar' (2 variables): judged different meaning, low confidence; AT0042 and SY0438 overlap in 1986-1988 in the same table with the same definition and no opdef; no text says how they differ, so qualified by column code."
 
 [[statement]]
 kind = "set"
@@ -97695,12 +93507,6 @@ evidence = "#2102 same-label cluster 'Förvärvsarbete heltid' (2 variables): ju
 
 [[statement]]
 kind = "set"
-subject = "var:sy12"
-fields = { "label" = "Antal timmar tillfälligt arbete (arbete 1)" }
-evidence = "#2102 same-label cluster 'Antal timmar tillfälligt arbete' (3 variables): judged different meaning, high confidence; Opdefs: SY1212, SY1222 and SY1232 are temporary jobs 1, 2 and 3."
-
-[[statement]]
-kind = "set"
 subject = "var:sygrad1"
 fields = { "label" = "Huvudsaklig sysselsättning (härledd) (detaljerad)" }
 evidence = "#2102 same-label cluster 'Huvudsaklig sysselsättning (härledd)' (2 variables): judged different meaning, high confidence; Code lists: SYGRAD1 is detailed (hemarbetande, militärtjänst), SYHUSYSS is grouped (Övriga, partiellt bortfall)."
@@ -97734,12 +93540,6 @@ kind = "set"
 subject = "var:tandlakartid-hos-forst-kontaktad-eller-annan"
 fields = { "label" = "Tandläkartid (HA0426)" }
 evidence = "#2102 same-label cluster 'Tandläkartid' (2 variables): judged different meaning, low confidence; HA0426 and HA0429 are concurrent items over 1977-1978 with identical codes; nothing says how they differ, so raw codes."
-
-[[statement]]
-kind = "set"
-subject = "var:tillfalligt-arbete-i-bostaden"
-fields = { "label" = "I bostaden tillfälligt arbete (arbete 1)" }
-evidence = "#2102 same-label cluster 'I bostaden tillfälligt arbete' (3 variables): judged different meaning, high confidence; Opdefs: SY1213, SY1223 and SY1233 are the answers for temporary jobs 1, 2 and 3."
 
 [[statement]]
 kind = "set"
@@ -97905,24 +93705,6 @@ evidence = "#2102 same-label cluster 'Yrke, make/maka/sambo' (2 variables): judg
 
 [[statement]]
 kind = "set"
-subject = "var:yrke-tillfalligt-arbete"
-fields = { "label" = "Yrke tillfälligt arbete (arbete 1)" }
-evidence = "#2102 same-label cluster 'Yrke tillfälligt arbete' (3 variables): judged different meaning, high confidence; Opdefs say Arbete 1, Arbete 2 and Arbete 3; occupation codes for temporary jobs 1-3."
-
-[[statement]]
-kind = "set"
-subject = "var:yrke-tillfalligt-arbete-sy1221"
-fields = { "label" = "Yrke tillfälligt arbete (arbete 2)" }
-evidence = "#2102 same-label cluster 'Yrke tillfälligt arbete' (3 variables): judged different meaning, high confidence; Opdefs say Arbete 1, Arbete 2 and Arbete 3; occupation codes for temporary jobs 1-3."
-
-[[statement]]
-kind = "set"
-subject = "var:yrke-tillfalligt-arbete-sy1231"
-fields = { "label" = "Yrke tillfälligt arbete (arbete 3)" }
-evidence = "#2102 same-label cluster 'Yrke tillfälligt arbete' (3 variables): judged different meaning, high confidence; Opdefs say Arbete 1, Arbete 2 and Arbete 3; occupation codes for temporary jobs 1-3."
-
-[[statement]]
-kind = "set"
 subject = "var:insamlingsmetod"
 fields = { "label" = "Insamlingsmetod (hushåll)" }
 evidence = "#2102 same-label cluster 'Insamlingsmetod' (2 variables): held in #2127 for occurrence-level label overrides; labels checked against every occurrence's opdef, code list and table; Opdef says the variable exists in both the H-file (HB130) and the P-file (PB270) with identical value sets, so hushåll/person is supported for every occurrence."
@@ -98031,12 +93813,6 @@ evidence = "#2102 same-label cluster 'Legat på sjukhus eller sjukhem' (3 variab
 
 [[statement]]
 kind = "set"
-subject = "var:legat-pa-sjukhus-eller-sjukhem-ha0449"
-fields = { "label" = "Legat på sjukhus eller sjukhem (med svaret på sjukhus nu)" }
-evidence = "#2102 same-label cluster 'Legat på sjukhus eller sjukhem' (3 variables): held in #2127 at low confidence; labels checked against every occurrence's opdef, code list and table, column code where no source text separates the members; HA0020 has 0/1 codes and is marked 'Härledd' only in some occurrences, so it falls back to its code. HA0449 has the codes Ja/Nej/På sjukhus nu in every occurrence; HA0024 has no codes or opdef."
-
-[[statement]]
-kind = "set"
 subject = "var:legat-pa-sjukhus-eller-sjukhem-ha0024"
 fields = { "label" = "Legat på sjukhus eller sjukhem (HA0024)" }
 evidence = "#2102 same-label cluster 'Legat på sjukhus eller sjukhem' (3 variables): held in #2127 at low confidence; labels checked against every occurrence's opdef, code list and table, column code where no source text separates the members; HA0020 has 0/1 codes and is marked 'Härledd' only in some occurrences, so it falls back to its code. HA0449 has the codes Ja/Nej/På sjukhus nu in every occurrence; HA0024 has no codes or opdef."
@@ -98069,12 +93845,6 @@ evidence = "#2102 same-label cluster 'Födelseår barn 5' (2 variables): held in
 kind = "set"
 subject = "var:fordel-arbete-i-bostaden-6"
 fields = { "label" = "Fördel arbete i bostaden 6 (SY1036)" }
-evidence = "#2102 same-label cluster 'Fördel arbete i bostaden 6' (2 variables): held in #2127 as unclear or rename-or-different; re-judged against every occurrence's opdef, code list and table, column code where no source text separates the members; In 1986-1987 the SY1036 opdef covers employees only (self-employed: see SY1131), while the SY1136 opdef covers the respondent's work as self-employed; same table, same codes."
-
-[[statement]]
-kind = "set"
-subject = "var:fordel-arbete-i-bostaden-6-sy1136"
-fields = { "label" = "Fördel arbete i bostaden 6 (företagare, SY1136)" }
 evidence = "#2102 same-label cluster 'Fördel arbete i bostaden 6' (2 variables): held in #2127 as unclear or rename-or-different; re-judged against every occurrence's opdef, code list and table, column code where no source text separates the members; In 1986-1987 the SY1036 opdef covers employees only (self-employed: see SY1131), while the SY1136 opdef covers the respondent's work as self-employed; same table, same codes."
 
 [[statement]]
@@ -102262,15 +98032,6 @@ object = "scb/ulf/individvikt-kalibrerad"
 at = "2008-01-01.."
 evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP95: Both are the individual weight in BAvikt01, but a (1980-1989) is a calibrated weight to population level while b (2008-2020) is a nonresponse weight within reporting groups; the weighting method differs."
 caveat = "Från 2008 är vikten en bortfallsvikt inom redovisningsgrupper, inte en kalibrerad vikt."
-
-[[statement]]
-kind = "link"
-subject = "var:besvar-trafikbuller-bostaden"
-relation = "continues"
-object = "scb/ulf/besvar-av-trafikbuller"
-at = "1986-01-01.."
-evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP125: Both ask about being bothered by traffic noise, but a (1979, 1990-1991, 1999) asks about disturbance in the area while b (1986) asks about disturbance in the dwelling; yes/no codes agree."
-caveat = "År 1986 gäller frågan besvär av trafikbuller i bostaden, övriga år störning av trafik i området."
 
 [[statement]]
 kind = "link"

@@ -1009,42 +1009,6 @@ evidence = "A är en bokstavskod i källkolumnen och etiketten kolliderar med an
 
 [[statement]]
 kind = "set"
-subject = "var:avklarade-poang-allmanna-komvux"
-fields = { "sets" = ["poangomfattning"] }
-evidence = "A och formatändelsen Num är källkoder; etiketten kolliderar med andra variabler.\ncatalog:variable_text:53316:6756:19905"
-
-[[statement]]
-kind = "set"
-subject = "var:avklarade-poang-allmanna-komvux"
-fields = { "tags" = ["education"] }
-evidence = "A och formatändelsen Num är källkoder; etiketten kolliderar med andra variabler.\ncatalog:variable_text:53316:6756:19905"
-
-[[statement]]
-kind = "set"
-subject = "var:antal-lasta-allmanna-studieforberedande-kurser-komvux"
-fields = { "sets" = ["antal-kurser"] }
-evidence = "Källförkortningen är ogenomskinlig; etiketten sammanfaller med yrkeskursernas etikett och målet behöver disambigueras.\ncatalog:variable_text:53318:6756:19905\ncatalog:variable_text:53389:6756:19905"
-
-[[statement]]
-kind = "set"
-subject = "var:antal-lasta-allmanna-studieforberedande-kurser-komvux"
-fields = { "tags" = ["education"] }
-evidence = "Källförkortningen är ogenomskinlig; etiketten sammanfaller med yrkeskursernas etikett och målet behöver disambigueras.\ncatalog:variable_text:53318:6756:19905\ncatalog:variable_text:53389:6756:19905"
-
-[[statement]]
-kind = "set"
-subject = "var:deltagande-kurs"
-fields = { "sets" = [] }
-evidence = "Variabeln mäter deltagande i utbildning.\ncatalog:variable_text:53319:6756:19905"
-
-[[statement]]
-kind = "set"
-subject = "var:deltagande-kurs"
-fields = { "tags" = ["education"] }
-evidence = "Variabeln mäter deltagande i utbildning.\ncatalog:variable_text:53319:6756:19905"
-
-[[statement]]
-kind = "set"
 subject = "var:distriktskod"
 fields = { "sets" = ["bostadens-geografiska-lage"] }
 evidence = "Distrikt anger bostadens geografiska läge.\ncatalog:variable_text:53320:16436:20089"
@@ -1270,18 +1234,6 @@ kind = "set"
 subject = "var:hogsta-utbildningens-niva-foregaende-ar-sun2020-fullstandig"
 fields = { "tags" = ["education"] }
 evidence = "Fullständig SUN-nivå för föregående år ingår i utbildningsnivå.\ncatalog:variable_text:53338:6756:19905"
-
-[[statement]]
-kind = "set"
-subject = "var:hogsta-utbildningens-niva-foregaende-ar-sun2020-tva-forsta"
-fields = { "sets" = ["utbildningsniva"] }
-evidence = "SUN-nivå för föregående år ingår i utbildningsnivå.\ncatalog:variable_text:53339:6756:19905"
-
-[[statement]]
-kind = "set"
-subject = "var:hogsta-utbildningens-niva-foregaende-ar-sun2020-tva-forsta"
-fields = { "tags" = ["education"] }
-evidence = "SUN-nivå för föregående år ingår i utbildningsnivå.\ncatalog:variable_text:53339:6756:19905"
 
 [[statement]]
 kind = "set"
@@ -1669,18 +1621,6 @@ evidence = "SUN-nivå ingår i utbildningsnivå.\ncatalog:variable_text:53374:98
 
 [[statement]]
 kind = "set"
-subject = "var:undervisningstimmar"
-fields = { "sets" = ["undervisningstimmar"] }
-evidence = "Variabeln anger undervisningstid i timmar.\ncatalog:variable_text:53375:6756:19905"
-
-[[statement]]
-kind = "set"
-subject = "var:undervisningstimmar"
-fields = { "tags" = ["education"] }
-evidence = "Variabeln anger undervisningstid i timmar.\ncatalog:variable_text:53375:6756:19905"
-
-[[statement]]
-kind = "set"
 subject = "var:utbildningens-kallkod-for-aldre-personer-fodda-19111926-rams"
 fields = { "sets" = ["utbildningsuppgiftens-kalla"] }
 evidence = "Identifieraren överstiger 60 tecken.\ncatalog:variable_text:53376:13879:20089"
@@ -1825,18 +1765,6 @@ evidence = "Y är en bokstavskod i källkolumnen; etiketten kolliderar med andra
 
 [[statement]]
 kind = "set"
-subject = "var:avklarade-poang-yrkesinriktade-komvux"
-fields = { "sets" = ["poangomfattning"] }
-evidence = "Y och formatändelsen Num är källkoder; etiketten kolliderar med andra variabler.\ncatalog:variable_text:53388:6756:19905"
-
-[[statement]]
-kind = "set"
-subject = "var:avklarade-poang-yrkesinriktade-komvux"
-fields = { "tags" = ["education"] }
-evidence = "Y och formatändelsen Num är källkoder; etiketten kolliderar med andra variabler.\ncatalog:variable_text:53388:6756:19905"
-
-[[statement]]
-kind = "set"
 subject = "var:antal-lasta-yrkesinriktade-kurser-komvux"
 fields = { "sets" = ["antal-kurser"] }
 evidence = "Källförkortningen är ogenomskinlig; etiketten sammanfaller med de allmänna kursernas etikett och målet behöver disambigueras.\ncatalog:variable_text:53318:6756:19905\ncatalog:variable_text:53389:6756:19905"
@@ -1846,18 +1774,6 @@ kind = "set"
 subject = "var:antal-lasta-yrkesinriktade-kurser-komvux"
 fields = { "tags" = ["education"] }
 evidence = "Källförkortningen är ogenomskinlig; etiketten sammanfaller med de allmänna kursernas etikett och målet behöver disambigueras.\ncatalog:variable_text:53318:6756:19905\ncatalog:variable_text:53389:6756:19905"
-
-[[statement]]
-kind = "set"
-subject = "var:undervisningstimmar-yrkesinriktade-kurser-komvux"
-fields = { "sets" = ["undervisningstimmar"] }
-evidence = "YTutim är en opak källmnemonik; etiketten kolliderar och målet behöver R6-prövning.\ncatalog:variable_text:53390:6756:19905"
-
-[[statement]]
-kind = "set"
-subject = "var:undervisningstimmar-yrkesinriktade-kurser-komvux"
-fields = { "tags" = ["education"] }
-evidence = "YTutim är en opak källmnemonik; etiketten kolliderar och målet behöver R6-prövning.\ncatalog:variable_text:53390:6756:19905"
 
 [[statement]]
 kind = "set"
@@ -1963,12 +1879,6 @@ evidence = "#2100 group name: a member label slugifies to the group slug; kept o
 
 [[statement]]
 kind = "set"
-subject = "var:antal-lasta-allmanna-studieforberedande-kurser-komvux"
-fields = { "label" = "Antal kurser i Komvux, allmänna och studieförberedande kurser" }
-evidence = "#2102 same-label cluster 'Antal kurser i Komvux' (2 variables): judged different meaning, high confidence; Opdefs: general/university-preparatory courses vs vocational courses."
-
-[[statement]]
-kind = "set"
 subject = "var:antal-lasta-yrkesinriktade-kurser-komvux"
 fields = { "label" = "Antal kurser i Komvux, yrkesinriktade kurser" }
 evidence = "#2102 same-label cluster 'Antal kurser i Komvux' (2 variables): judged different meaning, high confidence; Opdefs: general/university-preparatory courses vs vocational courses."
@@ -1981,20 +1891,8 @@ evidence = "#2102 same-label cluster 'Poängomfattning' (7 variables): judged di
 
 [[statement]]
 kind = "set"
-subject = "var:avklarade-poang-allmanna-komvux"
-fields = { "label" = "Poängomfattning, avklarade poäng allmänna kurser (nuvarande beräkning)" }
-evidence = "#2102 same-label cluster 'Poängomfattning' (7 variables): judged different meaning, high confidence; Opdefs separate general vs vocational points, gymnasial-only (old, unused) vs current calculation, and the course-focus classifications under current and earlier calculation; PoangKat is a points category."
-
-[[statement]]
-kind = "set"
 subject = "var:avklarade-poang-yrkesinriktade-gymnasiala-komvux"
 fields = { "label" = "Poängomfattning, avklarade poäng yrkesinriktade gymnasiala kurser" }
-evidence = "#2102 same-label cluster 'Poängomfattning' (7 variables): judged different meaning, high confidence; Opdefs separate general vs vocational points, gymnasial-only (old, unused) vs current calculation, and the course-focus classifications under current and earlier calculation; PoangKat is a points category."
-
-[[statement]]
-kind = "set"
-subject = "var:avklarade-poang-yrkesinriktade-komvux"
-fields = { "label" = "Poängomfattning, avklarade poäng yrkesinriktade kurser (nuvarande beräkning)" }
 evidence = "#2102 same-label cluster 'Poängomfattning' (7 variables): judged different meaning, high confidence; Opdefs separate general vs vocational points, gymnasial-only (old, unused) vs current calculation, and the course-focus classifications under current and earlier calculation; PoangKat is a points category."
 
 [[statement]]
@@ -2032,18 +1930,6 @@ kind = "set"
 subject = "var:sungrp"
 fields = { "label" = "Utbildningsgrupp (äldre SUN-version)" }
 evidence = "#2102 same-label cluster 'Utbildningsgrupp' (4 variables): judged different meaning, high confidence; Opdefs: older SUN grouping, SUN2000 (~100 groups), SUN2020 (~100 groups) and SUN2020 detailed (~130 groups) are different classification versions."
-
-[[statement]]
-kind = "set"
-subject = "var:undervisningstimmar"
-fields = { "label" = "Undervisningstimmar, allmänna och studieförberedande kurser" }
-evidence = "#2102 same-label cluster 'Undervisningstimmar' (2 variables): judged different meaning, high confidence; Opdefs: teaching hours for general/preparatory courses vs vocational courses."
-
-[[statement]]
-kind = "set"
-subject = "var:undervisningstimmar-yrkesinriktade-kurser-komvux"
-fields = { "label" = "Undervisningstimmar, yrkesinriktade kurser" }
-evidence = "#2102 same-label cluster 'Undervisningstimmar' (2 variables): judged different meaning, high confidence; Opdefs: teaching hours for general/preparatory courses vs vocational courses."
 
 [[statement]]
 kind = "set"

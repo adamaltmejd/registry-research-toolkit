@@ -1549,18 +1549,6 @@ evidence = "Källkolumnen har andra ägare för andra begrepp.\ncatalog:occurren
 
 [[statement]]
 kind = "set"
-subject = "var:arbetslos-efter-utbildningen-f16"
-fields = { "sets" = ["arbetslos-efter-utbildningen"] }
-evidence = "Källkolumnen har en annan ägare för ett annat begrepp.\ncatalog:occurrence:249646\ncatalog:occurrence:249715"
-
-[[statement]]
-kind = "set"
-subject = "var:arbetslos-efter-utbildningen-f16"
-fields = { "tags" = ["employment"] }
-evidence = "Källkolumnen har en annan ägare för ett annat begrepp.\ncatalog:occurrence:249646\ncatalog:occurrence:249715"
-
-[[statement]]
-kind = "set"
 subject = "var:arbetslos-efter-utbildningen-f18"
 fields = { "sets" = ["arbetslos-efter-utbildningen"] }
 evidence = "Källkolumnen har andra ägare för andra begrepp.\ncatalog:occurrence:249567\ncatalog:occurrence:249648\ncatalog:occurrence:249717"
@@ -2638,18 +2626,6 @@ kind = "set"
 subject = "var:corona-syss-forandrats-3"
 fields = { "tags" = ["employment"] }
 evidence = "F18 har olika ägare mellan perioderna.\ncatalog:occurrence:249020\ncatalog:occurrence:249105"
-
-[[statement]]
-kind = "set"
-subject = "var:corona-syss-inget"
-fields = { "sets" = ["pandemins-paverkan-pa-sysselsattningen"] }
-evidence = "F22 har olika ägare mellan perioderna.\ncatalog:occurrence:249654\ncatalog:occurrence:249723"
-
-[[statement]]
-kind = "set"
-subject = "var:corona-syss-inget"
-fields = { "tags" = ["employment"] }
-evidence = "F22 har olika ägare mellan perioderna.\ncatalog:occurrence:249654\ncatalog:occurrence:249723"
 
 [[statement]]
 kind = "set"
@@ -5629,18 +5605,6 @@ evidence = "Källkolumnerna har andra ägare i andra perioder.\ncatalog:occurren
 
 [[statement]]
 kind = "set"
-subject = "var:har-din-huvudsakliga-sysselsattning-paverkats-f23-txt"
-fields = { "sets" = ["pandemins-paverkan-pa-sysselsattningen"] }
-evidence = "Id överstiger 60 tecken.\ncatalog:variable_text:29835:19358:19539"
-
-[[statement]]
-kind = "set"
-subject = "var:har-din-huvudsakliga-sysselsattning-paverkats-f23-txt"
-fields = { "tags" = ["employment"] }
-evidence = "Id överstiger 60 tecken.\ncatalog:variable_text:29835:19358:19539"
-
-[[statement]]
-kind = "set"
 subject = "var:har-du-samma-arbetsgivare-idag"
 fields = { "sets" = [] }
 evidence = "F4 har en annan ägare i en senare period.\ncatalog:occurrence:250333\ncatalog:occurrence:250402"
@@ -6085,18 +6049,6 @@ evidence = "Kalibreringsvariabeln är en statistisk hjälpvariabel, inte en stat
 
 [[statement]]
 kind = "set"
-subject = "var:kalibreringsvariabel-help2"
-fields = { "sets" = [] }
-evidence = "Variabeln används för kalibrering.\ncatalog:variable_text:29880:19358:19539"
-
-[[statement]]
-kind = "set"
-subject = "var:kalibreringsvariabel-help2"
-fields = { "tags" = ["methods"] }
-evidence = "Variabeln används för kalibrering.\ncatalog:variable_text:29880:19358:19539"
-
-[[statement]]
-kind = "set"
 subject = "var:kalibreringsvariabel-help3"
 fields = { "sets" = [] }
 evidence = "Variabeln används för kalibrering.\ncatalog:variable_text:29881:19358:19539"
@@ -6106,42 +6058,6 @@ kind = "set"
 subject = "var:kalibreringsvariabel-help3"
 fields = { "tags" = ["methods"] }
 evidence = "Variabeln används för kalibrering.\ncatalog:variable_text:29881:19358:19539"
-
-[[statement]]
-kind = "set"
-subject = "var:kalibreringsvariabel-help4"
-fields = { "sets" = [] }
-evidence = "Variabeln används för kalibrering.\ncatalog:variable_text:29882:19358:19539"
-
-[[statement]]
-kind = "set"
-subject = "var:kalibreringsvariabel-help4"
-fields = { "tags" = ["methods"] }
-evidence = "Variabeln används för kalibrering.\ncatalog:variable_text:29882:19358:19539"
-
-[[statement]]
-kind = "set"
-subject = "var:kalibreringsvariabel-help5"
-fields = { "sets" = [] }
-evidence = "Variabeln används för kalibrering.\ncatalog:variable_text:29883:19358:19539"
-
-[[statement]]
-kind = "set"
-subject = "var:kalibreringsvariabel-help5"
-fields = { "tags" = ["methods"] }
-evidence = "Variabeln används för kalibrering.\ncatalog:variable_text:29883:19358:19539"
-
-[[statement]]
-kind = "set"
-subject = "var:kalibreringsvariabel-help6"
-fields = { "sets" = [] }
-evidence = "Variabeln används för kalibrering.\ncatalog:variable_text:29884:19358:19539"
-
-[[statement]]
-kind = "set"
-subject = "var:kalibreringsvariabel-help6"
-fields = { "tags" = ["methods"] }
-evidence = "Variabeln används för kalibrering.\ncatalog:variable_text:29884:19358:19539"
 
 [[statement]]
 kind = "set"
@@ -7453,18 +7369,6 @@ evidence = "Variabeln kodar gymnasieprogram.\ncatalog:variable_text:30027:17167:
 
 [[statement]]
 kind = "set"
-subject = "var:programtyp-gymnasieprogram"
-fields = { "sets" = ["gymnasieprogram"] }
-evidence = "F9 och gymnasieprogram avser samma programtyp i skilda perioder.\ncatalog:occurrence:249682\ncatalog:occurrence:249749\ncatalog:valueset:5319\ncatalog:valueset:6085"
-
-[[statement]]
-kind = "set"
-subject = "var:programtyp-gymnasieprogram"
-fields = { "tags" = ["education"] }
-evidence = "F9 och gymnasieprogram avser samma programtyp i skilda perioder.\ncatalog:occurrence:249682\ncatalog:occurrence:249749\ncatalog:valueset:5319\ncatalog:valueset:6085"
-
-[[statement]]
-kind = "set"
 subject = "var:redov"
 fields = { "sets" = ["stratum"] }
 evidence = "Redov är en läsbar stam för redovisning, men namnet anger fel begrepp: källan anger stratum.\ncatalog:variable_text:30029:11017:11048"
@@ -8152,18 +8056,6 @@ kind = "set"
 subject = "var:studier-istallet-for-arbete-f17"
 fields = { "tags" = ["education", "employment"] }
 evidence = "F17 har olika ägare i observerade perioder.\ncatalog:occurrence:249475\ncatalog:occurrence:249504\ncatalog:occurrence:249647"
-
-[[statement]]
-kind = "set"
-subject = "var:studier-istallet-for-arbete-f18"
-fields = { "sets" = ["studier-istallet-for-arbete"] }
-evidence = "F18 har olika ägare i observerade perioder.\ncatalog:occurrence:249648\ncatalog:occurrence:249717"
-
-[[statement]]
-kind = "set"
-subject = "var:studier-istallet-for-arbete-f18"
-fields = { "tags" = ["education", "employment"] }
-evidence = "F18 har olika ägare i observerade perioder.\ncatalog:occurrence:249648\ncatalog:occurrence:249717"
 
 [[statement]]
 kind = "set"
@@ -11191,12 +11083,6 @@ evidence = "#2102 same-label cluster 'Gymnasieprogram' (5 variables): judged dif
 
 [[statement]]
 kind = "set"
-subject = "var:programtyp-gymnasieprogram"
-fields = { "label" = "Programtyp, gymnasieprogram (enkätsvar)" }
-evidence = "#2102 same-label cluster 'Programtyp, gymnasieprogram' (2 variables): judged different meaning, medium confidence; Utb_Form_Sl is derived from the gymnasium programme (register, HP/YP codes); F9 is the survey answer with different codes, concurrent in 2023."
-
-[[statement]]
-kind = "set"
 subject = "var:programtyp-hogskoleutbildning-urvalsdragning"
 fields = { "label" = "Programtyp, högskoleutbildning (vid urvalsdragningen)" }
 evidence = "#2102 same-label cluster 'Programtyp, högskoleutbildning' (4 variables): judged different meaning, medium confidence; Opdefs: ProgGr and Yrkgen give the programme type at sample draw, ProgGr_Ex the type at reporting (the examination programme for the examined), and exakategori merges two categories and adds code 88."
@@ -11631,12 +11517,6 @@ evidence = "#2102 same-label cluster 'Studier istället för arbete' (8 variable
 kind = "set"
 subject = "var:studier-istallet-for-arbete-f23"
 fields = { "label" = "Studier istället för arbete (ja/nej, fråga F23)" }
-evidence = "#2102 same-label cluster 'Studier istället för arbete' (8 variables): held in #2127 for occurrence-level label overrides; labels checked against every occurrence's opdef, code list and table; Up to 2012 the codes give number of terms (1-4 terms, 5=Nej); from 2014 plain 1=Ja/2=Nej. F23 repeats F20's wording, F18 adds 'för att undvika arbetslöshet' in its opdef. Proposed labels kept."
-
-[[statement]]
-kind = "set"
-subject = "var:studier-istallet-for-arbete-f18"
-fields = { "label" = "Studier istället för arbete (ja/nej, för att undvika arbetslöshet)" }
 evidence = "#2102 same-label cluster 'Studier istället för arbete' (8 variables): held in #2127 for occurrence-level label overrides; labels checked against every occurrence's opdef, code list and table; Up to 2012 the codes give number of terms (1-4 terms, 5=Nej); from 2014 plain 1=Ja/2=Nej. F23 repeats F20's wording, F18 adds 'för att undvika arbetslöshet' in its opdef. Proposed labels kept."
 
 [[statement]]
