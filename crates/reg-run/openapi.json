@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "reg-run agent API",
-    "description": "The agent API of `reg-run`, the runner for private research servers (crates/reg-run/DESIGN.md, \"Agents\"). Git under `/git/<project>.git/` is beside it.",
+    "description": "The agent API of `reg-run`, the runner for private research servers (crates/reg-run/DESIGN.md, \"Agents\"). Git under `/git/<project>.git/` is beside it. Every request carries `Reg-Run-Protocol`, the client's runner protocol, and every answer carries the server's in `Reg-Run-Protocol` and its release in `Reg-Run-Version`; a request without this runner's protocol is refused `version_mismatch` (DESIGN.md, \"Versions\").",
     "version": "1"
   },
   "paths": {
@@ -19,6 +19,17 @@
             "required": true,
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "Reg-Run-Protocol",
+            "in": "header",
+            "description": "The client's runner protocol; required",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
             }
           }
         ],
@@ -41,6 +52,16 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "`version_mismatch`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
           }
         }
       }
@@ -50,6 +71,19 @@
         "tags": [],
         "summary": "Submits a run. An unknown project or a job over the whole budget is refused\nwith no run; every other submission records one, whose status says why it\nwill not run, if it will not.",
         "operationId": "submit",
+        "parameters": [
+          {
+            "name": "Reg-Run-Protocol",
+            "in": "header",
+            "description": "The client's runner protocol; required",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -82,6 +116,16 @@
           },
           "404": {
             "description": "`unknown_project`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`version_mismatch`",
             "content": {
               "application/json": {
                 "schema": {
@@ -130,6 +174,17 @@
               "format": "int64",
               "minimum": 0
             }
+          },
+          {
+            "name": "Reg-Run-Protocol",
+            "in": "header",
+            "description": "The client's runner protocol; required",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
           }
         ],
         "responses": {
@@ -161,6 +216,16 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "`version_mismatch`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
           }
         }
       }
@@ -181,6 +246,17 @@
               "format": "int64",
               "minimum": 0
             }
+          },
+          {
+            "name": "Reg-Run-Protocol",
+            "in": "header",
+            "description": "The client's runner protocol; required",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
           }
         ],
         "responses": {
@@ -195,6 +271,16 @@
           },
           "404": {
             "description": "`unknown_run`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`version_mismatch`",
             "content": {
               "application/json": {
                 "schema": {
@@ -220,6 +306,17 @@
             "schema": {
               "type": "integer",
               "format": "int64",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "Reg-Run-Protocol",
+            "in": "header",
+            "description": "The client's runner protocol; required",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
               "minimum": 0
             }
           }
@@ -265,7 +362,7 @@
             }
           },
           "409": {
-            "description": "`not_approved`",
+            "description": "`not_approved` or `version_mismatch`",
             "content": {
               "application/json": {
                 "schema": {
@@ -348,7 +445,7 @@
         "properties": {
           "error": {
             "type": "string",
-            "description": "`bad_request`, `bad_host`, `bad_origin`, `unknown_project`, `unknown_run`,\n`over_budget`, `not_approved`, `package_mismatch` or `runner_error`."
+            "description": "`bad_request`, `bad_host`, `bad_origin`, `unknown_project`, `unknown_run`,\n`over_budget`, `not_approved`, `package_mismatch`, `runner_error` or\n`version_mismatch`."
           }
         }
       },

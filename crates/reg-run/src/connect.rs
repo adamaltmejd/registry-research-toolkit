@@ -21,7 +21,7 @@ use std::time::{Duration, Instant};
 
 use tokio::signal::unix::SignalKind;
 
-use crate::client::Client;
+use crate::client::{Client, ClientError};
 use crate::ssh::{Connection, Failure};
 use crate::{fsx, signal};
 
@@ -180,6 +180,15 @@ fn remote(c: &Connection, server: &str, stopped: &dyn Fn() -> bool) -> Result<Re
     };
     if !reg_core::is_sha256_hex(&token) {
         return Err(bad("token"));
+    }
+    // Before any forward opens: a mismatch blocks git, the UI and the agent route.
+    let protocol = field("protocol:").ok().and_then(|p| p.parse::<u32>().ok());
+    if protocol != Some(crate::protocol::RUNNER_PROTOCOL) {
+        let version = field("version:").ok();
+        return Err(Failure::Refused(crate::protocol::mismatch(
+            protocol,
+            version.as_deref(),
+        )));
     }
     Ok(Remote {
         token,
@@ -462,6 +471,13 @@ impl Watch<'_> {
                 notify_runs(&body, &mut self.told);
             }
             Ok((401, _)) => self.refused(c, now, stopped)?,
+            // The server's runner was replaced by one of another protocol.
+            Err(ClientError::VersionMismatch(e)) => {
+                return Err(format!(
+                    "{e}\nrun `reg-run connect {}` again when it is fixed",
+                    self.server
+                ));
+            }
             _ => {}
         }
         Ok(())

@@ -57,6 +57,10 @@ release (the status and a human's note, if any, are printed), 11 when the run ne
 human (rerun `wait` after telling the researcher), 12 when the runner has not answered
 for ten minutes, 13 when the package failed verification (nothing installed), and 14
 when the runner's answer is not valid (nothing shown or installed: tell the researcher).
+`submit` and `wait` stop at once with `version_mismatch` when the box's `reg-run` and the
+server's are of different releases; the message says which side to update. Tell the
+researcher: the server is updated with `reg-run update <server>`, the box with the
+installer.
 `reg-run local` exits 0 for `awaiting_review`, 10 for any other status (printed as its
 last line; a pin that differs is `gate_config_mismatch`) and 2 when it cannot start
 (no `.regmeta/mock-data/`).
@@ -84,6 +88,10 @@ themselves when `connect` is not running. Once per project folder,
 `reg-run remote <server> <project>` adds the human's git remote, named after the server,
 whose credential comes from reg-run. A push to it needs `connect` running: without it
 git says `Failed to connect to 127.0.0.1 port 7650`.
+`reg-run update <server>` moves the server's reg-run and gate to the latest release, after
+one y/N at a terminal (an agent cannot run it); it prints any new `[gate]` lines for the
+server config, which the researcher applies by hand, and the rollback command. A run
+awaiting review under the old gate can then not be approved (`gate_changed`): resubmit it.
 
 ## What the server needs
 

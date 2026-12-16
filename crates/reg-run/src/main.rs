@@ -30,6 +30,9 @@
 //!   the commit's lockfile on the server (exit 0 built, 1 declined or failed).
 //! - `remote <server> <project>`: on the laptop, in the project's folder: the human
 //!   git remote, named after the server, with `credential` as its helper.
+//! - `update <server>`: on the laptop, by a human at a terminal: the server's
+//!   reg-run and gate moved to the latest release (`gh` downloads and checks them),
+//!   after one y/N; prints the new `[gate]` lines and the rollback command.
 //! - `credential <server> <operation>`: git's credential helper (internal).
 //! - `--version`: the toolkit release the binary ships in.
 //! - `supervise <step dir>` and `hook pre-receive`: internal.
@@ -59,6 +62,7 @@ const COMMANDS: &[(&str, &str)] = &[
     ),
     ("packages", "reg-run packages <server> <project> <ref>"),
     ("remote", "reg-run remote <server> <project>"),
+    ("update", "reg-run update <server>"),
     ("log", "reg-run log [--config FILE] [-f] <run>"),
     (
         "submit",
@@ -161,6 +165,7 @@ fn main() -> ExitCode {
             None => usage(),
         },
         ("remote", [server, project]) => done(reg_run::client::remote(server, project)),
+        ("update", [server]) if !has_config => done(reg_run::update::update(server)),
         ("credential", [server, operation]) => done(reg_run::client::credential(server, operation)),
         ("log", [run]) => match run.parse() {
             Ok(id) => done(log(&config_path, id)),
@@ -261,6 +266,8 @@ fn token(config_path: &Path) -> Result<(), String> {
         reg_run::serve::agent_socket(&store.root).display()
     );
     println!("UI: /login?token={token}");
+    println!("protocol: {}", reg_run::protocol::RUNNER_PROTOCOL);
+    println!("version: {}", reg_run::protocol::VERSION);
     Ok(())
 }
 

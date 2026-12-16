@@ -14,7 +14,7 @@ use std::time::{Duration, Instant};
 use reg_core::sha256_hex;
 
 use crate::backend::{self, BaseEnv, End, State, Step};
-use crate::config::Config;
+use crate::config::{Config, GateBinary};
 use crate::fsx::{self, utf8};
 use crate::gate::{self, Check};
 use crate::package::{self, RECEIPT, Receipt};
@@ -108,6 +108,16 @@ pub struct Engine {
 
 fn locked<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
     m.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
+}
+
+/// Whether `run` was gated by `gate`, the server's `[gate]` (DESIGN.md, "The gate
+/// changed"): the same binary and version. A run gated by another is neither
+/// reviewed nor approved; it is resubmitted.
+#[must_use]
+pub fn gated_by(run: &Run, gate: &GateBinary) -> bool {
+    run.gate
+        .as_ref()
+        .is_some_and(|g| g.binary_sha256 == gate.sha256 && g.version == gate.version)
 }
 
 impl Engine {
@@ -487,7 +497,9 @@ impl Engine {
 
     /// The rendered review of run `id` (`reg-export-gate review`), compared with
     /// the baseline current now. Its refusals are the runner's own errors, as fixed
-    /// codes: the run stays `awaiting_review` and the page offers no approval.
+    /// codes: the run stays `awaiting_review` and the page offers no approval. A
+    /// run awaiting review that another gate gated is `gate_changed`; an approved
+    /// run stays viewable after a gate upgrade.
     ///
     /// # Errors
     /// A fixed code.
@@ -495,6 +507,9 @@ impl Engine {
         let run = self.run(id).ok_or("unknown_run")?;
         let sealed = run.sealed.as_ref().ok_or("not_sealed")?;
         let config = self.config();
+        if run.status == Status::AwaitingReview && !gated_by(&run, &config.gate) {
+            return Err("gate_changed");
+        }
         let dir = self.store.run_dir(id);
         let review = dir.join(SEALED_REVIEW);
         if fs::read(&review).map(|b| sha256_hex(&b)).ok().as_ref() != Some(&sealed.review_sha256) {
@@ -590,6 +605,11 @@ impl Engine {
         let sealed = run.sealed.clone().ok_or("not_sealed")?;
         if run.status != Status::AwaitingReview {
             return Err("not_awaiting_review");
+        }
+        // The same config snapshot as the reviewer check: a reload in between
+        // cannot slip a run gated by the old pin past this.
+        if !gated_by(run, &config.gate) {
+            return Err("gate_changed");
         }
         if receipt != sealed.receipt_sha256 {
             return Err("stale_receipt");

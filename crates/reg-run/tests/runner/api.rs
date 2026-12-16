@@ -61,7 +61,14 @@ fn agent_api_matches_its_goldens() {
         let request = step["request"].as_str().unwrap();
         let (method, path) = request.split_once(' ').unwrap();
         let body = step["body"].as_str().unwrap_or_default();
-        let (code, answer) = server.agent_request(method, path, &[json], body);
+        // `reg-run`'s own protocol, unless the step names another (`null`: none).
+        let protocol = match step.get("protocol") {
+            None => Some(crate::harness::protocol_header()),
+            Some(serde_json::Value::Null) => None,
+            Some(p) => Some(format!("Reg-Run-Protocol: {}", p.as_str().unwrap())),
+        };
+        let headers: Vec<&str> = [json].into_iter().chain(protocol.as_deref()).collect();
+        let (code, answer) = server.agent_raw(method, path, &headers, body);
         let want: serde_json::Value =
             serde_json::from_str(&fill(&step["answer"].to_string())).unwrap();
         let got: serde_json::Value = if answer.is_empty() {

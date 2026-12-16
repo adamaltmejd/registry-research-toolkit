@@ -306,7 +306,7 @@ fn install(
     let client = session.client.clone();
     let path = format!("/projects/{project}/environment");
     std::thread::spawn(move || {
-        let _ = tx.send(client.post(&path, &body));
+        let _ = tx.send(client.post(&path, &body).map_err(String::from));
     });
     let answered = loop {
         if stopped() {

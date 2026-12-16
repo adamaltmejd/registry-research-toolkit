@@ -7,7 +7,7 @@ use std::process::Command;
 use std::time::{Duration, Instant};
 
 use crate::harness::{Server, pushed};
-use crate::support::{Job, candidate, git, scratch};
+use crate::support::{Job, candidate, gate, git, scratch};
 
 /// The agent socket serves no package before approval, and after it exactly the
 /// reviewed bytes: the files of the gate's own export for the run, the gate's own
@@ -104,6 +104,66 @@ fn release_is_the_reviewed_bytes_only_after_approval() {
         .unwrap();
     fs::write(&path, b"changed").unwrap();
     assert_eq!(server.agent_get(&release).0, 500);
+}
+
+/// A run gated under one `[gate]` is neither approved nor reviewed once a reload
+/// pins another (here the same binary under another version); pointing `[gate]`
+/// back makes it approvable again. Fails if an export is approved under a gate
+/// that did not gate it, or if the page does not say why.
+#[test]
+fn approval_needs_the_gate_that_gated_the_run() {
+    let server = Server::start();
+    pushed(&server, &Job::default());
+    let id = server.submit("p", "main").1["id"].as_u64().unwrap();
+    assert_eq!(server.settle(id).last().unwrap(), "awaiting_review");
+    let receipt = reg_core::sha256_hex(
+        fs::read(server.run_dir(id).join("gate-1/export/receipt.json")).unwrap(),
+    );
+    let auth = format!("Authorization: Bearer {}", server.token);
+    let ctype = "Content-Type: application/x-www-form-urlencoded";
+    let approve = || {
+        server.request(
+            "POST",
+            &format!("/runs/{id}/approve"),
+            &[&auth, ctype],
+            &format!("receipt={receipt}"),
+        )
+    };
+    let review = || {
+        server
+            .request("GET", &format!("/runs/{id}/review"), &[&auth], "")
+            .1
+    };
+    // Each reload is waited for through the review page, which says what it pins.
+    let reload_until = |changed: bool| {
+        server.reload();
+        let deadline = Instant::now() + Duration::from_secs(10);
+        while review().contains("gate_changed") != changed {
+            assert!(Instant::now() < deadline, "the reload was not applied");
+            std::thread::sleep(Duration::from_millis(50));
+        }
+    };
+    let pinned = fs::read_to_string(&server.config).unwrap();
+    let line = format!("version = \"{}\"", gate().version);
+    assert!(pinned.contains(&line));
+    fs::write(
+        &server.config,
+        pinned.replace(&line, "version = \"0.0.0-next\""),
+    )
+    .unwrap();
+    reload_until(true);
+    let (code, answer) = approve();
+    assert_eq!(
+        (code, answer.as_str()),
+        (409, r#"{"error":"gate_changed"}"#)
+    );
+    assert!(
+        review().contains("0.0.0-next"),
+        "the page does not name the new gate"
+    );
+    fs::write(&server.config, &pinned).unwrap();
+    reload_until(false);
+    assert_eq!(approve().0, 204);
 }
 
 /// Fails if an export left awaiting review past the retention window does not

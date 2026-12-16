@@ -642,6 +642,24 @@ app in `reg_webapp/frontend` built at release and embedded, after it).
   with a hint of what needs a look, one table expanded at a time, and the keyboard
   (`n`: the next item) (maintainer, 2026-12-11).
 
+### The gate changed
+
+A reload can move `[gate]` while a run awaits review (`update` prints new `[gate]` lines
+for the human to apply). An export is reviewed and approved only under the gate that
+gated it (installer plan, round 8; Neon's design review, finding 1):
+
+- `approve` refuses `gate_changed` when the run's recorded gate (`run.gate`: binary
+  SHA-256 and version) differs from the live `[gate]`. `render` refuses the same, only
+  while the run awaits review: an approved run stays viewable after a gate upgrade.
+  Each reads one config snapshot, so a reload between its checks cannot slip a run
+  past.
+- The run page and the review page name both gates and say to resubmit; the approve
+  form's refusal has its own text. There is no re-gate, by button or on reload: the
+  researcher resubmits.
+- Pointing `[gate]` back at the old gate makes the run reviewable again.
+- A reload during a gate step ends that run `runner_error` (sealing checks the receipt
+  against the live pin); the researcher resubmits.
+
 ## Release
 
 The sealed package (the gate's Parquet files plus `receipt.json`) as one archive: an
@@ -751,6 +769,7 @@ settings, the retention window and the package repository's hosts.
 | `reg-run connect <server>`           | laptop        | own the ssh connection and its forwards; notify when a run needs a human                 |
 | `reg-run packages <server> <project> <ref>` | laptop | the package install ("Package installs")                                                |
 | `reg-run remote <server> <project>`  | laptop        | the human git remote, with its credential helper                                         |
+| `reg-run update <server>`            | laptop        | move the server's reg-run and gate to the latest release ("Updating the server")         |
 | `reg-run submit <project> <ref> <job>` | box, laptop | `POST /runs`; print the run id, and its page's address on stderr                         |
 | `reg-run wait <run>`                 | box           | wait for a run; install an approved package                                              |
 | `reg-run local <job>`                | box, laptop   | a mock run with the server's contract                                                    |
@@ -809,6 +828,9 @@ or laptop sleep. Exit codes:
 - 12: no answer from the runner for ten minutes (transport);
 - 13: the package failed verification; nothing installed.
 - 14: the runner's status answer is not the contract; nothing shown or installed.
+
+A runner of another protocol ("Versions") stops it at once with exit 2, never after
+ten minutes of retries.
 
 On `approved` it downloads the package, checks each file against `receipt.json` and the
 receipt against the approved SHA-256, then installs it atomically into `results/<run>/`
@@ -876,6 +898,63 @@ rename; the lock and the temporary file live in that folder, which a project's
 Since value rules suppress and only structural rules refuse, a mock run that passes
 predicts a real run that passes; which cells are suppressed differs between the two, by
 design, since it depends on the real cell sizes. Mock keys give mock noise.
+
+### Versions
+
+Every tool runs at the latest release, and `reg-run` refuses on a runner-protocol
+mismatch (rulings R2 and "always latest", installer plan round 8).
+
+- **`RUNNER_PROTOCOL`** (`protocol.rs`) is one number for everything the laptop's or
+  box's `reg-run` and the server's must agree on: the human and agent APIs, the release
+  package, `reg-run token`'s lines and `packages`. It is bumped on any change the other
+  side would misread.
+- **`reg-run token`** prints `protocol:` and `version:` lines. `connect` (and the
+  one-off connection of `packages` and `submit`) compares them before any forward opens
+  and stops at once: no git, UI or agent route over a mismatched runner.
+- **Headers both ways.** Every `reg-run` request carries `Reg-Run-Protocol` and
+  `Reg-Run-Version`; every answer, a refusal included, carries the server's. The agent
+  socket requires the request header on every route but `/git/*`, so a client from
+  before the check is refused, not served. The human socket refuses a request that
+  names another protocol; a browser and git send none. The refusal is the closed
+  `{"error": "version_mismatch"}` (409), with the server's release only in the header.
+- **The client** treats an answer that names another protocol, or none, as fatal:
+  `submit`, `packages` and `wait` stop at once, and a running `connect` stops when its
+  runner is replaced by one of another protocol. The message names both releases and
+  which side to update.
+- **Exempt:** `reg-run update`, which reads the server with shell commands alone.
+
+### Updating the server
+
+`reg-run update <server>`, on the laptop, over reg-run's ssh connection (`connect`'s
+when it runs). A server update needs a human (ruling R1): it refuses unless stdin is a
+terminal, has no `--yes`, and needs `gh`.
+
+1. **Both sides.** The latest release from `gh release view --repo …`. From the server
+   (shell only): `uname -sm` (Linux x86_64 or aarch64), `~/.local/bin/reg-run
+   --version`, where that path links, the `systemd --user` unit (`LoadState`,
+   `KillMode`, `ExecStart`, `Environment`), and `[gate]` of the config `serve` reads:
+   the unit's `--config`, else its `REG_RUN_CONFIG`, else the default (with no unit,
+   the account's `REG_RUN_CONFIG`). A unit that runs another binary than
+   `~/.local/bin/reg-run`, or whose `KillMode` is not `process` (a restart would kill
+   running jobs), stops it here, before anything changes. A server already on the
+   latest release is left alone.
+2. **Download and verify.** The target's `reg-run`, the gate (its version read from the
+   asset name) and `SHA256SUMS` with `gh release download --repo …`, into a temporary
+   folder; each checked against `SHA256SUMS` and with `gh attestation verify`. A missing
+   asset means the release is still uploading.
+3. **Confirm.** "reg-run A → B, gate X → Y", then one y/N; nothing changes before the
+   yes, and Ctrl-C is a no.
+4. **Copy.** Both binaries to `~/.local/lib/regkit/<version>/`, piped over ssh stdin
+   into a temporary file the server checks against its SHA-256 before the rename.
+5. **Switch and restart.** `~/.local/bin/reg-run` is pointed at the new binary with a
+   temporary link and `mv -f -T` (one rename). On a first update the binary in place
+   is copied to its release's folder first, so the rollback has a target. Then
+   `systemctl --user restart reg-run`; without a unit it says to restart by hand.
+6. **Gate lines.** It never edits the server config. If the release's gate differs from
+   `[gate]`, it prints the new `[gate]` lines and the reload command, with the note
+   that a reload changes disclosure behaviour ("The gate changed").
+7. **Rollback.** It prints the command: the same switch back to the previous target,
+   and the restart, plus the old `[gate]` lines. There is no `--to` mode.
 
 ## Package installs (process backend)
 

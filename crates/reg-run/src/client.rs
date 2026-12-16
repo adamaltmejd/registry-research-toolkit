@@ -15,12 +15,36 @@ use std::time::{Duration, Instant};
 use serde_json::Value;
 
 use crate::gate::Finding;
+use crate::protocol::{PROTOCOL_HEADER, RUNNER_PROTOCOL, VERSION, VERSION_HEADER};
 use crate::status::Status;
 use crate::{fsx, gate, package};
 
 /// The largest package `wait` takes: above a package's files at the gate's
 /// ceiling of 64 MiB each.
 const MAX_PACKAGE_BYTES: u64 = 1 << 30;
+
+/// Why a request got no usable answer.
+#[derive(Debug)]
+pub enum ClientError {
+    /// The runner could not be reached, or its answer read: retrying may help.
+    Unreachable(String),
+    /// The runner speaks another protocol (`crate::protocol`): retrying cannot help.
+    VersionMismatch(String),
+}
+
+impl std::fmt::Display for ClientError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            ClientError::Unreachable(t) | ClientError::VersionMismatch(t) => f.write_str(t),
+        }
+    }
+}
+
+impl From<ClientError> for String {
+    fn from(e: ClientError) -> String {
+        e.to_string()
+    }
+}
 
 #[derive(Clone)]
 pub struct Client {
@@ -110,14 +134,10 @@ impl Client {
     ///
     /// # Errors
     /// When the runner cannot be reached.
-    pub fn post(&self, path: &str, body: &Value) -> Result<(u16, Value), String> {
-        let mut request = self
-            .agent
-            .post(format!("{}{path}", self.url))
+    pub fn post(&self, path: &str, body: &Value) -> Result<(u16, Value), ClientError> {
+        let request = self
+            .with_headers(self.agent.post(format!("{}{path}", self.url)))
             .header("content-type", "application/json");
-        if let Some(token) = &self.token {
-            request = request.header("authorization", format!("Bearer {token}"));
-        }
         self.answer(request.send(body.to_string()))
     }
 
@@ -125,7 +145,7 @@ impl Client {
     ///
     /// # Errors
     /// When the runner cannot be reached.
-    pub fn get(&self, path: &str) -> Result<(u16, Value), String> {
+    pub fn get(&self, path: &str) -> Result<(u16, Value), ClientError> {
         self.answer(self.request(path).call())
     }
 
@@ -135,12 +155,12 @@ impl Client {
     ///
     /// # Errors
     /// When the runner cannot be reached.
-    pub fn get_release(&self, id: u64) -> Result<(u16, Option<ManifestEntry>, Vec<u8>), String> {
-        let unreachable = |e: ureq::Error| format!("the runner at {}: {e}", self.url);
-        let mut response = self
-            .request(&format!("/runs/{id}/release"))
-            .call()
-            .map_err(unreachable)?;
+    pub fn get_release(
+        &self,
+        id: u64,
+    ) -> Result<(u16, Option<ManifestEntry>, Vec<u8>), ClientError> {
+        let mut response = self.checked(self.request(&format!("/runs/{id}/release")).call())?;
+        let unreachable = |e: ureq::Error| self.unreachable(&e);
         let header = |name: &str| {
             response
                 .headers()
@@ -169,31 +189,61 @@ impl Client {
     ///
     /// # Errors
     /// When the runner cannot be reached.
-    pub fn delete(&self, path: &str) -> Result<u16, String> {
-        let mut request = self.agent.delete(format!("{}{path}", self.url));
-        if let Some(token) = &self.token {
-            request = request.header("authorization", format!("Bearer {token}"));
-        }
-        let response = request
-            .call()
-            .map_err(|e| format!("the runner at {}: {e}", self.url))?;
+    pub fn delete(&self, path: &str) -> Result<u16, ClientError> {
+        let request = self.with_headers(self.agent.delete(format!("{}{path}", self.url)));
+        let response = self.checked(request.call())?;
         Ok(response.status().as_u16())
     }
 
     fn request(&self, path: &str) -> ureq::RequestBuilder<ureq::typestate::WithoutBody> {
-        let request = self.agent.get(format!("{}{path}", self.url));
+        self.with_headers(self.agent.get(format!("{}{path}", self.url)))
+    }
+
+    /// The token, if any, and this client's protocol and release.
+    fn with_headers<B>(&self, request: ureq::RequestBuilder<B>) -> ureq::RequestBuilder<B> {
+        let request = request
+            .header(PROTOCOL_HEADER, RUNNER_PROTOCOL.to_string())
+            .header(VERSION_HEADER, VERSION);
         match &self.token {
             Some(token) => request.header("authorization", format!("Bearer {token}")),
             None => request,
         }
     }
 
+    fn unreachable(&self, e: &ureq::Error) -> ClientError {
+        ClientError::Unreachable(format!("the runner at {}: {e}", self.url))
+    }
+
+    /// The response, once it names this client's protocol: one naming another, or
+    /// none (a runner from before the check), is a mismatch, whatever its status.
+    fn checked(
+        &self,
+        response: Result<ureq::http::Response<ureq::Body>, ureq::Error>,
+    ) -> Result<ureq::http::Response<ureq::Body>, ClientError> {
+        let response = response.map_err(|e| self.unreachable(&e))?;
+        let header = |name: &str| {
+            response
+                .headers()
+                .get(name)
+                .and_then(|v| v.to_str().ok())
+                .map(str::to_owned)
+        };
+        let theirs = header(PROTOCOL_HEADER).and_then(|p| p.parse::<u32>().ok());
+        if theirs != Some(RUNNER_PROTOCOL) {
+            return Err(ClientError::VersionMismatch(crate::protocol::mismatch(
+                theirs,
+                header(VERSION_HEADER).as_deref(),
+            )));
+        }
+        Ok(response)
+    }
+
     fn answer(
         &self,
         response: Result<ureq::http::Response<ureq::Body>, ureq::Error>,
-    ) -> Result<(u16, Value), String> {
-        let unreachable = |e: ureq::Error| format!("the runner at {}: {e}", self.url);
-        let mut response = response.map_err(unreachable)?;
+    ) -> Result<(u16, Value), ClientError> {
+        let unreachable = |e: ureq::Error| self.unreachable(&e);
+        let mut response = self.checked(response)?;
         let status = response.status().as_u16();
         let text = response.body_mut().read_to_string().map_err(unreachable)?;
         Ok((status, serde_json::from_str(&text).unwrap_or(Value::Null)))
@@ -465,6 +515,8 @@ pub fn wait(id: u64) -> Result<Waited, String> {
                 Err(InvalidAnswer) => return Ok(Waited::InvalidAnswer),
             },
             Ok((404, _)) => return Err(format!("no run {id}")),
+            // Retrying cannot help: stops at once, never after ten minutes.
+            Err(ClientError::VersionMismatch(e)) => return Err(e),
             _ => None,
         };
         let Some(status) = status else {
@@ -496,6 +548,7 @@ pub fn wait(id: u64) -> Result<Waited, String> {
                     ));
                 }
                 Ok((500, ..)) => return Ok(Waited::BadPackage("package_mismatch".into())),
+                Err(ClientError::VersionMismatch(e)) => return Err(e),
                 _ if since.elapsed() > NO_ANSWER => return Ok(Waited::NoAnswer),
                 _ => {
                     std::thread::sleep(RETRY);

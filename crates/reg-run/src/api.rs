@@ -93,7 +93,8 @@ pub struct Releases {
 #[derive(Debug, Serialize, ToSchema)]
 pub struct Refusal {
     /// `bad_request`, `bad_host`, `bad_origin`, `unknown_project`, `unknown_run`,
-    /// `over_budget`, `not_approved`, `package_mismatch` or `runner_error`.
+    /// `over_budget`, `not_approved`, `package_mismatch`, `runner_error` or
+    /// `version_mismatch`.
     pub error: String,
 }
 
@@ -113,11 +114,15 @@ pub struct AgentApi;
 #[utoipa::path(
     post,
     path = "/runs",
+    params(
+        ("Reg-Run-Protocol" = u32, Header, description = "The client's runner protocol; required"),
+    ),
     request_body = Submission,
     responses(
         (status = 200, body = Submitted),
         (status = 400, body = Refusal, description = "`bad_request`"),
         (status = 404, body = Refusal, description = "`unknown_project`"),
+        (status = 409, body = Refusal, description = "`version_mismatch`"),
         (status = 422, body = Refusal, description = "`over_budget`"),
     )
 )]
@@ -132,11 +137,13 @@ fn submit() {}
     params(
         ("id" = u64, Path, description = "The run"),
         ("wait" = Option<u64>, Query, description = "Seconds to hold for a change, 0 to 60"),
+        ("Reg-Run-Protocol" = u32, Header, description = "The client's runner protocol; required"),
     ),
     responses(
         (status = 200, body = RunStatus),
         (status = 400, body = Refusal, description = "`bad_request`: a wait over 60"),
         (status = 404, body = Refusal, description = "`unknown_run`"),
+        (status = 409, body = Refusal, description = "`version_mismatch`"),
     )
 )]
 #[allow(dead_code)]
@@ -150,7 +157,10 @@ fn run_status() {}
 #[utoipa::path(
     get,
     path = "/runs/{id}/release",
-    params(("id" = u64, Path, description = "The run")),
+    params(
+        ("id" = u64, Path, description = "The run"),
+        ("Reg-Run-Protocol" = u32, Header, description = "The client's runner protocol; required"),
+    ),
     responses(
         (status = 200, content_type = "application/x-tar", body = Package,
          headers(
@@ -159,7 +169,7 @@ fn run_status() {}
              ("Reg-Run-Commit" = String, description = "The commit the run ran"),
          )),
         (status = 404, body = Refusal, description = "`unknown_run`"),
-        (status = 409, body = Refusal, description = "`not_approved`"),
+        (status = 409, body = Refusal, description = "`not_approved` or `version_mismatch`"),
         (status = 500, body = Refusal, description = "`package_mismatch`"),
     )
 )]
@@ -170,10 +180,14 @@ fn release() {}
 #[utoipa::path(
     get,
     path = "/runs/{id}/note",
-    params(("id" = u64, Path, description = "The run")),
+    params(
+        ("id" = u64, Path, description = "The run"),
+        ("Reg-Run-Protocol" = u32, Header, description = "The client's runner protocol; required"),
+    ),
     responses(
         (status = 200, body = Note),
         (status = 404, body = Refusal, description = "`unknown_run`"),
+        (status = 409, body = Refusal, description = "`version_mismatch`"),
     )
 )]
 #[allow(dead_code)]
@@ -183,10 +197,14 @@ fn note() {}
 #[utoipa::path(
     get,
     path = "/projects/{project}/releases",
-    params(("project" = String, Path, description = "The project")),
+    params(
+        ("project" = String, Path, description = "The project"),
+        ("Reg-Run-Protocol" = u32, Header, description = "The client's runner protocol; required"),
+    ),
     responses(
         (status = 200, body = Releases),
         (status = 404, body = Refusal, description = "`unknown_project`"),
+        (status = 409, body = Refusal, description = "`version_mismatch`"),
     )
 )]
 #[allow(dead_code)]
@@ -200,7 +218,11 @@ pub fn openapi() -> utoipa::openapi::OpenApi {
     doc.info.license = None;
     doc.info.description = Some(
         "The agent API of `reg-run`, the runner for private research servers \
-         (crates/reg-run/DESIGN.md, \"Agents\"). Git under `/git/<project>.git/` is beside it."
+         (crates/reg-run/DESIGN.md, \"Agents\"). Git under `/git/<project>.git/` is beside it. \
+         Every request carries `Reg-Run-Protocol`, the client's runner protocol, and every \
+         answer carries the server's in `Reg-Run-Protocol` and its release in \
+         `Reg-Run-Version`; a request without this runner's protocol is refused \
+         `version_mismatch` (DESIGN.md, \"Versions\")."
             .into(),
     );
     doc

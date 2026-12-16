@@ -317,14 +317,46 @@ impl Connection {
     /// # Errors
     /// The command's failure with what it printed on stderr.
     pub fn run(&self, command: &[&str], stopped: &dyn Fn() -> bool) -> Result<String, Failure> {
+        self.run_with(command, None, stopped)
+    }
+
+    /// [`Connection::run`] with `input` on the command's stdin (`update`'s upload).
+    ///
+    /// # Errors
+    /// The command's failure with what it printed on stderr.
+    pub fn upload(
+        &self,
+        command: &[&str],
+        input: Vec<u8>,
+        stopped: &dyn Fn() -> bool,
+    ) -> Result<String, Failure> {
+        self.run_with(command, Some(input), stopped)
+    }
+
+    fn run_with(
+        &self,
+        command: &[&str],
+        input: Option<Vec<u8>>,
+        stopped: &dyn Fn() -> bool,
+    ) -> Result<String, Failure> {
         let mut child = Ssh(over(&self.socket)
             .arg(&self.server)
             .args(command)
-            .stdin(Stdio::null())
+            .stdin(if input.is_some() {
+                Stdio::piped()
+            } else {
+                Stdio::null()
+            })
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
             .spawn()
             .map_err(|e| Failure::Other(format!("ssh: {e}")))?);
+        // Written on a thread of its own, closed at the end: the command sees EOF.
+        if let (Some(bytes), Some(mut stdin)) = (input, child.0.stdin.take()) {
+            std::thread::spawn(move || {
+                let _ = std::io::Write::write_all(&mut stdin, &bytes);
+            });
+        }
         // Both pipes are read while it runs, so a long one never blocks it.
         let (Some(mut stdout), Some(stderr)) = (child.0.stdout.take(), child.0.stderr.take())
         else {
