@@ -1,0 +1,8 @@
+OverforingsID:SQLBIGINT|Namn:SQLVARYCHAR|Handelse:SQLVARYCHAR|Beskrivning:SQLVARYCHAR|Entitet:SQLVARYCHAR|ID1:SQLINT|ID2:SQLINT|FilID:SQLINT
+1|Personer|Tidsseriebrott|"Ny insamling från 2021.
+Jämförbarheten bakåt är begränsad."|RegisterVariant|901|\N|1
+2|Ålder|Ersätter|Ålder ersätter Preliminär inkomst.|Variabel|4|3|2
+3|Preliminär inkomst|Ersatt av|Ålder ersätter Preliminär inkomst.|Variabel|3|4|2
+4|2021|Ersätter|Ny leverans.|RegisterVersion|9004|9002|3
+5|Lön|Tidsseriebrott|Ny definition.|AktuellVariabel|123456|\N|4
+6|Okänt register|Avslutad|Registret avslutas.|Register|999|\N|5

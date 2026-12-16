@@ -1,24 +1,28 @@
-//! The SCB metadata export: a zip of pipe-delimited, double-quoted CSVs in CP1252,
-//! each with a header row, read from the archive as pinned.
+//! The SCB metadata export: a zip of SCB's metadata tables as SQL Server `bcp -N`
+//! native files (`<table>.bcp`), each with its XML format file (`<table>.xml`), read
+//! from the archive as pinned. Row order carries nothing: SCB's exports reorder rows
+//! between runs, and every table's first `OverforingsID` is a per-export row number,
+//! not read.
 //!
-//! - `Registerinformation.csv`: one row per register version (a delivery), population
+//! - `MonaMetaPlusReg`: one row per register version (a delivery), population
 //!   and variable. A register (`RegisterId`) has variants (`RegVarID`, the tables) and
 //!   versions (`RegVerID`, the releases); a version's name places it in time through
 //!   the delivery-name grammar. Rows that differ only by population are one
 //!   occurrence: the release lists its populations, the occurrence every row. A row
 //!   with no `Kolumnnamn` documents the variable in that version without a column (a
 //!   gap marker).
-//! - `Vardemangder.csv`: the value sets, one row per (`CVID`, item); an item
+//! - `MonaMetaPlusVM`: the value sets, one row per (`CVID`, item); an item
 //!   (`ItemId`) is a code and label of a value-set version (`Värdemängdsversion`) at a
-//!   level. Each row of `Registerinformation` names its `CVID`.
-//! - `VardemangderValidDates.csv`: validity intervals per item. An item whose
+//!   level. Each row of `MonaMetaPlusReg` names its `CVID`.
+//! - `vMonaMetaPlusValueDates`: validity intervals per item. An item whose
 //!   intervals are all closed, the latest `ValidTo` before its release's first day, is
 //!   dropped (`ValidFrom` is ignored); undated items stay, and a set that would be
 //!   left empty stands whole.
-//! - `UnikaRegisterOchVariabler.csv`: per register, variant, variable and column name,
+//! - `UnikaRegisterVariabler`: per register, variant, variable and column name,
 //!   whether the column is sensitive (always or sometimes) and an identifier.
-//! - `Identifierare.csv`: the `VarId`s that are identifiers wherever they occur.
-//! - `Timeseries.csv`: events (`Handelse`) on one entity (`Entitet`) named by `ID1`, and
+//! - `vMonaMetaPlusIdentifieringsvariabler`: the `VarId`s that are identifiers
+//!   wherever they occur.
+//! - `vMPTimeseries`: events (`Handelse`) on one entity (`Entitet`) named by `ID1`, and
 //!   for a succession the entity `ID2` names. The config's `[timeseries]` maps each
 //!   event to a series break, a notice or a succession and each entity to its endpoint
 //!   kind; a
@@ -51,12 +55,12 @@ use serde::Deserialize;
 use crate::names::Grammar;
 use crate::{ReadError, ReadOutput, config, derived_from, error, nonblank};
 
-const REGISTERINFORMATION: &str = "Registerinformation.csv";
-const VARDEMANGDER: &str = "Vardemangder.csv";
-const UNIKA: &str = "UnikaRegisterOchVariabler.csv";
-const IDENTIFIERS: &str = "Identifierare.csv";
-const VALID_DATES: &str = "VardemangderValidDates.csv";
-const TIMESERIES: &str = "Timeseries.csv";
+const REGISTERINFORMATION: &str = "MonaMetaPlusReg";
+const VARDEMANGDER: &str = "MonaMetaPlusVM";
+const UNIKA: &str = "UnikaRegisterVariabler";
+const IDENTIFIERS: &str = "vMonaMetaPlusIdentifieringsvariabler";
+const VALID_DATES: &str = "vMonaMetaPlusValueDates";
+const TIMESERIES: &str = "vMPTimeseries";
 
 /// `curation/readers/scb.toml`.
 #[derive(Debug, Deserialize)]
@@ -71,7 +75,7 @@ pub struct Config {
     pub timeseries: Timeseries,
 }
 
-/// `[timeseries]`: how a `Timeseries.csv` row reads. A row whose event or entity is
+/// `[timeseries]`: how a `vMPTimeseries` row reads. A row whose event or entity is
 /// not mapped is left out and counted.
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -105,7 +109,7 @@ pub struct Entity {
     /// What a succession between two such entities becomes.
     pub succession: Succession,
     /// The id is a `CVID` instead (a `variable` only): the variable of the one
-    /// `Registerinformation` row set that names it, in that row's register.
+    /// `MonaMetaPlusReg` row set that names it, in that row's register.
     #[serde(default)]
     pub cvid: bool,
 }
@@ -154,7 +158,7 @@ impl Config {
 /// Read the export archive at `path` (named `name` in locators) of `provider`.
 ///
 /// # Errors
-/// An unreadable archive, a missing member or column, a malformed CSV row, or a
+/// An unreadable archive, a missing member or column, a format file this reader does not read, data that does not fit its format, or a
 /// variant name two variants of one register share, each located at its member and
 /// row.
 ///
@@ -168,13 +172,10 @@ pub fn read(
     config: &Config,
 ) -> Result<ReadOutput, ReadError> {
     let mut out = ReadOutput::default();
-    let input = format!("{name}/{REGISTERINFORMATION}");
     let file = std::fs::File::open(path).map_err(|e| error(name, e.to_string()))?;
     let mut archive = zip::ZipArchive::new(file).map_err(|e| error(name, e.to_string()))?;
-    let member = archive
-        .by_name(REGISTERINFORMATION)
-        .map_err(|e| error(&input, e.to_string()))?;
-    let (mut reader, col) = open(member, &input)?;
+    let (mut reader, input) = open(&mut archive, name, REGISTERINFORMATION)?;
+    let col = |c: &str| reader.column(c);
     out.files.push(input.clone());
     let register_id = col("RegisterId")?;
     let register_name = col("Registernamn")?;
@@ -212,15 +213,11 @@ pub fn read(
     // (register handle, source key, source register text) → its first row.
     let mut derived: BTreeMap<(String, String, String), Locator> = BTreeMap::new();
     let cvid = col("CVID")?;
-    for (i, record) in reader.byte_records().enumerate() {
-        let row: Vec<String> = record
-            .map_err(|e| error(&input, e.to_string()))?
-            .iter()
-            .map(decode)
-            .collect();
+    while reader.next()? {
+        let row = texts(&reader)?;
         let locator = Locator {
             input: input.clone(),
-            at: format!("row={}", i + 2),
+            at: format!("row={}", reader.row()),
         };
         let get = |c: usize| nonblank(&row[c]);
         let field = |c: usize, what: &str| {
@@ -436,7 +433,7 @@ pub fn read(
     drop(reader);
 
     let needed: BTreeSet<u64> = cvids.values().flatten().map(|&(_, c)| c).collect();
-    let validity = valid_dates(&mut archive, name, &mut out)?;
+    let validity = valid_dates(&mut archive, name)?;
     let lists = members(&mut archive, name, &needed, &mut out)?;
     let vs_input = format!("{name}/{VARDEMANGDER}");
     let mut sets: BTreeMap<Vec<u32>, Option<ValueSet>> = BTreeMap::new();
@@ -615,9 +612,9 @@ pub fn read(
     Ok(out)
 }
 
-/// The sensitivity and identifier flags. `UnikaRegisterOchVariabler` states them per
+/// The sensitivity and identifier flags. `UnikaRegisterVariabler` states them per
 /// register, variant, variable and column by name: a column is sensitive when it is
-/// always or sometimes so. `Identifierare` adds its identifiers.
+/// always or sometimes so. `vMonaMetaPlusIdentifieringsvariabler` adds its identifiers.
 fn flags(
     archive: &mut zip::ZipArchive<std::fs::File>,
     name: &str,
@@ -643,11 +640,8 @@ fn flags(
         }
     }
 
-    let input = format!("{name}/{UNIKA}");
-    let member = archive
-        .by_name(UNIKA)
-        .map_err(|e| error(&input, e.to_string()))?;
-    let (mut reader, col) = open(member, &input)?;
+    let (mut reader, input) = open(archive, name, UNIKA)?;
+    let col = |c: &str| reader.column(c);
     let (register, variant, variable, column) = (
         col("Registernamn")?,
         col("Registervariantnamn")?,
@@ -660,21 +654,20 @@ fn flags(
         col("Identitetsvariabel")?,
     );
     let mut unmatched = 0;
-    let mut record = ::csv::ByteRecord::new();
-    while reader
-        .read_byte_record(&mut record)
-        .map_err(|e| error(&input, e.to_string()))?
-    {
-        let text = |c: usize| nonblank(&decode(&record[c]));
-        let flag = |c: usize| match text(c).as_deref() {
-            Some("1") => Some(true),
-            Some("0") => Some(false),
-            _ => None,
+    while reader.next()? {
+        let row = texts(&reader)?;
+        let text = |c: usize| nonblank(&row[c]);
+        let flag = |c: usize| {
+            reader.int(c).map(|v| match v {
+                Some(1) => Some(true),
+                Some(0) => Some(false),
+                _ => None,
+            })
         };
         // `Option<bool>` orders None < Some(false) < Some(true): `max` lets a stated
         // flag win over an unstated one and `true` over `false`.
-        let sensitive = flag(always).max(flag(sometimes));
-        let identifier = flag(identity);
+        let sensitive = flag(always)?.max(flag(sometimes)?);
+        let identifier = flag(identity)?;
         let key = (
             text(register).unwrap_or_default(),
             reg_core::fold_identity(&text(variant).unwrap_or_default()),
@@ -703,28 +696,19 @@ fn flags(
     identifiers(archive, name, occurrences, out)
 }
 
-/// `Identifierare`: the `VarId`s that are identifiers wherever they occur.
+/// `vMonaMetaPlusIdentifieringsvariabler`: the `VarId`s that are identifiers wherever they occur.
 fn identifiers(
     archive: &mut zip::ZipArchive<std::fs::File>,
     name: &str,
     occurrences: &mut BTreeMap<(String, String, String), Occurrence>,
     out: &mut ReadOutput,
 ) -> Result<(), ReadError> {
-    let input = format!("{name}/{IDENTIFIERS}");
-    let member = archive
-        .by_name(IDENTIFIERS)
-        .map_err(|e| error(&input, e.to_string()))?;
-    let (mut reader, col) = open(member, &input)?;
-    let var = col("VarID")?;
+    let (mut reader, input) = open(archive, name, IDENTIFIERS)?;
+    let var = reader.column("VarID")?;
     let mut keys = BTreeSet::new();
-    let mut record = ::csv::ByteRecord::new();
-    let mut row = 1;
-    while reader
-        .read_byte_record(&mut record)
-        .map_err(|e| error(&input, e.to_string()))?
-    {
-        row += 1;
-        let id = number(&record[var]).ok_or_else(|| error(&input, format!("row={row}: VarID")))?;
+    while reader.next()? {
+        let id = id(&reader, var)?
+            .ok_or_else(|| error(&input, format!("row={}: no VarID", reader.row())))?;
         keys.insert(format!("v{id}"));
     }
     let mut found = BTreeSet::new();
@@ -737,7 +721,7 @@ fn identifiers(
     out.files.push(input.clone());
     if found.len() < keys.len() {
         out.warnings.push(format!(
-            "{input}: {} VarIDs Registerinformation does not document",
+            "{input}: {} VarIDs {REGISTERINFORMATION} does not document",
             keys.len() - found.len()
         ));
     }
@@ -759,7 +743,7 @@ fn endpoint(
     }
 }
 
-/// The export's entities by their ids, for `Timeseries`. `RegVarID` and `RegVerID` are
+/// The export's entities by their ids, for `vMPTimeseries`. `RegVarID` and `RegVerID` are
 /// unique across the export; a `VarId` is documented in each register that holds it.
 struct Surface<'a> {
     provider: &'a str,
@@ -888,7 +872,7 @@ impl<'a> Surface<'a> {
     }
 }
 
-/// `Timeseries`: notices and successions, as `[timeseries]` maps them.
+/// `vMPTimeseries`: notices and successions, as `[timeseries]` maps them.
 #[allow(clippy::too_many_lines)]
 fn timeseries(
     archive: &mut zip::ZipArchive<std::fs::File>,
@@ -897,11 +881,8 @@ fn timeseries(
     surface: &Surface,
     out: &mut ReadOutput,
 ) -> Result<Vec<Record>, ReadError> {
-    let input = format!("{name}/{TIMESERIES}");
-    let member = archive
-        .by_name(TIMESERIES)
-        .map_err(|e| error(&input, e.to_string()))?;
-    let (mut reader, col) = open(member, &input)?;
+    let (mut reader, input) = open(archive, name, TIMESERIES)?;
+    let col = |c: &str| reader.column(c);
     let (named, event, description, entity, id1, id2) = (
         col("Namn")?,
         col("Handelse")?,
@@ -913,17 +894,12 @@ fn timeseries(
     let mut records = Vec::new();
     let mut unmapped: BTreeMap<(&str, String), usize> = BTreeMap::new();
     let (mut unknown, mut unpaired) = (0, 0);
-    let mut record = ::csv::ByteRecord::new();
-    let mut row = 1;
-    while reader
-        .read_byte_record(&mut record)
-        .map_err(|e| error(&input, e.to_string()))?
-    {
-        row += 1;
-        let text = |c: usize| decode(&record[c]).trim().to_owned();
+    while reader.next()? {
+        let row = texts(&reader)?;
+        let text = |c: usize| row[c].trim().to_owned();
         let locator = Locator {
             input: input.clone(),
-            at: format!("row={row}"),
+            at: format!("row={}", reader.row()),
         };
         let (handelse, entitet) = (text(event), text(entity));
         let (Some(&ev), Some(&en)) = (config.events.get(&handelse), config.entities.get(&entitet))
@@ -1030,7 +1006,7 @@ fn timeseries(
     }
     if unknown > 0 {
         out.warnings.push(format!(
-            "{input}: {unknown} rows name an id Registerinformation does not document as their Entitet; left out"
+            "{input}: {unknown} rows name an id {REGISTERINFORMATION} does not document as their Entitet; left out"
         ));
     }
     if unpaired > 0 {
@@ -1047,65 +1023,61 @@ type Validity = Option<String>;
 /// An occurrence's rows: each one's population (an index into its release's) and CVID.
 type Rows = Vec<(Option<usize>, u64)>;
 
-type Columns<'a> = Box<dyn Fn(&str) -> Result<usize, ReadError> + 'a>;
+type Member<'a> = crate::bcp::Table<zip::read::ZipFile<'a, std::fs::File>>;
 
-/// A CSV reader over an export member, and its column lookup by header name.
-fn open<R: Read>(member: R, input: &str) -> Result<(::csv::Reader<R>, Columns<'_>), ReadError> {
-    let mut reader = ::csv::ReaderBuilder::new()
-        .delimiter(b'|')
-        .from_reader(member);
-    let header: Vec<String> = reader
-        .byte_headers()
-        .map_err(|e| error(input, e.to_string()))?
-        .iter()
-        .map(decode)
-        .collect();
-    let col = move |name: &str| {
-        header
-            .iter()
-            .position(|h| h == name)
-            .ok_or_else(|| error(input, format!("no column {name:?}")))
-    };
-    Ok((reader, Box::new(col)))
+/// The export table `table`: its format file `<table>.xml` read whole, its data
+/// `<table>.bcp` streamed; and its input name for locators.
+fn open<'a>(
+    archive: &'a mut zip::ZipArchive<std::fs::File>,
+    name: &str,
+    table: &str,
+) -> Result<(Member<'a>, String), ReadError> {
+    let input = format!("{name}/{table}");
+    let mut format = Vec::new();
+    archive
+        .by_name(&format!("{table}.xml"))
+        .and_then(|mut m| Ok(m.read_to_end(&mut format)?))
+        .map_err(|e| error(&input, format!("{table}.xml: {e}")))?;
+    let data = archive
+        .by_name(&format!("{table}.bcp"))
+        .map_err(|e| error(&input, format!("{table}.bcp: {e}")))?;
+    Ok((crate::bcp::Table::open(&format, data, &input)?, input))
 }
 
-/// `ItemId` → its validity, unstated where blank.
+/// The current row's columns as text, NULL as empty: the export's NULL and empty text
+/// read alike everywhere this reader looks.
+fn texts(reader: &Member<'_>) -> Result<Vec<String>, ReadError> {
+    (0..reader.width())
+        .map(|c| Ok(reader.text(c)?.map_or_else(String::new, |t| normalize(&t))))
+        .collect()
+}
+
+/// Column `c` of the current row as a non-negative id; `None` for NULL.
+fn id(reader: &Member<'_>, c: usize) -> Result<Option<u64>, ReadError> {
+    reader
+        .int(c)?
+        .map(|v| {
+            u64::try_from(v)
+                .map_err(|_| error(reader.input(), format!("row={}: id {v}", reader.row())))
+        })
+        .transpose()
+}
+
+/// `ItemId` → its validity, unstated where NULL.
 fn valid_dates(
     archive: &mut zip::ZipArchive<std::fs::File>,
     name: &str,
-    out: &mut ReadOutput,
 ) -> Result<BTreeMap<u64, Vec<Validity>>, ReadError> {
-    let input = format!("{name}/{VALID_DATES}");
-    let member = archive
-        .by_name(VALID_DATES)
-        .map_err(|e| error(&input, e.to_string()))?;
-    let (mut reader, col) = open(member, &input)?;
-    let (item, to) = (col("ItemID")?, col("ValidTo")?);
+    let (mut reader, input) = open(archive, name, VALID_DATES)?;
+    let (item, to) = (reader.column("ItemID")?, reader.column("ValidTo")?);
     let mut dates = BTreeMap::new();
-    let mut unreadable = 0;
-    let mut record = ::csv::ByteRecord::new();
-    let mut row = 1;
-    while reader
-        .read_byte_record(&mut record)
-        .map_err(|e| error(&input, e.to_string()))?
-    {
-        row += 1;
-        let id =
-            number(&record[item]).ok_or_else(|| error(&input, format!("row={row}: ItemID")))?;
-        let hi = nonblank(&decode(&record[to]));
-        if hi
-            .as_deref()
-            .is_none_or(|d| reg_core::iso_day_number(d).is_some())
-        {
-            dates.entry(id).or_insert_with(Vec::new).push(hi);
-        } else {
-            unreadable += 1;
-        }
-    }
-    if unreadable > 0 {
-        out.warnings.push(format!(
-            "{input}: {unreadable} rows state a ValidTo that is not an ISO day and are skipped; an item with no other row is undated"
-        ));
+    while reader.next()? {
+        let id = id(&reader, item)?
+            .ok_or_else(|| error(&input, format!("row={}: no ItemID", reader.row())))?;
+        dates
+            .entry(id)
+            .or_insert_with(Vec::new)
+            .push(reader.text(to)?);
     }
     Ok(dates)
 }
@@ -1132,18 +1104,15 @@ struct Lists {
     cvids: BTreeMap<u64, Vec<u32>>,
 }
 
-/// Stream `Vardemangder`, keeping the rows of the `needed` `CVID`s.
+/// Stream `MonaMetaPlusVM`, keeping the rows of the `needed` `CVID`s.
 fn members(
     archive: &mut zip::ZipArchive<std::fs::File>,
     name: &str,
     needed: &BTreeSet<u64>,
     out: &mut ReadOutput,
 ) -> Result<Lists, ReadError> {
-    let input = format!("{name}/{VARDEMANGDER}");
-    let member = archive
-        .by_name(VARDEMANGDER)
-        .map_err(|e| error(&input, e.to_string()))?;
-    let (mut reader, col) = open(member, &input)?;
+    let (mut reader, input) = open(archive, name, VARDEMANGDER)?;
+    let col = |c: &str| reader.column(c);
     let (version, level, code, label, cvid, item) = (
         col("Värdemängdsversion")?,
         col("Värdemängdsnivå")?,
@@ -1156,44 +1125,50 @@ fn members(
         items: Vec::new(),
         cvids: BTreeMap::new(),
     };
-    // Keyed by the row's raw `ItemId` and text bytes, so text is decoded once per item.
+    // Keyed by the row's raw `ItemId` and text bytes (NULL as empty, as it reads), so
+    // text is decoded once per spelling; spellings that read alike once trimmed are
+    // one item.
     let mut index: HashMap<Vec<u8>, u32> = HashMap::new();
+    let mut by_text: HashMap<(Option<u64>, [String; 4]), u32> = HashMap::new();
     let mut key = Vec::new();
     let mut without_id = 0;
-    let mut record = ::csv::ByteRecord::new();
-    let mut row = 1;
-    while reader
-        .read_byte_record(&mut record)
-        .map_err(|e| error(&input, e.to_string()))?
-    {
-        row += 1;
-        let c = number(&record[cvid]).ok_or_else(|| error(&input, format!("row={row}: CVID")))?;
+    while reader.next()? {
+        let c = id(&reader, cvid)?
+            .ok_or_else(|| error(&input, format!("row={}: no CVID", reader.row())))?;
         if !needed.contains(&c) {
             continue;
         }
-        let text = |c: usize| decode(&record[c]).trim().to_owned();
-        let id = if record[item].iter().all(u8::is_ascii_whitespace) {
+        let item_id = id(&reader, item)?;
+        if item_id.is_none() {
             without_id += 1;
-            None
-        } else {
-            Some(number(&record[item]).ok_or_else(|| error(&input, format!("row={row}: ItemId")))?)
-        };
+        }
         key.clear();
         for c in [item, version, level, code, label] {
-            key.extend_from_slice(record[c].trim_ascii());
-            key.push(0);
+            let raw = reader.raw(c).unwrap_or_default();
+            let len = u32::try_from(raw.len()).expect("a field under 4 GiB");
+            key.extend_from_slice(&len.to_le_bytes());
+            key.extend_from_slice(raw);
         }
         let m = if let Some(&m) = index.get(key.as_slice()) {
             m
         } else {
-            lists.items.push(ItemText {
-                id,
-                version: text(version),
-                level: text(level),
-                code: text(code),
-                label: nonblank(&text(label)),
+            let text = |c: usize| -> Result<String, ReadError> {
+                Ok(reader
+                    .text(c)?
+                    .map_or_else(String::new, |t| normalize(&t).trim().to_owned()))
+            };
+            let read = [text(version)?, text(level)?, text(code)?, text(label)?];
+            let m = *by_text.entry((item_id, read.clone())).or_insert_with(|| {
+                let [version, level, code, label] = read;
+                lists.items.push(ItemText {
+                    id: item_id,
+                    version,
+                    level,
+                    code,
+                    label: nonblank(&label),
+                });
+                u32::try_from(lists.items.len() - 1).expect("items fit in u32")
             });
-            let m = u32::try_from(lists.items.len() - 1).expect("items fit in u32");
             index.insert(key.clone(), m);
             m
         };
@@ -1210,7 +1185,7 @@ fn members(
         .count();
     if missing > 0 {
         out.warnings.push(format!(
-            "{input}: {missing} CVIDs Registerinformation names have no rows"
+            "{input}: {missing} CVIDs {REGISTERINFORMATION} names have no rows"
         ));
     }
     for members in lists.cvids.values_mut() {
@@ -1220,16 +1195,10 @@ fn members(
     Ok(lists)
 }
 
-/// An unsigned decimal field.
-fn number(bytes: &[u8]) -> Option<u64> {
-    std::str::from_utf8(bytes).ok()?.trim().parse().ok()
-}
-
-/// CP1252 bytes as text. The five bytes CP1252 leaves undefined occur in the export as
-/// DOS CP850 remnants and decode as CP850. SCB's Windows line breaks (`\r\n`, and a lone
-/// `\r`) become `\n`, so served text carries one line-break form.
-fn decode(bytes: &[u8]) -> String {
-    let (text, _) = encoding_rs::WINDOWS_1252.decode_without_bom_handling(bytes);
+/// Export text as served. The undefined CP1252 bytes the server holds (DOS CP850
+/// remnants) arrive as C1 code points and read as CP850. SCB's Windows line breaks
+/// (`\r\n`, and a lone `\r`) become `\n`, so served text carries one line-break form.
+fn normalize(text: &str) -> String {
     text.replace("\r\n", "\n")
         .chars()
         .map(|c| match c {

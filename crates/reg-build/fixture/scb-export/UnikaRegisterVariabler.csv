@@ -1,0 +1,4 @@
+OverforingsID:SQLINT|Registernamn:SQLVARYCHAR|Registerrubrik:SQLVARYCHAR|Registervariantnamn:SQLVARYCHAR|Registervariantrubrik:SQLVARYCHAR|Variabelnamn:SQLVARYCHAR|Kolumnnamn:SQLVARYCHAR|VersionForsta:SQLVARYCHAR|VersionSista:SQLVARYCHAR|KansligVariabel:SQLINT|KansligVariabelIbland:SQLINT|Identitetsvariabel:SQLINT
+1|Demoregistret|Demo|Personer|Personer|Kön|Kon|2019|2022|0|1|0
+2|Demoregistret|Demo|Personer|Personer|Ålder|Alder|2019|2022|0|0|0
+3|Demoregistret|Demo|Personer|Personer|Bostad|Bostad|2019|2022|1|0|0
