@@ -19,7 +19,7 @@ REPO=adamaltmejd/registry-research-toolkit
 API=${REG_INSTALL_API:-https://api.github.com/repos/$REPO}
 TOOLS="reg-mock reg-run reg-export-gate"
 
-dir=$HOME/.local/bin
+dir=
 check=0
 hook=0
 modify_path=1
@@ -28,6 +28,7 @@ while [ $# -gt 0 ]; do
 	--dir)
 		[ $# -ge 2 ] || { echo "install.sh: --dir needs a folder" >&2; exit 2; }
 		dir=$2
+		[ -n "$dir" ] || { echo "install.sh: --dir needs a folder" >&2; exit 2; }
 		shift
 		;;
 	--check) check=1 ;;
@@ -37,17 +38,13 @@ while [ $# -gt 0 ]; do
 	esac
 	shift
 done
-case $dir in
-/*) ;;
-*) dir=$PWD/$dir ;;
-esac
 
 if [ "$hook" = 1 ]; then
 	[ -z "${REG_NO_UPDATE_CHECK:-}" ] && [ -z "${CI:-}" ] || exit 0
 	# Silent on any failure: a session start never shows an error from here.
 	exec 2>/dev/null
-	# One budget for both API requests on a cache miss (see fetch_latest).
-	timeout=3
+	# About 3 s for both API requests on a cache miss: 2 s here, 1 s for the plugin's.
+	timeout=2
 else
 	timeout=60
 fi
@@ -59,6 +56,18 @@ fail() {
 }
 
 say() { printf '%s\n' "$*"; }
+
+# --dir as given, kept for the suggested update command.
+dir_given=$dir
+[ -n "${HOME:-}" ] || fail "HOME is not set"
+: "${dir:=$HOME/.local/bin}"
+case $dir in
+/*) ;;
+*) dir=$PWD/$dir ;;
+esac
+case $dir in
+*:*) fail "--dir cannot contain a colon, which separates folders on PATH: $dir" ;;
+esac
 
 # $1 as one single-quoted shell word.
 squote() { printf "'%s'" "$(printf '%s' "$1" | sed "s/'/'\\\\''/g")"; }
@@ -170,13 +179,15 @@ case $0 in
 	;;
 esac
 
-json_version() { sed -n 's/^ *"version": *"\([^"]*\)".*/\1/p' | head -n 1; }
+json_version() { sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' | head -n 1; }
 
 # The cache: the release's finished assets for this target and the plugin's version on
 # main, in the release JSON's own keys. Written only after both answers passed their
 # checks, through an exclusive temporary file; any failure leaves the old cache.
 write_cache() {
-	mkdir -p "${cache%/*}" && ctmp=$(mktemp "${cache%/*}/.latest.json.XXXXXX") || return 0
+	# Any failure exits 0 at once: the hook then reports nothing.
+	[ ! -d "$cache" ] || exit 0
+	mkdir -p "${cache%/*}" && ctmp=$(mktemp "${cache%/*}/.latest.json.XXXXXX") || exit 0
 	if {
 		printf '{"tag_name": "%s", "plugin_version": "%s", "assets": [' "$tag" "$latest_plugin"
 		sep=
@@ -189,7 +200,8 @@ write_cache() {
 	} >"$ctmp" && mv -f "$ctmp" "$cache"; then
 		return 0
 	fi
-	rm -f "$ctmp"
+	rm -f "$ctmp" || :
+	exit 0
 }
 
 if [ "$check" = 1 ]; then
@@ -200,12 +212,8 @@ if [ "$check" = 1 ]; then
 		is_version "$latest_plugin" || exit 0
 		pick_assets
 	else
-		start=$(date +%s)
 		fetch_release
-		if [ "$hook" = 1 ]; then
-			timeout=$((start + timeout - $(date +%s)))
-			[ "$timeout" -gt 0 ] || exit 0
-		fi
+		[ "$hook" = 0 ] || timeout=1
 		plugin_json=$(get "$API/contents/plugins/regmeta/.claude-plugin/plugin.json?ref=main" \
 			application/vnd.github.raw) || fail "cannot read the plugin version on main"
 		latest_plugin=$(say "$plugin_json" | json_version)
@@ -229,6 +237,7 @@ if [ "$check" = 1 ]; then
 	done
 	if [ -n "$plugin_manifest" ] && [ -f "$plugin_manifest" ]; then
 		plugin=$(json_version <"$plugin_manifest")
+		is_version "$plugin" || fail "cannot read this plugin's version in $plugin_manifest"
 		# Behind only when lower: a plugin from a branch can be ahead of main.
 		lowest=$(printf '%s\n%s\n' "$plugin" "$latest_plugin" | sort -t. -k1,1n -k2,2n -k3,3n | head -n 1)
 		if [ "$plugin" = "$latest_plugin" ] || [ "$lowest" = "$latest_plugin" ]; then
@@ -238,10 +247,14 @@ if [ "$check" = 1 ]; then
 			say "regmeta plugin $plugin, latest $latest_plugin: behind; update it from its marketplace"
 		fi
 	fi
+	# The update command installs where this checked, with the same PATH choice.
+	opts=
+	[ -z "$dir_given" ] || opts=" --dir $(squote "$dir")"
+	[ "$modify_path" = 1 ] || opts="$opts --no-modify-path"
 	if [ "$tools_behind" = 1 ] && [ -n "$script" ]; then
-		say "Install or update the tools: sh $(squote "$script")"
+		say "Install or update the tools: sh $(squote "$script")$opts"
 	elif [ "$tools_behind" = 1 ]; then
-		say "Install or update the tools: run this installer without --check."
+		say "Install or update the tools: run this installer without --check${opts:+, with$opts}."
 	fi
 	[ "$hook" = 1 ] && exit 0
 	[ "$plugin_behind" = 0 ] && [ "$tools_behind" = 0 ] || exit 1
@@ -293,12 +306,12 @@ for tool in $TOOLS; do
 	if [ "$attest" = 1 ]; then
 		gh attestation verify "$tmp" --repo "$REPO" >/dev/null || fail "$name has no valid attestation from $REPO"
 	fi
-	chmod 755 "$tmp"
+	chmod 755 "$tmp" || fail "cannot stage $tool in $dir"
 	todo="$todo $tool"
 done
 
 for tool in $todo; do
-	mv -f "$staging/$tool" "$dir/$tool"
+	mv -f "$staging/$tool" "$dir/$tool" || fail "cannot install $tool in $dir"
 	printf 'Installed %s %s in %s\n' "$tool" "$(latest_version "$tool")" "$dir"
 done
 

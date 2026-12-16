@@ -12,7 +12,8 @@ folder. In the commands below, `<plugin>` is that root.
 - **Check:** `sh <plugin>/scripts/install.sh --check` prints whether each tool is at the
   latest release, and the plugin against its `main`. It exits 1 if anything is
   behind or missing. In Claude Code the plugin also runs this check when a session
-  starts, at most once a day, and prints only what is behind or missing.
+  starts and prints only what is behind or missing: it asks GitHub for the latest
+  release at most once a day and checks the local files every time.
 - **Install or update:** `sh <plugin>/scripts/install.sh` downloads each tool that is
   missing or differs from the latest release into `~/.local/bin`. It checks every file
   against the release's `SHA256SUMS`, and its build attestation when `gh` is signed in,
