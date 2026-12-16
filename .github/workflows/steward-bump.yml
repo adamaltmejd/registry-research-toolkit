@@ -62,11 +62,10 @@ jobs:
         id: find
         run: |
           set -euo pipefail
-          # `reg_meta/` is the pre-`v*` tag form: delete in the next release's PR.
-          current=$(sed -En 's/^tag = "((reg_meta\/)?v[0-9.]+)"$/\1/p' toolkit.toml)
+          current=$(sed -En 's/^tag = "(v[0-9.]+)"$/\1/p' toolkit.toml)
           [ -n "$current" ] || { echo "::error::toolkit.toml has no tag = \"vX.Y.Z\" line"; exit 1; }
           newest=$(gh release list --repo "$TOOLKIT" --limit 100 --exclude-drafts --exclude-pre-releases \
-            --json tagName -q '.[].tagName | select(test("^(reg_meta/)?v[0-9]"))' | sort -V | tail -n 1)
+            --json tagName -q '.[].tagName | select(test("^v[0-9]"))' | sort -V | tail -n 1)
           echo "pinned $current, newest $newest"
           if [ "$newest" = "$current" ] || [ "$(printf '%s\n%s\n' "$current" "$newest" | sort -V | tail -n 1)" = "$current" ]; then
             echo "::notice::$current is the newest release"
