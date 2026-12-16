@@ -27,10 +27,19 @@ catalog at `https://regkit.se/mcp`.
   and nothing that links one request to another. Search text is never shown to other
   users. Nothing else from a `project_data.json` is recorded. The regkit.se pages about
   the toolkit are not recorded.
-- The `data.swecov.se` website uses Cloudflare Web Analytics, which sets no cookie. It and
-  the regkit.se catalog browser record when a variable is added to a project in the browser: the variable id, the
-  browser family and the country, kept 3 months. The project itself stays in the
-  browser.
+- **The catalog browser** (regkit.se and `data.swecov.se`) handles a project draft in
+  three ways:
+  - **Kept in the browser.** The draft is saved in the browser's local storage, on your
+    machine only.
+  - **Sent for checking.** While a project with tables is open, the browser sends the
+    whole draft to the catalog's server to check it, about a third of a second after it
+    is opened and after each edit. It is recorded only as a usage entry (above): the
+    variables in it, nothing else, and the draft itself is not stored. Keep personal data
+    and confidential material out of a draft you open in the hosted browser.
+  - **Pick record.** Adding a variable records the variable id, the browser family and
+    the country, kept 3 months.
+
+  The `data.swecov.se` website also uses Cloudflare Web Analytics, which sets no cookie.
 - **Feedback.** The global catalog's `feedback` tool sends the plugin author a note your
   agent writes, only after you have seen the exact text and agreed. Runs of six or more
   digits and anything shaped like an email address are replaced by `<redacted>`. The note

@@ -13,7 +13,7 @@ The plugin's `catalog` MCP server (in some CLIs `regkit_catalog`, its tools load
 demand: look for them before reporting them missing) answers questions about Swedish administrative
 registers from the published global catalog (`https://regkit.se/mcp`). A project
 whose data comes from a data steward adds the steward's catalog as its own
-`steward-catalog` server, which answers the same tools but only for what the steward holds (plus the shared
+`steward-catalog` server, which answers the same catalog query tools (not `feedback`) but only for what the steward holds (plus the shared
 classifications, value sets, codes and documents): in such a project use
 `steward-catalog` for the steward's holdings and the plugin's `catalog` for data outside
 them, saying which catalog each fact came from; a `project_data.json` names its own in
@@ -99,7 +99,7 @@ by a person. A steward's catalog has none.
 - Write the note, show the user the exact text and send it only after they say yes.
   Send nothing they have not seen.
 - Never include register values, project contents, or names of people or projects. The
-  server replaces digit runs and email addresses with `<redacted>`, but that is a guard,
+  server replaces runs of six or more digits and anything shaped like an email address with `<redacted>`, but that is a guard,
   not a licence.
 - There is no reply. A user who wants one files an issue.
 
