@@ -973,12 +973,6 @@ evidence = "Komvux explicitly measures education from the previous year's regist
 
 [[statement]]
 kind = "set"
-subject = "komvux: sun2020niva where key = 'v66' and release = 'r17564'"
-fields = { "variable" = "hogsta-utbildningens-niva-foregaende-ar-sun2020-fullstandig" }
-evidence = "Komvux explicitly measures the full education level code from the previous year's register."
-
-[[statement]]
-kind = "set"
 subject = "personens-hogsta-utbildning: sun2020niva @2008.."
 fields = { "variable" = "utbildningsniva-sun2020niva" }
 evidence = "Komvux explicitly measures the full education level code from the previous year's register."
