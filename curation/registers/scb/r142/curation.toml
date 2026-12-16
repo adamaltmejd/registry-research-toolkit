@@ -649,54 +649,6 @@ evidence = "Nätansluten solkraftsproduktion ingår i gruppen och energitemat.\n
 
 [[statement]]
 kind = "set"
-subject = "var:windeo-elomrade-1"
-fields = { "sets" = ["elproduktion-med-vindkraft"] }
-evidence = "Vindkraftsproduktion ingår i gruppen och energitemat.\ncatalog:variable_text:39260:19723:20454"
-
-[[statement]]
-kind = "set"
-subject = "var:windeo-elomrade-1"
-fields = { "tags" = ["energy"] }
-evidence = "Vindkraftsproduktion ingår i gruppen och energitemat.\ncatalog:variable_text:39260:19723:20454"
-
-[[statement]]
-kind = "set"
-subject = "var:windeo-elomrade-2"
-fields = { "sets" = ["elproduktion-med-vindkraft"] }
-evidence = "Vindkraftsproduktion ingår i gruppen och energitemat.\ncatalog:variable_text:39261:19723:20454"
-
-[[statement]]
-kind = "set"
-subject = "var:windeo-elomrade-2"
-fields = { "tags" = ["energy"] }
-evidence = "Vindkraftsproduktion ingår i gruppen och energitemat.\ncatalog:variable_text:39261:19723:20454"
-
-[[statement]]
-kind = "set"
-subject = "var:windeo-elomrade-3"
-fields = { "sets" = ["elproduktion-med-vindkraft"] }
-evidence = "Vindkraftsproduktion ingår i gruppen och energitemat.\ncatalog:variable_text:39262:19723:20454"
-
-[[statement]]
-kind = "set"
-subject = "var:windeo-elomrade-3"
-fields = { "tags" = ["energy"] }
-evidence = "Vindkraftsproduktion ingår i gruppen och energitemat.\ncatalog:variable_text:39262:19723:20454"
-
-[[statement]]
-kind = "set"
-subject = "var:windeo-elomrade-4"
-fields = { "sets" = ["elproduktion-med-vindkraft"] }
-evidence = "Vindkraftsproduktion ingår i gruppen och energitemat.\ncatalog:variable_text:39263:19723:20454"
-
-[[statement]]
-kind = "set"
-subject = "var:windeo-elomrade-4"
-fields = { "tags" = ["energy"] }
-evidence = "Vindkraftsproduktion ingår i gruppen och energitemat.\ncatalog:variable_text:39263:19723:20454"
-
-[[statement]]
-kind = "set"
 subject = "set:arbetsstallets-naringsgren"
 fields = { "label" = "Arbetsställets näringsgren" }
 evidence = "#2100 group name: slug words restored from catalog wording, then adjusted on review (consistency: casing)."
@@ -898,30 +850,6 @@ kind = "set"
 subject = "var:solareo-elomrade-4"
 fields = { "label" = "Solkraft (nätansluten) (elområde 4)" }
 evidence = "#2102 same-label cluster 'Solkraft (nätansluten)' (4 variables): judged different meaning, high confidence; One column per elområde (1-4) per the opdefs."
-
-[[statement]]
-kind = "set"
-subject = "var:windeo-elomrade-1"
-fields = { "label" = "Vindkraft (elområde 1)" }
-evidence = "#2102 same-label cluster 'Vindkraft' (4 variables): judged different meaning, high confidence; One column per elområde (1-4) per the opdefs."
-
-[[statement]]
-kind = "set"
-subject = "var:windeo-elomrade-2"
-fields = { "label" = "Vindkraft (elområde 2)" }
-evidence = "#2102 same-label cluster 'Vindkraft' (4 variables): judged different meaning, high confidence; One column per elområde (1-4) per the opdefs."
-
-[[statement]]
-kind = "set"
-subject = "var:windeo-elomrade-3"
-fields = { "label" = "Vindkraft (elområde 3)" }
-evidence = "#2102 same-label cluster 'Vindkraft' (4 variables): judged different meaning, high confidence; One column per elområde (1-4) per the opdefs."
-
-[[statement]]
-kind = "set"
-subject = "var:windeo-elomrade-4"
-fields = { "label" = "Vindkraft (elområde 4)" }
-evidence = "#2102 same-label cluster 'Vindkraft' (4 variables): judged different meaning, high confidence; One column per elområde (1-4) per the opdefs."
 
 [[statement]]
 kind = "set"
