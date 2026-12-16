@@ -2694,31 +2694,31 @@ evidence = "#2102 same-label cluster 'Utländsk/svensk bakgrund' (4 variables): 
 
 [[statement]]
 kind = "set"
-subject = "avklarade-poang: avslutsar @2014-01-01..2023-12-31 where key = 'v49719'"
+subject = "avklarade-poang: avslutsar @2014-01-01..2024-12-31 where key = 'v49719'"
 fields = { "variable" = "avslutsar-avslutsar-utb" }
 evidence = "#2141 Q1 (same column in parallel tables, maintainer 2026-11-03): AvslutsAr_Utb in studerande-kurser, studerande-source-range-2005-2024; AvslutsAr in avklarade-poang: same definition and code list, never concurrent under another spelling in one table; folded into avslutsar-avslutsar-utb."
 
 [[statement]]
 kind = "set"
-subject = "avklarade-poang: avslutsarmanad @2014-01-01..2023-12-31 where key = 'v49718'"
+subject = "avklarade-poang: avslutsarmanad @2014-01-01..2024-12-31 where key = 'v49718'"
 fields = { "variable" = "avslutsar-manad-avslutsarmanad-utb" }
 evidence = "#2141 Q1 (same column in parallel tables, maintainer 2026-11-03): AvslutsArManad_Utb in studerande-kurser, studerande-source-range-2005-2024; AvslutsArManad in avklarade-poang: same definition and code list, never concurrent under another spelling in one table; folded into avslutsar-manad-avslutsarmanad-utb."
 
 [[statement]]
 kind = "set"
-subject = "avklarade-poang: startar @2014-01-01..2023-12-31 where key = 'v49716'"
+subject = "avklarade-poang: startar @2014-01-01..2024-12-31 where key = 'v49716'"
 fields = { "variable" = "startar-startar-utb" }
 evidence = "#2141 Q1 (same column in parallel tables, maintainer 2026-11-03): StartAr_Utb in studerande-kurser, studerande-source-range-2005-2024; StartAr in avklarade-poang: same definition and code list, never concurrent under another spelling in one table; folded into startar-startar-utb."
 
 [[statement]]
 kind = "set"
-subject = "avklarade-poang: startarmanad @2014-01-01..2023-12-31 where key = 'v49709'"
+subject = "avklarade-poang: startarmanad @2014-01-01..2024-12-31 where key = 'v49709'"
 fields = { "variable" = "startar-manad-startarmanad-utb" }
 evidence = "#2141 Q1 (same column in parallel tables, maintainer 2026-11-03): StartArManad_Utb in studerande-kurser, studerande-source-range-2005-2024; StartArManad in avklarade-poang: same definition and code list, never concurrent under another spelling in one table; folded into startar-manad-startarmanad-utb."
 
 [[statement]]
 kind = "set"
-subject = "avklarade-poang: utbildningslangdyhpoang @2014-01-01..2023-12-31 where key = 'v49914'"
+subject = "avklarade-poang: utbildningslangdyhpoang @2014-01-01..2024-12-31 where key = 'v49914'"
 fields = { "variable" = "utbildningspoang-yh-utbildningslangdpoangyh-utb" }
 evidence = "#2141 Q1 (same column in parallel tables, maintainer 2026-11-03): UtbildningsLangdPoangYH_Utb in studerande-kurser, studerande-source-range-2005-2024; UtbildningslangdYHpoang in avklarade-poang: same definition and code list, never concurrent under another spelling in one table; opdef difference is wording only (Only a note that 5 YH-points equal one week of full-time study; other members have none); folded into utbildningspoang-yh-utbildningslangdpoangyh-utb."
 
