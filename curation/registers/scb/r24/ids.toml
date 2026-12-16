@@ -80,7 +80,6 @@ public = "ureg"
 "huvudsaklig-kursinriktning-komvux-nuvarande-berakning" = ["Komvux: YAndel_Num"]
 "utbildningsinriktning-yrkeskurser-flest-avklarade-poang" = ["Komvux: YFieldMax"]
 "avklarade-poang-yrkesinriktade-gymnasiala-komvux" = ["Komvux: YPoang"]
-"antal-lasta-yrkesinriktade-kurser-komvux" = ["Komvux: YTantal"]
 
 "hogsta-utbildningens-niva-foregaende-ar-sun2020-fullstandig" = ["Komvux: SUN2020Niva"]
 "hogsta-utbildningens-niva-sun2020-tva-forsta-sun2020niva-2" = ["Personens högsta utbildning: SUN2020Niva_2 @ 2019-01-01"]

@@ -1765,18 +1765,6 @@ evidence = "Y är en bokstavskod i källkolumnen; etiketten kolliderar med andra
 
 [[statement]]
 kind = "set"
-subject = "var:antal-lasta-yrkesinriktade-kurser-komvux"
-fields = { "sets" = ["antal-kurser"] }
-evidence = "Källförkortningen är ogenomskinlig; etiketten sammanfaller med de allmänna kursernas etikett och målet behöver disambigueras.\ncatalog:variable_text:53318:6756:19905\ncatalog:variable_text:53389:6756:19905"
-
-[[statement]]
-kind = "set"
-subject = "var:antal-lasta-yrkesinriktade-kurser-komvux"
-fields = { "tags" = ["education"] }
-evidence = "Källförkortningen är ogenomskinlig; etiketten sammanfaller med de allmänna kursernas etikett och målet behöver disambigueras.\ncatalog:variable_text:53318:6756:19905\ncatalog:variable_text:53389:6756:19905"
-
-[[statement]]
-kind = "set"
 subject = "var:huvudsaklig-kursinriktning-komvux-nuvarande-berakning"
 fields = { "description" = "Klassificering av avklarade Komvuxpoäng efter andelen på yrkesinriktade kurser. Uppgiften bygger på den nuvarande beräkningen av Komvuxpoäng." }
 evidence = "Maintainer ruling 2026-11-02: one variable, one description.\n\nVariabeln klassificerar fördelningen mellan kursinriktningar utifrån andelen yrkesinriktade poäng, inte poängomfattningen.\ncatalog:valueset:1721\ncatalog:variable_text:53385:6756:19905\n\nDescription measurement review 2026-11-02: rel070-base/reg_meta.db:occurrence:508171:opdef_text. One variable, one description."
@@ -1791,12 +1779,6 @@ evidence = "Maintainer ruling 2026-11-02: one variable, one description.\n\nVari
 kind = "set"
 subject = "set:alder"
 fields = { "label" = "Ålder" }
-evidence = "#2100 group name: slug words restored from the member and register labels; kept on review."
-
-[[statement]]
-kind = "set"
-subject = "set:antal-kurser"
-fields = { "label" = "Antal kurser" }
 evidence = "#2100 group name: slug words restored from the member and register labels; kept on review."
 
 [[statement]]
@@ -1843,12 +1825,6 @@ evidence = "#2100 group name: slug words restored from the member and register l
 
 [[statement]]
 kind = "set"
-subject = "set:undervisningstimmar"
-fields = { "label" = "Undervisningstimmar" }
-evidence = "#2100 group name: a member label slugifies to the group slug; kept on review."
-
-[[statement]]
-kind = "set"
 subject = "set:utbildningsgrupp"
 fields = { "label" = "Utbildningsgrupp" }
 evidence = "#2100 group name: a member label slugifies to the group slug; kept on review."
@@ -1876,12 +1852,6 @@ kind = "set"
 subject = "set:vald-utbildning"
 fields = { "label" = "Vald utbildning" }
 evidence = "#2100 group name: a member label slugifies to the group slug; kept on review."
-
-[[statement]]
-kind = "set"
-subject = "var:antal-lasta-yrkesinriktade-kurser-komvux"
-fields = { "label" = "Antal kurser i Komvux, yrkesinriktade kurser" }
-evidence = "#2102 same-label cluster 'Antal kurser i Komvux' (2 variables): judged different meaning, high confidence; Opdefs: general/university-preparatory courses vs vocational courses."
 
 [[statement]]
 kind = "set"
