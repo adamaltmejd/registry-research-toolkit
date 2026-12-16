@@ -642,6 +642,26 @@ app in `reg_webapp/frontend` built at release and embedded, after it).
   with a hint of what needs a look, one table expanded at a time, and the keyboard
   (`n`: the next item) (maintainer, 2026-12-11).
 
+### The gate changed
+
+A reload can move `[gate]` while a run awaits review (`update` prints new `[gate]` lines
+for the human to apply). An export is reviewed and approved only under the gate that
+gated it (installer plan, round 8; Neon's design review, finding 1):
+
+- `approve` refuses `gate_changed` when the run's recorded gate (`run.gate`: binary
+  SHA-256 and version) differs from the live `[gate]`. `render` refuses the same, only
+  while the run awaits review: an approved run stays viewable after a gate upgrade.
+  Each reads one config snapshot, so a reload between its checks cannot slip a run
+  past.
+- The run page and the review page name both gates and say to resubmit; the approve
+  form's refusal has its own text. There is no re-gate, by button or on reload: the
+  researcher resubmits.
+- Pointing `[gate]` back at the old gate makes the run reviewable again.
+- A reload during a gate step: on a pass, sealing checks the receipt's gate version
+  against the live pin, so a new version ends the run `runner_error`, while a new
+  binary under the same version seals and the run awaits review with `gate_changed`.
+  A refusal is reported as the gate gave it. Either way the researcher resubmits.
+
 ## Release
 
 The sealed package (the gate's Parquet files plus `receipt.json`) as one archive: an
@@ -751,6 +771,7 @@ settings, the retention window and the package repository's hosts.
 | `reg-run connect <server>`           | laptop        | own the ssh connection and its forwards; notify when a run needs a human                 |
 | `reg-run packages <server> <project> <ref>` | laptop | the package install ("Package installs")                                                |
 | `reg-run remote <server> <project>`  | laptop        | the human git remote, with its credential helper                                         |
+| `reg-run update <server>`            | laptop        | move the server's reg-run and gate to the latest release ("Updating the server")         |
 | `reg-run submit <project> <ref> <job>` | box, laptop | `POST /runs`; print the run id, and its page's address on stderr                         |
 | `reg-run wait <run>`                 | box           | wait for a run; install an approved package                                              |
 | `reg-run local <job>`                | box, laptop   | a mock run with the server's contract                                                    |
@@ -809,6 +830,9 @@ or laptop sleep. Exit codes:
 - 12: no answer from the runner for ten minutes (transport);
 - 13: the package failed verification; nothing installed.
 - 14: the runner's status answer is not the contract; nothing shown or installed.
+
+A runner of another protocol ("Versions") stops it at once with exit 2, never after
+ten minutes of retries.
 
 On `approved` it downloads the package, checks each file against `receipt.json` and the
 receipt against the approved SHA-256, then installs it atomically into `results/<run>/`
@@ -876,6 +900,94 @@ rename; the lock and the temporary file live in that folder, which a project's
 Since value rules suppress and only structural rules refuse, a mock run that passes
 predicts a real run that passes; which cells are suppressed differs between the two, by
 design, since it depends on the real cell sizes. Mock keys give mock noise.
+
+### Versions
+
+Every tool runs at the latest release, and `reg-run` refuses on a runner-protocol
+mismatch (rulings R2 and "always latest", installer plan round 8).
+
+- **`RUNNER_PROTOCOL`** (`protocol.rs`) is one number for everything the laptop's or
+  box's `reg-run` and the server's must agree on: the human and agent APIs, the release
+  package, `reg-run token`'s lines and `packages`. It is bumped on any change the other
+  side would misread.
+- **`reg-run token`** prints `protocol:` and `version:` lines. `connect` (and the
+  one-off connection of `packages` and `submit`) compares them before any forward opens
+  and stops at once: no git, UI or agent route over a mismatched runner.
+- **Headers both ways.** Every `reg-run` request carries `Reg-Run-Protocol` and
+  `Reg-Run-Version`; every answer, a refusal included, carries the server's. The agent
+  socket requires the request header on every route but `/git/*`, so a client from
+  before the check is refused, not served. The human socket refuses a request that
+  names another protocol; a browser and git send none. The refusal is the closed
+  `{"error": "version_mismatch"}` (409), with the server's release only in the header.
+- **The client** treats an answer that names another protocol, or none, as fatal, and
+  so the closed `version_mismatch` refusal even under matching headers (a forward
+  dropped the request's header): `submit`, `packages` and `wait` stop at once (`wait`'s
+  last note request too), and `connect`'s probes and token refresh stop it; only
+  transport errors are retried. `submit` over `$REG_RUN_URL` makes a read-only request
+  first, so a runner of another protocol never records a run the client then refuses
+  to read. The message names both releases and which side to update.
+- **Exempt:** `reg-run update`, which reads the server with shell commands alone.
+- **Not checked:** `token` prints the protocol of the executable ssh finds, not of the
+  runner that owns the sockets. They differ only between a switch and a restart, which
+  `update` does itself with a unit, and says to do by hand without one (Codex review
+  of #2864, declined).
+
+### Updating the server
+
+`reg-run update <server>`, on the laptop, over reg-run's ssh connection (`connect`'s
+when it runs). A server update needs a human (ruling R1): it refuses unless stdin is a
+terminal, has no `--yes`, and needs `gh`.
+
+1. **Both sides.** The latest release from `gh release view --repo …`. From the server
+   (shell only): `uname -sm` (Linux x86_64 or aarch64), `~/.local/bin/reg-run
+   --version`, where that path links, the `systemd --user` unit (`LoadState`,
+   `KillMode`, `ExecStart`, `Environment`, `EnvironmentFiles`, with `XDG_RUNTIME_DIR` defaulted as systemd
+   does, since a non-interactive ssh command may lack it), and the config `serve`
+   reads: the unit's `--config`, else its `REG_RUN_CONFIG`, else the default (with no
+   unit, the account's `REG_RUN_CONFIG`; a unit with an `EnvironmentFile` and no
+   `--config` stops it, since the file may set the path), parsed and validated as `serve` does (an
+   error never quotes the file). Only a host without systemd or a unit systemd does
+   not find (`LoadState=not-found`) is run by hand; a failed inspection or any other
+   state stops it. A unit that runs another binary than `~/.local/bin/reg-run`, or
+   whose `KillMode` is not `process` (a restart would kill running jobs), stops it, as
+   does a systemd host whose ssh `PATH` has no `systemctl`. A server already on the
+   latest release is left alone.
+2. **Download and verify.** The target's `reg-run`, the gate (its version read from the
+   asset name) and `SHA256SUMS` with `gh release download --repo …`, into a temporary
+   folder; each checked against `SHA256SUMS` and with `gh attestation verify`. A missing
+   asset means the release is still uploading.
+3. **Confirm.** "reg-run A → B, gate X → Y", the warning below, then one y/N; nothing changes before the
+   yes, and Ctrl-C is a no.
+4. **Copy.** Both binaries to `~/.local/lib/regkit/<version>/`, piped over ssh stdin
+   into a temporary file the server checks against its SHA-256 before the rename.
+5. **Switch and restart.** The server is read again: the config path, its SHA-256,
+   the unit and the binary must be what was validated before the question, else it
+   stops and asks for a rerun. On a first update the binary in place is copied to its
+   release's folder (staged beside it, renamed and compared; an earlier copy is reused
+   only when it is an executable file with the same bytes). Only then is the rollback printed. A guard runs in
+   the same ssh command as the switch, and again before the restart: the unit still
+   runs `~/.local/bin/reg-run` with `KillMode=process`. A package install in progress
+   is not checked for, but see below. `~/.local/bin/reg-run` is pointed at the new binary with a
+   temporary link and `mv -f -T` (one rename), refused unless the target is an
+   executable file, so neither the switch nor the rollback leaves a broken link. Then `systemctl --user restart reg-run`; without a
+   unit it says to restart by hand. A failed switch or restart says the outcome may be
+   unknown, how to check it, and repeats the rollback.
+6. **Gate lines.** It never edits the server config. If the release's gate differs from
+   `[gate]`, it prints the new `[gate]` lines (serialized as TOML) and the reload
+   command, with the note that a reload changes disclosure behaviour ("The gate
+   changed"). With a unit the reload is `systemctl --user kill -s HUP --kill-who=main
+   reg-run`; without one, the human signals the `reg-run serve` process.
+7. **Rollback.** How to check which reg-run runs (the main process's executable), then
+   the old `[gate]` lines to put back first, and the guarded switch back to the previous
+   target with the restart (by hand without a unit). There is no `--to` mode.
+
+**No package install across an update.** The package hold lives in the runner's
+memory, so a restart forgets it. The open tunnel holds the queue of the new runner
+("Package installs"), but two cases escape it: a `reg-run packages` that received an
+idle hold and has not yet opened its forward, and a rollback to a runner older than the
+tunnel check. Both commands are typed by one human on one laptop, so `update` and its
+rollback text say to stop any install first and start none until they finish, rather
+than carrying the hold across the restart (#2864 review, round 3).
 
 ## Package installs (process backend)
 
@@ -1274,6 +1386,13 @@ Settled with `keys new-epoch` and `connect`:
   its tunnel closed, releases it (`DELETE /hold/<id>`, also on a failure), or two
   minutes after the sync. A git dependency's repository
   is a human's: the agent socket does not serve it.
+- **A restart during an install.** The hold lives in the runner's memory, so a runner
+  restarted during an install (by `reg-run update`, a crash or a human) has none. The
+  tunnel itself holds the queue: no run starts while its port (7652) listens on the
+  server's loopback (127.0.0.1 or 0.0.0.0), and the queue goes on once the tunnel
+  closes. On Linux the runner reads the IPv4 socket table, and an unreadable table counts
+  as open (logged once on entering that state); elsewhere it
+  probes the port by binding it (#2864 review, round 2).
 
 ## Open questions
 

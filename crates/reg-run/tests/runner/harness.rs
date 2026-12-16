@@ -142,6 +142,18 @@ reviewers = ["{user}"]
         }
     }
 
+    /// Asks the runner to reload its config (`SIGHUP`); it is applied shortly after.
+    pub fn reload(&self) {
+        let pid = self.child.as_ref().unwrap().id().to_string();
+        assert!(
+            Command::new("kill")
+                .args(["-HUP", &pid])
+                .status()
+                .unwrap()
+                .success()
+        );
+    }
+
     /// Kills the runner (its supervisors live on).
     pub fn kill(&mut self) {
         if let Some(mut child) = self.child.take() {
@@ -155,8 +167,22 @@ reviewers = ["{user}"]
         request(&self.socket(), method, path, headers, body)
     }
 
-    /// The same on the agent socket, which takes no token.
+    /// The same on the agent socket, which takes no token, as `reg-run` sends it:
+    /// with this runner's protocol.
     pub fn agent_request(
+        &self,
+        method: &str,
+        path: &str,
+        headers: &[&str],
+        body: &str,
+    ) -> (u16, String) {
+        let protocol = protocol_header();
+        let headers: Vec<&str> = headers.iter().copied().chain([protocol.as_str()]).collect();
+        self.agent_raw(method, path, &headers, body)
+    }
+
+    /// [`Server::agent_request`] with exactly `headers`.
+    pub fn agent_raw(
         &self,
         method: &str,
         path: &str,
@@ -301,6 +327,11 @@ fn request(socket: &Path, method: &str, path: &str, headers: &[&str], body: &str
     (code, body.to_owned())
 }
 
+/// The protocol header every `reg-run` request carries.
+pub fn protocol_header() -> String {
+    format!("Reg-Run-Protocol: {}", reg_run::protocol::RUNNER_PROTOCOL)
+}
+
 /// The test's account, as the runner names a socket's peer.
 pub fn whoami() -> String {
     let out = Command::new("id").arg("-un").output().unwrap();
@@ -312,7 +343,10 @@ impl Server {
     /// the body.
     pub fn agent_get(&self, path: &str) -> (u16, String, Vec<u8>) {
         let mut stream = UnixStream::connect(self.root.join("state/sockets/agent.sock")).unwrap();
-        let head = format!("GET {path} HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n");
+        let head = format!(
+            "GET {path} HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n{}\r\n\r\n",
+            protocol_header()
+        );
         stream.write_all(head.as_bytes()).unwrap();
         let mut response = Vec::new();
         stream.read_to_end(&mut response).unwrap();

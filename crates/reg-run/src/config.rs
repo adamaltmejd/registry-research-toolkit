@@ -111,6 +111,17 @@ impl Config {
         Ok(config)
     }
 
+    /// A config from its text, as `serve` would take it (`update` reads the server's
+    /// over ssh). The error never quotes the text.
+    ///
+    /// # Errors
+    /// Why it is not a valid config.
+    pub fn from_text(text: &str) -> Result<Config, String> {
+        let config: Config = toml::from_str(text).map_err(|e| e.message().to_owned())?;
+        config.validate()?;
+        Ok(config)
+    }
+
     fn validate(&self) -> Result<(), String> {
         if !self.state.is_absolute() || !self.gate.binary.is_absolute() {
             return Err("state and gate.binary must be absolute paths".into());

@@ -21,7 +21,7 @@ use std::time::{Duration, Instant};
 
 use tokio::signal::unix::SignalKind;
 
-use crate::client::Client;
+use crate::client::{Client, ClientError};
 use crate::ssh::{Connection, Failure};
 use crate::{fsx, signal};
 
@@ -180,6 +180,15 @@ fn remote(c: &Connection, server: &str, stopped: &dyn Fn() -> bool) -> Result<Re
     };
     if !reg_core::is_sha256_hex(&token) {
         return Err(bad("token"));
+    }
+    // Before any forward opens: a mismatch blocks git, the UI and the agent route.
+    let protocol = field("protocol:").ok().and_then(|p| p.parse::<u32>().ok());
+    if protocol != Some(crate::protocol::RUNNER_PROTOCOL) {
+        let version = field("version:").ok();
+        return Err(Failure::Refused(crate::protocol::mismatch(
+            protocol,
+            version.as_deref(),
+        )));
     }
     Ok(Remote {
         token,
@@ -387,16 +396,19 @@ impl Backoff {
     }
 }
 
-/// Waits until `client` answers, for up to [`SETTLE`].
-fn answers(client: &Client, stopped: &dyn Fn() -> bool) -> bool {
+/// Waits until `client` answers, for up to [`SETTLE`]; a runner of another
+/// protocol is an error at once, never retried.
+fn answers(client: &Client, stopped: &dyn Fn() -> bool) -> Result<bool, String> {
     let end = Instant::now() + SETTLE;
     while Instant::now() < end && !stopped() {
-        if client.get("/runs").is_ok() {
-            return true;
+        match client.get("/runs") {
+            Ok(_) => return Ok(true),
+            Err(ClientError::VersionMismatch(e)) => return Err(e),
+            Err(ClientError::Unreachable(_)) => {}
         }
         pause(Duration::from_millis(300), stopped);
     }
-    false
+    Ok(false)
 }
 
 /// What `connect` keeps between its looks at the runner: the token and its client,
@@ -462,6 +474,13 @@ impl Watch<'_> {
                 notify_runs(&body, &mut self.told);
             }
             Ok((401, _)) => self.refused(c, now, stopped)?,
+            // The server's runner was replaced by one of another protocol.
+            Err(ClientError::VersionMismatch(e)) => {
+                return Err(format!(
+                    "{e}\nrun `reg-run connect {}` again when it is fixed",
+                    self.server
+                ));
+            }
             _ => {}
         }
         Ok(())
@@ -512,6 +531,9 @@ impl Watch<'_> {
                 &mut self.said,
                 format!("{server} refuses the token `reg-run token` gives"),
             ),
+            // The server's reg-run answered something unusable (another protocol, no
+            // token): retrying cannot help.
+            Err(Failure::Refused(e)) => return Err(e),
             Err(e) => report(&mut self.said, e.text().to_owned()),
         }
         Ok(())
@@ -573,7 +595,7 @@ pub fn connect(
         };
         keep(&watch.file, &first.token)?;
         watch.start(first.token.clone())?;
-        if !answers(watch.client()?, &stopped) && !stopped() {
+        if !answers(watch.client()?, &stopped)? && !stopped() {
             drop(c);
             let failure = Failure::Other(format!(
                 "the runner on {server} does not answer at {url}: is `reg-run serve` running there?"
@@ -631,7 +653,11 @@ pub fn session(
     if let (Some(c), Some(token)) = (Connection::of_connect(server), kept_token(server)?) {
         let url = url(server)?;
         let probe = Client::with_timeout(&url, Some(token.clone()), REQUEST)?;
-        if matches!(probe.get("/runs"), Ok((200, _))) {
+        let answer = probe.get("/runs");
+        if let Err(ClientError::VersionMismatch(e)) = answer {
+            return Err(e);
+        }
+        if matches!(answer, Ok((200, _))) {
             return Ok(Session {
                 client: Client::with_timeout(&url, Some(token), timeout)?,
                 connection: c,
@@ -645,7 +671,7 @@ pub fn session(
     forward(&mut c, port, None, &remote).map_err(|f| f.text().to_owned())?;
     let url = format!("http://127.0.0.1:{port}");
     let probe = Client::with_timeout(&url, Some(remote.token.clone()), REQUEST)?;
-    if !answers(&probe, stopped) {
+    if !answers(&probe, stopped)? {
         if stopped() {
             return Err("stopped".into());
         }

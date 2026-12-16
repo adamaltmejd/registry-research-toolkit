@@ -14,10 +14,11 @@ use std::time::{Duration, Instant};
 use reg_core::sha256_hex;
 
 use crate::backend::{self, BaseEnv, End, State, Step};
-use crate::config::Config;
+use crate::config::{Config, GateBinary};
 use crate::fsx::{self, utf8};
 use crate::gate::{self, Check};
 use crate::package::{self, RECEIPT, Receipt};
+use crate::packages::REMOTE_PORT;
 use crate::project::{Job, RUNNER_TOML, RunnerToml, pinned};
 use crate::repo;
 use crate::status::Status;
@@ -108,6 +109,62 @@ pub struct Engine {
 
 fn locked<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
     m.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
+}
+
+/// Whether a package install's tunnel listens on the server (`reg-run packages`'
+/// `-R` forward to [`REMOTE_PORT`]). The hold lives in memory, so a runner restarted
+/// during an install (by `update`, a crash or a human) has none: the open tunnel
+/// holds the queue instead, until it closes. On Linux, read from the IPv4 socket
+/// table: a listener on the forward's 127.0.0.1 or on 0.0.0.0, port [`REMOTE_PORT`],
+/// counts as open, and so does a table that cannot be read (logged once on entering
+/// that state). A bind probe is not used there: some network stacks let a second
+/// `SO_REUSEADDR` socket bind a listening port.
+#[cfg(target_os = "linux")]
+fn tunnel_open() -> bool {
+    use std::sync::atomic::{AtomicBool, Ordering};
+    static UNREADABLE: AtomicBool = AtomicBool::new(false);
+    let table = match fs::read_to_string("/proc/net/tcp") {
+        Ok(table) => {
+            UNREADABLE.store(false, Ordering::Relaxed);
+            table
+        }
+        Err(e) => {
+            if !UNREADABLE.swap(true, Ordering::Relaxed) {
+                eprintln!(
+                    "reg-run: cannot read /proc/net/tcp ({e}): queued runs wait until it can be read, \
+                     since a package install's tunnel may be open"
+                );
+            }
+            return true;
+        }
+    };
+    // The table prints each address as the in-memory u32, so in host byte order.
+    let loopback = format!(
+        "{:08X}:{REMOTE_PORT:04X}",
+        u32::from_ne_bytes([127, 0, 0, 1])
+    );
+    let any = format!("00000000:{REMOTE_PORT:04X}");
+    table.lines().skip(1).any(|line| {
+        let fields: Vec<&str> = line.split_whitespace().collect();
+        // `local_address` and `st`; 0A is LISTEN.
+        fields.get(1).is_some_and(|a| *a == loopback || *a == any) && fields.get(3) == Some(&"0A")
+    })
+}
+
+/// Elsewhere, by binding the port: anything but a free port counts as open.
+#[cfg(not(target_os = "linux"))]
+fn tunnel_open() -> bool {
+    std::net::TcpListener::bind(("127.0.0.1", REMOTE_PORT)).is_err()
+}
+
+/// Whether `run` was gated by `gate`, the server's `[gate]` (DESIGN.md, "The gate
+/// changed"): the same binary and version. A run gated by another is neither
+/// reviewed nor approved; it is resubmitted.
+#[must_use]
+pub fn gated_by(run: &Run, gate: &GateBinary) -> bool {
+    run.gate
+        .as_ref()
+        .is_some_and(|g| g.binary_sha256 == gate.sha256 && g.version == gate.version)
 }
 
 impl Engine {
@@ -487,7 +544,9 @@ impl Engine {
 
     /// The rendered review of run `id` (`reg-export-gate review`), compared with
     /// the baseline current now. Its refusals are the runner's own errors, as fixed
-    /// codes: the run stays `awaiting_review` and the page offers no approval.
+    /// codes: the run stays `awaiting_review` and the page offers no approval. A
+    /// run awaiting review that another gate gated is `gate_changed`; an approved
+    /// run stays viewable after a gate upgrade.
     ///
     /// # Errors
     /// A fixed code.
@@ -495,6 +554,9 @@ impl Engine {
         let run = self.run(id).ok_or("unknown_run")?;
         let sealed = run.sealed.as_ref().ok_or("not_sealed")?;
         let config = self.config();
+        if run.status == Status::AwaitingReview && !gated_by(&run, &config.gate) {
+            return Err("gate_changed");
+        }
         let dir = self.store.run_dir(id);
         let review = dir.join(SEALED_REVIEW);
         if fs::read(&review).map(|b| sha256_hex(&b)).ok().as_ref() != Some(&sealed.review_sha256) {
@@ -577,8 +639,10 @@ impl Engine {
     /// # Errors
     /// A fixed code.
     pub fn approve(&self, id: u64, by: &str, receipt: &str) -> Result<(), &'static str> {
-        let config = self.config();
         let mut runs = locked(&self.runs);
+        // Read under the runs lock, where `reload` swaps it: an approval and a reload
+        // never interleave.
+        let config = self.config();
         let seq = runs
             .values()
             .filter_map(|r| r.approval.as_ref().map(|a| a.seq))
@@ -590,6 +654,11 @@ impl Engine {
         let sealed = run.sealed.clone().ok_or("not_sealed")?;
         if run.status != Status::AwaitingReview {
             return Err("not_awaiting_review");
+        }
+        // The same config snapshot as the reviewer check: a reload in between
+        // cannot slip a run gated by the old pin past this.
+        if !gated_by(run, &config.gate) {
+            return Err("gate_changed");
         }
         if receipt != sealed.receipt_sha256 {
             return Err("stale_receipt");
@@ -963,10 +1032,13 @@ impl Engine {
         })
     }
 
+    /// Whether the queue is held: by a package install's hold, or by a package
+    /// tunnel already open ([`tunnel_open`]).
     fn held(&self) -> bool {
         locked(&self.hold)
             .as_ref()
             .is_some_and(|h| Instant::now() < h.until)
+            || tunnel_open()
     }
 
     /// Whether the sync under the hold `id` names is to stop: the hold was
@@ -1335,7 +1407,8 @@ impl Engine {
         let mut cpus: u32 = running().map(|r| r.cpus).sum();
         let mut memory: u64 = running().map(|r| r.memory).sum();
         let mut busy: BTreeSet<String> = running().map(|r| r.project.clone()).collect();
-        let held = self.held();
+        // Probed only when a run waits to start.
+        let held = runs.values().any(|r| r.status == Status::Queued) && self.held();
         for run in runs
             .values_mut()
             .filter(|r| r.status == Status::Queued && !held)

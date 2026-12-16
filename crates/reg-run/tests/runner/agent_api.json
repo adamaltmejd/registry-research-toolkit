@@ -1,10 +1,12 @@
 {
-  "description": "Agent API request → answer goldens (crates/reg-run/DESIGN.md, \"Agents\"), on the agent socket, in order. The scenario: project p's run 1 (a human's, at main) awaits review, and run 2 (the same) as well. `{commit}` and `{receipt}` stand for run 1's commit and the gate's receipt SHA-256 for it. A `human` step acts on the human socket and answers 204 with no body unless it says otherwise. An `answer` of null is an empty body.",
+  "description": "Agent API request → answer goldens (crates/reg-run/DESIGN.md, \"Agents\"), on the agent socket, in order. The scenario: project p's run 1 (a human's, at main) awaits review, and run 2 (the same) as well. `{commit}` and `{receipt}` stand for run 1's commit and the gate's receipt SHA-256 for it. A `human` step acts on the human socket and answers 204 with no body unless it says otherwise. An `answer` of null is an empty body. A request carries `reg-run`'s own `Reg-Run-Protocol` unless its `protocol` names another (`null`: none).",
   "steps": [
     { "request": "POST /runs", "body": "{\"project\":\"nope\",\"ref\":\"main\",\"job\":\"main\"}", "status": 404, "answer": { "error": "unknown_project" } },
     { "request": "POST /runs", "body": "not json", "status": 400, "answer": { "error": "bad_request" } },
     { "request": "POST /runs", "body": "{\"project\":\"p\",\"ref\":\"main\",\"job\":\"main\",\"extra\":1}", "status": 400, "answer": { "error": "bad_request" } },
     { "request": "GET /runs/1", "status": 200, "answer": { "status": "awaiting_review", "status_version": 1 } },
+    { "request": "GET /runs/1", "protocol": null, "status": 409, "answer": { "error": "version_mismatch" } },
+    { "request": "GET /runs/1", "protocol": "0", "status": 409, "answer": { "error": "version_mismatch" } },
     { "request": "GET /runs/1?wait=1", "status": 200, "answer": { "status": "awaiting_review", "status_version": 1 } },
     { "request": "GET /runs/1?wait=61", "status": 400, "answer": { "error": "bad_request" } },
     { "request": "GET /runs/99", "status": 404, "answer": { "error": "unknown_run" } },

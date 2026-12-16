@@ -378,3 +378,17 @@ pub fn create_fresh(path: &Path) -> io::Result<fs::File> {
         .create_new(true)
         .open(path)
 }
+
+/// A new folder of the system's temporary folder, made by this call: a name already
+/// taken is an error, never a folder of another's to use or remove.
+///
+/// # Errors
+/// When it cannot be made.
+pub fn scratch_dir(prefix: &str) -> io::Result<PathBuf> {
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.subsec_nanos());
+    let dir = std::env::temp_dir().join(format!("{prefix}-{}-{nanos}", std::process::id()));
+    fs::create_dir(&dir)?;
+    Ok(dir)
+}

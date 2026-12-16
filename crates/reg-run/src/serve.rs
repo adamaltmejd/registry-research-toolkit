@@ -28,11 +28,12 @@ use serde::Deserialize;
 use tokio::net::UnixListener;
 
 use crate::api::{MAX_WAIT, Note, Releases, RunStatus, Submission, Submitted};
-use crate::config::Config;
+use crate::config::{Config, GateBinary};
 use crate::engine::{Engine, HoldRefused, Refused, SyncFailed};
+use crate::protocol::{PROTOCOL_HEADER, RUNNER_PROTOCOL, VERSION, VERSION_HEADER};
 use crate::repo::ROLE_VAR;
 use crate::status::{STATUS_VERSION, Status};
-use crate::store::{Role, Submitter};
+use crate::store::{Role, Run, Submitter};
 
 /// The longest socket path every platform takes (`sun_path` less its end).
 const MAX_SOCKET_PATH: usize = 103;
@@ -217,6 +218,7 @@ fn human_router(app: App) -> Router {
         )
         .route_layer(middleware::from_fn_with_state(app.clone(), human_guard))
         .route("/login", get(login))
+        .layer(middleware::map_response(stamp))
         .with_state(app)
 }
 
@@ -234,11 +236,32 @@ fn agent_router(app: App) -> Router {
             any(git).layer(DefaultBodyLimit::max(MAX_GIT_BYTES)),
         )
         .route_layer(middleware::from_fn(agent_guard))
+        .layer(middleware::map_response(stamp))
         .with_state(app)
 }
 
+/// Whether a request's `Reg-Run-Protocol` is this runner's; a request without one
+/// passes unless `required`.
+fn same_protocol(headers: &HeaderMap, required: bool) -> bool {
+    match headers.get(PROTOCOL_HEADER) {
+        None => !required,
+        Some(v) => v.to_str().ok().and_then(|v| v.parse::<u32>().ok()) == Some(RUNNER_PROTOCOL),
+    }
+}
+
+/// Every answer, a refusal included, names this runner's protocol and release, so
+/// a client tells a mismatch from any other answer.
+async fn stamp(mut response: Response) -> Response {
+    let headers = response.headers_mut();
+    headers.insert(PROTOCOL_HEADER, header::HeaderValue::from(RUNNER_PROTOCOL));
+    headers.insert(VERSION_HEADER, header::HeaderValue::from_static(VERSION));
+    response
+}
+
 /// The agent socket serves no browser: a request with an Origin, or a Host that
-/// is not loopback, is refused.
+/// is not loopback, is refused. Every route but git's serves `reg-run` alone, so a
+/// request without this runner's protocol is refused: a stale client never slips
+/// past the check.
 async fn agent_guard(req: Request, next: Next) -> Response {
     // A loopback Host, as the agent route gives it: a rebound name is refused.
     if host_ok(req.headers()).is_none() {
@@ -246,6 +269,9 @@ async fn agent_guard(req: Request, next: Next) -> Response {
     }
     if req.headers().contains_key(header::ORIGIN) {
         return refuse(StatusCode::FORBIDDEN, "bad_origin");
+    }
+    if !req.uri().path().starts_with("/git/") && !same_protocol(req.headers(), true) {
+        return refuse(StatusCode::CONFLICT, "version_mismatch");
     }
     next.run(req).await
 }
@@ -277,6 +303,10 @@ async fn human_guard(State(app): State<App>, req: Request, next: Next) -> Respon
     let Some(host) = host_ok(headers) else {
         return refuse(StatusCode::BAD_REQUEST, "bad_host");
     };
+    // The CLI names its protocol; a browser and git send none.
+    if !same_protocol(headers, false) {
+        return refuse(StatusCode::CONFLICT, "version_mismatch");
+    }
     let bearer = headers
         .get(header::AUTHORIZATION)
         .and_then(|v| v.to_str().ok())
@@ -604,6 +634,10 @@ async fn page_run(State(app): State<App>, id: Result<UrlPath<String>, PathReject
              below has the gate's output.</p>\n",
         );
     }
+    let live = &app.engine.config().gate;
+    if run.status == Status::AwaitingReview && !crate::engine::gated_by(&run, live) {
+        findings.push_str(&gate_changed(&run, live));
+    }
     let engine = app.engine.clone();
     let log = tokio::task::spawn_blocking(move || engine.store.log_tail(id, PAGE_LOG_BYTES))
         .await
@@ -713,8 +747,31 @@ fn refusal_text(code: &str) -> &'static str {
         }
         "stale_receipt" => "The export changed since the page was shown: reload the review.",
         "not_a_reviewer" => "Your account is not a reviewer of this project.",
+        "gate_changed" => {
+            "The server's gate changed since this run was gated: it cannot be approved. \
+             Resubmit the run; the run page names both gates."
+        }
         _ => "Go back and reload the page.",
     }
+}
+
+/// What the run and review pages say of a run awaiting review that another gate
+/// gated: both gates, and to resubmit.
+fn gate_changed(run: &Run, live: &GateBinary) -> String {
+    let (version, sha) = run.gate.as_ref().map_or(("none", "none"), |g| {
+        (g.version.as_str(), g.binary_sha256.as_str())
+    });
+    format!(
+        "<p><strong>The server's gate changed since this run was gated</strong> \
+         (<code>gate_changed</code>). It was gated by reg-export-gate {} (<code>{}</code>); \
+         the server now pins {} (<code>{}</code>). An export is reviewed and approved only \
+         under the gate that gated it: resubmit the run. Pointing <code>[gate]</code> back \
+         at the old gate makes this run reviewable again.</p>\n",
+        escape(version),
+        escape(sha),
+        escape(&live.version),
+        escape(&live.sha256),
+    )
 }
 
 /// A form's answer: back to the run list for a browser, no body for the CLI.
@@ -1140,6 +1197,7 @@ async fn page_review(
         .unwrap_or(Err("render_failed"));
     let flagged_only = q.flagged.is_some();
     let body = match &rendered {
+        Err("gate_changed") => gate_changed(&run, &app.engine.config().gate),
         Err(code) => format!(
             "<p><strong>The review cannot be shown</strong> (<code>{code}</code>): the runner's \
              sealed state or the server's gate files are wrong, not the project's code. The run \

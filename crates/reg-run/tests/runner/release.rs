@@ -7,7 +7,7 @@ use std::process::Command;
 use std::time::{Duration, Instant};
 
 use crate::harness::{Server, pushed};
-use crate::support::{Job, candidate, git, scratch};
+use crate::support::{Job, candidate, gate, git, scratch};
 
 /// The agent socket serves no package before approval, and after it exactly the
 /// reviewed bytes: the files of the gate's own export for the run, the gate's own
@@ -104,6 +104,78 @@ fn release_is_the_reviewed_bytes_only_after_approval() {
         .unwrap();
     fs::write(&path, b"changed").unwrap();
     assert_eq!(server.agent_get(&release).0, 500);
+}
+
+/// A run gated under one `[gate]` is neither approved nor reviewed once a reload
+/// pins another: the same binary under another version, or another binary under
+/// the same version. Pointing `[gate]` back makes it approvable again, and an
+/// approved run's review still renders after a later compatible pin change.
+/// Fails if an export is approved under a gate that did not gate it (either half
+/// of the pin), if the page does not say why, or if the refusal reaches an
+/// approved run.
+#[test]
+fn approval_needs_the_gate_that_gated_the_run() {
+    let server = Server::start();
+    pushed(&server, &Job::default());
+    let one = server.submit("p", "main").1["id"].as_u64().unwrap();
+    let two = server.submit("p", "main").1["id"].as_u64().unwrap();
+    assert_eq!(server.settle(one).last().unwrap(), "awaiting_review");
+    assert_eq!(server.settle(two).last().unwrap(), "awaiting_review");
+    let receipt = reg_core::sha256_hex(
+        fs::read(server.run_dir(one).join("gate-1/export/receipt.json")).unwrap(),
+    );
+    let auth = format!("Authorization: Bearer {}", server.token);
+    let ctype = "Content-Type: application/x-www-form-urlencoded";
+    let approve = || {
+        server.request(
+            "POST",
+            &format!("/runs/{one}/approve"),
+            &[&auth, ctype],
+            &format!("receipt={receipt}"),
+        )
+    };
+    let review = |id: u64| {
+        server
+            .request("GET", &format!("/runs/{id}/review"), &[&auth], "")
+            .1
+    };
+    // Each reload is waited for through run two's review page, which names the
+    // live pin while it differs from the run's.
+    let pin = |config: &str, until: &dyn Fn(&str) -> bool| {
+        fs::write(&server.config, config).unwrap();
+        server.reload();
+        let deadline = Instant::now() + Duration::from_secs(10);
+        while !until(&review(two)) {
+            assert!(Instant::now() < deadline, "the reload was not applied");
+            std::thread::sleep(Duration::from_millis(50));
+        }
+    };
+    let refused = (409, r#"{"error":"gate_changed"}"#.to_owned());
+    let pinned = fs::read_to_string(&server.config).unwrap();
+    let version = format!("version = \"{}\"", gate().version);
+    let sha = format!(
+        "sha256 = \"{}\"",
+        reg_core::sha256_hex(fs::read(&gate().bin).unwrap())
+    );
+    assert!(pinned.contains(&version) && pinned.contains(&sha));
+    let next_version = pinned.replace(&version, "version = \"0.0.0-next\"");
+    let other = "f".repeat(64);
+    let other_binary = pinned.replace(&sha, &format!("sha256 = \"{other}\""));
+    pin(&next_version, &|page| page.contains("0.0.0-next"));
+    assert_eq!(approve(), refused);
+    pin(&other_binary, &|page| page.contains(&other));
+    assert_eq!(approve(), refused);
+    pin(&pinned, &|page| !page.contains("gate_changed"));
+    assert_eq!(approve().0, 204);
+    // The same binary under another version: the approved run's review still
+    // renders its sealed export (the fixture's `nested_sample` flag on its row).
+    pin(&next_version, &|page| page.contains("0.0.0-next"));
+    let page = review(one);
+    let flag = |tag: &str| page.contains(&format!(">nested_sample</{tag}>"));
+    assert!(
+        (flag("strong") || flag("span")) && !page.contains("gate_changed"),
+        "{page}"
+    );
 }
 
 /// Fails if an export left awaiting review past the retention window does not

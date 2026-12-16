@@ -1,0 +1,665 @@
+//! `reg-run update <server>` (DESIGN.md, "Updating the server"), on the laptop, by a
+//! human: the server's `reg-run` and the release's gate moved to the latest release,
+//! over reg-run's ssh connection. Exempt from the runner protocol: it reads the
+//! server with shell commands alone, so it updates a server of any release.
+//!
+//! It reads both sides, downloads and checks the release's binaries with `gh`
+//! (`SHA256SUMS` and the build attestation), asks once, copies them to
+//! `~/.local/lib/regkit/<version>/`, switches `~/.local/bin/reg-run` to the new one
+//! with a rename and restarts the `systemd --user` unit. It never edits the server
+//! config: a new gate is printed as `[gate]` lines for the human to apply, since a
+//! reload changes disclosure behaviour. It prints the rollback command.
+
+use std::fs;
+use std::io::{IsTerminal as _, Write as _};
+use std::path::PathBuf;
+use std::process::Command;
+use std::sync::atomic::Ordering;
+
+use tokio::signal::unix::SignalKind;
+
+use crate::config::Config;
+use crate::ssh::Connection;
+use crate::{fsx, signal};
+
+/// The toolkit's repository: its latest release is what `update` installs.
+const REPO: &str = "adamaltmejd/registry-research-toolkit";
+/// The binary the unit runs, and the folder each release's binaries go in, under
+/// the server account's home.
+const BIN: &str = ".local/bin/reg-run";
+const LIB: &str = ".local/lib/regkit";
+/// The `systemd --user` unit (DESIGN.md, "Hosting on the trial server").
+const UNIT: &str = "reg-run";
+/// Over a non-interactive ssh command the user bus may not be named: systemd's own
+/// default for it.
+/// A restart forgets the runner's in-memory package hold (DESIGN.md, "Updating the
+/// server").
+const NO_INSTALL: &str = "Stop any `reg-run packages` install on the server first, and run none until this is done: \
+     the restart forgets its hold, so a run could start during the install.";
+
+const USER_BUS: &str = r#"export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}""#;
+
+/// The latest release, as `gh` gives it.
+struct Release {
+    tag: String,
+    version: String,
+    assets: Vec<String>,
+}
+
+/// The server, as `update` reads it before changing anything.
+struct Side {
+    home: String,
+    target: &'static str,
+    /// The release `~/.local/bin/reg-run --version` names.
+    version: String,
+    /// Where `~/.local/bin/reg-run` points now; `None` when it is the binary itself.
+    link: Option<String>,
+    /// Whether the `systemd --user` unit runs the runner; else it is run by hand.
+    unit: bool,
+    config: String,
+    /// The SHA-256 of the config as read and validated.
+    config_sha256: String,
+    gate: Gate,
+}
+
+/// A `[gate]`.
+struct Gate {
+    binary: String,
+    sha256: String,
+    version: String,
+}
+
+impl Gate {
+    /// The `[gate]` table as TOML, its values escaped.
+    fn lines(&self) -> String {
+        let mut gate = toml::Table::new();
+        gate.insert("binary".into(), self.binary.clone().into());
+        gate.insert("sha256".into(), self.sha256.clone().into());
+        gate.insert("version".into(), self.version.clone().into());
+        let mut table = toml::Table::new();
+        table.insert("gate".into(), gate.into());
+        toml::to_string(&table)
+            .unwrap_or_default()
+            .trim_end()
+            .to_owned()
+    }
+}
+/// A word safe in a path and a shell command unquoted: a release, a version, a
+/// target.
+fn plain(word: &str) -> bool {
+    !word.is_empty()
+        && word
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'-' | b'_'))
+}
+
+/// `text` as one single-quoted shell word.
+fn quote(text: &str) -> String {
+    format!("'{}'", text.replace('\'', r"'\''"))
+}
+
+/// `script` run by `sh` on the server; a failure is named `what`.
+fn remote(
+    c: &Connection,
+    what: &str,
+    script: &str,
+    stopped: &dyn Fn() -> bool,
+) -> Result<String, String> {
+    c.script(what, script, None, stopped)
+        .map_err(|f| f.text().to_owned())
+}
+
+fn gh(args: &[&str]) -> Result<String, String> {
+    let out = Command::new("gh")
+        .args(args)
+        .output()
+        .map_err(|e| format!("gh: {e}: update needs the GitHub CLI (https://cli.github.com)"))?;
+    if !out.status.success() {
+        return Err(format!(
+            "gh {}: {}",
+            args.join(" "),
+            String::from_utf8_lossy(&out.stderr).trim()
+        ));
+    }
+    Ok(String::from_utf8_lossy(&out.stdout).into_owned())
+}
+
+fn latest() -> Result<Release, String> {
+    let text = gh(&[
+        "release",
+        "view",
+        "--repo",
+        REPO,
+        "--json",
+        "tagName,assets",
+    ])?;
+    let json: serde_json::Value =
+        serde_json::from_str(&text).map_err(|e| format!("gh release view: {e}"))?;
+    let tag = json["tagName"].as_str().unwrap_or_default().to_owned();
+    let version = tag.strip_prefix('v').unwrap_or_default().to_owned();
+    if !plain(&version) {
+        return Err(format!("the latest release's tag is not vX.Y.Z: {tag:?}"));
+    }
+    let assets = json["assets"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|a| a["name"].as_str().map(str::to_owned))
+        .collect();
+    Ok(Release {
+        tag,
+        version,
+        assets,
+    })
+}
+
+/// The target a server's `uname -sm` runs: the Linux ones the release ships
+/// `reg-run` for.
+fn target(uname: &str) -> Option<&'static str> {
+    match uname.trim() {
+        "Linux x86_64" => Some("x86_64-unknown-linux-gnu"),
+        "Linux aarch64" => Some("aarch64-unknown-linux-gnu"),
+        _ => None,
+    }
+}
+
+/// The value after `key=` on a line of `output`.
+fn field<'a>(output: &'a str, key: &str) -> Option<&'a str> {
+    output
+        .lines()
+        .find_map(|l| l.strip_prefix(key)?.strip_prefix('='))
+}
+
+/// The command line of a unit's `ExecStart`, as `systemctl show` prints it:
+/// `{ path=… ; argv[]=<words> ; … }`.
+fn exec_argv(exec_start: &str) -> Vec<&str> {
+    exec_start
+        .split_once("argv[]=")
+        .map_or("", |(_, rest)| rest.split(" ;").next().unwrap_or_default())
+        .split_whitespace()
+        .collect()
+}
+
+const READ: &str = r#"uname -sm
+echo "home=$HOME"
+echo "config_env=${REG_RUN_CONFIG:-}"
+b="$HOME/.local/bin/reg-run"
+if [ -x "$b" ]; then echo "version=$("$b" --version)"; fi
+if [ -L "$b" ]; then echo "link=$(readlink "$b")"; fi
+if [ -d /run/systemd/system ]; then
+  command -v systemctl >/dev/null 2>&1 || { echo "systemd runs here, but systemctl is not on the PATH of an ssh command" >&2; exit 1; }
+  export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+  echo systemd=yes
+  systemctl --user show -p LoadState -p KillMode -p ExecStart -p Environment -p EnvironmentFiles reg-run
+fi"#;
+
+/// Reads the server: its target, its `reg-run`, the unit and the config `serve`
+/// reads (the unit's `--config`, else its `REG_RUN_CONFIG`, else the default; with
+/// no unit, the account's `REG_RUN_CONFIG`), which must be one `serve` takes.
+/// Only a host without systemd, or a unit systemd does not find, is run by hand; a
+/// unit that cannot be inspected, or is in any other state, stops it.
+fn read(c: &Connection, server: &str, stopped: &dyn Fn() -> bool) -> Result<Side, String> {
+    let out = remote(c, "reading reg-run and its unit", READ, stopped)
+        .map_err(|e| format!("{e}\nupdate could not read {server}'s reg-run or its unit"))?;
+    let uname = out.lines().next().unwrap_or_default();
+    let target = target(uname).ok_or_else(|| {
+        format!("{server} is {uname:?}: update installs reg-run on Linux x86_64 or aarch64")
+    })?;
+    let home = field(&out, "home").unwrap_or_default().to_owned();
+    if !home.starts_with('/') {
+        return Err(format!("{server} gave no home folder"));
+    }
+    let version = field(&out, "version")
+        .and_then(|v| v.strip_prefix("reg-run "))
+        .filter(|v| plain(v))
+        .ok_or_else(|| {
+            format!(
+                "{server} has no reg-run at ~/{BIN}: update replaces the reg-run installed there"
+            )
+        })?
+        .to_owned();
+    let link = field(&out, "link").map(str::to_owned);
+    let unit = field(&out, "systemd") == Some("yes")
+        && match field(&out, "LoadState") {
+            Some("loaded") => true,
+            Some("not-found") => false,
+            state => {
+                return Err(format!(
+                    "the {UNIT} unit on {server} is LoadState={}: fix it (`systemctl --user status {UNIT}`), then update again",
+                    state.unwrap_or("unknown")
+                ));
+            }
+        };
+    let config = if unit {
+        let argv = exec_argv(field(&out, "ExecStart").unwrap_or_default());
+        // The guard checks the binary and KillMode again before the switch.
+        unit_ok(&argv, field(&out, "KillMode"), &home, server)?;
+        let flag = argv
+            .windows(2)
+            .find(|w| w[0] == "--config")
+            .map(|w| w[1].to_owned());
+        // An environment file may set REG_RUN_CONFIG, and update does not read it.
+        if flag.is_none() && field(&out, "EnvironmentFiles").is_some_and(|f| !f.is_empty()) {
+            return Err(format!(
+                "the {UNIT} unit on {server} reads an EnvironmentFile and has no --config, so update \
+                 cannot tell which config serve reads: add `--config <path>` to its ExecStart, \
+                 then update again"
+            ));
+        }
+        flag.or_else(|| {
+            // `simplify:` whitespace-split; a quoted value with spaces is misread.
+            field(&out, "Environment")?
+                .split_whitespace()
+                .find_map(|kv| kv.strip_prefix("REG_RUN_CONFIG="))
+                .map(str::to_owned)
+        })
+    } else {
+        field(&out, "config_env")
+            .filter(|c| !c.is_empty())
+            .map(str::to_owned)
+    };
+    let config = config.unwrap_or_else(|| format!("{home}/.config/reg-run/server.toml"));
+    let text = remote(
+        c,
+        "reading the config",
+        &format!("cat -- {}", quote(&config)),
+        stopped,
+    )?;
+    // The runner restarts into this file: one `serve` refuses stops the update here.
+    let parsed = Config::from_text(&text).map_err(|e| {
+        format!("{config} on {server} is not a config reg-run serve takes ({e}): fix it, then update again")
+    })?;
+    Ok(Side {
+        home,
+        target,
+        version,
+        link,
+        unit,
+        gate: Gate {
+            binary: parsed.gate.binary.display().to_string(),
+            sha256: parsed.gate.sha256,
+            version: parsed.gate.version,
+        },
+        config_sha256: reg_core::sha256_hex(text.as_bytes()),
+        config,
+    })
+}
+
+/// The unit runs `~/.local/bin/reg-run`, which the switch moves, and a restart
+/// leaves its jobs running (`KillMode=process`).
+fn unit_ok(argv: &[&str], kill_mode: Option<&str>, home: &str, server: &str) -> Result<(), String> {
+    let bin = format!("{home}/{BIN}");
+    if argv.first() != Some(&bin.as_str()) {
+        return Err(format!(
+            "the {UNIT} unit on {server} runs {:?}, not {bin}: update switches only {bin}",
+            argv.first().unwrap_or(&"nothing")
+        ));
+    }
+    let kill_mode = kill_mode.unwrap_or_default();
+    if kill_mode != "process" {
+        return Err(format!(
+            "the {UNIT} unit on {server} has KillMode={kill_mode}: a restart would kill \
+             the running jobs. Set KillMode=process in its [Service] section \
+             (DESIGN.md, \"Hosting on the trial server\"), run `systemctl --user daemon-reload`, \
+             then update again"
+        ));
+    }
+    Ok(())
+}
+
+/// Shell that fails, saying why, when a unit must not be restarted now: it no
+/// longer runs `~/.local/bin/reg-run` with `KillMode=process`. A package install in
+/// progress needs no check here: a restarted runner holds its queue while the
+/// install's tunnel is open ("Package installs"). Without a unit: nothing.
+fn guard(unit: bool) -> String {
+    if !unit {
+        return "true".to_owned();
+    }
+    format!(
+        r#"{USER_BUS}; k=$(systemctl --user show -p KillMode --value {UNIT}) || exit 1; [ "$k" = process ] || {{ echo "the {UNIT} unit has KillMode=$k: a restart would kill the running jobs" >&2; exit 1; }}; e=$(systemctl --user show -p ExecStart --value {UNIT}) || exit 1; case "$e" in *"argv[]=$HOME/{BIN} "*) ;; *) echo "the {UNIT} unit no longer runs $HOME/{BIN}" >&2; exit 1 ;; esac"#
+    )
+}
+
+/// Downloads `names` of the release with `gh`, checks each against `SHA256SUMS`
+/// and its build attestation: each one's bytes.
+fn download(release: &Release, names: &[&str]) -> Result<Vec<Vec<u8>>, String> {
+    /// The folder this call made, removed when it drops.
+    struct Scratch(PathBuf);
+    impl Drop for Scratch {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+    let dir =
+        Scratch(fsx::scratch_dir("reg-run-update").map_err(|e| format!("a scratch folder: {e}"))?);
+    let shown = dir.0.display().to_string();
+    let mut args = vec![
+        "release",
+        "download",
+        &release.tag,
+        "--repo",
+        REPO,
+        "--dir",
+        &shown,
+    ];
+    for name in names.iter().copied().chain(["SHA256SUMS"]) {
+        args.extend(["--pattern", name]);
+    }
+    gh(&args)?;
+    let sums =
+        fs::read_to_string(dir.0.join("SHA256SUMS")).map_err(|e| format!("SHA256SUMS: {e}"))?;
+    names
+        .iter()
+        .map(|name| {
+            let path = dir.0.join(name);
+            let bytes = fs::read(&path).map_err(|e| format!("{name}: {e}"))?;
+            let want = sums.lines().find_map(|l| {
+                let (sum, file) = l.split_once(char::is_whitespace)?;
+                (file.trim_start().trim_start_matches('*') == *name).then_some(sum)
+            });
+            match want {
+                None => {
+                    return Err(format!(
+                        "SHA256SUMS of {} has no line for {name}",
+                        release.tag
+                    ));
+                }
+                Some(sum) if sum != reg_core::sha256_hex(&bytes) => {
+                    return Err(format!(
+                        "{name} does not match SHA256SUMS of {}",
+                        release.tag
+                    ));
+                }
+                Some(_) => {}
+            }
+            gh(&[
+                "attestation",
+                "verify",
+                &path.display().to_string(),
+                "--repo",
+                REPO,
+            ])
+            .map_err(|e| format!("{name} has no valid attestation from {REPO}: {e}"))?;
+            Ok(bytes)
+        })
+        .collect()
+}
+
+/// Copies `bytes` to `<lib>/<version>/<name>` on the server, through a temporary
+/// file the server checks against `sha256` before the rename.
+fn upload(
+    c: &Connection,
+    version: &str,
+    name: &str,
+    bytes: Vec<u8>,
+    stopped: &dyn Fn() -> bool,
+) -> Result<(), String> {
+    let sha256 = reg_core::sha256_hex(&bytes);
+    let script = format!(
+        r#"set -e
+d="$HOME/{LIB}/{version}"; mkdir -p "$d"
+t="$d/.{name}.tmp.$$"; trap 'rm -f "$t"' EXIT
+cat > "$t"
+echo "{sha256}  $t" | sha256sum -c --status
+chmod 755 "$t"; mv -f "$t" "$d/{name}""#
+    );
+    c.script(&format!("copying {name}"), &script, Some(bytes), stopped)
+        .map(drop)
+        .map_err(|f| f.text().to_owned())
+}
+
+/// The shell lines that point `~/.local/bin/reg-run` at `target` with one rename,
+/// refused unless `target` (absolute, or relative to that folder) is an executable
+/// file: neither a switch nor a rollback leaves a broken link in its place.
+fn switch(target: &str) -> String {
+    format!(
+        r#"cd "$HOME/.local/bin" && {{ [ -f {target} ] && [ -x {target} ] || {{ echo "{shown} is not an executable file: nothing switched" >&2; exit 1; }}; }} && ln -s {target} ".reg-run.tmp.$$" && mv -f -T ".reg-run.tmp.$$" reg-run"#,
+        target = quote(target),
+        shown = target.replace(['"', '\\', '$', '`'], "")
+    )
+}
+
+const RESTART: &str = "systemctl --user restart reg-run";
+
+/// How the human checks which reg-run runs, and rolls back: the old `[gate]`
+/// lines first when the gate moves, then the switch back and the restart. Printed
+/// before the switch, and again when the switch or the restart fails.
+fn recovery(server: &str, side: &Side, previous: &str, gate_moves: bool) -> String {
+    let check = if side.unit {
+        format!(
+            "ssh {server} {}",
+            quote(&format!(
+                r#"{USER_BUS}; readlink "/proc/$(systemctl --user show -p MainPID --value {UNIT})/exe""#
+            ))
+        )
+    } else {
+        format!("on {server}, `readlink /proc/<pid of reg-run serve>/exe`")
+    };
+    let gate = if gate_moves {
+        format!(
+            "  1. If you changed [gate] in {}, put it back first:\n\n{}\n\n  2. ",
+            side.config,
+            side.gate.lines()
+        )
+    } else {
+        "  ".to_owned()
+    };
+    let back = format!("{}\n{}", guard(side.unit), switch(previous));
+    let command = if side.unit {
+        format!("ssh {server} {}", quote(&format!("{back} && {RESTART}")))
+    } else {
+        format!(
+            "ssh {server} {}\n  then stop `reg-run serve` there and start it again",
+            quote(&back)
+        )
+    };
+    format!("The reg-run that runs: {check}\nTo roll back:\n  {NO_INSTALL}\n{gate}{command}")
+}
+
+/// The new gate's lines, when the release's gate differs from `[gate]`: the
+/// human applies them, since a reload changes disclosure behaviour.
+fn gate_lines(server: &str, side: &Side, new_gate: &Gate) {
+    let reload = if side.unit {
+        format!(
+            "ssh {server} {}",
+            quote(&format!(
+                "{USER_BUS}; systemctl --user kill -s HUP --kill-who=main {UNIT}"
+            ))
+        )
+    } else {
+        format!("send SIGHUP to the `reg-run serve` process on {server} (`kill -HUP <its pid>`)")
+    };
+    println!(
+        "\nThe release's gate differs from [gate] in {config}. update does not change it: \
+         a reload changes disclosure behaviour, and a run awaiting review under the old \
+         gate can then not be approved (`gate_changed`; it is resubmitted). To move to the \
+         new gate, set in {config}:\n\n{lines}\n\nthen reload the runner: {reload}",
+        config = side.config,
+        lines = new_gate.lines(),
+    );
+}
+
+/// Asks y/N; a Ctrl-C or an empty line is a no.
+fn confirm(question: &str, stop: &std::sync::atomic::AtomicBool) -> Result<bool, String> {
+    print!("{question} [y/N] ");
+    std::io::stdout().flush().map_err(|e| e.to_string())?;
+    let Some(answered) = signal::until_stopped(stop, || {
+        let mut answer = String::new();
+        std::io::stdin().read_line(&mut answer).map(|_| answer)
+    }) else {
+        println!();
+        return Ok(false);
+    };
+    let answer = answered.map_err(|e| e.to_string())?;
+    Ok(matches!(answer.trim(), "y" | "Y" | "yes"))
+}
+
+/// The release's `reg-run` and gate for `target`, and the gate's version (from its
+/// asset's name), once `SHA256SUMS` is there too.
+fn assets(release: &Release, target: &str) -> Result<(String, String, String), String> {
+    let uploading = |what: &str| {
+        format!(
+            "{} has no {what} yet: the release is still uploading, retry later",
+            release.tag
+        )
+    };
+    let gate_version = |asset: &str| {
+        asset
+            .strip_prefix("reg-export-gate-")?
+            .strip_suffix(&format!("-{target}"))
+            .filter(|v| plain(v))
+            .map(str::to_owned)
+    };
+    let (gate, version) = release
+        .assets
+        .iter()
+        .find_map(|a| Some((a.clone(), gate_version(a)?)))
+        .ok_or_else(|| uploading(&format!("reg-export-gate for {target}")))?;
+    let run = format!("reg-run-{target}");
+    for name in [run.as_str(), "SHA256SUMS"] {
+        if !release.assets.iter().any(|a| a == name) {
+            return Err(uploading(name));
+        }
+    }
+    Ok((run, gate, version))
+}
+
+/// Before the switch: the server is as it was read before the question (the same
+/// config file, byte for byte, the same unit and the same reg-run), and on a first
+/// update the binary in place is kept as its release's, before any rollback is
+/// offered: staged beside it, renamed and checked to be the same file (an earlier
+/// copy is reused only when it is). The rollback's target.
+fn prepare_switch(
+    c: &Connection,
+    server: &str,
+    side: &Side,
+    stopped: &dyn Fn() -> bool,
+) -> Result<String, String> {
+    let now = read(c, server, stopped)?;
+    if (
+        &now.config,
+        &now.config_sha256,
+        now.unit,
+        &now.link,
+        &now.version,
+    ) != (
+        &side.config,
+        &side.config_sha256,
+        side.unit,
+        &side.link,
+        &side.version,
+    ) {
+        return Err(format!(
+            "{server} changed since update read it ({}, the {UNIT} unit or ~/{BIN}): \
+             nothing switched; run update again",
+            side.config
+        ));
+    }
+    if let Some(link) = &side.link {
+        return Ok(link.clone());
+    }
+    let keep = format!(
+        r#"set -e
+d="$HOME/{LIB}/{v}"; mkdir -p "$d"
+kept() {{ [ -f "$d/reg-run" ] && [ -x "$d/reg-run" ] && cmp -s "$HOME/{BIN}" "$d/reg-run"; }}
+kept || {{ cp -p "$HOME/{BIN}" "$d/.reg-run.tmp.$$"; chmod u+x "$d/.reg-run.tmp.$$"; mv -f "$d/.reg-run.tmp.$$" "$d/reg-run"; }}
+kept"#,
+        v = side.version
+    );
+    remote(c, "keeping the old reg-run", &keep, stopped)
+        .map_err(|e| format!("{e}\nnothing switched"))?;
+    Ok(format!("{}/{LIB}/{}/reg-run", side.home, side.version))
+}
+
+/// Runs the update.
+///
+/// # Errors
+/// Why it stopped; nothing on the server changed unless the error says so.
+pub fn update(server: &str) -> Result<(), String> {
+    // R1: a server update needs a human, who answers the question below.
+    if !std::io::stdin().is_terminal() {
+        return Err(format!(
+            "update asks a human before it changes {server}: run `reg-run update {server}` in a terminal"
+        ));
+    }
+    let stop = signal::flag_on(&[SignalKind::interrupt(), SignalKind::terminate()]);
+    let stopped = || stop.load(Ordering::Relaxed);
+    let release = latest()?;
+    let c = match Connection::of_connect(server) {
+        Some(c) => c,
+        None => Connection::open(server, true, &stopped).map_err(|f| f.text().to_owned())?,
+    };
+    let side = read(&c, server, &stopped)?;
+    if side.version == release.version {
+        println!(
+            "reg-run on {server} is {}, the latest release",
+            side.version
+        );
+        return Ok(());
+    }
+    let (run_asset, gate_asset, gate_version) = assets(&release, side.target)?;
+    println!("checking {} ({run_asset}, {gate_asset})", release.tag);
+    let mut bytes = download(&release, &[&run_asset, &gate_asset])?.into_iter();
+    let (run_bytes, gate_bytes) = (
+        bytes.next().unwrap_or_default(),
+        bytes.next().unwrap_or_default(),
+    );
+    let new_dir = format!("{}/{LIB}/{}", side.home, release.version);
+    let new_gate = Gate {
+        binary: format!("{new_dir}/reg-export-gate"),
+        sha256: reg_core::sha256_hex(&gate_bytes),
+        version: gate_version,
+    };
+    let gate_moves = side.gate.sha256 != new_gate.sha256 || side.gate.version != new_gate.version;
+    println!(
+        "{server}: reg-run {} → {}, gate {} → {}",
+        side.version, release.version, side.gate.version, new_gate.version
+    );
+    println!("{NO_INSTALL}");
+    if !confirm(&format!("Update {server}?"), &stop)? {
+        println!("nothing changed");
+        return Ok(());
+    }
+    upload(&c, &release.version, "reg-run", run_bytes, &stopped)?;
+    upload(
+        &c,
+        &release.version,
+        "reg-export-gate",
+        gate_bytes,
+        &stopped,
+    )?;
+    let previous = prepare_switch(&c, server, &side, &stopped)?;
+    let recovery = recovery(server, &side, &previous, gate_moves);
+    println!("\nIf anything below fails:\n{recovery}\n");
+    let switched = format!(
+        "{}\n{}",
+        guard(side.unit),
+        switch(&format!("{new_dir}/reg-run"))
+    );
+    remote(&c, "the switch", &switched, &stopped).map_err(|e| {
+        format!(
+            "{e}\n~/{BIN} on {server} may be unchanged or switched: \
+             `ssh {server} readlink {BIN}` shows which.\n{recovery}"
+        )
+    })?;
+    println!("~/{BIN} on {server} is now reg-run {}", release.version);
+    if side.unit {
+        let restart = format!(
+            "{}\n{RESTART} && systemctl --user is-active {UNIT}",
+            guard(true)
+        );
+        remote(&c, "the restart", &restart, &stopped).map_err(|e| {
+            format!("{e}\nreg-run is switched but the restart did not complete.\n{recovery}")
+        })?;
+        println!("restarted the {UNIT} unit");
+    } else {
+        println!(
+            "no {UNIT} systemd unit on {server}: stop `reg-run serve` there and start it again"
+        );
+    }
+    if gate_moves {
+        gate_lines(server, &side, &new_gate);
+    }
+    println!("\n{recovery}");
+    Ok(())
+}
