@@ -457,7 +457,7 @@ cell key, and a small cell never refuses a run.
 - **The schema and policy files come from the server config,** never from the commit.
   Before the job starts the runner checks each against `runner.toml`'s `[gate]`: the
   file's own `name` and `version`, and the SHA-256 of its bytes. Any difference is
-  `gate_config_mismatch`. The server config also pins the gate binary by SHA-256, checked
+  `gate_config_mismatch`. The gate pin (below) names the gate binary by SHA-256, checked
   before each gate run. The gate version and the two file hashes are recorded with the
   run.
 - **The pinned gate must load them.** A pin match does not show that this gate can check
@@ -465,7 +465,7 @@ cell key, and a small cell never refuses a run.
   `reg-export-gate check-config --schema <file> --policy <file>` at submission, after
   the pin check and outside the run list's lock, and again at the start, on the run's
   `pins/` copies, before `validate`. As before every gate call, the binary's SHA-256 is
-  checked against `[gate]` first; it runs with the scrubbed environment (`PATH` only)
+  checked against the pin first; it runs with the scrubbed environment (`PATH` only)
   and stops after 10 s. Only exit 10 (`setup`) is `gate_config_mismatch`; a binary not
   the pinned one, a timeout or any other end is `runner_error`, the runner's own
   failure. The start's check runs on the scheduler's pass, which holds the run list:
@@ -544,6 +544,24 @@ deleted (the gate's note). On the process backend one gap remains: a process tha
 escaped the job's group could still write staging, the gate folder or the server's gate
 files between the job's end and the seal. Start approval is the only guard against
 that on this backend; the container backend closes it.
+
+### The gate pin
+
+Which gate binary the runner runs is not in the server config. It is `<state>/gate.json`
+(`binary`, an absolute path; `sha256`; `version`), and only `reg-run gate pin <binary>`
+writes it: the binary's absolute path, its SHA-256, and the version its `--version`
+prints (`reg-export-gate <version>`; anything else is refused). `reg-run gate` prints
+the pin. `serve` reads it with the config, at start and on reload, and does not start
+without one. The state folder holds it because it is the runner's own state, which the
+config already names: `serve`, `gate pin` and `update` find it with no second path, and
+two runners on one account never share a pin. A config that still has a `[gate]`
+table is refused: "the gate is managed by `reg-run gate pin`; remove [gate]".
+
+There is one way to pin: `update` runs `reg-run gate pin` on the server, and a human who
+installs a gate by hand runs the same command (maintainer, 2026-12-16). Writing a pin
+changes nothing until the next start or reload, so a pin and its reload are one step
+in `update`. A rollback is the same command on the old binary, which stays in
+`~/.local/lib/regkit/<version>/`.
 
 ## Sealing
 
@@ -643,19 +661,20 @@ app in `reg_webapp/frontend` built at release and embedded, after it).
 
 ### The gate changed
 
-A reload can move `[gate]` while a run awaits review (`update` prints new `[gate]` lines
-for the human to apply). An export is reviewed and approved only under the gate that
+A reload can move the gate pin while a run awaits review (`update` pins and reloads after
+its y/N, which says so). An export is reviewed and approved only under the gate that
 gated it (installer plan, round 8; Neon's design review, finding 1):
 
 - `approve` refuses `gate_changed` when the run's recorded gate (`run.gate`: binary
-  SHA-256 and version) differs from the live `[gate]`. `render` refuses the same, only
+  SHA-256 and version) differs from the live pin. `render` refuses the same, only
   while the run awaits review: an approved run stays viewable after a gate upgrade.
   Each reads one config snapshot, so a reload between its checks cannot slip a run
   past.
 - The run page and the review page name both gates and say to resubmit; the approve
   form's refusal has its own text. There is no re-gate, by button or on reload: the
   researcher resubmits.
-- Pointing `[gate]` back at the old gate makes the run reviewable again.
+- Pinning the old gate again (`reg-run gate pin <old binary>`, then a reload) makes the
+  run reviewable again.
 - A reload during a gate step: on a pass, sealing checks the receipt's gate version
   against the live pin, so a new version ends the run `runner_error`, while a new
   binary under the same version seals and the run awaits review with `gate_changed`.
@@ -756,8 +775,9 @@ instead of the bare `unauthorized` that git and the CLI get.
 folder (optionally a local git repository there; never in this repository). Closed
 types, validated at start and on reload (`SIGHUP`;
 an invalid file leaves the running config in place). It holds projects, data paths,
-gate files and the gate binary's pin, budgets, reviewers, the hint and start-approval
-settings, the retention window and the package repository's hosts.
+gate files, budgets, reviewers, the hint and start-approval
+settings, the retention window and the package repository's hosts. The gate binary's
+pin is not in it ("The gate pin").
 
 ## Commands
 
@@ -767,6 +787,7 @@ settings, the retention window and the package repository's hosts.
 | `reg-run token`                      | server (ssh)  | print the human socket's token and UI address                                            |
 | `reg-run log [-f] <run>`             | server (ssh)  | a run's raw logs, for a human; `-f` follows them while the run is in flight           |
 | `reg-run keys new-epoch <project>`   | server (ssh)  | start the next key epoch                                                                 |
+| `reg-run gate [pin <binary>]`        | server (ssh)  | print the gate pin, or pin `binary` ("The gate pin")                                     |
 | `reg-run connect <server>`           | laptop        | own the ssh connection and its forwards; notify when a run needs a human                 |
 | `reg-run packages <server> <project> <ref>` | laptop | the package install ("Package installs")                                                |
 | `reg-run remote <server> <project>`  | laptop        | the human git remote, with its credential helper                                         |
@@ -955,20 +976,24 @@ terminal, has no `--yes`, and needs `gh`.
    whose `KillMode` is not `process` (a restart would kill running jobs), stops it, as
    does a systemd host whose ssh `PATH` has no `systemctl`. A server whose reg-run is
    already on the latest release still has the release's gate downloaded and verified
-   (alone) before `[gate]` is compared with it; only when they differ does it ask, copy
-   the gate and print the gate lines (step 6), else the server is left alone.
+   (alone) before the pin is compared with it; only when they differ does it ask, copy
+   and pin the gate and reload (step 6), else the server is left alone. The pin is
+   read from the config's state folder; a server with none yet (a first pin) shows
+   gate `none`.
 2. **Download and verify.** The target's `reg-run`, the gate (its version read from the
    asset name) and `SHA256SUMS` with `gh release download --repo …`, into a temporary
    folder; each checked against `SHA256SUMS` and with `gh attestation verify`. A missing
    asset means the release is still uploading. The check reaches the Sigstore TUF hosts
    and GitHub's attestation storage, `tmaproduction.blob.core.windows.net`; a laptop
    behind an egress allowlist must allow them all (the plugin README names the hosts).
-3. **Confirm.** "reg-run A → B, gate X → Y", the warning below, then one y/N; nothing changes before the
+3. **Confirm.** "reg-run A → B, gate X → Y", the warning below, and when the gate moves
+   one sentence that a run awaiting review under the old gate is then `gate_changed`
+   and is resubmitted, then one y/N; nothing changes before the
    yes, and Ctrl-C is a no.
 4. **Copy.** Both binaries to `~/.local/lib/regkit/<version>/`, piped over ssh stdin
    into a temporary file the server checks against its SHA-256 before the rename.
-5. **Switch and restart.** The server is read again: the config path, its SHA-256,
-   the unit and the binary must be what was validated before the question, else it
+5. **Switch, pin and restart.** The server is read again: the config path, its SHA-256,
+   the pin, the unit and the binary must be what was validated before the question, else it
    stops and asks for a rerun. On a first update the binary in place is copied to its
    release's folder (staged beside it, renamed and compared; an earlier copy is reused
    only when it is an executable file with the same bytes). A guard runs in
@@ -976,26 +1001,22 @@ terminal, has no `--yes`, and needs `gh`.
    runs `~/.local/bin/reg-run` with `KillMode=process`. A package install in progress
    is not checked for, but see below. `~/.local/bin/reg-run` is pointed at the new binary with a
    temporary link and `mv -f -T` (one rename), refused unless the target is an
-   executable file, so neither the switch nor the rollback leaves a broken link. Then `systemctl --user restart reg-run`; without a
-   unit it says to restart by hand. A failed switch or restart says the outcome may be
+   executable file, so neither the switch nor the rollback leaves a broken link. When the
+   gate moves, the new reg-run pins the new gate (`reg-run gate pin`). Then `systemctl
+   --user restart reg-run`, which reads the pin; without a unit it says to restart by
+   hand. A failed switch or restart says the outcome may be
    unknown, how to check it, and the rollback. The rollback is not printed before the
    switch: a dropped connection fails the ssh command, and that error carries it.
-6. **Gate lines.** It never edits the server config. If the release's gate differs from
-   `[gate]`, it prints the new `[gate]` lines (serialized as TOML) and the reload
-   command, with the note that a reload changes disclosure behaviour ("The gate
-   changed"). The gate move is part of the update, not an option: a runner is built
-   for its release's gate (0.106.0 calls `check-config`, which 0.11.0 lacks), so
-   until the lines are applied a new submit can end `runner_error`. update cannot tell
-   which releases need it without a gate-compatibility record, so it says so every
-   time. With a unit the reload is `systemctl --user kill -s HUP --kill-who=main
-   reg-run`. Without one, a full update says to restart `reg-run serve` by hand (step 7),
-   and a server already on the latest release (only the gate copied) says to send it
-   SIGHUP.
-7. **Rollback, then next steps.** On success the rollback, printed once: how to check
-   which reg-run runs (the main process's executable), then the old `[gate]` lines to put
-   back first, and the guarded switch back to the previous target with the restart (by
-   hand without a unit). There is no `--to` mode. Last, the next steps in order: set the
-   `[gate]` lines, reload (or restart by hand without a unit), then `reg-run connect
+6. **Gate only.** On a server already on the latest release whose pin differs from the
+   release's gate, the gate is copied and pinned after the y/N, then the runner
+   reloaded (`systemctl --user kill -s HUP --kill-who=main reg-run`; without a unit it
+   says to send SIGHUP by hand). The gate move is part of every update, not an option:
+   a runner is built for its release's gate (0.106.0 calls `check-config`, which 0.11.0
+   lacks).
+7. **Rollback, then connect.** On success the rollback, printed once: how to check
+   which reg-run runs (the main process's executable), then one guarded command that
+   pins the old gate again (when it moved), switches back to the previous target and
+   restarts (by hand without a unit). There is no `--to` mode. Last, `reg-run connect
    <server>`, which the old runner refused (`version_mismatch`).
 
 **No package install across an update.** The package hold lives in the runner's
@@ -1171,7 +1192,7 @@ Settled with `reg-run serve` (human socket, queue, gate, sealing):
 - Every step runs under a supervisor: `validate`, the job and the gate. A restart
   watches each one the same way, and a lost gate step runs again into a fresh
   `gate-<n>` folder.
-- The server config's `[gate]` names the binary's `version` beside its path and
+- The gate pin names the binary's `version` beside its path and
   SHA-256 (`reg-export-gate --version` prints it), and sealing checks every receipt
   against the pinned version.
 - A submission's `ref` is a branch name, resolved as `refs/heads/<ref>`. The run
@@ -1231,11 +1252,6 @@ retention_days = 90
 [budget]
 cpus = 32
 memory = "200G"
-
-[gate]
-binary = "<data-root>/bin/reg-export-gate"
-sha256 = "…"
-version = "0.9.0"
 
 [projects.<name>]
 schema = "<data-root>/gate/aggregates.schema.json"

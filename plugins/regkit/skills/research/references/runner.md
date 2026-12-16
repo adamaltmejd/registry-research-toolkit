@@ -90,15 +90,23 @@ themselves when `connect` is not running. Once per project folder,
 whose credential comes from reg-run. A push to it needs `connect` running: without it
 git says `Failed to connect to 127.0.0.1 port 7650`.
 `reg-run update <server>` moves the server's reg-run and gate to the latest release, after
-one y/N at a terminal (an agent cannot run it); it prints the rollback command, then the
-next steps in order: any new `[gate]` lines for the server config, which the researcher
-applies by hand, the reload, then `connect`. A run awaiting review under the old gate
-can then not be approved (`gate_changed`): resubmit it.
+one y/N at a terminal (an agent cannot run it). It pins the new gate on the server and
+restarts or reloads the runner, then prints the one-line rollback and `connect`. A run
+awaiting review under the old gate can then not be approved (`gate_changed`): resubmit
+it. The server's gate is pinned by `reg-run gate pin <binary>` on the server, never in
+its config; `reg-run gate` there prints the pin. A server human who installs a gate by
+hand uses the same command.
+
+**A server on reg-run 0.107 or older** has the gate in a `[gate]` table in its config,
+which the new runner refuses. Once, before its first `update`, the human deletes
+`[gate]` from the server config; `update` then pins the gate. A server updated by hand
+instead runs `reg-run gate pin <path to reg-export-gate>` once after installing the new
+reg-run, before starting it.
 
 **Update the server before connecting.** `connect`, `packages` and `submit` stop with
 `version_mismatch` while the server's reg-run speaks an older runner protocol than the
 laptop's. After a toolkit release (once per server) the order is: `reg-run update
-<server>`, apply its `[gate]` lines and reload, then `reg-run connect <server>`. Never
+<server>`, then `reg-run connect <server>`. Never
 tell the researcher to `connect` before the server is on the current release: when the
 laptop's reg-run is newer than the server's, name `update` first.
 
