@@ -330,6 +330,14 @@ jobs:
             /reg_webapp/docker-entrypoint.sh
           sparse-checkout-cone-mode: false
           filter: blob:none
+      # Authenticated Docker Hub pulls (buildkit and the Dockerfile bases): anonymous
+      # pulls from shared runner IPs hit Docker Hub's rate limit (429). Every event,
+      # PRs included; fork PRs get no secrets and fail here.
+      - name: Log in to Docker Hub
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       # Registry push auth (main/dispatch only). The username is ignored by
       # Fly's registry — the FLY_API_TOKEN deploy token authenticates.
