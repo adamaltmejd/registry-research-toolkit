@@ -677,18 +677,6 @@ evidence = "Godkända studiepoäng.\ncatalog:variable_text:55465:18262:20089"
 
 [[statement]]
 kind = "set"
-subject = "var:gymnasiebakgrund"
-fields = { "sets" = ["gymnasiebakgrund"] }
-evidence = "Typ av gymnasieprogram.\ncatalog:variable_text:55466:17532:20089"
-
-[[statement]]
-kind = "set"
-subject = "var:gymnasiebakgrund"
-fields = { "tags" = ["education"] }
-evidence = "Typ av gymnasieprogram.\ncatalog:variable_text:55466:17532:20089"
-
-[[statement]]
-kind = "set"
 subject = "var:gymnasiebakgrund-klartext"
 fields = { "sets" = ["gymnasiebakgrund"] }
 evidence = "Typ av gymnasieprogram i klartext.\ncatalog:variable_text:55467:12784:20089"
@@ -770,18 +758,6 @@ kind = "set"
 subject = "var:kon"
 fields = { "tags" = ["demographics"] }
 evidence = "Kön är en demografisk uppgift.\ncatalog:variable_text:55474:18628:20089"
-
-[[statement]]
-kind = "set"
-subject = "var:kort-utbildning"
-fields = { "sets" = ["utbildningslangd"] }
-evidence = "Indikator för kort utbildning. Coordinator group membership: Fälten anger utbildningens längd i grupper eller veckor, inklusive heltidsveckor. Indikatorn för kort utbildning är en kategorisering efter utbildningslängd.\ncatalog:variable_text:55475:18262:20089\ncatalog:variable_text:55564:12784:20089\ncatalog:variable_text:55565:18262:20089\ncatalog:variable_text:55566:18262:20089"
-
-[[statement]]
-kind = "set"
-subject = "var:kort-utbildning"
-fields = { "tags" = ["education"] }
-evidence = "Indikator för kort utbildning. Coordinator group membership: Fälten anger utbildningens längd i grupper eller veckor, inklusive heltidsveckor. Indikatorn för kort utbildning är en kategorisering efter utbildningslängd.\ncatalog:variable_text:55475:18262:20089\ncatalog:variable_text:55564:12784:20089\ncatalog:variable_text:55565:18262:20089\ncatalog:variable_text:55566:18262:20089"
 
 [[statement]]
 kind = "set"
@@ -2108,12 +2084,6 @@ kind = "set"
 subject = "var:fodelseland-varldsdel-2"
 fields = { "label" = "Födelseland, världsdel/landgrupp (världsdel)" }
 evidence = "#2102 same-label cluster 'Födelseland, världsdel/landgrupp' (4 variables): judged different meaning, medium confidence; Gruppering_YH och gruppering har samma fem landgrupper (olika tabeller, samma variabel); Varldsdel och Varldsdel_Flergen är separata samtidiga kolumner utan kodlista."
-
-[[statement]]
-kind = "set"
-subject = "var:gymnasiebakgrund"
-fields = { "label" = "Typ av gymnasieprogram (Gymnasiebakgrund)" }
-evidence = "#2102 same-label cluster 'Typ av gymnasieprogram' (5 variables): judged different meaning, medium confidence; Programtyp (Gymnasiebakgrund, _kod, _klartext) skiljer sig från gymnasieutbildningens nivå enligt SUN 2000 respektive SUN 2020; källtext skiljer inte Gymnasiebakgrund från _kod, så rå kolumnkod används för den."
 
 [[statement]]
 kind = "set"
