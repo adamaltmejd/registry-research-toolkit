@@ -1321,8 +1321,8 @@ Settled with review, approval and release:
   time it is shown. `?flagged=1` shows flagged rows only. The page links the commit
   and diff (the start page) and the logs (`/runs/<id>/log`, `no-store`): `validate`'s
   stderr and the steps it listed (`validate/steps.txt`), the job's and each gate
-  attempt's. A run with none says why in one line: it ended at its status before a step
-  ran, or has not reached one yet.
+  attempt's. A run with none says why in one line: retention removed them, it ended at
+  its status before a step ran, or it has not reached one yet.
 - An approval names the receipt SHA-256 the page showed; another one is refused
   (`stale_receipt`). The sealed files are checked before it is recorded. Approvals
   are numbered in the order they are made, which gives the baseline and the release

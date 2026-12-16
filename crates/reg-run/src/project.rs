@@ -192,12 +192,14 @@ impl Mismatch {
     /// Whether it has a shape [`pinned`] gives, for a reader without the files.
     #[must_use]
     pub fn well_formed(&self) -> bool {
+        let sha256 = self.sha256.as_deref();
         matches!(self.file.as_str(), "schema" | "policy")
-            && matches!(
-                self.reason.as_str(),
-                "unreadable" | "sha256" | "name_version"
-            )
-            && self.sha256.as_deref().is_none_or(is_sha256_hex)
+            && match self.reason.as_str() {
+                // A file that cannot be read has no digest; one not JSON has.
+                "unreadable" => sha256.is_none_or(is_sha256_hex),
+                "sha256" | "name_version" => sha256.is_some_and(is_sha256_hex),
+                _ => false,
+            }
             && is_sha256_hex(&self.pinned_sha256)
     }
 

@@ -368,6 +368,8 @@ impl Engine {
             && let Err(e) = repo::keep(&repo, id, commit)
         {
             eprintln!("reg-run: run {id}: keeping its commit: {e}");
+            // The mismatch belongs to `gate_config_mismatch` alone.
+            run.mismatch = None;
             run.set(Status::RunnerError);
         } else {
             run.set(status);

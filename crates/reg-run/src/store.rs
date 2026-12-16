@@ -365,7 +365,8 @@ impl Store {
     }
 
     /// A run's raw logs, for a human: each of [`Store::log_files`] under a heading;
-    /// with none, one line on why: the run ended, or has not reached a step yet.
+    /// with none, one line on why: retention removed them, the run ended before a
+    /// step ran, or it has not reached one yet.
     ///
     /// # Errors
     /// When there is no such run; a log that cannot be read says so in its place.
@@ -381,8 +382,11 @@ impl Store {
             }
         }
         if text.is_empty() {
-            let status = self.load_run(id)?.status;
-            text = if status.is_final() {
+            let run = self.load_run(id)?;
+            let status = run.status;
+            text = if run.swept {
+                format!("no log: retention removed the logs of this {status} run\n")
+            } else if status.is_final() {
                 format!("no log: the run ended at {status} before a step ran\n")
             } else {
                 format!("no log yet: the run is {status}\n")

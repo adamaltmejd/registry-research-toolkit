@@ -263,9 +263,10 @@ commands, the status codes and what each asks of the agent.
    run ends `env_missing`: tell the researcher before submitting.
 3. `reg-run submit <project> agent/<name> pipeline` prints the run id. Write the commit
    and the run id in the ticket.
-4. `reg-run wait <id>`. It ends when the run needs a human (exit 11: tell the
-   researcher, then wait again), with a final status and no release (exit 10, the
-   status and any note printed), or with the approved package installed in
+4. `reg-run wait <id>`. When the server approves starts, tell the researcher to approve
+   this one first: `wait` waits through start approval. It ends when the run awaits
+   review (exit 11: tell the researcher, then wait again), with a final status and no
+   release (exit 10, the status and any note printed), or with the approved package installed in
    `results/<id>/` and recorded in `results/manifest.json` (exit 0).
 
 What the agent may do: push to `agent/*`, submit, wait, read status codes and humans'
