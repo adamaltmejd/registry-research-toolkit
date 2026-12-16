@@ -846,7 +846,7 @@ rename; the lock and the temporary file live in that folder, which a project's
   (below), so a stale gate stops in seconds, not after the job: a refusal (exit 10)
   shows the gate's findings and is `gate_config_mismatch`; a gate older than the
   command (its usage error, exit 2) or any other end cannot start (exit 2). Both name
-  the gate and its version and say where to update it;
+  the gate's executable path and say where to update it;
 - then the gate: `reg-export-gate` from `PATH`, with the project's pinned copies of the
   schema and policy at `src/<name>.schema.json` and `src/<name>.policy.json` (the names
   `[gate]` gives), each checked against `[gate]` as the server checks its own files,
