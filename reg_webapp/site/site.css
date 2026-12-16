@@ -1,7 +1,7 @@
 /* regkit.se's static pages (reg_webapp/site/). Reads the SPA's design tokens:
-   the deploy copies frontend/src/tokens.css and its fonts beside these files
-   (assemble.sh), so the pages and the catalog browser share one type and colour
-   system. Roles only, never a primitive ramp (frontend/DESIGN.md → Colors). */
+   the edge deploy (#2878) copies frontend/src/tokens.css and its fonts beside these
+   files, so the pages and the catalog browser share one type and colour system.
+   Roles only, never a primitive ramp (frontend/DESIGN.md → Colors). */
 
 body {
   font-size: 1rem;
@@ -33,6 +33,7 @@ header .page {
   letter-spacing: var(--h1-tracking);
   color: var(--text);
   text-decoration: none;
+  border-bottom: none;
 }
 
 nav {
@@ -44,12 +45,18 @@ nav {
 
 nav a {
   color: var(--text-muted);
-  text-decoration: none;
+  border-bottom: 1.5px solid transparent;
 }
 
-nav a:hover,
+nav a:hover {
+  color: var(--text);
+  background: none;
+}
+
+/* The current page is marked by a border as well as colour, not by hue alone. */
 nav a[aria-current="page"] {
-  color: var(--accent-ink);
+  color: var(--text);
+  border-bottom-color: var(--accent);
 }
 
 main {
@@ -72,8 +79,16 @@ h2 {
   margin: var(--space-6) 0 var(--space-2);
 }
 
+/* A link is ink, never pine (frontend/DESIGN.md → Colors): prose links take a 1.5px
+   `accent` bottom border and a `surface-hover` wash. */
 a {
-  color: var(--accent-ink);
+  color: var(--text);
+  text-decoration: none;
+  border-bottom: 1.5px solid var(--accent);
+}
+
+a:hover {
+  background: var(--surface-hover);
 }
 
 a:focus-visible {
