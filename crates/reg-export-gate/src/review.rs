@@ -14,6 +14,7 @@
 //! true figure or cell key.
 
 use std::collections::{BTreeMap, HashMap, HashSet};
+use std::hash::{Hash, Hasher};
 use std::path::{Path, PathBuf};
 
 use arrow_array::cast::AsArray;
@@ -195,13 +196,61 @@ pub(crate) fn cells(array: &ArrayRef) -> Option<Vec<Cell>> {
     Some(out)
 }
 
-/// A decoded export file: per row its cells in column order, split into its
-/// key (the dimension cells) and its other cells, with those columns' names.
+/// A decoded export file: its cells row by row (one copy, `width` a row),
+/// with the positions in a row of its key (the dimension columns) and of its
+/// other columns, and those other columns' names.
 struct Rows {
-    cells: Vec<Vec<Cell>>,
-    keys: Vec<Vec<Cell>>,
-    values: Vec<Vec<Cell>>,
+    cells: Vec<Cell>,
+    width: usize,
+    key_at: Vec<usize>,
+    value_at: Vec<usize>,
     value_names: Vec<String>,
+}
+
+impl Rows {
+    fn len(&self) -> usize {
+        self.cells.len().checked_div(self.width).unwrap_or(0)
+    }
+
+    /// Row `i` (0-based), its cells in column order.
+    fn row(&self, i: usize) -> &[Cell] {
+        &self.cells[i * self.width..(i + 1) * self.width]
+    }
+
+    fn key(&self, i: usize) -> Key<'_> {
+        Key {
+            row: self.row(i),
+            at: &self.key_at,
+        }
+    }
+}
+
+/// A row's key cells, read in place: rows of two files compare by key when
+/// both files have the same spec, so the same positions.
+#[derive(Clone, Copy)]
+struct Key<'a> {
+    row: &'a [Cell],
+    at: &'a [usize],
+}
+
+impl Key<'_> {
+    fn cells(&self) -> impl Iterator<Item = &Cell> {
+        self.at.iter().map(|&c| &self.row[c])
+    }
+}
+
+impl PartialEq for Key<'_> {
+    fn eq(&self, other: &Self) -> bool {
+        self.cells().eq(other.cells())
+    }
+}
+
+impl Eq for Key<'_> {}
+
+impl Hash for Key<'_> {
+    fn hash<H: Hasher>(&self, state: &mut H) {
+        self.cells().for_each(|c| c.hash(state));
+    }
 }
 
 /// The export file's rows, or `None` if its bytes do not decode to exactly
@@ -209,33 +258,40 @@ struct Rows {
 /// baseline may have been written under another policy's caps.
 fn rows(spec: &File, bytes: &[u8]) -> Option<Rows> {
     let arrays = structure::decode(spec, Bytes::copy_from_slice(bytes), Caps::CEILING).ok()?;
-    let columns: Vec<Vec<Cell>> = arrays.iter().map(cells).collect::<Option<_>>()?;
-    let n = columns.first().map_or(0, Vec::len);
-    let mut rows = Rows {
-        cells: vec![Vec::new(); n],
-        keys: vec![Vec::new(); n],
-        values: vec![Vec::new(); n],
-        value_names: Vec::new(),
-    };
-    for (col, column) in spec.columns.iter().zip(columns) {
-        let side = if col.role == Role::Dimension {
-            &mut rows.keys
+    let mut columns: Vec<std::vec::IntoIter<Cell>> = arrays
+        .iter()
+        .map(|a| cells(a).map(Vec::into_iter))
+        .collect::<Option<_>>()?;
+    drop(arrays);
+    let width = columns.len();
+    let n = columns.first().map_or(0, ExactSizeIterator::len);
+    let mut cells = Vec::with_capacity(n * width);
+    for _ in 0..n {
+        cells.extend(columns.iter_mut().map(|c| c.next().expect("equal lengths")));
+    }
+    let (mut key_at, mut value_at, mut value_names) = (Vec::new(), Vec::new(), Vec::new());
+    for (i, col) in spec.columns.iter().enumerate() {
+        if col.role == Role::Dimension {
+            key_at.push(i);
         } else {
-            rows.value_names.push(col.name.clone());
-            &mut rows.values
-        };
-        for ((row, all), c) in side.iter_mut().zip(rows.cells.iter_mut()).zip(column) {
-            all.push(c.clone());
-            row.push(c);
+            value_at.push(i);
+            value_names.push(col.name.clone());
         }
     }
-    Some(rows)
+    Some(Rows {
+        cells,
+        width,
+        key_at,
+        value_at,
+        value_names,
+    })
 }
 
-fn counts(keys: &[Vec<Cell>]) -> HashMap<&Vec<Cell>, Vec<usize>> {
-    let mut at: HashMap<&Vec<Cell>, Vec<usize>> = HashMap::new();
-    for (i, k) in keys.iter().enumerate() {
-        at.entry(k).or_default().push(i);
+/// Per key, its first row (0-based) and how many rows hold it.
+fn counts(rows: &Rows) -> HashMap<Key<'_>, (usize, usize)> {
+    let mut at: HashMap<Key<'_>, (usize, usize)> = HashMap::with_capacity(rows.len());
+    for i in 0..rows.len() {
+        at.entry(rows.key(i)).or_insert((i, 0)).1 += 1;
     }
     at
 }
@@ -253,22 +309,22 @@ fn compare(name: &str, current: &Rows, baseline: Option<&Rows>) -> FileReview {
         flags: Vec::new(),
     };
     let Some(baseline) = baseline else {
-        review.new = (1..=current.keys.len()).collect();
+        review.new = (1..=current.len()).collect();
         return review;
     };
-    let (here, there) = (counts(&current.keys), counts(&baseline.keys));
-    let unique = |k: &Vec<Cell>| {
-        here.get(k).is_none_or(|v| v.len() == 1) && there.get(k).is_none_or(|v| v.len() == 1)
-    };
-    for (i, key) in current.keys.iter().enumerate() {
-        match there.get(key) {
-            Some(b) if unique(key) => {
-                let b = b[0];
-                let columns: Vec<String> = current.values[i]
+    let (here, there) = (counts(current), counts(baseline));
+    let unique =
+        |k: &Key<'_>| here.get(k).is_none_or(|v| v.1 == 1) && there.get(k).is_none_or(|v| v.1 == 1);
+    for i in 0..current.len() {
+        let key = current.key(i);
+        match there.get(&key) {
+            Some(&(b, _)) if unique(&key) => {
+                let (x, y) = (current.row(i), baseline.row(b));
+                let columns: Vec<String> = current
+                    .value_at
                     .iter()
-                    .zip(&baseline.values[b])
                     .zip(&current.value_names)
-                    .filter(|((x, y), _)| x != y)
+                    .filter(|(c, _)| x[**c] != y[**c])
                     .map(|(_, name)| name.clone())
                     .collect();
                 if !columns.is_empty() {
@@ -282,8 +338,9 @@ fn compare(name: &str, current: &Rows, baseline: Option<&Rows>) -> FileReview {
             _ => review.new.push(i + 1),
         }
     }
-    for (b, key) in baseline.keys.iter().enumerate() {
-        if !here.contains_key(key) || !unique(key) {
+    for b in 0..baseline.len() {
+        let key = baseline.key(b);
+        if !here.contains_key(&key) || !unique(&key) {
             review.removed.push(b + 1);
         }
     }
@@ -527,7 +584,8 @@ pub fn render(
         let changed: HashMap<usize, &Changed> = review.changed.iter().map(|c| (c.row, c)).collect();
         let values = |cells: &[Cell]| Value::Array(cells.iter().map(Cell::json).collect());
         let mut out_rows = Vec::new();
-        for (i, row_cells) in current.cells.iter().enumerate() {
+        for i in 0..current.len() {
+            let row_cells = current.row(i);
             let row = i + 1;
             let mut r = serde_json::Map::new();
             if let (Some(c), Some(prior)) = (changed.get(&row), prior.as_ref()) {
@@ -538,7 +596,7 @@ pub fn render(
                 r.insert("values".into(), values(row_cells));
                 r.insert(
                     "baseline_values".into(),
-                    values(&prior.cells[c.baseline_row - 1]),
+                    values(prior.row(c.baseline_row - 1)),
                 );
             } else {
                 let status = if new.contains(&row) {
@@ -564,7 +622,7 @@ pub fn render(
                 out_rows.push(json!({
                     "status": "removed",
                     "baseline_row": b,
-                    "baseline_values": values(&prior.cells[b - 1]),
+                    "baseline_values": values(prior.row(b - 1)),
                 }));
             }
         }
