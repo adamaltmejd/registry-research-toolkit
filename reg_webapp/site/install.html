@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Install · regkit</title>
+  <link rel="stylesheet" href="/tokens.css">
+  <link rel="stylesheet" href="/site.css">
+</head>
+<body>
+  <!-- simplify: shared header and footer pasted in 6 files; move to a template step if pages pass ~10 or the nav changes often -->
+  <header>
+    <div class="page">
+      <a class="brand" href="/">regkit</a>
+      <nav aria-label="Site">
+        <a href="/flow">How it works</a>
+        <a href="/tools">Tools</a>
+        <a href="/stewards">Data stewards</a>
+        <a href="/install" aria-current="page">Install</a>
+        <a href="/catalog">Catalog</a>
+      </nav>
+    </div>
+  </header>
+  <main class="page">
+    <h1>Install</h1>
+
+    <h2>Agent plugin</h2>
+    <p>In Claude Code:</p>
+    <pre>/plugin marketplace add adamaltmejd/registry-research-toolkit
+/plugin install regkit@regkit</pre>
+    <p>In Codex, add the marketplace, then install <code>regkit</code> from the plugin
+      marketplace:</p>
+    <pre>codex plugin marketplace add adamaltmejd/registry-research-toolkit</pre>
+
+    <h2>Command-line tools</h2>
+    <p>On macOS (Apple silicon) and Linux, the installer puts <code>reg-mock</code>,
+      <code>reg-run</code> and <code>reg-export-gate</code> in <code>~/.local/bin</code>
+      and checks each file against the release's checksums. The plugin runs it for you;
+      without the plugin:</p>
+    <pre>f=$(mktemp) &amp;&amp;
+  curl -fsSLo "$f" https://github.com/adamaltmejd/registry-research-toolkit/releases/latest/download/install.sh &amp;&amp;
+  sh "$f"</pre>
+    <p>On Windows only <code>reg-mock</code> is available; the
+      <a href="https://github.com/adamaltmejd/registry-research-toolkit#mock-data">README</a> has the steps.</p>
+
+    <h2>Any other MCP client</h2>
+    <p>Add the catalog server by its URL:</p>
+    <pre>https://regkit.se/mcp</pre>
+  </main>
+  <footer>
+    <div class="page">
+      Register Research Toolkit. MIT license.
+      <a href="https://github.com/adamaltmejd/registry-research-toolkit">Source and issues on GitHub</a>.
+      <a href="https://github.com/adamaltmejd/registry-research-toolkit/blob/main/plugins/regkit/PRIVACY.md">Privacy</a>.
+    </div>
+  </footer>
+</body>
+</html>

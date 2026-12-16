@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Register Research Toolkit</title>
+  <link rel="stylesheet" href="/tokens.css">
+  <link rel="stylesheet" href="/site.css">
+</head>
+<body>
+  <!-- simplify: shared header and footer pasted in 6 files; move to a template step if pages pass ~10 or the nav changes often -->
+  <header>
+    <div class="page">
+      <a class="brand" href="/">regkit</a>
+      <nav aria-label="Site">
+        <a href="/flow">How it works</a>
+        <a href="/tools">Tools</a>
+        <a href="/stewards">Data stewards</a>
+        <a href="/install">Install</a>
+        <a href="/catalog">Catalog</a>
+      </nav>
+    </div>
+  </header>
+  <main class="page">
+    <h1>Register Research Toolkit</h1>
+    <p class="lead">Tools for research on Swedish register data. Find the variables you
+      need, write the data order, and build and test your analysis on mock data before
+      it runs where the data is.</p>
+
+    <h2>What it does</h2>
+    <ul>
+      <li><strong>A catalog of register metadata.</strong> Registers from SCB,
+        Socialstyrelsen and other data holders: their variables, value codes and the
+        years each variable exists. <a href="/catalog">Browse it</a>, or let an AI agent
+        search it for you.</li>
+      <li><strong>A data order you can check.</strong> The variables and years you pick
+        become <code>project_data.json</code>, a file that the toolkit validates against
+        the catalog.</li>
+      <li><strong>Mock data.</strong> Fake data with the same tables, columns and codes
+        as your order, so your code runs on your own computer before the real data
+        exists.</li>
+      <li><strong>A check before anything leaves the server.</strong> The export gate
+        checks every result file for small cells and personal identifiers before it is
+        exported.</li>
+    </ul>
+
+    <h2>Who it is for</h2>
+    <p>Researchers who work with Swedish register microdata on
+      <a href="https://www.scb.se/mona">MONA</a> or another server that holds it, and
+      the AI agents that help them write code.</p>
+
+    <h2>Personal data</h2>
+    <p>The catalog and the agent plugin never see row-level data. The catalog holds
+      metadata only. No agent runs where the data is, and only aggregate results that
+      pass the export gate and a person's review leave the server.</p>
+
+    <p><a href="/flow">How a project works</a> · <a href="/install">Install</a></p>
+  </main>
+  <footer>
+    <div class="page">
+      Register Research Toolkit. MIT license.
+      <a href="https://github.com/adamaltmejd/registry-research-toolkit">Source and issues on GitHub</a>.
+      <a href="https://github.com/adamaltmejd/registry-research-toolkit/blob/main/plugins/regkit/PRIVACY.md">Privacy</a>.
+    </div>
+  </footer>
+</body>
+</html>
