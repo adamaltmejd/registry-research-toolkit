@@ -8,7 +8,7 @@ description: >-
   the pre-implementation counterpart to `reg-webapp-design-reviewer`.
 ---
 
-# Registry webapp frontend design
+# Reg webapp frontend design
 
 Shape new or substantially reworked `reg_webapp` UI **before implementation**: write a
 design brief that composes the committed design language, check it against the closest
