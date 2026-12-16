@@ -72,7 +72,28 @@ fail() {
 	return 1
 }
 
+# Fail the step at once when a tool it needs is not on PATH, naming how to install it.
+need() {
+	command -v "$1" >/dev/null || fail "$1 not found; install it: $2"
+}
+
+# The wasm-bindgen CLI must be the version Cargo.lock pins for the `wasm-bindgen` crate.
+need_wasm_bindgen() {
+	local want have
+	want=$(awk '$0 == "name = \"wasm-bindgen\"" { getline; gsub(/^version = "|"$/, ""); print; exit }' \
+		"$ROOT/Cargo.lock") || return 1
+	have=$(wasm-bindgen --version 2>/dev/null)
+	[ "$have" = "wasm-bindgen $want" ] ||
+		fail "wasm-bindgen $want not found (found: ${have:-none}); install it: cargo install wasm-bindgen-cli --version $want --locked"
+}
+
+# The tools the SPA steps call: bun, and wasm-bindgen through `bun run gen:wasm`.
+need_spa() {
+	need bun "https://bun.sh (curl -fsSL https://bun.sh/install | bash)" && need_wasm_bindgen
+}
+
 crates() {
+	need cargo-machete "cargo install cargo-machete --locked" || return 1
 	run cargo fmt --all --check &&
 		run cargo clippy --workspace --all-targets --locked -- -D warnings &&
 		# `--all-targets` skips `test = false` targets: the conformance and runner suites, by name.
@@ -86,6 +107,7 @@ crates() {
 }
 
 lint() {
+	need shellcheck "your package manager (brew install shellcheck, apt install shellcheck)" || return 1
 	run shellcheck scripts/*.sh reg_webapp/dev/*.sh plugins/regkit/scripts/*.sh
 }
 
@@ -130,6 +152,7 @@ rust() {
 
 flows() {
 	# The production bootstrap smoke and the user journeys share the browser-only job.
+	need_spa || return 1
 	run_in "$FRONTEND" bun install --frozen-lockfile &&
 		run_in "$FRONTEND" bun run gen:wasm &&
 		run_in "$FRONTEND" bun run build &&
@@ -144,6 +167,7 @@ flows() {
 }
 
 frontend() {
+	need_spa || return 1
 	# On demand, so a fresh worktree needs no setup; a no-op when in sync.
 	run_in "$FRONTEND" bun install --frozen-lockfile &&
 		run_in "$FRONTEND" bun run gen:wasm || return 1
