@@ -9,6 +9,7 @@ import {
 import { CommandPalette } from "./CommandPalette";
 import { ProjectBanner } from "./ProjectBanner";
 import { commandShortcutHint, isMacPlatform } from "./platform";
+import { HOME_PATH } from "./router";
 import styles from "./TopBar.module.css";
 import { Button } from "./ui/Button";
 import type { ProjectCheck } from "./use_project";
@@ -93,7 +94,7 @@ export function TopBar({
           over the detail pane's edge instead of the screen's. */}
       <div className={styles.inner}>
         {brand !== null && (
-          <a href="/" className={styles.brand}>
+          <a href={HOME_PATH} className={styles.brand}>
             <span className={styles.brandName}>{brand}</span>
             {config && (
               <img

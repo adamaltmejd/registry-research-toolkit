@@ -15,7 +15,7 @@ import {
 } from "./api";
 import styles from "./CommandPalette.module.css";
 import { catalogHref, rankFilter } from "./catalog";
-import { router } from "./router";
+import { HOME_PATH, router } from "./router";
 import { EntityPill } from "./ui/EntityPill";
 import { useAsyncResource } from "./use_async_resource";
 
@@ -43,7 +43,7 @@ const ACTIONS: readonly Row[] = [
     id: "action:home",
     label: "Go to the start page",
     detail: null,
-    href: "/",
+    href: HOME_PATH,
     type: null,
   },
 ];

@@ -1,6 +1,11 @@
 import type { StewardConfig } from "./api";
 import styles from "./Home.module.css";
 import { InlineMarkdown } from "./InlineMarkdown";
+import { HOME_PATH } from "./router";
+
+/** The global catalog on regkit.se: the start page is `/catalog` and the static
+ * site at `/` says what the toolkit is and lists the steward catalogs. */
+const BESIDE_SITE = HOME_PATH !== "/";
 
 export function Home({
   config,
@@ -22,6 +27,19 @@ export function Home({
         <p className={styles.tagline}>
           <InlineMarkdown text={presentation.description} />
         </p>
+      )}
+      {!config && BESIDE_SITE && (
+        <>
+          <p className={styles.tagline}>
+            Registers from SCB, Socialstyrelsen and other data holders: their
+            variables, value codes and years. Pick variables into a project and
+            download its <code>project_data.json</code>.
+          </p>
+          <p>
+            <a href="/">About the toolkit</a> ·{" "}
+            <a href="/stewards">Data stewards</a>
+          </p>
+        </>
       )}
     </article>
   );

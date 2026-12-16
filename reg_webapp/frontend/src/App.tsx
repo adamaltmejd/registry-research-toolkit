@@ -20,7 +20,7 @@ import {
 import { ancestorNameRead, isTablePathRead } from "./lib/catalog_names";
 import { Home } from "./lib/Home";
 import { ProjectEditor } from "./lib/ProjectEditor";
-import { onNavClick, type Route, router } from "./lib/router";
+import { HOME_PATH, onNavClick, type Route, router } from "./lib/router";
 import { TopBar } from "./lib/TopBar";
 import { Breadcrumbs } from "./lib/ui/Breadcrumbs";
 import { focusBrowseColumn } from "./lib/ui/column_keys";
@@ -252,7 +252,7 @@ function NotFound({ path }: { path: string }) {
         No page at <code>{path}</code>.
       </p>
       <p>
-        <a href="/">Back to the start page</a>
+        <a href={HOME_PATH}>Back to the start page</a>
       </p>
     </article>
   );

@@ -11,10 +11,10 @@
  * dev server does the same (`appType: 'spa'`), so `bun run dev` deep-links work.
  */
 
-/** The parsed current route. `home` is `/` (the landing page, #675);
+/** The parsed current route. `home` is `HOME_PATH` (the landing page, #675);
  * `catalog-node` carries the FQID path after `/catalog/`; `project` is the
  * authoring surface (A5.3c); `not-found` is anything else. `/catalog` itself
- * is no page: it is `home`, and the router rewrites the address to `/`
+ * is no page: it is `home`, and the router rewrites the address to `HOME_PATH`
  * (maintainer 2026-11-11, #2403). */
 export type Route =
   | { name: "home" }
@@ -39,12 +39,19 @@ function safeDecode(segment: string): string | null {
  * the browse columns stand beside every page, so it showed nothing of its own. */
 const CATALOG_ROOT = "/catalog";
 
-/** `/catalog`, with or without trailing slashes, becomes `/` in place: no
- * reload and no new history entry, its query and hash dropped. A cold load
+/** The start page's path: `/`, or the build's `VITE_HOME_PATH`. The global
+ * catalog sets `/catalog`, because regkit.se/ is the static site
+ * (reg_webapp/DESIGN.md → "Static site"); `/` is then no SPA path, so a link to
+ * it leaves the SPA. */
+export const HOME_PATH: string = import.meta.env.VITE_HOME_PATH || "/";
+
+/** `/catalog`, with or without trailing slashes, becomes the start page in place:
+ * no reload and no new history entry, its query and hash dropped. A cold load
  * reaches it through the edge's SPA fallback, a link through `navigate`. */
 function redirectCatalogRoot(): void {
-  if (window.location.pathname.replace(/\/+$/, "") === CATALOG_ROOT) {
-    window.history.replaceState(window.history.state, "", "/");
+  const { pathname } = window.location;
+  if (pathname.replace(/\/+$/, "") === CATALOG_ROOT && pathname !== HOME_PATH) {
+    window.history.replaceState(window.history.state, "", HOME_PATH);
   }
 }
 
@@ -52,7 +59,7 @@ function redirectCatalogRoot(): void {
  * percent-encoded segment routes to not-found (never throws). */
 export function parseRoute(pathname: string): Route {
   const path = pathname.replace(/\/+$/, "") || "/";
-  if (path === "/" || path === CATALOG_ROOT) {
+  if (path === HOME_PATH || path === CATALOG_ROOT) {
     return { name: "home" };
   }
   if (path === "/project") {
