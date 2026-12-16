@@ -390,6 +390,20 @@ running image tag before a risky deploy so the rollback image is not pruned. Ste
 deployments, their rollback and their secrets are documented in each steward repository
 (swecov-steward `docs/deploy.md`).
 
+## Static site (`site/`)
+
+`regkit.se/` is six hand-written HTML pages (#2837): what the toolkit is, how a project
+flows, the tools, the data stewards, install, and a 404. No generator and no build: a
+template step pays only once the pages pass about ten or the nav changes often. Each
+page repeats the header and footer, marked `simplify:`. `site.css` reads the SPA's
+roles from `frontend/src/tokens.css`, which the deploy copies beside the pages with its
+fonts, so the site and the catalog browser share one design language.
+
+The pages are short and link to the plugin README and GitHub for detail, so the copy has
+one source and little to drift. Steward catalogs are listed by hand here, never from the
+API or the global database. The plain-language rule applies (no invented concepts), and
+the release skill checks `install.html` against each release (step 11).
+
 ## Steward repositories (reusable workflows)
 
 A steward repository builds, publishes and deploys itself (maintainer 2026-11-04, SWECOV

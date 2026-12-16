@@ -1,0 +1,113 @@
+/* regkit.se's static pages (reg_webapp/site/). Reads the SPA's design tokens:
+   the deploy copies frontend/src/tokens.css and its fonts beside these files
+   (assemble.sh), so the pages and the catalog browser share one type and colour
+   system. Roles only, never a primitive ramp (frontend/DESIGN.md → Colors). */
+
+body {
+  font-size: 1rem;
+  line-height: 1.6;
+}
+
+.page {
+  max-width: 42rem;
+  margin: 0 auto;
+  padding: 0 var(--space-4);
+}
+
+header {
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+
+header .page {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2) var(--space-5);
+  padding-top: var(--space-3);
+  padding-bottom: var(--space-3);
+}
+
+.brand {
+  font-weight: var(--display-weight);
+  letter-spacing: var(--h1-tracking);
+  color: var(--text);
+  text-decoration: none;
+}
+
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  font-size: var(--text-sm);
+}
+
+nav a {
+  color: var(--text-muted);
+  text-decoration: none;
+}
+
+nav a:hover,
+nav a[aria-current="page"] {
+  color: var(--accent-ink);
+}
+
+main {
+  padding-top: var(--space-6);
+  padding-bottom: var(--space-6);
+}
+
+h1 {
+  font-size: var(--text-h1);
+  font-weight: var(--display-weight);
+  letter-spacing: var(--h1-tracking);
+  line-height: 1.2;
+  margin: 0 0 var(--space-4);
+}
+
+h2 {
+  font-size: var(--text-h2);
+  font-weight: var(--heading-weight);
+  letter-spacing: var(--h2-tracking);
+  margin: var(--space-6) 0 var(--space-2);
+}
+
+a {
+  color: var(--accent-ink);
+}
+
+a:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+  border-radius: var(--radius-sm);
+}
+
+code,
+pre {
+  font-family: var(--font-mono);
+  font-size: var(--text-mono);
+}
+
+pre {
+  background: var(--surface-sunken);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: var(--space-3);
+  overflow-x: auto;
+}
+
+.lead {
+  font-size: var(--text-h2);
+  color: var(--text-muted);
+}
+
+ol.steps > li {
+  margin-bottom: var(--space-3);
+}
+
+footer {
+  border-top: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  padding: var(--space-4) 0 var(--space-6);
+}

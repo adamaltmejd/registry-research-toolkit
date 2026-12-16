@@ -534,6 +534,8 @@ passed in step 8a. Compare `meta.generation` with the build report's `generation
 release build's job summary carries it). A carried release (8a) has no build report: its
 `meta.generation` is the previous release's, which the carry keeps.
 Record what the check exercised in the release notes.
+Check `reg_webapp/site/install.html` against the release: a changed install command,
+platform or tool list goes into it in the same PR as the worked example below.
 
 Then move the plugin's worked example to the release, in a PR: its pin is set by hand,
 and its saved answers can only be fetched once the release serves the catalog. In
