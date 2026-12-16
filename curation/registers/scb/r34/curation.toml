@@ -25860,5 +25860,11 @@ evidence = "SCB's December 2026 export documents Raks_HuvInkKallaAlt for 2019–
 [[statement]]
 kind = "set"
 subject = "individer: TTJLONU_IoT @2020..2023 where key = 'v1172'"
-fields = { "spelling" = "TTJLONU", "variable" = "kontant-bruttolon" }
+fields = { "spelling" = "TTJLONU" }
+evidence = "SCB's December 2026 export documents Kontant bruttolön (v1172) in the LISA releases 2020-2023 as column TTJLONU_IoT; SCB's March 2026 export documented it as TTJLONU, and the delivered LISA files for 2020-2023 carry TTJLONU (IFAU holdings, steward storage export). Delivered data wins: the column is TTJLONU and stays with kontant-bruttolon, as for 2011-2019 and in the March 2026 export."
+
+[[statement]]
+kind = "set"
+subject = "individer: TTJLONU_IoT @2020..2023 where key = 'v1172'"
+fields = { "variable" = "kontant-bruttolon" }
 evidence = "SCB's December 2026 export documents Kontant bruttolön (v1172) in the LISA releases 2020-2023 as column TTJLONU_IoT; SCB's March 2026 export documented it as TTJLONU, and the delivered LISA files for 2020-2023 carry TTJLONU (IFAU holdings, steward storage export). Delivered data wins: the column is TTJLONU and stays with kontant-bruttolon, as for 2011-2019 and in the March 2026 export."
