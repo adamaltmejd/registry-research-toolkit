@@ -1280,13 +1280,21 @@ async fn page_review(
                     html,
                     "<form method=\"post\" action=\"/runs/{id}/approve\">\
                      <input type=\"hidden\" name=\"receipt\" value=\"{receipt}\">\
-                     <button>Approve the whole package</button></form>\n\
-                     <form method=\"post\" action=\"/runs/{id}/reject\">\n{fields}<button>Reject</button></form>\n",
-                    fields = note_fields(),
+                     <button>Approve the whole package</button></form>\n",
                 );
             }
             html
         }
+    };
+    // Rejecting needs no render: a run whose render is refused (a changed gate) can
+    // still be rejected, so it does not wait for retention.
+    let reject = if run.status == Status::AwaitingReview {
+        format!(
+            "<form method=\"post\" action=\"/runs/{id}/reject\">\n{fields}<button>Reject</button></form>\n",
+            fields = note_fields(),
+        )
+    } else {
+        String::new()
     };
     let page = format!(
         "<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><title>Run {id}: review</title>\n\
@@ -1295,7 +1303,7 @@ async fn page_review(
          td,th{{padding:.1em .5em;text-align:left}}</style></head>\n\
          <body><p><a href=\"/\">Runs</a> · <a href=\"/runs/{id}/start\">Commit and diff</a> · \
          <a href=\"/runs/{id}/log\">Logs</a></p>\n<h1>Run {id}: review {job} of {project}</h1>\n\
-         <p>Status: {status}. Commit <code>{commit}</code> of branch <code>{branch}</code>.</p>\n{body}</body></html>\n",
+         <p>Status: {status}. Commit <code>{commit}</code> of branch <code>{branch}</code>.</p>\n{body}{reject}</body></html>\n",
         job = escape(&run.job),
         project = escape(&run.project),
         status = run.status,
