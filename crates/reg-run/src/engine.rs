@@ -18,6 +18,7 @@ use crate::config::{Config, GateBinary};
 use crate::fsx::{self, utf8};
 use crate::gate::{self, Check};
 use crate::package::{self, RECEIPT, Receipt};
+use crate::packages::REMOTE_PORT;
 use crate::project::{Job, RUNNER_TOML, RunnerToml, pinned};
 use crate::repo;
 use crate::status::Status;
@@ -108,6 +109,32 @@ pub struct Engine {
 
 fn locked<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
     m.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
+}
+
+/// Whether a package install's tunnel listens on the server (`reg-run packages`'
+/// `-R` forward to [`REMOTE_PORT`]). The hold lives in memory, so a runner restarted
+/// during an install (by `update`, a crash or a human) has none: the open tunnel
+/// holds the queue instead, until it closes. On Linux, read from the IPv4 socket
+/// table (the forward binds 127.0.0.1): a listener on the port, or a table that
+/// cannot be read, counts as open. A bind probe is not used there: some network
+/// stacks let a second `SO_REUSEADDR` socket bind a listening port.
+#[cfg(target_os = "linux")]
+fn tunnel_open() -> bool {
+    let Ok(table) = fs::read_to_string("/proc/net/tcp") else {
+        return true;
+    };
+    let port = format!(":{REMOTE_PORT:04X}");
+    table.lines().skip(1).any(|line| {
+        let fields: Vec<&str> = line.split_whitespace().collect();
+        // `local_address` and `st`; 0A is LISTEN.
+        fields.get(1).is_some_and(|a| a.ends_with(&port)) && fields.get(3) == Some(&"0A")
+    })
+}
+
+/// Elsewhere, by binding the port: anything but a free port counts as open.
+#[cfg(not(target_os = "linux"))]
+fn tunnel_open() -> bool {
+    std::net::TcpListener::bind(("127.0.0.1", REMOTE_PORT)).is_err()
 }
 
 /// Whether `run` was gated by `gate`, the server's `[gate]` (DESIGN.md, "The gate
@@ -985,10 +1012,13 @@ impl Engine {
         })
     }
 
+    /// Whether the queue is held: by a package install's hold, or by a package
+    /// tunnel already open ([`tunnel_open`]).
     fn held(&self) -> bool {
         locked(&self.hold)
             .as_ref()
             .is_some_and(|h| Instant::now() < h.until)
+            || tunnel_open()
     }
 
     /// Whether the sync under the hold `id` names is to stop: the hold was
@@ -1357,7 +1387,8 @@ impl Engine {
         let mut cpus: u32 = running().map(|r| r.cpus).sum();
         let mut memory: u64 = running().map(|r| r.memory).sum();
         let mut busy: BTreeSet<String> = running().map(|r| r.project.clone()).collect();
-        let held = self.held();
+        // Probed only when a run waits to start.
+        let held = runs.values().any(|r| r.status == Status::Queued) && self.held();
         for run in runs
             .values_mut()
             .filter(|r| r.status == Status::Queued && !held)

@@ -167,11 +167,13 @@ fn approval_needs_the_gate_that_gated_the_run() {
     assert_eq!(approve(), refused);
     pin(&pinned, &|page| !page.contains("gate_changed"));
     assert_eq!(approve().0, 204);
-    // The same binary under another version: the approved run's review renders.
+    // The same binary under another version: the approved run's review still
+    // renders its sealed export (the fixture's `nested_sample` flag on its row).
     pin(&next_version, &|page| page.contains("0.0.0-next"));
     let page = review(one);
+    let flag = |tag: &str| page.contains(&format!(">nested_sample</{tag}>"));
     assert!(
-        page.contains("the review is in full") && !page.contains("gate_changed"),
+        (flag("strong") || flag("span")) && !page.contains("gate_changed"),
         "{page}"
     );
 }

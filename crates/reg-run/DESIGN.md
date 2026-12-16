@@ -948,9 +948,9 @@ terminal, has no `--yes`, and needs `gh`.
    error never quotes the file). Only a host without systemd or a unit systemd does
    not find (`LoadState=not-found`) is run by hand; a failed inspection or any other
    state stops it. A unit that runs another binary than `~/.local/bin/reg-run`, or
-   whose `KillMode` is not `process` (a restart would kill running jobs), stops it,
-   and so does an open package sync (below). A server already on the latest release is
-   left alone.
+   whose `KillMode` is not `process` (a restart would kill running jobs), stops it, as
+   does a systemd host whose ssh `PATH` has no `systemctl`. A server already on the
+   latest release is left alone.
 2. **Download and verify.** The target's `reg-run`, the gate (its version read from the
    asset name) and `SHA256SUMS` with `gh release download --repo …`, into a temporary
    folder; each checked against `SHA256SUMS` and with `gh attestation verify`. A missing
@@ -959,17 +959,19 @@ terminal, has no `--yes`, and needs `gh`.
    yes, and Ctrl-C is a no.
 4. **Copy.** Both binaries to `~/.local/lib/regkit/<version>/`, piped over ssh stdin
    into a temporary file the server checks against its SHA-256 before the rename.
-5. **Switch and restart.** The rollback is printed first. A guard runs again in the
-   same ssh command as the switch, and again before the restart: no package sync's
-   tunnel listens on the server (`reg-run packages`' port; a restarted runner forgets
-   the queue hold and would start jobs while the tunnel is open), and the unit still
-   runs `~/.local/bin/reg-run` with `KillMode=process`. `~/.local/bin/reg-run` is
-   pointed at the new binary with a temporary link and `mv -f -T` (one rename). On a
-   first update the binary in place is first copied to its release's folder (staged
-   beside it and renamed; an earlier copy is reused only when it is the same file),
-   so the rollback has a target. Then `systemctl --user restart reg-run`; without a
+5. **Switch and restart.** The server is read again: the config path, its SHA-256,
+   the unit and the binary must be what was validated before the question, else it
+   stops and asks for a rerun. On a first update the binary in place is copied to its
+   release's folder (staged beside it, renamed and compared; an earlier copy is reused
+   only when it is the same file). Only then is the rollback printed. A guard runs in
+   the same ssh command as the switch, and again before the restart: the unit still
+   runs `~/.local/bin/reg-run` with `KillMode=process`. A package install in progress
+   needs no check: the restarted runner holds its queue while the tunnel is open
+   ("Package installs"). `~/.local/bin/reg-run` is pointed at the new binary with a
+   temporary link and `mv -f -T` (one rename), refused unless the target is an
+   executable file, so neither the switch nor the rollback leaves a broken link. Then `systemctl --user restart reg-run`; without a
    unit it says to restart by hand. A failed switch or restart says the outcome may be
-   unknown, how to check it, and prints the rollback again.
+   unknown, how to check it, and repeats the rollback.
 6. **Gate lines.** It never edits the server config. If the release's gate differs from
    `[gate]`, it prints the new `[gate]` lines (serialized as TOML) and the reload
    command, with the note that a reload changes disclosure behaviour ("The gate
@@ -1376,6 +1378,12 @@ Settled with `keys new-epoch` and `connect`:
   its tunnel closed, releases it (`DELETE /hold/<id>`, also on a failure), or two
   minutes after the sync. A git dependency's repository
   is a human's: the agent socket does not serve it.
+- **A restart during an install.** The hold lives in the runner's memory, so a runner
+  restarted during an install (by `reg-run update`, a crash or a human) has none. The
+  tunnel itself holds the queue: no run starts while its port (7652) listens on the
+  server's loopback, and the queue goes on once the tunnel closes. On Linux the runner
+  reads the IPv4 socket table, and an unreadable table counts as open; elsewhere it
+  probes the port by binding it (#2864 review, round 2).
 
 ## Open questions
 

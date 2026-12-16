@@ -19,7 +19,6 @@ use std::sync::atomic::Ordering;
 use tokio::signal::unix::SignalKind;
 
 use crate::config::Config;
-use crate::packages::REMOTE_PORT;
 use crate::ssh::Connection;
 use crate::{fsx, signal};
 
@@ -53,6 +52,8 @@ struct Side {
     /// Whether the `systemd --user` unit runs the runner; else it is run by hand.
     unit: bool,
     config: String,
+    /// The SHA-256 of the config as read and validated.
+    config_sha256: String,
     gate: Gate,
 }
 
@@ -180,7 +181,8 @@ echo "config_env=${REG_RUN_CONFIG:-}"
 b="$HOME/.local/bin/reg-run"
 if [ -x "$b" ]; then echo "version=$("$b" --version)"; fi
 if [ -L "$b" ]; then echo "link=$(readlink "$b")"; fi
-if [ -d /run/systemd/system ] && command -v systemctl >/dev/null 2>&1; then
+if [ -d /run/systemd/system ]; then
+  command -v systemctl >/dev/null 2>&1 || { echo "systemd runs here, but systemctl is not on the PATH of an ssh command" >&2; exit 1; }
   export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
   echo systemd=yes
   systemctl --user show -p LoadState -p KillMode -p ExecStart -p Environment reg-run
@@ -264,6 +266,7 @@ fn read(c: &Connection, server: &str, stopped: &dyn Fn() -> bool) -> Result<Side
             sha256: parsed.gate.sha256,
             version: parsed.gate.version,
         },
+        config_sha256: reg_core::sha256_hex(text.as_bytes()),
         config,
     })
 }
@@ -290,20 +293,16 @@ fn unit_ok(argv: &[&str], kill_mode: Option<&str>, home: &str, server: &str) -> 
     Ok(())
 }
 
-/// Shell that fails, saying why, when the runner must not be switched or restarted
-/// now: a package sync's tunnel is open on the server (`reg-run packages`; a new
-/// runner would forget its hold and start jobs while the tunnel is open), or, with a
-/// unit, the unit no longer runs `~/.local/bin/reg-run` with `KillMode=process`.
+/// Shell that fails, saying why, when a unit must not be restarted now: it no
+/// longer runs `~/.local/bin/reg-run` with `KillMode=process`. A package install in
+/// progress needs no check here: a restarted runner holds its queue while the
+/// install's tunnel is open ("Package installs"). Without a unit: nothing.
 fn guard(unit: bool) -> String {
-    let port = format!("{REMOTE_PORT:04X}");
-    let tunnel = format!(
-        r#"if cat /proc/net/tcp /proc/net/tcp6 2>/dev/null | awk '$2 ~ /:{port}$/ && $4 == "0A" {{ f = 1 }} END {{ exit !f }}'; then echo "a package sync is open on this server (reg-run packages): retry when it has ended" >&2; exit 1; fi"#
-    );
     if !unit {
-        return tunnel;
+        return "true".to_owned();
     }
     format!(
-        r#"{USER_BUS}; {tunnel}; k=$(systemctl --user show -p KillMode --value {UNIT}) || exit 1; [ "$k" = process ] || {{ echo "the {UNIT} unit has KillMode=$k: a restart would kill the running jobs" >&2; exit 1; }}; e=$(systemctl --user show -p ExecStart --value {UNIT}) || exit 1; case "$e" in *"argv[]=$HOME/{BIN} "*) ;; *) echo "the {UNIT} unit no longer runs $HOME/{BIN}" >&2; exit 1 ;; esac"#
+        r#"{USER_BUS}; k=$(systemctl --user show -p KillMode --value {UNIT}) || exit 1; [ "$k" = process ] || {{ echo "the {UNIT} unit has KillMode=$k: a restart would kill the running jobs" >&2; exit 1; }}; e=$(systemctl --user show -p ExecStart --value {UNIT}) || exit 1; case "$e" in *"argv[]=$HOME/{BIN} "*) ;; *) echo "the {UNIT} unit no longer runs $HOME/{BIN}" >&2; exit 1 ;; esac"#
     )
 }
 
@@ -395,11 +394,14 @@ chmod 755 "$t"; mv -f "$t" "$d/{name}""#
         .map_err(|f| f.text().to_owned())
 }
 
-/// The shell lines that point `~/.local/bin/reg-run` at `target` with one rename.
+/// The shell lines that point `~/.local/bin/reg-run` at `target` with one rename,
+/// refused unless `target` (absolute, or relative to that folder) is an executable
+/// file: neither a switch nor a rollback leaves a broken link in its place.
 fn switch(target: &str) -> String {
     format!(
-        r#"ln -s {target} "$HOME/.local/bin/.reg-run.tmp.$$" && mv -f -T "$HOME/.local/bin/.reg-run.tmp.$$" "$HOME/{BIN}""#,
-        target = quote(target)
+        r#"cd "$HOME/.local/bin" && {{ [ -f {target} ] && [ -x {target} ] || {{ echo "{shown} is not an executable file: nothing switched" >&2; exit 1; }}; }} && ln -s {target} ".reg-run.tmp.$$" && mv -f -T ".reg-run.tmp.$$" reg-run"#,
+        target = quote(target),
+        shown = target.replace(['"', '\\', '$', '`'], "")
     )
 }
 
@@ -508,6 +510,52 @@ fn assets(release: &Release, target: &str) -> Result<(String, String, String), S
     Ok((run, gate, version))
 }
 
+/// Before the switch: the server is as it was read before the question (the same
+/// config file, byte for byte, the same unit and the same reg-run), and on a first
+/// update the binary in place is kept as its release's, before any rollback is
+/// offered: staged beside it, renamed and checked to be the same file (an earlier
+/// copy is reused only when it is). The rollback's target.
+fn prepare_switch(
+    c: &Connection,
+    server: &str,
+    side: &Side,
+    stopped: &dyn Fn() -> bool,
+) -> Result<String, String> {
+    let now = read(c, server, stopped)?;
+    if (
+        &now.config,
+        &now.config_sha256,
+        now.unit,
+        &now.link,
+        &now.version,
+    ) != (
+        &side.config,
+        &side.config_sha256,
+        side.unit,
+        &side.link,
+        &side.version,
+    ) {
+        return Err(format!(
+            "{server} changed since update read it ({}, the {UNIT} unit or ~/{BIN}): \
+             nothing switched; run update again",
+            side.config
+        ));
+    }
+    if let Some(link) = &side.link {
+        return Ok(link.clone());
+    }
+    let keep = format!(
+        r#"set -e
+d="$HOME/{LIB}/{v}"; mkdir -p "$d"
+cmp -s "$HOME/{BIN}" "$d/reg-run" || {{ cp -p "$HOME/{BIN}" "$d/.reg-run.tmp.$$"; mv -f "$d/.reg-run.tmp.$$" "$d/reg-run"; }}
+cmp -s "$HOME/{BIN}" "$d/reg-run""#,
+        v = side.version
+    );
+    remote(c, "keeping the old reg-run", &keep, stopped)
+        .map_err(|e| format!("{e}\nnothing switched"))?;
+    Ok(format!("{}/{LIB}/{}/reg-run", side.home, side.version))
+}
+
 /// Runs the update.
 ///
 /// # Errors
@@ -534,9 +582,6 @@ pub fn update(server: &str) -> Result<(), String> {
         );
         return Ok(());
     }
-    // Early, so a sync in progress stops it before the downloads; again at the switch.
-    remote(&c, "the update check", &guard(side.unit), &stopped)
-        .map_err(|e| format!("{e}\nnothing changed"))?;
     let (run_asset, gate_asset, gate_version) = assets(&release, side.target)?;
     println!("checking {} ({run_asset}, {gate_asset})", release.tag);
     let mut bytes = download(&release, &[&run_asset, &gate_asset])?.into_iter();
@@ -567,30 +612,18 @@ pub fn update(server: &str) -> Result<(), String> {
         gate_bytes,
         &stopped,
     )?;
-    // A first update: the binary in place is kept as its release's, for the
-    // rollback; staged beside it and renamed, and an earlier copy reused only when
-    // it is the same file.
-    let (previous, keep) = match &side.link {
-        Some(link) => (link.clone(), String::new()),
-        None => (
-            format!("{}/{LIB}/{}/reg-run", side.home, side.version),
-            format!(
-                r#"d="$HOME/{LIB}/{v}" && mkdir -p "$d" && {{ cmp -s "$HOME/{BIN}" "$d/reg-run" || {{ cp -p "$HOME/{BIN}" "$d/.reg-run.tmp.$$" && mv -f "$d/.reg-run.tmp.$$" "$d/reg-run"; }}; }} && "#,
-                v = side.version
-            ),
-        ),
-    };
+    let previous = prepare_switch(&c, server, &side, &stopped)?;
     let recovery = recovery(server, &side, &previous, gate_moves);
     println!("\nIf anything below fails:\n{recovery}\n");
     let switched = format!(
-        "{}\n{keep}{}",
+        "{}\n{}",
         guard(side.unit),
         switch(&format!("{new_dir}/reg-run"))
     );
     remote(&c, "the switch", &switched, &stopped).map_err(|e| {
         format!(
             "{e}\n~/{BIN} on {server} may be unchanged or switched: \
-             `ssh {server} readlink {BIN}` shows which; the rollback is printed above"
+             `ssh {server} readlink {BIN}` shows which.\n{recovery}"
         )
     })?;
     println!("~/{BIN} on {server} is now reg-run {}", release.version);

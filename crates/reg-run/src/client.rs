@@ -307,12 +307,10 @@ pub fn submit(
     let body = serde_json::json!({ "project": project, "ref": branch, "job": job });
     let (status, reply) = match &session {
         None => {
-            // A read-only request first: a runner of another protocol never records
-            // a run this client would then refuse to read.
-            client.get(&format!(
-                "/projects/{}/releases",
-                fsx::percent_encode(project)
-            ))?;
+            // A small read-only request first (run 0 is never a run: its `unknown_run`
+            // answer is stamped): a runner of another protocol never records a run
+            // this client would then refuse to read.
+            client.get("/runs/0")?;
             client.post("/runs", &body)?
         }
         Some((_, stop)) => {
