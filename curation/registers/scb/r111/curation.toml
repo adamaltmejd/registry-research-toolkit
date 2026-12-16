@@ -91,45 +91,9 @@ evidence = "python-builder-pre-cutover:curation/registers/scb/intradet-pa-arbets
 
 [[statement]]
 kind = "set"
-subject = "intradet-gymnasieavgangna: f23_txt"
-fields = { "label" = "Har din huvudsakliga sysselsättning påverkats på något annat sätt av coronapandemin? — Har din huvudsakliga sysselsättning påverkats på något annat sätt av coronapandemin?" }
-evidence = "python-builder-pre-cutover:curation/registers/scb/intradet-pa-arbetsmarknaden.toml:2340\n\nComplete accepted source audit: HEK19/420 originals or Inträdet16/229 originals, exact positive native definitions/operations and physical source types, actual panel prerequisites and support joins plus all bound canonical books. Finite full-field and source-edition ownership, no inferred dates, formulas, question ordinals or statistical equivalence. Proof: Batch50-HEK19-Intradet16-source-proof.json."
-
-[[statement]]
-kind = "set"
 subject = "intradet-gymnasieavgangna: f1_txt @2020-01-01..2020-06-30"
 fields = { "label" = "Huvudsaklig sysselsättning — F1_txt" }
 evidence = "python-builder-pre-cutover:curation/registers/scb/intradet-pa-arbetsmarknaden.toml:2316\n\nComplete accepted source audit: HEK19/420 originals or Inträdet16/229 originals, exact positive native definitions/operations and physical source types, actual panel prerequisites and support joins plus all bound canonical books. Finite full-field and source-edition ownership, no inferred dates, formulas, question ordinals or statistical equivalence. Proof: Batch50-HEK19-Intradet16-source-proof.json."
-
-[[statement]]
-kind = "set"
-subject = "intradet-gymnasieavgangna: f1_txt @2023-01-01..2023-06-30"
-fields = { "label" = "Huvudsaklig sysselsättning — F1_txt" }
-evidence = "python-builder-pre-cutover:curation/registers/scb/intradet-pa-arbetsmarknaden.toml:2328\n\nComplete accepted source audit: HEK19/420 originals or Inträdet16/229 originals, exact positive native definitions/operations and physical source types, actual panel prerequisites and support joins plus all bound canonical books. Finite full-field and source-edition ownership, no inferred dates, formulas, question ordinals or statistical equivalence. Proof: Batch50-HEK19-Intradet16-source-proof.json."
-
-[[statement]]
-kind = "set"
-subject = "intradet-gymnasieavgangna: help2"
-fields = { "label" = "Kalibreringsvariabel — Kalibreringsvariabel som består av information om , kön och programtyp\nHelp2" }
-evidence = "python-builder-pre-cutover:curation/registers/scb/intradet-pa-arbetsmarknaden.toml:2772\n\nComplete accepted source audit: HEK19/420 originals or Inträdet16/229 originals, exact positive native definitions/operations and physical source types, actual panel prerequisites and support joins plus all bound canonical books. Finite full-field and source-edition ownership, no inferred dates, formulas, question ordinals or statistical equivalence. Proof: Batch50-HEK19-Intradet16-source-proof.json."
-
-[[statement]]
-kind = "set"
-subject = "intradet-gymnasieavgangna: help4"
-fields = { "label" = "Kalibreringsvariabel — Kalibreringsvariabel som består av information om genomsnittligt meritpoäng i gymnasieskolan\nHelp4" }
-evidence = "python-builder-pre-cutover:curation/registers/scb/intradet-pa-arbetsmarknaden.toml:2784\n\nComplete accepted source audit: HEK19/420 originals or Inträdet16/229 originals, exact positive native definitions/operations and physical source types, actual panel prerequisites and support joins plus all bound canonical books. Finite full-field and source-edition ownership, no inferred dates, formulas, question ordinals or statistical equivalence. Proof: Batch50-HEK19-Intradet16-source-proof.json."
-
-[[statement]]
-kind = "set"
-subject = "intradet-gymnasieavgangna: help5"
-fields = { "label" = "Kalibreringsvariabel — Kalibreringsvariabel som består av information om program (utifrån designöversyn)\nHelp5" }
-evidence = "python-builder-pre-cutover:curation/registers/scb/intradet-pa-arbetsmarknaden.toml:2796\n\nComplete accepted source audit: HEK19/420 originals or Inträdet16/229 originals, exact positive native definitions/operations and physical source types, actual panel prerequisites and support joins plus all bound canonical books. Finite full-field and source-edition ownership, no inferred dates, formulas, question ordinals or statistical equivalence. Proof: Batch50-HEK19-Intradet16-source-proof.json."
-
-[[statement]]
-kind = "set"
-subject = "intradet-gymnasieavgangna: help6"
-fields = { "label" = "Kalibreringsvariabel — Kalibreringsvariabel som består av information om programtyp och arbetsmarknadsstatus (från BAS)\nHelp 6" }
-evidence = "python-builder-pre-cutover:curation/registers/scb/intradet-pa-arbetsmarknaden.toml:2808\n\nComplete accepted source audit: HEK19/420 originals or Inträdet16/229 originals, exact positive native definitions/operations and physical source types, actual panel prerequisites and support joins plus all bound canonical books. Finite full-field and source-edition ownership, no inferred dates, formulas, question ordinals or statistical equivalence. Proof: Batch50-HEK19-Intradet16-source-proof.json."
 
 [[statement]]
 kind = "set"
@@ -367,12 +331,6 @@ evidence = "python-builder-pre-cutover:curation/registers/scb/intradet-pa-arbets
 
 [[statement]]
 kind = "set"
-subject = "intradet-gymnasieavgangna: f5_6 @2023-01-01..2023-06-30"
-fields = { "label" = "Skäl till att arbetet inte överensstämmer med utbildningen — annan anledning (F5_6)" }
-evidence = "python-builder-pre-cutover:curation/registers/scb/intradet-pa-arbetsmarknaden.toml:2304\n\nComplete accepted source audit: HEK19/420 originals or Inträdet16/229 originals, exact positive native definitions/operations and physical source types, actual panel prerequisites and support joins plus all bound canonical books. Finite full-field and source-edition ownership, no inferred dates, formulas, question ordinals or statistical equivalence. Proof: Batch50-HEK19-Intradet16-source-proof.json."
-
-[[statement]]
-kind = "set"
 subject = "intradet-gymnasieavgangna: f5_1"
 fields = { "label" = "Skäl till att arbetet inte överensstämmer med utbildningen — fanns inga arbeten inom området (F5_1)" }
 evidence = "python-builder-pre-cutover:curation/registers/scb/intradet-pa-arbetsmarknaden.toml:2244\n\nComplete accepted source audit: HEK19/420 originals or Inträdet16/229 originals, exact positive native definitions/operations and physical source types, actual panel prerequisites and support joins plus all bound canonical books. Finite full-field and source-edition ownership, no inferred dates, formulas, question ordinals or statistical equivalence. Proof: Batch50-HEK19-Intradet16-source-proof.json."
@@ -508,12 +466,6 @@ kind = "set"
 subject = "intradet-gymnasieavgangna: {kommun,lan} @2020-01-01..2020-06-30"
 fields = { "classification" = "class/lkf/lkf2020" }
 evidence = "python-builder-pre-cutover:curation/classifications/LKF2020.toml:23\n\nLegacy exact value-set label: 2020-01-01/ Län, kommuner och församlingar"
-
-[[statement]]
-kind = "set"
-subject = "intradet-gymnasieavgangna: {kommun,lan} @2023-01-01..2023-06-30"
-fields = { "classification" = "class/lkf/lkf2023" }
-evidence = "python-builder-pre-cutover:curation/classifications/LKF2023.toml:27\n\nLegacy exact value-set label: 2023-01-01 /Län, kommuner och församlingar"
 
 [[statement]]
 kind = "set"
@@ -853,18 +805,6 @@ evidence = "Avklarade högskolepoäng mäter utbildningsresultat.\ncatalog:varia
 
 [[statement]]
 kind = "set"
-subject = "var:antal-manader-forsta-arbete-min6man"
-fields = { "sets" = ["tid-till-forsta-arbete"] }
-evidence = "Identitetsfakta gäller flera andra begrepp i samma källkolumner.\ncatalog:occurrence:249389\ncatalog:occurrence:249503\ncatalog:occurrence:249516\ncatalog:occurrence:249568\ncatalog:occurrence:249569\ncatalog:occurrence:249644\ncatalog:occurrence:249646\ncatalog:occurrence:249649\ncatalog:occurrence:249713\ncatalog:occurrence:249715"
-
-[[statement]]
-kind = "set"
-subject = "var:antal-manader-forsta-arbete-min6man"
-fields = { "tags" = ["employment"] }
-evidence = "Identitetsfakta gäller flera andra begrepp i samma källkolumner.\ncatalog:occurrence:249389\ncatalog:occurrence:249503\ncatalog:occurrence:249516\ncatalog:occurrence:249568\ncatalog:occurrence:249569\ncatalog:occurrence:249644\ncatalog:occurrence:249646\ncatalog:occurrence:249649\ncatalog:occurrence:249713\ncatalog:occurrence:249715"
-
-[[statement]]
-kind = "set"
 subject = "var:antal-manader-som-arbetslos-f06"
 fields = { "sets" = ["arbetsloshetens-langd"] }
 evidence = "Variabeln mäter arbetslöshetens längd.\ncatalog:occurrence:250237"
@@ -1018,18 +958,6 @@ kind = "set"
 subject = "var:arbetar-inom-utbildningens-omrade"
 fields = { "tags" = ["education", "employment"] }
 evidence = "Källkolumnen har en annan ägare för ett annat begrepp.\ncatalog:occurrence:250328\ncatalog:occurrence:250375"
-
-[[statement]]
-kind = "set"
-subject = "var:arbetar-kvar-pa-forsta-arbetet"
-fields = { "sets" = ["kvar-pa-forsta-arbetet"] }
-evidence = "Källkolumnerna har andra ägare i andra perioder.\ncatalog:occurrence:249504\ncatalog:occurrence:249570\ncatalog:occurrence:249645\ncatalog:occurrence:249647\ncatalog:occurrence:249652\ncatalog:occurrence:249714\ncatalog:occurrence:249716"
-
-[[statement]]
-kind = "set"
-subject = "var:arbetar-kvar-pa-forsta-arbetet"
-fields = { "tags" = ["employment"] }
-evidence = "Källkolumnerna har andra ägare i andra perioder.\ncatalog:occurrence:249504\ncatalog:occurrence:249570\ncatalog:occurrence:249645\ncatalog:occurrence:249647\ncatalog:occurrence:249652\ncatalog:occurrence:249714\ncatalog:occurrence:249716"
 
 [[statement]]
 kind = "set"
@@ -7906,18 +7834,6 @@ kind = "set"
 subject = "var:stratumorgex"
 fields = { "tags" = ["methods"] }
 evidence = "Variabeln anger redovisningsgrupp som stratumvariant.\ncatalog:variable_text:30086:15796:15826"
-
-[[statement]]
-kind = "set"
-subject = "var:studerat-pa-hogskola"
-fields = { "sets" = ["utbildningsdeltagande"] }
-evidence = "Källkolumnerna har andra ägare i andra perioder.\ncatalog:occurrence:249411\ncatalog:occurrence:249572\ncatalog:occurrence:249574\ncatalog:occurrence:249652\ncatalog:occurrence:249654\ncatalog:occurrence:249656\ncatalog:occurrence:249721\ncatalog:occurrence:249723"
-
-[[statement]]
-kind = "set"
-subject = "var:studerat-pa-hogskola"
-fields = { "tags" = ["education"] }
-evidence = "Källkolumnerna har andra ägare i andra perioder.\ncatalog:occurrence:249411\ncatalog:occurrence:249572\ncatalog:occurrence:249574\ncatalog:occurrence:249652\ncatalog:occurrence:249654\ncatalog:occurrence:249656\ncatalog:occurrence:249721\ncatalog:occurrence:249723"
 
 [[statement]]
 kind = "set"
