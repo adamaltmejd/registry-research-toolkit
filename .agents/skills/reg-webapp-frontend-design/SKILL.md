@@ -1,14 +1,14 @@
 ---
 name: reg-webapp-frontend-design
 description: >-
-  Registry Research Toolkit `reg_webapp` UI-authoring design skill. Use before building
+  Register Research Toolkit `reg_webapp` UI-authoring design skill. Use before building
   new or substantially reworked React views, components, app-shell surfaces,
   catalog/project-authoring flows, responsive layouts, or any rendered change under
   reg_webapp/frontend/. Load it together with `frontend-design:frontend-design`. This is
   the pre-implementation counterpart to `reg-webapp-design-reviewer`.
 ---
 
-# Registry webapp frontend design
+# Reg webapp frontend design
 
 Shape new or substantially reworked `reg_webapp` UI **before implementation**: write a
 design brief that composes the committed design language, check it against the closest
@@ -254,4 +254,4 @@ existing pure-TS unit tests (AGENTS.md → "Testing policy").
    finding before declaring.
 
 Attribution: adapted from Anthropic's Apache-2.0 `frontend-design` plugin concept
-(LICENSE.txt); the rules above are specific to the Registry Research Toolkit.
+(LICENSE.txt); the rules above are specific to the Register Research Toolkit.

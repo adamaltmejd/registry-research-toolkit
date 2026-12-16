@@ -1,7 +1,7 @@
 ---
 name: test-audit
 description: >-
-  Registry Research Toolkit test audit. Use to gate a change that adds or changes a
+  Register Research Toolkit test audit. Use to gate a change that adds or changes a
   test, and to sweep a package's test tree for assertion blocks that fail the Testing
   policy, deleting by default. Load when a change touches a test, or when asked to
   audit, prune or review tests.

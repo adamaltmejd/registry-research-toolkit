@@ -1,12 +1,12 @@
 ---
 name: build-db
 description: >-
-  Registry Research Toolkit real-seed build workflow with `reg-build`. Use for full
+  Register Research Toolkit real-seed build workflow with `reg-build`. Use for full
   real-corpus builds, curation locks, catalog and holdings diffs, verification and build
   reports. Routine TOML curation and focused tests do not require a full rebuild.
 ---
 
-# Registry Build DB
+# Build DB
 
 Run from the repository root of the candidate checkout. `reg-build` (`crates/reg-build`)
 is the only builder; its design is in `crates/DESIGN.md`, "The catalog builder". The

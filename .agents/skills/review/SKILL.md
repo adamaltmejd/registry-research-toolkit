@@ -1,7 +1,7 @@
 ---
 name: review
 description: >-
-  Registry Research Toolkit code review. Use to review a change (a branch against its
+  Register Research Toolkit code review. Use to review a change (a branch against its
   base, a commit, or uncommitted work) as the independent review a PR needs before it
   merges: read-only, every actionable finding, judged by REVIEW.md. Works with any
   agent (Pi, Codex, Claude).

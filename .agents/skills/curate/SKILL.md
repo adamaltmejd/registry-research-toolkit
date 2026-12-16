@@ -1,7 +1,7 @@
 ---
 name: curate
 description: >-
-  Registry Research Toolkit catalog curation workflow: curated variable and set
+  Register Research Toolkit catalog curation workflow: curated variable and set
   descriptions and identity fixes (splits, merges, occurrence corrections, set
   membership) after new data, a new register or a curation sweep. Use for any pass that
   writes `[[statement]]` entries in `curation/registers/`, alone or as parallel lanes with

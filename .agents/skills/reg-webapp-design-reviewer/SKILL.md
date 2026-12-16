@@ -1,7 +1,7 @@
 ---
 name: reg-webapp-design-reviewer
 description: >-
-  Registry Research Toolkit `reg_webapp` design review skill. Use to judge a frontend
+  Register Research Toolkit `reg_webapp` design review skill. Use to judge a frontend
   candidate against the design language in `reg_webapp/frontend/DESIGN.md`: a source
   review any reader of the diff can perform (token discipline, primitive reuse, React
   and React Aria correctness, ARIA and focus, copy, responsive rules, error/empty

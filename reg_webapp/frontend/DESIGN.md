@@ -1,6 +1,6 @@
 ---
 version: alpha
-name: Registry Research Toolkit
+name: Register Research Toolkit
 description: >-
   Design language for the reg_webapp catalog and project-authoring SPA. Ink on neutral
   paper, with one colour — pine — for what belongs to the open project; every other
@@ -211,7 +211,7 @@ components:
     padding: 6px 10px
 ---
 
-# Registry Research Toolkit design language
+# Register Research Toolkit design language
 
 This file follows the [DESIGN.md format](https://github.com/google-labs-code/design.md):
 the YAML front matter is the normative token set, the prose says why the values exist
@@ -379,7 +379,7 @@ subsets.
 The shell is a top bar and two browse columns beside a detail pane, not a rail.
 
 - **Top bar:** brand (the deployment's long name in `h3`, one link home, unadorned on
-  hover; without a deployment it is "Registry Research Toolkit"), one search bar (it searches and filters nothing; see Search), and
+  hover; without a deployment it is "Register Research Toolkit"), one search bar (it searches and filters nothing; see Search), and
   the `ProjectBanner` at the right. The field reads "Search registers, variables…". Its
   hint is the `⌘K` key (`Meta/Ctrl+K`, shown as `⌘K` on macOS) while it is empty and
   the `Esc` key while it holds text, `text-muted` on `surface-sunken`; the field has no

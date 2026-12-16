@@ -1,6 +1,6 @@
-# Registry Research Toolkit
+# Register Research Toolkit
 
-Tools for working with Swedish registry microdata on [SCB
+Tools for working with Swedish register microdata on [SCB
 MONA](https://www.scb.se/mona).
 
   | Package                               | Description                                                                         |

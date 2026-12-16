@@ -1,7 +1,7 @@
 ---
 name: code-cleanup
 description: >-
-  Registry Research Toolkit whole-tree cleanup. Use when asked for a cleanup, YAGNI,
+  Register Research Toolkit whole-tree cleanup. Use when asked for a cleanup, YAGNI,
   simplification or consolidation review, and before a release: audit every package for
   dead code, duplication, wrong-altitude fixes and unmeasured cost, then land the
   deletions one commit per module, handing anything that touches a load-bearing guard or
