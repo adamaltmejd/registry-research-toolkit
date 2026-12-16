@@ -157,9 +157,11 @@ fn cancel_stops_a_running_job() {
 /// project or a job over the whole budget is an HTTP refusal and no run; an
 /// unknown branch is `ref_not_found` with no commit; a server schema that is
 /// not the pinned one is `gate_config_mismatch`, and so is a pinned policy the
-/// gate refuses, at submission, never queued. Fails if any is recorded
-/// differently (the gate's config check skipped at submission, say), or a
-/// refused submission leaves a run.
+/// gate refuses, at submission, never queued. The agent's status names the
+/// mismatched file and both SHA-256s, and the gate's refusal, whose pins match,
+/// names none. Fails if any is recorded differently (the gate's config check
+/// skipped at submission, say), if the mismatch stops reaching the agent or is
+/// given beside matching pins, or if a refused submission leaves a run.
 #[test]
 fn submission_checks() {
     let server = Server::start();
@@ -188,6 +190,22 @@ fn submission_checks() {
     let (_, body) = server.submit("q", "main");
     let id = body["id"].as_u64().unwrap();
     assert_eq!(server.settle(id), ["gate_config_mismatch"]);
+    // Project q's server schema is the pinned one plus a newline (the harness).
+    let mut other = gate().schema.bytes.clone();
+    other.push(b'\n');
+    assert_eq!(
+        agent_status(&server, id),
+        serde_json::json!({
+            "status_version": 2,
+            "status": "gate_config_mismatch",
+            "mismatch": {
+                "file": "schema",
+                "reason": "sha256",
+                "sha256": reg_core::sha256_hex(&other),
+                "pinned_sha256": reg_core::sha256_hex(&gate().schema.bytes),
+            },
+        })
+    );
     // Pins that match the server's files, which the gate refuses: never queued.
     let toml = fs::read_to_string(dir.join("runner.toml")).unwrap();
     let pinned = reg_core::sha256_hex(&gate().policy.bytes);
@@ -208,6 +226,10 @@ fn submission_checks() {
     let (_, body) = server.submit("r", "main");
     let id = body["id"].as_u64().unwrap();
     assert_eq!(server.settle(id), ["gate_config_mismatch"]);
+    assert_eq!(
+        agent_status(&server, id),
+        serde_json::json!({ "status_version": 2, "status": "gate_config_mismatch" })
+    );
     git(&dir, &["reset", "-q", "--hard", "HEAD~1"]);
     // A job over the budget's 4 cpus, on a branch of its own.
     let toml = fs::read_to_string(dir.join("runner.toml")).unwrap();
@@ -326,4 +348,11 @@ fn a_damaged_token_stops_the_runner() {
     let stderr = String::from_utf8_lossy(&out.stderr);
     assert!(stderr.contains("state/token is damaged"), "{stderr}");
     assert!(!server.socket().exists());
+}
+
+/// The agent socket's status answer for run `id`.
+fn agent_status(server: &Server, id: u64) -> serde_json::Value {
+    let (code, answer) = server.agent_request("GET", &format!("/runs/{id}"), &[], "");
+    assert_eq!(code, 200);
+    serde_json::from_str(&answer).unwrap()
 }

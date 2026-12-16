@@ -4,7 +4,7 @@
 use std::fs;
 use std::path::Path;
 use std::process::Command;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use crate::harness::Server;
 use crate::support::{Job, git, project};
@@ -107,19 +107,37 @@ fn an_agent_run_waits_for_a_human() {
     );
 }
 
-/// Fails if a rejected start still runs the agent's code.
+/// `reg-run wait` waits through start approval, saying so once on stderr, and ends
+/// with the run's final status. Fails if a rejected start still runs the agent's
+/// code, or if `wait` returns at `awaiting_start_approval` (exit 11 there is
+/// `awaiting_review`'s alone).
 #[test]
 fn a_rejected_start_never_runs() {
+    use std::io::BufRead as _;
     let server = Server::start();
     let dir = server.root.join("project");
     project(&dir, &Job::default());
     assert!(agent_push(&server, &dir, "HEAD:refs/heads/agent/try"));
     let id = submit(&server, "agent/try");
-    let deadline = Instant::now() + Duration::from_secs(5);
-    while server.status(id) != "awaiting_start_approval" {
-        assert!(Instant::now() < deadline);
-        std::thread::sleep(Duration::from_millis(20));
-    }
+    let mut wait = Command::new(env!("CARGO_BIN_EXE_reg-run"))
+        .args(["wait", &id.to_string()])
+        .current_dir(&dir)
+        .env("REG_RUN_URL", &server.agent_url)
+        .env_remove("REG_RUN_TOKEN_FILE")
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped())
+        .spawn()
+        .unwrap();
+    // Its line comes once it has seen the start awaiting approval, and it goes on.
+    let mut line = String::new();
+    std::io::BufReader::new(wait.stderr.take().unwrap())
+        .read_line(&mut line)
+        .unwrap();
+    assert!(
+        line.starts_with("waiting for a human to approve the start at "),
+        "{line:?}"
+    );
+    assert_eq!(server.status(id), "awaiting_start_approval");
     assert_eq!(
         server
             .api("POST", &format!("/runs/{id}/start/reject"), "")
@@ -131,4 +149,9 @@ fn a_rejected_start_never_runs() {
         ["awaiting_start_approval", "start_rejected"]
     );
     assert!(!server.run_dir(id).join("source").exists());
+    let out = wait.wait_with_output().unwrap();
+    assert_eq!(
+        (out.status.code(), String::from_utf8(out.stdout).unwrap()),
+        (Some(10), "start_rejected\n".to_owned())
+    );
 }
