@@ -19,11 +19,11 @@ catalog at `https://regkit.se/mcp`.
   browser and `/mcp`, and `https://data.swecov.se` with its `/mcp`) record one entry per request, kept 3 months,
   read only by the plugin author to see what is used and what fails. An entry holds the
   catalog, the tool or operation, the register or variable ids the request names (for
-  `order`, the variables in the project), the search text with any run of six or more
-  digits and anything shaped like an email address replaced by `<redacted>`, the number
-  of results, the error code, the response status, size and time, whether the edge cache
-  answered, the client family read from the User-Agent (for example Claude, Cursor, a
-  browser) and the country. It holds no IP address, user id, cookie or raw User-Agent,
+  the MCP `order` tool, the variables in the project), the search text with any run of
+  six or more digits and anything shaped like an email address replaced by `<redacted>`,
+  the number of results, the error code, the response status, size and time, whether the
+  edge cache answered, the client family read from the User-Agent (for example Claude,
+  Cursor, a browser) and the country. It holds no IP address, user id, cookie or raw User-Agent,
   and nothing that links one request to another. Search text is never shown to other
   users. Nothing else from a `project_data.json` is recorded. The regkit.se pages about
   the toolkit are not recorded.
@@ -33,9 +33,10 @@ catalog at `https://regkit.se/mcp`.
     machine only.
   - **Sent for checking.** While a project with tables is open, the browser sends the
     whole draft to the catalog's server to check it, about a third of a second after it
-    is opened and after each edit. It is recorded only as a usage entry (above): the
-    variables in it, nothing else, and the draft itself is not stored. Keep personal data
-    and confidential material out of a draft you open in the hosted browser.
+    is opened and after each edit. It is recorded only as a usage entry (above) with the
+    request statistics: none of the draft's variables or other content, and the draft
+    itself is not stored. Keep personal data and confidential material out of a draft
+    you open in the hosted browser.
   - **Pick record.** Adding a variable records the variable id, the browser family and
     the country, kept 3 months.
 

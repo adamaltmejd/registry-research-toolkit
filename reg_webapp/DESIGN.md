@@ -430,8 +430,14 @@ is, how a project flows, the tools, the data stewards, install, and a 404. No ge
 and no build: a template step pays only once the pages pass about ten or the nav changes
 often. Each page repeats the header and footer, marked `simplify:`. `site.css` reads the
 SPA's roles from `frontend/src/tokens.css`, so the site and the catalog browser share one
-design language. Nothing serves `site/` yet: the edge deploy (#2878) will serve the
-pages and copy `tokens.css` and its fonts beside them.
+design language. The global edge serves them: `site/assemble.sh` copies the pages,
+`site.css`, `tokens.css` and the fonts (with their licences) beside the SPA bundle into
+the worker's assets directory, refusing a name in both, and renames the SPA's
+`index.html` to `catalog.html` (the worker's `APP_SHELL`). `container-build.yml` runs
+it after building the SPA with `VITE_HOME_PATH=/catalog`. The worker forwards the origin
+paths (Deployment, above), answers `/catalog` and `/project` paths with that shell and
+serves the rest from the assets binding, so `/` is `index.html` and an unknown path gets
+`404.html`.
 
 The pages are short and link to the plugin README and GitHub for detail, so the copy has
 one source and little to drift. Steward catalogs are listed by hand here, never from the
