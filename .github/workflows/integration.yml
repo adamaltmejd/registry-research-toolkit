@@ -46,9 +46,8 @@ jobs:
           set -euo pipefail
           tag="$TRIGGER_TAG"
           if [ -z "$tag" ]; then
-            # `reg_meta/` is the pre-`v*` tag form: delete in the next release's PR.
             tag=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 100 --exclude-drafts \
-              --json tagName -q '[.[].tagName | select(test("^(reg_meta/)?v[0-9]"))][0] // empty')
+              --json tagName -q '[.[].tagName | select(test("^v[0-9]"))][0] // empty')
           fi
           [ -n "$tag" ] || { echo "::error::no published release to take the artifact from"; exit 1; }
           echo "DB source release: $tag"

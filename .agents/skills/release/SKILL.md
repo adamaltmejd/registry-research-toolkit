@@ -25,13 +25,6 @@ The version lives in `crates/reg-meta/Cargo.toml` (and `Cargo.lock`). The releas
 tagged `vX.Y.Z`, and `publish.yml` runs on `release: published` (CI, artifact
 conformance, deploy, binaries).
 
-**First `v*` release only** (the tag rename, 2026-12-15): the previous release is
-`reg_meta/v0.105.0`, so use that tag wherever this skill says `vA.B.C`. Every lookup of
-the previous or newest release also matches `reg_meta/v*` for this one release. The
-stewards don't bump themselves to it: step 10, "First `v*` release". Once it has
-published and both stewards are on it, delete those arms (each says "delete in the next
-release's PR") in a PR, and this note and step 10's with them.
-
 A release carries one DB asset, `reg_meta.db.zst` (step 8), the
 `reg-meta`, `reg-build`, `reg-export-gate` and `reg-mock` binaries and the SPA bundle
 (step 10; the gate's is named by its own crate version).
@@ -45,8 +38,7 @@ A release carries one DB asset, `reg_meta.db.zst` (step 8), the
 
    ```sh
    git fetch --tags origin
-   # `reg_meta/` is the pre-`v*` tag form: delete in the next release's PR.
-   tag="$(git tag --list --sort=-v:refname | grep -E '^(reg_meta/)?v[0-9]' | head -n 1)"
+   tag="$(git tag --list --sort=-v:refname | grep -E '^v[0-9]' | head -n 1)"
    if [ -n "$tag" ]; then git log --oneline "$tag"..HEAD -- <paths>; else git log --oneline -- <paths>; fi
    ```
 
@@ -488,19 +480,6 @@ release's assets, so a release that renames or drops an asset the old pin downlo
 breaks that bump. Name it in the notes and bump each steward by hand: push a branch
 whose `bump.yml` calls `steward-bump.yml` at the new tag, then
 `gh workflow run Bump --repo <steward repo> --ref <branch>`.
-
-**First `v*` release** (delete in the next release's PR): every steward is bumped by hand.
-Its daily `bump.yml` calls `steward-bump.yml@reg_meta/v0.105.0`, which sees no `v*`
-release and exits green. First merge the steward's rename patch
-(`.local/briefs/patches/regkit-rename-<steward>.patch`: its workflows read both tag
-forms). Then, per steward, push a temporary dispatch branch (any name but
-`bump/vX.Y.Z`, which the job reserves for its own PR) that changes **only** `bump.yml`'s
-`uses:` ref to `steward-bump.yml@vX.Y.Z`. This is the one exception to the one-pin rule:
-leave `toolkit.toml` at `reg_meta/v0.105.0`, or the job reads the new release as already
-pinned and exits green without a PR. Dispatch it as above. That run moves the pin and
-every other `steward-*.yml@` ref to `vX.Y.Z` and opens the bump PR. Merge only that
-generated PR, never the dispatch branch, and delete the dispatch branch afterwards.
-Keep the toolkit's `reg_meta/` arms until both bump PRs have merged.
 
 **Steward holdings check.** Gates each steward's bump PR (it consumes the published
 release's assets), before you merge it. Clone the steward to `/work/stewards/<name>` if

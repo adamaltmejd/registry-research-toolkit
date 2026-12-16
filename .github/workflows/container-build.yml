@@ -220,9 +220,8 @@ jobs:
           set -euo pipefail
           tag="${{ inputs.reg_meta_tag }}"
           if [ -z "$tag" ]; then
-            # `reg_meta/` is the pre-`v*` tag form: delete in the next release's PR.
             tag=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 100 \
-              --json tagName -q '[.[].tagName | select(test("^(reg_meta/)?v[0-9]"))][0]')
+              --json tagName -q '[.[].tagName | select(test("^v[0-9]"))][0]')
           fi
           [ -n "$tag" ] || { echo "FATAL: no release found" >&2; exit 1; }
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
@@ -290,8 +289,7 @@ jobs:
             exit 0
           fi
           version=$(sed -n 's/^version = "\(.*\)"$/\1/p' crates/reg-meta/Cargo.toml | head -n 1)
-          # `reg_meta/` is the pre-`v*` tag form: delete in the next release's PR.
-          if [ "${TAG#reg_meta/}" != "v${version:-absent}" ]; then
+          if [ "$TAG" != "v${version:-absent}" ]; then
             echo "::error::release-guard: reg-meta crate version is '${version:-absent}' but the newest published release is $TAG; deploys blocked until v${version:-absent} is published (its dispatched run deploys)."
             exit 1
           fi

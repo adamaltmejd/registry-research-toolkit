@@ -69,10 +69,9 @@ jobs:
       # is fetched for 8a's carry check.
       - name: Fetch the previous release's catalog
         run: |
-          # `reg_meta/` is the pre-`v*` tag form: delete in the next release's PR.
           prev=$(gh release list --repo "$GITHUB_REPOSITORY" --exclude-drafts \
             --exclude-pre-releases --limit 100 --json tagName \
-            --jq '[.[].tagName | select(test("^(reg_meta/)?v[0-9]"))][0] // ""')
+            --jq '[.[].tagName | select(test("^v[0-9]"))][0] // ""')
           [ -n "$prev" ] || { echo "::error::no published release"; exit 1; }
           [ "$prev" != "$TAG" ] || { echo "::error::$TAG is already published"; exit 1; }
           echo "previous release $prev"

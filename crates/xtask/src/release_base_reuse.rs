@@ -183,12 +183,7 @@ fn version_only(built: &str, release: &str, path: &str, paths: &PathSets) -> boo
 
 /// The previous release's commit, once its catalog supports carrying it forward.
 fn check_previous(tag: &str, db: &Path, repo: &Path) -> Result<String, Refused> {
-    // The `reg_meta/` prefix is the pre-`v*` tag form: delete in the next release's PR.
-    let Some(version) = tag
-        .strip_prefix("reg_meta/")
-        .unwrap_or(tag)
-        .strip_prefix('v')
-    else {
+    let Some(version) = tag.strip_prefix('v') else {
         return Err(refused(format!("{tag} is not a vX.Y.Z tag")));
     };
     let commit = output(

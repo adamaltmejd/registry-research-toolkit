@@ -21,8 +21,7 @@ Take the numbers before anything moves, and again at the end. The Rust runtime a
 builder release from `crates/`:
 
 ```sh
-# `reg_meta/v*` is the pre-`v*` tag form: delete in the next release's PR.
-last=$(git describe --tags --abbrev=0 --match 'v[0-9]*' --match 'reg_meta/v*' 2>/dev/null ||
+last=$(git describe --tags --abbrev=0 --match 'v[0-9]*' 2>/dev/null ||
   git rev-list --max-parents=0 HEAD)  # no reachable tag: count from the root
 git log --oneline "$last"..HEAD -- crates | wc -l
 git ls-files 'crates/*.rs' | xargs wc -l | tail -1
