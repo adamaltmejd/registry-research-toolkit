@@ -951,9 +951,9 @@ terminal, has no `--yes`, and needs `gh`.
    state stops it. A unit that runs another binary than `~/.local/bin/reg-run`, or
    whose `KillMode` is not `process` (a restart would kill running jobs), stops it, as
    does a systemd host whose ssh `PATH` has no `systemctl`. A server whose reg-run is
-   already on the latest release gets only the gate: when `[gate]` differs from the
-   release's gate, it downloads and verifies that alone, asks, copies it and prints
-   the gate lines (step 6); else it is left alone.
+   already on the latest release still has the release's gate downloaded and verified
+   (alone) before `[gate]` is compared with it; only when they differ does it ask, copy
+   the gate and print the gate lines (step 6), else the server is left alone.
 2. **Download and verify.** The target's `reg-run`, the gate (its version read from the
    asset name) and `SHA256SUMS` with `gh release download --repo …`, into a temporary
    folder; each checked against `SHA256SUMS` and with `gh attestation verify`. A missing
