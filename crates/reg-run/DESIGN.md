@@ -988,7 +988,9 @@ terminal, has no `--yes`, and needs `gh`.
    until the lines are applied a new submit can end `runner_error`. update cannot tell
    which releases need it without a gate-compatibility record, so it says so every
    time. With a unit the reload is `systemctl --user kill -s HUP --kill-who=main
-   reg-run`; without one, the human signals the `reg-run serve` process.
+   reg-run`. Without one, a full update says to restart `reg-run serve` by hand (step 7),
+   and a server already on the latest release (only the gate copied) says to send it
+   SIGHUP.
 7. **Rollback, then next steps.** On success the rollback, printed once: how to check
    which reg-run runs (the main process's executable), then the old `[gate]` lines to put
    back first, and the guarded switch back to the previous target with the restart (by

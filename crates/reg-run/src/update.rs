@@ -505,6 +505,10 @@ fn next_steps(server: &str, side: &Side, new_gate: Option<&Gate>, restart_by_han
         };
         steps.push(format!("Reload the runner: {reload}"));
     }
+    if steps.is_empty() {
+        println!("\nNext: reg-run connect {server}");
+        return;
+    }
     steps.push(format!("Then connect: reg-run connect {server}"));
     println!("\nNext, in this order:");
     for (i, step) in steps.iter().enumerate() {
