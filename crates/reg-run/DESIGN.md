@@ -416,7 +416,8 @@ start.
 
 ## Status codes
 
-A closed, versioned contract (the version is in every agent API response).
+A closed, versioned contract (the version, `status_version`, is in every agent API
+response; 2 since a status answer may carry file sizes and a gate-file mismatch).
 
 - **Decided before the code reads data:** `queued`, `awaiting_start_approval`,
   `running`, `ref_not_found`, `job_not_found`, `env_missing`, `gate_config_mismatch`,
@@ -459,7 +460,12 @@ cell key, and a small cell never refuses a run.
   file's own `name` and `version`, and the SHA-256 of its bytes. Any difference is
   `gate_config_mismatch`. The gate pin (below) names the gate binary by SHA-256, checked
   before each gate run. The gate version and the two file hashes are recorded with the
-  run.
+  run. A mismatch is kept with the run (`project::Mismatch`): which file, `schema` or
+  `policy`, why (`unreadable`, `sha256` or `name_version`), its SHA-256 and the pin's.
+  Hashes and a closed role, never a path or a value, so the run page and the agent's
+  status show it (trial round 4: "which file, and what hash?"). At each start the
+  runner drops one that is not well-formed or whose run is no longer
+  `gate_config_mismatch`.
 - **The pinned gate must load them.** A pin match does not show that this gate can check
   under the files (a policy field newer than the gate, say), so the runner runs
   `reg-export-gate check-config --schema <file> --policy <file>` at submission, after
@@ -527,14 +533,19 @@ cell key, and a small cell never refuses a run.
     named column.
 
   At most 100 are kept (`simplify:`, the rest dropped unsaid; count them if a refusal
-  ever lists more). Any other field of the report (sizes, caps) is not read. A run
+  ever lists more). Beside a `too_large` finding the report's `files` come too: each
+  declared file's name, staged bytes, rows and written bytes, an undeclared file's
+  dropped, at most 100, so the agent sees how far over the caps it is (trial round 4).
+  Sizes and counts of whole files, never a value. Any other field of the report (the
+  caps) is not read. A run
   without findings on a refusal says so on its page. At each start the runner checks
   stored findings again (`gate::verify`: kept with the category they were relayed for,
   which must still be the status's; the count, the codes, the positions, every name
   declared by the run's pinned schema, whose digest still matches) and serves none that
   fail; retention keeps a refused run's `pins/` for that. `reg-run wait` reads the
   status answer as the closed contract (its `status_version`, no other field, findings
-  only on a refusal, each a JSON object of the shape above) and on any other answer
+  only on a refusal, each a JSON object of the shape above, file sizes only beside a
+  `too_large`, a mismatch only on `gate_config_mismatch`) and on any other answer
   stops at once, whatever the status, with a fixed line and exit 14, never the payload.
 
 **The check is now the guard.** In the gate's server mode `check` was advisory, because
@@ -673,6 +684,9 @@ gated it (installer plan, round 8; Neon's design review, finding 1):
 - The run page and the review page name both gates and say to resubmit; the approve
   form's refusal has its own text. There is no re-gate, by button or on reload: the
   researcher resubmits.
+- The review page offers Reject whatever the render gives: rejecting needs no render,
+  so a run under a changed gate need not wait for retention to expire it (trial
+  round 4).
 - Pinning the old gate again (`reg-run gate pin <old binary>`, then a reload) makes the
   run reviewable again.
 - A reload during a gate step: on a pass, sealing checks the receipt's gate version
@@ -701,7 +715,7 @@ it. Per-agent tokens come with a server several people's agents share.
 | -------------------------------------- | -------------------------------------------------------------------------------------------------- |
 | git under `/git/<project>.git/`        | fetch; push to `refs/heads/agent/*` only                                                           |
 | `POST /runs {project, ref, job}`       | the run id and the resolved commit (null if the ref did not resolve)                               |
-| `GET /runs/<id>?wait=<≤60>`            | one status code, and a refusal's gate findings; held up to `wait` seconds and answered as soon as it changes |
+| `GET /runs/<id>?wait=<≤60>`            | one status code, a refusal's gate findings (with file sizes beside a `too_large`), or a gate-file mismatch; held up to `wait` seconds and answered as soon as it changes |
 | `GET /runs/<id>/release`               | the package archive, only once `approved`; the approved receipt SHA-256, job and commit in headers |
 | `GET /runs/<id>/note`                  | the human's note on a failed or rejected run, if there is one                                      |
 | `GET /projects/<p>/releases`           | approved releases of the project: run, job, commit, receipt SHA-256, in approval order             |
@@ -737,7 +751,8 @@ which through ssh is the ssh account. Logins come with a multi-user server.
   paths and names that command: under systemd its output goes to the journal, which
   keeps it, and on a shared server the `adm` group reads the journal (maintainer,
   2026-12-12). On the laptop `connect` never prints the token: it names the token
-  file, and `connect --open` opens the UI logged in, through a 0600 page in that folder
+  file, and `connect` opens the UI logged in (`--no-open` does not, trial round 4),
+  through a 0600 page in that folder
   that forwards the browser to the login link, so the token is in no command line
   and no output (a printed link was pasted into chats, trial 2026-12-14).
 - In the browser the token becomes a `SameSite=Strict` cookie. Host is checked on every
@@ -846,7 +861,7 @@ or laptop sleep. Exit codes:
 
 - 0: `approved`, and the package is installed;
 - 10: a final status with no release (printed);
-- 11: the run needs a human (printed); rerun `wait` to go on waiting;
+- 11: the run awaits review (printed); rerun `wait` to go on waiting;
 - 12: no answer from the runner for ten minutes (transport);
 - 13: the package failed verification; nothing installed.
 - 14: the runner's status answer is not the contract; nothing shown or installed.
@@ -1277,7 +1292,11 @@ Settled with the agent socket and start approval:
   approval or cancel. It refuses any request that carries an Origin or a Host that
   is not loopback, so the agent route must present a loopback address.
 - `start_approval` is set per project in the server config and is on unless the
-  config turns it off.
+  config turns it off. Turn it off when nobody reads the code before a start: an
+  approval nobody reads guards nothing. What stays without it is the gate, the human
+  review of the export before anything leaves, logs that are never released and, on
+  the next server, a VM per run. Keep it on for a server shared with others, or a
+  project whose code a steward checks (trial round 4).
 - The start-approval page diffs the run's commit against the commit of the
   project's run that started last (the whole tree for a project's first run), up to
   2 MiB. It lists the paths `export-ignore` leaves out, folders included, read with
@@ -1300,7 +1319,10 @@ Settled with review, approval and release:
   `retention_days`.
 - The review page is `/runs/<id>/review`, rendered by `reg-export-gate review` each
   time it is shown. `?flagged=1` shows flagged rows only. The page links the commit
-  and diff (the start page) and the logs (`/runs/<id>/log`, `no-store`).
+  and diff (the start page) and the logs (`/runs/<id>/log`, `no-store`): `validate`'s
+  stderr and the steps it listed (`validate/steps.txt`), the job's and each gate
+  attempt's. A run with none says why in one line: it ended at its status before a step
+  ran, or has not reached one yet.
 - An approval names the receipt SHA-256 the page showed; another one is refused
   (`stale_receipt`). The sealed files are checked before it is recorded. Approvals
   are numbered in the order they are made, which gives the baseline and the release
@@ -1335,6 +1357,10 @@ Settled with the agent API and `wait`:
   confirms the number is not one.
 - `reg-run wait` holds its requests only while a run is in progress, prints a
   final run's note, and reinstalls an install that no longer verifies.
+- `reg-run wait` waits through `awaiting_start_approval`, with one stderr line the first
+  time that names the run page (trial round 4: an agent stopped there and could not go
+  on). Its ten minutes without an answer are the runner's, not the run's. The agent
+  tells the human to approve the start before it calls `wait`.
 
 Settled with `keys new-epoch` and `connect`:
 
@@ -1352,8 +1378,10 @@ Settled with `keys new-epoch` and `connect`:
   them), both on its own ssh connection. It keeps the token in
   `~/.config/reg-run/<server>.token` (0600, folder 0700) and the address in
   `<server>.url` beside it, which the laptop commands and `reg-run remote` read. It
-  refuses addresses already taken, says it is connected (the UI's address and the
-  token file's path) only once its forward answers, and opens the connection again
+  refuses addresses already taken, says it is connected only once its forward answers:
+  the UI's address, opened logged in (else the token file's path), the `reg-run remote`
+  command while the working folder has no remote named after the server, and the agent
+  route (trial round 4: four lines became two or three), and opens the connection again
   after it closes: 5 seconds after the first failure in a row, doubling up to 5
   minutes. It stops, saying why and how to start it again, on a refused login (ssh's
   `Permission denied`, `agent refused operation`, a host key refused) at any point,

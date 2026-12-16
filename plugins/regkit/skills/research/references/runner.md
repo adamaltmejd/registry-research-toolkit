@@ -53,10 +53,15 @@ there. An agent pushes only to `agent/*` branches; `main` is a human's.
 | `reg-run wait <id>`                       | waits; installs an approved package in `results/<id>/`       |
 
 `reg-run wait` exits 0 when the package is installed, 10 for a final status with no
-release (the status and a human's note, if any, are printed), 11 when the run needs a
-human (rerun `wait` after telling the researcher), 12 when the runner has not answered
+release (the status and a human's note, if any, are printed), 11 when the run awaits
+review (rerun `wait` after telling the researcher), 12 when the runner has not answered
 for ten minutes, 13 when the package failed verification (nothing installed), and 14
 when the runner's answer is not valid (nothing shown or installed: tell the researcher).
+`wait` waits through `awaiting_start_approval`, printing one line on stderr with the
+run page: when the server approves starts, tell the researcher to approve it before
+you call `wait`.
+The agent route needs the runner protocol's headers, which `submit` and `wait` send: a
+plain `curl` to `$REG_RUN_URL` is refused `version_mismatch`. Use the commands.
 `submit` and `wait` stop at once with `version_mismatch` when the box's `reg-run` and the
 server's speak different runner protocols (different releases with the same protocol
 work); the message says which side to update. Tell the researcher: the server is
@@ -83,7 +88,8 @@ and the locale of yours, and a scratch `HOME`, so your R user library, `R_LIBS` 
 
 For the researcher, never the agent. `reg-run connect <server>` keeps reg-run's own ssh
 connection to the server (one key touch a session) with the forwards on it; it names
-the token's file and never prints the token (`--open` opens the UI logged in).
+the token's file, never prints the token, and opens the UI logged in (`--no-open` does
+not).
 `reg-run packages <server> <project> <ref>` and `reg-run submit` open that connection
 themselves when `connect` is not running. Once per project folder,
 `reg-run remote <server> <project>` adds the human's git remote, named after the server,
@@ -134,6 +140,14 @@ A human on the server provides these; tell the researcher what is missing.
 - **Job size.** `cpus` and `memory` in `runner.toml` must fit the server's budget, or
   `reg-run submit` is refused `over_budget`.
 
+## Start approval
+
+A server approves each agent start by default (`start_approval` in its config). Turn it
+off when nobody reads the code before a start: what still guards the data is the gate,
+the human review of every export before it leaves, logs that are never released and, on
+the next server, a VM per run. Keep it on for a server shared with others, or a project
+whose code a steward checks.
+
 ## Status codes
 
 - **In progress:** `queued`, `running`.
@@ -141,20 +155,25 @@ A human on the server provides these; tell the researcher what is missing.
 - **Before the code read data:** `ref_not_found` (the branch is not on the runner: push
   first), `job_not_found` (no such job, or `runner.toml` does not parse), `env_missing`
   (the server has no packages for this lockfile: a human runs `reg-run packages`),
-  `gate_config_mismatch` (`[gate]` differs from the server's files), `pipeline_invalid`
-  (`validate` failed: the pipeline does not load; reproduce with `reg-run local`),
+  `gate_config_mismatch` (`[gate]` differs from the server's files; `reg-run wait`
+  prints a `mismatch:` line naming the file and both SHA-256s: a human copies the
+  project's pinned file to the server's gate folder, or the project re-pins),
+  `pipeline_invalid` (`validate` failed: the pipeline does not load; reproduce with
+  `reg-run local`),
   `start_rejected`, `cancelled`.
 - **After:** `code_error` (the job exited non-zero), `timeout`, `gate_refused:<category>`
   (as on MONA: `setup` is a human's; any other is the pipeline's bug, which the mock run
   shows too but for a backstop finding on a real value; `reg-run wait` prints its
   findings, one `finding:` line each: the rule, and the file and column where the schema
-  declares them, else a `position`), `approved`, `rejected`,
+  declares them, else a `position`; beside a `too_large`, a `size:` line per declared
+  file with its staged bytes, rows and written bytes), `approved`, `rejected`,
   `expired`.
 - **The runner's own:** `interrupted`, `runner_error`. Tell the researcher.
 
-A `code_error` comes with no text. Reproduce it on mock data, shaped to provoke what the
-real data might hold (missing values, duplicate keys, an empty subset), or ask the
-researcher whether a human's note explains it; the note says what, never a value.
+A `code_error` comes with no text: the agent never sees logs. Ask the researcher to read
+the log on the run page and write a note there (`wait` prints it; the note says what,
+never a value). Meanwhile, reproduce it on mock data, shaped to provoke what the real
+data might hold (missing values, duplicate keys, an empty subset).
 
 ## Results
 

@@ -468,8 +468,9 @@ and `template/`, never by hand.
 
 - **Replace unchanged:** `export_gate.R` (MONA) and `aggregates-min10.policy.json`
   (version 5), and on MONA `run.R` for its `PINS`. On a runner server, `[gate]` in
-  `runner.toml` moves to the policy's new hash and version 5, and the server needs gate
-  0.11.0. The schema is unchanged (version 4).
+  `runner.toml` moves to the policy's new hash and version 5, a human copies the new
+  policy to the server's gate folder (the server config's `policy` path), and the server
+  needs gate 0.11.0. The schema is unchanged (version 4).
 - **The caps are the policy's.** A data file, as staged and as the gate writes it
   (uncompressed), is at most `max_file_bytes` and `max_rows`: 8 MiB and 100,000 rows in
   the shipped policy, as before. A project whose real files need more raises either in
@@ -491,8 +492,10 @@ and `template/`, never by hand.
 - **Replace unchanged:** `export_gate.R` (MONA), `aggregates.schema.json` (version 4),
   `aggregates-min10.policy.json` (version 4), `cell_key.R` (0.6.0), `src/disclosure.R`,
   and on MONA `src/review.R` and `run.R` (upload it again). On a runner
-  server, `[gate]` in `runner.toml` moves to the new hashes and version 4. The gate no
-  longer reads version 3, and the server needs gate 0.10.0.
+  server, `[gate]` in `runner.toml` moves to the new hashes and version 4, and a human
+  copies the new schema and policy to the server's gate folder (the server config's
+  `schema` and `policy` paths). The gate no longer reads version 3, and the server needs
+  gate 0.10.0.
 - **Before replacing `src/disclosure.R`,** move the project's own functions out of it
   into a file of their own (and into `SRC_FILES`); the replacement overwrites them.
 - **The key file is kept.** Cell key 0.6.0 keys by unit and id, and reads a key file
