@@ -141,9 +141,7 @@ jobs:
           PASSWORD_SET: ${{ secrets.SITE_PASSWORD != '' }}
         run: |
           [[ "$STEWARD" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]] || { echo "::error::steward '$STEWARD' is not a slug"; exit 1; }
-          # `reg_meta/` is the pre-`v*` tag form (a rollback to an older steward release):
-          # delete in the next release's PR.
-          [[ "$TAG" =~ ^(reg_meta/)?v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::reg_meta_tag '$TAG' is not vX.Y.Z"; exit 1; }
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::reg_meta_tag '$TAG' is not vX.Y.Z"; exit 1; }
           case "$ACCESS" in public | cloudflare-access | password) ;; *) echo "::error::access '$ACCESS' is not public, cloudflare-access or password"; exit 1 ;; esac
           if [ "$DRY_RUN" != true ]; then
             [ "$ACCESS" != password ] || [ "$PASSWORD_SET" = true ] || { echo "::error::SITE_PASSWORD is required with access: password"; exit 1; }
@@ -280,9 +278,7 @@ jobs:
           TAG: ${{ inputs.reg_meta_tag }}
         run: |
           set -euo pipefail
-          # `reg_meta/` is the pre-`v*` tag form: delete in the next release's PR.
-          version=${TAG#reg_meta/}
-          version=${version#v}
+          version=${TAG#v}
           spa="reg-webapp-spa-$version.tar.zst"
           gh release download "$TAG" --repo "$TOOLKIT" --dir "$RUNNER_TEMP" \
             --pattern "$spa"

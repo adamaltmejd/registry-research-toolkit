@@ -128,11 +128,10 @@ asset_url() { say "$API/releases/assets/$(asset "$1" 3)"; }
 # the release lacks a finished asset for a tool or SHA256SUMS (still uploading).
 pick_assets() {
 	tag=$(say "$release" | awk '$1 == "tag" { print $2; exit }')
-	# `##*v`: the tag is `vX.Y.Z` (earlier releases `reg_meta/vX.Y.Z`).
-	version=${tag##*v}
+	version=${tag#v}
 	is_version "$version" || fail "cannot read the latest release from $API"
 	case $tag in
-	"v$version" | "reg_meta/v$version") ;;
+	"v$version") ;;
 	*) fail "cannot read the latest release from $API" ;;
 	esac
 	gate=$(say "$release" | awk -v t="$target" '$1 == "asset" && $2 ~ "^reg-export-gate-.*-" t "$" { print $2; exit }')
