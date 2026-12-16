@@ -3139,13 +3139,11 @@ subject = "var:forskarexamen-kod"
 fields = { "description" = "Högskolans kod för forskarexamen. Koden är endast unik tillsammans med uppgift om lärosäte eftersom nationell standard saknas." }
 evidence = "Maintainer ruling 2026-11-02: one variable, one description.\n\nKällan anger en lärosätesspecifik kod, inte benämningen.\ncatalog:variable_text:26362:0:20089\n\nDescription measurement review 2026-11-02: rel070-base/reg_meta.db:occurrence:236122:opdef_text. One variable, one description."
 
-
 [[statement]]
 kind = "set"
 subject = "var:hogskolans-interna-programkod"
 fields = { "description" = "Lärosätets kod på programmet" }
 evidence = "private:ev-3769"
-
 
 [[statement]]
 kind = "set"
@@ -3153,13 +3151,11 @@ subject = "var:hogskolekod"
 fields = { "description" = "Lärosäte, kod (klartext i hjälptabell). Lärosätets externa namnkod översätts till SCB:s interna kod och avser lärosäten med examensrätt på forskarnivå." }
 evidence = "private:ev-3770"
 
-
 [[statement]]
 kind = "set"
 subject = "var:hogskolenamn"
 fields = { "description" = "Lärosäte, klartext. Namnet avser lärosäten utan eller med begränsat examenstillstånd på forskarnivå." }
 evidence = "private:ev-3771"
-
 
 [[statement]]
 kind = "set"
@@ -3167,20 +3163,17 @@ subject = "var:inriktningskod-for-utbildningsprogram"
 fields = { "description" = "Högskolans interna programinriktning" }
 evidence = "private:ev-3772"
 
-
 [[statement]]
 kind = "set"
 subject = "var:kurskod"
 fields = { "description" = "Kurskod" }
 evidence = "private:ev-3773"
 
-
 [[statement]]
 kind = "set"
 subject = "var:kursort"
 fields = { "description" = "Studieort, kurs" }
 evidence = "private:ev-3774"
-
 
 [[statement]]
 kind = "set"
@@ -3373,12 +3366,6 @@ kind = "set"
 subject = "set:tidigare-forskarexamen"
 fields = { "label" = "Tidigare forskarexamen" }
 evidence = "#2100 group name: slug words restored from the member and register labels; kept on review."
-
-[[statement]]
-kind = "set"
-subject = "set:tillgodoraknandetidpunkt"
-fields = { "label" = "Tillgodoräknandetidpunkt" }
-evidence = "#2100 group name: the slug read as words, then adjusted on review (diacritics)."
 
 [[statement]]
 kind = "set"

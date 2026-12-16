@@ -1875,7 +1875,6 @@ subject = "var:valbar"
 fields = { "tags" = ["education"] }
 evidence = "Indikator för valbar kurs.\ncatalog:variable_text:55583:16071:19723"
 
-
 [[statement]]
 kind = "set"
 subject = "var:folkbokforingslan"
@@ -1971,12 +1970,6 @@ kind = "set"
 subject = "set:studielan"
 fields = { "label" = "Studielän" }
 evidence = "#2100 group name: a member label slugifies to the group slug; kept on review."
-
-[[statement]]
-kind = "set"
-subject = "set:studieort"
-fields = { "label" = "Studieort" }
-evidence = "#2100 group name: slug words restored from the member and register labels; kept on review."
 
 [[statement]]
 kind = "set"
