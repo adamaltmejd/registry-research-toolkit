@@ -165,7 +165,9 @@ impl Engine {
             return Err("state cannot change while the runner runs".into());
         }
         // A queued run bigger than the new budget would hold back the queue forever.
-        if let Some(run) = locked(&self.runs).values().find(|r| {
+        // Checked, and the config swapped, under the runs lock, where `submit` reads it.
+        let runs = locked(&self.runs);
+        if let Some(run) = runs.values().find(|r| {
             r.status == Status::Queued
                 && (r.cpus > config.budget.cpus || r.memory > config.budget.memory)
         }) {
@@ -219,19 +221,26 @@ impl Engine {
         job: &str,
         submitter: Submitter,
     ) -> Result<(u64, Option<String>), Refused> {
+        if !self.config().projects.contains_key(project) {
+            return Err(Refused::UnknownProject);
+        }
+        let repo = self.store.repo(project);
+        // Resolved once: the gate checks the commit the run records.
+        let commit = repo::resolve(&repo, branch);
         // The gate's config check can take seconds, so it runs before the runs lock;
         // a reload after it is caught by the check at start.
-        let checked = self.submit_check(project, branch, job);
+        let checked = commit
+            .as_deref()
+            .and_then(|commit| self.submit_check(project, &repo, commit, job));
+        let mut runs = locked(&self.runs);
+        // Read under the runs lock, which `reload` holds to check the queue and swap.
         let config = self.config();
         let server = config
             .projects
             .get(project)
             .ok_or(Refused::UnknownProject)?;
-        let repo = self.store.repo(project);
-        let commit = repo::resolve(&repo, branch);
         // An agent's code waits for a human before it runs, where the project asks.
         let approve_first = submitter.role == Role::Agent && server.start_approval;
-        let mut runs = locked(&self.runs);
         // A queued run is in flight for `keys new-epoch`: queued under its lock.
         let _queue = self
             .store
@@ -310,12 +319,10 @@ impl Engine {
     /// `check-config` for a submission, on the config of the moment: the status it
     /// gives when the job's `[gate]` matches the server's files and the gate refuses
     /// them or fails, else `None`.
-    fn submit_check(&self, project: &str, branch: &str, job: &str) -> Option<Status> {
+    fn submit_check(&self, project: &str, repo: &Path, commit: &str, job: &str) -> Option<Status> {
         let config = self.config();
         let server = config.projects.get(project)?;
-        let repo = self.store.repo(project);
-        let commit = repo::resolve(&repo, branch)?;
-        let runner = runner_toml(&repo, &commit).filter(|r| r.jobs.contains_key(job))?;
+        let runner = runner_toml(repo, commit).filter(|r| r.jobs.contains_key(job))?;
         gate_files(&runner, server).ok()?;
         config_check(&config, &server.schema, &server.policy, Path::new("/"))
             .err()
