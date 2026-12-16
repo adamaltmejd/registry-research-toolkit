@@ -611,6 +611,54 @@ async fn page_run(State(app): State<App>, id: Result<UrlPath<String>, PathReject
     } else {
         format!("<code>reg-run log {id}</code> prints it")
     };
+    let mut findings = gate_section(&run);
+    let live = &app.engine.config().gate;
+    if run.status == Status::AwaitingReview && !crate::engine::gated_by(&run, live) {
+        findings.push_str(&gate_changed(&run, live));
+    }
+    let engine = app.engine.clone();
+    let log = tokio::task::spawn_blocking(move || engine.store.log_tail(id, PAGE_LOG_BYTES))
+        .await
+        .ok()
+        .and_then(Result::ok)
+        .unwrap_or_else(|| "The logs could not be read.\n".to_owned());
+    let note = if run.status.is_final() && run.status != Status::Approved {
+        let current = run.note.as_deref().map_or_else(
+            || "<p>No note yet.</p>".to_owned(),
+            |n| format!("<p>The note now: <q>{}</q></p>", escape(n)),
+        );
+        format!(
+            "<h2>A note for the agent</h2>\n{current}\n\
+             <form method=\"post\" action=\"/runs/{id}/note\">\n{fields}<button>Save the note</button></form>\n",
+            fields = note_fields(),
+        )
+    } else {
+        String::new()
+    };
+    let page = format!(
+        "<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><title>Run {id}</title></head>\n\
+         <body><p>{links}</p>\n<h1>Run {id}: {job} of {project}</h1>\n\
+         <p>Status: <strong>{status}</strong>. Commit <code>{commit}</code> of branch <code>{branch}</code>, \
+         submitted by {user} ({role}).</p>\n\
+         <table>\n<tr><th>Status</th><th>Since</th></tr>\n{history}</table>\n\
+         {findings}{note}\
+         <h2>Log</h2>\n<p>For a human only, never the agent. On the server {log_command}; \
+         below, the end of each log.</p>\n<pre>{log}</pre>\n</body></html>\n",
+        job = escape(&run.job),
+        project = escape(&run.project),
+        status = run.status,
+        commit = escape(run.commit.as_deref().unwrap_or("none")),
+        branch = escape(&run.branch),
+        user = escape(&run.submitter.user),
+        role = run.submitter.role.as_str(),
+        log = escape(&log),
+    );
+    ([(header::CACHE_CONTROL, "no-store")], Html(page)).into_response()
+}
+
+/// The run page's gate section: a refusal's findings and sizes, or the gate file
+/// that is not the pinned one. Never a value.
+fn gate_section(run: &Run) -> String {
     let mut findings = String::new();
     if let Some(list) = run.findings.as_ref().map(|r| &r.findings) {
         findings.push_str(
@@ -662,48 +710,7 @@ async fn page_run(State(app): State<App>, id: Result<UrlPath<String>, PathReject
              below has the gate's output.</p>\n",
         );
     }
-    let live = &app.engine.config().gate;
-    if run.status == Status::AwaitingReview && !crate::engine::gated_by(&run, live) {
-        findings.push_str(&gate_changed(&run, live));
-    }
-    let engine = app.engine.clone();
-    let log = tokio::task::spawn_blocking(move || engine.store.log_tail(id, PAGE_LOG_BYTES))
-        .await
-        .ok()
-        .and_then(Result::ok)
-        .unwrap_or_else(|| "The logs could not be read.\n".to_owned());
-    let note = if run.status.is_final() && run.status != Status::Approved {
-        let current = run.note.as_deref().map_or_else(
-            || "<p>No note yet.</p>".to_owned(),
-            |n| format!("<p>The note now: <q>{}</q></p>", escape(n)),
-        );
-        format!(
-            "<h2>A note for the agent</h2>\n{current}\n\
-             <form method=\"post\" action=\"/runs/{id}/note\">\n{fields}<button>Save the note</button></form>\n",
-            fields = note_fields(),
-        )
-    } else {
-        String::new()
-    };
-    let page = format!(
-        "<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><title>Run {id}</title></head>\n\
-         <body><p>{links}</p>\n<h1>Run {id}: {job} of {project}</h1>\n\
-         <p>Status: <strong>{status}</strong>. Commit <code>{commit}</code> of branch <code>{branch}</code>, \
-         submitted by {user} ({role}).</p>\n\
-         <table>\n<tr><th>Status</th><th>Since</th></tr>\n{history}</table>\n\
-         {findings}{note}\
-         <h2>Log</h2>\n<p>For a human only, never the agent. On the server {log_command}; \
-         below, the end of each log.</p>\n<pre>{log}</pre>\n</body></html>\n",
-        job = escape(&run.job),
-        project = escape(&run.project),
-        status = run.status,
-        commit = escape(run.commit.as_deref().unwrap_or("none")),
-        branch = escape(&run.branch),
-        user = escape(&run.submitter.user),
-        role = run.submitter.role.as_str(),
-        log = escape(&log),
-    );
-    ([(header::CACHE_CONTROL, "no-store")], Html(page)).into_response()
+    findings
 }
 
 /// The answer to a request without the token: for a browser, a page that says how
@@ -1276,11 +1283,11 @@ async fn page_review(
             }
             if run.status == Status::AwaitingReview {
                 let receipt = cell(&review["receipt"]);
-                let _ = write!(
+                let _ = writeln!(
                     html,
                     "<form method=\"post\" action=\"/runs/{id}/approve\">\
                      <input type=\"hidden\" name=\"receipt\" value=\"{receipt}\">\
-                     <button>Approve the whole package</button></form>\n",
+                     <button>Approve the whole package</button></form>",
                 );
             }
             html

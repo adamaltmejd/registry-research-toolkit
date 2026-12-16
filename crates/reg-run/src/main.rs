@@ -354,7 +354,7 @@ fn wait(id: u64) -> ExitCode {
             }
         }
         Waited::NeedsHuman(status) => {
-            println!("{status}: waiting for a human review; run wait again")
+            println!("{status}: waiting for a human review; run wait again");
         }
         Waited::NoAnswer => println!("no answer from the runner for ten minutes"),
         Waited::InvalidAnswer => {

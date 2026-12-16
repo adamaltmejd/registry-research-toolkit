@@ -429,6 +429,17 @@ fn answers(client: &Client, stopped: &dyn Fn() -> bool) -> Result<bool, String> 
     Ok(false)
 }
 
+/// The UI's browser, as `connect` knows it.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Browser {
+    /// To be opened logged in at the first answer (not `--no-open`).
+    ToOpen,
+    /// Opened logged in with the current token.
+    Opened,
+    /// Not opened, or logged in with a token since replaced.
+    LoggedOut,
+}
+
 /// What `connect` keeps between its looks at the runner: the token and its client,
 /// what was said, and the runs already notified.
 struct Watch<'a> {
@@ -436,10 +447,7 @@ struct Watch<'a> {
     url: String,
     file: PathBuf,
     agent: &'a str,
-    /// Whether the browser is still to be opened, once (not `--no-open`).
-    open: bool,
-    /// Whether a browser was opened logged in.
-    opened: bool,
+    browser: Browser,
     told: BTreeSet<(u64, String)>,
     token: String,
     client: Option<Client>,
@@ -460,7 +468,9 @@ impl Watch<'_> {
             REQUEST,
         )?);
         // A browser logged in with another token is logged out.
-        self.opened &= token == self.token;
+        if token != self.token && self.browser == Browser::Opened {
+            self.browser = Browser::LoggedOut;
+        }
         self.token = token;
         self.announced = false;
         self.said = None;
@@ -488,20 +498,21 @@ impl Watch<'_> {
                 self.validating = false;
                 if !self.announced {
                     self.announced = true;
-                    let now_opened = std::mem::take(&mut self.open)
-                        && open_browser(self.server, &self.url, &self.token);
-                    let login = if now_opened {
-                        " (opened in your browser)".to_owned()
-                    } else if self.opened {
-                        String::new()
-                    } else {
-                        format!(
-                            "; log in at {}/login?token= followed by the token in {}",
-                            self.url,
-                            self.file.display()
-                        )
+                    let (browser, login) = match self.browser {
+                        Browser::ToOpen if open_browser(self.server, &self.url, &self.token) => {
+                            (Browser::Opened, " (opened in your browser)".to_owned())
+                        }
+                        Browser::Opened => (Browser::Opened, String::new()),
+                        _ => (
+                            Browser::LoggedOut,
+                            format!(
+                                "; log in at {}/login?token= followed by the token in {}",
+                                self.url,
+                                self.file.display()
+                            ),
+                        ),
                     };
-                    self.opened |= now_opened;
+                    self.browser = browser;
                     announce(self.server, &self.url, &login, self.agent);
                 }
                 notify_runs(&body, &mut self.told);
@@ -599,8 +610,11 @@ pub fn connect(
         url: url.clone(),
         file: token_file(server)?,
         agent,
-        open,
-        opened: false,
+        browser: if open {
+            Browser::ToOpen
+        } else {
+            Browser::LoggedOut
+        },
         told: BTreeSet::new(),
         token: String::new(),
         client: None,
