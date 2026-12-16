@@ -8,7 +8,9 @@
 //! `~/.local/lib/regkit/<version>/`, switches `~/.local/bin/reg-run` to the new one
 //! with a rename and restarts the `systemd --user` unit. It never edits the server
 //! config: a new gate is printed as `[gate]` lines for the human to apply, since a
-//! reload changes disclosure behaviour. It prints the rollback command.
+//! reload changes disclosure behaviour; on a server whose reg-run is already current
+//! it still copies and prints a gate `[gate]` does not name. It prints the rollback
+//! command.
 
 use std::fs;
 use std::io::{IsTerminal as _, Write as _};
@@ -70,6 +72,11 @@ struct Gate {
 }
 
 impl Gate {
+    /// Whether `other` is the same gate: its bytes and version, wherever it lies.
+    fn same(&self, other: &Gate) -> bool {
+        self.sha256 == other.sha256 && self.version == other.version
+    }
+
     /// The `[gate]` table as TOML, its values escaped.
     fn lines(&self) -> String {
         let mut gate = toml::Table::new();
@@ -470,10 +477,12 @@ fn gate_lines(server: &str, side: &Side, new_gate: &Gate) {
         format!("send SIGHUP to the `reg-run serve` process on {server} (`kill -HUP <its pid>`)")
     };
     println!(
-        "\nThe release's gate differs from [gate] in {config}. update does not change it: \
-         a reload changes disclosure behaviour, and a run awaiting review under the old \
-         gate can then not be approved (`gate_changed`; it is resubmitted). To move to the \
-         new gate, set in {config}:\n\n{lines}\n\nthen reload the runner: {reload}",
+        "\nThe release's gate differs from [gate] in {config}. The new gate is part of the \
+         update: until it is set, a new submit can fail (`runner_error`), since the runner \
+         is built for its own release's gate. update does not set it, because a reload \
+         changes disclosure behaviour: a run awaiting review under the old gate can then \
+         not be approved (`gate_changed`; it is resubmitted). Set in {config}:\n\n{lines}\n\n\
+         then reload the runner: {reload}",
         config = side.config,
         lines = new_gate.lines(),
     );
@@ -571,6 +580,38 @@ kept"#,
     Ok(format!("{}/{LIB}/{}/reg-run", side.home, side.version))
 }
 
+/// On a server whose reg-run is already the release's: the release's gate, when
+/// `[gate]` does not name it, copied after a yes, with its lines.
+fn gate_only(
+    c: &Connection,
+    server: &str,
+    side: &Side,
+    release: &Release,
+    new_gate: &Gate,
+    gate_bytes: Vec<u8>,
+    stop: &std::sync::atomic::AtomicBool,
+) -> Result<(), String> {
+    let stopped = || stop.load(Ordering::Relaxed);
+    println!(
+        "reg-run on {server} is {}, the latest release",
+        side.version
+    );
+    if side.gate.same(new_gate) {
+        return Ok(());
+    }
+    println!(
+        "{server}: gate {} → {} is not applied",
+        side.gate.version, new_gate.version
+    );
+    if !confirm(&format!("Copy the release's gate to {server}?"), stop)? {
+        println!("nothing changed");
+        return Ok(());
+    }
+    upload(c, &release.version, "reg-export-gate", gate_bytes, &stopped)?;
+    gate_lines(server, side, new_gate);
+    Ok(())
+}
+
 /// Runs the update.
 ///
 /// # Errors
@@ -590,27 +631,28 @@ pub fn update(server: &str) -> Result<(), String> {
         None => Connection::open(server, true, &stopped).map_err(|f| f.text().to_owned())?,
     };
     let side = read(&c, server, &stopped)?;
-    if side.version == release.version {
-        println!(
-            "reg-run on {server} is {}, the latest release",
-            side.version
-        );
-        return Ok(());
-    }
     let (run_asset, gate_asset, gate_version) = assets(&release, side.target)?;
-    println!("checking {} ({run_asset}, {gate_asset})", release.tag);
-    let mut bytes = download(&release, &[&run_asset, &gate_asset])?.into_iter();
-    let (run_bytes, gate_bytes) = (
-        bytes.next().unwrap_or_default(),
-        bytes.next().unwrap_or_default(),
-    );
+    // A current reg-run still needs the release's gate: [gate] is compared either way.
+    let current = side.version == release.version;
+    let names: &[&str] = if current {
+        &[&gate_asset]
+    } else {
+        &[&run_asset, &gate_asset]
+    };
+    println!("checking {} ({})", release.tag, names.join(", "));
+    let mut bytes = download(&release, names)?;
+    let gate_bytes = bytes.pop().unwrap_or_default();
+    let run_bytes = bytes.pop().unwrap_or_default();
     let new_dir = format!("{}/{LIB}/{}", side.home, release.version);
     let new_gate = Gate {
         binary: format!("{new_dir}/reg-export-gate"),
         sha256: reg_core::sha256_hex(&gate_bytes),
         version: gate_version,
     };
-    let gate_moves = side.gate.sha256 != new_gate.sha256 || side.gate.version != new_gate.version;
+    if current {
+        return gate_only(&c, server, &side, &release, &new_gate, gate_bytes, &stop);
+    }
+    let gate_moves = !side.gate.same(&new_gate);
     println!(
         "{server}: reg-run {} → {}, gate {} → {}",
         side.version, release.version, side.gate.version, new_gate.version
