@@ -765,8 +765,8 @@ fn gate_changed(run: &Run, live: &GateBinary) -> String {
         "<p><strong>The server's gate changed since this run was gated</strong> \
          (<code>gate_changed</code>). It was gated by reg-export-gate {} (<code>{}</code>); \
          the server now pins {} (<code>{}</code>). An export is reviewed and approved only \
-         under the gate that gated it: resubmit the run. Pointing <code>[gate]</code> back \
-         at the old gate makes this run reviewable again.</p>\n",
+         under the gate that gated it: resubmit the run. Pinning the old gate again \
+         (<code>reg-run gate pin</code>) makes this run reviewable again.</p>\n",
         escape(version),
         escape(sha),
         escape(&live.version),

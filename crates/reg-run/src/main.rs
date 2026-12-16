@@ -11,6 +11,9 @@
 //! - `keys [--config FILE] new-epoch <project>`: arms the project's next real run to
 //!   start a new cell-key epoch; refused while a run of the project is queued or
 //!   running.
+//! - `gate [--config FILE]`: the pinned gate (DESIGN.md, "The gate pin"); `gate
+//!   [--config FILE] pin <binary>` pins `binary`, which the runner takes at its next
+//!   start or reload.
 //! - `submit <project> <ref> <job> [--server HOST]`: submits a run and prints its id,
 //!   and its page's address on stderr: at the runner `$REG_RUN_URL` names (the box),
 //!   else on the laptop as a human, at the server `connect` has run for (or HOST),
@@ -32,7 +35,7 @@
 //!   git remote, named after the server, with `credential` as its helper.
 //! - `update <server>`: on the laptop, by a human at a terminal: the server's
 //!   reg-run and gate moved to the latest release (`gh` downloads and checks them),
-//!   after one y/N; prints the new `[gate]` lines and the rollback command.
+//!   after one y/N; pins the new gate and reloads, and prints the rollback command.
 //! - `credential <server> <operation>`: git's credential helper (internal).
 //! - `--version`: the toolkit release the binary ships in.
 //! - `supervise <step dir>` and `hook pre-receive`: internal.
@@ -56,6 +59,7 @@ const COMMANDS: &[(&str, &str)] = &[
     ("serve", "reg-run serve [--config FILE]"),
     ("token", "reg-run token [--config FILE]"),
     ("keys", "reg-run keys [--config FILE] new-epoch <project>"),
+    ("gate", "reg-run gate [--config FILE] [pin <binary>]"),
     (
         "connect",
         "reg-run connect <server> [--port <number>] [--agent <address>] [--open]",
@@ -138,6 +142,8 @@ fn main() -> ExitCode {
         ("serve", []) => done(reg_run::serve::serve(&config_path)),
         ("token", []) => done(token(&config_path)),
         ("keys", ["new-epoch", project]) => done(new_epoch(&config_path, project)),
+        ("gate", []) => done(show_pin(&config_path)),
+        ("gate", ["pin", binary]) => done(pin(&config_path, Path::new(binary))),
         ("packages", [server, project, branch]) => {
             match reg_run::packages::packages(server, project, branch) {
                 Ok(Some(key)) => {
@@ -248,7 +254,7 @@ fn local(job: &str) -> ExitCode {
 }
 
 fn store(config_path: &Path) -> Result<Store, String> {
-    let config = Config::load(config_path)?;
+    let config = Config::load_unpinned(config_path)?;
     Store::open(&config.state).map_err(|e| format!("{}: {e}", config.state.display()))
 }
 
@@ -353,7 +359,7 @@ fn wait(id: u64) -> ExitCode {
 /// human, with no real run of the project in flight. The runner starts the next
 /// real run with `REG_NEW_EPOCH=1` and disarms it as that run starts.
 fn new_epoch(config_path: &Path, project: &str) -> Result<(), String> {
-    let config = Config::load(config_path)?;
+    let config = Config::load_unpinned(config_path)?;
     if !config.projects.contains_key(project) {
         return Err(format!("no project {project:?} in the config"));
     }
@@ -372,5 +378,32 @@ fn new_epoch(config_path: &Path, project: &str) -> Result<(), String> {
     }
     store.request_epoch(project).map_err(|e| e.to_string())?;
     println!("the next real run of {project} starts a new key epoch");
+    Ok(())
+}
+
+fn print_pin(pin: &reg_run::config::GateBinary) {
+    println!("binary: {}", pin.binary.display());
+    println!("sha256: {}", pin.sha256);
+    println!("version: {}", pin.version);
+}
+
+/// `reg-run gate`: the pin, as the runner reads it at its next start or reload.
+fn show_pin(config_path: &Path) -> Result<(), String> {
+    let config = Config::load_unpinned(config_path)?;
+    let pin = reg_run::config::GateBinary::read(&config.state)?
+        .ok_or("no gate is pinned: run `reg-run gate pin <binary>`")?;
+    print_pin(&pin);
+    Ok(())
+}
+
+/// `reg-run gate pin <binary>` (DESIGN.md, "The gate pin"): the one way a gate is
+/// pinned, by `update` and by a human alike.
+fn pin(config_path: &Path, binary: &Path) -> Result<(), String> {
+    let config = Config::load_unpinned(config_path)?;
+    let store =
+        Store::open(&config.state).map_err(|e| format!("{}: {e}", config.state.display()))?;
+    let pin = reg_run::config::GateBinary::pin(&store.root, binary)?;
+    print_pin(&pin);
+    println!("pinned: the runner takes it at its next start or reload (SIGHUP)");
     Ok(())
 }

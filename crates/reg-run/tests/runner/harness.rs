@@ -52,7 +52,6 @@ impl Server {
         other.push(b'\n');
         fs::write(files.join("other-schema.json"), other).unwrap();
         fs::write(files.join("refused-policy.json"), refused_policy()).unwrap();
-        let bin = fs::read(&gate.bin).unwrap();
         let config = root.join("server.toml");
         fs::write(
             &config,
@@ -64,11 +63,6 @@ retention_days = {retention_days}
 [budget]
 cpus = 4
 memory = "8G"
-
-[gate]
-binary = "{bin}"
-sha256 = "{sha}"
-version = "{version}"
 
 [projects.p]
 schema = "{files}/schema.json"
@@ -90,14 +84,26 @@ reviewers = ["{user}"]
 {extra}"#,
                 state = root.join("state").display(),
                 path = std::env::var("PATH").unwrap(),
-                bin = gate.bin.display(),
-                sha = reg_core::sha256_hex(&bin),
-                version = gate.version,
                 files = files.display(),
                 user = whoami(),
             ),
         )
         .unwrap();
+        // The gate is pinned as on a server: `reg-run gate pin`, which reads the
+        // version the binary prints.
+        let out = Command::new(env!("CARGO_BIN_EXE_reg-run"))
+            .args(["gate", "--config"])
+            .arg(&config)
+            .arg("pin")
+            .arg(&gate.bin)
+            .output()
+            .unwrap();
+        let stdout = String::from_utf8_lossy(&out.stdout);
+        assert!(
+            out.status.success() && stdout.contains(&format!("version: {}\n", gate.version)),
+            "{stdout}{}",
+            String::from_utf8_lossy(&out.stderr)
+        );
         let mut server = Server {
             root,
             config,

@@ -1,13 +1,15 @@
 //! The server config (DESIGN.md, "Humans"): TOML on the server, owned by the
 //! runner's account. What grants lives only here: the projects, their data paths
-//! and gate files, the gate binary's pin and the budget. Validated at start and on
-//! reload (`SIGHUP`); an invalid file leaves the running config in place.
+//! and gate files and the budget. The gate binary's pin is not in it: it is
+//! `<state>/gate.json`, which only `reg-run gate pin` writes ("The gate pin"). Both
+//! are read at start and on reload (`SIGHUP`); an invalid one leaves the running
+//! config in place.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use reg_core::{is_sha256_hex, is_slug};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -21,6 +23,9 @@ pub struct Config {
     /// Days a run's working folders are kept, and an export awaits review, before
     /// they go and it expires (DESIGN.md, "Retention").
     pub retention_days: u32,
+    /// The pinned gate, from `<state>/gate.json`: set by [`Config::load`], empty in a
+    /// config read without it ([`Config::load_unpinned`], [`Config::from_text`]).
+    #[serde(skip)]
     pub gate: GateBinary,
     pub projects: BTreeMap<String, Project>,
     /// Git dependencies (an R package the researcher maintains, say): each a bare
@@ -41,8 +46,8 @@ pub struct Budget {
 }
 
 /// The gate binary, pinned: its SHA-256 is checked before each gate run, and its
-/// version against every receipt.
-#[derive(Debug, Deserialize)]
+/// version against every receipt. `<state>/gate.json`, written by `reg-run gate pin`.
+#[derive(Debug, Default, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct GateBinary {
     pub binary: PathBuf,
@@ -97,37 +102,53 @@ pub struct GitDependency {
 }
 
 impl Config {
-    /// The config at `path`.
+    /// The config at `path` with its gate pin, as `serve` runs it.
     ///
     /// # Errors
-    /// Why it cannot be read or is not a valid config.
+    /// Why either cannot be read or is not valid, or that no gate is pinned.
     pub fn load(path: &Path) -> Result<Config, String> {
-        let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
-        let config: Config =
-            toml::from_str(&text).map_err(|e| format!("{}: {e}", path.display()))?;
-        config
-            .validate()
-            .map_err(|e| format!("{}: {e}", path.display()))?;
+        let mut config = Config::load_unpinned(path)?;
+        config.gate = GateBinary::read(&config.state)?.ok_or_else(|| {
+            format!(
+                "no gate is pinned in {}: run `reg-run gate pin <binary>`",
+                config.state.display()
+            )
+        })?;
         Ok(config)
     }
 
+    /// The config at `path` without its gate pin, for the commands that need only
+    /// the state folder or the projects.
+    ///
+    /// # Errors
+    /// Why it cannot be read or is not a valid config.
+    pub fn load_unpinned(path: &Path) -> Result<Config, String> {
+        let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
+        Config::from_text(&text).map_err(|e| format!("{}: {e}", path.display()))
+    }
+
     /// A config from its text, as `serve` would take it (`update` reads the server's
-    /// over ssh). The error never quotes the text.
+    /// over ssh), without its gate pin. The error never quotes the text.
     ///
     /// # Errors
     /// Why it is not a valid config.
     pub fn from_text(text: &str) -> Result<Config, String> {
+        // A config from before the pin file: named, since `deny_unknown_fields`
+        // alone would not say what replaced it.
+        if text
+            .parse::<toml::Table>()
+            .is_ok_and(|t| t.contains_key("gate"))
+        {
+            return Err("the gate is managed by `reg-run gate pin`; remove [gate]".into());
+        }
         let config: Config = toml::from_str(text).map_err(|e| e.message().to_owned())?;
         config.validate()?;
         Ok(config)
     }
 
     fn validate(&self) -> Result<(), String> {
-        if !self.state.is_absolute() || !self.gate.binary.is_absolute() {
-            return Err("state and gate.binary must be absolute paths".into());
-        }
-        if !is_sha256_hex(&self.gate.sha256) {
-            return Err("gate.sha256 is not a lowercase SHA-256".into());
+        if !self.state.is_absolute() {
+            return Err("state must be an absolute path".into());
         }
         if self.budget.cpus == 0 || self.budget.memory == 0 {
             return Err("the budget must be above zero".into());
@@ -178,6 +199,85 @@ impl Config {
             }
         }
         Ok(())
+    }
+}
+
+impl GateBinary {
+    /// The pin file in the state folder `state`.
+    #[must_use]
+    pub fn path(state: &Path) -> PathBuf {
+        state.join("gate.json")
+    }
+
+    /// The pin in `state`; `None` when there is none.
+    ///
+    /// # Errors
+    /// Why the file cannot be read or is not a valid pin.
+    pub fn read(state: &Path) -> Result<Option<GateBinary>, String> {
+        let path = GateBinary::path(state);
+        let text = match std::fs::read_to_string(&path) {
+            Ok(text) => text,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+            Err(e) => return Err(format!("{}: {e}", path.display())),
+        };
+        GateBinary::from_text(&text)
+            .map(Some)
+            .map_err(|e| format!("{}: {e}", path.display()))
+    }
+
+    /// A pin from its text (`update` reads the server's over ssh).
+    ///
+    /// # Errors
+    /// Why it is not a valid pin.
+    pub fn from_text(text: &str) -> Result<GateBinary, String> {
+        let pin: GateBinary = serde_json::from_str(text).map_err(|e| e.to_string())?;
+        if !pin.binary.is_absolute() {
+            return Err("binary must be an absolute path".into());
+        }
+        if !is_sha256_hex(&pin.sha256) {
+            return Err("sha256 is not a lowercase SHA-256".into());
+        }
+        if pin.version.is_empty() {
+            return Err("version is empty".into());
+        }
+        Ok(pin)
+    }
+
+    /// Pins `binary` in `state` (`reg-run gate pin`): its absolute path, its
+    /// SHA-256, and the version its `--version` prints.
+    ///
+    /// # Errors
+    /// Why the binary cannot be read or run, or the pin not written.
+    pub fn pin(state: &Path, binary: &Path) -> Result<GateBinary, String> {
+        let binary =
+            std::fs::canonicalize(binary).map_err(|e| format!("{}: {e}", binary.display()))?;
+        let bytes = std::fs::read(&binary).map_err(|e| format!("{}: {e}", binary.display()))?;
+        let out = std::process::Command::new(&binary)
+            .arg("--version")
+            .env_clear()
+            .output()
+            .map_err(|e| format!("{} --version: {e}", binary.display()))?;
+        let version = String::from_utf8_lossy(&out.stdout)
+            .trim()
+            .strip_prefix("reg-export-gate ")
+            .filter(|v| out.status.success() && !v.is_empty() && !v.contains(char::is_whitespace))
+            .map(str::to_owned)
+            .ok_or_else(|| {
+                format!(
+                    "{} is not a reg-export-gate: its --version does not print `reg-export-gate <version>`",
+                    binary.display()
+                )
+            })?;
+        let pin = GateBinary {
+            binary,
+            sha256: reg_core::sha256_hex(&bytes),
+            version,
+        };
+        let mut text = serde_json::to_string_pretty(&pin).map_err(|e| e.to_string())?;
+        text.push('\n');
+        crate::fsx::write_private(&GateBinary::path(state), text.as_bytes())
+            .map_err(|e| format!("{}: {e}", GateBinary::path(state).display()))?;
+        Ok(pin)
     }
 }
 
