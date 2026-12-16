@@ -61,6 +61,7 @@ public = "ureg"
 "sun2000niva-det" = ["Personens högsta utbildning: SUN2000Niva_Det"]
 "sun2020grp" = ["Personens högsta utbildning: SUN2020Grp"]
 "utbildningsgrupp-sun2020-detaljerad" = ["Personens högsta utbildning: SUN2020Grp_Detalj"]
+"sun2000inr" = ["Personens högsta utbildning: SUN2000Inr @ 2021-01-01"]
 "sun2020inr" = ["Komvux: SUN2020Inr"]
 
 "sun2020niva-det" = ["Personens högsta utbildning: SUN2020Niva_Det"]
