@@ -57,25 +57,14 @@ is a setting). SWECOV's catalog is also browsable at <https://data.swecov.se>.
 ### Mock data
 
 The `mock-data` skill generates local mock data shaped like a project's
-delivery with `reg-mock`. Each `v*` release carries it for macOS arm64
-(`aarch64-apple-darwin`), Linux x86_64 (`x86_64-unknown-linux-gnu`), Linux arm64
-(`aarch64-unknown-linux-gnu`) and Windows x86_64 (`x86_64-pc-windows-msvc`, asset
-`reg-mock-<target>.exe`). Download the binary for your
-platform and check it against the SHA-256 digest GitHub records for the asset:
+delivery with `reg-mock`. Each `v*` release carries it for macOS arm64, Linux x86_64,
+Linux arm64 and Windows x86_64. On macOS and Linux, the plugin's installer installs it
+with `reg-run` and `reg-export-gate` and keeps them at the latest release (the [plugin
+README's Local tools section](plugins/regmeta/README.md#local-tools)).
 
-```bash
-tag=vX.Y.Z
-target=aarch64-apple-darwin   # or x86_64-unknown-linux-gnu, aarch64-unknown-linux-gnu
-gh release download "$tag" --repo adamaltmejd/registry-research-toolkit \
-  --pattern "reg-mock-$target"
-gh release view "$tag" --repo adamaltmejd/registry-research-toolkit --json assets \
-  --jq ".assets[] | select(.name == \"reg-mock-$target\") | .digest"
-shasum -a 256 "reg-mock-$target"   # must equal the digest after `sha256:`
-install -m 755 "reg-mock-$target" reg-mock
-```
-
-The release page shows each asset's digest too; on Windows compare it with
-`Get-FileHash -Algorithm SHA256`. On other platforms, build it from a checkout
+On Windows, download `reg-mock-x86_64-pc-windows-msvc.exe` and `SHA256SUMS` from the
+latest release, compare `Get-FileHash -Algorithm SHA256` of the binary with its line in
+`SHA256SUMS`, and rename it `reg-mock.exe`. On other platforms, build it from a checkout
 (`cargo build --release -p reg-mock`).
 
 ### Local server
@@ -83,8 +72,8 @@ The release page shows each asset's digest too; on Windows compare it with
 `reg-meta serve` runs the HTTP API and `/mcp` on a local catalog. Each release carries
 `reg-meta` for Linux x86_64 (`reg-meta-x86_64-unknown-linux-gnu`) and the catalog,
 `reg_meta.db.zst`; on other platforms build it from a checkout
-(`cargo build --release -p reg-meta`). Check both against their release digests as
-above, then:
+(`cargo build --release -p reg-meta`). Check both against the SHA-256 digest the release
+page shows for each asset, then:
 
 ```bash
 mkdir -p catalog

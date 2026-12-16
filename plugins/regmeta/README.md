@@ -14,10 +14,9 @@ bundles five skills:
   | `research`                   | Skill: the work in a set-up project: questions, analyses, mock runs, batches for MONA or another server, and importing approved results.            |
 
 Start a project with `project-setup`. The catalog tools need nothing beyond the plugin.
-Mock data needs the `reg-mock` binary (the [repository README's Mock data
-section](https://github.com/adamaltmejd/registry-research-toolkit#mock-data)), and a
-project's pipeline and export gate need R where they run; a project on a private server
-with the toolkit's runner also needs the `reg-run` binary, from the same releases. Locally
+Mock data needs the `reg-mock` binary, and a project's pipeline and export gate need R
+where they run; a project on a private server with the toolkit's runner also needs the
+`reg-run` and `reg-export-gate` binaries ("Local tools" below). Locally
 the project template uses [rv](https://github.com/A2-ai/rv) for packages,
 [air](https://posit-dev.github.io/air/) for formatting and
 [jarl](https://jarl.etiennebacher.com/) for linting.
@@ -44,6 +43,29 @@ codex plugin marketplace add adamaltmejd/registry-research-toolkit
 
 Then open the Codex plugin marketplace, find `regmeta` under
 `registry-research-toolkit`, and install it.
+
+### Local tools
+
+`reg-mock`, `reg-run` and `reg-export-gate` always run at the latest release. The
+plugin's `scripts/install.sh` installs or updates them in `~/.local/bin` on macOS arm64,
+Linux x86_64 and Linux arm64. It checks each file against the release's `SHA256SUMS`,
+and its build attestation when `gh` is signed in. Without the plugin, fetch the
+installer from the latest release:
+
+```sh
+f=$(mktemp) &&
+  curl -fsSLo "$f" https://github.com/adamaltmejd/registry-research-toolkit/releases/latest/download/install.sh &&
+  sh "$f"
+```
+
+`--check` prints whether each tool is at the latest release instead (exit 1 if
+anything is behind), `--dir` installs elsewhere, and `--no-modify-path` leaves the
+shell's startup files alone. In Claude Code the plugin runs the check when a session
+starts and prints only what is behind or missing: it asks GitHub for the latest release
+at most once a day and checks the local files every time; `REG_NO_UPDATE_CHECK=1` turns
+it off. On Windows only `reg-mock` ships: the [repository
+README's Mock data section](https://github.com/adamaltmejd/registry-research-toolkit#mock-data) has its
+download steps.
 
 ## Data stewards
 
@@ -72,8 +94,7 @@ has the steps it follows:
    `materialize_order` does not answer `holdings_unavailable`.
 
 A steward runs the toolkit release it pins, which can be older than the global
-catalog's; the project, `reg-mock` and `extract.R` follow that release. The export gate
-is the one this plugin ships, whatever the release.
+catalog's. The export gate is the one this plugin ships, whatever the release.
 
 Some stewards sit behind a sign-in: `/api/context` then answers `401` (a password; a
 browser gets the site's sign-in page and stays signed in for 30 days), or redirects to

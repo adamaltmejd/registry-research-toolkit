@@ -516,29 +516,34 @@ published holdings (exit 0 same, 1 differences to review, 2 any failure). Put th
 in the release notes. The holdings report is private: don't paste its contents anywhere
 public.
 
-**Binaries.** The `binaries` job uploads `reg-meta-<target>` for
+**Binaries.** Each leg of the `binaries` job builds, smoke-tests and attests (build
+provenance) its binaries and keeps them as a workflow artifact: `reg-meta-<target>` for
 `x86_64-unknown-linux-gnu`, `reg-build-<target>` for that and `aarch64-apple-darwin`,
 `reg-export-gate-<gate version>-<target>` for both and `aarch64-unknown-linux-gnu`,
 `reg-mock-<target>` for those three and `x86_64-pc-windows-msvc` (`.exe`), `reg-run-<target>`
 for the same three as the gate, and from the Linux leg the SPA bundle
-`reg-webapp-spa-X.Y.Z.tar.zst`: thirteen binaries and the bundle, with no checksum files
-(consumers check GitHub's per-asset digest; crates/DESIGN.md, "Distribution"). A
+`reg-webapp-spa-X.Y.Z.tar.zst`. The `checksums` job then writes `SHA256SUMS` over them and
+the plugin's `install.sh`, and uploads thirteen binaries, the bundle, `install.sh` and,
+last, `SHA256SUMS` (crates/DESIGN.md, "Distribution"): `install.sh` treats a release
+without `SHA256SUMS` as still uploading. A
 steward repository downloads `reg-build`, `reg-meta` and the SPA bundle at its pinned
 tag; the MONA runner `extract.R` is read from the source at the tag. A binary added to
 the job's matrix needs its own case in the job's smoke test in the same change: a binary
 without one fails its leg, the matrix cancels the others and the release ships no
 binaries (0.100.1). Test the job with `gh workflow run publish.yml --ref
-<branch>` before the release. Confirm all fourteen:
+<branch>` before the release: its `checksums` artifact holds `SHA256SUMS`, and
+`gh attestation verify <binary> --repo adamaltmejd/registry-research-toolkit` passes on
+a leg's artifact. Confirm all sixteen:
 
 ```sh
 gh release view vX.Y.Z --json assets --jq '.assets[].name' |
-  grep -E '^reg-(meta|build|export-gate|mock|run|webapp-spa)-'
+  grep -E '^(reg-(meta|build|export-gate|mock|run|webapp-spa)-|install\.sh$|SHA256SUMS$)'
 ```
 
-If one failed, fix the cause on main and upload by hand from the release commit, on
-the asset's target: `cargo build --release --locked -p <binary>`, copy to
-`<binary>-<target>` (the gate as `reg-export-gate-<gate version>-<target>`, the version
-from `cargo pkgid -p reg-export-gate`), then `gh release upload vX.Y.Z <asset>`.
+If a leg failed for a passing reason (a runner fault), `gh run rerun <run> --failed`
+reruns it and `checksums`. A failure that needs a code fix gets a patch release: a
+binary uploaded by hand carries no attestation, so `install.sh` refuses it wherever `gh`
+is signed in.
 
 `gh workflow run publish.yml --ref <branch>` tests the job without a release.
 
