@@ -17,3 +17,6 @@ public = "smaorter"
 "smaortskod-old" = ["Småorter: SMAORTSKOD_OLD"]
 "startdatum" = ["Småorter: ValidFrom"]
 "uuid" = ["Småorter: UUID"]
+"kommunkod" = ["smaorter: kommunkod"]
+"lanskod" = ["smaorter: lanskod"]
+"lansnamn" = ["smaorter: lansnamn"]

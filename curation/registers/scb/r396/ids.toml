@@ -21,3 +21,5 @@ public = "registerdata-integration"
 "skal-inv" = ["Registerdata för integration: Skal_Inv"]
 "utb" = ["Registerdata för integration: Utb"]
 "vistelsetid" = ["Registerdata för integration: VTid"]
+"region" = ["registerdata-for-integration: Region"]
+"regionssd" = ["registerdata-for-integration: RegionSSD"]

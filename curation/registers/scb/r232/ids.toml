@@ -305,3 +305,4 @@ public = "lararreg"
 "typ-av-anstallning-anst" = ["Tjänsteregistret: Anst"]
 "typ-av-anstallning-anstslag" = ["Personregistret: AnstSlag"]
 "verksamhetstyp-prverksamhetstyp" = ["Personregistret: PrVerksamhetstyp"]
+"nivakodtjl" = ["Tjänsteregistret: NivaKodTjl @ 2025-07-01"]

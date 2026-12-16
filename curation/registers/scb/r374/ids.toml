@@ -171,3 +171,4 @@ public = "cvts"
 "svarande-per-stratum" = ["Continuing Vocational Training Survey: N_RESPST"]
 "svarsalternativ" = ["Continuing Vocational Training Survey: Response"]
 "vikt-1" = ["Continuing Vocational Training Survey: WEIGHT"]
+"b4a-2" = ["continuing-vocational-training-survey: B4A @ 2020-01-01"]

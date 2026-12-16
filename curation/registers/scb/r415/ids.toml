@@ -1,0 +1,24 @@
+# Public ids of scb/gaspriser-och-gasavtal (Gaspriser och gasavtal), new in SCB's December 2026 export. A variable's id
+# is the builder's proposal from its column.
+public = "gaspriser-och-gasavtal"
+[tables]
+"Gasavtal" = "gasavtal"
+"Gaspriser och gasavtal - handel" = "gaspriser-och-gasavtal-handel"
+"Gaspriser och gasavtal - nät" = "gaspriser-och-gasavtal-nat"
+
+[variables]
+"ar" = ["Gaspriser och gasavtal - nät: ar"]
+"bolag" = ["Gasavtal: bolag"]
+"halvar" = ["Gaspriser och gasavtal - nät: halvar"]
+"husanl" = ["Gasavtal: HusAnl"]
+"huskund" = ["Gasavtal: HusKund"]
+"orgnr" = ["Gasavtal: orgnr"]
+"ovranl" = ["Gasavtal: Ovranl"]
+"ovrkund" = ["Gasavtal: OvrKund"]
+"refkod" = ["Gaspriser och gasavtal - nät: refkod"]
+"refkod-2" = ["Gaspriser och gasavtal - handel: refkod @ 2025-01-01"]
+"scbid" = ["Gaspriser och gasavtal - nät: scbid"]
+"varde" = ["Gaspriser och gasavtal - handel: varde @ 2025-01-01"]
+"varde-2" = ["Gaspriser och gasavtal - handel: varde @ 2025-01-01"]
+"varde-3" = ["Gaspriser och gasavtal - nät: varde @ 2025-01-01"]
+"varde-4" = ["Gaspriser och gasavtal - nät: varde @ 2025-01-01"]
