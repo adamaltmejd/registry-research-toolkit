@@ -20115,12 +20115,6 @@ evidence = "Maintainer ruling 2026-11-16 (relayed by the Operator): variables of
 
 [[statement]]
 kind = "set"
-subject = "ungdomar-utan-fullfoljd-gymnasieutbildning: F4b_13"
-fields = { "variable" = "f4b-13" }
-evidence = "Maintainer ruling 2026-11-16 (relayed by the Operator): variables of one register that share a label get a context-complete label. These columns carry one source variable (v15691), never delivered together in one table, so they are one variable renamed between releases: F2_10 2007-01-01..2007-06-30; F4b_13 2015-07-01..2015-12-31."
-
-[[statement]]
-kind = "set"
 subject = "set:aktivitetstyp-vid-utlandsvistelse-for-icke-formellt-larande"
 fields = { "description" = "Vilken typ av aktivitet personen deltog i under en utlandsvistelse för icke-formellt lärande; den som deltagit i flera aktiviteter utomlands avser den längsta. Variablerna är det kodade svaret och fritextsvaren från pappersenkät respektive från webbenkät och telefonuppföljning." }
 evidence = "Maintainer ruling 2026-11-17 (#2513, relayed by the Operator): one curated set-level description covers a set; a member gets a short addition only where it really differs; set members get no generated default description.\n\nSamma enkätfråga för alla tre; skillnaden är kodning respektive svarskanal.\ncatalog:variable_text:60842:16071:16436\ncatalog:variable_text:60843:16071:16436\ncatalog:variable_text:61808:16071:16436"

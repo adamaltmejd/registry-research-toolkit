@@ -38,12 +38,6 @@ fields = { "variable" = "namn" }
 evidence = "python-builder-pre-cutover:curation/registers/scb/hreg.toml:806\n\nSCB Registerinformation native 47.326: reviewed all 7 original occurrences. Every original operational definition explicitly names the doctoral student at the latest reporting occasion, surname plus first name; FSLNamn does not name a doctoral school. Source audit pinned to prepared commit ac1cb5c03ac99fe7334fd4e31664c7d9a50b2fba; preserve original types, units, coding associations, validity and provenance. These maps are native-scoped; reused literals in other natives remain unchanged."
 
 [[statement]]
-kind = "set"
-subject = "forskarutbildning-tillgodoraknande: kar"
-fields = { "variable" = "ar-for-tillgodoraknande" }
-evidence = "python-builder-pre-cutover:curation/registers/scb/hreg.toml:801\n\nSCB Registerinformation native 47.73: reviewed all 7 original occurrences. Ar is explicitly the single reference-year value in the staff delivery; KAr is explicitly the calendar year when doctoral training was credited. Distinct event anchors, not a variant-only split. Source audit pinned to prepared commit ac1cb5c03ac99fe7334fd4e31664c7d9a50b2fba; preserve original types, units, coding associations, validity and provenance. These maps are native-scoped; reused literals in other natives remain unchanged."
-
-[[statement]]
 kind = "assert"
 subject = "sokande-grund-avancerad: LInr @2015-01-01..2015-06-30 where key = 'v1275' and release = 'r5768'"
 fact = { "entity" = "occurrence", "fields" = { "label" = "Inriktningskod för utbildningsprogram", "definition" = "Högskolans programinriktningskod. Kod för inriktning av utbildningsprogram från högskolor som har Ladok.", "type" = "char", "length" = 4, "sensitive" = false, "identifier" = false } }
@@ -1323,18 +1317,6 @@ evidence = "Året hör till försörjningens period.\ncatalog:variable_text:2627
 
 [[statement]]
 kind = "set"
-subject = "var:ar-for-tillgodoraknande"
-fields = { "sets" = ["tillgodoraknandetidpunkt"] }
-evidence = "Året hör till tidpunkten för tillgodoräknande.\ncatalog:variable_text:26278:17897:20089"
-
-[[statement]]
-kind = "set"
-subject = "var:ar-for-tillgodoraknande"
-fields = { "tags" = [] }
-evidence = "Året hör till tidpunkten för tillgodoräknande.\ncatalog:variable_text:26278:17897:20089"
-
-[[statement]]
-kind = "set"
 subject = "var:ar-och-termin-for-examen"
 fields = { "sets" = ["examenstidpunkt"] }
 evidence = "År och termin hör till examenstidpunkt.\ncatalog:variable_text:26279:19358:20089"
@@ -1383,18 +1365,6 @@ evidence = "År och termin hör till försörjningens period.\ncatalog:variable_
 
 [[statement]]
 kind = "set"
-subject = "var:ar-termin-tillgodoraknande"
-fields = { "sets" = ["tillgodoraknandetidpunkt"] }
-evidence = "År och termin hör till tidpunkten för tillgodoräknande.\ncatalog:variable_text:26284:17897:20089"
-
-[[statement]]
-kind = "set"
-subject = "var:ar-termin-tillgodoraknande"
-fields = { "tags" = [] }
-evidence = "År och termin hör till tidpunkten för tillgodoräknande.\ncatalog:variable_text:26284:17897:20089"
-
-[[statement]]
-kind = "set"
 subject = "var:avgiftsskyldighet-studieavg"
 fields = { "sets" = [] }
 evidence = "Avgiftsskyldighet gäller utbildning.\ncatalog:variable_text:26286:20270:20454"
@@ -1428,18 +1398,6 @@ kind = "set"
 subject = "var:benamning-till-namnare-larosatets-detaljerade"
 fields = { "tags" = ["education"] }
 evidence = "Lärosätets examensbenämning beskriver utbildning.\ncatalog:variable_text:26288:7305:20089"
-
-[[statement]]
-kind = "set"
-subject = "var:beslutsdatum"
-fields = { "sets" = ["tillgodoraknandetidpunkt"] }
-evidence = "Beslutsdatumet hör till tidpunkten för tillgodoräknande.\ncatalog:variable_text:26289:17897:20089"
-
-[[statement]]
-kind = "set"
-subject = "var:beslutsdatum"
-fields = { "tags" = [] }
-evidence = "Beslutsdatumet hör till tidpunkten för tillgodoräknande.\ncatalog:variable_text:26289:17897:20089"
 
 [[statement]]
 kind = "set"
@@ -2325,18 +2283,6 @@ evidence = "Kodningen beskriver anställningens löneform.\ncatalog:valueset:208
 
 [[statement]]
 kind = "set"
-subject = "var:organisationsenhet"
-fields = { "sets" = [] }
-evidence = "Det inledande L är en opak bokstavskod.\ncatalog:variable_text:26370:17897:20089"
-
-[[statement]]
-kind = "set"
-subject = "var:organisationsenhet"
-fields = { "tags" = ["education"] }
-evidence = "Det inledande L är en opak bokstavskod.\ncatalog:variable_text:26370:17897:20089"
-
-[[statement]]
-kind = "set"
 subject = "var:hogskolans-interna-programkod"
 fields = { "sets" = ["utbildningsprogram"] }
 evidence = "Det inledande L är en opak bokstavskod.\ncatalog:variable_text:26371:16436:20089"
@@ -2892,18 +2838,6 @@ kind = "set"
 subject = "var:tidigarelic"
 fields = { "tags" = ["education"] }
 evidence = "Markörerna anger tidigare doktors- respektive licentiatexamen.\ncatalog:variable_text:26438:0:20089\ncatalog:variable_text:26439:0:20089"
-
-[[statement]]
-kind = "set"
-subject = "var:tillgodoraknad-omfattning-forskarniva"
-fields = { "sets" = [] }
-evidence = "Poängomfattningen avser tillgodoräknande på forskarnivå.\ncatalog:variable_text:26440:17897:20089"
-
-[[statement]]
-kind = "set"
-subject = "var:tillgodoraknad-omfattning-forskarniva"
-fields = { "tags" = ["education"] }
-evidence = "Poängomfattningen avser tillgodoräknande på forskarnivå.\ncatalog:variable_text:26440:17897:20089"
 
 [[statement]]
 kind = "set"
@@ -3724,18 +3658,6 @@ evidence = "#2102 same-label cluster 'Utbildningsnivå' (4 variables): judged di
 
 [[statement]]
 kind = "set"
-subject = "var:tillgodoraknandebeslutid"
-fields = { "label" = "Identitet (tillgodoräknandebeslut)" }
-evidence = "#2102 same-label cluster 'Identitet' (2 variables): judged different meaning, high confidence; Opdefs: one identifies the tillgodoräknande decision, the other the tillgodoräknad högskolepoäng."
-
-[[statement]]
-kind = "set"
-subject = "var:tillgodoraknassomid"
-fields = { "label" = "Identitet (tillgodoräknad högskolepoäng)" }
-evidence = "#2102 same-label cluster 'Identitet' (2 variables): judged different meaning, high confidence; Opdefs: one identifies the tillgodoräknande decision, the other the tillgodoräknad högskolepoäng."
-
-[[statement]]
-kind = "set"
 subject = "var:tjbkodimp"
 fields = { "label" = "Imputerad: anställningsbenämning" }
 evidence = "#2102 same-label cluster 'Imputerad' (7 variables): judged different meaning, high confidence; Opdefs: each flag marks imputation of a different source variable (lärosäteskod, anställningsform, typ av tidsbegränsad anställning, forskningsämnesgrupp, forskningsämnesområde, anställningsbenämning, tjänstgöringsomfattning)."
@@ -3768,12 +3690,6 @@ evidence = "#2102 same-label cluster 'Utbildningsnivå' (4 variables): judged di
 kind = "set"
 subject = "var:ar"
 fields = { "label" = "År (referensår)" }
-evidence = "#2102 same-label cluster 'År' (2 variables): held in #2127 for occurrence-level label overrides; labels checked against every occurrence's opdef, code list and table; Ar opdef: 'Endast ett värde: referensåret' (personal-1995-2000 table); KAr opdef: calendar year when the doctoral student received credit transfer (forskarutbildning-tillgodoraknande)."
-
-[[statement]]
-kind = "set"
-subject = "var:ar-for-tillgodoraknande"
-fields = { "label" = "År (tillgodoräknande)" }
 evidence = "#2102 same-label cluster 'År' (2 variables): held in #2127 for occurrence-level label overrides; labels checked against every occurrence's opdef, code list and table; Ar opdef: 'Endast ett värde: referensåret' (personal-1995-2000 table); KAr opdef: calendar year when the doctoral student received credit transfer (forskarutbildning-tillgodoraknande)."
 
 [[statement]]
@@ -4367,12 +4283,6 @@ evidence = "Row key: personnr-motsvarande-2 identify a row: the table is about o
 
 [[statement]]
 kind = "set"
-subject = "forskarutbildning-tillgodoraknande: var:tillgodoraknassomid"
-fields.row_key = true
-evidence = "Row key: tillgodoraknassomid identify a row: one row per credited item, identified by its id (maintainer ruling 2026-11-14)."
-
-[[statement]]
-kind = "set"
 subject = "personal-1995-2000: var:personnr-samord"
 fields.row_key = true
 evidence = "Row key: personnr-samord identify a row: the table is about one person (doctoral student, applicant or staff member) (maintainer ruling 2026-11-14)."
@@ -4556,12 +4466,6 @@ kind = "set"
 subject = "var:termin-for-examen"
 fields = { "label" = "Termin för examen (Doktorander inom högskoleutbildning på forskarnivå, examina)" }
 evidence = "Maintainer ruling 2026-11-16 (relayed by the Operator): variables of one register that share a label get a context-complete label. Q3 (same ruling): parallel population tables stay separate, with the population in the label; this variable is the one in table \"Doktorander inom högskoleutbildning på forskarnivå, examina\"."
-
-[[statement]]
-kind = "set"
-subject = "var:tillgodoraknad-omfattning-forskarniva"
-fields = { "label" = "Poängomfattning (Forskarutbildning, beslut om tillgodoräknande)" }
-evidence = "Maintainer ruling 2026-11-16 (relayed by the Operator): variables of one register that share a label get a context-complete label. Q3 (same ruling): parallel population tables stay separate, with the population in the label; this variable is the one in table \"Forskarutbildning, beslut om tillgodoräknande\"."
 
 [[statement]]
 kind = "set"

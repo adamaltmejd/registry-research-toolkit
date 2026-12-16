@@ -379,12 +379,6 @@ evidence = "python-builder-pre-cutover:curation/registers/scb/ureg.toml:3706\n\n
 
 [[statement]]
 kind = "set"
-subject = "komvux: sun2020niva_2"
-fields = { "label" = "Högsta utbildningens nivå föregående år SUN2020, två första positionerna" }
-evidence = "python-builder-pre-cutover:curation/registers/scb/ureg.toml:3694\n\nComplete accepted UREG six native families530originals and68literal columns, actual support joins, all original fields, exact edition selectors and independently bound source domains/books. Finite source-positive educational standard, digit, aggregate, course-point, cohort and migration-time roles stay separate. Unknown availability remains unknown; no semester-day or population-date inference. Proof: Batch50-UREG6-source-proof.json."
-
-[[statement]]
-kind = "set"
 subject = "gymnasieintyg-summerade-poang: totalpoang_2013"
 fields = { "label" = "Lästa gymnasiala kurspoäng för personer med gymnasieintyg 2013" }
 evidence = "python-builder-pre-cutover:curation/registers/scb/ureg.toml:3490\n\nComplete accepted UREG six native families530originals and68literal columns, actual support joins, all original fields, exact edition selectors and independently bound source domains/books. Finite source-positive educational standard, digit, aggregate, course-point, cohort and migration-time roles stay separate. Unknown availability remains unknown; no semester-day or population-date inference. Proof: Batch50-UREG6-source-proof.json."
@@ -958,12 +952,6 @@ kind = "set"
 subject = "var:isced-f-2013"
 fields = { "classification" = "class/isced/isced-f2013" }
 evidence = "python-builder-pre-cutover:curation/classifications/ISCED-F2013.toml:13\npython-builder-pre-cutover:curation/classifications/ISCED-F2013.toml:24\n\ncurated:#494 ISCED-F 2013 field-of-education labels\n\nLegacy exact value-set label: ISCED-F 2013 - Inriktning"
-
-[[statement]]
-kind = "set"
-subject = "komvux: sun2020niva_2"
-fields = { "variable" = "hogsta-utbildningens-niva-foregaende-ar-sun2020-tva-forsta" }
-evidence = "Komvux explicitly measures education from the previous year's register; the residual history measures highest education through the current spring term."
 
 [[statement]]
 kind = "set"

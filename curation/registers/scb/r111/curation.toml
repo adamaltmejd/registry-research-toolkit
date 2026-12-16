@@ -9115,12 +9115,6 @@ evidence = "Both measure desired working hours under selector v5120 in nonoverla
 
 [[statement]]
 kind = "set"
-subject = "intradet-gymnasieavgangna: f17 @2023-01-01..2023-06-30 where key = 'v5020'"
-fields = { "variable" = "antal-manader-som-arbetslos-f22" }
-evidence = "Both measure total unemployment since leaving upper-secondary school in nonoverlapping periods [17167,17348) and [19358,19539). Both use the same complete code list: at most one month, 2–6 months, 7–12 months and over one year."
-
-[[statement]]
-kind = "set"
 subject = "intradet-gymnasieavgangna: f20 @2020-01-01..2020-06-30 where key = 'v5046'"
 fields = { "variable" = "studier-istallet-for-arbete-f17" }
 evidence = "Both ask whether the respondent ever chose study because they could not obtain work after leaving upper-secondary school. Periods [16161,16191) and [18262,18444) do not overlap, and both use the identical complete code list with codes 0, 1, 2 and 88."
@@ -13566,54 +13560,6 @@ kind = "set"
 subject = "hogskolestuderande: F1_exam"
 fields = { "variable" = "forekomst-examen-hogskoleregister-vt2021" }
 evidence = "Maintainer ruling 2026-11-16 (relayed by the Operator): variables of one register that share a label get a context-complete label. These columns carry one SCB variable (v29880) in one table, renamed between survey rounds and never delivered together, so they are one variable: ExamenGr 2013-04-01..2013-04-30; examen2017 2017-01-01..2017-06-30; F1_exam 2021-01-01..2021-06-30."
-
-[[statement]]
-kind = "set"
-subject = "intradet-gymnasieavgangna: F24_6"
-fields = { "variable" = "framtidsplaner-andra-studier-t-ex-komvux-folkhogskola-f24-6" }
-evidence = "Maintainer ruling 2026-11-16 (relayed by the Operator): variables of one register that share a label get a context-complete label. These columns carry one SCB variable (v30817) in one table, renamed between survey rounds and never delivered together, so they are one variable: F19_06 2014-04-01..2014-04-30; F27_06 2017-01-01..2017-06-30; F26_6 2020-01-01..2020-06-30; F24_6 2023-01-01..2023-06-30."
-
-[[statement]]
-kind = "set"
-subject = "intradet-gymnasieavgangna: F24_8"
-fields = { "variable" = "framtidsplaner-annat-f24-8" }
-evidence = "Maintainer ruling 2026-11-16 (relayed by the Operator): variables of one register that share a label get a context-complete label. These columns carry one SCB variable (v30819) in one table, renamed between survey rounds and never delivered together, so they are one variable: F19_08 2014-04-01..2014-04-30; F27_08 2017-01-01..2017-06-30; F26_8 2020-01-01..2020-06-30; F24_8 2023-01-01..2023-06-30."
-
-[[statement]]
-kind = "set"
-subject = "intradet-gymnasieavgangna: F24_1"
-fields = { "variable" = "framtidsplaner-fortsatta-pa-mitt-nuvarande-jobb-f24-1" }
-evidence = "Maintainer ruling 2026-11-16 (relayed by the Operator): variables of one register that share a label get a context-complete label. These columns carry one SCB variable (v30812) in one table, renamed between survey rounds and never delivered together, so they are one variable: F19_01 2014-04-01..2014-04-30; F27_01 2017-01-01..2017-06-30; F26_1 2020-01-01..2020-06-30; F24_1 2023-01-01..2023-06-30."
-
-[[statement]]
-kind = "set"
-subject = "intradet-gymnasieavgangna: F24_3"
-fields = { "variable" = "framtidsplaner-skaffa-ett-jobb-f24-3" }
-evidence = "Maintainer ruling 2026-11-16 (relayed by the Operator): variables of one register that share a label get a context-complete label. These columns carry one SCB variable (v30814) in one table, renamed between survey rounds and never delivered together, so they are one variable: F19_03 2014-04-01..2014-04-30; F27_03 2017-01-01..2017-06-30; F26_3 2020-01-01..2020-06-30; F24_3 2023-01-01..2023-06-30."
-
-[[statement]]
-kind = "set"
-subject = "intradet-gymnasieavgangna: F24_2"
-fields = { "variable" = "framtidsplaner-skaffa-ett-nytt-jobb-f24-2" }
-evidence = "Maintainer ruling 2026-11-16 (relayed by the Operator): variables of one register that share a label get a context-complete label. These columns carry one SCB variable (v30813) in one table, renamed between survey rounds and never delivered together, so they are one variable: F19_02 2014-04-01..2014-04-30; F27_02 2017-01-01..2017-06-30; F26_2 2020-01-01..2020-06-30; F24_2 2023-01-01..2023-06-30."
-
-[[statement]]
-kind = "set"
-subject = "intradet-gymnasieavgangna: F24_4"
-fields = { "variable" = "framtidsplaner-starta-eget-foretag-f24-4" }
-evidence = "Maintainer ruling 2026-11-16 (relayed by the Operator): variables of one register that share a label get a context-complete label. These columns carry one SCB variable (v30815) in one table, renamed between survey rounds and never delivered together, so they are one variable: F19_04 2014-04-01..2014-04-30; F27_04 2017-01-01..2017-06-30; F26_4 2020-01-01..2020-06-30; F24_4 2023-01-01..2023-06-30."
-
-[[statement]]
-kind = "set"
-subject = "intradet-gymnasieavgangna: F24_5"
-fields = { "variable" = "framtidsplaner-studera-pa-universitet-hogskola-eller-f24-5" }
-evidence = "Maintainer ruling 2026-11-16 (relayed by the Operator): variables of one register that share a label get a context-complete label. These columns carry one SCB variable (v30816) in one table, renamed between survey rounds and never delivered together, so they are one variable: F19_05 2014-04-01..2014-04-30; F27_05 2017-01-01..2017-06-30; F26_5 2020-01-01..2020-06-30; F24_5 2023-01-01..2023-06-30."
-
-[[statement]]
-kind = "set"
-subject = "intradet-gymnasieavgangna: F24_9"
-fields = { "variable" = "framtidsplaner-vet-inte-f24-9" }
-evidence = "Maintainer ruling 2026-11-16 (relayed by the Operator): variables of one register that share a label get a context-complete label. These columns carry one SCB variable (v30820) in one table, renamed between survey rounds and never delivered together, so they are one variable: F19_9 2014-04-01..2014-04-30; F27_09 2017-01-01..2017-06-30; F26_9 2020-01-01..2020-06-30; F24_9 2023-01-01..2023-06-30."
 
 [[statement]]
 kind = "set"
