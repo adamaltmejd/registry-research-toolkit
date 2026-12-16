@@ -119,14 +119,15 @@ reader = "transcription"
 path = "catalog/source/transcriptions/uhr"
 provider = "uhr"
 
-# The SCB metadata export, byte-exact as received: a release asset of the inputs
-# repository, fetched with `gh release download scb-raw-2026-03` into `<assets>/`.
+# The SCB metadata export (`bcp -N` native tables, 2026-12-07), byte-exact as received: a
+# release asset of the inputs repository, fetched with
+# `gh release download scb-raw-2026-12-07` into `<assets>/`.
 [[input]]
 name = "scb-export"
 reader = "scb"
-release = "scb-raw-2026-03"
-path = "current-scb-inputs.zip"
-sha256 = "a1e081e94e966af9d21cc68bfc7e1968c120c924f3f692a79bfef2366d94d2ff"
+release = "scb-raw-2026-12-07"
+path = "bcp-filer_ny.zip"
+sha256 = "a6ead7c6d3a3169fbcb01779486d48a8076c3bf3bb7dc12ac530271cd267b0ff"
 provider = "scb"
 
 # The LISA workbook is attached to r34 through ordinary curation (D-8), generated in
