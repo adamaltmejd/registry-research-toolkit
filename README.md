@@ -32,7 +32,7 @@ codex plugin marketplace add adamaltmejd/registry-research-toolkit
 
 then install `regkit` from the plugin marketplace UI.
 
-The plugin connects to the hosted catalog MCP server at `https://reg-meta.vqv.uk/mcp`
+The plugin connects to the hosted catalog MCP server at `https://regkit.se/mcp`
 (or a data steward's catalog, as a setting) and bundles five skills:
 `catalog-search`, which documents its tools, `project-data`, for a project's
 `project_data.json`, `mock-data`, for local mock data, `project-setup`, which sets up a
@@ -47,8 +47,11 @@ when and how to use a steward's catalog.
 Point any MCP client at the hosted catalog server:
 
 ```text
-https://reg-meta.vqv.uk/mcp
+https://regkit.se/mcp
 ```
+
+The global catalog is also browsable at <https://regkit.se/catalog>, and
+<https://regkit.se> introduces the toolkit.
 
 SWECOV's catalog, which answers from SWECOV's holdings, is at
 `https://data.swecov.se/mcp`. The agent plugin above does this for you (its catalog URL

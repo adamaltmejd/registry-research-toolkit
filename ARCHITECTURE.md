@@ -38,8 +38,8 @@ Some research organizations re-license registry data from their own warehouses i
 of each project going through SCB directly. Each steward has its own repository, which
 builds its holdings against a pinned toolkit release, publishes them and deploys its
 own site through the toolkit's reusable workflows. SWECOV's site, data.swecov.se, serves
-`reg_meta_swecov.db` beside the base (`--catalog swecov`). The global server, served
-over MCP only (#1709), has no holdings: its `order` returns the logical order of a
+`reg_meta_swecov.db` beside the base (`--catalog swecov`). The global server, at
+regkit.se (the site, the SPA and MCP, #2837), has no holdings: its `order` returns the logical order of a
 project, and nothing receives it.
 
 ## What the toolkit is
@@ -130,7 +130,7 @@ crate version, the catalog asset and the binaries with a consumer (`crates/DESIG
 - **Builder and runtime are Rust.** The server and MCP tools share one validator, one
   grammar and one set of result types.
 - **One operation set for clients.** Exposed over HTTP and MCP (hosted at
-  reg-meta.vqv.uk and data.swecov.se); there is no query CLI, no local MCP and no
+  regkit.se and data.swecov.se); there is no query CLI, no local MCP and no
   human-oriented output. The interface rules are in
   [`crates/DESIGN.md`](crates/DESIGN.md), "Agent and web interface".
 

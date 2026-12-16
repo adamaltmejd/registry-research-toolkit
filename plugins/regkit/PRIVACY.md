@@ -2,7 +2,7 @@
 
 `regkit` is a plugin bundle for Codex and Claude Code. It ships skills and
 connects to a hosted register metadata catalog operated by the plugin author: the global
-catalog at `https://reg-meta.vqv.uk/mcp`.
+catalog at `https://regkit.se/mcp`.
 
 ## Data handling
 
@@ -15,21 +15,38 @@ catalog at `https://reg-meta.vqv.uk/mcp`.
   plugin's global `catalog`, still available there, goes to the global server.
 - The server answers from register metadata only (schemas, value codes, documentation),
   not microdata.
-- **Usage statistics.** The hosted catalogs (`https://reg-meta.vqv.uk/mcp`, and
-  `https://data.swecov.se` with its `/mcp`) record one entry per request, kept 3 months,
+- **Usage statistics.** The hosted catalogs (`https://regkit.se`, with its catalog
+  browser and `/mcp`, and `https://data.swecov.se` with its `/mcp`) record one entry per request, kept 3 months,
   read only by the plugin author to see what is used and what fails. An entry holds the
   catalog, the tool or operation, the register or variable ids the request names (for
-  `order`, the variables in the project), the search text with any run of six or more
-  digits and anything shaped like an email address replaced by `<redacted>`, the number
-  of results, the error code, the response status, size and time, whether the edge cache
-  answered, the client family read from the User-Agent (for example Claude, Cursor, a
-  browser) and the country. It holds no IP address, user id, cookie or raw User-Agent,
+  the MCP `order` tool, the variables in the project), the search text with any run of
+  six or more digits and anything shaped like an email address replaced by `<redacted>`,
+  the number of results, the error code, the response status, size and time, whether the
+  edge cache answered, the client family read from the User-Agent (for example Claude,
+  Cursor, a browser) and the country. It holds no IP address, user id, cookie or raw User-Agent,
   and nothing that links one request to another. Search text is never shown to other
-  users. Nothing else from a `project_data.json` is recorded.
-- The `data.swecov.se` website uses Cloudflare Web Analytics, which sets no cookie, and
-  records when a variable is added to a project in the browser: the variable id, the
-  browser family and the country, kept 3 months. The project itself stays in the
-  browser.
+  users. Nothing else from a `project_data.json` is recorded. The regkit.se pages about
+  the toolkit are not recorded.
+- **The catalog browser** (regkit.se and `data.swecov.se`) handles a project draft in
+  three ways:
+  - **Kept in the browser.** The draft is saved in the browser's local storage, on your
+    machine only.
+  - **Sent for checking.** While a project with tables is open, the browser sends the
+    whole draft to the catalog's server to check it, about a third of a second after it
+    is opened and after each edit. It is recorded only as a usage entry (above) with the
+    request statistics: none of the draft's variables or other content, and the draft
+    itself is not stored. Keep personal data and confidential material out of a draft
+    you open in the hosted browser.
+  - **Pick record.** Adding a variable records the variable id, the browser family and
+    the country, kept 3 months.
+
+  The `data.swecov.se` website also uses Cloudflare Web Analytics, which sets no cookie.
+- **Feedback.** The global catalog's `feedback` tool sends the plugin author a note your
+  agent writes, only after you have seen the exact text and agreed. Runs of six or more
+  digits and anything shaped like an email address are replaced by `<redacted>`. The note
+  is emailed to the plugin author with the catalog version, the client family, the country
+  and the time, and read by a person; it is not stored anywhere else, and there is no
+  reply (file an issue for one).
 - Apart from that, the catalog server keeps only a short-lived per-client-address
   counter for rate limiting. Cloudflare and Fly.io, which host it, may log requests and
   connection metadata such as IP addresses under their own policies.

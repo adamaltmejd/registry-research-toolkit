@@ -6,7 +6,7 @@ bundles five skills:
 
   | Component                    | Purpose                                                                                                                                             |
   | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-  | `catalog` MCP server         | The hosted global register metadata catalog, `https://reg-meta.vqv.uk/mcp`. A data steward's catalog is added per project (below).                 |
+  | `catalog` MCP server         | The hosted global register metadata catalog, `https://regkit.se/mcp`. A data steward's catalog is added per project (below).                 |
   | `catalog-search`             | Skill: how to query variables, value codes and schemas with the catalog tools.                                                                      |
   | `project-data`               | Skill: a project's `project_data.json`, as a data order or written from a summary of delivered data, and questions about it.                        |
   | `mock-data`                  | Skill: local mock data shaped like the project's delivery, with `reg-mock`.                                                                         |
@@ -72,7 +72,7 @@ download steps.
 
 ## Data stewards
 
-The default catalog is the global one, `https://reg-meta.vqv.uk/mcp`: what the data
+The default catalog is the global one, `https://regkit.se/mcp`: what the data
 holders deliver. A data steward holds an extract of that data in MONA and runs its own
 deployment of the catalog at `https://<steward-host>/mcp`. Its catalog adds the
 steward's holdings (the tables, years and columns it holds, under its own file names)

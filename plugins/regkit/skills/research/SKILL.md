@@ -316,6 +316,12 @@ deliberate re-pin in each project: [export-gate.md](references/export-gate.md),
 "What changed", says per version which files to replace unchanged, which project
 functions change and what the first review after it shows.
 
+## Toolkit problems
+
+A catalog answer that looks wrong, a missing variable or a step of this skill that did not
+work: offer the user a note to the maintainer, as the `catalog-search` skill's "Feedback"
+section says.
+
 ## References
 
 - [contracts.md](references/contracts.md): tickets, source contracts, runs, results and

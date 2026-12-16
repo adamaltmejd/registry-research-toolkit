@@ -1,8 +1,9 @@
 # reg_webapp build + deploy of the global catalog: the Fly origin image and the
 # Cloudflare edge worker (topology in reg_webapp/DESIGN.md → "Deployment").
-# `reg-webapp-global` sits behind an MCP-only worker on reg-meta.vqv.uk: `/mcp` only,
-# no SPA and no `/api`. Steward deployments are not here: each steward repository
-# deploys itself through the reusable `steward-deploy.yml`.
+# `reg-webapp-global` sits behind the regkit.se worker: the static site, the SPA (built
+# here at the same commit) and `/api`, `/openapi.json` and `/mcp` forwarded. Steward
+# deployments are not here: each steward repository deploys itself through the reusable
+# `steward-deploy.yml`.
 #
 # PRs: build-only. `build-image` proves the multi-stage Dockerfile still builds,
 # including the digest-verified DB bake and the `reg-meta` Rust build. Nothing deploys.
@@ -171,6 +172,8 @@ jobs:
             edge_global:
               - "reg_webapp/edge/src/**"
               - "reg_webapp/edge/wrangler.jsonc"
+              - "reg_webapp/site/**"
+              - "reg_webapp/frontend/**"
               - ".github/workflows/container-build.yml"
 
   # Schema guard — its OWN job so EVERY deploy path can consult it, including an
@@ -455,8 +458,8 @@ jobs:
           FLY_APP: reg-webapp-global
         run: bash scripts/fly-prune.sh
 
-  # Edge worker for the global catalog's hosted MCP on reg-meta.vqv.uk: `/mcp` only,
-  # no SPA and no `/api` (reg_webapp/DESIGN.md → "Deployment"). Runs AFTER the global
+  # Edge worker for the global catalog on regkit.se: the static site, the SPA and the
+  # origin paths (reg_webapp/DESIGN.md → "Deployment"). Runs AFTER the global
   # origin deploy, so the worker never forwards to an origin that does not yet admit
   # the public host. `needs.deploy` being skipped (edge-only change → no image
   # rebuild) is fine; a FAILED image build/deploy blocks the edge ship.
@@ -477,36 +480,92 @@ jobs:
       group: edge-deploy-global
       cancel-in-progress: false
     steps:
-      # The worker only: wrangler.jsonc and its `src/` (no imports from outside it).
+      # The whole tree: the SPA's wasm builds from the workspace's `reg-core-wasm`.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          sparse-checkout: |
-            /reg_webapp/edge/
-          sparse-checkout-cone-mode: false
-          filter: blob:none
-      # Bun runs the pinned Wrangler CLI for the MCP edge worker.
+          persist-credentials: false
+      - *head-guard
+      # The SPA build's pins match publish.yml's SPA bundle and ci.yml's frontend job:
+      # Node, bun, the rust-toolchain.toml toolchain (wasm32) and wasm-bindgen at the
+      # version Cargo.lock pins. Bun also runs the pinned Wrangler CLI.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.head.outputs.skip != 'true'
+        with:
+          node-version: "26.14.0"
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        if: steps.head.outputs.skip != 'true'
         with:
           bun-version: "1.4.5"
-      - *head-guard
-      # The worker's route lives in zone vqv.uk, which the token must list under its
+      - if: steps.head.outputs.skip != 'true'
+        run: rustup toolchain install
+      - uses: taiki-e/install-action@9f78f439ff4ba5688fff80825994fe9316579347 # v2.90.17
+        if: steps.head.outputs.skip != 'true'
+        with:
+          tool: wasm-bindgen@0.2.130
+      # The SPA with `/catalog` as its start page, and the site beside it, into the
+      # worker's assets directory (reg_webapp/site/assemble.sh).
+      - name: Build the SPA and assemble the assets
+        if: steps.head.outputs.skip != 'true'
+        run: |
+          set -euo pipefail
+          (cd reg_webapp/frontend && bun install --frozen-lockfile && bun run gen:wasm &&
+            VITE_HOME_PATH=/catalog bun run build)
+          bash reg_webapp/site/assemble.sh reg_webapp/frontend/dist reg_webapp/edge/dist
+      # The worker's route lives in zone regkit.se, which the token must list under its
       # Zone Resources; wrangler's own refusal names neither the zone nor the fix.
-      - name: Check the Cloudflare token reaches zone vqv.uk
+      - name: Check the Cloudflare token reaches zone regkit.se
         if: steps.head.outputs.skip != 'true'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
           count=$(curl -sS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
-            'https://api.cloudflare.com/client/v4/zones?name=vqv.uk' | jq '.result | length')
-          [ "$count" = 1 ] || { echo "::error::CLOUDFLARE_API_TOKEN cannot see zone vqv.uk: add vqv.uk to the token's Zone Resources" >&2; exit 1; }
+            'https://api.cloudflare.com/client/v4/zones?name=regkit.se' | jq '.result | length')
+          [ "$count" = 1 ] || { echo "::error::CLOUDFLARE_API_TOKEN cannot see zone regkit.se: add regkit.se to the token's Zone Resources" >&2; exit 1; }
       # wrangler reads CLOUDFLARE_API_TOKEN from the env; exact-pinned so no
-      # wrangler release lands unreviewed.
+      # wrangler release lands unreviewed. A fresh DEPLOY_VERSION per run makes the
+      # previous deploy's `/api` cache entries unreachable (edge/src/index.ts).
       - if: steps.head.outputs.skip != 'true'
         run: >-
           bunx wrangler@4.172.1 deploy --config reg_webapp/edge/wrangler.jsonc
+          --var "DEPLOY_VERSION:$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: 8aa45afed8a0f3c7162b0e0b3d4f31c2
+      # The site, a deep SPA link, the global API and the HTTPS redirect through the edge.
+      # The bundle's .wasm must answer 200 application/wasm (the SPA mounts only once it
+      # loads), retried until the new worker version reaches the PoP; the rest then run once.
+      - name: Site and SPA probes
+        if: steps.head.outputs.skip != 'true'
+        env:
+          EDGE_HOST: regkit.se
+        run: |
+          set -euo pipefail
+          wasm=$(cd reg_webapp/edge/dist && ls assets/*.wasm)
+          window=180 interval=10
+          deadline=$((SECONDS + window))
+          while :; do
+            read -r code type < <(curl -m 15 -A reg-meta-ci-smoke -so /dev/null -w '%{http_code} %{content_type}\n' "https://$EDGE_HOST/$wasm")
+            echo "$wasm: $code $type"
+            [ "$code" = 200 ] && [ "$type" = application/wasm ] && break
+            [ "$SECONDS" -lt "$deadline" ] || { echo "FATAL: expected this build's $wasm as 200 application/wasm within ${window}s, last saw $code $type" >&2; exit 1; }
+            sleep "$interval"
+          done
+          page() { curl -m 15 -A reg-meta-ci-smoke -sfS "https://$EDGE_HOST$1"; }
+          grep -q '<title>Register Research Toolkit</title>' <<< "$(page /)" ||
+            { echo "FATAL: / is not the site's start page" >&2; exit 1; }
+          grep -q '<div id="app">' <<< "$(page /catalog/scb)" ||
+            { echo "FATAL: /catalog/scb did not get the SPA shell" >&2; exit 1; }
+          ctx=$(curl -m 15 -A reg-meta-ci-smoke -sS -w '\n%{http_code}' "https://$EDGE_HOST/api/context")
+          code=${ctx##*$'\n'}
+          if [ "$code" != 200 ] || ! jq -e '.data.catalog == "global" and .data.steward_config == null' <<< "${ctx%$'\n'*}" > /dev/null; then
+            echo "FATAL: /api/context answered $code, not the global catalog" >&2; exit 1
+          fi
+          # Always Use HTTPS on the zone: the site and the SPA never reach Fly's force_https.
+          read -r code location < <(curl -m 15 -A reg-meta-ci-smoke -so /dev/null -w '%{http_code} %{redirect_url}\n' "http://$EDGE_HOST/catalog")
+          case "$code $location" in
+            30[1278]" https://$EDGE_HOST/catalog") ;;
+            *) echo "FATAL: http://$EDGE_HOST/catalog answered '$code $location', expected a redirect to https (Always Use HTTPS off?)" >&2; exit 1 ;;
+          esac
       # Public-host MCP smoke: the hosted
       # endpoint answers JSON-RPC through the edge — `initialize`, `tools/list`
       # naming `search`, and one `search` call that is not a tool error. Fails
@@ -515,7 +574,7 @@ jobs:
       - name: Public MCP smoke
         if: steps.head.outputs.skip != 'true'
         env:
-          EDGE_HOST: reg-meta.vqv.uk
+          EDGE_HOST: regkit.se
         run: |
           rpc() {
             curl -sfS "https://$EDGE_HOST/mcp" \

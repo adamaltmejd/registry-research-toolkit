@@ -136,7 +136,7 @@ reg_webapp/
   steward.Dockerfile      # a steward's image from released binaries
   docker-entrypoint.sh    # server startup and readiness probes
   fly.toml                # global origin deployment
-  edge/                   # edge worker: global hosted MCP, steward SPA
+  edge/                   # edge worker: API and MCP forwards, the SPA, the global site
   frontend/               # the SPA
   site/                   # regkit.se static pages
   dev/                    # local dev servers and browser driver
@@ -206,9 +206,15 @@ exists. Only a 200 carries the ETag and tier.
 
 The server owns each read operation's cache tier. Context revalidates always; catalog
 and search reads use a short browser lifetime and a longer shared-cache lifetime;
-document reads use a day. The global edge forwards only MCP, so these HTTP read cache
-headers apply to direct API clients. Origin cache headers do not establish that a public
-edge served a response from cache.
+document reads use a day. Every edge worker, global and steward, forwards `/api` and
+`/openapi.json` reads stamped with `__edge_v=DEPLOY_VERSION` and leaves `/mcp`
+unstamped, so the zone cache keeps reads per deploy generation. Each public host
+(`regkit.se` and each public steward host) needs two things for that: its zone's
+`/api/*` Cache Rule, without which Cloudflare caches none of these extensionless paths,
+and a fresh `DEPLOY_VERSION` on every edge deploy (`container-build.yml`,
+`steward-deploy.yml`), without which a redeploy keeps serving the previous generation's
+entries for up to their 24-hour shared TTL. Origin cache headers do not establish that a
+public edge served a response from cache.
 
 ## Production performance budgets
 
@@ -245,21 +251,22 @@ platform-specific configuration. This section is the toolkit's own deployment, t
 global catalog. Steward deployments are their repositories' (Steward repositories,
 below).
 
-The global catalog has no public website (maintainer ruling): it is not what a steward
-site offers. Agents use its hosted MCP (no install, no 1.2 GB download), so
-`reg-webapp-global` serves `/mcp` alone at `reg-meta.vqv.uk`. vqv.uk is the maintainer's
-side-project zone, chosen to keep the personal altmejd.se zone out of it.
+The global catalog lives at `regkit.se` (#2837): the static site at `/` (Static site,
+below), the SPA on the base catalog under `/catalog` and `/project`, and the hosted MCP
+at `/mcp` (no install, no 1.2 GB download). One Fly app is the origin and one worker
+the edge, as for a steward. The SPA there has no holdings: a researcher browses and
+downloads a draft `project_data.json`, with no Generate order (frontend/DESIGN.md →
+"Words").
 
 - **The image runs the Rust server alone**: `reg-meta serve --db /opt/reg_meta` with the
   base catalog. There is no Python at runtime. The Dockerfile has three stages: the
   `regmeta-db` bake (Debian slim with `curl` and `zstd`: download the catalog asset,
   verify it against the SHA-256 digest GitHub records for it, unpack), a pinned Rust
   stage building `reg-meta`, and a Debian slim runtime with `curl` for the smoke gate.
-  The image serves the API and `/mcp` only; a steward's edge worker serves the SPA. The
-  global image serves `/api` too (the binary has no per-route switch); its edge worker
-  forwards none of it, and the origin lock refuses it to anyone else.
+  The image serves the API and `/mcp` only; the edge worker serves the SPA and the
+  site.
 - **Hosted MCP** (`crates/DESIGN.md`, "Agent and web interface"): `/mcp` on
-  `reg-meta.vqv.uk` (the global catalog) and on each public steward host
+  `regkit.se` (the global catalog) and on each public steward host
   (`data.swecov.se`). Every worker forwards `/mcp`; the active Fly config passes
   `REG_META_PUBLIC_HOST`, which rmcp's allowed hosts admit beside the loopback names.
   `/mcp` and the project POSTs share one rate limit per client address (60 a minute;
@@ -278,8 +285,20 @@ side-project zone, chosen to keep the personal altmejd.se zone out of it.
     the MCP tool `feedback` only with `REG_META_FEEDBACK=1` (`serve --feedback`). An
     accepted note leaves as the `x-reg-feedback` response header: the scrubbed text as
     an ASCII JSON string (other characters as `\u` escapes, so at most about 24 KiB for
-    2,000 characters). Its usage label is `{"op": "feedback"}`, never the text. No
-    deployment sets the variable yet, and no worker reads the header.
+    2,000 characters). Its usage label is `{"op": "feedback"}`, never the text. Only
+    the global `fly.toml` sets the variable; removing it and deploying is the off
+    switch.
+  - **Feedback mail** (`edge/src/feedback.ts`, #2855): every worker strips
+    `x-reg-feedback`. The global worker, with its `send_email` binding `FEEDBACK_MAIL`,
+    sender `FEEDBACK_FROM` and the secret `FEEDBACK_TO` (a verified Email Routing
+    destination on the zone, kept out of the repository), sends one plain-text email
+    per note in `waitUntil`: the text, the answer's `meta.catalog_version`, the client
+    family, the country and the UTC time; no IP address and no raw User-Agent. Nothing
+    is stored and a failed send is lost (the agent was told "received"); the send error,
+    with the addresses masked and never the note, goes to the worker log. A person
+    reads the inbox; nothing automated does (AGENTS.md → "Issue tracker"). Steward workers
+    have no binding and drop the header. The post-deploy MCP smoke never calls the tool,
+    so CI sends no mail.
 - **Usage recording** (#1323; the origin's label is "Usage statistics" below): each
   worker writes one Workers Analytics Engine data point (dataset `reg_meta_usage`,
   binding `USAGE`, kept 3 months) per forwarded `/api` and `/mcp` request, from the
@@ -295,7 +314,7 @@ side-project zone, chosen to keep the personal altmejd.se zone out of it.
   - **Client family** comes from a fixed User-Agent substring table. The raw User-Agent,
     the IP address and any cookie are never written.
   - **An MCP `order`** adds one `pick` data point per bound variable.
-  - **`POST /api/event`** (SPA deployment only) is the SPA's pick beacon, one request
+  - **`POST /api/event`** is the SPA's pick beacon, one request
     per add, `{"fqids": [...]}` with at most 100 ids, answered 204 `no-store` at the
     edge and never forwarded. It is taken only same-origin (`Sec-Fetch-Site`) with a
     declared length of at most 24 KiB. It never reaches the origin's rate limit; the
@@ -303,7 +322,7 @@ side-project zone, chosen to keep the personal altmejd.se zone out of it.
     request per add.
   - **Invocation logs are off** (`observability.logs.invocation_logs: false`). They
     record each request's URL, search text included, outside the scrub.
-- **App**: `reg-webapp-global` serves `reg-meta.vqv.uk` from a single always-on
+- **App**: `reg-webapp-global` serves `regkit.se` from a single always-on
   `shared-cpu-1x`/2GB machine in `arn` (Stockholm, where the users are). Always-on is
   deliberate: Fly's ephemeral-rootfs I/O is throttled (\~8 MiB/s), so a cold boot
   re-reads the SQLite database slowly — keep the OS page cache warm rather than scale to
@@ -366,17 +385,30 @@ side-project zone, chosen to keep the personal altmejd.se zone out of it.
   the registry v2 DELETE (supported by Fly — verified live 2026-06-11; buildx pushes OCI
   indexes, so age is read from the image config's `.created`, and a digest shared with
   any kept tag is never deleted).
-- **Cloudflare zone**: `reg-meta.vqv.uk` (zone vqv.uk), orange-cloud A/AAAA → the Fly
+- **Cloudflare zone**: `regkit.se` (its own zone), orange-cloud A/AAAA at the apex → the Fly
   app's shared IPv4 + dedicated IPv6, plus a `_fly-ownership` TXT record (proves
   ownership behind the proxy) and a grey-cloud `_acme-challenge` CNAME (DNS-01 cert
   issuance — the reliable path behind a proxy; never proxy a hostname pointing at
-  `*.fly.dev`: Fly's edge has no cert for the custom SNI → 525). SSL mode Full (strict).
-  No dedicated IPv4 — the free shared IPv4 works behind the proxy. The Cloudflare token
-  must see zone vqv.uk; the edge job checks that before deploying.
+  `*.fly.dev`: Fly's edge has no cert for the custom SNI → 525). SSL mode Full (strict)
+  covers only the hop to Fly. **Always Use HTTPS** (SSL/TLS → Edge Certificates) is
+  on, set once the edge certificate is active: the site and the SPA are answered at the
+  edge and never reach Fly's `force_https`, so without it a browser on `http://` would
+  send its drafts in the clear. No dedicated IPv4 — the free shared IPv4 works behind the proxy. The Cloudflare token
+  must see zone regkit.se; the edge job checks that before deploying. The zone carries
+  the `/api/*` Cache Rule (the extensionless API paths need it) and the `/api/`
+  rate-limiting rule, as a steward zone does, and Email Routing for the feedback mail.
+  `wrangler deploy` adds the worker's routes but, with a zone-scoped token, can leave an
+  old one in place: a retired host's route is removed by hand (Workers & Pages → the
+  worker → Settings → Domains & Routes) before its DNS records and Fly certificate.
 - **Edge worker** (`reg_webapp/edge/`): `wrangler.jsonc` deploys
-  `reg-webapp-global-edge` on `reg-meta.vqv.uk/*` without assets. It forwards `/mcp`
-  alone with the edge token, returns a `no-store` 404 elsewhere and never stamps a cache
-  generation. The edge job probes hosted MCP only.
+  `reg-webapp-global-edge` on `regkit.se/*` with an assembled assets directory
+  (`site/assemble.sh`): the site's pages, the SPA's tokens and fonts, and the SPA bundle
+  built at the same commit with `VITE_HOME_PATH=/catalog`, its `index.html` renamed
+  `catalog.html`. The worker runs first on the origin paths, `/assets/*` and the SPA's
+  paths; `APP_SHELL=/catalog` gives an SPA path the shell, and any other miss gets the
+  site's `404.html` (`not_found_handling: "404-page"`). `/api` is stamped with the
+  deploy's `DEPLOY_VERSION` as on a steward. After the deploy the edge job probes `/`,
+  a deep `/catalog/` link, the bundle's `.wasm`, `/api/context` and hosted MCP.
 
 After the smoke gate passes, the entrypoint reads the served DBs into the page cache in
 the background (`nice cat`), so the site serves while the cache warms; the read ends
@@ -398,8 +430,14 @@ is, how a project flows, the tools, the data stewards, install, and a 404. No ge
 and no build: a template step pays only once the pages pass about ten or the nav changes
 often. Each page repeats the header and footer, marked `simplify:`. `site.css` reads the
 SPA's roles from `frontend/src/tokens.css`, so the site and the catalog browser share one
-design language. Nothing serves `site/` yet: the edge deploy (#2878) will serve the
-pages and copy `tokens.css` and its fonts beside them.
+design language. The global edge serves them: `site/assemble.sh` copies the pages,
+`site.css`, `tokens.css` and the fonts (with their licences) beside the SPA bundle into
+the worker's assets directory, refusing a name in both, and renames the SPA's
+`index.html` to `catalog.html` (the worker's `APP_SHELL`). `container-build.yml` runs
+it after building the SPA with `VITE_HOME_PATH=/catalog`. The worker forwards the origin
+paths (Deployment, above), answers `/catalog` and `/project` paths with that shell and
+serves the rest from the assets binding, so `/` is `index.html` and an unknown path gets
+`404.html`.
 
 The pages are short and link to the plugin README and GitHub for detail, so the copy has
 one source and little to drift. Steward catalogs are listed by hand here, never from the
@@ -480,9 +518,9 @@ differences:
   navigations. `/assets/*` also runs the worker first: an HTML fallback becomes a
   `no-store` 404. Existing hashed assets receive the immutable one-year policy from
   `frontend/public/_headers`, copied to `dist/`. The SPA HTML keeps Workers' default
-  revalidation policy. Only this assets-enabled worker stamps its API/OpenAPI forwards
-  with `__edge_v=DEPLOY_VERSION` (`/mcp` is never stamped); `steward-deploy.yml`
-  supplies a fresh version per deploy, so earlier `/api/*` zone-cache entries, with
+  revalidation policy. The worker stamps its API/OpenAPI forwards with
+  `__edge_v=DEPLOY_VERSION` as the global one does (`/mcp` is never stamped);
+  `steward-deploy.yml` supplies a fresh version per deploy, so earlier `/api/*` zone-cache entries, with
   their 24-hour shared TTL, become unreachable. The server ignores the parameter for
   operation validation and ETags. The steward's zone needs an `/api/*` Cache Rule: these
   extensionless paths need explicit cache eligibility, using the origin cache headers

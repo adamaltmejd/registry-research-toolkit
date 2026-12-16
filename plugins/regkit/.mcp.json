@@ -2,7 +2,7 @@
   "mcpServers": {
     "catalog": {
       "type": "http",
-      "url": "https://reg-meta.vqv.uk/mcp"
+      "url": "https://regkit.se/mcp"
     }
   }
 }
