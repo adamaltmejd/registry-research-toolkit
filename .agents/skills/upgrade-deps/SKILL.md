@@ -1,7 +1,7 @@
 ---
 name: upgrade-deps
 description: >-
-  Repair Registry Research Toolkit dependency upgrades in an isolated worktree,
+  Repair Register Research Toolkit dependency upgrades in an isolated worktree,
   including necessary compatibility fixes and verification. Routine updates come from
   Renovate; use this to fix a red Renovate PR or for a manual, larger upgrade (a major
   version, a toolchain or runtime move). Publishing is handled separately by the release

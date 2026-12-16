@@ -1,7 +1,7 @@
 ---
 name: build-db
 description: >-
-  Registry Research Toolkit real-seed build workflow with `reg-build`. Use for full
+  Register Research Toolkit real-seed build workflow with `reg-build`. Use for full
   real-corpus builds, curation locks, catalog and holdings diffs, verification and build
   reports. Routine TOML curation and focused tests do not require a full rebuild.
 ---

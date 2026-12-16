@@ -174,7 +174,7 @@ export function brandName(context: Context | null): string | null {
   if (context === null) return null;
   const presentation = stewardConfig(context)?.presentation;
   return (
-    presentation?.long_name ?? presentation?.name ?? "Registry Research Toolkit"
+    presentation?.long_name ?? presentation?.name ?? "Register Research Toolkit"
   );
 }
 

@@ -1,7 +1,7 @@
 ---
 name: dogfood
 description: >-
-  Registry Research Toolkit dogfooding session: the maintainer uses the tools (MCP,
+  Register Research Toolkit dogfooding session: the maintainer uses the tools (MCP,
   builder, runners) and posts what they want fixed; the agent confirms, locates and logs
   each finding, implements nothing, and at wrap-up drafts non-overlapping GitHub issues
   for review, then files them. Use whenever a session is briefed or started as

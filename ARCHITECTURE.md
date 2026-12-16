@@ -1,6 +1,6 @@
 # Architecture
 
-Cross-cutting design for the Registry Research Toolkit — the topology, dependency graph,
+Cross-cutting design for the Register Research Toolkit — the topology, dependency graph,
 and repo-wide invariants that no single package owns. Package-local rationale lives in
 each `<package>/DESIGN.md`; remaining (not-yet-built) work lives in GitHub issues.
 

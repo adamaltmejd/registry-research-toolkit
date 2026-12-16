@@ -1,7 +1,7 @@
 ---
 name: chief-of-staff
 description: >-
-  Registry Research Toolkit chief-of-staff (Operator) routine: run worker sessions, merge
+  Register Research Toolkit chief-of-staff (Operator) routine: run worker sessions, merge
   their PRs and clean up after them. Use when a session is started as the COS.
 ---
 

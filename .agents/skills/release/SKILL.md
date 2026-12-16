@@ -1,7 +1,7 @@
 ---
 name: release
 description: >-
-  Registry Research Toolkit release workflow. Use when the user explicitly asks to run
+  Register Research Toolkit release workflow. Use when the user explicitly asks to run
   the release workflow, bump and release the toolkit (the `reg-meta` crate version and
   the catalog DB asset), create the tag and release, upload the catalog DB asset, or
   monitor the release workflows. Usage: /release (patch|minor|major)

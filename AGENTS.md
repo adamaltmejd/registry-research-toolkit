@@ -1,4 +1,4 @@
-# Registry Research Toolkit
+# Register Research Toolkit
 
 Multi-package workspace for Swedish register research: catalog metadata, schema
 validation, and project authoring. `ARCHITECTURE.md` has the cross-package design
