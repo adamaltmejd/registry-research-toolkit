@@ -43,7 +43,8 @@ const CATALOG_ROOT = "/catalog";
  * catalog sets `/catalog`, because regkit.se/ is the static site
  * (reg_webapp/DESIGN.md → "Static site"); `/` is then no SPA path, so a link to
  * it leaves the SPA. */
-export const HOME_PATH: string = import.meta.env.VITE_HOME_PATH || "/";
+export const HOME_PATH: string =
+  (import.meta.env.VITE_HOME_PATH || "/").replace(/\/+$/, "") || "/";
 
 /** `/catalog`, with or without trailing slashes, becomes the start page in place:
  * no reload and no new history entry, its query and hash dropped. A cold load

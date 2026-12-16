@@ -28,14 +28,14 @@ export function Home({
           <InlineMarkdown text={presentation.description} />
         </p>
       )}
-      {!config && BESIDE_SITE && (
+      {brand !== null && !config && BESIDE_SITE && (
         <>
           <p className={styles.tagline}>
             Registers from SCB, Socialstyrelsen and other data holders: their
             variables, value codes and years. Pick variables into a project and
-            download its <code>project_data.json</code>.
+            download its project_data.json.
           </p>
-          <p>
+          <p className={styles.links}>
             <a href="/">About the toolkit</a> ·{" "}
             <a href="/stewards">Data stewards</a>
           </p>
