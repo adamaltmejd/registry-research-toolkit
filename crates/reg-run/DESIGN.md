@@ -950,8 +950,10 @@ terminal, has no `--yes`, and needs `gh`.
    not find (`LoadState=not-found`) is run by hand; a failed inspection or any other
    state stops it. A unit that runs another binary than `~/.local/bin/reg-run`, or
    whose `KillMode` is not `process` (a restart would kill running jobs), stops it, as
-   does a systemd host whose ssh `PATH` has no `systemctl`. A server already on the
-   latest release is left alone.
+   does a systemd host whose ssh `PATH` has no `systemctl`. A server whose reg-run is
+   already on the latest release still has the release's gate downloaded and verified
+   (alone) before `[gate]` is compared with it; only when they differ does it ask, copy
+   the gate and print the gate lines (step 6), else the server is left alone.
 2. **Download and verify.** The target's `reg-run`, the gate (its version read from the
    asset name) and `SHA256SUMS` with `gh release download --repo …`, into a temporary
    folder; each checked against `SHA256SUMS` and with `gh attestation verify`. A missing
@@ -975,7 +977,11 @@ terminal, has no `--yes`, and needs `gh`.
 6. **Gate lines.** It never edits the server config. If the release's gate differs from
    `[gate]`, it prints the new `[gate]` lines (serialized as TOML) and the reload
    command, with the note that a reload changes disclosure behaviour ("The gate
-   changed"). With a unit the reload is `systemctl --user kill -s HUP --kill-who=main
+   changed"). The gate move is part of the update, not an option: a runner is built
+   for its release's gate (0.106.0 calls `check-config`, which 0.11.0 lacks), so
+   until the lines are applied a new submit can end `runner_error`. update cannot tell
+   which releases need it without a gate-compatibility record, so it says so every
+   time. With a unit the reload is `systemctl --user kill -s HUP --kill-who=main
    reg-run`; without one, the human signals the `reg-run serve` process.
 7. **Rollback.** How to check which reg-run runs (the main process's executable), then
    the old `[gate]` lines to put back first, and the guarded switch back to the previous
