@@ -2,7 +2,7 @@
 //!
 //! ```text
 //! reg-meta serve --db DIR --port N [--host ADDR] [--public-host HOST]
-//!                [--write-limit N] [--mmap-size BYTES] [--catalog NAME]
+//!                [--write-limit N] [--mmap-size BYTES] [--catalog NAME] [--feedback]
 //! ```
 //!
 //! `serve` admits `DIR/reg_meta.db`. `--catalog NAME` additionally admits its pinned
@@ -19,8 +19,10 @@
 //! the port the kernel chose under `--port 0`. A refusal prints the error document on
 //! stderr and exits with the code's status. `REG_META_CATALOG_SHA256`, when set, is
 //! the base catalog's digest that pair admission checks the partner's pin against
-//! instead of hashing the file.
+//! instead of hashing the file. `--feedback`, or `REG_META_FEEDBACK=1`, adds the MCP
+//! tool `feedback` (`feedback.rs`); `REG_META_FEEDBACK` is otherwise unset or `0`.
 
+mod feedback;
 mod limit;
 mod mcp;
 mod usage;
@@ -42,6 +44,7 @@ use reg_catalog::ops::{self, Cache, Download, Meta, Operation, Param, Raw, Run, 
 use reg_catalog::{Catalog, DEFAULT_MMAP_SIZE, Error};
 use serde_json::{Value, json};
 
+use crate::feedback::Feedback;
 use crate::limit::Limits;
 use crate::usage::Usage;
 use crate::validator::Validators;
@@ -56,6 +59,7 @@ struct Args {
     host: IpAddr,
     public_host: Option<String>,
     write_limit: u64,
+    feedback: bool,
 }
 
 fn parse_args(mut args: impl Iterator<Item = String>) -> Result<Args, Error> {
@@ -64,7 +68,12 @@ fn parse_args(mut args: impl Iterator<Item = String>) -> Result<Args, Error> {
     }
     let (mut db, mut port, mut catalog) = (None, None, None);
     let (mut host, mut public_host, mut write_limit, mut mmap_size) = (None, None, None, None);
+    let mut feedback = false;
     while let Some(flag) = args.next() {
+        if flag == "--feedback" {
+            feedback = true;
+            continue;
+        }
         let slot = match flag.as_str() {
             "--db" => &mut db,
             "--catalog" => &mut catalog,
@@ -78,6 +87,7 @@ fn parse_args(mut args: impl Iterator<Item = String>) -> Result<Args, Error> {
         *slot = Some(args.next().ok_or_else(|| Error::invalid_parameter(&flag))?);
     }
     Ok(Args {
+        feedback,
         port: port
             .and_then(|p| p.parse().ok())
             .ok_or_else(|| Error::invalid_parameter("--port"))?,
@@ -137,6 +147,9 @@ fn refuse(err: &Error) -> ! {
 async fn main() {
     let args = parse_args(std::env::args().skip(1)).unwrap_or_else(|err| refuse(&err));
     let catalog_sha256 = catalog_sha256().unwrap_or_else(|err| refuse(&err));
+    let feedback = feedback::enabled(args.feedback)
+        .unwrap_or_else(|err| refuse(&err))
+        .then(Feedback::new);
     let catalog = Catalog::open_selected(
         &args.db,
         &args.catalog,
@@ -146,7 +159,7 @@ async fn main() {
     .unwrap_or_else(|err| refuse(&err));
     let server = Arc::new(Server::new(catalog, VERSION).unwrap_or_else(|err| refuse(&err)));
     let addr = (args.host, args.port).into();
-    serve(server, addr, args.public_host, args.write_limit).await;
+    serve(server, addr, args.public_host, args.write_limit, feedback).await;
 }
 
 async fn serve(
@@ -154,6 +167,7 @@ async fn serve(
     addr: SocketAddr,
     public_host: Option<String>,
     write_limit: u64,
+    feedback: Option<Arc<Feedback>>,
 ) {
     let openapi = ops::openapi(VERSION).to_json().expect("OpenAPI serializes");
     let limits = Limits::new(Arc::clone(&server), write_limit);
@@ -203,7 +217,12 @@ async fn serve(
     }
     let app = app
         .with_state(Arc::clone(&server))
-        .merge(mcp::router(server, public_host, Arc::clone(&limits)))
+        .merge(mcp::router(
+            server,
+            public_host,
+            Arc::clone(&limits),
+            feedback,
+        ))
         .layer(axum::middleware::from_fn(usage::timing))
         // Outermost, so it also covers the fallback: an unknown path is refused, not 404.
         .layer(from_fn_with_state(limits, limit::edge))
@@ -261,7 +280,7 @@ impl IntoResponse for Answer {
     fn into_response(self) -> Response {
         let mut response = (self.status, json(self.body.to_string())).into_response();
         if let Some(usage) = self.usage {
-            response.headers_mut().insert(usage::HEADER, usage.header());
+            usage.insert(response.headers_mut());
         }
         response
     }

@@ -678,3 +678,65 @@ fn body_over_the_cap_is_payload_too_large() {
         json!({"limit_bytes": 1024 * 1024})
     );
 }
+
+#[test]
+fn feedback_note_leaves_scrubbed() {
+    // Fails when `serve --feedback` stops listing the `feedback` tool, when a note
+    // leaves in `x-reg-feedback` without the usage scrub (a person number or an email
+    // address would reach the maintainer's mail), when the note reaches the usage
+    // label, or when an over-long note is taken instead of refused `invalid_parameter`.
+    // Oracles: the scrub rule (maintainer, 2026-11-04) and the 2,000-character cap
+    // (#2855). A server of its own: the suite's servers run without `--feedback`, as
+    // `tools_list_matches_golden` pins.
+    let artifact =
+        reg_conformance::cached_reader_artifact(&reg_conformance::fixture("base")).unwrap();
+    let db = artifact.parent().unwrap();
+    let mut argv = server::serve_argv(db);
+    argv.push("--feedback".to_owned());
+    let own = server::start(db, &argv, &[]).unwrap();
+    let (_, reply) = rpc(own.port, "tools/list", &json!({})).unwrap();
+    let listed = reply["result"]["tools"].as_array().unwrap();
+    let feedback = listed.iter().find(|t| t["name"] == "feedback");
+    assert!(feedback.is_some(), "{reply}");
+
+    let mut headers = mcp_headers();
+    headers.push(("content-type", "application/json".to_owned()));
+    let body = json!({
+        "jsonrpc": "2.0", "id": 1, "method": "tools/call",
+        "params": {"name": "feedback", "arguments": {
+            "message": "Kön saknas 1985 för 8001011234, skriv till anna@example.se tack",
+        }},
+    });
+    let response = client::request(
+        own.port,
+        "POST",
+        "/mcp",
+        &headers,
+        Some(serde_json::to_vec(&body).unwrap()),
+        Duration::from_secs(60),
+    )
+    .unwrap();
+    let reply: Value = serde_json::from_slice(&response.content).unwrap();
+    assert_eq!(
+        reply["result"]["structuredContent"]["data"],
+        json!({"received": true}),
+        "{reply}"
+    );
+    let note: Value = serde_json::from_str(&response.headers["x-reg-feedback"]).unwrap();
+    assert_eq!(
+        note,
+        json!("Kön saknas 1985 för <redacted>, skriv till <redacted> tack")
+    );
+    let label: Value = serde_json::from_str(&response.headers["x-reg-usage"]).unwrap();
+    assert_eq!(label, json!({"op": "feedback"}));
+
+    let (is_error, document) =
+        call(own.port, "feedback", &json!({"message": "x".repeat(2001)})).unwrap();
+    assert!(is_error, "{document}");
+    assert_eq!(document["error"]["code"], "invalid_parameter", "{document}");
+    assert_eq!(
+        document["error"]["fields"],
+        json!({"parameter": "message"}),
+        "{document}"
+    );
+}

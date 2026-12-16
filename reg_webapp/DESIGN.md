@@ -273,6 +273,12 @@ side-project zone, chosen to keep the personal altmejd.se zone out of it.
   `search` to the public `/mcp`. Those smoke requests send
   `User-Agent: reg-meta-ci-smoke`, which usage statistics count as client `ci` and the
   reports leave out.
+  - **Feedback** (`crates/DESIGN.md`, "Agent and web interface"): the origin serves
+    the MCP tool `feedback` only with `REG_META_FEEDBACK=1` (`serve --feedback`). An
+    accepted note leaves as the `x-reg-feedback` response header: the scrubbed text as
+    an ASCII JSON string (other characters as `\u` escapes, so at most about 24 KiB for
+    2,000 characters). Its usage label is `{"op": "feedback"}`, never the text. No
+    deployment sets the variable yet, and no worker reads the header.
 - **Usage recording** (#1323; the origin's label is "Usage statistics" below): each
   worker writes one Workers Analytics Engine data point (dataset `reg_meta_usage`,
   binding `USAGE`, kept 3 months) per forwarded `/api` and `/mcp` request, from the

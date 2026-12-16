@@ -1321,6 +1321,19 @@ agents need no install and no 1.2 GB download. `/mcp` and every POST share one r
 limit per client address, sized for tool calls (`reg-meta/src/limit.rs`). A published
 server admits its MCP host (`--public-host`).
 
+**One MCP-only tool: `feedback`** (#2855, maintainer 2026-12-16). An agent can send the
+maintainer a note of at most 2,000 characters about the toolkit, after its user has seen
+the exact text and agreed; the tool's description carries that rule, since an agent
+without the plugin still reads it. It is not an operation: it reads no catalog, has no
+HTTP route or `OpenAPI` entry, and the server keeps nothing. The handler scrubs the text
+as the usage label's search text is scrubbed, hands it to the edge as the
+`x-reg-feedback` response header, and answers `{data: {received: true}, meta}`. It is
+off unless `serve --feedback` or `REG_META_FEEDBACK=1`. Planned, not yet built: the
+global deployment sets the flag and the edge mails the header (`reg_webapp/DESIGN.md`,
+"Hosted MCP"); no steward deployment will set it, since toolkit feedback goes to the
+toolkit's maintainer, not to a steward. One in-memory counter caps it at 50 notes a UTC
+day across all clients (`feedback_limit`), on top of the `/mcp` rate limit.
+
 **Hosted MCP has no webapp handoff** (maintainer, 2026-10-20, #1709). The global server
 carries no holdings, which a steward deployment serves (`--catalog <steward>`,
 "Holdings"); `show`'s root names no webapp. The `order` tool stays: researchers describe
