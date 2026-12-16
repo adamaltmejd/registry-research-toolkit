@@ -115357,12 +115357,6 @@ evidence = "Curation assigns AT0041 a variable in other years; the 2005 occurren
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: BA0030 @2005"
-fields = { "variable" = "individvikt" }
-evidence = "Curation assigns BA0030 a variable in other years; the 2005 occurrence takes the variable of the column's 2004 occurrence in individer-16plus-ulf (individvikt)."
-
-[[statement]]
-kind = "set"
 subject = "individer-16plus-ulf: BA0032 @2005"
 fields = { "variable" = "bostadshushallsvikt" }
 evidence = "Curation assigns BA0032 a variable in other years; the 2005 occurrence takes the variable of the column's 2004 occurrence in individer-16plus-ulf (bostadshushallsvikt)."
@@ -115513,48 +115507,6 @@ evidence = "Curation assigns BA0211 a variable in other years; the 2005 occurren
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: BA0212 @2005"
-fields = { "variable" = "kon-person-2" }
-evidence = "Curation assigns BA0212 a variable in other years; the 2005 occurrence takes the variable of the column's 2004 occurrence in individer-16plus-ulf (kon-person-2)."
-
-[[statement]]
-kind = "set"
-subject = "individer-16plus-ulf: BA0213 @2005"
-fields = { "variable" = "kon-person-3" }
-evidence = "Curation assigns BA0213 a variable in other years; the 2005 occurrence takes the variable of the column's 2004 occurrence in individer-16plus-ulf (kon-person-3)."
-
-[[statement]]
-kind = "set"
-subject = "individer-16plus-ulf: BA0214 @2005"
-fields = { "variable" = "kon-person-4" }
-evidence = "Curation assigns BA0214 a variable in other years; the 2005 occurrence takes the variable of the column's 2004 occurrence in individer-16plus-ulf (kon-person-4)."
-
-[[statement]]
-kind = "set"
-subject = "individer-16plus-ulf: BA0215 @2005"
-fields = { "variable" = "kon-person-5" }
-evidence = "Curation assigns BA0215 a variable in other years; the 2005 occurrence takes the variable of the column's 2004 occurrence in individer-16plus-ulf (kon-person-5)."
-
-[[statement]]
-kind = "set"
-subject = "individer-16plus-ulf: BA0216 @2005"
-fields = { "variable" = "kon-person-6" }
-evidence = "Curation assigns BA0216 a variable in other years; the 2005 occurrence takes the variable of the column's 2004 occurrence in individer-16plus-ulf (kon-person-6)."
-
-[[statement]]
-kind = "set"
-subject = "individer-16plus-ulf: BA0217 @2005"
-fields = { "variable" = "kon-person-7" }
-evidence = "Curation assigns BA0217 a variable in other years; the 2005 occurrence takes the variable of the column's 2004 occurrence in individer-16plus-ulf (kon-person-7)."
-
-[[statement]]
-kind = "set"
-subject = "individer-16plus-ulf: BA0218 @2005"
-fields = { "variable" = "kon-person-8" }
-evidence = "Curation assigns BA0218 a variable in other years; the 2005 occurrence takes the variable of the column's 2004 occurrence in individer-16plus-ulf (kon-person-8)."
-
-[[statement]]
-kind = "set"
 subject = "individer-16plus-ulf: BA0231 @2005"
 fields = { "variable" = "fodd-var" }
 evidence = "Curation assigns BA0231 a variable in other years; the 2005 occurrence takes the variable of the column's 2004 occurrence in individer-16plus-ulf (fodd-var)."
@@ -115612,12 +115564,6 @@ kind = "set"
 subject = "individer-16plus-ulf: BA3510 @2005"
 fields = { "variable" = "person-10-fodelsear" }
 evidence = "Curation assigns BA3510 a variable in other years; the 2005 occurrence takes the variable of the column's 2004 occurrence in individer-16plus-ulf (person-10-fodelsear)."
-
-[[statement]]
-kind = "set"
-subject = "individer-16plus-ulf: BA3519 @2005"
-fields = { "variable" = "kon-person-9" }
-evidence = "Curation assigns BA3519 a variable in other years; the 2005 occurrence takes the variable of the column's 2004 occurrence in individer-16plus-ulf (kon-person-9)."
 
 [[statement]]
 kind = "set"
@@ -115930,12 +115876,6 @@ kind = "set"
 subject = "individer-16plus-ulf: MA0210 @2005"
 fields = { "variable" = "overklaga-myndighetsbeslut" }
 evidence = "Curation assigns MA0210 a variable in other years; the 2005 occurrence takes the variable of the column's 2004 occurrence in individer-16plus-ulf (overklaga-myndighetsbeslut)."
-
-[[statement]]
-kind = "set"
-subject = "individer-16plus-ulf: MA0211 @2005"
-fields = { "variable" = "hjalp-overklaga-1" }
-evidence = "Curation assigns MA0211 a variable in other years; the 2005 occurrence takes the variable of the column's 2004 occurrence in individer-16plus-ulf (hjalp-overklaga-1)."
 
 [[statement]]
 kind = "set"
