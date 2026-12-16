@@ -53,16 +53,15 @@ and its build attestation when `gh` is signed in. Without the plugin, fetch the
 installer from the latest release:
 
 ```sh
-asset=$(curl -fsSL https://api.github.com/repos/adamaltmejd/registry-research-toolkit/releases/latest | grep -B3 '"name": "install.sh"' | sed -n 's/.*"url": "\(.*\)".*/\1/p')
-curl -fsSL -H 'Accept: application/octet-stream' "$asset" | sh
+curl -fsSLo install.sh https://github.com/adamaltmejd/registry-research-toolkit/releases/latest/download/install.sh && sh install.sh
 ```
 
-`--check` prints the installed and latest versions instead (exit 1 if anything is
-behind), `--dir` installs elsewhere, and `--no-modify-path` leaves the shell's startup
-files alone. In Claude Code the plugin runs the check when a session starts, at most once
-a day, and prints only what is behind or missing; `REG_NO_UPDATE_CHECK=1` turns it off.
-On Windows only `reg-mock` ships: the [repository README's Mock data
-section](https://github.com/adamaltmejd/registry-research-toolkit#mock-data) has its
+`--check` prints whether each tool is at the latest release instead (exit 1 if
+anything is behind), `--dir` installs elsewhere, and `--no-modify-path` leaves the
+shell's startup files alone. In Claude Code the plugin runs the check when a session
+starts, at most once a day, and prints only what is behind or missing;
+`REG_NO_UPDATE_CHECK=1` turns it off. On Windows only `reg-mock` ships: the [repository
+README's Mock data section](https://github.com/adamaltmejd/registry-research-toolkit#mock-data) has its
 download steps.
 
 ## Data stewards

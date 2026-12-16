@@ -9,8 +9,8 @@ skill); never install an older release.
 The plugin ships `scripts/install.sh` at its root, two folders up from this skill's
 folder. In the commands below, `<plugin>` is that root.
 
-- **Check:** `sh <plugin>/scripts/install.sh --check` prints the installed and latest
-  version of each tool, and of the plugin against its `main`. It exits 1 if anything is
+- **Check:** `sh <plugin>/scripts/install.sh --check` prints whether each tool is at the
+  latest release, and the plugin against its `main`. It exits 1 if anything is
   behind or missing. In Claude Code the plugin also runs this check when a session
   starts, at most once a day, and prints only what is behind or missing.
 - **Install or update:** `sh <plugin>/scripts/install.sh` downloads each tool that is
