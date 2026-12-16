@@ -9146,12 +9146,6 @@ evidence = "Id:t överstiger 60 tecken.\ncatalog:variable_text:54257:18809:19174
 [[statement]]
 kind = "set"
 subject = "var:manader-forsta-arbete-eftergy"
-fields = { "sets" = ["tid-till-forsta-arbete"] }
-evidence = "F11 har olika innehåll i de observerade perioderna.\ncatalog:occurrence:511212\ncatalog:occurrence:511361"
-
-[[statement]]
-kind = "set"
-subject = "var:manader-forsta-arbete-eftergy"
 fields = { "tags" = ["employment"] }
 evidence = "F11 har olika innehåll i de observerade perioderna.\ncatalog:occurrence:511212\ncatalog:occurrence:511361"
 
@@ -15679,12 +15673,6 @@ evidence = "#2100 group name: slug words restored from the member and register l
 
 [[statement]]
 kind = "set"
-subject = "set:tid-till-forsta-arbete"
-fields = { "label" = "Tid till första arbete" }
-evidence = "#2100 group name: slug words restored from the member and register labels; kept on review."
-
-[[statement]]
-kind = "set"
 subject = "set:tillgang-till-dator-eller-bredband-pa-skolan"
 fields = { "label" = "Tillgång till dator eller bredband på skolan" }
 evidence = "#2100 group name: slug words restored from catalog wording; kept on review."
@@ -18252,12 +18240,6 @@ kind = "set"
 subject = "set:svensk-utlandsk-bakgrund"
 fields = { "description" = "Anger om en person har utländsk eller svensk bakgrund. Variablerna skiljer sig i indelning, till exempel två grupper, detaljerad indelning eller alternativ indelning." }
 evidence = "Maintainer ruling 2026-11-17 (#2513, relayed by the Operator): one curated set-level description covers a set; a member gets a short addition only where it really differs; set members get no generated default description.\n\nAlla medlemmar har samma grunddefinition; indelningen framgår av etiketterna.\ncatalog:variable_text:61804:17532:17897\ncatalog:variable_text:61816:16071:16436\ncatalog:variable_text:61819:16071:16436\ncatalog:variable_text:61821:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "set:tid-till-forsta-arbete"
-fields = { "description" = "Antal månader från att personen avslutade eller avbröt sin skolgång till personens första arbete. Variablerna skiljer sig i vilken skolgång tiden räknas från: grundskolan, avbruten gymnasieutbildning eller avslutad gymnasieutbildning." }
-evidence = "Maintainer ruling 2026-11-17 (#2513, relayed by the Operator): one curated set-level description covers a set; a member gets a short addition only where it really differs; set members get no generated default description.\n\nAlla medlemmar mäter månader till första arbete efter skolans slut; utgångspunkten framgår av etiketterna och frågorna.\ncatalog:variable_text:60634:16617:16801\ncatalog:variable_text:60864:16617:16801\ncatalog:variable_text:60865:16617:16801\ncatalog:variable_text:61351:13514:13695"
 
 [[statement]]
 kind = "set"
