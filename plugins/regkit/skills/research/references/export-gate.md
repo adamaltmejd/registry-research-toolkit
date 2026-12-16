@@ -404,7 +404,7 @@ files to replace unchanged, what changes in the project's own code, and what the
 review after it shows. Copy replaced files from the `project-setup` skill's `pinned/`
 and `template/`, never by hand.
 
-### Plugin 0.27: the server's gate is pinned by `reg-run gate pin`
+### Plugin 0.28: the server's gate is pinned by `reg-run gate pin`
 
 - **Replace unchanged:** nothing. The project's files, `[gate]` in `runner.toml`
   included, stay as they are.
