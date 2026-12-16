@@ -31,12 +31,6 @@ evidence = "python-builder-pre-cutover:curation/registers/scb/ulf.toml:4517\n\nC
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: ut2360 @1989"
-fields = { "value_set" = "67ba2b2fc7b6df9b3bc333792cffeb762106032b23c6263dd822ec559b216341" }
-evidence = "python-builder-pre-cutover:curation/registers/scb/ulf.toml:4528\n\nCertify the complete own source response domain that positively establishes this reviewed source role. Preserve every supplied code, label, association and period; this neither replaces a list nor extends coverage or borrows another field."
-
-[[statement]]
-kind = "set"
 subject = "individer-16-84-ar-ulf: ha0643"
 fields = { "value_set" = "aadbf4eca6c0a9f545eb738d5eeb5444b141c75bea059a9d2338141954e24d90" }
 evidence = "python-builder-pre-cutover:curation/registers/scb/ulf.toml:4572\n\nCertify the complete own source response domain that positively establishes this reviewed source role. Preserve every supplied code, label, association and period; this neither replaces a list nor extends coverage or borrows another field."
@@ -112,24 +106,6 @@ kind = "set"
 subject = "individer-16plus-ulf: ssyk12up_1"
 fields = { "variable" = "yrke-huvudsaklig-sysselsattning-ssyk-2012-4-siffrig" }
 evidence = "python-builder-pre-cutover:curation/registers/scb/ulf.toml:2338\n\nShared-column succession fold 2026-10-21: SCB VarId 31143 'Yrke, huvudsakliga sysselsättningen' sequential rename {SSYK12UP_1 2014-2019, SSYK12UP 2020} owned by 237.31143.ssyk12up; identical operational definition (SSYK 2012, question PL050A_1), the same 636 codes, never co-delivered (reg_meta v0.57.0). The SSYK 96 columns SSYKUP_1/SSYKUp_1 keep their own owner. Y-211/Y-276 sequential-rename policy."
-
-[[statement]]
-kind = "set"
-subject = "individer-16plus-ulf: sm1040 @1989"
-fields = { "unit" = "Antal timmar" }
-evidence = "python-builder-pre-cutover:curation/registers/scb/ulf.toml:1490\n\nThe source defines hours per week in the main employment, Kod = Antal timmar per vecka. Normalize only the equivalent unit wording for this exact 1989 source occurrence; no magnitude or scale conversion. Every original field, storage type, period and coding association remains unchanged. Complete conflict evidence: Batch47-ULF-unit-exact-conflict-evidence.json; compiler proof: Batch47-ULF-unit-correction-source-proof.json."
-
-[[statement]]
-kind = "set"
-subject = "individer-16plus-ulf: at0040 @1989"
-fields = { "unit" = "Antal timmar" }
-evidence = "python-builder-pre-cutover:curation/registers/scb/ulf.toml:1502\n\nThe source defines hours per week in the main employment, Kod = Antal timmar. Normalize only the equivalent unit wording for this exact 1989 source occurrence; no magnitude or scale conversion. Every original field, storage type, period and coding association remains unchanged. Complete conflict evidence: Batch47-ULF-unit-exact-conflict-evidence.json; compiler proof: Batch47-ULF-unit-correction-source-proof.json."
-
-[[statement]]
-kind = "set"
-subject = "individer-16plus-ulf: sy0230 @1989"
-fields = { "unit" = "Antal personer" }
-evidence = "python-builder-pre-cutover:curation/registers/scb/ulf.toml:1550\n\nThe source field Arbetsställets storlek and its companion 1989 occurrence explicitly describe the number of employees from the business register. Normalize only the equivalent unit wording for this exact 1989 source occurrence; no magnitude or scale conversion. Every original field, storage type, period and coding association remains unchanged. Complete conflict evidence: Batch47-ULF-unit-exact-conflict-evidence.json; compiler proof: Batch47-ULF-unit-correction-source-proof.json."
 
 [[statement]]
 kind = "set"
@@ -16042,18 +16018,6 @@ kind = "set"
 subject = "individer-16-84-ar-ulf: ba0040 @1985..1986"
 fields = { "classification" = "class/lkf/lkf1985" }
 evidence = "python-builder-pre-cutover:curation/classifications/LKF1985.toml:14\n\nLegacy exact value-set label: LKF 1985-01-01/ Län, kommuner och församlingar"
-
-[[statement]]
-kind = "set"
-subject = "individer-16-84-ar-ulf: ba0040 @1987"
-fields = { "classification" = "class/lkf/lkf1987" }
-evidence = "python-builder-pre-cutover:curation/classifications/LKF1987.toml:21\n\nLegacy exact value-set label: LKF 1987-01-01/ Län, kommuner och församlingar"
-
-[[statement]]
-kind = "set"
-subject = "individer-16plus-ulf: ba0040 @1989"
-fields = { "classification" = "class/lkf/lkf1989" }
-evidence = "python-builder-pre-cutover:curation/classifications/LKF1989.toml:20\n\nLegacy exact value-set label: LKF 1989-01-01/ Län, kommuner och församlingar"
 
 [[statement]]
 kind = "set"
