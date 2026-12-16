@@ -58,9 +58,9 @@ human (rerun `wait` after telling the researcher), 12 when the runner has not an
 for ten minutes, 13 when the package failed verification (nothing installed), and 14
 when the runner's answer is not valid (nothing shown or installed: tell the researcher).
 `submit` and `wait` stop at once with `version_mismatch` when the box's `reg-run` and the
-server's are of different releases; the message says which side to update. Tell the
-researcher: the server is updated with `reg-run update <server>`, the box with the
-installer.
+server's speak different runner protocols (different releases with the same protocol
+work); the message says which side to update. Tell the researcher: the server is
+updated with `reg-run update <server>`, the box with the installer.
 `reg-run local` exits 0 for `awaiting_review`, 10 for any other status (printed as its
 last line; a pin that differs is `gate_config_mismatch`) and 2 when it cannot start
 (no `.regmeta/mock-data/`).

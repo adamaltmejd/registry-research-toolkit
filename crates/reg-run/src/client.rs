@@ -182,7 +182,12 @@ impl Client {
             .limit(MAX_PACKAGE_BYTES)
             .read_to_vec()
             .map_err(unreachable)?;
-        Ok((response.status().as_u16(), entry, bytes))
+        let status = response.status().as_u16();
+        refused_protocol(
+            status,
+            &serde_json::from_slice(&bytes).unwrap_or(Value::Null),
+        )?;
+        Ok((status, entry, bytes))
     }
 
     /// `DELETE`: the status code.
@@ -191,8 +196,11 @@ impl Client {
     /// When the runner cannot be reached.
     pub fn delete(&self, path: &str) -> Result<u16, ClientError> {
         let request = self.with_headers(self.agent.delete(format!("{}{path}", self.url)));
-        let response = self.checked(request.call())?;
-        Ok(response.status().as_u16())
+        let mut response = self.checked(request.call())?;
+        let status = response.status().as_u16();
+        let text = response.body_mut().read_to_string().unwrap_or_default();
+        refused_protocol(status, &serde_json::from_str(&text).unwrap_or(Value::Null))?;
+        Ok(status)
     }
 
     fn request(&self, path: &str) -> ureq::RequestBuilder<ureq::typestate::WithoutBody> {
@@ -246,8 +254,24 @@ impl Client {
         let mut response = self.checked(response)?;
         let status = response.status().as_u16();
         let text = response.body_mut().read_to_string().map_err(unreachable)?;
-        Ok((status, serde_json::from_str(&text).unwrap_or(Value::Null)))
+        let body = serde_json::from_str(&text).unwrap_or(Value::Null);
+        refused_protocol(status, &body)?;
+        Ok((status, body))
     }
+}
+
+/// The runner's closed refusal of this request's protocol. Its headers agreed, so
+/// something between here and the runner dropped or changed the request's
+/// `Reg-Run-Protocol`: fatal too, never retried.
+fn refused_protocol(status: u16, body: &Value) -> Result<(), ClientError> {
+    if status == 409 && body["error"] == "version_mismatch" {
+        return Err(ClientError::VersionMismatch(format!(
+            "version_mismatch: the runner refused this request's runner protocol \
+             ({RUNNER_PROTOCOL}) although it speaks it: a forward between here and the \
+             runner drops or changes the Reg-Run-Protocol header"
+        )));
+    }
+    Ok(())
 }
 
 /// `reg-run submit <project> <ref> <job> [--server <host>]`: the run id, and its
@@ -282,7 +306,15 @@ pub fn submit(
     };
     let body = serde_json::json!({ "project": project, "ref": branch, "job": job });
     let (status, reply) = match &session {
-        None => client.post("/runs", &body)?,
+        None => {
+            // A read-only request first: a runner of another protocol never records
+            // a run this client would then refuse to read.
+            client.get(&format!(
+                "/projects/{}/releases",
+                fsx::percent_encode(project)
+            ))?;
+            client.post("/runs", &body)?
+        }
         Some((_, stop)) => {
             let client = client.clone();
             crate::signal::until_stopped(stop, move || client.post("/runs", &body))
@@ -560,10 +592,13 @@ pub fn wait(id: u64) -> Result<Waited, String> {
             return Ok(Waited::NeedsHuman(status));
         }
         if status.is_final() {
-            let note = client
-                .get(&format!("/runs/{id}/note"))
-                .ok()
-                .and_then(|(_, body)| body["note"].as_str().map(str::to_owned));
+            // The note is optional: only a mismatch stops here.
+            let note = match client.get(&format!("/runs/{id}/note")) {
+                Err(ClientError::VersionMismatch(e)) => return Err(e),
+                answer => answer
+                    .ok()
+                    .and_then(|(_, body)| body["note"].as_str().map(str::to_owned)),
+            };
             return Ok(Waited::Final(status, findings, note));
         }
     }

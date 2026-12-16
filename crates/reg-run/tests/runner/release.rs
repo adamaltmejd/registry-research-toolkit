@@ -107,63 +107,73 @@ fn release_is_the_reviewed_bytes_only_after_approval() {
 }
 
 /// A run gated under one `[gate]` is neither approved nor reviewed once a reload
-/// pins another (here the same binary under another version); pointing `[gate]`
-/// back makes it approvable again. Fails if an export is approved under a gate
-/// that did not gate it, or if the page does not say why.
+/// pins another: the same binary under another version, or another binary under
+/// the same version. Pointing `[gate]` back makes it approvable again, and an
+/// approved run's review still renders after a later compatible pin change.
+/// Fails if an export is approved under a gate that did not gate it (either half
+/// of the pin), if the page does not say why, or if the refusal reaches an
+/// approved run.
 #[test]
 fn approval_needs_the_gate_that_gated_the_run() {
     let server = Server::start();
     pushed(&server, &Job::default());
-    let id = server.submit("p", "main").1["id"].as_u64().unwrap();
-    assert_eq!(server.settle(id).last().unwrap(), "awaiting_review");
+    let one = server.submit("p", "main").1["id"].as_u64().unwrap();
+    let two = server.submit("p", "main").1["id"].as_u64().unwrap();
+    assert_eq!(server.settle(one).last().unwrap(), "awaiting_review");
+    assert_eq!(server.settle(two).last().unwrap(), "awaiting_review");
     let receipt = reg_core::sha256_hex(
-        fs::read(server.run_dir(id).join("gate-1/export/receipt.json")).unwrap(),
+        fs::read(server.run_dir(one).join("gate-1/export/receipt.json")).unwrap(),
     );
     let auth = format!("Authorization: Bearer {}", server.token);
     let ctype = "Content-Type: application/x-www-form-urlencoded";
     let approve = || {
         server.request(
             "POST",
-            &format!("/runs/{id}/approve"),
+            &format!("/runs/{one}/approve"),
             &[&auth, ctype],
             &format!("receipt={receipt}"),
         )
     };
-    let review = || {
+    let review = |id: u64| {
         server
             .request("GET", &format!("/runs/{id}/review"), &[&auth], "")
             .1
     };
-    // Each reload is waited for through the review page, which says what it pins.
-    let reload_until = |changed: bool| {
+    // Each reload is waited for through run two's review page, which names the
+    // live pin while it differs from the run's.
+    let pin = |config: &str, until: &dyn Fn(&str) -> bool| {
+        fs::write(&server.config, config).unwrap();
         server.reload();
         let deadline = Instant::now() + Duration::from_secs(10);
-        while review().contains("gate_changed") != changed {
+        while !until(&review(two)) {
             assert!(Instant::now() < deadline, "the reload was not applied");
             std::thread::sleep(Duration::from_millis(50));
         }
     };
+    let refused = (409, r#"{"error":"gate_changed"}"#.to_owned());
     let pinned = fs::read_to_string(&server.config).unwrap();
-    let line = format!("version = \"{}\"", gate().version);
-    assert!(pinned.contains(&line));
-    fs::write(
-        &server.config,
-        pinned.replace(&line, "version = \"0.0.0-next\""),
-    )
-    .unwrap();
-    reload_until(true);
-    let (code, answer) = approve();
-    assert_eq!(
-        (code, answer.as_str()),
-        (409, r#"{"error":"gate_changed"}"#)
+    let version = format!("version = \"{}\"", gate().version);
+    let sha = format!(
+        "sha256 = \"{}\"",
+        reg_core::sha256_hex(fs::read(&gate().bin).unwrap())
     );
-    assert!(
-        review().contains("0.0.0-next"),
-        "the page does not name the new gate"
-    );
-    fs::write(&server.config, &pinned).unwrap();
-    reload_until(false);
+    assert!(pinned.contains(&version) && pinned.contains(&sha));
+    let next_version = pinned.replace(&version, "version = \"0.0.0-next\"");
+    let other = "f".repeat(64);
+    let other_binary = pinned.replace(&sha, &format!("sha256 = \"{other}\""));
+    pin(&next_version, &|page| page.contains("0.0.0-next"));
+    assert_eq!(approve(), refused);
+    pin(&other_binary, &|page| page.contains(&other));
+    assert_eq!(approve(), refused);
+    pin(&pinned, &|page| !page.contains("gate_changed"));
     assert_eq!(approve().0, 204);
+    // The same binary under another version: the approved run's review renders.
+    pin(&next_version, &|page| page.contains("0.0.0-next"));
+    let page = review(one);
+    assert!(
+        page.contains("the review is in full") && !page.contains("gate_changed"),
+        "{page}"
+    );
 }
 
 /// Fails if an export left awaiting review past the retention window does not

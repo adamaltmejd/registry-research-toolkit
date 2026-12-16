@@ -77,7 +77,8 @@ pub fn run(job: &str) -> Result<Status, String> {
     if let Some(status) = config_check(&gate, &schema, &policy)? {
         return Ok(status);
     }
-    let scratch = scratch_dir().map_err(|e| format!("a scratch folder: {e}"))?;
+    let scratch =
+        fsx::scratch_dir("reg-run-local").map_err(|e| format!("a scratch folder: {e}"))?;
     // The gate reads copies of the bytes that passed the pin check.
     let (schema, policy) = (scratch.join("schema.json"), scratch.join("policy.json"));
     for (path, bytes) in [(&schema, &pins[0]), (&policy, &pins[1])] {
@@ -460,16 +461,6 @@ fn on_path(name: &str) -> Option<PathBuf> {
     std::env::split_paths(&std::env::var_os("PATH")?)
         .map(|dir| dir.join(name))
         .find(|path| path.is_file())
-}
-
-/// A new folder of the system's temporary folder.
-fn scratch_dir() -> io::Result<PathBuf> {
-    let nanos = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map_or(0, |d| d.subsec_nanos());
-    let dir = std::env::temp_dir().join(format!("reg-run-local-{}-{nanos}", std::process::id()));
-    fs::create_dir(&dir)?;
-    Ok(dir)
 }
 
 /// A read-only copy of the files git would commit (tracked and untracked, not

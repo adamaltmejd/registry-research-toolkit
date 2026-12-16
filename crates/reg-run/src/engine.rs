@@ -592,8 +592,10 @@ impl Engine {
     /// # Errors
     /// A fixed code.
     pub fn approve(&self, id: u64, by: &str, receipt: &str) -> Result<(), &'static str> {
-        let config = self.config();
         let mut runs = locked(&self.runs);
+        // Read under the runs lock, where `reload` swaps it: an approval and a reload
+        // never interleave.
+        let config = self.config();
         let seq = runs
             .values()
             .filter_map(|r| r.approval.as_ref().map(|a| a.seq))

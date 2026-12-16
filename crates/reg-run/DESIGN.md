@@ -657,8 +657,10 @@ gated it (installer plan, round 8; Neon's design review, finding 1):
   form's refusal has its own text. There is no re-gate, by button or on reload: the
   researcher resubmits.
 - Pointing `[gate]` back at the old gate makes the run reviewable again.
-- A reload during a gate step ends that run `runner_error` (sealing checks the receipt
-  against the live pin); the researcher resubmits.
+- A reload during a gate step: on a pass, sealing checks the receipt's gate version
+  against the live pin, so a new version ends the run `runner_error`, while a new
+  binary under the same version seals and the run awaits review with `gate_changed`.
+  A refusal is reported as the gate gave it. Either way the researcher resubmits.
 
 ## Release
 
@@ -917,11 +919,18 @@ mismatch (rulings R2 and "always latest", installer plan round 8).
   before the check is refused, not served. The human socket refuses a request that
   names another protocol; a browser and git send none. The refusal is the closed
   `{"error": "version_mismatch"}` (409), with the server's release only in the header.
-- **The client** treats an answer that names another protocol, or none, as fatal:
-  `submit`, `packages` and `wait` stop at once, and a running `connect` stops when its
-  runner is replaced by one of another protocol. The message names both releases and
-  which side to update.
+- **The client** treats an answer that names another protocol, or none, as fatal, and
+  so the closed `version_mismatch` refusal even under matching headers (a forward
+  dropped the request's header): `submit`, `packages` and `wait` stop at once (`wait`'s
+  last note request too), and `connect`'s probes and token refresh stop it; only
+  transport errors are retried. `submit` over `$REG_RUN_URL` makes a read-only request
+  first, so a runner of another protocol never records a run the client then refuses
+  to read. The message names both releases and which side to update.
 - **Exempt:** `reg-run update`, which reads the server with shell commands alone.
+- **Not checked:** `token` prints the protocol of the executable ssh finds, not of the
+  runner that owns the sockets. They differ only between a switch and a restart, which
+  `update` does itself with a unit, and says to do by hand without one (Codex review
+  of #2864, declined).
 
 ### Updating the server
 
@@ -932,12 +941,16 @@ terminal, has no `--yes`, and needs `gh`.
 1. **Both sides.** The latest release from `gh release view --repo …`. From the server
    (shell only): `uname -sm` (Linux x86_64 or aarch64), `~/.local/bin/reg-run
    --version`, where that path links, the `systemd --user` unit (`LoadState`,
-   `KillMode`, `ExecStart`, `Environment`), and `[gate]` of the config `serve` reads:
-   the unit's `--config`, else its `REG_RUN_CONFIG`, else the default (with no unit,
-   the account's `REG_RUN_CONFIG`). A unit that runs another binary than
-   `~/.local/bin/reg-run`, or whose `KillMode` is not `process` (a restart would kill
-   running jobs), stops it here, before anything changes. A server already on the
-   latest release is left alone.
+   `KillMode`, `ExecStart`, `Environment`, with `XDG_RUNTIME_DIR` defaulted as systemd
+   does, since a non-interactive ssh command may lack it), and the config `serve`
+   reads: the unit's `--config`, else its `REG_RUN_CONFIG`, else the default (with no
+   unit, the account's `REG_RUN_CONFIG`), parsed and validated as `serve` does (an
+   error never quotes the file). Only a host without systemd or a unit systemd does
+   not find (`LoadState=not-found`) is run by hand; a failed inspection or any other
+   state stops it. A unit that runs another binary than `~/.local/bin/reg-run`, or
+   whose `KillMode` is not `process` (a restart would kill running jobs), stops it,
+   and so does an open package sync (below). A server already on the latest release is
+   left alone.
 2. **Download and verify.** The target's `reg-run`, the gate (its version read from the
    asset name) and `SHA256SUMS` with `gh release download --repo …`, into a temporary
    folder; each checked against `SHA256SUMS` and with `gh attestation verify`. A missing
@@ -946,15 +959,25 @@ terminal, has no `--yes`, and needs `gh`.
    yes, and Ctrl-C is a no.
 4. **Copy.** Both binaries to `~/.local/lib/regkit/<version>/`, piped over ssh stdin
    into a temporary file the server checks against its SHA-256 before the rename.
-5. **Switch and restart.** `~/.local/bin/reg-run` is pointed at the new binary with a
-   temporary link and `mv -f -T` (one rename). On a first update the binary in place
-   is copied to its release's folder first, so the rollback has a target. Then
-   `systemctl --user restart reg-run`; without a unit it says to restart by hand.
+5. **Switch and restart.** The rollback is printed first. A guard runs again in the
+   same ssh command as the switch, and again before the restart: no package sync's
+   tunnel listens on the server (`reg-run packages`' port; a restarted runner forgets
+   the queue hold and would start jobs while the tunnel is open), and the unit still
+   runs `~/.local/bin/reg-run` with `KillMode=process`. `~/.local/bin/reg-run` is
+   pointed at the new binary with a temporary link and `mv -f -T` (one rename). On a
+   first update the binary in place is first copied to its release's folder (staged
+   beside it and renamed; an earlier copy is reused only when it is the same file),
+   so the rollback has a target. Then `systemctl --user restart reg-run`; without a
+   unit it says to restart by hand. A failed switch or restart says the outcome may be
+   unknown, how to check it, and prints the rollback again.
 6. **Gate lines.** It never edits the server config. If the release's gate differs from
-   `[gate]`, it prints the new `[gate]` lines and the reload command, with the note
-   that a reload changes disclosure behaviour ("The gate changed").
-7. **Rollback.** It prints the command: the same switch back to the previous target,
-   and the restart, plus the old `[gate]` lines. There is no `--to` mode.
+   `[gate]`, it prints the new `[gate]` lines (serialized as TOML) and the reload
+   command, with the note that a reload changes disclosure behaviour ("The gate
+   changed"). With a unit the reload is `systemctl --user kill -s HUP --kill-who=main
+   reg-run`; without one, the human signals the `reg-run serve` process.
+7. **Rollback.** How to check which reg-run runs (the main process's executable), then
+   the old `[gate]` lines to put back first, and the guarded switch back to the previous
+   target with the restart (by hand without a unit). There is no `--to` mode.
 
 ## Package installs (process backend)
 

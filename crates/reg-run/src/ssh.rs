@@ -317,25 +317,30 @@ impl Connection {
     /// # Errors
     /// The command's failure with what it printed on stderr.
     pub fn run(&self, command: &[&str], stopped: &dyn Fn() -> bool) -> Result<String, Failure> {
-        self.run_with(command, None, stopped)
+        self.run_with(command, &format!("`{}`", command.join(" ")), None, stopped)
     }
 
-    /// [`Connection::run`] with `input` on the command's stdin (`update`'s upload).
+    /// `script` run by `sh` on the server (`update`), with `input` on its stdin if
+    /// given; a failure is named `what`, never by the script's text.
     ///
     /// # Errors
-    /// The command's failure with what it printed on stderr.
-    pub fn upload(
+    /// The script's failure with what it printed on stderr.
+    pub fn script(
         &self,
-        command: &[&str],
-        input: Vec<u8>,
+        what: &str,
+        script: &str,
+        input: Option<Vec<u8>>,
         stopped: &dyn Fn() -> bool,
     ) -> Result<String, Failure> {
-        self.run_with(command, Some(input), stopped)
+        // ssh hands the remote shell one command line: the script as one quoted word.
+        let command = format!("sh -c '{}'", script.replace('\'', r"'\''"));
+        self.run_with(&[&command], what, input, stopped)
     }
 
     fn run_with(
         &self,
         command: &[&str],
+        what: &str,
         input: Option<Vec<u8>>,
         stopped: &dyn Fn() -> bool,
     ) -> Result<String, Failure> {
@@ -388,8 +393,7 @@ impl Connection {
             shown => shown,
         };
         Err(Failure::Other(format!(
-            "`{}` on {} failed: {shown}",
-            command.join(" "),
+            "{what} on {} failed: {shown}",
             self.server
         )))
     }
