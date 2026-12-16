@@ -99871,3 +99871,327 @@ kind = "set"
 subject = "individer-16plus-ulf: UT3021 @2007"
 fields = { "variable" = "utbildning-huvudgrupp" }
 evidence = "Curation assigns UT3021 a variable in other years; the 2007 occurrence takes the variable of the column's 2006 occurrence in individer-16plus-ulf (utbildning-huvudgrupp)."
+
+[[statement]]
+kind = "set"
+subject = "individer-16plus-ulf: AM0040A"
+fields = { "variable" = "am0040a" }
+evidence = "SCB's December 2026 export files AM0040A under a source key (VarID) another column of the register also carries, which would merge the two variables. AM0040A stays its own variable, as in the March 2026 export; whether the two are one variable is a curation decision (#2709), not a consequence of SCB's key."
+
+[[statement]]
+kind = "set"
+subject = "individer-16plus-ulf: SM0806A"
+fields = { "variable" = "annan-nedskarning-inskrankning-make-maka-sambo-2010-2011" }
+evidence = "SCB's December 2026 export files SM0806A under a source key (VarID) another column of the register also carries, which would merge the two variables. SM0806A stays its own variable, as in the March 2026 export; whether the two are one variable is a curation decision (#2709), not a consequence of SCB's key."
+
+[[statement]]
+kind = "set"
+subject = "individer-16plus-ulf: UT3030"
+fields = { "variable" = "faders-hogsta-utbildning" }
+evidence = "SCB's December 2026 export files UT3030 under a source key (VarID) another column of the register also carries, which would merge the two variables. UT3030 stays its own variable, as in the March 2026 export; whether the two are one variable is a curation decision (#2709), not a consequence of SCB's key."
+
+[[statement]]
+kind = "set"
+subject = "individer-16plus-ulf: BA0079"
+fields = { "variable" = "faders-nationalitet-2002" }
+evidence = "SCB's December 2026 export files BA0079 under a source key (VarID) another column of the register also carries, which would merge the two variables. BA0079 stays its own variable, as in the March 2026 export; whether the two are one variable is a curation decision (#2709), not a consequence of SCB's key."
+
+[[statement]]
+kind = "set"
+subject = "individer-16plus-ulf: AT0703"
+fields = { "variable" = "forlaggning-av-arbetstid" }
+evidence = "SCB's December 2026 export files AT0703 under a source key (VarID) another column of the register also carries, which would merge the two variables. AT0703 stays its own variable, as in the March 2026 export; whether the two are one variable is a curation decision (#2709), not a consequence of SCB's key."
+
+[[statement]]
+kind = "set"
+subject = "individer-16plus-ulf: AM0320A"
+fields = { "variable" = "grad-nedsmutsning" }
+evidence = "SCB's December 2026 export files AM0320A under a source key (VarID) another column of the register also carries, which would merge the two variables. AM0320A stays its own variable, as in the March 2026 export; whether the two are one variable is a curation decision (#2709), not a consequence of SCB's key."
+
+[[statement]]
+kind = "set"
+subject = "individer-16plus-ulf: HA1704"
+fields = { "variable" = "ha1704" }
+evidence = "SCB's December 2026 export files HA1704 under a source key (VarID) another column of the register also carries, which would merge the two variables. HA1704 stays its own variable, as in the March 2026 export; whether the two are one variable is a curation decision (#2709), not a consequence of SCB's key."
+
+[[statement]]
+kind = "set"
+subject = "individer-16plus-ulf: HA0996"
+fields = { "variable" = "hjalp-av-personlig-assistent" }
+evidence = "SCB's December 2026 export files HA0996 under a source key (VarID) another column of the register also carries, which would merge the two variables. HA0996 stays its own variable, as in the March 2026 export; whether the two are one variable is a curation decision (#2709), not a consequence of SCB's key."
+
+[[statement]]
+kind = "set"
+subject = "individer-16plus-ulf: HA0197"
+fields = { "variable" = "horapparat" }
+evidence = "SCB's December 2026 export files HA0197 under a source key (VarID) another column of the register also carries, which would merge the two variables. HA0197 stays its own variable, as in the March 2026 export; whether the two are one variable is a curation decision (#2709), not a consequence of SCB's key."
+
+[[statement]]
+kind = "set"
+subject = "individer-16plus-ulf: AM0030A"
+fields = { "variable" = "inflytande-arbetstempo" }
+evidence = "SCB's December 2026 export files AM0030A under a source key (VarID) another column of the register also carries, which would merge the two variables. AM0030A stays its own variable, as in the March 2026 export; whether the two are one variable is a curation decision (#2709), not a consequence of SCB's key."
+
+[[statement]]
+kind = "set"
+subject = "individer-16plus-ulf: AM0072A"
+fields = { "variable" = "inflytande-over-forlaggning-av-plats-for-arbete" }
+evidence = "SCB's December 2026 export files AM0072A under a source key (VarID) another column of the register also carries, which would merge the two variables. AM0072A stays its own variable, as in the March 2026 export; whether the two are one variable is a curation decision (#2709), not a consequence of SCB's key."
+
+[[statement]]
+kind = "set"
+subject = "individer-16plus-ulf: AM0070A"
+fields = { "variable" = "inflytande-over-forlaggning-av-semester" }
+evidence = "SCB's December 2026 export files AM0070A under a source key (VarID) another column of the register also carries, which would merge the two variables. AM0070A stays its own variable, as in the March 2026 export; whether the two are one variable is a curation decision (#2709), not a consequence of SCB's key."
+
+[[statement]]
+kind = "set"
+subject = "individer-16plus-ulf: UT0512"
+fields = { "variable" = "komvux-grundvux" }
+evidence = "SCB's December 2026 export files UT0512 under a source key (VarID) another column of the register also carries, which would merge the two variables. UT0512 stays its own variable, as in the March 2026 export; whether the two are one variable is a curation decision (#2709), not a consequence of SCB's key."
+
+[[statement]]
+kind = "set"
+subject = "individer-16plus-ulf: AM0257A"
+fields = { "variable" = "kontakt-med-vatten-i-arbetet" }
+evidence = "SCB's December 2026 export files AM0257A under a source key (VarID) another column of the register also carries, which would merge the two variables. AM0257A stays its own variable, as in the March 2026 export; whether the two are one variable is a curation decision (#2709), not a consequence of SCB's key."
+
+[[statement]]
+kind = "set"
+subject = "individer-16plus-ulf: AT0522A"
+fields = { "variable" = "kvallsarbete-varje-dag" }
+evidence = "SCB's December 2026 export files AT0522A under a source key (VarID) another column of the register also carries, which would merge the two variables. AT0522A stays its own variable, as in the March 2026 export; whether the two are one variable is a curation decision (#2709), not a consequence of SCB's key."
+
+[[statement]]
+kind = "set"
+subject = "individer-16plus-ulf: BA0080"
+fields = { "variable" = "moders-nationalitet-2002" }
+evidence = "SCB's December 2026 export files BA0080 under a source key (VarID) another column of the register also carries, which would merge the two variables. BA0080 stays its own variable, as in the March 2026 export; whether the two are one variable is a curation decision (#2709), not a consequence of SCB's key."
+
+[[statement]]
+kind = "set"
+subject = "individer-16plus-ulf: AT0512A"
+fields = { "variable" = "morgonarbete-varje-dag" }
+evidence = "SCB's December 2026 export files AT0512A under a source key (VarID) another column of the register also carries, which would merge the two variables. AT0512A stays its own variable, as in the March 2026 export; whether the two are one variable is a curation decision (#2709), not a consequence of SCB's key."
+
+[[statement]]
+kind = "set"
+subject = "individer-16plus-ulf: AM0390A"
+fields = { "variable" = "mycket-ensamarbete-pa-arbetsplats" }
+evidence = "SCB's December 2026 export files AM0390A under a source key (VarID) another column of the register also carries, which would merge the two variables. AM0390A stays its own variable, as in the March 2026 export; whether the two are one variable is a curation decision (#2709), not a consequence of SCB's key."
+
+[[statement]]
+kind = "set"
+subject = "individer-16plus-ulf: SM0310"
+fields = { "variable" = "nagon-arbetsloshetserfarenhet-1-maka" }
+evidence = "SCB's December 2026 export files SM0310 under a source key (VarID) another column of the register also carries, which would merge the two variables. SM0310 stays its own variable, as in the March 2026 export; whether the two are one variable is a curation decision (#2709), not a consequence of SCB's key."
+
+[[statement]]
+kind = "set"
+subject = "individer-16plus-ulf: AT0531"
+fields = { "variable" = "nattarbete-jobb-2" }
+evidence = "SCB's December 2026 export files AT0531 under a source key (VarID) another column of the register also carries, which would merge the two variables. AT0531 stays its own variable, as in the March 2026 export; whether the two are one variable is a curation decision (#2709), not a consequence of SCB's key."
+
+[[statement]]
+kind = "set"
+subject = "individer-16plus-ulf: SM0807A"
+fields = { "variable" = "omorganisation-make-maka-sambo-2010-2011" }
+evidence = "SCB's December 2026 export files SM0807A under a source key (VarID) another column of the register also carries, which would merge the two variables. SM0807A stays its own variable, as in the March 2026 export; whether the two are one variable is a curation decision (#2709), not a consequence of SCB's key."
+
+[[statement]]
+kind = "set"
+subject = "individer-16plus-ulf: AT0716"
+fields = { "variable" = "orsak-vill-ha-andra-tider" }
+evidence = "SCB's December 2026 export files AT0716 under a source key (VarID) another column of the register also carries, which would merge the two variables. AT0716 stays its own variable, as in the March 2026 export; whether the two are one variable is a curation decision (#2709), not a consequence of SCB's key."
+
+[[statement]]
+kind = "set"
+subject = "individer-16plus-ulf: AM0360"
+fields = { "variable" = "otillracklig-ventilation-direkt-intervjuade" }
+evidence = "SCB's December 2026 export files AM0360 under a source key (VarID) another column of the register also carries, which would merge the two variables. AM0360 stays its own variable, as in the March 2026 export; whether the two are one variable is a curation decision (#2709), not a consequence of SCB's key."
+
+[[statement]]
+kind = "set"
+subject = "individer-16plus-ulf: AT0563A"
+fields = { "variable" = "overtid-ersattning" }
+evidence = "SCB's December 2026 export files AT0563A under a source key (VarID) another column of the register also carries, which would merge the two variables. AT0563A stays its own variable, as in the March 2026 export; whether the two are one variable is a curation decision (#2709), not a consequence of SCB's key."
+
+[[statement]]
+kind = "set"
+subject = "individer-16plus-ulf: AT0561"
+fields = { "variable" = "overtid-frekvens" }
+evidence = "SCB's December 2026 export files AT0561 under a source key (VarID) another column of the register also carries, which would merge the two variables. AT0561 stays its own variable, as in the March 2026 export; whether the two are one variable is a curation decision (#2709), not a consequence of SCB's key."
+
+[[statement]]
+kind = "set"
+subject = "individer-16plus-ulf: AT0562"
+fields = { "variable" = "overtid-matveckan-timmar-minuter" }
+evidence = "SCB's December 2026 export files AT0562 under a source key (VarID) another column of the register also carries, which would merge the two variables. AT0562 stays its own variable, as in the March 2026 export; whether the two are one variable is a curation decision (#2709), not a consequence of SCB's key."
+
+[[statement]]
+kind = "set"
+subject = "individer-16plus-ulf: AM0020"
+fields = { "variable" = "planering-av-arbete" }
+evidence = "SCB's December 2026 export files AM0020 under a source key (VarID) another column of the register also carries, which would merge the two variables. AM0020 stays its own variable, as in the March 2026 export; whether the two are one variable is a curation decision (#2709), not a consequence of SCB's key."
+
+[[statement]]
+kind = "set"
+subject = "individer-16plus-ulf: AM0010A"
+fields = { "variable" = "risk-for-olyksfall" }
+evidence = "SCB's December 2026 export files AM0010A under a source key (VarID) another column of the register also carries, which would merge the two variables. AM0010A stays its own variable, as in the March 2026 export; whether the two are one variable is a curation decision (#2709), not a consequence of SCB's key."
+
+[[statement]]
+kind = "set"
+subject = "individer-16plus-ulf: AM0868A"
+fields = { "variable" = "sammanhallning-pa-arbetsplatsen" }
+evidence = "SCB's December 2026 export files AM0868A under a source key (VarID) another column of the register also carries, which would merge the two variables. AM0868A stays its own variable, as in the March 2026 export; whether the two are one variable is a curation decision (#2709), not a consequence of SCB's key."
+
+[[statement]]
+kind = "set"
+subject = "individer-16plus-ulf: HA0621A"
+fields = { "variable" = "sjukdomsdebut-sjukdom-1" }
+evidence = "SCB's December 2026 export files HA0621A under a source key (VarID) another column of the register also carries, which would merge the two variables. HA0621A stays its own variable, as in the March 2026 export; whether the two are one variable is a curation decision (#2709), not a consequence of SCB's key."
+
+[[statement]]
+kind = "set"
+subject = "individer-16plus-ulf: HA0622A"
+fields = { "variable" = "sjukdomsdebut-sjukdom-2" }
+evidence = "SCB's December 2026 export files HA0622A under a source key (VarID) another column of the register also carries, which would merge the two variables. HA0622A stays its own variable, as in the March 2026 export; whether the two are one variable is a curation decision (#2709), not a consequence of SCB's key."
+
+[[statement]]
+kind = "set"
+subject = "individer-16plus-ulf: HA0623A"
+fields = { "variable" = "sjukdomsdebut-sjukdom-3" }
+evidence = "SCB's December 2026 export files HA0623A under a source key (VarID) another column of the register also carries, which would merge the two variables. HA0623A stays its own variable, as in the March 2026 export; whether the two are one variable is a curation decision (#2709), not a consequence of SCB's key."
+
+[[statement]]
+kind = "set"
+subject = "individer-16plus-ulf: HA0624A"
+fields = { "variable" = "sjukdomsdebut-sjukdom-4" }
+evidence = "SCB's December 2026 export files HA0624A under a source key (VarID) another column of the register also carries, which would merge the two variables. HA0624A stays its own variable, as in the March 2026 export; whether the two are one variable is a curation decision (#2709), not a consequence of SCB's key."
+
+[[statement]]
+kind = "set"
+subject = "individer-16plus-ulf: HA0625A"
+fields = { "variable" = "sjukdomsdebut-sjukdom-5" }
+evidence = "SCB's December 2026 export files HA0625A under a source key (VarID) another column of the register also carries, which would merge the two variables. HA0625A stays its own variable, as in the March 2026 export; whether the two are one variable is a curation decision (#2709), not a consequence of SCB's key."
+
+[[statement]]
+kind = "set"
+subject = "individer-16plus-ulf: HA0626A"
+fields = { "variable" = "sjukdomsdebut-sjukdom-6" }
+evidence = "SCB's December 2026 export files HA0626A under a source key (VarID) another column of the register also carries, which would merge the two variables. HA0626A stays its own variable, as in the March 2026 export; whether the two are one variable is a curation decision (#2709), not a consequence of SCB's key."
+
+[[statement]]
+kind = "set"
+subject = "individer-16plus-ulf: AM1022A"
+fields = { "variable" = "sjukfranvaro-senaste-aret-antal-dagar" }
+evidence = "SCB's December 2026 export files AM1022A under a source key (VarID) another column of the register also carries, which would merge the two variables. AM1022A stays its own variable, as in the March 2026 export; whether the two are one variable is a curation decision (#2709), not a consequence of SCB's key."
+
+[[statement]]
+kind = "set"
+subject = "individer-16plus-ulf: AM1023A"
+fields = { "variable" = "sjuknarvaro-senaste-aret" }
+evidence = "SCB's December 2026 export files AM1023A under a source key (VarID) another column of the register also carries, which would merge the two variables. AM1023A stays its own variable, as in the March 2026 export; whether the two are one variable is a curation decision (#2709), not a consequence of SCB's key."
+
+[[statement]]
+kind = "set"
+subject = "individer-16plus-ulf: AM0310A"
+fields = { "variable" = "smutsig-pa-arbetsplats" }
+evidence = "SCB's December 2026 export files AM0310A under a source key (VarID) another column of the register also carries, which would merge the two variables. AM0310A stays its own variable, as in the March 2026 export; whether the two are one variable is a curation decision (#2709), not a consequence of SCB's key."
+
+[[statement]]
+kind = "set"
+subject = "individer-16plus-ulf: AM0254A"
+fields = { "variable" = "stillasittande-arbete" }
+evidence = "SCB's December 2026 export files AM0254A under a source key (VarID) another column of the register also carries, which would merge the two variables. AM0254A stays its own variable, as in the March 2026 export; whether the two are one variable is a curation decision (#2709), not a consequence of SCB's key."
+
+[[statement]]
+kind = "set"
+subject = "individer-16plus-ulf: AM0863A"
+fields = { "variable" = "stod-av-arbetskamraterna" }
+evidence = "SCB's December 2026 export files AM0863A under a source key (VarID) another column of the register also carries, which would merge the two variables. AM0863A stays its own variable, as in the March 2026 export; whether the two are one variable is a curation decision (#2709), not a consequence of SCB's key."
+
+[[statement]]
+kind = "set"
+subject = "individer-16plus-ulf: AM0864"
+fields = { "variable" = "stod-hjalp-narmaste-chef" }
+evidence = "SCB's December 2026 export files AM0864 under a source key (VarID) another column of the register also carries, which would merge the two variables. AM0864 stays its own variable, as in the March 2026 export; whether the two are one variable is a curation decision (#2709), not a consequence of SCB's key."
+
+[[statement]]
+kind = "set"
+subject = "individer-16plus-ulf: AM0385A"
+fields = { "variable" = "storande-ljud-pa-arbetsplats" }
+evidence = "SCB's December 2026 export files AM0385A under a source key (VarID) another column of the register also carries, which would merge the two variables. AM0385A stays its own variable, as in the March 2026 export; whether the two are one variable is a curation decision (#2709), not a consequence of SCB's key."
+
+[[statement]]
+kind = "set"
+subject = "individer-16plus-ulf: AM1016"
+fields = { "variable" = "svart-forena-arbete-och-fritid" }
+evidence = "SCB's December 2026 export files AM1016 under a source key (VarID) another column of the register also carries, which would merge the two variables. AM1016 stays its own variable, as in the March 2026 export; whether the two are one variable is a curation decision (#2709), not a consequence of SCB's key."
+
+[[statement]]
+kind = "set"
+subject = "individer-16plus-ulf: AM1015A"
+fields = { "variable" = "svart-koppla-bort-arbetet" }
+evidence = "SCB's December 2026 export files AM1015A under a source key (VarID) another column of the register also carries, which would merge the two variables. AM1015A stays its own variable, as in the March 2026 export; whether the two are one variable is a curation decision (#2709), not a consequence of SCB's key."
+
+[[statement]]
+kind = "set"
+subject = "individer-16plus-ulf: AM1004"
+fields = { "variable" = "tillrackligt-med-tid-for-arbetet" }
+evidence = "SCB's December 2026 export files AM1004 under a source key (VarID) another column of the register also carries, which would merge the two variables. AM1004 stays its own variable, as in the March 2026 export; whether the two are one variable is a curation decision (#2709), not a consequence of SCB's key."
+
+[[statement]]
+kind = "set"
+subject = "individer-16plus-ulf: SM0802A"
+fields = { "variable" = "uppsagning-personal-make-maka-sambo-2010-2011" }
+evidence = "SCB's December 2026 export files SM0802A under a source key (VarID) another column of the register also carries, which would merge the two variables. SM0802A stays its own variable, as in the March 2026 export; whether the two are one variable is a curation decision (#2709), not a consequence of SCB's key."
+
+[[statement]]
+kind = "set"
+subject = "individer-16plus-ulf: UT3042A"
+fields = { "variable" = "ut3042a" }
+evidence = "SCB's December 2026 export files UT3042A under a source key (VarID) another column of the register also carries, which would merge the two variables. UT3042A stays its own variable, as in the March 2026 export; whether the two are one variable is a curation decision (#2709), not a consequence of SCB's key."
+
+[[statement]]
+kind = "set"
+subject = "individer-16plus-ulf: UT0590"
+fields = { "variable" = "utbildning-1-titel" }
+evidence = "SCB's December 2026 export files UT0590 under a source key (VarID) another column of the register also carries, which would merge the two variables. UT0590 stays its own variable, as in the March 2026 export; whether the two are one variable is a curation decision (#2709), not a consequence of SCB's key."
+
+[[statement]]
+kind = "set"
+subject = "individer-16plus-ulf: UT0600"
+fields = { "variable" = "utbildning-2-titel" }
+evidence = "SCB's December 2026 export files UT0600 under a source key (VarID) another column of the register also carries, which would merge the two variables. UT0600 stays its own variable, as in the March 2026 export; whether the two are one variable is a curation decision (#2709), not a consequence of SCB's key."
+
+[[statement]]
+kind = "set"
+subject = "individer-16plus-ulf: UT0610"
+fields = { "variable" = "utbildning-3-titel" }
+evidence = "SCB's December 2026 export files UT0610 under a source key (VarID) another column of the register also carries, which would merge the two variables. UT0610 stays its own variable, as in the March 2026 export; whether the two are one variable is a curation decision (#2709), not a consequence of SCB's key."
+
+[[statement]]
+kind = "set"
+subject = "individer-16plus-ulf: SM0803A"
+fields = { "variable" = "utflyttning-annan-ort-make-maka-sambo-2010-2011" }
+evidence = "SCB's December 2026 export files SM0803A under a source key (VarID) another column of the register also carries, which would merge the two variables. SM0803A stays its own variable, as in the March 2026 export; whether the two are one variable is a curation decision (#2709), not a consequence of SCB's key."
+
+[[statement]]
+kind = "set"
+subject = "individer-16-84-ar-ulf: FU0272"
+fields = { "variable" = "vardnad-barn-1" }
+evidence = "SCB's December 2026 export files FU0272 under a source key (VarID) another column of the register also carries, which would merge the two variables. FU0272 stays its own variable, as in the March 2026 export; whether the two are one variable is a curation decision (#2709), not a consequence of SCB's key."
+
+[[statement]]
+kind = "set"
+subject = "individer-16plus-ulf: SM0314A"
+fields = { "variable" = "veckor-arbetslos-permitterad-senaste-5-ar-make-maka-sambo" }
+evidence = "SCB's December 2026 export files SM0314A under a source key (VarID) another column of the register also carries, which would merge the two variables. SM0314A stays its own variable, as in the March 2026 export; whether the two are one variable is a curation decision (#2709), not a consequence of SCB's key."
+
+[[statement]]
+kind = "set"
+subject = "individer-16plus-ulf: HA0688 @2002..2007"
+fields = { "variable" = "promenera-100-meter" }
+evidence = "SCB's December 2026 export files HA0688 for 2002 and 2003 under the source key (VarID) of 2009-2013 and 2007 under another. The 2002-2007 question stays one variable, continued from 2009 by promenera-ca-100-meter (#2709 link), as in the March 2026 export."

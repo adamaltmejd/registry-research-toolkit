@@ -20507,3 +20507,15 @@ kind = "set"
 subject = "set:befolkningens-anvandning-av-sociala-medier"
 fields = { "description" = "Personers användning av sociala medier och sociala nätverk, till exempel att delta på sociala nätverkssajter som Facebook och Twitter, hur ofta de är aktiva där och om de använder sociala medier i arbetet." }
 evidence = "Maintainer ruling 2026-11-17 (#2513, relayed by the Operator): one curated set-level description covers a set; a member gets a short addition only where it really differs; set members get no generated default description. Set rewritten after the #2513 set-fault fixes (Operator 2026-11-17).\n\nVariablerna gäller individers internetanvändning och är frågor till urvalspersoner; formuleringen är hållen allmän eftersom frågorna skiljer sig åt mellan åren.\ncatalog:variable_text:40043:14975:15340\ncatalog:variable_text:40328:16436:16801\ncatalog:variable_text:39720:17532:17897\ncatalog:variable_text:40673:15340:15706"
+
+[[statement]]
+kind = "set"
+subject = "it-anvandning-i-foretag: ENVREICT1"
+fields = { "variable" = "foretaget-tillampar-atgarder-for-att-paverka" }
+evidence = "SCB's December 2026 export files ENVREICT1 under a source key (VarID) another column of the register also carries, which would merge the two variables. ENVREICT1 stays its own variable, as in the March 2026 export; whether the two are one variable is a curation decision (#2709), not a consequence of SCB's key."
+
+[[statement]]
+kind = "set"
+subject = "it-anvandning-i-foretag: ENVCEI"
+fields = { "variable" = "miljohansyn-val-it-tjanster-utrustning" }
+evidence = "SCB's December 2026 export files ENVCEI under a source key (VarID) another column of the register also carries, which would merge the two variables. ENVCEI stays its own variable, as in the March 2026 export; whether the two are one variable is a curation decision (#2709), not a consequence of SCB's key."
