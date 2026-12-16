@@ -2674,3 +2674,9 @@ kind = "set"
 subject = "studerande-kurser: UtbildningsLangdPoangYH_Utb where key = 'v39557'"
 fields = { "variable" = "utbildningspoang-yh-utbildningslangdpoangyh-utb" }
 evidence = "SCB's December 2026 export documents UtbildningsLangdPoangYH_Utb in Studerande kurser under v39557 (Utbildningslängd); the same column in Studerande och examinerade and Avklarade poäng keeps v49914 (Utbildningspoäng YH). The column keeps its variable, as in the March 2026 export."
+
+[[statement]]
+kind = "set"
+subject = "studerande-source-range-2005-2024: UtbildningsLangdPoangYH_Utb"
+fields = { "variable" = "utbildningspoang-yh-utbildningslangdpoangyh-utb" }
+evidence = "UtbildningsLangdPoangYH_Utb in Studerande och examinerade is the same column as in Studerande kurser (Utbildningspoäng YH, v49914); it stays with that variable, as in the March 2026 export."
