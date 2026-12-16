@@ -1,21 +1,42 @@
-// Cloudflare edge worker for the global catalog's hosted MCP (crates/DESIGN.md,
-// "Hosted MCP").
+// Cloudflare edge worker for the global catalog on regkit.se (reg_webapp/DESIGN.md →
+// "Deployment"): the static site at `/` (reg_webapp/site/), the SPA under `/catalog` and
+// `/project`, and `/api`, `/openapi.json` and `/mcp` forwarded to the zone's DNS origin
+// (the Fly app — the proxied A/AAAA records for regkit.se) with the edge token.
 //
-// MCP only, on reg-meta.vqv.uk. The worker forwards `/mcp` to the zone's DNS
-// origin (the Fly app — the proxied A/AAAA records for reg-meta.vqv.uk) with the edge token, and answers anything else with a
-// 404. See reg_webapp/DESIGN.md → "Deployment" for the topology.
+// The assets directory is assembled, not committed: build the SPA with
+// VITE_HOME_PATH=/catalog, then `bash reg_webapp/site/assemble.sh
+// reg_webapp/frontend/dist reg_webapp/edge/dist`. Deploy (container-build.yml):
 //
-// Deploy:
-//
-//   bunx wrangler deploy --config reg_webapp/edge/wrangler.jsonc
+//   bunx wrangler deploy --config reg_webapp/edge/wrangler.jsonc \
+//     --var DEPLOY_VERSION:<run id>
 {
-  // The worker name holds the EDGE_TOKEN secret; renaming it drops the secret.
+  // The worker name holds the EDGE_TOKEN and FEEDBACK_TO secrets; renaming it drops them.
   "name": "reg-webapp-global-edge",
   "main": "src/index.ts",
   "compatibility_date": "2026-06-01",
-  "vars": { "STEWARD": "global" },
+  // APP_SHELL is the SPA's index.html, renamed catalog.html by assemble.sh.
+  "vars": { "STEWARD": "global", "APP_SHELL": "/catalog", "FEEDBACK_FROM": "feedback@regkit.se" },
   // `wrangler deploy` replaces the worker's routes with this list.
-  "routes": [{ "pattern": "reg-meta.vqv.uk/*", "zone_name": "vqv.uk" }],
+  "routes": [{ "pattern": "regkit.se/*", "zone_name": "regkit.se" }],
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    // LOCKSTEP with ORIGIN_PATHS, MCP_PATH, ASSETS_PATH and SPA_PATHS in src/index.ts.
+    "run_worker_first": [
+      "/api/*",
+      "/openapi.json",
+      "/mcp",
+      "/assets/*",
+      "/catalog",
+      "/catalog/*",
+      "/project",
+      "/project/"
+    ]
+  },
+  // The feedback mail (src/feedback.ts): Email Routing on the zone sends it to the
+  // FEEDBACK_TO secret, which must be a verified destination address there.
+  "send_email": [{ "name": "FEEDBACK_MAIL" }],
   // Usage statistics (src/usage.ts, reg_webapp/DESIGN.md → "Usage statistics"):
   // Analytics Engine keeps data points 3 months. Invocation logs are off: they record
   // each request's URL, search text included, outside the usage scrub.

@@ -59,7 +59,7 @@ function surface(request: Request, url: URL): string {
   return request.headers.get("sec-fetch-site") === "same-origin" ? "spa" : "rest";
 }
 
-function country(request: Request): string {
+export function country(request: Request): string {
   const cf = (request as { cf?: { country?: unknown } }).cf;
   return typeof cf?.country === "string" ? cf.country : "";
 }
