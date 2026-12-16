@@ -4711,6 +4711,6 @@ evidence = "Identifier: Namn på uppgiftslämnaren names a firm or other organis
 
 [[statement]]
 kind = "set"
-subject = "fastigheter: ArBygg"
+subject = "fastigheter: ArBygg where key = 'v3649'"
 fields = { "variable" = "byggnadsar" }
-evidence = "SCB's December 2026 export files ArBygg under a source key (VarID) another column of the register also carries, which would merge the two variables. ArBygg stays its own variable, as in the March 2026 export; whether the two are one variable is a curation decision (#2709), not a consequence of SCB's key."
+evidence = "SCB's December 2026 export documents ArBygg of release r4477 under the source key (VarID) and label of ArTaxFrom (Taxeringsår för taxeringsenheten); every other release documents it as the building year under v635. It stays with byggnadsar, as in the March 2026 export."
