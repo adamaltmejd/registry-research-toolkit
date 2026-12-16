@@ -64,8 +64,13 @@ async function send(mail: FeedbackMail, note: string, request: Request, answer: 
   ];
   try {
     await mail.binding.send(new EmailMessage(mail.from, mail.to, mime(mail, lines.join("\n"))));
-  } catch {
-    // Lost: the Workers dashboard shows the send error.
+  } catch (error) {
+    // Lost, but logged for the Workers dashboard: the error message only, with the two
+    // addresses masked, never the note.
+    const message = error instanceof Error ? error.message : String(error);
+    console.error(
+      `feedback mail failed: ${message.replaceAll(mail.to, "<to>").replaceAll(mail.from, "<from>")}`,
+    );
   }
 }
 

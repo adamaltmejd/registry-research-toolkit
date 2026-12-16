@@ -131,8 +131,11 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
 }
 
 function feedbackMail(env: Env): FeedbackMail | null {
-  if (!env.FEEDBACK_MAIL || !env.FEEDBACK_FROM || !env.FEEDBACK_TO) return null;
-  return { binding: env.FEEDBACK_MAIL, from: env.FEEDBACK_FROM, to: env.FEEDBACK_TO };
+  // Trimmed: a secret pasted with a trailing newline is not a valid address.
+  const from = env.FEEDBACK_FROM?.trim();
+  const to = env.FEEDBACK_TO?.trim();
+  if (!env.FEEDBACK_MAIL || !from || !to) return null;
+  return { binding: env.FEEDBACK_MAIL, from, to };
 }
 
 // Behind the password an answer is for signed-in clients only: `public` becomes `private`,

@@ -294,8 +294,9 @@ downloads a draft `project_data.json`, with no Generate order (frontend/DESIGN.m
     destination on the zone, kept out of the repository), sends one plain-text email
     per note in `waitUntil`: the text, the answer's `meta.catalog_version`, the client
     family, the country and the UTC time; no IP address and no raw User-Agent. Nothing
-    is stored and a failed send is lost (the agent was told "received"). A person reads
-    the inbox; nothing automated does (AGENTS.md → "Issue tracker"). Steward workers
+    is stored and a failed send is lost (the agent was told "received"); the send error,
+    with the addresses masked and never the note, goes to the worker log. A person
+    reads the inbox; nothing automated does (AGENTS.md → "Issue tracker"). Steward workers
     have no binding and drop the header. The post-deploy MCP smoke never calls the tool,
     so CI sends no mail.
 - **Usage recording** (#1323; the origin's label is "Usage statistics" below): each
