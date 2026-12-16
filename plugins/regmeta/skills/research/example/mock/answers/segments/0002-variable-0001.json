@@ -85,9 +85,9 @@
     "next_cursor": null
   },
   "meta": {
-    "api_version": "7.1.0",
-    "catalog_version": "0.105.0",
+    "api_version": "8.0.0",
+    "catalog_version": "0.106.0",
     "generation": "9f690fb7d2421a09d759e2c5af1cbc947bac800facaf33b1f511027f7971a500",
-    "project_schema_version": "8.1.0"
+    "project_schema_version": "9.0.0"
   }
 }
