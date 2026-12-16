@@ -43,6 +43,10 @@ rex block rename <block> impl-<name>
   schemas).
 - To continue a finished worker's branch, start a new pane in the same worktree (or a
   new one made with `git worktree add` from `origin/<branch>`).
+- Follow-up and fix workers are panes in the task's PR window, never a new window.
+- Run `rex window list` before starting a pane, to find the task's window.
+- A pinfold restart removes every pane: recreate the task's window and name it `pr-<n>`
+  again.
 
 Every brief says:
 - Before `gate.sh all`, flows or a real-seed build (one heavy run at a time), report the
