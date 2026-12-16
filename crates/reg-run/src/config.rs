@@ -237,8 +237,8 @@ impl GateBinary {
         if !is_sha256_hex(&pin.sha256) {
             return Err("sha256 is not a lowercase SHA-256".into());
         }
-        if pin.version.is_empty() {
-            return Err("version is empty".into());
+        if pin.version.is_empty() || pin.version.contains(char::is_whitespace) {
+            return Err("version is empty or has whitespace".into());
         }
         Ok(pin)
     }

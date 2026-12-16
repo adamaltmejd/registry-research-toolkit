@@ -1008,15 +1008,19 @@ terminal, has no `--yes`, and needs `gh`.
    unknown, how to check it, and the rollback. The rollback is not printed before the
    switch: a dropped connection fails the ssh command, and that error carries it.
 6. **Gate only.** On a server already on the latest release whose pin differs from the
-   release's gate, the gate is copied and pinned after the y/N, then the runner
-   reloaded (`systemctl --user kill -s HUP --kill-who=main reg-run`; without a unit it
-   says to send SIGHUP by hand). The gate move is part of every update, not an option:
+   release's gate, the server is read again after the y/N (as in step 5; any change
+   stops it), the gate is copied and pinned, then the runner reloaded (`systemctl
+   --user kill -s HUP --kill-who=main reg-run`), or started when there was no pin,
+   since `serve` does not start without one; without a unit it says to do so by hand.
+   The pin and the reload are separate commands: a failed reload says the gate is
+   pinned and prints the rollback. The gate move is part of every update, not an option:
    a runner is built for its release's gate (0.106.0 calls `check-config`, which 0.11.0
    lacks).
 7. **Rollback, then connect.** On success the rollback, printed once: how to check
    which reg-run runs (the main process's executable), then one guarded command that
-   pins the old gate again (when it moved), switches back to the previous target and
-   restarts (by hand without a unit). There is no `--to` mode. Last, `reg-run connect
+   switches back to the previous target, pins the old gate again with that reg-run
+   (when the gate moved; the previous binary is known to run, the new one may not),
+   and restarts (by hand without a unit). There is no `--to` mode. Last, `reg-run connect
    <server>`, which the old runner refused (`version_mismatch`).
 
 **No package install across an update.** The package hold lives in the runner's

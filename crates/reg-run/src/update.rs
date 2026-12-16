@@ -260,16 +260,24 @@ fn read(c: &Connection, server: &str, stopped: &dyn Fn() -> bool) -> Result<Side
         format!("{config} on {server} is not a config reg-run serve takes ({e}): fix it, then update again")
     })?;
     let pin = GateBinary::path(&parsed.state).display().to_string();
+    // A marker line whenever anything is at the path, a dangling link included, so
+    // that only an absent file is "no pin yet"; an empty or unreadable one fails.
     let pinned = remote(
         c,
         "reading the gate pin",
-        &format!("f={}; [ ! -e \"$f\" ] || cat -- \"$f\"", quote(&pin)),
+        &format!(
+            "f={}; if [ -e \"$f\" ] || [ -L \"$f\" ]; then echo {PIN_MARK}; cat -- \"$f\"; fi",
+            quote(&pin)
+        ),
         stopped,
     )?;
     let gate = if pinned.is_empty() {
         None
     } else {
-        Some(GateBinary::from_text(&pinned).map_err(|e| {
+        let text = pinned
+            .strip_prefix(&format!("{PIN_MARK}\n"))
+            .ok_or_else(|| format!("reading {pin} on {server}: unexpected output"))?;
+        Some(GateBinary::from_text(text).map_err(|e| {
             format!("{pin} on {server} is not a gate pin ({e}): pin the gate with `reg-run gate pin <binary>` there, then update again")
         })?)
     };
@@ -421,6 +429,9 @@ fn switch(target: &str) -> String {
 
 const RESTART: &str = "systemctl --user restart reg-run";
 
+/// The line `read` prints before the gate pin's text when a file is at its path.
+const PIN_MARK: &str = "pinned";
+
 /// The shell line that pins `binary` with the server's `~/.local/bin/reg-run`,
 /// against the config `serve` reads.
 fn pin(side: &Side, binary: &Path) -> String {
@@ -436,12 +447,12 @@ fn reload() -> String {
     format!("{USER_BUS}; systemctl --user kill -s HUP --kill-who=main {UNIT}")
 }
 
-/// How the human checks which reg-run runs, and rolls back in one command: the old
-/// gate pinned again when the gate moved (its binary is still where it was), the
-/// switch back and the restart (which forgets the package hold, so it repeats the
-/// install warning). Printed when the switch, the pin or the restart fails, else
-/// once after a successful update. Not before the switch: a dropped connection there
-/// fails `remote`, whose error carries it.
+/// How the human checks which reg-run runs, and rolls back in one command: the
+/// switch back, the old gate pinned again by that reg-run when the gate moved (its
+/// binary is still where it was), and the restart (which forgets the package hold,
+/// so it repeats the install warning). Printed when the switch, the pin or the
+/// restart fails, else once after a successful update. Not before the switch: a
+/// dropped connection there fails `remote`, whose error carries it.
 fn recovery(server: &str, side: &Side, previous: &str, gate_moves: bool) -> String {
     let check = if side.unit {
         format!(
@@ -454,10 +465,11 @@ fn recovery(server: &str, side: &Side, previous: &str, gate_moves: bool) -> Stri
         format!("on {server}, `readlink /proc/<pid of reg-run serve>/exe`")
     };
     let repin = match &side.gate {
-        Some(old) if gate_moves => format!("{} && ", pin(side, &old.binary)),
+        Some(old) if gate_moves => format!(" && {}", pin(side, &old.binary)),
         _ => String::new(),
     };
-    let back = format!("{}\n{repin}{}", guard(side.unit), switch(previous));
+    // Switched back first, so the previous reg-run, known to run, pins the old gate.
+    let back = format!("{}\n({}){repin}", guard(side.unit), switch(previous));
     let command = if side.unit {
         format!("ssh {server} {}", quote(&format!("{back} && {RESTART}")))
     } else {
@@ -519,17 +531,14 @@ fn assets(release: &Release, target: &str) -> Result<(String, String, String), S
     Ok((run, gate, version))
 }
 
-/// Before the switch: the server is as it was read before the question (the same
-/// config file, byte for byte, the same pin, unit and reg-run), and on a first
-/// update the binary in place is kept as its release's, before any rollback is
-/// offered: staged beside it, renamed and checked to be the same file (an earlier
-/// copy is reused only when it is). The rollback's target.
-fn prepare_switch(
+/// After the question, before any change: the server is as it was read before it
+/// (the same config file, byte for byte, the same pin, unit and reg-run).
+fn unchanged(
     c: &Connection,
     server: &str,
     side: &Side,
     stopped: &dyn Fn() -> bool,
-) -> Result<String, String> {
+) -> Result<(), String> {
     let now = read(c, server, stopped)?;
     if (
         &now.config,
@@ -548,10 +557,24 @@ fn prepare_switch(
     ) {
         return Err(format!(
             "{server} changed since update read it ({}, the gate pin, the {UNIT} unit or ~/{BIN}): \
-             nothing switched; run update again",
+             nothing switched or pinned; run update again",
             side.config
         ));
     }
+    Ok(())
+}
+
+/// Before the switch: the server unchanged ([`unchanged`]), and on a first update
+/// the binary in place kept as its release's, before any rollback is offered:
+/// staged beside it, renamed and checked to be the same file (an earlier copy is
+/// reused only when it is). The rollback's target.
+fn prepare_switch(
+    c: &Connection,
+    server: &str,
+    side: &Side,
+    stopped: &dyn Fn() -> bool,
+) -> Result<String, String> {
+    unchanged(c, server, side, stopped)?;
     if let Some(link) = &side.link {
         return Ok(link.clone());
     }
@@ -569,8 +592,10 @@ kept"#,
 }
 
 /// On a server whose reg-run is already the release's: the release's gate, when
-/// the pin does not name it, copied and pinned after a yes, then the runner reloaded
-/// (`SIGHUP`; by hand without a unit), with the one-line rollback.
+/// the pin does not name it, copied and pinned after a yes and with the server
+/// unchanged since it was read, then the runner reloaded (`SIGHUP`), or started when
+/// there was no pin, since `serve` does not start without one (by hand without a
+/// unit), with the one-line rollback. A failed reload says the pin moved.
 fn gate_only(
     c: &Connection,
     server: &str,
@@ -598,26 +623,52 @@ fn gate_only(
         println!("nothing changed");
         return Ok(());
     }
+    unchanged(c, server, side, &stopped)?;
     upload(c, &release.version, "reg-export-gate", gate_bytes, &stopped)?;
-    let reloaded = if side.unit {
-        format!("{} && {}", pin(side, &new_gate.binary), reload())
-    } else {
-        pin(side, &new_gate.binary)
-    };
-    remote(c, "pinning the gate", &reloaded, &stopped)?;
+    remote(
+        c,
+        "pinning the gate",
+        &pin(side, &new_gate.binary),
+        &stopped,
+    )?;
     println!("pinned gate {} on {server}", new_gate.version);
-    if let Some(old) = &side.gate {
+    let rollback = side.gate.as_ref().map(|old| {
         let back = pin(side, &old.binary);
         let back = if side.unit {
             format!("{back} && {}", reload())
         } else {
             back
         };
-        println!("To roll back: ssh {server} {}", quote(&back));
+        format!("To roll back: ssh {server} {}", quote(&back))
+    });
+    if side.unit {
+        let (what, script) = if side.gate.is_some() {
+            ("the reload", reload())
+        } else {
+            (
+                "the start",
+                format!(
+                    "{}\n{RESTART} && systemctl --user is-active {UNIT}",
+                    guard(true)
+                ),
+            )
+        };
+        remote(c, what, &script, &stopped).map_err(|e| {
+            format!(
+                "{e}\nthe gate is pinned on {server}, but {what} did not complete.{}",
+                rollback
+                    .as_ref()
+                    .map_or(String::new(), |r| format!("\n{r}"))
+            )
+        })?;
+    }
+    if let Some(rollback) = &rollback {
+        println!("{rollback}");
     }
     if !side.unit {
         println!(
-            "\nNext: send SIGHUP to the `reg-run serve` process on {server} (`kill -HUP <its pid>`)"
+            "\nNext: send SIGHUP to the `reg-run serve` process on {server} (`kill -HUP <its pid>`), \
+             or start it if it is not running"
         );
     }
     Ok(())
