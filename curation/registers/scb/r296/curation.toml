@@ -7,13 +7,6 @@ caveat = "The source documents a stored description/text component. Its attached
 
 [[statement]]
 kind = "set"
-subject = "ppi: beskrivnsv @2026"
-fields = { "coded" = false }
-evidence = "python-builder-pre-cutover:curation/registers/scb/prisindex.toml:575\n\nThe source explicitly describes this physical component as clear text or a description of the corresponding classification/product-group code. The attached numeric codebook describes the related code component and does not establish the stored text column’s literal response values. Treat only this finite documented clear-text component as uncoded, retaining every raw attached codebook, coding association, declared classification and original wording."
-caveat = "The source documents a stored description/text component. Its attached numeric codebook is retained as classification reference evidence; it does not establish the stored text responses or a finite text domain."
-
-[[statement]]
-kind = "set"
 subject = "ppi-indata: beskrivnsv where release = 'r11106'"
 fields = { "coded" = false }
 evidence = "python-builder-pre-cutover:curation/registers/scb/prisindex.toml:586\n\nThe source explicitly describes this physical component as clear text or a description of the corresponding classification/product-group code. The attached numeric codebook describes the related code component and does not establish the stored text column’s literal response values. Treat only this finite documented clear-text component as uncoded, retaining every raw attached codebook, coding association, declared classification and original wording."
@@ -64,76 +57,6 @@ caveat = "The source documents a stored description/text component. Its attached
 [[statement]]
 kind = "set"
 subject = "ppi-indata: beskrivnsv where release = 'r13763'"
-fields = { "coded" = false }
-evidence = "python-builder-pre-cutover:curation/registers/scb/prisindex.toml:586\n\nThe source explicitly describes this physical component as clear text or a description of the corresponding classification/product-group code. The attached numeric codebook describes the related code component and does not establish the stored text column’s literal response values. Treat only this finite documented clear-text component as uncoded, retaining every raw attached codebook, coding association, declared classification and original wording."
-caveat = "The source documents a stored description/text component. Its attached numeric codebook is retained as classification reference evidence; it does not establish the stored text responses or a finite text domain."
-
-[[statement]]
-kind = "set"
-subject = "ppi: beskrivnsv where release = 'r16114'"
-fields = { "coded" = false }
-evidence = "python-builder-pre-cutover:curation/registers/scb/prisindex.toml:575\n\nThe source explicitly describes this physical component as clear text or a description of the corresponding classification/product-group code. The attached numeric codebook describes the related code component and does not establish the stored text column’s literal response values. Treat only this finite documented clear-text component as uncoded, retaining every raw attached codebook, coding association, declared classification and original wording."
-caveat = "The source documents a stored description/text component. Its attached numeric codebook is retained as classification reference evidence; it does not establish the stored text responses or a finite text domain."
-
-[[statement]]
-kind = "set"
-subject = "ppi-indata: beskrivnsv where release = 'r16115'"
-fields = { "coded" = false }
-evidence = "python-builder-pre-cutover:curation/registers/scb/prisindex.toml:586\n\nThe source explicitly describes this physical component as clear text or a description of the corresponding classification/product-group code. The attached numeric codebook describes the related code component and does not establish the stored text column’s literal response values. Treat only this finite documented clear-text component as uncoded, retaining every raw attached codebook, coding association, declared classification and original wording."
-caveat = "The source documents a stored description/text component. Its attached numeric codebook is retained as classification reference evidence; it does not establish the stored text responses or a finite text domain."
-
-[[statement]]
-kind = "set"
-subject = "ppi-indata: beskrivnsv where release = 'r18078'"
-fields = { "coded" = false }
-evidence = "python-builder-pre-cutover:curation/registers/scb/prisindex.toml:586\n\nThe source explicitly describes this physical component as clear text or a description of the corresponding classification/product-group code. The attached numeric codebook describes the related code component and does not establish the stored text column’s literal response values. Treat only this finite documented clear-text component as uncoded, retaining every raw attached codebook, coding association, declared classification and original wording."
-caveat = "The source documents a stored description/text component. Its attached numeric codebook is retained as classification reference evidence; it does not establish the stored text responses or a finite text domain."
-
-[[statement]]
-kind = "set"
-subject = "ppi: beskrivnsv where release = 'r18103'"
-fields = { "coded" = false }
-evidence = "python-builder-pre-cutover:curation/registers/scb/prisindex.toml:575\n\nThe source explicitly describes this physical component as clear text or a description of the corresponding classification/product-group code. The attached numeric codebook describes the related code component and does not establish the stored text column’s literal response values. Treat only this finite documented clear-text component as uncoded, retaining every raw attached codebook, coding association, declared classification and original wording."
-caveat = "The source documents a stored description/text component. Its attached numeric codebook is retained as classification reference evidence; it does not establish the stored text responses or a finite text domain."
-
-[[statement]]
-kind = "set"
-subject = "ppi-indata: beskrivnsv where release = 'r18104'"
-fields = { "coded" = false }
-evidence = "python-builder-pre-cutover:curation/registers/scb/prisindex.toml:586\n\nThe source explicitly describes this physical component as clear text or a description of the corresponding classification/product-group code. The attached numeric codebook describes the related code component and does not establish the stored text column’s literal response values. Treat only this finite documented clear-text component as uncoded, retaining every raw attached codebook, coding association, declared classification and original wording."
-caveat = "The source documents a stored description/text component. Its attached numeric codebook is retained as classification reference evidence; it does not establish the stored text responses or a finite text domain."
-
-[[statement]]
-kind = "set"
-subject = "ppi: beskrivnsv where release = 'r19325'"
-fields = { "coded" = false }
-evidence = "python-builder-pre-cutover:curation/registers/scb/prisindex.toml:575\n\nThe source explicitly describes this physical component as clear text or a description of the corresponding classification/product-group code. The attached numeric codebook describes the related code component and does not establish the stored text column’s literal response values. Treat only this finite documented clear-text component as uncoded, retaining every raw attached codebook, coding association, declared classification and original wording."
-caveat = "The source documents a stored description/text component. Its attached numeric codebook is retained as classification reference evidence; it does not establish the stored text responses or a finite text domain."
-
-[[statement]]
-kind = "set"
-subject = "ppi: beskrivnsv where release = 'r19326'"
-fields = { "coded" = false }
-evidence = "python-builder-pre-cutover:curation/registers/scb/prisindex.toml:575\n\nThe source explicitly describes this physical component as clear text or a description of the corresponding classification/product-group code. The attached numeric codebook describes the related code component and does not establish the stored text column’s literal response values. Treat only this finite documented clear-text component as uncoded, retaining every raw attached codebook, coding association, declared classification and original wording."
-caveat = "The source documents a stored description/text component. Its attached numeric codebook is retained as classification reference evidence; it does not establish the stored text responses or a finite text domain."
-
-[[statement]]
-kind = "set"
-subject = "ppi: beskrivnsv where release = 'r19704'"
-fields = { "coded" = false }
-evidence = "python-builder-pre-cutover:curation/registers/scb/prisindex.toml:575\n\nThe source explicitly describes this physical component as clear text or a description of the corresponding classification/product-group code. The attached numeric codebook describes the related code component and does not establish the stored text column’s literal response values. Treat only this finite documented clear-text component as uncoded, retaining every raw attached codebook, coding association, declared classification and original wording."
-caveat = "The source documents a stored description/text component. Its attached numeric codebook is retained as classification reference evidence; it does not establish the stored text responses or a finite text domain."
-
-[[statement]]
-kind = "set"
-subject = "ppi-indata: beskrivnsv where release = 'r19910'"
-fields = { "coded" = false }
-evidence = "python-builder-pre-cutover:curation/registers/scb/prisindex.toml:586\n\nThe source explicitly describes this physical component as clear text or a description of the corresponding classification/product-group code. The attached numeric codebook describes the related code component and does not establish the stored text column’s literal response values. Treat only this finite documented clear-text component as uncoded, retaining every raw attached codebook, coding association, declared classification and original wording."
-caveat = "The source documents a stored description/text component. Its attached numeric codebook is retained as classification reference evidence; it does not establish the stored text responses or a finite text domain."
-
-[[statement]]
-kind = "set"
-subject = "ppi-indata: beskrivnsv where release = 'r19952'"
 fields = { "coded" = false }
 evidence = "python-builder-pre-cutover:curation/registers/scb/prisindex.toml:586\n\nThe source explicitly describes this physical component as clear text or a description of the corresponding classification/product-group code. The attached numeric codebook describes the related code component and does not establish the stored text column’s literal response values. Treat only this finite documented clear-text component as uncoded, retaining every raw attached codebook, coding association, declared classification and original wording."
 caveat = "The source documents a stored description/text component. Its attached numeric codebook is retained as classification reference evidence; it does not establish the stored text responses or a finite text domain."

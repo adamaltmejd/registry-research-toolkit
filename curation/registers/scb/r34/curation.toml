@@ -715,12 +715,6 @@ evidence = "private:ev-3516"
 
 [[statement]]
 kind = "set"
-subject = "individer: bas @2020..2021"
-fields = { "operational_definition" = "Klassificeringen är hierarkisk i sin uppbyggnad, där sysselsatt prioriteras högts och därefter enligt prioriteringsordningen arbetslös, studerande, pensionär och sjuk. Det innebär att om en person har blivit klassificerad som sysselsatt, kan samma person inte bli klassificerad till någon annan status, och på motsvarande sätt för de statusar som följer i hierarkin." }
-evidence = "private:ev-3519"
-
-[[statement]]
-kind = "set"
 subject = "individer: eseg @2010.. where key = 'v29960'"
 fields = { "variable" = "yrkesbaserad-seg-eseg" }
 evidence = "python-builder-pre-cutover:curation/registers/scb/lisa.toml:2464\n\nSeparate YSEG and ESeG coding representations: original widths 2 versus 3 and independently supplied finite domains (11 versus 42 distinct code/label pairs). The original ISCO-88 definition is retained, not repaired into an inferred schema or transplanted codebook."
@@ -23817,7 +23811,6 @@ subject = "individer: var:personnr"
 fields.row_key = true
 evidence = "Row key: personnr identify a row: one row per person; employer, workplace, family and household ids are attributes (maintainer ruling 2026-11-14)."
 
-
 [[statement]]
 kind = "set"
 subject = "individer-avlidna: var:personnr"
@@ -25123,30 +25116,6 @@ kind = "set"
 subject = "set:summerad-lone-eller-foretagarinkomst"
 fields = { "description" = "Summerad kontant bruttolön för anställning och nettoinkomst av näringsverksamhet för egenföretagare under året, för ett företag respektive ett arbetsställe." }
 evidence = "Maintainer ruling 2026-11-17 (#2513, relayed by the Operator): one curated set-level description covers a set; a member gets a short addition only where it really differs; set members get no generated default description. Set rewritten after the #2513 set-fault fixes (Operator 2026-11-17).\n\nBåda variablerna summerar samma inkomstslag, på företags- respektive arbetsställsnivå; K10-ändringen från 2024 gäller båda.\ncatalog:variable_text:45019:7305:18993\ncatalog:variable_text:45352:7305:18993\ncatalog:variable_text:45352:19723:20089"
-
-[[statement]]
-kind = "set"
-subject = "var:agi1astnr"
-fields.identifier = true
-evidence = "Identifier: Arbetsställenummer, största förvärvskällan (arbetsgivardeklaration) holds the workplace number (arbetsställenummer); a variable naming a unit is an identifier (maintainer ruling 2026-11-27, #2677: flag every unit-naming variable, flag-more only). Provider definition: \"Identitetsbegrepp för arbetsställe avseende den största förvärvskällan under året. Arbetsställenumret ger tillsammans med organisationsnummer en identitet för arbetsställe.\""
-
-[[statement]]
-kind = "set"
-subject = "var:agi2astnr"
-fields.identifier = true
-evidence = "Identifier: Arbetsställenummer, näst största förvärvskällan (arbetsgivardeklaration) holds the workplace number (arbetsställenummer); a variable naming a unit is an identifier (maintainer ruling 2026-11-27, #2677: flag every unit-naming variable, flag-more only). Provider definition: \"Identitetsbegrepp för arbetsställe avseende näst största förvärvskälla under året. Arbetsställenumret ger tillsammans med organisationsnummer en identitet för arbetsställe.\""
-
-[[statement]]
-kind = "set"
-subject = "var:agi3astnr"
-fields.identifier = true
-evidence = "Identifier: Arbetsställenummer, tredje största förvärvskällan (arbetsgivardeklaration) holds the workplace number (arbetsställenummer); a variable naming a unit is an identifier (maintainer ruling 2026-11-27, #2677: flag every unit-naming variable, flag-more only). Provider definition: \"Identitetsbegrepp för arbetsställe avseende tredje största förvärvskällan under året. Arbetsställenumret ger tillsammans med organisationsnummer en identitet för arbetsställe.\""
-
-[[statement]]
-kind = "set"
-subject = "individer: AstNr_LISA @2024 where key = 'v17'"
-fields.identifier = true
-evidence = "Identifier: Arbetsställenummer holds the workplace number (arbetsställenummer); a variable naming a unit is an identifier (maintainer ruling 2026-11-27, #2677: flag every unit-naming variable, flag-more only). Provider definition: \"Identitetsbegrepp för arbetsställe. Arbetsställenumret ger tillsammans med organisationsnummer en identitet för arbetsställe.\""
 
 [[statement]]
 kind = "set"

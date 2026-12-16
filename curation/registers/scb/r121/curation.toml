@@ -511,18 +511,6 @@ evidence = "python-builder-pre-cutover:curation/registers/scb/frida.toml:7326\n\
 
 [[statement]]
 kind = "set"
-subject = "energi-tabell: bbvbr @2005..2008,2011..2014"
-fields = { "coded" = false }
-evidence = "python-builder-pre-cutover:curation/registers/scb/frida.toml:2305\n\nRetain only the uncoded residual outside documented coding windows; do not infer vintage codes for the gap."
-
-[[statement]]
-kind = "set"
-subject = "energi-tabell: bbvbr @2009"
-fields = { "coded" = false }
-evidence = "python-builder-pre-cutover:curation/registers/scb/frida.toml:2313\n\nRetain only the uncoded residual outside documented coding windows; do not infer vintage codes for the gap."
-
-[[statement]]
-kind = "set"
 subject = "punktskatter-for-energi: oljprivfb @2008"
 fields = { "unit" = "m3 (kubikmeter)" }
 evidence = "python-builder-pre-cutover:curation/registers/scb/frida.toml:11081\n\nThe complete native25961 source family states the same Privat förbrukning olja MK1 quantity in the same2008 variant and physical OLJPRIVFB column. Kubikmeter and m3 (kubikmeter) explicitly denote the same unit. Preserve both original unit spellings and every source field/period/coding reference. Complete source proof: Batch51-FRIDA116-source-proof.json."

@@ -241,12 +241,6 @@ evidence = "private:ev-2320"
 
 [[statement]]
 kind = "set"
-subject = "individer-och-dodsbon: bdebsed @2016..2024"
-fields = { "coded" = false }
-evidence = "python-builder-pre-cutover:curation/registers/scb/iot.toml:3702\n\nThe exact annual source supplies the extraction-round date as text with unit Datum and a Tal marker. Retain these delivered date-valued windows without a finite value set; do not extend the earlier 0–5 extraction-round list. Earlier coded windows remain unchanged."
-
-[[statement]]
-kind = "set"
 subject = "individer-och-dodsbon: kutrind @1981"
 fields = { "value_set" = "0db766ee038bf7baa0ec909a7e220bd06aefae2f9575c97703176963212d83b7" }
 evidence = "python-builder-pre-cutover:curation/registers/scb/iot.toml:5434\n\nThe exact historical source delivery is explicitly linked to this native SCB quantity. Its complete own-native source dictionaries agree on every stored code and label. Apply the user-approved explicit variable-to-coding-link validity policy to this exact finite holding only. Preserve all original fields, periods, raw coding associations and every original coding association; no anchor coding, physical width or statistical equivalence is inferred."

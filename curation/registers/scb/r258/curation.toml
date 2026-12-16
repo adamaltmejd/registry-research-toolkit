@@ -1409,12 +1409,6 @@ evidence = "python-builder-pre-cutover:curation/registers/scb/it-anvandning.toml
 
 [[statement]]
 kind = "set"
-subject = "befolkningens-it-anvandning: alder @2013..2022,2024..2025"
-fields = { "coded" = false }
-evidence = "python-builder-pre-cutover:curation/registers/scb/it-anvandning.toml:5772\n\nThe exact annual source defines age as a number of years at year end, with unit År and numeric storage. Retain these delivered numeric-age windows without a finite value set; do not extend the earlier 15–74-year list to the later population. Other coding windows remain unchanged."
-
-[[statement]]
-kind = "set"
 subject = "befolkningens-it-anvandning: a3c where key = 'v25333'"
 fields = { "variable" = "anvander-mobilt-bredband-3g-4g" }
 evidence = "python-builder-pre-cutover:curation/registers/scb/it-anvandning.toml:2870\n\nY-211 2026-09-19: 258.25333 'Använder mobil bredbandsanslutning via 3G- eller 4G-nätet' sequential rename {A3C 2014 (variant 557), MOBBB 2013-2018, PMD 2019-2021} owned by anvander-mobilt-bredband-3g-4g (diagnostic v17 rename-worklist-258)"

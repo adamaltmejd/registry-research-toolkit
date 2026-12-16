@@ -7,75 +7,9 @@ caveat = "The provider links these independent literal source fields to its civi
 
 [[statement]]
 kind = "set"
-subject = "individer-16-74-ar-ulf: ba0070"
-fields = { "value_set" = "5961b2cbe2c35ea059c92a0ad3072497041d638deebac001ea84f19831edbb86" }
-evidence = "python-builder-pre-cutover:curation/registers/scb/ulf.toml:4539\n\nCertify the complete own source response domain that positively establishes this reviewed source role. Preserve every supplied code, label, association and period; this neither replaces a list nor extends coverage or borrows another field."
-
-[[statement]]
-kind = "set"
-subject = "individer-16-84-ar-ulf: ba0070 @1980..1987,1991,1993..2001"
-fields = { "value_set" = "5961b2cbe2c35ea059c92a0ad3072497041d638deebac001ea84f19831edbb86" }
-evidence = "python-builder-pre-cutover:curation/registers/scb/ulf.toml:4550\n\nCertify the complete own source response domain that positively establishes this reviewed source role. Preserve every supplied code, label, association and period; this neither replaces a list nor extends coverage or borrows another field."
-
-[[statement]]
-kind = "set"
-subject = "individer-16plus-ulf: ba0070 @1989,2002..2004"
-fields = { "value_set" = "5961b2cbe2c35ea059c92a0ad3072497041d638deebac001ea84f19831edbb86" }
-evidence = "python-builder-pre-cutover:curation/registers/scb/ulf.toml:4561\n\nCertify the complete own source response domain that positively establishes this reviewed source role. Preserve every supplied code, label, association and period; this neither replaces a list nor extends coverage or borrows another field."
-
-[[statement]]
-kind = "set"
-subject = "individer-16-84-ar-ulf: ut2360 @1980..1987,1991,1993"
-fields = { "value_set" = "67ba2b2fc7b6df9b3bc333792cffeb762106032b23c6263dd822ec559b216341" }
-evidence = "python-builder-pre-cutover:curation/registers/scb/ulf.toml:4517\n\nCertify the complete own source response domain that positively establishes this reviewed source role. Preserve every supplied code, label, association and period; this neither replaces a list nor extends coverage or borrows another field."
-
-[[statement]]
-kind = "set"
-subject = "individer-16-84-ar-ulf: ha0643"
-fields = { "value_set" = "aadbf4eca6c0a9f545eb738d5eeb5444b141c75bea059a9d2338141954e24d90" }
-evidence = "python-builder-pre-cutover:curation/registers/scb/ulf.toml:4572\n\nCertify the complete own source response domain that positively establishes this reviewed source role. Preserve every supplied code, label, association and period; this neither replaces a list nor extends coverage or borrows another field."
-
-[[statement]]
-kind = "set"
-subject = "individer-16-84-ar-ulf: ha0644"
-fields = { "value_set" = "aadbf4eca6c0a9f545eb738d5eeb5444b141c75bea059a9d2338141954e24d90" }
-evidence = "python-builder-pre-cutover:curation/registers/scb/ulf.toml:4583\n\nCertify the complete own source response domain that positively establishes this reviewed source role. Preserve every supplied code, label, association and period; this neither replaces a list nor extends coverage or borrows another field."
-
-[[statement]]
-kind = "set"
-subject = "individer-16-84-ar-ulf: ha0645"
-fields = { "value_set" = "aadbf4eca6c0a9f545eb738d5eeb5444b141c75bea059a9d2338141954e24d90" }
-evidence = "python-builder-pre-cutover:curation/registers/scb/ulf.toml:4594\n\nCertify the complete own source response domain that positively establishes this reviewed source role. Preserve every supplied code, label, association and period; this neither replaces a list nor extends coverage or borrows another field."
-
-[[statement]]
-kind = "set"
-subject = "individer-16-84-ar-ulf: ha0646"
-fields = { "value_set" = "aadbf4eca6c0a9f545eb738d5eeb5444b141c75bea059a9d2338141954e24d90" }
-evidence = "python-builder-pre-cutover:curation/registers/scb/ulf.toml:4605\n\nCertify the complete own source response domain that positively establishes this reviewed source role. Preserve every supplied code, label, association and period; this neither replaces a list nor extends coverage or borrows another field."
-
-[[statement]]
-kind = "set"
-subject = "individer-16-84-ar-ulf: ha0647"
-fields = { "value_set" = "aadbf4eca6c0a9f545eb738d5eeb5444b141c75bea059a9d2338141954e24d90" }
-evidence = "python-builder-pre-cutover:curation/registers/scb/ulf.toml:4616\n\nCertify the complete own source response domain that positively establishes this reviewed source role. Preserve every supplied code, label, association and period; this neither replaces a list nor extends coverage or borrows another field."
-
-[[statement]]
-kind = "set"
-subject = "individer-16-84-ar-ulf: ha0648"
-fields = { "value_set" = "aadbf4eca6c0a9f545eb738d5eeb5444b141c75bea059a9d2338141954e24d90" }
-evidence = "python-builder-pre-cutover:curation/registers/scb/ulf.toml:4627\n\nCertify the complete own source response domain that positively establishes this reviewed source role. Preserve every supplied code, label, association and period; this neither replaces a list nor extends coverage or borrows another field."
-
-[[statement]]
-kind = "set"
 subject = "individer-16-84-ar-ulf: ba0087 @1991,1993..2001"
 fields = { "value_set" = "602037ada94f5c0fb250a551dd9392385c5cb62e93533e2d672c010ea3967f94" }
 evidence = "python-builder-pre-cutover:curation/registers/scb/ulf.toml:2012\n\nMaintainer-approved classification/domain continuity for the exact source-native municipal grouping: the exported definition and quantity identity remain unchanged in these established annual deliveries. This same variant and literal has its own complete witnessed source domain; every independently bound list for the complete literal history agrees on all code-label pairs, and the sister delivery history corroborates the same domain. Retain the historical1972/1977 scheme identity where named, literal range codes and999 missing code where supplied. Preserve all original associations, dates, fields and each literal storage type. Do not substitute modern municipality codes, alter observed group membership or infer any new delivery coverage."
-
-[[statement]]
-kind = "set"
-subject = "individer-16plus-ulf: ba0087 @2002..2004"
-fields = { "value_set" = "602037ada94f5c0fb250a551dd9392385c5cb62e93533e2d672c010ea3967f94" }
-evidence = "python-builder-pre-cutover:curation/registers/scb/ulf.toml:2024\n\nMaintainer-approved classification/domain continuity for the exact source-native municipal grouping: the exported definition and quantity identity remain unchanged in these established annual deliveries. This same variant and literal has its own complete witnessed source domain; every independently bound list for the complete literal history agrees on all code-label pairs, and the sister delivery history corroborates the same domain. Retain the historical1972/1977 scheme identity where named, literal range codes and999 missing code where supplied. Preserve all original associations, dates, fields and each literal storage type. Do not substitute modern municipality codes, alter observed group membership or infer any new delivery coverage."
 
 [[statement]]
 kind = "set"
@@ -85,21 +19,9 @@ evidence = "python-builder-pre-cutover:curation/registers/scb/ulf.toml:1988\n\nM
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: ba0086 @2002..2004"
-fields = { "value_set" = "80e9cacecbf27dcf15e78a29ce572164c35a75b2419a7c1ef4a3a066521f03b1" }
-evidence = "python-builder-pre-cutover:curation/registers/scb/ulf.toml:2000\n\nMaintainer-approved classification/domain continuity for the exact source-native municipal grouping: the exported definition and quantity identity remain unchanged in these established annual deliveries. This same variant and literal has its own complete witnessed source domain; every independently bound list for the complete literal history agrees on all code-label pairs, and the sister delivery history corroborates the same domain. Retain the historical1972/1977 scheme identity where named, literal range codes and999 missing code where supplied. Preserve all original associations, dates, fields and each literal storage type. Do not substitute modern municipality codes, alter observed group membership or infer any new delivery coverage."
-
-[[statement]]
-kind = "set"
 subject = "individer-16-84-ar-ulf: ba0082 @1991,1993..2001"
 fields = { "value_set" = "b9375b2f5d0140f9e698c238988d714d3474997817494a410a7c51a5199e2eb6" }
 evidence = "python-builder-pre-cutover:curation/registers/scb/ulf.toml:1964\n\nMaintainer-approved classification/domain continuity for the exact source-native municipal grouping: the exported definition and quantity identity remain unchanged in these established annual deliveries. This same variant and literal has its own complete witnessed source domain; every independently bound list for the complete literal history agrees on all code-label pairs, and the sister delivery history corroborates the same domain. Retain the historical1972/1977 scheme identity where named, literal range codes and999 missing code where supplied. Preserve all original associations, dates, fields and each literal storage type. Do not substitute modern municipality codes, alter observed group membership or infer any new delivery coverage."
-
-[[statement]]
-kind = "set"
-subject = "individer-16plus-ulf: ba0082 @2002..2004"
-fields = { "value_set" = "b9375b2f5d0140f9e698c238988d714d3474997817494a410a7c51a5199e2eb6" }
-evidence = "python-builder-pre-cutover:curation/registers/scb/ulf.toml:1976\n\nMaintainer-approved classification/domain continuity for the exact source-native municipal grouping: the exported definition and quantity identity remain unchanged in these established annual deliveries. This same variant and literal has its own complete witnessed source domain; every independently bound list for the complete literal history agrees on all code-label pairs, and the sister delivery history corroborates the same domain. Retain the historical1972/1977 scheme identity where named, literal range codes and999 missing code where supplied. Preserve all original associations, dates, fields and each literal storage type. Do not substitute modern municipality codes, alter observed group membership or infer any new delivery coverage."
 
 [[statement]]
 kind = "set"

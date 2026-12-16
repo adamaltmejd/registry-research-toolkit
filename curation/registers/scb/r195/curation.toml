@@ -21,48 +21,6 @@ evidence = "private:ev-2127"
 caveat = "Undocumented column: SCB documents no BAS variable for KSju, so its meaning is unknown. It is delivered only in the 2023-Q3 and 2023-Q4 tables."
 
 [[statement]]
-kind = "set"
-subject = "sjukfranvaro-sjukloneperioden: delantdagar @2015"
-fields = { "sensitive" = true, "identifier" = false }
-evidence = "python-builder-pre-cutover:curation/registers/scb/ksju.toml:1379\n\nSCB states neither flag for scb/ksju/delantdagar-2015 and no auxiliary join supplies one, so unresolved_flag withheld it. Every flagged same-register sibling of this quantity family (the KSJU näringsgren and sjukdagar variables) is a sensitive non-identifier; sensitivity takes the ratchet value and the identifier flag stays false because no sibling carries it (AGENTS.md PII rule). Replaces the unresolved_flag acknowledgement (#1603; maintainer decision 2026-10-15, KSJU S1/D1; #1621)."
-
-[[statement]]
-kind = "set"
-subject = "sjukfranvaro-sjukloneperioden: helantdagar @2011-04-01..2011-12-31"
-fields = { "sensitive" = true, "identifier" = false }
-evidence = "python-builder-pre-cutover:curation/registers/scb/ksju.toml:1394\n\nSCB states neither flag for scb/ksju/helantdagar and no auxiliary join supplies one, so unresolved_flag withheld it. Every flagged same-register sibling of this quantity family (the KSJU näringsgren and sjukdagar variables) is a sensitive non-identifier; sensitivity takes the ratchet value and the identifier flag stays false because no sibling carries it (AGENTS.md PII rule). Replaces the unresolved_flag acknowledgement (#1603; maintainer decision 2026-10-15, KSJU S1/D1; #1621)."
-
-[[statement]]
-kind = "set"
-subject = "sjukfranvaro-sjukloneperioden: ng1 @2007"
-fields = { "sensitive" = true, "identifier" = false }
-evidence = "python-builder-pre-cutover:curation/registers/scb/ksju.toml:1472\n\nSCB states neither flag for scb/ksju/naringsgren-ng1-2007 and no auxiliary join supplies one, so unresolved_flag withheld it. SCB marks the same näringsgren quantity sensitive where it states the flag (bgr98, member 21655) and on every other flagged näringsgren owner in the register, none as an identifier; sensitivity takes that value and the identifier flag stays false (AGENTS.md PII rule). Replaces the unresolved_flag acknowledgement (#1603; maintainer decision 2026-10-16)."
-
-[[statement]]
-kind = "set"
-subject = "sjukfranvaro-sjukloneperioden: ngs1_2002 @2008"
-fields = { "sensitive" = true, "identifier" = false }
-evidence = "python-builder-pre-cutover:curation/registers/scb/ksju.toml:1457\n\nSCB states neither flag for scb/ksju/naringsgren-ngs1-2002-2008 and no auxiliary join supplies one, so unresolved_flag withheld it. SCB marks the same näringsgren quantity sensitive where it states the flag (bgr98, member 21655) and on every other flagged näringsgren owner in the register, none as an identifier; sensitivity takes that value and the identifier flag stays false (AGENTS.md PII rule). Replaces the unresolved_flag acknowledgement (#1603; maintainer decision 2026-10-16)."
-
-[[statement]]
-kind = "set"
-subject = "sjukfranvaro-sjukloneperioden: ngs1 @2006"
-fields = { "sensitive" = true, "identifier" = false }
-evidence = "python-builder-pre-cutover:curation/registers/scb/ksju.toml:1412\n\nSCB states neither flag for scb/ksju/naringsgren-ngs1-2006 and no auxiliary join supplies one, so unresolved_flag withheld it. SCB marks the same näringsgren quantity sensitive where it states the flag (bgr98, member 21655) and on every other flagged näringsgren owner in the register, none as an identifier; sensitivity takes that value and the identifier flag stays false (AGENTS.md PII rule). Replaces the unresolved_flag acknowledgement (#1603; maintainer decision 2026-10-16)."
-
-[[statement]]
-kind = "set"
-subject = "sjukfranvaro-sjukloneperioden: ngs1 @2007"
-fields = { "sensitive" = true, "identifier" = false }
-evidence = "python-builder-pre-cutover:curation/registers/scb/ksju.toml:1442\n\nSCB states neither flag for scb/ksju/naringsgren-ngs1-2007 and no auxiliary join supplies one, so unresolved_flag withheld it. SCB marks the same näringsgren quantity sensitive where it states the flag (bgr98, member 21655) and on every other flagged näringsgren owner in the register, none as an identifier; sensitivity takes that value and the identifier flag stays false (AGENTS.md PII rule). Replaces the unresolved_flag acknowledgement (#1603; maintainer decision 2026-10-16)."
-
-[[statement]]
-kind = "set"
-subject = "sjukfranvaro-sjukloneperioden: sni2 @2006"
-fields = { "sensitive" = true, "identifier" = false }
-evidence = "python-builder-pre-cutover:curation/registers/scb/ksju.toml:1427\n\nSCB states neither flag for scb/ksju/naringsgren-sni2-2006 and no auxiliary join supplies one, so unresolved_flag withheld it. SCB marks the same näringsgren quantity sensitive where it states the flag (bgr98, member 21655) and on every other flagged näringsgren owner in the register, none as an identifier; sensitivity takes that value and the identifier flag stays false (AGENTS.md PII rule). Replaces the unresolved_flag acknowledgement (#1603; maintainer decision 2026-10-16)."
-
-[[statement]]
 kind = "assert"
 subject = "sjukfranvaro-sjukloneperioden: ersk1 @2015..2023"
 fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Antal ersättningsdagar för kvinna, oviktade (0 för man)", "definition" = "Antal ersättningsdagar för kvinna, oviktade (0 för man)", "sensitive" = true, "identifier" = false } }
@@ -1507,13 +1465,11 @@ subject = "var:upprakningsvikt"
 fields = { "tags" = ["methods"] }
 evidence = "Den ensamma bokstaven A är en källkod i id:t.\ncatalog:variable_text:35035:19358:19723"
 
-
 [[statement]]
 kind = "set"
 subject = "var:antal-sjukdagar-delantdagar"
 fields = { "description" = "Antal deldagar i ett sjukfall." }
 evidence = "Maintainer ruling 2026-11-02: one variable, one description.\n\nDefinitionen anger alla dagar men måttet avser deldagar.\ncatalog:variable_text:34948:15065:19723"
-
 
 [[statement]]
 kind = "set"
@@ -1521,13 +1477,11 @@ subject = "var:antal-sjukdagar-helantdagar"
 fields = { "description" = "Antal heldagar i ett sjukfall." }
 evidence = "Maintainer ruling 2026-11-02: one variable, one description.\n\nDefinitionen anger alla dagar men måttet avser heldagar.\ncatalog:variable_text:34949:15065:19723"
 
-
 [[statement]]
 kind = "set"
 subject = "var:antal-sjukdagar-kvinna"
 fields = { "description" = "Antal kalenderdagar för kvinna (0 för man), viktade. Uppgiften räknas upp till kvartal och avser kalenderdagarna från sjuklöneperiodens första till sista dag, även sedan karensavdrag ersatt karensdag." }
 evidence = "Maintainer ruling 2026-11-02: one variable, one description.\n\npython-builder-pre-cutover:curation/registers/scb/ksju.toml:210\n\nBilaga 2 - Variabellista.xlsx\n\nDescription measurement review 2026-11-02: rel070-base/reg_meta.db:occurrence:317592:opdef_text; rel070-base/reg_meta.db:occurrence:317914:opdef_text; rel070-base/reg_meta.db:occurrence:318354:opdef_text. One variable, one description."
-
 
 [[statement]]
 kind = "set"
@@ -1535,13 +1489,11 @@ subject = "var:antal-sjukdagar-man"
 fields = { "description" = "Antal kalenderdagar för man (0 för kvinna), viktade. Uppgiften räknas upp till kvartal och avser kalenderdagarna från sjuklöneperiodens första till sista dag, även sedan karensavdrag ersatt karensdag." }
 evidence = "Maintainer ruling 2026-11-02: one variable, one description.\n\npython-builder-pre-cutover:curation/registers/scb/ksju.toml:216\n\nBilaga 2 - Variabellista.xlsx\n\nDescription measurement review 2026-11-02: rel070-base/reg_meta.db:occurrence:317593:opdef_text; rel070-base/reg_meta.db:occurrence:317915:opdef_text; rel070-base/reg_meta.db:occurrence:318355:opdef_text. One variable, one description."
 
-
 [[statement]]
 kind = "set"
 subject = "var:ersdagar"
 fields = { "description" = "Antal ersättningsdagar, viktade. Beräknas som summan av Helantdag och Delantdag." }
 evidence = "Maintainer ruling 2026-11-02: one variable, one description.\n\npython-builder-pre-cutover:curation/registers/scb/ksju.toml:192\n\nBilaga 2 - Variabellista.xlsx\n\nDescription measurement review 2026-11-02: rel070-base/reg_meta.db:occurrence:317902:opdef_text; rel070-base/reg_meta.db:occurrence:318379:opdef_text. One variable, one description."
-
 
 [[statement]]
 kind = "set"
@@ -1549,13 +1501,11 @@ subject = "var:ersk"
 fields = { "description" = "Antal ersättningsdagar för kvinna, viktade (0 för man). Beräknas som summan av Helantdag och Delantdag." }
 evidence = "Maintainer ruling 2026-11-02: one variable, one description.\n\npython-builder-pre-cutover:curation/registers/scb/ksju.toml:198\n\nBilaga 2 - Variabellista.xlsx\n\nDescription measurement review 2026-11-02: rel070-base/reg_meta.db:occurrence:317903:opdef_text; rel070-base/reg_meta.db:occurrence:318341:opdef_text. One variable, one description."
 
-
 [[statement]]
 kind = "set"
 subject = "var:ersm"
 fields = { "description" = "Antal ersättningsdagar för man, viktade (0 för kvinna). Beräknas som summan av Helantdag och Delantdag." }
 evidence = "Maintainer ruling 2026-11-02: one variable, one description.\n\npython-builder-pre-cutover:curation/registers/scb/ksju.toml:204\n\nBilaga 2 - Variabellista.xlsx\n\nDescription measurement review 2026-11-02: rel070-base/reg_meta.db:occurrence:317904:opdef_text; rel070-base/reg_meta.db:occurrence:318342:opdef_text. One variable, one description."
-
 
 [[statement]]
 kind = "set"
@@ -1563,20 +1513,17 @@ subject = "var:glappantdag"
 fields = { "description" = "Dagar mellan sjukdagar. Återgång i arbete följd av samma sjukdomssymptom inom fem arbetsdagar räknas till samma sjukfall, och de mellanliggande arbetsdagarna är glappdagar." }
 evidence = "private:ev-2166"
 
-
 [[statement]]
 kind = "set"
 subject = "var:glappantdagar"
 fields = { "description" = "Antal glappdagar i ett sjukfall. Återgång i arbete följd av samma sjukdomssymptom inom fem arbetsdagar räknas till samma sjukfall, och de mellanliggande arbetsdagarna är glappdagar." }
 evidence = "Maintainer ruling 2026-11-02: one variable, one description.\n\nAlla kalenderdagar är ett annat mått än glappdagar.\ncatalog:variable_text:34969:16436:19723\n\nDescription measurement review 2026-11-02: rel070-base/reg_meta.db:occurrence:318063:opdef_text. One variable, one description."
 
-
 [[statement]]
 kind = "set"
 subject = "var:person-orgnr"
 fields = { "description" = "Organisationsnummer" }
 evidence = "private:ev-2167"
-
 
 [[statement]]
 kind = "set"

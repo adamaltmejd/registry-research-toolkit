@@ -111,12 +111,6 @@ evidence = "python-builder-pre-cutover:curation/registers/scb/fasit.toml:1411\n\
 
 [[statement]]
 kind = "set"
-subject = "individregister: bvxbarn @2006..2013,2015"
-fields = { "coded" = false }
-evidence = "python-builder-pre-cutover:curation/registers/scb/fasit.toml:972\n\nRetain only the uncoded residual outside documented coding windows; do not infer vintage codes for the gap."
-
-[[statement]]
-kind = "set"
 subject = "individregister: BALD where key = 'v241' and type = 'decimal' and release = 'r15736'"
 fields = { type = "integer" }
 evidence = "value set: 127 integer codes"
