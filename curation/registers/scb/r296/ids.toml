@@ -155,5 +155,5 @@ public = "prisindex"
 "produktgruppsvikt-vikt" = ["Konsumentprisindex (KPI): Vikt # v23603"]
 "produktid-prodid" = ["Konsumentprisindex (KPI): ProdId"]
 "produktgrupp-kpi" = ["Konsumentprisindex (KPI): ProdGrpKod # v23614"]
-"obskvant" = ["Konsumentprisindex (KPI): ObsKvant"]
-"period-2" = ["Konsumentprisindex (KPI): Period"]
+"observerad-kvantitet" = ["Konsumentprisindex (KPI): ObsKvant"]
+"period2" = ["Konsumentprisindex (KPI): Period"]
