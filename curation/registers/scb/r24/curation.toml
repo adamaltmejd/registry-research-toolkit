@@ -1489,13 +1489,13 @@ evidence = "SUN2000-familjen behålls samstämmigt; variabeln grupperar utbildni
 
 [[statement]]
 kind = "set"
-subject = "var:utbildningsinriktning"
+subject = "var:sun2000inr"
 fields = { "sets" = ["utbildningsinriktning"] }
 evidence = "SUN2000-familjen behålls samstämmigt; variabeln mäter utbildningsinriktning.\ncatalog:variable_text:53364:10957:17167\ncatalog:variable_text:53364:17897:18993"
 
 [[statement]]
 kind = "set"
-subject = "var:utbildningsinriktning"
+subject = "var:sun2000inr"
 fields = { "tags" = ["education"] }
 evidence = "SUN2000-familjen behålls samstämmigt; variabeln mäter utbildningsinriktning.\ncatalog:variable_text:53364:10957:17167\ncatalog:variable_text:53364:17897:18993"
 
@@ -1933,7 +1933,7 @@ evidence = "#2102 same-label cluster 'Utbildningsinriktning' (5 variables): held
 
 [[statement]]
 kind = "set"
-subject = "var:utbildningsinriktning"
+subject = "var:sun2000inr"
 fields = { "label" = "Utbildningsinriktning (SUN 2000)" }
 evidence = "#2102 same-label cluster 'Utbildningsinriktning' (5 variables): held in #2127 for occurrence-level label overrides; labels checked against every occurrence's opdef, code list and table; Opdefs/code lists: SUN2020Inr and SUN2000Inr are 4-character SUN inriktning codes of the named versions; SUNInr is the first digit of the SUN code (11 codes); ISCED_F_2013 uses ISCED-F codes; YfieldMax is the inriktning with most points among vocational courses (Komvux)."
 
