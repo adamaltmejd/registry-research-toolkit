@@ -107,7 +107,14 @@ the staging writer. It writes, for each table:
    It returns `n_true` and `n_key`, and with `unit =` (and `unit_id =` or
    `unit_rows = TRUE`) also `unit`, `units_true` and `units_key`: a count of a second unit beside the persons (schools, firms, cutoffs,
    person-years), keyed by that unit's own record keys. The gate writes `n_persons` and
-   `n_units` from them. A share is one `counts.parquet` row per outcome category, never
+   `n_units` from them. A statistic of a variable defined on a group (a household's or
+   family's income, a workplace's or school's size or mean) is shared by every person in
+   that group: count the group as the row's unit (`unit = "household"`, `unit_id =` its
+   id), so the gate floors the statistic on the households, not only on the persons. The
+   same holds when each person carries the group's value as a column of their own
+   (family disposable income on every family member's row). When it is unclear whether a
+   variable is defined per person or per group, read its definition in the catalog
+   before writing the step. A share is one `counts.parquet` row per outcome category, never
    a ratio. Never write a count as a `statistics.parquet` value: the gate cannot tell a
    count from a mean there.
 2. **Model rows and their cells.** A regression's terms come from `term_counts()` and a

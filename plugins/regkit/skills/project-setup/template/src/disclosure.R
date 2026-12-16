@@ -117,8 +117,9 @@ read_keys <- function(cell_keys) {
 # check-only; the gate writes `n_persons` from them. A cell's count is never computed
 # any other way.
 #
-# A count of a second unit beside the persons: `unit` names it (the schema's `unit`
-# column), and the call says what one unit is, exactly one of:
+# A count of a second unit beside the persons (a household, a school; a statistic of a
+# household-level variable needs one): `unit` names it (the schema's `unit` column), and
+# the call says what one unit is, exactly one of:
 # - `unit_id`, the column of its ids, whose keys prepare_keys() made under that name
 #   (`cell_counts(rows, by, keys, unit = "school", unit_id = "school_id")`);
 # - `unit_rows = TRUE`: every row is one unit, keyed by its person, for units that

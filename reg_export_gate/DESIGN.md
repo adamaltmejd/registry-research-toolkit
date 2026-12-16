@@ -277,7 +277,9 @@ dominance more of a concern for business statistics). Free string keys (`table`,
 `group_1` to `group_3`, `statistic`, `variable`, `model`, `outcome`, `term`,
 `parameter`) are an open channel that the backstop and the reviewer cover; a count
 published as a `statistics.parquet` value (an exact `n_obs`) is one such use, and the
-reviewer refuses it.
+reviewer refuses it. The gate cannot see a group-level variable the pipeline did
+not declare: a mean household income with a null `unit` is floored on persons only
+("Counts of other units").
 
 Sources: [S] SCB, *Handbok i statistisk röjandekontroll* (2015, updated 2018),
 <https://www.scb.se/contentassets/0cd92207266d40eb8829244d51d90b94/handbok_i_statistisk_rojandekontroll_2015_uppdaterad_2018.pdf>,
@@ -1419,6 +1421,13 @@ channel the backstop and the reviewer cover); a closed list would be project-spe
   unit can disclose another: SCB's example is grade statistics by school revealing a
   pupil, and pay statistics revealing the firm ([S], section 4.1, "Relaterade objekt",
   p. 31).
+- **Groups of persons.** A statistic of a variable defined on a group (a household's or
+  family's income, a workplace's size) is shared by every person in the group, also when
+  each person's row carries the group's value. It takes the group as its unit like any
+  other (`unit = "household"`), so it is floored on the households as well as the
+  persons. The gate sees only aggregates and cannot tell a household-level variable from
+  a person-level one: declaring the unit is the pipeline's job, checking it the
+  reviewer's ([S] section 4.1, above).
 - **Clusters stay exact** (maintainer, 2026-12-11, keeping the 2026-12-09 ruling). A
   model's cluster count is a count of other units (persons, cutoffs, schools). Version 3
   publishes it exact, with the floor and the 2D rule, because the few-cluster reference
