@@ -25856,3 +25856,9 @@ kind = "set"
 subject = "individer: Raks_HuvInkKallaAlt where key = 'v37828'"
 fields = { "variable" = "raks-huvinkkallaalt" }
 evidence = "SCB's December 2026 export documents Raks_HuvInkKallaAlt for 2019–2021 under the source key (VarID) of Raks_HuvInkKalla (v37828); SCB's LISA variable list documents RAKS_HuvInkKallaAlt as one variable for 1993–2021, so these releases stay with it."
+
+[[statement]]
+kind = "set"
+subject = "individer: TTJLONU_IoT @2020..2023 where key = 'v1172'"
+fields = { "spelling" = "TTJLONU", "variable" = "kontant-bruttolon" }
+evidence = "SCB's December 2026 export documents Kontant bruttolön (v1172) in the LISA releases 2020-2023 as column TTJLONU_IoT; SCB's March 2026 export documented it as TTJLONU, and the delivered LISA files for 2020-2023 carry TTJLONU (IFAU holdings, steward storage export). Delivered data wins: the column is TTJLONU and stays with kontant-bruttolon, as for 2011-2019 and in the March 2026 export."
