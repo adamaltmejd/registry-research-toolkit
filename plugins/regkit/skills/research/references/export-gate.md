@@ -404,6 +404,14 @@ files to replace unchanged, what changes in the project's own code, and what the
 review after it shows. Copy replaced files from the `project-setup` skill's `pinned/`
 and `template/`, never by hand.
 
+### Plugin 0.28: the server's gate is pinned by `reg-run gate pin`
+
+- **Replace unchanged:** nothing. The project's files, `[gate]` in `runner.toml`
+  included, stay as they are.
+- **On a runner server on reg-run 0.107 or older:** the human deletes the `[gate]` table
+  from the server config once, then runs `reg-run update <server>`, which pins the gate.
+  The new runner refuses a server config that still has `[gate]` (`references/runner.md`).
+
 ### Plugin 0.23: the plugin is `regkit`, the state folder `.regkit/`
 
 - **Replace unchanged:** `run.R` (upload it again on MONA, carrying the project's

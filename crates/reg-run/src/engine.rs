@@ -157,7 +157,7 @@ fn tunnel_open() -> bool {
     std::net::TcpListener::bind(("127.0.0.1", REMOTE_PORT)).is_err()
 }
 
-/// Whether `run` was gated by `gate`, the server's `[gate]` (DESIGN.md, "The gate
+/// Whether `run` was gated by `gate`, the server's gate pin (DESIGN.md, "The gate
 /// changed"): the same binary and version. A run gated by another is neither
 /// reviewed nor approved; it is resubmitted.
 #[must_use]
@@ -1878,7 +1878,7 @@ impl ConfigCheck {
 }
 
 /// `reg-export-gate check-config` on `schema` and `policy` (DESIGN.md, "A run,
-/// start to end"): the binary checked against `[gate]` first, as before every
+/// start to end"): the binary checked against the pin first, as before every
 /// gate call, then run in the scrubbed environment under its time limit.
 fn config_check(
     config: &Config,

@@ -106,9 +106,9 @@ fn release_is_the_reviewed_bytes_only_after_approval() {
     assert_eq!(server.agent_get(&release).0, 500);
 }
 
-/// A run gated under one `[gate]` is neither approved nor reviewed once a reload
+/// A run gated under one gate pin is neither approved nor reviewed once a reload
 /// pins another: the same binary under another version, or another binary under
-/// the same version. Pointing `[gate]` back makes it approvable again, and an
+/// the same version. Pinning the old gate back makes it approvable again, and an
 /// approved run's review still renders after a later compatible pin change.
 /// Fails if an export is approved under a gate that did not gate it (either half
 /// of the pin), if the page does not say why, or if the refusal reaches an
@@ -141,8 +141,11 @@ fn approval_needs_the_gate_that_gated_the_run() {
     };
     // Each reload is waited for through run two's review page, which names the
     // live pin while it differs from the run's.
-    let pin = |config: &str, until: &dyn Fn(&str) -> bool| {
-        fs::write(&server.config, config).unwrap();
+    // The pin file is written directly: `reg-run gate pin` takes the version the
+    // binary prints, and this needs the same binary under another.
+    let file = server.root.join("state/gate.json");
+    let pin = |text: &str, until: &dyn Fn(&str) -> bool| {
+        fs::write(&file, text).unwrap();
         server.reload();
         let deadline = Instant::now() + Duration::from_secs(10);
         while !until(&review(two)) {
@@ -151,16 +154,16 @@ fn approval_needs_the_gate_that_gated_the_run() {
         }
     };
     let refused = (409, r#"{"error":"gate_changed"}"#.to_owned());
-    let pinned = fs::read_to_string(&server.config).unwrap();
-    let version = format!("version = \"{}\"", gate().version);
+    let pinned = fs::read_to_string(&file).unwrap();
+    let version = format!("\"version\": \"{}\"", gate().version);
     let sha = format!(
-        "sha256 = \"{}\"",
+        "\"sha256\": \"{}\"",
         reg_core::sha256_hex(fs::read(&gate().bin).unwrap())
     );
     assert!(pinned.contains(&version) && pinned.contains(&sha));
-    let next_version = pinned.replace(&version, "version = \"0.0.0-next\"");
+    let next_version = pinned.replace(&version, "\"version\": \"0.0.0-next\"");
     let other = "f".repeat(64);
-    let other_binary = pinned.replace(&sha, &format!("sha256 = \"{other}\""));
+    let other_binary = pinned.replace(&sha, &format!("\"sha256\": \"{other}\""));
     pin(&next_version, &|page| page.contains("0.0.0-next"));
     assert_eq!(approve(), refused);
     pin(&other_binary, &|page| page.contains(&other));
