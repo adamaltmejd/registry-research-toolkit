@@ -105463,7 +105463,7 @@ evidence = "Both define marital status identically and use the same complete nin
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: ba0022 @2003-01-01..2003-12-31 where key = 'v12269'"
+subject = "individer-16plus-ulf: ba0022 @2003-01-01..2003-12-31 where key = 'v17351'"
 fields = { "variable" = "medborgarskap-enligt-rtb" }
 evidence = "Both use BA0022 for the same citizenship grouping, including code 2 'Swedish with year' and code 10 'Finnish', with the identical complete 13-code list. Their observed occurrence periods do not overlap."
 
@@ -105721,19 +105721,13 @@ evidence = "Both count household members with relationship code 14 in persons. T
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: ba3539 @2002-01-01..2002-12-31 where key = 'v14429'"
+subject = "individer-16plus-ulf: ba3539 @2002-01-01..2002-12-31 where key = 'v47964'"
 fields = { "variable" = "artal-sedan-up-bott-med-person-9" }
 evidence = "Both record the calendar year since the respondent began living with household person 9. Both use BA3539 and calendar-year units in nonoverlapping observed periods. The later ledger has seven occurrences versus six."
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: ba3539 @2003-01-01..2003-12-31 where key = 'v14429'"
-fields = { "variable" = "artal-sedan-up-bott-med-person-9" }
-evidence = "Both record the calendar year since the respondent began living with household person 9. Both use BA3539 and calendar-year units in nonoverlapping observed periods. The later ledger has seven occurrences versus six."
-
-[[statement]]
-kind = "set"
-subject = "individer-16plus-ulf: ba3539 @2004-01-01..2004-12-31 where key = 'v14429'"
+subject = "individer-16plus-ulf: ba3539 @2004-01-01..2004-12-31 where key = 'v47964'"
 fields = { "variable" = "artal-sedan-up-bott-med-person-9" }
 evidence = "Both record the calendar year since the respondent began living with household person 9. Both use BA3539 and calendar-year units in nonoverlapping observed periods. The later ledger has seven occurrences versus six."
 
@@ -109521,7 +109515,7 @@ evidence = "survey-9: ULF AM0170, same question about noise at work. Codes 1=Fö
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: AM0170 @1989..2004 where key = 'v9928'"
+subject = "individer-16plus-ulf: AM0170 @2002..2004 where key = 'v47934'"
 fields = { "variable" = "buller-pa-arbete-hela-tiden-ibland" }
 evidence = "survey-9: ULF AM0170, same question about noise at work. Codes 1=För jämnan / Hela tiden (i stort sett), 2=Ibland in both; v9928 adds 0=Ej aktuell and 9=Partiellt bortfall/Indirekt intervju, v47934 has 8=Vet ej, 9=Vill ej svara. Periods 1975-2004 (v9928) and 2006-2013 (v47934) do not overlap. Maintainer ruling 2026-11-04 (#2073): a difference only in non-response or missing codes does not block a fold."
 
@@ -109539,7 +109533,7 @@ evidence = "survey-10: ULF AM0180, same question. Codes 1=Ja, 2=Nej, 8=Vet ej, 9
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: AM0180 @1989..2004 where key = 'v14517'"
+subject = "individer-16plus-ulf: AM0180 @2002..2004 where key = 'v47935'"
 fields = { "variable" = "buller-pa-arbetet-oronbedovande" }
 evidence = "survey-10: ULF AM0180, same question. Codes 1=Ja, 2=Nej, 8=Vet ej, 9=Vill ej svara in both; v14517 (1975-2004) adds '.'/0=Värde saknas and 3, 4, 6, 7=Okänt värde. v47935 2006-2013; no overlap. Maintainer ruling 2026-11-04 (#2073): a difference only in non-response or missing codes does not block a fold."
 
@@ -109563,7 +109557,7 @@ evidence = "survey-27: ULF AM0301, same four-level question on heavy lifting (1=
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: AM0301 @1989..2004 where key = 'v13755'"
+subject = "individer-16plus-ulf: AM0301 @2002..2004 where key = 'v35863'"
 fields = { "variable" = "tunga-lyft-harledd" }
 evidence = "survey-27: ULF AM0301, same four-level question on heavy lifting (1=dagligen, 2=någon gång per vecka, 3=sällan, 4=ej). v13755 (1975-2004) has 9=Bortfallskod; v35863 (2006-2020) has 8=Vet ej, 9=Vill ej svara. No overlap. Maintainer ruling 2026-11-04 (#2073): a difference only in non-response or missing codes does not block a fold."
 
@@ -109581,7 +109575,7 @@ evidence = "survey-28: ULF AM0290, same question. Codes 1=Ja, 2=Nej, 8=Vet ej, 9
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: AM0290 @1989..2004 where key = 'v13754'"
+subject = "individer-16plus-ulf: AM0290 @2002..2004 where key = 'v35860'"
 fields = { "variable" = "tunga-lyft-i-arbetet" }
 evidence = "survey-28: ULF AM0290, same question. Codes 1=Ja, 2=Nej, 8=Vet ej, 9=Vill ej svara in both; v13754 (1975-2004) adds '.'/0=Värde saknas and 3, 4, 6, 7=Okänt värde. v35860 from 2006; no overlap. Maintainer ruling 2026-11-04 (#2073): a difference only in non-response or missing codes does not block a fold."
 
@@ -112060,13 +112054,13 @@ evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at 
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: MA0104 @2002..2004 where key = 'v8803'"
+subject = "individer-16plus-ulf: MA0104 @2002..2004 where key = 'v8804'"
 fields = { "variable" = "aktiv-annan-forening" }
 evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP241: ma0104 joins aktiv-annan-forening. Same question (active in the 'other' association, asked of members) and same yes/no scale. A's 1992-93 and 2000-01 years (MA0676) interleave with B's years and A's wording says 'or any of these associations', so the curator should check that SCB did not keep two parallel series."
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: HA1252 @2004 where key = 'v17946'"
+subject = "individer-16plus-ulf: HA1252 @2004 where key = 'v17947'"
 fields = { "variable" = "allergiska-besvar-2" }
 evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP223: allergiska-besvar-2-2 joins allergiska-besvar-2. Same question (similar complaints from tobacco smoke, perfume or printing ink, direct interviews only) and the same value set 6529; only the cross-reference changes (HA1261 vs HA1251)."
 
@@ -112090,13 +112084,13 @@ evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at 
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: AM0120 @2002..2004 where key = 'v11679'"
+subject = "individer-16plus-ulf: AM0120 @2002..2004 where key = 'v48877'"
 fields = { "variable" = "kurs-eller-utbildning-under-arbetstid" }
 evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP1: am0120 joins kurs-eller-utbildning-under-arbetstid. Same question (course or training during working hours in the last 12 months, asked of employees) and yes/no scale; only sentinels differ."
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: AM0256 @2002..2004 where key = 'v12505'"
+subject = "individer-16plus-ulf: AM0256 @2002..2004 where key = 'v24843'"
 fields = { "variable" = "passiv-rokning-pa-arbetsplats" }
 evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP11: am0256 joins passiv-rokning-pa-arbetsplats. Same question (exposed to other people's smoke) with yes/no scale; a's text omits 'at work' but sits in the AM (work environment) block next to AM0254, b states 'i sitt arbete'."
 
@@ -112114,7 +112108,7 @@ evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at 
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: AM0300 @1989,2002..2004 where key = 'v11171'"
+subject = "individer-16plus-ulf: AM0300 @2002..2004 where key = 'v35861'"
 fields = { "variable" = "tunga-lyft-hur-ofta" }
 evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP12: am0300 joins tunga-lyft-hur-ofta. Same follow-up (how often heavy lifting: daily / weekly / less often, asked if AM0290=1) with the same substantive codes 1-3; 0/8/9 are sentinels."
 
@@ -112132,7 +112126,7 @@ evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at 
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: AM0440 @1989,2002..2004 where key = 'v10650'"
+subject = "individer-16plus-ulf: AM0440 @2002..2004 where key = 'v24861'"
 fields = { "variable" = "fysisk-belastning" }
 evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP13: am0440 joins fysisk-belastning. b in 2006 has the same definition (index of the five AM items) and the same value set 11878 as a; the 2008 change to four items (11173) is internal to b."
 
@@ -112144,7 +112138,7 @@ evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at 
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: AM0803 @2002..2004 where key = 'v13996'"
+subject = "individer-16plus-ulf: AM0803 @2002..2004 where key = 'v47938'"
 fields = { "variable" = "utflyttning-av-verksamhet" }
 evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP15: am0803 joins utflyttning-av-verksamhet. Same item (relocation of operations to another locality at the workplace) with ja/nej/vet ej/ej aktuell in both (1672 vs 5909, 2006); a's stem is in AM0802, not shown, b states 12 months."
 
@@ -112156,7 +112150,7 @@ evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at 
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: AM0806 @2002..2004 where key = 'v11440'"
+subject = "individer-16plus-ulf: AM0806 @2002..2004 where key = 'v47939'"
 fields = { "variable" = "annan-nedskarning-inskrankning" }
 evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP16: am0806 joins annan-nedskarning-inskrankning. Same item (other cutback or reduction at the workplace) with ja/nej/vet ej/ej aktuell in both (1672 vs 5909); a's stem is in AM0802, not shown."
 
@@ -112186,7 +112180,7 @@ evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at 
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: BO0740 @1989,2002..2004 where key = 'v9059'"
+subject = "individer-16plus-ulf: BO0740 @2002..2004 where key = 'v40297'"
 fields = { "variable" = "antal-barn-0-18-ar" }
 evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP116: bo0740 joins antal-barn-0-18-ar. Both are the derived number of children aged 0-18 in the household; b top-codes at 8, a missing code/top-code difference only."
 
@@ -112300,7 +112294,7 @@ evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at 
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: AT0041 @1989,2002..2004 where key = 'v11636'"
+subject = "individer-16plus-ulf: AT0041 @2002..2004 where key = 'v24090'"
 fields = { "variable" = "kortare-langre-veckoarbetstid" }
 evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP21: at0041 joins kortare-langre-veckoarbetstid. Same question (does current weekly hours suit best, or shorter/longer with pay adjusted, asked of employees) and the same three substantive codes; only label wording and sentinels differ."
 
@@ -112318,7 +112312,7 @@ evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at 
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: BA0069 @1989,2002..2004 where key = 'v13923'"
+subject = "individer-16plus-ulf: BA0069 @2002..2004 where key = 'v47859'"
 fields = { "variable" = "ursprung-bakgrund" }
 evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP32: ba0069 joins ursprung-bakgrund. Same derived Swedish/foreign background with the same substantive codes 1-4 (2103 vs 13429, which adds 8=Okänt värde); the 2014 move to register data is internal to b."
 
@@ -112372,7 +112366,7 @@ evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at 
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: BO0135 @2004 where key = 'v14972'"
+subject = "individer-16plus-ulf: BO0135 @2004 where key = 'v35763'"
 fields = { "variable" = "kok-eller-kokvra" }
 evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP107: bo0135 joins kok-eller-kokvra. Both ask whether the dwelling has a kitchen (>=6 m2), a kitchenette (<6 m2) or neither, codes 1/2/4 agree; the 2016 scale change (HH030A16) is inside b."
 
@@ -112384,7 +112378,7 @@ evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at 
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: BO0242 @2002..2004 where key = 'v13567'"
+subject = "individer-16plus-ulf: BO0242 @2002..2004 where key = 'v29456'"
 fields = { "variable" = "tillgang-till-dator" }
 evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP109: bo0242 joins tillgang-till-dator. Both ask about access to a computer at home, yes/no; old 'Har Du i bostaden' vs new household wording is a rephrasing. The 2021 three-step scale is inside b."
 
@@ -112396,7 +112390,7 @@ evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at 
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: BO0243 @2002..2004 where key = 'v13597'"
+subject = "individer-16plus-ulf: BO0243 @2002..2004 where key = 'v35783'"
 fields = { "variable" = "internet-i-bostaden" }
 evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP110: bo0243 joins internet-i-bostaden. Both ask about internet access at home, yes/no; only missing codes differ. The 2021 three-step scale is inside b."
 
@@ -112420,7 +112414,7 @@ evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at 
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: BO0970 @1989,2002..2004 where key = 'v14028'"
+subject = "individer-16plus-ulf: BO0970 @2002..2004 where key = 'v35766'"
 fields = { "variable" = "trangbodd-enligt-norm-2" }
 evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP123: bo0970 joins trangbodd-enligt-norm-2. Both are the crowding standard with the identical value set 11292 (extremely crowded ... very high space standard) and the same norm-2 definitions; b's label names norm 2 but its 2006-2020 codes match a. The 2021 set change is inside b."
 
@@ -112462,7 +112456,7 @@ evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at 
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: EK0015 @2002..2003 where key = 'v10886'"
+subject = "individer-16plus-ulf: EK0015 @2002..2003 where key = 'v35846'"
 fields = { "variable" = "fa-ekonomin-att-ga-ihop" }
 evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP126: ek0015 joins fa-ekonomin-att-ga-ihop. Both ask how easy or hard it is to make the household's economy add up, same 6-step scale 1-6 (set 9225 on both sides in 2002-2003 and 2010-2011); matches the EK0015 calibration."
 
@@ -112480,7 +112474,7 @@ evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at 
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: EK0210 @1989,2004 where key = 'v13589'"
+subject = "individer-16plus-ulf: EK0210 @2004 where key = 'v35814'"
 fields = { "variable" = "tillgang-till-bil" }
 evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP131: ek0210 joins tillgang-till-bil. Same question (does the household have access to a car) with the same Ja/Nej scale in both 1975-2004 and 2008-2020; only sentinel codes differ. B's own 2021 value set splits Nej by reason, but that change is inside B, not at the A/B boundary."
 
@@ -112529,12 +112523,6 @@ evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at 
 [[statement]]
 kind = "set"
 subject = "individer-16-84-ar-ulf: GO0601 @2000..2001 where key = 'v10696'"
-fields = { "variable" = "fodelsear-barn-6" }
-evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP156: fodelsear-for-barn-6 joins fodelsear-barn-6. Both are the birth year (Årtal) of child 6 in the GO childcare block, column GO0601. B's 2000-2004 text is thin ('födelseår för barn nummer 6') but has the same meaning and block. No scale to differ."
-
-[[statement]]
-kind = "set"
-subject = "individer-16plus-ulf: GO0601 @2002..2004 where key = 'v10696'"
 fields = { "variable" = "fodelsear-barn-6" }
 evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP156: fodelsear-for-barn-6 joins fodelsear-barn-6. Both are the birth year (Årtal) of child 6 in the GO childcare block, column GO0601. B's 2000-2004 text is thin ('födelseår för barn nummer 6') but has the same meaning and block. No scale to differ."
 
@@ -112600,7 +112588,7 @@ evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at 
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: HA0540 @1989,2002..2004 where key = 'v12773'"
+subject = "individer-16plus-ulf: HA0540 @2002..2004 where key = 'v31127'"
 fields = { "variable" = "roker-varje-dag" }
 evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP180: ha0540 joins roker-varje-dag. Both ask whether the person smokes daily; old 'Röker Ni dagligen?' rephrased as 'Om urvalspersonen röker dagligen'; same 1=Ja/2=Nej scale."
 
@@ -112612,7 +112600,7 @@ evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at 
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: HA0561 @1989,2004 where key = 'v13184'"
+subject = "individer-16plus-ulf: HA0561 @2004 where key = 'v31128'"
 fields = { "variable" = "snusar-dagligen" }
 evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP181: ha0561 joins snusar-dagligen. Both ask whether the person uses snus daily; same 1=Ja/2=Nej scale; the later note excluding nicotine-free snus is an editorial clarification."
 
@@ -112870,7 +112858,7 @@ evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at 
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: MA0200 @1989,2002..2004 where key = 'v8850'"
+subject = "individer-16plus-ulf: MA0200 @2002..2004 where key = 'v29184'"
 fields = { "variable" = "politiska-diskussioner" }
 evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP243: ma0200 joins politiska-diskussioner. Same question (how the person acts when conversation turns to politics, four read-out statements) and the same value set 12790, already used by A from 2002."
 
@@ -113248,12 +113236,6 @@ evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at 
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: SY0363 @2002 where key = 'v14308'"
-fields = { "variable" = "yrkeskod-fob85-arbetslosa" }
-evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP270: sy0363 joins yrkeskod-fob85-arbetslosa. Same question (occupation by FOB85 for the unemployed: what work the person regards as their occupation) and same label; B's 1989 SY0363 and A's 1990- SY0363 both lack a value set to contradict. B's 1980-87 code lists (203/1868) are an older occupational code internal to B."
-
-[[statement]]
-kind = "set"
 subject = "individer-16-84-ar-ulf: SY0030 @1980..1983 where key = 'v41343'"
 fields = { "variable" = "sysselsatt-sy0030" }
 evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP267: sysselsatt-eller-ej joins sysselsatt-sy0030. Same derived employed/not employed/other status with the same value set 7927; B's 'according to the tablå' note is the same derivation."
@@ -113320,7 +113302,7 @@ evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at 
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: UT3021 @2002..2004 where key = 'v15061'"
+subject = "individer-16plus-ulf: UT3021 @2002..2004 where key = 'v13984'"
 fields = { "variable" = "utbildning-huvudgrupp" }
 evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP359: ut3021 joins utbildning-huvudgrupp. Both are the main field of education by SUN2000 with identical value set 10272; b already carries UT3021 for 2006-2012 with this code list, so a (2002-2004) fills its gap. b also holds the older SUN series (1612) from 1976-2001, which this merge joins as well."
 
