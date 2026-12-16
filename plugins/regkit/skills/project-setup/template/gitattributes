@@ -1,0 +1,4 @@
+# A runner project only (delete on MONA): the mock answers are the catalog's replies the
+# mock rules were made from. A run needs none of them, and they would fill the start
+# review. `reg-run local` reads the working tree and is not affected.
+.regkit/mock/answers/ export-ignore

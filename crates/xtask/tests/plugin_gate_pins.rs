@@ -1,5 +1,5 @@
-//! The regmeta plugin ships the export gate's files for projects to copy
-//! (`plugins/regmeta/skills/project-setup/pinned/`) and pins them by SHA-256 in three
+//! The regkit plugin ships the export gate's files for projects to copy
+//! (`plugins/regkit/skills/project-setup/pinned/`) and pins them by SHA-256 in three
 //! places a project or agent reads: `PINS` in the template's `run.R` (MONA), `[gate]`
 //! in the template's `runner.toml` (the schema and the policy) and the table in the
 //! research skill's `references/export-gate.md`; `[gate]` also by the file's own `name`
@@ -36,7 +36,7 @@ fn pins_in(text: &str, quote: char) -> BTreeMap<String, String> {
 
 #[test]
 fn plugin_gate_pins_name_the_shipped_bytes() {
-    let skills = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../plugins/regmeta/skills");
+    let skills = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../plugins/regkit/skills");
     let pinned = skills.join("project-setup/pinned");
     let read = |p: &Path| fs::read_to_string(p).unwrap_or_else(|e| panic!("{}: {e}", p.display()));
 

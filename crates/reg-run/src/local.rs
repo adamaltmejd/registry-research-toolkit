@@ -26,8 +26,8 @@ const GATE: &str = "reg-export-gate";
 /// Under the project root: the mock data `REG_DATA` names (the `mock-data`
 /// skill writes it) and the mock cell-key file `REG_KEYS` names. No `REG_MODE`:
 /// unset is mock.
-const MOCK_DATA: &str = ".regmeta/mock-data";
-const MOCK_KEYS: &str = ".regmeta/keys/cell_keys.csv";
+const MOCK_DATA: &str = ".regkit/mock-data";
+const MOCK_KEYS: &str = ".regkit/keys/cell_keys.csv";
 
 /// Runs `job` of the project around the working directory and gives the status the
 /// server would give. A run that cannot start at all (not in a git repository, no

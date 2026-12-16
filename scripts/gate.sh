@@ -86,7 +86,7 @@ crates() {
 }
 
 lint() {
-	run shellcheck scripts/*.sh reg_webapp/dev/*.sh plugins/regmeta/scripts/*.sh
+	run shellcheck scripts/*.sh reg_webapp/dev/*.sh plugins/regkit/scripts/*.sh
 }
 
 g0() {

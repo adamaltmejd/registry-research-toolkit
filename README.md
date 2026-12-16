@@ -9,7 +9,7 @@ MONA](https://www.scb.se/mona).
   | [`reg_webapp`](reg_webapp/)           | Rust server container and hosted MCP edge deployment                                |
   | [`reg_mona_runner`](reg_mona_runner/) | `extract.R`, the extract runner a steward's data manager runs inside MONA           |
   | [`reg_export_gate`](reg_export_gate/) | `export_gate.R`, the check a MONA pipeline runs before anything is exported         |
-  | [`plugins/`](plugins/)                | The `regmeta` agent plugin                                               |
+  | [`plugins/`](plugins/)                | The `regkit` agent plugin                                                |
 
 See [`ARCHITECTURE.md`](ARCHITECTURE.md) for how the packages fit together.
 
@@ -17,11 +17,11 @@ See [`ARCHITECTURE.md`](ARCHITECTURE.md) for how the packages fit together.
 
 ### Agent plugin (recommended)
 
-The toolkit ships as the `regmeta` plugin. In Claude Code:
+The toolkit ships as the `regkit` plugin. In Claude Code:
 
 ```text
 /plugin marketplace add adamaltmejd/registry-research-toolkit
-/plugin install regmeta@regmeta
+/plugin install regkit@regkit
 ```
 
 In Codex:
@@ -30,7 +30,7 @@ In Codex:
 codex plugin marketplace add adamaltmejd/registry-research-toolkit
 ```
 
-then install `regmeta` from the plugin marketplace UI.
+then install `regkit` from the plugin marketplace UI.
 
 The plugin connects to the hosted catalog MCP server at `https://reg-meta.vqv.uk/mcp`
 (or a data steward's catalog, as a setting) and bundles five skills:
@@ -60,7 +60,7 @@ The `mock-data` skill generates local mock data shaped like a project's
 delivery with `reg-mock`. Each `v*` release carries it for macOS arm64, Linux x86_64,
 Linux arm64 and Windows x86_64. On macOS and Linux, the plugin's installer installs it
 with `reg-run` and `reg-export-gate` and keeps them at the latest release (the [plugin
-README's Local tools section](plugins/regmeta/README.md#local-tools)).
+README's Local tools section](plugins/regkit/README.md#local-tools)).
 
 On Windows, download `reg-mock-x86_64-pc-windows-msvc.exe` and `SHA256SUMS` from the
 latest release, compare `Get-FileHash -Algorithm SHA256` of the binary with its line in

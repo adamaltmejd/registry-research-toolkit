@@ -243,7 +243,7 @@ checks it against the server's files ("The gate").
 
 - `$REG_DATA`: input data, read-only: the project's one data folder, the server
   config's `data` (`<data-root>/<project>`) itself, which the project organises as it
-  likes (`raw/` and `processed/`, say). `reg-run local` gives `.regmeta/mock-data` the
+  likes (`raw/` and `processed/`, say). `reg-run local` gives `.regkit/mock-data` the
   same way, so a project reads the same paths in both (maintainer, 2026-12-11). The
   path is fixed when the run starts, so a reload does not move it under a started run.
   Read-only on the process backend is the server setup's job: the runner does not own
@@ -855,7 +855,7 @@ rename; the lock and the temporary file live in that folder, which a project's
 
 **`reg-run local <job>`** is the mock run:
 
-- it refuses to start without `.regmeta/mock-data/`, pointing to the `mock-data` skill;
+- it refuses to start without `.regkit/mock-data/`, pointing to the `mock-data` skill;
 - it runs on a read-only copy of the files git would commit (tracked and untracked, not
   ignored), so a job that writes into its own source fails here as on the server; the
   working tree's library (`[environment] library`, git-ignored) is linked at its own
@@ -864,8 +864,8 @@ rename; the lock and the temporary file live in that folder, which a project's
   (`simplify:`, a copy each run costs too much); a copy that already holds something
   at that path (a committed library) is refused, as on the server;
 - `validate` with no data if the job has one, then the job with
-  `REG_DATA=.regmeta/mock-data`, no `REG_MODE` (unset is mock), temporary staging and
-  cache folders, and the mock keys in `.regmeta/keys/`;
+  `REG_DATA=.regkit/mock-data`, no `REG_MODE` (unset is mock), temporary staging and
+  cache folders, and the mock keys in `.regkit/keys/`;
 - before anything runs, `reg-export-gate check-config` on the pinned schema and policy
   (below), so a stale gate stops in seconds, not after the job: a refusal (exit 10)
   shows the gate's findings and is `gate_config_mismatch`; a gate older than the

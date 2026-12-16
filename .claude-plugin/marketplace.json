@@ -1,5 +1,5 @@
 {
-  "name": "regmeta",
+  "name": "regkit",
   "owner": {
     "name": "Adam Altmejd",
     "email": "adam@altmejd.se"
@@ -9,8 +9,8 @@
   },
   "plugins": [
     {
-      "name": "regmeta",
-      "source": "./plugins/regmeta",
+      "name": "regkit",
+      "source": "./plugins/regkit",
       "description": "Swedish register metadata search through the hosted catalog MCP server, a project's data order and inventory, local mock data, project setup, and research wired to the toolkit export gate.",
       "category": "research",
       "tags": ["sweden", "microdata", "registry", "scb", "mona"]
