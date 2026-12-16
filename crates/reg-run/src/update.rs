@@ -444,7 +444,7 @@ fn pin(side: &Side, binary: &Path) -> String {
 
 /// The shell line that reloads the runner's unit (`SIGHUP` to its main process).
 fn reload() -> String {
-    format!("{USER_BUS}; systemctl --user kill -s HUP --kill-who=main {UNIT}")
+    format!("{USER_BUS} && systemctl --user kill -s HUP --kill-who=main {UNIT}")
 }
 
 /// How the human checks which reg-run runs, and rolls back in one command: the
@@ -625,13 +625,6 @@ fn gate_only(
     }
     unchanged(c, server, side, &stopped)?;
     upload(c, &release.version, "reg-export-gate", gate_bytes, &stopped)?;
-    remote(
-        c,
-        "pinning the gate",
-        &pin(side, &new_gate.binary),
-        &stopped,
-    )?;
-    println!("pinned gate {} on {server}", new_gate.version);
     let rollback = side.gate.as_ref().map(|old| {
         let back = pin(side, &old.binary);
         let back = if side.unit {
@@ -641,6 +634,21 @@ fn gate_only(
         };
         format!("To roll back: ssh {server} {}", quote(&back))
     });
+    let then_rollback = || {
+        rollback
+            .as_ref()
+            .map_or(String::new(), |r| format!("\n{r}"))
+    };
+    // A dropped connection can end the command after the pin was written.
+    remote(c, "pinning the gate", &pin(side, &new_gate.binary), &stopped).map_err(|e| {
+        let show = format!(r#""$HOME/{BIN}" gate --config {}"#, quote(&side.config));
+        format!(
+            "{e}\nthe gate pin on {server} may be unchanged or the new one: `ssh {server} {}` shows which.{}",
+            quote(&show),
+            then_rollback()
+        )
+    })?;
+    println!("pinned gate {} on {server}", new_gate.version);
     if side.unit {
         let (what, script) = if side.gate.is_some() {
             ("the reload", reload())
@@ -656,9 +664,7 @@ fn gate_only(
         remote(c, what, &script, &stopped).map_err(|e| {
             format!(
                 "{e}\nthe gate is pinned on {server}, but {what} did not complete.{}",
-                rollback
-                    .as_ref()
-                    .map_or(String::new(), |r| format!("\n{r}"))
+                then_rollback()
             )
         })?;
     }
