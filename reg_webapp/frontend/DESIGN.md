@@ -279,6 +279,14 @@ instructions come from `/api/context`, never from code.
   | Check did not run                                                 | check failed, error, unchecked         |
   | Database                                                          | linkage space, schema, category        |
 
+The one site without a steward is the global catalog at regkit.se/catalog (#2837). It is
+built with `VITE_HOME_PATH=/catalog`: that path is the start page and the brand link,
+and `/` belongs to the static site beside it (reg_webapp/DESIGN.md → "Static site"). With
+no holdings there is nothing held to show and no order to generate: a researcher picks
+variables into a project and downloads its `project_data.json`. The start page then
+says in two sentences what the catalog holds and how to use it, and links to the site and
+its steward list; steward names stay in the site, never in the SPA.
+
 **Type** is one list for every screen, the catalog's types in plain words: Whole number,
 Decimal number, Text, Date, Date and time, Yes or no, Geometry, UUID, Binary, Identifier
 (an identifier column is Identifier whatever it is stored as). It is shown as a pill
@@ -544,15 +552,16 @@ The shell is a top bar and two browse columns beside a detail pane, not a rail.
   "Filter this register's variables" as its name, apart from the column's. It belongs to
   the page: it starts empty when another register opens. A filter that matches nothing
   says so in an `EmptyState` in the list's place (implementer proposals).
-- **Home (`/`):** after the design system's Cover, with no hero, cards or counters: the
-  product name in `display` type, the deployment's description (`steward.json`
-  `description`: what the site is and, for a deployment like SWECOV, what holds the
-  data) in `text-muted`, with inline emphasis and `https` links (Operator lane brief
-  2026-11-10, PR #2391; any other scheme stays text). The browse columns are beside it
-  and the project box is in the top bar, so there is no link into either. `/catalog`
-  is no page: it redirects here in place (`history.replaceState`, no reload, its query
-  and hash dropped), since the columns stand beside every page (maintainer 2026-11-11,
-  #2403). A cold load reaches it through the edge's SPA fallback.
+- **Home (`/`, or the build's `VITE_HOME_PATH`):** after the design system's Cover,
+  with no hero, cards or counters: the product name in `display` type, the deployment's
+  description (`steward.json` `description`: what the site is and, for a deployment like
+  SWECOV, what holds the data) in `text-muted`, with inline emphasis and `https` links
+  (Operator lane brief 2026-11-10, PR #2391; any other scheme stays text). The browse
+  columns are beside it and the project box is in the top bar, so there is no link into
+  either. Unless `VITE_HOME_PATH` is `/catalog`, `/catalog` is no page: it redirects
+  here in place (`history.replaceState`, no reload, its query and hash dropped), since
+  the columns stand beside every page (maintainer 2026-11-11, #2403). A cold load
+  reaches it through the edge's SPA fallback.
 - **Detail pane:** breadcrumb path (the ancestors' names in the UI face, `text-muted`:
   the provider, then the register, each a link, ending at the page's parent, since the
   `h1` names the page itself; maintainer Q5, 2026-11-04), at every width (#2403). The
