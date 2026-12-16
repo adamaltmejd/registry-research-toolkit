@@ -256,14 +256,6 @@ holds. Screens use the researcher's words, never the catalog's internal model
 (maintainer 2026-11-04, #2066). The steward's own name, description and order
 instructions come from `/api/context`, never from code.
 
-The one site without a steward is the global catalog at regkit.se/catalog (#2837). It is
-built with `VITE_HOME_PATH=/catalog`: that path is the start page and the brand link,
-and `/` belongs to the static site beside it (reg_webapp/DESIGN.md → "Static site"). With
-no holdings there is nothing held to show and no order to generate: a researcher picks
-variables into a project and downloads its `project_data.json`. The start page then
-says what the catalog holds in one sentence and links to the site and its steward list;
-steward names stay in the site, never in the SPA.
-
   | Say                                                               | Not                                    |
   | ----------------------------------------------------------------- | -------------------------------------- |
   | (nothing: everything shown is held)                               | held, holdings, held matches           |
@@ -286,6 +278,14 @@ steward names stay in the site, never in the SPA.
   | (nothing: a ready project shows no verdict)                       | valid, ready                           |
   | Check did not run                                                 | check failed, error, unchecked         |
   | Database                                                          | linkage space, schema, category        |
+
+The one site without a steward is the global catalog at regkit.se/catalog (#2837). It is
+built with `VITE_HOME_PATH=/catalog`: that path is the start page and the brand link,
+and `/` belongs to the static site beside it (reg_webapp/DESIGN.md → "Static site"). With
+no holdings there is nothing held to show and no order to generate: a researcher picks
+variables into a project and downloads its `project_data.json`. The start page then
+says in two sentences what the catalog holds and how to use it, and links to the site and
+its steward list; steward names stay in the site, never in the SPA.
 
 **Type** is one list for every screen, the catalog's types in plain words: Whole number,
 Decimal number, Text, Date, Date and time, Yes or no, Geometry, UUID, Binary, Identifier
