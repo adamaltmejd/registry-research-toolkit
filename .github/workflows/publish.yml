@@ -182,7 +182,7 @@ jobs:
         if: matrix.spa
         with:
           bun-version: "1.4.5"
-      - uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
+      - uses: taiki-e/install-action@9f78f439ff4ba5688fff80825994fe9316579347 # v2.90.17
         if: matrix.spa
         with:
           tool: wasm-bindgen@0.2.130
