@@ -80107,18 +80107,6 @@ evidence = "Källkoden är ogenomskinlig och etiketten anger åtgärd för oanv�
 
 [[statement]]
 kind = "set"
-subject = "var:pension-inkl-delpension-maka-make-sy0069"
-fields = { "sets" = [] }
-evidence = "Samma kolumn har en annan ägare i nästa observerade utgåva.\ncatalog:occurrence:498188\ncatalog:occurrence:498937"
-
-[[statement]]
-kind = "set"
-subject = "var:pension-inkl-delpension-maka-make-sy0069"
-fields = { "tags" = ["transfers"] }
-evidence = "Samma kolumn har en annan ägare i nästa observerade utgåva.\ncatalog:occurrence:498188\ncatalog:occurrence:498937"
-
-[[statement]]
-kind = "set"
 subject = "var:pensionarer"
 fields = { "sets" = [] }
 evidence = "Variabeln gäller pension eller sjukbidrag.\ncatalog:variable_text:50813:8401:12053"
@@ -94471,18 +94459,6 @@ evidence = "Identitetsfaktet behöver granskas mot motparten.\ncatalog:occurrenc
 
 [[statement]]
 kind = "set"
-subject = "var:timmar-overtid-at0662"
-fields = { "sets" = [] }
-evidence = "Identitetsfaktet behöver granskas mot motparten.\ncatalog:occurrence:483539\ncatalog:occurrence:484416"
-
-[[statement]]
-kind = "set"
-subject = "var:timmar-overtid-at0662"
-fields = { "tags" = ["employment"] }
-evidence = "Identitetsfaktet behöver granskas mot motparten.\ncatalog:occurrence:483539\ncatalog:occurrence:484416"
-
-[[statement]]
-kind = "set"
 subject = "var:tjanstledig"
 fields = { "sets" = [] }
 evidence = "Tjänstledighet hör till arbetsmarknad.\ncatalog:variable_text:52291:1826:3287"
@@ -108765,12 +108741,6 @@ evidence = "#2102 same-label cluster 'Insamling vem som svarat' (2 variables): j
 
 [[statement]]
 kind = "set"
-subject = "var:pension-inkl-delpension-maka-make-sy0069"
-fields = { "label" = "Pension (inkl. delpension) maka/make (SY0069)" }
-evidence = "#2102 same-label cluster 'Pension (inkl. delpension) maka/make' (2 variables): judged different meaning, low confidence; SY0069 and SM0069 are concurrent columns with the same definition and codes; nothing explains the SY/SM prefix, so raw codes."
-
-[[statement]]
-kind = "set"
 subject = "var:posttyp"
 fields = { "label" = "Posttyp (KI1119)" }
 evidence = "#2102 same-label cluster 'Posttyp' (2 variables): judged different meaning, low confidence; KI1119 and KM1119 are concurrent columns with no code list or text; raw codes."
@@ -108984,12 +108954,6 @@ kind = "set"
 subject = "var:tillgang-till-postombud-1-tk0195"
 fields = { "label" = "Tillgång till postombud 1 (TK0195)" }
 evidence = "#2102 same-label cluster 'Tillgång till postombud 1' (2 variables): judged different meaning, low confidence; TK0095 (Ja/Nej) and TK0195 (1978-1979, no code list) are parallel items; nothing says how they differ, so raw codes."
-
-[[statement]]
-kind = "set"
-subject = "var:timmar-overtid-at0662"
-fields = { "label" = "Timmar övertid (AT0662)" }
-evidence = "#2102 same-label cluster 'Timmar övertid' (2 variables): judged different meaning, low confidence; AT0562 and AT0662 are concurrent items with the same definition; nothing says how they differ, so raw codes."
 
 [[statement]]
 kind = "set"
