@@ -7,10 +7,11 @@
 # code       stable; `fields` lists the keys of its `fields` object.
 # class      usage 400/422, not_found 404, conflict 409, order_blocked 422,
 #            unavailable 503, internal 500; limit 413/429 and forbidden 403
-#            (HTTP only).
+#            (one transport only).
 # surface    operation: any operation, either transport. http: the HTTP transport only.
+#            mcp: an MCP-only tool.
 #            startup: `serve` or `mcp` refuses to start (never listens).
-# status     the HTTP status (operation and http codes).
+# status     the HTTP status (operation, http and mcp codes).
 # exit       the process exit status (startup codes): 2 usage, 10 configuration. A
 #            process run with a bad argument prints invalid_parameter and exits 2.
 #
@@ -186,6 +187,15 @@ class = "limit"
 surface = "http"
 status = 429
 fields = ["retry_after_seconds"]
+
+[[code]]
+code = "feedback_limit"
+class = "limit"
+surface = "mcp"
+status = 429
+fields = []
+note = """The `feedback` tool, served only with `serve --feedback`, takes at most 50 \
+notes a UTC day across all clients (crates/DESIGN.md, "Agent and web interface")."""
 
 [[code]]
 code = "edge_token_required"

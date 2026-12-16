@@ -79,7 +79,9 @@ each step of the `api` cases it names, as a tool call, returns the HTTP body as
 `structuredContent` (an error with `isError`) that validates against the tool's
 `outputSchema`, and those steps cover every error the operation lists in
 `operations.toml`. `tools/list` equals the golden
-`cases/mcp/tools-list.json`, and its names are the `tool` of each served operation. The
+`cases/mcp/tools-list.json`, and its names are the `tool` of each served operation,
+plus `feedback` when the server runs with `--feedback`: that case runs on a server of its
+own and pins the note's scrub in the `x-reg-feedback` header. The
 server builds each tool's schemas from its OpenAPI entry, so a schema change shows as a
 reviewed diff of that file, which the same case writes under
 `REG_META_BLESS=1 cargo test -p reg-conformance --test conformance tools_list_matches_golden`

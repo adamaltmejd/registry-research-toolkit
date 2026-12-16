@@ -13,7 +13,7 @@ use std::time::Instant;
 
 use axum::body::{Body, Bytes};
 use axum::extract::Request;
-use axum::http::HeaderValue;
+use axum::http::{HeaderMap, HeaderValue};
 use axum::middleware::Next;
 use axum::response::Response;
 use reg_catalog::Error;
@@ -22,6 +22,9 @@ use serde_json::{Map, Value, json};
 
 /// The response header carrying the label, a compact JSON object.
 pub const HEADER: &str = "x-reg-usage";
+/// The response header carrying a `feedback` note (`feedback.rs`), scrubbed, as an
+/// ASCII JSON string; never part of the label.
+const FEEDBACK_HEADER: &str = "x-reg-feedback";
 /// The placeholder [`scrub`] puts in place of a personal-looking value.
 const PLACEHOLDER: &str = "<redacted>";
 /// Digits in one run, `-` or `+` allowed between them, from which [`scrub`] replaces
@@ -61,6 +64,8 @@ pub struct Usage {
     n: Option<usize>,
     /// The refusal's code.
     err: Option<String>,
+    /// A `feedback` note, scrubbed: sent as [`FEEDBACK_HEADER`], not in the label.
+    note: Option<String>,
 }
 
 /// Where an MCP tool call leaves its label for [`mcp`] to send: the HTTP request's
@@ -114,6 +119,7 @@ impl Usage {
             q: text.map(|q| bounded(q)),
             n: text.and(result.as_ref().ok()).map(hits),
             err: result.as_ref().err().map(code),
+            note: None,
         }
     }
 
@@ -125,6 +131,26 @@ impl Usage {
             err: Some(code(err)),
             ..Self::default()
         }
+    }
+
+    /// The label of a `feedback` call that took `message`: `op: feedback`, with the
+    /// message scrubbed as the note.
+    pub fn feedback(message: &str) -> Self {
+        Self {
+            op: crate::feedback::TOOL.to_owned(),
+            note: Some(scrub(message)),
+            ..Self::default()
+        }
+    }
+
+    /// Put the label, as [`HEADER`], and a note, as [`FEEDBACK_HEADER`], on `headers`.
+    pub fn insert(mut self, headers: &mut HeaderMap) {
+        if let Some(note) = self.note.take() {
+            let text = ascii(&json!(note).to_string());
+            let value = HeaderValue::from_str(&text).expect("ASCII JSON is a header value");
+            headers.insert(FEEDBACK_HEADER, value);
+        }
+        headers.insert(HEADER, self.header());
     }
 
     /// The label of an MCP request that runs no operation, by its JSON-RPC method:
@@ -140,7 +166,7 @@ impl Usage {
 
     /// The header value: compact JSON, ASCII only (a header value is), under
     /// [`MAX_HEADER`] bytes.
-    pub fn header(mut self) -> HeaderValue {
+    fn header(mut self) -> HeaderValue {
         loop {
             let mut object = Map::new();
             object.insert("op".into(), json!(self.op));
@@ -298,7 +324,7 @@ pub async fn mcp(request: Request, next: Next) -> Response {
         .await;
     let usage = slot.0.lock().expect("usage slot").take();
     if let Some(usage) = usage.or_else(|| method.as_deref().map(Usage::method)) {
-        response.headers_mut().insert(HEADER, usage.header());
+        usage.insert(response.headers_mut());
     }
     response
 }

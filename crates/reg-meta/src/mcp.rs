@@ -1,9 +1,11 @@
 //! MCP: `/mcp` on `serve`, over streamable HTTP. A tool exposes the registered operations that name it. Its schemas are the
 //! operations' `OpenAPI` ones, and a call returns the HTTP response document: `{data,
-//! meta}`, or `{error, meta}` as a tool error.
+//! meta}`, or `{error, meta}` as a tool error. The one tool that is no operation,
+//! `feedback`, is `feedback.rs`'s.
 
 use std::sync::Arc;
 
+use crate::feedback::{self, Feedback};
 use crate::limit::{Limits, guard};
 use crate::usage::{self, Slot, Usage};
 use crate::{Answer, VERSION, run};
@@ -27,17 +29,24 @@ use serde_json::{Map, Value, json};
 #[derive(Clone)]
 struct Tools {
     server: Arc<Server>,
-    tools: Arc<[Tool]>,
+    listed: Arc<[Tool]>,
+    /// The `feedback` tool's day count, when it is served.
+    feedback: Option<Arc<Feedback>>,
 }
 
 impl Tools {
-    fn new(server: Arc<Server>) -> Self {
+    fn new(server: Arc<Server>, feedback: Option<Arc<Feedback>>) -> Self {
         let openapi = serde_json::to_value(ops::openapi(VERSION)).expect("OpenAPI serializes");
-        let tools = ops::tools()
+        let listed = ops::tools()
             .into_iter()
             .map(|(name, ops)| tool(&openapi, name, &ops))
+            .chain(feedback.is_some().then(|| feedback::tool(&openapi)))
             .collect();
-        Self { server, tools }
+        Self {
+            server,
+            listed,
+            feedback,
+        }
     }
 }
 
@@ -131,7 +140,7 @@ fn tool(openapi: &Value, name: &'static str, ops: &[&Operation]) -> Tool {
 
 /// `schema` self-contained: the components it references, transitively, become its
 /// `$defs` and every `$ref` points there.
-fn with_defs(mut schema: Value, openapi: &Value) -> Arc<JsonObject> {
+pub fn with_defs(mut schema: Value, openapi: &Value) -> Arc<JsonObject> {
     let mut pending = Vec::new();
     rebase(&mut schema, &mut pending);
     let mut defs = Map::new();
@@ -246,25 +255,9 @@ fn argument(ty: Type, value: &str) -> Value {
     }
 }
 
-impl ServerHandler for Tools {
-    fn get_info(&self) -> ServerConfig {
-        ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
-            .with_server_info(Implementation::new("reg-meta", VERSION))
-    }
-
-    fn list_tools(
-        &self,
-        _: Option<PaginatedRequestParams>,
-        _: RequestContext<RoleServer>,
-    ) -> impl Future<Output = Result<ListToolsResult, ErrorData>> + Send + '_ {
-        std::future::ready(Ok(ListToolsResult::with_all_items(self.tools.to_vec())))
-    }
-
-    async fn call_tool(
-        &self,
-        request: CallToolRequestParams,
-        context: RequestContext<RoleServer>,
-    ) -> Result<CallToolResponse, ErrorData> {
+impl Tools {
+    /// A call of an operation's tool, answered as its HTTP route answers.
+    async fn operation(&self, request: CallToolRequestParams) -> Result<Answer, ErrorData> {
         let ops: Vec<&Operation> = ops::all()
             .filter(|op| op.tool == Some(&*request.name))
             .collect();
@@ -277,12 +270,50 @@ impl ServerHandler for Tools {
         let mut arguments = request.arguments.unwrap_or_default();
         let call = operation(&ops, &mut arguments)
             .and_then(|op| query(op, arguments).map(|query| (op, query)));
-        let mut answer = match call {
+        Ok(match call {
             Ok((op, query)) => run(&self.server, op, op.params.iter().collect(), query, true).await,
             Err(err) => Answer {
                 usage: Some(Usage::refused(&request.name, &err)),
                 ..Answer::new(&self.server, Err(err))
             },
+        })
+    }
+}
+
+impl ServerHandler for Tools {
+    fn get_info(&self) -> ServerConfig {
+        ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
+            .with_server_info(Implementation::new("reg-meta", VERSION))
+    }
+
+    fn list_tools(
+        &self,
+        _: Option<PaginatedRequestParams>,
+        _: RequestContext<RoleServer>,
+    ) -> impl Future<Output = Result<ListToolsResult, ErrorData>> + Send + '_ {
+        std::future::ready(Ok(ListToolsResult::with_all_items(self.listed.to_vec())))
+    }
+
+    async fn call_tool(
+        &self,
+        request: CallToolRequestParams,
+        context: RequestContext<RoleServer>,
+    ) -> Result<CallToolResponse, ErrorData> {
+        let mut answer = if request.name == feedback::TOOL
+            && let Some(feedback) = &self.feedback
+        {
+            match feedback.accept(request.arguments.unwrap_or_default()) {
+                Ok(message) => Answer {
+                    usage: Some(Usage::feedback(&message)),
+                    ..Answer::new(&self.server, Ok(json!({"received": true})))
+                },
+                Err(err) => Answer {
+                    usage: Some(Usage::refused(feedback::TOOL, &err)),
+                    ..Answer::new(&self.server, Err(err))
+                },
+            }
+        } else {
+            self.operation(request).await?
         };
         // The label goes on the response (`usage::mcp`).
         let slot = context
@@ -303,9 +334,14 @@ impl ServerHandler for Tools {
 
 /// `/mcp`: streamable HTTP without sessions (each POST stands alone and is answered
 /// with JSON), behind the write limits (`limit.rs`). `Host` may be a loopback name or
-/// `public_host`.
-pub fn router(server: Arc<Server>, public_host: Option<String>, limits: Arc<Limits>) -> Router {
-    let tools = Tools::new(server);
+/// `public_host`. With `feedback`, it also serves the `feedback` tool (`feedback.rs`).
+pub fn router(
+    server: Arc<Server>,
+    public_host: Option<String>,
+    limits: Arc<Limits>,
+    feedback: Option<Arc<Feedback>>,
+) -> Router {
+    let tools = Tools::new(server, feedback);
     let mut config = StreamableHttpServerConfig::default();
     config.legacy_session_mode = false;
     config.json_response = true;
