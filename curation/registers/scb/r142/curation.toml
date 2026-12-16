@@ -697,12 +697,6 @@ evidence = "#2100 group name: slug words restored from catalog wording, then adj
 
 [[statement]]
 kind = "set"
-subject = "set:elproduktion-med-vindkraft"
-fields = { "label" = "Elproduktion med vindkraft" }
-evidence = "#2100 group name: slug words restored from catalog wording, then adjusted on review (casing)."
-
-[[statement]]
-kind = "set"
 subject = "set:export-av-el"
 fields = { "label" = "Export av el" }
 evidence = "#2100 group name: slug words restored from the member and register labels; kept on review."
@@ -892,12 +886,6 @@ kind = "set"
 subject = "set:elproduktion-med-vattenkraft"
 fields = { "description" = "Nettoproduktion av el från vattenkraft, inklusive pumpkraft, som gått in på elnätet, per elområde 1–4. Från 2024 hämtas uppgifterna från eSett Oy via API; från 2025 modellskattas egenanvändningen." }
 evidence = "Maintainer ruling 2026-11-02: one variable, one description; a group reads as one bigger variable. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nMedlemmarna delar DEF och skiljer sig bara i elområde enligt OP; eSett anges från 2024 och modellskattad egenanvändning bara för 2025.\ncatalog:variable_text:46011:19358:19723\ncatalog:variable_text:46011:19723:20089\ncatalog:variable_text:46011:20089:20454\ncatalog:variable_text:46012:19358:19723\ncatalog:variable_text:46012:19723:20089\ncatalog:variable_text:46012:20089:20454\ncatalog:variable_text:46013:19358:19723\ncatalog:variable_text:46013:19723:20089\ncatalog:variable_text:46013:20089:20454\ncatalog:variable_text:46014:19358:19723\ncatalog:variable_text:46014:19723:20089\ncatalog:variable_text:46014:20089:20454"
-
-[[statement]]
-kind = "set"
-subject = "set:elproduktion-med-vindkraft"
-fields = { "description" = "Elproduktion från vindkraft som gått in på elnätet, per elområde 1–4. Från 2024 hämtas uppgifterna från eSett Oy via API och egenanvändningen modellskattas." }
-evidence = "Maintainer ruling 2026-11-02: one variable, one description; a group reads as one bigger variable. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nMedlemmarna delar DEF och skiljer sig bara i elområde enligt OP; eSett och modellskattning anges för 2024–2025.\ncatalog:variable_text:46046:19358:19723\ncatalog:variable_text:46046:19723:20454\ncatalog:variable_text:46047:19358:19723\ncatalog:variable_text:46047:19723:20454\ncatalog:variable_text:46048:19358:19723\ncatalog:variable_text:46048:19723:20454\ncatalog:variable_text:46049:19358:19723\ncatalog:variable_text:46049:19723:20454"
 
 [[statement]]
 kind = "set"

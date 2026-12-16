@@ -16165,19 +16165,7 @@ evidence = "python-builder-pre-cutover:curation/classifications/SSYK2012.toml:40
 
 [[statement]]
 kind = "set"
-subject = "individer-16plus-ulf: ut0016"
-fields = { "classification" = "class/sun/sun2000-inriktning" }
-evidence = "python-builder-pre-cutover:curation/classifications/SUN2000-INRIKTNING.toml:25\n\nLegacy exact value-set label: SUN 2000 - Utbildningsinriktning"
-
-[[statement]]
-kind = "set"
 subject = "individer-16plus-ulf: ut3021 where key = 'v13984'"
-fields = { "classification" = "class/sun/sun2000-inriktning" }
-evidence = "python-builder-pre-cutover:curation/classifications/SUN2000-INRIKTNING.toml:25\n\nLegacy exact value-set label: SUN 2000 - Utbildningsinriktning"
-
-[[statement]]
-kind = "set"
-subject = "individer-16plus-ulf: ut3021 where key = 'v15061'"
 fields = { "classification" = "class/sun/sun2000-inriktning" }
 evidence = "python-builder-pre-cutover:curation/classifications/SUN2000-INRIKTNING.toml:25\n\nLegacy exact value-set label: SUN 2000 - Utbildningsinriktning"
 
@@ -23074,18 +23062,6 @@ kind = "set"
 subject = "var:barn-7-bor"
 fields = { "tags" = ["family-household"] }
 evidence = "Källans barnnummer är en plats och variablerna mäter samma boendebegrepp.\ncatalog:variable_text:46650:18262:18628\ncatalog:variable_text:46679:17532:18262"
-
-[[statement]]
-kind = "set"
-subject = "var:barn-7-fodelsear"
-fields = { "sets" = [] }
-evidence = "Katalogens perioduppdelning gäller olika barnnummer.\ncatalog:occurrence:497564\ncatalog:occurrence:498766"
-
-[[statement]]
-kind = "set"
-subject = "var:barn-7-fodelsear"
-fields = { "tags" = ["demographics"] }
-evidence = "Katalogens perioduppdelning gäller olika barnnummer.\ncatalog:occurrence:497564\ncatalog:occurrence:498766"
 
 [[statement]]
 kind = "set"
@@ -77725,18 +77701,6 @@ evidence = "Källmnemoniken är opak; etiketten anger huvudsaklig sysselsättnin
 
 [[statement]]
 kind = "set"
-subject = "var:syn"
-fields = { "sets" = [] }
-evidence = "Identitetsfakten kopplar olika begrepp.\ncatalog:occurrence:498109\ncatalog:occurrence:498866"
-
-[[statement]]
-kind = "set"
-subject = "var:syn"
-fields = { "tags" = ["health"] }
-evidence = "Identitetsfakten kopplar olika begrepp.\ncatalog:occurrence:498109\ncatalog:occurrence:498866"
-
-[[statement]]
-kind = "set"
 subject = "var:syn-3"
 fields = { "sets" = [] }
 evidence = "Synmåttet är uppdelat efter period; 3 finns i källans etikett.\ncatalog:occurrence:497767\ncatalog:occurrence:500196\ncatalog:valueset:171\ncatalog:valueset:8440"
@@ -92778,18 +92742,6 @@ kind = "set"
 subject = "var:har-dyslexi-eller-dyskalkyli"
 fields = { "description" = "Anger om urvalspersonen har dyslexi eller dyskalkyli (1 = ja, 2 = nej)." }
 evidence = "Definition covers dyslexi eller dyskalkyli (as BHA0004); the 2004-2011 dyslexi-only question is the separate variable dyslexi (HA0768)."
-
-[[statement]]
-kind = "set"
-subject = "individer-16plus-ulf: GO0484 where key = 'v9248'"
-fields = { "unit" = "Antal timmar" }
-evidence = "Siblings GO0481-GO0483 (v9230, v9236, v9242) have Antal timmar."
-
-[[statement]]
-kind = "set"
-subject = "individer-16plus-ulf: BA6023 where key = 'v9295' and unit = 'Dagar'"
-fields = { "unit" = "Antal år" }
-evidence = "Definition \"Kod = Sammanlagt antal år\"; the other release (r720) has Antal år."
 
 [[statement]]
 kind = "set"

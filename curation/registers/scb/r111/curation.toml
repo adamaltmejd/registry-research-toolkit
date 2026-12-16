@@ -199,12 +199,6 @@ evidence = "python-builder-pre-cutover:curation/registers/scb/intradet-pa-arbets
 
 [[statement]]
 kind = "set"
-subject = "hogskolestuderande: f19_07 where key = 'v29907'"
-fields = { "label" = "Nöjdhet med utbildningens färdighetsträning i yrkesspecifika kunskaper — F19_07" }
-evidence = "python-builder-pre-cutover:curation/registers/scb/intradet-pa-arbetsmarknaden.toml:2592\n\nComplete accepted source audit: HEK19/420 originals or Inträdet16/229 originals, exact positive native definitions/operations and physical source types, actual panel prerequisites and support joins plus all bound canonical books. Finite full-field and source-edition ownership, no inferred dates, formulas, question ordinals or statistical equivalence. Proof: Batch50-HEK19-Intradet16-source-proof.json."
-
-[[statement]]
-kind = "set"
 subject = "hogskolestuderande: f19_09"
 fields = { "label" = "Nöjdhet med utbildningens färdighetsträning i yrkesspecifika kunskaper — F19_09" }
 evidence = "python-builder-pre-cutover:curation/registers/scb/intradet-pa-arbetsmarknaden.toml:2568\n\nComplete accepted source audit: HEK19/420 originals or Inträdet16/229 originals, exact positive native definitions/operations and physical source types, actual panel prerequisites and support joins plus all bound canonical books. Finite full-field and source-edition ownership, no inferred dates, formulas, question ordinals or statistical equivalence. Proof: Batch50-HEK19-Intradet16-source-proof.json."
