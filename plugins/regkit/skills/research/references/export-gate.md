@@ -425,6 +425,18 @@ files to replace unchanged, what changes in the project's own code, and what the
 review after it shows. Copy replaced files from the `project-setup` skill's `pinned/`
 and `template/`, never by hand.
 
+### Plugin 0.23: the plugin is `regkit`, the state folder `.regkit/`
+
+- **Replace unchanged:** `run.R`, `.gitignore`, `.gitattributes` and `AGENTS.md` (upload
+  `run.R` again on MONA, carrying the project's `DATA_DIR` and `PACKAGES` into it
+  first). The gate, schema, policy and `cell_key.R` are unchanged, so the `PINS` hashes
+  are the same.
+- **On MONA, first:** rename the project's `.regmeta\` to `.regkit\` before the new
+  `run.R` runs. Otherwise it finds no cell-key file, makes a new one and starts a new
+  epoch.
+- **Locally:** rename `.regmeta/` to `.regkit/`, and `~/.config/regmeta/credentials` to
+  `~/.config/regkit/credentials`. Nothing reads the old names.
+
 ### Plugin 0.20: the job variables are `REG_*`
 
 - **Replace unchanged:** `run.R` and `src/disclosure.R`, `src/inputs.R`, `src/make.R`,
