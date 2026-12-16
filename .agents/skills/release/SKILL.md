@@ -528,8 +528,7 @@ is signed in.
 
 ### 11. Verify the deployed artifact
 
-The global catalog has no public `/api`. Over `https://reg-meta.vqv.uk/mcp`, call `show`
-with no `ref`: it must answer and its `meta.catalog_version` must equal the version
+Over `https://regkit.se/mcp`, call `show` with no `ref`: it must answer and its `meta.catalog_version` must equal the version
 passed in step 8a. Compare `meta.generation` with the build report's `generation_id` (the
 release build's job summary carries it). A carried release (8a) has no build report: its
 `meta.generation` is the previous release's, which the carry keeps.
@@ -545,7 +544,7 @@ by hand: from `example/`, refresh them and confirm the project compiles with thi
 release's `reg-mock`:
 
 ```sh
-reg-mock fetch --catalog https://reg-meta.vqv.uk/mcp --project project_data.json \
+reg-mock fetch --catalog https://regkit.se/mcp --project project_data.json \
   --mode order --out mock/answers
 reg-mock compile --project project_data.json --rules mock/mock_rules.json \
   --answers mock/answers --out mock/mock_spec.json

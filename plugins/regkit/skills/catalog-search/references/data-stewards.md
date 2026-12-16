@@ -5,7 +5,7 @@ the `<steward-host>` steward"), or when a task needs what only a steward's catal
 
 ## What a steward deployment is
 
-The plugin's default catalog is the global one, `https://reg-meta.vqv.uk/mcp`: what the
+The plugin's default catalog is the global one, `https://regkit.se/mcp`: what the
 data holders (SCB, Socialstyrelsen and others) deliver. A data steward holds an extract
 of that data in MONA for its researchers, and runs its own deployment of the same server
 on its own host. Its catalog has the same tools as the global one but answers only for

@@ -20,13 +20,16 @@ primary_region = "arn" # Stockholm — the user base is Swedish register researc
   # `--build-secret gh_token=<token>` (Dockerfile header).
 
 [env]
-  # The hosted MCP endpoint (crates/DESIGN.md, "Hosted MCP"): `/mcp` admits this
-  # `Host` besides loopback. The global catalog
-  # has no public webapp: its edge worker forwards `/mcp` only. The edge token
+  # regkit.se (reg_webapp/DESIGN.md, "Deployment"): `/mcp` admits this `Host` besides
+  # loopback; the edge worker serves the site and the SPA and forwards `/api`,
+  # `/openapi.json` and `/mcp`. The edge token
   # (REG_META_EDGE_TOKEN, a Fly secret matching the edge worker's EDGE_TOKEN)
   # locks the origin to the edge (reg_webapp/DESIGN.md, "Origin lock") and lets
   # `/mcp` rate-limit each edge client by its own address.
-  REG_META_PUBLIC_HOST = "reg-meta.vqv.uk"
+  REG_META_PUBLIC_HOST = "regkit.se"
+  # The MCP `feedback` tool (crates/DESIGN.md, "Agent and web interface"); the edge
+  # mails each note. Removing this line and deploying turns it off.
+  REG_META_FEEDBACK = "1"
 
 [http_service]
   internal_port = 8000

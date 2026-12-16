@@ -11,7 +11,7 @@ description: Query Swedish register metadata (SCB, Socialstyrelsen and other hol
 
 The plugin's `catalog` MCP server (in some CLIs `regkit_catalog`, its tools loaded on
 demand: look for them before reporting them missing) answers questions about Swedish administrative
-registers from the published global catalog (`https://reg-meta.vqv.uk/mcp`). A project
+registers from the published global catalog (`https://regkit.se/mcp`). A project
 whose data comes from a data steward adds the steward's catalog as its own
 `steward-catalog` server, which answers the same tools but only for what the steward holds (plus the shared
 classifications, value sets, codes and documents): in such a project use
@@ -89,5 +89,20 @@ A failed call is an MCP tool error carrying `{error, meta}`, where `error` is
 2. `show` the variable or register FQID from the hit.
 3. `segments`, `values` and `coverage` for segments, codes and years.
 
-If a tool behaves differently from this page, trust its MCP schema and file an issue at
+## Feedback
+
+The global catalog has a `feedback` tool: a short note to the toolkit's maintainer, read
+by a person. A steward's catalog has none.
+
+- Offer it when a tool answer looks wrong, a variable or value code is missing, or a
+  skill step did not work.
+- Write the note, show the user the exact text and send it only after they say yes.
+  Send nothing they have not seen.
+- Never include register values, project contents, or names of people or projects. The
+  server replaces digit runs and email addresses with `<redacted>`, but that is a guard,
+  not a licence.
+- There is no reply. A user who wants one files an issue.
+
+If a tool behaves differently from this page, trust its MCP schema, and send a note with
+`feedback` or file an issue at
 <https://github.com/adamaltmejd/registry-research-toolkit/issues>.

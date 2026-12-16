@@ -30,7 +30,7 @@ catalog's answers, write the rules and compile them into `mock_spec.json`, gener
     `https://<steward-host>/mcp`) with mode `materialize`, which gives the delivery's
     own file and column names, file by file as the extract writes them. Mode `order` on
     a steward's project is refused (`order_on_steward`);
-  - the global catalog (`https://reg-meta.vqv.uk/mcp`) with mode `order`. Files then
+  - the global catalog (`https://regkit.se/mcp`) with mode `order`. Files then
     follow the standard names: the table's public id with `_` for `/` and `-`, one file
     per year (`scb_lsum_individer_sociala_agi_ku_2019`).
 - `reg-mock fetch` calls the catalog itself; it does not use the agent's MCP servers.
