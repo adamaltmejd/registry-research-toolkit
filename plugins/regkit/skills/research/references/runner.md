@@ -97,11 +97,12 @@ whose credential comes from reg-run. A push to it needs `connect` running: witho
 git says `Failed to connect to 127.0.0.1 port 7650`.
 `reg-run update <server>` moves the server's reg-run and gate to the latest release, after
 one y/N at a terminal (an agent cannot run it). It pins the new gate on the server and
-restarts or reloads the runner, then prints the one-line rollback and `connect`. A run
-awaiting review under the old gate can then not be approved (`gate_changed`): resubmit
-it. The server's gate is pinned by `reg-run gate pin <binary>` on the server, never in
-its config; `reg-run gate` there prints the pin. A server human who installs a gate by
-hand uses the same command.
+restarts or reloads the runner, checks which reg-run runs, then prints the undo command
+(`reg-run update <server> --rollback`, which puts back the reg-run and gate that update
+replaced) and `connect`. A run awaiting review under the old gate can then not be
+approved (`gate_changed`): resubmit it. The server's gate is pinned by
+`reg-run gate pin <binary>` on the server, never in its config; `reg-run gate` there
+prints the pin. A server human who installs a gate by hand uses the same command.
 
 **A server on reg-run 0.107 or older** has the gate in a `[gate]` table in its config,
 which the new runner refuses. Once, before its first `update`, the human deletes
