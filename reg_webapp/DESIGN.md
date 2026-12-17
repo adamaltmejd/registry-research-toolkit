@@ -524,8 +524,12 @@ Steward repositories are private, so their CI spends a metered Actions quota; th
 toolkit's own CI does not. A steward therefore builds where it releases, not on every PR
 (maintainer 2026-11-06). PR CI checks only that the pins agree. The merge gate is an
 independent review that builds, verifies and diffs the holdings locally against the
-newest release with the pinned `reg-build`; each steward's `AGENTS.md` has the commands,
-and `scripts/holdings-check.sh` runs the same check from a toolkit checkout.
+newest release with the pinned `reg-build`; each steward's `AGENTS.md` has the commands
+for a standalone check against a pinned release. From a toolkit checkout the check is
+`scripts/holdings-check.sh`. Agents run it on the build VM
+(`.local/regkit-buildvm/buildvm.sh run … build holdings <steward>`, the build-db skill),
+which passes the previous holdings in because the VM has no GitHub access. Outside the
+agent box it also runs locally.
 A release is a `workflow_dispatch` of the steward's release workflow, which builds, runs
 conformance, publishes and deploys. The repository variable `STEWARD_RELEASE=auto`
 restores a release on every push to `main`, for when the PR pace allows it; unset, a
