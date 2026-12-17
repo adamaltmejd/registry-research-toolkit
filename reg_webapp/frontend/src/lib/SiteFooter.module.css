@@ -1,0 +1,27 @@
+/* Under the shell, on the paper, its text on the start page's grid: centred,
+   `content-max` plus the pane's padding (frontend/DESIGN.md → Layout). */
+.footer {
+  border-top: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.inner {
+  box-sizing: border-box;
+  max-width: calc(var(--content-max) + 2 * var(--space-5));
+  margin: 0 auto;
+  padding: var(--space-4) var(--space-5) var(--space-6);
+}
+/* The ghost button's text on the paragraphs' edge. */
+.report {
+  margin: 0 0 var(--space-2) calc(-1 * var(--space-3));
+}
+.inner p {
+  max-width: 60ch;
+  margin: 0 0 var(--space-2);
+}
+@media (max-width: 60rem) {
+  .inner {
+    padding-inline: var(--space-4);
+  }
+}

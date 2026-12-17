@@ -8,27 +8,24 @@
   background: var(--surface);
 }
 
-/* The bar's row, as wide as the shell below it and centred with it. */
+/* The bar's row, as wide as the window: the brand at the left edge, the
+   search bar on the window's axis, the project controls at the right edge.
+   The two side columns are equal, so the search stays centred whatever the
+   brand and the banner hold; each side truncates within its own column. */
 .inner {
   box-sizing: border-box;
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 26rem) minmax(0, 1fr);
   align-items: center;
   gap: var(--space-3) var(--space-5);
-  max-width: var(--shell-max);
-  margin: 0 auto;
   padding: var(--space-3) var(--space-4);
 }
 
-/* The brand: the deployment's name at h3. Where the row has room it is as
-   wide as the register column, so the search bar starts over the variables
-   column. Its small basis lets it wrap and the search bar shrink before the
-   banner leaves the row (#1820): a row breaks on its items' bases, not on
-   their widths after growing. */
+/* The brand: the deployment's name at h3, or regkit.se's wordmark. */
 .brand {
   box-sizing: border-box;
-  flex: 1 1 10rem;
-  max-width: calc(var(--col-browse-fluid) - var(--space-4) - var(--space-5));
+  grid-column: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -47,11 +44,11 @@
   box-shadow: var(--focus-ring);
 }
 
-/* On regkit.se only: the way back to the site, under the name. A plain link
-   (ink, accent underline) at the muted label size, so the name stays the brand. */
-.siteLink {
-  font-size: var(--text-sm);
-  line-height: 1.3;
+/* regkit.se's wordmark, at the height of the old site header's. */
+.wordmark {
+  display: block;
+  width: auto;
+  height: 1.75rem;
 }
 
 .brandLogo {
@@ -60,23 +57,19 @@
   max-height: var(--space-6);
 }
 
-/* The project banner (its box or its section, the row's last child) sits at
-   the right edge. */
+/* The project controls (the row's last child) sit at the right edge. */
 .inner > :last-child {
-  margin-left: auto;
+  grid-column: 3;
+  justify-self: end;
 }
 
-/* The search bar takes the room the brand and the banner leave, up to a
-   measure. */
 .search {
   position: relative;
+  grid-column: 2;
   display: flex;
-  flex: 1 1 8rem;
   min-width: 0;
-  max-width: 32rem;
 }
-/* The field and the empty project box are one height, the browse column
-   header's 2.75rem, so the two boxes line up (#2407). */
+/* The field is the browse column header's height, 2.75rem (#2407). */
 .searchInput {
   box-sizing: border-box;
   width: 100%;
@@ -154,22 +147,6 @@ kbd.hint {
   .brand:has(.brandLogo) .brandName {
     display: none;
   }
-  /* On regkit.se the name and the site link take a full-width first row, side by
-     side: under the name in the 30vw cell they made the row four lines tall. The
-     search field and the menu and banner rows move down one. */
-  .brand:has(.siteLink) {
-    grid-column: 1 / -1;
-    max-width: none;
-    flex-direction: row;
-    align-items: baseline;
-    justify-content: space-between;
-  }
-  .inner:has(.siteLink) .search {
-    grid-row: 2;
-  }
-  .inner:has(.siteLink) .menu {
-    grid-row: 3;
-  }
   /* A steward logo is an SVG with a viewBox and no size of its own: a set
      height gives it its width, which a grid item sizing to its content could
      not (it measured 0x0). It is the menu button's size. */
@@ -183,13 +160,12 @@ kbd.hint {
     grid-area: 1 / 2;
     max-width: none;
   }
-  /* The logo's size. At the top of its cell, centred on the empty box
-     (2.75rem) and level with the open banner's first line. */
+  /* The logo's size. At the top of its cell, level with the project
+     controls' first line (a wrapped banner grows downwards). */
   .menu {
     display: block;
     grid-area: 2 / 1;
     align-self: start;
-    margin-top: calc((2.75rem - var(--space-6)) / 2);
   }
   .menu > * {
     box-sizing: border-box;
@@ -200,11 +176,8 @@ kbd.hint {
   /* The banner, the row's last child; /project with no project has none. */
   .inner > :last-child:not(.menu) {
     grid-area: 2 / 2;
+    justify-self: stretch;
     min-width: 0;
-    margin-left: 0;
-  }
-  .inner:has(.siteLink) > :last-child:not(.menu) {
-    grid-row: 3;
   }
   /* A touch device has no shortcut or Esc key to show. */
   kbd.hint {

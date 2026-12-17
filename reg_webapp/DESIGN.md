@@ -35,8 +35,9 @@ disagree, is read the same way. One verdict function names the result for both, 
 words of `frontend/DESIGN.md` → Words. Issues sit under their table or column, with
 links from the verdict that focus them. The banner retains the project name, table and
 column counts, verdict and download save state across routes. A restored local draft is
-recovery, so it remains unsaved until downloaded. The study window is an inline
-window-band picker bounded by the catalog's half-open period span. A new project carries
+recovery, so it remains unsaved until downloaded. The study window is a window-band
+picker in a popover from the banner's "Study years" button, bounded by the catalog's
+half-open period span. A new project carries
 over the browsing window or starts at 2015 through the catalog's last year. Moving the
 study window never rewrites source periods.
 
@@ -136,9 +137,8 @@ reg_webapp/
   steward.Dockerfile      # a steward's image from released binaries
   docker-entrypoint.sh    # server startup and readiness probes
   fly.toml                # global origin deployment
-  edge/                   # edge worker: API and MCP forwards, the SPA, the global site
-  frontend/               # the SPA
-  site/                   # regkit.se static pages
+  edge/                   # edge worker: API and MCP forwards, the SPA
+  frontend/               # the SPA (VITE_SITE=regkit: the regkit.se build)
   dev/                    # local dev servers and browser driver
   DESIGN.md
 ```
@@ -251,9 +251,9 @@ platform-specific configuration. This section is the toolkit's own deployment, t
 global catalog. Steward deployments are their repositories' (Steward repositories,
 below).
 
-The global catalog lives at `regkit.se` (#2837): the static site at `/` (Static site,
-below), the SPA on the base catalog under `/catalog` and `/project`, and the hosted MCP
-at `/mcp` (no install, no 1.2 GB download). One Fly app is the origin and one worker
+The global catalog lives at `regkit.se` (#2837): the SPA's regkit build on the base
+catalog, its start page at `/` (The regkit.se build, below), and the hosted MCP at
+`/mcp` (no install, no 1.2 GB download). One Fly app is the origin and one worker
 the edge, as for a steward. The SPA there has no holdings: a researcher browses and
 downloads a draft `project_data.json`, with no Generate order (frontend/DESIGN.md →
 "Words").
@@ -410,14 +410,14 @@ downloads a draft `project_data.json`, with no Generate order (frontend/DESIGN.m
   old one in place: a retired host's route is removed by hand (Workers & Pages → the
   worker → Settings → Domains & Routes) before its DNS records and Fly certificate.
 - **Edge worker** (`reg_webapp/edge/`): `wrangler.jsonc` deploys
-  `reg-webapp-global-edge` on `regkit.se/*` with an assembled assets directory
-  (`site/assemble.sh`): the site's pages, the SPA's tokens and fonts, and the SPA bundle
-  built at the same commit with `VITE_HOME_PATH=/catalog`, its `index.html` renamed
-  `catalog.html`. The worker runs first on the origin paths, `/assets/*` and the SPA's
-  paths; `APP_SHELL=/catalog` gives an SPA path the shell, and any other miss gets the
-  site's `404.html` (`not_found_handling: "404-page"`). `/api` is stamped with the
-  deploy's `DEPLOY_VERSION` as on a steward. After the deploy the edge job probes `/`,
-  a deep `/catalog/` link, the bundle's `.wasm`, `/api/context` and hosted MCP.
+  `reg-webapp-global-edge` on `regkit.se/*` with the SPA bundle built at the same
+  commit with `VITE_SITE=regkit` (`frontend/dist`) as its assets. The worker runs
+  first on the origin paths, `/assets/*` and the SPA's paths; `APP_SHELL=/` gives an
+  SPA path the shell with a 200, `/` is the shell as an asset, and any other path gets
+  the same page as `404.html` with a 404 (`not_found_handling: "404-page"`), which the
+  SPA renders as not found. `/api` is stamped with the deploy's `DEPLOY_VERSION` as on
+  a steward. After the deploy the edge job probes `/`, a deep `/catalog/` link, an
+  unknown path for its 404, the bundle's `.wasm`, `/api/context` and hosted MCP.
 
 After the smoke gate passes, the entrypoint reads the served DBs into the page cache in
 the background (`nice cat`), so the site serves while the cache warms; the read ends
@@ -432,48 +432,52 @@ running image tag before a risky deploy so the rollback image is not pruned. Ste
 deployments, their rollback and their secrets are documented in each steward repository
 (swecov-steward `docs/deploy.md`).
 
-## Static site (`site/`)
+## The regkit.se build (`VITE_SITE=regkit`)
 
-`site/` holds the two hand-written HTML pages of `regkit.se/` (#2837): one page with
-the install commands and the toolkit's three parts (the catalog, the researcher's computer,
-the data server, drawn as a small CSS diagram), and a 404. No
-generator and no build: a template step pays only once the pages pass about ten or the
-nav changes often. Each page repeats the header and footer, marked `simplify:`.
-`site.css` reads the SPA's roles from `frontend/src/tokens.css`, so the site and the
-catalog browser share one design language. The global edge serves them:
-`site/assemble.sh` copies the pages, `site.css`, `tokens.css` and the fonts (with their
-licences) beside the SPA bundle into the worker's assets directory, refusing a name in both, and renames the SPA's
-`index.html` to `catalog.html` (the worker's `APP_SHELL`). `container-build.yml` runs
-it after building the SPA with `VITE_HOME_PATH=/catalog`. The worker forwards the origin
-paths (Deployment, above), answers `/catalog` and `/project` paths with that shell and
-serves the rest from the assets binding, so `/` is `index.html` and an unknown path gets
-`404.html`.
+regkit.se is the SPA itself (#2837): its home page is the toolkit's start page, so the
+site and the catalog browser are one app with one header, one search and one design
+language. The static pages that stood beside the SPA under `/` are gone. One build
+flag, `VITE_SITE=regkit` (`frontend/vite.config.ts`, read in `src/lib/site.ts`),
+makes the regkit build; a steward build leaves it unset and shares everything else.
 
-The page is short and links to GitHub for detail, so the copy has little to drift. It
-gives one install pane per agent: the plugin commands for Claude Code and Codex in their
-terminal form (`claude plugin …`, where the plugin README gives the in-session `/plugin …`
-commands), and the MCP server URL for any other agent (the catalog only,
-no skills). The agent installs the binaries, so the site does not describe them, and it
-says nothing about data stewards. The plain-language rule applies (no invented
-concepts). Install panes are `<details name>`, so one opens at a time without a script.
+The flag does four things, all on regkit.se only:
 
-The logo is the "regkit" wordmark in Schibsted Grotesk Bold, outlined to paths,
-with its r drawn as the mitered r: an ink stem and a pine arm split by a 45°
-seam (maintainer pick, 2026-12-17). It is inline SVG in each page's header
-(ink `currentColor`, arm `--accent`). The mitered r alone, on a 24 grid, is
-`frontend/public/favicon.svg`, with its own dark colours under `prefers-color-scheme`,
-and is the compact logo where the wordmark does not fit. It lives in the SPA's
-`public/` so the catalog browser and the site share one copy: the bundle carries
-it to the edge. `site/icons.sh` renders the PNG brand images beside it with headless
-Chromium, from the r and from the header wordmark: `apple-touch-icon.png` (180x180) and
-`og.png` (1200x630, the Open Graph and Twitter card the site pages name with absolute
-`regkit.se` URLs). The PNGs are committed; rerun the script when a logo changes. The
-SPA page carries the icons but no card tags: its shell is shared with the steward
-sites, whose links should not show regkit's card. A steward site replaces the favicon
-with its own logo and drops the touch icon once its context loads; before that it
-shows the toolkit's mark (frontend/DESIGN.md, top bar). The header's way into the
-catalog is the page's one primary button, "Browse the catalog". The footer carries
-the work-in-progress notice and the maintainer line.
+- **The start page** (`src/lib/Landing.tsx`) at `/`: the toolkit's name and lead, the
+  catalog's data holders, the toolkit's three parts (the catalog, the researcher's
+  computer, the data server, drawn as three panes with arrows), and the install panes.
+  The holders are read from the catalog, so the page lists what the build serves.
+  Install is a set of tabs, one per agent: the plugin commands for Claude Code and
+  Codex in their terminal form (`claude plugin …`, where the plugin README gives the
+  in-session `/plugin …` commands), and the MCP server URL for any other agent (the
+  catalog only, no skills). The agent installs the binaries, so the page does not
+  describe them, and it says nothing about data stewards. The page is short and links
+  to GitHub for detail, so the copy has little to drift. The plain-language rule
+  applies (no invented concepts).
+- **The wordmark** (`src/lib/Wordmark.tsx`) as the top bar's brand, and the footer
+  (`src/lib/SiteFooter.tsx`) with the work-in-progress notice and the maintainer line.
+  "Report a problem" is in one place per page (maintainer rulings 2026-12-17): the row
+  at the page's foot on the catalog pages and /project, and the footer's button on a
+  page without that row (the start page).
+- **The head** (`regkitSite()` in `vite.config.ts`): the page title and description,
+  the Open Graph and Twitter card tags (absolute `regkit.se` URLs), and a `<noscript>`
+  lead. A steward build's `index.html` carries the icons but no card tags, so its links
+  do not show regkit's card.
+- **`404.html`**, a copy of `index.html`, which the global edge serves for an unknown
+  path with a 404 status (Deployment, above); the SPA then renders its not-found page.
+
+### Logo
+
+The logo is the "regkit" wordmark in Schibsted Grotesk Bold, outlined to paths, with
+its r drawn as the mitered r: an ink stem and a pine arm split by a 45° seam
+(maintainer pick, 2026-12-17). It is inline SVG in `Wordmark.tsx` (ink
+`currentColor`, arm `--accent`). The mitered r alone, on a 24 grid, is
+`frontend/public/favicon.svg`, with its own dark colours under
+`prefers-color-scheme`. A steward site replaces the favicon with its own logo and
+drops the touch icon once its context loads; before that it shows the toolkit's mark
+(frontend/DESIGN.md, top bar). `frontend/scripts/icons.sh` renders the PNG brand
+images in `public/` with headless Chromium, from the r and from the wordmark
+component: `apple-touch-icon.png` (180x180) and `og.png` (1200x630, the link card).
+The PNGs are committed; rerun the script when a logo changes.
 
 ## Steward repositories (reusable workflows)
 

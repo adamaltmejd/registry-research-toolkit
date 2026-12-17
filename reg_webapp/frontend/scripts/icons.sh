@@ -2,15 +2,14 @@
 # Regenerate the PNG brand images in frontend/public/ with headless Chromium:
 #   apple-touch-icon.png  180x180, the mitered r (favicon.svg) on paper
 #   og.png                1200x630, the wordmark on paper (link cards: Open Graph, Twitter)
-# The r comes from frontend/public/favicon.svg and the wordmark from the header logo of
-# site/index.html, so the PNGs follow the SVGs. The output is committed; rerun after
-# either logo changes:
+# The r comes from public/favicon.svg and the wordmark from src/lib/Wordmark.tsx, so the
+# PNGs follow the SVGs. The output is committed; rerun after either logo changes:
 #
-#   bash reg_webapp/site/icons.sh
+#   bash reg_webapp/frontend/scripts/icons.sh
 set -euo pipefail
 
-site=$(cd "$(dirname "$0")" && pwd)
-public=$site/../frontend/public
+frontend=$(cd "$(dirname "$0")/.." && pwd)
+public=$frontend/public
 chrome=${CHROMIUM:-chromium}
 work=$(mktemp -d /tmp/icons.XXXXXX)
 trap 'rm -rf -- "$work"' EXIT
@@ -18,10 +17,19 @@ trap 'rm -rf -- "$work"' EXIT
 # The tokens' values: --bg, --gray-1 (ink) and --accent.
 paper='#fafaf8' ink='#121412' pine='#0f6e5c'
 
-# The header logo, with its two CSS roles resolved to colours.
-wordmark=$(sed -n 's/.*\(<svg class="logo".*<\/svg>\).*/\1/p' "$site/index.html" | head -1 |
-  sed -e "s/fill=\"currentColor\"/fill=\"$ink\"/g" -e "s/class=\"logo-accent\"/fill=\"$pine\"/")
-[ -n "$wordmark" ] || { echo "icons.sh: no header logo in index.html" >&2; exit 1; }
+# The wordmark component's viewBox and paths, its two colour roles resolved: the path
+# after `className={styles.accent}` is the accent, the rest are ink (currentColor).
+wordmark=$(awk -v ink="$ink" -v pine="$pine" '
+  /viewBox="/ && !box { match($0, /viewBox="[^"]*"/); box = substr($0, RSTART, RLENGTH) }
+  /className=\{styles\.accent\}/ { accent = 1 }
+  /^ *d="/ {
+    match($0, /d="[^"]*"/)
+    paths = paths sprintf("<path fill=\"%s\" %s/>", accent ? pine : ink, substr($0, RSTART, RLENGTH))
+    accent = 0
+  }
+  END { if (box && paths) printf "<svg xmlns=\"http://www.w3.org/2000/svg\" %s>%s</svg>", box, paths }
+' "$frontend/src/lib/Wordmark.tsx")
+[ -n "$wordmark" ] || { echo "icons.sh: no wordmark in src/lib/Wordmark.tsx" >&2; exit 1; }
 r=$(sed -n 's/.*<svg[^>]*>\(.*\)<\/svg>.*/\1/p' "$public/favicon.svg" |
   sed -e 's/<style>.*<\/style>//' -e "s/class=\"i\"/fill=\"$ink\"/g" -e "s/class=\"a\"/fill=\"$pine\"/g" \
       -e 's/<title>[^<]*<\/title>//')

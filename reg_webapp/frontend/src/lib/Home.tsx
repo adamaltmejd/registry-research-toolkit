@@ -1,7 +1,8 @@
 import type { StewardConfig } from "./api";
 import styles from "./Home.module.css";
 import { InlineMarkdown } from "./InlineMarkdown";
-import { BESIDE_SITE } from "./router";
+import { Landing } from "./Landing";
+import { REGKIT_SITE } from "./site";
 
 export function Home({
   config,
@@ -11,6 +12,7 @@ export function Home({
   /** `null` while the deployment details are missing: the page then has no name. */
   brand: string | null;
 }) {
+  if (REGKIT_SITE) return <Landing />;
   const presentation = config?.presentation;
   return (
     <article className={styles.home}>
@@ -23,18 +25,6 @@ export function Home({
         <p className={styles.tagline}>
           <InlineMarkdown text={presentation.description} />
         </p>
-      )}
-      {brand !== null && !config && BESIDE_SITE && (
-        <>
-          <p className={styles.tagline}>
-            Registers from SCB, Socialstyrelsen and other data holders: their
-            variables, value codes and years. Pick variables into a project and
-            download its project_data.json.
-          </p>
-          <p className={styles.links}>
-            <a href="/">About the toolkit</a>
-          </p>
-        </>
       )}
     </article>
   );

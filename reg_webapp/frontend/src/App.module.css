@@ -14,14 +14,15 @@
 
 /* The detail pane is the `surface` where work happens (DESIGN.md → Colors); the
    browse columns paint their own `bg`. Painted on the grid, so a short pane
-   still reads as one sheet down to the page's foot and past `content-max`. */
+   still reads as one sheet down to the page's foot and past `content-max`.
+   The grid is as wide as the window: the browse columns stand at its left
+   edge. `--columns` is their width on this page, which centres the pane. */
 .body {
+  --columns: calc(var(--col-browse-fluid) + var(--col-list-fluid));
   flex: 1 0 auto;
   box-sizing: border-box;
   display: grid;
   width: 100%;
-  max-width: var(--shell-max);
-  margin: 0 auto;
   background: var(--surface);
   grid-template-columns:
     var(--col-browse-fluid) var(--col-list-fluid)
@@ -38,15 +39,20 @@
   height: calc(100dvh - var(--top-bar-height, 0px));
 }
 
-/* The detail pane, capped at the content measure. `min-width: 0` lets a wide
-   table scroll inside its own wrapper instead of widening the page. */
+/* The detail pane: the content measure plus its padding, centred on the
+   window where the columns leave room and against them where they do not.
+   50% is half the pane's own cell (the window less the columns), so the
+   offset is the window's centre less the columns and half the pane.
+   `min-width: 0` lets a wide table scroll inside its own wrapper instead of
+   widening the page. */
 .detail {
+  --pane: calc(var(--content-max) + 2 * var(--space-5));
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-  width: 100%;
-  max-width: var(--content-max);
+  max-width: var(--pane);
+  margin-left: max(0px, calc(50% - (var(--columns) + var(--pane)) / 2));
   min-width: 0;
   min-height: 100%;
   padding: var(--space-5);
@@ -57,11 +63,33 @@
   min-width: 0;
 }
 
+/* regkit.se's start page is on the paper (`bg`), as its footer is. */
+.body[data-page="start"],
+.body[data-page="start"] .detail {
+  background: transparent;
+}
+
 /* The routed page grows through the pane. It stays `overflow: visible`: anything else would make it the scrollport of every
    sticky descendant (Y-97). */
 .routed {
   flex: 1 0 auto;
   min-width: 0;
+}
+
+/* Above the narrow breakpoint, the columns per page. */
+@media (min-width: calc(60rem + 1px)) {
+  .body[data-page="home"] {
+    --columns: var(--col-browse-fluid);
+    grid-template-columns: var(--col-browse-fluid) minmax(0, 1fr);
+  }
+  .body[data-page="start"] {
+    --columns: 0px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .body[data-page] .list,
+  .body[data-page="start"] .browse {
+    display: none;
+  }
 }
 
 /* Below the narrow breakpoint (60rem, DESIGN.md → spacing.breakpoint-narrow)
@@ -95,8 +123,13 @@
       2 *
       var(--space-4)
     );
+    width: 100%;
     margin-inline: auto;
     padding: var(--space-4);
+  }
+  /* The start page's panes take the window's width. */
+  .body[data-page="start"] .detail {
+    max-width: none;
   }
   /* Scoped under `.body` to outrank the column's own `display: flex`. */
   .body .list,

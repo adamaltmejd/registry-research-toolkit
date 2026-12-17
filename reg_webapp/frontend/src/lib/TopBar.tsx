@@ -9,16 +9,17 @@ import {
 import { CommandPalette } from "./CommandPalette";
 import { ProjectBanner } from "./ProjectBanner";
 import { commandShortcutHint, isMacPlatform } from "./platform";
-import { BESIDE_SITE, HOME_PATH } from "./router";
+import { REGKIT_SITE } from "./site";
 import styles from "./TopBar.module.css";
 import { Button } from "./ui/Button";
 import type { ProjectCheck } from "./use_project";
+import { Wordmark } from "./Wordmark";
 
 const mac = isMacPlatform();
 
-/** The top bar (DESIGN.md → Layout): the brand (the deployment's name, or its
- * logo where the name does not fit; on regkit.se with the link to the site
- * under it), the one search bar, the project banner
+/** The top bar (DESIGN.md → Layout): the brand (regkit.se's wordmark, or the
+ * deployment's name, or its logo where the name does not fit), the one search
+ * bar on the window's axis, the project banner
  * and, below the narrow breakpoint, the button that shows the register
  * browser (#2403). There are no "Search" or "Project" nav items; the bar and the banner
  * are those. It sticks to the top of the page, and publishes its height
@@ -91,27 +92,29 @@ export function TopBar({
 
   return (
     <header ref={ref} className={styles.topBar}>
-      {/* The row is the shell's width, so on a wide screen the banner stays
-          over the detail pane's edge instead of the screen's. */}
       <div className={styles.inner}>
-        {brand !== null && (
+        {REGKIT_SITE ? (
           <div className={styles.brand}>
-            <a href={HOME_PATH} className={styles.brandLink}>
-              <span className={styles.brandName}>{brand}</span>
-              {config && (
-                <img
-                  className={styles.brandLogo}
-                  alt={brand}
-                  src={`data:image/svg+xml,${encodeURIComponent(config.logo)}`}
-                />
-              )}
+            <a href="/" className={styles.brandLink}>
+              <Wordmark className={styles.wordmark} />
+              <span className="visually-hidden">Register Research Toolkit</span>
             </a>
-            {BESIDE_SITE && (
-              <a href="/" className={`link ${styles.siteLink}`}>
-                About the toolkit
-              </a>
-            )}
           </div>
+        ) : (
+          brand !== null && (
+            <div className={styles.brand}>
+              <a href="/" className={styles.brandLink}>
+                <span className={styles.brandName}>{brand}</span>
+                {config && (
+                  <img
+                    className={styles.brandLogo}
+                    alt={brand}
+                    src={`data:image/svg+xml,${encodeURIComponent(config.logo)}`}
+                  />
+                )}
+              </a>
+            </div>
+          )
         )}
         {/* The field searches and filters nothing (#2398): its results, the
           palette, open under it as the text reaches the search minimum, and

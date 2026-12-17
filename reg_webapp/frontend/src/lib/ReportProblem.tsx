@@ -54,12 +54,20 @@ function failure(e: unknown): Failure {
   };
 }
 
-/** "Report a problem" at the foot of the detail pane (reg_webapp/DESIGN.md →
- * "Feedback"), where the server takes reports (`context.feedback`): a form in
+/** "Report a problem" at the foot of the detail pane, or as a bare button in
+ * regkit.se's footer (`at="footer"`; reg_webapp/DESIGN.md → "Feedback"), where
+ * the server takes reports (`context.feedback`): a form in
  * a dialog that mails the toolkit's maintainer the text, the page and the
  * catalog version, both shown before sending, and an optional reply address.
  * A GitHub issue with the same text is the public alternative. */
-export function ReportProblem({ catalogVersion }: { catalogVersion: string }) {
+export function ReportProblem({
+  catalogVersion,
+  at = "page",
+}: {
+  catalogVersion: string;
+  /** `page`: the row under the routed page; `footer`: the button alone. */
+  at?: "page" | "footer";
+}) {
   const [isOpen, setOpen] = useState(false);
   // The page is the one the dialog was opened on.
   const [page, setPage] = useState("");
@@ -116,8 +124,8 @@ export function ReportProblem({ catalogVersion }: { catalogVersion: string }) {
   );
 
   return (
-    <div className={styles.foot}>
-      <span>Something wrong or missing on this page?</span>
+    <div className={at === "page" ? styles.foot : undefined}>
+      {at === "page" && <span>Something wrong or missing on this page?</span>}
       <Button variant="ghost" onPress={open}>
         Report a problem
       </Button>

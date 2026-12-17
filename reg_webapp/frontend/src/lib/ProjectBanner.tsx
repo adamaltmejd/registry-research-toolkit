@@ -1,7 +1,11 @@
 import { useRef, useState } from "react";
 import {
+  Dialog,
+  DialogTrigger,
+  FileTrigger,
   Label,
   Link,
+  Popover,
   Slider,
   SliderFill,
   SliderOutput,
@@ -25,7 +29,7 @@ import {
   type Verdict,
 } from "./use_project";
 import { useRoute } from "./use_router";
-import { createProject } from "./window";
+import { createProject, openProjectFile } from "./window";
 import { type WindowBounds, windowBounds } from "./window_bounds";
 
 // A ready project shows no verdict in the box (#2417); /project still says it.
@@ -49,6 +53,10 @@ const EXPLAINED: ReadonlySet<Verdict> = new Set([
   "unchecked",
 ]);
 
+/** The top bar's project controls (DESIGN.md → components.project-banner).
+ * With no project, "Create a project" and "Open a project…"; with one, a
+ * single line: its name (to /project), the unsaved mark, its size, the
+ * check's verdict, and its study years, whose slider opens in a popover. */
 export function ProjectBanner({
   context,
   validation,
@@ -59,9 +67,12 @@ export function ProjectBanner({
   const snapshot = useProject();
   const route = useRoute();
   const { raw, draft, dirty } = snapshot;
-  // /project offers its own "Create a project" with "Open project_data.json": the
-  // box stays, hidden, so the top bar keeps its height there.
+  // /project offers its own "Create a project" and "Open project_data.json…":
+  // the controls stay, hidden, so the top bar keeps its height there.
   const hidden = route.name === "project";
+  // Without the context the catalog's year bounds are unknown, so neither
+  // control acts (#1037).
+  const inert = !context || hidden;
   if (raw === null)
     return (
       <div
@@ -70,7 +81,7 @@ export function ProjectBanner({
         aria-hidden={hidden || undefined}
       >
         <Button
-          isInert={!context || hidden}
+          isInert={inert}
           onPress={() => {
             if (!context) return;
             createProject(context);
@@ -79,6 +90,27 @@ export function ProjectBanner({
         >
           Create a project
         </Button>
+        {/* An inert button outside the FileTrigger: the trigger would open
+          the file picker on any press, inert or not. */}
+        {inert ? (
+          <Button isInert onPress={() => {}}>
+            Open a project…
+          </Button>
+        ) : (
+          <FileTrigger
+            acceptedFileTypes={["application/json", ".json"]}
+            onSelect={(files) => {
+              const file = files?.[0];
+              if (!file) return;
+              // /project shows the opened project, or why the file did not open.
+              void openProjectFile(file, context).then(() =>
+                router.navigate("/project"),
+              );
+            }}
+          >
+            <Button onPress={() => {}}>Open a project…</Button>
+          </FileTrigger>
+        )}
       </div>
     );
   const status = projectVerdict(
@@ -101,56 +133,77 @@ export function ProjectBanner({
       {VERDICT_WORDS[status]}
     </>
   );
+  const years = draft?.window
+    ? `${draft.window.from}–${draft.window.to}`
+    : "Not set";
   return (
     <section className={styles.banner} aria-label="Project">
-      <div className={styles.summary}>
-        <div className={styles.titleRow}>
-          <Link className={`link ${styles.name}`} href="/project">
-            {draft
-              ? draft.name.trim() || "Unnamed project"
-              : "Review project_data.json"}
-          </Link>
-          {dirty && <span className={styles.unsaved}>unsaved</span>}
-        </div>
-        <div className={styles.meta}>
-          {draft && (
-            <span>
-              <span className={styles.counts}>{sources}</span>{" "}
-              {sources === 1 ? "table" : "tables"},{" "}
-              <span className={styles.counts}>{columns}</span>{" "}
-              {columns === 1 ? "column" : "columns"}
-            </span>
-          )}
-          <span className={styles.status} data-status={status}>
-            {(Object.keys(GLYPHS) as (keyof typeof GLYPHS)[]).map((value) => (
-              <span key={value} className={styles.sizer} aria-hidden="true">
-                {GLYPHS[value]} {VERDICT_WORDS[value]}
-              </span>
-            ))}
-            {EXPLAINED.has(status) ? (
-              <Link
-                className={`link ${styles.verdict}`}
-                href="/project#project-checks"
-                onPress={() => {
-                  requestAnimationFrame(() =>
-                    document.getElementById("project-checks")?.focus(),
-                  );
-                }}
-              >
-                {words}
-              </Link>
-            ) : (
-              words && <span className={styles.verdict}>{words}</span>
-            )}
+      <Link className={styles.name} href="/project">
+        <span className={styles.nameText}>
+          {draft
+            ? draft.name.trim() || "Unnamed project"
+            : "Review project_data.json"}
+        </span>
+      </Link>
+      {dirty && <span className={styles.unsaved}>unsaved</span>}
+      {draft && (
+        <span className={styles.meta}>
+          <span className={styles.counts}>{sources}</span>{" "}
+          {sources === 1 ? "table" : "tables"},{" "}
+          <span className={styles.counts}>{columns}</span>{" "}
+          {columns === 1 ? "column" : "columns"}
+        </span>
+      )}
+      <span className={styles.status} data-status={status}>
+        {(Object.keys(GLYPHS) as (keyof typeof GLYPHS)[]).map((value) => (
+          <span key={value} className={styles.sizer} aria-hidden="true">
+            {GLYPHS[value]} {VERDICT_WORDS[value]}
           </span>
-        </div>
-      </div>
+        ))}
+        {EXPLAINED.has(status) ? (
+          <Link
+            className={`link ${styles.verdict}`}
+            href="/project#project-checks"
+            onPress={() => {
+              requestAnimationFrame(() =>
+                document.getElementById("project-checks")?.focus(),
+              );
+            }}
+          >
+            {words}
+          </Link>
+        ) : (
+          words && <span className={styles.verdict}>{words}</span>
+        )}
+      </span>
       {draft && context && (
-        <StudyWindow
-          active={draft.window ?? null}
-          bounds={windowBounds(context)}
-          foreign={draft.catalog !== context.catalog}
-        />
+        <DialogTrigger>
+          <Button variant="ghost" onPress={() => {}}>
+            <span
+              className={styles.years}
+              data-set={draft.window ? true : undefined}
+            >
+              <span className={styles.yearsWords}>Study years</span>{" "}
+              <span className={draft.window ? styles.readout : styles.unset}>
+                {years}
+              </span>
+            </span>
+          </Button>
+          <Popover
+            placement="bottom end"
+            className={({ isEntering, isExiting }) =>
+              `${styles.popover} ${isEntering ? "motion-rise-in" : ""} ${isExiting ? "motion-rise-out" : ""}`
+            }
+          >
+            <Dialog aria-label="Study years" className={styles.dialog}>
+              <StudyWindow
+                active={draft.window ?? null}
+                bounds={windowBounds(context)}
+                foreign={draft.catalog !== context.catalog}
+              />
+            </Dialog>
+          </Popover>
+        </DialogTrigger>
       )}
     </section>
   );

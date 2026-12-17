@@ -1,7 +1,7 @@
 # reg_webapp build + deploy of the global catalog: the Fly origin image and the
 # Cloudflare edge worker (topology in reg_webapp/DESIGN.md → "Deployment").
-# `reg-webapp-global` sits behind the regkit.se worker: the static site, the SPA (built
-# here at the same commit) and `/api`, `/openapi.json` and `/mcp` forwarded. Steward
+# `reg-webapp-global` sits behind the regkit.se worker: the SPA's regkit build (built
+# here at the same commit, its start page at `/`) and `/api`, `/openapi.json` and `/mcp` forwarded. Steward
 # deployments are not here: each steward repository deploys itself through the reusable
 # `steward-deploy.yml`.
 #
@@ -172,7 +172,6 @@ jobs:
             edge_global:
               - "reg_webapp/edge/src/**"
               - "reg_webapp/edge/wrangler.jsonc"
-              - "reg_webapp/site/**"
               - "reg_webapp/frontend/**"
               - ".github/workflows/container-build.yml"
 
@@ -466,7 +465,7 @@ jobs:
           FLY_APP: reg-webapp-global
         run: bash scripts/fly-prune.sh
 
-  # Edge worker for the global catalog on regkit.se: the static site, the SPA and the
+  # Edge worker for the global catalog on regkit.se: the SPA and the
   # origin paths (reg_webapp/DESIGN.md → "Deployment"). Runs AFTER the global
   # origin deploy, so the worker never forwards to an origin that does not yet admit
   # the public host. `needs.deploy` being skipped (edge-only change → no image
@@ -510,15 +509,17 @@ jobs:
         if: steps.head.outputs.skip != 'true'
         with:
           tool: wasm-bindgen@0.2.130
-      # The SPA with `/catalog` as its start page, and the site beside it, into the
-      # worker's assets directory (reg_webapp/site/assemble.sh).
-      - name: Build the SPA and assemble the assets
+      # The SPA's regkit build, the worker's assets directory (reg_webapp/frontend/dist,
+      # with its index.html also as 404.html; reg_webapp/DESIGN.md → "The regkit.se build").
+      - name: Build the SPA
         if: steps.head.outputs.skip != 'true'
         run: |
           set -euo pipefail
-          (cd reg_webapp/frontend && bun install --frozen-lockfile && bun run gen:wasm &&
-            VITE_HOME_PATH=/catalog bun run build)
-          bash reg_webapp/site/assemble.sh reg_webapp/frontend/dist reg_webapp/edge/dist
+          cd reg_webapp/frontend
+          bun install --frozen-lockfile
+          bun run gen:wasm
+          VITE_SITE=regkit bun run build
+          [ -f dist/404.html ] || { echo "FATAL: the regkit build wrote no dist/404.html" >&2; exit 1; }
       # The worker's route lives in zone regkit.se, which the token must list under its
       # Zone Resources; wrangler's own refusal names neither the zone nor the fix.
       - name: Check the Cloudflare token reaches zone regkit.se
@@ -539,8 +540,9 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: 8aa45afed8a0f3c7162b0e0b3d4f31c2
-      # Status checks only, through the edge: the site, the catalog page, the global API (JSON
-      # content type) and the HTTPS redirect.
+      # Status checks only, through the edge: the start page, the catalog page and a deep
+      # catalog link (the app's shell), the 404 page for an unknown path, the global API
+      # (JSON content type) and the HTTPS redirect.
       # The bundle's .wasm must answer 200 application/wasm (the SPA mounts only once it
       # loads), retried until the new worker version reaches the PoP; the rest then run once.
       - name: Site and SPA probes
@@ -549,7 +551,7 @@ jobs:
           EDGE_HOST: regkit.se
         run: |
           set -euo pipefail
-          wasm=$(cd reg_webapp/edge/dist && ls assets/*.wasm)
+          wasm=$(cd reg_webapp/frontend/dist && ls assets/*.wasm)
           window=180 interval=10
           deadline=$((SECONDS + window))
           while :; do
@@ -560,16 +562,21 @@ jobs:
             sleep "$interval"
           done
           probe() { curl -m 15 -A reg-meta-ci-smoke -so /dev/null -w "$2" "$1" || true; }
-          for path in / /catalog; do
+          for path in / /catalog /catalog/scb; do
             code=$(probe "https://$EDGE_HOST$path" '%{http_code}')
             [ "$code" = 200 ] || { echo "FATAL: https://$EDGE_HOST$path answered $code, expected 200" >&2; exit 1; }
           done
+          read -r code type < <(probe "https://$EDGE_HOST/no-such-page" '%{http_code} %{content_type}\n')
+          case "$code $type" in
+            "404 text/html"*) ;;
+            *) echo "FATAL: https://$EDGE_HOST/no-such-page answered '$code $type', expected 404 text/html (the 404 page)" >&2; exit 1 ;;
+          esac
           read -r code type < <(probe "https://$EDGE_HOST/api/context" '%{http_code} %{content_type}\n')
           case "$code $type" in
             "200 application/json"*) ;;
             *) echo "FATAL: https://$EDGE_HOST/api/context answered '$code $type', expected 200 application/json" >&2; exit 1 ;;
           esac
-          # Always Use HTTPS on the zone: the site and the SPA never reach Fly's force_https.
+          # Always Use HTTPS on the zone: the SPA never reaches Fly's force_https.
           read -r code location < <(probe "http://$EDGE_HOST/" '%{http_code} %{redirect_url}\n')
           case "$code $location" in
             "301 https://$EDGE_HOST/" | "308 https://$EDGE_HOST/") ;;

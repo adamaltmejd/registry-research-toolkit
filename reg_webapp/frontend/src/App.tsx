@@ -20,8 +20,11 @@ import {
 import { ancestorNameRead, isTablePathRead } from "./lib/catalog_names";
 import { Home } from "./lib/Home";
 import { ProjectEditor } from "./lib/ProjectEditor";
+import { projectStore } from "./lib/project_store";
 import { ReportProblem } from "./lib/ReportProblem";
-import { HOME_PATH, onNavClick, type Route, router } from "./lib/router";
+import { onNavClick, type Route, router } from "./lib/router";
+import { SiteFooter } from "./lib/SiteFooter";
+import { REGKIT_SITE } from "./lib/site";
 import { TopBar } from "./lib/TopBar";
 import { Breadcrumbs } from "./lib/ui/Breadcrumbs";
 import { focusBrowseColumn } from "./lib/ui/column_keys";
@@ -45,8 +48,9 @@ export function App() {
     ? `data:image/svg+xml,${encodeURIComponent(config.logo)}`
     : null;
   useEffect(() => {
-    // No name while the context is missing: never the toolkit's on a steward site.
-    document.title = brand ?? "Data browser";
+    // No name while the context is missing: never the toolkit's on a steward
+    // site. regkit.se's title is in its index.html.
+    if (!REGKIT_SITE) document.title = brand ?? "Data browser";
     if (logo === null) return;
     // The shell links the toolkit's mark; a steward site shows its own logo instead,
     // and no touch icon (the toolkit's PNG, and iOS takes no SVG there).
@@ -62,6 +66,18 @@ export function App() {
     };
   }, [brand, logo]);
   const route = useRoute();
+  // A file that did not open is /project's to report: leaving the page drops
+  // it. On the route, not /project's unmount, which StrictMode replays.
+  useEffect(() => {
+    if (route.name !== "project") projectStore.setOpenError(null);
+  }, [route.name]);
+  // "Report a problem" is in one place per page, where the server takes
+  // reports: the row at the page's foot, or on a page without one (the start
+  // page) regkit.se's footer (maintainer rulings 2026-12-17).
+  const catalogVersion = context.data?.feedback
+    ? context.data.catalog_version
+    : null;
+  const reportRow = catalogVersion !== null && route.name !== "home";
   const validation = useProjectCheck(context.data?.catalog ?? null);
   const registerFqid =
     route.name === "catalog-node" ? registerOfPath(route.fqidPath) : null;
@@ -170,9 +186,18 @@ export function App() {
               page to try again.
             </StatusRow>
           )}
+          {/* The home page has no register to list, so no variables column;
+            regkit.se's start page draws no column at all. */}
           <div
             className={styles.body}
             data-browser-open={browserOpen || undefined}
+            data-page={
+              route.name === "home"
+                ? REGKIT_SITE
+                  ? "start"
+                  : "home"
+                : undefined
+            }
           >
             <BrowseTree
               id={REGISTER_BROWSER}
@@ -215,13 +240,12 @@ export function App() {
                   />
                 )}
               </div>
-              {/* Not on the start page: there the site's footer link is the way in
-                (maintainer, 2026-12-17). */}
-              {context.data?.feedback && route.name !== "home" && (
-                <ReportProblem catalogVersion={context.data.catalog_version} />
-              )}
+              {reportRow && <ReportProblem catalogVersion={catalogVersion} />}
             </main>
           </div>
+          {REGKIT_SITE && (
+            <SiteFooter reportVersion={reportRow ? null : catalogVersion} />
+          )}
         </div>
       </I18nProvider>
     </RouterProvider>
@@ -265,7 +289,7 @@ function NotFound({ path }: { path: string }) {
         No page at <code>{path}</code>.
       </p>
       <p>
-        <a href={HOME_PATH}>Back to the start page</a>
+        <a href="/">Back to the start page</a>
       </p>
     </article>
   );

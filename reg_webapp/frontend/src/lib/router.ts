@@ -7,14 +7,16 @@
  *
  * A cold load of a deep link (`/catalog/...`) is the edge's job: a steward's edge
  * worker serves `index.html` for any path that is not an asset or the API
- * (`single-page-application` fallback, reg_webapp/DESIGN.md → Steward repositories). The Vite
- * dev server does the same (`appType: 'spa'`), so `bun run dev` deep-links work.
+ * (`single-page-application` fallback, reg_webapp/DESIGN.md → Steward repositories);
+ * regkit.se's serves it for the app's own paths and as the 404 page for the rest
+ * (reg_webapp/DESIGN.md → "Deployment"). The Vite dev server does the same
+ * (`appType: 'spa'`), so `bun run dev` deep-links work.
  */
 
-/** The parsed current route. `home` is `HOME_PATH` (the landing page, #675);
+/** The parsed current route. `home` is `/` (the start page, #675);
  * `catalog-node` carries the FQID path after `/catalog/`; `project` is the
  * authoring surface (A5.3c); `not-found` is anything else. `/catalog` itself
- * is no page: it is `home`, and the router rewrites the address to `HOME_PATH`
+ * is no page: it is `home`, and the router rewrites the address to `/`
  * (maintainer 2026-11-11, #2403). */
 export type Route =
   | { name: "home" }
@@ -39,24 +41,13 @@ function safeDecode(segment: string): string | null {
  * the browse columns stand beside every page, so it showed nothing of its own. */
 const CATALOG_ROOT = "/catalog";
 
-/** The start page's path: `/`, or the build's `VITE_HOME_PATH`. The global
- * catalog sets `/catalog`, because regkit.se/ is the static site
- * (reg_webapp/DESIGN.md → "Static site"); `/` is then no SPA path, so a link to
- * it leaves the SPA. */
-export const HOME_PATH: string =
-  (import.meta.env.VITE_HOME_PATH || "/").replace(/\/+$/, "") || "/";
-
-/** The global catalog on regkit.se: the static site about the toolkit is at `/`,
- * beside the catalog. */
-export const BESIDE_SITE = HOME_PATH !== "/";
-
 /** `/catalog`, with or without trailing slashes, becomes the start page in place:
  * no reload and no new history entry, its query and hash dropped. A cold load
  * reaches it through the edge's SPA fallback, a link through `navigate`. */
 function redirectCatalogRoot(): void {
   const { pathname } = window.location;
-  if (pathname.replace(/\/+$/, "") === CATALOG_ROOT && pathname !== HOME_PATH) {
-    window.history.replaceState(window.history.state, "", HOME_PATH);
+  if (pathname.replace(/\/+$/, "") === CATALOG_ROOT) {
+    window.history.replaceState(window.history.state, "", "/");
   }
 }
 
@@ -64,7 +55,7 @@ function redirectCatalogRoot(): void {
  * percent-encoded segment routes to not-found (never throws). */
 export function parseRoute(pathname: string): Route {
   const path = pathname.replace(/\/+$/, "") || "/";
-  if (path === HOME_PATH || path === CATALOG_ROOT) {
+  if (path === "/" || path === CATALOG_ROOT) {
     return { name: "home" };
   }
   if (path === "/project") {
@@ -153,16 +144,24 @@ class Router {
    * same-path/new-query navigation is correctly NOT a no-op. An arrow property,
    * so it can be handed to RAC's `RouterProvider` unbound. `replace` swaps the
    * current entry instead, for a control that commits on every step (a slider
-   * key press) and must not leave one Back entry per step. */
+   * key press) and must not leave one Back entry per step. A push to another
+   * page opens it at the top, as a page load would, unless a `#hash` names
+   * where to land; Back keeps the browser's own scroll restoration. */
   navigate = (url: string, { replace = false } = {}): void => {
     const current =
       window.location.pathname + window.location.search + window.location.hash;
     if (url === current) {
       return;
     }
+    const target = new URL(url, window.location.href);
+    const newPage =
+      !replace &&
+      target.pathname !== window.location.pathname &&
+      target.hash === "";
     if (replace) window.history.replaceState({}, "", url);
     else window.history.pushState({}, "", url);
     this.syncLocation();
+    if (newPage) window.scrollTo(0, 0);
   };
 
   /** Read a query parameter off `search`. Returns the decoded value, or `null`

@@ -26,8 +26,9 @@ metadata catalog operated by the plugin author: the global catalog at
   edge cache answered, the client family read from the User-Agent (for example Claude,
   Cursor, a browser) and the country. It holds no IP address, user id, cookie or raw User-Agent,
   and nothing that links one request to another. Search text is never shown to other
-  users. Nothing else from a `project_data.json` is recorded. The regkit.se pages about
-  the toolkit are not recorded.
+  users. Nothing else from a `project_data.json` is recorded. The regkit.se start page
+  itself is not recorded; the catalog API calls it makes (the data holders it lists) are
+  counted like any other browsing.
 - **The catalog browser** (regkit.se and `data.swecov.se`) handles a project draft in
   three ways:
   - **Kept in the browser.** The draft is saved in the browser's local storage, on your

@@ -21,7 +21,7 @@
  * is pristine).
  */
 
-import type { Context } from "./api";
+import { type Context, errMessage } from "./api";
 import { clampYearWindow } from "./period";
 import { type ProjectStudyWindow, safeStudyWindow } from "./project_data";
 import { projectStore } from "./project_store";
@@ -167,4 +167,37 @@ export function createProject(context: Context): void {
       bounds.max,
     ),
   });
+}
+
+/** Open a project_data.json the reader chose (the project page's "Open
+ * project_data.json…" and the top bar's "Open a project…"). A saved window
+ * outside this deployment's catalog span is clamped into it at open, so the
+ * exported project never keeps decades the catalog cannot hold (#1037). A
+ * project drafted on another catalog is left as it is: its span is not this
+ * one's, and the check reports the mismatch. A file the browser cannot read
+ * opens nothing; /project shows why. */
+export async function openProjectFile(
+  file: File,
+  context: Context | null,
+): Promise<void> {
+  projectStore.setOpenError(null);
+  let text: string;
+  try {
+    text = await file.text();
+  } catch (error) {
+    // The browser's message may end in its own full stop.
+    const reason = errMessage(error).replace(/\.+$/, "");
+    projectStore.setOpenError(
+      `Could not read the file: ${reason}. Choose it again.`,
+    );
+    return;
+  }
+  projectStore.open(text);
+  const bounds = windowBounds(context);
+  if (
+    bounds.enforced &&
+    projectStore.draft &&
+    projectStore.draft.catalog === context?.catalog
+  )
+    windowStore.clampTo(bounds.min, bounds.max);
 }
