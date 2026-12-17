@@ -1443,7 +1443,25 @@ grow new visual language meanwhile.
   `--elevation-float`, over the scrim, on `--z-dialog-scrim` and `--z-dialog`. The title
   is an `h2` (`h2` size, weight 600, −0.01em tracking) and the body is `body-sm` in
   `text-muted`. Actions are right-aligned, Cancel first and the destructive one last as
-  a `danger` Button. A click on the scrim does not answer it.
+  a `danger` Button. A click on the scrim does not answer it. A form in the same shell
+  (Report a problem) takes `role="dialog"`, is not read out whole as its description,
+  and ends its form with its own actions (new rule, proposed by the implementer).
+- **Report a problem** (maintainer rulings 2026-12-17; reg_webapp/DESIGN.md →
+  "Feedback"): where `/api/context` answers `feedback: true` (the global catalog), the
+  foot of the detail pane on every page, under a `border` hairline, reads "Something
+  wrong or missing on this page?" in `body-sm` `text-muted` with a ghost "Report a
+  problem". It opens a form dialog: one line saying the report goes by email to the
+  toolkit's maintainer with the page and catalog version and asking for no personal
+  data; the page's address and the catalog version as `micro-label` terms over `mono`
+  values, shown before sending; "What is wrong or missing?", a text area capped at 2,000
+  characters with a `mono` `text-muted` count under it; "Your email, if you want a reply
+  (optional)"; then a plain link "Open a public GitHub issue instead", prefilled with the
+  text, the page and the version, at the row's start, Cancel, and the `primary` "Send
+  report". Sent, the form gives way to an `ok` `StatusRow` "Sent. A person reads every
+  report." and Close; a failure is an `error` `StatusRow` that keeps the text, so the
+  reader can retry or take the link. Steward sites show none of it (new layout, proposed
+  by the implementer).
+
 - **Source documents:** omit the panel until rows arrive, or when documentation is
   unavailable. Group only parsed sections by source URL; a shared group starts
   collapsed, with its whole URL heading as the disclosure trigger, ellipsized with full

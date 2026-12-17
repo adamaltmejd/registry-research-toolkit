@@ -22,8 +22,9 @@ use serde_json::{Map, Value, json};
 
 /// The response header carrying the label, a compact JSON object.
 pub const HEADER: &str = "x-reg-usage";
-/// The response header carrying a `feedback` note (`feedback.rs`), scrubbed, as an
-/// ASCII JSON string; never part of the label.
+/// The response header carrying a `feedback` note (`feedback.rs`), an ASCII JSON object:
+/// `note`, the text scrubbed, and from the web form `page`, scrubbed, and `reply_to`, as
+/// given. Never part of the label.
 const FEEDBACK_HEADER: &str = "x-reg-feedback";
 /// The placeholder [`scrub`] puts in place of a personal-looking value.
 const PLACEHOLDER: &str = "<redacted>";
@@ -64,8 +65,9 @@ pub struct Usage {
     n: Option<usize>,
     /// The refusal's code.
     err: Option<String>,
-    /// A `feedback` note, scrubbed: sent as [`FEEDBACK_HEADER`], not in the label.
-    note: Option<String>,
+    /// A `feedback` note, its text scrubbed: sent as [`FEEDBACK_HEADER`], not in the
+    /// label.
+    note: Option<Value>,
 }
 
 /// Where an MCP tool call leaves its label for [`mcp`] to send: the HTTP request's
@@ -133,12 +135,20 @@ impl Usage {
         }
     }
 
-    /// The label of a `feedback` call that took `message`: `op: feedback`, with the
-    /// message scrubbed as the note.
-    pub fn feedback(message: &str) -> Self {
+    /// The label of a `feedback` call that took `note`: `op: feedback`, with the note's
+    /// text and page scrubbed. The reply address is the reader's own, given to be
+    /// answered at: it is not scrubbed, and it leaves only in the note.
+    pub fn feedback(note: &crate::feedback::Note) -> Self {
+        let mut value = json!({"note": scrub(&note.message)});
+        if let Some(page) = &note.page {
+            value["page"] = json!(scrub(page));
+        }
+        if let Some(reply_to) = &note.reply_to {
+            value["reply_to"] = json!(reply_to);
+        }
         Self {
             op: crate::feedback::TOOL.to_owned(),
-            note: Some(scrub(message)),
+            note: Some(value),
             ..Self::default()
         }
     }
@@ -146,7 +156,7 @@ impl Usage {
     /// Put the label, as [`HEADER`], and a note, as [`FEEDBACK_HEADER`], on `headers`.
     pub fn insert(mut self, headers: &mut HeaderMap) {
         if let Some(note) = self.note.take() {
-            let text = ascii(&json!(note).to_string());
+            let text = ascii(&note.to_string());
             let value = HeaderValue::from_str(&text).expect("ASCII JSON is a header value");
             headers.insert(FEEDBACK_HEADER, value);
         }

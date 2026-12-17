@@ -302,16 +302,7 @@ impl ServerHandler for Tools {
         let mut answer = if request.name == feedback::TOOL
             && let Some(feedback) = &self.feedback
         {
-            match feedback.accept(request.arguments.unwrap_or_default()) {
-                Ok(message) => Answer {
-                    usage: Some(Usage::feedback(&message)),
-                    ..Answer::new(&self.server, Ok(json!({"received": true})))
-                },
-                Err(err) => Answer {
-                    usage: Some(Usage::refused(feedback::TOOL, &err)),
-                    ..Answer::new(&self.server, Err(err))
-                },
-            }
+            feedback.answer(&self.server, request.arguments.unwrap_or_default())
         } else {
             self.operation(request).await?
         };

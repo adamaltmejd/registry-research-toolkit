@@ -9,9 +9,9 @@
 #            unavailable 503, internal 500; limit 413/429 and forbidden 403
 #            (one transport only).
 # surface    operation: any operation, either transport. http: the HTTP transport only.
-#            mcp: an MCP-only tool.
+#            feedback: the `feedback` MCP tool and its web form, `POST /api/feedback`.
 #            startup: `serve` or `mcp` refuses to start (never listens).
-# status     the HTTP status (operation, http and mcp codes).
+# status     the HTTP status (operation, http and feedback codes).
 # exit       the process exit status (startup codes): 2 usage, 10 configuration. A
 #            process run with a bad argument prints invalid_parameter and exits 2.
 #
@@ -191,11 +191,12 @@ fields = ["retry_after_seconds"]
 [[code]]
 code = "feedback_limit"
 class = "limit"
-surface = "mcp"
+surface = "feedback"
 status = 429
 fields = []
-note = """The `feedback` tool, served only with `serve --feedback`, takes at most 50 \
-notes a UTC day across all clients (crates/DESIGN.md, "Agent and web interface")."""
+note = """The `feedback` tool and the web form, served only with `serve --feedback`, \
+each take at most 50 notes a UTC day across all clients, counted apart \
+(crates/DESIGN.md, "Agent and web interface")."""
 
 [[code]]
 code = "edge_token_required"

@@ -11,8 +11,12 @@ interface Props {
   title: string;
   /** What answering it costs. */
   children: ReactNode;
-  /** The answers, right-aligned: Cancel first, the destructive one last. */
-  actions: ReactNode;
+  /** The answers, right-aligned: Cancel first, the destructive one last. A
+   * form dialog leaves them out and ends its form with its own. */
+  actions?: ReactNode;
+  /** `dialog` for a form rather than a question (Report a problem): the same
+   * shell, announced as a dialog, its body not read out as its description. */
+  role?: "alertdialog" | "dialog";
 }
 
 /** The shared confirmation (DESIGN.md → Components → Dialog): RAC `Modal` +
@@ -25,6 +29,7 @@ export function ConfirmDialog({
   title,
   children,
   actions,
+  role = "alertdialog",
 }: Props) {
   const description = useId();
   return (
@@ -41,13 +46,14 @@ export function ConfirmDialog({
         }
       >
         <Dialog
-          role="alertdialog"
-          aria-describedby={description}
+          role={role}
+          // A form is not read out whole as the description of its dialog.
+          aria-describedby={role === "alertdialog" ? description : undefined}
           className={styles.dialog}
           // RAC hides the page behind the modal from assistive tech but neither
           // says so on the dialog nor forwards `aria-modal`: state it here.
           render={(props) => (
-            <section {...props} role="alertdialog" aria-modal="true" />
+            <section {...props} role={role} aria-modal="true" />
           )}
         >
           <Heading slot="title" className={styles.title}>
@@ -56,7 +62,7 @@ export function ConfirmDialog({
           <div id={description} className={styles.body}>
             {children}
           </div>
-          <div className={styles.actions}>{actions}</div>
+          {actions && <div className={styles.actions}>{actions}</div>}
         </Dialog>
       </Modal>
     </ModalOverlay>

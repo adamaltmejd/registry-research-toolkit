@@ -9,6 +9,7 @@ mod common;
 mod api;
 mod api_spec;
 mod build_report;
+mod feedback;
 mod holdings;
 mod holdings_admission;
 mod holdings_census;

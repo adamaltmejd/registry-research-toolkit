@@ -407,6 +407,11 @@ export interface components {
              *     `catalog`.
              */
             catalog: string;
+            /**
+             * @description Whether this server takes a reader's report of a problem at
+             *     `POST /api/feedback` (`reg-meta serve --feedback`).
+             */
+            feedback: boolean;
             period_span: components["schemas"]["Period"] | null;
             /** @description The server's version, which seeds a new project's `regkit_version`. */
             regkit_version: string;

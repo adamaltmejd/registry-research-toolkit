@@ -282,20 +282,25 @@ downloads a draft `project_data.json`, with no Generate order (frontend/DESIGN.m
   `User-Agent: reg-meta-ci-smoke`, which usage statistics count as client `ci` and the
   reports leave out.
   - **Feedback** (`crates/DESIGN.md`, "Agent and web interface"): the origin serves
-    the MCP tool `feedback` only with `REG_META_FEEDBACK=1` (`serve --feedback`). An
-    accepted note leaves as the `x-reg-feedback` response header: the scrubbed text as
-    an ASCII JSON string (other characters as `\u` escapes, so at most about 24 KiB for
-    2,000 characters). Its usage label is `{"op": "feedback"}`, never the text. Only
-    the global `fly.toml` sets the variable; removing it and deploying is the off
-    switch.
+    the MCP tool `feedback` and the web form's `POST /api/feedback` only with
+    `REG_META_FEEDBACK=1` (`serve --feedback`), and `/api/context` then answers
+    `feedback: true`, which is what shows the SPA's "Report a problem". An accepted
+    note leaves as the `x-reg-feedback` response header, an ASCII JSON object (other
+    characters as `\u` escapes, so at most about 30 KiB for 2,000 characters and a
+    page): the scrubbed text as `note`, and from the form the scrubbed `page` and the
+    reader's `reply_to` as given. Its usage label is `{"op": "feedback"}`, never the
+    text. The form is an `/api` POST, so the edge forwards it like any other, and it
+    shares the origin's per-address rate limit. Only the global `fly.toml` sets the
+    variable; removing it and deploying is the off switch, for the form too.
   - **Feedback mail** (`edge/src/feedback.ts`, #2855): every worker strips
     `x-reg-feedback`. The global worker, with its `send_email` binding `FEEDBACK_MAIL`,
     sender `FEEDBACK_FROM` and the secret `FEEDBACK_TO` (a verified Email Routing
     destination on the zone, kept out of the repository), sends one plain-text email
-    per note in `waitUntil`: the text, the answer's `meta.catalog_version`, the client
-    family, the country and the UTC time; no IP address and no raw User-Agent. Nothing
-    is stored and a failed send is lost (the agent was told "received"); the send error,
-    with the addresses masked and never the note, goes to the worker log. A person
+    per note in `waitUntil`: the text, the page (a form's), the reply address (a
+    form's, also as the mail's `Reply-To`), the answer's `meta.catalog_version`, the
+    client family, the country and the UTC time; no IP address and no raw User-Agent.
+    Nothing is stored and a failed send is lost (the sender was told "received"); the
+    send error, with the addresses masked and never the note, goes to the worker log. A person
     reads the inbox; nothing automated does (AGENTS.md → "Issue tracker"). Steward workers
     have no binding and drop the header. The post-deploy MCP smoke never calls the tool,
     so CI sends no mail.
