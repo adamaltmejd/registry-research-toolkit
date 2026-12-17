@@ -73,7 +73,7 @@ fn relay(mut client: TcpStream, upstream: &Path) {
     if client.set_nonblocking(true).is_err() {
         return;
     }
-    let mut server = loop {
+    let server = loop {
         match UnixStream::connect(upstream) {
             Ok(server) => break server,
             Err(_) if Instant::now() < end && still_there(&mut client, &mut held) => {
@@ -85,17 +85,18 @@ fn relay(mut client: TcpStream, upstream: &Path) {
     };
     // A last look, now that the runner answers: a held client that left meanwhile is
     // not relayed.
-    if (waited && !still_there(&mut client, &mut held))
-        || client.set_nonblocking(false).is_err()
-        || server.write_all(&held).is_err()
-    {
+    if (waited && !still_there(&mut client, &mut held)) || client.set_nonblocking(false).is_err() {
         return;
     }
     let (Ok(mut from_client), Ok(mut to_server)) = (client.try_clone(), server.try_clone()) else {
         return;
     };
+    // The held bytes go up on the up thread: a runner that answers early (a refused
+    // token, a request too large) is heard while they are still being written.
     let up = std::thread::spawn(move || {
-        let _ = io::copy(&mut from_client, &mut to_server);
+        if to_server.write_all(&held).is_ok() {
+            let _ = io::copy(&mut from_client, &mut to_server);
+        }
         let _ = to_server.shutdown(Shutdown::Write);
     });
     let (mut from_server, mut to_client) = (server, client);
