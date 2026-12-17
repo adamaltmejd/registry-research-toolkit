@@ -143,18 +143,21 @@ control"):
   `unit_support`, and statistics with `cells` on their row's cells (`cell_too_small`).
   The residual-df rule reads the `n_obs` the gate has just written (before
   suppression) less `params_true`, at the floor plus D, over a named list of model
-  statistics and the cluster count; the cluster rule reads the cluster count and the
-  `n_persons` the gate has just written and the p-table's D (the 2D rule, on no truth
-  the reader cannot see) and the clusters' own floor, under one reason, and suppresses
-  the row's supplied inference with a suppressed cluster count. An `n_units` on a row
+  statistics and, of the counts, only `clusters`; the cluster rule reads the cluster
+  count and the `n_persons` the gate has just written and the p-table's D (the 2D
+  rule, on no truth the reader cannot see) and the clusters' own floor, under one
+  reason, and suppresses the row's supplied inference with a suppressed cluster
+  count; a `resampling` row's supplied inference with a non-null `clusters_true` is
+  suppressed whatever G (`clustered_resampling_inference`). An `n_units` on a row
   whose `unit` the policy lists in `exact_units` is written as its truth, floored on
   its persons only; setup refuses a list that could reach an `n_units` without
   persons, or whose truth is a person truth of its file
   (`exact_units_without_persons`). Each suppression is a (file, column, rule, cell,
-  row) record, `cell` the first support cell under the floor for `cell_too_small` where
-  that names it unambiguously (the support count names no persons, so its own floor is
-  the only suppression it can take) and null otherwise, sorted by column in schema
-  order, then rule, then cell, for the receipt (format 4).
+  row) record, `cell` the first support cell under the floor for `cell_too_small`
+  where that names it unambiguously (the support count names no persons and is not
+  `clusters`, so its own floor is the only suppression it can take) and null
+  otherwise, sorted by column in schema order, then rule, then cell, for the receipt
+  (format 4).
 - **Rounding** writes the double nearest the `%.*e` rendering (`format!` and `parse`,
   both correctly rounded).
 - **The backstop** runs on what is published, after the control.
@@ -166,7 +169,9 @@ control"):
   the exact persons, tested exactly in `i128` at the shortest design that holds the true
   rows, and with the missing rows as a margin at the two T beside the larger of the true
   and the published count over the persons; on an exact-unit row, from published counts
-  only: flagged unless the published persons count, within D, rules it out), each once.
+  only: flagged unless the published persons count N, unsuppressed, gives a window
+  [N − D, N + D] that misses 1 to y − 1, the persons an unperturbed y rows can give
+  back, compared in `i128` with no scan of the window), each once.
 
 ## The binary
 

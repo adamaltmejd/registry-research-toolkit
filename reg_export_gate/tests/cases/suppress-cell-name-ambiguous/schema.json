@@ -1,0 +1,52 @@
+{
+  "format": "reg-export-gate/schema",
+  "format_version": 1,
+  "name": "ambiguous-cells",
+  "version": 1,
+  "description": "Two support files whose small cells cannot be named: one whose count names its persons (floored on them too), and one whose count is a cluster count (suppressed by the cluster rule).",
+  "files": [
+    {
+      "name": "effects_persons.parquet",
+      "cells": { "file": "cells_persons.parquet", "within": "n_true" },
+      "columns": [
+        { "name": "term", "type": "string", "role": "dimension", "required": true },
+        { "name": "n_true", "type": "integer", "role": "check_only" },
+        { "name": "n_key", "type": "integer", "role": "check_only" },
+        { "name": "n_persons", "type": "integer", "role": "person_count", "units": "n_true", "cell_key": "n_key" },
+        { "name": "estimate", "type": "double", "role": "statistic", "support": "n_true", "cells": true }
+      ]
+    },
+    {
+      "name": "cells_persons.parquet",
+      "columns": [
+        { "name": "term", "type": "string", "role": "dimension" },
+        { "name": "cell", "type": "string", "role": "dimension", "required": true },
+        { "name": "cell_true", "type": "integer", "role": "check_only" },
+        { "name": "cell_key", "type": "integer", "role": "check_only" },
+        { "name": "persons_true", "type": "integer", "role": "check_only" },
+        { "name": "n_spells", "type": "integer", "role": "count", "units": "cell_true", "cell_key": "cell_key", "persons": "persons_true" }
+      ]
+    },
+    {
+      "name": "effects_clusters.parquet",
+      "cells": { "file": "cells_clusters.parquet", "within": "n_true" },
+      "columns": [
+        { "name": "term", "type": "string", "role": "dimension", "required": true },
+        { "name": "n_true", "type": "integer", "role": "check_only" },
+        { "name": "n_key", "type": "integer", "role": "check_only" },
+        { "name": "n_persons", "type": "integer", "role": "person_count", "units": "n_true", "cell_key": "n_key" },
+        { "name": "estimate", "type": "double", "role": "statistic", "support": "n_true", "cells": true }
+      ]
+    },
+    {
+      "name": "cells_clusters.parquet",
+      "columns": [
+        { "name": "term", "type": "string", "role": "dimension" },
+        { "name": "cell", "type": "string", "role": "dimension", "required": true },
+        { "name": "cell_true", "type": "integer", "role": "check_only" },
+        { "name": "cell_key", "type": "integer", "role": "check_only" },
+        { "name": "clusters", "type": "integer", "role": "count", "units": "cell_true", "cell_key": "cell_key" }
+      ]
+    }
+  ]
+}

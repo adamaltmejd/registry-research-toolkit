@@ -1,6 +1,6 @@
 {
   "gate_min": "0.10.0",
-  "description": "A non-null statistic that rests on cells, on a row with no support cell, is a figure without its evidence (unsupported_statistic): a typo in the row's keys would otherwise leave it with no cell to floor. Every such statistic of the file is named. A cluster count is a model figure too: 12 clusters with a valid key beside a null params_true have no residual degrees of freedom to check, so the count is named as well.",
+  "description": "A non-null statistic that rests on cells, on a row with no support cell, is a figure without its evidence (unsupported_statistic): a typo in the row's keys would otherwise leave it with no cell to floor. Every such statistic of the file is named. A cluster count is a model figure too: on a second row, 12 clusters with a valid key beside a null params_true and no statistics have no residual degrees of freedom to check, so the count is named as well.",
   "schema": "../../../schemas/aggregates.schema.json",
   "policy": "../../../schemas/aggregates-min10.policy.json",
   "candidate": {
@@ -267,6 +267,7 @@
           "name": "table",
           "type": "string",
           "values": [
+            "table_1",
             "table_1"
           ]
         },
@@ -274,13 +275,15 @@
           "name": "model",
           "type": "string",
           "values": [
-            "ols"
+            "ols",
+            "ols_clustered"
           ]
         },
         {
           "name": "outcome",
           "type": "string",
           "values": [
+            "earnings",
             "earnings"
           ]
         },
@@ -288,6 +291,7 @@
           "name": "group_1",
           "type": "string",
           "values": [
+            null,
             null
           ]
         },
@@ -295,6 +299,7 @@
           "name": "group_2",
           "type": "string",
           "values": [
+            null,
             null
           ]
         },
@@ -302,6 +307,7 @@
           "name": "group_3",
           "type": "string",
           "values": [
+            null,
             null
           ]
         },
@@ -309,6 +315,7 @@
           "name": "group_4",
           "type": "string",
           "values": [
+            null,
             null
           ]
         },
@@ -316,6 +323,7 @@
           "name": "group_5",
           "type": "string",
           "values": [
+            null,
             null
           ]
         },
@@ -323,6 +331,7 @@
           "name": "term",
           "type": "string",
           "values": [
+            "treated",
             "treated"
           ]
         },
@@ -330,6 +339,7 @@
           "name": "inference",
           "type": "string",
           "values": [
+            null,
             null
           ]
         },
@@ -337,6 +347,7 @@
           "name": "n_true",
           "type": "int64",
           "values": [
+            40,
             40
           ]
         },
@@ -344,6 +355,7 @@
           "name": "n_key",
           "type": "int64",
           "values": [
+            33554432,
             33554432
           ]
         },
@@ -351,6 +363,7 @@
           "name": "obs_true",
           "type": "int64",
           "values": [
+            40,
             40
           ]
         },
@@ -358,6 +371,7 @@
           "name": "obs_key",
           "type": "int64",
           "values": [
+            33554432,
             33554432
           ]
         },
@@ -365,6 +379,7 @@
           "name": "params_true",
           "type": "int64",
           "values": [
+            2,
             null
           ]
         },
@@ -372,6 +387,7 @@
           "name": "clusters_true",
           "type": "int64",
           "values": [
+            null,
             12
           ]
         },
@@ -379,6 +395,7 @@
           "name": "clusters_key",
           "type": "int64",
           "values": [
+            null,
             33554432
           ]
         },
@@ -386,6 +403,7 @@
           "name": "top_1_share",
           "type": "double",
           "values": [
+            null,
             null
           ]
         },
@@ -393,6 +411,7 @@
           "name": "top_2_share",
           "type": "double",
           "values": [
+            null,
             null
           ]
         },
@@ -400,6 +419,7 @@
           "name": "review_flag",
           "type": "string",
           "values": [
+            null,
             null
           ]
         },
@@ -407,27 +427,31 @@
           "name": "rank",
           "type": "int64",
           "values": [
-            2
+            2,
+            null
           ]
         },
         {
           "name": "estimate",
           "type": "double",
           "values": [
-            0.5
+            0.5,
+            null
           ]
         },
         {
           "name": "std_error",
           "type": "double",
           "values": [
-            0.25
+            0.25,
+            null
           ]
         },
         {
           "name": "p_value",
           "type": "double",
           "values": [
+            null,
             null
           ]
         },
@@ -435,6 +459,7 @@
           "name": "ci_lower",
           "type": "double",
           "values": [
+            null,
             null
           ]
         },
@@ -442,6 +467,7 @@
           "name": "ci_upper",
           "type": "double",
           "values": [
+            null,
             null
           ]
         },
@@ -449,6 +475,7 @@
           "name": "first_stage_f",
           "type": "double",
           "values": [
+            null,
             null
           ]
         }

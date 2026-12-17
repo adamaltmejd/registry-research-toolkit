@@ -513,7 +513,7 @@
           "type": "string",
           "values": [
             "normal",
-            "resampling",
+            null,
             null,
             null
           ]
@@ -653,7 +653,7 @@
           "type": "double",
           "values": [
             null,
-            0.0123,
+            null,
             null,
             null
           ]
@@ -663,7 +663,7 @@
           "type": "double",
           "values": [
             -0.01234,
-            1.01,
+            null,
             null,
             null
           ]
@@ -673,7 +673,7 @@
           "type": "double",
           "values": [
             0.258912,
-            1.99,
+            null,
             null,
             null
           ]
@@ -1285,19 +1285,19 @@
         ],
         "p_value": [
           null,
-          0.0123,
+          null,
           null,
           null
         ],
         "ci_lower": [
           -0.01234,
-          1.01,
+          null,
           null,
           null
         ],
         "ci_upper": [
           0.2589,
-          1.99,
+          null,
           null,
           null
         ],

@@ -548,9 +548,10 @@ cell.
   know: the floor on a count's truth (`count_units_too_small`), a statistic's support
   (`statistic_support_too_small`, the quantiles' and a second unit's included), a
   row's support cells (`cell_too_small`, "Support cells"), the residual degrees of
-  freedom (`residual_df_too_small`) and a cluster count (`cluster_count_too_small`,
-  both below). A count resting on persons is floored on them too
-  (`count_units_too_small`). The gate nulls the
+  freedom (`residual_df_too_small`), a cluster count (`cluster_count_too_small`,
+  both below) and, by design rather than value, a clustered model's resampling
+  inference (`clustered_resampling_inference`, "Clustered inference"). A count resting
+  on persons is floored on them too (`count_units_too_small`). The gate nulls the
   figure, which is primary suppression, and everything that rests on it: a count's
   statistics, and, for a term, its inference columns. Then it passes. Each cell is
   suppressed under the first rule that reaches it, in that order, and a statistic
@@ -765,6 +766,18 @@ it derives the others, from the published G.
 - *What rests on it.* Whenever `clusters` is suppressed, by any rule, the row's
   supplied `p_value`, `ci_lower` and `ci_upper` go with it (`cluster_count_too_small`):
   a wild-cluster figure's resolution (2^G draws) would show the G the gate suppressed.
+  A published G does not make resampling inference safe either: with few clusters a
+  p-value's smallest attainable value (2/2^G for a two-sided wild-cluster test) is a
+  function of the true G, which the published G hides only by its noise (15 true
+  clusters published as 10 beside a p-value of 2/2^15 give the 15 back), and an
+  interval's bounds come from the same 2^G draws. So on a clustered row (a non-null
+  `clusters_true`) a `resampling` row's `p_value`, `ci_lower` and `ci_upper` are always
+  suppressed (`clustered_resampling_inference`), after the cluster rule; the reader has
+  the estimate and standard error. The schema has no draw count independent of G that
+  would let such a figure through (review round 3, Codex on the p-value; the interval
+  too, failing closed, COS 2026-12-17; `simplify:` suppressed whatever the design,
+  until a project needs resampling inference with a fixed number of draws, which
+  would need a draw count in the schema and a bound on G).
 - *It must not give N.* Every cluster holds at least one of the model's persons, so
   G ≤ N. The gate publishes `clusters` only where its published G ≤ `n_persons` − 2D,
   both as the gate wrote them before it suppresses (`cluster_count_too_small`
@@ -827,9 +840,12 @@ version 2 (with `unit` from version 4), and `table`, `model`, `outcome` and `gro
 The model rules read their columns by name: `rank`, `restrictions`, `estimate`,
 `std_error`, `p_value`, `ci_lower`, `ci_upper`, `r_squared`, `first_stage_f` and
 `wald_chi2` as statistics, `inference` and `unit` as dimensions, `n_obs`, `n_units` and
-(from version 5) `clusters` as counts; a `clusters` of any other role is `schema_invalid`. A file that
-holds a column of one of these names and roles gets its rules, whichever schema declares
-it; a project schema that names its columns otherwise gets none of them.
+(from version 5) `clusters` as counts; a `clusters` of any other role is
+`schema_invalid`. The degrees-of-freedom rule suppresses the model statistics and,
+of the counts, only `clusters`: a count that shares a statistic's name keeps its own
+rules. A file that holds a column of one of these names and roles gets its rules,
+whichever schema declares it; a project schema that names its columns otherwise gets
+none of them.
 
 **`coefficients.parquet`**: one estimate per row, a regression term, a comparison of
 two groups (a difference in means, a discontinuity, a first stage), or a first-stage F
@@ -1717,10 +1733,13 @@ re-pins.
   the gate computes").
 - **The cluster count under the cell key** (A1). `clusters` is a gate-written count from
   `clusters_true` and `clusters_key`, floored on the persons and, under the 2D rule's
-  reason, on the clusters, with the 2D rule on the published figures, which the maintainer accepted with no condition on
-  the true G (2026-12-17; "Clustered inference: the cluster count is published under the
-  cell key"). An exact G undid the noise on a model clustered by a
-  unit that is nearly one per person.
+  reason, on the clusters, with the 2D rule on the published figures, which the
+  maintainer accepted with no condition on the true G (2026-12-17; "Clustered
+  inference: the cluster count is published under the cell key"). An exact G undid the
+  noise on a model clustered by a unit that is nearly one per person. A clustered
+  model's resampling p-value and interval are suppressed whatever G
+  (`clustered_resampling_inference`; review round 3): their attainable values give the
+  true G back.
 - **Public units counted exactly** (R6). A policy may list `exact_units` (policy
   version 6): units that are not persons and whose counts are public facts, as a
   regression-discontinuity study's cutoffs or a register's municipalities are. On a row
@@ -1746,27 +1765,35 @@ re-pins.
   widen. The name is already published as the support row's `cell`; its count is not
   added. Every other rule's `cell` is null. The cell is named only when the name is
   unambiguous: when the support count's own floor is the only rule that can suppress
-  it (it names no `persons`, as the shipped `support.parquet`'s does not), so the first
-  null support count a reader sees is the cell named. A project support file whose
-  count names `persons` could suppress a cell for its persons, and the first small
-  cell's name would then tell which hidden count met the floor: there every `cell` is
-  null (review round 2; COS, 2026-12-17: null, not a setup refusal).
+  it (it names no `persons`, as the shipped `support.parquet`'s does not, and is not
+  named `clusters`), so the first null support count a reader sees is the cell named.
+  A project support count that names `persons` could be suppressed for its persons,
+  and one named `clusters` by the cluster rule (with no persons, nothing holds it 2D
+  below), so the first small cell's name would tell which hidden count met the floor:
+  there every `cell` is null (review rounds 2 and 3; COS, 2026-12-17: null, not a setup
+  refusal).
 
 The corpus adds one case per behavior at its hardest point: `pass-exact-public-units`
 (3 public units published exact beside noisy persons and a school count of 3
 suppressed, 12 public units beside 9 persons suppressed, 12 with a +2 key published as
-12, a statistic on 3 public units suppressed on its unit floor),
+12, a statistic on 3 public units suppressed on its unit floor; 51 public units beside
+10 persons drawn at +5 and 11 drawn at +4, both published as 15, both flagged
+`balanced_panel` from the published figures alone),
 `suppress-cluster-count` rewritten for the perturbed G (a G of 9 drawn at +1 and
 published as 10, which passes the 2D rule, suppressed for the true floor under the same
 reason; true 31 drawn at −1 beside an N published as 40, published 30; true 29 drawn
-at +2, over N − 2D, suppressed; clusters by cutoff above the persons),
+at +2, over N − 2D, suppressed; clusters by cutoff above the persons; resampling
+inference beside the published 30 suppressed, an unclustered one published),
 `suppress-cell-too-small` (the first small cell named, not the smallest),
+`suppress-cell-name-ambiguous` (its twin on a project schema: a support count that
+names persons and one named `clusters`, each with a null `cell`),
 `flag-dominance` (a control mean as an intercept row, flagged on the raw variable's
 shares), `suppress-residual-df` (the cluster count in the degrees-of-freedom scope:
 suppressed at 14, published at 15),
-`disclosure-statistic-without-cells` (a cluster count beside a null `params_true` named
-with the statistics), `setup-clusters-not-count` (version 4's statistic refused)
-and `setup-exact-units-person-truth` (an exact `n_units` whose truth is the file's
+`disclosure-statistic-without-cells` (a cluster count beside a null `params_true`, on a
+second row with no statistics, named beside the statistics without cells),
+`setup-clusters-not-count` (version 4's statistic refused) and
+`setup-exact-units-person-truth` (an exact `n_units` whose truth is the file's
 person truth refused).
 
 ## The export is a rewrite
@@ -1837,9 +1864,9 @@ The code is the category; the rule locates the finding. Both are stable.
   the sealed one.
 
 The value-dependent rules (`count_units_too_small`, `statistic_support_too_small`,
-`cell_too_small`, `residual_df_too_small`, `cluster_count_too_small`) suppress
-and pass; they are never refusals. They are rule names in the receipt's record of
-suppressions.
+`cell_too_small`, `residual_df_too_small`, `cluster_count_too_small`), and
+`clustered_resampling_inference`, suppress and pass; they are never refusals. They are
+rule names in the receipt's record of suppressions.
 
 `schema_version` and `policy_version` mean a `format_version` this gate does not read.
 `source_invalid` means a source that is not a full commit id (the binary's

@@ -18,13 +18,14 @@
 //! (`statistic_support_too_small`), its row's support cells
 //! (`cell_too_small`), the residual degrees of freedom
 //! (`residual_df_too_small`) and the cluster count on its own floor and against
-//! its persons (`cluster_count_too_small`, one reason for both). A cell the
+//! its persons (`cluster_count_too_small`, one reason for both), and a clustered
+//! model's resampling inference (`clustered_resampling_inference`). A cell the
 //! pipeline left null is not the gate's and is not recorded. The receipt names a
-//! `cell_too_small` suppression's support cell. Every non-null `double`
-//! statistic is rounded to the policy's significant digits. Last, each row's
-//! review flags: the pipeline's, then the gate's (`dominance`,
-//! `balanced_panel`). Integer rules compare in `i128`, so no sum or difference
-//! of two `int64` values wraps.
+//! `cell_too_small` suppression's support cell where that is unambiguous.
+//! Every non-null `double` statistic is rounded to the policy's significant
+//! digits. Last, each row's review flags: the pipeline's, then the gate's
+//! (`dominance`, `balanced_panel`). Integer rules compare in `i128`, so no sum
+//! or difference of two `int64` values wraps.
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -282,9 +283,9 @@ impl Pass<'_> {
         let scope: Vec<&str> = model::DF_SCOPE
             .into_iter()
             .filter(|name| {
-                cand.spec
-                    .column(name)
-                    .is_some_and(|c| c.role == Role::Statistic || c.role.is_count())
+                cand.spec.column(name).is_some_and(|c| {
+                    c.role == Role::Statistic || (c.role.is_count() && c.name == model::CLUSTERS)
+                })
             })
             .collect();
         for (row, (n, p)) in published.iter().zip(&params).enumerate() {
@@ -317,7 +318,8 @@ impl Pass<'_> {
     /// as the gate wrote them, so whether the 2D rule fires says nothing a
     /// reader cannot see. Both suppress under one reason, so the receipt never
     /// tells which tripped; whenever it is suppressed, the row's supplied
-    /// inference goes with it.
+    /// inference goes with it. A clustered model's resampling inference
+    /// always goes.
     fn clusters(&mut self, d: i32) {
         let cand = self.cand;
         let m = Model::of(cand);
@@ -344,6 +346,20 @@ impl Pass<'_> {
             if self.suppressed(model::CLUSTERS, row) {
                 for name in &supplied {
                     self.suppress(name, row, "cluster_count_too_small");
+                }
+            }
+        }
+        // Resampling inference on a clustered model goes whatever G: with few
+        // clusters its attainable values (a p-value's smallest is 2 / 2^G for a
+        // wild-cluster test; an interval's bounds are as discrete) are a
+        // function of the true G, which the published G hides only by noise.
+        // The schema has no draw count independent of G to allow it.
+        if let Some(inference) = m.strings(model::INFERENCE) {
+            for (row, kind) in inference.iter().enumerate() {
+                if *kind == Some("resampling") && truth[row].is_some() {
+                    for name in &supplied {
+                        self.suppress(name, row, "clustered_resampling_inference");
+                    }
                 }
             }
         }
@@ -408,7 +424,10 @@ impl Pass<'_> {
             let exact = Model::of(cand).exact(col, policy);
             // A public unit's count carries no noise to hide the persons behind,
             // so its flag reads only what is published: the count, and the
-            // persons' published count within D (none published: flagged).
+            // persons' published count within D (none published: flagged). With
+            // no noise on the rows, a count of y rows gives back any P of 1 to
+            // y - 1 (`divides_back(y, y, P, 0)`), so the test is whether that
+            // range meets the window [N - D, N + D].
             let person_count = cand
                 .spec
                 .columns
@@ -430,7 +449,7 @@ impl Pass<'_> {
                 let flagged = if exact[row] {
                     published_persons(row)
                         .map(i128::from)
-                        .is_none_or(|n| (n - d..=n + d).any(|p| divides_back(y, y, p, 0)))
+                        .is_none_or(|n| (n - d).max(1) <= (n + d).min(y - 1))
                 } else {
                     matches!((x[row], p[row]), (Some(x), Some(p))
                         if divides_back(i128::from(x), y, i128::from(p), d))

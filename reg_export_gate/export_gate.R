@@ -1086,11 +1086,12 @@ export_gate <- local({
       dims <- Filter(function(c) c$role == "dimension" && c$name != CELL, spec$columns)
       count <- Filter(function(c) c$role %in% COUNT_ROLES, spec$columns)[[1L]]
       # A small cell is named only where its count's own floor is the only rule
-      # that can suppress it (no persons), so the name tells nothing more.
+      # that can suppress it (no persons, and not clusters, which the cluster rule
+      # suppresses), so the name tells nothing more.
       list(
         dims = vapply(dims, function(c) c$name, ""),
         truth = count$units,
-        nameable = is.null(count$persons)
+        nameable = is.null(count$persons) && !identical(count$name, "clusters")
       )
     }
     # Prefixed, so a key of no dimensions is not "", which no list name matches.
@@ -1438,7 +1439,8 @@ export_gate <- local({
         bound(as.double(floor) + as.double(policy$cell_key$d))
       ) %in% TRUE
       for (name in DF_SCOPE) {
-        if (!is.null(model_column(cand, name)) || !is.null(model_count(cand, name))) {
+        if (!is.null(model_column(cand, name)) ||
+          (identical(name, "clusters") && !is.null(model_count(cand, name)))) {
           suppress(name, thin, "residual_df_too_small")
         }
       }
@@ -1447,7 +1449,8 @@ export_gate <- local({
     # published only on at least the floor of true clusters and at least 2D
     # below the published N (the count on its persons), both as the gate wrote
     # them, under one reason, so the receipt never tells which tripped;
-    # whenever it is suppressed, the row's supplied inference goes with it.
+    # whenever it is suppressed, the row's supplied inference goes with it. A
+    # clustered model's resampling inference always goes.
     clusters <- model_count(cand, "clusters")
     if (!is.null(clusters)) {
       g <- written[["clusters"]]
@@ -1465,6 +1468,20 @@ export_gate <- local({
       for (s in SUPPLIED) {
         if (!is.null(model_column(cand, s, type = "double"))) {
           suppress(s, gone, "cluster_count_too_small")
+        }
+      }
+      # Resampling inference on a clustered model goes whatever G: with few
+      # clusters its attainable values (a p-value's smallest is 2 / 2^G for a
+      # wild-cluster test; an interval's bounds are as discrete) are a function
+      # of the true G, which the published G hides only by noise. The schema has
+      # no draw count independent of G to allow it.
+      kind <- model_column(cand, "inference", role = "dimension", type = "string")
+      if (!is.null(kind)) {
+        resampled <- as.vector(kind) %in% "resampling" & !is_null(columns[[clusters$units]])
+        for (s in SUPPLIED) {
+          if (!is.null(model_column(cand, s, type = "double"))) {
+            suppress(s, resampled, "clustered_resampling_inference")
+          }
         }
       }
     }
@@ -1567,12 +1584,16 @@ export_gate <- local({
         if (length(on)) {
           n_pub <- written[[on[[1L]]$name]]
           known <- !is_null(n_pub) & is.na(rules[[on[[1L]]$name]])
-          any_p <- rep(FALSE, n)
-          for (k in -d:d) {
-            p_k <- arrow::call_function("add", n_pub$cast(arrow::int64()), int64(k))
-            any_p <- any_p | divides_back(y, y, p_k, 0)
-          }
-          wide_hit <- !known | any_p
+          # With no noise on the rows, y rows give back any P of 1 to y - 1
+          # (divides_back(y, y, P, 0)), so the window [N - D, N + D] meets
+          # that range where N - y < D, N >= 1 - D and y >= 2, compared so
+          # no int64 sum can overflow.
+          n64 <- n_pub$cast(arrow::int64())
+          y64 <- y$cast(arrow::int64())
+          meets <- compare("less", arrow::call_function("subtract", n64, y64), int64(d)) &
+            compare("greater_equal", n64, int64(1 - d)) &
+            compare("greater_equal", y64, int64(2))
+          wide_hit <- !known | (meets %in% TRUE)
         }
         hit[exact] <- wide_hit[exact]
       }

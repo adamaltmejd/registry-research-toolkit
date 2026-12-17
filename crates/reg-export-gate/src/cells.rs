@@ -22,9 +22,9 @@ use crate::{File, Role, Schema};
 
 /// The support file's dimensions other than `cell`, its cell truth, and whether
 /// a small cell may be named: only where the count's own floor is the only rule
-/// that can suppress it (no `persons`), so the first null count a reader sees
-/// is the first small cell. Otherwise the name could tell which hidden count
-/// met the floor.
+/// that can suppress it (no `persons`, and not `clusters`, which the cluster rule
+/// suppresses), so the first null count a reader sees is the first small cell.
+/// Otherwise the name could tell which hidden count met the floor.
 fn support_shape(support: &File) -> (Vec<&str>, &str, bool) {
     let dims = support
         .columns
@@ -38,7 +38,11 @@ fn support_shape(support: &File) -> (Vec<&str>, &str, bool) {
         .find(|c| c.role.is_count())
         .expect("setup found the support file's count");
     let truth = count.units.as_deref().expect("setup required units");
-    (dims, truth, count.persons.is_none())
+    (
+        dims,
+        truth,
+        count.persons.is_none() && count.name != crate::model::CLUSTERS,
+    )
 }
 
 /// A decoded column's cells, or nulls where the file lacks it.

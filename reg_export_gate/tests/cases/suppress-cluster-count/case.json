@@ -1,6 +1,6 @@
 {
   "gate_min": "0.10.0",
-  "description": "A cluster count is a count like any other: the pipeline supplies its true clusters and their cell key, and the gate writes it with the p-table's noise and floors it on its persons (count_units_too_small) like any count, and on its own clusters under the cluster rule's one reason, cluster_count_too_small, so the receipt never tells whether the true clusters were few or the 2D rule fired (9 clusters drawn at +1, published as 10, pass the 2D rule and are suppressed for the true floor, never the published one). It is published only where the count the gate wrote lies at least 2D (10) below the published N, both as the gate wrote them, never the truths: on 41 true persons published as 40, 31 true clusters drawn at -1 are published as 30, and 29 drawn at +2 (31) are suppressed. Whenever a cluster count is suppressed, the row's supplied p-value and interval go with it, since a wild-cluster figure's resolution would show the count; the estimate and standard error stay. One-way clustering by cutoff can have more clusters than persons: 60 clusters on 41 persons and 120 estimation rows are valid (bounded by the rows, not the persons) and suppressed by the 2D rule, never published above the persons.",
+  "description": "A cluster count is a count like any other: the pipeline supplies its true clusters and their cell key, and the gate writes it with the p-table's noise and floors it on its persons (count_units_too_small) like any count, and on its own clusters under the cluster rule's one reason, cluster_count_too_small, so the receipt never tells whether the true clusters were few or the 2D rule fired (9 clusters drawn at +1, published as 10, pass the 2D rule and are suppressed for the true floor, never the published one). It is published only where the count the gate wrote lies at least 2D (10) below the published N, both as the gate wrote them, never the truths: on 41 true persons published as 40, 31 true clusters drawn at -1 are published as 30, and 29 drawn at +2 (31) are suppressed. Whenever a cluster count is suppressed, the row's supplied p-value and interval go with it, since a wild-cluster figure's resolution would show the count; the estimate and standard error stay. One-way clustering by cutoff can have more clusters than persons: 60 clusters on 41 persons and 120 estimation rows are valid (bounded by the rows, not the persons) and suppressed by the 2D rule, never published above the persons. Resampling inference on a clustered model, p-value and interval, goes even where its cluster count is published (clustered_resampling_inference; the 30 clusters above): with few clusters its attainable values are a function of the true G. An unclustered model's resampling p-value and interval are published.",
   "schema": "../../../schemas/aggregates.schema.json",
   "policy": "../../../schemas/aggregates-min10.policy.json",
   "candidate": {
@@ -270,6 +270,7 @@
             "table_1",
             "table_1",
             "table_1",
+            "table_1",
             "table_1"
           ]
         },
@@ -280,13 +281,15 @@
             "ols_g9",
             "ols_g31",
             "ols_g29",
-            "ols_g60_cutoffs"
+            "ols_g60_cutoffs",
+            "ols_unclustered"
           ]
         },
         {
           "name": "outcome",
           "type": "string",
           "values": [
+            "income",
             "income",
             "income",
             "income",
@@ -300,6 +303,7 @@
             null,
             null,
             null,
+            null,
             null
           ]
         },
@@ -307,6 +311,7 @@
           "name": "group_2",
           "type": "string",
           "values": [
+            null,
             null,
             null,
             null,
@@ -320,6 +325,7 @@
             null,
             null,
             null,
+            null,
             null
           ]
         },
@@ -327,6 +333,7 @@
           "name": "group_4",
           "type": "string",
           "values": [
+            null,
             null,
             null,
             null,
@@ -340,6 +347,7 @@
             null,
             null,
             null,
+            null,
             null
           ]
         },
@@ -347,6 +355,7 @@
           "name": "term",
           "type": "string",
           "values": [
+            "treated",
             "treated",
             "treated",
             "treated",
@@ -358,9 +367,10 @@
           "type": "string",
           "values": [
             "resampling",
+            "resampling",
             "normal",
             "normal",
-            "normal"
+            "resampling"
           ]
         },
         {
@@ -368,6 +378,7 @@
           "type": "int64",
           "values": [
             40,
+            41,
             41,
             41,
             41
@@ -380,6 +391,7 @@
             33554432,
             28849671,
             28849671,
+            28849671,
             28849671
           ]
         },
@@ -390,7 +402,8 @@
             40,
             41,
             41,
-            120
+            120,
+            41
           ]
         },
         {
@@ -400,6 +413,7 @@
             33554432,
             28849671,
             28849671,
+            28849671,
             28849671
           ]
         },
@@ -407,6 +421,7 @@
           "name": "params_true",
           "type": "int64",
           "values": [
+            2,
             2,
             2,
             2,
@@ -420,7 +435,8 @@
             9,
             31,
             29,
-            60
+            60,
+            null
           ]
         },
         {
@@ -430,13 +446,15 @@
             42000000,
             28849671,
             54784707,
-            33554432
+            33554432,
+            null
           ]
         },
         {
           "name": "top_1_share",
           "type": "double",
           "values": [
+            null,
             null,
             null,
             null,
@@ -450,6 +468,7 @@
             null,
             null,
             null,
+            null,
             null
           ]
         },
@@ -457,6 +476,7 @@
           "name": "review_flag",
           "type": "string",
           "values": [
+            null,
             null,
             null,
             null,
@@ -470,6 +490,7 @@
             2,
             2,
             2,
+            2,
             2
           ]
         },
@@ -477,6 +498,7 @@
           "name": "estimate",
           "type": "double",
           "values": [
+            0.5,
             0.5,
             0.5,
             0.5,
@@ -490,6 +512,7 @@
             0.25,
             0.25,
             0.25,
+            0.25,
             0.25
           ]
         },
@@ -498,9 +521,10 @@
           "type": "double",
           "values": [
             0.04,
+            0.04,
             null,
             null,
-            null
+            0.04
           ]
         },
         {
@@ -508,6 +532,7 @@
           "type": "double",
           "values": [
             0.1,
+            0.01,
             0.01,
             0.01,
             0.01
@@ -520,6 +545,7 @@
             0.9,
             0.99,
             0.99,
+            0.99,
             0.99
           ]
         },
@@ -527,6 +553,7 @@
           "name": "first_stage_f",
           "type": "double",
           "values": [
+            null,
             null,
             null,
             null,
@@ -716,6 +743,8 @@
             "table_1",
             "table_1",
             "table_1",
+            "table_1",
+            "table_1",
             "table_1"
           ]
         },
@@ -730,13 +759,17 @@
             "ols_g29",
             "ols_g29",
             "ols_g60_cutoffs",
-            "ols_g60_cutoffs"
+            "ols_g60_cutoffs",
+            "ols_unclustered",
+            "ols_unclustered"
           ]
         },
         {
           "name": "outcome",
           "type": "string",
           "values": [
+            "income",
+            "income",
             "income",
             "income",
             "income",
@@ -758,6 +791,8 @@
             null,
             null,
             null,
+            null,
+            null,
             null
           ]
         },
@@ -765,6 +800,8 @@
           "name": "group_2",
           "type": "string",
           "values": [
+            null,
+            null,
             null,
             null,
             null,
@@ -786,6 +823,8 @@
             null,
             null,
             null,
+            null,
+            null,
             null
           ]
         },
@@ -793,6 +832,8 @@
           "name": "group_4",
           "type": "string",
           "values": [
+            null,
+            null,
             null,
             null,
             null,
@@ -814,6 +855,8 @@
             null,
             null,
             null,
+            null,
+            null,
             null
           ]
         },
@@ -821,6 +864,8 @@
           "name": "term",
           "type": "string",
           "values": [
+            "treated",
+            "treated",
             "treated",
             "treated",
             "treated",
@@ -842,6 +887,8 @@
             "group",
             "rest",
             "group",
+            "rest",
+            "group",
             "rest"
           ]
         },
@@ -856,6 +903,8 @@
             20,
             21,
             20,
+            21,
+            20,
             21
           ]
         },
@@ -863,6 +912,8 @@
           "name": "cell_key",
           "type": "int64",
           "values": [
+            33554432,
+            33554432,
             33554432,
             33554432,
             33554432,
@@ -884,15 +935,18 @@
           40,
           40,
           40,
+          40,
           40
         ],
         "clusters": [
           null,
           30,
           null,
+          null,
           null
         ],
         "estimate": [
+          0.5,
           0.5,
           0.5,
           0.5,
@@ -902,25 +956,29 @@
           null,
           null,
           null,
-          null
+          null,
+          0.04
         ],
         "ci_lower": [
           null,
-          0.01,
           null,
-          null
+          null,
+          null,
+          0.01
         ],
         "ci_upper": [
           null,
-          0.99,
           null,
-          null
+          null,
+          null,
+          0.99
         ],
         "n_obs": [
           40,
           40,
           40,
-          119
+          119,
+          40
         ]
       }
     },
@@ -945,6 +1003,14 @@
           ]
         },
         {
+          "column": "p_value",
+          "rule": "clustered_resampling_inference",
+          "cell": null,
+          "rows": [
+            2
+          ]
+        },
+        {
           "column": "ci_lower",
           "rule": "cluster_count_too_small",
           "cell": null,
@@ -955,6 +1021,14 @@
           ]
         },
         {
+          "column": "ci_lower",
+          "rule": "clustered_resampling_inference",
+          "cell": null,
+          "rows": [
+            2
+          ]
+        },
+        {
           "column": "ci_upper",
           "rule": "cluster_count_too_small",
           "cell": null,
@@ -962,6 +1036,14 @@
             1,
             3,
             4
+          ]
+        },
+        {
+          "column": "ci_upper",
+          "rule": "clustered_resampling_inference",
+          "cell": null,
+          "rows": [
+            2
           ]
         }
       ]
