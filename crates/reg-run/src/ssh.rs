@@ -15,6 +15,7 @@ use std::io::{BufRead as _, BufReader, Read as _};
 use std::os::unix::process::CommandExt as _;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
+use std::sync::atomic::{AtomicUsize, Ordering as AtomicOrdering};
 use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 use std::time::Duration;
@@ -26,6 +27,12 @@ const KEEP_LINES: usize = 6;
 /// The longest control-socket path: under macOS's 104-byte socket limit, with
 /// room for the suffix ssh adds while it binds.
 const MAX_SOCKET_PATH: usize = 80;
+/// ssh's keepalive: a request every [`ALIVE`] seconds, the master closed after
+/// [`ALIVE_MISSED`] unanswered, so a dead path is noticed within [`DEAD`] to
+/// [`DEAD`] + [`ALIVE`] seconds.
+const ALIVE: u64 = 5;
+const ALIVE_MISSED: u64 = 3;
+pub const DEAD: u64 = ALIVE * ALIVE_MISSED;
 
 /// An ssh child, stopped and reaped when it goes out of scope: on a signal, an
 /// error or a panic.
@@ -43,44 +50,80 @@ impl Drop for Ssh {
 pub enum Failure {
     /// The server refused the login, or the host key: trying again cannot help.
     Refused(String),
+    /// The key did not sign: a security key nobody touched in time, or an agent
+    /// that declined. A human can fix it at the laptop, so `connect` waits for one.
+    Key(String),
     /// Anything else: the network, a sleep, the server's sshd.
     Other(String),
 }
+
+/// What OpenSSH prints when the key did not sign: `sign_and_send_pubkey: signing
+/// failed for <key> [from agent]: <why>`, and the agent's own refusal.
+/// simplify: matched on OpenSSH's wording, unchecked against a real security key's
+/// timeout; pin it on the first laptop run that shows another.
+const KEY_UNSIGNED: [&str; 2] = ["signing failed for", "agent refused operation"];
+
+/// The master runs with `-v`, which ssh also passes to a `ProxyJump`'s ssh, for the one
+/// line that shows a security key's touch is awaited: the server accepted a `-SK` key
+/// (`debug1: Server accepts key: <path> ED25519-SK SHA256:…`), so ssh now asks the key
+/// to sign. ssh's own prompt goes to a terminal only, never to a pipe.
+const TOUCH_ASKED: &str = "debug1: Server accepts key:";
+
+/// `-v`'s lines that are not why a connection failed: kept out of the reason.
+const VERBOSE: [&str; 5] = [
+    "debug",
+    // A `ProxyJump`'s ssh, stopped by the master as it closes.
+    "Killed by signal",
+    "Authenticated to",
+    "Transferred:",
+    "Bytes per second:",
+];
+
+/// What OpenSSH prints when the login or the host key is refused.
+const REFUSED: [&str; 4] = [
+    "Permission denied",
+    "Too many authentication failures",
+    "Host key verification failed",
+    "REMOTE HOST IDENTIFICATION HAS CHANGED",
+];
 
 impl Failure {
     #[must_use]
     pub fn text(&self) -> &str {
         match self {
-            Failure::Refused(t) | Failure::Other(t) => t,
+            Failure::Refused(t) | Failure::Key(t) | Failure::Other(t) => t,
         }
     }
 
-    /// Classifies ssh's last lines.
-    fn from_ssh(server: &str, lines: &str) -> Failure {
-        let said = match lines.trim() {
-            "" => "ssh said nothing".to_owned(),
-            said => said.to_owned(),
-        };
-        // What OpenSSH prints when the login, a key or the host key is refused.
-        let refused = [
-            "Permission denied",
-            "agent refused operation",
-            "Too many authentication failures",
-            "Host key verification failed",
-            "REMOTE HOST IDENTIFICATION HAS CHANGED",
-        ];
+    /// Classifies ssh's last lines; `up` when the master had connected, so its
+    /// silent end is the keepalive's.
+    fn from_ssh(server: &str, lines: &str, up: bool) -> Failure {
+        let said = lines.trim();
+        if said.is_empty() {
+            return Failure::Other(if up {
+                format!("the connection to {server} stopped answering (no reply for {DEAD} s)")
+            } else {
+                format!("ssh {server} stopped without saying why")
+            });
+        }
         // A ProxyCommand's own lines (gcloud's warnings) are not the reason: only the
         // refusal is quoted.
-        let reason: Vec<&str> = said
-            .lines()
-            .filter(|l| refused.iter().any(|w| l.contains(w)))
-            .collect();
-        if reason.is_empty() {
+        let quoted = |words: &[&str]| {
+            said.lines()
+                .filter(|l| words.iter().any(|w| l.contains(w)))
+                .collect::<Vec<_>>()
+                .join("\n")
+        };
+        let unsigned = quoted(&KEY_UNSIGNED);
+        if !unsigned.is_empty() {
+            return Failure::Key(format!("{server}'s login needs your key: {unsigned}"));
+        }
+        let refused = quoted(&REFUSED);
+        if refused.is_empty() {
             return Failure::Other(format!("ssh {server}: {said}"));
         }
-        let reason = reason.join("\n");
         Failure::Refused(format!(
-            "{server} refused the ssh login: {reason}\nCheck that `ssh {server}` works in a terminal (the key, the agent, the host key)"
+            "{server} refused the ssh login: {refused}\nCheck that `ssh {server}` works in a terminal (the key, the agent, the host key)"
         ))
     }
 }
@@ -89,16 +132,23 @@ impl Failure {
 /// on a full pipe.
 struct Tail {
     lines: Arc<Mutex<Vec<String>>>,
+    /// The security-key touches ssh has asked for so far.
+    touches: Arc<AtomicUsize>,
     reader: Option<JoinHandle<()>>,
 }
 
 impl Tail {
     fn of(pipe: impl std::io::Read + Send + 'static) -> Tail {
         let lines: Arc<Mutex<Vec<String>>> = Arc::default();
-        let kept = lines.clone();
+        let touches: Arc<AtomicUsize> = Arc::default();
+        let (kept, asked) = (lines.clone(), touches.clone());
         let reader = std::thread::spawn(move || {
             for line in BufReader::new(pipe).lines().map_while(Result::ok) {
-                if line.trim().is_empty() {
+                // `-v`'s lines name no reason: one only counts the touches asked for.
+                if line.starts_with(TOUCH_ASKED) && line.contains("-SK") {
+                    asked.fetch_add(1, AtomicOrdering::Relaxed);
+                }
+                if line.trim().is_empty() || VERBOSE.iter().any(|v| line.starts_with(v)) {
                     continue;
                 }
                 let mut kept = kept
@@ -111,8 +161,18 @@ impl Tail {
         });
         Tail {
             lines,
+            touches,
             reader: Some(reader),
         }
+    }
+
+    /// Forgets the lines so far: what ssh said while it logged in is not why it
+    /// closes later.
+    fn clear(&self) {
+        self.lines
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clear();
     }
 
     /// The lines, once the pipe is closed (the child has exited): none is lost.
@@ -139,20 +199,25 @@ pub struct Connection {
     /// The forwards this process added (`-L` or `-R`, and the spec), cancelled when
     /// it drops a master that is not its own.
     forwards: Vec<(&'static str, String)>,
+    /// Whether the master has connected: a silent end after it is the keepalive's.
+    up: bool,
 }
 
 /// `<server>.ssh` for `connect`; `<server>.<pid>.ssh` for a one-off command's own.
 fn socket_path(server: &str, own: bool) -> Result<PathBuf, String> {
-    let dir = crate::connect::laptop_dir(server)?;
-    let name = if own {
-        format!("{server}.{}.ssh", std::process::id())
+    if own {
+        laptop_socket(server, &format!("{}.ssh", std::process::id()))
     } else {
-        format!("{server}.ssh")
-    };
-    let path = dir.join(name);
+        laptop_socket(server, "ssh")
+    }
+}
+
+/// A socket of ssh's in the laptop folder: `<server>.<suffix>`.
+pub(crate) fn laptop_socket(server: &str, suffix: &str) -> Result<PathBuf, String> {
+    let path = crate::connect::laptop_dir(server)?.join(format!("{server}.{suffix}"));
     if path.as_os_str().len() > MAX_SOCKET_PATH {
         return Err(format!(
-            "{}: ssh's control socket path is too long; use a shorter ssh host name or HOME",
+            "{}: ssh's socket path is too long; use a shorter ssh host name or HOME",
             path.display()
         ));
     }
@@ -205,16 +270,23 @@ impl Connection {
             master: None,
             _lock: None,
             forwards: Vec::new(),
+            up: true,
         })
     }
 
     /// Opens a master: `connect`'s (`own` false), refused while another `connect`
-    /// to the server holds its lock, or a one-off command's own. Prints that it is
-    /// connecting, since a hardware key waits for a touch with no prompt.
+    /// to the server holds its lock, or a one-off command's own. A hardware key waits for a touch with no
+    /// prompt, so the caller says first that it is connecting, and `touch` runs
+    /// each time ssh asks the key for one (twice through a jump host).
     ///
     /// # Errors
     /// Why the connection failed; [`Failure::Refused`] when retrying cannot help.
-    pub fn open(server: &str, own: bool, stopped: &dyn Fn() -> bool) -> Result<Self, Failure> {
+    pub fn open(
+        server: &str,
+        own: bool,
+        touch: &dyn Fn(),
+        stopped: &dyn Fn() -> bool,
+    ) -> Result<Self, Failure> {
         let socket = socket_path(server, own).map_err(Failure::Refused)?;
         let lock = if own {
             None
@@ -236,10 +308,9 @@ impl Connection {
         // A socket a crashed master left (under the lock, never a live one): ssh
         // would not replace it.
         let _ = std::fs::remove_file(&socket);
-        eprintln!("reg-run: connecting to {server}…");
         let mut child = Command::new("ssh");
         child
-            .arg("-N")
+            .args(["-N", "-v"])
             .arg("-S")
             .arg(control(&socket))
             .args([
@@ -255,9 +326,9 @@ impl Connection {
                 "-o",
                 "ConnectTimeout=10",
                 "-o",
-                "ServerAliveInterval=15",
+                &format!("ServerAliveInterval={ALIVE}"),
                 "-o",
-                "ServerAliveCountMax=2",
+                &format!("ServerAliveCountMax={ALIVE_MISSED}"),
             ])
             .arg(server)
             .stdin(Stdio::null())
@@ -280,13 +351,26 @@ impl Connection {
             master: Some((child, tail)),
             _lock: lock,
             forwards: Vec::new(),
+            up: false,
         };
+        let mut told = 0;
         loop {
             if stopped() {
                 return Err(Failure::Other("stopped".into()));
             }
             connection.check()?;
+            if let Some((_, tail)) = &connection.master {
+                let asked = tail.touches.load(AtomicOrdering::Relaxed);
+                for _ in told..asked {
+                    touch();
+                }
+                told = asked;
+            }
             if alive_at(&connection.socket, server) {
+                connection.up = true;
+                if let Some((_, tail)) = &connection.master {
+                    tail.clear();
+                }
                 return Ok(connection);
             }
             std::thread::sleep(SLICE * 2);
@@ -301,7 +385,7 @@ impl Connection {
         match &mut self.master {
             Some((master, tail)) => match master.0.try_wait() {
                 Ok(None) => Ok(()),
-                _ => Err(Failure::from_ssh(&self.server, &tail.finish())),
+                _ => Err(Failure::from_ssh(&self.server, &tail.finish(), self.up)),
             },
             None if alive_at(&self.socket, &self.server) => Ok(()),
             None => Err(Failure::Other(format!(
@@ -458,4 +542,9 @@ impl Drop for Connection {
             }
         }
     }
+}
+
+/// `touch` for a command at a terminal: one line each time ssh waits for the key.
+pub fn say_touch() {
+    eprintln!("reg-run: touch your security key: ssh is waiting for it");
 }

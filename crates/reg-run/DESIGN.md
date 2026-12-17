@@ -835,6 +835,66 @@ the browser, the CLI and the human git remote, and the agent socket to the addre
 the agent route forwards into the box. It restores them after sleep, and raises a macOS
 notification when a run needs a human (the box is Linux and cannot).
 
+**A connection that stays up** (trial item U2, maintainer 2026-12-17; the measurements
+and options are in the private-server notes, `connection-plan.md`). Before, a network
+change cost about 50 seconds of refused requests and a new login: ssh's keepalive took
+about 44 s to give up, then the first backoff step. ssh cannot keep a session across a
+new address, so every reconnect is still a login (a key touch, two through a jump host);
+what `connect` controls is how soon it notices, what clients see meanwhile, and when it
+asks for a touch.
+
+- **A dead path in seconds, and no reconnect that is not needed** (H1). Every reconnect
+  is a login, a touch (two through a jump host), so `connect` closes a live master only
+  when its path cannot work any more (maintainer 2026-12-17). ssh's keepalive is
+  `ServerAliveInterval=5`, `ServerAliveCountMax=3` (15 to 20 s with no other signal).
+  `connect` also looks once a second for a wake (the wall clock stepped more than 10 s
+  between looks, whatever the monotonic clock does across a sleep) and a network change
+  (the source address the kernel picks for the default route, per family, read by a UDP
+  `connect()` that sends nothing). When the laptop has a network from another address
+  than the connection was opened on, it asks the runner (`GET /runs`, 3 s, twice): an
+  answer keeps the connection, none closes it and connects again at once. On the same
+  address (a sleep on one network, Wi-Fi still rejoining after a wake) it asks nothing
+  and leaves the decision to ssh's keepalive, so that sleep costs no touch.
+- **Requests wait instead of failing** (H2, `hold.rs`). `connect` binds the human port
+  and the agent address itself, for its whole run, and relays each connection to the
+  ssh forward behind it: a Unix socket in the laptop folder (`<server>.human.sock`,
+  `<server>.agent.sock`), never a second TCP port. While the forward is down, a new
+  connection is held for up to a minute, so the browser loads slowly, `git push` and
+  `submit` wait, and the box's `wait` sees a slow answer, not a refused one. A request in
+  flight when the connection closes still fails. The relay is the transport's one seam:
+  another transport (a WireGuard class tunnel where a server allows one) changes only the
+  socket behind it. The listeners stay loopback-only and the token stays where it was.
+- **One rule for unattended reconnects** (H3). A connection that closed is opened again
+  at once. Backoff (5 s doubling to 5 minutes, stop after 10 in a row) counts only
+  failures while the laptop has a network; with none (no default route) `connect` says
+  so and tries again at a network event or after 5 s, uncounted: such a try reaches no
+  login, so it asks for no touch, and a laptop that reaches its server with no default
+  route still connects. A refused login or host key stops it, as before. A key that did
+  not sign (ssh's `signing failed for`, `agent refused operation`: a security key nobody
+  touched) does not: `connect` says "waiting for your security key", raises a
+  notification, and tries again only on an event: Enter in its terminal, a wake or a
+  network change (maintainer 2026-12-17: events only, never a timer, so a laptop left on
+  one network is not asked all night). A login after the first is never on a timer
+  unless it follows a failure with a network. The OpenSSH wording is not checked against
+  a real security key's timeout; the first laptop run that shows another pins it.
+- **One status line** (H4). Each state is printed once, when it changes:
+  `connecting to <server>…`, `connected to <server>: <address>` (the remote command and
+  the agent route only the first time), `reconnecting to <server>: <why>` (ssh's
+  reason, or "the network changed, and the connection to <server> stopped answering"),
+  `reconnecting to <server> in <n> s: <why>`, `offline: waiting for a network (<why>)`,
+  `waiting for your security key: <why>`, and on a stop `stopped: <why>` with the
+  command that starts it again. A master that ended silently says "the connection to
+  <server> stopped answering (no reply for 15 s)", not "ssh said nothing". Each time ssh
+  waits for a security key's touch, `connect` says "touch your security key to log in to
+  <server>" and raises a notification (`packages`, `submit` and `update` say it too). ssh
+  prompts only on a terminal, so the master runs with `-v` (which ssh passes on to a
+  `ProxyJump`'s ssh) for the line that shows it: the server accepted a `-SK` key
+  (`Server accepts key: … ED25519-SK …`); `-v`'s other lines are kept out of the reason.
+
+No touch-free reconnect: there is no `authorized_keys` control on the trial host or its
+jump host (maintainer 2026-12-17), so H5's restricted session key or certificate is
+dropped; there is no WireGuard code until a server allows UDP or is ours.
+
 **One ssh connection, reg-run's own** (trial, 2026-12-14: the layer was "too unstable
 and cryptic"). Each laptop command used to open its own ssh connection (a key touch
 each, with nothing printed while it waited), and under a user's `ControlMaster auto`
@@ -1392,11 +1452,9 @@ Settled with `keys new-epoch` and `connect`:
   the UI's address, opened logged in (else the token file's path), the `reg-run remote`
   command while the working folder has no remote named after the server, and the agent
   route (trial round 4: four lines became two or three), and opens the connection again
-  after it closes: 5 seconds after the first failure in a row, doubling up to 5
-  minutes. It stops, saying why and how to start it again, on a refused login (ssh's
-  `Permission denied`, `agent refused operation`, a host key refused) at any point,
-  and after 10 failures in a row (about half an hour of waiting), so an unattended
-  laptop does not reconnect all night. Every 30 seconds it reads the human socket's
+  after it closes ("A connection that stays up": at once, then backoff only while the
+  laptop has a network; a stop on a refused login or host key, a wait for a human on a
+  key that did not sign). Every 30 seconds it reads the human socket's
   `GET /runs` (the runs that need a human) and notifies once per run and status. A
   401 there means the server's token was replaced (its file removed, the runner
   restarted): `connect` fetches it again over ssh, at most once per 30 seconds,

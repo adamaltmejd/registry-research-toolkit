@@ -694,9 +694,12 @@ pub fn update(server: &str) -> Result<(), String> {
     let stop = signal::flag_on(&[SignalKind::interrupt(), SignalKind::terminate()]);
     let stopped = || stop.load(Ordering::Relaxed);
     let release = latest()?;
-    let c = match Connection::of_connect(server) {
-        Some(c) => c,
-        None => Connection::open(server, true, &stopped).map_err(|f| f.text().to_owned())?,
+    let c = if let Some(c) = Connection::of_connect(server) {
+        c
+    } else {
+        eprintln!("reg-run: connecting to {server}…");
+        Connection::open(server, true, &crate::ssh::say_touch, &stopped)
+            .map_err(|f| f.text().to_owned())?
     };
     let side = read(&c, server, &stopped)?;
     let (run_asset, gate_asset, gate_version) = assets(&release, side.target)?;

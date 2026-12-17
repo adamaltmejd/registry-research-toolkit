@@ -13,31 +13,43 @@
 
 use std::collections::BTreeSet;
 use std::fs;
+use std::io::IsTerminal as _;
+use std::net::{IpAddr, UdpSocket};
 use std::os::unix::fs::{DirBuilderExt as _, MetadataExt as _};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::atomic::Ordering;
-use std::time::{Duration, Instant};
+use std::sync::mpsc::Receiver;
+use std::time::{Duration, Instant, SystemTime};
 
 use tokio::signal::unix::SignalKind;
 
 use crate::client::{Client, ClientError};
 use crate::ssh::{Connection, Failure};
-use crate::{fsx, signal};
+use crate::{fsx, hold, signal};
 
 /// How often the runs that need a human are looked at, and the token fetched again
 /// at most.
 const POLL: Duration = Duration::from_secs(30);
-/// The first pause before connecting again; it doubles on each failure in a row
-/// up to [`RECONNECT_MAX`].
+/// The first pause before connecting again while the laptop has a network and the
+/// server does not answer; it doubles on each failure in a row up to
+/// [`RECONNECT_MAX`].
 const RECONNECT: Duration = Duration::from_secs(5);
 const RECONNECT_MAX: Duration = Duration::from_mins(5);
-/// Failed connections in a row after which `connect` stops: about half an hour.
+/// Failed connections in a row, with a network, after which `connect` stops: about
+/// half an hour.
 const ATTEMPTS: u32 = 10;
 /// How long one look at the runs may take, so a stop is not held up by it.
 const REQUEST: Duration = Duration::from_secs(5);
 /// How long a new forward has to answer.
 const SETTLE: Duration = Duration::from_secs(10);
+/// How long the look after a wake or a network change waits for an answer; two
+/// unanswered close the connection.
+const PROBE: Duration = Duration::from_secs(3);
+/// A wall-clock step between two of `connect`'s looks longer than this is a wake.
+const WAKE: Duration = Duration::from_secs(10);
+/// How often `connect` looks at its connection and the laptop's network.
+const TICK: Duration = Duration::from_secs(1);
 /// How often a wait looks at the stop flag.
 const SLICE: Duration = Duration::from_millis(100);
 
@@ -209,13 +221,14 @@ fn notify(text: &str) {
     }
 }
 
-/// Fails unless `address` is free: a listener already there (another connect, any
-/// local service) would get the token. Retrying cannot help, so it stops `connect`.
-fn free(address: &str, flag: &str) -> Result<(), Failure> {
-    std::net::TcpListener::bind(address).map(drop).map_err(|e| {
-        Failure::Refused(format!(
+/// Binds `address` for `connect`'s whole run, relayed to `upstream` ([`hold`]). A
+/// listener already there (another connect, any local service) would get the token;
+/// retrying cannot help, so it stops `connect`.
+fn hold_open(address: &str, flag: &str, upstream: PathBuf) -> Result<(), String> {
+    hold::listen(address, upstream).map_err(|e| {
+        format!(
             "{address} is taken on this laptop ({e}): stop what listens there, or choose another with {flag}"
-        ))
+        )
     })
 }
 
@@ -227,27 +240,22 @@ fn free_port() -> Result<u16, String> {
         .map_err(|e| format!("a free loopback port: {e}"))
 }
 
-/// Adds the human forward, and the agent's when given, once their addresses are
-/// free. A forward ssh refuses (the connection lost meanwhile) is a failure to
-/// retry.
-fn forward(
-    c: &mut Connection,
-    port: u16,
-    agent: Option<&str>,
-    remote: &Remote,
-) -> Result<(), Failure> {
-    let human = format!("127.0.0.1:{port}");
-    free(&human, "--port <number>")?;
-    if let Some(agent) = agent {
-        free(agent, "--agent <address>")?;
-    }
-    c.forward("-L", &format!("{human}:{}", remote.human))
-        .map_err(Failure::Other)?;
-    if let Some(agent) = agent {
-        c.forward("-L", &format!("{agent}:{}", remote.agent))
+/// Forwards each laptop end to its socket on the server: `(laptop, server)`. A
+/// forward ssh refuses (the connection lost meanwhile) is a failure to retry.
+fn forward(c: &mut Connection, ends: &[(String, &str)]) -> Result<(), Failure> {
+    for (laptop, server) in ends {
+        c.forward("-L", &format!("{laptop}:{server}"))
             .map_err(Failure::Other)?;
     }
     Ok(())
+}
+
+/// Said each time ssh waits for the security key, and raised: after a network change
+/// nobody may be watching, and the key waits only so long.
+fn ask_touch(server: &str) {
+    notify(&format!(
+        "touch your security key to log in to {server}: ssh is waiting for it"
+    ));
 }
 
 /// A notification for each run that needs a human, once per run and status.
@@ -303,10 +311,14 @@ fn open_browser(server: &str, url: &str, token: &str) -> bool {
 }
 
 /// The addresses, once the forwards answer: the UI and `login`, how its browser is
-/// logged in; the remote command while the working folder has no remote named after
-/// the server; and the agent route. The token stays in its file.
-fn announce(server: &str, url: &str, login: &str, agent: &str) {
+/// logged in; on the `first` connection, the remote command while the working
+/// folder has no remote named after the server, and the agent route. The token
+/// stays in its file.
+fn announce(server: &str, url: &str, login: &str, agent: &str, first: bool) {
     println!("reg-run: connected to {server}: {url}{login}");
+    if !first {
+        return;
+    }
     if !has_remote(server) {
         println!(
             "reg-run: in the project's folder, `reg-run remote {server} <project>` adds the git remote {server}"
@@ -373,7 +385,39 @@ fn runner_running() -> bool {
         })
 }
 
-/// Failed connections in a row, and the pause before the next.
+/// What `connect` waits for before it opens its connection, and the status line
+/// that says so.
+enum Next {
+    /// Nothing: the first connection, or one after the last closed (the line says
+    /// why).
+    Now(String),
+    /// A pause: the laptop has a network and the server did not answer.
+    After(Duration, String),
+    /// A network: a failure while the laptop has none (ssh's reason), which does
+    /// not count.
+    Network(String),
+    /// A human at the laptop: the key did not sign, and asking again on a timer would
+    /// ask all night. Enter, a wake or a network change tries again.
+    Key(String),
+}
+
+impl Next {
+    fn line(&self, server: &str) -> String {
+        match self {
+            Next::Now(line) => line.clone(),
+            Next::After(wait, why) => {
+                format!("reconnecting to {server} in {} s: {why}", wait.as_secs())
+            }
+            Next::Network(why) => format!("offline: waiting for a network ({why})"),
+            Next::Key(why) => format!(
+                "waiting for your security key: {why}; press Enter here to connect to {server} again, then touch the key"
+            ),
+        }
+    }
+}
+
+/// Failed connections in a row while the laptop has a network, and the pause before
+/// the next.
 struct Backoff {
     failures: u32,
     wait: Duration,
@@ -387,30 +431,202 @@ impl Backoff {
         }
     }
 
-    /// Counts a failure: the pause before the next attempt, or the reason to stop.
-    fn fail(&mut self, server: &str, failure: Failure) -> Result<Duration, String> {
+    /// What to wait for after `failure`, or the reason to stop. Only a failure with
+    /// a network counts.
+    fn fail(&mut self, server: &str, failure: Failure, online: bool) -> Result<Next, String> {
         let restart = format!("run `reg-run connect {server}` again when it is fixed");
         let reason = match failure {
-            Failure::Refused(reason) => return Err(format!("{reason}\n{restart}")),
+            Failure::Refused(reason) => return Err(format!("stopped: {reason}\n{restart}")),
+            Failure::Key(reason) => return Ok(Next::Key(reason)),
+            Failure::Other(reason) if !online => return Ok(Next::Network(reason)),
             Failure::Other(reason) => reason,
         };
         self.failures += 1;
         if self.failures >= ATTEMPTS {
             return Err(format!(
-                "gave up after {ATTEMPTS} failed connections to {server} in a row; the last: {reason}\n{restart}"
+                "stopped: {ATTEMPTS} failed connections to {server} in a row; the last: {reason}\n{restart}"
             ));
         }
         let wait = self.wait;
-        eprintln!(
-            "reg-run: {reason}\nreg-run: connecting again in {} s",
-            wait.as_secs()
-        );
         self.wait = (self.wait * 2).min(RECONNECT_MAX);
-        Ok(wait)
+        Ok(Next::After(wait, reason))
     }
 
     fn reset(&mut self) {
         *self = Backoff::new();
+    }
+}
+
+/// The source address the laptop would use for the default route, per family:
+/// none for either when it is offline.
+#[derive(Clone, Copy, PartialEq, Eq)]
+struct Route(Option<IpAddr>, Option<IpAddr>);
+
+impl Route {
+    fn now() -> Route {
+        // Documentation addresses (RFC 5737, RFC 3849): routed as any other, never
+        // sent to, since a UDP connect sends nothing.
+        Route(source("192.0.2.1:9"), source("[2001:db8::1]:9"))
+    }
+
+    fn online(self) -> bool {
+        self.0.is_some() || self.1.is_some()
+    }
+}
+
+fn source(to: &str) -> Option<IpAddr> {
+    let any = if to.starts_with('[') {
+        "[::]:0"
+    } else {
+        "0.0.0.0:0"
+    };
+    let socket = UdpSocket::bind(any).ok()?;
+    socket.connect(to).ok()?;
+    Some(socket.local_addr().ok()?.ip())
+}
+
+/// What makes `connect` look at its connection at once.
+enum Event {
+    Woke,
+    Moved,
+    Enter,
+}
+
+impl Event {
+    fn said(&self) -> &'static str {
+        match self {
+            Event::Woke => "the laptop woke",
+            Event::Moved => "the network changed",
+            Event::Enter => "Enter was pressed",
+        }
+    }
+}
+
+/// The laptop as `connect` sees it between ticks: the wall clock (it moves on
+/// across a sleep, which the monotonic clock may not), the route, and Enter at the
+/// terminal.
+struct Sensor {
+    wall: SystemTime,
+    route: Route,
+    enter: Option<Receiver<()>>,
+}
+
+impl Sensor {
+    fn new() -> Sensor {
+        // A terminal's Enter only: a closed or redirected stdin (launchd) is never
+        // read as one.
+        let enter = std::io::stdin().is_terminal().then(|| {
+            let (send, enter) = std::sync::mpsc::channel();
+            std::thread::spawn(move || {
+                for _ in std::io::stdin().lines().map_while(Result::ok) {
+                    if send.send(()).is_err() {
+                        break;
+                    }
+                }
+            });
+            enter
+        });
+        Sensor {
+            wall: SystemTime::now(),
+            route: Route::now(),
+            enter,
+        }
+    }
+
+    /// What happened since the last look, if anything.
+    fn look(&mut self) -> Option<Event> {
+        let wall = SystemTime::now();
+        let step = wall.duration_since(self.wall).unwrap_or_default();
+        self.wall = wall;
+        let route = Route::now();
+        let moved = route != self.route;
+        self.route = route;
+        let entered = self
+            .enter
+            .as_ref()
+            .is_some_and(|e| e.try_iter().count() > 0);
+        if moved {
+            Some(Event::Moved)
+        } else if step > WAKE {
+            Some(Event::Woke)
+        } else if entered {
+            Some(Event::Enter)
+        } else {
+            None
+        }
+    }
+
+    /// Waits for what `next` names, looking once per [`TICK`]; until stopped.
+    fn wait(&mut self, next: &Next, stopped: &dyn Fn() -> bool) {
+        let end = match next {
+            Next::Now(_) => return,
+            Next::After(wait, _) => Some(Instant::now() + *wait),
+            // A laptop that reaches its server with no default route never looks
+            // online, so it still tries on a short timer: a try with no network never
+            // reaches a login, so it asks for no key touch.
+            Next::Network(_) => Some(Instant::now() + RECONNECT),
+            Next::Key(_) => None,
+        };
+        // The attempt before this wait (up to ssh's connect timeout and more) is no
+        // sleep, and an Enter pressed before it is no answer to it. A network change
+        // meanwhile still counts.
+        self.wall = SystemTime::now();
+        if let Some(enter) = &self.enter {
+            enter.try_iter().count();
+        }
+        while !stopped() {
+            pause(TICK, stopped);
+            let event = self.look();
+            let done = match next {
+                Next::Key(_) => event.is_some(),
+                Next::Network(_) if self.route.online() => true,
+                _ => event.is_some() || end.is_some_and(|end| Instant::now() >= end),
+            };
+            if done {
+                return;
+            }
+        }
+    }
+}
+
+/// Whether the runner answers through the forward within [`PROBE`], in two tries:
+/// any answer, a refused token or another protocol included, shows the path works.
+fn probe(url: &str, token: &str) -> bool {
+    let Ok(client) = Client::with_timeout(url, Some(token.to_owned()), PROBE) else {
+        return true;
+    };
+    (0..2).any(|_| !matches!(client.get("/runs"), Err(ClientError::Unreachable(_))))
+}
+
+/// The status line: each state is said once, on one line, when it changes; being
+/// offline is one state whatever ssh said.
+#[derive(Default)]
+struct Status(Option<String>);
+
+impl Status {
+    /// Says what `next` waits for, with a notification for a key, unless that was the
+    /// last said.
+    fn say(&mut self, next: &Next, server: &str) {
+        let line = next.line(server);
+        let line = line
+            .lines()
+            .map(str::trim)
+            .filter(|l| !l.is_empty())
+            .collect::<Vec<_>>()
+            .join("; ");
+        let state = match next {
+            Next::Network(_) => "offline".to_owned(),
+            _ => line.clone(),
+        };
+        if self.0.as_deref() == Some(state.as_str()) {
+            return;
+        }
+        if matches!(next, Next::Key(_)) {
+            notify(&line);
+        } else {
+            eprintln!("reg-run: {line}");
+        }
+        self.0 = Some(state);
     }
 }
 
@@ -452,6 +668,8 @@ struct Watch<'a> {
     token: String,
     client: Option<Client>,
     announced: bool,
+    /// Whether the remote command and the agent route were said.
+    introduced: bool,
     said: Option<String>,
     /// A token installed and not yet answered for.
     validating: bool,
@@ -478,6 +696,41 @@ impl Watch<'_> {
         self.last_fetch = Instant::now();
         self.next = Instant::now();
         Ok(())
+    }
+
+    /// Keeps the connection `c` until stopped (`None`) or until it closes or stops
+    /// answering: why.
+    fn hold(
+        &mut self,
+        c: &mut Connection,
+        sensor: &mut Sensor,
+        stopped: &dyn Fn() -> bool,
+    ) -> Result<Option<String>, String> {
+        let opened = sensor.route;
+        while !stopped() {
+            if let Err(failure) = c.check() {
+                return Ok(Some(failure.text().to_owned()));
+            }
+            // A reconnect costs a login (a touch, two through a jump host), so only a
+            // path that cannot work any more is closed at once: after a wake or a
+            // network change, the laptop has a network from another address than the
+            // connection's, and the runner does not answer. On the same address (a
+            // sleep on one network, Wi-Fi still rejoining) ssh's keepalive decides.
+            if let Some(event) = sensor.look()
+                && sensor.route.online()
+                && sensor.route != opened
+                && !probe(&self.url, &self.token)
+            {
+                return Ok(Some(format!(
+                    "{}, and the connection to {} stopped answering",
+                    event.said(),
+                    self.server
+                )));
+            }
+            self.poll(c, stopped)?;
+            pause(TICK, stopped);
+        }
+        Ok(None)
     }
 
     fn client(&self) -> Result<&Client, String> {
@@ -513,7 +766,8 @@ impl Watch<'_> {
                         ),
                     };
                     self.browser = browser;
-                    announce(self.server, &self.url, &login, self.agent);
+                    announce(self.server, &self.url, &login, self.agent, !self.introduced);
+                    self.introduced = true;
                 }
                 notify_runs(&body, &mut self.told);
             }
@@ -586,7 +840,7 @@ impl Watch<'_> {
 
 /// Runs until stopped by SIGINT, SIGTERM or SIGHUP, or until the connection fails
 /// in a way retrying cannot fix: a refused login, a taken address, or
-/// [`ATTEMPTS`] failures in a row.
+/// [`ATTEMPTS`] failures in a row while the laptop has a network.
 ///
 /// # Errors
 /// Why it stopped, and how to start it again.
@@ -605,6 +859,15 @@ pub fn connect(
     ]);
     let stopped = || stop.load(Ordering::Relaxed);
     let url = format!("http://127.0.0.1:{port}");
+    // The laptop ends of the forwards, behind `connect`'s own listeners.
+    let human_end = crate::ssh::laptop_socket(server, "human.sock")?;
+    let agent_end = crate::ssh::laptop_socket(server, "agent.sock")?;
+    hold_open(
+        &format!("127.0.0.1:{port}"),
+        "--port <number>",
+        human_end.clone(),
+    )?;
+    hold_open(agent, "--agent <address>", agent_end.clone())?;
     let mut watch = Watch {
         server,
         url: url.clone(),
@@ -619,25 +882,51 @@ pub fn connect(
         token: String::new(),
         client: None,
         announced: false,
+        introduced: false,
         said: None,
         validating: false,
         last_fetch: Instant::now(),
         next: Instant::now(),
     };
+    let mut sensor = Sensor::new();
+    let mut status = Status::default();
     let mut backoff = Backoff::new();
+    let touch = || ask_touch(server);
+    let mut next = Next::Now(format!("connecting to {server}…"));
     while !stopped() {
-        let attempt = (|| {
-            let mut c = Connection::open(server, false, &stopped)?;
-            let first = remote(&c, server, &stopped)?;
-            forward(&mut c, port, Some(agent), &first)?;
-            Ok::<_, Failure>((c, first))
-        })();
-        let (mut c, first) = match attempt {
+        status.say(&next, server);
+        sensor.wait(&next, &stopped);
+        if stopped() {
+            break;
+        }
+        let mut c = match Connection::open(server, false, &touch, &stopped) {
             _ if stopped() => break,
-            Ok(up) => up,
+            Ok(c) => c,
             Err(failure) => {
-                let wait = backoff.fail(server, failure)?;
-                pause(wait, &stopped);
+                next = backoff.fail(server, failure, sensor.route.online())?;
+                continue;
+            }
+        };
+        // Logged in: a failure from here on is the server's, whatever the route says.
+        let fetched = remote(&c, server, &stopped).and_then(|first| {
+            // ssh binds no socket where one is left; none is in use, `connect`'s lock held.
+            for end in [&human_end, &agent_end] {
+                let _ = fs::remove_file(end);
+            }
+            forward(
+                &mut c,
+                &[
+                    (human_end.display().to_string(), &first.human),
+                    (agent_end.display().to_string(), &first.agent),
+                ],
+            )?;
+            Ok(first)
+        });
+        let first = match fetched {
+            _ if stopped() => break,
+            Ok(first) => first,
+            Err(failure) => {
+                next = backoff.fail(server, failure, true)?;
                 continue;
             }
         };
@@ -648,7 +937,7 @@ pub fn connect(
             let failure = Failure::Other(format!(
                 "the runner on {server} does not answer at {url}: is `reg-run serve` running there?"
             ));
-            pause(backoff.fail(server, failure)?, &stopped);
+            next = backoff.fail(server, failure, true)?;
             continue;
         }
         if stopped() {
@@ -657,22 +946,12 @@ pub fn connect(
         // Published only now that this connect owns the connection and its forward.
         keep(&url_file(server)?, &url)?;
         backoff.reset();
-        let closed = loop {
-            if stopped() {
-                break None;
-            }
-            if let Err(failure) = c.check() {
-                break Some(failure);
-            }
-            watch.poll(&c, &stopped)?;
-            pause(Duration::from_secs(1), &stopped);
-        };
+        // Said by `announce` at the first answer: the next state change is said anew.
+        status = Status::default();
+        let closed = watch.hold(&mut c, &mut sensor, &stopped)?;
         drop(c);
-        if let Some(failure) = closed {
-            eprintln!("reg-run: the connection to {server} closed");
-            let wait = backoff.fail(server, failure)?;
-            pause(wait, &stopped);
-        }
+        let Some(why) = closed else { break };
+        next = Next::Now(format!("reconnecting to {server}: {why}"));
     }
     Ok(())
 }
@@ -712,11 +991,14 @@ pub fn session(
             });
         }
     }
-    let mut c = Connection::open(server, true, stopped).map_err(|f| f.text().to_owned())?;
+    eprintln!("reg-run: connecting to {server}…");
+    let mut c = Connection::open(server, true, &crate::ssh::say_touch, stopped)
+        .map_err(|f| f.text().to_owned())?;
     let remote = remote(&c, server, stopped).map_err(|f| f.text().to_owned())?;
     keep(&token_file(server)?, &remote.token)?;
     let port = free_port()?;
-    forward(&mut c, port, None, &remote).map_err(|f| f.text().to_owned())?;
+    forward(&mut c, &[(format!("127.0.0.1:{port}"), &remote.human)])
+        .map_err(|f| f.text().to_owned())?;
     let url = format!("http://127.0.0.1:{port}");
     let probe = Client::with_timeout(&url, Some(remote.token.clone()), REQUEST)?;
     if !answers(&probe, stopped)? {

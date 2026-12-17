@@ -12,6 +12,7 @@ pub mod connect;
 pub mod engine;
 pub mod fsx;
 pub mod gate;
+pub mod hold;
 pub mod local;
 pub mod package;
 pub mod packages;
