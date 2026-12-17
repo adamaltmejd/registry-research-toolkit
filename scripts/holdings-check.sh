@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Steward holdings check (release skill, "Stewards"): build a steward's holdings against a
-# release base catalog, verify the pair, and diff the result against the steward's latest
-# published holdings. Run from the repository root after `cargo build --release --workspace
-# --locked`.
+# Steward holdings check, the pre-merge check of a steward curation PR (steward PR CI only
+# checks the pins): build a steward's holdings against a release base catalog, verify the
+# pair, and diff the result against the steward's latest published holdings. Run from the
+# repository root after `cargo build --release --workspace --locked`.
 #
 #     bash scripts/holdings-check.sh <base reg_meta.db> <steward> <steward clone> <out dir>
 #

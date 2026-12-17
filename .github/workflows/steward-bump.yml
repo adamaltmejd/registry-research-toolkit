@@ -3,11 +3,15 @@ name: Steward bump
 # Reusable: a steward repository's scheduled bump (SWECOV move T5, R10 and R13). When a
 # newer release than the steward's `toolkit.toml` pin exists, re-lock the
 # steward's curation against that release's base, move the pin and every
-# `steward-*.yml@v…` ref in the caller's workflows, and open a PR. The PR is
-# reviewed like any steward PR (a local holdings build, verify and diff against the
-# newest release); whether merging it releases is the caller's choice. A release that
-# breaks the steward contract fails the re-lock here, and the steward stays on its last
-# good pin. A day with no newer release costs a checkout and one release listing.
+# `steward-*.yml@v…` ref in the caller's workflows, open a PR into the caller's ref,
+# merge it once its checks (the pin check) are green, and dispatch the caller's release
+# workflow at that ref. The release build is the bump's holdings gate: a red build
+# publishes and deploys nothing (reg_webapp/DESIGN.md, "Steward repositories"). A
+# release that breaks the steward contract fails the re-lock here, and the steward stays
+# on its last good pin. A release is ready once `SHA256SUMS` is on it (publish.yml,
+# `checksums`); before that the bump waits for the next run. A day with no newer release
+# costs a checkout and one release listing. The toolkit's publish.yml dispatches the
+# caller after each release; the caller's daily schedule is the backstop.
 #
 #   on: { schedule: [{ cron: "23 5 * * *" }], workflow_dispatch: {} }
 #   jobs:
@@ -18,8 +22,9 @@ name: Steward bump
 #
 # `toolkit.toml` at the repository root holds the pin: `tag = "vX.Y.Z"`.
 # BUMP_TOKEN is a fine-grained token on the steward repository with contents,
-# pull-requests and workflows write: GITHUB_TOKEN can neither push a change under
-# .github/workflows/ nor open a PR that triggers the PR's CI.
+# pull-requests, workflows and actions write: GITHUB_TOKEN can neither push a change
+# under .github/workflows/ nor open a PR that triggers the PR's CI. Its owner is the
+# actor of the dispatched release run, so GitHub's failure mail reaches them.
 
 on:
   workflow_call:
@@ -36,6 +41,12 @@ on:
         description: The steward config, relative to the repository root.
         default: steward.toml
         type: string
+      release_workflow:
+        description: >-
+          The caller's release workflow, dispatched after the merge. Not dispatched while
+          the caller's variable STEWARD_RELEASE is `auto`: the merge push releases there.
+        default: main.yml
+        type: string
     secrets:
       BUMP_TOKEN:
         required: true
@@ -47,6 +58,9 @@ env:
 jobs:
   bump:
     runs-on: ubuntu-latest
+    # A re-lock takes about a minute and the pin check seconds; the wait for the
+    # checks is what this bounds.
+    timeout-minutes: 20
     permissions:
       contents: read
     env:
@@ -69,6 +83,11 @@ jobs:
           echo "pinned $current, newest $newest"
           if [ "$newest" = "$current" ] || [ "$(printf '%s\n%s\n' "$current" "$newest" | sort -V | tail -n 1)" = "$current" ]; then
             echo "::notice::$current is the newest release"
+            exit 0
+          fi
+          if ! gh release view "$newest" --repo "$TOOLKIT" --json assets \
+            --jq '.assets[].name' | grep -qx SHA256SUMS; then
+            echo "::notice::$newest is still uploading its assets (no SHA256SUMS yet)"
             exit 0
           fi
           branch="bump/${newest//\//-}"
@@ -100,13 +119,16 @@ jobs:
           "$dir/reg-build" lock --base "$dir/reg_meta.db" --inputs "$GITHUB_WORKSPACE" \
             --curation "$GITHUB_WORKSPACE/$CURATION"
           "$dir/reg-build" pin --steward-repo "$GITHUB_WORKSPACE" --config "$CONFIG"
+      # The PR's base is the caller's ref: `main` for the schedule and the toolkit's
+      # dispatch, a throwaway branch for a rehearsal, so a rehearsal never reaches `main`.
       - name: Move the pin and open the PR
+        id: pr
         if: steps.find.outputs.newest
         env:
           CURRENT: ${{ steps.find.outputs.current }}
           NEWEST: ${{ steps.find.outputs.newest }}
           BRANCH: ${{ steps.find.outputs.branch }}
-          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          BASE: ${{ github.ref_name }}
         run: |
           set -euo pipefail
           old=${CURRENT//./\\.}
@@ -124,6 +146,36 @@ jobs:
           git add -A
           git commit -q -m "chore($STEWARD): bump the toolkit to ${NEWEST#v} and re-lock"
           git push -q origin "$BRANCH"
-          gh pr create --base "$DEFAULT_BRANCH" --head "$BRANCH" \
+          gh pr create --base "$BASE" --head "$BRANCH" \
             --title "chore($STEWARD): bump the toolkit to ${NEWEST#v} and re-lock" \
-            --body "Moves the toolkit pin from \`$CURRENT\` to \`$NEWEST\` and re-locks the curation against its base. Review it with a local holdings build and diff against the newest release (AGENTS.md)."
+            --body "Moves the toolkit pin from \`$CURRENT\` to \`$NEWEST\` and re-locks the curation against its base. It merges itself when the pin check is green; the dispatched release workflow then builds, verifies and diffs the holdings and publishes and deploys only on a pass. The holdings diff is in that run's summary."
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      # A red check leaves the PR open and the run red. `--match-head-commit` refuses the
+      # merge if anyone pushed to the branch meanwhile. `--repo` keeps gh from switching
+      # this checkout's branch, which it would do to delete the local branch.
+      - name: Merge the PR on green checks
+        if: steps.find.outputs.newest
+        env:
+          BRANCH: ${{ steps.find.outputs.branch }}
+          SHA: ${{ steps.pr.outputs.sha }}
+        run: |
+          set -euo pipefail
+          for _ in $(seq 30); do
+            n=$(gh pr view "$BRANCH" --repo "$GITHUB_REPOSITORY" --json statusCheckRollup \
+              --jq '.statusCheckRollup | length')
+            [ "$n" -gt 0 ] && break
+            sleep 10
+          done
+          [ "$n" -gt 0 ] || { echo "::error::no checks reported on $BRANCH after 5 minutes"; exit 1; }
+          gh pr checks "$BRANCH" --repo "$GITHUB_REPOSITORY" --watch --fail-fast --interval 15
+          gh pr merge "$BRANCH" --repo "$GITHUB_REPOSITORY" --squash --delete-branch \
+            --match-head-commit "$SHA"
+      - name: Dispatch the release
+        if: steps.find.outputs.newest && vars.STEWARD_RELEASE != 'auto'
+        env:
+          BASE: ${{ github.ref_name }}
+          RELEASE_WORKFLOW: ${{ inputs.release_workflow }}
+        run: |
+          set -euo pipefail
+          gh workflow run "$RELEASE_WORKFLOW" --repo "$GITHUB_REPOSITORY" --ref "$BASE"
+          echo "::notice::dispatched $RELEASE_WORKFLOW at $BASE"

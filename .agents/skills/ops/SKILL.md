@@ -151,9 +151,10 @@ No loops over `.claude/worktrees/`.
 
 ## Releases
 
-Releases follow the [release](../release/SKILL.md) skill, steward bumps and holdings
-checks included, once the COS relays the maintainer's go. Report each step that needs
-the maintainer (publish, a red check, a by-hand steward bump) with `cos_brief`.
+Releases follow the [release](../release/SKILL.md) skill once the COS relays the
+maintainer's go; the stewards then bump and release themselves. Report each step that
+needs the maintainer (publish, a red check, a red steward Bump or Main run, a by-hand
+steward bump) with `cos_brief`.
 
 ## Housekeeping
 
