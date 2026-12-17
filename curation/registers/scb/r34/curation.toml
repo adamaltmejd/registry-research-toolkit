@@ -25758,9 +25758,9 @@ evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/li
 
 [[statement]]
 kind = "set"
-subject = "individer: ttjlonu_iot"
+subject = "individer: ttjlonu_iot @2011..2019,2024"
 fields.variable = "utlandskt-beskattad-nordisk-lon-iot"
-evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A418:F418\nThe backfilled 2011–2023 occurrences continue the 2024 column TTJLONU_IoT; the selector takes every year so the 2024 occurrence is assigned too, whichever group the ledger anchor reaches first (#2704)."
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A418:F418\nThe backfilled 2011–2023 occurrences continue the 2024 column TTJLONU_IoT; the selector takes every year so the 2024 occurrence is assigned too, whichever group the ledger anchor reaches first (#2704). The 2020–2023 releases are left out: the delivered LISA files for those years carry TTJLONU, not TTJLONU_IoT (see the TTJLONU statements below)."
 
 [[statement]]
 kind = "set"
