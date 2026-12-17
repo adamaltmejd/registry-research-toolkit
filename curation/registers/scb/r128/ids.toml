@@ -163,3 +163,5 @@ public = "lsum"
 "skatt-foretag" = ["Företag - Uppgifter aggregerade till företagsnivå (KUAGG): Skatt"]
 "skattepliktiga-ersattningar-ej-sociala-foretag" = ["Företag - Uppgifter aggregerade till företagsnivå (KUAGG): OvrSkplErsEjArb"]
 "tjanstepension-foretag" = ["Företag - Uppgifter aggregerade till företagsnivå (KUAGG): Pension"]
+"ovrersforskskatt-foretag" = ["Företag - Uppgifter aggregerade till företagsnivå (KUAGG): OvrErsForskSkatt"]
+"skatt-sociala-ersattningar" = ["Individer - sociala AGI/KU: Skatt"]

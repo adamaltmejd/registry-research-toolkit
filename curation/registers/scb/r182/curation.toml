@@ -11212,18 +11212,6 @@ evidence = "F37 är en opak frågekod.\ncatalog:variable_text:13215:17167:17532"
 
 [[statement]]
 kind = "set"
-subject = "var:f4"
-fields = { "sets" = [] }
-evidence = "F4 har en perioddelad koppling till utlandsvistelse-total med olika mått.\ncatalog:occurrence:136593\ncatalog:occurrence:136649"
-
-[[statement]]
-kind = "set"
-subject = "var:f4"
-fields = { "tags" = ["employment"] }
-evidence = "F4 har en perioddelad koppling till utlandsvistelse-total med olika mått.\ncatalog:occurrence:136593\ncatalog:occurrence:136649"
-
-[[statement]]
-kind = "set"
 subject = "var:antal-veckor-utomlands-uppdelat-per-aktivitet"
 fields = { "sets" = [] }
 evidence = "F4_1 är en opak frågekod.\ncatalog:variable_text:13217:16436:16801"
@@ -17852,3 +17840,45 @@ kind = "set"
 subject = "var:lopnummer-anstallningar"
 fields.identifier = true
 evidence = "Identifier: Löpnummer, antal anställningar numbers a person's employments and with the person's key identifies one employment (maintainer ruling 2026-11-28, #2677: job and employment keys are identifiers; flag-more only). Provider definition: \"Om en individ har en post anges löpnummer till 1. Om en individ har flera anställningar anges löpnummer 1-9.\""
+
+[[statement]]
+kind = "set"
+subject = "uoh-personal-mobilitet: F6b"
+fields = { "variable" = "antal-veckor-utomlands-for-att-framst-forska" }
+evidence = "Maintainer ruling 2026-12-17 (#2444 lane B): settle the #2322 carry-overs. Maintainer ruling 2026-11-11 (#2322): identity fixes and corrections of previous curation are in scope. crates/DESIGN.md: a material change in meaning requires a separate variable.\n\nUoH personal, mobilitet: in 2015 each stay-abroad question has two columns, an answer (F4 total, F5 forska, F6 undervisa, F7 studera: 'Ja', 'Ja, under mindre än en vecka', 'Nej') and a week count (F4_1, F5_1, F6_1, F7_1). In 2017 the total question F4 keeps the answer (codes 1 Ja, en vecka eller mer; 2 Ja, mindre än en vecka; 3 Nej) and the rest are counts (F5 total weeks, F6b–F6d weeks främst forska, undervisa, studera). The export ties the 2017 counts to the 2015 answer columns' VarIds (35615, 35622, 35623, 35624), so each variable held a category in 2015 and a count in 2017 (#2430 left them open on this unit change), while 2017 F4 sat apart under VarId 35614. The 2017 counts join the 2015 week-count variables (same measure: weeks abroad främst forska, undervisa, studera), the 2017 total count gets its own variable (2015 has no total count; F4_1 lists the activities and is left alone), 2017 F4 joins the 2015 answer to the same question (utlandsvistelse-total; the id f4 is dropped), and the answer variables keep the 2015 columns."
+
+[[statement]]
+kind = "set"
+subject = "uoh-personal-mobilitet: F6c"
+fields = { "variable" = "antal-veckor-utomlands-for-att-framst-undervisa" }
+evidence = "Maintainer ruling 2026-12-17 (#2444 lane B): settle the #2322 carry-overs. Maintainer ruling 2026-11-11 (#2322): identity fixes and corrections of previous curation are in scope. crates/DESIGN.md: a material change in meaning requires a separate variable.\n\nUoH personal, mobilitet: in 2015 each stay-abroad question has two columns, an answer (F4 total, F5 forska, F6 undervisa, F7 studera: 'Ja', 'Ja, under mindre än en vecka', 'Nej') and a week count (F4_1, F5_1, F6_1, F7_1). In 2017 the total question F4 keeps the answer (codes 1 Ja, en vecka eller mer; 2 Ja, mindre än en vecka; 3 Nej) and the rest are counts (F5 total weeks, F6b–F6d weeks främst forska, undervisa, studera). The export ties the 2017 counts to the 2015 answer columns' VarIds (35615, 35622, 35623, 35624), so each variable held a category in 2015 and a count in 2017 (#2430 left them open on this unit change), while 2017 F4 sat apart under VarId 35614. The 2017 counts join the 2015 week-count variables (same measure: weeks abroad främst forska, undervisa, studera), the 2017 total count gets its own variable (2015 has no total count; F4_1 lists the activities and is left alone), 2017 F4 joins the 2015 answer to the same question (utlandsvistelse-total; the id f4 is dropped), and the answer variables keep the 2015 columns."
+
+[[statement]]
+kind = "set"
+subject = "uoh-personal-mobilitet: F6d"
+fields = { "variable" = "antal-veckor-utomlands-for-att-framst-studera" }
+evidence = "Maintainer ruling 2026-12-17 (#2444 lane B): settle the #2322 carry-overs. Maintainer ruling 2026-11-11 (#2322): identity fixes and corrections of previous curation are in scope. crates/DESIGN.md: a material change in meaning requires a separate variable.\n\nUoH personal, mobilitet: in 2015 each stay-abroad question has two columns, an answer (F4 total, F5 forska, F6 undervisa, F7 studera: 'Ja', 'Ja, under mindre än en vecka', 'Nej') and a week count (F4_1, F5_1, F6_1, F7_1). In 2017 the total question F4 keeps the answer (codes 1 Ja, en vecka eller mer; 2 Ja, mindre än en vecka; 3 Nej) and the rest are counts (F5 total weeks, F6b–F6d weeks främst forska, undervisa, studera). The export ties the 2017 counts to the 2015 answer columns' VarIds (35615, 35622, 35623, 35624), so each variable held a category in 2015 and a count in 2017 (#2430 left them open on this unit change), while 2017 F4 sat apart under VarId 35614. The 2017 counts join the 2015 week-count variables (same measure: weeks abroad främst forska, undervisa, studera), the 2017 total count gets its own variable (2015 has no total count; F4_1 lists the activities and is left alone), 2017 F4 joins the 2015 answer to the same question (utlandsvistelse-total; the id f4 is dropped), and the answer variables keep the 2015 columns."
+
+[[statement]]
+kind = "set"
+subject = "uoh-personal-mobilitet: F5 @2017"
+fields = { "variable" = "antal-veckor-utomlands-totalt" }
+evidence = "Maintainer ruling 2026-12-17 (#2444 lane B): settle the #2322 carry-overs. Maintainer ruling 2026-11-11 (#2322): identity fixes and corrections of previous curation are in scope. crates/DESIGN.md: a material change in meaning requires a separate variable.\n\nUoH personal, mobilitet: in 2015 each stay-abroad question has two columns, an answer (F4 total, F5 forska, F6 undervisa, F7 studera: 'Ja', 'Ja, under mindre än en vecka', 'Nej') and a week count (F4_1, F5_1, F6_1, F7_1). In 2017 the total question F4 keeps the answer (codes 1 Ja, en vecka eller mer; 2 Ja, mindre än en vecka; 3 Nej) and the rest are counts (F5 total weeks, F6b–F6d weeks främst forska, undervisa, studera). The export ties the 2017 counts to the 2015 answer columns' VarIds (35615, 35622, 35623, 35624), so each variable held a category in 2015 and a count in 2017 (#2430 left them open on this unit change), while 2017 F4 sat apart under VarId 35614. The 2017 counts join the 2015 week-count variables (same measure: weeks abroad främst forska, undervisa, studera), the 2017 total count gets its own variable (2015 has no total count; F4_1 lists the activities and is left alone), 2017 F4 joins the 2015 answer to the same question (utlandsvistelse-total; the id f4 is dropped), and the answer variables keep the 2015 columns."
+
+[[statement]]
+kind = "set"
+subject = "var:antal-veckor-utomlands-totalt"
+fields = { "label" = "Antal veckor utomlands för att forska, undervisa eller studera" }
+evidence = "Maintainer ruling 2026-12-17 (#2444 lane B): settle the #2322 carry-overs. Maintainer ruling 2026-11-11 (#2322): identity fixes and corrections of previous curation are in scope. crates/DESIGN.md: a material change in meaning requires a separate variable.\n\nUoH personal, mobilitet: in 2015 each stay-abroad question has two columns, an answer (F4 total, F5 forska, F6 undervisa, F7 studera: 'Ja', 'Ja, under mindre än en vecka', 'Nej') and a week count (F4_1, F5_1, F6_1, F7_1). In 2017 the total question F4 keeps the answer (codes 1 Ja, en vecka eller mer; 2 Ja, mindre än en vecka; 3 Nej) and the rest are counts (F5 total weeks, F6b–F6d weeks främst forska, undervisa, studera). The export ties the 2017 counts to the 2015 answer columns' VarIds (35615, 35622, 35623, 35624), so each variable held a category in 2015 and a count in 2017 (#2430 left them open on this unit change), while 2017 F4 sat apart under VarId 35614. The 2017 counts join the 2015 week-count variables (same measure: weeks abroad främst forska, undervisa, studera), the 2017 total count gets its own variable (2015 has no total count; F4_1 lists the activities and is left alone), 2017 F4 joins the 2015 answer to the same question (utlandsvistelse-total; the id f4 is dropped), and the answer variables keep the 2015 columns.\ncatalog:variable_text:21620:17167:17532"
+
+[[statement]]
+kind = "set"
+subject = "var:antal-veckor-utomlands-totalt"
+fields = { "tags" = ["employment"] }
+evidence = "Veckor utomlands i tjänsten, som utlandsvistelse-total.\ncatalog:variable_text:21620:17167:17532"
+
+[[statement]]
+kind = "set"
+subject = "uoh-personal-mobilitet: F4 @2017"
+fields = { "variable" = "utlandsvistelse-total" }
+evidence = "Maintainer ruling 2026-12-17 (#2444 lane B): settle the #2322 carry-overs. Maintainer ruling 2026-11-11 (#2322): identity fixes and corrections of previous curation are in scope. crates/DESIGN.md: a material change in meaning requires a separate variable.\n\nUoH personal, mobilitet: in 2015 each stay-abroad question has two columns, an answer (F4 total, F5 forska, F6 undervisa, F7 studera: 'Ja', 'Ja, under mindre än en vecka', 'Nej') and a week count (F4_1, F5_1, F6_1, F7_1). In 2017 the total question F4 keeps the answer (codes 1 Ja, en vecka eller mer; 2 Ja, mindre än en vecka; 3 Nej) and the rest are counts (F5 total weeks, F6b–F6d weeks främst forska, undervisa, studera). The export ties the 2017 counts to the 2015 answer columns' VarIds (35615, 35622, 35623, 35624), so each variable held a category in 2015 and a count in 2017 (#2430 left them open on this unit change), while 2017 F4 sat apart under VarId 35614. The 2017 counts join the 2015 week-count variables (same measure: weeks abroad främst forska, undervisa, studera), the 2017 total count gets its own variable (2015 has no total count; F4_1 lists the activities and is left alone), 2017 F4 joins the 2015 answer to the same question (utlandsvistelse-total; the id f4 is dropped), and the answer variables keep the 2015 columns."
