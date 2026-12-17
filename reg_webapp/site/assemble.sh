@@ -2,6 +2,7 @@
 # Assemble the global edge worker's assets directory (reg_webapp/edge/wrangler.jsonc):
 # the static site's pages, the SPA's design tokens and fonts the pages read, and the
 # SPA bundle with its index.html renamed catalog.html (the worker's APP_SHELL).
+# The favicon and the PNG brand images come with the bundle (frontend/public/).
 #
 #   bash reg_webapp/site/assemble.sh <spa-dist> <out-dir>
 #
@@ -20,7 +21,7 @@ mkdir -p -- "$out"
 cp -R -- "$spa/." "$out/"
 mv -- "$out/index.html" "$out/catalog.html"
 # A site file must not shadow the SPA's (or the shell's) name.
-for file in "$site"/*.html "$site/site.css" "$site/favicon.svg" "$frontend/tokens.css"; do
+for file in "$site"/*.html "$site/site.css" "$frontend/tokens.css"; do
   name=$(basename -- "$file")
   [ ! -e "$out/$name" ] || { echo "assemble.sh: $name is in both the site and the SPA bundle" >&2; exit 1; }
   cp -- "$file" "$out/$name"

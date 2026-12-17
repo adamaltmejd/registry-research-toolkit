@@ -39,10 +39,8 @@ Add the marketplace from the public GitHub repo:
 
 ```bash
 codex plugin marketplace add adamaltmejd/registry-research-toolkit
+codex plugin add regkit@registry-research-toolkit
 ```
-
-Then open the Codex plugin marketplace, find `regkit` under
-`registry-research-toolkit`, and install it.
 
 ### Local tools
 
