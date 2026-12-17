@@ -151,7 +151,9 @@ control"):
   whatever G and its label, and an interval unless labelled `normal`
   (`clustered_inference`; setup refuses a non-`double` statistic of those names). Last,
   a row whose `params_true` is 1 or less (an intercept-only fit) loses `std_error` and
-  its supplied inference (`intercept_only`). An
+  its supplied inference (`intercept_only`); setup refuses a `std_error` or supplied
+  inference that is not a `double` or sits in a file without `rank` naming its
+  parameters beside `n_obs`. An
   `n_units` on a row whose `unit` the policy lists in `exact_units` is written as its
   truth, floored on its persons only; setup refuses a list that could reach an
   `n_units` without persons, or whose truth is a person truth of its file

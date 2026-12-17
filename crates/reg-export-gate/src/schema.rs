@@ -529,6 +529,16 @@ fn valid_columns(file: &File) -> bool {
                 .column(crate::model::N_OBS)
                 .is_some_and(|c| c.role.is_count())
     };
+    // The parameters the degrees-of-freedom and intercept-only rules read.
+    let parameters = file.column(crate::model::RANK).is_some_and(|rank| {
+        rank.role == Role::Statistic && rank.parameters.is_some() && df_ready(rank)
+    });
+    let inference = [
+        crate::model::STD_ERROR,
+        crate::model::P_VALUE,
+        crate::model::CI_LOWER,
+        crate::model::CI_UPPER,
+    ];
     let columns = &file.columns;
     let mut names = HashSet::new();
     let unique = columns
@@ -590,11 +600,14 @@ fn valid_columns(file: &File) -> bool {
                 // The cluster rules read `clusters` as a count only: as a
                 // statistic (`aggregates` version 4), they would not run.
                 && (col.name != crate::model::CLUSTERS || col.role.is_count())
-                // The cluster rule suppresses supplied inference as doubles: of
-                // another type, it would publish beside the cluster count.
+                // The cluster and intercept-only rules suppress a standard error
+                // and supplied inference as doubles, the intercept-only rule on
+                // the parameters `rank` names beside `n_obs`: of another type, or
+                // without those parameters, one would publish where a rule would
+                // suppress it.
                 && (col.role != Role::Statistic
-                    || !crate::model::SUPPLIED.contains(&col.name.as_str())
-                    || col.ty == ColumnType::Double)
+                    || !inference.contains(&col.name.as_str())
+                    || (col.ty == ColumnType::Double && parameters))
         })
 }
 

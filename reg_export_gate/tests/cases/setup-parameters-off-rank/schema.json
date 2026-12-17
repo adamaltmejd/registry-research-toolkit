@@ -411,13 +411,8 @@
           "name": "rank",
           "type": "integer",
           "role": "statistic",
-          "support": "n_true"
-        },
-        {
-          "name": "clusters",
-          "type": "integer",
-          "role": "statistic",
-          "support": "n_true"
+          "support": "n_true",
+          "parameters": "params_true"
         },
         {
           "name": "estimate",
@@ -560,12 +555,6 @@
           "role": "statistic",
           "support": "n_true",
           "parameters": "params_true"
-        },
-        {
-          "name": "clusters",
-          "type": "integer",
-          "role": "statistic",
-          "support": "n_true"
         },
         {
           "name": "r_squared",

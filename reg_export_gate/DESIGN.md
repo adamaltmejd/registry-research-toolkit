@@ -779,8 +779,9 @@ it derives the others, from the published G.
   `ci_upper` unless the row is labelled `normal` (`clustered_inference`), after the
   cluster rule; a normal interval is published only beside a published G, and the
   reader has the estimate and standard error. A statistic named `p_value`,
-  `ci_lower` or `ci_upper` must be a `double` (`schema_invalid` otherwise), so no type
-  escapes the rule. The schema has no draw count independent of G that would let a
+  `ci_lower` or `ci_upper` must be a `double` beside the parameter count
+  (`schema_invalid` otherwise, R8 in "`aggregates` version 5"), so no type escapes the
+  rule. The schema has no draw count independent of G that would let a
   resampling figure through (review rounds 3 and 4, Codex on the p-value and on the
   label; the interval too, failing closed, COS 2026-12-17; `simplify:` suppressed
   whatever the design, until a project needs resampling inference with a fixed number
@@ -1736,8 +1737,11 @@ re-pins.
   `params_true` is 1 or less (`intercept_only`), and `p_value`, `ci_lower` and
   `ci_upper` with it, since the estimate over a p-value's z or a normal interval's width
   gives the standard error back. It reads `params_true`, the degrees-of-freedom rule's
-  parameters, which the researcher knows, so the suppression says nothing new; a row
-  without them is not reached, and every shipped file with a standard error has them. A
+  parameters, which the researcher knows, so the suppression says nothing new. Setup
+  refuses (`schema_invalid`) a `std_error`, `p_value`, `ci_lower` or `ci_upper`
+  statistic in a file without them (`rank` naming its parameters, beside an `n_obs`
+  count), and one that is not a `double`, so no file holds a figure the rule cannot
+  reach (review round 4, OPS: fail closed). A
   model with covariates keeps its intercept's standard error: there it is not one
   group's SD over its N. The rule runs last, so a cell an earlier rule reached keeps
   that reason. The research skill says the rest, for the reviewer to check: a
@@ -1821,7 +1825,10 @@ suppressed, a covariate model's intercept on the same persons keeping both),
 `disclosure-statistic-without-cells` (a cluster count beside a null `params_true`, on a
 second row with no statistics, named beside the statistics without cells),
 `setup-clusters-not-count` (version 4's statistic refused),
-`setup-supplied-inference-not-double` (a string `p_value` statistic refused) and
+`setup-supplied-inference-not-double` (a string `p_value` statistic refused, beside the
+parameter count), `setup-inference-without-parameters` (a `double` `std_error` in a
+file without the parameter count refused; `suppress-clustered-inference-unlabelled`,
+which has it, is the twin) and
 `setup-exact-units-person-truth` (an exact `n_units` whose truth is the file's
 person truth refused).
 

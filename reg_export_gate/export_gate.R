@@ -332,6 +332,10 @@ export_gate <- local({
     used <- all(uses[check_only] == 1L) &&
       all(types[check_only] %in% c("integer", "double")) &&
       all((types[check_only] == "double") == (names[check_only] %in% shares))
+    # The parameters the degrees-of-freedom and intercept-only rules read.
+    rank <- col_of("rank")
+    parameters <- identical(rank$role, "statistic") && !is.null(rank$parameters) &&
+      identical(col_of("n_obs")$role %in% COUNT_ROLES, TRUE)
     # At least one column is exported.
     any(!roles %in% UNPUBLISHED_ROLES) &&
       sum(roles == "review_flag") <= 1L &&
@@ -347,10 +351,13 @@ export_gate <- local({
       # The cluster rules read clusters as a count only: as a statistic
       # (aggregates version 4), they would not run.
       all(vapply(columns, function(col) col$name != "clusters" || col$role %in% COUNT_ROLES, NA)) &&
-      # The cluster rule suppresses supplied inference as doubles: of another
-      # type, it would publish beside the cluster count.
+      # The cluster and intercept-only rules suppress a standard error and
+      # supplied inference as doubles, the intercept-only rule on the parameters
+      # rank names beside n_obs: of another type, or without those parameters,
+      # one would publish where a rule would suppress it.
       all(vapply(columns, function(col) {
-        col$role != "statistic" || !col$name %in% SUPPLIED || col$type == "double"
+        col$role != "statistic" || !col$name %in% c("std_error", SUPPLIED) ||
+          (col$type == "double" && parameters)
       }, NA))
   }
 

@@ -3,7 +3,7 @@
   "format_version": 1,
   "name": "minimal",
   "version": 1,
-  "description": "The minimal schema with a string statistic named p_value.",
+  "description": "The minimal schema with a string statistic named p_value, beside the parameter count.",
   "files": [
     {
       "name": "persons_by_year_group.parquet",
@@ -56,11 +56,41 @@
           "role": "check_only"
         },
         {
+          "name": "obs_true",
+          "type": "integer",
+          "role": "check_only"
+        },
+        {
+          "name": "obs_key",
+          "type": "integer",
+          "role": "check_only"
+        },
+        {
+          "name": "params_true",
+          "type": "integer",
+          "role": "check_only"
+        },
+        {
           "name": "n_persons",
           "type": "integer",
           "role": "person_count",
           "units": "n_true",
           "cell_key": "n_key"
+        },
+        {
+          "name": "n_obs",
+          "type": "integer",
+          "role": "count",
+          "units": "obs_true",
+          "cell_key": "obs_key",
+          "persons": "n_true"
+        },
+        {
+          "name": "rank",
+          "type": "integer",
+          "role": "statistic",
+          "support": "n_persons",
+          "parameters": "params_true"
         },
         {
           "name": "mean_value",
