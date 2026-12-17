@@ -1380,9 +1380,9 @@ struct HeldColumn {
 /// Each manual binding of a catalog source the file serves, as a `manual` column
 /// (crates/DESIGN.md, "Manual columns"): the held column its name folds to
 /// ([`reg_core::fold_identity`]), placed by its binding among the ordered columns, with
-/// one reference per span of the source's days here. A name the file lacks blocks, as
-/// does a column the holdings map (bind the variable instead) or one already in the
-/// file; a column the steward declines (`unmap`) or stores in another type family than
+/// one reference per span of the source's days here. A name the file lacks or holds
+/// twice blocks, as does a column the holdings map (bind the variable instead) or one
+/// already in the file, each refusal once across the source's files; a column the steward declines (`unmap`) or stores in another type family than
 /// stated is a warning ([`manual_warnings`]).
 /// simplify: a column missing from some of a source's files refuses the source, not
 /// clipped; adopt the `coverage_gap` partial rule with a manual clip if researchers hit it.
@@ -1415,29 +1415,23 @@ fn manual_columns(
             table: Some(source.table.clone()),
             ..Issue::new(level, code, format!("/sources/{s}/bindings/{b}"), message)
         };
-        let key = reg_core::fold_identity(&manual.column);
-        let Some(column) = columns
-            .iter()
-            .find(|c| reg_core::fold_identity(&c.name) == key)
-        else {
-            findings.push(issue(
-                IssueLevel::Error,
-                "manual_column_missing",
-                format!(
-                    "{} is not in the steward's data of {} for {}. Narrow the period to the \
-                     years that have it, or order those years in a second source on the \
-                     same table.",
-                    manual.column,
-                    source.table,
-                    plain(server, &days)
-                ),
-            ));
-            continue;
+        let mut refuse = |code: &str, message: String| {
+            let error = issue(IssueLevel::Error, code, message);
+            // A source spanning several files (partitions, yearly tables) meets the same
+            // refusal in each.
+            if !findings.contains(&error) {
+                findings.push(error);
+            }
         };
-        let variables: Vec<String> = rows(
-            held,
-            "SELECT DISTINCT variable_pid FROM holding_mapping WHERE column_id = ?
-             ORDER BY variable_pid",
+        let column = match held_column(&columns, manual, &source.table, &plain(server, &days)) {
+            Ok(column) => column,
+            Err((code, message)) => {
+                refuse(code, message);
+                continue;
+            }
+        };
+        let mapped: bool = held.query_row(
+            "SELECT EXISTS(SELECT 1 FROM holding_mapping WHERE column_id = ?)",
             [column.id],
             |r| r.get(0),
         )?;
@@ -1445,21 +1439,11 @@ fn manual_columns(
             .columns
             .get(&column.id)
             .is_some_and(|c| c.1 != Role::Manual);
-        if !variables.is_empty() || added {
-            let what = if variables.is_empty() {
-                "a column the order already adds as a row identifier".to_owned()
-            } else {
-                format!("the catalog variable {}", variables.join(", "))
-            };
-            findings.push(issue(
-                IssueLevel::Error,
+        if mapped || added {
+            refuse(
                 "manual_column_orderable",
-                format!(
-                    "{} in {} is {what}. Bind the variable instead of entering the column \
-                     by hand.",
-                    manual.column, source.table
-                ),
-            ));
+                orderable_message(held, server, manual, column.id, source, &days, mapped)?,
+            );
             continue;
         }
         for warning in manual_warnings(manual, column, &source.table) {
@@ -1487,6 +1471,92 @@ fn manual_columns(
     Ok(())
 }
 
+/// The one held column a manual binding names by the identity fold, or why there is none:
+/// the file lacks the name, or holds it twice (a case-sensitive table with `ID` and `Id`).
+fn held_column<'a>(
+    columns: &'a [HeldColumn],
+    manual: &ManualColumn,
+    table: &str,
+    years: &str,
+) -> Result<&'a HeldColumn, (&'static str, String)> {
+    let key = reg_core::fold_identity(&manual.column);
+    let matching: Vec<&HeldColumn> = columns
+        .iter()
+        .filter(|c| reg_core::fold_identity(&c.name) == key)
+        .collect();
+    match matching.as_slice() {
+        [column] => Ok(column),
+        [] => Err((
+            "manual_column_missing",
+            format!(
+                "{} is not in the steward's data of {table} for {years}. Narrow the period to \
+                 the years that have it, or order those years in a second source on the same \
+                 table.",
+                manual.column
+            ),
+        )),
+        several => Err((
+            "manual_column_ambiguous",
+            format!(
+                "{} names {} columns of the steward's data of {table} for {years}: {}. Ask \
+                 the steward which one the project means.",
+                manual.column,
+                several.len(),
+                several
+                    .iter()
+                    .map(|c| c.name.as_str())
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            ),
+        )),
+    }
+}
+
+/// Why a manual column the order cannot take is refused, and what to do instead: the
+/// variable it holds for the source's table over these days, when the holdings map it
+/// so; it holds a variable only elsewhere; or the order already adds it (a row key or
+/// the period column).
+fn orderable_message(
+    held: &Connection,
+    server: &Server,
+    manual: &ManualColumn,
+    column: i64,
+    source: &CatalogSource,
+    days: &[Days],
+    mapped: bool,
+) -> Result<String, Error> {
+    let mut here: BTreeSet<String> = BTreeSet::new();
+    for &(lo, hi) in days {
+        here.extend(rows(
+            held,
+            "SELECT variable_pid FROM holding_mapping
+             WHERE column_id = ? AND table_pid = ? AND start < ? AND end > ?",
+            rusqlite::params![column, source.table, hi, lo],
+            |r| r.get::<_, String>(0),
+        )?);
+    }
+    let named = format!("{} in {}", manual.column, source.table);
+    Ok(if !here.is_empty() {
+        let variables: Vec<&str> = here.iter().map(String::as_str).collect();
+        format!(
+            "{named} is the catalog variable {}. Bind the variable instead of entering the \
+             column by hand.",
+            variables.join(", ")
+        )
+    } else if mapped {
+        format!(
+            "{named} holds a catalog variable in other years or tables, but none for {}, so \
+             it cannot be entered by hand. Ask the steward about those years.",
+            plain(server, days)
+        )
+    } else {
+        format!(
+            "{named} is a row identifier or the period column of the file. Remove the manual \
+             binding; the order already includes this column."
+        )
+    })
+}
+
 /// The held columns of a table, by ordinal.
 fn held_columns(held: &Connection, holding_id: i64) -> Result<Vec<HeldColumn>, Error> {
     Ok(rows(
@@ -1510,7 +1580,7 @@ fn held_columns(held: &Connection, holding_id: i64) -> Result<Vec<HeldColumn>, E
 
 /// The warnings (code, message) on a manual column the file holds: the steward declines
 /// to offer it, quoting its reason; its stated type is of another storage family than
-/// the held one (a löpnummer is written as int64, so integer, and an identifier).
+/// the held one, or other than `identifier` on a löpnummer.
 fn manual_warnings(
     manual: &ManualColumn,
     column: &HeldColumn,
@@ -1532,18 +1602,22 @@ fn manual_warnings(
             ),
         ));
     }
-    let held = if column.lopnr {
-        Some(StorageFamily::Integer)
+    // A löpnummer is a person or unit number whatever its storage, written as int64: only
+    // a stated `identifier` matches it, so a stated integer still names it as one.
+    let differs = if column.lopnr {
+        manual.column_type != ColumnType::Identifier
     } else {
-        column.dtype.as_deref().and_then(StorageFamily::of)
+        matches!(
+            (
+                manual.column_type.storage_family(),
+                column.dtype.as_deref().and_then(StorageFamily::of),
+            ),
+            (Some(stated), Some(held)) if stated != held
+        )
     };
-    let identifier = column.lopnr && manual.column_type == ColumnType::Identifier;
-    if let (Some(stated), Some(held)) = (manual.column_type.storage_family(), held)
-        && stated != held
-        && !identifier
-    {
+    if differs {
         let stored = if column.lopnr {
-            "a person or unit number"
+            "a person or unit number (an SCB löpnummer, written as a 64-bit integer)"
         } else {
             column.dtype.as_deref().unwrap_or_default()
         };

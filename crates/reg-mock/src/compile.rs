@@ -494,32 +494,15 @@ pub fn compile(project: &Value, rules: &Rules, answers: &Answers) -> Result<Spec
     })
 }
 
-/// A rules entry for each project source, and none for another. A column entered by
-/// hand takes its codes from the project only, so each fact has one home.
+/// A rules entry for each project source, and none for another.
 fn check_rule_sources(project: &ProjectData, rules: &Rules, refusals: &mut Vec<Refusal>) {
     for source in &project.sources {
-        let Some(source_rules) = rules.sources.get(source.name()) else {
+        if !rules.sources.contains_key(source.name()) {
             refusals.push(Refusal::new(
                 "rules_source_missing",
                 format!("/sources/{}", source.name()),
                 "state the source's unit, population and rows_per_unit in the rules",
             ));
-            continue;
-        };
-        for (_, binding) in source.manual_columns() {
-            let column = &binding.manual.column;
-            if source_rules
-                .columns
-                .get(column)
-                .is_some_and(|c| c.codes.is_some())
-            {
-                refusals.push(Refusal::new(
-                    "codes_in_project",
-                    format!("/sources/{}/columns/{column}", source.name()),
-                    "this column is entered by hand: state its codes in project_data.json \
-                     (manual.codes), not in the rules",
-                ));
-            }
         }
     }
     for name in rules.sources.keys() {
@@ -690,10 +673,6 @@ impl Context<'_> {
                     }
                     continue;
                 }
-                if column.role == manifest::Role::Manual {
-                    self.push_held_manual(&mut built, &file.name, column, refusals);
-                    continue;
-                }
                 let refs: Vec<Column<'_>> = column
                     .refs
                     .iter()
@@ -702,7 +681,7 @@ impl Context<'_> {
                         source: &r.source,
                         binding: r.binding,
                         table: &r.table,
-                        variable: r.variable.as_deref().unwrap_or_default(),
+                        variable: r.variable.as_deref().unwrap_or(&r.spelling),
                         // The order file names the files: a release's are its own.
                         release: None,
                         period: &r.period,
@@ -719,18 +698,24 @@ impl Context<'_> {
                     precision: Some(19),
                     scale: Some(0),
                 };
-                let Some(mut spec_column) = self.resolve(
-                    &file.name,
-                    &column.name,
-                    &refs,
-                    Some(if column.lopnr {
-                        &bigint
-                    } else {
-                        &column.storage
-                    }),
-                    column.lopnr,
-                    refusals,
-                ) else {
+                let manual = column.role == manifest::Role::Manual;
+                let spec_column = if manual {
+                    self.held_manual(&file.name, column, &bigint, refusals)
+                } else {
+                    self.resolve(
+                        &file.name,
+                        &column.name,
+                        &refs,
+                        Some(if column.lopnr {
+                            &bigint
+                        } else {
+                            &column.storage
+                        }),
+                        column.lopnr,
+                        refusals,
+                    )
+                };
+                let Some(mut spec_column) = spec_column else {
                     continue;
                 };
                 spec_column.stata_name.clone_from(&column.stata_name);
@@ -752,6 +737,9 @@ impl Context<'_> {
                     if spec_column.years == built.file.years {
                         spec_column.years.clear();
                     }
+                }
+                if manual {
+                    built.manual.push(column.name.clone());
                 }
                 built.push_with(spec_column, &refs);
             }
@@ -1008,7 +996,7 @@ impl Context<'_> {
 
     /// Columns entered by hand (crates/reg-mock/DESIGN.md, "Manual items"): in the
     /// standard layout a catalog source's join each of its files under their stated
-    /// names (in the delivery layout the order file places them, [`Self::push_held_manual`]);
+    /// names (in the delivery layout the order file places them, [`Self::held_manual`]);
     /// a manual source gets files of its own, one per year of its period (one for
     /// `_default`), named after the source.
     fn manual_files(&self, layout: Layout, built: &mut Vec<Built>, refusals: &mut Vec<Refusal>) {
@@ -1130,48 +1118,63 @@ impl Context<'_> {
         }
     }
 
-    /// A `manual` column of the order file: the project's column entered by hand at its
-    /// references' binding, under the file's name for it, so a pipeline reads the mock
-    /// and the real extract alike.
-    fn push_held_manual(
+    /// A `manual` column of the order file, under the file's name for it, so a pipeline
+    /// reads the mock and the real extract alike: the project's column entered by hand at
+    /// each reference's binding, which must all state it alike (`column_types_disagree`).
+    /// A löpnummer is drawn as an id and written as `bigint`, as the runner writes it
+    /// whatever the stated type.
+    fn held_manual(
         &self,
-        built: &mut Built,
         file: &str,
         column: &manifest::Column,
+        bigint: &Storage,
         refusals: &mut Vec<Refusal>,
-    ) {
-        let stated = column.refs.first().and_then(|r| {
-            let source = self.project.sources.iter().find(|s| s.name() == r.source)?;
-            source
-                .manual_columns()
-                .find(|(b, _)| Some(*b) == r.binding)
-                .map(|(_, m)| (source.name(), &m.manual))
-        });
-        let Some((source, manual)) = stated else {
-            refusals.push(Refusal::new(
-                "column_unplaced",
-                format!("{file}/{}", column.name),
-                "the order file has a column entered by hand that the project does not \
-                 enter: save the materialize answer again",
-            ));
-            return;
-        };
-        let Some(mut spec) = self.manual_spec(source, &column.name, manual, refusals) else {
-            return;
-        };
-        spec.stata_name.clone_from(&column.stata_name);
-        spec.label = column.stata_name.as_ref().map(|_| column.name.clone());
-        let mut sources: Vec<String> = Vec::new();
+    ) -> Option<SpecColumn> {
+        let at = format!("{file}/{}", column.name);
+        let mut spec: Option<SpecColumn> = None;
         for r in &column.refs {
-            if !sources.contains(&r.source) {
-                sources.push(r.source.clone());
+            let stated = self
+                .project
+                .sources
+                .iter()
+                .find(|s| s.name() == r.source)
+                .and_then(|source| {
+                    source
+                        .manual_columns()
+                        .find(|(b, _)| Some(*b) == r.binding)
+                        .map(|(_, m)| &m.manual)
+                });
+            let Some(manual) = stated else {
+                refusals.push(Refusal::new(
+                    "column_unplaced",
+                    at,
+                    "the order file has a column entered by hand that the project does not \
+                     enter: save the materialize answer again",
+                ));
+                return None;
+            };
+            let this = self.manual_spec(&r.source, &column.name, manual, refusals)?;
+            match &spec {
+                Some(first) if *first != this => {
+                    refusals.push(Refusal::new(
+                        "column_types_disagree",
+                        at,
+                        "the sources sharing this file enter this column by hand with \
+                         different types or codes: give them the same",
+                    ));
+                    return None;
+                }
+                Some(_) => {}
+                None => spec = Some(this),
             }
         }
-        if built.file.source.is_empty() {
-            source.clone_into(&mut built.file.source);
+        let mut spec = spec?;
+        if column.lopnr {
+            spec.dtype = ColumnType::Integer;
+            spec.storage = Some(bigint.clone());
+            spec.identifier = true;
         }
-        built.column_sources.push(sources);
-        built.file.columns.push(spec);
+        Some(spec)
     }
 
     /// The mock column of a column entered by hand, under `name`: its stated type and
@@ -1457,7 +1460,7 @@ fn apply_rules(
     for Built {
         mut file,
         column_sources,
-        ..
+        manual,
     } in built
     {
         let sources: BTreeSet<&String> = column_sources.iter().flatten().collect();
@@ -1479,11 +1482,23 @@ fn apply_rules(
             file.rows_per_unit = first.rows_per_unit.mean;
         }
         for (column, sources) in file.columns.iter_mut().zip(&column_sources) {
+            let entered = manual.contains(&column.name);
             let stated: Vec<&ColumnRules> = sources
                 .iter()
                 .filter_map(|source| {
                     let column_rules = rules.sources.get(source)?.columns.get(&column.name)?;
                     used.insert((source.clone(), column.name.clone()));
+                    // A column entered by hand takes its codes from the project only, so
+                    // each fact has one home. Checked under the name the rule matches: in
+                    // the delivery layout, the file's spelling, not the stated one.
+                    if entered && column_rules.codes.is_some() {
+                        refusals.push(Refusal::new(
+                            "codes_in_project",
+                            format!("/sources/{source}/columns/{}", column.name),
+                            "this column is entered by hand: state its codes in \
+                             project_data.json (manual.codes), not in the rules",
+                        ));
+                    }
                     Some(column_rules)
                 })
                 .collect();
@@ -1504,7 +1519,7 @@ fn apply_rules(
             column.map.clone_from(&column_rules.map);
             column.null_rate = column_rules.null_rate;
             column.zero_rate = column_rules.zero_rate;
-            if let Some(codes) = &column_rules.codes {
+            if let (false, Some(codes)) = (entered, &column_rules.codes) {
                 column.codes.clone_from(codes);
             }
         }

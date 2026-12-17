@@ -576,6 +576,13 @@ export function SourceCard({
           label={tableName}
           columns={manual}
           labelled
+          findings={(index) =>
+            issues.filter((issue) => {
+              const path = `${sourcePath}/bindings/${index}`;
+              return issue.path === path || issue.path.startsWith(`${path}/`);
+            })
+          }
+          raw={raw}
           onRemove={(index, name) =>
             setRemoving({ binding: index, label: name })
           }

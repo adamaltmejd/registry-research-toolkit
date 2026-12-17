@@ -205,7 +205,11 @@ their one home.
   `column`, `type` and `codes`; its years are the file's. In the delivery layout the
   order file places it (role `manual`, crates/DESIGN.md, "Manual columns"): it is in
   the files the order file puts it in, under the file's name for it, with the stated
-  type and codes of the project binding its references name. It has no segment, so it is
+  type and codes of the project binding each reference names, which must agree
+  (`column_types_disagree`; a reference naming no manual binding is `column_unplaced`).
+  It then takes a delivery column's handling: a löpnummer is drawn as an id and written
+  as `bigint`, a packed column keeps its separator and width, and the period attribute
+  applies. It has no segment, so it is
   drawn by type, and its identifier flag comes from `type = identifier`: without it the
   column would be written as an id but drawn as a plain integer. It is a random id
   unless a rule marks it `person_key` or `firm_key`.
@@ -216,7 +220,9 @@ their one home.
   (`column_name_collision`; a manual `LopNr` beside the row key is the likely case), two
   sources stating one manual column of a shared file differently
   (`column_types_disagree`), and a rule's `codes` on a manual column
-  (`codes_in_project`), which would silently replace the project's.
+  (`codes_in_project`), which would silently replace the project's. A rule names a
+  column by the compiled file's name for it, so in the delivery layout that is the held
+  spelling (`BirthDay`), and the refusal is checked there.
 
 Their unit, population, rows and column rules stay in `mock_rules.json` by source name,
 as for every source.

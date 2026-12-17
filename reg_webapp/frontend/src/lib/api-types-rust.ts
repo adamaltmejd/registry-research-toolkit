@@ -387,7 +387,10 @@ export interface components {
              */
             spelling: string;
             table: string;
-            /** @description The catalog variable; null exactly on a `manual` column, which places none. */
+            /**
+             * @description The catalog variable; null exactly on a `manual` column, which places none.
+             *     Required, though it may be null.
+             */
             variable: string | null;
         };
         /**
@@ -671,7 +674,10 @@ export interface components {
         /** @description One output file: one of the holder's tables in one delivery. */
         ManifestFile: {
             code_filter?: components["schemas"]["CodeFilter"] | null;
-            /** @description Requested columns in request order, then the row keys. */
+            /**
+             * @description Requested columns in request order, then the row keys. Each is checked against
+             *     its role when read ([`Column::role_error`]).
+             */
             columns: components["schemas"]["ManifestColumn"][];
             /** @description The authored delivery period; null for a timeless table. */
             delivery: string | null;

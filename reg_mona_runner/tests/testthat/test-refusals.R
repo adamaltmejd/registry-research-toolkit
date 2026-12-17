@@ -131,6 +131,32 @@ test_that("two columns written under one Stata name are refused (6)", {
   expect_refused(base, "900", 6L, run$output)
 })
 
+test_that("a column entered by hand is named on the console before the database is read", {
+  # Fails if the data manager stops seeing a v9 manual column on MONA: the line
+  # dropped, the person-or-unit-number cue or the steward's declined reason left
+  # out, or a valid manual column refused as malformed (6) instead of reaching the
+  # connection, which fails here (2).
+  base <- export_root(
+    text = list(`900` = order_text("manual-column", function(doc) {
+      doc$files[[1]]$columns[[2]]$lopnr <- TRUE
+      doc
+    }))
+  )
+  run <- run_runner(base)
+  expect_identical(run$status, 2L)
+  expect_match(
+    run$output,
+    "^manual +BirthDay \\(a person or unit number\\) +1 file +not in the catalog",
+    all = FALSE
+  )
+  expect_match(
+    run$output,
+    "the steward declined to offer this column: Full date of birth: not offered.",
+    fixed = TRUE,
+    all = FALSE
+  )
+})
+
 test_that("a fetch_rows that is not a positive whole number is a setup failure (2)", {
   # Zero, a fraction, a string or null must stop the run, not reach dbFetch.
   base <- export_root()

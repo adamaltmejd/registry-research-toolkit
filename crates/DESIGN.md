@@ -3048,13 +3048,18 @@ to resolve against.
   ordered columns, so it keeps the project's request order, before the keys. The stated
   type is not in the order file: the runner writes by the server's storage, as for every
   column.
-- **Refusals**, located at the binding: `manual_column_missing` when a file lacks the
-  name, naming the source's years in that file. A column missing from some of a
-  source's files refuses the source (`simplify:` in `materialize.rs`: adopt the
-  `coverage_gap` partial rule with a manual clip if researchers hit it).
+- **Refusals**, located at the binding and each reported once across the source's files
+  (partitions, yearly tables): `manual_column_missing` when a file lacks the name, naming
+  the source's years in that file. A column missing from some of a source's files
+  refuses the source (`simplify:` in `materialize.rs`: adopt the `coverage_gap` partial
+  rule with a manual clip if researchers hit it). `manual_column_ambiguous` when two
+  columns of a file fold to the name (`ID` and `Id` in a case-sensitive table).
   `manual_column_orderable` when the holdings map the column to a variable, or the order
-  already adds it (a row key or the period column): bind the variable instead. A manual
-  twin of an orderable column would also collide with it in the file.
+  already adds it (a row key or the period column). Its message says what to do: bind
+  the variable it holds for the source's table over those days; ask the steward when it
+  holds one only in other years or tables; remove the manual binding when the order
+  already includes the column. A manual twin of an orderable column would also collide
+  with it in the file.
 - **Warnings.** The `manual_item` on a catalog source is a warning, naming each column
   (and "an identifier" when stated so); on a manual source, where nothing is extracted,
   it stays an info. `manual_column_unmapped` when the steward declines the column
@@ -3062,9 +3067,16 @@ to resolve against.
   runner prints. A steward's `unmap` stays in its holdings, and the catalog does not
   show the column: the order overrides the decision for this project only, in view of
   the data manager and the approver. `hold` and undecided columns get no extra finding.
-  `manual_type_differs` when the stated type's storage family is not the held one's (a
-  löpnummer counts as integer, and as matching a stated `identifier`), since the mock
-  draws the stated type and the real file has the stored one.
+  `manual_type_differs` when the stated type's storage family is not the held one's, or
+  when the column is a löpnummer (`lopnr`) stated as anything but `identifier`: the
+  warning then names it a person or unit number, so the approver sees an identifier
+  the project did not declare as one. The mock draws the stated type and the real file
+  has the stored one. The runner's `manual` line names a löpnummer the same way.
+- **Order file contract.** Reading an order file (`reg_core::manifest`) checks each
+  column against its role: a `manual` column has references, each with a null
+  `variable`; every other column's references name one; `variable` is required, null or
+  not; only a `manual` column carries `declined`, never empty. `extract.R` checks the
+  role and `declined` the same way; it does not read the references.
 - **What is lost** against a catalog column: the steward's review of meaning and
   spelling, the catalog's definition, value set and classification checks, the
   provider's `sensitive` and identifier flags, `mapping_caveat`, and code filters

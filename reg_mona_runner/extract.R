@@ -703,9 +703,7 @@ check_column <- function(col, where, format) {
     c("name", "storage", "role", "refs"),
     c("stata_name", "slot", "lopnr", "packed", "declined")
   )
-  if (!(is_string(col$role) && col$role %in% ROLES)) {
-    refuse("manifest", where, ".role is not one of ", paste(ROLES, collapse = ", "))
-  }
+  check_enum(col$role, paste0(where, ".role"), ROLES)
   # Only on a manual column, which the run names on the console (manual_lines).
   if ("declined" %in% names(col)) {
     check_string(col$declined, paste0(where, ".declined"))
@@ -2330,8 +2328,10 @@ precount <- function(con, files, resolved, format) {
 }
 
 # One line per column the project names by hand (role manual): the catalog does
-# not describe it, so the data manager checks that the approval covers it, and
-# the steward's reason when it declined to offer the column (DESIGN.md, "Console").
+# not describe it, so the data manager checks that the approval covers it. A
+# column marked lopnr (an SCB lopnummer) is named as a person or unit number,
+# and a second line quotes the steward's reason when it declined to offer the
+# column (DESIGN.md, "Console").
 manual_lines <- function(manifest_files) {
   cols <- unlist(
     lapply(manifest_files, function(f) Filter(function(c) identical(c$role, "manual"), f$columns)),
@@ -2339,9 +2339,12 @@ manual_lines <- function(manifest_files) {
   )
   names <- vapply(cols, `[[`, "", "name")
   declined <- vapply(cols, function(c) if (is.null(c$declined)) "" else c$declined, "")
+  lopnr <- vapply(cols, function(c) isTRUE(c$lopnr), NA)
   for (name in unique(names)) {
     note(
-      sprintf("%-11s", "manual"), name, "   ", files_text(sum(names == name)),
+      sprintf("%-11s", "manual"), name,
+      if (any(lopnr[names == name])) " (a person or unit number)",
+      "   ", files_text(sum(names == name)),
       "   not in the catalog; check that the approval covers it"
     )
     for (reason in setdiff(unique(declined[names == name]), "")) {

@@ -105,7 +105,9 @@ pub struct File {
     /// Absent: no code filter. A row is kept when it passes both filters.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub code_filter: Option<CodeFilter>,
-    /// Requested columns in request order, then the row keys.
+    /// Requested columns in request order, then the row keys. Each is checked against
+    /// its role when read ([`Column::role_error`]).
+    #[serde(deserialize_with = "columns")]
     pub columns: Vec<Column>,
 }
 
@@ -326,9 +328,50 @@ pub struct Column {
     pub declined: Option<String>,
 }
 
-/// An optional string present only when set, never `null`.
+/// An optional string present only when set: non-empty, never `null` (`check_string` in
+/// `extract.R`).
 fn present<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<String>, D::Error> {
-    String::deserialize(d).map(Some)
+    let s = String::deserialize(d)?;
+    if s.is_empty() {
+        return Err(serde::de::Error::custom(
+            "an optional string is absent or non-empty",
+        ));
+    }
+    Ok(Some(s))
+}
+
+/// A file's columns, each checked against its role ([`Column::role_error`]).
+fn columns<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Vec<Column>, D::Error> {
+    let columns = Vec::<Column>::deserialize(d)?;
+    for column in &columns {
+        if let Some(error) = column.role_error() {
+            return Err(serde::de::Error::custom(format!(
+                "column {}: {error}",
+                column.name
+            )));
+        }
+    }
+    Ok(columns)
+}
+
+impl Column {
+    /// Why the column's fields disagree with its role, if they do: a `manual` column has
+    /// references, each with a null `variable`; every other column's name a variable; only a
+    /// `manual` column carries `declined` (`check_column` in `extract.R` checks the last).
+    #[must_use]
+    pub fn role_error(&self) -> Option<&'static str> {
+        let manual = self.role == Role::Manual;
+        if manual && self.refs.is_empty() {
+            return Some("a manual column has no references");
+        }
+        if self.refs.iter().any(|r| r.variable.is_none() != manual) {
+            return Some("a reference's variable is null exactly on a manual column");
+        }
+        if self.declined.is_some() && !manual {
+            return Some("declined is set on a column that is not manual");
+        }
+        None
+    }
 }
 
 /// A flag that is present only when set: `true`, never `false` or `null`.
@@ -445,6 +488,8 @@ pub struct Ref {
     pub binding: Option<usize>,
     pub table: String,
     /// The catalog variable; null exactly on a `manual` column, which places none.
+    /// Required, though it may be null.
+    #[serde(deserialize_with = "Option::deserialize")]
     #[cfg_attr(feature = "openapi", schema(required = true))]
     pub variable: Option<String>,
     /// The release of the entry it serves: the one a shared day of a concurrent table

@@ -4736,7 +4736,7 @@
               "type": "string"
             },
             "variable": {
-              "description": "The catalog variable; null exactly on a `manual` column, which places none.",
+              "description": "The catalog variable; null exactly on a `manual` column, which places none.\nRequired, though it may be null.",
               "type": [
                 "string",
                 "null"
@@ -5115,7 +5115,7 @@
               ]
             },
             "columns": {
-              "description": "Requested columns in request order, then the row keys.",
+              "description": "Requested columns in request order, then the row keys. Each is checked against\nits role when read ([`Column::role_error`]).",
               "items": {
                 "$ref": "#/$defs/ManifestColumn"
               },

@@ -94,10 +94,13 @@ the `catalog-search` skill. `reg-mock`, used below, is a local tool at the lates
    checks the approval covers it. Tell the user so. `validate` blocks such a column when
    a file of the source's years lacks it (`manual_column_missing`: narrow the period to
    the years that have it, or order those years in a second source on the same table)
-   or when it is a catalog variable (`manual_column_orderable`: bind the variable). It
+   or holds it twice in different case (`manual_column_ambiguous`: ask the steward), or
+   when it is a catalog variable (`manual_column_orderable`: do what its message says). It
    warns when the steward declined to offer the column (`manual_column_unmapped`, with
    the steward's reason: tell the user the approval must cover it) and when the steward
-   stores it in another type than stated (`manual_type_differs`: state the stored type).
+   stores it in another type than stated, or as a person or unit number not stated as
+   `identifier` (`manual_type_differs`: state the stored type, `identifier` for the
+   latter).
    A manual source has no table in the steward's files: the data manager adds it by
    hand (its `manual_item` is an info).
 6. Set `extract_format` (required), the format each delivered file is written in:

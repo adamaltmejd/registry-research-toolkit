@@ -871,7 +871,10 @@ Time is the axis every relation is drawn on.
   stated `TypePill`, and "N codes" when it states any. It has no lane, no coverage
   graph, no thumbs and no catalog link, and its own `manual_item` finding is left off the
   card, since the line says it. A column entered by hand inside a catalog source is the
-  same row (a `LaneList`, its name's sub line carrying the label) under the lanes. Both
+  same row (a `LaneList`, its name's sub line carrying the label) under the lanes, with
+  the check's findings at its binding below it as a lane's are (`manual_column_missing`
+  and the other order-file findings, crates/DESIGN.md, "Manual columns"), so the check's
+  jump links land on the column. Both
   take the lane's ghost "Remove", named "Remove <column> from <table>", with the same
   dialog. A catalog source keeps one catalog column at least, so removing its last
   catalog column removes the source, and its columns entered by hand with it; the dialog

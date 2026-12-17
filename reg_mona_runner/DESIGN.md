@@ -230,7 +230,8 @@ finished   1 order   0 failed   exit 0
 - **A column the project names by hand** (role `manual`, [../crates/DESIGN.md](../crates/DESIGN.md),
   "Manual columns") gets a line under the header (and the resume line), before the count:
   `manual     BirthDay   3 files   not in the catalog; check that the approval covers it`,
-  and, when the steward declined to offer it, a second line quoting its reason:
+  with ` (a person or unit number)` after the name when the column is a löpnummer
+  (`lopnr`), and, when the steward declined to offer it, a second line quoting its reason:
   `           the steward declined to offer this column: <reason>`. It is printed with
   `note()`, never as an R warning, which would fail the order; `run_log.csv` is
   unchanged, since a new column there would break resume. The catalog does not describe
