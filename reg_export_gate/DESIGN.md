@@ -12,7 +12,7 @@ too few true persons suppressed, every statistic rounded. It derives nothing ("T
 disclosure control"). The MONA check (`export_gate.R`), the schema and policy and the
 case corpus are built, and so is the Rust binary,
 [`crates/reg-export-gate`](../crates/reg-export-gate/DESIGN.md) (#1803), the reference
-the R check imitates. The R check is at gate 0.11.0 and the binary at 0.13.0; both read `aggregates` version 4 (support
+the R check imitates. The R check is at gate 0.11.0 and the binary at 0.12.2; both read `aggregates` version 4 (support
 cells, counts of other units, the dominance and `balanced_panel` flags, the source id;
 "`aggregates` version 4"), with the file caps set by the policy ("File caps"). Trial steps
 for MONA are in [README.md](README.md).
@@ -2036,7 +2036,7 @@ A view's output is the table list plus one page, whatever the export's size; its
 is one decoded copy of each export file and of its baseline file; its CPU is still the
 whole comparison. Measured at the ceiling (one synthetic `counts.parquet` of 1,000,000
 rows in 20 tables against a baseline of the same shape, 1% changed, 0.1% new and
-removed, about 1,000 flags; gate 0.13.0, release build, 2026-12-17): 1.3–2.3 s and
+removed, about 1,000 flags; release build, 2026-12-17): 1.3–2.3 s and
 907 MiB peak RSS a view, under the 1 GiB a render may use (maintainer, 2026-12-16);
 16 KB of JSON for the table list alone, 98 KB with a page open. Format 2, which printed
 every row, took 3.0–3.9 s, 3.12 GB and 265 MB of JSON at the same size. The memory is
@@ -2078,7 +2078,7 @@ The Rust binary and the R file are two implementations of one check, an exceptio
 expected export or refusal) runs against both, so their agreement is the oracle. The
 binary is the reference; `EXPORT_GATE_VERSION` in the R file is its pin, in every
 receipt: it names the binary version the R file imitates (0.11.0, while the binary is at
-0.13.0; `crates/reg-export-gate/DESIGN.md`, "The R gate follows"). The R file may lag the
+0.12.2; `crates/reg-export-gate/DESIGN.md`, "The R gate follows"). The R file may lag the
 binary; the corpus marks a case with `gate_min`, and the R run skips a case past its
 version.
 
