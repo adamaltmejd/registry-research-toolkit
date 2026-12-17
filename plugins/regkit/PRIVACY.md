@@ -1,8 +1,9 @@
 # Privacy Policy
 
-`regkit` is a plugin bundle for Codex and Claude Code. It ships skills and
-connects to a hosted register metadata catalog operated by the plugin author: the global
-catalog at `https://regkit.se/mcp`.
+This policy covers the `regkit` plugin and the website `https://regkit.se`. The plugin
+is a bundle for Codex and Claude Code. It ships skills and connects to a hosted register
+metadata catalog operated by the plugin author: the global catalog at
+`https://regkit.se/mcp`. The website is the toolkit's pages and the catalog browser.
 
 ## Data handling
 

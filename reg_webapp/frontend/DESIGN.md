@@ -284,8 +284,10 @@ built with `VITE_HOME_PATH=/catalog`: that path is the start page and the brand 
 and `/` belongs to the static site beside it (reg_webapp/DESIGN.md → "Static site"). With
 no holdings there is nothing held to show and no order to generate: a researcher picks
 variables into a project and downloads its `project_data.json`. The start page then
-says in two sentences what the catalog holds and how to use it, and links to the site and
-its steward list; steward names stay in the site, never in the SPA.
+says in two sentences what the catalog holds and how to use it, and links to the site;
+steward names never appear in the SPA. The top bar's brand has the same link under it,
+"About the toolkit" at `body-sm` (maintainer, 2026-12-17: "a link from the catalog
+header back to the site").
 
 **Type** is one list for every screen, the catalog's types in plain words: Whole number,
 Decimal number, Text, Date, Date and time, Yes or no, Geometry, UUID, Binary, Identifier
@@ -387,7 +389,8 @@ subsets.
 The shell is a top bar and two browse columns beside a detail pane, not a rail.
 
 - **Top bar:** brand (the deployment's long name in `h3`, one link home, unadorned on
-  hover; without a deployment it is "Register Research Toolkit"), one search bar (it searches and filters nothing; see Search), and
+  hover; without a deployment it is "Register Research Toolkit"; on regkit.se a link to
+  the site under it, see Words), one search bar (it searches and filters nothing; see Search), and
   the `ProjectBanner` at the right. The field reads "Search registers, variables…". Its
   hint is the `⌘K` key (`Meta/Ctrl+K`, shown as `⌘K` on macOS) while it is empty and
   the `Esc` key while it holds text, `text-muted` on `surface-sunken`; the field has no

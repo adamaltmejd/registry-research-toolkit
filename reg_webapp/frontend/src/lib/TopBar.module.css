@@ -29,16 +29,29 @@
   box-sizing: border-box;
   flex: 1 1 10rem;
   max-width: calc(var(--col-browse-fluid) - var(--space-4) - var(--space-5));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+}
+.brandLink {
   color: var(--text);
   font-size: var(--text-h3);
   font-weight: var(--heading-weight);
   line-height: 1.2;
   text-decoration: none;
 }
-.brand:focus-visible {
+.brandLink:focus-visible {
   outline: none;
   border-radius: var(--radius-sm);
   box-shadow: var(--focus-ring);
+}
+
+/* On regkit.se only: the way back to the site, under the name. A plain link
+   (ink, accent underline) at the muted label size, so the name stays the brand. */
+.siteLink {
+  font-size: var(--text-sm);
+  line-height: 1.3;
 }
 
 .brandLogo {
@@ -141,6 +154,22 @@ kbd.hint {
   .brand:has(.brandLogo) .brandName {
     display: none;
   }
+  /* On regkit.se the name and the site link take a full-width first row, side by
+     side: under the name in the 30vw cell they made the row four lines tall. The
+     search field and the menu and banner rows move down one. */
+  .brand:has(.siteLink) {
+    grid-column: 1 / -1;
+    max-width: none;
+    flex-direction: row;
+    align-items: baseline;
+    justify-content: space-between;
+  }
+  .inner:has(.siteLink) .search {
+    grid-row: 2;
+  }
+  .inner:has(.siteLink) .menu {
+    grid-row: 3;
+  }
   /* A steward logo is an SVG with a viewBox and no size of its own: a set
      height gives it its width, which a grid item sizing to its content could
      not (it measured 0x0). It is the menu button's size. */
@@ -173,6 +202,9 @@ kbd.hint {
     grid-area: 2 / 2;
     min-width: 0;
     margin-left: 0;
+  }
+  .inner:has(.siteLink) > :last-child:not(.menu) {
+    grid-row: 3;
   }
   /* A touch device has no shortcut or Esc key to show. */
   kbd.hint {

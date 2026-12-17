@@ -1,11 +1,7 @@
 import type { StewardConfig } from "./api";
 import styles from "./Home.module.css";
 import { InlineMarkdown } from "./InlineMarkdown";
-import { HOME_PATH } from "./router";
-
-/** The global catalog on regkit.se: the start page is `/catalog` and the static
- * site at `/` says what the toolkit is and lists the steward catalogs. */
-const BESIDE_SITE = HOME_PATH !== "/";
+import { BESIDE_SITE } from "./router";
 
 export function Home({
   config,
@@ -36,8 +32,7 @@ export function Home({
             download its project_data.json.
           </p>
           <p className={styles.links}>
-            <a href="/">About the toolkit</a> ·{" "}
-            <a href="/stewards">Data stewards</a>
+            <a href="/">About the toolkit</a>
           </p>
         </>
       )}

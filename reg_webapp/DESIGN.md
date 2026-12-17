@@ -425,24 +425,24 @@ deployments, their rollback and their secrets are documented in each steward rep
 
 ## Static site (`site/`)
 
-`site/` holds the six hand-written HTML pages of `regkit.se/` (#2837): what the toolkit
-is, how a project flows, the tools, the data stewards, install, and a 404. No generator
-and no build: a template step pays only once the pages pass about ten or the nav changes
-often. Each page repeats the header and footer, marked `simplify:`. `site.css` reads the
-SPA's roles from `frontend/src/tokens.css`, so the site and the catalog browser share one
-design language. The global edge serves them: `site/assemble.sh` copies the pages,
-`site.css`, `tokens.css` and the fonts (with their licences) beside the SPA bundle into
-the worker's assets directory, refusing a name in both, and renames the SPA's
+`site/` holds the two hand-written HTML pages of `regkit.se/` (#2837): one page with
+what the toolkit is, how a project works and the plugin install commands, and a 404. No
+generator and no build: a template step pays only once the pages pass about ten or the
+nav changes often. Each page repeats the header and footer, marked `simplify:`.
+`site.css` reads the SPA's roles from `frontend/src/tokens.css`, so the site and the
+catalog browser share one design language. The global edge serves them:
+`site/assemble.sh` copies the pages, `site.css`, `tokens.css` and the fonts (with their
+licences) beside the SPA bundle into the worker's assets directory, refusing a name in both, and renames the SPA's
 `index.html` to `catalog.html` (the worker's `APP_SHELL`). `container-build.yml` runs
 it after building the SPA with `VITE_HOME_PATH=/catalog`. The worker forwards the origin
 paths (Deployment, above), answers `/catalog` and `/project` paths with that shell and
 serves the rest from the assets binding, so `/` is `index.html` and an unknown path gets
 `404.html`.
 
-The pages are short and link to the plugin README and GitHub for detail, so the copy has
-one source and little to drift. Steward catalogs are listed by hand here, never from the
-API or the global database. The plain-language rule applies (no invented concepts), and
-the release skill checks `install.html` against each release (step 11).
+The page is short and links to GitHub for detail, so the copy has little to drift. It
+names only the plugin install commands: the agent installs the binaries, so the site
+describes neither them nor the MCP server URL, and it says nothing about data stewards.
+The plain-language rule applies (no invented concepts).
 
 ## Steward repositories (reusable workflows)
 
