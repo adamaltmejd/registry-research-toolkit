@@ -7,7 +7,7 @@
         "identifier": true,
         "length": 12,
         "period": {
-          "end": "2024-01-01",
+          "end": "2025-01-01",
           "start": "1990-01-01"
         },
         "role": "measure",
@@ -68,26 +68,14 @@
         "type": "text",
         "variable": "scb/lisa/personnr",
         "wording": "Identitetsbegrepp för personer. Tilldelas av Skattemyndigheten."
-      },
-      {
-        "column": "personnr",
-        "identifier": true,
-        "period": {
-          "end": "2025-01-01",
-          "start": "2024-01-01"
-        },
-        "role": "measure",
-        "table": "scb/lisa/individer",
-        "table_name": "Individer",
-        "variable": "scb/lisa/personnr"
       }
     ],
     "next_cursor": null
   },
   "meta": {
     "api_version": "8.0.0",
-    "catalog_version": "0.107.0",
-    "generation": "9f690fb7d2421a09d759e2c5af1cbc947bac800facaf33b1f511027f7971a500",
+    "catalog_version": "0.109.0",
+    "generation": "388647b0b1234178a75f4795de83c584aa265642de959300b8e916db77809c07",
     "project_schema_version": "9.0.0"
   }
 }
