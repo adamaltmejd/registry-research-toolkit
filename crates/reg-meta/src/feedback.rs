@@ -176,9 +176,7 @@ fn refused(server: &Server, err: Error) -> Answer {
 
 /// A path of the site: `/` first, at most [`MAX_PAGE`] characters, no control character.
 fn is_page(text: &str) -> bool {
-    text.starts_with('/')
-        && text.chars().count() <= MAX_PAGE
-        && !text.chars().any(char::is_control)
+    text.starts_with('/') && text.chars().count() <= MAX_PAGE && !text.chars().any(char::is_control)
 }
 
 /// A plain email address, `local@domain.tld` in printable ASCII without the characters

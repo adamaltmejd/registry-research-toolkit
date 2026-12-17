@@ -230,12 +230,7 @@ async fn serve(
     let tool = feedback.then(Feedback::tool);
     let app = app
         .with_state(Arc::clone(&server))
-        .merge(mcp::router(
-            server,
-            public_host,
-            Arc::clone(&limits),
-            tool,
-        ))
+        .merge(mcp::router(server, public_host, Arc::clone(&limits), tool))
         .layer(axum::middleware::from_fn(usage::timing))
         // Outermost, so it also covers the fallback: an unknown path is refused, not 404.
         .layer(from_fn_with_state(limits, limit::edge))

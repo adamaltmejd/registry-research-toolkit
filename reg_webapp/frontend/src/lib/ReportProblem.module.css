@@ -26,6 +26,7 @@
 .context {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);
+  align-items: baseline;
   gap: var(--space-1) var(--space-3);
   margin: 0;
 }
@@ -42,7 +43,9 @@
   font-family: var(--font-mono);
 }
 
-/* The project name field's look (ProjectEditor.module.css `.field`). */
+/* The project name field's look (ProjectEditor.module.css `.field`), with a
+   text area. simplify: a second copy of a text field's style; hoist both into a
+   shared ui/ text-field primitive when a third form field appears. */
 .field {
   display: flex;
   flex-direction: column;
@@ -61,7 +64,7 @@
   color: var(--text);
   font-family: var(--font-ui);
   font-size: var(--text-sm);
-  line-height: 1.45;
+  line-height: var(--control-line-height);
 }
 .field textarea {
   resize: vertical;
@@ -84,7 +87,8 @@
   color: var(--text-muted);
 }
 
-/* The public alternative first, at the row's start; Cancel and Send at its end. */
+/* The public alternative at the row's start; Cancel and Send at its end, one
+   group that wraps below the link as a pair. */
 .actions {
   display: flex;
   flex-wrap: wrap;
@@ -94,4 +98,9 @@
 }
 .issue {
   margin-right: auto;
+}
+.buttons {
+  display: flex;
+  gap: var(--space-2);
+  margin-left: auto;
 }

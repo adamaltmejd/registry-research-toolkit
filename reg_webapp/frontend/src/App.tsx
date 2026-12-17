@@ -216,9 +216,7 @@ export function App() {
                 )}
               </div>
               {context.data?.feedback && (
-                <ReportProblem
-                  catalogVersion={context.data.catalog_version}
-                />
+                <ReportProblem catalogVersion={context.data.catalog_version} />
               )}
             </main>
           </div>

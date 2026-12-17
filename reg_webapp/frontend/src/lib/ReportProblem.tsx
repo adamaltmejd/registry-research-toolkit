@@ -8,6 +8,9 @@ import { StatusRow } from "./ui/StatusRow";
 
 /** The server's cap on one report (crates/reg-meta/src/feedback.rs). */
 const MAX_CHARS = 2000;
+/** Characters of the text the GitHub link carries: GitHub refuses a new-issue
+ * URL past about 8 KB, and a non-ASCII character encodes to up to 9 bytes. */
+const ISSUE_CHARS = 700;
 /** Where a reader who wants the report public files it. */
 const NEW_ISSUE =
   "https://github.com/adamaltmejd/registry-research-toolkit/issues/new";
@@ -24,10 +27,10 @@ function failure(e: unknown): string {
     if (body?.error?.code === "invalid_parameter") {
       return body.error.fields?.parameter === "reply_to"
         ? "A reply cannot go to that email address. Check it, or leave it empty."
-        : "The report could not be read.";
+        : "The report could not be read. Try again, or open a GitHub issue.";
     }
   }
-  return errMessage(e);
+  return `${errMessage(e).replace(/\.?$/, ".")} Try again, or open a GitHub issue.`;
 }
 
 /** "Report a problem" at the foot of the detail pane (reg_webapp/DESIGN.md →
@@ -75,9 +78,12 @@ export function ReportProblem({ catalogVersion }: { catalogVersion: string }) {
   const pageUrl = `${window.location.origin}${page}`;
   const issue = new URL(NEW_ISSUE);
   issue.searchParams.set("title", "Problem in the catalog");
+  const text = message.trim();
+  const quoted =
+    text.length > ISSUE_CHARS ? `${text.slice(0, ISSUE_CHARS)}…` : text;
   issue.searchParams.set(
     "body",
-    `${message.trim()}\n\n---\nPage: ${pageUrl}\nCatalog version: ${catalogVersion}`,
+    `${quoted}\n\n---\nPage: ${pageUrl}\nCatalog version: ${catalogVersion}`,
   );
 
   return (
@@ -87,7 +93,7 @@ export function ReportProblem({ catalogVersion }: { catalogVersion: string }) {
         Report a problem
       </Button>
       <ConfirmDialog
-        role="dialog"
+        isForm
         isOpen={isOpen}
         onOpenChange={setOpen}
         title="Report a problem"
@@ -104,7 +110,13 @@ export function ReportProblem({ catalogVersion }: { catalogVersion: string }) {
             </div>
           </div>
         ) : (
-          <form className={styles.form} onSubmit={submit}>
+          <form
+            className={styles.form}
+            onSubmit={submit}
+            // The server judges the reply address: its refusal is the
+            // StatusRow below, not a browser bubble.
+            noValidate
+          >
             <p className={styles.note}>
               Your report goes by email to the toolkit's maintainer, with this
               page and the catalog version. Leave out personal data and anything
@@ -148,27 +160,29 @@ export function ReportProblem({ catalogVersion }: { catalogVersion: string }) {
             </TextField>
             {typeof sending === "object" && (
               <StatusRow tone="error" live="alert">
-                Not sent: {sending.failed} Try again, or open a GitHub issue.
+                Not sent: {sending.failed}
               </StatusRow>
             )}
             <div className={styles.actions}>
               <a
-                className={styles.issue}
+                className={`link ${styles.issue}`}
                 href={issue.href}
                 target="_blank"
                 rel="noreferrer"
               >
                 Open a public GitHub issue instead
               </a>
-              <Button onPress={() => setOpen(false)}>Cancel</Button>
-              <Button
-                variant="primary"
-                type="submit"
-                isInert={!message.trim()}
-                isBusy={sending === "busy"}
-              >
-                Send report
-              </Button>
+              <div className={styles.buttons}>
+                <Button onPress={() => setOpen(false)}>Cancel</Button>
+                <Button
+                  variant="primary"
+                  type="submit"
+                  isInert={!message.trim()}
+                  isBusy={sending === "busy"}
+                >
+                  Send report
+                </Button>
+              </div>
             </div>
           </form>
         )}

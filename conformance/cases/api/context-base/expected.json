@@ -3,9 +3,10 @@
     "status": 200,
     "headers": {"cache-control": "no-cache"},
     "json": {
-      "/data/period_span": {"start": "2019-01-01", "end": "2021-01-01"}
+      "/data/period_span": {"start": "2019-01-01", "end": "2021-01-01"},
+      "/data/feedback": false
     },
-    "keys": {"/data": ["catalog", "period_span", "regkit_version"]}
+    "keys": {"/data": ["catalog", "feedback", "period_span", "regkit_version"]}
   },
   {"status": 304}
 ]
