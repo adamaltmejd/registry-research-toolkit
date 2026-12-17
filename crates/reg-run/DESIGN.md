@@ -209,8 +209,8 @@ by a smaller server.
 
 ```toml
 [gate]
-schema = { name = "aggregates", version = 3, sha256 = "…" }
-policy = { name = "aggregates-min10", version = 3, sha256 = "…" }
+schema = { name = "aggregates", version = 5, sha256 = "…" }
+policy = { name = "aggregates-min10", version = 6, sha256 = "…" }
 
 [environment]
 lockfile = "rv.lock"
@@ -263,8 +263,9 @@ checks it against the server's files ("The gate").
   or t-reference p-value or interval from `estimate` and `std_error`; those are
   derived after release), and supplies only inference that cannot be derived from it
   (robust bias-corrected, bootstrap, wild-cluster), labelled `normal` or `resampling`
-  (maintainer, 2026-12-09). A clustered model also writes its exact cluster count
-  (`clusters`), which the gate suppresses below the floor or where it would give N. It
+  (maintainer, 2026-12-09). A clustered model also writes its true cluster count and
+  its cell key (`clusters_true`, `clusters_key`); the gate writes `clusters` from them
+  like any count and suppresses it below the floor or where it would give N. It
   may also write a `review_flag` column, one closed code per row, for the reviewer
   ("Review").
 - `$REG_CACHE`: a persistent, opaque cache for each (project, cache name, branch).
@@ -585,11 +586,11 @@ Review, approval and release all refer to it.
 - It copies the receipt and **exactly the files the receipt lists** into the run's
   sealed folder, checking each against the receipt, and makes them read-only. Nothing
   from `.diagnostics/` goes into it, and it is never a folder that can still change. The
-  receipt is `format_version` 2: beside the hashes it lists the gate's suppressions
-  (file, column, rule, row numbers), so the package says which of its nulls are the
-  gate's. Hashing and verification are as before.
+  receipt is `format_version` 4: beside the hashes it lists the gate's suppressions
+  (file, column, rule, row numbers, and for `cell_too_small` the support cell), so the
+  package says which of its nulls are the gate's. Hashing and verification are as before.
 - It also keeps the gate-time review (`.diagnostics/export_gate_review.json`,
-  `format_version` 2) with the run: copied read-only beside the sealed folder, never into
+  `format_version` 3) with the run: copied read-only beside the sealed folder, never into
   it, and recorded by SHA-256. It is a run record, never part of the package: it carries
   the review flags, which the receipt and the package never hold, and the render needs it
   for them ("Review"). The runner checks it against its recorded hash before each render.
@@ -631,8 +632,9 @@ app in `reg_webapp/frontend` built at release and embedded, after it).
   several gates (`simplify:` one render at a time; a per-run lock if two reviewers wait
   on each other).
 - **Suppressions are marked.** The render gives each file's count of suppressed cells
-  and each row's suppressed columns and rules, from the sealed receipt; the page marks
-  those cells, so the reviewer tells the gate's nulls from the pipeline's.
+  and each row's suppressed columns and rules (and a `cell_too_small` row's support
+  cell), from the sealed receipt; the page marks those cells, the rule and cell in the
+  mark's title, so the reviewer tells the gate's nulls from the pipeline's.
 - **Review flags.** A rendered row may carry `flags`, a list of closed codes: the
   pipeline's (`small_group`, `nested_sample`, `sensitive_outcome`, `few_clusters`,
   `discrete_outcome`, `dominance`), then the gate's own (`dominance`, `balanced_panel`;

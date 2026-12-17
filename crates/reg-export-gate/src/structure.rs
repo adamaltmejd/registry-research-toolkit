@@ -321,7 +321,7 @@ pub(crate) fn check(
         }
     }
     findings.extend(crate::rules::check(&candidates, policy));
-    let (cells, joined) = crate::cells::join(schema, &candidates);
+    let (cells, joined) = crate::cells::join(schema, &candidates, policy.min_cell_count);
     findings.extend(joined);
     for (cand, cells) in candidates.iter_mut().zip(cells) {
         cand.cells = cells;

@@ -49,7 +49,7 @@ export_gate <- local({
   RECEIPT <- "receipt.json"
   # The receipt format this gate writes, and the only one a baseline verifies
   # under.
-  RECEIPT_VERSION <- 3L
+  RECEIPT_VERSION <- 4L
   ARROW_FLOOR <- "9.0.0"
   REPORT <- "export_gate_report.json"
   REVIEW <- "export_gate_review.json"
@@ -343,7 +343,10 @@ export_gate <- local({
       all(vapply(columns, function(col) {
         is.null(col$parameters) ||
           (col$name == "rank" && identical(col_of("n_obs")$role %in% COUNT_ROLES, TRUE))
-      }, NA))
+      }, NA)) &&
+      # The cluster rules read clusters as a count only: as a statistic
+      # (aggregates version 4), they would not run.
+      all(vapply(columns, function(col) col$name != "clusters" || col$role %in% COUNT_ROLES, NA))
   }
 
   # The support file a file's `cells` names: another file of the schema that
@@ -547,6 +550,7 @@ export_gate <- local({
         "statistic_significant_digits",
         "dominance",
         "review_flags",
+        "exact_units",
         "max_file_bytes",
         "max_rows"
       )
@@ -566,6 +570,9 @@ export_gate <- local({
         (is_strings(p$review_flags) &&
           all(grepl(COLUMN_NAME, unlist(p$review_flags))))) &&
       (is.null(p$dominance) || valid_dominance(p$dominance, unlist(p$review_flags))) &&
+      (is.null(p$exact_units) ||
+        (is_strings(p$exact_units) &&
+          all(grepl(COLUMN_NAME, unlist(p$exact_units))))) &&
       # Each size cap the policy names is at least 1 and at most the ceiling's;
       # only an absent one takes the default (jsonlite reads a null as NULL).
       (!"max_file_bytes" %in% names(p) ||
@@ -615,6 +622,7 @@ export_gate <- local({
       dominance = p$dominance,
       cell_key = cell_key,
       review_flags = unlist(p$review_flags),
+      exact_units = unlist(p$exact_units),
       caps = list(
         bytes = if (is.null(p$max_file_bytes)) DEFAULT_CAPS$bytes else p$max_file_bytes,
         rows = if (is.null(p$max_rows)) DEFAULT_CAPS$rows else p$max_rows
@@ -853,6 +861,18 @@ export_gate <- local({
     if (!is.null(s) && s$role %in% COUNT_ROLES) s
   }
 
+  # Per row, whether `col` is the n_units count on a row whose unit the policy
+  # declares public: counted exactly, floored on its persons only.
+  exact_rows <- function(cand, col, policy) {
+    n <- if (length(cand$columns)) cand$columns[[1L]]$length() else 0L
+    unit <- model_column(cand, "unit", role = "dimension", type = "string")
+    if (col$name != "n_units" || !col$role %in% COUNT_ROLES || is.null(unit)) {
+      return(rep(FALSE, n))
+    }
+    v <- as.vector(unit)
+    !is.na(v) & v %in% policy$exact_units
+  }
+
   # The structure rules on values: what the pipeline supplies must be possible
   # evidence before any figure is written from it. The Rust gate's rules.rs.
   check_values <- function(cand, policy) {
@@ -864,7 +884,10 @@ export_gate <- local({
       if (!col$role %in% COUNT_ROLES) next
       truth <- columns[[col$units]]
       key <- columns[[col$cell_key]]$cast(arrow::int64())
-      bad <- is_null(truth) != is_null(key) |
+      # A public unit is counted without its key, which may then be null.
+      exact <- exact_rows(cand, col, policy)
+      bad <- (is_null(truth) & !is_null(key)) |
+        (!is_null(truth) & is_null(key) & !exact) |
         compare("less", key, int64(0)) |
         compare("greater_equal", key, int64(2^ck$key_bits)) |
         (compare("equal", truth$cast(arrow::int64()), int64(0)) &
@@ -940,19 +963,20 @@ export_gate <- local({
     if (!is.null(r2) && any_true(compare("greater", r2, arrow::Scalar$create(1)))) {
       add("design_invalid", "r_squared")
     }
-    clusters <- model_column(cand, "clusters", type = "integer")
+    clusters <- model_count(cand, "clusters")
     if (!is.null(clusters)) {
-      # Bounded by the estimation rows where the file counts them: one-way
-      # clustering by cutoff can have more clusters than persons.
+      # Bounded by the estimation rows where the file counts them (else by its
+      # persons): one-way clustering by cutoff can have more clusters than
+      # persons.
+      g <- columns[[clusters$units]]
       n_obs <- model_count(cand, "n_obs")
-      n <- columns[[if (is.null(n_obs)) {
-        truth_of(cand, spec_of(cand, "clusters")$support)
-      } else {
-        n_obs$units
-      }]]
-      bad <- below_int(clusters, 1) |
-        compare("greater", clusters$cast(arrow::int64()), n$cast(arrow::int64()))
-      if (any(bad, na.rm = TRUE)) add("design_invalid", "clusters")
+      bound <- if (is.null(n_obs)) clusters$persons else n_obs$units
+      bad <- below_int(g, 1)
+      if (!is.null(bound)) {
+        bad <- bad |
+          compare("greater", g$cast(arrow::int64()), columns[[bound]]$cast(arrow::int64()))
+      }
+      if (any(bad, na.rm = TRUE)) add("design_invalid", clusters$units)
     }
     inference <- model_column(cand, "inference", role = "dimension", type = "string")
     if (!is.null(inference)) {
@@ -1019,12 +1043,12 @@ export_gate <- local({
   # Support cells (DESIGN.md, "Support cells"): a file naming `cells` rests
   # each row on the support file's rows whose dimensions, other than `cell`,
   # equal its own; a dimension the row's file lacks must be null in the
-  # support row. Gives each naming file's cells (per row: whether it has a cell
-  # and whether one is small) and the join's structure findings: two support
-  # rows with the same dimensions and cell, or one that matches no row
-  # (design_invalid, on cell), a null cell truth (design_invalid) and a cell
-  # above its row's `within` truth, or beside a row without it
-  # (truth_invalid). The Rust gate's cells.rs.
+  # support row. Gives each naming file's cells (per row: whether it has a cell,
+  # whether one is small, and the first small one's name) and the join's
+  # structure findings: two support rows with the same dimensions and cell, or
+  # one that matches no row (design_invalid, on cell), a null cell truth
+  # (design_invalid) and a cell above its row's `within` truth, or beside a
+  # row without it (truth_invalid). The Rust gate's cells.rs.
   join_cells <- function(schema, candidates, floor) {
     names(candidates) <- vapply(candidates, function(c) c$spec$name, "")
     decoded <- Filter(function(c) !length(c$findings), candidates)
@@ -1072,9 +1096,14 @@ export_gate <- local({
       largest <- if (any(present)) tapply(t_rank[present], skey[present], max)
       above <- has & (is.na(w_rank) | largest[fkey] > w_rank)
       if (any(above %in% TRUE)) add("truth_invalid", spec$file, sh$truth)
+      # A row's first small cell in the support file's order, the cell the
+      # receipt names; its own count is suppressed in the support file.
+      is_small <- present & small(truth, floor) %in% TRUE
+      first <- match(fkey, skey[is_small])
       cells[[cand$spec$name]] <- list(
         has = has,
-        small = fkey %in% skey[present & small(truth, floor) %in% TRUE]
+        small = !is.na(first),
+        cell = as.vector(support$columns[[CELL]])[is_small][first]
       )
     }
     named <- unique(unlist(lapply(schema$files, function(f) f$cells$file)))
@@ -1170,6 +1199,20 @@ export_gate <- local({
               is_null(columns[[df$parameters]])
           }
           if (any(!is_null(column) & unsupported)) add("unsupported_statistic")
+        }
+      }
+      # The cluster count is a model figure too: never without the
+      # degrees-of-freedom rule's truths.
+      df <- df_of(cand)
+      clusters <- model_count(cand, "clusters")
+      if (!is.null(df) && !is.null(clusters)) {
+        unsupported <- is_null(columns[[df$n_obs$units]]) | is_null(columns[[df$parameters]])
+        if (any(!is_null(columns[[clusters$units]]) & unsupported)) {
+          findings[[length(findings) + 1L]] <- finding(
+            "unsupported_statistic",
+            cand$spec$name,
+            clusters$name
+          )
         }
       }
     }
@@ -1284,26 +1327,35 @@ export_gate <- local({
     n <- if (length(columns)) columns[[1L]]$length() else 0L
     rules <- lapply(pub, function(col) rep(NA_character_, n))
     names(rules) <- vapply(pub, function(col) col$name, "")
+    # Per published column and row, the support cell a cell_too_small names.
+    cells_at <- rules
     written <- list()
-    suppress <- function(name, rows, rule) {
+    suppress <- function(name, rows, rule, cell = NULL) {
       if (is.null(rules[[name]])) return(invisible())
       hit <- rows & is.na(rules[[name]])
       if (!spec_of(cand, name)$role %in% COUNT_ROLES) hit <- hit & !is_null(columns[[name]])
+      # A count the gate wrote null (its truth null) is the pipeline's.
+      if (!is.null(written[[name]])) hit <- hit & !is_null(written[[name]])
       hit[is.na(hit)] <- FALSE
       rules[[name]][hit] <<- rule
+      if (!is.null(cell)) cells_at[[name]][hit] <<- cell[hit]
     }
     for (col in cand$spec$columns) {
       if (!col$role %in% COUNT_ROLES) next
       truth <- columns[[col$units]]
       noise <- noise_of(truth, columns[[col$cell_key]], policy$cell_key)
+      # A public unit's count is its truth.
+      exact <- exact_rows(cand, col, policy)
+      noise[exact] <- 0
       written[[col$name]] <- arrow::call_function(
         "add",
         truth$cast(arrow::int64()),
         arrow::Array$create(noise)$cast(arrow::int64())
       )
-      # Floored on its own truth and on the persons it counts for; a null
-      # count is the pipeline's, not the gate's.
-      thin <- small(truth, floor) %in% TRUE
+      # Floored on its own truth (a public unit's count only on its persons)
+      # and on the persons it counts for; a null count is the pipeline's, not
+      # the gate's.
+      thin <- small(truth, floor) %in% TRUE & !exact
       if (!is.null(col$persons)) {
         thin <- thin | (!is_null(truth) & small(columns[[col$persons]], floor) %in% TRUE)
       }
@@ -1323,7 +1375,9 @@ export_gate <- local({
     # statistic resting on its cells.
     if (!is.null(cand$cells)) {
       for (col in cand$spec$columns) {
-        if (isTRUE(col$cells)) suppress(col$name, cand$cells$small, "cell_too_small")
+        if (isTRUE(col$cells)) {
+          suppress(col$name, cand$cells$small, "cell_too_small", cand$cells$cell)
+        }
       }
     }
     # The count the gate wrote on a truth (before suppression): the published N
@@ -1346,22 +1400,27 @@ export_gate <- local({
         bound(as.double(floor) + as.double(policy$cell_key$d))
       ) %in% TRUE
       for (name in DF_SCOPE) {
-        if (!is.null(model_column(cand, name))) suppress(name, thin, "residual_df_too_small")
+        if (!is.null(model_column(cand, name)) || !is.null(model_count(cand, name))) {
+          suppress(name, thin, "residual_df_too_small")
+        }
       }
     }
-    clusters <- model_column(cand, "clusters", type = "integer")
+    # The cluster count, written and floored like any count, is published
+    # only at least 2D below the published N (the count on its persons), both
+    # as the gate wrote them; whenever it is suppressed, the row's supplied
+    # inference goes with it.
+    clusters <- model_count(cand, "clusters")
     if (!is.null(clusters)) {
-      n_published <- published_on(truth_of(cand, spec_of(cand, "clusters")$support))
-      thin <- below_int(clusters, floor)
+      g <- written[["clusters"]]
+      n_published <- if (!is.null(clusters$persons)) published_on(clusters$persons)
       thin <- if (is.null(n_published)) {
-        thin | TRUE
+        rep(TRUE, n)
       } else {
-        thin |
-          compare("less", difference(n_published, clusters), bound(2 * policy$cell_key$d)) |
+        compare("less", difference(n_published, g), bound(2 * policy$cell_key$d)) |
           is_null(n_published)
       }
       suppress("clusters", thin, "cluster_count_too_small")
-      gone <- !is_null(clusters) & !is.na(rules$clusters)
+      gone <- !is_null(g) & !is.na(rules$clusters)
       for (s in SUPPLIED) {
         if (!is.null(model_column(cand, s, type = "double"))) {
           suppress(s, gone, "cluster_count_too_small")
@@ -1395,12 +1454,22 @@ export_gate <- local({
     })
     names(out) <- names(rules)
     suppressed <- list()
+    # By column, then rule, then cell (null first), each by bytes.
     for (name in names(rules)) {
-      for (rule in sort(unique(stats::na.omit(rules[[name]])), method = "radix")) {
+      rule_of <- rules[[name]]
+      cell_of <- cells_at[[name]]
+      hit <- which(!is.na(rule_of))
+      causes <- unique(data.frame(rule = rule_of[hit], cell = cell_of[hit]))
+      causes <- causes[order(causes$rule, causes$cell, method = "radix", na.last = FALSE), ]
+      for (i in seq_len(nrow(causes))) {
+        rule <- causes$rule[[i]]
+        cell <- causes$cell[[i]]
+        same_cell <- if (is.na(cell)) is.na(cell_of) else cell_of %in% cell
         suppressed[[length(suppressed) + 1L]] <- list(
           column = name,
           rule = rule,
-          rows = as.list(which(rules[[name]] %in% rule))
+          cell = if (!is.na(cell)) cell,
+          rows = as.list(which(rule_of %in% rule & same_cell))
         )
       }
     }

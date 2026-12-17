@@ -142,11 +142,14 @@ control"):
   `unit_support`, and statistics with `cells` on their row's cells (`cell_too_small`).
   The residual-df rule reads the `n_obs` the gate has just written (before
   suppression) less `params_true`, at the floor plus D, over a named list of model
-  statistics; the cluster rule reads the count written on the statistic's resolved
-  truth and the p-table's D, and suppresses the row's supplied inference with a
-  suppressed cluster count. Neither reads a truth the reader cannot see. Each
-  suppression is a (file, column, rule, row) record, sorted by column in schema order,
-  then rule, for the receipt.
+  statistics and the cluster count; the cluster rule reads the cluster count and the
+  `n_persons` the gate has just written and the p-table's D, and suppresses the row's
+  supplied inference with a suppressed cluster count. Neither reads a truth the reader
+  cannot see. An `n_units` on a row whose `unit` the policy lists in `exact_units` is
+  written as its truth, floored on its persons only. Each suppression is a (file,
+  column, rule, cell, row) record, `cell` the first support cell under the floor for
+  `cell_too_small` and null otherwise, sorted by column in schema order, then rule,
+  then cell, for the receipt (format 4).
 - **Rounding** writes the double nearest the `%.*e` rendering (`format!` and `parse`,
   both correctly rounded).
 - **The backstop** runs on what is published, after the control.

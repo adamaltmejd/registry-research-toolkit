@@ -1,6 +1,6 @@
 {
   "gate_min": "0.10.0",
-  "description": "The gate flags a published magnitude whose largest unit holds at least half its total, or whose two largest hold at least 70% (the policy's (n, k) pairs, inclusive): a largest share of exactly 0.5 is flagged, and so is a combined share of exactly 0.7; 0.4999 and 0.6999 are not. The gate's code follows the pipeline's on the row, each once. A suppressed value and a row without shares get no flag. Flags are review-only: nothing is suppressed for dominance.",
+  "description": "The gate flags a published magnitude whose largest unit holds at least half its total, or whose two largest hold at least 70% (the policy's (n, k) pairs, inclusive): a largest share of exactly 0.5 is flagged, and so is a combined share of exactly 0.7; 0.4999 and 0.6999 are not. The gate's code follows the pipeline's on the row, each once. A suppressed value and a row without shares get no flag. A mean published as a coefficient row (a comparison group's mean, an intercept-only fit) is flagged the same way, on the shares of the raw non-negative variable whatever its transformation: a demeaned income's negative mean whose largest unit holds 60% of the raw total is flagged. Flags are review-only: nothing is suppressed for dominance.",
   "schema": "../../../schemas/aggregates.schema.json",
   "policy": "../../../schemas/aggregates-min10.policy.json",
   "candidate": {
@@ -28,6 +28,16 @@
         },
         {
           "name": "group_3",
+          "type": "string",
+          "values": []
+        },
+        {
+          "name": "group_4",
+          "type": "string",
+          "values": []
+        },
+        {
+          "name": "group_5",
           "type": "string",
           "values": []
         },
@@ -119,6 +129,32 @@
         },
         {
           "name": "group_3",
+          "type": "string",
+          "values": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "name": "group_4",
+          "type": "string",
+          "values": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "name": "group_5",
           "type": "string",
           "values": [
             null,
@@ -290,6 +326,16 @@
           "values": []
         },
         {
+          "name": "group_4",
+          "type": "string",
+          "values": []
+        },
+        {
+          "name": "group_5",
+          "type": "string",
+          "values": []
+        },
+        {
           "name": "unit",
           "type": "string",
           "values": []
@@ -356,122 +402,191 @@
         {
           "name": "table",
           "type": "string",
-          "values": []
+          "values": [
+            "table_4"
+          ]
         },
         {
           "name": "model",
           "type": "string",
-          "values": []
+          "values": [
+            "control_mean"
+          ]
         },
         {
           "name": "outcome",
           "type": "string",
-          "values": []
+          "values": [
+            "income_demeaned"
+          ]
         },
         {
           "name": "group_1",
           "type": "string",
-          "values": []
+          "values": [
+            null
+          ]
         },
         {
           "name": "group_2",
           "type": "string",
-          "values": []
+          "values": [
+            null
+          ]
         },
         {
           "name": "group_3",
           "type": "string",
-          "values": []
+          "values": [
+            null
+          ]
+        },
+        {
+          "name": "group_4",
+          "type": "string",
+          "values": [
+            null
+          ]
+        },
+        {
+          "name": "group_5",
+          "type": "string",
+          "values": [
+            null
+          ]
         },
         {
           "name": "term",
           "type": "string",
-          "values": []
+          "values": [
+            "(Intercept)"
+          ]
         },
         {
           "name": "inference",
           "type": "string",
-          "values": []
+          "values": [
+            null
+          ]
         },
         {
           "name": "n_true",
           "type": "int64",
-          "values": []
+          "values": [
+            50
+          ]
         },
         {
           "name": "n_key",
           "type": "int64",
-          "values": []
+          "values": [
+            33554432
+          ]
         },
         {
           "name": "obs_true",
           "type": "int64",
-          "values": []
+          "values": [
+            50
+          ]
         },
         {
           "name": "obs_key",
           "type": "int64",
-          "values": []
+          "values": [
+            33554432
+          ]
         },
         {
           "name": "params_true",
           "type": "int64",
-          "values": []
+          "values": [
+            1
+          ]
         },
         {
-          "name": "control_n_true",
+          "name": "clusters_true",
           "type": "int64",
-          "values": []
+          "values": [
+            null
+          ]
+        },
+        {
+          "name": "clusters_key",
+          "type": "int64",
+          "values": [
+            null
+          ]
+        },
+        {
+          "name": "top_1_share",
+          "type": "double",
+          "values": [
+            0.6
+          ]
+        },
+        {
+          "name": "top_2_share",
+          "type": "double",
+          "values": [
+            0.65
+          ]
         },
         {
           "name": "review_flag",
           "type": "string",
-          "values": []
+          "values": [
+            null
+          ]
         },
         {
           "name": "rank",
           "type": "int64",
-          "values": []
-        },
-        {
-          "name": "clusters",
-          "type": "int64",
-          "values": []
+          "values": [
+            1
+          ]
         },
         {
           "name": "estimate",
           "type": "double",
-          "values": []
+          "values": [
+            -812.3
+          ]
         },
         {
           "name": "std_error",
           "type": "double",
-          "values": []
+          "values": [
+            95.5
+          ]
         },
         {
           "name": "p_value",
           "type": "double",
-          "values": []
+          "values": [
+            null
+          ]
         },
         {
           "name": "ci_lower",
           "type": "double",
-          "values": []
+          "values": [
+            null
+          ]
         },
         {
           "name": "ci_upper",
           "type": "double",
-          "values": []
+          "values": [
+            null
+          ]
         },
         {
           "name": "first_stage_f",
           "type": "double",
-          "values": []
-        },
-        {
-          "name": "control_mean",
-          "type": "double",
-          "values": []
+          "values": [
+            null
+          ]
         }
       ]
     },
@@ -508,6 +623,16 @@
           "values": []
         },
         {
+          "name": "group_4",
+          "type": "string",
+          "values": []
+        },
+        {
+          "name": "group_5",
+          "type": "string",
+          "values": []
+        },
+        {
           "name": "n_true",
           "type": "int64",
           "values": []
@@ -533,17 +658,22 @@
           "values": []
         },
         {
+          "name": "clusters_true",
+          "type": "int64",
+          "values": []
+        },
+        {
+          "name": "clusters_key",
+          "type": "int64",
+          "values": []
+        },
+        {
           "name": "review_flag",
           "type": "string",
           "values": []
         },
         {
           "name": "rank",
-          "type": "int64",
-          "values": []
-        },
-        {
-          "name": "clusters",
           "type": "int64",
           "values": []
         },
@@ -597,6 +727,16 @@
           "values": []
         },
         {
+          "name": "group_4",
+          "type": "string",
+          "values": []
+        },
+        {
+          "name": "group_5",
+          "type": "string",
+          "values": []
+        },
+        {
           "name": "parameter",
           "type": "string",
           "values": []
@@ -623,52 +763,86 @@
         {
           "name": "table",
           "type": "string",
-          "values": []
+          "values": [
+            "table_4"
+          ]
         },
         {
           "name": "model",
           "type": "string",
-          "values": []
+          "values": [
+            "control_mean"
+          ]
         },
         {
           "name": "outcome",
           "type": "string",
-          "values": []
+          "values": [
+            "income_demeaned"
+          ]
         },
         {
           "name": "group_1",
           "type": "string",
-          "values": []
+          "values": [
+            null
+          ]
         },
         {
           "name": "group_2",
           "type": "string",
-          "values": []
+          "values": [
+            null
+          ]
         },
         {
           "name": "group_3",
           "type": "string",
-          "values": []
+          "values": [
+            null
+          ]
+        },
+        {
+          "name": "group_4",
+          "type": "string",
+          "values": [
+            null
+          ]
+        },
+        {
+          "name": "group_5",
+          "type": "string",
+          "values": [
+            null
+          ]
         },
         {
           "name": "term",
           "type": "string",
-          "values": []
+          "values": [
+            "(Intercept)"
+          ]
         },
         {
           "name": "cell",
           "type": "string",
-          "values": []
+          "values": [
+            "control"
+          ]
         },
         {
           "name": "cell_true",
           "type": "int64",
-          "values": []
+          "values": [
+            50
+          ]
         },
         {
           "name": "cell_key",
           "type": "int64",
-          "values": []
+          "values": [
+            33554432
+          ]
         }
       ]
     }
@@ -695,6 +869,19 @@
           null,
           1000
         ]
+      },
+      "coefficients.parquet": {
+        "n_persons": [
+          50
+        ],
+        "estimate": [
+          -812.3
+        ]
+      },
+      "support.parquet": {
+        "n_persons": [
+          50
+        ]
       }
     },
     "suppressed": {
@@ -702,6 +889,7 @@
         {
           "column": "n_persons",
           "rule": "count_units_too_small",
+          "cell": null,
           "rows": [
             6
           ]
@@ -709,6 +897,7 @@
         {
           "column": "value",
           "rule": "statistic_support_too_small",
+          "cell": null,
           "rows": [
             6
           ]
@@ -776,9 +965,19 @@
         {
           "name": "coefficients.parquet",
           "status": "new",
-          "new": [],
+          "new": [
+            1
+          ],
           "changed": [],
-          "removed": []
+          "removed": [],
+          "flags": [
+            {
+              "row": 1,
+              "codes": [
+                "dominance"
+              ]
+            }
+          ]
         },
         {
           "name": "models.parquet",
@@ -797,7 +996,9 @@
         {
           "name": "support.parquet",
           "status": "new",
-          "new": [],
+          "new": [
+            1
+          ],
           "changed": [],
           "removed": []
         }

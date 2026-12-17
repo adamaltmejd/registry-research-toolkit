@@ -5,20 +5,22 @@
 //! and its payload bits survive Parquet and the rewrite, so a cell that looks
 //! suppressed could carry a value), and a non-null statistic without its
 //! evidence (`unsupported_statistic`): its truth null, no support cell where it
-//! rests on cells, or, for a model statistic, its estimation rows or
-//! parameters null. Null-ness is Arrow's validity, which is exactly what the
+//! rests on cells, or, for a model statistic or the cluster count, its
+//! estimation rows or parameters null. Null-ness is Arrow's validity, which is exactly what the
 //! rewrite writes.
 //!
 //! Applied, on the truths, in one pass per file: each count is written as its
-//! truth plus the p-table's noise for its cell key; then the value-dependent
-//! rules null what falls below the floor, each cell under the first rule that
-//! reaches it, in this order: a count's truth and its persons
+//! truth plus the p-table's noise for its cell key (a public unit's `n_units`
+//! as its truth); then the value-dependent rules null what falls below the
+//! floor, each cell under the first rule that reaches it, in this order: a
+//! count's truth (not a public unit's) and its persons
 //! (`count_units_too_small`), a statistic's support and second unit
 //! (`statistic_support_too_small`), its row's support cells
 //! (`cell_too_small`), the residual degrees of freedom
-//! (`residual_df_too_small`) and the cluster count
+//! (`residual_df_too_small`) and the cluster count against its persons
 //! (`cluster_count_too_small`). A cell the pipeline left null is not the
-//! gate's and is not recorded. Every non-null `double` statistic is rounded to
+//! gate's and is not recorded. The receipt names a `cell_too_small`
+//! suppression's support cell. Every non-null `double` statistic is rounded to
 //! the policy's significant digits. Last, each row's review flags: the
 //! pipeline's, then the gate's (`dominance`, `balanced_panel`). Integer rules compare in
 //! `i128`, so no sum or difference of two `int64` values wraps.
@@ -37,13 +39,20 @@ use crate::schema::{BALANCED_PANEL, DOMINANCE};
 use crate::structure::Candidate;
 use crate::{Code, ColumnType, File, Finding, Policy, Refusal, Role};
 
-/// One rule's suppressions in one column: 1-based row numbers, ascending.
+/// One rule's suppressions in one column: 1-based row numbers, ascending. On
+/// `cell_too_small`, `cell` names the support cell that reached each row (the
+/// row's first small cell in support-file order), else it is null.
 #[derive(Clone, Debug, serde::Serialize)]
 pub(crate) struct Suppressed {
     pub column: String,
     pub rule: &'static str,
+    pub cell: Option<String>,
     pub rows: Vec<usize>,
 }
+
+/// What suppressed a published cell: the rule, and for `cell_too_small` the
+/// support cell.
+type Cause = (&'static str, Option<String>);
 
 /// A file as the gate publishes it: its published columns (in the export's
 /// types), the gate's suppressions and the pipeline's review flags by row.
@@ -91,6 +100,18 @@ pub(crate) fn check(candidates: &[Candidate]) -> Result<(), Refusal> {
                 findings.push(Finding::column("unsupported_statistic", file, &col.name));
             }
         }
+        // The cluster count is a model figure too: never without the
+        // degrees-of-freedom rule's truths.
+        if let (Some(count), Some((obs, params))) = (Model::of(cand).count(model::CLUSTERS), &df) {
+            let truth = integers(cand.array(count.units.as_deref().expect("units")));
+            let unsupported = truth
+                .iter()
+                .enumerate()
+                .any(|(i, g)| g.is_some() && (obs[i].is_none() || params[i].is_none()));
+            if unsupported {
+                findings.push(Finding::column("unsupported_statistic", file, &count.name));
+            }
+        }
     }
     if findings.is_empty() {
         Ok(())
@@ -120,8 +141,8 @@ fn rounding(v: f64, digits: i32) -> f64 {
 struct Pass<'a> {
     cand: &'a Candidate,
     floor: i128,
-    /// Per published column name, per row: the rule that suppressed it.
-    rules: BTreeMap<&'a str, Vec<Option<&'static str>>>,
+    /// Per published column name, per row: what suppressed it.
+    rules: BTreeMap<&'a str, Vec<Option<Cause>>>,
     /// The gate-written counts, by column name.
     counts: BTreeMap<&'a str, Vec<Option<i64>>>,
 }
@@ -135,6 +156,14 @@ impl Pass<'_> {
 
     /// Nulls a non-null published cell not yet suppressed.
     fn suppress(&mut self, column: &str, row: usize, rule: &'static str) {
+        self.suppress_by(column, row, (rule, None));
+    }
+
+    fn suppress_by(&mut self, column: &str, row: usize, cause: Cause) {
+        // A count the gate wrote null (its truth null) is the pipeline's.
+        if self.counts.get(column).is_some_and(|c| c[row].is_none()) {
+            return;
+        }
         let staged = self
             .cand
             .spec
@@ -146,7 +175,7 @@ impl Pass<'_> {
         if let Some(rules) = self.rules.get_mut(column)
             && rules[row].is_none()
         {
-            rules[row] = Some(rule);
+            rules[row] = Some(cause);
         }
     }
 
@@ -160,18 +189,24 @@ impl Pass<'_> {
             let truth = integers(cand.array(col.units.as_deref().expect("units")));
             let key = integers(cand.array(col.cell_key.as_deref().expect("a cell key")));
             let persons = col.persons.as_deref().map(|p| integers(cand.array(p)));
+            let exact = Model::of(cand).exact(col, policy);
             let mut written = Vec::with_capacity(truth.len());
             for (row, (t, k)) in truth.iter().zip(&key).enumerate() {
                 written.push(t.map(|t| {
+                    if exact[row] {
+                        return t;
+                    }
                     // The structure rules held the key in range and the sum in int64.
                     let noise = policy.cell_key.noise(t, k.unwrap_or(0));
                     t.checked_add(noise).expect("held within int64")
                 }));
-                // Floored on its own truth and on the persons it counts for; a
-                // null count is the pipeline's, not the gate's.
+                // Floored on its own truth (a public unit's count only on its
+                // persons) and on the persons it counts for; a null count is the
+                // pipeline's, not the gate's.
+                let own = if exact[row] { None } else { *t };
                 let on_persons = persons.as_ref().and_then(|p| p[row]);
                 if t.is_some()
-                    && [*t, on_persons]
+                    && [own, on_persons]
                         .iter()
                         .flatten()
                         .any(|x| self.small(i128::from(*x)))
@@ -209,7 +244,7 @@ impl Pass<'_> {
     }
 
     /// A row with a support cell of 1 to the floor less one loses every
-    /// statistic resting on its cells.
+    /// statistic resting on its cells, the cell named.
     fn cells(&mut self) {
         let cand = self.cand;
         let Some(cells) = &cand.cells else {
@@ -217,11 +252,9 @@ impl Pass<'_> {
         };
         for col in cand.spec.columns.iter().filter(|c| c.cells == Some(true)) {
             for (row, row_cells) in cells.iter().enumerate() {
-                if row_cells
-                    .smallest
-                    .is_some_and(|t| self.small(i128::from(t)))
-                {
-                    self.suppress(&col.name, row, "cell_too_small");
+                if row_cells.small {
+                    let cause = ("cell_too_small", row_cells.cell.clone());
+                    self.suppress_by(&col.name, row, cause);
                 }
             }
         }
@@ -246,7 +279,7 @@ impl Pass<'_> {
             .filter(|name| {
                 cand.spec
                     .column(name)
-                    .is_some_and(|c| c.role == Role::Statistic)
+                    .is_some_and(|c| c.role == Role::Statistic || c.role.is_count())
             })
             .collect();
         for (row, (n, p)) in published.iter().zip(&params).enumerate() {
@@ -273,22 +306,19 @@ impl Pass<'_> {
             .cloned()
     }
 
-    /// A cluster count is published only at or above the floor and at least
-    /// 2D below the published N (the count on the same truth); whenever it is
-    /// suppressed, the row's supplied inference goes with it.
+    /// The cluster count, a count the gate writes and floors like any other,
+    /// is published only at least 2D below the published N (the count on its
+    /// persons), both as the gate wrote them, so whether it is published says
+    /// nothing a reader cannot see; whenever it is suppressed, the row's
+    /// supplied inference goes with it.
     fn clusters(&mut self, d: i32) {
         let cand = self.cand;
         let m = Model::of(cand);
-        let Some(clusters) = m.integers(model::CLUSTERS) else {
+        let Some(count) = m.count(model::CLUSTERS) else {
             return;
         };
-        let support = cand
-            .spec
-            .column(model::CLUSTERS)
-            .and_then(|c| c.support.as_deref())
-            .expect("a statistic");
-        let truth = truth_of(cand, support);
-        let published = self.published_on(truth);
+        let clusters = self.counts[model::CLUSTERS].clone();
+        let published = count.persons.as_deref().and_then(|p| self.published_on(p));
         let two_d = 2 * i128::from(d);
         let supplied: Vec<&str> = model::SUPPLIED
             .into_iter()
@@ -299,7 +329,7 @@ impl Pass<'_> {
                 continue;
             };
             let n = published.as_ref().and_then(|p| p[row]).map(i128::from);
-            if g < self.floor || n.is_none_or(|n| g > n - two_d) {
+            if n.is_none_or(|n| g > n - two_d) {
                 self.suppress(model::CLUSTERS, row, "cluster_count_too_small");
             }
             if self.suppressed(model::CLUSTERS, row) {
@@ -463,15 +493,17 @@ fn publish(cand: &Candidate, policy: &Policy) -> Published {
         };
         let nulled: BooleanArray = rules.iter().map(|r| Some(r.is_some())).collect();
         columns.push(arrow_select::nullif::nullif(&array, &nulled).expect("same length"));
-        let mut by_rule: BTreeMap<&'static str, Vec<usize>> = BTreeMap::new();
-        for (row, rule) in rules.iter().enumerate() {
-            if let Some(rule) = rule {
-                by_rule.entry(rule).or_default().push(row + 1);
+        // By rule, then cell (null first), each by bytes.
+        let mut by_cause: BTreeMap<&Cause, Vec<usize>> = BTreeMap::new();
+        for (row, cause) in rules.iter().enumerate() {
+            if let Some(cause) = cause {
+                by_cause.entry(cause).or_default().push(row + 1);
             }
         }
-        suppressed.extend(by_rule.into_iter().map(|(rule, rows)| Suppressed {
+        suppressed.extend(by_cause.into_iter().map(|((rule, cell), rows)| Suppressed {
             column: col.name.clone(),
             rule,
+            cell: cell.clone(),
             rows,
         }));
     }

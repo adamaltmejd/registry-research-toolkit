@@ -12,9 +12,12 @@ too few true persons suppressed, every statistic rounded. It derives nothing ("T
 disclosure control"). The MONA check (`export_gate.R`), the schema and policy and the
 case corpus are built, and so is the Rust binary,
 [`crates/reg-export-gate`](../crates/reg-export-gate/DESIGN.md) (#1803), the reference
-the R check imitates. The R check is at gate 0.11.0 and the binary at 0.12.2; both read `aggregates` version 4 (support
-cells, counts of other units, the dominance and `balanced_panel` flags, the source id;
-"`aggregates` version 4"), with the file caps set by the policy ("File caps"). Trial steps
+the R check imitates. Both read `aggregates` version 5 (five group keys, a comparison
+group's mean as a coefficient row, the cluster count under the cell key, public units
+counted exactly, the suppressing cell in the receipt; "`aggregates` version 5"), built on
+version 4 (support cells, counts of other units, the dominance and `balanced_panel`
+flags, the source id; "`aggregates` version 4"), with the file caps set by the policy
+("File caps"). Version 5 ships with gate 0.13.0 (the release sets both gates' version). Trial steps
 for MONA are in [README.md](README.md).
 
 ## Components
@@ -196,9 +199,9 @@ gate fails closed; the format version stays 1 across additions.
   "format": "reg-export-gate/policy",
   "format_version": 1,
   "name": "aggregates-min10",
-  "version": 5,
+  "version": 6,
   "description": "optional",
-  "schema": { "name": "aggregates", "version": 4 },
+  "schema": { "name": "aggregates", "version": 5 },
   "min_cell_count": 10,
   "statistic_significant_digits": 4,
   "cell_key": {
@@ -209,7 +212,8 @@ gate fails closed; the format version stays 1 across additions.
   "review_flags": ["small_group", "nested_sample", "sensitive_outcome", "few_clusters",
     "discrete_outcome", "dominance", "balanced_panel"],
   "max_file_bytes": 8388608,
-  "max_rows": 100000
+  "max_rows": 100000,
+  "exact_units": ["cutoff"]
 }
 ```
 
@@ -251,6 +255,10 @@ jsonlite, which gives those as doubles).
   data file may hold, as staged and as the gate writes it, and the most rows a staged
   file may hold ("File caps"). Absent, 8 MiB (8,388,608) and 100,000. Above the
   ceiling, 64 MiB (67,108,864) and 1,000,000, either is `policy_invalid`.
+- `exact_units`, optional (from policy version 6): the units the project declares
+  public, distinct column-name strings matched against a count row's `unit` ("Public
+  units are counted exactly"). The shipped policy lists none; the example's `cutoff` is
+  a project's own.
 
 A gate that predates a field refuses a policy naming it (`policy_invalid`), so an older
 gate fails closed; a policy without `cell_key`, as any written for gate 0.8.0 or older,
@@ -258,23 +266,24 @@ is `policy_invalid`.
 
 ### The shipped files
 
-`schemas/aggregates.schema.json` (version 4) and `schemas/aggregates-min10.policy.json`
-(`aggregates-min10`, version 5: version 4's rules with the default file caps written
-out), the toolkit's default for a real project's aggregate
+`schemas/aggregates.schema.json` (version 5) and `schemas/aggregates-min10.policy.json`
+(`aggregates-min10`, version 6: version 5's rules with the default file caps written
+out and no public unit), the toolkit's default for a real project's aggregate
 results (maintainer, 2026-11-17, 2026-12-09), in long form so one schema fits any
 project, and the only shipped pair. A project may replace it with its own. A file the
 project does not use is written with zero rows. Its files, and what each field may
-reveal, are in "`aggregates` version 3" and "`aggregates` version 4"; its disclosure
-model is "The disclosure control". Versions 2 (a floor of 5, counts perturbed by the
-pipeline and checked by the gate) and 3 and the `trial` and `mock-stats` pairs are in
-git history; a project that pinned a copy of one keeps its copy, which gate 0.10.0 and
-later refuses at setup (version 3's `group` is `schema_invalid`).
+reveal, are in "`aggregates` version 3", "`aggregates` version 4" and "`aggregates`
+version 5"; its disclosure model is "The disclosure control". Versions 2 (a floor of 5,
+counts perturbed by the pipeline and checked by the gate), 3 and 4 and the `trial` and
+`mock-stats` pairs are in git history; a project that pinned a copy of one keeps its
+copy, which gate 0.13.0 and later refuses at setup (version 4's `clusters`, a statistic,
+is `schema_invalid`: the cluster rules read it as a count).
 
 Known limits of the default: dominance is a reviewer flag, not a suppression, so a
 magnitude statistic over firms (a mean turnover) dominated by one firm is published and
 flagged for the reviewer ("A dominance flag the gate computes"; [O] p. 24 calls
 dominance more of a concern for business statistics). Free string keys (`table`,
-`group_1` to `group_3`, `statistic`, `variable`, `model`, `outcome`, `term`,
+`group_1` to `group_5`, `statistic`, `variable`, `model`, `outcome`, `term`,
 `parameter`) are an open channel that the backstop and the reviewer cover; a count
 published as a `statistics.parquet` value (an exact `n_obs`) is one such use, and the
 reviewer refuses it. The gate cannot see a group-level variable the pipeline did
@@ -591,9 +600,10 @@ counts, not the truths, so they add no third edge (COS ruling, 2026-12-09): on t
 truth, whether a row is suppressed would say whether the true N is at least the
 parameters plus the floor, a cutoff that moves with each model's rank and, beside a
 published N drawn at ±D, can pin the truth ("Residual degrees of freedom on
-observations"). The one exact count published is a cluster count, which counts clusters,
-not persons, and is published only where it lies at least 2D below the published N
-("Clustered inference").
+observations"). The one exact count of something other than persons is a count of a unit
+the policy declares public (`exact_units`), floored on its persons ("`aggregates`
+version 5"); from version 5 the cluster count is perturbed like any count ("Clustered
+inference").
 
 Perturbed N is what protects nested and sequential samples, which research output
 publishes routinely: censoring and outcome windows, 1:k matching that nests 1:1, margins
@@ -709,43 +719,56 @@ plus D (`residual_df_too_small`; "Residual degrees of freedom on observations").
 below 1, a `restrictions` below 1, a negative standard error or test statistic, an R²
 above 1, or an `inference` outside its declared values is `design_invalid` (structure).
 
-**Clustered inference: an exact cluster count is published** (maintainer, 2026-12-09).
-A few-cluster t reference needs the number of clusters G, so a clustered model publishes
+**Clustered inference: the cluster count is published under the cell key** (maintainer,
+2026-12-09; perturbed from `aggregates` version 5, maintainer, 2026-12-17). A
+few-cluster t reference needs the number of clusters G, so a clustered model publishes
 it, and the reader derives that reference (G − 1 degrees of freedom) after release, as
-it derives the others.
+it derives the others, from the published G.
 
-- *Where.* `clusters`, an `integer` statistic on the model's `n_true`, pipeline-written,
-  in `coefficients.parquet` and `models.parquet` beside `rank`: a model figure repeated
-  on each of the model's rows, as `rank` is, so each row's rule runs on that row alone.
-  It is null on an unclustered model.
-- *Exact.* The gate neither perturbs nor rounds it (an integer statistic). It counts
-  clusters, not persons, so the cell key, which protects counts of persons, does not
-  apply to it; what it could reveal about persons is bounded by the two rules below.
-  That it counts clusters, and the right ones, is the template's rule, which the gate
-  cannot check, as with the first-stage F; the reviewer checks it.
-- *The floor applies, in clusters.* A `clusters` below the floor (10 under
-  `aggregates-min10`) is suppressed (`cluster_count_too_small`, value-dependent): the
-  floor is the rule for every published count, and a model on fewer than 10 clusters
-  rests on a handful of units, often small ones (households, workplaces). The
-  estimate and standard error stay; the reader has no few-cluster reference for them,
-  and the pipeline flags such a model (`few_clusters`).
-- *What rests on it.* Whenever `clusters` is suppressed, by this rule or the next, the
-  row's supplied `p_value`, `ci_lower` and `ci_upper` go with it: a wild-cluster
-  figure's resolution (2^G draws) would show the G the gate suppressed.
+- *Where.* `clusters`, a gate-written `count` in `coefficients.parquet` and
+  `models.parquet` beside `rank`, from two check-only columns the pipeline writes: the
+  true clusters (`clusters_true`) and their cell key (`clusters_key`, the sum of the
+  clusters' record keys modulo 2^26, from the key store's keys for the cluster unit). A
+  model figure repeated on each of the model's rows, as `rank` is, so each row's rule
+  runs on that row alone. Both null on an unclustered model.
+- *Perturbed, not exact.* Through version 4 the gate published G exact, an integer
+  statistic, on the argument that it counts clusters, not persons. A trial project
+  showed why that fails (round 4 addendum): a small model clustered by a unit that is
+  nearly one per person publishes a G that equals or nearly equals the true persons,
+  and undoes the noise on `n_persons`. So G takes the noise like any count: the same
+  clusters draw the same noise in every table, and clustering by person gives G's key
+  as the persons' key, so G publishes exactly the `n_persons` beside it. The cost: a
+  few-cluster reference on G − 1 moves with up to ±5 of noise, which the reader's
+  derivation labels as resting on the perturbed G, as it does for N.
+- *The floor applies, in clusters and persons.* `clusters` names `persons: n_true`, so
+  the count rule floors it on its truth and on the persons (`count_units_too_small`):
+  a model on fewer than 10 clusters rests on a handful of units, often small ones
+  (households, workplaces). The estimate and standard error stay; the reader has no
+  few-cluster reference for them, and the pipeline flags such a model (`few_clusters`).
+  It is a model figure: the degrees-of-freedom rule suppresses it with the model
+  statistics, and a non-null `clusters_true` without `obs_true` or `params_true` is
+  `unsupported_statistic`.
+- *What rests on it.* Whenever `clusters` is suppressed, by any rule, the row's
+  supplied `p_value`, `ci_lower` and `ci_upper` go with it (`cluster_count_too_small`):
+  a wild-cluster figure's resolution (2^G draws) would show the G the gate suppressed.
 - *It must not give N.* Every cluster holds at least one of the model's persons, so
-  G ≤ N. The gate publishes `clusters` only where G ≤ `n_persons` − 2D, on the
-  published N, which it has written before it suppresses. Whether G is published then
-  depends only on published figures, so the suppression says nothing about the truth;
-  and a published G lies below the reader's window for N (the published N less D), so
-  it narrows N no further than the noise does. Otherwise the gate suppresses
-  `clusters` (`cluster_count_too_small`). The rule could not run on `n_true`: then a
-  published G would tell the reader N ≥ G + 2D, which beside a published N drawn at
-  −D pins the truth. Clustering by person (person-years clustered by person) gives
-  G = N, never at least 2D below the published N, so it is never published; there G
-  is large and the normal reference serves.
-- *Invalid.* A `clusters` below 1 or above the model's estimation rows (`obs_true`;
-  `n_true` in a file without them) is `design_invalid` (structure): one-way clustering
-  by cutoff can have more clusters than persons.
+  G ≤ N. The gate publishes `clusters` only where its published G ≤ `n_persons` − 2D,
+  both as the gate wrote them before it suppresses (`cluster_count_too_small`
+  otherwise). Whether G is published then depends only on published figures, so the
+  suppression says nothing about the truth; and a published G lies at least D below the
+  reader's window for N (the published N less D), and the true G at most D above it, so
+  G narrows N no further than the noise does. Through version 4 the rule read the exact
+  G, which was the published one; reading the published G keeps the principle (a true G
+  of 31 drawn at −1 beside an N published as 40 is published as 30, and a true 29 drawn
+  at +2 is suppressed; version 4 suppressed the first and published the second exact).
+  The maintainer accepted this rule as it stands, with no condition on the true G
+  (2026-12-17). The rule could not run on `n_true`: then a published G would
+  tell the reader N ≥ G + 2D, which beside a published N drawn at −D pins the truth.
+  Clustering by person gives G = N, never at least 2D below the published N, so it is
+  never published; there G is large and the normal reference serves.
+- *Invalid.* A `clusters_true` below 1 or above the model's estimation rows
+  (`obs_true`; `n_true` in a file without them) is `design_invalid` (structure):
+  one-way clustering by cutoff can have more clusters than persons.
 
 The 2D rule reads D from the policy's `cell_key`; with the shipped D of 5, 2D is 10,
 the same as the floor, but the two stay separate parameters. Both rules run on the row's
@@ -760,8 +783,9 @@ test statistics, and the estimator's design parameters, and its estimates have t
 version, with the policy `aggregates-min10` of version 3 naming it. Version 2 stays in
 git history; a MONA project keeps the copy it pinned until it bumps the pin, and moves
 to version 3 with gate 0.9.0, which no longer reads version 2. Version 4 extends it again
-("`aggregates` version 4", gate 0.10.0): this section describes the shape the two share,
-with version 4's columns; what version 4 changed, and why, is there.
+("`aggregates` version 4", gate 0.10.0), and version 5 once more ("`aggregates` version
+5", gate 0.13.0): this section describes the shape the three share, with version 4's
+columns; what each later version changed, and why, is in its own section.
 
 The format it uses (gate-written counts with `units` and `cell_key`, a closed `values`
 dimension, the `review_flag` role, the policy's `cell_key` and `review_flags`) is in
@@ -786,10 +810,10 @@ The keys are `table`, `year` and `group_1` to `group_3` in the first three files
 version 2 (with `unit` from version 4), and `table`, `model`, `outcome` and `group_1` to
 `group_3` in the three model files and the support file.
 
-The model rules read their columns by name: `rank`, `clusters`, `restrictions`,
-`estimate`, `std_error`, `p_value`, `ci_lower`, `ci_upper`, `r_squared`,
-`first_stage_f` and `wald_chi2` as statistics, `inference` and `unit` as dimensions,
-`n_obs` and `n_units` as counts. A file that
+The model rules read their columns by name: `rank`, `restrictions`, `estimate`,
+`std_error`, `p_value`, `ci_lower`, `ci_upper`, `r_squared`, `first_stage_f` and
+`wald_chi2` as statistics, `inference` and `unit` as dimensions, `n_obs`, `n_units` and
+(from version 5) `clusters` as counts; a `clusters` of any other role is `schema_invalid`. A file that
 holds a column of one of these names and roles gets its rules, whichever schema declares
 it; a project schema that names its columns otherwise gets none of them.
 
@@ -1436,7 +1460,9 @@ channel the backstop and the reviewer cover); a closed list would be project-spe
   needs the exact G: G − 1 degrees of freedom, where a noise of ±5 on 30 clusters moves
   the reference. So `clusters` is a design parameter of inference with its own rules,
   not a count under the noise. Counts of other units in the descriptive files get the
-  noise (above).
+  noise (above). Superseded by version 5 (maintainer, 2026-12-17): G is a count under
+  the cell key ("Clustered inference: the cluster count is published under the cell
+  key").
 
 ### A dominance flag the gate computes
 
@@ -1645,6 +1671,69 @@ Not covered here, from the same report: more than three group keys, the mock-dat
 for `.fst` inputs, warnings on mock runs, a job's CPU count and the key marker in the
 working tree. They are not disclosure format questions.
 
+## `aggregates` version 5
+
+Round 4 of the trial project's feedback (maintainer rulings 2026-12-16 and 2026-12-17)
+changes the default once more, in one schema version: `aggregates` 5, with
+`aggregates-min10` 6, read by gate 0.13.0, which no longer reads version 4 (its
+`clusters`, a statistic, is `schema_invalid`). The receipt goes to format 4; the schema
+and policy formats stay at version 1, the review at 3. No project migrates: a project
+re-pins.
+
+- **Five group keys** (R7). `group_4` and `group_5` follow `group_3` in every file that
+  has the first three. A study with more breakdowns than that writes them into `table`
+  or a group's value. `simplify:` five fixed columns; a list column or a free key set if
+  a project needs a sixth.
+- **A comparison group's mean is a coefficient row** (R8). `control_mean` and
+  `control_n_true` go. A continuous control mean is an intercept-only model's
+  `(Intercept)` row: its `estimate` is the mean, its support cell (`control`, the
+  comparison group's persons) floors it like any estimate, and its standard error comes
+  with it. A binary control share stays two cells of ones and zeros ("A binary
+  outcome's ones and zeros"). One way to publish a mean, not two, and the coefficient
+  path already has every rule a mean needs.
+- **Dominance on coefficient rows and on the raw variable** (A2). `coefficients.parquet`
+  gains `top_1_share` and `top_2_share`, named by `estimate`, so a control mean (or any
+  mean published as a coefficient) is flagged as a mean in `statistics.parquet` is. A
+  mean of a transformed non-negative variable (demeaned, standardized, logged) carries
+  the shares of the raw variable: a share of a demeaned total is meaningless (the total
+  is near zero), but the transformed mean still rests on the same few large
+  contributions. The template's helper takes the raw values beside the transformed
+  ones; the gate, which sees no values, reads the shares as before ("A dominance flag
+  the gate computes").
+- **The cluster count under the cell key** (A1). `clusters` is a gate-written count from
+  `clusters_true` and `clusters_key`, floored on the clusters and the persons, with the
+  2D rule on the published figures, which the maintainer accepted with no condition on
+  the true G (2026-12-17; "Clustered inference: the cluster count is published under the
+  cell key"). An exact G undid the noise on a model clustered by a
+  unit that is nearly one per person.
+- **Public units counted exactly** (R6). A policy may list `exact_units` (policy
+  version 6): units that are not persons and whose counts are public facts, as a
+  regression-discontinuity study's cutoffs or a register's municipalities are. On a row
+  whose `unit` is listed, `n_units` is published as its truth with no noise and no floor
+  of its own: noise on a count the reader can look up hides nothing and costs the
+  figure. Everything else stays: the row's persons are floored and perturbed, `n_units`
+  is suppressed with them (a count of 12 cutoffs beside 9 persons goes), and a statistic
+  on the row keeps its unit floor (`unit_support`), so a mean over 3 cutoffs is still
+  suppressed. The key may be null on such a row (`cell_key_invalid` otherwise). The
+  shipped policy lists no unit: whether a unit is public is the project's declaration
+  and the reviewer's check, and a unit wrongly listed (a school, a firm) publishes its
+  exact count, which is the cost of the declaration.
+- **The cell behind a suppression** (R1). A `cell_too_small` suppression names the
+  support cell that triggered it in the receipt and the rendered review (the first cell
+  under the floor in `support.parquet` order, not the smallest, so the name says which
+  cell without ranking the cells' truths), so the author sees which comparison to
+  widen. The name is already published as the support row's `cell`; its count is not
+  added. Every other rule's `cell` is null.
+
+The corpus adds one case per behavior at its hardest point: `pass-exact-public-units`
+(3 public units published exact beside a school count of 3 suppressed, 12 public units
+beside 9 persons suppressed, 12 with a +2 key published as 12), `suppress-cluster-count`
+rewritten for the perturbed G (a G of 9 under the floor; true 31 drawn at −1 beside an N
+published as 40, published 30; true 29 drawn at +2, over N − 2D, suppressed; clusters
+by cutoff above the persons), `suppress-cell-too-small` (the first small cell named,
+not the smallest), `flag-dominance` (a control mean as an intercept row, flagged on the
+raw variable's shares) and `setup-clusters-not-count` (version 4's statistic refused).
+
 ## The export is a rewrite
 
 The gate never exports the author's bytes. Only when every file passes does it write
@@ -1744,8 +1833,12 @@ Windows, an Explorer window or another program holding the folder open blocks it
 
 The receipt is exported with the data. It holds only the gate version, the schema's and
 policy's name, version and hash, the source id ("The source id in the receipt"), the
-SHA-256 of each file the gate wrote, and the gate's suppressions by file, column, rule
-and row number: no values, counts or messages. Anyone downstream (the agent, a
+SHA-256 of each file the gate wrote, and the gate's suppressions by file, column, rule,
+cell and row number: no values, counts or messages. `cell` names the support cell that
+triggered a `cell_too_small` suppression (the first of the row's cells under the floor,
+in `support.parquet` order), a name the schema's `cell` dimension carries and the
+reviewer already sees, never its count; it is null for every other rule (format 4, from
+`aggregates` version 5). Anyone downstream (the agent, a
 co-author, a replication) can check the files against it with any SHA-256 tool. That is
 integrity, not authenticity: the receipt is unsigned, so it shows the files match what
 the gate wrote, not that the gate ran. The author's staging files do not match it: they
@@ -1756,16 +1849,19 @@ toolkit, not by the schema:
 ```json
 {
   "format": "reg-export-gate/receipt",
-  "format_version": 3,
-  "gate": { "implementation": "rust", "version": "0.11.0" },
-  "schema": { "name": "aggregates", "version": 4, "sha256": "…" },
-  "policy": { "name": "aggregates-min10", "version": 5, "sha256": "…" },
+  "format_version": 4,
+  "gate": { "implementation": "rust", "version": "0.13.0" },
+  "schema": { "name": "aggregates", "version": 5, "sha256": "…" },
+  "policy": { "name": "aggregates-min10", "version": 6, "sha256": "…" },
   "source": { "commit": "…" },
   "files": [
     {
-      "name": "counts.parquet",
+      "name": "coefficients.parquet",
       "sha256": "…",
-      "suppressed": [{ "column": "n_persons", "rule": "count_units_too_small", "rows": [4] }]
+      "suppressed": [
+        { "column": "n_persons", "rule": "count_units_too_small", "cell": null, "rows": [4] },
+        { "column": "estimate", "rule": "cell_too_small", "cell": "below", "rows": [2, 3] }
+      ]
     }
   ]
 }
@@ -1773,8 +1869,8 @@ toolkit, not by the schema:
 
 `implementation` is `rust` for the binary and `R` for the MONA check, each with its own
 version; `source` is the binary's `commit` and the R gate's `tree`. Files are listed in
-schema order, and each file's `suppressed` by column in schema order, then rule; rows
-are 1-based row numbers of the file, ascending. There is no timestamp, so a rerun over
+schema order, and each file's `suppressed` by column in schema order, then rule, then
+cell (null first, then by name); rows are 1-based row numbers of the file, ascending. There is no timestamp, so a rerun over
 the same data under the same gate version (for R, the same arrow release) writes the
 same receipt. Hashes are of the file bytes the gate wrote; the schema and policy hashes
 are of the JSON files as read. A receipt lists row numbers, so it can grow past the data
@@ -1996,7 +2092,7 @@ column is one table.
     "file": 0, "table": 0, "start": 0, "total": 4,
     "rows": [
       { "status": "new", "row": 3, "values": ["…"], "flags": ["nested_sample"],
-        "suppressed": [{ "column": "estimate", "rule": "cell_too_small" }] },
+        "suppressed": [{ "column": "estimate", "rule": "cell_too_small", "cell": "below" }] },
       { "status": "changed", "row": 2, "baseline_row": 2, "columns": ["estimate"],
         "values": ["…"], "baseline_values": ["…"] },
       { "status": "removed", "baseline_row": 7, "baseline_values": ["…"] },
@@ -2010,8 +2106,9 @@ column is one table.
   exactly what the review JSON gives for the same two exports: the render is the review
   plus values, from the same module.
 - `suppressed` is the receipt's record: a file's count of suppressed cells, a table's,
-  and on each row its suppressed columns and rules, so the page tells the gate's nulls
-  from the pipeline's.
+  and on each row its suppressed columns, rules and (for `cell_too_small`) the cell
+  that triggered it, so the page tells the gate's nulls from the pipeline's and the
+  reviewer sees which cell was small.
 - `flags` are the row's review flags from the gate-time review, absent when none. A
   removed row has none: flags are the current export's.
 - `columns` are the schema's published columns in order, with type and role.
@@ -2258,7 +2355,7 @@ and passes otherwise. It is data: every expectation is in the JSON.
   "unchanged"` when the output folder is not the gate's to clear. A pass may also give
   `"export": {file: {column: [values]}}`, the published values of the gate-written and
   rounded columns (a JSON integer or number, `"0x"` and 16 hex digits for a double by
-  its bits, or null); `"suppressed": {file: [{"column", "rule", "rows"}]}`, the
+  its bits, or null); `"suppressed": {file: [{"column", "rule", "cell", "rows"}]}`, the
   receipt's record (none for a file not given); and `"review": {"baseline": {"verified",
   "same_schema", "same_policy"}, "files": [...]}`, the review less what differs by gate
   (the hashes, the implementation), each file's `flags` empty unless given. Both

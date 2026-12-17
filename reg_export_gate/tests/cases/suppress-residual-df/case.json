@@ -32,6 +32,16 @@
           "values": []
         },
         {
+          "name": "group_4",
+          "type": "string",
+          "values": []
+        },
+        {
+          "name": "group_5",
+          "type": "string",
+          "values": []
+        },
+        {
           "name": "unit",
           "type": "string",
           "values": []
@@ -87,6 +97,16 @@
         },
         {
           "name": "group_3",
+          "type": "string",
+          "values": []
+        },
+        {
+          "name": "group_4",
+          "type": "string",
+          "values": []
+        },
+        {
+          "name": "group_5",
           "type": "string",
           "values": []
         },
@@ -166,6 +186,16 @@
         },
         {
           "name": "group_3",
+          "type": "string",
+          "values": []
+        },
+        {
+          "name": "group_4",
+          "type": "string",
+          "values": []
+        },
+        {
+          "name": "group_5",
           "type": "string",
           "values": []
         },
@@ -282,6 +312,22 @@
           ]
         },
         {
+          "name": "group_4",
+          "type": "string",
+          "values": [
+            null,
+            null
+          ]
+        },
+        {
+          "name": "group_5",
+          "type": "string",
+          "values": [
+            null,
+            null
+          ]
+        },
+        {
           "name": "term",
           "type": "string",
           "values": [
@@ -338,8 +384,32 @@
           ]
         },
         {
-          "name": "control_n_true",
+          "name": "clusters_true",
           "type": "int64",
+          "values": [
+            null,
+            null
+          ]
+        },
+        {
+          "name": "clusters_key",
+          "type": "int64",
+          "values": [
+            null,
+            null
+          ]
+        },
+        {
+          "name": "top_1_share",
+          "type": "double",
+          "values": [
+            null,
+            null
+          ]
+        },
+        {
+          "name": "top_2_share",
+          "type": "double",
           "values": [
             null,
             null
@@ -359,14 +429,6 @@
           "values": [
             3,
             3
-          ]
-        },
-        {
-          "name": "clusters",
-          "type": "int64",
-          "values": [
-            null,
-            null
           ]
         },
         {
@@ -411,14 +473,6 @@
         },
         {
           "name": "first_stage_f",
-          "type": "double",
-          "values": [
-            null,
-            null
-          ]
-        },
-        {
-          "name": "control_mean",
           "type": "double",
           "values": [
             null,
@@ -478,6 +532,22 @@
           ]
         },
         {
+          "name": "group_4",
+          "type": "string",
+          "values": [
+            null,
+            null
+          ]
+        },
+        {
+          "name": "group_5",
+          "type": "string",
+          "values": [
+            null,
+            null
+          ]
+        },
+        {
           "name": "n_true",
           "type": "int64",
           "values": [
@@ -518,6 +588,22 @@
           ]
         },
         {
+          "name": "clusters_true",
+          "type": "int64",
+          "values": [
+            null,
+            null
+          ]
+        },
+        {
+          "name": "clusters_key",
+          "type": "int64",
+          "values": [
+            null,
+            null
+          ]
+        },
+        {
           "name": "review_flag",
           "type": "string",
           "values": [
@@ -531,14 +617,6 @@
           "values": [
             3,
             3
-          ]
-        },
-        {
-          "name": "clusters",
-          "type": "int64",
-          "values": [
-            null,
-            null
           ]
         },
         {
@@ -596,6 +674,16 @@
         },
         {
           "name": "group_3",
+          "type": "string",
+          "values": []
+        },
+        {
+          "name": "group_4",
+          "type": "string",
+          "values": []
+        },
+        {
+          "name": "group_5",
           "type": "string",
           "values": []
         },
@@ -675,6 +763,26 @@
         },
         {
           "name": "group_3",
+          "type": "string",
+          "values": [
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "name": "group_4",
+          "type": "string",
+          "values": [
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "name": "group_5",
           "type": "string",
           "values": [
             null,
@@ -775,6 +883,7 @@
         {
           "column": "estimate",
           "rule": "residual_df_too_small",
+          "cell": null,
           "rows": [
             1
           ]
@@ -782,6 +891,7 @@
         {
           "column": "std_error",
           "rule": "residual_df_too_small",
+          "cell": null,
           "rows": [
             1
           ]
@@ -791,6 +901,7 @@
         {
           "column": "r_squared",
           "rule": "residual_df_too_small",
+          "cell": null,
           "rows": [
             1
           ]

@@ -45,22 +45,26 @@ fn column(cand: &Candidate, name: &str) -> Option<Vec<Cell>> {
 }
 
 /// What a row's support cells tell the disclosure step: whether it has one
-/// with a truth, and its smallest positive truth (a true 0 is not under the
-/// floor).
-#[derive(Clone, Copy, Debug, Default)]
+/// with a truth, whether one is small (a truth of 1 to the floor less one; a
+/// true 0 is not under the floor), and the first small cell's name in
+/// support-file order, the cell the receipt names (null if the support file
+/// left it null). That cell's own count is suppressed in the support file, so
+/// naming it tells nothing more.
+#[derive(Clone, Debug, Default)]
 pub(crate) struct RowCells {
     pub has: bool,
-    pub smallest: Option<i64>,
+    pub small: bool,
+    pub cell: Option<String>,
 }
 
 /// One join key's cells, summarized as the join goes, so memory stays linear in
 /// the rows however many cells share a key: whether any has a truth, the
-/// largest truth (the subset bound) and the smallest positive one (the floor).
+/// largest truth (the subset bound) and the first small cell's support row.
 #[derive(Clone, Copy, Default)]
 struct KeyCells {
     has: bool,
     largest: i64,
-    smallest: Option<i64>,
+    small: Option<usize>,
 }
 
 /// Per naming file (by index, `None` for any other), per row, its cells.
@@ -69,7 +73,12 @@ type FileCells = Vec<Option<Vec<RowCells>>>;
 /// Joins each naming file with its support file: per naming file (by index),
 /// per row, what its cells tell; and the join's findings. A file whose support
 /// file did not decode gets no cells (its findings refuse).
-pub(crate) fn join(schema: &Schema, candidates: &[Candidate]) -> (FileCells, Vec<Finding>) {
+/// A cell is small at a truth of 1 to `floor` less one.
+pub(crate) fn join(
+    schema: &Schema,
+    candidates: &[Candidate],
+    floor: i32,
+) -> (FileCells, Vec<Finding>) {
     let mut out = vec![None; candidates.len()];
     let mut findings = HashSet::new();
     // Per support file: whether each row matched some row of a naming file.
@@ -124,10 +133,11 @@ pub(crate) fn join(schema: &Schema, candidates: &[Candidate]) -> (FileCells, Vec
                 t
             };
             summary.has = true;
-            if t > 0 {
-                summary.smallest = Some(summary.smallest.map_or(t, |m| m.min(t)));
+            if summary.small.is_none() && (1..i64::from(floor)).contains(&t) {
+                summary.small = Some(s);
             }
         }
+        let names = column(support, CELL).expect("the support file's cell");
         let mut per_row = Vec::with_capacity(cand.rows());
         for row in 0..cand.rows() {
             let summary = keys[&key_of(row)];
@@ -142,7 +152,11 @@ pub(crate) fn join(schema: &Schema, candidates: &[Candidate]) -> (FileCells, Vec
             }
             per_row.push(RowCells {
                 has: summary.has,
-                smallest: summary.smallest,
+                small: summary.small.is_some(),
+                cell: summary.small.and_then(|s| match &names[s] {
+                    Cell::Text(name) => Some(name.clone()),
+                    _ => None,
+                }),
             });
         }
         out[at] = Some(per_row);

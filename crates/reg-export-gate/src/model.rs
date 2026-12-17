@@ -1,15 +1,16 @@
-//! The model columns of `aggregates` version 4, which some rules read by name
-//! (`reg_export_gate/DESIGN.md`, "`aggregates` version 3" and "Next format"): a
-//! design rule, the residual degrees of freedom and the cluster count need to
-//! know which statistic is a rank, a cluster count or a supplied p-value, which
-//! count holds the estimation rows, and which dimension names a second unit. A
-//! file holding a statistic (or, for `inference`, a dimension) of one of these
-//! names gets its rules, whatever schema declares it.
+//! The model columns of `aggregates` version 5, which some rules read by name
+//! (`reg_export_gate/DESIGN.md`, "`aggregates` version 3" to "`aggregates`
+//! version 5"): a design rule, the residual degrees of freedom and the cluster
+//! count need to know which statistic is a rank or a supplied p-value, which
+//! count holds the estimation rows or the clusters, and which dimension names a
+//! second unit. A file holding a column of one of these names, of its role
+//! (a statistic, a count, or for `inference` and `unit` a dimension), gets its
+//! rules, whatever schema declares it.
 
 use arrow_array::ArrayRef;
 
 use crate::Role;
-use crate::rules::{doubles, integers, strings, truth_of};
+use crate::rules::{doubles, integers, strings};
 use crate::structure::Candidate;
 
 pub(crate) const RANK: &str = "rank";
@@ -31,8 +32,8 @@ pub(crate) const N_OBS: &str = "n_obs";
 /// A descriptive row's second unit: its name, and the count of it.
 pub(crate) const UNIT: &str = "unit";
 pub(crate) const N_UNITS: &str = "n_units";
-/// What the residual degrees-of-freedom rule suppresses: the model statistics,
-/// never the counts, `rank`, `restrictions` or `control_mean`.
+/// What the residual degrees-of-freedom rule suppresses: the model statistics
+/// and the cluster count, never the other counts, `rank` or `restrictions`.
 pub(crate) const DF_SCOPE: [&str; 9] = [
     ESTIMATE,
     STD_ERROR,
@@ -92,6 +93,19 @@ impl<'a> Model<'a> {
         self.cand.spec.column(name).filter(|c| c.role.is_count())
     }
 
+    /// Per row, whether `col` is the `n_units` count on a row whose `unit` the
+    /// policy declares public: counted exactly, floored on its persons only.
+    pub(crate) fn exact(&self, col: &crate::Column, policy: &crate::Policy) -> Vec<bool> {
+        let rows = self.cand.rows();
+        match self.strings(UNIT) {
+            Some(unit) if col.name == N_UNITS && col.role.is_count() => unit
+                .iter()
+                .map(|u| u.is_some_and(|u| policy.exact_unit(u)))
+                .collect(),
+            _ => vec![false; rows],
+        }
+    }
+
     /// The degrees-of-freedom rule's inputs, where the file has them: the
     /// `n_obs` count and the check-only parameters `rank` names.
     pub(crate) fn df(&self) -> Option<(&'a crate::Column, &'a str)> {
@@ -99,16 +113,5 @@ impl<'a> Model<'a> {
         let parameters = rank.parameters.as_deref()?;
         (rank.role == Role::Statistic).then_some(())?;
         Some((self.count(N_OBS)?, parameters))
-    }
-
-    /// The truth a statistic rests on, per row.
-    pub(crate) fn truth(&self, name: &str) -> Vec<Option<i64>> {
-        let support = self
-            .cand
-            .spec
-            .column(name)
-            .and_then(|c| c.support.as_deref())
-            .expect("a statistic");
-        integers(self.cand.array(truth_of(self.cand, support)))
     }
 }

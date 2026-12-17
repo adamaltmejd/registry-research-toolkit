@@ -1180,8 +1180,14 @@ fn render_row(row: &serde_json::Value, columns: &[serde_json::Value]) -> String 
         let name = &column["name"];
         let value = values.and_then(|v| v.get(i)).map_or_else(String::new, cell);
         let text = if let Some(s) = suppressed.iter().find(|s| s["column"] == *name) {
+            // The support cell that reached a `cell_too_small` row, beside the rule.
+            let at = if s["cell"].is_null() {
+                String::new()
+            } else {
+                format!(" (cell {})", cell(&s["cell"]))
+            };
             format!(
-                "<mark title=\"suppressed by the gate: {}\">suppressed</mark>",
+                "<mark title=\"suppressed by the gate: {}{at}\">suppressed</mark>",
                 cell(&s["rule"])
             )
         } else if changed.contains(name) {

@@ -322,6 +322,10 @@ pub struct Policy {
     /// The closed list of review-flag codes; absent, a schema has no flag column.
     #[serde(default)]
     pub review_flags: Option<Vec<String>>,
+    /// The public units: a row whose `unit` is one of them has its `n_units`
+    /// published exact, floored on its persons only; absent, none.
+    #[serde(default)]
+    pub exact_units: Option<Vec<String>>,
     /// The most bytes a data file, staged or rewritten, may hold; absent,
     /// [`Caps::DEFAULT`]'s.
     #[serde(default)]
@@ -348,6 +352,13 @@ impl Policy {
         self.review_flags
             .as_ref()
             .is_some_and(|codes| codes.iter().any(|c| c == code))
+    }
+
+    /// Whether `unit` is one the policy declares public.
+    pub(crate) fn exact_unit(&self, unit: &str) -> bool {
+        self.exact_units
+            .as_ref()
+            .is_some_and(|units| units.iter().any(|u| u == unit))
     }
 
     /// The dominance rule: one pair per n (1 or 2, all two shares can
@@ -576,6 +587,9 @@ fn valid_columns(file: &File) -> bool {
                 && (col.role != Role::CheckOnly || check_only_used(col))
                 && (col.cells.is_none() || file.cells.is_some())
                 && (col.parameters.is_none() || df_ready(col))
+                // The cluster rules read `clusters` as a count only: as a
+                // statistic (`aggregates` version 4), they would not run.
+                && (col.name != crate::model::CLUSTERS || col.role.is_count())
         })
 }
 
@@ -694,6 +708,10 @@ pub(crate) fn load_policy(path: Option<&Path>, schema: &Schema) -> Result<Policy
             .review_flags
             .as_ref()
             .is_none_or(|codes| distinct(codes) && codes.iter().all(|c| is_column_name(c)))
+        && policy
+            .exact_units
+            .as_ref()
+            .is_none_or(|units| distinct(units) && units.iter().all(|u| is_column_name(u)))
         && policy.dominance.as_ref().is_none_or(|rules| policy.valid_dominance(rules))
         && policy.within_ceiling()
         // Only an absent cap takes the default: serde reads a null as absent.

@@ -569,7 +569,7 @@ expect_case <- function(name, gate_bin = "R") {
     unname(tools::sha256sum(file.path(run$output, declared)))
   )
   # Its suppressions are the case's `expect.suppressed` (none where absent).
-  expect_identical(receipt$format_version, 3L)
+  expect_identical(receipt$format_version, 4L)
   for (f in receipt$files) {
     want <- run$case$expect$suppressed[[f$name]]
     expect_identical(f$suppressed, if (is.null(want)) list() else want, label = f$name)

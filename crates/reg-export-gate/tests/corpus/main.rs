@@ -641,7 +641,7 @@ fn expect_pass(
         serde_json::from_slice(&std::fs::read(policy_path).expect("policy")).expect("policy JSON");
     let golden = serde_json::json!({
         "format": "reg-export-gate/receipt",
-        "format_version": 3,
+        "format_version": 4,
         "gate": { "implementation": "rust", "version": VERSION },
         "schema": {
             "name": schema["name"], "version": schema["version"],

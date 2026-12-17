@@ -533,7 +533,7 @@ fn suppressions(receipt: &Value, file: &str) -> BTreeMap<u64, Vec<Value>> {
                 by_row
                     .entry(row)
                     .or_default()
-                    .push(json!({ "column": s["column"], "rule": s["rule"] }));
+                    .push(json!({ "column": s["column"], "rule": s["rule"], "cell": s["cell"] }));
             }
         }
     }
