@@ -4,7 +4,7 @@ name: Steward bump
 # newer release than the steward's `toolkit.toml` pin exists, re-lock the
 # steward's curation against that release's base, move the pin and every
 # `steward-*.yml@v…` ref in the caller's workflows, open a PR into the caller's ref,
-# merge it once its checks (the pin check) are green, and dispatch the caller's release
+# merge it once its pin check concluded success, and dispatch the caller's release
 # workflow at that ref. The release build is the bump's holdings gate: a red build
 # publishes and deploys nothing (reg_webapp/DESIGN.md, "Steward repositories"). A
 # release that breaks the steward contract fails the re-lock here, and the steward stays
@@ -47,6 +47,12 @@ on:
           the caller's variable STEWARD_RELEASE is `auto`: the merge push releases there.
         default: main.yml
         type: string
+      pin_check:
+        description: >-
+          The name of the caller's PR check that gates the merge (pr.yml's resolve job).
+          The bump merges only when that check concluded success on the PR's head.
+        default: resolve / resolve
+        type: string
     secrets:
       BUMP_TOKEN:
         required: true
@@ -61,6 +67,13 @@ jobs:
     # A re-lock takes about a minute and the pin check seconds; the wait for the
     # checks is what this bounds.
     timeout-minutes: 20
+    # One bump per steward at a time: two runs (the toolkit's dispatch and the schedule,
+    # or two releases close together) would branch from the same pin and conflict. A run
+    # waits rather than cancels; GitHub keeps one pending run per group, which is enough
+    # since any run bumps to the newest release.
+    concurrency:
+      group: steward-bump-${{ github.repository }}
+      cancel-in-progress: false
     permissions:
       contents: read
     env:
@@ -69,8 +82,11 @@ jobs:
       CURATION: ${{ inputs.curation }}
       CONFIG: ${{ inputs.config }}
     steps:
+      # The caller branch's tip when the run starts, not the event's commit: a run that
+      # waited in the group, or a rerun, must read the pin a previous bump merged.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ github.ref }}
           token: ${{ secrets.BUMP_TOKEN }}
       - name: Find a newer release
         id: find
@@ -85,8 +101,10 @@ jobs:
             echo "::notice::$current is the newest release"
             exit 0
           fi
-          if ! gh release view "$newest" --repo "$TOOLKIT" --json assets \
-            --jq '.assets[].name' | grep -qx SHA256SUMS; then
+          # A failed lookup fails the run; only a release that answered without
+          # SHA256SUMS is still uploading.
+          assets=$(gh release view "$newest" --repo "$TOOLKIT" --json assets --jq '.assets[].name')
+          if ! grep -qx SHA256SUMS <<< "$assets"; then
             echo "::notice::$newest is still uploading its assets (no SHA256SUMS yet)"
             exit 0
           fi
@@ -146,32 +164,49 @@ jobs:
           git add -A
           git commit -q -m "chore($STEWARD): bump the toolkit to ${NEWEST#v} and re-lock"
           git push -q origin "$BRANCH"
-          gh pr create --base "$BASE" --head "$BRANCH" \
+          url=$(gh pr create --base "$BASE" --head "$BRANCH" \
             --title "chore($STEWARD): bump the toolkit to ${NEWEST#v} and re-lock" \
-            --body "Moves the toolkit pin from \`$CURRENT\` to \`$NEWEST\` and re-locks the curation against its base. It merges itself when the pin check is green; the dispatched release workflow then builds, verifies and diffs the holdings and publishes and deploys only on a pass. The holdings diff is in that run's summary."
-          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-      # A red check leaves the PR open and the run red. `--match-head-commit` refuses the
-      # merge if anyone pushed to the branch meanwhile. `--repo` keeps gh from switching
-      # this checkout's branch, which it would do to delete the local branch.
-      - name: Merge the PR on green checks
+            --body "Moves the toolkit pin from \`$CURRENT\` to \`$NEWEST\` and re-locks the curation against its base. It merges itself when the pin check is green; the dispatched release workflow then builds, verifies and diffs the holdings and publishes and deploys only on a pass. The holdings diff is in that run's summary.")
+          echo "$url"
+          { echo "number=${url##*/}"; echo "sha=$(git rev-parse HEAD)"; } >> "$GITHUB_OUTPUT"
+      # Fails closed: the merge needs the pin check concluded `success` on this PR, at the
+      # pushed head and the expected base. Failed, cancelled, skipped, neutral or never
+      # reported (within ~15 minutes) leaves the PR open and the run red.
+      # `--match-head-commit` refuses the merge if anyone pushed to the branch meanwhile.
+      - name: Merge the PR on a successful pin check
+        id: merge
         if: steps.find.outputs.newest
         env:
-          BRANCH: ${{ steps.find.outputs.branch }}
+          PR: ${{ steps.pr.outputs.number }}
           SHA: ${{ steps.pr.outputs.sha }}
+          BASE: ${{ github.ref_name }}
+          PIN_CHECK: ${{ inputs.pin_check }}
         run: |
           set -euo pipefail
-          for _ in $(seq 30); do
-            n=$(gh pr view "$BRANCH" --repo "$GITHUB_REPOSITORY" --json statusCheckRollup \
-              --jq '.statusCheckRollup | length')
-            [ "$n" -gt 0 ] && break
-            sleep 10
+          state=missing
+          for _ in $(seq 60); do
+            pr=$(gh pr view "$PR" --repo "$GITHUB_REPOSITORY" \
+              --json headRefOid,baseRefName,statusCheckRollup)
+            pr_head=$(jq -r .headRefOid <<< "$pr")
+            pr_base=$(jq -r .baseRefName <<< "$pr")
+            [ "$pr_head" = "$SHA" ] || { echo "::error::PR #$PR head is $pr_head, not the pushed $SHA"; exit 1; }
+            [ "$pr_base" = "$BASE" ] || { echo "::error::PR #$PR targets $pr_base, not $BASE"; exit 1; }
+            state=$(jq -r --arg name "$PIN_CHECK" '
+              [.statusCheckRollup[] | select(.name == $name)]
+              | if length == 0 then "missing"
+                elif all(.status == "COMPLETED") then (map(.conclusion) | unique | join(","))
+                else "pending" end' <<< "$pr")
+            case $state in
+              SUCCESS) break ;;
+              missing | pending) sleep 15 ;;
+              *) echo "::error::$PIN_CHECK on PR #$PR concluded $state"; exit 1 ;;
+            esac
           done
-          [ "$n" -gt 0 ] || { echo "::error::no checks reported on $BRANCH after 5 minutes"; exit 1; }
-          gh pr checks "$BRANCH" --repo "$GITHUB_REPOSITORY" --watch --fail-fast --interval 15
-          gh pr merge "$BRANCH" --repo "$GITHUB_REPOSITORY" --squash --delete-branch \
-            --match-head-commit "$SHA"
+          [ "$state" = SUCCESS ] ||
+            { echo "::error::$PIN_CHECK on PR #$PR is still $state after 15 minutes"; exit 1; }
+          gh pr merge "$PR" --repo "$GITHUB_REPOSITORY" --squash --match-head-commit "$SHA"
       - name: Dispatch the release
-        if: steps.find.outputs.newest && vars.STEWARD_RELEASE != 'auto'
+        if: steps.merge.outcome == 'success' && vars.STEWARD_RELEASE != 'auto'
         env:
           BASE: ${{ github.ref_name }}
           RELEASE_WORKFLOW: ${{ inputs.release_workflow }}
@@ -179,3 +214,10 @@ jobs:
           set -euo pipefail
           gh workflow run "$RELEASE_WORKFLOW" --repo "$GITHUB_REPOSITORY" --ref "$BASE"
           echo "::notice::dispatched $RELEASE_WORKFLOW at $BASE"
+      # After the dispatch, and whatever it did: a failed delete must not cost the release.
+      # A branch left behind makes later runs skip this version, which is already pinned.
+      - name: Delete the merged branch
+        if: always() && steps.merge.outcome == 'success'
+        env:
+          BRANCH: ${{ steps.find.outputs.branch }}
+        run: gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/$BRANCH"

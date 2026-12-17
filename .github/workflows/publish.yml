@@ -15,7 +15,7 @@ on:
       steward_ref:
         description: >-
           Rehearse the steward bump: dispatch each STEWARD_REPOS bump.yml at this ref
-          after `checksums` (a throwaway branch; empty skips the job).
+          after `checksums`. Only a throwaway `rehearse/*` branch; empty skips the job.
         default: ""
         type: string
 
@@ -306,7 +306,8 @@ jobs:
   # dispatch turns this job red and the steward's daily schedule retries it. Nothing
   # needs this job, so a steward never holds up the toolkit release. The token is a
   # fine-grained PAT on the steward repositories with Actions write; GITHUB_TOKEN cannot
-  # reach another repository. A dispatch with `steward_ref` rehearses it on that ref.
+  # reach another repository. A dispatch with `steward_ref` rehearses it on that ref, which
+  # must be a `rehearse/*` branch: only a release reaches the stewards' `main`.
   stewards:
     needs: checksums
     if: >-
@@ -319,8 +320,13 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.STEWARD_DISPATCH_TOKEN }}
           REPOS: ${{ vars.STEWARD_REPOS }}
-          REF: ${{ inputs.steward_ref || 'main' }}
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.event_name == 'release' && 'main' || inputs.steward_ref }}
         run: |
+          case $EVENT:$REF in
+            release:main | workflow_dispatch:rehearse/?*) ;;
+            *) echo "::error::steward_ref must be a rehearse/* branch, not $REF"; exit 1 ;;
+          esac
           [ -n "$REPOS" ] || { echo "::error::the variable STEWARD_REPOS is empty"; exit 1; }
           failed=0
           for repo in $REPOS; do
