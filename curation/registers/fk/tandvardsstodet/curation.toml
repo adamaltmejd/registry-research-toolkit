@@ -1300,7 +1300,7 @@ evidence = "FK:s kolumndefinitioner för tabellen abonnemang (catalog/source/tra
 [[statement]]
 kind = "set"
 subject = "table:abonnemang-detaljerat"
-fields = { "description" = "Abonnemangsavtal om tandvård inom det statliga tandvårdsstödet, en rad per ärende (inte per månad): avtalets start och slut, vårdgivarens totala pris för avtalet, ärendetyp och ärendestatus samt tidpunkt för inskickande och senaste ändring." }
+fields = { "description" = "Abonnemangsavtal om tandvård inom det statliga tandvårdsstödet, med ärendets löpnummer: avtalets start och slut, vårdgivarens totala pris för avtalet, ärendetyp och ärendestatus samt tidpunkt för inskickande och senaste ändring." }
 evidence = "FK:s kolumndefinitioner för tabellen abonnemang-detaljerat (catalog/source/transcriptions/fk/tandvardsstodet.csv); FK ger ingen tabelltext, så beskrivningen bygger på kolumnernas definitioner: ABONNEMANG_PRIS \"Vårdgivarens totala pris för avtal om abonnemangstandvård\", AVTALSSTART, AVTALSUPPHORANDE, ARENDETYP_KOD, ARENDE_STATUS_BESK, INSKICKAD_TIDPUNKT, SENAST_ANDRAD."
 
 [[statement]]
@@ -1324,5 +1324,5 @@ evidence = "FK:s kolumndefinitioner för tabellen arenden-detaljerat (catalog/so
 [[statement]]
 kind = "set"
 subject = "table:arende-atgard"
-fields = { "description" = "Ärenden och åtgärder inom det statliga tandvårdsstödet: sekvensnummer som kodnycklar till bland annat tillstånd, åtgärd, åtgärdsstatus, tandposition, tandnummer, avslagsanledning och remiss, samt belopp: utnyttjat bidragsbelopp (ATB), STB, referenspris, vårdgivarens pris och ersättningsgrundande belopp." }
+fields = { "description" = "Ärenden och åtgärder inom det statliga tandvårdsstödet: sekvensnummer som kodnycklar till bland annat tillstånd, åtgärd, åtgärdsstatus, tandposition, tandnummer, avslagsanledning, samt remiss och belopp: utnyttjat bidragsbelopp (ATB), STB, referenspris, vårdgivarens pris och ersättningsgrundande belopp." }
 evidence = "FK:s kolumndefinitioner för tabellen arende-atgard (catalog/source/transcriptions/fk/tandvardsstodet.csv); FK ger ingen tabelltext, så beskrivningen bygger på kolumnernas definitioner: SEKVNR, TPN_SEKVNR_TANDNUMMER, TPN_SEKVNR_TANDPOS, ATB_ERS \"Totalt utnyttjat bidragsbelopp (ATB) i ärendet\", STB_ERS, REFERENSPRIS, VARDGIVARENS_PRIS, ERSGRUND_BELOPP; kolumnerna saknar egna definitioner i FK:s text utöver namnen."
