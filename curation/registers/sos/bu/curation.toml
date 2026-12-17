@@ -1128,7 +1128,7 @@ evidence = "Maintainer ruling 2026-11-17 (#2513, relayed by the Operator): one c
 [[statement]]
 kind = "assert"
 subject = "table:bu-insats"
-fact = { entity = "table", fields = { description = "Heldygnsinsatser för barn och unga enligt SoL och LVU från 2018, en rad per insats: datum för beslut och avslut (med Socialstyrelsens korrigeringar och originaldatum), form av insats, grund för omedelbart omhändertagande eller LVU-vård, vårdnadshavare före och efter insatsen, barnets situation efter insatsen, ensamkommande barn samt kommun och stadsdelsnämnd. Kan kopplas till placeringarna i bu-plac via personnummer och beslutsdatum." } }
+fact = { entity = "table", fields = { description = "Heldygnsinsatser för barn och unga enligt SoL och LVU från 2018: datum för beslut och avslut (med Socialstyrelsens korrigeringar och originaldatum), form av insats, grund för omedelbart omhändertagande eller LVU-vård, vårdnadshavare före och efter insatsen, barnets situation efter insatsen, ensamkommande barn samt kommun och stadsdelsnämnd. Kan kopplas till placeringarna i bu-plac via personnummer och beslutsdatum." } }
 evidence = "Socialstyrelsens metadata för BU (catalog/source/Socialstyrelsen/Metadata_Insatser till barn och unga (BU)_webb.xlsx), och registertexten (\"individuppgifter om barn och unga som haft beslut om och verkställda insatser enligt Socialtjänstlagen och lagen om särskilda bestämmelser om vård av unga\"). Metadatan anger versionen som \"2018-\"; kolumnerna framgår av tabellens variabler."
 
 [[statement]]
@@ -1140,7 +1140,7 @@ evidence = "Socialstyrelsens metadata för BU (catalog/source/Socialstyrelsen/Me
 [[statement]]
 kind = "assert"
 subject = "table:bu-insats-19602013"
-fact = { entity = "table", fields = { description = "Heldygnsinsatser för barn och unga 1960–2013, en rad per insats: beslutsdatum, avslutsdatum, insatstyp, specifikation, datum för första placering, antal vårddagar, vårdnadshavare vid start och slut, vart barnet tog vägen efter avslut, kommun och distrikt. Personnummer med kvalitet 0 (giltigt) eller 8 (ogiltigt). Kan kopplas till bu-plac-19602013 via personnummer och beslutsdatum." } }
+fact = { entity = "table", fields = { description = "Heldygnsinsatser för barn och unga 1960–2013: beslutsdatum, avslutsdatum, insatstyp, specifikation, datum för första placering, antal vårddagar, vårdnadshavare vid start och slut, vart barnet tog vägen efter avslut, kommun och distrikt. Personnummer med kvalitet 0 (giltigt) eller 8 (ogiltigt). Kan kopplas till bu-plac-19602013 via personnummer och beslutsdatum." } }
 evidence = "Socialstyrelsens metadata för BU (catalog/source/Socialstyrelsen/Metadata_Insatser till barn och unga (BU)_webb.xlsx), och registertexten (\"individuppgifter om barn och unga som haft beslut om och verkställda insatser enligt Socialtjänstlagen och lagen om särskilda bestämmelser om vård av unga\"). Metadatan: \"Använd PNR och BESLDAT för att koppla ihop register bu_insats och bu_plac och följa individ över tid 1960-2013\"; PNRQ-värdena 0 och 8 i tabellens värdeförråd."
 
 [[statement]]
@@ -1152,7 +1152,7 @@ evidence = "Socialstyrelsens metadata för BU (catalog/source/Socialstyrelsen/Me
 [[statement]]
 kind = "assert"
 subject = "table:bu-insats-pnrq0"
-fact = { entity = "table", fields = { description = "Heldygnsinsatser för barn och unga 1960–2016, en rad per insats, med bara personnummer av kvalitet 0 (giltigt) eller 4 (samordningsnummer): beslutsdatum, avslutsdatum, insatstyp, specifikation, datum för första placering, antal vårddagar, vårdnadshavare vid start och slut, vart barnet tog vägen efter avslut, kommun och distrikt. Kan kopplas till bu-plac-pnrq0." } }
+fact = { entity = "table", fields = { description = "Heldygnsinsatser för barn och unga 1960–2016, med bara personnummer av kvalitet 0 (giltigt) eller 4 (samordningsnummer): beslutsdatum, avslutsdatum, insatstyp, specifikation, datum för första placering, antal vårddagar, vårdnadshavare vid start och slut, vart barnet tog vägen efter avslut, kommun och distrikt. Kan kopplas till bu-plac-pnrq0." } }
 evidence = "Socialstyrelsens metadata för BU (catalog/source/Socialstyrelsen/Metadata_Insatser till barn och unga (BU)_webb.xlsx), och registertexten (\"individuppgifter om barn och unga som haft beslut om och verkställda insatser enligt Socialtjänstlagen och lagen om särskilda bestämmelser om vård av unga\"). Metadatan: \"följa individ över tid 1960-2016\"; PNRQ-värdena 0 och 4 i tabellens värdeförråd; tabellens period i katalogen är 1960–2016."
 
 [[statement]]
@@ -1164,7 +1164,7 @@ evidence = "Socialstyrelsens metadata för BU (catalog/source/Socialstyrelsen/Me
 [[statement]]
 kind = "assert"
 subject = "table:bu-insats-endastxnr"
-fact = { entity = "table", fields = { description = "Heldygnsinsatser för barn och unga 2001–2014, en rad per insats, som bara innehåller poster med ogiltigt personnummer (kvalitet 8; från 2001 finns ogiltiga personnummer med x i de fyra sista siffrorna): beslutsdatum, avslutsdatum, insatstyp, specifikation, datum för första placering, antal vårddagar, vårdnadshavare vid start och slut, vart barnet tog vägen efter avslut, kommun och distrikt. Kan kopplas till bu-plac-endastxnr via personnummer och beslutsdatum." } }
+fact = { entity = "table", fields = { description = "Heldygnsinsatser för barn och unga 2001–2014, som bara innehåller poster med ogiltigt personnummer (kvalitet 8; från 2001 finns ogiltiga personnummer med x i de fyra sista siffrorna): beslutsdatum, avslutsdatum, insatstyp, specifikation, datum för första placering, antal vårddagar, vårdnadshavare vid start och slut, vart barnet tog vägen efter avslut, kommun och distrikt. Kan kopplas till bu-plac-endastxnr via personnummer och beslutsdatum." } }
 evidence = "Socialstyrelsens metadata för BU (catalog/source/Socialstyrelsen/Metadata_Insatser till barn och unga (BU)_webb.xlsx), och registertexten (\"individuppgifter om barn och unga som haft beslut om och verkställda insatser enligt Socialtjänstlagen och lagen om särskilda bestämmelser om vård av unga\"). Metadatan: \"Från år 2001 finns ogiltiga pnr, med x i de fyra sista siffrorna\" och \"följa individ över tid 2001-2014\"; PNRQ-värdet 8 i tabellens värdeförråd."
 
 [[statement]]

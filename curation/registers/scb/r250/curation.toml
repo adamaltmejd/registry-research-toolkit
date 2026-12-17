@@ -1495,11 +1495,11 @@ evidence = "Identifier: Löpnummer för kursdeltagaren (KursDeltID) identifies a
 [[statement]]
 kind = "assert"
 subject = "table:elever-kalenderar"
-fact = { entity = "table", fields = { description = "Ett totalregister över alla elever i anpassad kommunal vuxenutbildning (tidigare Komvux som särskild utbildning, särvux) under kalenderåret 2024 (äldre år finns i andra tabeller för anpassad utbildning). Uppgifterna utgör en del i Skolverkets nationella uppföljningssystem för skolsektorn." } }
+fact = { entity = "table", fields = { description = "Ett totalregister över alla elever i anpassad kommunal vuxenutbildning (tidigare Komvux som särskild utbildning, särvux) under kalenderåret. Uppgifterna utgör en del i Skolverkets nationella uppföljningssystem för skolsektorn." } }
 evidence = "SCB Registerinformation, beskrivningar av tabellens utgåvor, till exempel \"Ett totalregister över alla elever i anpassad kommunal vuxenutbildning under 2024.\" Tabellens namn anger periodenheten. Registertexten: \"Skolformen hette tidigare Komvux som särskild utbildning (särvux).\""
 
 [[statement]]
 kind = "assert"
 subject = "table:kursdeltagare-kalenderar"
-fact = { entity = "table", fields = { description = "Ett totalregister över alla kursdeltagare i anpassad kommunal vuxenutbildning under kalenderåret 2024 (äldre år finns i andra tabeller för anpassad utbildning). Uppgifterna utgör en del i Skolverkets nationella uppföljningssystem för skolsektorn." } }
+fact = { entity = "table", fields = { description = "Ett totalregister över alla kursdeltagare i anpassad kommunal vuxenutbildning under kalenderåret. Uppgifterna utgör en del i Skolverkets nationella uppföljningssystem för skolsektorn." } }
 evidence = "SCB Registerinformation, beskrivningar av tabellens utgåvor, till exempel \"Ett totalregister över alla kursdeltagare i anpassad kommunal vuxenutbildning under kalenderåret 2024.\" Tabellens namn anger periodenheten. Registertexten: \"Uppgifterna utgör en del i Skolverkets nationella uppföljningssystem för skolsektorn.\""
