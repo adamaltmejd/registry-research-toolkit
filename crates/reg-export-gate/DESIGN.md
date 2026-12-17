@@ -149,10 +149,12 @@ control"):
   the row's supplied inference with a suppressed cluster count. An `n_units` on a row
   whose `unit` the policy lists in `exact_units` is written as its truth, floored on
   its persons only; setup refuses a list that could reach an `n_units` without
-  persons (`exact_units_without_persons`). Each suppression is a (file,
-  column, rule, cell, row) record, `cell` the first support cell under the floor for
-  `cell_too_small` and null otherwise, sorted by column in schema order, then rule,
-  then cell, for the receipt (format 4).
+  persons, or whose truth is a person truth of its file
+  (`exact_units_without_persons`). Each suppression is a (file, column, rule, cell,
+  row) record, `cell` the first support cell under the floor for `cell_too_small` where
+  that names it unambiguously (the support count names no persons, so its own floor is
+  the only suppression it can take) and null otherwise, sorted by column in schema
+  order, then rule, then cell, for the receipt (format 4).
 - **Rounding** writes the double nearest the `%.*e` rendering (`format!` and `parse`,
   both correctly rounded).
 - **The backstop** runs on what is published, after the control.
@@ -163,7 +165,8 @@ control"):
   published count from which a reader who knows the periods and the missing rows gets
   the exact persons, tested exactly in `i128` at the shortest design that holds the true
   rows, and with the missing rows as a margin at the two T beside the larger of the true
-  and the published count over the persons), each once.
+  and the published count over the persons; on an exact-unit row, from published counts
+  only: flagged unless the published persons count, within D, rules it out), each once.
 
 ## The binary
 

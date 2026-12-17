@@ -20,21 +20,25 @@ use crate::schema::CELL;
 use crate::structure::Candidate;
 use crate::{File, Role, Schema};
 
-/// The support file's dimensions other than `cell`, and its cell truth.
-fn support_shape(support: &File) -> (Vec<&str>, &str) {
+/// The support file's dimensions other than `cell`, its cell truth, and whether
+/// a small cell may be named: only where the count's own floor is the only rule
+/// that can suppress it (no `persons`), so the first null count a reader sees
+/// is the first small cell. Otherwise the name could tell which hidden count
+/// met the floor.
+fn support_shape(support: &File) -> (Vec<&str>, &str, bool) {
     let dims = support
         .columns
         .iter()
         .filter(|c| c.role == Role::Dimension && c.name != CELL)
         .map(|c| c.name.as_str())
         .collect();
-    let truth = support
+    let count = support
         .columns
         .iter()
         .find(|c| c.role.is_count())
-        .and_then(|c| c.units.as_deref())
         .expect("setup found the support file's count");
-    (dims, truth)
+    let truth = count.units.as_deref().expect("setup required units");
+    (dims, truth, count.persons.is_none())
 }
 
 /// A decoded column's cells, or nulls where the file lacks it.
@@ -49,8 +53,10 @@ fn column(cand: &Candidate, name: &str) -> Option<Vec<Cell>> {
 /// with a truth, whether one is small (a truth of 1 to the floor less one; a
 /// true 0 is not under the floor), and the first small cell's name in
 /// support-file order, the cell the receipt names (null if the support file
-/// left it null). That cell's own count is suppressed in the support file, so
-/// naming it tells nothing more. The rows it reaches share the name.
+/// left it null, or where the name would be ambiguous: see `support_shape`).
+/// That cell's own count is suppressed in the support file, and only its own
+/// floor can suppress it, so naming it tells nothing more. The rows it reaches
+/// share the name.
 #[derive(Clone, Debug, Default)]
 pub(crate) struct RowCells {
     pub has: bool,
@@ -91,7 +97,7 @@ pub(crate) fn join(
         let Some(support) = candidates.iter().find(|c| c.spec.name == spec.file) else {
             continue;
         };
-        let (dims, truth_name) = support_shape(&support.spec);
+        let (dims, truth_name, nameable) = support_shape(&support.spec);
         let truth = integers(support.array(truth_name));
         let within = integers(cand.array(&spec.within));
         let support_columns: Vec<Vec<Cell>> = dims
@@ -155,7 +161,7 @@ pub(crate) fn join(
             per_row.push(RowCells {
                 has: summary.has,
                 small: summary.small.is_some(),
-                cell: summary.small.and_then(|s| {
+                cell: summary.small.filter(|_| nameable).and_then(|s| {
                     shared
                         .entry(s)
                         .or_insert_with(|| match &names[s] {
@@ -203,7 +209,7 @@ fn support_rules(
         .filter(|f| f.cells.as_ref().is_some_and(|c| c.file == name))
         .all(|f| candidates.iter().any(|c| c.spec.name == f.name));
     let orphan = naming_decoded && matched.is_none_or(|m| m.iter().any(|hit| !hit));
-    let (_, truth_name) = support_shape(&support.spec);
+    let (_, truth_name, _) = support_shape(&support.spec);
     if integers(support.array(truth_name))
         .iter()
         .any(Option::is_none)

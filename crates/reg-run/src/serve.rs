@@ -1110,6 +1110,16 @@ fn render_file(
                 list.push_str(&render_row(row, columns));
             }
             list.push_str("</table></div>\n");
+            // Each support cell a suppression names, once: the rows refer to it
+            // by number.
+            let names = open["cells"].as_array().unwrap_or(&empty);
+            if !names.is_empty() {
+                list.push_str("<p>Small cells named above:");
+                for (i, name) in names.iter().enumerate() {
+                    let _ = write!(list, " {}. <code>{}</code>", i + 1, cell(name));
+                }
+                list.push_str("</p>\n");
+            }
             list.push_str(&nav);
         }
         list.push_str("</li>\n");
@@ -1180,12 +1190,11 @@ fn render_row(row: &serde_json::Value, columns: &[serde_json::Value]) -> String 
         let name = &column["name"];
         let value = values.and_then(|v| v.get(i)).map_or_else(String::new, cell);
         let text = if let Some(s) = suppressed.iter().find(|s| s["column"] == *name) {
-            // The support cell that reached a `cell_too_small` row, beside the rule.
-            let at = if s["cell"].is_null() {
-                String::new()
-            } else {
-                format!(" (cell {})", cell(&s["cell"]))
-            };
+            // The support cell that reached a `cell_too_small` row, beside the
+            // rule, by its number in the page's list.
+            let at = s["cell"]
+                .as_u64()
+                .map_or_else(String::new, |i| format!(" (cell {})", i + 1));
             format!(
                 "<mark title=\"suppressed by the gate: {}{at}\">suppressed</mark>",
                 cell(&s["rule"])

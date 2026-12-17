@@ -1,0 +1,17 @@
+{
+  "description": "A public unit's count drops only its own noise and floor, so its truth must be a count of units, never a person truth of its file. With n_units's units and persons swapped (its truth n_true, the persons' truth; its persons units_true), the count is a count, names persons and the two differ, yet under a policy listing cutoff it would publish the exact persons beside the perturbed n_persons: setup refuses it (exact_units_without_persons), located on the column. Its allowed twin is pass-exact-public-units.",
+  "schema": "schema.json",
+  "policy": "../pass-exact-public-units/policy.json",
+  "candidate": {},
+  "expect": {
+    "result": "refused",
+    "code": "setup",
+    "findings": [
+      {
+        "file": "counts.parquet",
+        "column": "n_units",
+        "rule": "exact_units_without_persons"
+      }
+    ]
+  }
+}

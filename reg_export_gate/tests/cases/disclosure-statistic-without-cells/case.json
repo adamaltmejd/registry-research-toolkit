@@ -1,6 +1,6 @@
 {
   "gate_min": "0.10.0",
-  "description": "A non-null statistic that rests on cells, on a row with no support cell, is a figure without its evidence (unsupported_statistic): a typo in the row's keys would otherwise leave it with no cell to floor. Every such statistic of the file is named.",
+  "description": "A non-null statistic that rests on cells, on a row with no support cell, is a figure without its evidence (unsupported_statistic): a typo in the row's keys would otherwise leave it with no cell to floor. Every such statistic of the file is named. A cluster count is a model figure too: 12 clusters with a valid key beside a null params_true have no residual degrees of freedom to check, so the count is named as well.",
   "schema": "../../../schemas/aggregates.schema.json",
   "policy": "../../../schemas/aggregates-min10.policy.json",
   "candidate": {
@@ -365,21 +365,21 @@
           "name": "params_true",
           "type": "int64",
           "values": [
-            2
+            null
           ]
         },
         {
           "name": "clusters_true",
           "type": "int64",
           "values": [
-            null
+            12
           ]
         },
         {
           "name": "clusters_key",
           "type": "int64",
           "values": [
-            null
+            33554432
           ]
         },
         {
@@ -699,6 +699,11 @@
       {
         "file": "coefficients.parquet",
         "column": "std_error",
+        "rule": "unsupported_statistic"
+      },
+      {
+        "file": "coefficients.parquet",
+        "column": "clusters",
         "rule": "unsupported_statistic"
       }
     ]

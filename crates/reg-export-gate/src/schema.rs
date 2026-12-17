@@ -753,7 +753,9 @@ pub(crate) fn load_policy(path: Option<&Path>, schema: &Schema) -> Result<Policy
     }
     // A public unit's count drops only its own noise and floor: every `n_units`
     // the list can reach (beside a string `unit`) must be a count of units on
-    // its persons, which keep their floor.
+    // its persons, which keep their floor, and its truth no person truth of the
+    // file (a person count's, or any count's `persons`), or the exact count
+    // would publish persons.
     if policy.exact_units.as_ref().is_some_and(|u| !u.is_empty()) {
         for f in &schema.files {
             let has_unit = f
@@ -763,7 +765,13 @@ pub(crate) fn load_policy(path: Option<&Path>, schema: &Schema) -> Result<Policy
                 .column(crate::model::N_UNITS)
                 .filter(|c| has_unit && c.role.is_count());
             if let Some(col) = reached
-                && (col.role != Role::Count || col.persons.is_none() || col.persons == col.units)
+                && (col.role != Role::Count
+                    || col.persons.is_none()
+                    || f.columns.iter().any(|c| {
+                        c.role.is_count()
+                            && (c.persons == col.units
+                                || (c.role == Role::PersonCount && c.units == col.units))
+                    }))
             {
                 return Err(Refusal::setup(Finding::column(
                     "exact_units_without_persons",

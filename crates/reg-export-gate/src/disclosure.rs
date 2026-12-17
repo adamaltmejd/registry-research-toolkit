@@ -352,8 +352,10 @@ impl Pass<'_> {
     /// Each row's review flags: the pipeline's code, then the gate's, in a
     /// fixed order, each once. The gate flags a published magnitude the
     /// policy's dominance rule reaches, and a published count that divides
-    /// back to its exact persons (`balanced_panel`). A suppressed figure gets
-    /// no flag of the gate's.
+    /// back to its exact persons (`balanced_panel`); an exact-unit count is
+    /// tested on published counts only, flagged unless the published persons
+    /// count rules every design within D out. A suppressed figure gets no
+    /// flag of the gate's.
     fn flags(&self, policy: &Policy) -> Vec<(usize, Vec<String>)> {
         let cand = self.cand;
         let mut by_row: Vec<Vec<String>> = vec![Vec::new(); cand.rows()];
@@ -403,11 +405,37 @@ impl Pass<'_> {
             let x = integers(cand.array(col.units.as_deref().expect("units")));
             let p = integers(cand.array(persons));
             let y = &self.counts[col.name.as_str()];
+            let exact = Model::of(cand).exact(col, policy);
+            // A public unit's count carries no noise to hide the persons behind,
+            // so its flag reads only what is published: the count, and the
+            // persons' published count within D (none published: flagged).
+            let person_count = cand
+                .spec
+                .columns
+                .iter()
+                .find(|c| c.role.is_count() && c.units.as_deref() == Some(persons));
+            let published_persons = |row: usize| {
+                let count = person_count?;
+                (!self.suppressed(&count.name, row))
+                    .then(|| self.counts[count.name.as_str()][row])
+                    .flatten()
+            };
             for row in 0..cand.rows() {
-                if let (Some(x), Some(y), Some(p)) = (x[row], y[row], p[row])
-                    && !self.suppressed(&col.name, row)
-                    && divides_back(i128::from(x), i128::from(y), i128::from(p), d)
-                {
+                let Some(y) = y[row].map(i128::from) else {
+                    continue;
+                };
+                if self.suppressed(&col.name, row) {
+                    continue;
+                }
+                let flagged = if exact[row] {
+                    published_persons(row)
+                        .map(i128::from)
+                        .is_none_or(|n| (n - d..=n + d).any(|p| divides_back(y, y, p, 0)))
+                } else {
+                    matches!((x[row], p[row]), (Some(x), Some(p))
+                        if divides_back(i128::from(x), y, i128::from(p), d))
+                };
+                if flagged {
                     add(row, BALANCED_PANEL);
                 }
             }

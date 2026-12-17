@@ -633,8 +633,9 @@ impl Compared<'_> {
     }
 
     /// The rendered row: its status and row numbers, its values (and a changed
-    /// row's approved values with the changed columns), its flags and suppressions.
-    fn json(&self, e: Entry) -> Value {
+    /// row's approved values with the changed columns), its flags and
+    /// suppressions, each suppression's cell by its place in the page's `cells`.
+    fn json(&self, e: Entry, names: &mut CellNames) -> Value {
         let values = |cells: &[Cell]| Value::Array(cells.iter().map(Cell::json).collect());
         let mut r = serde_json::Map::new();
         r.insert("status".into(), self.status(e).into());
@@ -660,12 +661,33 @@ impl Compared<'_> {
             r.insert("flags".into(), codes.clone());
         }
         if let Some(s) = self.suppressed(e) {
-            let s = s
-                .iter()
-                .map(|s| json!({ "column": s["column"], "rule": s["rule"], "cell": s["cell"] }));
+            let s = s.iter().map(|s| {
+                let cell = s["cell"].as_str().map(|name| names.place(name));
+                json!({ "column": s["column"], "rule": s["rule"], "cell": cell })
+            });
             r.insert("suppressed".into(), Value::Array(s.collect()));
         }
         Value::Object(r)
+    }
+}
+
+/// The support cells a page's suppressions name, each once, in first-use
+/// order: a row refers to one by its place, so a long name is not repeated on
+/// every row it reaches.
+#[derive(Default)]
+struct CellNames {
+    list: Vec<String>,
+    at: HashMap<String, usize>,
+}
+
+impl CellNames {
+    fn place(&mut self, name: &str) -> usize {
+        if let Some(&i) = self.at.get(name) {
+            return i;
+        }
+        self.list.push(name.to_owned());
+        self.at.insert(name.to_owned(), self.list.len() - 1);
+        self.list.len() - 1
     }
 }
 
@@ -720,11 +742,17 @@ fn render_file(
             let total = shown.len();
             let start = start.min(total.saturating_sub(1) / PAGE_ROWS * PAGE_ROWS);
             let end = (start + PAGE_ROWS).min(total);
+            let mut names = CellNames::default();
+            let rows: Vec<Value> = shown[start..end]
+                .iter()
+                .map(|&e| compared.json(e, &mut names))
+                .collect();
             json!({
                 "table": t,
                 "start": start,
                 "total": total,
-                "rows": shown[start..end].iter().map(|&e| compared.json(e)).collect::<Vec<_>>(),
+                "rows": rows,
+                "cells": names.list,
             })
         });
     let tables = tables

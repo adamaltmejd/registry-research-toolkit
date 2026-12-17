@@ -234,7 +234,8 @@ jsonlite, which gives those as doubles).
   Without the field nothing is rounded.
 - `cell_key`, required: the key's size as a power of two (`key_bits`, 1 to 53, so a key
   over 2^`key_bits` is an exact double), the largest noise `d`, the variance bound `v`
-  (recorded, not used), `js` (no count publishes 1 to `js`), and the p-table, one row per
+  (recorded, not used), `js` (no perturbed count publishes 1 to `js`; a public unit's exact
+  count, below, can, beside persons still floored), and the p-table, one row per
   true count, noise and cell-key interval `[lower, upper)`. The gate validates the rows:
   every true count from 0 to the last has rows whose intervals tile [0, 1) exactly; no
   noise exceeds `d`; a true 0 publishes 0; no row publishes a negative count or one in 1
@@ -260,8 +261,10 @@ jsonlite, which gives those as doubles).
   version 5", "Public units counted exactly"). The shipped policy lists none;
   the example's `cutoff` is a project's own. With a non-empty list, every `n_units`
   the list can reach (a count of that name beside a string `unit`) must be a `count`
-  naming `persons`, distinct from its `units`: otherwise the public count would drop the
-  person floor too (`exact_units_without_persons`, setup, located on the column).
+  naming `persons`, and its `units` must be no person truth of its file (a person
+  count's truth, or any count's `persons`): otherwise the public count would drop the
+  person floor or publish persons exactly (`exact_units_without_persons`, setup, located
+  on the column).
 
 A gate that predates a field refuses a policy naming it (`policy_invalid`), so an older
 gate fails closed; a policy without `cell_key`, as any written for gate 0.8.0 or older,
@@ -480,9 +483,10 @@ so the pipeline writes the key as that sum modulo 2^26, an exact integer, and th
 reads it as that integer over 2^26. Summing keys is the pipeline's only person-level
 step in disclosure control. The gate looks the truth and the key up in the policy's
 p-table, writes truth plus noise as the published count, and drops both check-only
-columns. A null key beside a truth, a key beside a null truth, a key outside `0..2^26
-− 1`, or a non-zero key on a true 0 (the sum of no keys) is `cell_key_invalid`, a
-structure refusal.
+columns. A null key beside a truth (except on a public unit's exact count, which
+reads no key: `exact_units`), a key beside a null truth, a key outside `0..2^26 − 1`,
+or a non-zero key on a true 0 (the sum of no keys) is `cell_key_invalid`, a structure
+refusal.
 
 Why keys per person, summed by the pipeline: only the pipeline sees persons, and the
 noise must be a function of who is in a cell. The same persons then draw the same noise
@@ -528,7 +532,8 @@ published figure: with `aggregates` the only shipped pair, there is no second fl
 cluster count is floored by it too, in clusters ("Clustered inference").
 
 The noise and the floor are separate parameters, and D stays 5. Under a floor of 10,
-every published count has a truth of at least 10 and draws from the p-table's last row
+every published perturbed count has a truth of at least 10 (a public unit's exact
+count, `exact_units`, has no floor of its own; its persons keep theirs) and draws from the p-table's last row
 (noise −5 to 5, variance at most 6.5); the rows for truths 1 to 9, and js, matter only
 under a lower floor. The floor applies to truths, so a published count can be 5 to 9
 (a truth of 10 to 14 with negative noise): nulling those too would make a null depend on
@@ -1726,29 +1731,43 @@ re-pins.
   on the row keeps its unit floor (`unit_support`), so a mean over 3 cutoffs is still
   suppressed. The key may be null on such a row (`cell_key_invalid` otherwise). The
   persons floor is what keeps the exact count safe, so setup refuses a list that could
-  reach an `n_units` without a `persons` link distinct from its units
-  (`exact_units_without_persons`; review round 1). The shipped policy lists no unit: whether a unit is public is the project's declaration
-  and the reviewer's check, and a unit wrongly listed (a school, a firm) publishes its
+  reach an `n_units` without a `persons` link, or whose truth is a person truth of its
+  file (its units and persons swapped, say), which would publish the persons exactly
+  (`exact_units_without_persons`; review rounds 1 and 2). Its `balanced_panel` flag
+  reads only published figures: the exact count, and every person count within D of
+  the published one, since a flag on the hidden persons would name them (review round
+  2; the published-only principle of 2026-12-09). The shipped policy lists no unit:
+  whether a unit is public is the project's declaration and the reviewer's check, and a unit wrongly listed (a school, a firm) publishes its
   exact count, which is the cost of the declaration.
 - **The cell behind a suppression** (R1). A `cell_too_small` suppression names the
   support cell that triggered it in the receipt and the rendered review (the first cell
   under the floor in `support.parquet` order, not the smallest, so the name says which
   cell without ranking the cells' truths), so the author sees which comparison to
   widen. The name is already published as the support row's `cell`; its count is not
-  added. Every other rule's `cell` is null.
+  added. Every other rule's `cell` is null. The cell is named only when the name is
+  unambiguous: when the support count's own floor is the only rule that can suppress
+  it (it names no `persons`, as the shipped `support.parquet`'s does not), so the first
+  null support count a reader sees is the cell named. A project support file whose
+  count names `persons` could suppress a cell for its persons, and the first small
+  cell's name would then tell which hidden count met the floor: there every `cell` is
+  null (review round 2; COS, 2026-12-17: null, not a setup refusal).
 
 The corpus adds one case per behavior at its hardest point: `pass-exact-public-units`
 (3 public units published exact beside noisy persons and a school count of 3
 suppressed, 12 public units beside 9 persons suppressed, 12 with a +2 key published as
 12, a statistic on 3 public units suppressed on its unit floor),
-`suppress-cluster-count` rewritten for the perturbed G (a G of 9 under the floor, which
-passes the 2D rule, under the same reason; true 31 drawn at −1 beside an N
-published as 40, published 30; true 29 drawn at +2, over N − 2D, suppressed; clusters
-by cutoff above the persons), `suppress-cell-too-small` (the first small cell named,
-not the smallest), `flag-dominance` (a control mean as an intercept row, flagged on the
-raw variable's shares), `suppress-residual-df` (the cluster count in the
-degrees-of-freedom scope: suppressed at 14, published at 15) and
-`setup-clusters-not-count` (version 4's statistic refused).
+`suppress-cluster-count` rewritten for the perturbed G (a G of 9 drawn at +1 and
+published as 10, which passes the 2D rule, suppressed for the true floor under the same
+reason; true 31 drawn at −1 beside an N published as 40, published 30; true 29 drawn
+at +2, over N − 2D, suppressed; clusters by cutoff above the persons),
+`suppress-cell-too-small` (the first small cell named, not the smallest),
+`flag-dominance` (a control mean as an intercept row, flagged on the raw variable's
+shares), `suppress-residual-df` (the cluster count in the degrees-of-freedom scope:
+suppressed at 14, published at 15),
+`disclosure-statistic-without-cells` (a cluster count beside a null `params_true` named
+with the statistics), `setup-clusters-not-count` (version 4's statistic refused)
+and `setup-exact-units-person-truth` (an exact `n_units` whose truth is the file's
+person truth refused).
 
 ## The export is a rewrite
 
@@ -1854,7 +1873,8 @@ SHA-256 of each file the gate wrote, and the gate's suppressions by file, column
 cell and row number: no values, counts or messages. `cell` names the support cell that
 triggered a `cell_too_small` suppression (the first of the row's cells under the floor,
 in `support.parquet` order), a name the schema's `cell` dimension carries and the
-reviewer already sees, never its count; it is null for every other rule (format 4, from
+reviewer already sees, never its count, and only where it is unambiguous ("`aggregates`
+version 5"); it is null for every other rule (format 4, from
 `aggregates` version 5). Anyone downstream (the agent, a
 co-author, a replication) can check the files against it with any SHA-256 tool. That is
 integrity, not authenticity: the receipt is unsigned, so it shows the files match what
@@ -2106,10 +2126,10 @@ column is one table.
     }
   ],
   "open": {
-    "file": 0, "table": 0, "start": 0, "total": 4,
+    "file": 0, "table": 0, "start": 0, "total": 4, "cells": ["below"],
     "rows": [
       { "status": "new", "row": 3, "values": ["…"], "flags": ["nested_sample"],
-        "suppressed": [{ "column": "estimate", "rule": "cell_too_small", "cell": "below" }] },
+        "suppressed": [{ "column": "estimate", "rule": "cell_too_small", "cell": 0 }] },
       { "status": "changed", "row": 2, "baseline_row": 2, "columns": ["estimate"],
         "values": ["…"], "baseline_values": ["…"] },
       { "status": "removed", "baseline_row": 7, "baseline_values": ["…"] },
@@ -2125,7 +2145,9 @@ column is one table.
 - `suppressed` is the receipt's record: a file's count of suppressed cells, a table's,
   and on each row its suppressed columns, rules and (for `cell_too_small`) the cell
   that triggered it, so the page tells the gate's nulls from the pipeline's and the
-  reviewer sees which cell was small.
+  reviewer sees which cell was small. The open page lists each named cell once
+  (`cells`) and a row's suppression gives its place there, so a long name is not
+  repeated on every row it reaches (review round 2).
 - `flags` are the row's review flags from the gate-time review, absent when none. A
   removed row has none: flags are the current export's.
 - `columns` are the schema's published columns in order, with type and role.

@@ -616,7 +616,9 @@ export_gate <- local({
     }
     # A public unit's count drops only its own noise and floor: every n_units
     # the list can reach (beside a string unit) must be a count of units on its
-    # persons, which keep their floor.
+    # persons, which keep their floor, and its truth no person truth of the
+    # file (a person count's, or any count's persons), or the exact count would
+    # publish persons.
     if (length(p$exact_units)) {
       for (f in schema$files) {
         col_of <- function(name) Filter(function(col) identical(col$name, name), f$columns)
@@ -627,7 +629,12 @@ export_gate <- local({
         n_units <- col_of("n_units")
         if (has_unit && length(n_units) && n_units[[1L]]$role %in% COUNT_ROLES) {
           col <- n_units[[1L]]
-          if (col$role != "count" || is.null(col$persons) || identical(col$persons, col$units)) {
+          person_truths <- unlist(lapply(f$columns, function(c) {
+            if (c$role %in% COUNT_ROLES) {
+              c(c$persons, if (identical(c$role, "person_count")) c$units)
+            }
+          }))
+          if (col$role != "count" || is.null(col$persons) || col$units %in% person_truths) {
             refuse("setup", list(finding("exact_units_without_persons", f$name, col$name)))
           }
         }
@@ -1078,7 +1085,13 @@ export_gate <- local({
     shape <- function(spec) {
       dims <- Filter(function(c) c$role == "dimension" && c$name != CELL, spec$columns)
       count <- Filter(function(c) c$role %in% COUNT_ROLES, spec$columns)[[1L]]
-      list(dims = vapply(dims, function(c) c$name, ""), truth = count$units)
+      # A small cell is named only where its count's own floor is the only rule
+      # that can suppress it (no persons), so the name tells nothing more.
+      list(
+        dims = vapply(dims, function(c) c$name, ""),
+        truth = count$units,
+        nameable = is.null(count$persons)
+      )
     }
     # Prefixed, so a key of no dimensions is not "", which no list name matches.
     key_of <- function(cand, dims, n) {
@@ -1122,7 +1135,11 @@ export_gate <- local({
       cells[[cand$spec$name]] <- list(
         has = has,
         small = !is.na(first),
-        cell = as.vector(support$columns[[CELL]])[is_small][first]
+        cell = if (sh$nameable) {
+          as.vector(support$columns[[CELL]])[is_small][first]
+        } else {
+          rep(NA_character_, n)
+        }
       )
     }
     named <- unique(unlist(lapply(schema$files, function(f) f$cells$file)))
@@ -1493,8 +1510,9 @@ export_gate <- local({
       b <- cl[-m]
       same <- r[-1L] == r[-m] & ((is.na(a) & is.na(b)) | (!is.na(a) & !is.na(b) & a == b))
       starts <- which(c(TRUE, !same))
+      ends <- c(starts[-1L] - 1L, m)
       for (k in seq_along(starts)) {
-        at <- starts[[k]]:(c(starts[-1L] - 1L, m)[[k]])
+        at <- starts[[k]]:ends[[k]]
         cell <- cl[[at[[1L]]]]
         suppressed[[length(suppressed) + 1L]] <- list(
           column = name,
@@ -1534,10 +1552,31 @@ export_gate <- local({
       if (!col$role %in% COUNT_ROLES || is.null(col$persons)) next
       x <- columns[[col$units]]$cast(arrow::int64())
       p <- columns[[col$persons]]$cast(arrow::int64())
-      flag(
-        divides_back(x, written[[col$name]], p, policy$cell_key$d) & is.na(rules[[col$name]]),
-        BALANCED_PANEL
-      )
+      y <- written[[col$name]]
+      d <- policy$cell_key$d
+      hit <- divides_back(x, y, p, d)
+      # A public unit's count carries no noise to hide the persons behind, so
+      # its flag reads only what is published: the count, and the persons'
+      # published count within D (none published: flagged).
+      exact <- exact_rows(cand, col, policy)
+      if (any(exact)) {
+        on <- Filter(function(c) {
+          c$role %in% COUNT_ROLES && identical(c$units, col$persons)
+        }, cand$spec$columns)
+        wide_hit <- rep(TRUE, n)
+        if (length(on)) {
+          n_pub <- written[[on[[1L]]$name]]
+          known <- !is_null(n_pub) & is.na(rules[[on[[1L]]$name]])
+          any_p <- rep(FALSE, n)
+          for (k in -d:d) {
+            p_k <- arrow::call_function("add", n_pub$cast(arrow::int64()), int64(k))
+            any_p <- any_p | divides_back(y, y, p_k, 0)
+          }
+          wide_hit <- !known | any_p
+        }
+        hit[exact] <- wide_hit[exact]
+      }
+      flag(hit & !is_null(y) & is.na(rules[[col$name]]), BALANCED_PANEL)
     }
     flags <- list()
     for (row in which(lengths(by_row) > 0L)) {

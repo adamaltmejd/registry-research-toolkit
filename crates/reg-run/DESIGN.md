@@ -633,8 +633,10 @@ app in `reg_webapp/frontend` built at release and embedded, after it).
   on each other).
 - **Suppressions are marked.** The render gives each file's count of suppressed cells
   and each row's suppressed columns and rules (and a `cell_too_small` row's support
-  cell), from the sealed receipt; the page marks those cells, the rule and cell in the
-  mark's title, so the reviewer tells the gate's nulls from the pipeline's.
+  cell, as its place in the open table's list of named cells), from the sealed
+  receipt; the page marks those cells, the rule and the cell's number in the mark's
+  title, and lists the named cells under the table, so the reviewer tells the gate's
+  nulls from the pipeline's.
 - **Review flags.** A rendered row may carry `flags`, a list of closed codes: the
   pipeline's (`small_group`, `nested_sample`, `sensitive_outcome`, `few_clusters`,
   `discrete_outcome`, `dominance`), then the gate's own (`dominance`, `balanced_panel`;

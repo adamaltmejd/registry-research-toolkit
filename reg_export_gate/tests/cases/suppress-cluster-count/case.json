@@ -1,6 +1,6 @@
 {
   "gate_min": "0.10.0",
-  "description": "A cluster count is a count like any other: the pipeline supplies its true clusters and their cell key, and the gate writes it with the p-table's noise and floors it on its persons (count_units_too_small) like any count, and on its own clusters under the cluster rule's one reason, cluster_count_too_small, so the receipt never tells whether the true clusters were few or the 2D rule fired (9 clusters, drawn at 0, pass the 2D rule and are suppressed for the floor). It is published only where the count the gate wrote lies at least 2D (10) below the published N, both as the gate wrote them, never the truths: on 41 true persons published as 40, 31 true clusters drawn at -1 are published as 30, and 29 drawn at +2 (31) are suppressed. Whenever a cluster count is suppressed, the row's supplied p-value and interval go with it, since a wild-cluster figure's resolution would show the count; the estimate and standard error stay. One-way clustering by cutoff can have more clusters than persons: 60 clusters on 41 persons and 120 estimation rows are valid (bounded by the rows, not the persons) and suppressed by the 2D rule, never published above the persons.",
+  "description": "A cluster count is a count like any other: the pipeline supplies its true clusters and their cell key, and the gate writes it with the p-table's noise and floors it on its persons (count_units_too_small) like any count, and on its own clusters under the cluster rule's one reason, cluster_count_too_small, so the receipt never tells whether the true clusters were few or the 2D rule fired (9 clusters drawn at +1, published as 10, pass the 2D rule and are suppressed for the true floor, never the published one). It is published only where the count the gate wrote lies at least 2D (10) below the published N, both as the gate wrote them, never the truths: on 41 true persons published as 40, 31 true clusters drawn at -1 are published as 30, and 29 drawn at +2 (31) are suppressed. Whenever a cluster count is suppressed, the row's supplied p-value and interval go with it, since a wild-cluster figure's resolution would show the count; the estimate and standard error stay. One-way clustering by cutoff can have more clusters than persons: 60 clusters on 41 persons and 120 estimation rows are valid (bounded by the rows, not the persons) and suppressed by the 2D rule, never published above the persons.",
   "schema": "../../../schemas/aggregates.schema.json",
   "policy": "../../../schemas/aggregates-min10.policy.json",
   "candidate": {
@@ -427,7 +427,7 @@
           "name": "clusters_key",
           "type": "int64",
           "values": [
-            33554432,
+            42000000,
             28849671,
             54784707,
             33554432

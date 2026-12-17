@@ -260,10 +260,14 @@ fn the_review_page_shows_flags_suppressions_and_the_baseline() {
     assert_eq!(server.settle(second).last().unwrap(), "awaiting_review");
     let shown = server.review_opened(second);
     // The fixture's suppressions: estimate and std_error on rows 1 and 2, each
-    // naming the cell that triggered it.
-    for cell in ["g1_below", "g2_below"] {
-        let title = format!("title=\"suppressed by the gate: cell_too_small (cell {cell})\"");
+    // naming the cell that triggered it by its number in the page's list.
+    for (number, cell) in [(1, "g1_below"), (2, "g2_below")] {
+        let title = format!("title=\"suppressed by the gate: cell_too_small (cell {number})\"");
         assert_eq!(shown.matches(&title).count(), 2, "{shown}");
+        assert!(
+            shown.contains(&format!(" {number}. <code>{cell}</code>")),
+            "{shown}"
+        );
     }
     for want in [
         &format!("receipt <code>{}</code>", receipt(first)),
