@@ -47,10 +47,14 @@ on:
           the caller's variable STEWARD_RELEASE is `auto`: the merge push releases there.
         default: main.yml
         type: string
+      pr_workflow:
+        description: The caller's PR workflow, whose run on the bump PR gates the merge.
+        default: .github/workflows/pr.yml
+        type: string
       pin_check:
         description: >-
-          The name of the caller's PR check that gates the merge (pr.yml's resolve job).
-          The bump merges only when that check concluded success on the PR's head.
+          The job in that run that must conclude success before the merge (pr.yml's
+          resolve job).
         default: resolve / resolve
         type: string
     secrets:
@@ -101,9 +105,10 @@ jobs:
             echo "::notice::$current is the newest release"
             exit 0
           fi
-          # A failed lookup fails the run; only a release that answered without
-          # SHA256SUMS is still uploading.
-          assets=$(gh release view "$newest" --repo "$TOOLKIT" --json assets --jq '.assets[].name')
+          # A failed lookup fails the run. An asset counts only once its upload finished:
+          # a failed upload can leave a `starter` asset with the right name.
+          assets=$(gh release view "$newest" --repo "$TOOLKIT" --json assets \
+            --jq '.assets[] | select(.state == "uploaded") | .name')
           if ! grep -qx SHA256SUMS <<< "$assets"; then
             echo "::notice::$newest is still uploading its assets (no SHA256SUMS yet)"
             exit 0
@@ -160,6 +165,7 @@ jobs:
           done
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          echo "base_sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           git switch -c "$BRANCH"
           git add -A
           git commit -q -m "chore($STEWARD): bump the toolkit to ${NEWEST#v} and re-lock"
@@ -169,44 +175,69 @@ jobs:
             --body "Moves the toolkit pin from \`$CURRENT\` to \`$NEWEST\` and re-locks the curation against its base. It merges itself when the pin check is green; the dispatched release workflow then builds, verifies and diffs the holdings and publishes and deploys only on a pass. The holdings diff is in that run's summary.")
           echo "$url"
           { echo "number=${url##*/}"; echo "sha=$(git rev-parse HEAD)"; } >> "$GITHUB_OUTPUT"
-      # Fails closed: the merge needs the pin check concluded `success` on this PR, at the
-      # pushed head and the expected base. Failed, cancelled, skipped, neutral or never
-      # reported (within ~15 minutes) leaves the PR open and the run red.
-      # `--match-head-commit` refuses the merge if anyone pushed to the branch meanwhile.
+      # Fails closed: the merge needs the pin-check job concluded `success` in the newest
+      # run of the caller's PR workflow for this PR, this head and this base, not any
+      # same-named check on the commit. Failed, cancelled, skipped, neutral or missing
+      # (within ~15 minutes) leaves the PR open and the run red. The base must still be
+      # the commit the bump branched from: a base that moved could hold a workflow at the
+      # old tag that the check never saw. `--match-head-commit` refuses the merge if
+      # anyone pushed to the branch meanwhile.
       - name: Merge the PR on a successful pin check
         id: merge
         if: steps.find.outputs.newest
         env:
           PR: ${{ steps.pr.outputs.number }}
           SHA: ${{ steps.pr.outputs.sha }}
+          BASE_SHA: ${{ steps.pr.outputs.base_sha }}
           BASE: ${{ github.ref_name }}
+          PR_WORKFLOW: ${{ inputs.pr_workflow }}
           PIN_CHECK: ${{ inputs.pin_check }}
         run: |
           set -euo pipefail
           state=missing
+          id=
           for _ in $(seq 60); do
-            pr=$(gh pr view "$PR" --repo "$GITHUB_REPOSITORY" \
-              --json headRefOid,baseRefName,statusCheckRollup)
-            pr_head=$(jq -r .headRefOid <<< "$pr")
-            pr_base=$(jq -r .baseRefName <<< "$pr")
-            [ "$pr_head" = "$SHA" ] || { echo "::error::PR #$PR head is $pr_head, not the pushed $SHA"; exit 1; }
-            [ "$pr_base" = "$BASE" ] || { echo "::error::PR #$PR targets $pr_base, not $BASE"; exit 1; }
-            state=$(jq -r --arg name "$PIN_CHECK" '
-              [.statusCheckRollup[] | select(.name == $name)]
-              | if length == 0 then "missing"
-                elif all(.status == "COMPLETED") then (map(.conclusion) | unique | join(","))
-                else "pending" end' <<< "$pr")
+            run=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?event=pull_request&head_sha=$SHA&per_page=100" |
+              jq -c --arg wf "$PR_WORKFLOW" --argjson pr "$PR" --arg base "$BASE" '
+                [.workflow_runs[] | select(.path == $wf
+                  and any(.pull_requests[]; .number == $pr and .base.ref == $base))]
+                | max_by(.created_at) // empty')
+            if [ -z "$run" ]; then
+              state=missing
+            elif [ "$(jq -r .status <<< "$run")" != completed ]; then
+              state=pending
+            else
+              id=$(jq -r .id <<< "$run")
+              state=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id/jobs" |
+                jq -r --arg name "$PIN_CHECK" '[.jobs[] | select(.name == $name) | .conclusion]
+                  | if length == 0 then "no-such-job" else unique | join(",") end')
+            fi
             case $state in
-              SUCCESS) break ;;
+              success) break ;;
               missing | pending) sleep 15 ;;
-              *) echo "::error::$PIN_CHECK on PR #$PR concluded $state"; exit 1 ;;
+              *) echo "::error::$PIN_CHECK in run $id for PR #$PR concluded $state"; exit 1 ;;
             esac
           done
-          [ "$state" = SUCCESS ] ||
-            { echo "::error::$PIN_CHECK on PR #$PR is still $state after 15 minutes"; exit 1; }
+          [ "$state" = success ] ||
+            { echo "::error::$PIN_CHECK for PR #$PR is still $state after 15 minutes"; exit 1; }
+          pr=$(gh pr view "$PR" --repo "$GITHUB_REPOSITORY" --json headRefOid,baseRefName,baseRefOid)
+          pr_head=$(jq -r .headRefOid <<< "$pr")
+          pr_base=$(jq -r .baseRefName <<< "$pr")
+          pr_base_sha=$(jq -r .baseRefOid <<< "$pr")
+          [ "$pr_head" = "$SHA" ] || { echo "::error::PR #$PR head is $pr_head, not the pushed $SHA"; exit 1; }
+          [ "$pr_base" = "$BASE" ] || { echo "::error::PR #$PR targets $pr_base, not $BASE"; exit 1; }
+          [ "$pr_base_sha" = "$BASE_SHA" ] ||
+            { echo "::error::$BASE moved to $pr_base_sha since the bump branched from $BASE_SHA: update the PR so its pin check runs again"; exit 1; }
           gh pr merge "$PR" --repo "$GITHUB_REPOSITORY" --squash --match-head-commit "$SHA"
+      # Only the default branch releases, and a rehearsal branch, whose Main runs in its
+      # own concurrency group, proves the dispatch. Any other branch (a by-hand repair
+      # bump) gets no dispatch: it would wait in the production release queue and could
+      # replace a pending release or rollback.
       - name: Dispatch the release
-        if: steps.merge.outcome == 'success' && vars.STEWARD_RELEASE != 'auto'
+        if: >-
+          steps.merge.outcome == 'success' && vars.STEWARD_RELEASE != 'auto'
+          && (github.ref_name == github.event.repository.default_branch
+          || startsWith(github.ref_name, 'rehearse/'))
         env:
           BASE: ${{ github.ref_name }}
           RELEASE_WORKFLOW: ${{ inputs.release_workflow }}

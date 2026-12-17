@@ -484,8 +484,9 @@ pin against the newest release's assets, so a release that renames or drops an a
 the old pin downloads breaks that bump. Name it in the notes and bump each steward by
 hand: push a branch whose `bump.yml` calls `steward-bump.yml` at the new tag and run
 `gh workflow run Bump --repo <steward repo> --ref <branch>`. That bump merges into the
-branch, and its release dispatch is refused off `main`; merge the branch's PR into
-`main`, then `gh workflow run main.yml --repo <steward repo> --ref main`.
+branch and dispatches no release (only the default branch and `rehearse/*` do); merge the
+branch's PR into `main`, then `gh workflow run main.yml --repo <steward repo> --ref main`
+(nothing while the steward's `STEWARD_RELEASE` is `auto`: the merge push releases).
 
 **Binaries.** Each leg of the `binaries` job builds, smoke-tests and attests (build
 provenance) its binaries and keeps them as a workflow artifact: `reg-meta-<target>` for

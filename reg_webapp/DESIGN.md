@@ -477,7 +477,8 @@ lists its inputs and an example call.
   and drops no pin), moves `toolkit.toml` and every mention of the old tag in the
   caller's workflows (the `uses:` refs and `reg_meta_tag` inputs), opens a PR with a
   token the caller supplies (`GITHUB_TOKEN` cannot change workflow files), merges it on
-  its green pin check and dispatches the caller's release workflow. It waits for a
+  its green pin check and, on the default branch or a `rehearse/*` branch, dispatches
+  the caller's release workflow. It waits for a
   release's `SHA256SUMS`. The toolkit's `publish.yml` dispatches each steward's bump
   after a release (`stewards` job, the repositories in the variable `STEWARD_REPOS`); the
   steward's daily schedule is the backstop.
