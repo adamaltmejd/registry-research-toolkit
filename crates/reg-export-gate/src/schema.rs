@@ -841,7 +841,10 @@ pub(crate) fn load_policy(path: Option<&Path>, schema: &Schema) -> Result<Policy
     // its persons, which keep their floor, and its truth named by nothing but its
     // own `units` and statistics' `unit_support`, whatever role the naming
     // columns declare (another count of any role, a `persons` link or a support
-    // reads it as persons), or the exact count would publish persons.
+    // reads it as persons), or the exact count would publish persons. Its
+    // `persons` must also be the truth of a gate-written `n_persons` in the same
+    // file: a swap with no person count beside it leaves nothing else naming
+    // the persons' truth, so only that binding shows the persons are persons.
     if policy.exact_units.as_ref().is_some_and(|u| !u.is_empty()) {
         for f in &schema.files {
             let has_unit = f
@@ -860,6 +863,9 @@ pub(crate) fn load_policy(path: Option<&Path>, schema: &Schema) -> Result<Policy
                             .filter(|c| c.unit_support.as_deref() == Some(truth))
                             .count();
                         columns_naming(f, truth) - unit_supports > 1
+                    })
+                    || !f.column(crate::model::N_PERSONS).is_some_and(|c| {
+                        c.role.is_count() && c.units.is_some() && c.units == col.persons
                     }))
             {
                 return Err(Refusal::setup(Finding::column(

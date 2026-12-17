@@ -715,7 +715,16 @@ export_gate <- local({
           named <- named_in(f)
           unit_supports <- unlist(lapply(f$columns, function(c) c$unit_support))
           shared <- sum(named == col$units) - sum(unit_supports == col$units) > 1L
-          if (col$role != "count" || is.null(col$persons) || shared) {
+          # Its persons are the truth of a gate-written n_persons in the same
+          # file: a swap with no person count beside it leaves nothing else
+          # naming the persons' truth, so only that binding shows the persons
+          # are persons.
+          n_persons <- col_of("n_persons")
+          floored <- length(n_persons) &&
+            n_persons[[1L]]$role %in% COUNT_ROLES &&
+            !is.null(n_persons[[1L]]$units) &&
+            identical(n_persons[[1L]]$units, col$persons)
+          if (col$role != "count" || is.null(col$persons) || shared || !floored) {
             refuse("setup", list(finding("exact_units_without_persons", f$name, col$name)))
           }
         }

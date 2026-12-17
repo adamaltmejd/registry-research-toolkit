@@ -111,7 +111,8 @@ imitates it (maintainer, 2026-10-25). Issue #1803.
   cluster count's `units`) is named by no other field of its file, a support resolved
   through any column with `units`, whatever role the columns declare; the
   `exact_units_without_persons` test likewise reads which fields name the `n_units`
-  truth, never a `person_count` label (`reg_export_gate/DESIGN.md`, "Bindings").
+  truth, never a `person_count` label, and requires its `persons` to be the truth of a
+  gate-written `n_persons` in the same file (`reg_export_gate/DESIGN.md`, "Bindings").
 
 ## Applying the disclosure control
 

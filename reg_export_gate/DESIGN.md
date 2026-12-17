@@ -200,7 +200,7 @@ Every object is closed: an unknown key is a setup refusal.
 
     | Rule | Read a role label | Reads now |
     | --- | --- | --- |
-    | `exact_units_without_persons` | a `person_count`'s truth | any other field naming the `n_units` truth but `unit_support` |
+    | `exact_units_without_persons` | a `person_count`'s truth | any other field naming the `n_units` truth but `unit_support`; and its `persons` the truth of a gate-written `n_persons` (round 10) |
     | one column, one role (`dedicated`) | `rank` and `wald_chi2` as statistics, `n_obs` and `clusters` as counts; a support resolved through counts only | the `parameters` and `units` fields of those names, whatever role; a support resolved through any column with `units` |
     | the inference class (double, parameter count) | statistics only, so a dimension of those names escaped | also refuses a dimension of those names; a count (gate-written) or an unpublished column is not the figure |
     | `intercept_only`, residual df, `clustered_inference`, the cluster count, the receipt `cell` | read by name; where a role does not match the rule does not run, and setup refuses each such schema (`parameters` off `rank` or without `n_obs`, `clusters` not a count, the inference class without the parameter count) | unchanged |
@@ -313,7 +313,8 @@ jsonlite, which gives those as doubles).
   version 5", "Public units counted exactly"). The shipped policy lists none;
   the example's `cutoff` is a project's own. With a non-empty list, every `n_units`
   the list can reach (a count of that name beside a string `unit`) must be a `count`
-  naming `persons`, and its `units` must be named by no other field of its file but
+  naming `persons`, those persons must be the truth of a gate-written `n_persons` in the
+  same file, and its `units` must be named by no other field of its file but
   statistics' `unit_support` (not another count's truth, whatever that count's role,
   nor a `persons` link or a support): otherwise the public count would drop the
   person floor or publish persons exactly (`exact_units_without_persons`, setup, located
@@ -1893,10 +1894,12 @@ re-pins.
   on the row keeps its unit floor (`unit_support`), so a mean over 3 cutoffs is still
   suppressed. The key may be null on such a row (`cell_key_invalid` otherwise). The
   persons floor is what keeps the exact count safe, so setup refuses a list that could
-  reach an `n_units` without a `persons` link, or whose truth any other field of its
-  file names but a statistic's `unit_support` (its units and persons swapped, say, even
-  with the person count relabelled a plain count), which would publish the persons
-  exactly (`exact_units_without_persons`; review rounds 1, 2 and 9). The test reads
+  reach an `n_units` without a `persons` link, whose `persons` is not the truth of a
+  gate-written `n_persons` in its file, or whose truth any other field of its file
+  names but a statistic's `unit_support` (its units and persons swapped, say, even with
+  the person count relabelled a plain count, or left out of a file of cutoff counts
+  alone, where nothing else would name the persons' truth), which would publish the
+  persons exactly (`exact_units_without_persons`; review rounds 1, 2, 9 and 10). The test reads
   which truth each field names, never a role label: a schema author can change a
   label, not what the rule reads. Its `balanced_panel` flag
   reads only published figures: the exact count, and every person count within D of
