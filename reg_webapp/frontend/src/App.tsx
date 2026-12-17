@@ -47,11 +47,18 @@ export function App() {
     // No name while the context is missing: never the toolkit's on a steward site.
     document.title = brand ?? "Data browser";
     if (logo === null) return;
-    const icon = document.createElement("link");
-    icon.rel = "icon";
-    icon.href = logo;
-    document.head.append(icon);
-    return () => icon.remove();
+    // The shell links the toolkit's mark; a steward site shows its own logo instead,
+    // and no touch icon (the toolkit's PNG, and iOS takes no SVG there).
+    const icon =
+      document.head.querySelector<HTMLLinkElement>('link[rel="icon"]');
+    const touch = document.head.querySelector('link[rel="apple-touch-icon"]');
+    const toolkitIcon = icon?.href;
+    if (icon) icon.href = logo;
+    touch?.remove();
+    return () => {
+      if (icon && toolkitIcon) icon.href = toolkitIcon;
+      if (touch) document.head.append(touch);
+    };
   }, [brand, logo]);
   const route = useRoute();
   const validation = useProjectCheck(context.data?.catalog ?? null);

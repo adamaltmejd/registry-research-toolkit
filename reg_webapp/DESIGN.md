@@ -448,19 +448,23 @@ no skills). The agent installs the binaries, so the site does not describe them,
 says nothing about data stewards. The plain-language rule applies (no invented
 concepts). Install panes are `<details name>`, so one opens at a time without a script.
 
-The logo is the "regkit" wordmark in Schibsted Grotesk Bold, outlined to paths, with its
-r drawn as the mitered r: an ink stem and a pine arm split by a 45° seam (maintainer
-pick, 2026-12-17). It is inline SVG in each page's header (ink `currentColor`, arm
-`--accent`). The mitered r alone, on a 24 grid, is `frontend/public/favicon.svg`, with its own dark
-colours under `prefers-color-scheme`, and is the compact logo where the wordmark does not
-fit. It lives in the SPA's `public/` so the catalog browser and the site share one
-copy: the bundle carries it to the edge. `site/icons.sh` renders the PNG brand images
-beside it with headless Chromium, from the r and from the header wordmark: `apple-touch-icon.png`
-(180x180) and `og.png` (1200x630, the Open Graph and Twitter card the site pages name
-with absolute `regkit.se` URLs). The PNGs are committed; rerun the script when a logo
-changes. The SPA page carries the icons but no card tags: its shell is shared with the
-steward sites, whose links should not show regkit's card. The header's way into the catalog is the page's one primary button, "Browse the
-catalog". The footer carries the work-in-progress notice and the maintainer line.
+The logo is the "regkit" wordmark in Schibsted Grotesk Bold, outlined to paths,
+with its r drawn as the mitered r: an ink stem and a pine arm split by a 45°
+seam (maintainer pick, 2026-12-17). It is inline SVG in each page's header
+(ink `currentColor`, arm `--accent`). The mitered r alone, on a 24 grid, is
+`frontend/public/favicon.svg`, with its own dark colours under `prefers-color-scheme`,
+and is the compact logo where the wordmark does not fit. It lives in the SPA's
+`public/` so the catalog browser and the site share one copy: the bundle carries
+it to the edge. `site/icons.sh` renders the PNG brand images beside it with headless
+Chromium, from the r and from the header wordmark: `apple-touch-icon.png` (180x180) and
+`og.png` (1200x630, the Open Graph and Twitter card the site pages name with absolute
+`regkit.se` URLs). The PNGs are committed; rerun the script when a logo changes. The
+SPA page carries the icons but no card tags: its shell is shared with the steward
+sites, whose links should not show regkit's card. A steward site replaces the favicon
+with its own logo and drops the touch icon once its context loads; before that it
+shows the toolkit's mark (frontend/DESIGN.md, top bar). The header's way into the
+catalog is the page's one primary button, "Browse the catalog". The footer carries
+the work-in-progress notice and the maintainer line.
 
 ## Steward repositories (reusable workflows)
 

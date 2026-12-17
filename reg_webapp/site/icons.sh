@@ -25,6 +25,7 @@ wordmark=$(sed -n 's/.*\(<svg class="logo".*<\/svg>\).*/\1/p' "$site/index.html"
 r=$(sed -n 's/.*<svg[^>]*>\(.*\)<\/svg>.*/\1/p' "$public/favicon.svg" |
   sed -e 's/<style>.*<\/style>//' -e "s/class=\"i\"/fill=\"$ink\"/g" -e "s/class=\"a\"/fill=\"$pine\"/g" \
       -e 's/<title>[^<]*<\/title>//')
+[ -n "$r" ] || { echo "icons.sh: no r in favicon.svg" >&2; exit 1; }
 
 shot() { # shot <out.png> <width> <height> <html file>
   "$chrome" --headless --no-sandbox --disable-gpu --hide-scrollbars --force-device-scale-factor=1 \

@@ -35,7 +35,7 @@ The tools appear as `mcp__plugin_regkit_catalog__<tool>`, and the skills as
 
 ### Codex
 
-Add the marketplace from the public GitHub repo:
+Add the marketplace from the public GitHub repo and install the plugin:
 
 ```bash
 codex plugin marketplace add adamaltmejd/registry-research-toolkit
