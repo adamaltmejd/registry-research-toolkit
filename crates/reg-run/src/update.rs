@@ -712,11 +712,10 @@ fn keep_old(
     }
     let keep = format!(
         r#"set -e
-d="$HOME/{LIB}/{v}"; mkdir -p "$d"
+d="$HOME/{LIB}/{version}"; mkdir -p "$d"
 kept() {{ [ -f "$d/reg-run" ] && [ -x "$d/reg-run" ] && cmp -s "$HOME/{BIN}" "$d/reg-run"; }}
 kept || {{ cp -p "$HOME/{BIN}" "$d/.reg-run.tmp.$$"; chmod u+x "$d/.reg-run.tmp.$$"; mv -f "$d/.reg-run.tmp.$$" "$d/reg-run"; }}
-kept"#,
-        v = version
+kept"#
     );
     remote(c, "keeping the old reg-run", &keep, stopped)
         .map_err(|e| format!("{e}\nnothing switched"))?;
