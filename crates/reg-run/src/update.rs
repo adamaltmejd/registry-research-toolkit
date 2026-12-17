@@ -56,8 +56,9 @@ struct Release {
 struct Side {
     home: String,
     target: &'static str,
-    /// The release `~/.local/bin/reg-run --version` names.
-    version: String,
+    /// The release `~/.local/bin/reg-run --version` names; `None` when it does not
+    /// run (which only `--rollback` accepts).
+    version: Option<String>,
     /// Where `~/.local/bin/reg-run` points now; `None` when it is the binary itself.
     link: Option<String>,
     /// Whether the `systemd --user` unit runs the runner; else it is run by hand.
@@ -67,8 +68,9 @@ struct Side {
     config_sha256: String,
     /// The pin in the config's state folder; `None` before the first.
     gate: Option<GateBinary>,
-    /// What the last update replaced; `None` when nothing is recorded.
-    previous: Option<Change>,
+    /// What the last update replaced; `None` when nothing is recorded, an error
+    /// when the record cannot be read or is damaged.
+    previous: Option<Result<Change, String>>,
 }
 
 /// A change `update` makes on the server, and the record of what it replaced.
@@ -83,16 +85,49 @@ struct Change {
 impl Change {
     const KEYS: [&str; 4] = ["reg-run", "reg-run-version", "gate", "gate-version"];
 
-    /// The record as `read` gets it: each line of the file after `previous.`.
-    fn parse(out: &str) -> Option<Change> {
-        let get = |key: &str| field(out, &format!("previous.{key}")).map(str::to_owned);
-        let pair =
-            |path: &str, version: &str| Some((get(path)?, get(version).filter(|v| plain(v))?));
-        let change = Change {
-            run: pair(Self::KEYS[0], Self::KEYS[1]),
-            gate: pair(Self::KEYS[2], Self::KEYS[3]),
+    /// The record as `read` gets it (`previous=yes` when a file is there, then each
+    /// of its lines after `previous.`); `None` when there is none. Fails closed: an
+    /// unreadable file, a line that is not a known key with a value, a repeated key,
+    /// a path without its version or the reverse, a version that is not one, or a
+    /// record that names nothing is an error.
+    fn parse(out: &str) -> Option<Result<Change, String>> {
+        field(out, "previous")?;
+        Some(Self::from_lines(out))
+    }
+
+    fn from_lines(out: &str) -> Result<Change, String> {
+        let mut seen = std::collections::BTreeMap::new();
+        for line in out.lines().filter_map(|l| l.strip_prefix("previous.")) {
+            let Some((key, value)) = line.split_once('=') else {
+                return Err(format!("a line is not key=value: {line:?}"));
+            };
+            if key == "unreadable" {
+                return Err("it cannot be read".to_owned());
+            }
+            if !Self::KEYS.contains(&key) {
+                return Err(format!("unknown key {key:?}"));
+            }
+            if value.is_empty() {
+                return Err(format!("{key} is empty"));
+            }
+            if seen.insert(key, value).is_some() {
+                return Err(format!("{key} appears twice"));
+            }
+        }
+        let pair = |path: &str, version: &str| match (seen.get(path), seen.get(version)) {
+            (None, None) => Ok(None),
+            (Some(p), Some(v)) if plain(v) => Ok(Some(((*p).to_owned(), (*v).to_owned()))),
+            (Some(_), Some(v)) => Err(format!("{version} {v:?} is not a version")),
+            _ => Err(format!("{path} and {version} come as a pair")),
         };
-        (change.run.is_some() || change.gate.is_some()).then_some(change)
+        let change = Change {
+            run: pair(Self::KEYS[0], Self::KEYS[1])?,
+            gate: pair(Self::KEYS[2], Self::KEYS[3])?,
+        };
+        if change.run.is_none() && change.gate.is_none() {
+            return Err("it names no reg-run and no gate".to_owned());
+        }
+        Ok(change)
     }
 
     /// The shell that writes `self` as the record `--rollback` reads, through a
@@ -238,7 +273,7 @@ b="$HOME/.local/bin/reg-run"
 if [ -x "$b" ]; then echo "version=$("$b" --version)"; fi
 if [ -L "$b" ]; then echo "link=$(readlink "$b")"; fi
 p="$HOME/.local/lib/regkit/previous"
-if [ -f "$p" ]; then sed 's/^/previous./' "$p"; fi
+if [ -e "$p" ] || [ -L "$p" ]; then echo previous=yes; sed 's/^/previous./' "$p" 2>/dev/null || echo previous.unreadable=yes; fi
 if [ -d /run/systemd/system ]; then
   command -v systemctl >/dev/null 2>&1 || { echo "systemd runs here, but systemctl is not on the PATH of an ssh command" >&2; exit 1; }
   export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
@@ -265,12 +300,7 @@ fn read(c: &Connection, server: &str, stopped: &dyn Fn() -> bool) -> Result<Side
     let version = field(&out, "version")
         .and_then(|v| v.strip_prefix("reg-run "))
         .filter(|v| plain(v))
-        .ok_or_else(|| {
-            format!(
-                "{server} has no reg-run at ~/{BIN}: update replaces the reg-run installed there"
-            )
-        })?
-        .to_owned();
+        .map(str::to_owned);
     let link = field(&out, "link").map(str::to_owned);
     let unit = field(&out, "systemd") == Some("yes")
         && match field(&out, "LoadState") {
@@ -495,9 +525,19 @@ chmod 755 "$t"; mv -f "$t" "$d/{name}""#
 /// file: neither a switch nor a rollback leaves a broken link in its place.
 fn switch(target: &str) -> String {
     format!(
-        r#"cd "$HOME/.local/bin" && {{ [ -f {target} ] && [ -x {target} ] || {{ echo "{shown} is not an executable file: nothing switched" >&2; exit 1; }}; }} && ln -s {target} ".reg-run.tmp.$$" && mv -f -T ".reg-run.tmp.$$" reg-run"#,
+        r#"cd "$HOME/.local/bin" && {} && ln -s {target} ".reg-run.tmp.$$" && mv -f -T ".reg-run.tmp.$$" reg-run"#,
+        executable(target),
         target = quote(target),
-        shown = target.replace(['"', '\\', '$', '`'], "")
+    )
+}
+
+/// The shell that fails, saying so, unless `path` is an executable file: nothing
+/// is switched to a binary that is not there.
+fn executable(path: &str) -> String {
+    format!(
+        r#"{{ [ -f {path} ] && [ -x {path} ] || {{ echo "{shown} is not an executable file: nothing switched" >&2; exit 1; }}; }}"#,
+        path = quote(path),
+        shown = path.replace(['"', '\\', '$', '`'], "")
     )
 }
 
@@ -521,12 +561,14 @@ fn reload() -> String {
     format!("{USER_BUS} && systemctl --user kill -s HUP --kill-who=main {UNIT}")
 }
 
-/// After a restart or reload: the unit still active a second later (a runner that
-/// refuses its config or pin exits at once), then the release of the binary its
-/// main process runs.
+/// After a restart or reload, under `set -e`: the unit still active a second later
+/// (a runner that refuses its config or pin exits at once), then the release of the
+/// binary its main process runs.
 const RUNNING: &str = r#"sleep 1
 systemctl --user is-active --quiet reg-run || { echo "the reg-run unit is not active: journalctl --user -u reg-run says why" >&2; exit 1; }
-"/proc/$(systemctl --user show -p MainPID --value reg-run)/exe" --version"#;
+p=$(systemctl --user show -p MainPID --value reg-run)
+[ "${p:-0}" != 0 ] || { echo "the reg-run unit has no main process" >&2; exit 1; }
+"/proc/$p/exe" --version"#;
 
 /// Whether `change` restarts the runner, which forgets its package hold: a new
 /// reg-run, or a first pin (`serve` does not start without one). Else it reloads.
@@ -542,7 +584,10 @@ fn versions(side: &Side, change: &Change) -> String {
     };
     format!(
         "reg-run {}, gate {}",
-        part(&side.version, change.run.as_ref()),
+        part(
+            side.version.as_deref().unwrap_or("unknown"),
+            change.run.as_ref()
+        ),
         part(version_of(side.gate.as_ref()), change.gate.as_ref())
     )
 }
@@ -656,7 +701,12 @@ fn unchanged(
 /// links, or on a first update the binary itself, kept as its release's: staged
 /// beside it, renamed and checked to be the same file (an earlier copy is reused
 /// only when it is).
-fn keep_old(c: &Connection, side: &Side, stopped: &dyn Fn() -> bool) -> Result<String, String> {
+fn keep_old(
+    c: &Connection,
+    side: &Side,
+    version: &str,
+    stopped: &dyn Fn() -> bool,
+) -> Result<String, String> {
     if let Some(link) = &side.link {
         return Ok(link.clone());
     }
@@ -666,11 +716,11 @@ d="$HOME/{LIB}/{v}"; mkdir -p "$d"
 kept() {{ [ -f "$d/reg-run" ] && [ -x "$d/reg-run" ] && cmp -s "$HOME/{BIN}" "$d/reg-run"; }}
 kept || {{ cp -p "$HOME/{BIN}" "$d/.reg-run.tmp.$$"; chmod u+x "$d/.reg-run.tmp.$$"; mv -f "$d/.reg-run.tmp.$$" "$d/reg-run"; }}
 kept"#,
-        v = side.version
+        v = version
     );
     remote(c, "keeping the old reg-run", &keep, stopped)
         .map_err(|e| format!("{e}\nnothing switched"))?;
-    Ok(format!("{}/{LIB}/{}/reg-run", side.home, side.version))
+    Ok(format!("{}/{LIB}/{version}/reg-run", side.home))
 }
 
 /// Makes `change` on the server read as `side`: `~/.local/bin/reg-run` switched
@@ -694,8 +744,24 @@ fn apply(
             format!("{text}\n{undo}")
         }
     };
+    // The release the unit must run afterwards: a gate-only change keeps the
+    // reg-run in place, which must run to pin it.
+    let Some(run) = change
+        .run
+        .as_ref()
+        .map(|(_, v)| v.as_str())
+        .or(side.version.as_deref())
+    else {
+        return Err(format!(
+            "~/{BIN} on {server} does not run, and this switches no reg-run: nothing changed"
+        ));
+    };
     if let Some((target, _)) = &change.run {
-        let script = format!("{}\n{}", guard(side.unit), switch(target));
+        // The gate to pin is checked too, so a missing one stops it before the switch.
+        let gate = change.gate.as_ref().map_or(String::new(), |(binary, _)| {
+            format!("{}\n", executable(binary))
+        });
+        let script = format!("{}\n{gate}{}", guard(side.unit), switch(target));
         remote(c, "the switch", &script, stopped).map_err(|e| {
             fail(format!(
                 "{e}\n~/{BIN} on {server} may be unchanged or switched."
@@ -709,10 +775,6 @@ fn apply(
             ))
         })?;
     }
-    let run = change
-        .run
-        .as_ref()
-        .map_or(side.version.as_str(), |(_, v)| v);
     let gate = change
         .gate
         .as_ref()
@@ -726,7 +788,7 @@ fn apply(
     } else {
         ("the reload", reload())
     };
-    let out = remote(c, what, &format!("{action}\n{RUNNING}"), stopped).map_err(|e| {
+    let out = remote(c, what, &format!("set -e\n{action}\n{RUNNING}"), stopped).map_err(|e| {
         fail(format!(
             "{e}\n{what} of the {UNIT} unit on {server} did not complete."
         ))
@@ -791,9 +853,15 @@ pub fn update(server: &str) -> Result<(), String> {
     let stopped = || stop.load(Ordering::Relaxed);
     let release = latest()?;
     let (c, side) = open(server, &stopped)?;
+    let Some(version) = side.version.clone() else {
+        return Err(format!(
+            "~/{BIN} on {server} is missing or does not run (`--version`): update replaces a \
+             working reg-run; after a failed update, `reg-run update {server} --rollback`"
+        ));
+    };
     let (run_asset, gate_asset, gate_version) = assets(&release, side.target)?;
     // A current reg-run still needs the release's gate: the pin is compared either way.
-    let current = side.version == release.version;
+    let current = version == release.version;
     let names: &[&str] = if current {
         &[&gate_asset]
     } else {
@@ -813,10 +881,10 @@ pub fn update(server: &str) -> Result<(), String> {
         run: (!current).then(|| (format!("{new_dir}/reg-run"), release.version.clone())),
         gate: gate_moves.then(|| (pinned(&new_gate), new_gate.version.clone())),
     };
-    if !current && !gate_moves {
+    if change.run.is_none() && change.gate.is_none() {
         println!(
-            "{server}: reg-run {}, gate {}, the latest release",
-            side.version, new_gate.version
+            "{server}: reg-run {version}, gate {}, the latest release",
+            new_gate.version
         );
         return Ok(());
     }
@@ -840,7 +908,7 @@ pub fn update(server: &str) -> Result<(), String> {
         run: if current {
             None
         } else {
-            Some((keep_old(&c, &side, &stopped)?, side.version.clone()))
+            Some((keep_old(&c, &side, &version, &stopped)?, version))
         },
         // A first pin has no gate to go back to.
         gate: side
@@ -877,11 +945,20 @@ pub fn rollback(server: &str) -> Result<(), String> {
     let stop = signal::flag_on(&[SignalKind::interrupt(), SignalKind::terminate()]);
     let stopped = || stop.load(Ordering::Relaxed);
     let (c, side) = open(server, &stopped)?;
-    let Some(change) = side.previous.clone() else {
-        return Err(format!(
-            "nothing to roll back to on {server}: no update is recorded there (~/{PREVIOUS}), \
-             or the last one was rolled back already"
-        ));
+    let change = match side.previous.clone() {
+        None => {
+            return Err(format!(
+                "nothing to roll back to on {server}: no update is recorded there (~/{PREVIOUS}), \
+                 or the last one was rolled back already"
+            ));
+        }
+        Some(Err(e)) => {
+            return Err(format!(
+                "~/{PREVIOUS} on {server} is damaged ({e}): nothing changed; fix or remove it \
+                 there (each update writes a new one)"
+            ));
+        }
+        Some(Ok(change)) => change,
     };
     if !ask(server, &side, &change, "Roll back", &stop)? {
         return Ok(());

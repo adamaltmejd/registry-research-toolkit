@@ -1068,7 +1068,8 @@ terminal, has no `--yes`, and needs `gh`.
    not find (`LoadState=not-found`) is run by hand; a failed inspection or any other
    state stops it. A unit that runs another binary than `~/.local/bin/reg-run`, or
    whose `KillMode` is not `process` (a restart would kill running jobs), stops it, as
-   does a systemd host whose ssh `PATH` has no `systemctl`. A server whose reg-run is
+   does a systemd host whose ssh `PATH` has no `systemctl`, and a `~/.local/bin/reg-run`
+   that is missing or does not run (`--rollback` accepts it). A server whose reg-run is
    already on the latest release still has the release's gate downloaded and verified
    (alone) before the pin is compared with it; only when they differ does it ask, copy
    and pin the gate and reload (step 6), else the server is left alone. The pin is
@@ -1104,7 +1105,8 @@ terminal, has no `--yes`, and needs `gh`.
    the target is an executable file, so neither the switch nor the rollback leaves a
    broken link. When the gate moves, the new reg-run pins the new gate (`reg-run gate
    pin`). Then `systemctl --user restart reg-run`, which reads the pin, and in the same
-   ssh command, a second later, the check: the unit is still active and its main
+   ssh command under `set -e` (a failed restart stops there, with systemctl's error), a
+   second later, the check: the unit is still active, has a main process, and that
    process's executable (`/proc/<pid>/exe --version`) is the release switched to. It
    prints "running reg-run B, gate Y", or fails. Without a unit it says to restart by
    hand. Any failure after the record says what may have changed and ends with `To
@@ -1124,9 +1126,14 @@ terminal, has no `--yes`, and needs `gh`.
 step 5 makes a change: the same reads, y/N and warnings, the reread, the guarded switch
 to the recorded target, the old gate pinned by the reg-run then in place (the previous
 one, known to run; the new one may not), the restart (a reload when only the gate
-moved) and the check. Only then is the record removed, so a failed rollback is rerun
-and a second one says there is nothing to roll back to. One previous release is
-enough: an update overwrites the record, and there is no `--to` mode.
+moved) and the check. It needs no working reg-run in place (an update that broke it is
+what it is for) unless only the gate moved, since that reg-run pins it; the recorded
+gate binary is checked to be there before the switch. The record is read fail-closed:
+an unreadable file, an unknown, repeated or empty key, a path without its version or a
+record naming nothing stops it as damaged, never as "nothing to roll back to". Only
+after the check is the record removed, so a failed rollback is rerun and a second one
+says there is nothing to roll back to. One previous release is enough: an update
+overwrites the record, and there is no `--to` mode.
 
 **No package install across an update.** The package hold lives in the runner's
 memory, so a restart forgets it. The open tunnel holds the queue of the new runner
