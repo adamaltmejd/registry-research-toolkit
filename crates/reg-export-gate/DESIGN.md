@@ -150,10 +150,10 @@ control"):
   count; on a row with a non-null `clusters_true`, a supplied `p_value` is suppressed
   whatever G and its label, and an interval unless labelled `normal`
   (`clustered_inference`; setup refuses a non-`double` statistic of those names). Last,
-  a row whose `params_true` is 1 or less (an intercept-only fit) loses `std_error` and
-  its supplied inference (`intercept_only`); setup refuses a `std_error` or supplied
-  inference that is not a `double` or sits in a file without `rank` naming its
-  parameters beside `n_obs`. An
+  a row whose `params_true` is 1 or less (an intercept-only fit) loses the inference
+  class, `model::INFERENCE_CLASS`, every model statistic but the estimate
+  (`intercept_only`); setup refuses a statistic of the class that is not a `double` or
+  sits in a file without `rank` naming its parameters beside `n_obs`. An
   `n_units` on a row whose `unit` the policy lists in `exact_units` is written as its
   truth, floored on its persons only; setup refuses a list that could reach an
   `n_units` without persons, or whose truth is a person truth of its file

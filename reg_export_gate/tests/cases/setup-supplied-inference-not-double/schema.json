@@ -82,8 +82,7 @@
           "type": "integer",
           "role": "count",
           "units": "obs_true",
-          "cell_key": "obs_key",
-          "persons": "n_true"
+          "cell_key": "obs_key"
         },
         {
           "name": "rank",

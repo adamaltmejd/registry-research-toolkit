@@ -48,6 +48,21 @@ pub(crate) const DF_SCOPE: [&str; 9] = [
 /// The supplied inference: what `inference` labels, and what goes with a
 /// suppressed cluster count.
 pub(crate) const SUPPLIED: [&str; 3] = [P_VALUE, CI_LOWER, CI_UPPER];
+/// The inference class (R8, `reg_export_gate/DESIGN.md`): every model
+/// statistic but the estimate, each of which on an intercept-only fit gives
+/// back the standard error, or is suppressed with them all. The
+/// intercept-only rule suppresses it; setup requires it `double`, beside the
+/// parameter count. A model statistic added to the schema joins it unless it
+/// cannot reveal the standard error.
+pub(crate) const INFERENCE_CLASS: [&str; 7] = [
+    STD_ERROR,
+    P_VALUE,
+    CI_LOWER,
+    CI_UPPER,
+    FIRST_STAGE_F,
+    R_SQUARED,
+    WALD_CHI2,
+];
 
 /// A decoded file's model columns, by name.
 pub(crate) struct Model<'a> {

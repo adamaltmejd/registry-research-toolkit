@@ -20,8 +20,8 @@
 //! (`residual_df_too_small`) and the cluster count on its own floor and against
 //! its persons (`cluster_count_too_small`, one reason for both), and a clustered
 //! model's supplied inference, but for a normal interval (`clustered_inference`),
-//! and an intercept-only fit's standard error and supplied inference
-//! (`intercept_only`).
+//! and an intercept-only fit's inference class, every model statistic but its
+//! estimate (`intercept_only`).
 //! A cell the pipeline left null is not the gate's and is not recorded. The
 //! receipt names a `cell_too_small` suppression's support cell where that is
 //! unambiguous.
@@ -372,9 +372,9 @@ impl Pass<'_> {
         }
     }
 
-    /// An intercept-only fit (one parameter, a comparison group's mean) loses
-    /// its standard error and every supplied figure that gives it back: its
-    /// standard error is the group's standard deviation over the square root of
+    /// An intercept-only fit (one parameter, a comparison group's mean) keeps
+    /// only its estimate: it loses the inference class, every figure that gives
+    /// its standard error back (COS, 2026-12-17). Its standard error is the group's standard deviation over the square root of
     /// the true N, so beside a published standard deviation it pins N
     /// (maintainer, 2026-12-17). A model with covariates keeps its intercept's.
     /// The parameters are the degrees-of-freedom rule's, which the researcher
@@ -385,8 +385,8 @@ impl Pass<'_> {
         let Some((_, parameters)) = m.df() else {
             return;
         };
-        let scope: Vec<&str> = std::iter::once(model::STD_ERROR)
-            .chain(model::SUPPLIED)
+        let scope: Vec<&str> = model::INFERENCE_CLASS
+            .into_iter()
             .filter(|name| m.doubles(name).is_some())
             .collect();
         let params = integers(cand.array(parameters));

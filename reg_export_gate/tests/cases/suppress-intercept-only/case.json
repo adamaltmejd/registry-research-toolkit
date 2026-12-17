@@ -1,5 +1,5 @@
 {
-  "description": "An intercept-only fit (one parameter, `params_true` 1: a comparison group's mean as an `(Intercept)` row) publishes its estimate but not its standard error, whose value is the group's standard deviation over the square root of the true N, so beside the group's published standard deviation it would give N back (maintainer, 2026-12-17). A normal interval goes with it (`intercept_only`), since its width is the standard error times a known constant. The twin, the intercept of a model with one covariate (`params_true` 2) on the same 50 persons, keeps its standard error and interval.",
+  "description": "An intercept-only fit (one parameter, `params_true` 1: a comparison group's mean as an `(Intercept)` row) keeps only its estimate. Its standard error is the group's standard deviation over the square root of the true N, so beside the group's published standard deviation it would give N back (maintainer, 2026-12-17), and so would every figure that gives the standard error back: the whole inference class goes (`intercept_only`, COS, 2026-12-17). Here a normal interval (its width is the standard error times a known constant) and, the hardest point, the model's Wald statistic beside the published mean (wald_chi2 = (mean / SE)^2: 72.35 beside 812.3 gives SE 95.5). The twin, a model with one covariate (`params_true` 2) on the same 50 persons, keeps its intercept's standard error and interval and its Wald statistic.",
   "schema": "../../../schemas/aggregates.schema.json",
   "policy": "../../../schemas/aggregates-min10.policy.json",
   "candidate": {
@@ -485,102 +485,162 @@
         {
           "name": "table",
           "type": "string",
-          "values": []
+          "values": [
+            "table_4",
+            "table_4"
+          ]
         },
         {
           "name": "model",
           "type": "string",
-          "values": []
+          "values": [
+            "control_mean",
+            "ols_age"
+          ]
         },
         {
           "name": "outcome",
           "type": "string",
-          "values": []
+          "values": [
+            "income",
+            "income"
+          ]
         },
         {
           "name": "group_1",
           "type": "string",
-          "values": []
+          "values": [
+            null,
+            null
+          ]
         },
         {
           "name": "group_2",
           "type": "string",
-          "values": []
+          "values": [
+            null,
+            null
+          ]
         },
         {
           "name": "group_3",
           "type": "string",
-          "values": []
+          "values": [
+            null,
+            null
+          ]
         },
         {
           "name": "group_4",
           "type": "string",
-          "values": []
+          "values": [
+            null,
+            null
+          ]
         },
         {
           "name": "group_5",
           "type": "string",
-          "values": []
+          "values": [
+            null,
+            null
+          ]
         },
         {
           "name": "n_true",
           "type": "int64",
-          "values": []
+          "values": [
+            50,
+            50
+          ]
         },
         {
           "name": "n_key",
           "type": "int64",
-          "values": []
+          "values": [
+            33554432,
+            33554432
+          ]
         },
         {
           "name": "obs_true",
           "type": "int64",
-          "values": []
+          "values": [
+            50,
+            50
+          ]
         },
         {
           "name": "obs_key",
           "type": "int64",
-          "values": []
+          "values": [
+            33554432,
+            33554432
+          ]
         },
         {
           "name": "params_true",
           "type": "int64",
-          "values": []
+          "values": [
+            1,
+            2
+          ]
         },
         {
           "name": "clusters_true",
           "type": "int64",
-          "values": []
+          "values": [
+            null,
+            null
+          ]
         },
         {
           "name": "clusters_key",
           "type": "int64",
-          "values": []
+          "values": [
+            null,
+            null
+          ]
         },
         {
           "name": "review_flag",
           "type": "string",
-          "values": []
+          "values": [
+            null,
+            null
+          ]
         },
         {
           "name": "rank",
           "type": "int64",
-          "values": []
+          "values": [
+            1,
+            2
+          ]
         },
         {
           "name": "r_squared",
           "type": "double",
-          "values": []
+          "values": [
+            null,
+            null
+          ]
         },
         {
           "name": "wald_chi2",
           "type": "double",
-          "values": []
+          "values": [
+            72.35,
+            72.35
+          ]
         },
         {
           "name": "restrictions",
           "type": "int64",
-          "values": []
+          "values": [
+            1,
+            1
+          ]
         }
       ]
     },
@@ -655,6 +715,8 @@
           "type": "string",
           "values": [
             "table_4",
+            "table_4",
+            "table_4",
             "table_4"
           ]
         },
@@ -662,6 +724,8 @@
           "name": "model",
           "type": "string",
           "values": [
+            "control_mean",
+            "ols_age",
             "control_mean",
             "ols_age"
           ]
@@ -671,6 +735,8 @@
           "type": "string",
           "values": [
             "income",
+            "income",
+            "income",
             "income"
           ]
         },
@@ -678,6 +744,8 @@
           "name": "group_1",
           "type": "string",
           "values": [
+            null,
+            null,
             null,
             null
           ]
@@ -687,6 +755,8 @@
           "type": "string",
           "values": [
             null,
+            null,
+            null,
             null
           ]
         },
@@ -694,6 +764,8 @@
           "name": "group_3",
           "type": "string",
           "values": [
+            null,
+            null,
             null,
             null
           ]
@@ -703,6 +775,8 @@
           "type": "string",
           "values": [
             null,
+            null,
+            null,
             null
           ]
         },
@@ -710,6 +784,8 @@
           "name": "group_5",
           "type": "string",
           "values": [
+            null,
+            null,
             null,
             null
           ]
@@ -719,13 +795,17 @@
           "type": "string",
           "values": [
             "(Intercept)",
-            "(Intercept)"
+            "(Intercept)",
+            null,
+            null
           ]
         },
         {
           "name": "cell",
           "type": "string",
           "values": [
+            "control",
+            "control",
             "control",
             "control"
           ]
@@ -735,6 +815,8 @@
           "type": "int64",
           "values": [
             50,
+            50,
+            50,
             50
           ]
         },
@@ -742,6 +824,8 @@
           "name": "cell_key",
           "type": "int64",
           "values": [
+            33554432,
+            33554432,
             33554432,
             33554432
           ]
@@ -773,6 +857,20 @@
           null,
           999.5
         ]
+      },
+      "models.parquet": {
+        "n_persons": [
+          50,
+          50
+        ],
+        "rank": [
+          1,
+          2
+        ],
+        "wald_chi2": [
+          null,
+          72.35
+        ]
       }
     },
     "suppressed": {
@@ -795,6 +893,16 @@
         },
         {
           "column": "ci_upper",
+          "rule": "intercept_only",
+          "cell": null,
+          "rows": [
+            1
+          ]
+        }
+      ],
+      "models.parquet": [
+        {
+          "column": "wald_chi2",
           "rule": "intercept_only",
           "cell": null,
           "rows": [

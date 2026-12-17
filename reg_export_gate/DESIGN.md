@@ -551,7 +551,8 @@ cell.
   freedom (`residual_df_too_small`), a cluster count (`cluster_count_too_small`,
   both below) and, by design rather than value, a clustered model's supplied inference
   but a normal interval (`clustered_inference`, "Clustered inference"), and an
-  intercept-only fit's standard error and supplied inference (`intercept_only`, R8 in
+  intercept-only fit's inference class, every model statistic but the estimate
+  (`intercept_only`, R8 in
   "`aggregates` version 5"). A count resting
   on persons is floored on them too (`count_units_too_small`). The gate nulls the
   figure, which is primary suppression, and everything that rests on it: a count's
@@ -1729,26 +1730,45 @@ re-pins.
   comparison group's persons) floors it like any estimate. A binary control share stays
   two cells of ones and zeros ("A binary outcome's ones and zeros"). One way to publish a mean, not two, and the coefficient
   path already has every rule a mean needs.
-- **No standard error on an intercept-only fit** (maintainer ruling, 2026-12-17, on
-  review round 4). An intercept-only fit's standard error is the group's standard
-  deviation over the square root of N, so published beside the group's standard
-  deviation (a `statistics.parquet` row) it gives the true N back (SE = SD/√N), which
-  every count's noise hides. The gate suppresses `std_error` on a row whose
-  `params_true` is 1 or less (`intercept_only`), and `p_value`, `ci_lower` and
-  `ci_upper` with it, since the estimate over a p-value's z or a normal interval's width
-  gives the standard error back. It reads `params_true`, the degrees-of-freedom rule's
-  parameters, which the researcher knows, so the suppression says nothing new. Setup
-  refuses (`schema_invalid`) a `std_error`, `p_value`, `ci_lower` or `ci_upper`
-  statistic in a file without them (`rank` naming its parameters, beside an `n_obs`
-  count), and one that is not a `double`, so no file holds a figure the rule cannot
-  reach (review round 4, OPS: fail closed). A
-  model with covariates keeps its intercept's standard error: there it is not one
-  group's SD over its N. The rule runs last, so a cell an earlier rule reached keeps
-  that reason. The research skill says the rest, for the reviewer to check: a
-  descriptive mean of a group carries no standard error, and a group's SD is never
-  published beside a standard error of its mean (a regression's intercept on that
-  group, or the intercept of a model with only a treatment dummy, gives N back nearly
-  as well and is the reviewer's check, not the gate's).
+- **An intercept-only fit keeps only its estimate** (maintainer ruling, 2026-12-17, on
+  review round 4; COS ruling, 2026-12-17, on round 5). An intercept-only fit's standard
+  error is the group's standard deviation over the square root of N, so published
+  beside the group's standard deviation (a `statistics.parquet` row) it gives the true N
+  back (SE = SD/√N), which every count's noise hides; and every figure that gives the
+  standard error back does the same. On a row whose `params_true` is 1 or less the gate
+  suppresses the whole *inference class* (`intercept_only`) and keeps the estimate, the
+  mean. It reads `params_true`, the degrees-of-freedom rule's parameters, which the
+  researcher knows, so the suppression says nothing new. A model with covariates keeps
+  its intercept's inference: there it is not one group's SD over its N. The rule runs
+  last, so a cell an earlier rule reached keeps that reason. Setup refuses
+  (`schema_invalid`) a statistic of the class that is not a `double`, or in a file
+  without the parameter count (`rank` naming its parameters, beside an `n_obs` count),
+  so no file holds a figure the rule cannot reach (review round 4, OPS: fail closed).
+
+  **The class** (`model::INFERENCE_CLASS`, `INFERENCE_CLASS` in `export_gate.R`) is every
+  model statistic but the estimate. Each schema statistic, on an intercept-only row:
+
+  | Column | File | On an intercept-only row |
+  | --- | --- | --- |
+  | `std_error` | coefficients | suppressed: it is SD/√N |
+  | `p_value` | coefficients | suppressed: its z or t is estimate/SE |
+  | `ci_lower`, `ci_upper` | coefficients | suppressed: a normal interval's width is SE times a known constant |
+  | `first_stage_f` | coefficients | suppressed: one instrument's F is (coefficient/SE)² |
+  | `wald_chi2` | models | suppressed: on one parameter it is (estimate/SE)² |
+  | `r_squared` | models | suppressed: 0 on an intercept-only fit, so it reveals nothing, but it is a model statistic and goes with the class, failing closed |
+  | `estimate` | coefficients | published: the mean itself, floored on its cell |
+  | `rank`, `restrictions` | both | published: integers fixed by the specification (1, and the tested count), no function of the data |
+  | `clusters` | both | a count, under the cell key and the cluster rules, no function of the SE |
+  | `value` | statistics, design | not a model statistic and on no parameter count: a descriptive figure or a design setting; a standard error written as a `statistics.parquet` row is the reviewer's check below |
+  | `p10` to `p90` | quantiles | not a model statistic: quantiles of the variable, on their own support floors |
+
+  A statistic added to a model file joins the class unless it cannot reveal the standard
+  error on one parameter; the table says why for each one outside it. The research
+  skill says the rest, for the reviewer to check: a descriptive mean of a group carries
+  no standard error, and a group's SD is never published beside a standard error of its
+  mean (a regression's intercept on that group, or the intercept of a model with only a
+  treatment dummy, gives N back nearly as well and is the reviewer's check, not the
+  gate's).
 - **Dominance on coefficient rows and on the raw variable** (A2). `coefficients.parquet`
   gains `top_1_share` and `top_2_share`, named by `estimate`, so a control mean (or any
   mean published as a coefficient) is flagged as a mean in `statistics.parquet` is. A
@@ -1818,8 +1838,8 @@ label: a clustered p-value and interval suppressed),
 `suppress-cell-name-ambiguous` (its twin on a project schema: a support count that
 names persons and one named `clusters`, each with a null `cell`),
 `flag-dominance` (a control mean as an intercept row, flagged on the raw variable's
-shares), `suppress-intercept-only` (a control mean's standard error and normal interval
-suppressed, a covariate model's intercept on the same persons keeping both),
+shares), `suppress-intercept-only` (a control mean's standard error, normal interval and Wald
+statistic suppressed, a covariate model on the same persons keeping all three),
 `suppress-residual-df` (the cluster count in the degrees-of-freedom scope: suppressed at
 14, published at 15),
 `disclosure-statistic-without-cells` (a cluster count beside a null `params_true`, on a

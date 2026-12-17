@@ -533,12 +533,7 @@ fn valid_columns(file: &File) -> bool {
     let parameters = file.column(crate::model::RANK).is_some_and(|rank| {
         rank.role == Role::Statistic && rank.parameters.is_some() && df_ready(rank)
     });
-    let inference = [
-        crate::model::STD_ERROR,
-        crate::model::P_VALUE,
-        crate::model::CI_LOWER,
-        crate::model::CI_UPPER,
-    ];
+    let inference = crate::model::INFERENCE_CLASS;
     let columns = &file.columns;
     let mut names = HashSet::new();
     let unique = columns
@@ -600,11 +595,10 @@ fn valid_columns(file: &File) -> bool {
                 // The cluster rules read `clusters` as a count only: as a
                 // statistic (`aggregates` version 4), they would not run.
                 && (col.name != crate::model::CLUSTERS || col.role.is_count())
-                // The cluster and intercept-only rules suppress a standard error
-                // and supplied inference as doubles, the intercept-only rule on
-                // the parameters `rank` names beside `n_obs`: of another type, or
-                // without those parameters, one would publish where a rule would
-                // suppress it.
+                // The cluster and intercept-only rules suppress the inference
+                // class as doubles, the intercept-only rule on the parameters
+                // `rank` names beside `n_obs`: of another type, or without those
+                // parameters, one would publish where a rule would suppress it.
                 && (col.role != Role::Statistic
                     || !inference.contains(&col.name.as_str())
                     || (col.ty == ColumnType::Double && parameters))

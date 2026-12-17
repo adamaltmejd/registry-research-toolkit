@@ -127,6 +127,16 @@ export_gate <- local({
   # the disclosure control"); a file holding a statistic of one of these names
   # (or, for inference, a dimension) gets their rules.
   SUPPLIED <- c("p_value", "ci_lower", "ci_upper")
+  # The inference class (R8, DESIGN.md): every model statistic but the
+  # estimate, each of which on an intercept-only fit gives back the standard
+  # error, or is suppressed with them all. The intercept-only rule suppresses
+  # it; setup requires it double, beside the parameter count. A model
+  # statistic added to the schema joins it unless it cannot reveal the
+  # standard error.
+  INFERENCE_CLASS <- c(
+    "std_error", "p_value", "ci_lower", "ci_upper",
+    "first_stage_f", "r_squared", "wald_chi2"
+  )
   SLUG <- "^[a-z0-9][a-z0-9_-]*$"
   FILE_NAME <- "^[a-z0-9][a-z0-9_-]*[.]parquet$"
   COLUMN_NAME <- "^[a-z][a-z0-9_]*$"
@@ -351,12 +361,12 @@ export_gate <- local({
       # The cluster rules read clusters as a count only: as a statistic
       # (aggregates version 4), they would not run.
       all(vapply(columns, function(col) col$name != "clusters" || col$role %in% COUNT_ROLES, NA)) &&
-      # The cluster and intercept-only rules suppress a standard error and
-      # supplied inference as doubles, the intercept-only rule on the parameters
-      # rank names beside n_obs: of another type, or without those parameters,
-      # one would publish where a rule would suppress it.
+      # The cluster and intercept-only rules suppress the inference class as
+      # doubles, the intercept-only rule on the parameters rank names beside
+      # n_obs: of another type, or without those parameters, one would publish
+      # where a rule would suppress it.
       all(vapply(columns, function(col) {
-        col$role != "statistic" || !col$name %in% c("std_error", SUPPLIED) ||
+        col$role != "statistic" || !col$name %in% INFERENCE_CLASS ||
           (col$type == "double" && parameters)
       }, NA))
   }
@@ -1367,7 +1377,7 @@ export_gate <- local({
   # (count_units_too_small), a statistic's support and second unit, its row's
   # support cells (cell_too_small), the residual degrees of freedom, the
   # cluster count, a clustered model's inference, an intercept-only fit's
-  # standard error. A cell the pipeline left null is not the gate's and is not
+  # inference class. A cell the pipeline left null is not the gate's and is not
   # recorded. Each double statistic is rounded. Gives the published columns
   # (export types), the suppressions and each row's review flags.
   publish <- function(cand, policy) {
@@ -1501,15 +1511,16 @@ export_gate <- local({
         }
       }
     }
-    # An intercept-only fit (one parameter, a comparison group's mean) loses its
-    # standard error and every supplied figure that gives it back: its standard
-    # error is the group's standard deviation over the square root of the true
-    # N, so beside a published standard deviation it pins N (maintainer,
-    # 2026-12-17). A model with covariates keeps its intercept's. The
-    # parameters are the degrees-of-freedom rule's, which the researcher knows.
+    # An intercept-only fit (one parameter, a comparison group's mean) keeps
+    # only its estimate: it loses the inference class, every figure that gives
+    # its standard error back (COS, 2026-12-17). Its standard error is the
+    # group's SD over the square root of the true N, so beside a published SD
+    # it pins N (maintainer, 2026-12-17). A model with covariates keeps its
+    # intercept's. The parameters are the degrees-of-freedom rule's, which the
+    # researcher knows.
     if (!is.null(df)) {
       lone <- compare("less_equal", columns[[df$parameters]], int64(1)) %in% TRUE
-      for (s in c("std_error", SUPPLIED)) {
+      for (s in INFERENCE_CLASS) {
         if (!is.null(model_column(cand, s, type = "double"))) {
           suppress(s, lone, "intercept_only")
         }
