@@ -118,8 +118,10 @@ Check by identity, not by name, before asserting a year:
   `holdings.toml`)?
 
 A list or document that names a column differently from the export is a spelling question
-first, not a missing year. A renamed column (`TfForPeng_Bdag` → `TfForPeng_Bdag_MiDAS`)
-is the same column: add no second occurrence under the new spelling (#2716).
+first, not a missing year. A shared source key does not settle it: `crates/DESIGN.md`,
+"Identity", says when two spellings are two columns. Check every source for a year that
+shows both. If one does, add the missing years under the other spelling. If none does,
+the later spelling is a rename: add no second occurrence under it.
 
 ## Review gate
 

@@ -3502,14 +3502,14 @@ evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Ind
 
 [[statement]]
 kind = "link"
-subject = "var:kontant-bruttolon"
+subject = "var:utlandskt-beskattad-nordisk-lon"
 relation = "derived_from"
 object = "scb/bas"
 evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A416\n\nLISA Grundregister: IoT/BAS. BAS: SCB r404: Befolkningens arbetsmarknadsstatus (BAS)."
 
 [[statement]]
 kind = "link"
-subject = "var:kontant-bruttolon"
+subject = "var:utlandskt-beskattad-nordisk-lon"
 relation = "derived_from"
 object = "scb/iot"
 evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A416\n\nLISA Grundregister: IoT/BAS. IoT: SCB r25: Inkomst- och taxeringsregistret (IoT)."
@@ -11396,7 +11396,7 @@ evidence = "Hushållets konsumtionsvikt hör till samma begrepp som familjens ko
 
 [[statement]]
 kind = "set"
-subject = "var:kontant-bruttolon"
+subject = "var:utlandskt-beskattad-nordisk-lon"
 fields = { "tags" = ["income"] }
 evidence = "Nordisk löneinkomst ingår i löneinkomstgruppen.\ncatalog:variable_text:37777:18993:19723"
 
@@ -16320,7 +16320,7 @@ evidence = "The definition specifies annual summed income caused by unemployment
 
 [[statement]]
 kind = "set"
-subject = "var:kontant-bruttolon"
+subject = "var:utlandskt-beskattad-nordisk-lon"
 fields = { "sets" = ["loneinkomst"] }
 evidence = "The definition specifies cash gross wages; the operational text identifies Nordic employment income, fitting the fixed wage-income scope (r593, r616).\ncatalog:08815422d710f377f3fd0d682b23bb643cf8cfe35f5636c8d278a04ab190b05e:variable:37618\ncatalog:5be4d4001342c07e74206c478f8b6b81c67d1d25a33fae1c7864379da8b6f01a:variable:37758\nfile:group-candidates:d0dc048c8d3350cf8ad378ed6125d410b263df20a87e5378eb433435bfe5238c:scb/lisa/loneinkomst"
 
@@ -18360,7 +18360,7 @@ evidence = "Maintainer ruling 2026-11-02: one variable, one description.\n\ncata
 
 [[statement]]
 kind = "set"
-subject = "var:kontant-bruttolon"
+subject = "var:utlandskt-beskattad-nordisk-lon"
 fields = { "description" = "Lön, utländskt beskattad, annat nordiskt land. För lön intjänat i annat nordiskt land finns det inga uppgifter om jobbet såsom organisationsnummer, bransch, sektor osv. Uppgifter från nordiska skattemyndigheter matchas till svenska personnummer med en modell som kan ge felkopplingar för enskilda personer." }
 evidence = "Maintainer ruling 2026-11-02: one variable, one description.\n\ncatalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A416\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years.\n\nDescription measurement review 2026-11-02: rel070-base/reg_meta.db:occurrence:374908:opdef_text; rel070-base/reg_meta.db:occurrence:375700:opdef_text. One variable, one description."
 
@@ -23283,56 +23283,56 @@ evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Ind
 [[statement]]
 kind = "assert"
 subject = "individer: TTJLONU @2011-01-01..2011-12-31 where key = 'v1172' and release = 'r7319'"
-fact = { "entity" = "occurrence", "fields" = { "label" = "Kontant bruttolön", "definition" = "Kontant bruttolön.", "type" = "integer", "sensitive" = false, "identifier" = false } }
-evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A416\n\nSCB's LISA variable list documents TTJLONU on LISA for 2011-2023. SCB's Registerinformation export lists it on this register only for 2020-2023; label, definition and type follow the export's 2020 edition."
+fact = { "entity" = "occurrence", "fields" = { "definition" = "Kontant bruttolön.", "type" = "integer", "sensitive" = false, "identifier" = false } }
+evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A416\n\nSCB's LISA variable list documents TTJLONU on LISA for 2011-2023. SCB's Registerinformation export lists it on this register only for 2020-2023; definition and type follow the export's 2020 edition; the label is the variable's curated label (#2701)."
 
 [[statement]]
 kind = "assert"
 subject = "individer: TTJLONU @2012-01-01..2012-12-31 where key = 'v1172' and release = 'r7309'"
-fact = { "entity" = "occurrence", "fields" = { "label" = "Kontant bruttolön", "definition" = "Kontant bruttolön.", "type" = "integer", "sensitive" = false, "identifier" = false } }
-evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A416\n\nSCB's LISA variable list documents TTJLONU on LISA for 2011-2023. SCB's Registerinformation export lists it on this register only for 2020-2023; label, definition and type follow the export's 2020 edition."
+fact = { "entity" = "occurrence", "fields" = { "definition" = "Kontant bruttolön.", "type" = "integer", "sensitive" = false, "identifier" = false } }
+evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A416\n\nSCB's LISA variable list documents TTJLONU on LISA for 2011-2023. SCB's Registerinformation export lists it on this register only for 2020-2023; definition and type follow the export's 2020 edition; the label is the variable's curated label (#2701)."
 
 [[statement]]
 kind = "assert"
 subject = "individer: TTJLONU @2013-01-01..2013-12-31 where key = 'v1172' and release = 'r6053'"
-fact = { "entity" = "occurrence", "fields" = { "label" = "Kontant bruttolön", "definition" = "Kontant bruttolön.", "type" = "integer", "sensitive" = false, "identifier" = false } }
-evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A416\n\nSCB's LISA variable list documents TTJLONU on LISA for 2011-2023. SCB's Registerinformation export lists it on this register only for 2020-2023; label, definition and type follow the export's 2020 edition."
+fact = { "entity" = "occurrence", "fields" = { "definition" = "Kontant bruttolön.", "type" = "integer", "sensitive" = false, "identifier" = false } }
+evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A416\n\nSCB's LISA variable list documents TTJLONU on LISA for 2011-2023. SCB's Registerinformation export lists it on this register only for 2020-2023; definition and type follow the export's 2020 edition; the label is the variable's curated label (#2701)."
 
 [[statement]]
 kind = "assert"
 subject = "individer: TTJLONU @2014-01-01..2014-12-31 where key = 'v1172' and release = 'r8612'"
-fact = { "entity" = "occurrence", "fields" = { "label" = "Kontant bruttolön", "definition" = "Kontant bruttolön.", "type" = "integer", "sensitive" = false, "identifier" = false } }
-evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A416\n\nSCB's LISA variable list documents TTJLONU on LISA for 2011-2023. SCB's Registerinformation export lists it on this register only for 2020-2023; label, definition and type follow the export's 2020 edition."
+fact = { "entity" = "occurrence", "fields" = { "definition" = "Kontant bruttolön.", "type" = "integer", "sensitive" = false, "identifier" = false } }
+evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A416\n\nSCB's LISA variable list documents TTJLONU on LISA for 2011-2023. SCB's Registerinformation export lists it on this register only for 2020-2023; definition and type follow the export's 2020 edition; the label is the variable's curated label (#2701)."
 
 [[statement]]
 kind = "assert"
 subject = "individer: TTJLONU @2015-01-01..2015-12-31 where key = 'v1172' and release = 'r11268'"
-fact = { "entity" = "occurrence", "fields" = { "label" = "Kontant bruttolön", "definition" = "Kontant bruttolön.", "type" = "integer", "sensitive" = false, "identifier" = false } }
-evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A416\n\nSCB's LISA variable list documents TTJLONU on LISA for 2011-2023. SCB's Registerinformation export lists it on this register only for 2020-2023; label, definition and type follow the export's 2020 edition."
+fact = { "entity" = "occurrence", "fields" = { "definition" = "Kontant bruttolön.", "type" = "integer", "sensitive" = false, "identifier" = false } }
+evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A416\n\nSCB's LISA variable list documents TTJLONU on LISA for 2011-2023. SCB's Registerinformation export lists it on this register only for 2020-2023; definition and type follow the export's 2020 edition; the label is the variable's curated label (#2701)."
 
 [[statement]]
 kind = "assert"
 subject = "individer: TTJLONU @2016-01-01..2016-12-31 where key = 'v1172' and release = 'r12202'"
-fact = { "entity" = "occurrence", "fields" = { "label" = "Kontant bruttolön", "definition" = "Kontant bruttolön.", "type" = "integer", "sensitive" = false, "identifier" = false } }
-evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A416\n\nSCB's LISA variable list documents TTJLONU on LISA for 2011-2023. SCB's Registerinformation export lists it on this register only for 2020-2023; label, definition and type follow the export's 2020 edition."
+fact = { "entity" = "occurrence", "fields" = { "definition" = "Kontant bruttolön.", "type" = "integer", "sensitive" = false, "identifier" = false } }
+evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A416\n\nSCB's LISA variable list documents TTJLONU on LISA for 2011-2023. SCB's Registerinformation export lists it on this register only for 2020-2023; definition and type follow the export's 2020 edition; the label is the variable's curated label (#2701)."
 
 [[statement]]
 kind = "assert"
 subject = "individer: TTJLONU @2017-01-01..2017-12-31 where key = 'v1172' and release = 'r13286'"
-fact = { "entity" = "occurrence", "fields" = { "label" = "Kontant bruttolön", "definition" = "Kontant bruttolön.", "type" = "integer", "sensitive" = false, "identifier" = false } }
-evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A416\n\nSCB's LISA variable list documents TTJLONU on LISA for 2011-2023. SCB's Registerinformation export lists it on this register only for 2020-2023; label, definition and type follow the export's 2020 edition."
+fact = { "entity" = "occurrence", "fields" = { "definition" = "Kontant bruttolön.", "type" = "integer", "sensitive" = false, "identifier" = false } }
+evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A416\n\nSCB's LISA variable list documents TTJLONU on LISA for 2011-2023. SCB's Registerinformation export lists it on this register only for 2020-2023; definition and type follow the export's 2020 edition; the label is the variable's curated label (#2701)."
 
 [[statement]]
 kind = "assert"
 subject = "individer: TTJLONU @2018-01-01..2018-12-31 where key = 'v1172' and release = 'r14349'"
-fact = { "entity" = "occurrence", "fields" = { "label" = "Kontant bruttolön", "definition" = "Kontant bruttolön.", "type" = "integer", "sensitive" = false, "identifier" = false } }
-evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A416\n\nSCB's LISA variable list documents TTJLONU on LISA for 2011-2023. SCB's Registerinformation export lists it on this register only for 2020-2023; label, definition and type follow the export's 2020 edition."
+fact = { "entity" = "occurrence", "fields" = { "definition" = "Kontant bruttolön.", "type" = "integer", "sensitive" = false, "identifier" = false } }
+evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A416\n\nSCB's LISA variable list documents TTJLONU on LISA for 2011-2023. SCB's Registerinformation export lists it on this register only for 2020-2023; definition and type follow the export's 2020 edition; the label is the variable's curated label (#2701)."
 
 [[statement]]
 kind = "assert"
 subject = "individer: TTJLONU @2019-01-01..2019-12-31 where key = 'v1172' and release = 'r16266'"
-fact = { "entity" = "occurrence", "fields" = { "label" = "Kontant bruttolön", "definition" = "Kontant bruttolön.", "type" = "integer", "sensitive" = false, "identifier" = false } }
-evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A416\n\nSCB's LISA variable list documents TTJLONU on LISA for 2011-2023. SCB's Registerinformation export lists it on this register only for 2020-2023; label, definition and type follow the export's 2020 edition."
+fact = { "entity" = "occurrence", "fields" = { "definition" = "Kontant bruttolön.", "type" = "integer", "sensitive" = false, "identifier" = false } }
+evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A416\n\nSCB's LISA variable list documents TTJLONU on LISA for 2011-2023. SCB's Registerinformation export lists it on this register only for 2020-2023; definition and type follow the export's 2020 edition; the label is the variable's curated label (#2701)."
 
 [[statement]]
 kind = "assert"
@@ -25861,10 +25861,142 @@ evidence = "SCB's December 2026 export documents Raks_HuvInkKallaAlt for 2019–
 kind = "set"
 subject = "individer: TTJLONU_IoT @2020..2023 where key = 'v1172'"
 fields = { "spelling" = "TTJLONU" }
-evidence = "SCB's December 2026 export documents Kontant bruttolön (v1172) in the LISA releases 2020-2023 as column TTJLONU_IoT. SCB's March 2026 export (Registerinformation.csv) documented the same releases as TTJLONU, the column name of 2011-2019; the column stays TTJLONU with kontant-bruttolon, as in the March 2026 export."
+evidence = "SCB's December 2026 export documents Kontant bruttolön (v1172) in the LISA releases 2020-2023 as column TTJLONU_IoT. SCB's March 2026 export (Registerinformation.csv) documented the same releases as TTJLONU, the column name of 2011-2019; the column stays TTJLONU with utlandskt-beskattad-nordisk-lon, as in the March 2026 export."
 
 [[statement]]
 kind = "set"
 subject = "individer: TTJLONU_IoT @2020..2023 where key = 'v1172'"
-fields = { "variable" = "kontant-bruttolon" }
-evidence = "SCB's December 2026 export documents Kontant bruttolön (v1172) in the LISA releases 2020-2023 as column TTJLONU_IoT. SCB's March 2026 export (Registerinformation.csv) documented the same releases as TTJLONU, the column name of 2011-2019; the column stays TTJLONU with kontant-bruttolon, as in the March 2026 export."
+fields = { "variable" = "utlandskt-beskattad-nordisk-lon" }
+evidence = "SCB's December 2026 export documents Kontant bruttolön (v1172) in the LISA releases 2020-2023 as column TTJLONU_IoT. SCB's March 2026 export (Registerinformation.csv) documented the same releases as TTJLONU, the column name of 2011-2019; the column stays TTJLONU with utlandskt-beskattad-nordisk-lon, as in the March 2026 export."
+
+[[statement]]
+kind = "assert"
+subject = "individer: Ssyk3_2012_J16 @2014,2015 where key = 'v510'"
+fact = { entity = "occurrence", fields = { spelling = "Ssyk3_2012_J16", definition = "Yrkesuppgift för den huvudsakliga sysselsättningen under november.", type = "text", length = 3, identifier = false, sensitive = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A205:F205\nSCB's LISA variable list documents Ssyk3_2012_J16 for 2014-2024. SCB's export documents it beside Ssyk3_2012 under one VarId (v510) in 2016 and lacks it for 2014-2015, where it has only Ssyk3_2012; a delivery of LISA 2014-2015 carries both columns. Two spellings in one year are two columns (crates/DESIGN.md, Identity), so these years are added on the column's existing source key. Definition and type follow the export's 2016 edition; the label is the variable's curated label (#2701)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: Ssyk4_2012_J16 @2014,2015 where key = 'v16225'"
+fact = { entity = "occurrence", fields = { spelling = "Ssyk4_2012_J16", definition = "Yrkesuppgift för den huvudsakliga sysslesättningen under november.", type = "text", length = 4, identifier = false, sensitive = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A208:F208\nSCB's LISA variable list documents Ssyk4_2012_J16 for 2014-2024. SCB's export documents it beside Ssyk4_2012 under one VarId (v16225) in 2016 and lacks it for 2014-2015, where it has only Ssyk4_2012; a delivery of LISA 2014-2015 carries both columns. Two spellings in one year are two columns (crates/DESIGN.md, Identity), so these years are added on the column's existing source key. Definition and type follow the export's 2016 edition; the label is the variable's curated label (#2701)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: SsykAr_J16 @2010,2011,2012,2013,2014,2015 where key = 'v1930'"
+fact = { entity = "occurrence", fields = { spelling = "SsykAr_J16", definition = "Aktualitet (årtal) för den yrkesuppgift som tillhör den huvudsakliga sysselsättningen under november.", type = "text", length = 4, identifier = false, sensitive = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A210:F210\nSCB's LISA variable list documents SsykAr_J16 for 2010-2024 (and SsykAr for 2001-2009, Individ!A209). SCB's export documents both under one VarId (v1930) in 2016 and has only SsykAr for 2010-2015; a delivery of LISA 2010-2016 carries both columns. Two spellings in one year are two columns (crates/DESIGN.md, Identity), so these years are added on the column's existing source key. Definition and type follow the export's 2016 edition; the label is the variable's curated label (#2701)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: SsykStatus_J16 @2010,2011,2012,2013,2014,2015 where key = 'v18897'"
+fact = { entity = "occurrence", fields = { spelling = "SsykStatus_J16", definition = "Visar yrkets överensstämmelse med det organisationsnummer som personen har blivit novembersysselsatt på.", type = "text", length = 2, identifier = false, sensitive = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A212:F212\nSCB's LISA variable list documents SsykStatus_J16 for 2010-2024 (and SsykStatus for 2001-2009, Individ!A211). SCB's export documents both under one VarId (v18897) in 2016 and has only SsykStatus for 2010-2015; a delivery of LISA 2010-2016 carries both columns. Two spellings in one year are two columns (crates/DESIGN.md, Identity), so these years are added on the column's existing source key. Definition follows the export's 2016 edition; type text as in the export from 2017 and in a delivery's storage (char 2); the label is the variable's curated label (#2701)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: OpFtgLedareJ @2004,2005,2006,2007,2008,2009,2010,2011,2012,2013,2014,2015,2017 where key = 'v31275'"
+fact = { entity = "occurrence", fields = { spelling = "OpFtgLedareJ", definition = "Den person som sköter bolagets löpande förvaltning. Personen har enligt styrelsen (om bolaget har en styrelse) rätten att utföra den löpande förvaltningen i den omfattningen att personen inte behöver invänta styrelsens beslut.", type = "text", length = 1, identifier = false, sensitive = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A158:F158\nSCB's LISA variable list documents OpFtgLedareJ (adjusted method) for 2004-2021. SCB's export documents it beside OpFtgLedare under one VarId (v31275) in 2016 and lacks it for 2004-2015 and 2017, where it has only OpFtgLedare; a delivery of LISA 2004-2021 carries OpFtgLedareJ in every year. Two spellings in one year are two columns (crates/DESIGN.md, Identity), so these years are added on the column's existing source key. Definition follows the export's 2016 edition; type text as in the export from 2018 and in a delivery's storage (char 1); the label is the variable's curated label (#2701)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: MedbGrEg5 @1990,1991,1992,1993,1994,1995,1996,1997,1998,1999,2000,2001,2002,2003,2004,2005,2006,2007,2008,2009,2010,2011,2012,2013,2014,2015,2016,2017,2018 where key = 'v31193'"
+fact = { entity = "occurrence", fields = { spelling = "MedbGrEg5", definition = "Personens prioriterade medborgarskapsland, grupperad med EU(27).", type = "text", length = 2, identifier = false, sensitive = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A66:F66\nSCB's LISA variable list documents MedbGrEg5 (EU27 as of 2020) for 1990-2025 beside MedbGrEg3 (EU27 as of 2007, Individ!A64) for the same years. SCB's export documents both under one VarId (v31193) in 2019-2024 and lacks MedbGrEg5 for 1990-2018. Two spellings in one year are two columns (crates/DESIGN.md, Identity), so these years are added on the column's existing source key. Definition and type follow the export's 2019 edition; the label is the variable's curated label (#2701)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: TfForPeng_Bdag_MiDAS @2006,2007,2008,2009,2010,2011,2012,2013,2014,2015,2016,2017,2018,2023 where key = 'v31465'"
+fact = { entity = "occurrence", fields = { spelling = "TfForPeng_Bdag_MiDAS", label = "Tillfällig föräldrapenning, antal bruttodagar", definition = "Antalet utbetalda dagar som avser händelser som skett under året. Alla dagar blir hela dagar under ett år oavsett omfattning.", type = "integer", identifier = false, sensitive = true } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A496:F496\nSCB's LISA variable list documents TfForPeng_Bdag_MiDAS for 2006-2024 beside TfForPeng_Bdag (1994-2023, Individ!A493). SCB's export documents both under one VarId (v31465) in 2019-2022 and lacks TfForPeng_Bdag_MiDAS for 2006-2018 and 2023. The list marks it sensitive in some cases (I vissa fall), recorded as sensitive. Two spellings in one year are two columns (crates/DESIGN.md, Identity), so these years are added on the column's existing source key. Label, definition and type follow the export's 2019 edition (#2701)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: TfForPeng_Ndag_MiDAS @2006,2007,2008,2009,2010,2011,2012,2013,2014,2015,2016,2017,2018,2023 where key = 'v31466'"
+fact = { entity = "occurrence", fields = { spelling = "TfForPeng_Ndag_MiDAS", label = "Tillfällig föräldrapenning, antal nettodagar", definition = "Antalet utbetalda dagar som avser händelser som skett under året. Antalet utbetalda nettodagar är bruttodagar *omfattningen under ett år.", type = "decimal", length = 6, identifier = false, sensitive = true } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A497:F497\nSCB's LISA variable list documents TfForPeng_Ndag_MiDAS for 2006-2024 beside TfForPeng_Ndag (1994-2023, Individ!A494). SCB's export documents both under one VarId (v31466) in 2019-2022 and lacks TfForPeng_Ndag_MiDAS for 2006-2018 and 2023. The list marks it sensitive in some cases (I vissa fall), recorded as sensitive. Two spellings in one year are two columns (crates/DESIGN.md, Identity), so these years are added on the column's existing source key. Label, definition and type follow the export's 2019 edition (#2701)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: TfForPeng_Belopp_MiDAS @2006,2007,2008,2009,2010,2011,2012,2013,2014,2015,2016,2017,2018,2023 where key = 'v31467'"
+fact = { entity = "occurrence", fields = { spelling = "TfForPeng_Belopp_MiDAS", label = "Tillfällig föräldrapenning, ersättningsbelopp", definition = "Utbetalt belopp under året relaterat till brutto- och nettodagarna för tillfällig föräldrapenning.\nBeloppet avser händelser som skett under året.", unit = "100-tal kronor", type = "integer", identifier = false, sensitive = true } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A498:F498\nSCB's LISA variable list documents TfForPeng_Belopp_MiDAS for 2006-2024 beside TfForPeng_Belopp (1994-2023, Individ!A495). SCB's export documents both under one VarId (v31467) in 2019-2022 and lacks TfForPeng_Belopp_MiDAS for 2006-2018 and 2023. The list marks it sensitive in some cases (I vissa fall), recorded as sensitive. Two spellings in one year are two columns (crates/DESIGN.md, Identity), so these years are added on the column's existing source key. Label, definition and type follow the export's 2019 edition (#2701)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: BostTillHB @2013,2014,2015,2016,2017,2018 where key = 'v30826'"
+fact = { entity = "occurrence", fields = { spelling = "BostTillHB", definition = "Bostadstillägg och särskilt bostadstillägg för pensionärer", unit = "100-tal kronor", type = "integer", identifier = false, sensitive = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A729:F729\nSCB's LISA variable list documents BostTillHB (household) for 2011-2024 beside BostTill (the person's component, 2013-2024, Individ!A730). SCB's export documents both under one VarId (v30826) in 2019-2024 and lacks BostTillHB for 2013-2018. Two spellings in one year are two columns (crates/DESIGN.md, Identity), so these years are added on the column's existing source key. Definition and type follow the export's 2019 edition; the label is the variable's curated label (#2701)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: Raks_ArblosInk @1993,1994,1995,1996,1997,1998,1999,2000,2001,2002,2003,2004,2005,2006,2007,2008,2009,2010,2011,2012,2013,2014,2015,2017,2018,2019,2020,2021 where key = 'v31575'"
+fact = { entity = "occurrence", fields = { spelling = "Raks_ArblosInk", definition = "Den under året summerade inkomsten föranledd av arbetslöshet.", unit = "100-tal kronor", type = "decimal", length = 53, identifier = false, sensitive = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A793:F793\nSCB's LISA variable list documents Raks_ArblosInk for 1993-2021 beside ArbLos (1990-2024, Individ!A578). SCB's export documents both under one VarId (v31575) in 2016 and lacks Raks_ArblosInk in its other years. Two spellings in one year are two columns (crates/DESIGN.md, Identity), so these years are added on the column's existing source key. Definition and type follow the export's 2016 edition; the label is the variable's curated label (#2701)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: Raks_ForTidInk @1993,1994,1995,1996,1997,1998,1999,2000,2001,2002,2003,2004,2005,2006,2007,2008,2009 where key = 'v31653'"
+fact = { entity = "occurrence", fields = { spelling = "Raks_ForTidInk", definition = "Den under året summerade inkomsten föranledd av förtidspension/sjukbidrag/sjukersättning/aktivitetsstöd", unit = "100-tal kronor", type = "decimal", length = 53, identifier = false, sensitive = true } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A794:F794\nSCB's LISA variable list documents Raks_ForTidInk for 1993-2021 beside ForTid (1990-2024, Individ!A645). SCB's export documents both under one VarId (v31653) in 2016 and lacks Raks_ForTidInk in its other years. Two spellings in one year are two columns (crates/DESIGN.md, Identity), so these years are added on the column's existing source key. Definition and type follow the export's 2016 edition; the label is the variable's curated label (#2701)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: Raks_ForTidInk @2010,2011,2012,2013,2014,2015,2017,2018,2019,2020,2021 where key = 'v31653'"
+fact = { entity = "occurrence", fields = { spelling = "Raks_ForTidInk", definition = "Den under året summerade inkomsten föranledd av förtidspension/sjukbidrag/sjukersättning/aktivitetsstöd", unit = "100-tal kronor", type = "decimal", length = 53, identifier = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A794:F794\nSCB's LISA variable list documents Raks_ForTidInk for 1993-2021 beside ForTid (1990-2024, Individ!A645). SCB's export documents both under one VarId (v31653) in 2016 and lacks Raks_ForTidInk in its other years; sensitivity from 2010 follows the existing raks_fortidink statement. Two spellings in one year are two columns (crates/DESIGN.md, Identity), so these years are added on the column's existing source key. Definition and type follow the export's 2016 edition; the label is the variable's curated label (#2701)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: Raks_StudInk @1993,1994,1995,1996,1997,1998,1999,2000,2001,2002,2003,2004,2005,2006,2007,2008,2009,2010,2011,2012,2013,2014,2015,2017,2018,2019,2020,2021 where key = 'v31398'"
+fact = { entity = "occurrence", fields = { spelling = "Raks_StudInk", definition = "Den under året summerade inkomsten föranledd av studier.", unit = "100-tal kronor", type = "decimal", length = 53, identifier = false, sensitive = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A796:F796\nSCB's LISA variable list documents Raks_StudInk for 1993-2021 beside Stud (1990-2024, Individ!A465). SCB's export documents both under one VarId (v31398) in 2016 and lacks Raks_StudInk in its other years. Two spellings in one year are two columns (crates/DESIGN.md, Identity), so these years are added on the column's existing source key. Definition and type follow the export's 2016 edition; the label is the variable's curated label (#2701)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: Raks_SjukInk @1993,1994,1995,1996,1997,1998,1999,2000,2001,2002,2003,2004,2005,2006,2007,2008,2009 where key = 'v31499'"
+fact = { entity = "occurrence", fields = { spelling = "Raks_SjukInk", definition = "Den under året summerade inkomsten föranledd av sjukdom/arbetsskada/rehabilitering.", unit = "100-tal kronor", type = "decimal", length = 53, identifier = false, sensitive = true } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A799:F799\nSCB's LISA variable list documents Raks_SjukInk for 1993-2021 beside SjukRe (1990-2024, Individ!A514). SCB's export documents both under one VarId (v31499) in 2016 and lacks Raks_SjukInk in its other years. Two spellings in one year are two columns (crates/DESIGN.md, Identity), so these years are added on the column's existing source key. Definition and type follow the export's 2016 edition; the label is the variable's curated label (#2701)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: Raks_SjukInk @2010,2011,2012,2013,2014,2015,2017,2018,2019,2020,2021 where key = 'v31499'"
+fact = { entity = "occurrence", fields = { spelling = "Raks_SjukInk", definition = "Den under året summerade inkomsten föranledd av sjukdom/arbetsskada/rehabilitering.", unit = "100-tal kronor", type = "decimal", length = 53, identifier = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A799:F799\nSCB's LISA variable list documents Raks_SjukInk for 1993-2021 beside SjukRe (1990-2024, Individ!A514). SCB's export documents both under one VarId (v31499) in 2016 and lacks Raks_SjukInk in its other years; sensitivity from 2010 follows the existing raks_sjukink statement. Two spellings in one year are two columns (crates/DESIGN.md, Identity), so these years are added on the column's existing source key. Definition and type follow the export's 2016 edition; the label is the variable's curated label (#2701)."
+
+[[statement]]
+kind = "assert"
+subject = "individer: TTJLONU_IoT @2020,2021,2022,2023 where key = 'n:ttjlonu_iot'"
+fact = { entity = "occurrence", fields = { spelling = "TTJLONU_IoT", definition = "Kontant bruttolön.", unit = "100-tal kronor", type = "integer", identifier = false, sensitive = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A418:F418\nSCB's LISA variable list documents TTJLONU_IoT for 2011-2024 beside TTJLONU (2011-2023, Individ!A416). SCB's export documents both under one VarId (v1172) in 2019; for 2020-2023 it documents one column under v1172, which the statements above keep as TTJLONU. Two spellings in one year are two columns (crates/DESIGN.md, Identity), so TTJLONU_IoT 2020-2023 is added under its own source key. Definition, unit and type follow the export's 2019 edition of TTJLONU_IoT; the variable label is set below (#2701)."
+
+[[statement]]
+kind = "set"
+subject = "individer: ttjlonu_iot @2020..2023 where key = 'n:ttjlonu_iot'"
+fields.variable = "utlandskt-beskattad-nordisk-lon-iot"
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A418:F418\nThe asserted 2020-2023 occurrences are TTJLONU_IoT, the column of 2011-2019 and 2024 (#2701)."
+
+[[statement]]
+kind = "set"
+subject = "var:utlandskt-beskattad-nordisk-lon"
+fields = { "label" = "Lön, utländskt beskattad, annat nordiskt land (IoT/BAS)" }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A416:F418\nSCB's export labels VarId v1172 \"Kontant bruttolön\" on TTJLONU, TTJLONU_IoT and TTJLONU_BAS alike, and its operational definition is Nordic employment income taxed abroad. SCB's LISA variable list labels TTJLONU \"Lön, utländskt beskattad, annat nordiskt land\" with base registers IoT/BAS; the base registers tell the three columns apart (#2701)."
+
+[[statement]]
+kind = "set"
+subject = "var:utlandskt-beskattad-nordisk-lon-iot"
+fields = { "label" = "Lön, utländskt beskattad, annat nordiskt land (IoT)" }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A416:F418\nSCB's export labels VarId v1172 \"Kontant bruttolön\" on TTJLONU, TTJLONU_IoT and TTJLONU_BAS alike. SCB's LISA variable list labels TTJLONU_IoT \"Lön, utländskt beskattad, annat nordiskt land\" with base register IoT; the base registers tell the three columns apart (#2701)."
+
+[[statement]]
+kind = "set"
+subject = "var:utlandskt-beskattad-nordisk-lon-bas"
+fields = { "label" = "Lön, utländskt beskattad, annat nordiskt land, preliminära uppgifter (BAS)" }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A416:F418\nSCB's export labels VarId v1172 \"Kontant bruttolön\" on TTJLONU, TTJLONU_IoT and TTJLONU_BAS alike. SCB's LISA variable list labels TTJLONU_BAS \"Lön, utländskt beskattad, annat nordiskt land, preliminära uppgifter\" with base register BAS (#2701)."
+
+[[statement]]
+kind = "assert"
+subject = "foretag: Org_Typ @2022 where key = 'v4963'"
+fact = { entity = "occurrence", fields = { spelling = "Org_Typ", definition = "Visar om ett företag har ett eller flera arbetsställen.", type = "integer", length = 1, identifier = false, sensitive = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nFöretag!A30:E30\nSCB's LISA variable list documents Org_Typ (Orgra) for 1990-2024 beside Org_TypBAS (BAS, 2022-2024, Företag!A31). SCB's export documents both under one VarId (v4963) in 2023-2024 and has only Org_TypBAS for 2022. Two spellings in one year are two columns (crates/DESIGN.md, Identity), so 2022 is added on the column's existing source key. Definition and type follow the export's 2021 and 2023 editions; the label is the variable's curated label. The list's Företag sheet has no sensitivity column; sensitivity follows SCB's export for the neighbouring years (not sensitive) (#2701)."

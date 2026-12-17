@@ -314,6 +314,13 @@ every order (`row_keys`), `show` lists them and `schema` lines flag them.
   Overlap across tables, inside one release, or with a releaseless occurrence no single
   primary holds splits as before.
 - Case never distinguishes columns.
+- A source key is evidence, not identity: a provider can document distinct columns under
+  one key (SCB's LISA has `Ssyk4_2012` and `Ssyk4_2012_J16`, `MedbGrEg3` and
+  `MedbGrEg5`, `TfForPeng_Bdag` and `TfForPeng_Bdag_MiDAS` under one VarId each). Two
+  spellings that the provider's documentation, its export or a delivery shows in one
+  table-year are two columns, also in years where a source names only one of them. A
+  later spelling is the same column as an earlier one only when no source shows both
+  in one year (maintainer ruling 2026-12-17, #2701).
 - A variable has at most one spelling per table and release at a time; outside a table
   with concurrent releases, per table.
 - A shared name under different keys is a review proposal, never a merge.
