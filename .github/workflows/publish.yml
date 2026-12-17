@@ -11,6 +11,13 @@ on:
   # `wait-ci` is gated on a `v*` release tag, so a dispatch skips it and every
   # job that needs it (integration, deploy-image), and it uploads no release asset.
   workflow_dispatch:
+    inputs:
+      steward_ref:
+        description: >-
+          Rehearse the steward bump: dispatch each STEWARD_REPOS bump.yml at this ref
+          after `checksums`. Only a throwaway `rehearse/*` branch; empty skips the job.
+        default: ""
+        type: string
 
 jobs:
   # The tagged commit is the bump, already `origin/main` (release skill, step 5), and
@@ -291,3 +298,43 @@ jobs:
             dist/install.sh
           if-no-files-found: error
           overwrite: true
+
+  # Each steward repository named by the variable STEWARD_REPOS (space-separated
+  # `owner/repo`) bumps itself once `SHA256SUMS` is up: its bump.yml (steward-bump.yml)
+  # re-locks, merges on a green pin check and dispatches its release
+  # (reg_webapp/DESIGN.md, "Steward repositories"). Every repository is tried; a failed
+  # dispatch turns this job red and the steward's daily schedule retries it. Nothing
+  # needs this job, so a steward never holds up the toolkit release. The token is a
+  # fine-grained PAT on the steward repositories with Actions write; GITHUB_TOKEN cannot
+  # reach another repository. A dispatch with `steward_ref` rehearses it on that ref, which
+  # must be a `rehearse/*` branch: only a release reaches the stewards' `main`.
+  stewards:
+    needs: checksums
+    if: >-
+      startsWith(github.event.release.tag_name, 'v')
+      || (github.event_name == 'workflow_dispatch' && inputs.steward_ref != '')
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Dispatch each steward's bump
+        env:
+          GH_TOKEN: ${{ secrets.STEWARD_DISPATCH_TOKEN }}
+          REPOS: ${{ vars.STEWARD_REPOS }}
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.event_name == 'release' && 'main' || inputs.steward_ref }}
+        run: |
+          case $EVENT:$REF in
+            release:main | workflow_dispatch:rehearse/?*) ;;
+            *) echo "::error::steward_ref must be a rehearse/* branch, not $REF"; exit 1 ;;
+          esac
+          [ -n "$REPOS" ] || { echo "::error::the variable STEWARD_REPOS is empty"; exit 1; }
+          failed=0
+          for repo in $REPOS; do
+            if gh workflow run bump.yml --repo "$repo" --ref "$REF"; then
+              echo "::notice::dispatched bump.yml in $repo at $REF"
+            else
+              echo "::error::could not dispatch bump.yml in $repo"
+              failed=1
+            fi
+          done
+          exit "$failed"

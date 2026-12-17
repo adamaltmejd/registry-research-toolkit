@@ -475,22 +475,33 @@ lists its inputs and an example call.
 - `steward-bump.yml`: when a newer `v*` release exists, re-locks the curation
   against its base, refreshes the config's `[pins]` digests (`reg-build pin`, which adds
   and drops no pin), moves `toolkit.toml` and every mention of the old tag in the
-  caller's workflows (the `uses:` refs and `reg_meta_tag` inputs), and opens a PR with a
-  token the caller supplies (`GITHUB_TOKEN` cannot change workflow files).
+  caller's workflows (the `uses:` refs and `reg_meta_tag` inputs), opens a PR with a
+  token the caller supplies (`GITHUB_TOKEN` cannot change workflow files), merges it on
+  its green pin check and, on the default branch or a `rehearse/*` branch, dispatches
+  the caller's release workflow. It merges only if the base has not moved since it
+  branched; a base push in the seconds before the merge is not caught, and then the release
+  run's `resolve` pin check fails closed before anything publishes. It waits for a
+  release's `SHA256SUMS`. The toolkit's `publish.yml` dispatches each steward's bump
+  after a release (`stewards` job, the repositories in the variable `STEWARD_REPOS`); the
+  steward's daily schedule is the backstop.
 
 Steward repositories are private, so their CI spends a metered Actions quota; the
 toolkit's own CI does not. A steward therefore builds where it releases, not on every PR
 (maintainer 2026-11-06). PR CI checks only that the pins agree. The merge gate is an
 independent review that builds, verifies and diffs the holdings locally against the
-newest release with the pinned `reg-build`; each steward's `AGENTS.md` has the commands.
+newest release with the pinned `reg-build`; each steward's `AGENTS.md` has the commands,
+and `scripts/holdings-check.sh` runs the same check from a toolkit checkout.
 A release is a `workflow_dispatch` of the steward's release workflow, which builds, runs
 conformance, publishes and deploys. The repository variable `STEWARD_RELEASE=auto`
 restores a release on every push to `main`, for when the PR pace allows it; unset, a
-push releases nothing. A bump PR is reviewed and released the same way.
+push releases nothing. A bump PR is the exception to the review (maintainer
+2026-12-17): it merges on its green pin check and dispatches the release, and that
+release build is its holdings gate. A red build publishes and deploys nothing; the site
+keeps the previous release and `main` keeps the new pin until a fix merges.
 
 The inputs of these workflows are a contract with every steward repository. A change to
-them breaks a steward only at its next bump, as a failed re-lock or in the bump PR's
-review; the release notes name it.
+them breaks a steward only at its next bump, as a failed re-lock or in its release
+build; the release notes name it.
 
 A steward's Fly app sets `REG_META_EDGE_TOKEN` and its Fly config checks `/healthz`, as
 the global one does: with the token set, a check on any other path gets 403 and fails

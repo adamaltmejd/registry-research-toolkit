@@ -470,30 +470,23 @@ are never re-uploaded (step 8e, publish ordering). Re-validate a transient failu
 `gh workflow run integration.yml --ref main`. Do **not** re-release a working version
 over a stale check.
 
-**Stewards bump themselves.** Each steward repository's daily bump PR
-(`steward-bump.yml`) moves it to this release, rebuilds its holdings and deploys after
-review; the release does not touch them. The release notes must name any change to the
-reusable workflows' inputs (`steward-build.yml`, `steward-deploy.yml`,
-`steward-bump.yml`) or to `HOLDINGS_SCHEMA_VERSION`: a steward meets it at that PR.
-The bump runs `steward-bump.yml` at the steward's current pin against the newest
-release's assets, so a release that renames or drops an asset the old pin downloads
-breaks that bump. Name it in the notes and bump each steward by hand: push a branch
-whose `bump.yml` calls `steward-bump.yml` at the new tag, then
-`gh workflow run Bump --repo <steward repo> --ref <branch>`.
-
-**Steward holdings check.** Gates each steward's bump PR (it consumes the published
-release's assets), before you merge it. Clone the steward to `/work/stewards/<name>` if
-absent, check out the bump PR's head branch (not `main`), and run, from the repository root:
-
-```sh
-bash scripts/holdings-check.sh "$evidence/catalog/reg_meta.db" <steward> /work/stewards/<name> \
-  "$evidence/holdings-<steward>"
-```
-
-It builds the holdings, verifies the pair and diffs them against the steward's latest
-published holdings (exit 0 same, 1 differences to review, 2 any failure). Put the diff summary
-in the release notes. The holdings report is private: don't paste its contents anywhere
-public.
+**Stewards bump themselves.** Once `checksums` has uploaded `SHA256SUMS`, the
+`stewards` job dispatches `bump.yml` in each repository named by the variable
+`STEWARD_REPOS`. The bump (`steward-bump.yml`) re-locks, opens its PR, merges it when
+the pin check is green and dispatches the steward's `main.yml`, which builds, verifies
+and diffs the holdings and publishes and deploys only on a pass. The release does not
+wait: report the Bump run URLs with "release done". A red `stewards` job, a red Bump
+run, a bump PR left open or a red Main run is a steward task of its own and never holds
+up the toolkit. The release notes must name any change to the reusable workflows'
+inputs (`steward-build.yml`, `steward-deploy.yml`, `steward-bump.yml`) or to
+`HOLDINGS_SCHEMA_VERSION`. The bump runs `steward-bump.yml` at the steward's current
+pin against the newest release's assets, so a release that renames or drops an asset
+the old pin downloads breaks that bump. Name it in the notes and bump each steward by
+hand: push a branch whose `bump.yml` calls `steward-bump.yml` at the new tag and run
+`gh workflow run Bump --repo <steward repo> --ref <branch>`. That bump merges into the
+branch and dispatches no release (only the default branch and `rehearse/*` do); merge the
+branch's PR into `main`, then `gh workflow run main.yml --repo <steward repo> --ref main`
+(nothing while the steward's `STEWARD_RELEASE` is `auto`: the merge push releases).
 
 **Binaries.** Each leg of the `binaries` job builds, smoke-tests and attests (build
 provenance) its binaries and keeps them as a workflow artifact: `reg-meta-<target>` for

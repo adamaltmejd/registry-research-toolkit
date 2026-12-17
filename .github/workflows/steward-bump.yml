@@ -3,11 +3,15 @@ name: Steward bump
 # Reusable: a steward repository's scheduled bump (SWECOV move T5, R10 and R13). When a
 # newer release than the steward's `toolkit.toml` pin exists, re-lock the
 # steward's curation against that release's base, move the pin and every
-# `steward-*.yml@v…` ref in the caller's workflows, and open a PR. The PR is
-# reviewed like any steward PR (a local holdings build, verify and diff against the
-# newest release); whether merging it releases is the caller's choice. A release that
-# breaks the steward contract fails the re-lock here, and the steward stays on its last
-# good pin. A day with no newer release costs a checkout and one release listing.
+# `steward-*.yml@v…` ref in the caller's workflows, open a PR into the caller's ref,
+# merge it once its pin check concluded success, and dispatch the caller's release
+# workflow at that ref. The release build is the bump's holdings gate: a red build
+# publishes and deploys nothing (reg_webapp/DESIGN.md, "Steward repositories"). A
+# release that breaks the steward contract fails the re-lock here, and the steward stays
+# on its last good pin. A release is ready once `SHA256SUMS` is on it (publish.yml,
+# `checksums`); before that the bump waits for the next run. A day with no newer release
+# costs a checkout and one release listing. The toolkit's publish.yml dispatches the
+# caller after each release; the caller's daily schedule is the backstop.
 #
 #   on: { schedule: [{ cron: "23 5 * * *" }], workflow_dispatch: {} }
 #   jobs:
@@ -18,8 +22,9 @@ name: Steward bump
 #
 # `toolkit.toml` at the repository root holds the pin: `tag = "vX.Y.Z"`.
 # BUMP_TOKEN is a fine-grained token on the steward repository with contents,
-# pull-requests and workflows write: GITHUB_TOKEN can neither push a change under
-# .github/workflows/ nor open a PR that triggers the PR's CI.
+# pull-requests, workflows and actions write: GITHUB_TOKEN can neither push a change
+# under .github/workflows/ nor open a PR that triggers the PR's CI. Its owner is the
+# actor of the dispatched release run, so GitHub's failure mail reaches them.
 
 on:
   workflow_call:
@@ -36,6 +41,22 @@ on:
         description: The steward config, relative to the repository root.
         default: steward.toml
         type: string
+      release_workflow:
+        description: >-
+          The caller's release workflow, dispatched after the merge. Not dispatched while
+          the caller's variable STEWARD_RELEASE is `auto`: the merge push releases there.
+        default: main.yml
+        type: string
+      pr_workflow:
+        description: The caller's PR workflow, whose run on the bump PR gates the merge.
+        default: .github/workflows/pr.yml
+        type: string
+      pin_check:
+        description: >-
+          The job in that run that must conclude success before the merge (pr.yml's
+          resolve job).
+        default: resolve / resolve
+        type: string
     secrets:
       BUMP_TOKEN:
         required: true
@@ -47,6 +68,16 @@ env:
 jobs:
   bump:
     runs-on: ubuntu-latest
+    # A re-lock takes about a minute and the pin check seconds; the wait for the
+    # checks is what this bounds.
+    timeout-minutes: 20
+    # One bump per steward at a time: two runs (the toolkit's dispatch and the schedule,
+    # or two releases close together) would branch from the same pin and conflict. A run
+    # waits rather than cancels; GitHub keeps one pending run per group, which is enough
+    # since any run bumps to the newest release.
+    concurrency:
+      group: steward-bump-${{ github.repository }}
+      cancel-in-progress: false
     permissions:
       contents: read
     env:
@@ -55,8 +86,11 @@ jobs:
       CURATION: ${{ inputs.curation }}
       CONFIG: ${{ inputs.config }}
     steps:
+      # The caller branch's tip when the run starts, not the event's commit: a run that
+      # waited in the group, or a rerun, must read the pin a previous bump merged.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ github.ref }}
           token: ${{ secrets.BUMP_TOKEN }}
       - name: Find a newer release
         id: find
@@ -69,6 +103,14 @@ jobs:
           echo "pinned $current, newest $newest"
           if [ "$newest" = "$current" ] || [ "$(printf '%s\n%s\n' "$current" "$newest" | sort -V | tail -n 1)" = "$current" ]; then
             echo "::notice::$current is the newest release"
+            exit 0
+          fi
+          # A failed lookup fails the run. An asset counts only once its upload finished:
+          # a failed upload can leave a `starter` asset with the right name.
+          assets=$(gh release view "$newest" --repo "$TOOLKIT" --json assets \
+            --jq '.assets[] | select(.state == "uploaded") | .name')
+          if ! grep -qx SHA256SUMS <<< "$assets"; then
+            echo "::notice::$newest is still uploading its assets (no SHA256SUMS yet)"
             exit 0
           fi
           branch="bump/${newest//\//-}"
@@ -100,13 +142,16 @@ jobs:
           "$dir/reg-build" lock --base "$dir/reg_meta.db" --inputs "$GITHUB_WORKSPACE" \
             --curation "$GITHUB_WORKSPACE/$CURATION"
           "$dir/reg-build" pin --steward-repo "$GITHUB_WORKSPACE" --config "$CONFIG"
+      # The PR's base is the caller's ref: `main` for the schedule and the toolkit's
+      # dispatch, a throwaway branch for a rehearsal, so a rehearsal never reaches `main`.
       - name: Move the pin and open the PR
+        id: pr
         if: steps.find.outputs.newest
         env:
           CURRENT: ${{ steps.find.outputs.current }}
           NEWEST: ${{ steps.find.outputs.newest }}
           BRANCH: ${{ steps.find.outputs.branch }}
-          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          BASE: ${{ github.ref_name }}
         run: |
           set -euo pipefail
           old=${CURRENT//./\\.}
@@ -120,10 +165,96 @@ jobs:
           done
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          echo "base_sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           git switch -c "$BRANCH"
           git add -A
           git commit -q -m "chore($STEWARD): bump the toolkit to ${NEWEST#v} and re-lock"
           git push -q origin "$BRANCH"
-          gh pr create --base "$DEFAULT_BRANCH" --head "$BRANCH" \
+          url=$(gh pr create --base "$BASE" --head "$BRANCH" \
             --title "chore($STEWARD): bump the toolkit to ${NEWEST#v} and re-lock" \
-            --body "Moves the toolkit pin from \`$CURRENT\` to \`$NEWEST\` and re-locks the curation against its base. Review it with a local holdings build and diff against the newest release (AGENTS.md)."
+            --body "Moves the toolkit pin from \`$CURRENT\` to \`$NEWEST\` and re-locks the curation against its base. It merges itself when the pin check is green; the dispatched release workflow then builds, verifies and diffs the holdings and publishes and deploys only on a pass. The holdings diff is in that run's summary.")
+          echo "$url"
+          { echo "number=${url##*/}"; echo "sha=$(git rev-parse HEAD)"; } >> "$GITHUB_OUTPUT"
+      # Fails closed: the merge needs the pin-check job concluded `success` in the newest
+      # run of the caller's PR workflow for this PR, this head and this base, not any
+      # same-named check on the commit. Failed, cancelled, skipped, neutral or missing
+      # (within ~15 minutes) leaves the PR open and the run red. The base branch's live tip
+      # must still be the commit the bump branched from (a PR's `baseRefOid` is a snapshot
+      # that does not follow the branch): a base that moved could hold a workflow at the
+      # old tag that the check never saw. `--match-head-commit` refuses the merge if
+      # anyone pushed to the branch meanwhile.
+      # A base push in the seconds between the base check and the merge is not caught here;
+      # the release run's resolve pin check then fails closed before anything publishes.
+      - name: Merge the PR on a successful pin check
+        id: merge
+        if: steps.find.outputs.newest
+        env:
+          PR: ${{ steps.pr.outputs.number }}
+          SHA: ${{ steps.pr.outputs.sha }}
+          BASE_SHA: ${{ steps.pr.outputs.base_sha }}
+          BASE: ${{ github.ref_name }}
+          PR_WORKFLOW: ${{ inputs.pr_workflow }}
+          PIN_CHECK: ${{ inputs.pin_check }}
+        run: |
+          set -euo pipefail
+          state=missing
+          id=
+          for _ in $(seq 60); do
+            run=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?event=pull_request&head_sha=$SHA&per_page=100" |
+              jq -c --arg wf "$PR_WORKFLOW" --argjson pr "$PR" --arg base "$BASE" '
+                [.workflow_runs[] | select(.path == $wf
+                  and any(.pull_requests[]; .number == $pr and .base.ref == $base))]
+                | max_by(.created_at) // empty')
+            if [ -z "$run" ]; then
+              state=missing
+            elif [ "$(jq -r .status <<< "$run")" != completed ]; then
+              state=pending
+            else
+              id=$(jq -r .id <<< "$run")
+              state=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id/jobs" |
+                jq -r --arg name "$PIN_CHECK" '[.jobs[] | select(.name == $name) | .conclusion]
+                  | if length == 0 then "no-such-job" else unique | join(",") end')
+            fi
+            case $state in
+              success) break ;;
+              missing | pending) sleep 15 ;;
+              *) echo "::error::$PIN_CHECK in run $id for PR #$PR concluded $state"; exit 1 ;;
+            esac
+          done
+          [ "$state" = success ] ||
+            { echo "::error::$PIN_CHECK for PR #$PR is still $state after 15 minutes"; exit 1; }
+          pr=$(gh pr view "$PR" --repo "$GITHUB_REPOSITORY" --json headRefOid,baseRefName,baseRefOid)
+          pr_head=$(jq -r .headRefOid <<< "$pr")
+          pr_base=$(jq -r .baseRefName <<< "$pr")
+          pr_base_sha=$(jq -r .baseRefOid <<< "$pr")
+          [ "$pr_head" = "$SHA" ] || { echo "::error::PR #$PR head is $pr_head, not the pushed $SHA"; exit 1; }
+          [ "$pr_base" = "$BASE" ] || { echo "::error::PR #$PR targets $pr_base, not $BASE"; exit 1; }
+          [ "$pr_base_sha" = "$BASE_SHA" ] ||
+            { echo "::error::$BASE moved to $pr_base_sha since the bump branched from $BASE_SHA: update the PR so its pin check runs again"; exit 1; }
+          tip=$(gh api "repos/$GITHUB_REPOSITORY/branches/$BASE" --jq .commit.sha)
+          [ "$tip" = "$BASE_SHA" ] ||
+            { echo "::error::$BASE moved to $tip since the bump branched from $BASE_SHA: update the PR so its pin check runs again"; exit 1; }
+          gh pr merge "$PR" --repo "$GITHUB_REPOSITORY" --squash --match-head-commit "$SHA"
+      # Only the default branch releases, and a rehearsal branch, whose Main runs in its
+      # own concurrency group, proves the dispatch. Any other branch (a by-hand repair
+      # bump) gets no dispatch: it would wait in the production release queue and could
+      # replace a pending release or rollback.
+      - name: Dispatch the release
+        if: >-
+          steps.merge.outcome == 'success' && vars.STEWARD_RELEASE != 'auto'
+          && (github.ref_name == github.event.repository.default_branch
+          || startsWith(github.ref_name, 'rehearse/'))
+        env:
+          BASE: ${{ github.ref_name }}
+          RELEASE_WORKFLOW: ${{ inputs.release_workflow }}
+        run: |
+          set -euo pipefail
+          gh workflow run "$RELEASE_WORKFLOW" --repo "$GITHUB_REPOSITORY" --ref "$BASE"
+          echo "::notice::dispatched $RELEASE_WORKFLOW at $BASE"
+      # After the dispatch, and whatever it did: a failed delete must not cost the release.
+      # A branch left behind makes later runs skip this version, which is already pinned.
+      - name: Delete the merged branch
+        if: always() && steps.merge.outcome == 'success'
+        env:
+          BRANCH: ${{ steps.find.outputs.branch }}
+        run: gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/$BRANCH"
