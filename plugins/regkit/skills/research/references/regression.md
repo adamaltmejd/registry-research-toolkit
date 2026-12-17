@@ -51,7 +51,7 @@ result <- term_counts(
   params = fit$rank,
   at = list(table = "rd", model = "local_linear", outcome = "y")
 )
-coefs <- result[["coefficients.parquet"]] # add estimate, std_error, rank, clusters
+coefs <- result[["coefficients.parquet"]] # add estimate, std_error, rank
 ```
 
 Return a list holding `coefs` and `result[["support.parquet"]]` under their file names
@@ -63,7 +63,10 @@ endogenous variable as `term`, with each excluded instrument's cells, and those 
 other first stages' instruments for a conditional F (Sanderson and Windmeijer). It uses
 the model's covariance, the same as the published standard errors. A model row
 (`models.parquet`, whose `r_squared` and `wald_chi2` rest on cells) comes from
-`model_counts(ids, cells, keys, params, at)`, its cells under a null `term`. A negative
+`model_counts(ids, cells, keys, params, fits, at)`, its cells under a null `term`;
+`fits` is the list of fits the row rests on (a model row's own fit, a joint test's every
+fit), from which it writes `fit_params_true`, the fewest parameters of any of them, so
+a test that spans an intercept-only fit loses its Wald statistic. A negative
 first-stage statistic (`fixest`'s Kleibergen-Paap under a clustered variance that is not
 positive definite) is refused as `design_invalid`: stage it as null (not applicable),
 with a comment saying why.
@@ -80,11 +83,37 @@ with a comment saying why.
   each row counts in `obs_true` and `obs_key`, which `term_counts()` writes; the gate
   writes `n_obs` from them.
 - **A row's cells cover every statistic on it**, not only the persons that identify the
-  estimate. A control mean over all controls, when some sit at a one-sided cutoff, needs
-  a `controls` cell: without it `below_1` can be 0 while the mean rests on 1 to 9
-  persons with a 1.
+  estimate.
+- **A comparison group's mean** (a control mean) of a continuous outcome is a
+  coefficient row: fit an intercept-only model on the comparison group's estimation rows
+  and stage its `(Intercept)` with that group as its one cell, so the gate floors it on
+  the group and publishes the group's count beside it. Give it its own `model` name
+  (`control_mean`). A mean of a non-negative magnitude carries the dominance shares on
+  that row, of the raw variable where the mean is of a transformed one
+  (`dominance_shares(..., value = "income_demeaned", raw = "income")`). Stage its
+  `estimate` only, with `std_error`, the supplied inference and any test statistic null:
+  the mean is descriptive, and an intercept-only fit's standard error is the group's SD
+  over the square root of N, so beside the group's published SD it gives N back, as
+  does any figure computed from it (a p-value, an interval, a Wald statistic). The gate
+  suppresses every model statistic but the estimate on any row with `params_true` 1
+  (`intercept_only`). More generally, never publish a set of figures for one sample from
+  which the standard error of its mean, or its N, can be solved: not a group's SD beside
+  a standard error of its mean from any model on that group alone, and not its mean,
+  SD and a second moment (a mean of squares) together beside a count (SD² less the
+  variance from the mean of squares is SD²/N). Withhold one of them; the reviewer checks.
+
+  ```r
+  ctl <- est[est$treat == 0, ]
+  fit0 <- lm(y ~ 1, ctl, na.action = na.fail)
+  mean_row <- term_counts(
+    "(Intercept)", ctl$person_id,
+    list("(Intercept)" = list(control = rep(TRUE, nrow(ctl)))), keys,
+    params = 1L,
+    at = list(table = "rd", model = "control_mean", outcome = "y")
+  )
+  ```
 - **A joint test** declares the cells of the terms it tests, so the row is suppressed
-  whenever one of those coefficients would be.
+  whenever one of those coefficients would be, and passes every fit it spans as `fits`.
 - **What a cell counts** is the persons whose rows the estimate rests on. Under absorbed
   fixed effects those are the persons in groups where the term varies: 2 switchers among
   200 always- or never-treated persons are a cell of 2, not of 102. In a weighted fit,
@@ -107,9 +136,18 @@ with a comment saying why.
   the published `n_obs` less `params_true` is below 15. The published `rank` counts only
   the estimated, non-absorbed parameters, the columns a reader sees: a rank that counted
   person fixed effects would be the persons plus a few, exactly.
-- **Clusters.** `clusters` is one number. Under two-way clustering (person, cutoff)
-  stage the smaller of the two counts, the G of the t(G − 1) reference (Cameron,
-  Gelbach and Miller 2011). It may exceed the persons, not the rows.
+- **Clusters.** `clusters` is a count the gate writes, like `n_obs`: pass each
+  estimation row's cluster id to `term_counts(..., clusters = est$school_id,
+  cluster_unit = "school")` (or `model_counts()`), with the unit's ids given to
+  `prepare_keys()` (`school = school_ids`; clustering by person needs nothing more,
+  `cluster_unit = "person"`). It writes `clusters_true` and `clusters_key`. Under two-way
+  clustering (person, cutoff) pass the dimension with fewer clusters, the G of the
+  t(G − 1) reference (Cameron, Gelbach and Miller 2011). It may exceed the persons, not
+  the rows. The gate floors it on its clusters and persons, perturbs it, and publishes it
+  only at least 2D (10) below the published persons; where it suppresses it, the row's
+  supplied p-value and interval go too. A clustered model's supplied p-value, and its
+  interval unless labelled `normal`, are suppressed even where the count is published
+  (a resampling figure's possible values give the true count back). Flag a model with few clusters `few_clusters`.
 
 A term no shape above covers (a computed term, a product of two continuous variables, a
 spline) gets the cells its estimate rests on, stated in a comment beside it; when in
@@ -137,6 +175,8 @@ denominator. The reviewer decides; the agent never drops or nulls such a row its
 
 A control group's share of a 0/1 outcome is its `control_1` and `control_0` counts only
 where they partition the side (one row per person; above); otherwise it comes from a
-person-level outcome or counts of rows, never `control_mean`. A weighted share cannot
-be derived from counts: publish it as a coefficient row (an intercept-only weighted
-fit) with its ones and zeros as cells, never as a statistic.
+person-level outcome or counts of rows, never a mean staged without `outcome =` and never
+an unweighted intercept-only coefficient row (its 4 digits beside the side's N give the
+fraction, so its count of ones, back). A
+weighted share cannot be derived from counts: publish it as a coefficient row (an
+intercept-only weighted fit) with its ones and zeros as cells, never as a statistic.

@@ -106,7 +106,7 @@ shapes, the estimation rows and the rules are in
   `clusters` on the test row. The reporting helper
   ([scripts/derived.R](scripts/derived.R)) rebuilds F(q, G − 1) after release (`wald_f`,
   `wald_f_p_value`); stage no F or p-value yourself.
-- **More than three keys.** Join the extra key values in `group_3` with a stated
+- **More than five keys.** Join the extra key values in `group_5` with a stated
   separator, named in the table's comment (`"<field k>|<institution>"`).
 - **A binned plot of a 0/1 outcome.** Stage each bin's ones and zeros as two counts
   (`cell_counts()`); the gate adds the noise and applies the floor. The share is derived

@@ -169,22 +169,36 @@ cell_counts <- function(
 # pipeline sets `dominance` itself where a few units may dominate. A statistic that is
 # not a magnitude leaves both columns out. Rows with a null value are left out, as a
 # mean leaves them out. A zero total gives 0 for both.
-dominance_shares <- function(rows, by, value, id = "person_id", weight = NULL) {
-  for (col in c(by, value, id, weight)) {
+#
+# A mean of a transformed variable (demeaned, standardized, logged) gets the shares of
+# the raw one: name the statistic's variable as `value` and the non-negative variable it
+# was made from as `raw` (`value = "income_demeaned", raw = "income"`). A demeaned total
+# is near zero, so its shares say nothing, but the mean still rests on the same large
+# contributions. The same holds for a mean published as a coefficient row (a control
+# mean): its shares go on that row.
+dominance_shares <- function(
+  rows,
+  by,
+  value,
+  id = "person_id",
+  weight = NULL,
+  raw = value
+) {
+  for (col in c(by, value, raw, id, weight)) {
     if (!col %in% names(rows)) stop("dominance_shares: no column ", col)
   }
-  if (!is.numeric(rows[[value]])) {
-    stop("dominance_shares: ", value, " is not numeric")
+  if (!is.numeric(rows[[raw]])) {
+    stop("dominance_shares: ", raw, " is not numeric")
   }
-  rows <- rows[!is.na(rows[[value]]), , drop = FALSE]
+  rows <- rows[!is.na(rows[[value]]) & !is.na(rows[[raw]]), , drop = FALSE]
   w <- if (is.null(weight)) rep(1, nrow(rows)) else rows[[weight]]
   if (!is.numeric(w) || !all(is.finite(w)) || any(w < 0)) {
     stop("dominance_shares: weights must be finite numbers, 0 or more")
   }
-  if (any(rows[[value]] < 0)) {
-    stop("dominance_shares: ", value, " has a negative value; it has no shares")
+  if (any(rows[[raw]] < 0)) {
+    stop("dominance_shares: ", raw, " has a negative value; it has no shares")
   }
-  amount <- rows[[value]] * w
+  amount <- rows[[raw]] * w
   cell <- ck_cells(rows, by)
   # One contribution per unit and cell: the unit's rows summed.
   pair <- paste(cell, ck_id_text(rows[[id]]))
@@ -294,7 +308,7 @@ fe_components <- function(a, b) {
 # shapes: `list(treat = list(above = d$z >= 0, below = d$z < 0))`). `params` is every
 # estimated parameter, absorbed fixed-effect levels included, after collinear columns
 # are dropped (`params_true`; the published `rank` counts only the non-absorbed ones).
-# `at` holds the row's other keys (table, model, outcome, group_1 to group_3), set on
+# `at` holds the row's other keys (table, model, outcome, group_1 to group_5), set on
 # the terms and on their cells alike, so a cell cannot be staged under another row's
 # keys.
 #
@@ -306,11 +320,18 @@ fe_components <- function(a, b) {
 # numbers, for a weighted fit (`weights(fit)`): rows with weight 0 are outside the
 # estimation sample and count nowhere.
 #
+# A model with clustered errors: `clusters`, the cluster id of each estimation row, and
+# `cluster_unit`, the unit whose keys prepare_keys() made for those ids ("person" when
+# clustering by person; `cutoff = cutoff_ids` given to prepare_keys() and
+# `cluster_unit = "cutoff"`, say). Writes `clusters_true` and `clusters_key` on every row,
+# from which the gate writes `clusters` like any count. Under multiway clustering pass the
+# dimension with fewer clusters.
+#
 # Returns a result (release_tables()): "coefficients.parquet", one row per term in
 # `terms` order with `at`, `term`, `n_true`, `n_key` (the persons), `obs_true`,
-# `obs_key` (the estimation rows), `params_true` and `review_flag`; and
-# "support.parquet", one row per cell. Add the estimates, `rank` and `clusters` to the
-# coefficient rows.
+# `obs_key` (the estimation rows), `params_true`, `clusters_true` and `clusters_key`
+# (null unless clustered) and `review_flag`; and "support.parquet", one row per cell.
+# Add the estimates and `rank` to the coefficient rows.
 term_counts <- function(
   terms,
   ids,
@@ -320,7 +341,9 @@ term_counts <- function(
   at,
   outcome = NULL,
   weights = NULL,
-  discrete_below = 300L
+  discrete_below = 300L,
+  clusters = NULL,
+  cluster_unit = "person"
 ) {
   missing_cells <- setdiff(terms, names(cells))
   if (length(missing_cells)) {
@@ -353,24 +376,36 @@ term_counts <- function(
     outcome,
     weights,
     discrete_below,
+    clusters,
+    cluster_unit,
     "coefficients.parquet"
   )
 }
 
 # A model's row and its support cells (term null), as term_counts() gives a term's:
 # `cells` is the named list of the model's cells. For models.parquet, whose r_squared
-# and wald_chi2 rest on cells. Add `rank`, `clusters` and the statistics to the row.
+# and wald_chi2 rest on cells; `clusters` as there. `fits` is the list of fits the row
+# rests on: a model row's own fit, or every fit a test spans; `fit_params_true` is the
+# fewest parameters of any of them (an lm or glm fit's rank, fixest_params() for a
+# fixest fit), so a test that spans an intercept-only fit loses its Wald statistic as
+# that fit's inference does. Add `rank` and the statistics to the row.
 model_counts <- function(
   ids,
   cells,
   keys,
   params,
+  fits,
   at,
   outcome = NULL,
   weights = NULL,
-  discrete_below = 300L
+  discrete_below = 300L,
+  clusters = NULL,
+  cluster_unit = "person"
 ) {
-  declared_counts(
+  if (!is.list(fits) || inherits(fits, "lm") || inherits(fits, "fixest") || !length(fits)) {
+    stop("fits must be a list of the fits the row rests on: its own, or every fit a test spans")
+  }
+  out <- declared_counts(
     NA_character_,
     ids,
     list(cells),
@@ -380,8 +415,25 @@ model_counts <- function(
     outcome,
     weights,
     discrete_below,
+    clusters,
+    cluster_unit,
     "models.parquet"
   )
+  fewest <- min(vapply(fits, function(fit) as.integer(fit_parameters(fit)), 0L))
+  out[["models.parquet"]]$fit_params_true <- fewest
+  out
+}
+
+# A fit's parameter count, as `params` counts it: fixest_params() for a fixest fit, the
+# rank of an lm or glm fit. Stops on any other fit rather than guess.
+fit_parameters <- function(fit) {
+  if (inherits(fit, "fixest")) {
+    return(fixest_params(fit))
+  }
+  if (inherits(fit, "lm") && is.numeric(fit$rank)) {
+    return(as.integer(fit$rank))
+  }
+  stop("fit_parameters: pass an lm, glm or fixest fit")
 }
 
 declared_counts <- function(
@@ -394,6 +446,8 @@ declared_counts <- function(
   outcome,
   weights,
   discrete_below,
+  clusters,
+  cluster_unit,
   file
 ) {
   n <- length(ids)
@@ -438,12 +492,17 @@ declared_counts <- function(
     !is.null(names(at)) &&
     all(
       names(at) %in%
-        c("table", "model", "outcome", "group_1", "group_2", "group_3")
+        c(
+          "table",
+          "model",
+          "outcome",
+          paste0("group_", 1:5)
+        )
     ) &&
     all(lengths(at) == 1)
   if (!keys_ok) {
     stop(
-      "at must name the row's keys: table, model, outcome, group_1 to group_3"
+      "at must name the row's keys: table, model, outcome, group_1 to group_5"
     )
   }
   binary <- function(y) length(y) == n && !anyNA(y) && all(y %in% c(0, 1))
@@ -471,6 +530,15 @@ declared_counts <- function(
   everyone <- rep(TRUE, n)
   persons <- sums(everyone)
   obs <- sums(everyone, rows = TRUE)
+  groups <- c(NA_integer_, NA_integer_)
+  if (!is.null(clusters)) {
+    if (length(clusters) != n || anyNA(clusters)) {
+      stop("clusters must be a cluster id on every estimation row")
+    }
+    counted <- data.frame(cluster = clusters[used])
+    g <- ck_key_sum(counted, character(), "cluster", keys, unit = cluster_unit)
+    groups <- if (nrow(g)) c(g$n_true, g$n_key) else c(0L, 0L)
+  }
   rows <- data.frame(
     term = terms,
     n_true = persons[[1]],
@@ -478,6 +546,8 @@ declared_counts <- function(
     obs_true = obs[[1]],
     obs_key = obs[[2]],
     params_true = as.integer(params),
+    clusters_true = as.integer(groups[[1]]),
+    clusters_key = as.integer(groups[[2]]),
     review_flag = NA_character_
   )
   support <- list()

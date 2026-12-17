@@ -9,7 +9,7 @@ pinned copy of its bytes and never a variant. The R file imitates the Rust gate
 (`crates/reg-export-gate`, the `reg-export-gate` binary a runner server and
 `reg-run local` run), which is the reference and can be ahead of it.
 
-**Pinned version: export gate 0.11.0, cell key 0.7.0.** The files ship with this plugin,
+**Pinned version: export gate 0.13.0, cell key 0.7.0.** The files ship with this plugin,
 in the `project-setup` skill's `pinned/` folder, and a project copies them from there,
 byte for byte: never from the network. The gate's version is the plugin's, independent
 of the catalog release a project orders from (`regkit_version` in
@@ -19,18 +19,18 @@ update and is a deliberate re-pin ("What changed"), never picked up silently.
 
 | File                           | SHA-256                                                            |
 | ------------------------------ | ------------------------------------------------------------------ |
-| `export_gate.R` (0.11.0)       | `1a849df86d79df92d92a49729ccf915bf3f2a11e3efd2b7a6b25eaf9f3a27aa7` |
-| `aggregates.schema.json` (4)   | `f932e8f5e99256adede35dc07ea55bdac23366d112079ebc893a43b30415ff20` |
-| `aggregates-min10.policy.json` (5) | `688bb56a74b807336d3e92541f277e1ef416f7454152e11cb751657524ba4502` |
+| `export_gate.R` (0.13.0)       | `37b25935d1211272619ca6b4d7041b6668fe7a808b6f0ec64a7118e7eca00c64` |
+| `aggregates.schema.json` (5)   | `2edecdb1f9685a2fbc48477cf070ded17e43bdbf56717761d1b415ce63aafc24` |
+| `aggregates-min10.policy.json` (6) | `67097a41906841eb17a48a5bef16f7255f1927b7e462f07836ba7adedfc8c797` |
 | `cell_key.R` (0.7.0)           | `9a107425471989e8b7d7ad4a5f76cd045684751e42745d6ffa09bd07540435c9` |
 
 A schema or policy that uses a field a gate predates is refused as `setup`
 (`schema_invalid`, `policy_invalid`), so on MONA use only pairs the R version accepts:
-0.11.0 accepts everything the shipped schema and policy use.
+0.13.0 accepts everything the shipped schema and policy use.
 
 ## What the project holds
 
-- The schema and its policy, `aggregates.schema.json` (version 4: long-form counts,
+- The schema and its policy, `aggregates.schema.json` (version 5: long-form counts,
   means, quantiles, model estimates, model tests and estimator settings by groups, and
   the support cells model rows rest on) and
   `aggregates-min10.policy.json` (the policy named `aggregates-min10`; the file is named
@@ -61,11 +61,24 @@ every disclosure parameter is configurable per project. The default policy
 - a floor of 10 true persons under every published figure: a count (a count of rows or
   of other units on its persons too), a statistic's support (persons, and units where a
   row has them), each side of a quantile (`min_support` 100, 40, 20, 40, 100 for p10 to
-  p90), each support cell of a model row, and a cluster count;
+  p90), each support cell of a model row, and a cluster count (on its clusters and its
+  persons);
+- on a clustered model, a supplied p-value, and an interval not labelled `normal`,
+  suppressed whatever its cluster count;
+- on an intercept-only fit (`params_true` 1, a control mean), every model statistic but
+  the estimate suppressed (standard error, p-value, interval, first-stage F, Wald
+  statistic, R²): beside the group's published SD each would give N back;
 - model statistics suppressed where the published estimation rows less the parameters,
   `n_obs` − `params_true`, are below 15 (the floor plus the noise's largest step);
 - the cell key method on every count (D 5, V 6.5, js 4), applied by the gate from the
-  true count and the cell key. Every published N is perturbed, model output included;
+  true count and the cell key. Every published N is perturbed, model output and cluster
+  counts included;
+- no unit counted exactly: a project policy may list `exact_units`, units that are not
+  persons and whose counts are public (a design's cutoffs), whose `n_units` the gate then
+  publishes exact, still floored on the row's persons, so its file keeps the
+  `n_persons` those persons are counted in (setup refuses it otherwise). Listing a unit is a policy change
+  a human makes and the reviewer sees; never list persons, households, schools, firms or
+  any other unit a count could identify;
 - 4 significant digits for every statistic, rounded by the gate. `statistic_significant_digits`
   applies to every statistic: raising it for a large estimate also publishes shares,
   small means and single-cell terms at that precision, which pins their N. Raise it
@@ -78,18 +91,19 @@ every disclosure parameter is configurable per project. The default policy
   at least 70% (from the dominance shares the pipeline supplies), and `balanced_panel` on
   a count of rows that divides back to its exact persons.
 
-Each choice and its source is in `reg_export_gate/DESIGN.md`, "The disclosure control"
-"`aggregates` version 3" and "`aggregates` version 4".
+Each choice and its source is in `reg_export_gate/DESIGN.md`, "The disclosure control",
+"`aggregates` version 3", "`aggregates` version 4" and "`aggregates` version 5".
 
 **What the gate does with a small cell.** It suppresses the figure (a null) and
 everything resting on it, records the suppression in `receipt.json` (file, column,
-rule, row) and passes. A small cell never refuses, so a mock run that passes predicts
-a real run that passes. A refusal means a pipeline bug, which the mock run shows too:
-`structure` for an impossible truth or key (a negative count, a key on a true 0, a
-cell above its row's persons, a parameter count below the rank), an impossible design
-figure (a rank of 0, more clusters than rows, a p-value on a `normal` row), a support
-cell that matches no row or is declared twice, or an unknown review flag; `disclosure`
-for a NaN or a statistic without its truth or its cells.
+rule, the small cell for `cell_too_small`, row) and passes. A small cell never
+refuses, so a mock run that passes predicts a real run that passes. A refusal
+means a pipeline bug, which the mock run shows too: `structure` for an impossible
+truth or key (a negative count, a key on a true 0, a cell above its row's persons, a
+parameter count below the rank), an impossible design figure (a rank of 0, more
+clusters than rows, a p-value on a `normal` row), a support cell that matches no row or
+is declared twice, or an unknown review flag; `disclosure` for a NaN or a statistic
+without its truth or its cells.
 Real data can still refuse where the mock passed: a file over the size caps (`structure`,
 `too_large`), a real value of identifier shape (`backstop`), or an impossible real
 value the mock data did not have. The researcher investigates those on the server.
@@ -130,8 +144,13 @@ the staging writer. It writes, for each table:
    noisy counts (`control_1`, `control_0`); where a person has rows on both sides of the
    outcome they do not, and a share comes from a person-level outcome or counts of
    rows. `rank` is the
-   rank without absorbed levels; `clusters` the cluster count, the smaller one under
-   multiway clustering.
+   rank without absorbed levels. A clustered model passes `clusters =`, each estimation
+   row's cluster id, and `cluster_unit =`, the unit whose keys prepare_keys() made for
+   those ids (`"person"` when clustering by person), and gets `clusters_true` and
+   `clusters_key`, from which the gate writes `clusters`; under multiway clustering pass
+   the dimension with fewer clusters. A comparison group's mean of a continuous outcome
+   (a control mean) is an intercept-only model's `(Intercept)` row on the comparison
+   group, that group its one cell ([regression.md](regression.md)).
 3. **Statistics as computed.** Means, quantiles, estimates and standard errors
    unrounded and unsuppressed: the gate does both. A statistic is null only where it
    does not apply. A non-finite one (0/0, a mean over an empty subset, which the mock
@@ -139,8 +158,11 @@ the staging writer. It writes, for each table:
    every NaN and infinity, since the gate refuses a NaN (`disclosure`, `nan_value`). A
    mean of a magnitude that is non-negative by definition carries `top_1_share` and
    `top_2_share` (`dominance_shares()`, with the statistic's weights and protected
-   unit), check-only, for the gate's `dominance` flag; any other statistic, a variable
-   that can be negative included, leaves them null.
+   unit), check-only, for the gate's `dominance` flag, in `statistics.parquet` and on a
+   mean published as a coefficient row (a control mean). A mean of a transformed
+   non-negative variable (demeaned, standardized, logged) carries the raw variable's
+   shares (`dominance_shares(..., value = "income_demeaned", raw = "income")`). Any
+   other statistic, a variable that can be negative included, leaves them null.
 4. **The minimal set.** Never publish what a reader can derive from the published
    figures: no degrees of freedom, adjusted R², model F or its p-value, Wald p-value,
    and no p-value or interval on the normal or t reference from `estimate` and
@@ -148,7 +170,16 @@ the staging writer. It writes, for each table:
    and never root mean squared error, log-likelihoods or information criteria. Supplied
    inference (`p_value`, `ci_lower`, `ci_upper`) is only what cannot be derived: a
    robust bias-corrected interval (`inference` `normal`, interval only), a bootstrap or
-   wild-cluster figure (`inference` `resampling`), 95% intervals. Never a t-reference
+   wild-cluster figure (`inference` `resampling`), 95% intervals. On a clustered model
+   only a `normal` interval is published: the gate suppresses a supplied p-value, and
+   any other interval, wherever `clusters_true` is set, since a resampling figure's
+   possible values give the true cluster count back. No standard error on a descriptive
+   mean (a control mean), and no set of figures for one sample from which the standard
+   error of its mean or its N can be solved: never a group's SD beside a standard error
+   of its mean (SE = SD/√N gives N back), nor its mean, SD and a mean of squares
+   together beside a count: the gate suppresses every model statistic but the
+   estimate of an intercept-only fit (`params_true` 1, `intercept_only`), and the
+   reviewer checks the rest. Never a t-reference
    figure with degrees of freedom from N: it would carry the exact N. A first-stage F is
    a `coefficients.parquet` row under its endogenous variable, using exactly the
    variance behind the published `std_error`.
@@ -174,7 +205,15 @@ record keys, and `n_key` is the key of `n_true`, never a count. A column that st
 never exports them. Stage exactly the columns the schema stages for each file (all but
 the counts; the template's `src/staging.R` does). A project schema that adds a count
 gives it `units` and `cell_key` columns the same way; setup refuses one without
-(`units_required`).
+(`units_required`). One that adds a model statistic (`std_error`, `p_value`,
+`ci_lower`, `ci_upper`, `first_stage_f`, `r_squared`, `wald_chi2`) makes it a `double`
+and gives the file `rank`, naming `params_true` as its `parameters`, beside an `n_obs`
+count, as the shipped `coefficients.parquet` does. A `wald_chi2` also names
+`fit_params_true` as its own `parameters`, a check-only integer nothing else names, as
+the shipped `models.parquet` does. Setup refuses either binding missing or pointed at
+another column (`schema_invalid`). Each of these parameter counts, and the truths of
+`n_obs` and `clusters`, is a column of its own that no other field names (one column,
+one role; setup refuses a shared one).
 
 `cell_key.R` is the toolkit's helper, shipped with the `project-setup` skill and copied
 unchanged into the project as `src/cell_key.R`, pinned beside the gate's files. Its
@@ -383,8 +422,11 @@ The receipt's `source` names the code: on MONA a `tree` hash, which
 `reg-export-gate source-hash <checkout> run.R src data` (leave `data` out when the project has no `data/` folder) on the batch's commit reproduces; on
 a runner server the `commit` it ran.
 
-A null the receipt lists, per file under `files[].suppressed` (column, rule, rows), is the gate's:
-report it as suppressed by the gate, and the pipeline's own nulls as not applicable.
+A null the receipt lists, per file under `files[].suppressed` (column, rule, cell, rows),
+is the gate's: report it as suppressed by the gate, and the pipeline's own nulls as not
+applicable. For `cell_too_small`, `cell` names the support cell that was small (the
+first in `support.parquet` order); widen that comparison or pool it, never drop the
+cell from the declaration.
 Never rebuild a suppressed cell from margins. The figures the export does not publish
 are derived after import by [scripts/derived.R](../scripts/derived.R):
 `derived_inference("results/<folder>", absorbing = c("<model>", ...))` gives, for
@@ -397,8 +439,8 @@ only for a model that absorbs nothing: name every model with absorbed fixed effe
 of freedom or figures resting on them. A joint test whose reference is F(q, G − 1)
 publishes `wald_chi2`, `restrictions` and `clusters` on its test row; `wald_f` (the Wald
 statistic over its restrictions) and `wald_f_p_value` rebuild it after release. Each
-rests on the published, perturbed `n_obs` and is labelled so (`basis`): report it as
-derived from the perturbed N.
+rests on the published, perturbed `n_obs` (and `clusters`) and is labelled so
+(`basis`): report it as derived from the perturbed N (and G).
 
 ## Runner servers
 
@@ -415,6 +457,31 @@ Each version of the gate or the template that a project re-pins to, newest first
 files to replace unchanged, what changes in the project's own code, and what the first
 review after it shows. Copy replaced files from the `project-setup` skill's `pinned/`
 and `template/`, never by hand.
+
+### Plugin 0.30.8: `aggregates` version 5 (gate 0.13.0, policy version 6)
+
+- **Replace unchanged:** `export_gate.R` (MONA), `aggregates.schema.json` (version 5),
+  `aggregates-min10.policy.json` (version 6) and `src/disclosure.R`, and on MONA `run.R`
+  for its `PINS` (upload it again, carrying the project's `DATA_DIR` and `PACKAGES` into
+  it first). On a runner server the human runs `reg-run gate pin` for gate 0.13.0, and
+  `[gate]` in `runner.toml` moves to the new hashes and versions. The gate no longer
+  reads version 4. Before replacing `src/disclosure.R`, move the project's own functions
+  out of it.
+- **The project's code:** `group_4` and `group_5` are keys: a table that joined extra
+  keys into `group_3` may split them out. `control_mean` is gone: a comparison group's
+  mean of a continuous outcome is an intercept-only model's `(Intercept)` row with that
+  group as its one cell (`references/regression.md`). A clustered model no longer adds
+  `clusters` itself: pass `clusters =` and `cluster_unit =` to `term_counts()` or
+  `model_counts()` (and the cluster unit's ids to `prepare_keys()` unless it is the
+  person). A mean of a transformed non-negative variable passes the raw one to
+  `dominance_shares(..., raw =)`; a control mean row carries its shares too, and no
+  standard error. `model_counts()` takes `fits`, the fits a model or test row rests on.
+- **The first review against a version 4 baseline** shows every row as new: a version 4
+  receipt does not verify under gate 0.13.0. `clusters` is now perturbed and may be
+  suppressed where version 4 published it, a clustered model's p-value and non-normal
+  interval are always suppressed, an intercept-only fit (or a test spanning one) keeps
+  only its estimate, and a `cell_too_small` suppression names its cell where the name
+  is unambiguous.
 
 ### Plugin 0.28: the server's gate is pinned by `reg-run gate pin`
 

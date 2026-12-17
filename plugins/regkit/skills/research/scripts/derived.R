@@ -1,4 +1,4 @@
-# The reporting helper: the figures an export under gate 0.10.0 does not publish, derived
+# The reporting helper: the figures an export under gate 0.13.0 does not publish, derived
 # locally from an approved, imported export (reg_export_gate/DESIGN.md, "Publish a
 # minimal set"). Reporting, not research design: it reads only the export's files.
 #
@@ -11,17 +11,22 @@
 # fixed-effect levels, so for a model in `absorbing` (its `model` names) every figure
 # that needs degrees of freedom is null. Name every model that absorbs levels there.
 #
-# Every N it uses is the published, perturbed `n_obs`, so each derived figure is
-# labelled `basis = "perturbed n_obs"` and its error is bounded by the count noise (at
-# most 5 in N): degrees of freedom off by at most 5; adjusted R-squared by about
-# 5 (1 - R2)(rank - 1) / N^2; the model F by a relative 5 / (N - rank); a t-reference
-# quantile by about 5 q (1 + q^2) / (4 df^2). A normal or chi-squared reference does not
-# use N, nor does the few-cluster reference on the exact cluster count. A row the gate
-# suppressed (a null estimate or figure) derives nothing.
+# Every N it uses is the published, perturbed `n_obs`, and every cluster count G the
+# published, perturbed `clusters`, so each derived figure is labelled `basis`
+# ("perturbed n_obs", or "perturbed n_obs and clusters" on a clustered row) and its
+# error is bounded by the count noise (at most 5 in N or G): degrees of freedom off by
+# at most 5; adjusted R-squared by about 5 (1 - R2)(rank - 1) / N^2; the model F by a
+# relative 5 / (N - rank); a t-reference quantile by about 5 q (1 + q^2) / (4 df^2). A
+# normal or chi-squared reference does not use N; the few-cluster reference moves with
+# G as a t reference moves with N. A row the gate suppressed (a null estimate or figure)
+# derives nothing.
 #
 # Base R and arrow. Never run it on a mock export as if it were a result.
 
 derived_inference <- function(dir, absorbing = character()) {
+  basis <- function(clusters) {
+    ifelse(is.na(clusters), "perturbed n_obs", "perturbed n_obs and clusters")
+  }
   read <- function(name) {
     path <- file.path(dir, name)
     if (file.exists(path)) as.data.frame(arrow::read_parquet(path))
@@ -56,12 +61,12 @@ derived_inference <- function(dir, absorbing = character()) {
     x$ci_lower_t <- t$lower
     x$ci_upper_t <- t$upper
     # A clustered model's few-cluster reference: t with G - 1 degrees of freedom, on
-    # the published (exact) cluster count. Null where the gate suppressed it.
+    # the published cluster count, perturbed like N. Null where the gate suppressed it.
     g <- t_ref(x$estimate, x$std_error, as.double(x$clusters) - 1)
     x$p_value_cluster_t <- g$p
     x$ci_lower_cluster_t <- g$lower
     x$ci_upper_cluster_t <- g$upper
-    x$basis <- "perturbed n_obs"
+    x$basis <- basis(x$clusters)
     coefficients <- x
   }
 
@@ -91,7 +96,7 @@ derived_inference <- function(dir, absorbing = character()) {
     )
     # A test row under clustered errors: the Wald quadratic form divided by its
     # restrictions, F = wald_chi2 / restrictions, on F(restrictions, G - 1) with the
-    # published (exact) cluster count G. Null where the gate suppressed a figure.
+    # published (perturbed) cluster count G. Null where the gate suppressed a figure.
     q_df <- as.double(x$restrictions)
     g_df <- as.double(x$clusters) - 1
     f_ok <- !is.na(q_df) & q_df >= 1 & !is.na(g_df) & g_df >= 1
@@ -101,7 +106,7 @@ derived_inference <- function(dir, absorbing = character()) {
       stats::pf(x$wald_f, q_df, g_df, lower.tail = FALSE),
       NA_real_
     )
-    x$basis <- "perturbed n_obs"
+    x$basis <- basis(x$clusters)
     models <- x
   }
 
