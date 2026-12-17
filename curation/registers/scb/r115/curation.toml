@@ -901,3 +901,15 @@ kind = "set"
 subject = "kommunalskatter-landsting: var:person-orgnr"
 fields.row_key = true
 evidence = "Row key: person-orgnr is the table's only identifier and names its unit (K1 exact-name list; maintainer ruling 2026-11-14)."
+
+[[statement]]
+kind = "set"
+subject = "primarkommun-region: SkundK @2018"
+fields = { "operational_definition" = "Skatteunderlag avser beskattningsbar förvärvsinkomst år t-2. Beskattningsbar förvärvsinkomst utgörs av fastställd förvärvsinkomst minskad med grundavdrag och sjöinkomstavdrag." }
+evidence = "Maintainer ruling 2026-12-17 (#2444 lane B): settle the #2322 carry-overs. crates/DESIGN.md (maintainer 2026-11-13): an export error is corrected at occurrence level only when the column's own text exists elsewhere in the sources and matches.\n\nSkundK (VarId 607, Skatteunderlag) 2018 and 2021 carry the church-member column SkundKyrk's text ('… för medlemmar i Svenska kyrkan'). The same column has its own text in 2019–2020 and 2022–2026 with the same label and definition; that text is restored.\ncatalog:variable_text:41695:17532:17897\ncatalog:variable_text:41695:17897:18628\ncatalog:variable_text:41695:18628:18993\ncatalog:variable_text:41695:18993:20819"
+
+[[statement]]
+kind = "set"
+subject = "primarkommun-region: SkundK @2021"
+fields = { "operational_definition" = "Skatteunderlag avser beskattningsbar förvärvsinkomst år t-2. Beskattningsbar förvärvsinkomst utgörs av fastställd förvärvsinkomst minskad med grundavdrag och sjöinkomstavdrag." }
+evidence = "Maintainer ruling 2026-12-17 (#2444 lane B): settle the #2322 carry-overs. crates/DESIGN.md (maintainer 2026-11-13): an export error is corrected at occurrence level only when the column's own text exists elsewhere in the sources and matches.\n\nSkundK (VarId 607, Skatteunderlag) 2018 and 2021 carry the church-member column SkundKyrk's text ('… för medlemmar i Svenska kyrkan'). The same column has its own text in 2019–2020 and 2022–2026 with the same label and definition; that text is restored.\ncatalog:variable_text:41695:17532:17897\ncatalog:variable_text:41695:17897:18628\ncatalog:variable_text:41695:18628:18993\ncatalog:variable_text:41695:18993:20819"

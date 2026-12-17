@@ -1540,3 +1540,9 @@ kind = "set"
 subject = "var:lopnummer-urvalsenheter"
 fields.identifier = true
 evidence = "Identifier: Löpnummer, urvalsenheter is the löpnummer of a firm or authority; a variable naming a unit is an identifier (maintainer ruling 2026-11-27, #2677: flag every unit-naming variable, flag-more only). Provider definition: \"Löpnummer är identifikationen för företagen i urvalet.\""
+
+[[statement]]
+kind = "set"
+subject = "industrins-lager: AktSni92 @2003..2008"
+fields = { "operational_definition" = "Näringsgrensindelning enligt SNI 2002." }
+evidence = "Maintainer ruling 2026-12-17 (#2444 lane B): settle the #2322 carry-overs. crates/DESIGN.md (maintainer 2026-11-13): an export error is corrected at occurrence level only when the column's own text exists elsewhere in the sources and matches.\n\nIndustrins lager documents AktSni92 (VarId 4027, Näringsgren) as 'Näringsgrensindelning enligt SNI 2007.' in every year 1998–2008, before SNI 2007 existed. The table's own code lists contradict it: 2003–2008 every code is in SNI 2002 (777 of 777; 703 in SNI 92, 94 in SNI 2007), 1998–2002 every code is in SNI 92 (755 of 755). The same column, VarId, label and definition in Industrins leverans- och orderläge carries 'Näringsgrensindelning enligt SNI 2002.' for 1998–2008; that text is restored for 2003–2008, where the codes agree. 1998–2002 keeps the export text: no source text for the column names SNI 92.\ncatalog:variable_text:42155:10227:14245"

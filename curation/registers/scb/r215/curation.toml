@@ -5664,3 +5664,27 @@ kind = "set"
 subject = "var:kontaktperson"
 fields.identifier = true
 evidence = "Identifier: Kontaktperson is a person's name; a variable naming a unit is an identifier (maintainer ruling 2026-11-27, #2677: flag every unit-naming variable, flag-more only). Provider definition: \"Namn på kontaktperson\""
+
+[[statement]]
+kind = "set"
+subject = "vattenbruk: RYRblp @2019"
+fields = { "operational_definition" = "Avser produktion i sötvatten." }
+evidence = "Maintainer ruling 2026-12-17 (#2444 lane B): settle the #2322 carry-overs. crates/DESIGN.md (maintainer 2026-11-13): an export error is corrected at occurrence level only when the column's own text exists elsewhere in the sources and matches.\n\nIn 2019 the export swaps the water environment between the paired columns: the column without suffix says 'havet (salt eller bräckt vatten)' and its _salt twin 'sötvatten'. In 2018 and 2020–2024 each column, with the same label and definition, carries its own environment (no suffix: sötvatten, _salt: havet), as every other _salt pair in the table does; that text is restored for 2019.\ncatalog:variable_text:62323:17897:18262\ncatalog:variable_text:62323:18262:20089"
+
+[[statement]]
+kind = "set"
+subject = "vattenbruk: RYRblp_salt @2019"
+fields = { "operational_definition" = "Avser produktion i havet (salt eller bräckt vatten)." }
+evidence = "Maintainer ruling 2026-12-17 (#2444 lane B): settle the #2322 carry-overs. crates/DESIGN.md (maintainer 2026-11-13): an export error is corrected at occurrence level only when the column's own text exists elsewhere in the sources and matches.\n\nIn 2019 the export swaps the water environment between the paired columns: the column without suffix says 'havet (salt eller bräckt vatten)' and its _salt twin 'sötvatten'. In 2018 and 2020–2024 each column, with the same label and definition, carries its own environment (no suffix: sötvatten, _salt: havet), as every other _salt pair in the table does; that text is restored for 2019.\ncatalog:variable_text:62324:17532:17897\ncatalog:variable_text:62324:17897:18262\ncatalog:variable_text:62324:18262:20089"
+
+[[statement]]
+kind = "set"
+subject = "vattenbruk: RYOvr1f @2019"
+fields = { "operational_definition" = "Avser produktion i sötvatten. Odlad art specificeras i Övrig art, rom eller yngel (2)." }
+evidence = "Maintainer ruling 2026-12-17 (#2444 lane B): settle the #2322 carry-overs. crates/DESIGN.md (maintainer 2026-11-13): an export error is corrected at occurrence level only when the column's own text exists elsewhere in the sources and matches.\n\nIn 2019 the export swaps the water environment between the paired columns: the column without suffix says 'havet (salt eller bräckt vatten)' and its _salt twin 'sötvatten'. In 2018 and 2020–2024 each column, with the same label and definition, carries its own environment (no suffix: sötvatten, _salt: havet), as every other _salt pair in the table does; that text is restored for 2019.\ncatalog:variable_text:62320:17532:17897\ncatalog:variable_text:62320:17897:18262\ncatalog:variable_text:62320:18262:20089"
+
+[[statement]]
+kind = "set"
+subject = "vattenbruk: RYOvr1f_salt @2019"
+fields = { "operational_definition" = "Avser produktion i havet (salt eller bräckt vatten).\nOdlad art specificeras i Övrig art, rom eller yngel (2)." }
+evidence = "Maintainer ruling 2026-12-17 (#2444 lane B): settle the #2322 carry-overs. crates/DESIGN.md (maintainer 2026-11-13): an export error is corrected at occurrence level only when the column's own text exists elsewhere in the sources and matches.\n\nIn 2019 the export swaps the water environment between the paired columns: the column without suffix says 'havet (salt eller bräckt vatten)' and its _salt twin 'sötvatten'. In 2018 and 2020–2024 each column, with the same label and definition, carries its own environment (no suffix: sötvatten, _salt: havet), as every other _salt pair in the table does; that text is restored for 2019.\ncatalog:variable_text:62321:17532:17897\ncatalog:variable_text:62321:17897:18262\ncatalog:variable_text:62321:18262:20089"
