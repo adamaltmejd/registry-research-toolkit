@@ -33,7 +33,9 @@ pub(crate) use rows::StewardKeys;
 
 use std::collections::BTreeSet;
 
-use reg_core::project::{Binding, CatalogSource, ManualSource, ProjectData, Source, StudyWindow};
+use reg_core::project::{
+    Binding, CatalogSource, ColumnType, ManualSource, ProjectData, Source, StudyWindow,
+};
 use reg_core::{Interval, IssueLevel, merge, overlap};
 use rusqlite::Connection;
 use serde::Serialize;
@@ -266,7 +268,7 @@ fn delivered(
                 r.source == entry.source
                     && r.binding == Some(entry.binding)
                     && r.table == entry.table
-                    && r.variable == entry.variable
+                    && r.variable.as_deref() == Some(entry.variable.as_str())
                     && r.release == entry.release
             })
             .map(|(r, name)| (r.period.days(open), name))
@@ -567,8 +569,9 @@ pub struct LogicalOrder {
     entries: Vec<OrderEntry>,
     /// Per source, then by period start.
     row_keys: Vec<OrderRowKeys>,
-    /// The columns entered by hand, per source and binding: not checked against the
-    /// catalog, and never extracted by the runner.
+    /// The columns entered by hand, per source and binding, not checked against the
+    /// catalog: a steward's order file extracts a catalog source's by name; a manual
+    /// source's the data manager adds by hand.
     manual: Vec<OrderManual>,
     /// Every period that cannot be delivered, also when the order succeeds.
     clips: Vec<OrderClip>,
@@ -917,14 +920,18 @@ fn manual_source(index: usize, source: &ManualSource) -> Vec<Issue> {
     findings
 }
 
-/// A catalog source's one `manual_item` info naming its columns entered by hand, if it
-/// has any.
+/// A catalog source's one `manual_item` warning naming its columns entered by hand, if it
+/// has any: a steward's order file extracts them by name, unchecked (crates/DESIGN.md,
+/// "Manual columns").
 fn manual_columns(index: usize, source: &CatalogSource) -> Option<Issue> {
-    let columns: Vec<&str> = source
+    let columns: Vec<String> = source
         .bindings
         .iter()
         .filter_map(|b| match b {
-            Binding::Manual(m) => Some(m.manual.column.as_str()),
+            Binding::Manual(m) if m.manual.column_type == ColumnType::Identifier => {
+                Some(format!("{} (an identifier)", m.manual.column))
+            }
+            Binding::Manual(m) => Some(m.manual.column.clone()),
             Binding::Catalog(_) => None,
         })
         .collect();
@@ -935,11 +942,12 @@ fn manual_columns(index: usize, source: &CatalogSource) -> Option<Issue> {
         source: Some(source.name.clone()),
         table: Some(source.table.clone()),
         ..Issue::new(
-            IssueLevel::Info,
+            IssueLevel::Warning,
             "manual_item",
             format!("/sources/{index}"),
             format!(
-                "Entered by hand, so not checked against the catalog: {}.",
+                "Not described by the catalog, so not checked; a steward's order file takes \
+                 each from its data by name: {}.",
                 columns.join(", ")
             ),
         )

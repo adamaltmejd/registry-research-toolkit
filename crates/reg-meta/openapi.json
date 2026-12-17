@@ -1563,24 +1563,29 @@
           },
           "spelling": {
             "type": "string",
-            "description": "The catalog's column name; the file uses `name`."
+            "description": "The catalog's column name, or a manual column's name as the project states it;\nthe file uses `name`."
           },
           "table": {
             "type": "string"
           },
           "variable": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The catalog variable; null exactly on a `manual` column, which places none."
           }
         },
         "additionalProperties": false
       },
       "ColumnRole": {
         "type": "string",
-        "description": "`ordered`: requested; `row_key`: a key the file needs; `carried`: the parent table's key copied into this one.",
+        "description": "`ordered`: requested; `row_key`: a key the file needs; `carried`: the parent table's key\ncopied into this one; `manual`: a column the project names by hand, which the catalog\ndoes not describe (crates/DESIGN.md, \"Manual columns\").",
         "enum": [
           "ordered",
           "row_key",
-          "carried"
+          "carried",
+          "manual"
         ]
       },
       "Context": {
@@ -2325,7 +2330,7 @@
             "items": {
               "$ref": "#/components/schemas/OrderManual"
             },
-            "description": "The columns entered by hand, per source and binding: not checked against the\ncatalog, and never extracted by the runner."
+            "description": "The columns entered by hand, per source and binding, not checked against the\ncatalog: a steward's order file extracts a catalog source's by name; a manual\nsource's the data manager adds by hand."
           },
           "project": {
             "$ref": "#/components/schemas/OrderProject"
@@ -2434,6 +2439,10 @@
           "refs"
         ],
         "properties": {
+          "declined": {
+            "type": "string",
+            "description": "Only on a `manual` column the steward's holdings decline to offer (`unmap`): the\nsteward's reason, which the runner prints. Absent: no such decision. Never `null`."
+          },
           "lopnr": {
             "type": "boolean",
             "description": "An SCB löpnummer (a key SCB pseudonymised), by the steward's holdings: the runner writes it as int64 whatever its storage, and refuses a value that is no whole number (#2648). Absent: written in its storage type. Only true, never false or null.",

@@ -80,8 +80,7 @@ the `catalog-search` skill. `reg-mock`, used below, is a local tool at the lates
 5. Data the catalog does not document can be entered by hand, but only after `resolve`,
    `search` and `show` find no variable or table for it (a steward's table that `show`
    marks `not_orderable` is documented: tell the user to ask the steward, never enter it
-   by hand): a catalog binding is checked
-   and extracted, a manual one is neither. A column the delivery has that a documented
+   by hand): a catalog binding is checked against the catalog, a manual one is not. A column the delivery has that a documented
    table lacks is a binding `{"manual": {"column": "<delivery name>", "type": "<type>"}}`
    in that table's source; the source keeps at least one catalog binding. A file or
    years the catalog has no table for is a source with
@@ -89,9 +88,18 @@ the `catalog-search` skill. `reg-mock`, used below, is a local tool at the lates
    manual bindings only. Optional `codes` lists the column's codes
    (`[{"code": "HT", "label": "Hösttermin"}]`, `"sentinel": true` for a missing-value
    code), taken from documentation, never from values read on MONA, and never on an
-   `identifier` column. `validate` reports each such source with a `manual_item` info;
-   tell the user that the extract runner does not deliver these columns, so the data
-   manager adds them by hand.
+   `identifier` column. On a steward, a manual column in a catalog source is extracted
+   by its name from the steward's files, unchecked: `validate` reports it with a
+   `manual_item` warning, and the extract runner prints it for the data manager, who
+   checks the approval covers it. Tell the user so. `validate` blocks such a column when
+   a file of the source's years lacks it (`manual_column_missing`: narrow the period to
+   the years that have it, or order those years in a second source on the same table)
+   or when it is a catalog variable (`manual_column_orderable`: bind the variable). It
+   warns when the steward declined to offer the column (`manual_column_unmapped`, with
+   the steward's reason: tell the user the approval must cover it) and when the steward
+   stores it in another type than stated (`manual_type_differs`: state the stored type).
+   A manual source has no table in the steward's files: the data manager adds it by
+   hand (its `manual_item` is an info).
 6. Set `extract_format` (required), the format each delivered file is written in:
    `parquet`, `dta` (Stata) or `csv`. Write `"extract_format": "parquet"` unless the
    user asks for another format; the `project-setup` pipeline reads Parquet.

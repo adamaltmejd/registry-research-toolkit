@@ -10,7 +10,7 @@ use crate::issue::{Issue, Period};
 use crate::project::ExtractFormat;
 
 /// The manifest `version` this crate writes; the runner refuses every other.
-pub const MANIFEST_VERSION: u32 = 8;
+pub const MANIFEST_VERSION: u32 = 9;
 
 /// The order file: one file per table and delivery, with its columns.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -315,6 +315,20 @@ pub struct Column {
     )]
     #[cfg_attr(feature = "openapi", schema(nullable = false))]
     pub packed: Option<String>,
+    /// Only on a `manual` column the steward's holdings decline to offer (`unmap`): the
+    /// steward's reason, which the runner prints. Absent: no such decision. Never `null`.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "present"
+    )]
+    #[cfg_attr(feature = "openapi", schema(nullable = false))]
+    pub declined: Option<String>,
+}
+
+/// An optional string present only when set, never `null`.
+fn present<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<String>, D::Error> {
+    String::deserialize(d).map(Some)
 }
 
 /// A flag that is present only when set: `true`, never `false` or `null`.
@@ -407,7 +421,9 @@ impl StorageFamily {
     }
 }
 
-/// `ordered`: requested; `row_key`: a key the file needs; `carried`: the parent table's key copied into this one.
+/// `ordered`: requested; `row_key`: a key the file needs; `carried`: the parent table's key
+/// copied into this one; `manual`: a column the project names by hand, which the catalog
+/// does not describe (crates/DESIGN.md, "Manual columns").
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "openapi", derive(utoipa::ToSchema), schema(as = ColumnRole))]
 #[serde(rename_all = "snake_case")]
@@ -415,6 +431,7 @@ pub enum Role {
     Ordered,
     RowKey,
     Carried,
+    Manual,
 }
 
 /// A requested variable this column delivers.
@@ -427,7 +444,9 @@ pub struct Ref {
     #[cfg_attr(feature = "openapi", schema(required = true))]
     pub binding: Option<usize>,
     pub table: String,
-    pub variable: String,
+    /// The catalog variable; null exactly on a `manual` column, which places none.
+    #[cfg_attr(feature = "openapi", schema(required = true))]
+    pub variable: Option<String>,
     /// The release of the entry it serves: the one a shared day of a concurrent table
     /// is ordered in (none elsewhere, and for a row key nobody requested). The runner
     /// does not read it; the order reads it to cut each release's entries.
@@ -435,7 +454,8 @@ pub struct Ref {
     pub release: Option<String>,
     /// The days of this reference the file holds.
     pub period: Period,
-    /// The catalog's column name; the file uses `name`.
+    /// The catalog's column name, or a manual column's name as the project states it;
+    /// the file uses `name`.
     pub spelling: String,
 }
 

@@ -1,6 +1,7 @@
 # Synthetic: Visits places its row identifier in Id over 2017 and in IdAlt over
 # 2018..2020, and Score over 2017 only. The reference documents all three over
-# 2017..2022. Appended to holdings.toml.
+# 2017..2022. The steward declines BirthDay, which the reference does not document.
+# Appended to holdings.toml.
 [[table]]
 physical_name = "Visits"
 disposition = "dated"
@@ -36,6 +37,11 @@ table_pid = "demo/keyed/visits"
 variable_pid = "demo/keyed/score"
 delivery = "2017"
 locator = "fixture:keyed-score-2017"
+
+[[table.column]]
+name = "BirthDay"
+locator = "fixture:keyed-birthday"
+unmap = "Full date of birth: not offered."
 
 [[table.key]]
 entity = ["demo/keyed/id"]

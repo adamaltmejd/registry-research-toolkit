@@ -1,7 +1,7 @@
 # Design: the MONA extract runner (`reg_mona_runner`)
 
 `extract.R` turns order files into extract files inside MONA. It reads the MONA order
-file (version 8) that `materialize_order` writes, whose contract is
+file (version 9) that `materialize_order` writes, whose contract is
 [../crates/DESIGN.md](../crates/DESIGN.md) ("MONA order file") and
 `crates/reg-core/src/manifest.rs`. A steward's data manager runs it by hand; no agent
 and no network reach MONA, so the script is one self-contained file that gets uploaded
@@ -79,8 +79,10 @@ complete, renames it to `<project>_<YYYY-MM-DD>/`, which must not exist yet:
 1. Parse and check the whole manifest before touching the database: version, then mode
    and steward, then shape. The manifest, its provenance and every object the runner
    reads (files, columns, storage, row filters) are closed, so an unknown field there is
-   a refusal. What the runner does not read (clips, findings, a column's `role`, `refs`
-   and `slot`, the provenance ids) is only required by name: order files come from the
+   a refusal. A column's `role` is read: one of `ordered`, `row_key`, `carried` and
+   `manual`, and only a `manual` column may carry `declined`, a non-empty string. What
+   the runner does not read (clips, findings, a column's `refs` and `slot`, the
+   provenance ids) is only required by name: order files come from the
    catalog's writer, not by hand (maintainer, Q8, 2026-11-04). A field the order file
    writes as null is required and may be null (a timeless file's `delivery`, a storage
    `length`); a field it omits when empty is optional. `extract_format` is required: the
@@ -225,6 +227,14 @@ finished   1 order   0 failed   exit 0
   `finished   exit N` when the run stopped before any order: the exit code the batch
   job ends with, printed in an interactive session too, where the script does not
   quit.
+- **A column the project names by hand** (role `manual`, [../crates/DESIGN.md](../crates/DESIGN.md),
+  "Manual columns") gets a line under the header (and the resume line), before the count:
+  `manual     BirthDay   3 files   not in the catalog; check that the approval covers it`,
+  and, when the steward declined to offer it, a second line quoting its reason:
+  `           the steward declined to offer this column: <reason>`. It is printed with
+  `note()`, never as an R warning, which would fail the order; `run_log.csv` is
+  unchanged, since a new column there would break resume. The catalog does not describe
+  the column, so this line is the data manager's cue to check the approval covers it.
 - **A resumed run** says so under the header, before the count, which can take
   minutes: `resume     an earlier run left 132 files finished in P1234.partial;
   counting rows to check them`. After the count, `resume     132 of 136 files kept
@@ -267,6 +277,12 @@ for `run_log.csv` (`rows_without_period`, an aggregate, empty for an unfiltered 
 which keeps every row). The filter and the count read the same value. Another type for
 an encoding (a date column read as `year`) is refused before any query rather than
 guessed.
+
+**Manual columns** (2026-12-17; [../crates/DESIGN.md](../crates/DESIGN.md), "Manual columns").
+Manifest version 9 adds the column role `manual`, a null `variable` on its references and
+the column's `declined`. A manual column is selected, checked for storage drift and
+written by its server storage like any other: the stated type is never read on MONA.
+The only new behaviour is the `manual` console line ("Console").
 
 **Spell overlap** (#2608; [../crates/DESIGN.md](../crates/DESIGN.md), "Spell overlap").
 Manifest version 8 adds `row_filter.end_column`, a spell table's end. A range then keeps
@@ -490,7 +506,7 @@ Stable; the process exits with the code of the first order, in name order, that 
   | 0    | every order extracted (or no orders)                                                                                                            |
   | 2    | setup: a package not installable, no `orders/` folder, no connection, no archive                                                                |
   | 3    | the order is not JSON                                                                                                                           |
-  | 4    | `version` is not 4                                                                                                                              |
+  | 4    | `version` is not 9                                                                                                                              |
   | 5    | `provenance.mode` is not `steward_holdings`, or another steward's order                                                                         |
   | 6    | malformed manifest: unknown or missing field, bad value, unsafe file name, a null storage type                                                  |
   | 7    | a table not in its schema, a missing column, storage drift, a wrong period type, a column the format cannot hold (SQL type, `.dta` name, label) |

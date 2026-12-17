@@ -704,18 +704,20 @@ fn logical_refs(order: &LogicalOrder) -> Refs {
 fn delivery_refs(manifest: &Manifest) -> Refs {
     let mut tables: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
     let mut unbound = BTreeSet::new();
-    for r in manifest
+    // A manual column's references place no variable: the project states its facts.
+    for (r, variable) in manifest
         .files
         .iter()
         .flat_map(|f| &f.columns)
         .flat_map(|c| &c.refs)
+        .filter_map(|r| Some((r, r.variable.as_ref()?)))
     {
         tables
             .entry(r.table.clone())
             .or_default()
-            .insert(r.variable.clone());
+            .insert(variable.clone());
         if r.binding.is_none() {
-            unbound.insert(r.variable.clone());
+            unbound.insert(variable.clone());
         }
     }
     (into_lists(tables), unbound)

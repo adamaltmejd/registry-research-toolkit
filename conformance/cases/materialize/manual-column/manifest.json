@@ -1,0 +1,144 @@
+{
+  "version": 9,
+  "extract_format": "parquet",
+  "provenance": {
+    "mode": "steward_holdings",
+    "steward": "fixture",
+    "catalog": {
+      "release": "dev",
+      "schema": "18"
+    },
+    "holdings": {
+      "owner": "fixture"
+    },
+    "project": {
+      "schema_version": "9.0.0",
+      "name": "Manual column"
+    }
+  },
+  "files": [
+    {
+      "name": "visits",
+      "schema": "dbo",
+      "table": "Visits",
+      "delivery": "2017..2020",
+      "row_filter": {
+        "column": "Year",
+        "encoding": "year",
+        "ranges": [
+          {
+            "to": "2017-12-31"
+          }
+        ]
+      },
+      "columns": [
+        {
+          "name": "Score",
+          "storage": {
+            "type": "int",
+            "length": null,
+            "precision": 10,
+            "scale": 0
+          },
+          "role": "ordered",
+          "refs": [
+            {
+              "source": "v",
+              "binding": 0,
+              "table": "demo/keyed/visits",
+              "variable": "demo/keyed/score",
+              "period": {
+                "start": "2017-01-01",
+                "end": "2018-01-01"
+              },
+              "spelling": "Score"
+            }
+          ]
+        },
+        {
+          "name": "BirthDay",
+          "storage": {
+            "type": "date",
+            "length": null,
+            "precision": null,
+            "scale": null
+          },
+          "role": "manual",
+          "refs": [
+            {
+              "source": "v",
+              "binding": 1,
+              "table": "demo/keyed/visits",
+              "variable": null,
+              "period": {
+                "start": "2017-01-01",
+                "end": "2018-01-01"
+              },
+              "spelling": "birthday"
+            }
+          ],
+          "declined": "Full date of birth: not offered."
+        },
+        {
+          "name": "Id",
+          "storage": {
+            "type": "int",
+            "length": null,
+            "precision": 10,
+            "scale": 0
+          },
+          "role": "row_key",
+          "refs": [
+            {
+              "source": "v",
+              "binding": null,
+              "table": "demo/keyed/visits",
+              "variable": "demo/keyed/id",
+              "period": {
+                "start": "2017-01-01",
+                "end": "2018-01-01"
+              },
+              "spelling": "Id"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "clips": [],
+  "findings": [
+    {
+      "level": "warning",
+      "code": "manual_item",
+      "path": "/sources/0",
+      "message": "Not described by the catalog, so not checked; a steward's order file takes each from its data by name: birthday.",
+      "source": "v",
+      "variable": null,
+      "table": "demo/keyed/visits",
+      "period": null,
+      "successor_fqid": null
+    },
+    {
+      "level": "warning",
+      "code": "manual_column_unmapped",
+      "path": "/sources/0/bindings/1",
+      "message": "The steward declined to offer BirthDay in demo/keyed/visits: Full date of birth: not offered. The order extracts it only because the project names it by hand, so the approval must cover it.",
+      "source": "v",
+      "variable": null,
+      "table": "demo/keyed/visits",
+      "period": null,
+      "successor_fqid": null
+    },
+    {
+      "level": "warning",
+      "code": "manual_type_differs",
+      "path": "/sources/0/bindings/1",
+      "message": "birthday in demo/keyed/visits is stated as text, but the steward stores it as date, and the extract keeps the stored type. State the type the data has, so mock data matches it.",
+      "source": "v",
+      "variable": null,
+      "table": "demo/keyed/visits",
+      "period": null,
+      "successor_fqid": null
+    }
+  ]
+}

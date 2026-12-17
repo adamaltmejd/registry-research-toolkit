@@ -1,0 +1,22 @@
+{
+  "findings": [
+    {
+      "level": "warning",
+      "code": "manual_item",
+      "path": "/sources/0",
+      "message": "Not described by the catalog, so not checked; a steward's order file takes each from its data by name: RECEIVED_ID (an identifier).",
+      "source": "k",
+      "table": "demo/held",
+      "table_name": "Held reference metadata"
+    },
+    {
+      "level": "error",
+      "code": "manual_column_orderable",
+      "path": "/sources/0/bindings/1",
+      "message": "RECEIVED_ID in demo/held is the catalog variable demo/held/id. Bind the variable instead of entering the column by hand.",
+      "source": "k",
+      "table": "demo/held",
+      "table_name": "Held reference metadata"
+    }
+  ]
+}
