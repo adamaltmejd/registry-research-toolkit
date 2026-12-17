@@ -1,0 +1,127 @@
+{
+  "description": "The clustered-inference rule does not rest on the inference label, which a project schema may leave out: a clustered model's p-value and interval with no label, beside 15 clusters published on 40 persons, are suppressed (clustered_inference), since a wild-cluster p-value of 2/2^15 would give the true 15 back. Only an interval labelled normal is published beside a published cluster count (suppress-cluster-count).",
+  "schema": "schema.json",
+  "policy": "policy.json",
+  "candidate": {
+    "models.parquet": {
+      "columns": [
+        {
+          "name": "model",
+          "type": "string",
+          "values": [
+            "wild_cluster"
+          ]
+        },
+        {
+          "name": "n_true",
+          "type": "int64",
+          "values": [
+            40
+          ]
+        },
+        {
+          "name": "n_key",
+          "type": "int64",
+          "values": [
+            33554432
+          ]
+        },
+        {
+          "name": "clusters_true",
+          "type": "int64",
+          "values": [
+            15
+          ]
+        },
+        {
+          "name": "clusters_key",
+          "type": "int64",
+          "values": [
+            33554432
+          ]
+        },
+        {
+          "name": "estimate",
+          "type": "double",
+          "values": [
+            0.5
+          ]
+        },
+        {
+          "name": "p_value",
+          "type": "double",
+          "values": [
+            0.00006104
+          ]
+        },
+        {
+          "name": "ci_lower",
+          "type": "double",
+          "values": [
+            0.1
+          ]
+        },
+        {
+          "name": "ci_upper",
+          "type": "double",
+          "values": [
+            0.9
+          ]
+        }
+      ]
+    }
+  },
+  "expect": {
+    "result": "pass",
+    "export": {
+      "models.parquet": {
+        "n_persons": [
+          40
+        ],
+        "clusters": [
+          15
+        ],
+        "estimate": [
+          0.5
+        ],
+        "p_value": [
+          null
+        ],
+        "ci_lower": [
+          null
+        ],
+        "ci_upper": [
+          null
+        ]
+      }
+    },
+    "suppressed": {
+      "models.parquet": [
+        {
+          "column": "p_value",
+          "rule": "clustered_inference",
+          "cell": null,
+          "rows": [
+            1
+          ]
+        },
+        {
+          "column": "ci_lower",
+          "rule": "clustered_inference",
+          "cell": null,
+          "rows": [
+            1
+          ]
+        },
+        {
+          "column": "ci_upper",
+          "rule": "clustered_inference",
+          "cell": null,
+          "rows": [
+            1
+          ]
+        }
+      ]
+    }
+  }
+}

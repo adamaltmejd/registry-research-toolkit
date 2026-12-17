@@ -147,11 +147,12 @@ control"):
   count and the `n_persons` the gate has just written and the p-table's D (the 2D
   rule, on no truth the reader cannot see) and the clusters' own floor, under one
   reason, and suppresses the row's supplied inference with a suppressed cluster
-  count; a `resampling` row's supplied inference with a non-null `clusters_true` is
-  suppressed whatever G (`clustered_resampling_inference`). An `n_units` on a row
-  whose `unit` the policy lists in `exact_units` is written as its truth, floored on
-  its persons only; setup refuses a list that could reach an `n_units` without
-  persons, or whose truth is a person truth of its file
+  count; on a row with a non-null `clusters_true`, a supplied `p_value` is suppressed
+  whatever G and its label, and an interval unless labelled `normal`
+  (`clustered_inference`; setup refuses a non-`double` statistic of those names). An
+  `n_units` on a row whose `unit` the policy lists in `exact_units` is written as its
+  truth, floored on its persons only; setup refuses a list that could reach an
+  `n_units` without persons, or whose truth is a person truth of its file
   (`exact_units_without_persons`). Each suppression is a (file, column, rule, cell,
   row) record, `cell` the first support cell under the floor for `cell_too_small`
   where that names it unambiguously (the support count names no persons and is not

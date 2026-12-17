@@ -19,9 +19,10 @@
 //! (`cell_too_small`), the residual degrees of freedom
 //! (`residual_df_too_small`) and the cluster count on its own floor and against
 //! its persons (`cluster_count_too_small`, one reason for both), and a clustered
-//! model's resampling inference (`clustered_resampling_inference`). A cell the
-//! pipeline left null is not the gate's and is not recorded. The receipt names a
-//! `cell_too_small` suppression's support cell where that is unambiguous.
+//! model's supplied inference, but for a normal interval (`clustered_inference`).
+//! A cell the pipeline left null is not the gate's and is not recorded. The
+//! receipt names a `cell_too_small` suppression's support cell where that is
+//! unambiguous.
 //! Every non-null `double` statistic is rounded to the policy's significant
 //! digits. Last, each row's review flags: the pipeline's, then the gate's
 //! (`dominance`, `balanced_panel`). Integer rules compare in `i128`, so no sum
@@ -318,8 +319,8 @@ impl Pass<'_> {
     /// as the gate wrote them, so whether the 2D rule fires says nothing a
     /// reader cannot see. Both suppress under one reason, so the receipt never
     /// tells which tripped; whenever it is suppressed, the row's supplied
-    /// inference goes with it. A clustered model's resampling inference
-    /// always goes.
+    /// inference goes with it. A clustered model's supplied inference always
+    /// goes, but for an interval labelled `normal` beside a published G.
     fn clusters(&mut self, d: i32) {
         let cand = self.cand;
         let m = Model::of(cand);
@@ -349,17 +350,21 @@ impl Pass<'_> {
                 }
             }
         }
-        // Resampling inference on a clustered model goes whatever G: with few
-        // clusters its attainable values (a p-value's smallest is 2 / 2^G for a
-        // wild-cluster test; an interval's bounds are as discrete) are a
-        // function of the true G, which the published G hides only by noise.
-        // The schema has no draw count independent of G to allow it.
-        if let Some(inference) = m.strings(model::INFERENCE) {
-            for (row, kind) in inference.iter().enumerate() {
-                if *kind == Some("resampling") && truth[row].is_some() {
-                    for name in &supplied {
-                        self.suppress(name, row, "clustered_resampling_inference");
-                    }
+        // Supplied inference on a clustered model goes whatever G, unless it is
+        // an interval labelled `normal`: a resampling figure's attainable values
+        // (a p-value's smallest is 2 / 2^G for a wild-cluster test; an
+        // interval's bounds are as discrete) are a function of the true G, which
+        // the published G hides only by noise, and the gate cannot tell a
+        // resampling figure from its label alone, so a missing or other label
+        // fails closed. A normal row carries no p-value (`design_invalid`).
+        let inference = m.strings(model::INFERENCE);
+        for row in (0..cand.rows()).filter(|&row| truth[row].is_some()) {
+            let normal = inference
+                .as_ref()
+                .is_some_and(|kind| kind[row] == Some("normal"));
+            for name in &supplied {
+                if !normal || *name == model::P_VALUE {
+                    self.suppress(name, row, "clustered_inference");
                 }
             }
         }

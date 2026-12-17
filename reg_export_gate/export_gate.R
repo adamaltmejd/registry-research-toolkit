@@ -346,7 +346,12 @@ export_gate <- local({
       }, NA)) &&
       # The cluster rules read clusters as a count only: as a statistic
       # (aggregates version 4), they would not run.
-      all(vapply(columns, function(col) col$name != "clusters" || col$role %in% COUNT_ROLES, NA))
+      all(vapply(columns, function(col) col$name != "clusters" || col$role %in% COUNT_ROLES, NA)) &&
+      # The cluster rule suppresses supplied inference as doubles: of another
+      # type, it would publish beside the cluster count.
+      all(vapply(columns, function(col) {
+        col$role != "statistic" || !col$name %in% SUPPLIED || col$type == "double"
+      }, NA))
   }
 
   # The support file a file's `cells` names: another file of the schema that
@@ -1450,7 +1455,8 @@ export_gate <- local({
     # below the published N (the count on its persons), both as the gate wrote
     # them, under one reason, so the receipt never tells which tripped;
     # whenever it is suppressed, the row's supplied inference goes with it. A
-    # clustered model's resampling inference always goes.
+    # clustered model's supplied inference always goes, but for an interval
+    # labelled normal beside a published G.
     clusters <- model_count(cand, "clusters")
     if (!is.null(clusters)) {
       g <- written[["clusters"]]
@@ -1470,18 +1476,20 @@ export_gate <- local({
           suppress(s, gone, "cluster_count_too_small")
         }
       }
-      # Resampling inference on a clustered model goes whatever G: with few
-      # clusters its attainable values (a p-value's smallest is 2 / 2^G for a
-      # wild-cluster test; an interval's bounds are as discrete) are a function
-      # of the true G, which the published G hides only by noise. The schema has
-      # no draw count independent of G to allow it.
+      # Supplied inference on a clustered model goes whatever G, unless it is an
+      # interval labelled normal: a resampling figure's attainable values (a
+      # p-value's smallest is 2 / 2^G for a wild-cluster test; an interval's
+      # bounds are as discrete) are a function of the true G, which the
+      # published G hides only by noise, and the gate cannot tell a resampling
+      # figure from its label alone, so a missing or other label fails closed.
+      # A normal row carries no p-value (design_invalid).
       kind <- model_column(cand, "inference", role = "dimension", type = "string")
-      if (!is.null(kind)) {
-        resampled <- as.vector(kind) %in% "resampling" & !is_null(columns[[clusters$units]])
-        for (s in SUPPLIED) {
-          if (!is.null(model_column(cand, s, type = "double"))) {
-            suppress(s, resampled, "clustered_resampling_inference")
-          }
+      normal <- if (is.null(kind)) rep(FALSE, n) else as.vector(kind) %in% "normal"
+      clustered <- !is_null(columns[[clusters$units]])
+      for (s in SUPPLIED) {
+        if (!is.null(model_column(cand, s, type = "double"))) {
+          hit <- if (identical(s, "p_value")) clustered else clustered & !normal
+          suppress(s, hit, "clustered_inference")
         }
       }
     }

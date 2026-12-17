@@ -549,8 +549,8 @@ cell.
   (`statistic_support_too_small`, the quantiles' and a second unit's included), a
   row's support cells (`cell_too_small`, "Support cells"), the residual degrees of
   freedom (`residual_df_too_small`), a cluster count (`cluster_count_too_small`,
-  both below) and, by design rather than value, a clustered model's resampling
-  inference (`clustered_resampling_inference`, "Clustered inference"). A count resting
+  both below) and, by design rather than value, a clustered model's supplied inference
+  but a normal interval (`clustered_inference`, "Clustered inference"). A count resting
   on persons is floored on them too (`count_units_too_small`). The gate nulls the
   figure, which is primary suppression, and everything that rests on it: a count's
   statistics, and, for a term, its inference columns. Then it passes. Each cell is
@@ -770,14 +770,19 @@ it derives the others, from the published G.
   p-value's smallest attainable value (2/2^G for a two-sided wild-cluster test) is a
   function of the true G, which the published G hides only by its noise (15 true
   clusters published as 10 beside a p-value of 2/2^15 give the 15 back), and an
-  interval's bounds come from the same 2^G draws. So on a clustered row (a non-null
-  `clusters_true`) a `resampling` row's `p_value`, `ci_lower` and `ci_upper` are always
-  suppressed (`clustered_resampling_inference`), after the cluster rule; the reader has
-  the estimate and standard error. The schema has no draw count independent of G that
-  would let such a figure through (review round 3, Codex on the p-value; the interval
-  too, failing closed, COS 2026-12-17; `simplify:` suppressed whatever the design,
-  until a project needs resampling inference with a fixed number of draws, which
-  would need a draw count in the schema and a bound on G).
+  interval's bounds come from the same 2^G draws. The gate cannot tell a resampling
+  figure from anything but its label, which a project schema may leave out or name
+  otherwise, so the rule does not rest on it: on a clustered row (a non-null
+  `clusters_true`) the supplied `p_value` is always suppressed, and `ci_lower` and
+  `ci_upper` unless the row is labelled `normal` (`clustered_inference`), after the
+  cluster rule; a normal interval is published only beside a published G, and the
+  reader has the estimate and standard error. A statistic named `p_value`,
+  `ci_lower` or `ci_upper` must be a `double` (`schema_invalid` otherwise), so no type
+  escapes the rule. The schema has no draw count independent of G that would let a
+  resampling figure through (review rounds 3 and 4, Codex on the p-value and on the
+  label; the interval too, failing closed, COS 2026-12-17; `simplify:` suppressed
+  whatever the design, until a project needs resampling inference with a fixed number
+  of draws, which would need a draw count in the schema and a bound on G).
 - *It must not give N.* Every cluster holds at least one of the model's persons, so
   G ≤ N. The gate publishes `clusters` only where its published G ≤ `n_persons` − 2D,
   both as the gate wrote them before it suppresses (`cluster_count_too_small`
@@ -1737,9 +1742,9 @@ re-pins.
   maintainer accepted with no condition on the true G (2026-12-17; "Clustered
   inference: the cluster count is published under the cell key"). An exact G undid the
   noise on a model clustered by a unit that is nearly one per person. A clustered
-  model's resampling p-value and interval are suppressed whatever G
-  (`clustered_resampling_inference`; review round 3): their attainable values give the
-  true G back.
+  model's supplied p-value, and its interval unless labelled `normal`, are suppressed
+  whatever G (`clustered_inference`; review rounds 3 and 4): a resampling figure's
+  attainable values give the true G back, and the label alone cannot be trusted.
 - **Public units counted exactly** (R6). A policy may list `exact_units` (policy
   version 6): units that are not persons and whose counts are public facts, as a
   regression-discontinuity study's cutoffs or a register's municipalities are. On a row
@@ -1783,7 +1788,10 @@ suppressed, 12 public units beside 9 persons suppressed, 12 with a +2 key publis
 published as 10, which passes the 2D rule, suppressed for the true floor under the same
 reason; true 31 drawn at −1 beside an N published as 40, published 30; true 29 drawn
 at +2, over N − 2D, suppressed; clusters by cutoff above the persons; resampling
-inference beside the published 30 suppressed, an unclustered one published),
+inference beside the published 30 suppressed, a normal interval beside it and an
+unclustered model's resampling inference published),
+`suppress-clustered-inference-unlabelled` (a project schema with no `inference`
+label: a clustered p-value and interval suppressed),
 `suppress-cell-too-small` (the first small cell named, not the smallest),
 `suppress-cell-name-ambiguous` (its twin on a project schema: a support count that
 names persons and one named `clusters`, each with a null `cell`),
@@ -1792,7 +1800,8 @@ shares), `suppress-residual-df` (the cluster count in the degrees-of-freedom sco
 suppressed at 14, published at 15),
 `disclosure-statistic-without-cells` (a cluster count beside a null `params_true`, on a
 second row with no statistics, named beside the statistics without cells),
-`setup-clusters-not-count` (version 4's statistic refused) and
+`setup-clusters-not-count` (version 4's statistic refused),
+`setup-supplied-inference-not-double` (a string `p_value` statistic refused) and
 `setup-exact-units-person-truth` (an exact `n_units` whose truth is the file's
 person truth refused).
 
@@ -1865,7 +1874,7 @@ The code is the category; the rule locates the finding. Both are stable.
 
 The value-dependent rules (`count_units_too_small`, `statistic_support_too_small`,
 `cell_too_small`, `residual_df_too_small`, `cluster_count_too_small`), and
-`clustered_resampling_inference`, suppress and pass; they are never refusals. They are
+`clustered_inference`, suppress and pass; they are never refusals. They are
 rule names in the receipt's record of suppressions.
 
 `schema_version` and `policy_version` mean a `format_version` this gate does not read.

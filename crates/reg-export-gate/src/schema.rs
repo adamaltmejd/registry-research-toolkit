@@ -590,6 +590,11 @@ fn valid_columns(file: &File) -> bool {
                 // The cluster rules read `clusters` as a count only: as a
                 // statistic (`aggregates` version 4), they would not run.
                 && (col.name != crate::model::CLUSTERS || col.role.is_count())
+                // The cluster rule suppresses supplied inference as doubles: of
+                // another type, it would publish beside the cluster count.
+                && (col.role != Role::Statistic
+                    || !crate::model::SUPPLIED.contains(&col.name.as_str())
+                    || col.ty == ColumnType::Double)
         })
 }
 

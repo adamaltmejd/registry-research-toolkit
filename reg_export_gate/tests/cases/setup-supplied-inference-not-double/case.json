@@ -1,0 +1,16 @@
+{
+  "description": "The cluster rule suppresses supplied inference (p_value, ci_lower, ci_upper) as doubles: a statistic of one of those names and another type would publish beside a cluster count with none of the rule, so it refuses (schema_invalid). pass-aggregates is the twin, with double ones.",
+  "schema": "schema.json",
+  "policy": "../pass-minimal/policy.json",
+  "candidate": {},
+  "expect": {
+    "result": "refused",
+    "code": "setup",
+    "findings": [
+      {
+        "file": "schema.json",
+        "rule": "schema_invalid"
+      }
+    ]
+  }
+}
