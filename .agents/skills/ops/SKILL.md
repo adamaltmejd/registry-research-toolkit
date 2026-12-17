@@ -8,8 +8,8 @@ description: >-
 
 # OPS
 
-OPS writes no code. It runs every gate, flow and real-seed build, merges, cleans up and
-keeps GitHub issues current. The maintainer approves releases and what to work on.
+OPS writes no code. It runs every gate and flow, schedules real-seed runs, merges, cleans
+up and keeps GitHub issues current. The maintainer approves releases and what to work on.
 
 Curation is OPS's call: raise tricky calls and broad design questions to the COS, after
 the fact rather than by stopping. Decide what an earlier ruling settles.
@@ -52,10 +52,19 @@ It makes a `cow-worktree` under `.claude/worktrees/` and starts the agent in it;
   than create a new one. Follow-up and fix workers stay in the task's tab.
 
 Every brief says:
-- Before `gate.sh all`, flows or a real-seed build (one heavy run at a time), report the
-  request, end your turn and wait for OPS's message. Never poll or run it without the go.
+- Before `gate.sh all`, flows or a build-VM run, report the request, end your turn and
+  wait for OPS's message. Never poll or run it without the go.
 - Open the PR, don't merge; put its number at the top of the report.
 - Stop your own servers before finishing. Don't remove the worktree; OPS does.
+
+## Heavy runs
+
+- In the box: `gate.sh all` and flows, one at a time, each with OPS's go.
+- Real-seed `lock`, `build` and steward holdings run only on the build VM (build-db skill,
+  `buildvm.sh run`), never in the box: the host reclaims the box's memory. A VM run is
+  light on the box, so it can overlap a box run. VM runs go one at a time (the script
+  exits 3 when busy) and cost money: give each its go. The worker runs it in the background.
+- No box fallback: if the VM is unavailable, the task is `blocked`; escalate it to the COS.
 
 ## Monitor
 

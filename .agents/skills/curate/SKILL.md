@@ -147,18 +147,24 @@ Run all of it before the PR is ready.
      (unsupported claim, wrong Swedish, a missing axis in a set that meets the axis bar).
 3. `codex -C <worktree> review --base origin/main`. It rarely finds anything in
    curation TOML; it checks the ledger and lock.
-4. Lock. `reg-build lock <registers…> --inputs <inputs> --assets <assets> --curation curation`
-   reads the whole corpus, so run one at a time (a mutex directory taken with `mkdir`
-   and released by `trap`). Batch locks: one at the end of a batch. Commit the refreshed
-   locks. Confirm no diagnostic in the new blocks and that no variable lacks a ledger id.
-5. Before merge: the lock in step 4 has refused any set below two members; the Operator
-   runs a build (build-db). CI green and rebased on `origin/main`.
-6. Flags, after that build and before merge (whoever runs it): compare `sensitive` and
+4. Lock on the build VM (build-db, "Run on the build VM"), with OPS's go: commit the
+   batch, then `buildvm.sh run <out-dir> <worktree> lock <registers…>`. It reads the whole
+   corpus, and the script runs one at a time (exit 3 when busy). Batch locks: one at the
+   end of a batch. The script writes the changed locks into the worktree; commit them.
+   Confirm no diagnostic in the new blocks and that no variable lacks a ledger id.
+5. Before merge: the lock in step 4 has refused any set below two members; a VM `build`
+   of the head (OPS's go) passes. For the last batch one run does both:
+   `lock <registers…> build --fetch-db` (the build uses the new locks). CI green and rebased
+   on `origin/main`.
+6. Flags, after that build and before merge (whoever runs it; the build run needs
+   `--fetch-db` for the base catalog): compare `sensitive` and
    `identifier` with the previous release's catalog, matching both by FQID and year (catches a respelled column) and by physical table, column and
-   period (catches splits), as a SQL query over the two catalog files. A relaxed flag, or a new occurrence less sensitive than the
+   period (catches splits), as a SQL query over the two catalog files (the previous one is cached as
+   `/work/regkit/.local/buildvm-cache/<repo>/<tag>/reg_meta.db.zst`). A relaxed flag, or a new occurrence less sensitive than the
    existing occurrence of the same column-year, needs a cited ruling.
 
-Never run a real-seed `build` as a check inside a lane, and never `pkill` or `killall`.
+Never run a real-seed `lock` or `build` in the box, nor a VM `build` as a check inside a
+lane, and never `pkill` or `killall`.
 
 ## Reporting
 

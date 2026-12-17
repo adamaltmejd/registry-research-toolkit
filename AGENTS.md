@@ -204,8 +204,9 @@ no git hooks: CI is the gate, so run the relevant step before pushing.
   Rust server.
 - `bash scripts/gate.sh regen` — regenerate rebase-sensitive generated files; after a
   rebase, commit the diff separately.
-- Heavy runs (gate steps, real-seed builds, parallel suites) are not locked: the
-  Operator schedules them.
+- Heavy runs (gate steps, parallel suites) are not locked: the Operator schedules them.
+  Real-seed `lock`, `build` and steward holdings run on the build VM, never in the box:
+  `/work/regkit/.local/regkit-buildvm/buildvm.sh` (the build-db skill), with the Operator's go.
 - Narrow runs: `cargo test -p <crate>`.
 - Real-artifact conformance:
   `REG_ARTIFACT_DIR=<dir> [REG_CATALOG=<steward>] cargo test -p reg-conformance --test release`
