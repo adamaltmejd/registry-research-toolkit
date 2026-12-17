@@ -1,6 +1,6 @@
 {
   "gate_min": "0.10.0",
-  "description": "The residual degrees of freedom are estimation rows less every estimated parameter, absorbed fixed-effect levels included, read on the published row count, never its truth, and held to the floor plus D (15), so a row that passes has true degrees of freedom of at least 10 on every draw. A panel of 20 persons with person fixed effects has more parameters than persons: 61 true rows published as 60 less 46 parameters leave 14, so its estimate, standard error and R-squared are suppressed (on the truth it would be 15 and pass); 59 true rows published as 62 less 47 leave 15 and everything is published (on the truth, 12). The counts and the published rank, which excludes absorbed levels, stay.",
+  "description": "The residual degrees of freedom are estimation rows less every estimated parameter, absorbed fixed-effect levels included, read on the published row count, never its truth, and held to the floor plus D (15), so a row that passes has true degrees of freedom of at least 10 on every draw. A panel of 20 persons with person fixed effects has more parameters than persons: 61 true rows published as 60 less 46 parameters leave 14, so its estimate, standard error and R-squared are suppressed (on the truth it would be 15 and pass); 59 true rows published as 62 less 47 leave 15 and everything is published (on the truth, 12). The counts and the published rank, which excludes absorbed levels, stay. The cluster count is a model figure in the same scope: 10 clusters (a key that draws no noise) are suppressed with the estimate at 14 and published at 15.",
   "schema": "../../../schemas/aggregates.schema.json",
   "policy": "../../../schemas/aggregates-min10.policy.json",
   "candidate": {
@@ -28,6 +28,16 @@
         },
         {
           "name": "group_3",
+          "type": "string",
+          "values": []
+        },
+        {
+          "name": "group_4",
+          "type": "string",
+          "values": []
+        },
+        {
+          "name": "group_5",
           "type": "string",
           "values": []
         },
@@ -87,6 +97,16 @@
         },
         {
           "name": "group_3",
+          "type": "string",
+          "values": []
+        },
+        {
+          "name": "group_4",
+          "type": "string",
+          "values": []
+        },
+        {
+          "name": "group_5",
           "type": "string",
           "values": []
         },
@@ -166,6 +186,16 @@
         },
         {
           "name": "group_3",
+          "type": "string",
+          "values": []
+        },
+        {
+          "name": "group_4",
+          "type": "string",
+          "values": []
+        },
+        {
+          "name": "group_5",
           "type": "string",
           "values": []
         },
@@ -282,6 +312,22 @@
           ]
         },
         {
+          "name": "group_4",
+          "type": "string",
+          "values": [
+            null,
+            null
+          ]
+        },
+        {
+          "name": "group_5",
+          "type": "string",
+          "values": [
+            null,
+            null
+          ]
+        },
+        {
           "name": "term",
           "type": "string",
           "values": [
@@ -338,8 +384,32 @@
           ]
         },
         {
-          "name": "control_n_true",
+          "name": "clusters_true",
           "type": "int64",
+          "values": [
+            10,
+            10
+          ]
+        },
+        {
+          "name": "clusters_key",
+          "type": "int64",
+          "values": [
+            33554432,
+            33554432
+          ]
+        },
+        {
+          "name": "top_1_share",
+          "type": "double",
+          "values": [
+            null,
+            null
+          ]
+        },
+        {
+          "name": "top_2_share",
+          "type": "double",
           "values": [
             null,
             null
@@ -359,14 +429,6 @@
           "values": [
             3,
             3
-          ]
-        },
-        {
-          "name": "clusters",
-          "type": "int64",
-          "values": [
-            null,
-            null
           ]
         },
         {
@@ -411,14 +473,6 @@
         },
         {
           "name": "first_stage_f",
-          "type": "double",
-          "values": [
-            null,
-            null
-          ]
-        },
-        {
-          "name": "control_mean",
           "type": "double",
           "values": [
             null,
@@ -478,6 +532,22 @@
           ]
         },
         {
+          "name": "group_4",
+          "type": "string",
+          "values": [
+            null,
+            null
+          ]
+        },
+        {
+          "name": "group_5",
+          "type": "string",
+          "values": [
+            null,
+            null
+          ]
+        },
+        {
           "name": "n_true",
           "type": "int64",
           "values": [
@@ -518,6 +588,30 @@
           ]
         },
         {
+          "name": "fit_params_true",
+          "type": "int64",
+          "values": [
+            46,
+            47
+          ]
+        },
+        {
+          "name": "clusters_true",
+          "type": "int64",
+          "values": [
+            null,
+            null
+          ]
+        },
+        {
+          "name": "clusters_key",
+          "type": "int64",
+          "values": [
+            null,
+            null
+          ]
+        },
+        {
           "name": "review_flag",
           "type": "string",
           "values": [
@@ -531,14 +625,6 @@
           "values": [
             3,
             3
-          ]
-        },
-        {
-          "name": "clusters",
-          "type": "int64",
-          "values": [
-            null,
-            null
           ]
         },
         {
@@ -596,6 +682,16 @@
         },
         {
           "name": "group_3",
+          "type": "string",
+          "values": []
+        },
+        {
+          "name": "group_4",
+          "type": "string",
+          "values": []
+        },
+        {
+          "name": "group_5",
           "type": "string",
           "values": []
         },
@@ -684,6 +780,26 @@
           ]
         },
         {
+          "name": "group_4",
+          "type": "string",
+          "values": [
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "name": "group_5",
+          "type": "string",
+          "values": [
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
           "name": "term",
           "type": "string",
           "values": [
@@ -749,6 +865,10 @@
         "std_error": [
           null,
           0.25
+        ],
+        "clusters": [
+          null,
+          10
         ]
       },
       "models.parquet": {
@@ -773,8 +893,17 @@
     "suppressed": {
       "coefficients.parquet": [
         {
+          "column": "clusters",
+          "rule": "residual_df_too_small",
+          "cell": null,
+          "rows": [
+            1
+          ]
+        },
+        {
           "column": "estimate",
           "rule": "residual_df_too_small",
+          "cell": null,
           "rows": [
             1
           ]
@@ -782,6 +911,7 @@
         {
           "column": "std_error",
           "rule": "residual_df_too_small",
+          "cell": null,
           "rows": [
             1
           ]
@@ -791,6 +921,7 @@
         {
           "column": "r_squared",
           "rule": "residual_df_too_small",
+          "cell": null,
           "rows": [
             1
           ]

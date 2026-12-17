@@ -3,8 +3,9 @@
 //! written from it. None depends on the real data's cell sizes, so a mock run
 //! meets them as a real run does.
 //!
-//! - `cell_key_invalid`: a count's key is null beside a non-null truth, non-null
-//!   beside a null truth, outside `0..2^key_bits`, or non-zero on a true 0.
+//! - `cell_key_invalid`: a count's key is null beside a non-null truth (but
+//!   on a public unit's `n_units`, counted exactly), non-null beside a null
+//!   truth, outside `0..2^key_bits`, or non-zero on a true 0.
 //! - `truth_invalid`: a negative truth, a truth so large its published count
 //!   would leave `int64`, a count's truth beside null persons, estimation rows
 //!   fewer than the persons, or parameters fewer than the rank.
@@ -84,10 +85,13 @@ fn counts(found: &mut Found, cand: &Candidate, policy: &Policy) {
         let key_name = col.cell_key.as_deref().expect("setup required a cell key");
         let truth = integers(cand.array(units));
         let key = integers(cand.array(key_name));
-        for (t, k) in truth.iter().zip(&key) {
+        // A public unit is counted without its key, which may then be null.
+        let exact = Model::of(cand).exact(col, policy);
+        for ((t, k), exact) in truth.iter().zip(&key).zip(exact) {
             let bad_key = match (t, k) {
                 (None, None) => false,
-                (Some(_), None) | (None, Some(_)) => true,
+                (Some(_), None) => !exact,
+                (None, Some(_)) => true,
                 (Some(t), Some(k)) => {
                     let k = i128::from(*k);
                     !(0..modulus).contains(&k) || (*t == 0 && k != 0)
@@ -202,20 +206,23 @@ fn design(found: &mut Found, cand: &Candidate) {
     {
         found.add("design_invalid", model::R_SQUARED);
     }
-    if let Some(clusters) = m.integers(model::CLUSTERS) {
-        // Bounded by the estimation rows where the file counts them: one-way
-        // clustering by cutoff can have more clusters than persons.
-        let n = m.count(model::N_OBS).map_or_else(
-            || m.truth(model::CLUSTERS),
-            |c| integers(cand.array(c.units.as_deref().expect("units"))),
-        );
-        let bad = clusters.iter().zip(&n).any(|(g, n)| match (g, n) {
-            (Some(g), Some(n)) => *g < 1 || g > n,
-            (Some(g), None) => *g < 1,
-            _ => false,
+    if let Some(count) = m.count(model::CLUSTERS) {
+        // Bounded by the estimation rows where the file counts them (else by
+        // its persons): one-way clustering by cutoff can have more clusters
+        // than persons.
+        let truth = count.units.as_deref().expect("units");
+        let clusters = integers(cand.array(truth));
+        let bound = m
+            .count(model::N_OBS)
+            .and_then(|c| c.units.as_deref())
+            .or(count.persons.as_deref());
+        let n = bound.map(|b| integers(cand.array(b)));
+        let bad = clusters.iter().enumerate().any(|(i, g)| {
+            let n = n.as_ref().and_then(|n| n[i]);
+            g.is_some_and(|g| g < 1 || n.is_some_and(|n| g > n))
         });
         if bad {
-            found.add("design_invalid", model::CLUSTERS);
+            found.add("design_invalid", truth);
         }
     }
     if let Some(inference) = m.strings(model::INFERENCE) {

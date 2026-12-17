@@ -1,6 +1,6 @@
 {
   "gate_min": "0.10.0",
-  "description": "A row's statistics rest on every support cell it declares, and one cell of 1 to 9 true persons suppresses them (cell_too_small), whatever the number of cells. A group's level from a fully interacted discontinuity model rests on the group's persons above the cutoff (40) and below it (3): suppressed, where gate 0.9.0 checked only the group and everyone else in the model (40 and 160) and passed it. A group's difference from the reference group rests on four cells, of which the reference group below the cutoff holds 9: suppressed. A difference whose four cells are 10 to 12 is published. Each cell's count is published, and the cells of 3 and 9 are suppressed as counts.",
+  "description": "A row's statistics rest on every support cell it declares, and one cell of 1 to 9 true persons suppresses them (cell_too_small), whatever the number of cells; the receipt names the row's first small cell in the support file's order, whose own count is suppressed. A group's level from a fully interacted discontinuity model rests on the group's persons above the cutoff (40) and below it (3): suppressed, naming g1_below, where gate 0.9.0 checked only the group and everyone else in the model (40 and 160) and passed it. A group's difference from the reference group rests on four cells, two of them small: the group below the cutoff (9) and, after it, the reference group below it (5). Suppressed, naming g2_below, the first, not the smallest. A difference whose four cells are 10 to 12 is published. Each cell's count is published, and the cells of 3, 9 and 5 are suppressed as counts.",
   "schema": "../../../schemas/aggregates.schema.json",
   "policy": "../../../schemas/aggregates-min10.policy.json",
   "candidate": {
@@ -28,6 +28,16 @@
         },
         {
           "name": "group_3",
+          "type": "string",
+          "values": []
+        },
+        {
+          "name": "group_4",
+          "type": "string",
+          "values": []
+        },
+        {
+          "name": "group_5",
           "type": "string",
           "values": []
         },
@@ -87,6 +97,16 @@
         },
         {
           "name": "group_3",
+          "type": "string",
+          "values": []
+        },
+        {
+          "name": "group_4",
+          "type": "string",
+          "values": []
+        },
+        {
+          "name": "group_5",
           "type": "string",
           "values": []
         },
@@ -166,6 +186,16 @@
         },
         {
           "name": "group_3",
+          "type": "string",
+          "values": []
+        },
+        {
+          "name": "group_4",
+          "type": "string",
+          "values": []
+        },
+        {
+          "name": "group_5",
           "type": "string",
           "values": []
         },
@@ -288,6 +318,24 @@
           ]
         },
         {
+          "name": "group_4",
+          "type": "string",
+          "values": [
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "name": "group_5",
+          "type": "string",
+          "values": [
+            null,
+            null,
+            null
+          ]
+        },
+        {
           "name": "term",
           "type": "string",
           "values": [
@@ -351,8 +399,35 @@
           ]
         },
         {
-          "name": "control_n_true",
+          "name": "clusters_true",
           "type": "int64",
+          "values": [
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "name": "clusters_key",
+          "type": "int64",
+          "values": [
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "name": "top_1_share",
+          "type": "double",
+          "values": [
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "name": "top_2_share",
+          "type": "double",
           "values": [
             null,
             null,
@@ -375,15 +450,6 @@
             8,
             8,
             8
-          ]
-        },
-        {
-          "name": "clusters",
-          "type": "int64",
-          "values": [
-            null,
-            null,
-            null
           ]
         },
         {
@@ -439,15 +505,6 @@
             null,
             null
           ]
-        },
-        {
-          "name": "control_mean",
-          "type": "double",
-          "values": [
-            null,
-            null,
-            null
-          ]
         }
       ]
     },
@@ -484,6 +541,16 @@
           "values": []
         },
         {
+          "name": "group_4",
+          "type": "string",
+          "values": []
+        },
+        {
+          "name": "group_5",
+          "type": "string",
+          "values": []
+        },
+        {
           "name": "n_true",
           "type": "int64",
           "values": []
@@ -509,17 +576,27 @@
           "values": []
         },
         {
+          "name": "fit_params_true",
+          "type": "int64",
+          "values": []
+        },
+        {
+          "name": "clusters_true",
+          "type": "int64",
+          "values": []
+        },
+        {
+          "name": "clusters_key",
+          "type": "int64",
+          "values": []
+        },
+        {
           "name": "review_flag",
           "type": "string",
           "values": []
         },
         {
           "name": "rank",
-          "type": "int64",
-          "values": []
-        },
-        {
-          "name": "clusters",
           "type": "int64",
           "values": []
         },
@@ -569,6 +646,16 @@
         },
         {
           "name": "group_3",
+          "type": "string",
+          "values": []
+        },
+        {
+          "name": "group_4",
+          "type": "string",
+          "values": []
+        },
+        {
+          "name": "group_5",
           "type": "string",
           "values": []
         },
@@ -693,6 +780,38 @@
           ]
         },
         {
+          "name": "group_4",
+          "type": "string",
+          "values": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "name": "group_5",
+          "type": "string",
+          "values": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
           "name": "term",
           "type": "string",
           "values": [
@@ -731,9 +850,9 @@
             40,
             3,
             25,
-            12,
-            60,
             9,
+            60,
+            5,
             10,
             11,
             12,
@@ -784,7 +903,7 @@
           40,
           null,
           25,
-          12,
+          null,
           60,
           null,
           10,
@@ -799,16 +918,32 @@
         {
           "column": "estimate",
           "rule": "cell_too_small",
+          "cell": "g1_below",
           "rows": [
-            1,
+            1
+          ]
+        },
+        {
+          "column": "estimate",
+          "rule": "cell_too_small",
+          "cell": "g2_below",
+          "rows": [
             2
           ]
         },
         {
           "column": "std_error",
           "rule": "cell_too_small",
+          "cell": "g1_below",
           "rows": [
-            1,
+            1
+          ]
+        },
+        {
+          "column": "std_error",
+          "rule": "cell_too_small",
+          "cell": "g2_below",
+          "rows": [
             2
           ]
         }
@@ -817,8 +952,10 @@
         {
           "column": "n_persons",
           "rule": "count_units_too_small",
+          "cell": null,
           "rows": [
             2,
+            4,
             6
           ]
         }

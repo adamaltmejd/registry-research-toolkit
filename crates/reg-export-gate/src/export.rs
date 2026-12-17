@@ -23,7 +23,7 @@ use crate::{Caps, Code, ColumnType, Finding, Policy, RECEIPT, Refusal, Schema, S
 
 pub(crate) const RECEIPT_FORMAT: &str = "reg-export-gate/receipt";
 /// The receipt format this gate writes, and the only one a baseline verifies under.
-pub(crate) const RECEIPT_VERSION: u64 = 3;
+pub(crate) const RECEIPT_VERSION: u64 = 4;
 const REPORT: &str = "export_gate_report.json";
 pub(crate) const REVIEW: &str = "export_gate_review.json";
 const DIAGNOSTICS: &str = ".diagnostics";

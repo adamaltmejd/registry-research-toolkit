@@ -67,6 +67,28 @@
           ]
         },
         {
+          "name": "group_4",
+          "type": "string",
+          "values": [
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "name": "group_5",
+          "type": "string",
+          "values": [
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
           "name": "unit",
           "type": "string",
           "values": [
@@ -166,6 +188,20 @@
         },
         {
           "name": "group_3",
+          "type": "string",
+          "values": [
+            null
+          ]
+        },
+        {
+          "name": "group_4",
+          "type": "string",
+          "values": [
+            null
+          ]
+        },
+        {
+          "name": "group_5",
           "type": "string",
           "values": [
             null
@@ -275,6 +311,20 @@
         },
         {
           "name": "group_3",
+          "type": "string",
+          "values": [
+            null
+          ]
+        },
+        {
+          "name": "group_4",
+          "type": "string",
+          "values": [
+            null
+          ]
+        },
+        {
+          "name": "group_5",
           "type": "string",
           "values": [
             null
@@ -429,6 +479,26 @@
           ]
         },
         {
+          "name": "group_4",
+          "type": "string",
+          "values": [
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "name": "group_5",
+          "type": "string",
+          "values": [
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
           "name": "term",
           "type": "string",
           "values": [
@@ -443,7 +513,7 @@
           "type": "string",
           "values": [
             "normal",
-            "resampling",
+            null,
             null,
             null
           ]
@@ -499,10 +569,40 @@
           ]
         },
         {
-          "name": "control_n_true",
+          "name": "clusters_true",
+          "type": "int32",
+          "values": [
+            null,
+            10,
+            15,
+            null
+          ]
+        },
+        {
+          "name": "clusters_key",
           "type": "int64",
           "values": [
-            10,
+            null,
+            33554432,
+            33554432,
+            null
+          ]
+        },
+        {
+          "name": "top_1_share",
+          "type": "double",
+          "values": [
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "name": "top_2_share",
+          "type": "double",
+          "values": [
+            null,
             null,
             null,
             null
@@ -526,16 +626,6 @@
             3,
             2,
             4
-          ]
-        },
-        {
-          "name": "clusters",
-          "type": "int32",
-          "values": [
-            null,
-            10,
-            15,
-            null
           ]
         },
         {
@@ -563,7 +653,7 @@
           "type": "double",
           "values": [
             null,
-            0.0123,
+            null,
             null,
             null
           ]
@@ -573,7 +663,7 @@
           "type": "double",
           "values": [
             -0.01234,
-            1.01,
+            null,
             null,
             null
           ]
@@ -583,7 +673,7 @@
           "type": "double",
           "values": [
             0.258912,
-            1.99,
+            null,
             null,
             null
           ]
@@ -596,16 +686,6 @@
             null,
             null,
             23.456789
-          ]
-        },
-        {
-          "name": "control_mean",
-          "type": "double",
-          "values": [
-            1234.567,
-            null,
-            null,
-            null
           ]
         }
       ]
@@ -661,6 +741,22 @@
           ]
         },
         {
+          "name": "group_4",
+          "type": "string",
+          "values": [
+            null,
+            null
+          ]
+        },
+        {
+          "name": "group_5",
+          "type": "string",
+          "values": [
+            null,
+            null
+          ]
+        },
+        {
           "name": "n_true",
           "type": "int64",
           "values": [
@@ -701,6 +797,30 @@
           ]
         },
         {
+          "name": "fit_params_true",
+          "type": "int64",
+          "values": [
+            3,
+            5
+          ]
+        },
+        {
+          "name": "clusters_true",
+          "type": "int32",
+          "values": [
+            10,
+            null
+          ]
+        },
+        {
+          "name": "clusters_key",
+          "type": "int64",
+          "values": [
+            33554432,
+            null
+          ]
+        },
+        {
           "name": "review_flag",
           "type": "string",
           "values": [
@@ -713,14 +833,6 @@
           "type": "int32",
           "values": [
             3,
-            null
-          ]
-        },
-        {
-          "name": "clusters",
-          "type": "int32",
-          "values": [
-            10,
             null
           ]
         },
@@ -794,6 +906,22 @@
         },
         {
           "name": "group_3",
+          "type": "string",
+          "values": [
+            null,
+            null
+          ]
+        },
+        {
+          "name": "group_4",
+          "type": "string",
+          "values": [
+            null,
+            null
+          ]
+        },
+        {
+          "name": "group_5",
           "type": "string",
           "values": [
             null,
@@ -938,6 +1066,46 @@
         },
         {
           "name": "group_3",
+          "type": "string",
+          "values": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "name": "group_4",
+          "type": "string",
+          "values": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "name": "group_5",
           "type": "string",
           "values": [
             null,
@@ -1125,19 +1293,19 @@
         ],
         "p_value": [
           null,
-          0.0123,
+          null,
           null,
           null
         ],
         "ci_lower": [
           -0.01234,
-          1.01,
+          null,
           null,
           null
         ],
         "ci_upper": [
           0.2589,
-          1.99,
+          null,
           null,
           null
         ],
@@ -1146,12 +1314,6 @@
           null,
           null,
           23.46
-        ],
-        "control_mean": [
-          1235,
-          null,
-          null,
-          null
         ]
       },
       "models.parquet": {

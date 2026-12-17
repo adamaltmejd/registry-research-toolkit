@@ -1,0 +1,960 @@
+{
+  "description": "An intercept-only fit (one parameter, `params_true` 1: a comparison group's mean as an `(Intercept)` row) keeps only its estimate. Its standard error is the group's standard deviation over the square root of the true N, so beside the group's published standard deviation it would give N back (maintainer, 2026-12-17), and so would every figure that gives the standard error back: the whole inference class goes (`intercept_only`, COS, 2026-12-17). Here a normal interval (its width is the standard error times a known constant) and, the hardest point, the model's Wald statistic beside the published mean (wald_chi2 = (mean / SE)^2: 72.35 beside 812.3 gives SE 95.5). The twin, a model with one covariate (`params_true` 2) on the same 50 persons, keeps its intercept's standard error and interval and its Wald statistic. A joint test over two intercept-only fits (`params_true` 2 in all, `fit_params_true` 1, the fewest of either fit) loses its Wald statistic too: with the two means, their SDs and noisy counts, 520 solves for both standard errors.",
+  "schema": "../../../schemas/aggregates.schema.json",
+  "policy": "../../../schemas/aggregates-min10.policy.json",
+  "candidate": {
+    "counts.parquet": {
+      "columns": [
+        {
+          "name": "table",
+          "type": "string",
+          "values": []
+        },
+        {
+          "name": "year",
+          "type": "int64",
+          "values": []
+        },
+        {
+          "name": "group_1",
+          "type": "string",
+          "values": []
+        },
+        {
+          "name": "group_2",
+          "type": "string",
+          "values": []
+        },
+        {
+          "name": "group_3",
+          "type": "string",
+          "values": []
+        },
+        {
+          "name": "group_4",
+          "type": "string",
+          "values": []
+        },
+        {
+          "name": "group_5",
+          "type": "string",
+          "values": []
+        },
+        {
+          "name": "unit",
+          "type": "string",
+          "values": []
+        },
+        {
+          "name": "n_true",
+          "type": "int64",
+          "values": []
+        },
+        {
+          "name": "n_key",
+          "type": "int64",
+          "values": []
+        },
+        {
+          "name": "units_true",
+          "type": "int64",
+          "values": []
+        },
+        {
+          "name": "units_key",
+          "type": "int64",
+          "values": []
+        },
+        {
+          "name": "review_flag",
+          "type": "string",
+          "values": []
+        }
+      ]
+    },
+    "statistics.parquet": {
+      "columns": [
+        {
+          "name": "table",
+          "type": "string",
+          "values": []
+        },
+        {
+          "name": "year",
+          "type": "int64",
+          "values": []
+        },
+        {
+          "name": "group_1",
+          "type": "string",
+          "values": []
+        },
+        {
+          "name": "group_2",
+          "type": "string",
+          "values": []
+        },
+        {
+          "name": "group_3",
+          "type": "string",
+          "values": []
+        },
+        {
+          "name": "group_4",
+          "type": "string",
+          "values": []
+        },
+        {
+          "name": "group_5",
+          "type": "string",
+          "values": []
+        },
+        {
+          "name": "unit",
+          "type": "string",
+          "values": []
+        },
+        {
+          "name": "statistic",
+          "type": "string",
+          "values": []
+        },
+        {
+          "name": "n_true",
+          "type": "int64",
+          "values": []
+        },
+        {
+          "name": "n_key",
+          "type": "int64",
+          "values": []
+        },
+        {
+          "name": "units_true",
+          "type": "int64",
+          "values": []
+        },
+        {
+          "name": "units_key",
+          "type": "int64",
+          "values": []
+        },
+        {
+          "name": "top_1_share",
+          "type": "double",
+          "values": []
+        },
+        {
+          "name": "top_2_share",
+          "type": "double",
+          "values": []
+        },
+        {
+          "name": "review_flag",
+          "type": "string",
+          "values": []
+        },
+        {
+          "name": "value",
+          "type": "double",
+          "values": []
+        }
+      ]
+    },
+    "quantiles.parquet": {
+      "columns": [
+        {
+          "name": "table",
+          "type": "string",
+          "values": []
+        },
+        {
+          "name": "year",
+          "type": "int64",
+          "values": []
+        },
+        {
+          "name": "group_1",
+          "type": "string",
+          "values": []
+        },
+        {
+          "name": "group_2",
+          "type": "string",
+          "values": []
+        },
+        {
+          "name": "group_3",
+          "type": "string",
+          "values": []
+        },
+        {
+          "name": "group_4",
+          "type": "string",
+          "values": []
+        },
+        {
+          "name": "group_5",
+          "type": "string",
+          "values": []
+        },
+        {
+          "name": "unit",
+          "type": "string",
+          "values": []
+        },
+        {
+          "name": "variable",
+          "type": "string",
+          "values": []
+        },
+        {
+          "name": "n_true",
+          "type": "int64",
+          "values": []
+        },
+        {
+          "name": "n_key",
+          "type": "int64",
+          "values": []
+        },
+        {
+          "name": "units_true",
+          "type": "int64",
+          "values": []
+        },
+        {
+          "name": "units_key",
+          "type": "int64",
+          "values": []
+        },
+        {
+          "name": "review_flag",
+          "type": "string",
+          "values": []
+        },
+        {
+          "name": "p10",
+          "type": "double",
+          "values": []
+        },
+        {
+          "name": "p25",
+          "type": "double",
+          "values": []
+        },
+        {
+          "name": "p50",
+          "type": "double",
+          "values": []
+        },
+        {
+          "name": "p75",
+          "type": "double",
+          "values": []
+        },
+        {
+          "name": "p90",
+          "type": "double",
+          "values": []
+        }
+      ]
+    },
+    "coefficients.parquet": {
+      "columns": [
+        {
+          "name": "table",
+          "type": "string",
+          "values": [
+            "table_4",
+            "table_4"
+          ]
+        },
+        {
+          "name": "model",
+          "type": "string",
+          "values": [
+            "control_mean",
+            "ols_age"
+          ]
+        },
+        {
+          "name": "outcome",
+          "type": "string",
+          "values": [
+            "income",
+            "income"
+          ]
+        },
+        {
+          "name": "group_1",
+          "type": "string",
+          "values": [
+            null,
+            null
+          ]
+        },
+        {
+          "name": "group_2",
+          "type": "string",
+          "values": [
+            null,
+            null
+          ]
+        },
+        {
+          "name": "group_3",
+          "type": "string",
+          "values": [
+            null,
+            null
+          ]
+        },
+        {
+          "name": "group_4",
+          "type": "string",
+          "values": [
+            null,
+            null
+          ]
+        },
+        {
+          "name": "group_5",
+          "type": "string",
+          "values": [
+            null,
+            null
+          ]
+        },
+        {
+          "name": "term",
+          "type": "string",
+          "values": [
+            "(Intercept)",
+            "(Intercept)"
+          ]
+        },
+        {
+          "name": "inference",
+          "type": "string",
+          "values": [
+            "normal",
+            "normal"
+          ]
+        },
+        {
+          "name": "n_true",
+          "type": "int64",
+          "values": [
+            50,
+            50
+          ]
+        },
+        {
+          "name": "n_key",
+          "type": "int64",
+          "values": [
+            33554432,
+            33554432
+          ]
+        },
+        {
+          "name": "obs_true",
+          "type": "int64",
+          "values": [
+            50,
+            50
+          ]
+        },
+        {
+          "name": "obs_key",
+          "type": "int64",
+          "values": [
+            33554432,
+            33554432
+          ]
+        },
+        {
+          "name": "params_true",
+          "type": "int64",
+          "values": [
+            1,
+            2
+          ]
+        },
+        {
+          "name": "clusters_true",
+          "type": "int64",
+          "values": [
+            null,
+            null
+          ]
+        },
+        {
+          "name": "clusters_key",
+          "type": "int64",
+          "values": [
+            null,
+            null
+          ]
+        },
+        {
+          "name": "top_1_share",
+          "type": "double",
+          "values": [
+            null,
+            null
+          ]
+        },
+        {
+          "name": "top_2_share",
+          "type": "double",
+          "values": [
+            null,
+            null
+          ]
+        },
+        {
+          "name": "review_flag",
+          "type": "string",
+          "values": [
+            null,
+            null
+          ]
+        },
+        {
+          "name": "rank",
+          "type": "int64",
+          "values": [
+            1,
+            2
+          ]
+        },
+        {
+          "name": "estimate",
+          "type": "double",
+          "values": [
+            812.3,
+            812.3
+          ]
+        },
+        {
+          "name": "std_error",
+          "type": "double",
+          "values": [
+            95.5,
+            95.5
+          ]
+        },
+        {
+          "name": "p_value",
+          "type": "double",
+          "values": [
+            null,
+            null
+          ]
+        },
+        {
+          "name": "ci_lower",
+          "type": "double",
+          "values": [
+            625.1,
+            625.1
+          ]
+        },
+        {
+          "name": "ci_upper",
+          "type": "double",
+          "values": [
+            999.5,
+            999.5
+          ]
+        },
+        {
+          "name": "first_stage_f",
+          "type": "double",
+          "values": [
+            null,
+            null
+          ]
+        }
+      ]
+    },
+    "models.parquet": {
+      "columns": [
+        {
+          "name": "table",
+          "type": "string",
+          "values": [
+            "table_4",
+            "table_4",
+            "table_4"
+          ]
+        },
+        {
+          "name": "model",
+          "type": "string",
+          "values": [
+            "control_mean",
+            "ols_age",
+            "joint_means"
+          ]
+        },
+        {
+          "name": "outcome",
+          "type": "string",
+          "values": [
+            "income",
+            "income",
+            "income"
+          ]
+        },
+        {
+          "name": "group_1",
+          "type": "string",
+          "values": [
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "name": "group_2",
+          "type": "string",
+          "values": [
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "name": "group_3",
+          "type": "string",
+          "values": [
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "name": "group_4",
+          "type": "string",
+          "values": [
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "name": "group_5",
+          "type": "string",
+          "values": [
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "name": "n_true",
+          "type": "int64",
+          "values": [
+            50,
+            50,
+            70
+          ]
+        },
+        {
+          "name": "n_key",
+          "type": "int64",
+          "values": [
+            33554432,
+            33554432,
+            33554432
+          ]
+        },
+        {
+          "name": "obs_true",
+          "type": "int64",
+          "values": [
+            50,
+            50,
+            70
+          ]
+        },
+        {
+          "name": "obs_key",
+          "type": "int64",
+          "values": [
+            33554432,
+            33554432,
+            33554432
+          ]
+        },
+        {
+          "name": "params_true",
+          "type": "int64",
+          "values": [
+            1,
+            2,
+            2
+          ]
+        },
+        {
+          "name": "fit_params_true",
+          "type": "int64",
+          "values": [
+            1,
+            2,
+            1
+          ]
+        },
+        {
+          "name": "clusters_true",
+          "type": "int64",
+          "values": [
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "name": "clusters_key",
+          "type": "int64",
+          "values": [
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "name": "review_flag",
+          "type": "string",
+          "values": [
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "name": "rank",
+          "type": "int64",
+          "values": [
+            1,
+            2,
+            null
+          ]
+        },
+        {
+          "name": "r_squared",
+          "type": "double",
+          "values": [
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "name": "wald_chi2",
+          "type": "double",
+          "values": [
+            72.35,
+            72.35,
+            520
+          ]
+        },
+        {
+          "name": "restrictions",
+          "type": "int64",
+          "values": [
+            1,
+            1,
+            2
+          ]
+        }
+      ]
+    },
+    "design.parquet": {
+      "columns": [
+        {
+          "name": "table",
+          "type": "string",
+          "values": []
+        },
+        {
+          "name": "model",
+          "type": "string",
+          "values": []
+        },
+        {
+          "name": "outcome",
+          "type": "string",
+          "values": []
+        },
+        {
+          "name": "group_1",
+          "type": "string",
+          "values": []
+        },
+        {
+          "name": "group_2",
+          "type": "string",
+          "values": []
+        },
+        {
+          "name": "group_3",
+          "type": "string",
+          "values": []
+        },
+        {
+          "name": "group_4",
+          "type": "string",
+          "values": []
+        },
+        {
+          "name": "group_5",
+          "type": "string",
+          "values": []
+        },
+        {
+          "name": "parameter",
+          "type": "string",
+          "values": []
+        },
+        {
+          "name": "n_true",
+          "type": "int64",
+          "values": []
+        },
+        {
+          "name": "review_flag",
+          "type": "string",
+          "values": []
+        },
+        {
+          "name": "value",
+          "type": "double",
+          "values": []
+        }
+      ]
+    },
+    "support.parquet": {
+      "columns": [
+        {
+          "name": "table",
+          "type": "string",
+          "values": [
+            "table_4",
+            "table_4",
+            "table_4",
+            "table_4",
+            "table_4"
+          ]
+        },
+        {
+          "name": "model",
+          "type": "string",
+          "values": [
+            "control_mean",
+            "ols_age",
+            "control_mean",
+            "ols_age",
+            "joint_means"
+          ]
+        },
+        {
+          "name": "outcome",
+          "type": "string",
+          "values": [
+            "income",
+            "income",
+            "income",
+            "income",
+            "income"
+          ]
+        },
+        {
+          "name": "group_1",
+          "type": "string",
+          "values": [
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "name": "group_2",
+          "type": "string",
+          "values": [
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "name": "group_3",
+          "type": "string",
+          "values": [
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "name": "group_4",
+          "type": "string",
+          "values": [
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "name": "group_5",
+          "type": "string",
+          "values": [
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "name": "term",
+          "type": "string",
+          "values": [
+            "(Intercept)",
+            "(Intercept)",
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "name": "cell",
+          "type": "string",
+          "values": [
+            "control",
+            "control",
+            "control",
+            "control",
+            "means"
+          ]
+        },
+        {
+          "name": "cell_true",
+          "type": "int64",
+          "values": [
+            50,
+            50,
+            50,
+            50,
+            70
+          ]
+        },
+        {
+          "name": "cell_key",
+          "type": "int64",
+          "values": [
+            33554432,
+            33554432,
+            33554432,
+            33554432,
+            33554432
+          ]
+        }
+      ]
+    }
+  },
+  "expect": {
+    "result": "pass",
+    "export": {
+      "coefficients.parquet": {
+        "n_persons": [
+          50,
+          50
+        ],
+        "estimate": [
+          812.3,
+          812.3
+        ],
+        "std_error": [
+          null,
+          95.5
+        ],
+        "ci_lower": [
+          null,
+          625.1
+        ],
+        "ci_upper": [
+          null,
+          999.5
+        ]
+      },
+      "models.parquet": {
+        "n_persons": [
+          50,
+          50,
+          70
+        ],
+        "rank": [
+          1,
+          2,
+          null
+        ],
+        "wald_chi2": [
+          null,
+          72.35,
+          null
+        ]
+      }
+    },
+    "suppressed": {
+      "coefficients.parquet": [
+        {
+          "column": "std_error",
+          "rule": "intercept_only",
+          "cell": null,
+          "rows": [
+            1
+          ]
+        },
+        {
+          "column": "ci_lower",
+          "rule": "intercept_only",
+          "cell": null,
+          "rows": [
+            1
+          ]
+        },
+        {
+          "column": "ci_upper",
+          "rule": "intercept_only",
+          "cell": null,
+          "rows": [
+            1
+          ]
+        }
+      ],
+      "models.parquet": [
+        {
+          "column": "wald_chi2",
+          "rule": "intercept_only",
+          "cell": null,
+          "rows": [
+            1,
+            3
+          ]
+        }
+      ]
+    }
+  }
+}

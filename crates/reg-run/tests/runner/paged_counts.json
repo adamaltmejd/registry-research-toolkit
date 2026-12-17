@@ -6,6 +6,8 @@
       {"name":"group_1","type":"string","values":["women"],"repeat":250},
       {"name":"group_2","type":"string","values":[null],"repeat":250},
       {"name":"group_3","type":"string","values":[null],"repeat":250},
+      {"name":"group_4","type":"string","values":[null],"repeat":250},
+      {"name":"group_5","type":"string","values":[null],"repeat":250},
       {"name":"unit","type":"string","values":[null],"repeat":250},
       {"name":"n_true","type":"int64","values":[100],"repeat":250},
       {"name":"n_key","type":"int32","values":[33554432],"repeat":250},

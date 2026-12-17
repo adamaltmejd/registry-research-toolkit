@@ -322,6 +322,10 @@ pub struct Policy {
     /// The closed list of review-flag codes; absent, a schema has no flag column.
     #[serde(default)]
     pub review_flags: Option<Vec<String>>,
+    /// The public units: a row whose `unit` is one of them has its `n_units`
+    /// published exact, floored on its persons only; absent, none.
+    #[serde(default)]
+    pub exact_units: Option<Vec<String>>,
     /// The most bytes a data file, staged or rewritten, may hold; absent,
     /// [`Caps::DEFAULT`]'s.
     #[serde(default)]
@@ -348,6 +352,13 @@ impl Policy {
         self.review_flags
             .as_ref()
             .is_some_and(|codes| codes.iter().any(|c| c == code))
+    }
+
+    /// Whether `unit` is one the policy declares public.
+    pub(crate) fn exact_unit(&self, unit: &str) -> bool {
+        self.exact_units
+            .as_ref()
+            .is_some_and(|units| units.iter().any(|u| u == unit))
     }
 
     /// The dominance rule: one pair per n (1 or 2, all two shares can
@@ -509,6 +520,57 @@ fn valid_column<'a>(col: &Column, col_of: &impl Fn(&str) -> Option<&'a Column>) 
     }
 }
 
+/// How many fields of `file` name the column `name`: a support (resolved
+/// through the count it names to that count's truth), a truth, a key, a
+/// parameter count, a dominance share, or the cells' `within`.
+fn columns_naming(file: &File, name: &str) -> usize {
+    let support = |s: &str| {
+        file.column(s)
+            .and_then(|c| c.units.as_deref())
+            .unwrap_or(s)
+            .to_owned()
+    };
+    let fields = file.columns.iter().flat_map(|c| {
+        [
+            &c.unit_support,
+            &c.units,
+            &c.persons,
+            &c.cell_key,
+            &c.parameters,
+        ]
+        .into_iter()
+        .flatten()
+        .cloned()
+        .chain(c.support.as_deref().map(support))
+        .chain(c.dominance.iter().flatten().cloned())
+    });
+    fields
+        .chain(file.cells.as_ref().map(|c| c.within.clone()))
+        .filter(|f| f == name)
+        .count()
+}
+
+/// One column, one role (`reg_export_gate/DESIGN.md`, "Bindings"): each truth
+/// a disclosure rule reads as one thing only, `rank`'s parameters,
+/// `wald_chi2`'s fit parameters, the `n_obs` count's rows and the cluster
+/// count's clusters, is a column no other field names. Shared with a support or
+/// another count, a rule would read the wrong figure: 10 schools as the
+/// parameters of an intercept-only fit.
+fn dedicated(file: &File) -> bool {
+    // By name, whatever role the column declares.
+    let parameters = |name: &str| file.column(name).and_then(|c| c.parameters.clone());
+    let units = |name: &str| file.column(name).and_then(|c| c.units.clone());
+    [
+        parameters(crate::model::RANK),
+        parameters(crate::model::WALD_CHI2),
+        units(crate::model::N_OBS),
+        units(crate::model::CLUSTERS),
+    ]
+    .into_iter()
+    .flatten()
+    .all(|truth| columns_naming(file, &truth) == 1)
+}
+
 fn valid_columns(file: &File) -> bool {
     // The degrees-of-freedom rule reads `parameters` on `rank` beside the `n_obs`
     // count only: declared anywhere else, the rule would not run.
@@ -517,6 +579,23 @@ fn valid_columns(file: &File) -> bool {
             && file
                 .column(crate::model::N_OBS)
                 .is_some_and(|c| c.role.is_count())
+    };
+    // The parameters the degrees-of-freedom and intercept-only rules read.
+    let parameters = file.column(crate::model::RANK).is_some_and(|rank| {
+        rank.role == Role::Statistic && rank.parameters.is_some() && df_ready(rank)
+    });
+    let inference = crate::model::INFERENCE_CLASS;
+    // `wald_chi2` names the fit parameters, the fewest of any fit its row rests
+    // on, and only the dedicated `fit_params_true` (which `dedicated` keeps to
+    // that one field): a test across models with the total, or any count, in
+    // their place would hide an intercept-only fit it spans.
+    let fit_ready = |col: &Column| {
+        col.name == crate::model::WALD_CHI2
+            && parameters
+            && col.parameters.as_deref() == Some(crate::model::FIT_PARAMS_TRUE)
+            && file
+                .column(crate::model::FIT_PARAMS_TRUE)
+                .is_some_and(|c| c.role == Role::CheckOnly && c.ty == ColumnType::Integer)
     };
     let columns = &file.columns;
     let mut names = HashSet::new();
@@ -575,7 +654,24 @@ fn valid_columns(file: &File) -> bool {
             valid_column(col, &col_of)
                 && (col.role != Role::CheckOnly || check_only_used(col))
                 && (col.cells.is_none() || file.cells.is_some())
-                && (col.parameters.is_none() || df_ready(col))
+                && (col.parameters.is_none() || df_ready(col) || fit_ready(col))
+                && (col.role != Role::Statistic
+                    || col.name != crate::model::WALD_CHI2
+                    || col.parameters.is_some())
+                // The cluster rules read `clusters` as a count only: as a
+                // statistic (`aggregates` version 4), they would not run.
+                && (col.name != crate::model::CLUSTERS || col.role.is_count())
+                // The cluster and intercept-only rules suppress the inference
+                // class as doubles, the intercept-only rule on the parameters
+                // `rank` names beside `n_obs`: of another type, or without those
+                // parameters, one would publish where a rule would suppress it.
+                // A dimension of those names is published as staged, under no
+                // rule, so it is refused too; a count (the gate writes it) or
+                // an unpublished column is not the figure.
+                && (!inference.contains(&col.name.as_str())
+                    || (col.role != Role::Dimension
+                        && (col.role != Role::Statistic
+                            || (col.ty == ColumnType::Double && parameters))))
         })
 }
 
@@ -635,7 +731,10 @@ pub(crate) fn load_schema(path: Option<&Path>) -> Result<Schema, Refusal> {
         && schema.version >= 1
         && !schema.files.is_empty()
         && schema.files.iter().all(|f| {
-            file_names.insert(f.name.as_str()) && is_file_name(&f.name) && valid_columns(f)
+            file_names.insert(f.name.as_str())
+                && is_file_name(&f.name)
+                && valid_columns(f)
+                && dedicated(f)
         });
     if !ok || !schema.files.iter().all(|f| valid_cells(&schema, f)) {
         return Err(invalid());
@@ -694,6 +793,10 @@ pub(crate) fn load_policy(path: Option<&Path>, schema: &Schema) -> Result<Policy
             .review_flags
             .as_ref()
             .is_none_or(|codes| distinct(codes) && codes.iter().all(|c| is_column_name(c)))
+        && policy
+            .exact_units
+            .as_ref()
+            .is_none_or(|units| distinct(units) && units.iter().all(|u| is_column_name(u)))
         && policy.dominance.as_ref().is_none_or(|rules| policy.valid_dominance(rules))
         && policy.within_ceiling()
         // Only an absent cap takes the default: serde reads a null as absent.
@@ -731,6 +834,46 @@ pub(crate) fn load_policy(path: Option<&Path>, schema: &Schema) -> Result<Policy
                 &f.name,
                 &col.name,
             )));
+        }
+    }
+    // A public unit's count drops only its own noise and floor: every `n_units`
+    // the list can reach (beside a string `unit`) must be a count of units on
+    // its persons, which keep their floor, and its truth named by nothing but its
+    // own `units` and statistics' `unit_support`, whatever role the naming
+    // columns declare (another count of any role, a `persons` link or a support
+    // reads it as persons), or the exact count would publish persons. Its
+    // `persons` must also be the truth of a gate-written `n_persons` in the same
+    // file: a swap with no person count beside it leaves nothing else naming
+    // the persons' truth, so only that binding shows the persons are persons.
+    if policy.exact_units.as_ref().is_some_and(|u| !u.is_empty()) {
+        for f in &schema.files {
+            let has_unit = f
+                .column(crate::model::UNIT)
+                .is_some_and(|c| c.role == Role::Dimension && c.ty == crate::ColumnType::String);
+            let reached = f
+                .column(crate::model::N_UNITS)
+                .filter(|c| has_unit && c.role.is_count());
+            if let Some(col) = reached
+                && (col.role != Role::Count
+                    || col.persons.is_none()
+                    || col.units.as_deref().is_some_and(|truth| {
+                        let unit_supports = f
+                            .columns
+                            .iter()
+                            .filter(|c| c.unit_support.as_deref() == Some(truth))
+                            .count();
+                        columns_naming(f, truth) - unit_supports > 1
+                    })
+                    || !f.column(crate::model::N_PERSONS).is_some_and(|c| {
+                        c.role.is_count() && c.units.is_some() && c.units == col.persons
+                    }))
+            {
+                return Err(Refusal::setup(Finding::column(
+                    "exact_units_without_persons",
+                    &f.name,
+                    &col.name,
+                )));
+            }
         }
     }
     Ok(policy)

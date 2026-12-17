@@ -1,0 +1,16 @@
+{
+  "description": "The intercept-only rule reads the parameters that `rank` names beside `n_obs`: a standard error or supplied inference in a file without them (here a `double` `std_error`) would publish on an intercept-only fit where the rule would suppress it, so it refuses (schema_invalid). suppress-clustered-inference-unlabelled is the twin, a project schema whose supplied inference has the parameters.",
+  "schema": "schema.json",
+  "policy": "../pass-minimal/policy.json",
+  "candidate": {},
+  "expect": {
+    "result": "refused",
+    "code": "setup",
+    "findings": [
+      {
+        "file": "schema.json",
+        "rule": "schema_invalid"
+      }
+    ]
+  }
+}

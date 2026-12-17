@@ -1,6 +1,6 @@
 {
   "gate_min": "0.10.0",
-  "description": "A cluster count is published exactly, so it is suppressed below the floor (9 clusters) and unless it lies at least 2D (10) below the published N, read from the N the gate wrote, not the truth: on 41 true persons published as 40, 31 clusters are suppressed and 30 published. Whenever a cluster count is suppressed, the row's supplied p-value and interval go with it, since a wild-cluster figure's resolution would show the count; the estimate and standard error stay. One-way clustering by cutoff can have more clusters than persons: 60 clusters on 41 persons and 120 estimation rows are valid (bounded by the rows, not the persons) and suppressed by the 2D rule, never published above the persons.",
+  "description": "A cluster count is a count like any other: the pipeline supplies its true clusters and their cell key, and the gate writes it with the p-table's noise and floors it on its persons (count_units_too_small) like any count, and on its own clusters under the cluster rule's one reason, cluster_count_too_small, so the receipt never tells whether the true clusters were few or the 2D rule fired (9 clusters drawn at +1, published as 10, pass the 2D rule and are suppressed for the true floor, never the published one). It is published only where the count the gate wrote lies at least 2D (10) below the published N, both as the gate wrote them, never the truths: on 41 true persons published as 40, 31 true clusters drawn at -1 are published as 30, and 29 drawn at +2 (31) are suppressed. Whenever a cluster count is suppressed, the row's supplied p-value and interval go with it, since a wild-cluster figure's resolution would show the count; the estimate and standard error stay. One-way clustering by cutoff can have more clusters than persons: 60 clusters on 41 persons and 120 estimation rows are valid (bounded by the rows, not the persons) and suppressed by the 2D rule, never published above the persons. Supplied inference on a clustered model goes even where its cluster count is published (clustered_inference), unless it is an interval labelled normal: a resampling p-value and interval beside the 30 clusters above are suppressed, since with few clusters their attainable values are a function of the true G, while a normal interval beside the same 30 is published. An unclustered model's resampling p-value and interval are published.",
   "schema": "../../../schemas/aggregates.schema.json",
   "policy": "../../../schemas/aggregates-min10.policy.json",
   "candidate": {
@@ -28,6 +28,16 @@
         },
         {
           "name": "group_3",
+          "type": "string",
+          "values": []
+        },
+        {
+          "name": "group_4",
+          "type": "string",
+          "values": []
+        },
+        {
+          "name": "group_5",
           "type": "string",
           "values": []
         },
@@ -87,6 +97,16 @@
         },
         {
           "name": "group_3",
+          "type": "string",
+          "values": []
+        },
+        {
+          "name": "group_4",
+          "type": "string",
+          "values": []
+        },
+        {
+          "name": "group_5",
           "type": "string",
           "values": []
         },
@@ -170,6 +190,16 @@
           "values": []
         },
         {
+          "name": "group_4",
+          "type": "string",
+          "values": []
+        },
+        {
+          "name": "group_5",
+          "type": "string",
+          "values": []
+        },
+        {
           "name": "unit",
           "type": "string",
           "values": []
@@ -240,6 +270,8 @@
             "table_1",
             "table_1",
             "table_1",
+            "table_1",
+            "table_1",
             "table_1"
           ]
         },
@@ -249,14 +281,18 @@
           "values": [
             "ols_g9",
             "ols_g31",
-            "ols_g30",
-            "ols_g60_cutoffs"
+            "ols_g29",
+            "ols_g60_cutoffs",
+            "ols_unclustered",
+            "ols_g31_normal"
           ]
         },
         {
           "name": "outcome",
           "type": "string",
           "values": [
+            "income",
+            "income",
             "income",
             "income",
             "income",
@@ -270,6 +306,8 @@
             null,
             null,
             null,
+            null,
+            null,
             null
           ]
         },
@@ -277,6 +315,8 @@
           "name": "group_2",
           "type": "string",
           "values": [
+            null,
+            null,
             null,
             null,
             null,
@@ -290,6 +330,32 @@
             null,
             null,
             null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "name": "group_4",
+          "type": "string",
+          "values": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "name": "group_5",
+          "type": "string",
+          "values": [
+            null,
+            null,
+            null,
+            null,
+            null,
             null
           ]
         },
@@ -297,6 +363,8 @@
           "name": "term",
           "type": "string",
           "values": [
+            "treated",
+            "treated",
             "treated",
             "treated",
             "treated",
@@ -308,8 +376,10 @@
           "type": "string",
           "values": [
             "resampling",
+            "resampling",
             "normal",
             "normal",
+            "resampling",
             "normal"
           ]
         },
@@ -318,6 +388,8 @@
           "type": "int64",
           "values": [
             40,
+            41,
+            41,
             41,
             41,
             41
@@ -330,6 +402,8 @@
             33554432,
             28849671,
             28849671,
+            28849671,
+            28849671,
             28849671
           ]
         },
@@ -340,7 +414,9 @@
             40,
             41,
             41,
-            120
+            120,
+            41,
+            41
           ]
         },
         {
@@ -348,6 +424,8 @@
           "type": "int64",
           "values": [
             33554432,
+            28849671,
+            28849671,
             28849671,
             28849671,
             28849671
@@ -360,13 +438,53 @@
             2,
             2,
             2,
+            2,
+            2,
             2
           ]
         },
         {
-          "name": "control_n_true",
+          "name": "clusters_true",
           "type": "int64",
           "values": [
+            9,
+            31,
+            29,
+            60,
+            null,
+            31
+          ]
+        },
+        {
+          "name": "clusters_key",
+          "type": "int64",
+          "values": [
+            42000000,
+            28849671,
+            54784707,
+            33554432,
+            null,
+            28849671
+          ]
+        },
+        {
+          "name": "top_1_share",
+          "type": "double",
+          "values": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "name": "top_2_share",
+          "type": "double",
+          "values": [
+            null,
+            null,
             null,
             null,
             null,
@@ -380,6 +498,8 @@
             null,
             null,
             null,
+            null,
+            null,
             null
           ]
         },
@@ -390,23 +510,17 @@
             2,
             2,
             2,
+            2,
+            2,
             2
-          ]
-        },
-        {
-          "name": "clusters",
-          "type": "int64",
-          "values": [
-            9,
-            31,
-            30,
-            60
           ]
         },
         {
           "name": "estimate",
           "type": "double",
           "values": [
+            0.5,
+            0.5,
             0.5,
             0.5,
             0.5,
@@ -420,6 +534,8 @@
             0.25,
             0.25,
             0.25,
+            0.25,
+            0.25,
             0.25
           ]
         },
@@ -428,8 +544,10 @@
           "type": "double",
           "values": [
             0.04,
+            0.04,
             null,
             null,
+            0.04,
             null
           ]
         },
@@ -438,6 +556,8 @@
           "type": "double",
           "values": [
             0.1,
+            0.01,
+            0.01,
             0.01,
             0.01,
             0.01
@@ -450,6 +570,8 @@
             0.9,
             0.99,
             0.99,
+            0.99,
+            0.99,
             0.99
           ]
         },
@@ -459,14 +581,6 @@
           "values": [
             null,
             null,
-            null,
-            null
-          ]
-        },
-        {
-          "name": "control_mean",
-          "type": "double",
-          "values": [
             null,
             null,
             null,
@@ -508,6 +622,16 @@
           "values": []
         },
         {
+          "name": "group_4",
+          "type": "string",
+          "values": []
+        },
+        {
+          "name": "group_5",
+          "type": "string",
+          "values": []
+        },
+        {
           "name": "n_true",
           "type": "int64",
           "values": []
@@ -533,17 +657,27 @@
           "values": []
         },
         {
+          "name": "fit_params_true",
+          "type": "int64",
+          "values": []
+        },
+        {
+          "name": "clusters_true",
+          "type": "int64",
+          "values": []
+        },
+        {
+          "name": "clusters_key",
+          "type": "int64",
+          "values": []
+        },
+        {
           "name": "review_flag",
           "type": "string",
           "values": []
         },
         {
           "name": "rank",
-          "type": "int64",
-          "values": []
-        },
-        {
-          "name": "clusters",
           "type": "int64",
           "values": []
         },
@@ -597,6 +731,16 @@
           "values": []
         },
         {
+          "name": "group_4",
+          "type": "string",
+          "values": []
+        },
+        {
+          "name": "group_5",
+          "type": "string",
+          "values": []
+        },
+        {
           "name": "parameter",
           "type": "string",
           "values": []
@@ -631,6 +775,10 @@
             "table_1",
             "table_1",
             "table_1",
+            "table_1",
+            "table_1",
+            "table_1",
+            "table_1",
             "table_1"
           ]
         },
@@ -642,16 +790,24 @@
             "ols_g9",
             "ols_g31",
             "ols_g31",
-            "ols_g30",
-            "ols_g30",
+            "ols_g29",
+            "ols_g29",
             "ols_g60_cutoffs",
-            "ols_g60_cutoffs"
+            "ols_g60_cutoffs",
+            "ols_unclustered",
+            "ols_unclustered",
+            "ols_g31_normal",
+            "ols_g31_normal"
           ]
         },
         {
           "name": "outcome",
           "type": "string",
           "values": [
+            "income",
+            "income",
+            "income",
+            "income",
             "income",
             "income",
             "income",
@@ -673,6 +829,10 @@
             null,
             null,
             null,
+            null,
+            null,
+            null,
+            null,
             null
           ]
         },
@@ -680,6 +840,10 @@
           "name": "group_2",
           "type": "string",
           "values": [
+            null,
+            null,
+            null,
+            null,
             null,
             null,
             null,
@@ -701,6 +865,46 @@
             null,
             null,
             null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "name": "group_4",
+          "type": "string",
+          "values": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "name": "group_5",
+          "type": "string",
+          "values": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
             null
           ]
         },
@@ -708,6 +912,10 @@
           "name": "term",
           "type": "string",
           "values": [
+            "treated",
+            "treated",
+            "treated",
+            "treated",
             "treated",
             "treated",
             "treated",
@@ -729,6 +937,10 @@
             "group",
             "rest",
             "group",
+            "rest",
+            "group",
+            "rest",
+            "group",
             "rest"
           ]
         },
@@ -743,6 +955,10 @@
             20,
             21,
             20,
+            21,
+            20,
+            21,
+            20,
             21
           ]
         },
@@ -750,6 +966,10 @@
           "name": "cell_key",
           "type": "int64",
           "values": [
+            33554432,
+            33554432,
+            33554432,
+            33554432,
             33554432,
             33554432,
             33554432,
@@ -771,15 +991,21 @@
           40,
           40,
           40,
+          40,
+          40,
           40
         ],
         "clusters": [
           null,
-          null,
           30,
-          null
+          null,
+          null,
+          null,
+          30
         ],
         "estimate": [
+          0.5,
+          0.5,
           0.5,
           0.5,
           0.5,
@@ -789,25 +1015,33 @@
           null,
           null,
           null,
+          null,
+          0.04,
           null
         ],
         "ci_lower": [
           null,
           null,
+          null,
+          null,
           0.01,
-          null
+          0.01
         ],
         "ci_upper": [
           null,
           null,
+          null,
+          null,
           0.99,
-          null
+          0.99
         ],
         "n_obs": [
           40,
           40,
           40,
-          119
+          119,
+          40,
+          40
         ]
       }
     },
@@ -816,35 +1050,63 @@
         {
           "column": "clusters",
           "rule": "cluster_count_too_small",
+          "cell": null,
           "rows": [
             1,
-            2,
+            3,
             4
           ]
         },
         {
           "column": "p_value",
           "rule": "cluster_count_too_small",
+          "cell": null,
           "rows": [
             1
           ]
         },
         {
+          "column": "p_value",
+          "rule": "clustered_inference",
+          "cell": null,
+          "rows": [
+            2
+          ]
+        },
+        {
           "column": "ci_lower",
           "rule": "cluster_count_too_small",
+          "cell": null,
           "rows": [
             1,
-            2,
+            3,
             4
+          ]
+        },
+        {
+          "column": "ci_lower",
+          "rule": "clustered_inference",
+          "cell": null,
+          "rows": [
+            2
           ]
         },
         {
           "column": "ci_upper",
           "rule": "cluster_count_too_small",
+          "cell": null,
           "rows": [
             1,
-            2,
+            3,
             4
+          ]
+        },
+        {
+          "column": "ci_upper",
+          "rule": "clustered_inference",
+          "cell": null,
+          "rows": [
+            2
           ]
         }
       ]

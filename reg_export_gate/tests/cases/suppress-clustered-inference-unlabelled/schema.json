@@ -1,0 +1,30 @@
+{
+  "format": "reg-export-gate/schema",
+  "format_version": 1,
+  "name": "unlabelled-inference",
+  "version": 1,
+  "description": "A clustered model's supplied inference with no inference label.",
+  "files": [
+    {
+      "name": "models.parquet",
+      "columns": [
+        { "name": "model", "type": "string", "role": "dimension" },
+        { "name": "n_true", "type": "integer", "role": "check_only" },
+        { "name": "n_key", "type": "integer", "role": "check_only" },
+        { "name": "clusters_true", "type": "integer", "role": "check_only" },
+        { "name": "clusters_key", "type": "integer", "role": "check_only" },
+        { "name": "obs_true", "type": "integer", "role": "check_only" },
+        { "name": "obs_key", "type": "integer", "role": "check_only" },
+        { "name": "params_true", "type": "integer", "role": "check_only" },
+        { "name": "n_persons", "type": "integer", "role": "person_count", "units": "n_true", "cell_key": "n_key" },
+        { "name": "n_obs", "type": "integer", "role": "count", "units": "obs_true", "cell_key": "obs_key", "persons": "n_true" },
+        { "name": "clusters", "type": "integer", "role": "count", "units": "clusters_true", "cell_key": "clusters_key", "persons": "n_true" },
+        { "name": "rank", "type": "integer", "role": "statistic", "support": "n_true", "parameters": "params_true" },
+        { "name": "estimate", "type": "double", "role": "statistic", "support": "n_true" },
+        { "name": "p_value", "type": "double", "role": "statistic", "support": "n_true" },
+        { "name": "ci_lower", "type": "double", "role": "statistic", "support": "n_true" },
+        { "name": "ci_upper", "type": "double", "role": "statistic", "support": "n_true" }
+      ]
+    }
+  ]
+}

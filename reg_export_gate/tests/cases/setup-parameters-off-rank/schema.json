@@ -411,13 +411,8 @@
           "name": "rank",
           "type": "integer",
           "role": "statistic",
-          "support": "n_true"
-        },
-        {
-          "name": "clusters",
-          "type": "integer",
-          "role": "statistic",
-          "support": "n_true"
+          "support": "n_true",
+          "parameters": "params_true"
         },
         {
           "name": "estimate",
@@ -535,6 +530,11 @@
           "role": "check_only"
         },
         {
+          "name": "fit_params_true",
+          "type": "integer",
+          "role": "check_only"
+        },
+        {
           "name": "review_flag",
           "type": "string",
           "role": "review_flag"
@@ -562,12 +562,6 @@
           "parameters": "params_true"
         },
         {
-          "name": "clusters",
-          "type": "integer",
-          "role": "statistic",
-          "support": "n_true"
-        },
-        {
           "name": "r_squared",
           "type": "double",
           "role": "statistic",
@@ -579,7 +573,8 @@
           "type": "double",
           "role": "statistic",
           "support": "n_true",
-          "cells": true
+          "cells": true,
+          "parameters": "fit_params_true"
         },
         {
           "name": "restrictions",

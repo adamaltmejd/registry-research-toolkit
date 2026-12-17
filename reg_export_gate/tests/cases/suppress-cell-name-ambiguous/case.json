@@ -1,0 +1,228 @@
+{
+  "description": "The receipt names a small support cell only where that is unambiguous: where its count's own floor is the only rule that can suppress it, so the first null count a reader sees is the cell named. Here both support files publish every count null for another reason, so naming the first small cell (below, 5) would tell whether the hidden cell before it (above, 20) met the floor: a count that names its persons is floored on them too (20 spells of 5 persons), and a support count named clusters is suppressed by the cluster rule (no published persons to hold it 2D below). Each row's estimate is suppressed (cell_too_small) with a null cell. suppress-cell-too-small is the twin: a support count of persons, whose small cells are named.",
+  "schema": "schema.json",
+  "policy": "policy.json",
+  "candidate": {
+    "effects_persons.parquet": {
+      "columns": [
+        {
+          "name": "term",
+          "type": "string",
+          "values": [
+            "t1"
+          ]
+        },
+        {
+          "name": "n_true",
+          "type": "int64",
+          "values": [
+            100
+          ]
+        },
+        {
+          "name": "n_key",
+          "type": "int64",
+          "values": [
+            33554432
+          ]
+        },
+        {
+          "name": "estimate",
+          "type": "double",
+          "values": [
+            0.5
+          ]
+        }
+      ]
+    },
+    "cells_persons.parquet": {
+      "columns": [
+        {
+          "name": "term",
+          "type": "string",
+          "values": [
+            "t1",
+            "t1"
+          ]
+        },
+        {
+          "name": "cell",
+          "type": "string",
+          "values": [
+            "above",
+            "below"
+          ]
+        },
+        {
+          "name": "cell_true",
+          "type": "int64",
+          "values": [
+            20,
+            5
+          ]
+        },
+        {
+          "name": "cell_key",
+          "type": "int64",
+          "values": [
+            33554432,
+            33554432
+          ]
+        },
+        {
+          "name": "persons_true",
+          "type": "int64",
+          "values": [
+            5,
+            5
+          ]
+        }
+      ]
+    },
+    "effects_clusters.parquet": {
+      "columns": [
+        {
+          "name": "term",
+          "type": "string",
+          "values": [
+            "t1"
+          ]
+        },
+        {
+          "name": "n_true",
+          "type": "int64",
+          "values": [
+            100
+          ]
+        },
+        {
+          "name": "n_key",
+          "type": "int64",
+          "values": [
+            33554432
+          ]
+        },
+        {
+          "name": "estimate",
+          "type": "double",
+          "values": [
+            0.5
+          ]
+        }
+      ]
+    },
+    "cells_clusters.parquet": {
+      "columns": [
+        {
+          "name": "term",
+          "type": "string",
+          "values": [
+            "t1",
+            "t1"
+          ]
+        },
+        {
+          "name": "cell",
+          "type": "string",
+          "values": [
+            "above",
+            "below"
+          ]
+        },
+        {
+          "name": "cell_true",
+          "type": "int64",
+          "values": [
+            20,
+            5
+          ]
+        },
+        {
+          "name": "cell_key",
+          "type": "int64",
+          "values": [
+            33554432,
+            33554432
+          ]
+        }
+      ]
+    }
+  },
+  "expect": {
+    "result": "pass",
+    "export": {
+      "effects_persons.parquet": {
+        "n_persons": [
+          100
+        ],
+        "estimate": [
+          null
+        ]
+      },
+      "cells_persons.parquet": {
+        "n_spells": [
+          null,
+          null
+        ]
+      },
+      "effects_clusters.parquet": {
+        "n_persons": [
+          100
+        ],
+        "estimate": [
+          null
+        ]
+      },
+      "cells_clusters.parquet": {
+        "clusters": [
+          null,
+          null
+        ]
+      }
+    },
+    "suppressed": {
+      "effects_persons.parquet": [
+        {
+          "column": "estimate",
+          "rule": "cell_too_small",
+          "cell": null,
+          "rows": [
+            1
+          ]
+        }
+      ],
+      "cells_persons.parquet": [
+        {
+          "column": "n_spells",
+          "rule": "count_units_too_small",
+          "cell": null,
+          "rows": [
+            1,
+            2
+          ]
+        }
+      ],
+      "effects_clusters.parquet": [
+        {
+          "column": "estimate",
+          "rule": "cell_too_small",
+          "cell": null,
+          "rows": [
+            1
+          ]
+        }
+      ],
+      "cells_clusters.parquet": [
+        {
+          "column": "clusters",
+          "rule": "cluster_count_too_small",
+          "cell": null,
+          "rows": [
+            1,
+            2
+          ]
+        }
+      ]
+    }
+  }
+}

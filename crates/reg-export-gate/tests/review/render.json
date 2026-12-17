@@ -14,6 +14,8 @@
         {"name":"group_1","type":"string","role":"dimension"},
         {"name":"group_2","type":"string","role":"dimension"},
         {"name":"group_3","type":"string","role":"dimension"},
+        {"name":"group_4","type":"string","role":"dimension"},
+        {"name":"group_5","type":"string","role":"dimension"},
         {"name":"unit","type":"string","role":"dimension"},
         {"name":"n_persons","type":"integer","role":"person_count"},
         {"name":"n_units","type":"integer","role":"count"}
@@ -30,6 +32,8 @@
         {"name":"group_1","type":"string","role":"dimension"},
         {"name":"group_2","type":"string","role":"dimension"},
         {"name":"group_3","type":"string","role":"dimension"},
+        {"name":"group_4","type":"string","role":"dimension"},
+        {"name":"group_5","type":"string","role":"dimension"},
         {"name":"unit","type":"string","role":"dimension"},
         {"name":"statistic","type":"string","role":"dimension"},
         {"name":"n_persons","type":"integer","role":"person_count"},
@@ -48,6 +52,8 @@
         {"name":"group_1","type":"string","role":"dimension"},
         {"name":"group_2","type":"string","role":"dimension"},
         {"name":"group_3","type":"string","role":"dimension"},
+        {"name":"group_4","type":"string","role":"dimension"},
+        {"name":"group_5","type":"string","role":"dimension"},
         {"name":"unit","type":"string","role":"dimension"},
         {"name":"variable","type":"string","role":"dimension"},
         {"name":"n_persons","type":"integer","role":"person_count"},
@@ -69,19 +75,20 @@
         {"name":"group_1","type":"string","role":"dimension"},
         {"name":"group_2","type":"string","role":"dimension"},
         {"name":"group_3","type":"string","role":"dimension"},
+        {"name":"group_4","type":"string","role":"dimension"},
+        {"name":"group_5","type":"string","role":"dimension"},
         {"name":"term","type":"string","role":"dimension"},
         {"name":"inference","type":"string","role":"dimension"},
         {"name":"n_persons","type":"integer","role":"person_count"},
         {"name":"n_obs","type":"integer","role":"count"},
         {"name":"rank","type":"integer","role":"statistic"},
-        {"name":"clusters","type":"integer","role":"statistic"},
+        {"name":"clusters","type":"integer","role":"count"},
         {"name":"estimate","type":"double","role":"statistic"},
         {"name":"std_error","type":"double","role":"statistic"},
         {"name":"p_value","type":"double","role":"statistic"},
         {"name":"ci_lower","type":"double","role":"statistic"},
         {"name":"ci_upper","type":"double","role":"statistic"},
-        {"name":"first_stage_f","type":"double","role":"statistic"},
-        {"name":"control_mean","type":"double","role":"statistic"}
+        {"name":"first_stage_f","type":"double","role":"statistic"}
       ],
       "tables": []
     },
@@ -94,10 +101,12 @@
         {"name":"group_1","type":"string","role":"dimension"},
         {"name":"group_2","type":"string","role":"dimension"},
         {"name":"group_3","type":"string","role":"dimension"},
+        {"name":"group_4","type":"string","role":"dimension"},
+        {"name":"group_5","type":"string","role":"dimension"},
         {"name":"n_persons","type":"integer","role":"person_count"},
         {"name":"n_obs","type":"integer","role":"count"},
         {"name":"rank","type":"integer","role":"statistic"},
-        {"name":"clusters","type":"integer","role":"statistic"},
+        {"name":"clusters","type":"integer","role":"count"},
         {"name":"r_squared","type":"double","role":"statistic"},
         {"name":"wald_chi2","type":"double","role":"statistic"},
         {"name":"restrictions","type":"integer","role":"statistic"}
@@ -113,6 +122,8 @@
         {"name":"group_1","type":"string","role":"dimension"},
         {"name":"group_2","type":"string","role":"dimension"},
         {"name":"group_3","type":"string","role":"dimension"},
+        {"name":"group_4","type":"string","role":"dimension"},
+        {"name":"group_5","type":"string","role":"dimension"},
         {"name":"parameter","type":"string","role":"dimension"},
         {"name":"value","type":"double","role":"statistic"}
       ],
@@ -127,6 +138,8 @@
         {"name":"group_1","type":"string","role":"dimension"},
         {"name":"group_2","type":"string","role":"dimension"},
         {"name":"group_3","type":"string","role":"dimension"},
+        {"name":"group_4","type":"string","role":"dimension"},
+        {"name":"group_5","type":"string","role":"dimension"},
         {"name":"term","type":"string","role":"dimension"},
         {"name":"cell","type":"string","role":"dimension"},
         {"name":"n_persons","type":"integer","role":"person_count"}
@@ -135,13 +148,13 @@
     }
   ],
   "open": {
-    "file": 0, "table": 0, "start": 0, "total": 5,
+    "file": 0, "table": 0, "start": 0, "total": 5, "cells": [],
     "rows": [
-      {"flags":["small_group"],"row":1,"status":"new","values":["table_1","2021","north",null,null,null,"11",null]},
-      {"baseline_row":2,"baseline_values":["table_1","2020",null,null,null,null,"15",null],"columns":["n_persons"],"row":3,"status":"changed","values":["table_1","2020",null,null,null,null,"16",null]},
-      {"row":4,"status":"new","suppressed":[{"column":"n_persons","rule":"count_units_too_small"}],"values":["table_1","2021","south",null,null,null,null,null]},
-      {"baseline_row":3,"baseline_values":["table_1","2020","south",null,null,null,"12",null],"status":"removed"},
-      {"row":2,"status":"unchanged","values":["table_1","2020","north",null,null,null,"7340028",null]}
+      {"flags":["small_group"],"row":1,"status":"new","values":["table_1","2021","north",null,null,null,null,null,"11",null]},
+      {"baseline_row":2,"baseline_values":["table_1","2020",null,null,null,null,null,null,"15",null],"columns":["n_persons"],"row":3,"status":"changed","values":["table_1","2020",null,null,null,null,null,null,"16",null]},
+      {"row":4,"status":"new","suppressed":[{"column":"n_persons","rule":"count_units_too_small","cell":null}],"values":["table_1","2021","south",null,null,null,null,null,null,null]},
+      {"baseline_row":3,"baseline_values":["table_1","2020","south",null,null,null,null,null,"12",null],"status":"removed"},
+      {"row":2,"status":"unchanged","values":["table_1","2020","north",null,null,null,null,null,"7340028",null]}
     ]
   }
 }

@@ -106,6 +106,13 @@ imitates it (maintainer, 2026-10-25). Issue #1803.
 - **Setup loading is stricter than R** on toolkit files: `1.0` is not the integer 1, a
   non-string `description` is invalid, and a duplicate JSON key is `schema_invalid` or
   `policy_invalid`.
+- **One column, one role** (`schema::dedicated`, `dedicated` in R): a truth a rule
+  reads as one thing only (`rank`'s and `wald_chi2`'s parameters, `n_obs`'s and the
+  cluster count's `units`) is named by no other field of its file, a support resolved
+  through any column with `units`, whatever role the columns declare; the
+  `exact_units_without_persons` test likewise reads which fields name the `n_units`
+  truth, never a `person_count` label, and requires its `persons` to be the truth of a
+  gate-written `n_persons` in the same file (`reg_export_gate/DESIGN.md`, "Bindings").
 
 ## Applying the disclosure control
 
@@ -130,9 +137,10 @@ control"):
   decodes: per naming file, rows are keyed by the support file's dimensions it shares
   (as the review's typed cells, so `int32` and `int64` keys match), each support row is
   matched through a hash map that summarizes each key (whether a cell has a truth, the
-  smallest positive and the largest), so memory stays linear in the rows however many
-  cells share a key; each row keeps its key's summary for the disclosure step. A
-  support row's dimension that the naming file lacks must be null. The join's
+  largest, and the first small cell in support-file order, whose name the rows share),
+  so memory stays linear in the rows however many cells share a key; each row keeps
+  its key's summary for the disclosure step. A support row's dimension that the
+  naming file lacks must be null. The join's
   findings (a duplicate or orphan cell, a null cell truth, a cell above `within`) are
   located on the support file; an orphan is told only once every file naming the
   support file decoded, so a decoding refusal elsewhere adds no second finding.
@@ -142,11 +150,28 @@ control"):
   `unit_support`, and statistics with `cells` on their row's cells (`cell_too_small`).
   The residual-df rule reads the `n_obs` the gate has just written (before
   suppression) less `params_true`, at the floor plus D, over a named list of model
-  statistics; the cluster rule reads the count written on the statistic's resolved
-  truth and the p-table's D, and suppresses the row's supplied inference with a
-  suppressed cluster count. Neither reads a truth the reader cannot see. Each
-  suppression is a (file, column, rule, row) record, sorted by column in schema order,
-  then rule, for the receipt.
+  statistics and, of the counts, only `clusters`; the cluster rule reads the cluster
+  count and the `n_persons` the gate has just written and the p-table's D (the 2D
+  rule, on no truth the reader cannot see) and the clusters' own floor, under one
+  reason, and suppresses the row's supplied inference with a suppressed cluster
+  count; on a row with a non-null `clusters_true`, a supplied `p_value` is suppressed
+  whatever G and its label, and an interval unless labelled `normal`
+  (`clustered_inference`; setup refuses a non-`double` statistic of those names). Last,
+  a row whose `params_true`, or `fit_params_true` (the fewest parameters of any fit a
+  test spans, named by `wald_chi2` and by nothing else; setup refuses `wald_chi2` naming
+  any other column), is 1 or less (an intercept-only fit) loses the inference
+  class, `model::INFERENCE_CLASS`, every model statistic but the estimate
+  (`intercept_only`); setup refuses a statistic of the class that is not a `double` or
+  sits in a file without `rank` naming its parameters beside `n_obs`. An
+  `n_units` on a row whose `unit` the policy lists in `exact_units` is written as its
+  truth, floored on its persons only; setup refuses a list that could reach an
+  `n_units` without persons, or whose truth is a person truth of its file
+  (`exact_units_without_persons`). Each suppression is a (file, column, rule, cell,
+  row) record, `cell` the first support cell under the floor for `cell_too_small`
+  where that names it unambiguously (the support count names no persons and is not
+  `clusters`, so its own floor is the only suppression it can take) and null
+  otherwise, sorted by column in schema order, then rule, then cell, for the receipt
+  (format 4).
 - **Rounding** writes the double nearest the `%.*e` rendering (`format!` and `parse`,
   both correctly rounded).
 - **The backstop** runs on what is published, after the control.
@@ -157,7 +182,10 @@ control"):
   published count from which a reader who knows the periods and the missing rows gets
   the exact persons, tested exactly in `i128` at the shortest design that holds the true
   rows, and with the missing rows as a margin at the two T beside the larger of the true
-  and the published count over the persons), each once.
+  and the published count over the persons; on an exact-unit row, from published counts
+  only: flagged unless the published persons count N, unsuppressed, gives a window
+  [N − D, N + D] that misses 1 to y − 1, the persons an unperturbed y rows can give
+  back, compared in `i128` with no scan of the window), each once.
 
 ## The binary
 
