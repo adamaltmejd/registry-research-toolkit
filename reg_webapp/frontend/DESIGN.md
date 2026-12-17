@@ -147,13 +147,12 @@ spacing:
   4: 1rem
   5: 1.5rem
   6: 2rem
-  content-max: 80rem
+  content-max: 68rem
   breakpoint-narrow: 60rem
   col-browse: 220px
   col-browse-max: 340px
   col-list: 200px
   col-list-max: 300px
-  shell-max: 120rem
   lane-height: 58px
   lane-heading-height: 28px
   lane-row-height: 36px
@@ -279,15 +278,11 @@ instructions come from `/api/context`, never from code.
   | Check did not run                                                 | check failed, error, unchecked         |
   | Database                                                          | linkage space, schema, category        |
 
-The one site without a steward is the global catalog at regkit.se/catalog (#2837). It is
-built with `VITE_HOME_PATH=/catalog`: that path is the start page and the brand link,
-and `/` belongs to the static site beside it (reg_webapp/DESIGN.md → "Static site"). With
-no holdings there is nothing held to show and no order to generate: a researcher picks
-variables into a project and downloads its `project_data.json`. The start page then
-says in two sentences what the catalog holds and how to use it, and links to the site;
-steward names never appear in the SPA. The top bar's brand has the same link under it,
-"About the toolkit" at `body-sm` (maintainer, 2026-12-17: "a link from the catalog
-header back to the site").
+The one site without a steward is the global catalog at regkit.se (#2837), built with
+`VITE_SITE=regkit` (reg_webapp/DESIGN.md → "The regkit.se build"). With no holdings
+there is nothing held to show and no order to generate: a researcher picks variables
+into a project and downloads its `project_data.json`. Its home page is the toolkit's
+start page (see Layout, Home); steward names never appear in the SPA.
 
 **Type** is one list for every screen, the catalog's types in plain words: Whole number,
 Decimal number, Text, Date, Date and time, Yes or no, Geometry, UUID, Binary, Identifier
@@ -389,16 +384,19 @@ subsets.
 The shell is a top bar and two browse columns beside a detail pane, not a rail.
 
 - **Top bar:** brand (the deployment's long name in `h3`, one link home, unadorned on
-  hover; without a deployment it is "Register Research Toolkit"; on regkit.se a link to
-  the site under it, see Words), one search bar (it searches and filters nothing; see Search), and
+  hover; without a deployment it is "Register Research Toolkit"; on regkit.se the
+  "regkit" wordmark, 1.75rem tall, with that name as the link's accessible name), one
+  search bar (it searches and filters nothing; see Search), and
   the `ProjectBanner` at the right. The field reads "Search registers, variables…". Its
   hint is the `⌘K` key (`Meta/Ctrl+K`, shown as `⌘K` on macOS) while it is empty and
   the `Esc` key while it holds text, `text-muted` on `surface-sunken`; the field has no
   filtering state of its own, only the focus ring (#2398). There are no "Search" or "Project"
   nav items; the bar and the banner are those. The tab's title is the deployment's long
-  name too. Its content shares the shell's `shell-max` and centring, so the banner sits
-  over the detail pane rather than at the screen's edge. Where the row is tight the
-  brand wraps and the search bar shrinks before the banner leaves the row. Below
+  name too (on regkit.se the build's own title). The bar is as wide as the window, on
+  three columns: the brand at the left edge, the search bar (at most 26rem) centred on
+  the window on every page, and the project controls at the right edge (maintainer
+  rulings 2026-12-17). The two side columns are equal, so the search stays on the
+  window's axis whatever they hold; each truncates within its own. Below
   `breakpoint-narrow` the name would push the banner off the row, or take a row of its
   own, so there the brand is the steward's logo, with the full name as the link's
   accessible name (#1820, maintainer rulings 2026-10-23). Each steward supplies a logo
@@ -416,7 +414,8 @@ The shell is a top bar and two browse columns beside a detail pane, not a rail.
   with an open banner's first line. At every width the field and the banner are one
   box style: a 1 px `border`, `rounded.sm`, no leading bar; an open project keeps its
   `accent-soft` fill (#2407). The field and the empty box are one height, the column
-  header's 2.75rem (new rule, proposed by the implementer). The button is icon-only (three
+  header's 2.75rem (new rule, proposed by the implementer). Above the breakpoint the
+  empty box draws no box: its two buttons stand alone (see Project banner). The button is icon-only (three
   lines), with "Browse registers" as its accessible name and tooltip, and
   `aria-expanded` (`aria-controls` names the register column); it opens the register
   browser and closes it again (see Browse columns). This replaces the "Search" button
@@ -432,7 +431,7 @@ The shell is a top bar and two browse columns beside a detail pane, not a rail.
   Registers grouped under sticky provider headers, by name in Swedish collation, the
   order every list of a provider's registers uses (maintainer 2026-11-05), then the
   selected register's or group's variables, one name per row with no period under it
-  (maintainer 2026-11-04), then the detail pane capped at `content-max`. Below the
+  (maintainer 2026-11-04), then the detail pane. Below the
   providers, under the column's section rule (`border`, the rule over each register's
   section of a provider's variables list), one "Classifications" row that never expands:
   selecting it opens the list of classifications, and the variables column then lists
@@ -441,10 +440,14 @@ The shell is a top bar and two browse columns beside a detail pane, not a rail.
   point 2). On a steward site the server lists only those the steward's variables use,
   and with none the row and its rule are not drawn. The column's filter box filters that list
   by name and slug (see Column filter). The two columns grow with the viewport from `col-browse`
-  and `col-list` to `col-browse-max` and `col-list-max`, and the whole shell is capped
-  at `shell-max` and centred, so a wide screen gets wider lists, not a stranded pane.
-  The variables column is always there: before a register is chosen it holds an empty
-  state ("Choose a register to list its variables."). The register column appears whole
+  and `col-list` to `col-browse-max` and `col-list-max`. The shell is not capped: the
+  columns stand against the window's left edge on every page, with no tinted band
+  beside them, and the detail pane (`content-max` inside its `spacing.5` padding) is
+  centred on the window where the columns leave it room and starts at their edge where
+  they do not (maintainer rulings 2026-12-17). The variables column is there on every
+  page but the home page, which has no register to list: there the pane takes its room.
+  Before a register is chosen it holds an empty state ("Choose a register to list its
+  variables."). regkit.se's start page draws neither column. The register column appears whole
   or not at all, never with a provider still loading (#2232). The two column headers
   share one height, so their rules line up. Every group is open by default; a header
   triangle collapses it, pressing a collapsed group's row opens it (and its page) but
@@ -558,14 +561,18 @@ The shell is a top bar and two browse columns beside a detail pane, not a rail.
   "Filter this register's variables" as its name, apart from the column's. It belongs to
   the page: it starts empty when another register opens. A filter that matches nothing
   says so in an `EmptyState` in the list's place (implementer proposals).
-- **Home (`/`, or the build's `VITE_HOME_PATH`):** after the design system's Cover,
-  with no hero, cards or counters: the product name in `display` type, the deployment's
+- **Home (`/`):** on a steward site, after the design system's Cover, with no hero,
+  cards or counters: the product name in `display` type, the deployment's
   description (`steward.json` `description`: what the site is and, for a deployment like
   SWECOV, what holds the data) in `text-muted`, with inline emphasis and `https` links
-  (Operator lane brief 2026-11-10, PR #2391; any other scheme stays text). The browse
-  columns are beside it and the project box is in the top bar, so there is no link into
-  either. Unless `VITE_HOME_PATH` is `/catalog`, `/catalog` is no page: it redirects
-  here in place (`history.replaceState`, no reload, its query and hash dropped), since
+  (Operator lane brief 2026-11-10, PR #2391; any other scheme stays text). The register
+  column is beside it and the project box is in the top bar, so there is no link into
+  either. On regkit.se it is the toolkit's start page (`Landing`), on the paper (`bg`)
+  with no columns, centred on the window at every width, in one order (maintainer
+  rulings 2026-12-17): the name and lead, the catalog's data holders (each a link, with
+  its register count, then Classifications), the toolkit's three parts as three panes
+  joined by arrows, and the install tabs; the site footer follows it. `/catalog` is no
+  page: it redirects here in place (`history.replaceState`, no reload, its query and hash dropped), since
   the columns stand beside every page (maintainer 2026-11-11, #2403). A cold load
   reaches it through the edge's SPA fallback.
 - **Detail pane:** breadcrumb path (the ancestors' names in the UI face, `text-muted`:
@@ -1226,7 +1233,11 @@ grow new visual language meanwhile.
   per pane; `default` is `surface` with a `border-strong` hairline; `ghost` has no box,
   a 2 px `accent` underline, and `surface-hover` on hover; `danger` is the `err` fill
   with `danger-fg` text for destructive actions only, with no hover change. One size
-  (`body-sm`, weight 500, `spacing.2` / `spacing.3` padding). A disabled button takes
+  (`body-sm`, weight 500, `spacing.2` / `spacing.3` padding), except in the top bar:
+  its project controls ("Create a project", "Open a project…", the open project's
+  "Study years") take `spacing.1` / `spacing.2` padding, so the header stays one
+  slim row (maintainer ruling 2026-12-17, via COS, site-into-catalog round 4b; top bar
+  only). A disabled button takes
   `--opacity-disabled`. There is no success variant. A button says what happens: "Add
   column to project", never "Submit".
 - **Select:** a labelled RAC `Select` with `Popover` and scrolling `ListBox`, on
@@ -1242,11 +1253,13 @@ grow new visual language meanwhile.
   beside the buttons says so before the press ("Also removes Slutbetyg from the
   project.", with "and from its panels" where the table is in one), and describes the
   button. The caller omits the bar when nothing is staged.
-- **ProjectBanner:** the project's presence in the top bar — name, study window,
-  source and column counts, the verdict, save state — on `accent-soft` with a 1 px
-  `border` hairline and `rounded.sm`, the search field's box, with no leading bar
-  (#2407, maintainer decisions 2026-11-11). The name is `h3`, the counts `mono` ("1
-  table, 2 columns"). The verdict is the project page's, in the same words (see Project
+- **ProjectBanner:** the project's presence in the top bar — name, save state, source
+  and column counts, the verdict, study years — on one line as tall as a small button,
+  on `accent-soft` with a 1 px `border` hairline and `rounded.sm`, the search field's
+  box, with no leading bar (#2407, maintainer decisions 2026-11-11; one line, maintainer
+  rulings 2026-12-17). The name is `body-sm` at heading weight, at most 14rem with an
+  ellipsis, the counts `mono` ("1 table, 2 columns"); below 90rem the counts give way
+  first (they are on /project). The verdict is the project page's, in the same words (see Project
   page), and leads with its glyph: "▲ Has warnings" in `warn`, "✕ Has problems" in `err`
   (a file that fails the structure check, or a project the catalog refuses to order;
   maintainer, 2026-12-09: one word for both, and project_data.json stays downloadable); not yet checked or in flight it is a plain `text-muted`
@@ -1260,19 +1273,19 @@ grow new visual language meanwhile.
   in its status hue with the link's `accent` rule, to the verdict on /project, which
   takes focus; Checking and Empty stay plain text. A ready project shows no verdict in
   the box (maintainer, #2417, 2026-11-11: "Can we remove the big 'Ready to download'
-  flag from the project box? … We can just not do that."). Its slot keeps its
-  width but takes no height (maintainer, follow-up to #2417, 2026-11-11: "Good that the
-  project box does not change size."), so where the verdict would wrap to a line of its
-  own (a narrow top bar) there is no blank line, and there the box loses that line when
-  a check ends. Unsaved changes are a quiet `mono` `text-muted` "unsaved", never a
-  status hue. The study window, labelled "Study years", is the period picker: an
-  inline two-thumb RAC `Slider` (no popover) bounded by the viewed catalog's first and
+  flag from the project box? … We can just not do that.") and no slot. Unsaved changes
+  are a quiet `mono` `text-muted` "unsaved", never a status hue. The study window is a
+  small ghost button, "Study years" in `text-muted` and the years as its readout, that
+  opens the period picker in a `Popover` (maintainer rulings 2026-12-17): a two-thumb
+  RAC `Slider` bounded by the viewed catalog's first and
   last year, drawn as the Timeline's study-window band (see Time: `accent-bg` between
   `accent` bounds, the thumbs on those bounds) on a `surface` strip, its years an
   `accent-ink` `mono` readout, with a "Clear" ghost action; the label, the readout and
-  Clear keep one line. With no project open it is the same box, empty and on `surface`,
-  holding a `default` "Create a project" Button, which starts a project and opens it,
-  and nothing in the catalog is tinted.
+  Clear keep one line. With no project open there is no box: two small `default`
+  buttons, "Create a project", which starts a project and opens it, and "Open a
+  project…", which opens a `project_data.json` and shows it on /project (or, there, why
+  the file did not open); nothing in the catalog is tinted. On /project they are drawn
+  hidden, since the page offers both.
 - **Findings** (the project check's) are `StatusRow`s in their level's tone, set under
   what they concern: a column's under its lane, a source's at the top of its card. Each
   names its place in the catalog's words, never an FQID. Its title holds the stable code
@@ -1451,7 +1464,9 @@ grow new visual language meanwhile.
   a public GitHub issue beside it; the report names the page and the catalog version,
   shown before sending, with free text, an optional reply email and a line asking for no
   personal data; only the global catalog offers it; it sits on the catalog pages and
-  /project, and the start page has only the footer link, no row. The layout that follows
+  /project, and the start page has only the footer link, no row. On regkit.se that link
+  is the site footer's ghost "Report a problem", opening the same dialog; the footer is
+  under every page, so the catalog pages have both (proposed by the implementer). The layout that follows
   is proposed by the implementer. Where `/api/context` answers `feedback: true`, the foot
   of the detail pane, under a `border` hairline, reads "Something wrong or missing on
   this page?" in `body-sm` `text-muted` with a ghost "Report a problem". It opens a form

@@ -39,7 +39,7 @@ of each project going through SCB directly. Each steward has its own repository,
 builds its holdings against a pinned toolkit release, publishes them and deploys its
 own site through the toolkit's reusable workflows. SWECOV's site, data.swecov.se, serves
 `reg_meta_swecov.db` beside the base (`--catalog swecov`). The global server, at
-regkit.se (the site, the SPA and MCP, #2837), has no holdings: its `order` returns the logical order of a
+regkit.se (the SPA with the toolkit's start page, and MCP, #2837), has no holdings: its `order` returns the logical order of a
 project, and nothing receives it.
 
 ## What the toolkit is

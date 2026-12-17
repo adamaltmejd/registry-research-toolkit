@@ -298,7 +298,6 @@
   --col-browse-max: 340px; /* the first column's width on a wide screen */
   --col-list: 200px; /* second browse column */
   --col-list-max: 300px; /* the second column's width on a wide screen */
-  --shell-max: 120rem; /* the shell's width; wider screens centre it */
   /* The browse columns grow with the viewport between their two widths, so
      a wide screen gives the lists room instead of an empty right margin
      (maintainer ruling 2026-10-22). Not tokens of their own: derived. */
@@ -307,7 +306,7 @@
   --lane-height: 58px; /* one lane in a LaneGraph */
   --lane-heading-height: 28px; /* a group member's heading row, no track (#2399) */
   --lane-row-height: 36px; /* a table's row on a variable or group page (#2399) */
-  --content-max: 80rem; /* the AppShell canvas max-width */
+  --content-max: 68rem; /* the detail pane's measure, inside its padding */
 
   /* ── Elevation ───────────────────────────────────────────────────────── */
   /* Depth is tonal. Only a FLOATING layer (dialog, popover, drawer, the command

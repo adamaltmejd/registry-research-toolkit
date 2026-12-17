@@ -3,6 +3,7 @@ import react from "@vitejs/plugin-react";
 // defineConfig from vitest/config (not vite): it natively types the `test` block.
 // Vitest 4 dropped the module augmentation that let a `/// <reference types="vitest/config" />`
 // add `test` to vite's own UserConfig, so import the vitest-aware defineConfig directly.
+import type { HtmlTagDescriptor, Plugin } from "vite";
 import { defineConfig } from "vitest/config";
 
 // vite.config.ts runs under Node; read the env via globalThis so we don't pull a
@@ -18,6 +19,79 @@ const runtimeProcess = (
 const rustServerUrl =
   runtimeProcess?.env?.REG_META_SERVER_URL ?? "http://127.0.0.1:8001";
 
+// VITE_SITE=regkit builds regkit.se (src/lib/site.ts): any other value is a typo
+// that would quietly build a steward's app, so the build refuses it.
+const site = runtimeProcess?.env?.VITE_SITE ?? "";
+if (site !== "" && site !== "regkit") {
+  throw new Error(
+    `VITE_SITE must be "regkit" or unset, not ${JSON.stringify(site)}`,
+  );
+}
+
+const SITE_TITLE = "Register Research Toolkit · regkit";
+const SITE_LEAD = "Tools for agent-assisted work on Swedish microdata.";
+
+/** regkit.se's page head: what a link card or a crawler that runs no script
+ * reads (the description, Open Graph and Twitter card tags naming
+ * public/og.png), and a line for a browser without JavaScript. The steward
+ * builds share index.html and get none of it: their links must not show
+ * regkit's card. The build also writes the shell as 404.html, which the edge
+ * serves with status 404 for a path that is not the app's
+ * (reg_webapp/DESIGN.md → "Deployment"). */
+function regkitSite(): Plugin {
+  const meta = (attrs: Record<string, string>): HtmlTagDescriptor => ({
+    tag: "meta",
+    attrs,
+    injectTo: "head",
+  });
+  return {
+    name: "regkit-site",
+    transformIndexHtml(html) {
+      const title = "<title>Data browser</title>";
+      if (!html.includes(title)) {
+        throw new Error(`regkit-site: index.html has no ${title} to replace`);
+      }
+      return {
+        html: html.replace(title, `<title>${SITE_TITLE}</title>`),
+        tags: [
+          meta({ name: "description", content: SITE_LEAD }),
+          meta({ property: "og:type", content: "website" }),
+          meta({ property: "og:site_name", content: "regkit" }),
+          meta({ property: "og:title", content: "Register Research Toolkit" }),
+          meta({ property: "og:description", content: SITE_LEAD }),
+          meta({ property: "og:image", content: "https://regkit.se/og.png" }),
+          meta({ property: "og:image:width", content: "1200" }),
+          meta({ property: "og:image:height", content: "630" }),
+          meta({ property: "og:image:alt", content: "regkit" }),
+          meta({ name: "twitter:card", content: "summary_large_image" }),
+          {
+            tag: "noscript",
+            children: `${SITE_LEAD} The catalog needs JavaScript; the source is at <a href="https://github.com/adamaltmejd/registry-research-toolkit">github.com/adamaltmejd/registry-research-toolkit</a>.`,
+            injectTo: "body-prepend",
+          },
+        ],
+      };
+    },
+    generateBundle: {
+      // After Vite's own HTML plugin has written index.html into the bundle.
+      order: "post",
+      handler(_options, bundle) {
+        const shell = bundle["index.html"];
+        if (shell?.type !== "asset") {
+          this.error(
+            "regkit-site: no index.html in the bundle to copy to 404.html",
+          );
+        }
+        this.emitFile({
+          type: "asset",
+          fileName: "404.html",
+          source: shell.source,
+        });
+      },
+    },
+  };
+}
+
 export default defineConfig({
   plugins: [
     react(),
@@ -28,6 +102,7 @@ export default defineConfig({
       ...optimizeLocales.vite({ locales: ["en-US", "sv-SE"] }),
       enforce: "pre",
     },
+    ...(site === "regkit" ? [regkitSite()] : []),
   ],
   server: {
     // Dev proxy: the Rust server answers every /api route.

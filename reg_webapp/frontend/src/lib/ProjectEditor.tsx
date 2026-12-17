@@ -45,7 +45,7 @@ import {
 } from "./use_project";
 import { useCatalogRead, useDistinct } from "./use_store_read";
 import { issueId, type ValidationIssue } from "./validation";
-import { createProject, windowStore } from "./window";
+import { createProject, openProjectFile } from "./window";
 import { windowBounds } from "./window_bounds";
 
 export function ProjectEditor({
@@ -56,7 +56,6 @@ export function ProjectEditor({
   validation: ProjectCheck;
 }) {
   const project = useProject();
-  const [fileError, setFileError] = useState<string | null>(null);
   const [discarding, setDiscarding] = useState(false);
   const raw = project.raw;
   const draft = project.draft;
@@ -126,20 +125,6 @@ export function ProjectEditor({
         setOrderFile({ issues: null, error: errMessage(error), raw }),
     );
   };
-  // A saved window outside this deployment's catalog span is clamped into it at
-  // open, so the exported project never keeps decades the catalog cannot hold (#1037).
-  // A project drafted on another catalog is left as it is: its span is not this
-  // one's, and the check reports the mismatch.
-  const open = (text: string) => {
-    projectStore.open(text);
-    const bounds = windowBounds(context);
-    if (
-      bounds.enforced &&
-      projectStore.draft &&
-      projectStore.draft.catalog === context?.catalog
-    )
-      windowStore.clampTo(bounds.min, bounds.max);
-  };
   return (
     <article className={styles.editor}>
       <h1 className={styles.title}>Project</h1>
@@ -148,9 +133,9 @@ export function ProjectEditor({
           {project.storageError}
         </StatusRow>
       )}
-      {fileError && (
+      {project.openError && (
         <StatusRow tone="error" live="alert">
-          {fileError}
+          {project.openError}
         </StatusRow>
       )}
       {raw === null ? (
@@ -173,16 +158,7 @@ export function ProjectEditor({
                 onSelect={(files) => {
                   const file = files?.[0];
                   if (!file) return;
-                  void file.text().then(
-                    (text) => {
-                      open(text);
-                      setFileError(null);
-                    },
-                    (error: unknown) =>
-                      setFileError(
-                        `Could not read the file: ${errMessage(error)}. Choose it again.`,
-                      ),
-                  );
+                  void openProjectFile(file, context);
                 }}
               >
                 <Button onPress={() => {}}>Open project_data.json…</Button>

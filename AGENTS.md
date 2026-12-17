@@ -21,7 +21,7 @@ validation, and project authoring. `ARCHITECTURE.md` has the cross-package desig
   `release-base-reuse`, `gen-case-folding`, `search-eval`) and the repo-policy lints; it
   is not released.
 - `reg_webapp` — server deployment: the Rust server container, the edge worker and the
-  regkit.se static site.
+  catalog SPA, whose regkit.se build is the site.
 - `reg_mona_runner` — `extract.R`, the extract runner a steward's data manager runs
   inside MONA, configured by the steward's `extract-config.json`: order manifests in,
   one file per manifest file out, in the order's format: Stata `.dta`, Parquet or CSV

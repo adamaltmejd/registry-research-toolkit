@@ -21,6 +21,9 @@ export interface ProjectSnapshot {
   raw: string | null;
   issues: Issue[];
   storageError: string | null;
+  /** A chosen file the browser could not read: /project says so, whichever
+   * "Open" chose it (the top bar's goes there). Cleared by the next change. */
+  openError: string | null;
   dirty: boolean;
 }
 
@@ -30,6 +33,7 @@ let snapshot: ProjectSnapshot = {
   raw: null,
   issues: [],
   storageError: null,
+  openError: null,
   dirty: false,
 };
 
@@ -60,6 +64,7 @@ function replace(raw: string | null, persist: boolean): void {
     draft: raw !== null && check?.ok ? (JSON.parse(raw) as ProjectData) : null,
     issues: check?.issues ?? [],
     storageError,
+    openError: null,
     dirty,
   });
 }
@@ -99,6 +104,9 @@ export const projectStore = {
   open(raw: string): void {
     lastDownloaded = raw;
     replace(raw, true);
+  },
+  openFailed(message: string): void {
+    publish({ ...snapshot, openError: message });
   },
   newProject(seed: ProjectSeed): void {
     lastDownloaded = null;

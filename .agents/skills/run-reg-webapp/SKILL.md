@@ -54,6 +54,10 @@ bash reg_webapp/dev/dev.sh --db DIR [--catalog NAME] ...  # a real or scratch ca
 A relative `DIR` resolves against the checkout root. `--catalog NAME` also serves the
 holdings partner `reg_meta_<NAME>.db` in `DIR` (a steward site, e.g. `swecov`).
 
+`VITE_SITE=regkit` in front of any of these serves the regkit.se build: the toolkit's
+start page at `/`, the wordmark and the site footer (reg_webapp/DESIGN.md → "The
+regkit.se build"). Without it the SPA is the build steward sites use.
+
 `--paired-fixture` (instead of `--fixture-db`) builds the synthetic steward holdings
 pair into a temp directory (`target/debug/reg-fixture --paired`) and exports
 `REG_WEBAPP_FIXTURE=paired`. The SPA is steward-only, so the pair is the state to render

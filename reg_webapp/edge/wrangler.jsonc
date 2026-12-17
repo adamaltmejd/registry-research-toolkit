@@ -1,11 +1,11 @@
 // Cloudflare edge worker for the global catalog on regkit.se (reg_webapp/DESIGN.md →
-// "Deployment"): the static site at `/` (reg_webapp/site/), the SPA under `/catalog` and
-// `/project`, and `/api`, `/openapi.json` and `/mcp` forwarded to the zone's DNS origin
-// (the Fly app — the proxied A/AAAA records for regkit.se) with the edge token.
+// "Deployment"): the SPA, its start page at `/`, and `/api`, `/openapi.json` and `/mcp`
+// forwarded to the zone's DNS origin (the Fly app — the proxied A/AAAA records for
+// regkit.se) with the edge token.
 //
-// The assets directory is assembled, not committed: build the SPA with
-// VITE_HOME_PATH=/catalog, then `bash reg_webapp/site/assemble.sh
-// reg_webapp/frontend/dist reg_webapp/edge/dist`. Deploy (container-build.yml):
+// The assets are the SPA's build, not committed: build it with VITE_SITE=regkit
+// (`cd reg_webapp/frontend && VITE_SITE=regkit bun run build`), which also writes
+// its index.html as 404.html. Deploy (container-build.yml):
 //
 //   bunx wrangler deploy --config reg_webapp/edge/wrangler.jsonc \
 //     --var DEPLOY_VERSION:<run id>
@@ -14,14 +14,15 @@
   "name": "reg-webapp-global-edge",
   "main": "src/index.ts",
   "compatibility_date": "2026-06-01",
-  // APP_SHELL is the SPA's index.html, renamed catalog.html by assemble.sh.
-  "vars": { "STEWARD": "global", "APP_SHELL": "/catalog", "FEEDBACK_FROM": "feedback@regkit.se" },
+  // APP_SHELL is the SPA's index.html, served for the SPA's own paths with a 200; any
+  // other path gets the same page as 404.html, with a 404 (not_found_handling).
+  "vars": { "STEWARD": "global", "APP_SHELL": "/", "FEEDBACK_FROM": "feedback@regkit.se" },
   // `wrangler deploy` adds these routes but may leave others in place (a zone-scoped
   // token publishes route by route): an old route is removed by hand in the dashboard
   // (reg_webapp/DESIGN.md → "Deployment").
   "routes": [{ "pattern": "regkit.se/*", "zone_name": "regkit.se" }],
   "assets": {
-    "directory": "./dist",
+    "directory": "../frontend/dist",
     "binding": "ASSETS",
     "not_found_handling": "404-page",
     // LOCKSTEP with ORIGIN_PATHS, MCP_PATH, ASSETS_PATH and SPA_PATHS in src/index.ts.

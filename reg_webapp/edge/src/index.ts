@@ -2,8 +2,8 @@
 // origin (the matching Fly app running `reg-meta serve`), everything else is
 // static assets. A steward's config answers any other path with the SPA
 // (`single-page-application` fallback); the global config (wrangler.jsonc) serves
-// the regkit.se static site, with the SPA's shell at APP_SHELL for the SPA's own
-// paths and a 404 page for the rest.
+// the SPA's shell at APP_SHELL for the SPA's own paths and, as its 404 page with a
+// 404 status, for the rest.
 //
 // `fetch(request)` on the same zone is a subrequest to the DNS origin — it does
 // NOT re-enter this worker, and it runs through Cloudflare's cache, so the
@@ -33,8 +33,8 @@ interface Env {
   ACCESS?: string;
   // Secret, uploaded by steward-deploy.yml from the steward's Actions secret.
   SITE_PASSWORD?: string;
-  // The SPA's page among the assets, on a deployment whose other pages are a static
-  // site (the global config): a navigation to an SPA path gets it.
+  // The SPA's page among the assets, on a deployment that answers unknown paths with
+  // a 404 page (the global config): a navigation to an SPA path gets it with a 200.
   APP_SHELL?: string;
   // The feedback mail (./feedback.ts), global config only: the `send_email` binding,
   // the sender on the zone, and the destination (a secret). Without all three the

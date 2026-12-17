@@ -50,8 +50,8 @@ Point any MCP client at the hosted catalog server:
 https://regkit.se/mcp
 ```
 
-The global catalog is also browsable at <https://regkit.se/catalog>, and
-<https://regkit.se> introduces the toolkit.
+The global catalog is also browsable at <https://regkit.se>, whose start page
+introduces the toolkit.
 
 SWECOV's catalog, which answers from SWECOV's holdings, is at
 `https://data.swecov.se/mcp`. The agent plugin above does this for you (its catalog URL
