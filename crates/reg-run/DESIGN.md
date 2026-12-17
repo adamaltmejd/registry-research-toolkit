@@ -863,7 +863,9 @@ asks for a touch.
   `submit` wait, and the box's `wait` sees a slow answer, not a refused one. A request in
   flight when the connection closes still fails, and a held client that gives up (a
   timeout, Ctrl-C, the browser's Stop) is dropped, its request never relayed: an
-  aborted `POST` never runs later. The laptop's `submit` sends through this listener
+  aborted `POST` never runs later. A held request is read into memory as it comes, which
+  is how a close behind it is seen; one over 64 MiB (a very large `git push`) is refused
+  while held rather than risked. The laptop's `submit` sends through this listener
   while `connect` runs (it holds `<server>.lock`), so it waits through a reconnect
   instead of opening a connection of its own (two more touches through a jump host);
   `packages` still needs the ssh connection itself for its `-R` tunnel. The relay is

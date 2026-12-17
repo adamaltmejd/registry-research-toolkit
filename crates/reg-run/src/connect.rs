@@ -864,6 +864,8 @@ pub fn connect(
     config: &Path,
 ) -> Result<(), String> {
     refuse_on_server(config)?;
+    // Held until `connect` returns, across every reconnect.
+    let _lock = crate::ssh::lock(server)?;
     let stop = signal::flag_on(&[
         SignalKind::interrupt(),
         SignalKind::terminate(),

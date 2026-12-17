@@ -16,9 +16,9 @@ use std::time::{Duration, Instant};
 const HOLD: Duration = Duration::from_mins(1);
 /// How often a held connection tries the forward again.
 const RETRY: Duration = Duration::from_millis(200);
-/// What a held connection's request is read into while it waits; the rest stays in
-/// the kernel's buffer.
-const HELD_BYTES: usize = 1 << 20;
+/// The most of a held connection's request read into memory while it waits (a
+/// `git push` of a large pack is the longest); a longer one is refused.
+const HELD_BYTES: usize = 64 << 20;
 
 /// Binds `address`, a loopback address, and relays each connection to `upstream`,
 /// each on threads of its own, for as long as the process runs.
@@ -44,25 +44,23 @@ pub fn listen(address: &str, upstream: PathBuf) -> io::Result<()> {
     Ok(())
 }
 
-/// Reads what `client` has sent so far into `held`, up to [`HELD_BYTES`], waiting at
-/// most [`RETRY`]. False once the client has closed: it gave up (a timeout, Ctrl-C,
-/// the browser's Stop), so its request must not reach the runner.
+/// Reads everything `client` has sent so far into `held`, without waiting (the
+/// socket is non-blocking): until it would block, or until EOF, which comes only
+/// after every byte before it. False once the client has closed (it gave up: a
+/// timeout, Ctrl-C, the browser's Stop), so its request must not reach the runner,
+/// and false past [`HELD_BYTES`]: a close behind more than that could not be seen,
+/// so such a request is refused rather than risked.
 fn still_there(client: &mut TcpStream, held: &mut Vec<u8>) -> bool {
-    if held.len() >= HELD_BYTES {
-        std::thread::sleep(RETRY);
-        return true;
-    }
-    let mut buf = [0u8; 16 * 1024];
-    match client.read(&mut buf) {
-        Ok(0) => false,
-        Ok(n) => {
-            held.extend_from_slice(&buf[..n]);
-            true
+    let mut buf = [0u8; 64 * 1024];
+    loop {
+        match client.read(&mut buf) {
+            Ok(0) => return false,
+            Ok(n) if held.len() + n > HELD_BYTES => return false,
+            Ok(n) => held.extend_from_slice(&buf[..n]),
+            Err(e) if e.kind() == io::ErrorKind::WouldBlock => return true,
+            Err(e) if e.kind() == io::ErrorKind::Interrupted => {}
+            Err(_) => return false,
         }
-        Err(e) => matches!(
-            e.kind(),
-            io::ErrorKind::WouldBlock | io::ErrorKind::TimedOut | io::ErrorKind::Interrupted
-        ),
     }
 }
 
@@ -71,25 +69,24 @@ fn still_there(client: &mut TcpStream, held: &mut Vec<u8>) -> bool {
 fn relay(mut client: TcpStream, upstream: &Path) {
     let end = Instant::now() + HOLD;
     let mut held = Vec::new();
-    if client.set_read_timeout(Some(RETRY)).is_err() {
+    let mut waited = false;
+    if client.set_nonblocking(true).is_err() {
         return;
     }
     let mut server = loop {
         match UnixStream::connect(upstream) {
             Ok(server) => break server,
-            Err(_) if Instant::now() < end => {
-                if !still_there(&mut client, &mut held) {
-                    return;
-                }
+            Err(_) if Instant::now() < end && still_there(&mut client, &mut held) => {
+                waited = true;
+                std::thread::sleep(RETRY);
             }
             Err(_) => return,
         }
     };
-    // A last look, without waiting: a client that left since is not relayed.
-    if client.set_nonblocking(true).is_err()
-        || !still_there(&mut client, &mut held)
+    // A last look, now that the runner answers: a held client that left meanwhile is
+    // not relayed.
+    if (waited && !still_there(&mut client, &mut held))
         || client.set_nonblocking(false).is_err()
-        || client.set_read_timeout(None).is_err()
         || server.write_all(&held).is_err()
     {
         return;

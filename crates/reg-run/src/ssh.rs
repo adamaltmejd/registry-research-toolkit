@@ -6,8 +6,8 @@
 //! the forwards nor breaks them. The ssh host itself, and how to log in to it, is the
 //! laptop's own config; every request over the master reads no config at all.
 //!
-//! `connect`'s master is at `~/.config/reg-run/<server>.ssh`, held under
-//! `<server>.lock` for as long as it runs; a one-off command (`packages`, `submit`)
+//! `connect`'s master is at `~/.config/reg-run/<server>.ssh`, beside
+//! `<server>.lock`, which `connect` holds for its whole run; a one-off command (`packages`, `submit`)
 //! uses it while `connect` runs, else opens its own, beside it, for as long as it runs.
 
 use std::fs::File;
@@ -206,8 +206,6 @@ pub struct Connection {
     /// The master and its stderr, when this process opened it; `None` when it is
     /// `connect`'s.
     master: Option<(Ssh, Tail)>,
-    /// `connect`'s lock on the server, held for as long as its master runs.
-    _lock: Option<File>,
     /// The forwards this process added (`-L` or `-R`, and the spec), cancelled when
     /// it drops a master that is not its own.
     forwards: Vec<(&'static str, String)>,
@@ -280,16 +278,15 @@ impl Connection {
             server: server.to_owned(),
             socket,
             master: None,
-            _lock: None,
             forwards: Vec::new(),
             up: true,
         })
     }
 
-    /// Opens a master: `connect`'s (`own` false), refused while another `connect`
-    /// to the server holds its lock, or a one-off command's own. A hardware key waits for a touch with no
-    /// prompt, so the caller says first that it is connecting, and `touch` runs
-    /// each time ssh asks the key for one (twice through a jump host).
+    /// Opens a master: `connect`'s (`own` false; `connect` holds [`lock`]), or a
+    /// one-off command's own. A hardware key waits for a touch with no prompt, so
+    /// the caller says first that it is connecting, and `touch` runs each time ssh
+    /// asks the key for one (twice through a jump host).
     ///
     /// # Errors
     /// Why the connection failed; [`Failure::Refused`] when retrying cannot help.
@@ -300,25 +297,8 @@ impl Connection {
         stopped: &dyn Fn() -> bool,
     ) -> Result<Self, Failure> {
         let socket = socket_path(server, own).map_err(Failure::Refused)?;
-        let lock = if own {
-            None
-        } else {
-            let path = socket.with_extension("lock");
-            let file = File::options()
-                .create(true)
-                .truncate(false)
-                .write(true)
-                .open(&path)
-                .map_err(|e| Failure::Refused(format!("{}: {e}", path.display())))?;
-            if file.try_lock().is_err() {
-                return Err(Failure::Refused(format!(
-                    "another reg-run connect to {server} is running: stop it first"
-                )));
-            }
-            Some(file)
-        };
-        // A socket a crashed master left (under the lock, never a live one): ssh
-        // would not replace it.
+        // A socket a crashed master left (`connect`'s under its [`lock`], a one-off
+        // command's named by its own pid, never a live one): ssh would not replace it.
         let _ = std::fs::remove_file(&socket);
         let mut child = Command::new("ssh");
         child
@@ -361,7 +341,6 @@ impl Connection {
             server: server.to_owned(),
             socket,
             master: Some((child, tail)),
-            _lock: lock,
             forwards: Vec::new(),
             up: false,
         };
@@ -559,6 +538,28 @@ impl Drop for Connection {
 /// `touch` for a command at a terminal: one line each time ssh waits for the key.
 pub fn say_touch() {
     eprintln!("reg-run: touch your security key: ssh is waiting for it");
+}
+
+/// `connect`'s lock on `server`, `<server>.lock`, held for its whole run (dropped with
+/// the file): one `connect` per server, and while it runs, `submit` uses its
+/// listener.
+///
+/// # Errors
+/// When another `connect` to `server` holds it, or the file cannot be opened.
+pub fn lock(server: &str) -> Result<File, String> {
+    let path = socket_path(server, false)?.with_extension("lock");
+    let file = File::options()
+        .create(true)
+        .truncate(false)
+        .write(true)
+        .open(&path)
+        .map_err(|e| format!("{}: {e}", path.display()))?;
+    if file.try_lock().is_err() {
+        return Err(format!(
+            "another reg-run connect to {server} is running: stop it first"
+        ));
+    }
+    Ok(file)
 }
 
 /// Whether a `connect` to `server` runs on this laptop: it holds `<server>.lock`.
