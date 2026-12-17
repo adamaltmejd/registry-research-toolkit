@@ -44,7 +44,7 @@ fields.row_key = true
 evidence = "Row key: utbetalningsperiod-from is the first day of the period a payment covers, distinct from the payment month (utbetalningsmanad); a retroactive or corrected payment pays an earlier period in a later month, so one person can have several rows per payment month. Key: person, payment month, period start (COS ruling on the #2479 review, 2026-11-14)."
 
 [[statement]]
-kind = "set"
+kind = "assert"
 subject = "table:bostadsbidrag"
-fields = { "description" = "Bostadsbidrag till barnfamiljer och unga som betalas ut av Försäkringskassan: utbetalt belopp per ersättningsperiod, med markering av medsökande och tilläggsbidrag." }
+fact = { entity = "table", fields = { description = "Bostadsbidrag till barnfamiljer och unga som betalas ut av Försäkringskassan: utbetalt belopp per ersättningsperiod, med markering av medsökande och tilläggsbidrag." } }
 evidence = "FK:s registerbeskrivning (catalog/source/transcriptions/fk/registers.csv: bostadsbidrag): \"Bostadsbidrag till barnfamiljer och unga som betalas ut av Försäkringskassan. Registret innehåller utbetalt belopp per ersättningsperiod, inklusive markering av medsökande och tilläggsbidrag.\" Tabellen är registrets enda tabell, så beskrivningen återger registertexten."

@@ -26,7 +26,7 @@ fields.row_key = true
 evidence = "Row key: utbetalningsmanad (utbetalningsmanad) is the period of a row; one delivered file holds several months, so the unit id repeats per period and the key is id plus time (maintainer ruling 2026-11-14)."
 
 [[statement]]
-kind = "set"
+kind = "assert"
 subject = "table:narstaendepenning"
-fields = { "description" = "Närståendepenning till den som avstår från arbete för att vårda en svårt sjuk närstående: utbetalt belopp per ersättningsperiod." }
+fact = { entity = "table", fields = { description = "Närståendepenning till den som avstår från arbete för att vårda en svårt sjuk närstående: utbetalt belopp per ersättningsperiod." } }
 evidence = "FK:s registerbeskrivning (catalog/source/transcriptions/fk/registers.csv: narstaendepenning): \"Närståendepenning till den som avstår från arbete för att vårda en svårt sjuk närstående. Registret innehåller utbetalt belopp per ersättningsperiod.\" Tabellen är registrets enda tabell, så beskrivningen återger registertexten."

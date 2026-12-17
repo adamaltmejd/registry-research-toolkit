@@ -3972,19 +3972,19 @@ fields.identifier = true
 evidence = "Identifier: Personens namn is a person's name; a variable naming a unit is an identifier (maintainer ruling 2026-11-27, #2677: flag every unit-naming variable, flag-more only). Provider definition: \"Namn på personen\""
 
 [[statement]]
-kind = "set"
+kind = "assert"
 subject = "table:kursdeltagare-kalenderar"
-fields = { "description" = "Ett totalregister över alla kursdeltagare i svenskundervisning för invandrare (från 1 juli 2012 utbildning i svenska för invandrare) under kalenderåret. Uppgifterna utgör en del i Skolverkets nationella uppföljningssystem för skolsektorn." }
+fact = { entity = "table", fields = { description = "Ett totalregister över alla kursdeltagare i svenskundervisning för invandrare (från 1 juli 2012 utbildning i svenska för invandrare) under kalenderåret. Uppgifterna utgör en del i Skolverkets nationella uppföljningssystem för skolsektorn." } }
 evidence = "SCB Registerinformation, beskrivningar av tabellens utgåvor, till exempel \"Ett totalregister över alla kursdeltagare i svenskundervisning för invandrare under kalenderåret 1997.\" Tabellens namn anger periodenheten. Registertexten: \"Skolformen hette fram till 1 juli 2012 Svenskundervisning för invandrare, men bytte då namn till Utbildning i svenska för invandrare.\""
 
 [[statement]]
-kind = "set"
+kind = "assert"
 subject = "table:kursdeltagare-lasar"
-fields = { "description" = "Ett totalregister över alla kursdeltagare i utbildning i svenska för invandrare under läsåret. Uppgifterna utgör en del i Skolverkets nationella uppföljningssystem för skolsektorn." }
+fact = { entity = "table", fields = { description = "Ett totalregister över alla kursdeltagare i utbildning i svenska för invandrare under läsåret. Uppgifterna utgör en del i Skolverkets nationella uppföljningssystem för skolsektorn." } }
 evidence = "SCB Registerinformation, beskrivningar av tabellens utgåvor, till exempel \"Ett totalregister över alla kursdeltagare i utbildning i svenska för invandrare under läsåret 1993/1994.\" Tabellens namn anger periodenheten. Registertexten: \"Uppgifterna utgör en del i Skolverkets nationella uppföljningssystem för skolsektorn.\""
 
 [[statement]]
-kind = "set"
+kind = "assert"
 subject = "table:nationella-prov-resultat-kalenderar"
-fields = { "description" = "Kursdeltagare i utbildning i svenska för invandrare (före 1 juli 2012 svenskundervisning för invandrare) som under kalenderåret skrivit nationella prov, och deras resultat." }
+fact = { entity = "table", fields = { description = "Kursdeltagare i utbildning i svenska för invandrare (före 1 juli 2012 svenskundervisning för invandrare) som under kalenderåret skrivit nationella prov, och deras resultat." } }
 evidence = "SCB Registerinformation, beskrivningar av tabellens utgåvor, till exempel \"Kursdeltagare i svenskundervisning för invandrare som under kalenderåret 2010 skrivit nationella prov och deras resultat.\" Tabellens namn anger periodenheten. "

@@ -6221,43 +6221,43 @@ fields.identifier = true
 evidence = "Identifier: Löpnummer för kursdeltagaren (KDeltID) identifies a course enrolment, one individual on one course (maintainer ruling 2026-11-28, #2677: course-enrolment keys are identifiers; flag-more only). Provider definition: \"Avser löpnummer för kursdeltagaren\""
 
 [[statement]]
-kind = "set"
+kind = "assert"
 subject = "table:elever-kalenderar"
-fields = { "description" = "Ett totalregister över alla elever i kommunal vuxenutbildning under kalenderåret. Uppgifterna utgör en del i Skolverkets nationella uppföljningssystem för skolsektorn." }
+fact = { entity = "table", fields = { description = "Ett totalregister över alla elever i kommunal vuxenutbildning under kalenderåret. Uppgifterna utgör en del i Skolverkets nationella uppföljningssystem för skolsektorn." } }
 evidence = "SCB Registerinformation, beskrivningar av tabellens utgåvor, till exempel \"Ett totalregister över alla elever i kommunal vuxenutbildning under kalenderåret 1999.\" Tabellens namn anger periodenheten. Registertexten: \"Uppgifterna utgör en del i Skolverkets nationella uppföljningssystem för skolsektorn.\""
 
 [[statement]]
-kind = "set"
+kind = "assert"
 subject = "table:elever-lasar"
-fields = { "description" = "Ett totalregister över alla elever i kommunal vuxenutbildning under läsåret. Uppgifterna utgör en del i Skolverkets nationella uppföljningssystem för skolsektorn." }
+fact = { entity = "table", fields = { description = "Ett totalregister över alla elever i kommunal vuxenutbildning under läsåret. Uppgifterna utgör en del i Skolverkets nationella uppföljningssystem för skolsektorn." } }
 evidence = "SCB Registerinformation, beskrivningar av tabellens utgåvor, till exempel \"Ett totalregister över alla elever i kommunal vuxenutbildning under läsåret 1997/1998.\" Tabellens namn anger periodenheten. Registertexten: \"Uppgifterna utgör en del i Skolverkets nationella uppföljningssystem för skolsektorn.\""
 
 [[statement]]
-kind = "set"
+kind = "assert"
 subject = "table:kursdeltagare-kalenderar"
-fields = { "description" = "Ett totalregister över alla kursdeltagare i kommunal vuxenutbildning under kalenderåret. Uppgifterna utgör en del i Skolverkets nationella uppföljningssystem för skolsektorn." }
+fact = { entity = "table", fields = { description = "Ett totalregister över alla kursdeltagare i kommunal vuxenutbildning under kalenderåret. Uppgifterna utgör en del i Skolverkets nationella uppföljningssystem för skolsektorn." } }
 evidence = "SCB Registerinformation, beskrivningar av tabellens utgåvor, till exempel \"Ett totalregister över alla kursdeltagare i kommunal vuxenutbildning under kalenderåret 1999.\" Tabellens namn anger periodenheten. Registertexten: \"Uppgifterna utgör en del i Skolverkets nationella uppföljningssystem för skolsektorn.\""
 
 [[statement]]
-kind = "set"
+kind = "assert"
 subject = "table:kursdeltagare-lasar"
-fields = { "description" = "Ett totalregister över alla kursdeltagare i kommunal vuxenutbildning under läsåret. Uppgifterna utgör en del i Skolverkets nationella uppföljningssystem för skolsektorn." }
+fact = { entity = "table", fields = { description = "Ett totalregister över alla kursdeltagare i kommunal vuxenutbildning under läsåret. Uppgifterna utgör en del i Skolverkets nationella uppföljningssystem för skolsektorn." } }
 evidence = "SCB Registerinformation, beskrivningar av tabellens utgåvor, till exempel \"Ett totalregister över alla kursdeltagare i kommunal vuxenutbildning under 1995/1996.\" Tabellens namn anger periodenheten. Registertexten: \"Uppgifterna utgör en del i Skolverkets nationella uppföljningssystem för skolsektorn.\""
 
 [[statement]]
-kind = "set"
+kind = "assert"
 subject = "table:elever-slutbetyg-kalenderar"
-fields = { "description" = "Ett totalregister över alla elever med slutbetyg eller gymnasieexamen från kommunal vuxenutbildning under kalenderåret. Uppgifterna utgör en del i Skolverkets nationella uppföljningssystem för skolsektorn." }
+fact = { entity = "table", fields = { description = "Ett totalregister över alla elever med slutbetyg eller gymnasieexamen från kommunal vuxenutbildning under kalenderåret. Uppgifterna utgör en del i Skolverkets nationella uppföljningssystem för skolsektorn." } }
 evidence = "SCB Registerinformation, beskrivningar av tabellens utgåvor, till exempel \"Ett totalregister över alla elever med slutbetyg eller gymnasieexamen från kommunal vuxenutbildning under kalenderåret 2012.\" Tabellens namn anger periodenheten. Registertexten: \"Uppgifterna utgör en del i Skolverkets nationella uppföljningssystem för skolsektorn.\""
 
 [[statement]]
-kind = "set"
+kind = "assert"
 subject = "table:kursdeltagare-slutbetyg-kalenderar"
-fields = { "description" = "Ett totalregister över alla kursdeltagare med slutbetyg eller gymnasieexamen från kommunal vuxenutbildning under kalenderåret. Uppgifterna utgör en del i Skolverkets nationella uppföljningssystem för skolsektorn." }
+fact = { entity = "table", fields = { description = "Ett totalregister över alla kursdeltagare med slutbetyg eller gymnasieexamen från kommunal vuxenutbildning under kalenderåret. Uppgifterna utgör en del i Skolverkets nationella uppföljningssystem för skolsektorn." } }
 evidence = "SCB Registerinformation, beskrivningar av tabellens utgåvor, till exempel \"Ett totalregister över alla  kursdeltagare med slutbetyg eller gymnasieexamen från kommunal vuxenutbildning under kalenderåret 2012.\" Tabellens namn anger periodenheten. Registertexten: \"Uppgifterna utgör en del i Skolverkets nationella uppföljningssystem för skolsektorn.\""
 
 [[statement]]
-kind = "set"
+kind = "assert"
 subject = "table:nationella-prov-kalenderar"
-fields = { "description" = "Resultat i nationella prov för kursdeltagare i kommunal vuxenutbildning under kalenderåret. Ämnena är svenska och svenska som andraspråk i de äldsta utgåvorna och även matematik och engelska i de senare. På gymnasial nivå kan proven genomföras löpande under året." }
+fact = { entity = "table", fields = { description = "Resultat i nationella prov för kursdeltagare i kommunal vuxenutbildning under kalenderåret. Ämnena är svenska och svenska som andraspråk i de äldsta utgåvorna och även matematik och engelska i de senare. På gymnasial nivå kan proven genomföras löpande under året." } }
 evidence = "SCB Registerinformation, beskrivningar av tabellens utgåvor, till exempel \"Resultat i nationella prov för kursdeltagare i kommunal vuxenutbildning under året. Nationella prov görs i ämnena matematik, engelska, svenska och svenska som andraspråk. Inom den kommunala vuxenutbildningen på gymnasial nivå kan proven genomföras löpande under året.\" Tabellens namn anger periodenheten."

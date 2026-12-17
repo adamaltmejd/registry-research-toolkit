@@ -793,25 +793,25 @@ fields.identifier = true
 evidence = "BIRTH_DATE is the applicant's birth date, a personal identifier; it is not sensitive and never a row key (maintainer ruling, pending since #2473; relayed by the COS 2026-11-14)."
 
 [[statement]]
-kind = "set"
+kind = "assert"
 subject = "table:sok-appl-fee"
-fields = { "description" = "Uppgifter om anmälningsavgift (avgiftens status) per sökande och antagningsomgång. Uttag efter sista anmälningsdag (prefix sok_)." }
+fact = { entity = "table", fields = { description = "Uppgifter om anmälningsavgift (avgiftens status) per sökande och antagningsomgång. Uttag efter sista anmälningsdag (prefix sok_)." } }
 evidence = "UHR:s tabellbeskrivningar för övriga NyA-tabeller (catalog/source/transcriptions/uhr/tables.csv) anger när uttaget görs; tabellens kolumner står i catalog/source/transcriptions/uhr/nya.csv. UHR ger ingen tabelltext för tabellen och definierar inte avgiftskolumnerna. Kolumner: APPL_FEE_STATE_ID/DESC, APPL_FEE_SEMESTER_ALT, PAY, PERSON_ID, ADMISSIONROUND_ID."
 
 [[statement]]
-kind = "set"
+kind = "assert"
 subject = "table:urv1-appl-fee"
-fields = { "description" = "Uppgifter om anmälningsavgift (avgiftens status) per sökande och antagningsomgång. Uttag när urval 1 är verifierat (prefix urv1_)." }
+fact = { entity = "table", fields = { description = "Uppgifter om anmälningsavgift (avgiftens status) per sökande och antagningsomgång. Uttag när urval 1 är verifierat (prefix urv1_)." } }
 evidence = "UHR:s tabellbeskrivningar för övriga NyA-tabeller (catalog/source/transcriptions/uhr/tables.csv) anger när uttaget görs; tabellens kolumner står i catalog/source/transcriptions/uhr/nya.csv. UHR ger ingen tabelltext för tabellen och definierar inte avgiftskolumnerna. Kolumner: APPL_FEE_STATE_ID/DESC, APPL_FEE_SEMESTER_ALT, PAY, PERSON_ID, ADMISSIONROUND_ID."
 
 [[statement]]
-kind = "set"
+kind = "assert"
 subject = "table:urv2-appl-fee"
-fields = { "description" = "Uppgifter om anmälningsavgift (avgiftens status) per sökande och antagningsomgång. Uttag när urval 2 är verifierat, om antagningsomgången har ett andra urval (prefix urv2_)." }
+fact = { entity = "table", fields = { description = "Uppgifter om anmälningsavgift (avgiftens status) per sökande och antagningsomgång. Uttag när urval 2 är verifierat, om antagningsomgången har ett andra urval (prefix urv2_)." } }
 evidence = "UHR:s tabellbeskrivningar för övriga NyA-tabeller (catalog/source/transcriptions/uhr/tables.csv) anger när uttaget görs; tabellens kolumner står i catalog/source/transcriptions/uhr/nya.csv. UHR ger ingen tabelltext för tabellen och definierar inte avgiftskolumnerna. Kolumner: APPL_FEE_STATE_ID/DESC, APPL_FEE_SEMESTER_ALT, PAY, PERSON_ID, ADMISSIONROUND_ID."
 
 [[statement]]
-kind = "set"
+kind = "assert"
 subject = "table:sok-tuition-fee"
-fields = { "description" = "Uppgifter om studieavgift (avgiftens status) per sökande, anmälningsalternativ (utbildningstillfälle) och antagningsomgång, med högskola och om alternativet är sökt inom program. Uttag efter sista anmälningsdag (prefix sok_)." }
+fact = { entity = "table", fields = { description = "Uppgifter om studieavgift (avgiftens status) per sökande, anmälningsalternativ (utbildningstillfälle) och antagningsomgång, med högskola och om alternativet är sökt inom program. Uttag efter sista anmälningsdag (prefix sok_)." } }
 evidence = "UHR:s tabellbeskrivningar för övriga NyA-tabeller (catalog/source/transcriptions/uhr/tables.csv) anger när uttaget görs; tabellens kolumner står i catalog/source/transcriptions/uhr/nya.csv. UHR ger ingen tabelltext för tabellen och definierar inte avgiftskolumnerna. Kolumner: TUITION_FEE_STATE_ID/DESC, COURSEOFFERING_ID, EDUCATIONORG_ID, WITHIN_PROGRAM (\"Om anmälningsalternativet är sökt inom program\")."

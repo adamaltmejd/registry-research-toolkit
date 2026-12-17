@@ -1474,7 +1474,7 @@ fields.row_key = true
 evidence = "Row key: personnr is the table's only identifier and names its unit (K1 exact-name list; maintainer ruling 2026-11-14)."
 
 [[statement]]
-kind = "set"
+kind = "assert"
 subject = "table:inskrivning"
-fields = { "description" = "Historiskt inskrivnings- och mönstringsregister från Krigsarkivet, 1969–1997: resultat från värnpliktsmönstringen, med bosättning, sjukdomsnummer, psykologisk och medicinsk kapacitetsprofil, fysiska och medicinska mått (syn, hörsel, längd, vikt, blodtryck, kondition), inskrivningsprov samt placering och förbandsönskemål. Föregångare till Pliktverkets register 1997–2010." }
+fact = { entity = "table", fields = { description = "Historiskt inskrivnings- och mönstringsregister från Krigsarkivet, 1969–1997: resultat från värnpliktsmönstringen, med bosättning, sjukdomsnummer, psykologisk och medicinsk kapacitetsprofil, fysiska och medicinska mått (syn, hörsel, längd, vikt, blodtryck, kondition), inskrivningsprov samt placering och förbandsönskemål. Föregångare till Pliktverkets register 1997–2010." } }
 evidence = "Registerbeskrivning (catalog/source/transcriptions/riksarkivet/registers.csv: inskrivning): \"Historiskt inskrivnings-/mönstringsregister (Krigsarkivet): resultat från värnpliktsmönstringen — bosättning, sjukdomsnummer, psykologisk och medicinsk kapacitetsprofil, fysiska och medicinska mått (syn, hörsel, längd, vikt, blodtryck, kondition), inskrivningsprov samt placering och förbandsönskemål. Föregångare till Pliktverkets register 1997–2010.\" Tabellen är registrets enda tabell, så beskrivningen återger registertexten."

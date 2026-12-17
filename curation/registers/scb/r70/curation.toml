@@ -1099,7 +1099,7 @@ fields = { tags = ["geography"] }
 evidence = "DeSO_2025 anger geografisk tillhörighet: en rikstäckande områdesindelning (SCB:s definition av DeSO_2025, key v37894). Same tag as deso."
 
 [[statement]]
-kind = "set"
+kind = "assert"
 subject = "table:arbetsstallen-deso"
-fields = { "description" = "Koppling mellan arbetsställe (arbetsställenummer och organisationsnummer) och dess kommun och demografiska statistikområde (DeSO), SCB:s rikstäckande indelning som följer läns- och kommungränserna." }
+fact = { entity = "table", fields = { description = "Koppling mellan arbetsställe (arbetsställenummer och organisationsnummer) och dess kommun och demografiska statistikområde (DeSO), SCB:s rikstäckande indelning som följer läns- och kommungränserna." } }
 evidence = "SCB Registerinformation, beskrivningar av tabellens utgåvor, till exempel \"Registerbeskrivningen \"Geografidatabasen är ett register över geografiska indelningar och referenser (koder, namn och koordinater).\"; variabeln DeSO 2025: \"SCB:s demografiska statistikområden som är en rikstäckande indelning som följer läns- och kommungränserna\"; övriga variabler är arbetsställenummer, organisationsnummer, löpnummer och kommun för arbetsstället.\" Tabellens namn anger periodenheten. "

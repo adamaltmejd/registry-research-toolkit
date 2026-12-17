@@ -224,7 +224,7 @@ fields.row_key = true
 evidence = "Row key: period (PERIOD) is the period of a row; one delivered file holds several periods, so the unit id repeats per period and the key is id plus time (maintainer ruling 2026-11-14)."
 
 [[statement]]
-kind = "set"
+kind = "assert"
 subject = "table:agi-huvud"
-fields = { "description" = "Arbetsgivardeklaration på arbetsgivarnivå (AGI Huvud): en rad per arbetsgivare (PeOrgNr) och redovisningsperiod (månad), med deklarationens summor (skatteavdrag, arbetsgivaravgifter, särskild löneskatt (SLF)) och deras underlag samt avdrag (FoU, regionalt stöd, rederi). Levererad från och med 2019-01." }
+fact = { entity = "table", fields = { description = "Arbetsgivardeklaration på arbetsgivarnivå (AGI Huvud): en rad per arbetsgivare (PeOrgNr) och redovisningsperiod (månad), med deklarationens summor (skatteavdrag, arbetsgivaravgifter, särskild löneskatt (SLF)) och deras underlag samt avdrag (FoU, regionalt stöd, rederi). Levererad från och med 2019-01." } }
 evidence = "Registerbeskrivning (catalog/source/transcriptions/scb/registers.csv: agi-huvud): \"Arbetsgivardeklaration på arbetsgivarnivå (AGI Huvud): en rad per arbetsgivare (PeOrgNr) och redovisningsperiod (månad), med deklarationens summor (skatteavdrag, arbetsgivaravgifter, SLF) och deras underlag samt avdrag (FoU, regionalt stöd, rederi). Levererad fr.o.m. 2019-01.\" Tabellen är registrets enda tabell, så beskrivningen återger registertexten."

@@ -5049,7 +5049,7 @@ fields = { "description" = "Uppgift om vilket urvalstillfälle som personen är 
 evidence = "Maintainer ruling 2026-11-17 (#2513, relayed by the Operator): one curated set-level description covers a set; a member gets a short addition only where it really differs; set members get no generated default description.\n\nTexterna är identiska; etiketterna skiljer urval 1–3.\ncatalog:variable_text:47117:14610:14791"
 
 [[statement]]
-kind = "set"
+kind = "assert"
 subject = "table:kalenderar"
-fields = { "description" = "Personalutbildningsstatistik per kalenderår, en sammanslagning av två halvårsfiler. Statistiken beskriver personalutbildningens omfattning och innehåll samt fördelning bland olika undergrupper av de sysselsatta inom arbetskraften." }
+fact = { entity = "table", fields = { description = "Personalutbildningsstatistik per kalenderår, en sammanslagning av två halvårsfiler. Statistiken beskriver personalutbildningens omfattning och innehåll samt fördelning bland olika undergrupper av de sysselsatta inom arbetskraften." } }
 evidence = "SCB Registerinformation, beskrivningar av tabellens utgåvor, till exempel \"Detta är en sammanslagning av två halvårsfiler i syfte att kunna ta fram personalutbildningsstatistik per kalenderår.\" Tabellens namn anger periodenheten. "

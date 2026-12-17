@@ -1250,7 +1250,7 @@ fields = { "description" = "Det regionkontor som är inskrivande respektive redo
 evidence = "Maintainer ruling 2026-11-17 (#2513, relayed by the Operator): one curated set-level description covers a set; a member gets a short addition only where it really differs; set members get no generated default description.\n\nBåda medlemmarna har samma kodlista; de skiljer sig i vilken roll kontoret har.\ncatalog:variable_text:8239:9862:14975\ncatalog:variable_text:8272:9862:14975"
 
 [[statement]]
-kind = "set"
+kind = "assert"
 subject = "table:insark"
-fields = { "description" = "Mönstringsregister för forskning (1997–2010): resultat från mönstringen, med status, fysiska och medicinska mått (blodtryck, kondition, hörsel, syn), psykologisk och fysisk kapacitet samt befattning." }
+fact = { entity = "table", fields = { description = "Mönstringsregister för forskning (1997–2010): resultat från mönstringen, med status, fysiska och medicinska mått (blodtryck, kondition, hörsel, syn), psykologisk och fysisk kapacitet samt befattning." } }
 evidence = "Registerbeskrivning (catalog/source/transcriptions/pliktverket/registers.csv: insark): \"Mönstringsregister för forskning (1997–2010): resultat från mönstringen — status, fysiska och medicinska mått (blodtryck, kondition, hörsel, syn), psykologisk och fysisk kapacitet samt befattning.\" Tabellen är registrets enda tabell, så beskrivningen återger registertexten."
