@@ -177,15 +177,17 @@ fn run(
 
 /// The schema and policy loaded exactly as [`export_gate`] loads them, and
 /// nothing more: whether this gate can check under them. A refusal is `setup`,
-/// its findings those a check would give; a panic is `internal_error`.
+/// its findings those a check would give; a panic is `internal_error`. The
+/// `Ok` is a warning for the caller to show, set when the policy has the name
+/// and version of the one the toolkit ships but other bytes.
 ///
 /// # Errors
 ///
 /// The refusal.
-pub fn check_config(schema: &Path, policy: &Path) -> Result<(), Refusal> {
+pub fn check_config(schema: &Path, policy: &Path) -> Result<Option<String>, Refusal> {
     caught(|| {
         let schema = schema::load_schema(Some(schema))?;
-        schema::load_policy(Some(policy), &schema).map(|_| ())
+        schema::load_policy(Some(policy), &schema).map(|p| schema::edited_shipped_policy(&p))
     })
 }
 

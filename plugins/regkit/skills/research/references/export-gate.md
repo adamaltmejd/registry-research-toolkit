@@ -165,6 +165,11 @@ the staging writer. It writes, for each table:
    adds its own `dominance` and `balanced_panel` after the pipeline's code. The flags go
    to the human's review, never to the export.
 
+A check-only pair is named `<x>_true` and `<x>_key`: the suffix `_key` marks the sum of
+record keys, and `n_key` is the key of `n_true`, never a count. A column that starts with
+`n_` and does not end in `_true` or `_key` is one the gate writes (`n_persons`, `n_units`,
+`n_obs`). A column a project adds follows the same pair names.
+
 `n_true`, `n_key` and the other check-only columns stay true: the gate reads them and
 never exports them. Stage exactly the columns the schema stages for each file (all but
 the counts; the template's `src/staging.R` does). A project schema that adds a count
