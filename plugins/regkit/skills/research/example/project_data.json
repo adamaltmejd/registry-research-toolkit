@@ -1,6 +1,6 @@
 {
   "schema_version": "9.0.0",
-  "regkit_version": "0.109.0",
+  "regkit_version": "0.110.0",
   "catalog": "global",
   "name": "reference-income-by-sex",
   "extract_format": "parquet",
