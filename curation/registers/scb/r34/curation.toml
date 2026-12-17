@@ -23278,7 +23278,7 @@ evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Ind
 kind = "assert"
 subject = "individer: DispInkKEHB04 @2018-01-01..2018-12-31 where key = 'v4493' and release = 'r14349'"
 fact = { "entity" = "occurrence", "fields" = { "label" = "Disponibel inkomst per konsumtionsenhet", "definition" = "Disponibel inkomst per konsumtionsenhet.", "type" = "integer", "sensitive" = false, "identifier" = false } }
-evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A753\n\nSCB's LISA variable list documents DispInkKEHB04 on LISA for 2011-2024. SCB's Registerinformation export lists it on this register only for 2020-2023; definition and type follow the export's 2020 edition; the label is the variable's curated label (#2701)."
+evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A753\n\nSCB's LISA variable list documents DispInkKEHB04 on LISA for 2011-2024. SCB's Registerinformation export lists it on this register only for 2020-2023; label, definition and type follow the export's 2020 edition."
 
 [[statement]]
 kind = "assert"
@@ -25994,3 +25994,9 @@ kind = "set"
 subject = "var:utlandskt-beskattad-nordisk-lon-bas"
 fields = { "label" = "Lön, utländskt beskattad, annat nordiskt land, preliminära uppgifter (BAS)" }
 evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A416:F418\nSCB's export labels VarId v1172 \"Kontant bruttolön\" on TTJLONU, TTJLONU_IoT and TTJLONU_BAS alike. SCB's LISA variable list labels TTJLONU_BAS \"Lön, utländskt beskattad, annat nordiskt land, preliminära uppgifter\" with base register BAS (#2701)."
+
+[[statement]]
+kind = "assert"
+subject = "foretag: Org_Typ @2022 where key = 'v4963'"
+fact = { entity = "occurrence", fields = { spelling = "Org_Typ", definition = "Visar om ett företag har ett eller flera arbetsställen.", type = "integer", length = 1, identifier = false, sensitive = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nFöretag!A30:E30\nSCB's LISA variable list documents Org_Typ (Orgra) for 1990-2024 beside Org_TypBAS (BAS, 2022-2024, Företag!A31). SCB's export documents both under one VarId (v4963) in 2023-2024 and has only Org_TypBAS for 2022. Two spellings in one year are two columns (crates/DESIGN.md, Identity), so 2022 is added on the column's existing source key. Definition and type follow the export's 2021 and 2023 editions; the label is the variable's curated label. The list's Företag sheet has no sensitivity column; sensitivity follows SCB's export for the neighbouring years (not sensitive) (#2701)."
