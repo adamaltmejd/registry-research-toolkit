@@ -3,7 +3,8 @@
 //! is Rust only (the R gate has none), so the corpus cannot hold it. It runs
 //! the corpus case `review-rows-added-removed` through the binary's `check`
 //! (its baseline, then its candidate), then renders the sealed export against
-//! the baseline with the run's gate-time review as the flags.
+//! the baseline with the run's gate-time review as the flags, with the first
+//! table of `counts.parquet` open.
 
 #[path = "../corpus/materialize.rs"]
 mod materialize;
@@ -125,6 +126,8 @@ fn render(s: &Sealed) -> Output {
         &s.baseline,
         Path::new("--baseline-receipt"),
         &baseline_receipt,
+        Path::new("--table"),
+        Path::new("0:0"),
     ])
 }
 

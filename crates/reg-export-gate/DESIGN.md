@@ -170,8 +170,11 @@ control"):
   is the approved export the review compares with; one flag without the other is a
   usage error. A receipt that is not a hash only fails to verify, as in R.
 - `reg-export-gate review --export DIR --receipt SHA256 --schema FILE --flags FILE
-  [--baseline DIR --baseline-receipt SHA256]`: the rendered review of a sealed export
-  (below). `SHA256` is 64 lowercase hex digits, as `sha256sum` prints them.
+  [--baseline DIR --baseline-receipt SHA256] [--flagged] [--table FILE:TABLE [--start N]]`:
+  one view of the rendered review of a sealed export (below): every table's counts, and
+  the open table's page of at most 200 rows. `SHA256` is 64 lowercase hex digits, as
+  `sha256sum` prints them; `FILE`, `TABLE` and `N` are 0-based places, and a place past
+  the end opens no table.
 - `reg-export-gate check-config --schema FILE --policy FILE`: loads the schema and
   policy with `check`'s own code (`check_config`, the setup rules `check` applies to
   them) and nothing else: no staging, no output, no report. A runner calls it before a
@@ -255,8 +258,10 @@ record beside the sealed package, never part of it. `review` reads only that fil
 ## `review`: the renderer
 
 `--export` is the run's sealed copy and `--receipt` its recorded hash; the baseline is
-the approved package the runner keeps. It prints the rendered review
-(`reg_export_gate/DESIGN.md`, "The rendered review") as JSON on stdout and exits 0. It
+the approved package the runner keeps. It prints one view of the rendered review
+(`reg_export_gate/DESIGN.md`, "The rendered review") as JSON on stdout and exits 0: the
+counts of every table, and the page of the table `--table` opens, ranked and cut in the
+gate, so the output and the runner's work depend on the page, not the export. It
 is `review.rs` with values: the same verification for both folders, the same comparison
 and row numbers, and the structure step's `decode` against the schema's published
 columns. No second Parquet reader exists anywhere. The suppressions come from the
@@ -276,8 +281,10 @@ runner seals with the run.
 - It reads no staging folder and has no argument for one, so no true figure can reach
   it. It writes nothing.
 - Tests (`tests/review/`, at the binary's boundary, Rust only since R has no renderer):
-  one golden of the render for the corpus case `review-rows-added-removed` (changed, new
-  and removed rows, a suppressed cell, a flagged row, a check-only sentinel absent), and
+  one golden of the render for the corpus case `review-rows-added-removed`, with
+  `counts.parquet`'s table open (changed, new and removed rows in page order, a
+  suppressed cell, a flagged row, every file's table counts, a check-only sentinel
+  absent), and
   the `receipt_mismatch` refusal on an export with one byte changed.
 
 ## Binaries

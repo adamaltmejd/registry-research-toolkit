@@ -11,7 +11,8 @@
 //!   under DIR), as MONA's `run.R` records it, so a researcher can match a
 //!   receipt's `tree` to a commit.
 //! - `review --export DIR --receipt SHA256 --schema FILE --flags FILE
-//!   [--baseline DIR --baseline-receipt SHA256]`: the rendered review of a
+//!   [--baseline DIR --baseline-receipt SHA256] [--flagged]
+//!   [--table FILE:TABLE [--start N]]`: one view of the rendered review of a
 //!   sealed export, as JSON on stdout.
 //! - `--version`: the gate's version, as its receipts name it.
 //!
@@ -30,7 +31,7 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 
 use reg_export_gate::{
-    Baseline, Code, Refusal, Source, check_config, export_gate, render, source_hash,
+    Baseline, Code, Refusal, Source, View, check_config, export_gate, render, source_hash,
 };
 
 /// Fixed text: an argument is never echoed, since the pipeline chose it.
@@ -39,7 +40,8 @@ const USAGE: &str = "usage:
                         [--schema FILE] [--policy FILE]
                         [--baseline DIR --baseline-receipt SHA256]
   reg-export-gate review --export DIR --receipt SHA256 --schema FILE --flags FILE
-                         [--baseline DIR --baseline-receipt SHA256]
+                         [--baseline DIR --baseline-receipt SHA256] [--flagged]
+                         [--table FILE:TABLE [--start N]]
   reg-export-gate check-config --schema FILE --policy FILE
   reg-export-gate source-hash DIR PATH...
   reg-export-gate --version
@@ -60,6 +62,7 @@ enum Command {
         schema: PathBuf,
         flags: PathBuf,
         baseline: Option<Baseline>,
+        view: View,
     },
     Config {
         schema: PathBuf,
@@ -69,14 +72,15 @@ enum Command {
 
 /// The command, or `None` for anything else: an unknown mode or flag, a flag
 /// given twice, without a value or not of its mode, a required flag missing,
-/// or a baseline without its receipt (or the reverse).
+/// a baseline without its receipt (or the reverse), or a view flag outside
+/// `review`, a start without a table, or a place that is not a number.
 fn parse(mut args: impl Iterator<Item = OsString>) -> Option<Command> {
     let mode = args.next()?;
     let mode = mode.to_str()?;
     if !["check", "review", "check-config"].contains(&mode) {
         return None;
     }
-    let mut flags: [(&str, Option<OsString>); 10] = [
+    let mut flags: [(&str, Option<OsString>); 12] = [
         ("--staging", None),
         ("--output", None),
         ("--schema", None),
@@ -87,9 +91,17 @@ fn parse(mut args: impl Iterator<Item = OsString>) -> Option<Command> {
         ("--baseline", None),
         ("--baseline-receipt", None),
         ("--source", None),
+        ("--table", None),
+        ("--start", None),
     ];
+    let mut flagged = false;
     while let Some(flag) = args.next() {
         let flag = flag.to_str()?;
+        // The one flag without a value.
+        if flag == "--flagged" && !flagged {
+            flagged = true;
+            continue;
+        }
         let slot = flags.iter_mut().find(|(name, _)| *name == flag)?;
         if slot.1.replace(args.next()?).is_some() {
             return None;
@@ -106,6 +118,8 @@ fn parse(mut args: impl Iterator<Item = OsString>) -> Option<Command> {
         baseline,
         baseline_receipt,
         source,
+        table,
+        start,
     ] = flags.map(|(_, value)| value);
     let baseline = match (baseline, baseline_receipt) {
         (None, None) => None,
@@ -117,6 +131,10 @@ fn parse(mut args: impl Iterator<Item = OsString>) -> Option<Command> {
         }),
         _ => return None,
     };
+    let view = view(flagged, table, start)?;
+    if mode != "review" && (view.flagged || view.table.is_some()) {
+        return None;
+    }
     if mode == "check-config" {
         let others = [staging, output, export, receipt, flags_file, source];
         if baseline.is_some() || others.iter().any(Option::is_some) {
@@ -141,6 +159,7 @@ fn parse(mut args: impl Iterator<Item = OsString>) -> Option<Command> {
             schema: schema?.into(),
             flags: flags_file?.into(),
             baseline,
+            view,
         });
     }
     if export.is_some() || receipt.is_some() || flags_file.is_some() {
@@ -154,6 +173,29 @@ fn parse(mut args: impl Iterator<Item = OsString>) -> Option<Command> {
         // Any text: one that is not a commit id refuses `source_invalid`.
         source: Source::Commit(source?.into_string().ok()?),
         baseline,
+    })
+}
+
+/// The review's view: `--table FILE:TABLE` as two places, `--start N` only with
+/// a table.
+fn view(flagged: bool, table: Option<OsString>, start: Option<OsString>) -> Option<View> {
+    let table: Option<(usize, usize)> = match table {
+        None => None,
+        Some(v) => {
+            let v = v.into_string().ok()?;
+            let (file, table) = v.split_once(':')?;
+            Some((file.parse().ok()?, table.parse().ok()?))
+        }
+    };
+    let start = match start {
+        None => 0,
+        Some(_) if table.is_none() => return None,
+        Some(v) => v.into_string().ok()?.parse().ok()?,
+    };
+    Some(View {
+        flagged,
+        table,
+        start,
     })
 }
 
@@ -201,7 +243,8 @@ fn run(command: &Command) -> Result<Option<Vec<u8>>, Refusal> {
             schema,
             flags,
             baseline,
-        } => render(export, receipt, schema, flags, baseline.as_ref()).map(|render| {
+            view,
+        } => render(export, receipt, schema, flags, baseline.as_ref(), *view).map(|render| {
             let mut bytes = serde_json::to_vec_pretty(&render).expect("serializable");
             bytes.push(b'\n');
             Some(bytes)
