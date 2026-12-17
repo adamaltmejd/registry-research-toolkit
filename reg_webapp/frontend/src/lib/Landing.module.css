@@ -240,16 +240,25 @@
   font-size: var(--text-sm);
   color: var(--text-muted);
 }
-.panel pre {
-  margin: 0;
-  padding: var(--space-3);
+/* The commands' box scrolls sideways rather than wrap a command, and takes
+   focus so a keyboard can scroll it. */
+.commands {
+  overflow-x: auto;
   background: var(--surface-sunken);
   border: 1px solid var(--border);
   border-radius: var(--radius);
+}
+.commands:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+.panel pre {
+  width: max-content;
+  margin: 0;
+  padding: var(--space-3);
   font-size: var(--text-sm);
   line-height: 1.7;
   white-space: pre;
-  overflow-x: auto;
   user-select: all;
   -webkit-user-select: all;
 }

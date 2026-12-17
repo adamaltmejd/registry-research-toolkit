@@ -144,16 +144,24 @@ class Router {
    * same-path/new-query navigation is correctly NOT a no-op. An arrow property,
    * so it can be handed to RAC's `RouterProvider` unbound. `replace` swaps the
    * current entry instead, for a control that commits on every step (a slider
-   * key press) and must not leave one Back entry per step. */
+   * key press) and must not leave one Back entry per step. A push to another
+   * page opens it at the top, as a page load would, unless a `#hash` names
+   * where to land; Back keeps the browser's own scroll restoration. */
   navigate = (url: string, { replace = false } = {}): void => {
     const current =
       window.location.pathname + window.location.search + window.location.hash;
     if (url === current) {
       return;
     }
+    const target = new URL(url, window.location.href);
+    const newPage =
+      !replace &&
+      target.pathname !== window.location.pathname &&
+      target.hash === "";
     if (replace) window.history.replaceState({}, "", url);
     else window.history.pushState({}, "", url);
     this.syncLocation();
+    if (newPage) window.scrollTo(0, 0);
   };
 
   /** Read a query parameter off `search`. Returns the decoded value, or `null`

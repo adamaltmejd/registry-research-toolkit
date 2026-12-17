@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Tab, TabList, TabPanel, Tabs } from "react-aria-components";
 import { catalogHref } from "./catalog";
 import {
@@ -174,40 +175,50 @@ function Install() {
             Other agents
           </Tab>
         </TabList>
-        {/* One <code> per command, with no text between them: each is a line
-            of its own, and a copy still reads as two lines. A command never
-            wraps (a break at a hyphen reads as two words): the block scrolls,
-            as a wide DataTable does. */}
         <TabPanel id="claude" className={styles.panel}>
           <p>In a terminal:</p>
-          <pre>
+          <Commands label="Claude Code install commands">
             <code>
               claude plugin marketplace add
               adamaltmejd/registry-research-toolkit
             </code>
             <code>claude plugin install regkit@regkit</code>
-          </pre>
+          </Commands>
         </TabPanel>
         <TabPanel id="codex" className={styles.panel}>
           <p>In a terminal:</p>
-          <pre>
+          <Commands label="Codex install commands">
             <code>
               codex plugin marketplace add adamaltmejd/registry-research-toolkit
             </code>
             <code>codex plugin add regkit@registry-research-toolkit</code>
-          </pre>
+          </Commands>
         </TabPanel>
         <TabPanel id="other" className={styles.panel}>
           <p>Add the catalog as a remote MCP server:</p>
-          <pre>
+          <Commands label="MCP server URL">
             <code>https://regkit.se/mcp</code>
-          </pre>
+          </Commands>
           <p>
             This gives the agent the catalog only, without the plugin's skills
             for projects, mock data and the export gate.
           </p>
         </TabPanel>
       </Tabs>
+    </section>
+  );
+}
+
+/** A block of commands, one `<code>` per command with no text between them:
+ * each is a line of its own, and a copy still reads as one line per command.
+ * A command never wraps (a break at a hyphen reads as two words): the block
+ * scrolls, so it is a named, focusable region a keyboard can scroll (axe
+ * scrollable-region-focusable). */
+function Commands({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a scrolling region must take focus to scroll by keyboard.
+    <section className={styles.commands} tabIndex={0} aria-label={label}>
+      <pre>{children}</pre>
     </section>
   );
 }

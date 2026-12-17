@@ -1,14 +1,15 @@
 /* The project banner (DESIGN.md → components.project-banner): one line in the
    top bar, as tall as a small button, in an accent-soft box (the search
    field's 1px `border` and sm radius, no leading bar; #2407), no shadow. The
-   study years open in a popover. Where its cell is too narrow for one line,
-   it wraps rather than run past the window. */
+   study years open in a popover. Where its cell is too narrow for one line
+   (below about 1150px with the years button, 375 included), it wraps to a
+   second rather than run past the window, each line with the box's padding. */
 .banner {
   box-sizing: border-box;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0 var(--space-3);
+  gap: var(--space-1) var(--space-3);
   min-width: 0;
   max-width: 100%;
   padding: var(--space-1) var(--space-3);
@@ -18,20 +19,22 @@
   color: var(--text);
   white-space: nowrap;
 }
-/* The study-years button, the last on the line, gives the box its height and
-   most of its right edge; a little stays for a line the button wrapped off. */
-.banner:has(> button) {
-  padding-block: 0;
-  padding-right: var(--space-1);
-}
 .banner button {
   padding: var(--space-1) var(--space-2);
   font-size: var(--text-sm);
   text-decoration: none;
 }
+/* The study-years button reaches into the box's padding, so a one-line box is
+   the button's height and its words keep the box's end inset; a line it has
+   wrapped off keeps the box's padding. */
+.banner > button {
+  margin: calc(-1 * var(--space-1)) calc(-1 * var(--space-2))
+    calc(-1 * var(--space-1)) 0;
+}
 
 /* The name gives way last: its basis is its floor, so the line breaks only
-   when the floor does not fit, and it grows into the room left (to 14rem). */
+   when the floor does not fit, and it grows into the room left (to 14rem).
+   The link's underline is on its text (`.nameText`), not on this box. */
 .name {
   flex: 1 1 6rem;
   overflow: hidden;
@@ -44,8 +47,11 @@
   font-weight: var(--heading-weight);
   text-decoration: none;
 }
-.name[data-hovered] {
-  border-radius: var(--radius-sm);
+/* The shared link look (ui/utilities.css), on the text only. */
+.nameText {
+  border-bottom: 1.5px solid var(--accent);
+}
+.name[data-hovered] .nameText {
   background: var(--surface-hover);
 }
 .name[data-focus-visible] {

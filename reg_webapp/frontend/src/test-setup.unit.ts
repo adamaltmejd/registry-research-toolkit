@@ -20,3 +20,7 @@ initRegCoreSync(
       `${(import.meta as ImportMeta & { dirname: string }).dirname}/lib/reg-core-wasm/reg_core_wasm_bg.wasm`,
     ),
 );
+
+// jsdom has no layout, so no scrolling: the router's push to a new page scrolls
+// to the top, which jsdom would log as "Not implemented".
+window.scrollTo = () => {};

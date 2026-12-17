@@ -138,10 +138,12 @@ export function ProjectBanner({
     : "Not set";
   return (
     <section className={styles.banner} aria-label="Project">
-      <Link className={`link ${styles.name}`} href="/project">
-        {draft
-          ? draft.name.trim() || "Unnamed project"
-          : "Review project_data.json"}
+      <Link className={styles.name} href="/project">
+        <span className={styles.nameText}>
+          {draft
+            ? draft.name.trim() || "Unnamed project"
+            : "Review project_data.json"}
+        </span>
       </Link>
       {dirty && <span className={styles.unsaved}>unsaved</span>}
       {draft && (
