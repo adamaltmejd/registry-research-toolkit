@@ -861,9 +861,15 @@ asks for a touch.
   `<server>.agent.sock`), never a second TCP port. While the forward is down, a new
   connection is held for up to a minute, so the browser loads slowly, `git push` and
   `submit` wait, and the box's `wait` sees a slow answer, not a refused one. A request in
-  flight when the connection closes still fails. The relay is the transport's one seam:
-  another transport (a WireGuard class tunnel where a server allows one) changes only the
-  socket behind it. The listeners stay loopback-only and the token stays where it was.
+  flight when the connection closes still fails, and a held client that gives up (a
+  timeout, Ctrl-C, the browser's Stop) is dropped, its request never relayed: an
+  aborted `POST` never runs later. The laptop's `submit` sends through this listener
+  while `connect` runs (it holds `<server>.lock`), so it waits through a reconnect
+  instead of opening a connection of its own (two more touches through a jump host);
+  `packages` still needs the ssh connection itself for its `-R` tunnel. The relay is
+  the transport's one seam: another transport (a WireGuard class tunnel where a server
+  allows one) changes only the socket behind it. The listeners are loopback-only (a
+  `--port` or `--agent` elsewhere is refused) and the token stays where it was.
 - **One rule for unattended reconnects** (H3). A connection that closed is opened again
   at once. Backoff (5 s doubling to 5 minutes, stop after 10 in a row) counts only
   failures while the laptop has a network; with none (no default route) `connect` says
@@ -913,8 +919,9 @@ each, with nothing printed while it waited), and under a user's `ControlMaster a
   removed with `-O cancel`; a cancel that fails is printed). One key touch a session.
 - `connect`'s master is `~/.config/reg-run/<server>.ssh`; a second `connect` to the
   same server is refused while the first runs (a lock on `<server>.lock`). The folder
-  must be the user's own and closed to others (mode 0700). `packages` and the laptop's
-  `submit` use `connect`'s connection and forward when they answer, else open their
+  must be the user's own and closed to others (mode 0700). `packages` uses `connect`'s
+  connection and forward when they answer, and the laptop's `submit` `connect`'s
+  listener while `connect` runs; else each opens its
   own (`<server>.<pid>.ssh`) with the human forward on a free local port for as long
   as they run, so neither needs `connect` running. A `git push` does: git asks its credential helper
   only after a refusal, so nothing of reg-run runs before git connects, and with no

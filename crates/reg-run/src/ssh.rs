@@ -79,13 +79,15 @@ const VERBOSE: [&str; 5] = [
     "Bytes per second:",
 ];
 
-/// What OpenSSH prints when the login or the host key is refused.
-const REFUSED: [&str; 4] = [
-    "Permission denied",
-    "Too many authentication failures",
+/// What OpenSSH prints when the host key is refused: it wins over any other line, so
+/// a host-key failure always stops `connect`.
+const HOST_KEY: [&str; 2] = [
     "Host key verification failed",
     "REMOTE HOST IDENTIFICATION HAS CHANGED",
 ];
+
+/// What OpenSSH prints when the login is refused.
+const REFUSED: [&str; 2] = ["Permission denied", "Too many authentication failures"];
 
 impl Failure {
     #[must_use]
@@ -114,17 +116,24 @@ impl Failure {
                 .collect::<Vec<_>>()
                 .join("\n")
         };
+        let refused = |reason: String| {
+            Failure::Refused(format!(
+                "{server} refused the ssh login: {reason}\nCheck that `ssh {server}` works in a terminal (the key, the agent, the host key)"
+            ))
+        };
+        let host_key = quoted(&HOST_KEY);
+        if !host_key.is_empty() {
+            return refused(host_key);
+        }
         let unsigned = quoted(&KEY_UNSIGNED);
         if !unsigned.is_empty() {
             return Failure::Key(format!("{server}'s login needs your key: {unsigned}"));
         }
-        let refused = quoted(&REFUSED);
-        if refused.is_empty() {
+        let login = quoted(&REFUSED);
+        if login.is_empty() {
             return Failure::Other(format!("ssh {server}: {said}"));
         }
-        Failure::Refused(format!(
-            "{server} refused the ssh login: {refused}\nCheck that `ssh {server}` works in a terminal (the key, the agent, the host key)"
-        ))
+        refused(login)
     }
 }
 
@@ -138,17 +147,20 @@ struct Tail {
 }
 
 impl Tail {
-    fn of(pipe: impl std::io::Read + Send + 'static) -> Tail {
+    /// `verbose`: the pipe is a `-v` ssh's, whose debug lines are counted, not kept.
+    fn of(pipe: impl std::io::Read + Send + 'static, verbose: bool) -> Tail {
         let lines: Arc<Mutex<Vec<String>>> = Arc::default();
         let touches: Arc<AtomicUsize> = Arc::default();
         let (kept, asked) = (lines.clone(), touches.clone());
         let reader = std::thread::spawn(move || {
             for line in BufReader::new(pipe).lines().map_while(Result::ok) {
                 // `-v`'s lines name no reason: one only counts the touches asked for.
-                if line.starts_with(TOUCH_ASKED) && line.contains("-SK") {
+                if verbose && line.starts_with(TOUCH_ASKED) && line.contains("-SK") {
                     asked.fetch_add(1, AtomicOrdering::Relaxed);
                 }
-                if line.trim().is_empty() || VERBOSE.iter().any(|v| line.starts_with(v)) {
+                if line.trim().is_empty()
+                    || (verbose && VERBOSE.iter().any(|v| line.starts_with(v)))
+                {
                     continue;
                 }
                 let mut kept = kept
@@ -344,7 +356,7 @@ impl Connection {
         let Some(stderr) = child.0.stderr.take() else {
             return Err(Failure::Other("ssh: no stderr".into()));
         };
-        let tail = Tail::of(stderr);
+        let tail = Tail::of(stderr, true);
         let mut connection = Connection {
             server: server.to_owned(),
             socket,
@@ -456,7 +468,7 @@ impl Connection {
             let _ = stdout.read_to_string(&mut text);
             text
         });
-        let mut err = Tail::of(stderr);
+        let mut err = Tail::of(stderr, false);
         let status = loop {
             if stopped() {
                 return Err(Failure::Other("stopped".into()));
@@ -547,4 +559,25 @@ impl Drop for Connection {
 /// `touch` for a command at a terminal: one line each time ssh waits for the key.
 pub fn say_touch() {
     eprintln!("reg-run: touch your security key: ssh is waiting for it");
+}
+
+/// Whether a `connect` to `server` runs on this laptop: it holds `<server>.lock`.
+/// simplify: the look takes the lock for an instant, so a `connect` starting at that
+/// instant is refused as a second one; a look that answers by itself (a lock-holder
+/// query) replaces it if that ever bites.
+///
+/// # Errors
+/// When the lock file cannot be read.
+pub fn connect_running(server: &str) -> Result<bool, String> {
+    let path = socket_path(server, false)?.with_extension("lock");
+    let file = match File::open(&path) {
+        Ok(file) => file,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(false),
+        Err(e) => return Err(format!("{}: {e}", path.display())),
+    };
+    match file.try_lock_shared() {
+        Ok(()) => Ok(false),
+        Err(std::fs::TryLockError::WouldBlock) => Ok(true),
+        Err(std::fs::TryLockError::Error(e)) => Err(format!("{}: {e}", path.display())),
+    }
 }

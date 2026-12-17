@@ -221,14 +221,17 @@ fn notify(text: &str) {
     }
 }
 
-/// Binds `address` for `connect`'s whole run, relayed to `upstream` ([`hold`]). A
+/// Binds `address` (loopback only) for `connect`'s whole run, relayed to `upstream` ([`hold`]). A
 /// listener already there (another connect, any local service) would get the token;
 /// retrying cannot help, so it stops `connect`.
 fn hold_open(address: &str, flag: &str, upstream: PathBuf) -> Result<(), String> {
-    hold::listen(address, upstream).map_err(|e| {
-        format!(
+    hold::listen(address, upstream).map_err(|e| match e.kind() {
+        std::io::ErrorKind::InvalidInput => {
+            format!("{address}: {e}: choose a loopback address with {flag}")
+        }
+        _ => format!(
             "{address} is taken on this laptop ({e}): stop what listens there, or choose another with {flag}"
-        )
+        ),
     })
 }
 
@@ -533,6 +536,17 @@ impl Sensor {
         }
     }
 
+    /// Takes the laptop as it is now, with nothing to report: after an attempt, whose
+    /// length is no sleep and whose network is the one its failure or connection
+    /// belongs to.
+    fn settle(&mut self) {
+        self.wall = SystemTime::now();
+        self.route = Route::now();
+        if let Some(enter) = &self.enter {
+            enter.try_iter().count();
+        }
+    }
+
     /// What happened since the last look, if anything.
     fn look(&mut self) -> Option<Event> {
         let wall = SystemTime::now();
@@ -568,12 +582,8 @@ impl Sensor {
             Next::Key(_) => None,
         };
         // The attempt before this wait (up to ssh's connect timeout and more) is no
-        // sleep, and an Enter pressed before it is no answer to it. A network change
-        // meanwhile still counts.
-        self.wall = SystemTime::now();
-        if let Some(enter) = &self.enter {
-            enter.try_iter().count();
-        }
+        // sleep, and an Enter pressed before it is no answer to it.
+        self.settle();
         while !stopped() {
             pause(TICK, stopped);
             let event = self.look();
@@ -618,7 +628,8 @@ impl Status {
             Next::Network(_) => "offline".to_owned(),
             _ => line.clone(),
         };
-        if self.0.as_deref() == Some(state.as_str()) {
+        // A key state is said again: its retry failed once more.
+        if !matches!(next, Next::Key(_)) && self.0.as_deref() == Some(state.as_str()) {
             return;
         }
         if matches!(next, Next::Key(_)) {
@@ -706,6 +717,7 @@ impl Watch<'_> {
         sensor: &mut Sensor,
         stopped: &dyn Fn() -> bool,
     ) -> Result<Option<String>, String> {
+        sensor.settle();
         let opened = sensor.route;
         while !stopped() {
             if let Err(failure) = c.check() {
@@ -903,6 +915,7 @@ pub fn connect(
             _ if stopped() => break,
             Ok(c) => c,
             Err(failure) => {
+                sensor.settle();
                 next = backoff.fail(server, failure, sensor.route.online())?;
                 continue;
             }
@@ -1013,4 +1026,27 @@ pub fn session(
         client: Client::with_timeout(&url, Some(remote.token), timeout)?,
         connection: c,
     })
+}
+
+/// The runner on `server` for a laptop `submit`: through `connect`'s own listener
+/// while `connect` runs, where a request waits through a reconnect with no login of
+/// its own; else [`session`]'s, returned with it so its connection stays open.
+///
+/// # Errors
+/// Why the runner cannot be reached, or `stopped`.
+pub fn client(
+    server: &str,
+    timeout: Duration,
+    stopped: &dyn Fn() -> bool,
+) -> Result<(Client, Option<Session>), String> {
+    if crate::ssh::connect_running(server)?
+        && let Some(token) = kept_token(server)?
+    {
+        return Ok((
+            Client::with_timeout(&url(server)?, Some(token), timeout)?,
+            None,
+        ));
+    }
+    let session = session(server, timeout, stopped)?;
+    Ok((session.client.clone(), Some(session)))
 }

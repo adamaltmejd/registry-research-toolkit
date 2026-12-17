@@ -287,9 +287,10 @@ pub fn submit(
     server: Option<&str>,
 ) -> Result<(u64, String), String> {
     let env_url = std::env::var("REG_RUN_URL").is_ok_and(|u| !u.is_empty());
-    // The laptop's connection, when it is one; kept open until the answer. Its page
-    // is at `connect`'s address: a one-off forward closes when submit exits. A Ctrl-C
-    // there stops the command, never kills it, so its own connection closes.
+    // On the laptop, `connect`'s listener while it runs, else a connection of its own,
+    // kept open until the answer. Its page is at `connect`'s address: a one-off
+    // forward closes when submit exits. A Ctrl-C there stops the command, never kills
+    // it, so its own connection closes.
     let (client, session, base) = match server {
         None if env_url => (Client::from_env()?, None, None),
         _ => {
@@ -298,11 +299,12 @@ pub fn submit(
                 tokio::signal::unix::SignalKind::terminate(),
             ]);
             let server = laptop_server(server)?;
-            let session = crate::connect::session(&server, Duration::from_secs(120), &|| {
-                stop.load(std::sync::atomic::Ordering::Relaxed)
-            })?;
+            let (client, session) =
+                crate::connect::client(&server, Duration::from_secs(120), &|| {
+                    stop.load(std::sync::atomic::Ordering::Relaxed)
+                })?;
             let base = crate::connect::url(&server)?;
-            (session.client.clone(), Some((session, stop)), Some(base))
+            (client, Some((session, stop)), Some(base))
         }
     };
     let body = serde_json::json!({ "project": project, "ref": branch, "job": job });
