@@ -51,7 +51,7 @@ pub fn listen(address: &str, upstream: PathBuf) -> io::Result<()> {
 /// and false past [`HELD_BYTES`]: a close behind more than that could not be seen,
 /// so such a request is refused rather than risked.
 fn still_there(client: &mut TcpStream, held: &mut Vec<u8>) -> bool {
-    let mut buf = [0u8; 64 * 1024];
+    let mut buf = [0u8; 16 * 1024];
     loop {
         match client.read(&mut buf) {
             Ok(0) => return false,
