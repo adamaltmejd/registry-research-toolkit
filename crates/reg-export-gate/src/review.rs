@@ -540,10 +540,214 @@ fn suppressions(receipt: &Value, file: &str) -> BTreeMap<u64, Vec<Value>> {
     by_row
 }
 
+/// The most rows a view shows of its open table: part of the render format.
+pub const PAGE_ROWS: usize = 200;
+
+/// One view of the rendered review (`reg_export_gate/DESIGN.md`, "The rendered
+/// review"): which table is open, from which row, and whether it shows flagged
+/// rows only. The default shows every table's counts and no rows.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct View {
+    pub flagged: bool,
+    /// The file's place in the schema and the table's place in the file (in
+    /// first-appearance order), both 0-based. A place past the end opens none.
+    pub table: Option<(usize, usize)>,
+    /// The first row shown, 0-based in the page's order; past the end, the
+    /// last page.
+    pub start: usize,
+}
+
+/// One table's counts, over every row of it whatever the view.
+#[derive(Default)]
+struct Counts {
+    rows: usize,
+    changed: usize,
+    new: usize,
+    removed: usize,
+    flagged: usize,
+    suppressed: usize,
+}
+
+/// A rendered row: a row of the export, or a removed row of the baseline
+/// (each 0-based). The export's rows come first, then the removed ones.
+#[derive(Clone, Copy)]
+enum Entry {
+    Current(usize),
+    Removed(usize),
+}
+
+/// A row's place in the page's order: flagged first, then changed, new or
+/// removed, then the rest.
+fn rank(status: &str, flagged: bool) -> u8 {
+    if flagged {
+        0
+    } else if status == "unchanged" {
+        2
+    } else {
+        1
+    }
+}
+
+/// One file compared, with its suppressions and flags: what each rendered row
+/// shows.
+struct Compared<'a> {
+    current: &'a Rows,
+    prior: Option<&'a Rows>,
+    new: HashSet<usize>,
+    changed: HashMap<usize, &'a Changed>,
+    flags: Option<&'a HashMap<u64, Value>>,
+    suppressed: &'a BTreeMap<u64, Vec<Value>>,
+}
+
+impl Compared<'_> {
+    fn status(&self, e: Entry) -> &'static str {
+        match e {
+            Entry::Removed(_) => "removed",
+            Entry::Current(i) if self.changed.contains_key(&(i + 1)) => "changed",
+            Entry::Current(i) if self.new.contains(&(i + 1)) => "new",
+            Entry::Current(_) => "unchanged",
+        }
+    }
+
+    /// A flag is the current export's: a removed row has none.
+    fn flags(&self, e: Entry) -> Option<&Value> {
+        match e {
+            Entry::Current(i) => self.flags.and_then(|f| f.get(&(i as u64 + 1))),
+            Entry::Removed(_) => None,
+        }
+    }
+
+    fn suppressed(&self, e: Entry) -> Option<&Vec<Value>> {
+        match e {
+            Entry::Current(i) => self.suppressed.get(&(i as u64 + 1)),
+            Entry::Removed(_) => None,
+        }
+    }
+
+    /// The row's cells: a removed row's are the baseline's, which a removed row
+    /// implies.
+    fn cells(&self, e: Entry) -> &[Cell] {
+        match (e, self.prior) {
+            (Entry::Current(i), _) => self.current.row(i),
+            (Entry::Removed(b), Some(prior)) => prior.row(b),
+            (Entry::Removed(_), None) => &[],
+        }
+    }
+
+    /// The rendered row: its status and row numbers, its values (and a changed
+    /// row's approved values with the changed columns), its flags and suppressions.
+    fn json(&self, e: Entry) -> Value {
+        let values = |cells: &[Cell]| Value::Array(cells.iter().map(Cell::json).collect());
+        let mut r = serde_json::Map::new();
+        r.insert("status".into(), self.status(e).into());
+        match e {
+            Entry::Current(i) => {
+                r.insert("row".into(), (i + 1).into());
+                r.insert("values".into(), values(self.cells(e)));
+                if let (Some(c), Some(prior)) = (self.changed.get(&(i + 1)), self.prior) {
+                    r.insert("baseline_row".into(), c.baseline_row.into());
+                    r.insert("columns".into(), json!(c.columns));
+                    r.insert(
+                        "baseline_values".into(),
+                        values(prior.row(c.baseline_row - 1)),
+                    );
+                }
+            }
+            Entry::Removed(b) => {
+                r.insert("baseline_row".into(), (b + 1).into());
+                r.insert("baseline_values".into(), values(self.cells(e)));
+            }
+        }
+        if let Some(codes) = self.flags(e) {
+            r.insert("flags".into(), codes.clone());
+        }
+        if let Some(s) = self.suppressed(e) {
+            r.insert("suppressed".into(), Value::Array(s.clone()));
+        }
+        Value::Object(r)
+    }
+}
+
+/// One file of the render: its tables' counts and, when `open` (the view's
+/// flagged choice, the table's place and the first row) is one of its tables, that
+/// table's page.
+fn render_file(
+    spec: &File,
+    compared: &Compared<'_>,
+    removed: &[usize],
+    open: Option<(bool, usize, usize)>,
+) -> (Vec<Value>, Option<Value>) {
+    let entries: Vec<Entry> = (0..compared.current.len())
+        .map(Entry::Current)
+        .chain(removed.iter().map(|&b| Entry::Removed(b - 1)))
+        .collect();
+    // The tables: the rows of each `table` value (a null and an empty string
+    // apart) in first-appearance order; the whole file without the column.
+    let table_at = spec.columns.iter().position(|c| c.name == "table");
+    let mut tables: Vec<(Option<&Cell>, Counts)> = Vec::new();
+    let mut index: HashMap<Option<&Cell>, usize> = HashMap::new();
+    let mut table_of = Vec::with_capacity(entries.len());
+    for &e in &entries {
+        let value = table_at.and_then(|t| compared.cells(e).get(t));
+        let t = *index.entry(value).or_insert_with(|| {
+            tables.push((value, Counts::default()));
+            tables.len() - 1
+        });
+        table_of.push(t);
+        let counts = &mut tables[t].1;
+        counts.rows += 1;
+        match compared.status(e) {
+            "changed" => counts.changed += 1,
+            "new" => counts.new += 1,
+            "removed" => counts.removed += 1,
+            _ => {}
+        }
+        counts.flagged += usize::from(compared.flags(e).is_some());
+        counts.suppressed += compared.suppressed(e).map_or(0, Vec::len);
+    }
+    let page = open
+        .filter(|&(_, t, _)| t < tables.len())
+        .map(|(flagged, t, start)| {
+            let mut shown: Vec<Entry> = entries
+                .iter()
+                .zip(&table_of)
+                .filter(|&(&e, &of)| of == t && (!flagged || compared.flags(e).is_some()))
+                .map(|(&e, _)| e)
+                .collect();
+            // Stable: each rank in file order.
+            shown.sort_by_key(|&e| rank(compared.status(e), compared.flags(e).is_some()));
+            let total = shown.len();
+            let start = start.min(total.saturating_sub(1) / PAGE_ROWS * PAGE_ROWS);
+            let end = (start + PAGE_ROWS).min(total);
+            json!({
+                "table": t,
+                "start": start,
+                "total": total,
+                "rows": shown[start..end].iter().map(|&e| compared.json(e)).collect::<Vec<_>>(),
+            })
+        });
+    let tables = tables
+        .iter()
+        .map(|(value, c)| {
+            json!({
+                "table": value.map_or(Value::Null, Cell::json),
+                "rows": c.rows,
+                "changed": c.changed,
+                "new": c.new,
+                "removed": c.removed,
+                "flagged": c.flagged,
+                "suppressed": c.suppressed,
+            })
+        })
+        .collect();
+    (tables, page)
+}
+
 /// The rendered review (`reg_export_gate/DESIGN.md`, "The rendered review")
 /// of the sealed export in `export` whose receipt hashes to `receipt`, under
 /// the schema that receipt names, with the review flags of `flags` (the
-/// run's gate-time review) and, if given, against `baseline`.
+/// run's gate-time review) and, if given, against `baseline`: every table's
+/// counts, and the rows of the page `view` opens.
 ///
 /// # Errors
 ///
@@ -557,6 +761,7 @@ pub fn render(
     schema_path: &Path,
     flags: &Path,
     baseline: Option<&Baseline>,
+    view: View,
 ) -> Result<Value, Refusal> {
     let (doc, files) = verify(export, receipt).ok_or_else(delivery)?;
     let schema = schema::load_schema(Some(schema_path))?;
@@ -567,7 +772,8 @@ pub fn render(
     let verified = baseline.and_then(|b| verify(&b.folder, &b.receipt));
     let policy_sha = doc["policy"]["sha256"].as_str().unwrap_or_default();
     let mut rendered = Vec::new();
-    for spec in &schema.files {
+    let mut open = Value::Null;
+    for (place, spec) in schema.files.iter().enumerate() {
         let spec = spec.published();
         let current = files
             .get(&spec.name)
@@ -579,52 +785,23 @@ pub fn render(
             .and_then(|b| rows(&spec, b));
         let review = compare(&spec.name, &current, prior.as_ref());
         let suppressed = suppressions(&doc, &spec.name);
-        let file_flags = flags.get(&spec.name);
-        let new: HashSet<usize> = review.new.iter().copied().collect();
-        let changed: HashMap<usize, &Changed> = review.changed.iter().map(|c| (c.row, c)).collect();
-        let values = |cells: &[Cell]| Value::Array(cells.iter().map(Cell::json).collect());
-        let mut out_rows = Vec::new();
-        for i in 0..current.len() {
-            let row_cells = current.row(i);
-            let row = i + 1;
-            let mut r = serde_json::Map::new();
-            if let (Some(c), Some(prior)) = (changed.get(&row), prior.as_ref()) {
-                r.insert("status".into(), "changed".into());
-                r.insert("row".into(), row.into());
-                r.insert("baseline_row".into(), c.baseline_row.into());
-                r.insert("columns".into(), json!(c.columns));
-                r.insert("values".into(), values(row_cells));
-                r.insert(
-                    "baseline_values".into(),
-                    values(prior.row(c.baseline_row - 1)),
-                );
-            } else {
-                let status = if new.contains(&row) {
-                    "new"
-                } else {
-                    "unchanged"
-                };
-                r.insert("status".into(), status.into());
-                r.insert("row".into(), row.into());
-                r.insert("values".into(), values(row_cells));
-            }
-            if let Some(codes) = file_flags.and_then(|f| f.get(&(row as u64))) {
-                r.insert("flags".into(), codes.clone());
-            }
-            if let Some(s) = suppressed.get(&(row as u64)) {
-                r.insert("suppressed".into(), Value::Array(s.clone()));
-            }
-            out_rows.push(Value::Object(r));
-        }
+        let compared = Compared {
+            current: &current,
+            prior: prior.as_ref(),
+            new: review.new.iter().copied().collect(),
+            changed: review.changed.iter().map(|c| (c.row, c)).collect(),
+            flags: flags.get(&spec.name),
+            suppressed: &suppressed,
+        };
+        let here = view
+            .table
+            .filter(|&(f, _)| f == place)
+            .map(|(_, t)| (view.flagged, t, view.start));
         // Only a baseline has removed rows.
-        if let Some(prior) = prior.as_ref() {
-            for &b in &review.removed {
-                out_rows.push(json!({
-                    "status": "removed",
-                    "baseline_row": b,
-                    "baseline_values": values(prior.row(b - 1)),
-                }));
-            }
+        let (tables, page) = render_file(&spec, &compared, &review.removed, here);
+        if let Some(mut page) = page {
+            page["file"] = place.into();
+            open = page;
         }
         rendered.push(json!({
             "name": spec.name,
@@ -633,16 +810,18 @@ pub fn render(
             "columns": spec.columns.iter().map(|c| json!({
                 "name": c.name, "type": c.ty, "role": c.role,
             })).collect::<Vec<_>>(),
-            "rows": out_rows,
+            "tables": tables,
         }));
     }
     let schema_sha = schema.sha256.clone();
     Ok(json!({
         "format": RENDER_FORMAT,
-        "format_version": 2,
+        "format_version": 3,
         "gate": GATE,
         "receipt": receipt,
         "baseline": baseline.map(|b| state(b, &verified, &schema_sha, policy_sha)),
+        "page_rows": PAGE_ROWS,
         "files": rendered,
+        "open": open,
     }))
 }

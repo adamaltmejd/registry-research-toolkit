@@ -173,6 +173,27 @@ reviewers = ["{user}"]
         request(&self.socket(), method, path, headers, body)
     }
 
+    /// Run `id`'s review page as a reviewer reads it: the page with every table
+    /// collapsed, then each table opened from its link in the list, one after another.
+    pub fn review_opened(&self, id: u64) -> String {
+        let auth = format!("Authorization: Bearer {}", self.token);
+        let get = |query: &str| {
+            self.request("GET", &format!("/runs/{id}/review{query}"), &[&auth], "")
+                .1
+        };
+        let page = get("");
+        let mut all = page.clone();
+        for link in page.split("<li id=\"").skip(1) {
+            let href = link
+                .split("<a href=\"")
+                .nth(1)
+                .and_then(|l| l.split(['"', '#']).next())
+                .unwrap();
+            all.push_str(&get(&href.replace("&amp;", "&")));
+        }
+        all
+    }
+
     /// The same on the agent socket, which takes no token, as `reg-run` sends it:
     /// with this runner's protocol.
     pub fn agent_request(

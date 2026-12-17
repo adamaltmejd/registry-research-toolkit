@@ -173,7 +173,7 @@ fn approval_needs_the_gate_that_gated_the_run() {
     // The same binary under another version: the approved run's review still
     // renders its sealed export (the fixture's `nested_sample` flag on its row).
     pin(&next_version, &|page| page.contains("0.0.0-next"));
-    let page = review(one);
+    let page = server.review_opened(one);
     let flag = |tag: &str| page.contains(&format!(">nested_sample</{tag}>"));
     assert!(
         (flag("strong") || flag("span")) && !page.contains("gate_changed"),
@@ -227,7 +227,7 @@ fn the_review_page_shows_flags_suppressions_and_the_baseline() {
     };
     let first = server.submit("p", "main").1["id"].as_u64().unwrap();
     assert_eq!(server.settle(first).last().unwrap(), "awaiting_review");
-    let shown = page(first);
+    let shown = server.review_opened(first);
     // The fixture's two flags, each a pill on its row.
     for code in ["nested_sample", "small_group"] {
         let pill = |tag: &str| format!(">{code}</{tag}>");
@@ -258,7 +258,7 @@ fn the_review_page_shows_flags_suppressions_and_the_baseline() {
     server.push(&dir, "suppress");
     let second = server.submit("p", "suppress").1["id"].as_u64().unwrap();
     assert_eq!(server.settle(second).last().unwrap(), "awaiting_review");
-    let shown = page(second);
+    let shown = server.review_opened(second);
     // The fixture's suppressions: estimate and std_error on rows 1 and 2.
     let marked = shown
         .matches("title=\"suppressed by the gate: cell_too_small\"")
@@ -300,10 +300,11 @@ fn the_review_page_shows_flags_suppressions_and_the_baseline() {
 }
 
 /// A table longer than a page (`paged_counts.json`: 250 rows of the corpus's
-/// passing `counts.parquet` shape, the last one flagged) shows 200 rows at a time,
-/// the flagged row first, and its next page the rest in file order. Fails if a
-/// page shows more than 200 rows, if a flag late in the file is not on the first
-/// page, or if paging skips or repeats a row.
+/// passing `counts.parquet` shape, the last one flagged) starts collapsed in the
+/// list, and opened from it shows 200 rows at a time, the flagged row first, and
+/// its next page the rest in file order. Fails if the list shows rows, if a page
+/// shows more than 200 rows, if a flag late in the file is not on the first page,
+/// or if paging skips or repeats a row.
 #[test]
 fn the_review_page_pages_a_long_table_flagged_rows_first() {
     let server = Server::start();
@@ -336,18 +337,22 @@ fn the_review_page_pages_a_long_table_flagged_rows_first() {
             })
             .collect()
     };
-    let first = page("");
+    // A link on the page: its query, unescaped.
+    let link = |html: &str, has: &str| {
+        html.split("<a href=\"")
+            .find(|l| l.contains(has))
+            .and_then(|l| l.split(['"', '#']).next())
+            .unwrap()
+            .replace("&amp;", "&")
+    };
+    let list = page("");
+    assert!(years(&list).is_empty(), "{list}");
+    let first = page(&link(&list, "file=0&amp;table=0"));
     assert!(first.contains("Rows 1–200 of 250"), "{first}");
     let mut want: Vec<u32> = vec![2049];
     want.extend(1800..1999);
     assert_eq!(years(&first), want);
-    let next = first
-        .split("<a href=\"")
-        .find(|link| link.contains("start=200"))
-        .and_then(|link| link.split('"').next())
-        .unwrap()
-        .replace("&amp;", "&");
-    let second = page(next.split('#').next().unwrap());
+    let second = page(&link(&first, "start=200"));
     assert!(second.contains("Rows 201–250 of 250"), "{second}");
     assert_eq!(years(&second), (1999..2049).collect::<Vec<_>>());
 }

@@ -12,7 +12,7 @@ too few true persons suppressed, every statistic rounded. It derives nothing ("T
 disclosure control"). The MONA check (`export_gate.R`), the schema and policy and the
 case corpus are built, and so is the Rust binary,
 [`crates/reg-export-gate`](../crates/reg-export-gate/DESIGN.md) (#1803), the reference
-the R check imitates. The R check is at gate 0.11.0 and the binary at 0.12.2; both read `aggregates` version 4 (support
+the R check imitates. The R check is at gate 0.11.0 and the binary at 0.13.0; both read `aggregates` version 4 (support
 cells, counts of other units, the dominance and `balanced_panel` flags, the source id;
 "`aggregates` version 4"), with the file caps set by the policy ("File caps"). Trial steps
 for MONA are in [README.md](README.md).
@@ -395,8 +395,10 @@ above it is `policy_invalid`. 64 MiB is the binary's bound on a file's decoded A
 memory (`MAX_DECODED_BYTES`, not a policy field), and the record cap on a receipt or
 review; 1,000,000 rows is the most the maintainer accepts a reviewer meeting in one
 file. The review exists to find patterns that risk disclosure, not to read every row
-(maintainer, 2026-12-15), so a review page at the ceiling must lead the reviewer to the
-flags, suppressions and changes rather than load every row ("The rendered review").
+(maintainer, 2026-12-15), so a review page at the ceiling leads the reviewer to the flags,
+suppressions and changes rather than load every row: each view of the rendered review
+prints every table's counts and one page of one table, flagged rows first ("The
+rendered review").
 
 - **A sealed export is read under the ceiling**, not the current policy's caps: a
   review's baseline, the rendered review and the gate-time review decode files that any
@@ -1957,55 +1959,93 @@ The review JSON holds row numbers, not values, and the gate's Parquet reader is 
 So the gate renders: `reg-export-gate review` (the crate's DESIGN.md) takes a sealed
 export, its receipt hash, the schema, the run's gate-time review (for the flags) and
 optionally a baseline export and its receipt hash, compares them as the review does, and
-prints the review with each row's values, the suppressions and the flags. The runner
-shows it and never reads Parquet itself. It is computed when the page is shown, so a
-baseline that another approval has moved is compared afresh.
+prints one view of the review: every table's counts, and one page of one table's rows
+with their values, suppressions and flags. The runner shows it and never reads Parquet
+itself. It is computed when the page is shown, so a baseline that another approval has
+moved is compared afresh.
+
+A view is three optional flags, the review page's own query: `--table FILE:TABLE` (the
+file's place in the schema and the table's place in the file, both 0-based), `--start N`
+(with a table only) and `--flagged`. Without `--table` no table is open, which is how
+the page starts (maintainer, 2026-12-16: every table starts collapsed). A table is the
+rows of one `table` value, the export's rows then the baseline's removed ones, in
+first-appearance order (a null and an empty string apart); a file without a `table`
+column is one table.
 
 ```json
 {
   "format": "reg-export-gate/review-render",
-  "format_version": 2,
-  "gate": { "implementation": "rust", "version": "0.11.0" },
+  "format_version": 3,
+  "gate": { "implementation": "rust", "version": "0.13.0" },
   "receipt": "<SHA-256 of the export's receipt.json>",
   "baseline": { "receipt": "…", "verified": true, "same_schema": true, "same_policy": true },
+  "page_rows": 200,
   "files": [
     {
       "name": "coefficients.parquet",
       "status": "changed",
       "suppressed": 3,
       "columns": [{ "name": "table", "type": "string", "role": "dimension" }],
-      "rows": [
-        { "status": "unchanged", "row": 1, "values": ["…"] },
-        { "status": "changed", "row": 2, "baseline_row": 2, "columns": ["estimate"],
-          "values": ["…"], "baseline_values": ["…"] },
-        { "status": "new", "row": 3, "values": ["…"], "flags": ["nested_sample"],
-          "suppressed": [{ "column": "estimate", "rule": "cell_too_small" }] },
-        { "status": "removed", "baseline_row": 7, "baseline_values": ["…"] }
+      "tables": [
+        { "table": "table_1", "rows": 4, "changed": 1, "new": 1, "removed": 1,
+          "flagged": 1, "suppressed": 1 }
       ]
     }
-  ]
+  ],
+  "open": {
+    "file": 0, "table": 0, "start": 0, "total": 4,
+    "rows": [
+      { "status": "new", "row": 3, "values": ["…"], "flags": ["nested_sample"],
+        "suppressed": [{ "column": "estimate", "rule": "cell_too_small" }] },
+      { "status": "changed", "row": 2, "baseline_row": 2, "columns": ["estimate"],
+        "values": ["…"], "baseline_values": ["…"] },
+      { "status": "removed", "baseline_row": 7, "baseline_values": ["…"] },
+      { "status": "unchanged", "row": 1, "values": ["…"] }
+    ]
+  }
 }
 ```
 
 - `baseline`, the file and row statuses, the row numbers and the changed columns are
   exactly what the review JSON gives for the same two exports: the render is the review
   plus values, from the same module.
-- `suppressed` is the receipt's record: a file's count, and on each row its suppressed
-  columns and rules, so the page tells the gate's nulls from the pipeline's.
-- `flags` are the row's review flags from the gate-time review, absent when none.
-- `columns` are the schema's published columns in order, with type and role. `rows`
-  holds every row of the export in order, then the baseline's removed rows in theirs,
-  so the page shows the whole export as well as the change. At the default caps
-  (100,000 rows a file) that is tens of MB of JSON a view, and at the ceiling
-  (1,000,000 rows, "File caps") hundreds. The runner's page shows 200 rows a table at a
-  time, flagged and changed rows first (`crates/reg-run/DESIGN.md`, "Paged tables"),
-  but reads the whole render on each view (`simplify:` one document a view; the
-  render's own row range, #2848, is due when a policy raises the caps toward the
-  ceiling).
+- `suppressed` is the receipt's record: a file's count of suppressed cells, a table's,
+  and on each row its suppressed columns and rules, so the page tells the gate's nulls
+  from the pipeline's.
+- `flags` are the row's review flags from the gate-time review, absent when none. A
+  removed row has none: flags are the current export's.
+- `columns` are the schema's published columns in order, with type and role.
+- `tables` gives each table's value (`null` without a `table` column) and its counts
+  over every row, whatever the view: rows, changed, new, removed, flagged and
+  suppressed cells. So every count, flag and change of the whole export is on every
+  view.
+- `open` is the open table's page, `null` when no table is open or the place is past
+  the end. Its rows are ordered flagged first, then changed, new and removed, then the
+  rest, each group in file order (the export's rows, then the removed ones), and it
+  holds at most `page_rows` of them from `start`. `total` counts the open table's rows
+  in the view (its flagged rows under `--flagged`); a `start` past the last page gives
+  the last page, and `start` says which. Every row is reachable by paging: the order
+  is fixed for a given export, baseline and view, so the same view gives the same
+  bytes.
 - A value is `null`, a JSON string of decimal digits for an `integer` (no reader loses
   an `int64`), a JSON number for a `double` (its shortest decimal that reads back to the
   same double; an infinity, which JSON has no number for, is the string `Infinity` or
   `-Infinity`), a string, a boolean, or a `date` as `YYYY-MM-DD`.
+
+A view's output is the table list plus one page, whatever the export's size; its memory
+is one decoded copy of each export file and of its baseline file; its CPU is still the
+whole comparison. Measured at the ceiling (one synthetic `counts.parquet` of 1,000,000
+rows in 20 tables against a baseline of the same shape, 1% changed, 0.1% new and
+removed, about 1,000 flags; gate 0.13.0, release build, 2026-12-17): 1.3–2.3 s and
+907 MiB peak RSS a view, under the 1 GiB a render may use (maintainer, 2026-12-16);
+16 KB of JSON for the table list alone, 98 KB with a page open. Format 2, which printed
+every row, took 3.0–3.9 s, 3.12 GB and 265 MB of JSON at the same size. The memory is
+the decoded rows (a `Cell` is several times its Arrow size), so a file at the decoded
+cap with more short strings or nulls comes nearer the budget; past it, the comparison
+moves to Arrow arrays. `simplify:` each view compares the whole export again; cache the
+ranked rows per receipt pair if a view at the ceiling takes more than about 5 s.
+`simplify:` the table list is not paged (tables are model families, dozens to a file);
+page it if a real export has more than about 1,000 tables in a file.
 
 It never carries a true figure or a cell key. Its inputs are sealed exports, the gate's
 rewrites, which hold no check-only column, and the gate-time review, which holds row
@@ -2038,7 +2078,7 @@ The Rust binary and the R file are two implementations of one check, an exceptio
 expected export or refusal) runs against both, so their agreement is the oracle. The
 binary is the reference; `EXPORT_GATE_VERSION` in the R file is its pin, in every
 receipt: it names the binary version the R file imitates (0.11.0, while the binary is at
-0.12.2; `crates/reg-export-gate/DESIGN.md`, "The R gate follows"). The R file may lag the
+0.13.0; `crates/reg-export-gate/DESIGN.md`, "The R gate follows"). The R file may lag the
 binary; the corpus marks a case with `gate_min`, and the R run skips a case past its
 version.
 

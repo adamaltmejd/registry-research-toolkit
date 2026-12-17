@@ -608,21 +608,28 @@ app in `reg_webapp/frontend` built at release and embedded, after it).
   suppressed by the gate, with no true figures); the change review against the baseline
   with before and after values; the commit and its diff; the logs, served with
   `Cache-Control: no-store`.
-- **Folded tables.** Each table of each file (the rows of one `table` value) sits under
-  a `<details>` whose summary gives its counts: changed, new (and removed, when there
-  are any), flagged and suppressed. It is open when it has a change or a flag, folded
-  otherwise. No JavaScript.
-- **Paged tables.** A table shows at most 200 rows at once: flagged rows first, then
-  changed, new and removed, then the rest, each in file order, with "rows a–b of M" and
-  links to the rows before and after (`?file=&table=&start=`, which opens that table).
-  A link carries the baseline it was made against (`baseline=`: its receipt and whether
-  it verified); when either has changed since, the tables start again from their first
-  rows, with a notice;
-  the summary counts every row, and "flagged only" pages the same way. Measured on one
-  file of 150,000 rows and 5 columns, a first review: unpaged, 12.8 MB of HTML that
-  headless Chromium took 42–49 s to lay out (100,000 rows: 14 s); paged, 19 KB and
-  1.5 s (2026-12-15). The gate still renders every row and the runner reads it on each
-  view, 0.5–0.9 s at that size (`simplify:`; the gate's own row range is #2848).
+- **A list of tables.** Each file lists its tables (the rows of one `table` value, in
+  first-appearance order; the whole file without the column), each with its counts over
+  every row: rows, changed, new (and removed, when there are any), flagged and
+  suppressed, a flagged table marked. Every table starts collapsed (maintainer,
+  2026-12-16); "flagged only" lists the flagged tables. No JavaScript.
+- **One open table.** A table's name links to its first page (`?file=&table=`): at most
+  200 rows, flagged rows first, then changed, new and removed, then the rest, each in
+  file order, with "rows a–b of M" and links to the rows before and after (`&start=`).
+  "Flagged only" pages its flagged rows the same way. The gate groups, counts, ranks and
+  cuts the page (`reg_export_gate/DESIGN.md`, "The rendered review"), so the runner
+  shows what it gets, and a view costs the page, not the file. A link carries the
+  baseline it was made against (`baseline=`: its receipt and whether it verified); when
+  either has changed since, no table opens and a notice says to open it again from the
+  list. Measured at the gate's ceiling (one synthetic file of 1,000,000 rows in 20
+  tables, against a baseline of the same shape; 2026-12-17): a view takes 1.3 s, almost
+  all of it the gate's (907 MiB peak); the page is 9.7 KB with every table collapsed and
+  42 KB with a table open; the runner stays at 62 MB RSS. Render format 2 printed every
+  row (265 MB of JSON at 1,000,000 rows), which the runner read whole on each view, and
+  the unpaged page took a browser 14–49 s to lay out at 100,000–150,000 rows
+  (2026-12-15). One render runs at a time, so several tabs or quick reloads do not start
+  several gates (`simplify:` one render at a time; a per-run lock if two reviewers wait
+  on each other).
 - **Suppressions are marked.** The render gives each file's count of suppressed cells
   and each row's suppressed columns and rules, from the sealed receipt; the page marks
   those cells, so the reviewer tells the gate's nulls from the pipeline's.
@@ -632,8 +639,11 @@ app in `reg_webapp/frontend` built at release and embedded, after it).
   gate 0.10.0). The page shows a warning pill per code on a flagged row, a stronger one
   when a flagged row is `changed` or `new` against the baseline, and a "flagged only"
   filter. A removed row has no flag: flags are the current export's.
-- **It never shows** staging, true figures or cell keys. The whole raw logs are also
-  read on the server: `reg-run log <run>` over ssh.
+- **It never shows** staging, true figures or cell keys. The page is viewed on the
+  reviewer's laptop, where browser extensions and in-browser AI can read it, so no view
+  and no command reveals a true figure, and the render takes no staging; a human with
+  server access reads staging over ssh (maintainer, 2026-12-17). The whole raw logs are
+  also read on the server: `reg-run log <run>` over ssh.
 - **The renderer is the gate's.** The review JSON holds row numbers, not values, and the
   gate's Parquet reader is its own, so the page comes from `reg-export-gate review`
   (the gate's note):
@@ -642,12 +652,13 @@ app in `reg_webapp/frontend` built at release and embedded, after it).
   reg-export-gate review --export <sealed folder> --receipt <sealed receipt SHA-256>
     --schema <server schema> --flags <sealed gate-time review>
     [--baseline <approved package> --baseline-receipt <approved SHA-256>]
+    [--flagged] [--table <file>:<table> [--start <row>]]
   ```
 
-  The review with each row's values, suppressions and flags comes out
-  (`reg-export-gate/review-render`). It takes no staging folder, so no true figure can
-  reach it, and it checks that the flags file names the export's receipt. The runner
-  writes no second reader.
+  Every table's counts and the open table's page, each row with its values,
+  suppressions and flags, come out (`reg-export-gate/review-render`, format 3). It takes
+  no staging folder, so no true figure can reach it, and it checks that the flags file
+  names the export's receipt. The runner writes no second reader.
 - **A render refusal is the runner's own error, not a run status.** `review` refuses
   an export that does not match its receipt hash, or a flags file that names another
   receipt (`receipt_mismatch`, exit 15), and a schema the receipt does not name
@@ -666,9 +677,8 @@ app in `reg_webapp/frontend` built at release and embedded, after it).
   file is at most the gate's ceiling, 64 MiB).
 - **Rejection** may carry a note.
 - **Rule in the docs:** never point a browser-driving agent at the review UI.
-- **Later:** the full review UI (the React app): a collapsed list of the tables, each
-  with a hint of what needs a look, one table expanded at a time, and the keyboard
-  (`n`: the next item) (maintainer, 2026-12-11).
+- **Later:** the full review UI (the React app) on the same table list and open table,
+  with the keyboard (`n`: the next item) (maintainer, 2026-12-11).
 
 ### The gate changed
 

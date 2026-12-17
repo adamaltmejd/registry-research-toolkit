@@ -16,7 +16,7 @@ mod structure;
 
 use std::path::Path;
 
-pub use review::{Baseline, render};
+pub use review::{Baseline, PAGE_ROWS, View, render};
 pub use schema::{
     Bound, CellKey, Column, ColumnType, File, Policy, PtableRow, Role, Schema, SchemaRef,
 };

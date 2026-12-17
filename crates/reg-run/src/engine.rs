@@ -103,6 +103,11 @@ pub struct Engine {
     hold: Mutex<Option<Hold>>,
     /// When caches and environments were last cleaned ([`CLEAN_EVERY`]).
     cleaned: Mutex<Option<Instant>>,
+    /// Held while the gate renders a review: one render at a time, so several tabs
+    /// or quick reloads at the ceiling do not each start a gate.
+    /// `simplify:` one render at a time; a per-run lock if two reviewers wait on
+    /// each other.
+    rendering: Mutex<()>,
     /// Held for the life of the process: one runner per state folder.
     _owner: fs::File,
 }
@@ -208,6 +213,7 @@ impl Engine {
             children: Mutex::new(Vec::new()),
             hold: Mutex::new(None),
             cleaned: Mutex::new(None),
+            rendering: Mutex::new(()),
             _owner: owner,
         })
     }
@@ -557,11 +563,12 @@ impl Engine {
     /// the baseline current now. Its refusals are the runner's own errors, as fixed
     /// codes: the run stays `awaiting_review` and the page offers no approval. A
     /// run awaiting review that another gate gated is `gate_changed`; an approved
-    /// run stays viewable after a gate upgrade.
+    /// run stays viewable after a gate upgrade. `view` is the page asked for: the
+    /// gate prints every table's counts and that page's rows only.
     ///
     /// # Errors
     /// A fixed code.
-    pub fn render(&self, id: u64) -> Result<serde_json::Value, &'static str> {
+    pub fn render(&self, id: u64, view: &View) -> Result<serde_json::Value, &'static str> {
         let run = self.run(id).ok_or("unknown_run")?;
         let sealed = run.sealed.as_ref().ok_or("not_sealed")?;
         let config = self.config();
@@ -597,6 +604,16 @@ impl Engine {
                 .arg("--baseline-receipt")
                 .arg(receipt);
         }
+        if view.flagged {
+            cmd.arg("--flagged");
+        }
+        if let Some((file, table)) = view.table {
+            cmd.arg("--table")
+                .arg(format!("{file}:{table}"))
+                .arg("--start")
+                .arg(view.start.to_string());
+        }
+        let _one = locked(&self.rendering);
         let out = cmd
             .env_clear()
             .env("PATH", &config.path)
@@ -612,7 +629,10 @@ impl Engine {
         }
         let rendered: serde_json::Value =
             serde_json::from_slice(&out.stdout).map_err(|_| "render_failed")?;
-        if rendered["format"] != RENDER_FORMAT || rendered["receipt"] != *sealed.receipt_sha256 {
+        if rendered["format"] != RENDER_FORMAT
+            || rendered["format_version"] != RENDER_VERSION
+            || rendered["receipt"] != *sealed.receipt_sha256
+        {
             return Err("render_failed");
         }
         Ok(rendered)
@@ -1848,6 +1868,16 @@ const SEALED_REVIEW: &str = "gate-review.json";
 const SEALED: &str = "sealed";
 /// The rendered review's format (`reg_export_gate/DESIGN.md`, "The rendered review").
 const RENDER_FORMAT: &str = "reg-export-gate/review-render";
+const RENDER_VERSION: u64 = 3;
+
+/// One view of the rendered review: flagged rows only or all, and the open table
+/// (its file's and its own place, 0-based) from row `start` of its page order.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct View {
+    pub flagged: bool,
+    pub table: Option<(usize, usize)>,
+    pub start: usize,
+}
 
 /// The commit's `runner.toml`, if it has a valid one.
 fn runner_toml(repo: &Path, commit: &str) -> Option<RunnerToml> {

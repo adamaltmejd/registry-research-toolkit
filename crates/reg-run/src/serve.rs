@@ -29,7 +29,7 @@ use tokio::net::UnixListener;
 
 use crate::api::{MAX_WAIT, Note, Releases, RunStatus, Submission, Submitted};
 use crate::config::{Config, GateBinary};
-use crate::engine::{Engine, HoldRefused, Refused, SyncFailed};
+use crate::engine::{Engine, HoldRefused, Refused, SyncFailed, View};
 use crate::protocol::{PROTOCOL_HEADER, RUNNER_PROTOCOL, VERSION, VERSION_HEADER};
 use crate::repo::ROLE_VAR;
 use crate::status::{STATUS_VERSION, Status};
@@ -988,8 +988,8 @@ async fn logs(State(app): State<App>, UrlPath(id): UrlPath<u64>) -> Response {
 struct ReviewQuery {
     #[serde(default)]
     flagged: Option<String>,
-    /// The table paged to: its file's and its own place on the page, and the first
-    /// row shown. Every other table shows its first rows.
+    /// The open table: its file's and its own place on the page, and the first row
+    /// shown. Every other table is collapsed.
     #[serde(default)]
     file: Option<usize>,
     #[serde(default)]
@@ -1002,23 +1002,6 @@ struct ReviewQuery {
     baseline: Option<String>,
 }
 
-/// The most rows a table shows at once: a browser takes seconds to a minute to lay
-/// out a table of 100,000 rows or more. `simplify:` the gate still renders every row
-/// and the runner reads them on each view; the gate's own range is #2848.
-const PAGE_ROWS: usize = 200;
-
-/// A row's place in a table's order: flagged first, then changed, new or removed,
-/// then the rest.
-fn rank(row: &serde_json::Value) -> u8 {
-    if !row["flags"].is_null() {
-        0
-    } else if matches!(row["status"].as_str(), Some("changed" | "new" | "removed")) {
-        1
-    } else {
-        2
-    }
-}
-
 /// A rendered value: empty for null, the decimal string or number as it is.
 fn cell(value: &serde_json::Value) -> String {
     match value {
@@ -1028,126 +1011,114 @@ fn cell(value: &serde_json::Value) -> String {
     }
 }
 
-/// One file of the rendered review: its heading, then each of its tables (the
+/// One file of the rendered review: its heading, then the list of its tables (the
 /// rows of one `table` value, in the order they first appear; the whole file when
-/// it has no `table` column) folded under a `<details>` whose summary counts its
-/// changed, new, flagged and suppressed rows and cells, open only when it has a
-/// change or a flag. Each row shows its status, its flag (a stronger pill when the
-/// row is changed or new), its values with the gate's suppressions marked, and a
-/// changed row's baseline values beside the new. No script: the browser folds.
+/// it has no `table` column), each with its counts over every row: changed, new
+/// (and removed, when there are any), flagged and suppressed, a flagged table
+/// marked. Every table starts collapsed; its name links to its first page. "Flagged
+/// only" lists the flagged tables. No script.
 ///
-/// A table shows at most [`PAGE_ROWS`] rows, those needing a look first ([`rank`],
-/// each rank in file order), with links to the rows before and after. `place` is
-/// the file's place on the page; `at` is the table paged to (its place in the file)
-/// and its first row. The summary counts every row.
+/// The file is `place` on the page in `review`, the gate's render. Its open table,
+/// unless the baseline `moved` since the link, shows its rows in the gate's order
+/// (flagged first, then changed, new and removed, then the rest, each in file
+/// order), at most a page, with links to the rows before and after.
 fn render_file(
-    file: &serde_json::Value,
+    review: &serde_json::Value,
     place: usize,
     flagged_only: bool,
-    at: Option<(usize, usize)>,
+    moved: bool,
     baseline: &str,
 ) -> String {
+    let file = &review["files"][place];
+    let open = Some(&review["open"]).filter(|o| !moved && o["file"].as_u64() == Some(place as u64));
+    let page_rows = usize::try_from(review["page_rows"].as_u64().unwrap_or(0)).unwrap_or(0);
     let empty = Vec::new();
     let columns = file["columns"].as_array().unwrap_or(&empty);
-    let table_col = columns.iter().position(|c| c["name"] == "table");
-    // The rows of each table, in first-appearance order, grouped on the `table`
-    // value itself (its JSON text, so a null and an empty string stay apart); the
-    // label is made from it afterwards.
-    let null = serde_json::Value::Null;
-    let mut tables: Vec<(&serde_json::Value, Vec<&serde_json::Value>)> = Vec::new();
-    let mut index: HashMap<String, usize> = HashMap::new();
-    for row in file["rows"].as_array().unwrap_or(&empty) {
-        let values = row.get("values").or_else(|| row.get("baseline_values"));
-        let value = table_col
-            .and_then(|i| values.and_then(|v| v.get(i)))
-            .unwrap_or(&null);
-        let key = value.to_string();
-        if let Some(&i) = index.get(&key) {
-            tables[i].1.push(row);
-        } else {
-            index.insert(key, tables.len());
-            tables.push((value, vec![row]));
-        }
-    }
+    let has_table = columns.iter().any(|c| c["name"] == "table");
     let mut html = format!(
         "<h2><code>{}</code>: {}, {} cells suppressed by the gate</h2>\n",
         cell(&file["name"]),
         cell(&file["status"]),
         cell(&file["suppressed"]),
     );
-    let mut head = String::from("<tr><th>Row</th><th>Flags</th>");
-    for column in columns {
-        let _ = write!(head, "<th>{}</th>", cell(&column["name"]));
-    }
-    head.push_str("</tr>\n");
     let flagged_param = if flagged_only { "flagged=1&amp;" } else { "" };
-    // The baseline goes with each page link: rows are ordered against it.
+    // The baseline goes with each table link: rows are ordered against it.
     let baseline = escape(baseline);
-    for (number, (value, rows)) in tables.iter().enumerate() {
-        let count = |status: &str| rows.iter().filter(|r| r["status"] == status).count();
-        let (changed, new, removed) = (count("changed"), count("new"), count("removed"));
-        let flagged = rows.iter().filter(|r| !r["flags"].is_null()).count();
+    let tables = file["tables"].as_array().unwrap_or(&empty);
+    let mut list = String::new();
+    for (number, table) in tables.iter().enumerate() {
+        let count = |key: &str| table[key].as_u64().unwrap_or(0);
+        let flagged = count("flagged");
         if flagged_only && flagged == 0 {
             continue;
         }
-        let suppressed: usize = rows
-            .iter()
-            .map(|r| r["suppressed"].as_array().map_or(0, Vec::len))
-            .sum();
-        let open = if changed + new + removed + flagged > 0 {
-            " open"
-        } else {
-            ""
-        };
-        let removed = if removed > 0 {
-            format!(", {removed} removed")
-        } else {
-            String::new()
-        };
-        let title = if table_col.is_some() {
-            match value {
+        let title = if has_table {
+            match &table["table"] {
                 serde_json::Value::Null => "<em>no table</em>".to_owned(),
                 value => format!("<code>{}</code>", cell(value)),
             }
         } else {
             "All rows".to_owned()
         };
-        let mut shown: Vec<&serde_json::Value> = rows
-            .iter()
-            .copied()
-            .filter(|r| !flagged_only || !r["flags"].is_null())
-            .collect();
-        shown.sort_by_key(|r| rank(r));
-        let total = shown.len();
-        let paged = at.and_then(|(table, start)| (table == number).then_some(start));
-        // A start past the end shows the last page.
-        let last = total.saturating_sub(1) / PAGE_ROWS * PAGE_ROWS;
-        let start = paged.unwrap_or(0).min(last);
-        let end = (start + PAGE_ROWS).min(total);
-        let open = if paged.is_some() { " open" } else { open };
+        let removed = match count("removed") {
+            0 => String::new(),
+            n => format!(", {n} removed"),
+        };
+        let (mark, class) = if flagged > 0 {
+            (" <span class=\"flag\">flagged</span>", " class=\"flagged\"")
+        } else {
+            ("", "")
+        };
         let id = format!("t{place}-{number}");
-        let _ = writeln!(
-            html,
-            "<details id=\"{id}\"{open}><summary>{title}: {changed} changed, {new} new{removed}, \
-             {flagged} flagged, {suppressed} suppressed</summary>"
+        let base =
+            format!("?{flagged_param}baseline={baseline}&amp;file={place}&amp;table={number}");
+        let _ = write!(
+            list,
+            "<li id=\"{id}\"{class}><a href=\"{base}#{id}\">{title}</a>: {} rows, {} changed, {} new\
+             {removed}, {flagged} flagged, {} suppressed{mark}",
+            count("rows"),
+            count("changed"),
+            count("new"),
+            count("suppressed"),
         );
-        if total > PAGE_ROWS {
-            let base =
-                format!("?{flagged_param}baseline={baseline}&amp;file={place}&amp;table={number}");
-            html.push_str(&page_nav(&base, &id, start, end, total));
+        let opened = open.filter(|o| o["table"].as_u64() == Some(number as u64));
+        if let Some(open) = opened {
+            let rows = open["rows"].as_array().unwrap_or(&empty);
+            let start = usize::try_from(open["start"].as_u64().unwrap_or(0)).unwrap_or(0);
+            let total = usize::try_from(open["total"].as_u64().unwrap_or(0)).unwrap_or(0);
+            let end = start + rows.len();
+            list.push('\n');
+            if total > page_rows {
+                list.push_str(&page_nav(&base, &id, start, end, total, page_rows));
+            }
+            list.push_str("<table>\n<tr><th>Row</th><th>Flags</th>");
+            for column in columns {
+                let _ = write!(list, "<th>{}</th>", cell(&column["name"]));
+            }
+            list.push_str("</tr>\n");
+            for row in rows {
+                list.push_str(&render_row(row, columns));
+            }
+            list.push_str("</table>\n");
         }
-        let _ = write!(html, "<table>\n{head}");
-        for row in &shown[start..end] {
-            html.push_str(&render_row(row, columns));
-        }
-        html.push_str("</table>\n</details>\n");
+        list.push_str("</li>\n");
+    }
+    if !list.is_empty() {
+        let _ = write!(html, "<ul>\n{list}</ul>\n");
     }
     html
 }
 
-/// A paged table's line: which rows it shows, and links to the rows before and
+/// An open table's line: which rows it shows, and links to the rows before and
 /// after (`base` is the table's query, `id` its anchor).
-fn page_nav(base: &str, id: &str, start: usize, end: usize, total: usize) -> String {
+fn page_nav(
+    base: &str,
+    id: &str,
+    start: usize,
+    end: usize,
+    total: usize,
+    page_rows: usize,
+) -> String {
     let link =
         |from: usize, text: &str| format!("<a href=\"{base}&amp;start={from}#{id}\">{text}</a>");
     let mut nav = format!(
@@ -1158,7 +1129,7 @@ fn page_nav(base: &str, id: &str, start: usize, end: usize, total: usize) -> Str
         let _ = write!(
             nav,
             " {}",
-            link(start.saturating_sub(PAGE_ROWS), "Previous")
+            link(start.saturating_sub(page_rows), "Previous")
         );
     }
     if end < total {
@@ -1226,11 +1197,16 @@ async fn page_review(
     let Some(run) = app.engine.run(id) else {
         return refuse(StatusCode::NOT_FOUND, "unknown_run");
     };
+    let view = View {
+        flagged: q.flagged.is_some(),
+        table: q.file.zip(q.table),
+        start: q.start.unwrap_or(0),
+    };
     let engine = app.engine.clone();
-    let rendered = tokio::task::spawn_blocking(move || engine.render(id))
+    let rendered = tokio::task::spawn_blocking(move || engine.render(id, &view))
         .await
         .unwrap_or(Err("render_failed"));
-    let flagged_only = q.flagged.is_some();
+    let flagged_only = view.flagged;
     let body = match &rendered {
         Err("gate_changed") => gate_changed(&run, &app.engine.config().gate),
         Err(code) => format!(
@@ -1259,12 +1235,12 @@ async fn page_review(
                 review["baseline"]["receipt"].as_str().unwrap_or("none"),
                 review["baseline"]["verified"]
             );
-            // A page asked for against another baseline starts again from the first rows:
-            // an approval since may have reordered them.
+            // A table asked for against another baseline is not opened: an approval since
+            // may have reordered its rows.
             let moved = q.baseline.as_deref().is_some_and(|b| b != compared);
             let restarted = if moved {
                 "<p><strong>The baseline changed since the last page</strong> (a release was \
-                 approved): the tables start again from their first rows.</p>\n"
+                 approved): open a table again from the list.</p>\n"
             } else {
                 ""
             };
@@ -1272,14 +1248,9 @@ async fn page_review(
                 "<p>{baseline}</p>\n{restarted}<p><a href=\"?flagged=1\">Flagged rows only</a> · \
                  <a href=\"?\">All rows</a></p>\n"
             );
-            for (place, file) in review["files"].as_array().into_iter().flatten().enumerate() {
-                let at = q
-                    .file
-                    .zip(q.table)
-                    .filter(|_| !moved)
-                    .filter(|&(f, _)| f == place)
-                    .map(|(_, table)| (table, q.start.unwrap_or(0)));
-                html.push_str(&render_file(file, place, flagged_only, at, &compared));
+            let files = review["files"].as_array().map_or(0, Vec::len);
+            for place in 0..files {
+                html.push_str(&render_file(review, place, flagged_only, moved, &compared));
             }
             if run.status == Status::AwaitingReview {
                 let receipt = cell(&review["receipt"]);
