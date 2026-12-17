@@ -20,13 +20,13 @@ test_that("an order that is not JSON is refused (3)", {
   expect_refused(base, "900", 3L, run$output)
 })
 
-test_that("a manifest version other than 8 is refused (4)", {
+test_that("a manifest version other than 9 is refused (4)", {
   # Fails if a stale order is read as the current version, or refused as
   # malformed (6) instead of as stale.
   base <- export_root(
     text = list(
       `900` = order_text("pooled-disjoint-periods", function(doc) {
-        doc$version <- 7L
+        doc$version <- 8L
         doc
       })
     )
@@ -129,6 +129,32 @@ test_that("two columns written under one Stata name are refused (6)", {
   run <- run_runner(base)
   expect_identical(run$status, 6L)
   expect_refused(base, "900", 6L, run$output)
+})
+
+test_that("a column entered by hand is named on the console before the database is read", {
+  # Fails if the data manager stops seeing a v9 manual column on MONA: the line
+  # dropped, the person-or-unit-number cue or the steward's declined reason left
+  # out, or a valid manual column refused as malformed (6) instead of reaching the
+  # connection, which fails here (2).
+  base <- export_root(
+    text = list(`900` = order_text("manual-column", function(doc) {
+      doc$files[[1]]$columns[[2]]$lopnr <- TRUE
+      doc
+    }))
+  )
+  run <- run_runner(base)
+  expect_identical(run$status, 2L)
+  expect_match(
+    run$output,
+    "^manual +BirthDay \\(a person or unit number\\) +1 file +not in the catalog",
+    all = FALSE
+  )
+  expect_match(
+    run$output,
+    "the steward declined to offer this column: Full date of birth: not offered.",
+    fixed = TRUE,
+    all = FALSE
+  )
 })
 
 test_that("a fetch_rows that is not a positive whole number is a setup failure (2)", {

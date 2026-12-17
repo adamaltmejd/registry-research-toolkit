@@ -94,10 +94,10 @@
   "clips": [],
   "findings": [
     {
-      "level": "info",
+      "level": "warning",
       "code": "manual_item",
       "path": "/sources/0",
-      "message": "Entered by hand, so not checked against the catalog: Termin.",
+      "message": "Not described by the catalog, so not checked; a steward's order file takes each from its data by name: Termin.",
       "source": "s",
       "variable": null,
       "variable_name": null,

@@ -2889,7 +2889,9 @@ entry:
 - each file: safe `name`, exact physical `schema`, `table`, `delivery`, optional
   partition or projection, one optional `row_filter`, and ordered `columns`;
 - each column: exact physical `name`, optional `stata_name`, expected storage metadata,
-  logical source/binding/table/variable/period/spelling references, row-key/carried role,
+  logical source/binding/table/variable/period/spelling references, its role
+  (`ordered`, `row_key`, `carried`, or `manual` for a column the project names by hand,
+  "Manual columns"),
   optional steward slot topology metadata (maintainer 2026-10-29) and `lopnr` when the
   column is an SCB löpnummer, which the runner writes as int64 ("SCB löpnummer columns").
   `packed` (its separator) when it holds several codes in one value ("Packed code columns"). Several logical
@@ -2962,10 +2964,11 @@ and "MONA mode"). An order is neither disclosure approval nor an export receipt.
 `reg_core::issue` so the manifest owns its findings type. The cases are
 `conformance/cases/materialize/`.
 
-- `version` is the integer `8`; the runner refuses every other (v5 added the column's
+- `version` is the integer `9`; the runner refuses every other (v5 added the column's
   `lopnr`, "SCB löpnummer columns"; v6 the file's `code_filter`, "Row filters by code";
-  v7 the column's `packed`, "Packed code columns"; v8 adds the row filter's
-  `end_column`, "Spell overlap"). `extract_format` is the
+  v7 the column's `packed`, "Packed code columns"; v8 the row filter's `end_column`,
+  "Spell overlap"; v9 the `manual` role, a null `variable` on its references and the
+  column's `declined`, "Manual columns"). `extract_format` is the
   project's. `stata_name` is
   the v3 rule byte for byte, emitted only on a `dta` order.
 - Provenance: `catalog.generation` is the served pair (`meta.generation`),
@@ -3025,6 +3028,63 @@ and "MONA mode"). An order is neither disclosure approval nor an export receipt.
   selected mapping's `caveat` is a `mapping_caveat` warning located at the binding over
   the selected days (the Operator's 2026-10-19 warn-not-hold call); an automatically
   added key's caveat is located at its source.
+
+#### Manual columns
+
+A manual binding on a catalog source (reg-core DESIGN.md, "Manual items") is extracted
+by its name from the steward's tables that serve the source (maintainer ruling
+2026-12-17). It is the exception to "the holdings admit every column": the project
+names a column the catalog does not describe, and the steward's curation of it is not
+consulted beyond the checks below. Manual sources stay by hand: they have no held table
+to resolve against.
+
+- **Resolution.** In each file a catalog source's entries place, the manual binding
+  names the held column (`holding_column`, every exported column, mapped or not) its
+  stated `column` folds to (`fold_identity`, as held spellings are matched). The column
+  takes the file's own name for it, its storage, `lopnr`, `packed` and `stata_name` as
+  any column, role `manual`, and one reference per span of the source's days in the
+  file: `binding` the manual binding's index, `table` the source's, `variable` null,
+  `spelling` the stated name, no `release`. It sorts by (source, binding) among the
+  ordered columns, so it keeps the project's request order, before the keys. The stated
+  type is not in the order file: the runner writes by the server's storage, as for every
+  column.
+- **Refusals**, located at the binding and each reported once across the source's files
+  (partitions, yearly tables): `manual_column_missing` when a file lacks the name, naming
+  the source's years in that file. A column missing from some of a source's files
+  refuses the source (`simplify:` in `materialize.rs`: adopt the `coverage_gap` partial
+  rule with a manual clip if researchers hit it). `manual_column_ambiguous` when two
+  columns of a file fold to the name (`ID` and `Id` in a case-sensitive table).
+  `manual_column_orderable` when the holdings map the column to a variable, or the order
+  already adds it (ordered, a row key, a carried key or the period column). Its message
+  says what to do: remove the manual binding when the file already has the column; bind
+  the variable whose mapping for the source's table covers every requested day; bind a
+  variable for the years it covers and ask the steward about the rest; ask the steward
+  when the column holds a variable only in other years or tables. A manual twin of an orderable column would also collide
+  with it in the file.
+- **Warnings.** The `manual_item` on a catalog source is a warning, naming each column
+  (and "an identifier" when stated so); on a manual source, where nothing is extracted,
+  it stays an info. `manual_column_unmapped` when the steward declines the column
+  (`unmap`), quoting its reason; the column carries that reason as `declined`, which the
+  runner prints. A steward's `unmap` stays in its holdings, and the catalog does not
+  show the column: the order overrides the decision for this project only, in view of
+  the data manager and the approver. `hold` and undecided columns get no extra finding.
+  `manual_type_differs` when the stated type's storage family is not the held one's, or
+  when the column is a löpnummer (`lopnr`) stated as anything but `identifier`: the
+  warning then names it a person or unit number, so the approver sees an identifier
+  the project did not declare as one. The mock draws the stated type and the real file
+  has the stored one. The runner's `manual` line names a löpnummer the same way.
+- **Order file contract.** Reading an order file (`reg_core::manifest`) checks each
+  column against its role: a `manual` column has references, each with a null
+  `variable`; every other column's references name one; `variable` is required, null or
+  not; only a `manual` column carries `declined`, never empty. `extract.R` checks the
+  role and `declined` the same way; it does not read the references.
+- **What is lost** against a catalog column: the steward's review of meaning and
+  spelling, the catalog's definition, value set and classification checks, the
+  provider's `sensitive` and identifier flags, `mapping_caveat`, and code filters
+  (refused on a manual binding). What stays: the column must exist in a table the order
+  already extracts, so it adds no table, row or delivery; storage drift and type
+  refusals apply on MONA; row keys stay the declared ones; and nothing leaves MONA but
+  through the export gate.
 
 ### Row filters by code
 
@@ -3647,23 +3707,24 @@ items"). What each tool does with them:
   least one; its manual bindings are skipped (no resolution, no clip, no
   `binding_type_differs`). A manual source gets no catalog check, only the
   document-only rules `source_outside_window` and `period_not_orderable`. Each source
-  with manual items gets one `manual_item` info at `/sources/<i>` naming its manual
-  columns, not one per column: `order.manual` already lists each (Operator, Q9). It is
-  emitted by the order check, so it reaches `validate`, `order.findings` and the order
-  file's `findings`. On a steward the holdings stage skips manual items, so none is
-  `mapping_missing`, a gap or a clip, and a project with no catalog source skips that
-  stage (it would otherwise block on `database_required`).
+  with manual items gets one `manual_item` at `/sources/<i>` naming its manual
+  columns, not one per column: `order.manual` already lists each (Operator, Q9). It is a
+  warning on a catalog source, whose manual columns the order file extracts, and an info
+  on a manual source ("Manual columns"). It is emitted by the order check, so it reaches
+  `validate`, `order.findings` and the order file's `findings`. On a steward the
+  holdings stage resolves a catalog source's manual columns ("Manual columns") but never
+  makes one `mapping_missing`, a gap or a clip, and a project with no catalog source
+  skips that stage (it would otherwise block on `database_required`).
 - **`LogicalOrder.manual`** lists each manual binding, by source then binding:
   `source`, `binding`, the stated `column`, `type` and `display_name`, the source's
   `table` (a catalog source) or its `provider_name` and `register_name` (a manual
   source), and the source's requested `period`, unclipped since nothing says where it
   is delivered. Codes are not copied; the project is their one home. Putting them in
   `entries` would null its required catalog fields.
-- **The order file** does not extract them: a manual column has no storage, no FQID and
-  no held placement, and the holdings are what keep identifiers out except as declared
-  row keys. The data manager learns of each from its `manual_item` finding and adds it
-  by hand; a column the steward does hold belongs in its holdings curation. The
-  manifest's shape and version do not change. A project whose sources are all manual
+- **The order file** extracts a catalog source's manual columns by name from the
+  steward's tables ("Manual columns", manifest version 9, 2026-12-17). A manual source
+  has no held table, so the data manager learns of it from its `manual_item` finding and
+  adds it by hand. A project whose sources are all manual
   has nothing for the runner, which refuses an empty `files`, so `materialize_order`
   refuses it with `order_manual_only` (usage, 422), checked beside `project_unnamed`;
   `validate` and `order` accept it. That is the second exception, with

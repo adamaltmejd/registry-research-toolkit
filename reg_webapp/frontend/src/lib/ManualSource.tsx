@@ -25,23 +25,30 @@ import { StatusRow } from "./ui/StatusRow";
 import { TypePill } from "./ui/TypePill";
 import { issueId, type ValidationIssue } from "./validation";
 
-/** Each column as a plain row: its name, its stated type and its code count.
+/** Each column as a plain row: its name, its stated type and its code count,
+ * then the check's findings at its binding, where the check's jump links land.
  * Nothing is read from the catalog, so there is no lane and no coverage. */
 export function ManualColumnList({
   label,
   columns,
   labelled,
   onRemove,
+  findings = () => [],
+  raw = null,
 }: {
   label: string;
   columns: { binding: ProjectManualBinding; index: number }[];
   /** Each row says it was entered by hand: where catalog columns sit beside it. */
   labelled: boolean;
   onRemove: (index: number, name: string) => void;
+  /** The findings located at the column's binding (a catalog source's card). */
+  findings?: (index: number) => ValidationIssue[];
+  raw?: string | null;
 }) {
   const lanes: LaneModel[] = columns.map(({ binding, index }) => {
     const name = binding.manual.column;
     const codes = codeCount(binding);
+    const located = findings(index);
     return {
       id: `manual:${index}`,
       name,
@@ -56,10 +63,24 @@ export function ManualColumnList({
         </Button>
       ),
       below: (
-        <div className={styles.facts}>
-          <TypePill type={binding.manual.type} />
-          {codes && <span>{codes}</span>}
-        </div>
+        <>
+          <div className={styles.facts}>
+            <TypePill type={binding.manual.type} />
+            {codes && <span>{codes}</span>}
+          </div>
+          {located.length > 0 && (
+            <ul className={styles.plainList}>
+              {located.map((issue) => (
+                <LocatedIssue
+                  key={issueId(issue)}
+                  issue={issue}
+                  raw={raw}
+                  omitPlace={["table", "period"]}
+                />
+              ))}
+            </ul>
+          )}
+        </>
       ),
     };
   });

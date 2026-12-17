@@ -5,8 +5,9 @@
 //! After the logical check, each entry meets `holding_mapping` by public ids. Every
 //! placement that holds part of it is selected (all partition members), except a
 //! projection's copy of what its parent also holds. Placements group into one file
-//! per holding table; ordered columns come in logical request order (slot members by
-//! index), then the table's declared keys over the file's days. The file's row filter
+//! per holding table; ordered columns, and the manual columns of a catalog source
+//! ([`manual_columns`]), come in logical request order (slot members by index), then the
+//! table's declared keys over the file's days. The file's row filter
 //! is the union of its requested days, at the encoding's grain. Every refusal is a
 //! located finding; nothing partial is returned.
 
@@ -20,7 +21,7 @@ use reg_core::manifest::{
     RowFilter, Slot, Storage, StorageFamily, safe_file_name, stata_name,
 };
 use reg_core::placement::Placement;
-use reg_core::project::{ColumnType, ExtractFormat, ProjectData};
+use reg_core::project::{CatalogSource, ColumnType, ExtractFormat, ManualColumn, ProjectData};
 use rusqlite::{Connection, named_params};
 use serde_json::Value;
 
@@ -134,6 +135,8 @@ struct Stored {
     slot: Option<Slot>,
     lopnr: bool,
     packed: Option<String>,
+    /// The steward's reason when its holdings decline to offer the column (`unmap`).
+    declined: Option<String>,
 }
 
 /// A file being assembled: its columns by id, with the ordering key of each.
@@ -348,6 +351,14 @@ fn build(
             &mut draft,
             &mut findings,
         )?;
+        manual_columns(
+            server,
+            held,
+            holding_id,
+            &project.sources,
+            &mut draft,
+            &mut findings,
+        )?;
         let row_filter = row_filter(
             server,
             &holding,
@@ -394,6 +405,7 @@ fn build(
                     slot: stored.slot,
                     lopnr: stored.lopnr,
                     packed: stored.packed,
+                    declined: (role == Role::Manual).then_some(stored.declined).flatten(),
                 },
             ));
         }
@@ -537,7 +549,7 @@ fn reference(server: &Server, entry: &OrderEntry, (lo, hi): Days) -> Ref {
         source: entry.source.clone(),
         binding: Some(entry.binding),
         table: entry.table.clone(),
-        variable: entry.variable.clone(),
+        variable: Some(entry.variable.clone()),
         release: entry.release.clone(),
         period: server.period(lo, hi),
         spelling: entry.spelling.clone(),
@@ -859,7 +871,8 @@ fn filtered_binding(source: &reg_core::project::Source) -> Option<usize> {
 fn stored(held: &Connection, column: i64) -> Result<Stored, Error> {
     Ok(held.query_row(
         "SELECT name, ordinal, storage_type, length, precision, scale, slot_family, slot_kind,
-                slot_index, lopnr, packed
+                slot_index, lopnr, packed,
+                CASE WHEN disposition = 'unmap' THEN reason END
          FROM holding_column WHERE id = ?",
         [column],
         |r| {
@@ -882,6 +895,7 @@ fn stored(held: &Connection, column: i64) -> Result<Stored, Error> {
                 },
                 lopnr: r.get(9)?,
                 packed: r.get(10)?,
+                declined: r.get(11)?,
             })
         },
     )?)
@@ -1328,7 +1342,7 @@ fn keys(
                             source: sources[*s].name().to_owned(),
                             binding: None,
                             table: table.clone(),
-                            variable: (*variable).to_owned(),
+                            variable: Some((*variable).to_owned()),
                             release: None,
                             period: server.period(piece.0, piece.1),
                             spelling: name.clone(),
@@ -1349,6 +1363,307 @@ fn keys(
         }
     }
     Ok(())
+}
+
+/// A held column a manual binding may name.
+struct HeldColumn {
+    id: i64,
+    name: String,
+    ordinal: i64,
+    /// `candidate`, `hold` or `unmap`.
+    disposition: String,
+    reason: Option<String>,
+    dtype: Option<String>,
+    lopnr: bool,
+}
+
+/// Each manual binding of a catalog source the file serves, as a `manual` column
+/// (crates/DESIGN.md, "Manual columns"): the held column its name folds to
+/// ([`reg_core::fold_identity`]), placed by its binding among the ordered columns, with
+/// one reference per span of the source's days here. A name the file lacks or holds
+/// twice blocks, as does a column the holdings map (bind the variable instead) or one
+/// already in the file, each refusal once across the source's files; a column the steward declines (`unmap`) or stores in another type family than
+/// stated is a warning ([`manual_warnings`]).
+/// simplify: a column missing from some of a source's files refuses the source, not
+/// clipped; adopt the `coverage_gap` partial rule with a manual clip if researchers hit it.
+fn manual_columns(
+    server: &Server,
+    held: &Connection,
+    holding_id: i64,
+    sources: &[reg_core::project::Source],
+    draft: &mut Draft,
+    findings: &mut Vec<Issue>,
+) -> Result<(), Error> {
+    let wanted: Vec<(usize, &CatalogSource, usize, &ManualColumn)> = draft
+        .days
+        .keys()
+        .filter_map(|&s| Some((s, sources[s].catalog()?)))
+        .flat_map(|(s, source)| {
+            sources[s]
+                .manual_columns()
+                .map(move |(b, m)| (s, source, b, &m.manual))
+        })
+        .collect();
+    if wanted.is_empty() {
+        return Ok(());
+    }
+    let columns = held_columns(held, holding_id)?;
+    for (s, source, b, manual) in wanted {
+        let days = draft.days[&s].clone();
+        let issue = |level, code: &str, message: String| Issue {
+            source: Some(source.name.clone()),
+            table: Some(source.table.clone()),
+            ..Issue::new(level, code, format!("/sources/{s}/bindings/{b}"), message)
+        };
+        let mut refuse = |code: &str, message: String| {
+            let error = issue(IssueLevel::Error, code, message);
+            // A source spanning several files (partitions, yearly tables) meets the same
+            // refusal in each.
+            if !findings.contains(&error) {
+                findings.push(error);
+            }
+        };
+        let column = match held_column(&columns, manual, &source.table, &plain(server, &days)) {
+            Ok(column) => column,
+            Err((code, message)) => {
+                refuse(code, message);
+                continue;
+            }
+        };
+        let mapped: bool = held.query_row(
+            "SELECT EXISTS(SELECT 1 FROM holding_mapping WHERE column_id = ?)",
+            [column.id],
+            |r| r.get(0),
+        )?;
+        let existing = draft
+            .columns
+            .get(&column.id)
+            .map(|c| c.1)
+            .filter(|role| *role != Role::Manual);
+        if mapped || existing.is_some() {
+            refuse(
+                "manual_column_orderable",
+                orderable_message(held, server, manual, column.id, source, &days, existing)?,
+            );
+            continue;
+        }
+        for warning in manual_warnings(manual, column, &source.table) {
+            let warning = issue(IssueLevel::Warning, warning.0, warning.1);
+            if !findings.contains(&warning) {
+                findings.push(warning);
+            }
+        }
+        let key = (0, s, b, 0, 0, column.ordinal);
+        let entry = draft
+            .columns
+            .entry(column.id)
+            .or_insert_with(|| (key, Role::Manual, vec![]));
+        entry.0 = entry.0.min(key);
+        entry.2.extend(days.iter().map(|&(lo, hi)| Ref {
+            source: source.name.clone(),
+            binding: Some(b),
+            table: source.table.clone(),
+            variable: None,
+            release: None,
+            period: server.period(lo, hi),
+            spelling: manual.column.clone(),
+        }));
+    }
+    Ok(())
+}
+
+/// The one held column a manual binding names by the identity fold, or why there is none:
+/// the file lacks the name, or holds it twice (a case-sensitive table with `ID` and `Id`).
+fn held_column<'a>(
+    columns: &'a [HeldColumn],
+    manual: &ManualColumn,
+    table: &str,
+    years: &str,
+) -> Result<&'a HeldColumn, (&'static str, String)> {
+    let key = reg_core::fold_identity(&manual.column);
+    let matching: Vec<&HeldColumn> = columns
+        .iter()
+        .filter(|c| reg_core::fold_identity(&c.name) == key)
+        .collect();
+    match matching.as_slice() {
+        [column] => Ok(column),
+        [] => Err((
+            "manual_column_missing",
+            format!(
+                "{} is not in the steward's data of {table} for {years}. Narrow the period to \
+                 the years that have it, or order those years in a second source on the same \
+                 table.",
+                manual.column
+            ),
+        )),
+        several => Err((
+            "manual_column_ambiguous",
+            format!(
+                "{} names {} columns of the steward's data of {table} for {years}: {}. Ask \
+                 the steward which one the project means.",
+                manual.column,
+                several.len(),
+                several
+                    .iter()
+                    .map(|c| c.name.as_str())
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            ),
+        )),
+    }
+}
+
+/// Why a manual column the order cannot take is refused, and what to do instead, for a
+/// column the file already has (`existing`: ordered, a row key, a carried key or the
+/// period column) or one the holdings map: remove the binding; bind the variable whose mapping
+/// for the source's table covers every requested day; bind a variable for the years its
+/// mapping covers and ask the steward about the rest; or ask the steward, when the
+/// column holds a variable only in other years or tables.
+fn orderable_message(
+    held: &Connection,
+    server: &Server,
+    manual: &ManualColumn,
+    column: i64,
+    source: &CatalogSource,
+    days: &[Days],
+    existing: Option<Role>,
+) -> Result<String, Error> {
+    let named = format!("{} in {}", manual.column, source.table);
+    if let Some(role) = existing {
+        let what = if role == Role::Ordered {
+            "a catalog variable the project orders"
+        } else {
+            "a row identifier or the period column"
+        };
+        return Ok(format!(
+            "{named} is already in the order file, as {what}. Remove the manual binding; \
+             the order already includes this column."
+        ));
+    }
+    // Each variable the column holds for the source's table, with the requested days its
+    // mappings cover.
+    let mut covered: BTreeMap<String, Vec<Days>> = BTreeMap::new();
+    for (variable, start, end) in rows(
+        held,
+        "SELECT variable_pid, start, end FROM holding_mapping
+         WHERE column_id = ? AND table_pid = ?",
+        rusqlite::params![column, source.table],
+        |r| Ok((r.get::<_, String>(0)?, r.get(1)?, r.get(2)?)),
+    )? {
+        covered.entry(variable).or_default().push((start, end));
+    }
+    let covered: Vec<(String, Vec<Days>)> = covered
+        .into_iter()
+        .map(|(variable, spans)| (variable, overlap(days, &merge(spans))))
+        .filter(|(_, spans)| !spans.is_empty())
+        .collect();
+    let whole: Vec<&str> = covered
+        .iter()
+        .filter(|(_, spans)| minus(days, spans).is_empty())
+        .map(|(variable, _)| variable.as_str())
+        .collect();
+    Ok(if !whole.is_empty() {
+        format!(
+            "{named} is the catalog variable {}. Bind the variable instead of entering the \
+             column by hand.",
+            whole.join(", ")
+        )
+    } else if !covered.is_empty() {
+        let parts: Vec<String> = covered
+            .iter()
+            .map(|(variable, spans)| format!("{variable} for {}", plain(server, spans)))
+            .collect();
+        format!(
+            "{named} holds the catalog variable {}, not the whole period, so it cannot be \
+             entered by hand. Bind the variable for those years, and ask the steward about \
+             the rest.",
+            parts.join(", ")
+        )
+    } else {
+        format!(
+            "{named} holds a catalog variable in other years or tables, but none for {}, so \
+             it cannot be entered by hand. Ask the steward about those years.",
+            plain(server, days)
+        )
+    })
+}
+
+/// The held columns of a table, by ordinal.
+fn held_columns(held: &Connection, holding_id: i64) -> Result<Vec<HeldColumn>, Error> {
+    Ok(rows(
+        held,
+        "SELECT id, name, ordinal, disposition, reason, storage_type, lopnr
+         FROM holding_column WHERE holding_id = ? ORDER BY ordinal",
+        [holding_id],
+        |r| {
+            Ok(HeldColumn {
+                id: r.get(0)?,
+                name: r.get(1)?,
+                ordinal: r.get(2)?,
+                disposition: r.get(3)?,
+                reason: r.get(4)?,
+                dtype: r.get(5)?,
+                lopnr: r.get(6)?,
+            })
+        },
+    )?)
+}
+
+/// The warnings (code, message) on a manual column the file holds: the steward declines
+/// to offer it, quoting its reason; its stated type is of another storage family than
+/// the held one, or other than `identifier` on a löpnummer.
+fn manual_warnings(
+    manual: &ManualColumn,
+    column: &HeldColumn,
+    table: &str,
+) -> Vec<(&'static str, String)> {
+    let mut warnings = Vec::new();
+    if column.disposition == "unmap" {
+        warnings.push((
+            "manual_column_unmapped",
+            format!(
+                "The steward declined to offer {} in {table}: {}. The order extracts it \
+                 only because the project names it by hand, so the approval must cover it.",
+                column.name,
+                column
+                    .reason
+                    .as_deref()
+                    .unwrap_or_default()
+                    .trim_end_matches('.')
+            ),
+        ));
+    }
+    // A löpnummer is a person or unit number whatever its storage, written as int64: only
+    // a stated `identifier` matches it, so a stated integer still names it as one.
+    let differs = if column.lopnr {
+        manual.column_type != ColumnType::Identifier
+    } else {
+        matches!(
+            (
+                manual.column_type.storage_family(),
+                column.dtype.as_deref().and_then(StorageFamily::of),
+            ),
+            (Some(stated), Some(held)) if stated != held
+        )
+    };
+    if differs {
+        let stored = if column.lopnr {
+            "a person or unit number (a löpnummer, written as a 64-bit integer)"
+        } else {
+            column.dtype.as_deref().unwrap_or_default()
+        };
+        warnings.push((
+            "manual_type_differs",
+            format!(
+                "{} in {table} is stated as {}, but the steward stores it as {stored}, and \
+                 the extract keeps the stored type. State the type the data has, so mock \
+                 data matches it.",
+                manual.column,
+                manual.column_type.as_str()
+            ),
+        ));
+    }
+    warnings
 }
 
 /// A key's mapping: (column id, table, days, carried, column name, caveat).
@@ -1784,7 +2099,7 @@ fn refusal(
         .refs
         .iter()
         .filter(|r| r.source == name && r.binding == Some(b))
-        .map(|r| r.variable.as_str())
+        .filter_map(|r| r.variable.as_deref())
         .chain(
             mapped
                 .iter()
@@ -1796,7 +2111,7 @@ fn refusal(
         .refs
         .iter()
         .filter(|r| r.binding.is_some())
-        .map(|r| r.variable.as_str())
+        .filter_map(|r| r.variable.as_deref())
         .chain(
             mapped
                 .iter()

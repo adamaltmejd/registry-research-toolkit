@@ -133,7 +133,8 @@ choice so the researcher can judge it:
   name to the delivery's.
 - Columns and sources entered by hand (`manual` in `project_data.json`) need no answers:
   compile reads their name, type and codes from the project. A manual column joins its
-  source's files; a manual source gets files named `<source>_<year>` (`rename` adopts
+  source's files (from a materialize answer, the files the order file puts it in, under
+  the file's spelling of its name); a manual source gets files named `<source>_<year>` (`rename` adopts
   the delivery's). Give a manual source its `unit`, `population` and `rows_per_unit`
   under `sources` like any other, and key its columns by their `manual.column`. A rule's
   `codes` on a manual column is refused (`codes_in_project`): edit the project's.

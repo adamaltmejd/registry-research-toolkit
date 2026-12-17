@@ -472,7 +472,7 @@ EXIT <- c(
   ok = 0L,
   setup = 2L, # steward configuration, export root, packages or database connection
   json = 3L, # the order is not JSON
-  version = 4L, # manifest version is not 6
+  version = 4L, # manifest version is not the one this runner reads
   mode = 5L, # not a steward_holdings order for this steward
   manifest = 6L, # unknown field, missing or malformed field, unsafe file name
   # table or column not found in its schema, a column stored otherwise than the
@@ -532,12 +532,13 @@ FORMAT_PACKAGES <- c(dta = "haven", parquet = "arrow", csv = NA)
 
 # ---- Manifest validation --------------------------------------------------------
 #
-# The v4 order file (crates/reg-core/src/manifest.rs), checked here at the
-# runner's own input boundary. The manifest, its provenance and every object the
-# runner reads (files, columns, storage, row filters) are closed: an unknown key
-# is a refusal, and each field the runner reads is checked. What it does not read
-# (clips, findings, a column's role, refs and slot, the provenance ids, a file's
-# delivery) is only required by name: the Rust writer is the authority on those.
+# The order file (crates/reg-core/src/manifest.rs), checked here at the runner's
+# own input boundary. The manifest, its provenance and every object the runner
+# reads (files, columns, storage, row filters) are closed: an unknown key is a
+# refusal, and each field the runner reads (a column's role and declined among
+# them) is checked. What it does not read (clips, findings, a column's refs and
+# slot, the provenance ids, a file's delivery) is only required by name: the Rust
+# writer is the authority on those.
 # A field Rust writes as null is required and may be null; a field Rust omits
 # when empty is optional (absent, or null, means none).
 
@@ -692,13 +693,24 @@ check_code_filter <- function(f, where) {
   f
 }
 
+# A column's reason for being in the file (crates/reg-core/src/manifest.rs, Role).
+ROLES <- c("ordered", "row_key", "carried", "manual")
+
 check_column <- function(col, where, format) {
   check_object(
     col,
     where,
     c("name", "storage", "role", "refs"),
-    c("stata_name", "slot", "lopnr", "packed")
+    c("stata_name", "slot", "lopnr", "packed", "declined")
   )
+  check_enum(col$role, paste0(where, ".role"), ROLES)
+  # Only on a manual column, which the run names on the console (manual_lines).
+  if ("declined" %in% names(col)) {
+    check_string(col$declined, paste0(where, ".declined"))
+    if (col$role != "manual") {
+      refuse("manifest", where, ".declined is set on a column whose role is ", col$role)
+    }
+  }
   # Absent is false, so a present one is true (not false, not null), as
   # crates/reg-core/src/manifest.rs reads it.
   if ("lopnr" %in% names(col) && !isTRUE(col$lopnr)) {
@@ -865,12 +877,12 @@ check_manifest <- function(doc) {
     refuse("manifest", "the order is not a JSON object")
   }
   v <- doc$version
-  if (!(is.numeric(v) && length(v) == 1L && !is.na(v) && v == 8)) {
+  if (!(is.numeric(v) && length(v) == 1L && !is.na(v) && v == 9)) {
     refuse(
       "version",
       "manifest version ",
       format(v),
-      " is not supported; this runner reads version 8"
+      " is not supported; this runner reads version 9"
     )
   }
   p <- doc$provenance
@@ -2315,6 +2327,32 @@ precount <- function(con, files, resolved, format) {
   )
 }
 
+# One line per column the project names by hand (role manual): the catalog does
+# not describe it, so the data manager checks that the approval covers it. A
+# column marked lopnr (an SCB lopnummer) is named as a person or unit number,
+# and a second line quotes the steward's reason when it declined to offer the
+# column (DESIGN.md, "Console").
+manual_lines <- function(manifest_files) {
+  cols <- unlist(
+    lapply(manifest_files, function(f) Filter(function(c) identical(c$role, "manual"), f$columns)),
+    recursive = FALSE
+  )
+  names <- vapply(cols, `[[`, "", "name")
+  declined <- vapply(cols, function(c) if (is.null(c$declined)) "" else c$declined, "")
+  lopnr <- vapply(cols, function(c) isTRUE(c$lopnr), NA)
+  for (name in unique(names)) {
+    note(
+      sprintf("%-11s", "manual"), name,
+      if (any(lopnr[names == name])) " (a person or unit number)",
+      "   ", files_text(sum(names == name)),
+      "   not in the catalog; check that the approval covers it"
+    )
+    for (reason in setdiff(unique(declined[names == name]), "")) {
+      note(sprintf("%-11s", ""), "the steward declined to offer this column: ", reason)
+    }
+  }
+}
+
 # The count block: totals, the three largest files, the columns not in the size
 # and the failed counts, each failure's message in an error block. The size is an
 # estimate of the files on disk (PARQUET_DISK_FACTOR).
@@ -2505,6 +2543,7 @@ extract_order <- function(path, out, db, run) {
       " finished in ", basename(out), "; counting rows to check them"
     )
   }
+  manual_lines(doc$files)
   pkg <- FORMAT_PACKAGES[[format]]
   if (!is.na(pkg) && !nzchar(system.file(package = pkg))) {
     install_missing(pkg)

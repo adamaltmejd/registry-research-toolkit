@@ -202,7 +202,16 @@ catalog does not document are read from the project, not the answers, so the pro
 their one home.
 
 - A manual column in a catalog source joins every file of that source, under its stated
-  `column`, `type` and `codes`; its years are the file's. It has no segment, so it is
+  `column`, `type` and `codes`; its years are the file's. In the delivery layout the
+  order file places it (role `manual`, crates/DESIGN.md, "Manual columns"): it is in
+  the files the order file puts it in, under the file's name for it, with the stated
+  type and codes of the project binding each reference names, which must agree
+  (`column_types_disagree`). A reference is `column_unplaced` unless it names a manual
+  binding of a catalog source on its table, stated under its spelling, which folds to
+  the file's name. It then takes a delivery column's handling: a löpnummer is drawn as an
+  id and written as `bigint` (its stated codes are `identifier_codes`: a code drawn for
+  every row would join rows that are not one person or unit), a packed column keeps its separator and width, and the period attribute
+  applies. It has no segment, so it is
   drawn by type, and its identifier flag comes from `type = identifier`: without it the
   column would be written as an id but drawn as a plain integer. It is a random id
   unless a rule marks it `person_key` or `firm_key`.
@@ -213,10 +222,9 @@ their one home.
   (`column_name_collision`; a manual `LopNr` beside the row key is the likely case), two
   sources stating one manual column of a shared file differently
   (`column_types_disagree`), and a rule's `codes` on a manual column
-  (`codes_in_project`), which would silently replace the project's.
-- In the delivery layout a manual column is one the runner does not write: the data
-  manager adds it by hand. That is a stated exception to switching between mock and
-  real by input directory alone.
+  (`codes_in_project`), which would silently replace the project's. A rule names a
+  column by the compiled file's name for it, so in the delivery layout that is the held
+  spelling (`BirthDay`), and the refusal is checked there.
 
 Their unit, population, rows and column rules stay in `mock_rules.json` by source name,
 as for every source.

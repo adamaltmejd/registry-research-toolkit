@@ -1,0 +1,22 @@
+{
+  "findings": [
+    {
+      "level": "warning",
+      "code": "manual_item",
+      "path": "/sources/0",
+      "message": "Not described by the catalog, so not checked; a steward's order file takes each from its data by name: unknown.",
+      "source": "v",
+      "table": "demo/held",
+      "table_name": "Held reference metadata"
+    },
+    {
+      "level": "error",
+      "code": "manual_column_missing",
+      "path": "/sources/0/bindings/1",
+      "message": "unknown is not in the steward's data of demo/held for 2021. Narrow the period to the years that have it, or order those years in a second source on the same table.",
+      "source": "v",
+      "table": "demo/held",
+      "table_name": "Held reference metadata"
+    }
+  ]
+}

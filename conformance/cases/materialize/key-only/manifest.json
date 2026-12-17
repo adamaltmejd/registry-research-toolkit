@@ -1,5 +1,5 @@
 {
-  "version": 8,
+  "version": 9,
   "extract_format": "parquet",
   "provenance": {
     "mode": "steward_holdings",

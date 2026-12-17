@@ -1,0 +1,31 @@
+{
+  "note": "A column entered by hand that the pooled 2020 delivery holds (Pool's Unknown) and the 2021 partitions lack. Fails if the 2021 files are extracted without it (the column silently dropped from later years) instead of refused once, at the binding, naming 2021.",
+  "project": {
+    "schema_version": "9.0.0",
+    "extract_format": "parquet",
+    "regkit_version": "0.71.0",
+    "catalog": "fixture",
+    "name": "Manual partial years",
+    "sources": [
+      {
+        "name": "v",
+        "table": "demo/held",
+        "period": {
+          "from": 2020,
+          "to": 2021
+        },
+        "bindings": [
+          {
+            "variable": "demo/held/value"
+          },
+          {
+            "manual": {
+              "column": "unknown",
+              "type": "text"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

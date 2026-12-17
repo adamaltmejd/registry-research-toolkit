@@ -85,7 +85,9 @@ literal kind namespaces; malformed forms cannot resolve as another kind.
     definitions of one thing.
   Blank names, blank codes and empty or malformed `codes` are `invalid_field_type`.
   Whether a manual column's name meets a catalog column in the same file, or whether
-  the catalog does document it, needs the catalog and is not checked here (reg-mock refuses the first).
+  the catalog does document it, needs the catalog and is not checked here: reg-mock
+  refuses the first, and on a steward `materialize_order` checks both against the
+  holdings (crates/DESIGN.md, "Manual columns").
   A manual binding keeps its position, so binding indices still point at the same
   bindings.
 - **A source has no `edition` or `qualifier`.** Selecting an edition or a qualifier is

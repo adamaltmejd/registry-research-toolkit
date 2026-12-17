@@ -10,7 +10,7 @@ use crate::issue::{Issue, Period};
 use crate::project::ExtractFormat;
 
 /// The manifest `version` this crate writes; the runner refuses every other.
-pub const MANIFEST_VERSION: u32 = 8;
+pub const MANIFEST_VERSION: u32 = 9;
 
 /// The order file: one file per table and delivery, with its columns.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -105,7 +105,9 @@ pub struct File {
     /// Absent: no code filter. A row is kept when it passes both filters.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub code_filter: Option<CodeFilter>,
-    /// Requested columns in request order, then the row keys.
+    /// Requested columns in request order, then the row keys. Each is checked against
+    /// its role when read ([`Column::role_error`]).
+    #[serde(deserialize_with = "columns")]
     pub columns: Vec<Column>,
 }
 
@@ -315,6 +317,61 @@ pub struct Column {
     )]
     #[cfg_attr(feature = "openapi", schema(nullable = false))]
     pub packed: Option<String>,
+    /// Only on a `manual` column the steward's holdings decline to offer (`unmap`): the
+    /// steward's reason, which the runner prints. Absent: no such decision. Never `null`.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "present"
+    )]
+    #[cfg_attr(feature = "openapi", schema(nullable = false))]
+    pub declined: Option<String>,
+}
+
+/// An optional string present only when set: non-empty, never `null` (`check_string` in
+/// `extract.R`).
+fn present<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<String>, D::Error> {
+    let s = String::deserialize(d)?;
+    if s.is_empty() {
+        return Err(serde::de::Error::custom(
+            "an optional string is absent or non-empty",
+        ));
+    }
+    Ok(Some(s))
+}
+
+/// A file's columns, each checked against its role ([`Column::role_error`]).
+fn columns<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Vec<Column>, D::Error> {
+    let columns = Vec::<Column>::deserialize(d)?;
+    for column in &columns {
+        if let Some(error) = column.role_error() {
+            return Err(serde::de::Error::custom(format!(
+                "column {}: {error}",
+                column.name
+            )));
+        }
+    }
+    Ok(columns)
+}
+
+impl Column {
+    /// Why the column's fields disagree with its role, if they do: a `manual` column has
+    /// references, each with a null `variable`; every other column's name a variable; only a
+    /// `manual` column carries `declined` (`check_column` in `extract.R` checks the last).
+    #[must_use]
+    pub fn role_error(&self) -> Option<&'static str> {
+        let manual = self.role == Role::Manual;
+        if manual && self.refs.is_empty() {
+            return Some("a manual column has no references");
+        }
+        if self.refs.iter().any(|r| r.variable.is_none() != manual) {
+            return Some("a reference's variable is null exactly on a manual column");
+        }
+        if self.declined.is_some() && !manual {
+            return Some("declined is set on a column that is not manual");
+        }
+        None
+    }
 }
 
 /// A flag that is present only when set: `true`, never `false` or `null`.
@@ -407,7 +464,9 @@ impl StorageFamily {
     }
 }
 
-/// `ordered`: requested; `row_key`: a key the file needs; `carried`: the parent table's key copied into this one.
+/// `ordered`: requested; `row_key`: a key the file needs; `carried`: the parent table's key
+/// copied into this one; `manual`: a column the project names by hand, which the catalog
+/// does not describe (crates/DESIGN.md, "Manual columns").
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "openapi", derive(utoipa::ToSchema), schema(as = ColumnRole))]
 #[serde(rename_all = "snake_case")]
@@ -415,6 +474,7 @@ pub enum Role {
     Ordered,
     RowKey,
     Carried,
+    Manual,
 }
 
 /// A requested variable this column delivers.
@@ -427,7 +487,11 @@ pub struct Ref {
     #[cfg_attr(feature = "openapi", schema(required = true))]
     pub binding: Option<usize>,
     pub table: String,
-    pub variable: String,
+    /// The catalog variable; null exactly on a `manual` column, which places none.
+    /// Required, though it may be null.
+    #[serde(deserialize_with = "Option::deserialize")]
+    #[cfg_attr(feature = "openapi", schema(required = true))]
+    pub variable: Option<String>,
     /// The release of the entry it serves: the one a shared day of a concurrent table
     /// is ordered in (none elsewhere, and for a row key nobody requested). The runner
     /// does not read it; the order reads it to cut each release's entries.
@@ -435,7 +499,8 @@ pub struct Ref {
     pub release: Option<String>,
     /// The days of this reference the file holds.
     pub period: Period,
-    /// The catalog's column name; the file uses `name`.
+    /// The catalog's column name, or a manual column's name as the project states it;
+    /// the file uses `name`.
     pub spelling: String,
 }
 

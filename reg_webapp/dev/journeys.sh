@@ -74,6 +74,11 @@ ready() {
 	see heading "What will be delivered" &&
 		no_tree "Has warnings|Has problems|Check did not run|Checking"
 }
+# /project says the check ended with warnings only: "Has warnings" and no problem.
+warned() {
+	see heading "What will be delivered" && tree "Has warnings" &&
+		no_tree "Has problems|Check did not run|Checking"
+}
 
 WEBAPP_PROJECT=$root/conformance/cases/fixtures/webapp-dev/project_data.json
 
@@ -159,7 +164,9 @@ j_classification() {
 # draft does not survive a reload, or the saved project_data.json loses the project or
 # the added column (the file's contract is reg-core's validator's). The project also
 # holds data entered by hand (a column beside the catalog ones and a source of its
-# own): the page must show both as such, and an edit elsewhere must not drop them.
+# own): the page must show both as such, and an edit elsewhere must not drop them. The
+# column beside the catalog ones is extracted unchecked, so the check ends with its
+# `manual_item` warning and no problem (crates/DESIGN.md, "Manual columns").
 j_order() {
 	local saved=$out_dir/order-project_data.json
 	local project=$out_dir/order-project.json
@@ -169,7 +176,7 @@ j_order() {
 			bindings: [{ manual: { column: "LopNr", type: "identifier" } }, { manual: { column: "Urval", type: "text" } }] });
 		await Bun.write(process.argv[2], JSON.stringify(p))' \
 		"$WEBAPP_PROJECT" "$project" || return 1
-	open_project "$project" && ready &&
+	open_project "$project" && warned &&
 		see heading "UHR: NyA antagning" && see button "Remove Termin from Basregistret" &&
 		wait_text "Not in the catalog, entered by hand" &&
 		visit /catalog/demo/hush/antal &&
@@ -178,7 +185,7 @@ j_order() {
 		tree 'checkbox "Antal, Antal personer, Familjer, 2021–2022, in project, check to remove"' &&
 		visit /project && ab reload >/dev/null && settled &&
 		see heading "Hushållsregistret" && see link "Antal personer" &&
-		ready || return 1
+		warned || return 1
 	local ref
 	ref=$(ab snapshot -i | sed -n 's/.*button "Download project_data.json" \[ref=\(e[0-9]*\)\].*/\1/p')
 	[ -n "$ref" ] || fail "no Download project_data.json button" || return 1

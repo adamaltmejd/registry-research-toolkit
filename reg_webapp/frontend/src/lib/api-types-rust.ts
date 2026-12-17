@@ -381,16 +381,25 @@ export interface components {
              */
             release?: string | null;
             source: string;
-            /** @description The catalog's column name; the file uses `name`. */
+            /**
+             * @description The catalog's column name, or a manual column's name as the project states it;
+             *     the file uses `name`.
+             */
             spelling: string;
             table: string;
-            variable: string;
+            /**
+             * @description The catalog variable; null exactly on a `manual` column, which places none.
+             *     Required, though it may be null.
+             */
+            variable: string | null;
         };
         /**
-         * @description `ordered`: requested; `row_key`: a key the file needs; `carried`: the parent table's key copied into this one.
+         * @description `ordered`: requested; `row_key`: a key the file needs; `carried`: the parent table's key
+         *     copied into this one; `manual`: a column the project names by hand, which the catalog
+         *     does not describe (crates/DESIGN.md, "Manual columns").
          * @enum {string}
          */
-        ColumnRole: "ordered" | "row_key" | "carried";
+        ColumnRole: "ordered" | "row_key" | "carried" | "manual";
         /** @description What the site shell shows. Catalog identity is in every response's `meta`. */
         Context: {
             /**
@@ -600,8 +609,9 @@ export interface components {
             /** @description The non-blocking findings (level `warning` or `info`). */
             findings: components["schemas"]["NamedIssue"][];
             /**
-             * @description The columns entered by hand, per source and binding: not checked against the
-             *     catalog, and never extracted by the runner.
+             * @description The columns entered by hand, per source and binding, not checked against the
+             *     catalog: a steward's order file extracts a catalog source's by name; a manual
+             *     source's the data manager adds by hand.
              */
             manual: components["schemas"]["OrderManual"][];
             project: components["schemas"]["OrderProject"];
@@ -636,6 +646,11 @@ export interface components {
         /** @description One column of the file, with every requested variable it delivers. */
         ManifestColumn: {
             /**
+             * @description Only on a `manual` column the steward's holdings decline to offer (`unmap`): the
+             *     steward's reason, which the runner prints. Absent: no such decision. Never `null`.
+             */
+            declined?: string;
+            /**
              * @description An SCB löpnummer (a key SCB pseudonymised), by the steward's holdings: the runner writes it as int64 whatever its storage, and refuses a value that is no whole number (#2648). Absent: written in its storage type. Only true, never false or null.
              * @enum {boolean}
              */
@@ -659,7 +674,10 @@ export interface components {
         /** @description One output file: one of the holder's tables in one delivery. */
         ManifestFile: {
             code_filter?: components["schemas"]["CodeFilter"] | null;
-            /** @description Requested columns in request order, then the row keys. */
+            /**
+             * @description Requested columns in request order, then the row keys. Each is checked against
+             *     its role when read ([`Column::role_error`]).
+             */
             columns: components["schemas"]["ManifestColumn"][];
             /** @description The authored delivery period; null for a timeless table. */
             delivery: string | null;
