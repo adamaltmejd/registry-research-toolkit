@@ -683,9 +683,8 @@ app in `reg_webapp/frontend` built at release and embedded, after it).
 ### The gate changed
 
 A reload can move the gate pin while a run awaits review (`update` pins and reloads after
-its y/N, which counts the runs awaiting review first). An export is reviewed and
-approved only under the gate that gated it (installer plan, round 8; Neon's design
-review, finding 1):
+its y/N, which says so). An export is reviewed and approved only under the gate that
+gated it (installer plan, round 8; Neon's design review, finding 1):
 
 - `approve` refuses `gate_changed` when the run's recorded gate (`run.gate`: binary
   SHA-256 and version) differs from the live pin. `render` refuses the same, only
@@ -1083,10 +1082,8 @@ terminal, has no `--yes`, and needs `gh`.
    behind an egress allowlist must allow them all (the plugin README names the hosts).
 3. **Confirm.** One line, "reg-run A → B, gate X → Y" (a part that stays has no
    arrow), the package warning below when the runner restarts, and when the gate moves
-   and runs await review, how many: they are then `gate_changed` (the count reads the
-   run records' top-level `status` line in the same ssh command as the pin; it is
-   advice, the server's refusal is the guard). Then one y/N; nothing changes before
-   the yes, and Ctrl-C is a no. Nothing else is printed before the question.
+   one line that a run awaiting review under the old gate is then `gate_changed`. Then
+   one y/N; nothing changes before the yes, and Ctrl-C is a no. Nothing else is printed before the question.
 4. **Copy.** The binaries that change to `~/.local/lib/regkit/<version>/`, piped over
    ssh stdin into a temporary file the server checks against its SHA-256 before the
    rename.

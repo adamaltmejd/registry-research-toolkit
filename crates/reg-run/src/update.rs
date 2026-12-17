@@ -37,6 +37,9 @@ const UNIT: &str = "reg-run";
 /// A restart forgets the runner's in-memory package hold (DESIGN.md, "Updating the
 /// server").
 const NO_INSTALL: &str = "Run no `reg-run packages` install until this finishes.";
+/// Said when the gate moves: a run awaiting review under the old gate is refused.
+const GATE_CHANGES: &str =
+    "A run awaiting review under the old gate can then not be approved (`gate_changed`).";
 
 /// Over a non-interactive ssh command the user bus may not be named: systemd's own
 /// default for it.
@@ -66,8 +69,6 @@ struct Side {
     gate: Option<GateBinary>,
     /// What the last update replaced; `None` when nothing is recorded.
     previous: Option<Change>,
-    /// The runs awaiting review in the config's state folder.
-    awaiting: usize,
 }
 
 /// A change `update` makes on the server, and the record of what it replaced.
@@ -321,7 +322,7 @@ fn read(c: &Connection, server: &str, stopped: &dyn Fn() -> bool) -> Result<Side
     let parsed = Config::from_text(&text).map_err(|e| {
         format!("{config} on {server} is not a config reg-run serve takes ({e}): fix it, then update again")
     })?;
-    let (gate, awaiting) = state(c, server, &parsed.state, stopped)?;
+    let gate = gate_pin(c, server, &parsed.state, stopped)?;
     Ok(Side {
         home,
         target,
@@ -330,42 +331,32 @@ fn read(c: &Connection, server: &str, stopped: &dyn Fn() -> bool) -> Result<Side
         unit,
         gate,
         previous: Change::parse(&out),
-        awaiting,
         config_sha256: reg_core::sha256_hex(text.as_bytes()),
         config,
     })
 }
 
-/// From the config's state folder, in one command: the gate pin, and how many runs
-/// await review.
-fn state(
+/// The gate pin in the config's state folder; `None` before the first.
+fn gate_pin(
     c: &Connection,
     server: &str,
     state: &Path,
     stopped: &dyn Fn() -> bool,
-) -> Result<(Option<GateBinary>, usize), String> {
+) -> Result<Option<GateBinary>, String> {
     let pin = GateBinary::path(state).display().to_string();
-    // First the runs awaiting review: their records' top-level `status` line, as
-    // `Store::save` writes it (pretty, two spaces; a history entry is indented
-    // deeper). A layout change only loses the advisory line it feeds.
-    // Then a marker line whenever anything is at the pin's path, a dangling link
-    // included, so that only an absent file is "no pin yet"; an empty or unreadable
-    // one fails.
-    let out = remote(
+    // A marker line whenever anything is at the path, a dangling link included, so
+    // that only an absent file is "no pin yet"; an empty or unreadable one fails.
+    let pinned = remote(
         c,
         "reading the gate pin",
         &format!(
-            r#"find {runs} -name run.json -exec grep -lxF '  "status": "awaiting_review",' {{}} + 2>/dev/null | wc -l
-f={pin}; if [ -e "$f" ] || [ -L "$f" ]; then echo {PIN_MARK}; cat -- "$f"; fi"#,
-            runs = quote(&state.join("runs").display().to_string()),
-            pin = quote(&pin)
+            "f={}; if [ -e \"$f\" ] || [ -L \"$f\" ]; then echo {PIN_MARK}; cat -- \"$f\"; fi",
+            quote(&pin)
         ),
         stopped,
     )?;
-    let (awaiting, pinned) = out.split_once('\n').unwrap_or((&out, ""));
-    let awaiting = awaiting.trim().parse().unwrap_or(0);
     if pinned.is_empty() {
-        return Ok((None, awaiting));
+        return Ok(None);
     }
     let text = pinned
         .strip_prefix(&format!("{PIN_MARK}\n"))
@@ -373,7 +364,7 @@ f={pin}; if [ -e "$f" ] || [ -L "$f" ]; then echo {PIN_MARK}; cat -- "$f"; fi"#,
     let gate = GateBinary::from_text(text).map_err(|e| {
         format!("{pin} on {server} is not a gate pin ({e}): pin the gate with `reg-run gate pin <binary>` there, then update again")
     })?;
-    Ok((Some(gate), awaiting))
+    Ok(Some(gate))
 }
 
 /// The unit runs `~/.local/bin/reg-run`, which the switch moves, and a restart
@@ -557,8 +548,9 @@ fn versions(side: &Side, change: &Change) -> String {
 }
 
 /// The versions, the warnings that apply, then one y/N: no package install across
-/// a restart, and runs awaiting review when the gate moves (the server approves a
-/// run only under the gate that gated it).
+/// a restart, and when the gate moves, that a run awaiting review under the old gate
+/// can then not be approved (the server approves a run only under the gate that gated
+/// it).
 fn ask(
     server: &str,
     side: &Side,
@@ -570,12 +562,8 @@ fn ask(
     if restarts(side, change) {
         println!("{NO_INSTALL}");
     }
-    if change.gate.is_some() && side.awaiting > 0 {
-        println!(
-            "{} run(s) awaiting review on {server} cannot be approved once the gate moves \
-             (`gate_changed`): review them first, or resubmit them after.",
-            side.awaiting
-        );
+    if change.gate.is_some() {
+        println!("{GATE_CHANGES}");
     }
     let yes = confirm(&format!("{verb} {server}?"), stop)?;
     if !yes {
