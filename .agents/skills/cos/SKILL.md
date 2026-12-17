@@ -48,7 +48,8 @@ OPS with `rex do cos_boot block_id="$REX_BLOCK"` from COS's own Bash tool (from 
 pane, pass the COS pane's id), then tell OPS to pick up. Do the same when `ops_send`
 fails with "OPS is stopped".
 
-OPS reports back with `[from OPS]` lines (`decision`, `blocked`, `done`, `fyi`). Bring
+OPS reports back as "Message from @OPS" turns, separate from what the maintainer types,
+each starting with its kind (`decision`, `blocked`, `done`, `fyi`). Bring
 decisions and blocks to the maintainer; settle what an earlier ruling already covers and
 tell OPS which ruling.
 
