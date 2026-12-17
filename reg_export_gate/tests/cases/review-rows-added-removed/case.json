@@ -558,6 +558,11 @@
             "values": []
           },
           {
+            "name": "fit_params_true",
+            "type": "int64",
+            "values": []
+          },
+          {
             "name": "clusters_true",
             "type": "int64",
             "values": []
@@ -1250,6 +1255,11 @@
         },
         {
           "name": "params_true",
+          "type": "int64",
+          "values": []
+        },
+        {
+          "name": "fit_params_true",
           "type": "int64",
           "values": []
         },

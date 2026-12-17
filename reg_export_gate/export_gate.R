@@ -353,10 +353,17 @@ export_gate <- local({
       all(vapply(columns, valid_column, NA, col_of = col_of)) &&
       all(vapply(columns, function(col) is.null(col$cells) || !is.null(cells), NA)) &&
       # The degrees-of-freedom rule reads parameters on rank beside the n_obs
-      # count only: declared anywhere else, the rule would not run.
+      # count only: declared anywhere else, the rule would not run. wald_chi2
+      # names the fit parameters, the fewest of any fit its row rests on, apart
+      # from rank's: a test across models with the total in their place would
+      # hide an intercept-only fit it spans.
       all(vapply(columns, function(col) {
         is.null(col$parameters) ||
-          (col$name == "rank" && identical(col_of("n_obs")$role %in% COUNT_ROLES, TRUE))
+          (col$name == "rank" && identical(col_of("n_obs")$role %in% COUNT_ROLES, TRUE)) ||
+          (col$name == "wald_chi2" && parameters && !identical(col$parameters, rank$parameters))
+      }, NA)) &&
+      all(vapply(columns, function(col) {
+        col$role != "statistic" || col$name != "wald_chi2" || !is.null(col$parameters)
       }, NA)) &&
       # The cluster rules read clusters as a count only: as a statistic
       # (aggregates version 4), they would not run.
@@ -1257,6 +1264,11 @@ export_gate <- local({
               is_null(columns[[df$n_obs$units]]) |
               is_null(columns[[df$parameters]])
           }
+          # The fit parameters a statistic other than rank names (wald_chi2),
+          # which the intercept-only rule reads.
+          if (!is.null(col$parameters) && col$name != "rank") {
+            unsupported <- unsupported | is_null(columns[[col$parameters]])
+          }
           if (any(!is_null(column) & unsupported)) add("unsupported_statistic")
         }
       }
@@ -1518,8 +1530,15 @@ export_gate <- local({
     # it pins N (maintainer, 2026-12-17). A model with covariates keeps its
     # intercept's. The parameters are the degrees-of-freedom rule's, which the
     # researcher knows.
+    # A test that spans an intercept-only fit (wald_chi2's fit parameters, the
+    # fewest of any fit it rests on) is one too: a joint Wald statistic over
+    # such fits solves for their standard errors.
     if (!is.null(df)) {
       lone <- compare("less_equal", columns[[df$parameters]], int64(1)) %in% TRUE
+      wald <- spec_of(cand, "wald_chi2")
+      if (identical(wald$role, "statistic") && !is.null(wald$parameters)) {
+        lone <- lone | compare("less_equal", columns[[wald$parameters]], int64(1)) %in% TRUE
+      }
       for (s in INFERENCE_CLASS) {
         if (!is.null(model_column(cand, s, type = "double"))) {
           suppress(s, lone, "intercept_only")

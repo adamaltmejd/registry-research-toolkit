@@ -129,4 +129,13 @@ impl<'a> Model<'a> {
         (rank.role == Role::Statistic).then_some(())?;
         Some((self.count(N_OBS)?, parameters))
     }
+
+    /// The check-only column `wald_chi2` names: the fewest parameters of any
+    /// fit the row rests on, so a test across models that spans an
+    /// intercept-only fit is one.
+    pub(crate) fn fit_parameters(&self) -> Option<&'a str> {
+        let wald = self.cand.spec.column(WALD_CHI2)?;
+        (wald.role == Role::Statistic).then_some(())?;
+        wald.parameters.as_deref()
+    }
 }

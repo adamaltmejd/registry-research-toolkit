@@ -530,6 +530,11 @@
           "role": "check_only"
         },
         {
+          "name": "fit_params_true",
+          "type": "integer",
+          "role": "check_only"
+        },
+        {
           "name": "review_flag",
           "type": "string",
           "role": "review_flag"
@@ -568,7 +573,8 @@
           "type": "double",
           "role": "statistic",
           "support": "n_true",
-          "cells": true
+          "cells": true,
+          "parameters": "fit_params_true"
         },
         {
           "name": "restrictions",

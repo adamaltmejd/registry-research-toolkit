@@ -494,6 +494,13 @@
           ]
         },
         {
+          "name": "fit_params_true",
+          "type": "int64",
+          "values": [
+            2
+          ]
+        },
+        {
           "name": "clusters_true",
           "type": "int64",
           "values": [

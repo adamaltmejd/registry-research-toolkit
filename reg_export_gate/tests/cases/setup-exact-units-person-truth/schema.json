@@ -599,6 +599,11 @@
           "role": "check_only"
         },
         {
+          "name": "fit_params_true",
+          "type": "integer",
+          "role": "check_only"
+        },
+        {
           "name": "clusters_true",
           "type": "integer",
           "role": "check_only"
@@ -655,7 +660,8 @@
           "type": "double",
           "role": "statistic",
           "support": "n_true",
-          "cells": true
+          "cells": true,
+          "parameters": "fit_params_true"
         },
         {
           "name": "restrictions",

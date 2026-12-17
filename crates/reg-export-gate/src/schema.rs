@@ -534,6 +534,17 @@ fn valid_columns(file: &File) -> bool {
         rank.role == Role::Statistic && rank.parameters.is_some() && df_ready(rank)
     });
     let inference = crate::model::INFERENCE_CLASS;
+    let rank_parameters = file
+        .column(crate::model::RANK)
+        .and_then(|rank| rank.parameters.as_deref());
+    // `wald_chi2` names the fit parameters, the fewest of any fit its row rests
+    // on, apart from `rank`'s: a test across models with the total in their
+    // place would hide an intercept-only fit it spans.
+    let fit_ready = |col: &Column| {
+        col.name == crate::model::WALD_CHI2
+            && parameters
+            && col.parameters.as_deref() != rank_parameters
+    };
     let columns = &file.columns;
     let mut names = HashSet::new();
     let unique = columns
@@ -591,7 +602,10 @@ fn valid_columns(file: &File) -> bool {
             valid_column(col, &col_of)
                 && (col.role != Role::CheckOnly || check_only_used(col))
                 && (col.cells.is_none() || file.cells.is_some())
-                && (col.parameters.is_none() || df_ready(col))
+                && (col.parameters.is_none() || df_ready(col) || fit_ready(col))
+                && (col.role != Role::Statistic
+                    || col.name != crate::model::WALD_CHI2
+                    || col.parameters.is_some())
                 // The cluster rules read `clusters` as a count only: as a
                 // statistic (`aggregates` version 4), they would not run.
                 && (col.name != crate::model::CLUSTERS || col.role.is_count())

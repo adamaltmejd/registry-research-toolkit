@@ -95,11 +95,19 @@ pub(crate) fn check(candidates: &[Candidate]) -> Result<(), Refusal> {
             let df = df
                 .as_ref()
                 .filter(|_| model::DF_SCOPE.contains(&col.name.as_str()));
+            // The fit parameters a statistic other than `rank` names
+            // (`wald_chi2`), which the intercept-only rule reads.
+            let fit = col
+                .parameters
+                .as_deref()
+                .filter(|_| col.name != model::RANK)
+                .map(|f| integers(cand.array(f)));
             let unsupported = (0..array.len()).any(|i| {
                 array.is_valid(i)
                     && (truth[i].is_none()
                         || cells.is_some_and(|c| !c[i].has)
-                        || df.is_some_and(|(obs, params)| obs[i].is_none() || params[i].is_none()))
+                        || df.is_some_and(|(obs, params)| obs[i].is_none() || params[i].is_none())
+                        || fit.as_ref().is_some_and(|f| f[i].is_none()))
             });
             if unsupported {
                 findings.push(Finding::column("unsupported_statistic", file, &col.name));
@@ -374,11 +382,13 @@ impl Pass<'_> {
 
     /// An intercept-only fit (one parameter, a comparison group's mean) keeps
     /// only its estimate: it loses the inference class, every figure that gives
-    /// its standard error back (COS, 2026-12-17). Its standard error is the group's standard deviation over the square root of
-    /// the true N, so beside a published standard deviation it pins N
-    /// (maintainer, 2026-12-17). A model with covariates keeps its intercept's.
-    /// The parameters are the degrees-of-freedom rule's, which the researcher
-    /// knows.
+    /// its standard error back (COS, 2026-12-17). Its standard error is the
+    /// group's standard deviation over the square root of the true N, so beside
+    /// a published standard deviation it pins N (maintainer, 2026-12-17). A
+    /// model with covariates keeps its intercept's. A test that spans an
+    /// intercept-only fit (`wald_chi2`'s fit parameters, the fewest of any fit
+    /// it rests on) is one too: a joint Wald statistic over such fits solves for
+    /// their standard errors. Both counts are the researcher's own.
     fn intercept_only(&mut self) {
         let cand = self.cand;
         let m = Model::of(cand);
@@ -390,8 +400,10 @@ impl Pass<'_> {
             .filter(|name| m.doubles(name).is_some())
             .collect();
         let params = integers(cand.array(parameters));
+        let fit = m.fit_parameters().map(|f| integers(cand.array(f)));
         for (row, p) in params.iter().enumerate() {
-            if p.is_some_and(|p| p <= 1) {
+            let fewest = fit.as_ref().and_then(|f| f[row]);
+            if p.is_some_and(|p| p <= 1) || fewest.is_some_and(|f| f <= 1) {
                 for name in &scope {
                     self.suppress(name, row, "intercept_only");
                 }

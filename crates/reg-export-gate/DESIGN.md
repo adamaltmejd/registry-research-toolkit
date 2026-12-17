@@ -150,7 +150,8 @@ control"):
   count; on a row with a non-null `clusters_true`, a supplied `p_value` is suppressed
   whatever G and its label, and an interval unless labelled `normal`
   (`clustered_inference`; setup refuses a non-`double` statistic of those names). Last,
-  a row whose `params_true` is 1 or less (an intercept-only fit) loses the inference
+  a row whose `params_true`, or `fit_params_true` (the fewest parameters of any fit a
+  test spans, named by `wald_chi2`), is 1 or less (an intercept-only fit) loses the inference
   class, `model::INFERENCE_CLASS`, every model statistic but the estimate
   (`intercept_only`); setup refuses a statistic of the class that is not a `double` or
   sits in a file without `rank` naming its parameters beside `n_obs`. An

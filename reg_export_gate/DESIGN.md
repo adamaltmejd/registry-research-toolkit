@@ -1725,25 +1725,49 @@ re-pins.
   or a group's value. `simplify:` five fixed columns; a list column or a free key set if
   a project needs a sixth.
 - **A comparison group's mean is a coefficient row** (R8). `control_mean` and
-  `control_n_true` go. A continuous control mean is an intercept-only model's
-  `(Intercept)` row: its `estimate` is the mean, and its support cell (`control`, the
-  comparison group's persons) floors it like any estimate. A binary control share stays
-  two cells of ones and zeros ("A binary outcome's ones and zeros"). One way to publish a mean, not two, and the coefficient
-  path already has every rule a mean needs.
+  `control_n_true` go. A continuous control mean, or a weighted share of a 0/1 outcome,
+  is an intercept-only model's `(Intercept)` row: its `estimate` is the mean, and its
+  support cell (`control`, the comparison group's persons; for a weighted share, its
+  ones and zeros) floors it like any estimate. An unweighted share of a 0/1 outcome is
+  never an estimate (review round 6): it is published as two cells, its ones and zeros,
+  and the reader divides their perturbed counts ("A binary outcome's ones and zeros",
+  "Binary control means stay two counts"). As a coefficient its 4 significant digits
+  would give back the true fraction: 13 ones and 18 zeros pass both cells, and 0.4194
+  beside a published 32 is 13/31 and no other fraction within the noise. One way to
+  publish each kind of mean, and the coefficient path already has every rule a mean
+  needs.
 - **An intercept-only fit keeps only its estimate** (maintainer ruling, 2026-12-17, on
-  review round 4; COS ruling, 2026-12-17, on round 5). An intercept-only fit's standard
-  error is the group's standard deviation over the square root of N, so published
-  beside the group's standard deviation (a `statistics.parquet` row) it gives the true N
-  back (SE = SD/√N), which every count's noise hides; and every figure that gives the
-  standard error back does the same. On a row whose `params_true` is 1 or less the gate
-  suppresses the whole *inference class* (`intercept_only`) and keeps the estimate, the
-  mean. It reads `params_true`, the degrees-of-freedom rule's parameters, which the
-  researcher knows, so the suppression says nothing new. A model with covariates keeps
-  its intercept's inference: there it is not one group's SD over its N. The rule runs
-  last, so a cell an earlier rule reached keeps that reason. Setup refuses
-  (`schema_invalid`) a statistic of the class that is not a `double`, or in a file
-  without the parameter count (`rank` naming its parameters, beside an `n_obs` count),
-  so no file holds a figure the rule cannot reach (review round 4, OPS: fail closed).
+  review round 4; COS rulings, 2026-12-17, on rounds 5 and 6). An intercept-only fit's
+  standard error is the group's standard deviation over the square root of N, so
+  published beside the group's standard deviation (a `statistics.parquet` row) it gives
+  the true N back (SE = SD/√N), which every count's noise hides; and every figure that
+  gives the standard error back does the same. On a row whose `params_true` is 1 or less
+  the gate suppresses the whole *inference class* (`intercept_only`) and keeps the
+  estimate, the mean. It reads `params_true`, the degrees-of-freedom rule's parameters,
+  which the researcher knows, so the suppression says nothing new. A model with
+  covariates keeps its intercept's inference: there it is not one group's SD over its
+  N. The rule runs last, so a cell an earlier rule reached keeps that reason. Setup
+  refuses (`schema_invalid`) a statistic of the class that is not a `double`, or in a
+  file without the parameter count (`rank` naming its parameters, beside an `n_obs`
+  count), so no file holds a figure the rule cannot reach (review round 4, OPS: fail
+  closed).
+
+  **A test across models** (round 6). A `models.parquet` test row may span several fits,
+  and its own `params_true` counts them all: a joint test of two intercept-only fits has
+  2. Its Wald statistic still solves for their standard errors: with means 8 and 3, SDs
+  2 and 3 and noisy counts 31 and 39, a Wald of 520 = 16N₁ + N₂ leaves only (30, 40)
+  within the noise. A mixed test is no safer: an intercept-only fit A beside a model B
+  with covariates, testing A's intercept and B's slope, has `params_true` 3 and 2
+  restrictions, and B's published estimate and standard error leave A's standard error
+  to solve for. No rule on a row's own parameters and restrictions tells these apart, so
+  `models.parquet` carries a check-only `fit_params_true`, the fewest parameters of any
+  fit the row rests on (a model row's own `params_true`; for a test, the smallest of the
+  models it spans), named by `wald_chi2` as its `parameters` (OPS and COS, 2026-12-17).
+  The rule fires on a row whose `params_true` or `fit_params_true` is 1 or less. Setup
+  refuses a `wald_chi2` that names no `parameters`, or `rank`'s, and a non-null
+  `wald_chi2` beside a null `fit_params_true` is `unsupported_statistic`. The template's
+  `model_counts()` computes it from the fits it is given, never from a hand-entered
+  number.
 
   **The class** (`model::INFERENCE_CLASS`, `INFERENCE_CLASS` in `export_gate.R`) is every
   model statistic but the estimate. Each schema statistic, on an intercept-only row:
@@ -1754,20 +1778,29 @@ re-pins.
   | `p_value` | coefficients | suppressed: its z or t is estimate/SE |
   | `ci_lower`, `ci_upper` | coefficients | suppressed: a normal interval's width is SE times a known constant |
   | `first_stage_f` | coefficients | suppressed: one instrument's F is (coefficient/SE)² |
-  | `wald_chi2` | models | suppressed: on one parameter it is (estimate/SE)² |
+  | `wald_chi2` | models | suppressed: on one parameter it is (estimate/SE)², and a test spanning an intercept-only fit solves for its SE (`fit_params_true`) |
   | `r_squared` | models | suppressed: 0 on an intercept-only fit, so it reveals nothing, but it is a model statistic and goes with the class, failing closed |
   | `estimate` | coefficients | published: the mean itself, floored on its cell |
   | `rank`, `restrictions` | both | published: integers fixed by the specification (1, and the tested count), no function of the data |
   | `clusters` | both | a count, under the cell key and the cluster rules, no function of the SE |
-  | `value` | statistics, design | not a model statistic and on no parameter count: a descriptive figure or a design setting; a standard error written as a `statistics.parquet` row is the reviewer's check below |
+  | `value` | statistics, design | not a model statistic and on no parameter count: a descriptive figure or a design setting; descriptive figures that solve for an SE are the reviewer's check below |
   | `p10` to `p90` | quantiles | not a model statistic: quantiles of the variable, on their own support floors |
 
   A statistic added to a model file joins the class unless it cannot reveal the standard
-  error on one parameter; the table says why for each one outside it. The research
-  skill says the rest, for the reviewer to check: a descriptive mean of a group carries
-  no standard error, and a group's SD is never published beside a standard error of its
-  mean (a regression's intercept on that group, or the intercept of a model with only a
-  treatment dummy, gives N back nearly as well and is the reviewer's check, not the
+  error on one parameter; the table says why for each one outside it.
+
+  **What the reviewer checks** (round 6). The research skill states the general rule:
+  no set of figures for one sample is published from which the standard error of its
+  mean, or its N, can be solved. A descriptive mean of a group carries no standard
+  error; a group's SD is never published beside a standard error of its mean (a
+  regression's intercept on that group, or the intercept of a model with only a
+  treatment dummy, gives N back nearly as well); and a mean, its SD and a second moment
+  of the same sample (a mean of squares) are never published together beside a count:
+  with the sample SD, SD² − (mean(X²) − mean²) = SD²/N = SE², so the three give N (mean
+  0.5, SD 2 and mean square 4.09 give 4 − 3.84 = 0.16 = 4/25, N = 25, beside a
+  published count of 26). The reviewer withholds one of them. The
+  gate cannot see that figures in different rows or files describe one sample, so this is
+  the reviewer's check, not the gate's.
   gate's).
 - **Dominance on coefficient rows and on the raw variable** (A2). `coefficients.parquet`
   gains `top_1_share` and `top_2_share`, named by `estimate`, so a control mean (or any
@@ -1839,7 +1872,9 @@ label: a clustered p-value and interval suppressed),
 names persons and one named `clusters`, each with a null `cell`),
 `flag-dominance` (a control mean as an intercept row, flagged on the raw variable's
 shares), `suppress-intercept-only` (a control mean's standard error, normal interval and Wald
-statistic suppressed, a covariate model on the same persons keeping all three),
+statistic suppressed, a covariate model on the same persons keeping all three, and a
+joint test over two intercept-only fits, `params_true` 2 and `fit_params_true` 1,
+losing its Wald statistic),
 `suppress-residual-df` (the cluster count in the degrees-of-freedom scope: suppressed at
 14, published at 15),
 `disclosure-statistic-without-cells` (a cluster count beside a null `params_true`, on a

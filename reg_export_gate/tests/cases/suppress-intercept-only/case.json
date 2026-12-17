@@ -1,5 +1,5 @@
 {
-  "description": "An intercept-only fit (one parameter, `params_true` 1: a comparison group's mean as an `(Intercept)` row) keeps only its estimate. Its standard error is the group's standard deviation over the square root of the true N, so beside the group's published standard deviation it would give N back (maintainer, 2026-12-17), and so would every figure that gives the standard error back: the whole inference class goes (`intercept_only`, COS, 2026-12-17). Here a normal interval (its width is the standard error times a known constant) and, the hardest point, the model's Wald statistic beside the published mean (wald_chi2 = (mean / SE)^2: 72.35 beside 812.3 gives SE 95.5). The twin, a model with one covariate (`params_true` 2) on the same 50 persons, keeps its intercept's standard error and interval and its Wald statistic.",
+  "description": "An intercept-only fit (one parameter, `params_true` 1: a comparison group's mean as an `(Intercept)` row) keeps only its estimate. Its standard error is the group's standard deviation over the square root of the true N, so beside the group's published standard deviation it would give N back (maintainer, 2026-12-17), and so would every figure that gives the standard error back: the whole inference class goes (`intercept_only`, COS, 2026-12-17). Here a normal interval (its width is the standard error times a known constant) and, the hardest point, the model's Wald statistic beside the published mean (wald_chi2 = (mean / SE)^2: 72.35 beside 812.3 gives SE 95.5). The twin, a model with one covariate (`params_true` 2) on the same 50 persons, keeps its intercept's standard error and interval and its Wald statistic. A joint test over two intercept-only fits (`params_true` 2 in all, `fit_params_true` 1, the fewest of either fit) loses its Wald statistic too: with the two means, their SDs and noisy counts, 520 solves for both standard errors.",
   "schema": "../../../schemas/aggregates.schema.json",
   "policy": "../../../schemas/aggregates-min10.policy.json",
   "candidate": {
@@ -487,6 +487,7 @@
           "type": "string",
           "values": [
             "table_4",
+            "table_4",
             "table_4"
           ]
         },
@@ -495,13 +496,15 @@
           "type": "string",
           "values": [
             "control_mean",
-            "ols_age"
+            "ols_age",
+            "joint_means"
           ]
         },
         {
           "name": "outcome",
           "type": "string",
           "values": [
+            "income",
             "income",
             "income"
           ]
@@ -511,6 +514,7 @@
           "type": "string",
           "values": [
             null,
+            null,
             null
           ]
         },
@@ -518,6 +522,7 @@
           "name": "group_2",
           "type": "string",
           "values": [
+            null,
             null,
             null
           ]
@@ -527,6 +532,7 @@
           "type": "string",
           "values": [
             null,
+            null,
             null
           ]
         },
@@ -534,6 +540,7 @@
           "name": "group_4",
           "type": "string",
           "values": [
+            null,
             null,
             null
           ]
@@ -543,6 +550,7 @@
           "type": "string",
           "values": [
             null,
+            null,
             null
           ]
         },
@@ -551,13 +559,15 @@
           "type": "int64",
           "values": [
             50,
-            50
+            50,
+            70
           ]
         },
         {
           "name": "n_key",
           "type": "int64",
           "values": [
+            33554432,
             33554432,
             33554432
           ]
@@ -567,13 +577,15 @@
           "type": "int64",
           "values": [
             50,
-            50
+            50,
+            70
           ]
         },
         {
           "name": "obs_key",
           "type": "int64",
           "values": [
+            33554432,
             33554432,
             33554432
           ]
@@ -583,13 +595,24 @@
           "type": "int64",
           "values": [
             1,
+            2,
             2
+          ]
+        },
+        {
+          "name": "fit_params_true",
+          "type": "int64",
+          "values": [
+            1,
+            2,
+            1
           ]
         },
         {
           "name": "clusters_true",
           "type": "int64",
           "values": [
+            null,
             null,
             null
           ]
@@ -599,6 +622,7 @@
           "type": "int64",
           "values": [
             null,
+            null,
             null
           ]
         },
@@ -606,6 +630,7 @@
           "name": "review_flag",
           "type": "string",
           "values": [
+            null,
             null,
             null
           ]
@@ -615,13 +640,15 @@
           "type": "int64",
           "values": [
             1,
-            2
+            2,
+            null
           ]
         },
         {
           "name": "r_squared",
           "type": "double",
           "values": [
+            null,
             null,
             null
           ]
@@ -631,7 +658,8 @@
           "type": "double",
           "values": [
             72.35,
-            72.35
+            72.35,
+            520
           ]
         },
         {
@@ -639,7 +667,8 @@
           "type": "int64",
           "values": [
             1,
-            1
+            1,
+            2
           ]
         }
       ]
@@ -717,6 +746,7 @@
             "table_4",
             "table_4",
             "table_4",
+            "table_4",
             "table_4"
           ]
         },
@@ -727,13 +757,15 @@
             "control_mean",
             "ols_age",
             "control_mean",
-            "ols_age"
+            "ols_age",
+            "joint_means"
           ]
         },
         {
           "name": "outcome",
           "type": "string",
           "values": [
+            "income",
             "income",
             "income",
             "income",
@@ -747,6 +779,7 @@
             null,
             null,
             null,
+            null,
             null
           ]
         },
@@ -754,6 +787,7 @@
           "name": "group_2",
           "type": "string",
           "values": [
+            null,
             null,
             null,
             null,
@@ -767,6 +801,7 @@
             null,
             null,
             null,
+            null,
             null
           ]
         },
@@ -774,6 +809,7 @@
           "name": "group_4",
           "type": "string",
           "values": [
+            null,
             null,
             null,
             null,
@@ -787,6 +823,7 @@
             null,
             null,
             null,
+            null,
             null
           ]
         },
@@ -796,6 +833,7 @@
           "values": [
             "(Intercept)",
             "(Intercept)",
+            null,
             null,
             null
           ]
@@ -807,7 +845,8 @@
             "control",
             "control",
             "control",
-            "control"
+            "control",
+            "means"
           ]
         },
         {
@@ -817,13 +856,15 @@
             50,
             50,
             50,
-            50
+            50,
+            70
           ]
         },
         {
           "name": "cell_key",
           "type": "int64",
           "values": [
+            33554432,
             33554432,
             33554432,
             33554432,
@@ -861,15 +902,18 @@
       "models.parquet": {
         "n_persons": [
           50,
-          50
+          50,
+          70
         ],
         "rank": [
           1,
-          2
+          2,
+          null
         ],
         "wald_chi2": [
           null,
-          72.35
+          72.35,
+          null
         ]
       }
     },
@@ -906,7 +950,8 @@
           "rule": "intercept_only",
           "cell": null,
           "rows": [
-            1
+            1,
+            3
           ]
         }
       ]
