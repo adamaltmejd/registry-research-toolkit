@@ -19,7 +19,9 @@
 //! (`cell_too_small`), the residual degrees of freedom
 //! (`residual_df_too_small`) and the cluster count on its own floor and against
 //! its persons (`cluster_count_too_small`, one reason for both), and a clustered
-//! model's supplied inference, but for a normal interval (`clustered_inference`).
+//! model's supplied inference, but for a normal interval (`clustered_inference`),
+//! and an intercept-only fit's standard error and supplied inference
+//! (`intercept_only`).
 //! A cell the pipeline left null is not the gate's and is not recorded. The
 //! receipt names a `cell_too_small` suppression's support cell where that is
 //! unambiguous.
@@ -370,6 +372,33 @@ impl Pass<'_> {
         }
     }
 
+    /// An intercept-only fit (one parameter, a comparison group's mean) loses
+    /// its standard error and every supplied figure that gives it back: its
+    /// standard error is the group's standard deviation over the square root of
+    /// the true N, so beside a published standard deviation it pins N
+    /// (maintainer, 2026-12-17). A model with covariates keeps its intercept's.
+    /// The parameters are the degrees-of-freedom rule's, which the researcher
+    /// knows.
+    fn intercept_only(&mut self) {
+        let cand = self.cand;
+        let m = Model::of(cand);
+        let Some((_, parameters)) = m.df() else {
+            return;
+        };
+        let scope: Vec<&str> = std::iter::once(model::STD_ERROR)
+            .chain(model::SUPPLIED)
+            .filter(|name| m.doubles(name).is_some())
+            .collect();
+        let params = integers(cand.array(parameters));
+        for (row, p) in params.iter().enumerate() {
+            if p.is_some_and(|p| p <= 1) {
+                for name in &scope {
+                    self.suppress(name, row, "intercept_only");
+                }
+            }
+        }
+    }
+
     /// Each row's review flags: the pipeline's code, then the gate's, in a
     /// fixed order, each once. The gate flags a published magnitude the
     /// policy's dominance rule reaches, and a published count that divides
@@ -533,6 +562,7 @@ fn publish(cand: &Candidate, policy: &Policy) -> Published {
     pass.cells();
     pass.residual_df(policy.cell_key.d);
     pass.clusters(policy.cell_key.d);
+    pass.intercept_only();
     let mut columns = Vec::with_capacity(spec.columns.len());
     let mut suppressed = Vec::new();
     for col in &spec.columns {

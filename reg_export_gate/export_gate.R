@@ -1359,7 +1359,8 @@ export_gate <- local({
   # the first rule that reaches it: a count's truth and its persons
   # (count_units_too_small), a statistic's support and second unit, its row's
   # support cells (cell_too_small), the residual degrees of freedom, the
-  # cluster count. A cell the pipeline left null is not the gate's and is not
+  # cluster count, a clustered model's inference, an intercept-only fit's
+  # standard error. A cell the pipeline left null is not the gate's and is not
   # recorded. Each double statistic is rounded. Gives the published columns
   # (export types), the suppressions and each row's review flags.
   publish <- function(cand, policy) {
@@ -1490,6 +1491,20 @@ export_gate <- local({
         if (!is.null(model_column(cand, s, type = "double"))) {
           hit <- if (identical(s, "p_value")) clustered else clustered & !normal
           suppress(s, hit, "clustered_inference")
+        }
+      }
+    }
+    # An intercept-only fit (one parameter, a comparison group's mean) loses its
+    # standard error and every supplied figure that gives it back: its standard
+    # error is the group's standard deviation over the square root of the true
+    # N, so beside a published standard deviation it pins N (maintainer,
+    # 2026-12-17). A model with covariates keeps its intercept's. The
+    # parameters are the degrees-of-freedom rule's, which the researcher knows.
+    if (!is.null(df)) {
+      lone <- compare("less_equal", columns[[df$parameters]], int64(1)) %in% TRUE
+      for (s in c("std_error", SUPPLIED)) {
+        if (!is.null(model_column(cand, s, type = "double"))) {
+          suppress(s, lone, "intercept_only")
         }
       }
     }

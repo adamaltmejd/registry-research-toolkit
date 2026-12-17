@@ -557,7 +557,7 @@
           "name": "std_error",
           "type": "double",
           "values": [
-            95.5
+            null
           ]
         },
         {

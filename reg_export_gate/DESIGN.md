@@ -550,7 +550,9 @@ cell.
   row's support cells (`cell_too_small`, "Support cells"), the residual degrees of
   freedom (`residual_df_too_small`), a cluster count (`cluster_count_too_small`,
   both below) and, by design rather than value, a clustered model's supplied inference
-  but a normal interval (`clustered_inference`, "Clustered inference"). A count resting
+  but a normal interval (`clustered_inference`, "Clustered inference"), and an
+  intercept-only fit's standard error and supplied inference (`intercept_only`, R8 in
+  "`aggregates` version 5"). A count resting
   on persons is floored on them too (`count_units_too_small`). The gate nulls the
   figure, which is primary suppression, and everything that rests on it: a count's
   statistics, and, for a term, its inference columns. Then it passes. Each cell is
@@ -1722,11 +1724,27 @@ re-pins.
   a project needs a sixth.
 - **A comparison group's mean is a coefficient row** (R8). `control_mean` and
   `control_n_true` go. A continuous control mean is an intercept-only model's
-  `(Intercept)` row: its `estimate` is the mean, its support cell (`control`, the
-  comparison group's persons) floors it like any estimate, and its standard error comes
-  with it. A binary control share stays two cells of ones and zeros ("A binary
-  outcome's ones and zeros"). One way to publish a mean, not two, and the coefficient
+  `(Intercept)` row: its `estimate` is the mean, and its support cell (`control`, the
+  comparison group's persons) floors it like any estimate. A binary control share stays
+  two cells of ones and zeros ("A binary outcome's ones and zeros"). One way to publish a mean, not two, and the coefficient
   path already has every rule a mean needs.
+- **No standard error on an intercept-only fit** (maintainer ruling, 2026-12-17, on
+  review round 4). An intercept-only fit's standard error is the group's standard
+  deviation over the square root of N, so published beside the group's standard
+  deviation (a `statistics.parquet` row) it gives the true N back (SE = SD/√N), which
+  every count's noise hides. The gate suppresses `std_error` on a row whose
+  `params_true` is 1 or less (`intercept_only`), and `p_value`, `ci_lower` and
+  `ci_upper` with it, since the estimate over a p-value's z or a normal interval's width
+  gives the standard error back. It reads `params_true`, the degrees-of-freedom rule's
+  parameters, which the researcher knows, so the suppression says nothing new; a row
+  without them is not reached, and every shipped file with a standard error has them. A
+  model with covariates keeps its intercept's standard error: there it is not one
+  group's SD over its N. The rule runs last, so a cell an earlier rule reached keeps
+  that reason. The research skill says the rest, for the reviewer to check: a
+  descriptive mean of a group carries no standard error, and a group's SD is never
+  published beside a standard error of its mean (a regression's intercept on that
+  group, or the intercept of a model with only a treatment dummy, gives N back nearly
+  as well and is the reviewer's check, not the gate's).
 - **Dominance on coefficient rows and on the raw variable** (A2). `coefficients.parquet`
   gains `top_1_share` and `top_2_share`, named by `estimate`, so a control mean (or any
   mean published as a coefficient) is flagged as a mean in `statistics.parquet` is. A
@@ -1796,8 +1814,10 @@ label: a clustered p-value and interval suppressed),
 `suppress-cell-name-ambiguous` (its twin on a project schema: a support count that
 names persons and one named `clusters`, each with a null `cell`),
 `flag-dominance` (a control mean as an intercept row, flagged on the raw variable's
-shares), `suppress-residual-df` (the cluster count in the degrees-of-freedom scope:
-suppressed at 14, published at 15),
+shares), `suppress-intercept-only` (a control mean's standard error and normal interval
+suppressed, a covariate model's intercept on the same persons keeping both),
+`suppress-residual-df` (the cluster count in the degrees-of-freedom scope: suppressed at
+14, published at 15),
 `disclosure-statistic-without-cells` (a cluster count beside a null `params_true`, on a
 second row with no statistics, named beside the statistics without cells),
 `setup-clusters-not-count` (version 4's statistic refused),
@@ -1874,8 +1894,8 @@ The code is the category; the rule locates the finding. Both are stable.
 
 The value-dependent rules (`count_units_too_small`, `statistic_support_too_small`,
 `cell_too_small`, `residual_df_too_small`, `cluster_count_too_small`), and
-`clustered_inference`, suppress and pass; they are never refusals. They are
-rule names in the receipt's record of suppressions.
+`clustered_inference` and `intercept_only`, suppress and pass; they are never refusals.
+They are rule names in the receipt's record of suppressions.
 
 `schema_version` and `policy_version` mean a `format_version` this gate does not read.
 `source_invalid` means a source that is not a full commit id (the binary's
