@@ -157,8 +157,10 @@ export function triggerDownload(blob: Blob, filename: string): void {
 // with their routed pages in W2–W5.
 
 /** The Rust server's `context`: the period span, server version and steward
- * presentation the shell shows. */
-export type Context = RustSchemas["Context"];
+ * presentation the shell shows, with the answer's `meta.catalog_version`, which
+ * a report of a problem names. */
+export type Context = RustSchemas["Context"] &
+  Pick<RustSchemas["Meta"], "catalog_version">;
 
 /** The steward's presentation and logo; present in paired mode only. */
 export type StewardConfig = RustSchemas["StewardConfig"];
@@ -220,9 +222,25 @@ async function rustGet<T>(
   return (await apiGet<{ data: T }>(`${path}${suffix}`, options)).data;
 }
 
-/** The Rust server answers with `{data, meta}`; the SPA reads `data`. */
-export function getContext(): Promise<Context> {
-  return rustGet<Context>("/context");
+/** The Rust server answers with `{data, meta}`; the SPA reads `data`, and here
+ * the catalog version from `meta`. */
+export async function getContext(): Promise<Context> {
+  const { data, meta } = await apiGet<{
+    data: RustSchemas["Context"];
+    meta: RustSchemas["Meta"];
+  }>("/context");
+  return { ...data, catalog_version: meta.catalog_version };
+}
+
+/** A reader's report of a problem (`POST /api/feedback`, reg_webapp/DESIGN.md →
+ * "Feedback"), served where `context.feedback` is true. Throws `ApiError` with
+ * the server's message on a refusal. */
+export async function sendFeedback(report: {
+  message: string;
+  page: string;
+  reply_to?: string;
+}): Promise<void> {
+  await apiPostJson<unknown>("/feedback", report);
 }
 
 /** `show` for `ref` (a FQID or group ref); no ref is the catalog root. */

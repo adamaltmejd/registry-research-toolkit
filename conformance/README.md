@@ -81,7 +81,9 @@ each step of the `api` cases it names, as a tool call, returns the HTTP body as
 `operations.toml`. `tools/list` equals the golden
 `cases/mcp/tools-list.json`, and its names are the `tool` of each served operation,
 plus `feedback` when the server runs with `--feedback`: that case runs on a server of its
-own and pins the note's scrub in the `x-reg-feedback` header. The
+own and pins the note's scrub in the `x-reg-feedback` header; the `feedback` module
+does the same for the web form's `POST /api/feedback`, with its unscrubbed reply
+address and the refusal of one that would break the mail's header. The
 server builds each tool's schemas from its OpenAPI entry, so a schema change shows as a
 reviewed diff of that file, which the same case writes under
 `REG_META_BLESS=1 cargo test -p reg-conformance --test conformance tools_list_matches_golden`

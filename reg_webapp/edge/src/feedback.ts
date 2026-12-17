@@ -1,8 +1,9 @@
-// The MCP `feedback` tool's mail (#2855, reg_webapp/DESIGN.md → "Feedback mail"): the
-// origin answers the tool and puts the scrubbed note in `x-reg-feedback`; this module
-// strips the header and, on a deployment with the mail binding, sends the maintainer one
-// email per note. Nothing is stored and a failed send is lost: the agent was already
-// told "received". No IP address and no raw User-Agent go into the mail.
+// The feedback mail (#2855, reg_webapp/DESIGN.md → "Feedback mail"): the origin takes a
+// note from the MCP `feedback` tool or the web form (`POST /api/feedback`) and puts it,
+// scrubbed, in `x-reg-feedback`; this module strips the header and, on a deployment with
+// the mail binding, sends the maintainer one email per note. Nothing is stored and a
+// failed send is lost: the sender was already told "received". No IP address and no raw
+// User-Agent go into the mail; a reply address the reader gave goes only into it.
 
 import { EmailMessage } from "cloudflare:email";
 import { clientFamily, country } from "./usage";
@@ -23,6 +24,14 @@ export interface FeedbackMail {
 
 const HEADER = "x-reg-feedback";
 
+interface Note {
+  text: string;
+  // The web form's page path.
+  page?: string;
+  // The web form's reply address.
+  replyTo?: string;
+}
+
 // `origin` without the note header. With `mail`, a note present is sent in the
 // background (`waitUntil`), after the client has its answer.
 export function takeFeedback(
@@ -42,46 +51,82 @@ export function takeFeedback(
   return response;
 }
 
-// The header is a JSON string, ASCII with `\u` escapes (crates/reg-meta/src/usage.rs).
-function parseNote(value: string): string | null {
+// The header is a JSON object, ASCII with `\u` escapes (crates/reg-meta/src/usage.rs):
+// `note`, and from the web form `page` and `reply_to`.
+function parseNote(value: string): Note | null {
+  let parsed: unknown;
   try {
-    const note: unknown = JSON.parse(value);
-    return typeof note === "string" && note.length > 0 ? note : null;
+    parsed = JSON.parse(value);
   } catch {
     return null;
   }
+  if (typeof parsed !== "object" || parsed === null) return null;
+  const { note, page, reply_to } = parsed as Record<string, unknown>;
+  if (typeof note !== "string" || note.length === 0) return null;
+  return {
+    text: note,
+    page: typeof page === "string" ? page : undefined,
+    replyTo: typeof reply_to === "string" && isAddress(reply_to) ? reply_to : undefined,
+  };
 }
 
-async function send(mail: FeedbackMail, note: string, request: Request, answer: Response) {
+// The origin's rule for a reply address (`is_address` in crates/reg-meta/src/feedback.rs),
+// checked again where it becomes the `Reply-To` header: printable ASCII without the
+// characters that quote, group or separate addresses, one `@`, two or more domain labels,
+// none empty. Whatever arrives, no header break or second address gets through.
+function isAddress(text: string): boolean {
+  const at = text.indexOf("@");
+  const domain = text.slice(at + 1);
+  return (
+    text.length <= 254 &&
+    /^[!-~]+$/.test(text) &&
+    !/[<>()[\]\\,;:"]/.test(text) &&
+    at > 0 &&
+    !domain.includes("@") &&
+    domain.includes(".") &&
+    domain.split(".").every((label) => label.length > 0)
+  );
+}
+
+// Every case-insensitive occurrence of `value` in `text` replaced by `mask`.
+function masked(text: string, value: string, mask: string): string {
+  const escaped = value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return text.replace(new RegExp(escaped, "gi"), mask);
+}
+
+async function send(mail: FeedbackMail, note: Note, request: Request, answer: Response) {
   const lines = [
-    note,
+    note.text,
     "",
     "--",
+    `Page: ${note.page ?? "none (MCP tool)"}`,
+    `Reply to: ${note.replyTo ?? "none"}`,
     `Catalog: ${await catalogVersion(answer)}`,
     `Client: ${clientFamily(request.headers.get("user-agent"))}`,
     `Country: ${country(request) || "unknown"}`,
     `Received: ${new Date().toISOString()}`,
   ];
   try {
-    await mail.binding.send(new EmailMessage(mail.from, mail.to, mime(mail, lines.join("\n"))));
+    const raw = mime(mail, lines.join("\n"), note.replyTo);
+    await mail.binding.send(new EmailMessage(mail.from, mail.to, raw));
   } catch (error) {
-    // Lost, but logged for the Workers dashboard: the error message only, with the two
+    // Lost, but logged for the Workers dashboard: the error message only, with the
     // addresses masked, never the note.
-    const message = error instanceof Error ? error.message : String(error);
-    console.error(
-      `feedback mail failed: ${message.replaceAll(mail.to, "<to>").replaceAll(mail.from, "<from>")}`,
-    );
+    let message = error instanceof Error ? error.message : String(error);
+    // Addresses compare case-insensitively, so an error may spell one differently.
+    message = masked(masked(message, mail.to, "<to>"), mail.from, "<from>");
+    if (note.replyTo) message = masked(message, note.replyTo, "<reply-to>");
+    console.error(`feedback mail failed: ${message}`);
   }
 }
 
-// `meta.catalog_version` of the tool's answer, a JSON-RPC result with the tool's
-// structured content.
+// `meta.catalog_version` of the answer: the web form's `{data, meta}`, or the tool's
+// JSON-RPC result with its structured content.
 async function catalogVersion(answer: Response): Promise<string> {
+  type Meta = { meta?: { catalog_version?: unknown } };
   try {
-    const body = (await answer.json()) as {
-      result?: { structuredContent?: { meta?: { catalog_version?: unknown } } };
-    };
-    const version = body.result?.structuredContent?.meta?.catalog_version;
+    const body = (await answer.json()) as Meta & { result?: { structuredContent?: Meta } };
+    const version = (body.result?.structuredContent ?? body).meta?.catalog_version;
     return typeof version === "string" ? version : "unknown";
   } catch {
     return "unknown";
@@ -90,7 +135,7 @@ async function catalogVersion(answer: Response): Promise<string> {
 
 // A plain-text MIME message. The body is base64, so any character of the note survives
 // and no line of it can be read as a header.
-function mime(mail: FeedbackMail, text: string): string {
+function mime(mail: FeedbackMail, text: string, replyTo: string | undefined): string {
   const bytes = new TextEncoder().encode(text);
   let binary = "";
   for (const byte of bytes) binary += String.fromCharCode(byte);
@@ -99,6 +144,7 @@ function mime(mail: FeedbackMail, text: string): string {
   return [
     `From: regkit feedback <${mail.from}>`,
     `To: ${mail.to}`,
+    ...(replyTo ? [`Reply-To: ${replyTo}`] : []),
     "Subject: regkit feedback",
     `Date: ${new Date().toUTCString()}`,
     `Message-ID: <${crypto.randomUUID()}@${domain}>`,

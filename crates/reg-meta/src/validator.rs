@@ -3,10 +3,10 @@
 //! runs, so a revalidation does no DB work and no serialization
 //! (`reg_webapp/DESIGN.md`, "`ETag` / `Cache-Control`").
 //!
-//! A response is a pure function of the server binary, the admitted catalog and the
-//! request URL, and none of them changes for the process's lifetime. So the `ETag` is
-//! derived from a boot-time token over the first two and the request's path and
-//! query, not from the body. The token hashes the files' bytes, not their identity
+//! A response is a pure function of the server binary, the admitted catalog, the
+//! `--feedback` switch (`context` answers it) and the request URL, and none of them
+//! changes for the process's lifetime. So the `ETag` is derived from a boot-time token
+//! over the first three and the request's path and query, not from the body. The token hashes the files' bytes, not their identity
 //! fields: a catalog's `generation_id` does not cover `catalog_version`, which reaches
 //! responses. The image hashes them when it is built and hands the digest over in
 //! [`CONTENT_DIGEST_ENV`]: on Fly's throttled rootfs (about 8 MiB/s cold) hashing the
@@ -63,7 +63,11 @@ impl Validators {
         };
         Arc::new(Self {
             head: format!("{VERSION}-{}", server.catalog.generation()),
-            token: Sha256::digest(&content).into(),
+            token: Sha256::new()
+                .chain_update(&content)
+                .chain_update([u8::from(server.feedback())])
+                .finalize()
+                .into(),
         })
     }
 

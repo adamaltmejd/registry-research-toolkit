@@ -36,6 +36,9 @@ pub struct Context {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[schema(value_type = crate::holdings::StewardConfig)]
     steward_config: Option<Value>,
+    /// Whether this server takes a reader's report of a problem at
+    /// `POST /api/feedback` (`reg-meta serve --feedback`).
+    pub(crate) feedback: bool,
 }
 
 impl Context {
@@ -67,6 +70,7 @@ impl Context {
             regkit_version: version.to_owned(),
             catalog: catalog.id(),
             steward_config: catalog.steward_config(),
+            feedback: false,
         })
     }
 }

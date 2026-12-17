@@ -11,12 +11,17 @@ interface Props {
   title: string;
   /** What answering it costs. */
   children: ReactNode;
-  /** The answers, right-aligned: Cancel first, the destructive one last. */
-  actions: ReactNode;
+  /** The answers, right-aligned: Cancel first, the destructive one last. A
+   * form dialog leaves them out and ends its form with its own. */
+  actions?: ReactNode;
+  /** A form rather than a question (Report a problem): the same shell, a
+   * `dialog`, its body not read out as its description. */
+  isForm?: boolean;
 }
 
 /** The shared confirmation (DESIGN.md → Components → Dialog): RAC `Modal` +
- * `Dialog` as an `alertdialog`, over the scrim. A click on the scrim does not
+ * `Dialog` as an `alertdialog`, or a `dialog` holding a form (`isForm`), over
+ * the scrim. A click on the scrim does not
  * answer it (`isDismissable` stays off); Escape and the caller's Cancel are the
  * ways out. RAC traps focus and returns it to whatever opened the dialog. */
 export function ConfirmDialog({
@@ -25,8 +30,10 @@ export function ConfirmDialog({
   title,
   children,
   actions,
+  isForm = false,
 }: Props) {
   const description = useId();
+  const role = isForm ? "dialog" : "alertdialog";
   return (
     <ModalOverlay
       isOpen={isOpen}
@@ -41,13 +48,13 @@ export function ConfirmDialog({
         }
       >
         <Dialog
-          role="alertdialog"
-          aria-describedby={description}
+          role={role}
+          aria-describedby={isForm ? undefined : description}
           className={styles.dialog}
           // RAC hides the page behind the modal from assistive tech but neither
           // says so on the dialog nor forwards `aria-modal`: state it here.
           render={(props) => (
-            <section {...props} role="alertdialog" aria-modal="true" />
+            <section {...props} role={role} aria-modal="true" />
           )}
         >
           <Heading slot="title" className={styles.title}>
@@ -56,7 +63,7 @@ export function ConfirmDialog({
           <div id={description} className={styles.body}>
             {children}
           </div>
-          <div className={styles.actions}>{actions}</div>
+          {actions && <div className={styles.actions}>{actions}</div>}
         </Dialog>
       </Modal>
     </ModalOverlay>

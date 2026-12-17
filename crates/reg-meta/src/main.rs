@@ -20,7 +20,8 @@
 //! stderr and exits with the code's status. `REG_META_CATALOG_SHA256`, when set, is
 //! the base catalog's digest that pair admission checks the partner's pin against
 //! instead of hashing the file. `--feedback`, or `REG_META_FEEDBACK=1`, adds the MCP
-//! tool `feedback` (`feedback.rs`); `REG_META_FEEDBACK` is otherwise unset or `0`.
+//! tool `feedback` and the web form's `POST /api/feedback` (`feedback.rs`), and
+//! `context` then answers `feedback: true`; `REG_META_FEEDBACK` is otherwise unset or `0`.
 
 mod feedback;
 mod limit;
@@ -36,7 +37,7 @@ use std::sync::Arc;
 use axum::Router;
 use axum::body::Bytes;
 use axum::extract::{DefaultBodyLimit, Path, Query, State};
-use axum::http::{HeaderValue, StatusCode, header};
+use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
 use axum::middleware::from_fn_with_state;
 use axum::response::{IntoResponse, Response};
 use axum::routing::{MethodRouter, get, post};
@@ -147,9 +148,7 @@ fn refuse(err: &Error) -> ! {
 async fn main() {
     let args = parse_args(std::env::args().skip(1)).unwrap_or_else(|err| refuse(&err));
     let catalog_sha256 = catalog_sha256().unwrap_or_else(|err| refuse(&err));
-    let feedback = feedback::enabled(args.feedback)
-        .unwrap_or_else(|err| refuse(&err))
-        .then(Feedback::new);
+    let feedback = feedback::enabled(args.feedback).unwrap_or_else(|err| refuse(&err));
     let catalog = Catalog::open_selected(
         &args.db,
         &args.catalog,
@@ -157,7 +156,11 @@ async fn main() {
         catalog_sha256.as_deref(),
     )
     .unwrap_or_else(|err| refuse(&err));
-    let server = Arc::new(Server::new(catalog, VERSION).unwrap_or_else(|err| refuse(&err)));
+    let mut server = Server::new(catalog, VERSION).unwrap_or_else(|err| refuse(&err));
+    if feedback {
+        server = server.with_feedback();
+    }
+    let server = Arc::new(server);
     let addr = (args.host, args.port).into();
     serve(server, addr, args.public_host, args.write_limit, feedback).await;
 }
@@ -167,7 +170,7 @@ async fn serve(
     addr: SocketAddr,
     public_host: Option<String>,
     write_limit: u64,
-    feedback: Option<Arc<Feedback>>,
+    feedback: bool,
 ) {
     let openapi = ops::openapi(VERSION).to_json().expect("OpenAPI serializes");
     let limits = Limits::new(Arc::clone(&server), write_limit);
@@ -215,14 +218,30 @@ async fn serve(
         };
         app = app.route(&axum_route(download.path), handler);
     }
+    if feedback {
+        // The web form shares the write limits, then has a per-address limit
+        // (`Limits::form`) and a day's cap (`feedback.rs`) of its own.
+        let form = Feedback::form();
+        let handler = post(
+            move |State(server): State<Arc<Server>>, headers: HeaderMap, bytes: Bytes| {
+                let form = Arc::clone(&form);
+                let content_type = headers.get(header::CONTENT_TYPE).cloned();
+                async move {
+                    let content_type = content_type.as_ref().and_then(|v| v.to_str().ok());
+                    form.submit(&server, content_type, &bytes)
+                }
+            },
+        )
+        .layer::<_, Infallible>(from_fn_with_state(
+            Limits::form(Arc::clone(&server)),
+            limit::guard,
+        ));
+        app = app.route(feedback::ROUTE, write(handler));
+    }
+    let tool = feedback.then(Feedback::tool);
     let app = app
         .with_state(Arc::clone(&server))
-        .merge(mcp::router(
-            server,
-            public_host,
-            Arc::clone(&limits),
-            feedback,
-        ))
+        .merge(mcp::router(server, public_host, Arc::clone(&limits), tool))
         .layer(axum::middleware::from_fn(usage::timing))
         // Outermost, so it also covers the fallback: an unknown path is refused, not 404.
         .layer(from_fn_with_state(limits, limit::edge))

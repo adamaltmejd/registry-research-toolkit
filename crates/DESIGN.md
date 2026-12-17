@@ -1329,18 +1329,37 @@ agents need no install and no 1.2 GB download. `/mcp` and every POST share one r
 limit per client address, sized for tool calls (`reg-meta/src/limit.rs`). A published
 server admits its MCP host (`--public-host`).
 
-**One MCP-only tool: `feedback`** (#2855, maintainer 2026-12-16). An agent can send the
-maintainer a note of at most 2,000 characters about the toolkit, after its user has seen
-the exact text and agreed; the tool's description carries that rule, since an agent
-without the plugin still reads it. It is not an operation: it reads no catalog, has no
-HTTP route or `OpenAPI` entry, and the server keeps nothing. The handler scrubs the text
-as the usage label's search text is scrubbed, hands it to the edge as the
-`x-reg-feedback` response header, and answers `{data: {received: true}, meta}`. It is
-off unless `serve --feedback` or `REG_META_FEEDBACK=1`. The global deployment sets the
-flag and its edge mails the header (`reg_webapp/DESIGN.md`, "Feedback mail"); no
-steward deployment sets it, since toolkit feedback goes to the
-toolkit's maintainer, not to a steward. One in-memory counter caps it at 50 notes a UTC
-day across all clients (`feedback_limit`), on top of the `/mcp` rate limit.
+**Feedback: one MCP tool and one web form** (#2855, maintainer 2026-12-16; the form,
+maintainer 2026-12-17). An agent can send the maintainer a note of at most 2,000
+characters about the toolkit with the `feedback` tool, after its user has seen the exact
+text and agreed; the tool's description carries that rule, since an agent without the
+plugin still reads it. A reader of the web catalog sends the same kind of note with the
+form behind "Report a problem" (`frontend/DESIGN.md`, "Report a problem"), at
+`POST /api/feedback`: `{message, page, reply_to}`, the page path it was sent from
+(required) and an optional address for a reply. The form takes only
+`Content-Type: application/json` (`malformed_request` otherwise), and the edge forwards
+it only with `Sec-Fetch-Site: same-origin`, so another site's page cannot send a report
+in a reader's name. Neither is an operation: they read no catalog and have no
+`OpenAPI` entry, and the server keeps nothing. One handler (`reg-meta/src/feedback.rs`)
+takes both: it scrubs the text and the page as the usage label's search text is
+scrubbed, hands them to the edge as the `x-reg-feedback` response header, a JSON object
+(`note`, `page`, `reply_to`), and answers `{data: {received: true}, meta}`; the usage
+label is `{"op": "feedback"}`, never the text. The reply address is not scrubbed: it is
+the reader's own, given to be answered at, and it goes only into the mail, never into a
+log or the label. It must be a plain address (printable ASCII, one `@`, two or more
+domain labels with none empty, none of `<>()[]\,;:"`), since the edge writes it as the
+mail's `Reply-To`; anything else is `invalid_parameter`. Both are off unless
+`serve --feedback` or `REG_META_FEEDBACK=1`, and `context` answers `feedback: true`
+only then, so the SPA shows the form only where it is served. The global deployment
+sets the flag and its edge mails the header (`reg_webapp/DESIGN.md`, "Feedback
+mail"); no steward deployment sets it, since toolkit feedback goes to the toolkit's
+maintainer, not to a steward. Two in-memory counters cap the tool and the form at 50
+notes a UTC day each across all clients (`feedback_limit`), so web spam cannot use up
+the agents' notes; both sit behind the per-address rate limit `/mcp` and the POSTs
+share. The form also has a per-address limit of its own, 5 reports an hour
+(`rate_limited` with the wait), so one sender cannot use up the form's day; a captcha
+waits until abuse shows (maintainer, 2026-12-17).
+
 
 **Hosted MCP has no webapp handoff** (maintainer, 2026-10-20, #1709). The global server
 carries no holdings, which a steward deployment serves (`--catalog <steward>`,

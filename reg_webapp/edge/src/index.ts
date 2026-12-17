@@ -52,6 +52,8 @@ const ORIGIN_PATHS = [/^\/api(\/|$)/, /^\/openapi\.json$/];
 const MCP_PATH = /^\/mcp$/;
 // The SPA's pick beacon (./usage.ts), answered here.
 const EVENT_PATH = /^\/api\/event$/;
+// The web form's report (./feedback.ts): forwarded only from the SPA's own page.
+const FEEDBACK_PATH = /^\/api\/feedback$/;
 // Hashed static assets (assets.run_worker_first has `/assets/*` too): a miss is a
 // 404, not the SPA fallback, which frontend/public/_headers would stamp immutable
 // for a year under the asset's URL (#1454). A hashed asset is never HTML, so an
@@ -100,6 +102,14 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
   const steward = env.STEWARD ?? "unknown";
   if (EVENT_PATH.test(url.pathname)) {
     return recordPick(env.USAGE, steward, request);
+  }
+  // Another site's page cannot send a report in a reader's name: the origin also
+  // takes only JSON, which a cross-site form cannot send without asking first.
+  if (FEEDBACK_PATH.test(url.pathname) && request.headers.get("sec-fetch-site") !== "same-origin") {
+    return new Response("Reports are taken only from this site's pages", {
+      status: 403,
+      headers: { "cache-control": "no-store" },
+    });
   }
   const api = ORIGIN_PATHS.some((re) => re.test(url.pathname));
   if (api || MCP_PATH.test(url.pathname)) {

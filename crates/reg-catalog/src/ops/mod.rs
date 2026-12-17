@@ -79,6 +79,20 @@ impl Server {
         })
     }
 
+    /// This server, its `context` answering `feedback: true`: `reg-meta serve
+    /// --feedback` takes readers' reports.
+    #[must_use]
+    pub fn with_feedback(mut self) -> Self {
+        self.context.feedback = true;
+        self
+    }
+
+    /// Whether this server takes readers' reports ([`Server::with_feedback`]).
+    #[must_use]
+    pub fn feedback(&self) -> bool {
+        self.context.feedback
+    }
+
     /// A result period of the day numbers `[start, end)` (`shape.Period`).
     #[must_use]
     pub fn period(&self, start: i64, end: i64) -> Period {

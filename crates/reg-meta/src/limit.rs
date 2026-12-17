@@ -1,7 +1,8 @@
 //! The origin lock and the write limits of `serve`. With the edge token set, every route
 //! but `/healthz` sits behind [`edge`], which refuses a request without it. `/mcp` and
 //! every POST operation and download then sit behind [`guard`], one token bucket per
-//! client address shared by all of them, then the body cap.
+//! client address shared by all of them, then the body cap. The web form's
+//! `POST /api/feedback` also sits behind a [`guard`] of its own, [`Limits::form`].
 
 use std::collections::HashMap;
 use std::net::{IpAddr, SocketAddr};
@@ -23,6 +24,11 @@ use sha2::{Digest, Sha256};
 /// --write-limit` raises it for verification runs, which replay many projects from one
 /// address.
 pub const DEFAULT_PER_MINUTE: u64 = 60;
+/// Reports per client address through the web form (`feedback.rs`): a bucket of this
+/// many tokens, refilled one per [`FORM_REFILL`], so one sender cannot use up the form's
+/// day (maintainer, 2026-12-17).
+const FORM_PER_HOUR: u64 = 5;
+const FORM_REFILL: Duration = Duration::from_secs(3600 / FORM_PER_HOUR);
 /// simplify: buckets that have refilled are dropped only once this many addresses are
 /// tracked, and while that many are active every request sweeps them all under the
 /// lock; make it a time-ordered sweep if a hosted burst of addresses shows in RSS or in
@@ -39,6 +45,10 @@ pub struct Limits {
     server: Arc<Server>,
     /// Each bucket's capacity.
     capacity: u64,
+    /// The time that adds one token to a bucket.
+    refill: Duration,
+    /// The limit in words, for the refusal: "write requests a minute".
+    rate: &'static str,
     /// The SHA-256 of the edge token; `None` locks nothing and trusts no request as the
     /// edge's.
     edge_token: Option<[u8; 32]>,
@@ -51,22 +61,44 @@ struct Bucket {
 }
 
 impl Bucket {
-    /// Add a token per whole second since the last refill, up to `capacity`.
-    fn refill(&mut self, now: Instant, capacity: u64) -> &mut Self {
-        let seconds = now.duration_since(self.refilled).as_secs();
-        self.tokens = self.tokens.saturating_add(seconds).min(capacity);
-        self.refilled += Duration::from_secs(seconds);
+    /// Add a token per whole `every` since the last refill, up to `capacity`. A full
+    /// bucket restarts its clock: time spent full earns nothing, or a part-period banked
+    /// then would add a token right after a burst (6 in 2 s on a 5-an-hour limit).
+    fn refill(&mut self, now: Instant, capacity: u64, every: Duration) -> &mut Self {
+        let periods = now.duration_since(self.refilled).as_secs() / every.as_secs();
+        self.tokens = self.tokens.saturating_add(periods).min(capacity);
+        if self.tokens == capacity {
+            self.refilled = now;
+        } else {
+            self.refilled += every * u32::try_from(periods).unwrap_or(u32::MAX);
+        }
         self
     }
 }
 
 impl Limits {
-    /// The limits of one server: buckets of `capacity` tokens, and the edge token from
-    /// [`EDGE_TOKEN_ENV`].
+    /// The write limits of one server: buckets of `capacity` tokens refilled one a
+    /// second, and the edge token from [`EDGE_TOKEN_ENV`].
     pub fn new(server: Arc<Server>, capacity: u64) -> Arc<Self> {
+        Self::with(
+            server,
+            capacity,
+            Duration::from_secs(1),
+            "write requests a minute",
+        )
+    }
+
+    /// The web form's own per-address limit: [`FORM_PER_HOUR`] reports an hour.
+    pub fn form(server: Arc<Server>) -> Arc<Self> {
+        Self::with(server, FORM_PER_HOUR, FORM_REFILL, "reports an hour")
+    }
+
+    fn with(server: Arc<Server>, capacity: u64, refill: Duration, rate: &'static str) -> Arc<Self> {
         Arc::new(Self {
             server,
             capacity,
+            refill,
+            rate,
             edge_token: std::env::var(EDGE_TOKEN_ENV)
                 .ok()
                 .filter(|token| !token.is_empty())
@@ -109,25 +141,29 @@ impl Limits {
         }
     }
 
-    /// Take a token from `client`'s bucket; false when it is empty.
-    fn allow(&self, client: IpAddr) -> bool {
+    /// Take a token from `client`'s bucket; when it is empty, the whole seconds until
+    /// its next token instead (at least 1).
+    fn allow(&self, client: IpAddr) -> Result<(), u64> {
         let now = Instant::now();
+        let (capacity, every) = (self.capacity, self.refill);
         let mut buckets = self.buckets.lock().expect("rate buckets");
         if buckets.len() >= MAX_TRACKED {
             // A full bucket is the same as none. The sweep's ceiling: see MAX_TRACKED.
-            let capacity = self.capacity;
-            buckets.retain(|_, bucket| bucket.refill(now, capacity).tokens < capacity);
+            buckets.retain(|_, bucket| bucket.refill(now, capacity, every).tokens < capacity);
         }
         let bucket = buckets
             .entry(client)
             .or_insert(Bucket {
-                tokens: self.capacity,
+                tokens: capacity,
                 refilled: now,
             })
-            .refill(now, self.capacity);
-        let allowed = bucket.tokens > 0;
-        bucket.tokens = bucket.tokens.saturating_sub(1);
-        allowed
+            .refill(now, capacity, every);
+        if bucket.tokens == 0 {
+            let waited = now.duration_since(bucket.refilled).as_secs();
+            return Err(every.as_secs().saturating_sub(waited).max(1));
+        }
+        bucket.tokens -= 1;
+        Ok(())
     }
 }
 
@@ -156,17 +192,17 @@ pub async fn guard(
     request: Request,
     next: Next,
 ) -> Response {
-    if !limits.allow(limits.client(request.headers(), peer.ip())) {
+    if let Err(retry) = limits.allow(limits.client(request.headers(), peer.ip())) {
         let err = Error::new(
             Code::RateLimited,
             format!(
-                "More than {} write requests a minute from this address.",
-                limits.capacity
+                "More than {} {} from this address.",
+                limits.capacity, limits.rate
             ),
-            vec![1.into()],
+            vec![retry.into()],
         );
         return (
-            [(header::RETRY_AFTER, "1")],
+            [(header::RETRY_AFTER, retry.to_string())],
             crate::refusal(&limits.server, err),
         )
             .into_response();

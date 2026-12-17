@@ -43,11 +43,16 @@ metadata catalog operated by the plugin author: the global catalog at
 
   The `data.swecov.se` website also uses Cloudflare Web Analytics, which sets no cookie.
 - **Feedback.** The global catalog's `feedback` tool sends the plugin author a note your
-  agent writes, only after you have seen the exact text and agreed. Runs of six or more
-  digits and anything shaped like an email address are replaced by `<redacted>`. The note
-  is emailed to the plugin author with the catalog version, the client family, the country
-  and the time, and read by a person; it is not stored anywhere else, and there is no
-  reply (file an issue for one).
+  agent writes, only after you have seen the exact text and agreed. The catalog browser
+  on regkit.se has the same as "Report a problem": a form that sends your text with the
+  page's address and the catalog version, both shown before you send. In both, runs of
+  six or more digits and anything shaped like an email address in the text are replaced
+  by `<redacted>`. The note is emailed to the plugin author with the catalog version, the
+  client family, the country and the time, and read by a person; it is not stored
+  anywhere else. The form takes an email address for a reply if you give one: it goes
+  only into that email, so the author can answer, and is not recorded or stored
+  anywhere else. The tool has no reply (file an issue for one).
+
 - Apart from that, the catalog server keeps only a short-lived per-client-address
   counter for rate limiting. Cloudflare and Fly.io, which host it, may log requests and
   connection metadata such as IP addresses under their own policies.

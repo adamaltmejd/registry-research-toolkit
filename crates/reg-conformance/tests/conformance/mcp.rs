@@ -725,7 +725,7 @@ fn feedback_note_leaves_scrubbed() {
     let note: Value = serde_json::from_str(&response.headers["x-reg-feedback"]).unwrap();
     assert_eq!(
         note,
-        json!("Kön saknas 1985 för <redacted>, skriv till <redacted> tack")
+        json!({"note": "Kön saknas 1985 för <redacted>, skriv till <redacted> tack"})
     );
     let label: Value = serde_json::from_str(&response.headers["x-reg-usage"]).unwrap();
     assert_eq!(label, json!({"op": "feedback"}));

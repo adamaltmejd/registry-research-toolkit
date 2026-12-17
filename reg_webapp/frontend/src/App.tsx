@@ -20,6 +20,7 @@ import {
 import { ancestorNameRead, isTablePathRead } from "./lib/catalog_names";
 import { Home } from "./lib/Home";
 import { ProjectEditor } from "./lib/ProjectEditor";
+import { ReportProblem } from "./lib/ReportProblem";
 import { HOME_PATH, onNavClick, type Route, router } from "./lib/router";
 import { TopBar } from "./lib/TopBar";
 import { Breadcrumbs } from "./lib/ui/Breadcrumbs";
@@ -214,6 +215,11 @@ export function App() {
                   />
                 )}
               </div>
+              {/* Not on the start page: there the site's footer link is the way in
+                (maintainer, 2026-12-17). */}
+              {context.data?.feedback && route.name !== "home" && (
+                <ReportProblem catalogVersion={context.data.catalog_version} />
+              )}
             </main>
           </div>
         </div>

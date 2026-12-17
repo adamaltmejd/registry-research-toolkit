@@ -1443,7 +1443,32 @@ grow new visual language meanwhile.
   `--elevation-float`, over the scrim, on `--z-dialog-scrim` and `--z-dialog`. The title
   is an `h2` (`h2` size, weight 600, −0.01em tracking) and the body is `body-sm` in
   `text-muted`. Actions are right-aligned, Cancel first and the destructive one last as
-  a `danger` Button. A click on the scrim does not answer it.
+  a `danger` Button. A click on the scrim does not answer it. A form in the same shell
+  (Report a problem) takes `role="dialog"`, is not read out whole as its description,
+  and ends its form with its own actions (new rule, proposed by the implementer).
+- **Report a problem** (reg_webapp/DESIGN.md → "Feedback"). The maintainer's rulings
+  (2026-12-17): readers report through a mail form that needs no account, with a link to
+  a public GitHub issue beside it; the report names the page and the catalog version,
+  shown before sending, with free text, an optional reply email and a line asking for no
+  personal data; only the global catalog offers it; it sits on the catalog pages and
+  /project, and the start page has only the footer link, no row. The layout that follows
+  is proposed by the implementer. Where `/api/context` answers `feedback: true`, the foot
+  of the detail pane, under a `border` hairline, reads "Something wrong or missing on
+  this page?" in `body-sm` `text-muted` with a ghost "Report a problem". It opens a form
+  dialog: one line saying the report goes by email to the toolkit's maintainer with the
+  page and catalog version and asking for no personal data; the page's address and the
+  catalog version as `micro-label` terms beside `mono` values on one baseline; "What is
+  wrong or missing?", a text area capped at 2,000 characters with a `mono` `text-muted`
+  count under it; "Your email, if you want a reply (optional)"; then a plain link "Open a
+  public GitHub issue instead", prefilled with the text (its first 700 characters: a
+  longer link is refused), the page and the version, at the row's start, and Cancel with
+  the `primary` "Send report" as one pair at its end. Sent, the form gives way to an
+  `ok` `StatusRow` "Sent. A person reads every report." and Close. A failure is an
+  `error` `StatusRow` in plain words, never a browser's or the server's own: "The report
+  could not reach the server", "Too many reports have come in. Try again later", or, for
+  a refused email, "A reply cannot go to that email address" with that field marked
+  invalid and pointing at the row. The text stays, the row goes at the next edit, and
+  the reader can retry or take the link. Steward sites show none of it.
 - **Source documents:** omit the panel until rows arrive, or when documentation is
   unavailable. Group only parsed sections by source URL; a shared group starts
   collapsed, with its whole URL heading as the disclosure trigger, ellipsized with full
