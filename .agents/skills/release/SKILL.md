@@ -68,9 +68,17 @@ The `version` line in `crates/reg-meta/Cargo.toml`, then
 `cargo update -p reg-meta --offline` to refresh `Cargo.lock`.
 
 The export gate too: bump `version` in `crates/reg-export-gate/Cargo.toml` (then
-`cargo update -p reg-export-gate --offline`) when its sources or its `Cargo.lock`
-dependency closure changed since the previous release
-(`cargo tree -p reg-export-gate` against that tag's lock). Its asset is named by that
+`cargo update -p reg-export-gate --offline`) when anything that builds into the gate
+changed since the previous release: the sources of the gate or of any workspace crate
+it depends on (`reg-core` among them), or its external dependency versions.
+`cargo tree` shows no path-dependency source changes, so check both:
+
+```sh
+git diff --stat <prev-tag>..HEAD -- $(cargo tree -p reg-export-gate --prefix none -e normal --offline | grep -o '(/[^)]*' | tr -d '(' | sort -u)
+diff <(git show <prev-tag>:Cargo.lock) Cargo.lock   # then judge the gate's closure with cargo tree
+```
+
+Any output from the first command bumps the gate. Its asset is named by that
 version, receipts record it and `export` relies on byte identity per version, so two
 different binaries must never ship under one version. Unchanged: leave it, and the
 release ships the same version again.
