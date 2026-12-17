@@ -22,7 +22,8 @@ export interface ProjectSnapshot {
   issues: Issue[];
   storageError: string | null;
   /** A chosen file the browser could not read: /project says so, whichever
-   * "Open" chose it (the top bar's goes there). Cleared by the next change. */
+   * "Open" chose it (the top bar's goes there). Cleared by the next change,
+   * the next file chosen and leaving /project. */
   openError: string | null;
   dirty: boolean;
 }
@@ -105,7 +106,8 @@ export const projectStore = {
     lastDownloaded = raw;
     replace(raw, true);
   },
-  openFailed(message: string): void {
+  setOpenError(message: string | null): void {
+    if (snapshot.openError === message) return;
     publish({ ...snapshot, openError: message });
   },
   newProject(seed: ProjectSeed): void {

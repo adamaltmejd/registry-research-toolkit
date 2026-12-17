@@ -410,12 +410,12 @@ The shell is a top bar and two browse columns beside a detail pane, not a rail.
   the project banner, which fills the rest of the row. The logo and the button are
   both 32 px (`spacing.6`) and share one column, so the field and the banner share both
   edges (#2407, maintainer decisions 2026-11-11, variant B of the narrow top-bar
-  mock-ups); the button sits at the top of its row, centred on the empty box and level
-  with an open banner's first line. At every width the field and the banner are one
-  box style: a 1 px `border`, `rounded.sm`, no leading bar; an open project keeps its
-  `accent-soft` fill (#2407). The field and the empty box are one height, the column
-  header's 2.75rem (new rule, proposed by the implementer). Above the breakpoint the
-  empty box draws no box: its two buttons stand alone (see Project banner). The button is icon-only (three
+  mock-ups); the button sits at the top of its row, level with the project controls'
+  first line. At every width the field and an open banner are one box style: a 1 px
+  `border`, `rounded.sm`, no leading bar, the banner in its `accent-soft` fill (#2407).
+  The field is the column header's 2.75rem tall (new rule, proposed by the implementer);
+  the project controls are a small button's height, and with no project open they draw
+  no box, at every width (see Project banner; maintainer rulings 2026-12-17). The button is icon-only (three
   lines), with "Browse registers" as its accessible name and tooltip, and
   `aria-expanded` (`aria-controls` names the register column); it opens the register
   browser and closes it again (see Browse columns). This replaces the "Search" button
@@ -1258,8 +1258,12 @@ grow new visual language meanwhile.
   on `accent-soft` with a 1 px `border` hairline and `rounded.sm`, the search field's
   box, with no leading bar (#2407, maintainer decisions 2026-11-11; one line, maintainer
   rulings 2026-12-17). The name is `body-sm` at heading weight, at most 14rem with an
-  ellipsis, the counts `mono` ("1 table, 2 columns"); below 90rem the counts give way
-  first (they are on /project). The verdict is the project page's, in the same words (see Project
+  ellipsis and never under 6rem, the counts `mono` ("1 table, 2 columns"). The rest
+  gives way before the name: below 120rem the counts go (they are on /project); below
+  100rem the verdict's slot holds only the verdict shown, and the years button shows its
+  years without "Study years" (or "Study years" without "Not set"), both kept in its
+  accessible name. Where one line still does not fit, the box wraps to a second rather
+  than run past the window (review fixes, proposed by the implementer). The verdict is the project page's, in the same words (see Project
   page), and leads with its glyph: "▲ Has warnings" in `warn`, "✕ Has problems" in `err`
   (a file that fails the structure check, or a project the catalog refuses to order;
   maintainer, 2026-12-09: one word for both, and project_data.json stays downloadable); not yet checked or in flight it is a plain `text-muted`
@@ -1268,8 +1272,8 @@ grow new visual language meanwhile.
   network) is the same plain "Check did not run", never "Has problems": it says nothing
   about the project. A database not yet chosen, when nothing else is wrong, is the same
   plain "Choose a database", never an error (maintainer, #2345), and links to /project.
-  Its slot is as wide as the widest verdict, so the banner keeps its width while the
-  check runs. A verdict /project explains (Has warnings, Has problems with their findings, Check did not run with Retry, Choose a database) is a link,
+  Above 100rem its slot is as wide as the widest verdict, so the banner keeps its width
+  while the check runs. A verdict /project explains (Has warnings, Has problems with their findings, Check did not run with Retry, Choose a database) is a link,
   in its status hue with the link's `accent` rule, to the verdict on /project, which
   takes focus; Checking and Empty stay plain text. A ready project shows no verdict in
   the box (maintainer, #2417, 2026-11-11: "Can we remove the big 'Ready to download'

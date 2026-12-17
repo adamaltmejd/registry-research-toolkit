@@ -1,20 +1,28 @@
 /* The project banner (DESIGN.md → components.project-banner): one line in the
    top bar, as tall as a small button, in an accent-soft box (the search
    field's 1px `border` and sm radius, no leading bar; #2407), no shadow. The
-   study years open in a popover. */
+   study years open in a popover. Where its cell is too narrow for one line,
+   it wraps rather than run past the window. */
 .banner {
   box-sizing: border-box;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-3);
+  gap: 0 var(--space-3);
   min-width: 0;
   max-width: 100%;
-  padding: 0 0 0 var(--space-3);
+  padding: var(--space-1) var(--space-3);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   background: var(--accent-soft);
   color: var(--text);
   white-space: nowrap;
+}
+/* The study-years button, the last on the line, gives the box its height and
+   most of its right edge; a little stays for a line the button wrapped off. */
+.banner:has(> button) {
+  padding-block: 0;
+  padding-right: var(--space-1);
 }
 .banner button {
   padding: var(--space-1) var(--space-2);
@@ -22,8 +30,12 @@
   text-decoration: none;
 }
 
+/* The name gives way last: its basis is its floor, so the line breaks only
+   when the floor does not fit, and it grows into the room left (to 14rem). */
 .name {
+  flex: 1 1 6rem;
   overflow: hidden;
+  min-width: 6rem;
   max-width: 14rem;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -129,9 +141,6 @@ a.verdict {
 .years {
   color: var(--text-muted);
 }
-.years > * {
-  margin-left: var(--space-1);
-}
 .popover {
   z-index: var(--z-popover);
   border: 1px solid var(--border);
@@ -148,7 +157,7 @@ a.verdict {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
-  width: 14rem;
+  width: 20rem;
   max-width: 100%;
 }
 .windowHead {
@@ -192,16 +201,27 @@ a.verdict {
   top: 2px;
 }
 
-/* The slider gets room in its popover. */
-.dialog .window {
-  width: 20rem;
-}
-
-/* Where the header's side column is short, the counts go first (they are on
-   /project); the name keeps its room. */
-@media (max-width: 90rem) {
+/* Where the header's side column is short, the rest gives way before the
+   name: first the counts (they are on /project); then the verdict's slot holds
+   only the verdict shown, and the years button shows its years without the
+   words (or the words without "Not set"), both kept in its accessible name. */
+@media (max-width: 120rem) {
   .meta {
     display: none;
+  }
+}
+@media (max-width: 100rem) {
+  .sizer {
+    display: none;
+  }
+  .years[data-set] .yearsWords,
+  .years:not([data-set]) .unset {
+    position: absolute;
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }
 @media (max-width: 60rem) {

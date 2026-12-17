@@ -180,12 +180,15 @@ export async function openProjectFile(
   file: File,
   context: Context | null,
 ): Promise<void> {
+  projectStore.setOpenError(null);
   let text: string;
   try {
     text = await file.text();
   } catch (error) {
-    projectStore.openFailed(
-      `Could not read the file: ${errMessage(error)}. Choose it again.`,
+    // The browser's message may end in its own full stop.
+    const reason = errMessage(error).replace(/\.+$/, "");
+    projectStore.setOpenError(
+      `Could not read the file: ${reason}. Choose it again.`,
     );
     return;
   }

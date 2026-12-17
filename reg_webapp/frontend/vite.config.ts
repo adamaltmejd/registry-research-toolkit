@@ -3,7 +3,7 @@ import react from "@vitejs/plugin-react";
 // defineConfig from vitest/config (not vite): it natively types the `test` block.
 // Vitest 4 dropped the module augmentation that let a `/// <reference types="vitest/config" />`
 // add `test` to vite's own UserConfig, so import the vitest-aware defineConfig directly.
-import type { HtmlTagDescriptor, Plugin } from "vite";
+import { type HtmlTagDescriptor, loadEnv, type Plugin } from "vite";
 import { defineConfig } from "vitest/config";
 
 // vite.config.ts runs under Node; read the env via globalThis so we don't pull a
@@ -19,13 +19,18 @@ const runtimeProcess = (
 const rustServerUrl =
   runtimeProcess?.env?.REG_META_SERVER_URL ?? "http://127.0.0.1:8001";
 
-// VITE_SITE=regkit builds regkit.se (src/lib/site.ts): any other value is a typo
-// that would quietly build a steward's app, so the build refuses it.
-const site = runtimeProcess?.env?.VITE_SITE ?? "";
-if (site !== "" && site !== "regkit") {
-  throw new Error(
-    `VITE_SITE must be "regkit" or unset, not ${JSON.stringify(site)}`,
-  );
+/** VITE_SITE=regkit builds regkit.se (src/lib/site.ts): any other value is a
+ * typo that would quietly build a steward's app, so the build refuses it. Read
+ * as the client reads it (the shell's env over the `.env` files), so the
+ * check and the head plugin see the bundle's value. */
+function isRegkit(mode: string): boolean {
+  const site = loadEnv(mode, ".", "VITE_").VITE_SITE ?? "";
+  if (site !== "" && site !== "regkit") {
+    throw new Error(
+      `VITE_SITE must be "regkit" or unset, not ${JSON.stringify(site)}`,
+    );
+  }
+  return site === "regkit";
 }
 
 const SITE_TITLE = "Register Research Toolkit · regkit";
@@ -92,7 +97,7 @@ function regkitSite(): Plugin {
   };
 }
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   plugins: [
     react(),
     // React Aria ships its strings for ~35 locales; keep the UI language and the
@@ -102,7 +107,7 @@ export default defineConfig({
       ...optimizeLocales.vite({ locales: ["en-US", "sv-SE"] }),
       enforce: "pre",
     },
-    ...(site === "regkit" ? [regkitSite()] : []),
+    ...(isRegkit(mode) ? [regkitSite()] : []),
   ],
   server: {
     // Dev proxy: the Rust server answers every /api route.
@@ -145,4 +150,4 @@ export default defineConfig({
     ],
     setupFiles: ["./src/test-setup.unit.ts"],
   },
-});
+}));

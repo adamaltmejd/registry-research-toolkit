@@ -70,6 +70,9 @@ export function ProjectBanner({
   // /project offers its own "Create a project" and "Open project_data.json…":
   // the controls stay, hidden, so the top bar keeps its height there.
   const hidden = route.name === "project";
+  // Without the context the catalog's year bounds are unknown, so neither
+  // control acts (#1037).
+  const inert = !context || hidden;
   if (raw === null)
     return (
       <div
@@ -78,7 +81,7 @@ export function ProjectBanner({
         aria-hidden={hidden || undefined}
       >
         <Button
-          isInert={!context || hidden}
+          isInert={inert}
           onPress={() => {
             if (!context) return;
             createProject(context);
@@ -87,21 +90,27 @@ export function ProjectBanner({
         >
           Create a project
         </Button>
-        <FileTrigger
-          acceptedFileTypes={["application/json", ".json"]}
-          onSelect={(files) => {
-            const file = files?.[0];
-            if (!file) return;
-            // /project shows the opened project, or why the file did not open.
-            void openProjectFile(file, context).then(() =>
-              router.navigate("/project"),
-            );
-          }}
-        >
-          <Button isInert={!context || hidden} onPress={() => {}}>
+        {/* An inert button outside the FileTrigger: the trigger would open
+          the file picker on any press, inert or not. */}
+        {inert ? (
+          <Button isInert onPress={() => {}}>
             Open a project…
           </Button>
-        </FileTrigger>
+        ) : (
+          <FileTrigger
+            acceptedFileTypes={["application/json", ".json"]}
+            onSelect={(files) => {
+              const file = files?.[0];
+              if (!file) return;
+              // /project shows the opened project, or why the file did not open.
+              void openProjectFile(file, context).then(() =>
+                router.navigate("/project"),
+              );
+            }}
+          >
+            <Button onPress={() => {}}>Open a project…</Button>
+          </FileTrigger>
+        )}
       </div>
     );
   const status = projectVerdict(
@@ -168,8 +177,11 @@ export function ProjectBanner({
       {draft && context && (
         <DialogTrigger>
           <Button variant="ghost" onPress={() => {}}>
-            <span className={styles.years}>
-              Study years{" "}
+            <span
+              className={styles.years}
+              data-set={draft.window ? true : undefined}
+            >
+              <span className={styles.yearsWords}>Study years</span>{" "}
               <span className={draft.window ? styles.readout : styles.unset}>
                 {years}
               </span>

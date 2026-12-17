@@ -248,14 +248,13 @@
   border-radius: var(--radius);
   font-size: var(--text-sm);
   line-height: 1.7;
-  white-space: pre-wrap;
+  white-space: pre;
+  overflow-x: auto;
   user-select: all;
   -webkit-user-select: all;
 }
 .panel pre code {
   display: block;
-  padding-left: 2ch;
-  text-indent: -2ch;
   font-size: inherit;
 }
 

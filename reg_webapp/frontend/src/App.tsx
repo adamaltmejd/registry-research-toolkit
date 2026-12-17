@@ -20,6 +20,7 @@ import {
 import { ancestorNameRead, isTablePathRead } from "./lib/catalog_names";
 import { Home } from "./lib/Home";
 import { ProjectEditor } from "./lib/ProjectEditor";
+import { projectStore } from "./lib/project_store";
 import { ReportProblem } from "./lib/ReportProblem";
 import { onNavClick, type Route, router } from "./lib/router";
 import { SiteFooter } from "./lib/SiteFooter";
@@ -65,6 +66,11 @@ export function App() {
     };
   }, [brand, logo]);
   const route = useRoute();
+  // A file that did not open is /project's to report: leaving the page drops
+  // it. On the route, not /project's unmount, which StrictMode replays.
+  useEffect(() => {
+    if (route.name !== "project") projectStore.setOpenError(null);
+  }, [route.name]);
   // "Report a problem" is in one place per page, where the server takes
   // reports: the row at the page's foot, or on a page without one (the start
   // page) regkit.se's footer (maintainer rulings 2026-12-17).

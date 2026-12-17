@@ -174,8 +174,10 @@ function Install() {
             Other agents
           </Tab>
         </TabList>
-        {/* One <code> per command, with no text between them: each is a block
-            with a hanging indent, and a copy still reads as two lines. */}
+        {/* One <code> per command, with no text between them: each is a line
+            of its own, and a copy still reads as two lines. A command never
+            wraps (a break at a hyphen reads as two words): the block scrolls,
+            as a wide DataTable does. */}
         <TabPanel id="claude" className={styles.panel}>
           <p>In a terminal:</p>
           <pre>

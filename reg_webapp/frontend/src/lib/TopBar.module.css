@@ -69,8 +69,7 @@
   display: flex;
   min-width: 0;
 }
-/* The field and the empty project box are one height, the browse column
-   header's 2.75rem, so the two boxes line up (#2407). */
+/* The field is the browse column header's height, 2.75rem (#2407). */
 .searchInput {
   box-sizing: border-box;
   width: 100%;
@@ -161,13 +160,12 @@ kbd.hint {
     grid-area: 1 / 2;
     max-width: none;
   }
-  /* The logo's size. At the top of its cell, centred on the empty box
-     (2.75rem) and level with the open banner's first line. */
+  /* The logo's size. At the top of its cell, level with the project
+     controls' first line (a wrapped banner grows downwards). */
   .menu {
     display: block;
     grid-area: 2 / 1;
     align-self: start;
-    margin-top: calc((2.75rem - var(--space-6)) / 2);
   }
   .menu > * {
     box-sizing: border-box;
