@@ -1,5 +1,5 @@
 {
-  "description": "A public unit's count drops only its own noise and floor, so its truth must be a count of units, never a person truth of its file. With n_units's units and persons swapped (its truth n_true, the persons' truth; its persons units_true), the count is a count, names persons and the two differ, yet under a policy listing cutoff it would publish the exact persons beside the perturbed n_persons: setup refuses it (exact_units_without_persons), located on the column. Its allowed twin is pass-exact-public-units.",
+  "description": "A public unit's count drops only its own noise and floor, so its truth must be named by nothing but its own units and statistics' unit_support, whatever role the naming columns declare. Here n_units's units and persons are swapped (its truth n_true; its persons units_true), and n_persons, which counts n_true too, is declared a plain count rather than a person count: the role label no longer marks n_true as persons, yet under a policy listing cutoff n_units would publish the exact persons beside a perturbed (or suppressed) n_persons. Setup refuses it (exact_units_without_persons), located on the column, because n_true is another count's truth whatever that count's role. Its allowed twin is pass-exact-public-units.",
   "schema": "schema.json",
   "policy": "../pass-exact-public-units/policy.json",
   "candidate": {},

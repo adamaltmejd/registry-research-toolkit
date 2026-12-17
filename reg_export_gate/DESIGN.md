@@ -190,7 +190,23 @@ Every object is closed: an unknown key is a setup refusal.
     themselves, since every rule reads them as what they count (`n_true` is a count's
     truth, the persons behind other counts, the support of statistics and the cells'
     `within` at once). A person truth used as another unit's truth is the exact-units
-    case's (`exact_units_without_persons`); a general check that a support names
+    case's (`exact_units_without_persons`, on the truth whatever the role).
+
+    **No binding rule keys on a role label** (review round 9). Each rule above decides
+    on which truth a field names, a support resolved through any column with `units`;
+    a role label is read only to refuse (a `clusters` that is not a count, a dimension
+    named for the inference class, an `n_units` that is a person count), never to
+    exempt. The rules this PR added, and what each reads:
+
+    | Rule | Read a role label | Reads now |
+    | --- | --- | --- |
+    | `exact_units_without_persons` | a `person_count`'s truth | any other field naming the `n_units` truth but `unit_support` |
+    | one column, one role (`dedicated`) | `rank` and `wald_chi2` as statistics, `n_obs` and `clusters` as counts; a support resolved through counts only | the `parameters` and `units` fields of those names, whatever role; a support resolved through any column with `units` |
+    | the inference class (double, parameter count) | statistics only, so a dimension of those names escaped | also refuses a dimension of those names; a count (gate-written) or an unpublished column is not the figure |
+    | `intercept_only`, residual df, `clustered_inference`, the cluster count, the receipt `cell` | read by name; where a role does not match the rule does not run, and setup refuses each such schema (`parameters` off `rank` or without `n_obs`, `clusters` not a count, the inference class without the parameter count) | unchanged |
+    | public units (`exact`), `balanced_panel` on exact rows | read `unit` as a string dimension; another role makes no row exact, publishing less | unchanged |
+
+    A general check that a support names
     persons rather than another unit is not made (the same under `aggregates` 4,
     #2915).
   - `check_only`: a true figure, a cell key or a dominance share, present in staging,
@@ -297,8 +313,9 @@ jsonlite, which gives those as doubles).
   version 5", "Public units counted exactly"). The shipped policy lists none;
   the example's `cutoff` is a project's own. With a non-empty list, every `n_units`
   the list can reach (a count of that name beside a string `unit`) must be a `count`
-  naming `persons`, and its `units` must be no person truth of its file (a person
-  count's truth, or any count's `persons`): otherwise the public count would drop the
+  naming `persons`, and its `units` must be named by no other field of its file but
+  statistics' `unit_support` (not another count's truth, whatever that count's role,
+  nor a `persons` link or a support): otherwise the public count would drop the
   person floor or publish persons exactly (`exact_units_without_persons`, setup, located
   on the column).
 
@@ -331,6 +348,15 @@ published as a `statistics.parquet` value (an exact `n_obs`) is one such use, an
 reviewer refuses it. The gate cannot see a group-level variable the pipeline did
 not declare: a mean household income with a null `unit` is floored on persons only
 ("Counts of other units").
+
+The gate guards against accidents, not deliberate bypasses (maintainer threat-model
+ruling, 2026-12-15; COS, 2026-12-17). In scope is anything reachable with the shipped
+schema and policy, or through a plausible honest mistake in a project schema: a wrong
+type, a missing binding, a column named for the wrong truth. Out of scope is a bypass
+that needs a hand-written project schema that deliberately mislabels or rebinds
+columns and has no effect on the shipped schema; such findings are tracked on #2915,
+not fixed release by release. Setup still refuses the shapes found so far (review
+rounds 7 to 9: "Bindings"), since each is a cheap generic rule.
 
 Sources: [S] SCB, *Handbok i statistisk röjandekontroll* (2015, updated 2018),
 <https://www.scb.se/contentassets/0cd92207266d40eb8829244d51d90b94/handbok_i_statistisk_rojandekontroll_2015_uppdaterad_2018.pdf>,
@@ -1867,9 +1893,12 @@ re-pins.
   on the row keeps its unit floor (`unit_support`), so a mean over 3 cutoffs is still
   suppressed. The key may be null on such a row (`cell_key_invalid` otherwise). The
   persons floor is what keeps the exact count safe, so setup refuses a list that could
-  reach an `n_units` without a `persons` link, or whose truth is a person truth of its
-  file (its units and persons swapped, say), which would publish the persons exactly
-  (`exact_units_without_persons`; review rounds 1 and 2). Its `balanced_panel` flag
+  reach an `n_units` without a `persons` link, or whose truth any other field of its
+  file names but a statistic's `unit_support` (its units and persons swapped, say, even
+  with the person count relabelled a plain count), which would publish the persons
+  exactly (`exact_units_without_persons`; review rounds 1, 2 and 9). The test reads
+  which truth each field names, never a role label: a schema author can change a
+  label, not what the rule reads. Its `balanced_panel` flag
   reads only published figures: the exact count, and every person count within D of
   the published one, since a flag on the hidden persons would name them (review round
   2; the published-only principle of 2026-12-09). The shipped policy lists no unit:

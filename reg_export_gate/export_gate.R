@@ -375,43 +375,55 @@ export_gate <- local({
       # The cluster and intercept-only rules suppress the inference class as
       # doubles, the intercept-only rule on the parameters rank names beside
       # n_obs: of another type, or without those parameters, one would publish
-      # where a rule would suppress it.
+      # where a rule would suppress it. A dimension of those names is published
+      # as staged, under no rule, so it is refused too; a count (the gate
+      # writes it) or an unpublished column is not the figure.
       all(vapply(columns, function(col) {
-        col$role != "statistic" || !col$name %in% INFERENCE_CLASS ||
-          (col$type == "double" && parameters)
+        !col$name %in% INFERENCE_CLASS ||
+          (col$role != "dimension" &&
+            (col$role != "statistic" || (col$type == "double" && parameters)))
       }, NA)) &&
-      dedicated(columns, cells, col_of)
+      dedicated(file)
   }
 
-  # One column, one role (DESIGN.md, "Bindings"): each truth a disclosure rule
-  # reads as one thing only, rank's parameters, wald_chi2's fit parameters, the
-  # n_obs count's rows and the cluster count's clusters, is a column no other
-  # field names (a support resolved through the count it names to that count's
-  # truth). Shared with a support or another count, a rule would read the wrong
-  # figure: 10 schools as the parameters of an intercept-only fit. The Rust
-  # gate's dedicated.
-  dedicated <- function(columns, cells, col_of) {
+  # Every field of a file that names a column, as the names it reads: a
+  # support resolved through the count it names to that count's truth (any
+  # column with units), then each truth, key, parameter count, share and the
+  # cells' within. The Rust gate's columns_naming.
+  named_in <- function(file) {
+    by_name <- function(name) Find(function(col) identical(col$name, name), file$columns)
     support_truth <- function(s) {
-      count <- col_of(s)
-      if (!is.null(count) && count$role %in% COUNT_ROLES && !is.null(count$units)) count$units else s
+      count <- by_name(s)
+      if (!is.null(count) && !is.null(count$units)) count$units else s
     }
-    named <- c(
-      unlist(lapply(columns, function(col) {
+    c(
+      unlist(lapply(file$columns, function(col) {
         c(
           unlist(col[c("unit_support", "units", "persons", "cell_key", "parameters")]),
           if (!is.null(col$support)) support_truth(col$support),
           unlist(col$dominance)
         )
       })),
-      cells$within
+      file$cells$within
     )
-    of <- function(name, count) {
-      col <- col_of(name)
-      if (!is.null(col) && (col$role %in% COUNT_ROLES) == count) {
-        if (count) col$units else col$parameters
-      }
+  }
+
+  # One column, one role (DESIGN.md, "Bindings"): each truth a disclosure rule
+  # reads as one thing only, rank's parameters, wald_chi2's fit parameters, the
+  # n_obs count's rows and the cluster count's clusters, is a column no other
+  # field names, whatever role the naming columns declare. Shared with a
+  # support or another count, a rule would read the wrong figure: 10 schools
+  # as the parameters of an intercept-only fit. The Rust gate's dedicated.
+  dedicated <- function(file) {
+    named <- named_in(file)
+    field <- function(name, key) {
+      col <- Find(function(col) identical(col$name, name), file$columns)
+      col[[key]]
     }
-    read <- c(of("rank", FALSE), of("wald_chi2", FALSE), of("n_obs", TRUE), of("clusters", TRUE))
+    read <- c(
+      field("rank", "parameters"), field("wald_chi2", "parameters"),
+      field("n_obs", "units"), field("clusters", "units")
+    )
     all(vapply(read, function(truth) sum(named == truth) == 1L, NA))
   }
 
@@ -682,9 +694,10 @@ export_gate <- local({
     }
     # A public unit's count drops only its own noise and floor: every n_units
     # the list can reach (beside a string unit) must be a count of units on its
-    # persons, which keep their floor, and its truth no person truth of the
-    # file (a person count's, or any count's persons), or the exact count would
-    # publish persons.
+    # persons, which keep their floor, and its truth named by nothing but its
+    # own units and statistics' unit_support, whatever role the naming columns
+    # declare (another count of any role, a persons link or a support reads it
+    # as persons), or the exact count would publish persons.
     if (length(p$exact_units)) {
       for (f in schema$files) {
         col_of <- function(name) Filter(function(col) identical(col$name, name), f$columns)
@@ -695,12 +708,14 @@ export_gate <- local({
         n_units <- col_of("n_units")
         if (has_unit && length(n_units) && n_units[[1L]]$role %in% COUNT_ROLES) {
           col <- n_units[[1L]]
-          person_truths <- unlist(lapply(f$columns, function(c) {
-            if (c$role %in% COUNT_ROLES) {
-              c(c$persons, if (identical(c$role, "person_count")) c$units)
-            }
-          }))
-          if (col$role != "count" || is.null(col$persons) || col$units %in% person_truths) {
+          # Its truth is named only as its own units and as a statistic's
+          # unit_support, whatever role the naming columns declare: any other
+          # field naming it (another count of any role, a persons link, a
+          # support) reads it as persons.
+          named <- named_in(f)
+          unit_supports <- unlist(lapply(f$columns, function(c) c$unit_support))
+          shared <- sum(named == col$units) - sum(unit_supports == col$units) > 1L
+          if (col$role != "count" || is.null(col$persons) || shared) {
             refuse("setup", list(finding("exact_units_without_persons", f$name, col$name)))
           }
         }

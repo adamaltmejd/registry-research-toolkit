@@ -109,7 +109,9 @@ imitates it (maintainer, 2026-10-25). Issue #1803.
 - **One column, one role** (`schema::dedicated`, `dedicated` in R): a truth a rule
   reads as one thing only (`rank`'s and `wald_chi2`'s parameters, `n_obs`'s and the
   cluster count's `units`) is named by no other field of its file, a support resolved
-  through the count it names (`reg_export_gate/DESIGN.md`, "Bindings").
+  through any column with `units`, whatever role the columns declare; the
+  `exact_units_without_persons` test likewise reads which fields name the `n_units`
+  truth, never a `person_count` label (`reg_export_gate/DESIGN.md`, "Bindings").
 
 ## Applying the disclosure control
 

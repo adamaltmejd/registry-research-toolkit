@@ -77,7 +77,7 @@
         {
           "name": "n_persons",
           "type": "integer",
-          "role": "person_count",
+          "role": "count",
           "units": "n_true",
           "cell_key": "n_key"
         },

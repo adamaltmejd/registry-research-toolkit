@@ -526,7 +526,6 @@ fn valid_column<'a>(col: &Column, col_of: &impl Fn(&str) -> Option<&'a Column>) 
 fn columns_naming(file: &File, name: &str) -> usize {
     let support = |s: &str| {
         file.column(s)
-            .filter(|c| c.role.is_count())
             .and_then(|c| c.units.as_deref())
             .unwrap_or(s)
             .to_owned()
@@ -558,22 +557,14 @@ fn columns_naming(file: &File, name: &str) -> usize {
 /// another count, a rule would read the wrong figure: 10 schools as the
 /// parameters of an intercept-only fit.
 fn dedicated(file: &File) -> bool {
-    let of = |name: &str, count: bool| {
-        file.column(name)
-            .filter(|c| c.role.is_count() == count)
-            .and_then(|c| {
-                if count {
-                    c.units.clone()
-                } else {
-                    c.parameters.clone()
-                }
-            })
-    };
+    // By name, whatever role the column declares.
+    let parameters = |name: &str| file.column(name).and_then(|c| c.parameters.clone());
+    let units = |name: &str| file.column(name).and_then(|c| c.units.clone());
     [
-        of(crate::model::RANK, false),
-        of(crate::model::WALD_CHI2, false),
-        of(crate::model::N_OBS, true),
-        of(crate::model::CLUSTERS, true),
+        parameters(crate::model::RANK),
+        parameters(crate::model::WALD_CHI2),
+        units(crate::model::N_OBS),
+        units(crate::model::CLUSTERS),
     ]
     .into_iter()
     .flatten()
@@ -674,9 +665,13 @@ fn valid_columns(file: &File) -> bool {
                 // class as doubles, the intercept-only rule on the parameters
                 // `rank` names beside `n_obs`: of another type, or without those
                 // parameters, one would publish where a rule would suppress it.
-                && (col.role != Role::Statistic
-                    || !inference.contains(&col.name.as_str())
-                    || (col.ty == ColumnType::Double && parameters))
+                // A dimension of those names is published as staged, under no
+                // rule, so it is refused too; a count (the gate writes it) or
+                // an unpublished column is not the figure.
+                && (!inference.contains(&col.name.as_str())
+                    || (col.role != Role::Dimension
+                        && (col.role != Role::Statistic
+                            || (col.ty == ColumnType::Double && parameters))))
         })
 }
 
@@ -843,9 +838,10 @@ pub(crate) fn load_policy(path: Option<&Path>, schema: &Schema) -> Result<Policy
     }
     // A public unit's count drops only its own noise and floor: every `n_units`
     // the list can reach (beside a string `unit`) must be a count of units on
-    // its persons, which keep their floor, and its truth no person truth of the
-    // file (a person count's, or any count's `persons`), or the exact count
-    // would publish persons.
+    // its persons, which keep their floor, and its truth named by nothing but its
+    // own `units` and statistics' `unit_support`, whatever role the naming
+    // columns declare (another count of any role, a `persons` link or a support
+    // reads it as persons), or the exact count would publish persons.
     if policy.exact_units.as_ref().is_some_and(|u| !u.is_empty()) {
         for f in &schema.files {
             let has_unit = f
@@ -857,10 +853,13 @@ pub(crate) fn load_policy(path: Option<&Path>, schema: &Schema) -> Result<Policy
             if let Some(col) = reached
                 && (col.role != Role::Count
                     || col.persons.is_none()
-                    || f.columns.iter().any(|c| {
-                        c.role.is_count()
-                            && (c.persons == col.units
-                                || (c.role == Role::PersonCount && c.units == col.units))
+                    || col.units.as_deref().is_some_and(|truth| {
+                        let unit_supports = f
+                            .columns
+                            .iter()
+                            .filter(|c| c.unit_support.as_deref() == Some(truth))
+                            .count();
+                        columns_naming(f, truth) - unit_supports > 1
                     }))
             {
                 return Err(Refusal::setup(Finding::column(
