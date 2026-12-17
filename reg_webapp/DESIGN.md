@@ -441,8 +441,9 @@ serves the rest from the assets binding, so `/` is `index.html` and an unknown p
 `404.html`.
 
 The page is short and links to GitHub for detail, so the copy has little to drift. It
-gives one install pane per agent: the plugin commands for Claude Code and Codex as the
-plugin README has them, and the MCP server URL for any other agent (the catalog only,
+gives one install pane per agent: the plugin commands for Claude Code and Codex in their
+terminal form (`claude plugin …`, where the plugin README gives the in-session `/plugin …`
+commands), and the MCP server URL for any other agent (the catalog only,
 no skills). The agent installs the binaries, so the site does not describe them, and it
 says nothing about data stewards. The plain-language rule applies (no invented
 concepts). Install panes are `<details name>`, so one opens at a time without a script.
