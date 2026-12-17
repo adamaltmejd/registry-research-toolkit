@@ -17879,6 +17879,48 @@ evidence = "Veckor utomlands i tjänsten, som utlandsvistelse-total.\ncatalog:va
 
 [[statement]]
 kind = "set"
+subject = "var:antal-veckor-utomlands-for-att-framst-forska"
+fields = { "description" = "Antal veckor utomlands då individen främst har forskat." }
+evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording. Maintainer ruling 2026-12-17 (#2444 lane B): settle the #2322 carry-overs.\n\n2015 (F5_1) and 2017 (F6b, part of the total weeks in question 5) count the same weeks.\ncatalog:variable_text:20837:16436:16801\ncatalog:variable_text:21618:17167:17532"
+
+[[statement]]
+kind = "set"
+subject = "var:antal-veckor-utomlands-for-att-framst-undervisa"
+fields = { "description" = "Antal veckor utomlands då individen främst har undervisat." }
+evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording. Maintainer ruling 2026-12-17 (#2444 lane B): settle the #2322 carry-overs.\n\n2015 (F6_1) and 2017 (F6c, part of the total weeks in question 5) count the same weeks.\ncatalog:variable_text:20839:16436:16801\ncatalog:variable_text:21621:17167:17532"
+
+[[statement]]
+kind = "set"
+subject = "var:antal-veckor-utomlands-for-att-framst-studera"
+fields = { "description" = "Antal veckor utomlands då individen främst har studerat." }
+evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording. Maintainer ruling 2026-12-17 (#2444 lane B): settle the #2322 carry-overs.\n\n2015 (F7_1) and 2017 (F6d, part of the total weeks in question 5) count the same weeks.\ncatalog:variable_text:20838:16436:16801\ncatalog:variable_text:21619:17167:17532"
+
+[[statement]]
+kind = "set"
+subject = "var:utlandsvistelse-total"
+fields = { "description" = "Om individen under referensåret har forskat, undervisat eller studerat utomlands: ja (2017: en vecka eller mer), ja men under mindre än en vecka, eller nej." }
+evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording. Maintainer ruling 2026-12-17 (#2444 lane B): settle the #2322 carry-overs.\n\nThe 2015 answer column: the definition speaks of weeks, the operational definition gives the answers Ja, Ja under mindre än en vecka, Nej; the week count is its own column. 2017 F4 asks the same question with codes 1 Ja, en vecka eller mer; 2 Ja, mindre än en vecka; 3 Nej.\ncatalog:variable_text:21620:16436:16801"
+
+[[statement]]
+kind = "set"
+subject = "var:utlandsvistelse-forska"
+fields = { "description" = "Om individen har vistats utomlands främst för att forska: ja, ja men under mindre än en vecka, eller nej." }
+evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording. Maintainer ruling 2026-12-17 (#2444 lane B): settle the #2322 carry-overs.\n\nThe 2015 answer column: the definition speaks of weeks, the operational definition gives the answers Ja, Ja under mindre än en vecka, Nej; the week count is its own column.\ncatalog:variable_text:21618:16436:16801"
+
+[[statement]]
+kind = "set"
+subject = "var:utlandsvistelse-undervisa"
+fields = { "description" = "Om individen har vistats utomlands främst för att undervisa: ja, ja men under mindre än en vecka, eller nej." }
+evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording. Maintainer ruling 2026-12-17 (#2444 lane B): settle the #2322 carry-overs.\n\nThe 2015 answer column: the definition speaks of weeks, the operational definition gives the answers Ja, Ja under mindre än en vecka, Nej; the week count is its own column.\ncatalog:variable_text:21621:16436:16801"
+
+[[statement]]
+kind = "set"
+subject = "var:utlandsvistelse-studera"
+fields = { "description" = "Om individen har vistats utomlands främst för att studera: ja, ja men under mindre än en vecka, eller nej." }
+evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording. Maintainer ruling 2026-12-17 (#2444 lane B): settle the #2322 carry-overs.\n\nThe 2015 answer column: the definition speaks of weeks, the operational definition gives the answers Ja, Ja under mindre än en vecka, Nej; the week count is its own column.\ncatalog:variable_text:21619:16436:16801"
+
+[[statement]]
+kind = "set"
 subject = "uoh-personal-mobilitet: F4 @2017"
 fields = { "variable" = "utlandsvistelse-total" }
 evidence = "Maintainer ruling 2026-12-17 (#2444 lane B): settle the #2322 carry-overs. Maintainer ruling 2026-11-11 (#2322): identity fixes and corrections of previous curation are in scope. crates/DESIGN.md: a material change in meaning requires a separate variable.\n\nUoH personal, mobilitet: in 2015 each stay-abroad question has two columns, an answer (F4 total, F5 forska, F6 undervisa, F7 studera: 'Ja', 'Ja, under mindre än en vecka', 'Nej') and a week count (F4_1, F5_1, F6_1, F7_1). In 2017 the total question F4 keeps the answer (codes 1 Ja, en vecka eller mer; 2 Ja, mindre än en vecka; 3 Nej) and the rest are counts (F5 total weeks, F6b–F6d weeks främst forska, undervisa, studera). The export ties the 2017 counts to the 2015 answer columns' VarIds (35615, 35622, 35623, 35624), so each variable held a category in 2015 and a count in 2017 (#2430 left them open on this unit change), while 2017 F4 sat apart under VarId 35614. The 2017 counts join the 2015 week-count variables (same measure: weeks abroad främst forska, undervisa, studera), the 2017 total count gets its own variable (2015 has no total count; F4_1 lists the activities and is left alone), 2017 F4 joins the 2015 answer to the same question (utlandsvistelse-total; the id f4 is dropped), and the answer variables keep the 2015 columns."
