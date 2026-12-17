@@ -1,0 +1,3 @@
+OverforingsID:SQLBIGINT|VarID:SQLINT|Variabelnamn:SQLVARYCHAR|Variabeldefinition:SQLVARYCHAR
+1|1|Löpnummervariabler|Löpnummer som ersätter identiteter.
+2|77|Fastighetsidentitetsvariabler|Fastighetsidentiteter.

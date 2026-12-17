@@ -649,54 +649,6 @@ evidence = "Nätansluten solkraftsproduktion ingår i gruppen och energitemat.\n
 
 [[statement]]
 kind = "set"
-subject = "var:windeo-elomrade-1"
-fields = { "sets" = ["elproduktion-med-vindkraft"] }
-evidence = "Vindkraftsproduktion ingår i gruppen och energitemat.\ncatalog:variable_text:39260:19723:20454"
-
-[[statement]]
-kind = "set"
-subject = "var:windeo-elomrade-1"
-fields = { "tags" = ["energy"] }
-evidence = "Vindkraftsproduktion ingår i gruppen och energitemat.\ncatalog:variable_text:39260:19723:20454"
-
-[[statement]]
-kind = "set"
-subject = "var:windeo-elomrade-2"
-fields = { "sets" = ["elproduktion-med-vindkraft"] }
-evidence = "Vindkraftsproduktion ingår i gruppen och energitemat.\ncatalog:variable_text:39261:19723:20454"
-
-[[statement]]
-kind = "set"
-subject = "var:windeo-elomrade-2"
-fields = { "tags" = ["energy"] }
-evidence = "Vindkraftsproduktion ingår i gruppen och energitemat.\ncatalog:variable_text:39261:19723:20454"
-
-[[statement]]
-kind = "set"
-subject = "var:windeo-elomrade-3"
-fields = { "sets" = ["elproduktion-med-vindkraft"] }
-evidence = "Vindkraftsproduktion ingår i gruppen och energitemat.\ncatalog:variable_text:39262:19723:20454"
-
-[[statement]]
-kind = "set"
-subject = "var:windeo-elomrade-3"
-fields = { "tags" = ["energy"] }
-evidence = "Vindkraftsproduktion ingår i gruppen och energitemat.\ncatalog:variable_text:39262:19723:20454"
-
-[[statement]]
-kind = "set"
-subject = "var:windeo-elomrade-4"
-fields = { "sets" = ["elproduktion-med-vindkraft"] }
-evidence = "Vindkraftsproduktion ingår i gruppen och energitemat.\ncatalog:variable_text:39263:19723:20454"
-
-[[statement]]
-kind = "set"
-subject = "var:windeo-elomrade-4"
-fields = { "tags" = ["energy"] }
-evidence = "Vindkraftsproduktion ingår i gruppen och energitemat.\ncatalog:variable_text:39263:19723:20454"
-
-[[statement]]
-kind = "set"
 subject = "set:arbetsstallets-naringsgren"
 fields = { "label" = "Arbetsställets näringsgren" }
 evidence = "#2100 group name: slug words restored from catalog wording, then adjusted on review (consistency: casing)."
@@ -741,12 +693,6 @@ evidence = "#2100 group name: slug words restored from catalog wording, then adj
 kind = "set"
 subject = "set:elproduktion-med-vattenkraft"
 fields = { "label" = "Elproduktion med vattenkraft" }
-evidence = "#2100 group name: slug words restored from catalog wording, then adjusted on review (casing)."
-
-[[statement]]
-kind = "set"
-subject = "set:elproduktion-med-vindkraft"
-fields = { "label" = "Elproduktion med vindkraft" }
 evidence = "#2100 group name: slug words restored from catalog wording, then adjusted on review (casing)."
 
 [[statement]]
@@ -901,30 +847,6 @@ evidence = "#2102 same-label cluster 'Solkraft (nätansluten)' (4 variables): ju
 
 [[statement]]
 kind = "set"
-subject = "var:windeo-elomrade-1"
-fields = { "label" = "Vindkraft (elområde 1)" }
-evidence = "#2102 same-label cluster 'Vindkraft' (4 variables): judged different meaning, high confidence; One column per elområde (1-4) per the opdefs."
-
-[[statement]]
-kind = "set"
-subject = "var:windeo-elomrade-2"
-fields = { "label" = "Vindkraft (elområde 2)" }
-evidence = "#2102 same-label cluster 'Vindkraft' (4 variables): judged different meaning, high confidence; One column per elområde (1-4) per the opdefs."
-
-[[statement]]
-kind = "set"
-subject = "var:windeo-elomrade-3"
-fields = { "label" = "Vindkraft (elområde 3)" }
-evidence = "#2102 same-label cluster 'Vindkraft' (4 variables): judged different meaning, high confidence; One column per elområde (1-4) per the opdefs."
-
-[[statement]]
-kind = "set"
-subject = "var:windeo-elomrade-4"
-fields = { "label" = "Vindkraft (elområde 4)" }
-evidence = "#2102 same-label cluster 'Vindkraft' (4 variables): judged different meaning, high confidence; One column per elområde (1-4) per the opdefs."
-
-[[statement]]
-kind = "set"
 subject = "set:arbetsstallets-naringsgren"
 fields = { "description" = "Arbetsställets näringsgren enligt SNI, i två kodningsversioner: SNI 2007 och en äldre variabel som 2012–2013 kodas enligt SNI 2002." }
 evidence = "Maintainer ruling 2026-11-02: one variable, one description; a group reads as one bigger variable. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nBåda delar DEF; OP anger SNI 2007 för naringsgren-arbetsstalle och SNI 2002 för ng 2012–2013; ng:s OP 2011 om kontrollnummer gäller inte näringsgren och utelämnas.\ncatalog:variable_text:46036:14975:15340\ncatalog:variable_text:46036:15340:15706\ncatalog:variable_text:46036:15706:16071\ncatalog:variable_text:46037:14975:15340\ncatalog:variable_text:46037:15340:16071"
@@ -964,12 +886,6 @@ kind = "set"
 subject = "set:elproduktion-med-vattenkraft"
 fields = { "description" = "Nettoproduktion av el från vattenkraft, inklusive pumpkraft, som gått in på elnätet, per elområde 1–4. Från 2024 hämtas uppgifterna från eSett Oy via API; från 2025 modellskattas egenanvändningen." }
 evidence = "Maintainer ruling 2026-11-02: one variable, one description; a group reads as one bigger variable. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nMedlemmarna delar DEF och skiljer sig bara i elområde enligt OP; eSett anges från 2024 och modellskattad egenanvändning bara för 2025.\ncatalog:variable_text:46011:19358:19723\ncatalog:variable_text:46011:19723:20089\ncatalog:variable_text:46011:20089:20454\ncatalog:variable_text:46012:19358:19723\ncatalog:variable_text:46012:19723:20089\ncatalog:variable_text:46012:20089:20454\ncatalog:variable_text:46013:19358:19723\ncatalog:variable_text:46013:19723:20089\ncatalog:variable_text:46013:20089:20454\ncatalog:variable_text:46014:19358:19723\ncatalog:variable_text:46014:19723:20089\ncatalog:variable_text:46014:20089:20454"
-
-[[statement]]
-kind = "set"
-subject = "set:elproduktion-med-vindkraft"
-fields = { "description" = "Elproduktion från vindkraft som gått in på elnätet, per elområde 1–4. Från 2024 hämtas uppgifterna från eSett Oy via API och egenanvändningen modellskattas." }
-evidence = "Maintainer ruling 2026-11-02: one variable, one description; a group reads as one bigger variable. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nMedlemmarna delar DEF och skiljer sig bara i elområde enligt OP; eSett och modellskattning anges för 2024–2025.\ncatalog:variable_text:46046:19358:19723\ncatalog:variable_text:46046:19723:20454\ncatalog:variable_text:46047:19358:19723\ncatalog:variable_text:46047:19723:20454\ncatalog:variable_text:46048:19358:19723\ncatalog:variable_text:46048:19723:20454\ncatalog:variable_text:46049:19358:19723\ncatalog:variable_text:46049:19723:20454"
 
 [[statement]]
 kind = "set"

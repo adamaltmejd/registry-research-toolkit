@@ -17,3 +17,6 @@ public = "tatorter"
 "tatortskod" = ["Tätorter: TATORTSKOD"]
 "tatortskod-old" = ["Tätorter: TATORTSKOD_OLD"]
 "uuid" = ["Tätorter: UUID"]
+"kommunkod" = ["Tätorter: kommunkod"]
+"lanskod" = ["Tätorter: lanskod"]
+"lansnamn" = ["Tätorter: lansnamn"]

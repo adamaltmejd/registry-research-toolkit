@@ -32,3 +32,6 @@ public = "bebyggd-mark-strandskydd"
 "strandlinje-i-tatort" = ["Bebyggelsepåverkad kust och strand: Itatort"]
 "strandlinje-inom-skyddad-natur" = ["Bebyggelsepåverkad kust och strand: skyddadnat"]
 "uuid" = ["Bebyggd mark i strandskyddsområden: UUID"]
+"e2024" = ["Bebyggelsepåverkad kust och strand: e2024"]
+"kommunkod" = ["Bebyggelsepåverkad kust och strand: kommunkod"]
+"lanskod" = ["Bebyggelsepåverkad kust och strand: lanskod"]

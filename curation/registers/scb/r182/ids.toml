@@ -1562,3 +1562,5 @@ public = "fou"
 "xgrupp" = ["Företagssektorn: xgrupp"]
 
 "stratum" = ["Företagssektorn: Stratum @ 2003-01-01"]
+"obs-value" = ["UoH personal: OBS_VALUE # v6323"]
+"scbname" = ["UoH ekonomi: SCBNAME @ 2025-01-01"]

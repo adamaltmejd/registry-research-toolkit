@@ -1143,3 +1143,15 @@ kind = "set"
 subject = "var:skolenhetens-namn"
 fields.identifier = true
 evidence = "Identifier: Skolenhetens namn names the school, school unit or preschool; a variable naming a unit is an identifier (maintainer ruling 2026-11-27, #2677: flag every unit-naming variable, flag-more only). Provider definition: \"Namn på skolenheten.\""
+
+[[statement]]
+kind = "set"
+subject = "anpassad-grundskola: Sun2020Niva_Mor_Grupperad"
+fields = { "variable" = "sun-niva-mor-grupperad-2" }
+evidence = "SCB's December 2026 export files Sun2020Niva_Mor_Grupperad under a source key (VarID) another column of the register also carries, which would merge the two variables. Sun2020Niva_Mor_Grupperad stays its own variable, as in the March 2026 export; whether the two are one variable is a curation decision (#2709), not a consequence of SCB's key."
+
+[[statement]]
+kind = "set"
+subject = "anpassad-grundskola: Sun2020Niva_For_Grupperad"
+fields = { "variable" = "sun2020niva-for-grupperad" }
+evidence = "SCB's December 2026 export files Sun2020Niva_For_Grupperad under a source key (VarID) another column of the register also carries, which would merge the two variables. Sun2020Niva_For_Grupperad stays its own variable, as in the March 2026 export; whether the two are one variable is a curation decision (#2709), not a consequence of SCB's key."

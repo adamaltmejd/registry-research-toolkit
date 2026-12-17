@@ -1409,12 +1409,6 @@ evidence = "python-builder-pre-cutover:curation/registers/scb/it-anvandning.toml
 
 [[statement]]
 kind = "set"
-subject = "befolkningens-it-anvandning: alder @2013..2022,2024..2025"
-fields = { "coded" = false }
-evidence = "python-builder-pre-cutover:curation/registers/scb/it-anvandning.toml:5772\n\nThe exact annual source defines age as a number of years at year end, with unit År and numeric storage. Retain these delivered numeric-age windows without a finite value set; do not extend the earlier 15–74-year list to the later population. Other coding windows remain unchanged."
-
-[[statement]]
-kind = "set"
 subject = "befolkningens-it-anvandning: a3c where key = 'v25333'"
 fields = { "variable" = "anvander-mobilt-bredband-3g-4g" }
 evidence = "python-builder-pre-cutover:curation/registers/scb/it-anvandning.toml:2870\n\nY-211 2026-09-19: 258.25333 'Använder mobil bredbandsanslutning via 3G- eller 4G-nätet' sequential rename {A3C 2014 (variant 557), MOBBB 2013-2018, PMD 2019-2021} owned by anvander-mobilt-bredband-3g-4g (diagnostic v17 rename-worklist-258)"
@@ -20507,3 +20501,34 @@ kind = "set"
 subject = "set:befolkningens-anvandning-av-sociala-medier"
 fields = { "description" = "Personers användning av sociala medier och sociala nätverk, till exempel att delta på sociala nätverkssajter som Facebook och Twitter, hur ofta de är aktiva där och om de använder sociala medier i arbetet." }
 evidence = "Maintainer ruling 2026-11-17 (#2513, relayed by the Operator): one curated set-level description covers a set; a member gets a short addition only where it really differs; set members get no generated default description. Set rewritten after the #2513 set-fault fixes (Operator 2026-11-17).\n\nVariablerna gäller individers internetanvändning och är frågor till urvalspersoner; formuleringen är hållen allmän eftersom frågorna skiljer sig åt mellan åren.\ncatalog:variable_text:40043:14975:15340\ncatalog:variable_text:40328:16436:16801\ncatalog:variable_text:39720:17532:17897\ncatalog:variable_text:40673:15340:15706"
+
+[[statement]]
+kind = "set"
+subject = "it-anvandning-i-foretag: ENVREICT1"
+fields = { "variable" = "foretaget-tillampar-atgarder-for-att-paverka" }
+evidence = "SCB's December 2026 export files ENVREICT1 under a source key (VarID) another column of the register also carries, which would merge the two variables. ENVREICT1 stays its own variable, as in the March 2026 export; whether the two are one variable is a curation decision (#2709), not a consequence of SCB's key."
+
+[[statement]]
+kind = "set"
+subject = "it-anvandning-i-foretag: ENVCEI"
+fields = { "variable" = "miljohansyn-val-it-tjanster-utrustning" }
+evidence = "SCB's December 2026 export files ENVCEI under a source key (VarID) another column of the register also carries, which would merge the two variables. ENVCEI stays its own variable, as in the March 2026 export; whether the two are one variable is a curation decision (#2709), not a consequence of SCB's key."
+
+[[statement]]
+kind = "set"
+subject = "it-anvandning-i-foretag: ENV_DKPT where key = 'v45780'"
+fields = { "variable" = "foretaget-forvarar-forbrukad-it-utrustning-pa-foretaget" }
+evidence = "SCB's December 2026 export documents the 2026 release of this column under the source key (VarID) and label of a neighbouring question (ENV_DKPT under ENVCEI's v45780, ENV_DSRD under ENV_DREC's v45781), while 2022–2025 keep their own; the column keeps its variable, as in the March 2026 export."
+
+[[statement]]
+kind = "set"
+subject = "it-anvandning-i-foretag: ENV_DSRD where key = 'v45781'"
+fields = { "variable" = "foretaget-saljer-vidare-forbrukad-it-utrustning" }
+evidence = "SCB's December 2026 export documents the 2026 release of this column under the source key (VarID) and label of a neighbouring question (ENV_DKPT under ENVCEI's v45780, ENV_DSRD under ENV_DREC's v45781), while 2022–2025 keep their own; the column keeps its variable, as in the March 2026 export."
+
+
+[[statement]]
+kind = "set"
+subject = "it-anvandning-i-foretag: ENV_DREC where key = 'v45779'"
+fields = { "variable" = "foretaget-kasserar-eller-lamnar-tillbaka-forbrukad-it" }
+evidence = "SCB's December 2026 export documents the 2026 release of ENV_DREC under the source key (VarID) and label of ENVREICT1 (v45779), one of the run of 2026 ENV_* columns shifted onto a neighbour's key; the column keeps its variable, as in the March 2026 export."

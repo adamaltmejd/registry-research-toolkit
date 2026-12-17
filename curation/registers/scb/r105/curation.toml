@@ -2412,13 +2412,11 @@ subject = "var:filial"
 fields = { "description" = "Anger om kursen ges på filial utanför skolans huvudsakliga lokalisering." }
 evidence = "Maintainer ruling 2026-11-02: one variable, one description.\n\nBeskrivningen anger skolans innehav av filial, medan variabeln anger om kursen ges på filial.\ncatalog:variable_text:11509:17532:18262\ncatalog:variable_text:11509:18262:20089"
 
-
 [[statement]]
 kind = "set"
 subject = "var:funktionsnedsattning"
 fields = { "description" = "Deltagaren har flera funktionsnedsättningar som innebär anpassning av studierna." }
 evidence = "Maintainer ruling 2026-11-02: one variable, one description.\n\nVariabeln anger flera funktionsnedsättningar, inte endast förekomst av funktionsnedsättning.\ncatalog:variable_text:11529:19723:20089"
-
 
 [[statement]]
 kind = "set"
@@ -2875,12 +2873,6 @@ kind = "set"
 subject = "grupper-varterminen: invandrare @2005-01-01..2009-12-31 where key = 'v8615'"
 fields = { "variable" = "invandrade-folkhogskolan-utrikesfodda" }
 evidence = "#2102 evidence rule (maintainer 2026-11-03), succession fold into invandrade-folkhogskolan-utrikesfodda: Invandrare (2005-10), Inva (2007-14) and Utrikesfodda (2014-) in grupper-hostterminen/-varterminen: same definition and opdef (opdefs differ by one space), never concurrent in a table, adjacent per table."
-
-[[statement]]
-kind = "set"
-subject = "var:invandrade-folkhogskolan-utrikesfodda"
-fields = { "label" = "Invandrade folkhögskolan" }
-evidence = "#2102 fold: the label names every folded column. Invandrare (2005-10), Inva (2007-14) and Utrikesfodda (2014-) in grupper-hostterminen/-varterminen: same definition and opdef (opdefs differ by one space), never concurrent in a table, adjacent per table."
 
 [[statement]]
 kind = "set"

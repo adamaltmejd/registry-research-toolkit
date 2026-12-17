@@ -32550,3 +32550,9 @@ kind = "set"
 subject = "set:vardeminskning-naturtillgangar-rattigheter"
 fields = { "description" = "Värdeminskning av skog och naturtillgångar för jordbruksfastighet respektive av patenträtter och naturtillgångar för rörelse." }
 evidence = "Maintainer ruling 2026-11-17 (#2513, relayed by the Operator): one curated set-level description covers a set; a member gets a short addition only where it really differs; set members get no generated default description.\n\nAlla medlemmar är värdeminskning av naturtillgångar eller rättigheter; 'naturtillgånger' i källtexten är rättat.\ncatalog:variable_text:32084:1826:2191\ncatalog:variable_text:32178:1826:2191"
+
+[[statement]]
+kind = "set"
+subject = "individregister: ASMA15 where key = 'v5571'"
+fields = { "variable" = "underlag-fastighetsskatt-smahus-1-5-procent" }
+evidence = "SCB's December 2026 export documents ASMA15 for 1998–2001 under v5571 (Underlag för fastighetsskatt med 1,5 % avseende småhus) and for 1995 under v39244 with the same meaning; the column stays one variable, as in the March 2026 export."

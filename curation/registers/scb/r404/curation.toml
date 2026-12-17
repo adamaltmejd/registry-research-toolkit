@@ -3979,3 +3979,9 @@ relation = "continues"
 object = "scb/bas/deso"
 at = "2024-01-01.."
 evidence = "BAS Årsuppgifter: SCB's export documents DeSO (2018 division) 2020-2023 and DeSO_2025 (2025 division) from 2024 under the same key v37894, one column per year: the 2025 division succeeds the 2018 one in this table. In Geografidatabasen the two are parallel columns and get no edge (COS ruling 2026-12-03, Q1-Q2; crates/DESIGN.md, temporal succession uses continues)."
+
+[[statement]]
+kind = "set"
+subject = "slutliga-manadsuppgifter: PIPTp"
+fields = { "variable" = "inkomstpensionstillagg" }
+evidence = "PIPTp in Slutliga månadsuppgifter carries the same source key (VarID v45923) and label (Inkomstpensionstillägg) as PIPT in the preliminary tables; it is the final figure of the same variable, as in the March 2026 export."

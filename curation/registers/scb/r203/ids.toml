@@ -23,3 +23,6 @@ public = "energianvandning-bygg"
 "total-energianvandning" = ["Energianvändning inom byggsektorn: Byggnader"]
 "transporter" = ["Energianvändning inom byggsektorn: Transporter"]
 "verksamhet" = ["Energianvändning inom byggsektorn: Verksamhet"]
+"bransle" = ["Energianvändning inom byggsektorn: Bransle @ 2025-01-01"]
+"summa" = ["Energianvändning inom byggsektorn: Summa"]
+"vv" = ["Energianvändning inom byggsektorn: VV"]

@@ -455,3 +455,4 @@ public = "piaac"
 "utbildningens-niva" = ["Den internationella undersökningen av vuxnas färdigheter (PIAAC): B_Q01a"]
 "utbildningens-niva-2" = ["Den internationella undersökningen av vuxnas färdigheter (PIAAC): B_Q01a_T"]
 "utbildningsniva-krav" = ["Den internationella undersökningen av vuxnas färdigheter (PIAAC): D_Q12c # v32906"]
+"cnt-brth" = ["Den internationella undersökningen av vuxnas färdigheter (PIAAC): CNT_BRTH"]

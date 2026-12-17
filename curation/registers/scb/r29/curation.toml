@@ -1171,30 +1171,6 @@ evidence = "python-builder-pre-cutover:curation/registers/scb/linda.toml:5572\n\
 
 [[statement]]
 kind = "set"
-subject = "panelurval-taxeringshushall: binvar @1993..1996"
-fields = { "coded" = false }
-evidence = "python-builder-pre-cutover:curation/registers/scb/linda.toml:862\n\nRetain only the uncoded residual outside documented coding windows; do not infer vintage codes for the gap."
-
-[[statement]]
-kind = "set"
-subject = "panelurval-taxeringshushall: bsunar @1993..1997"
-fields = { "coded" = false }
-evidence = "python-builder-pre-cutover:curation/registers/scb/linda.toml:830\n\nRetain only the uncoded residual outside documented coding windows; do not infer vintage codes for the gap."
-
-[[statement]]
-kind = "set"
-subject = "tillaggsurval-utrikesfodda-taxeringshushall: binvar @1993..1996"
-fields = { "coded" = false }
-evidence = "python-builder-pre-cutover:curation/registers/scb/linda.toml:870\n\nRetain only the uncoded residual outside documented coding windows; do not infer vintage codes for the gap."
-
-[[statement]]
-kind = "set"
-subject = "tillaggsurval-utrikesfodda-taxeringshushall: bsunar @1993..1997"
-fields = { "coded" = false }
-evidence = "python-builder-pre-cutover:curation/registers/scb/linda.toml:838\n\nRetain only the uncoded residual outside documented coding windows; do not infer vintage codes for the gap."
-
-[[statement]]
-kind = "set"
 subject = "panelurval-taxeringshushall: civr where key = 'v15'"
 fields = { "variable" = "civ" }
 evidence = "python-builder-pre-cutover:curation/registers/scb/linda.toml:5658\n\nShared-column succession fold 2026-10-21: SCB VarId 15 'Civilstånd' sequential rename {CIVR 1978-1986, CIV 1987-1992} owned by 29.15.civ; identical operational definition, the same 23 codes (CIV additionally lists the sentinel 00 'Okänt värde'), never co-delivered in any LINDA variant (reg_meta v0.57.0). The later BCIV, BCIVAKT, BCIVR and BCIVRTB keep their own owners. Y-211/Y-276 sequential-rename policy."

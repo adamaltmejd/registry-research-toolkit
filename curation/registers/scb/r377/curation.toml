@@ -29,37 +29,7 @@ evidence = "python-builder-pre-cutover:curation/registers/scb/yrkeshogskolan.tom
 
 [[statement]]
 kind = "set"
-subject = "studerande-kalenderar: kommun @2018"
-fields = { "classification" = "class/lkf/lkf2018" }
-evidence = "python-builder-pre-cutover:curation/classifications/LKF2018.toml:27\n\nLegacy exact value-set label: 2018-01-01/ Län, kommuner och församlingar"
-
-[[statement]]
-kind = "set"
-subject = "studerande-kalenderar: kommun @2019"
-fields = { "classification" = "class/lkf/lkf2019" }
-evidence = "python-builder-pre-cutover:curation/classifications/LKF2019.toml:25\n\nLegacy exact value-set label: 2019-01-01/ Län, kommuner och församlingar"
-
-[[statement]]
-kind = "set"
-subject = "studerande-kalenderar: kommun @2020"
-fields = { "classification" = "class/lkf/lkf2020" }
-evidence = "python-builder-pre-cutover:curation/classifications/LKF2020.toml:23\n\nLegacy exact value-set label: 2020-01-01/ Län, kommuner och församlingar"
-
-[[statement]]
-kind = "set"
 subject = "sokande: kommun @2020"
-fields = { "classification" = "class/lkf/lkf2021" }
-evidence = "python-builder-pre-cutover:curation/classifications/LKF2021.toml:28\n\nLegacy exact value-set label: 2021-01-01/ Län, kommuner och församlingar"
-
-[[statement]]
-kind = "set"
-subject = "studerande-kalenderar: kommun @2021"
-fields = { "classification" = "class/lkf/lkf2021" }
-evidence = "python-builder-pre-cutover:curation/classifications/LKF2021.toml:28\n\nLegacy exact value-set label: 2021-01-01/ Län, kommuner och församlingar"
-
-[[statement]]
-kind = "set"
-subject = "studerande-kalenderar: {studiekommun_senaste_kod,studiekommun_start_kod} where release = 'r18163'"
 fields = { "classification" = "class/lkf/lkf2021" }
 evidence = "python-builder-pre-cutover:curation/classifications/LKF2021.toml:28\n\nLegacy exact value-set label: 2021-01-01/ Län, kommuner och församlingar"
 
@@ -71,31 +41,7 @@ evidence = "python-builder-pre-cutover:curation/classifications/LKF2022.toml:28\
 
 [[statement]]
 kind = "set"
-subject = "studerande-kalenderar: kommun @2022"
-fields = { "classification" = "class/lkf/lkf2022" }
-evidence = "python-builder-pre-cutover:curation/classifications/LKF2022.toml:28\n\nLegacy exact value-set label: 2022-01-01/ Län, kommuner och församlingar"
-
-[[statement]]
-kind = "set"
-subject = "studerande-kalenderar: {studiekommun_senaste_kod,studiekommun_start_kod} where release = 'r20162'"
-fields = { "classification" = "class/lkf/lkf2022" }
-evidence = "python-builder-pre-cutover:curation/classifications/LKF2022.toml:28\n\nLegacy exact value-set label: 2022-01-01/ Län, kommuner och församlingar"
-
-[[statement]]
-kind = "set"
 subject = "sokande: kommun @2022"
-fields = { "classification" = "class/lkf/lkf2023" }
-evidence = "python-builder-pre-cutover:curation/classifications/LKF2023.toml:27\n\nLegacy exact value-set label: 2023-01-01 /Län, kommuner och församlingar"
-
-[[statement]]
-kind = "set"
-subject = "studerande-kalenderar: kommun @2023"
-fields = { "classification" = "class/lkf/lkf2023" }
-evidence = "python-builder-pre-cutover:curation/classifications/LKF2023.toml:27\n\nLegacy exact value-set label: 2023-01-01 /Län, kommuner och församlingar"
-
-[[statement]]
-kind = "set"
-subject = "studerande-kalenderar: {studiekommun_senaste_kod,studiekommun_start_kod} where release = 'r20167'"
 fields = { "classification" = "class/lkf/lkf2023" }
 evidence = "python-builder-pre-cutover:curation/classifications/LKF2023.toml:27\n\nLegacy exact value-set label: 2023-01-01 /Län, kommuner och församlingar"
 
@@ -107,96 +53,6 @@ evidence = "python-builder-pre-cutover:curation/classifications/LKF2024.toml:27\
 
 [[statement]]
 kind = "set"
-subject = "studerande-kalenderar: kommun @2024"
-fields = { "classification" = "class/lkf/lkf2024" }
-evidence = "python-builder-pre-cutover:curation/classifications/LKF2024.toml:27\n\nLegacy exact value-set label: 2024-01-01 /Län, kommuner och församlingar"
-
-[[statement]]
-kind = "set"
-subject = "studerande-kalenderar: {studiekommun_senaste_kod,studiekommun_start_kod} where release = 'r20191'"
-fields = { "classification" = "class/lkf/lkf2024" }
-evidence = "python-builder-pre-cutover:curation/classifications/LKF2024.toml:27\n\nLegacy exact value-set label: 2024-01-01 /Län, kommuner och församlingar"
-
-[[statement]]
-kind = "set"
-subject = "studerande-kalenderar: kommun @2005"
-fields = { "classification" = "class/lkf/lkf2005" }
-evidence = "python-builder-pre-cutover:curation/classifications/LKF2005.toml:27\n\nLegacy exact value-set label: LKF 2005-01-01/ Län, kommuner och församlingar"
-
-[[statement]]
-kind = "set"
-subject = "studerande-kalenderar: kommun @2006"
-fields = { "classification" = "class/lkf/lkf2006" }
-evidence = "python-builder-pre-cutover:curation/classifications/LKF2006.toml:32\n\nLegacy exact value-set label: LKF 2006-01-01/ Län, kommuner och församlingar"
-
-[[statement]]
-kind = "set"
-subject = "studerande-kalenderar: kommun @2007"
-fields = { "classification" = "class/lkf/lkf2007" }
-evidence = "python-builder-pre-cutover:curation/classifications/LKF2007.toml:26\n\nLegacy exact value-set label: LKF 2007-01-01/ Län, kommuner och församlingar"
-
-[[statement]]
-kind = "set"
-subject = "studerande-kalenderar: kommun @2008"
-fields = { "classification" = "class/lkf/lkf2008" }
-evidence = "python-builder-pre-cutover:curation/classifications/LKF2008.toml:29\n\nLegacy exact value-set label: LKF 2008-01-01/ Län, kommuner och församlingar"
-
-[[statement]]
-kind = "set"
-subject = "studerande-kalenderar: kommun @2009"
-fields = { "classification" = "class/lkf/lkf2009" }
-evidence = "python-builder-pre-cutover:curation/classifications/LKF2009.toml:29\n\nLegacy exact value-set label: LKF 2009-01-01/ Län, kommuner och församlingar"
-
-[[statement]]
-kind = "set"
-subject = "studerande-kalenderar: kommun @2010"
-fields = { "classification" = "class/lkf/lkf2010" }
-evidence = "python-builder-pre-cutover:curation/classifications/LKF2010.toml:28\n\nLegacy exact value-set label: LKF 2010-01-01/ Län, kommuner och församlingar"
-
-[[statement]]
-kind = "set"
-subject = "studerande-kalenderar: kommun @2011"
-fields = { "classification" = "class/lkf/lkf2011" }
-evidence = "python-builder-pre-cutover:curation/classifications/LKF2011.toml:26\n\nLegacy exact value-set label: LKF 2011-01-01/ Län, kommuner och församlingar"
-
-[[statement]]
-kind = "set"
-subject = "studerande-kalenderar: kommun @2012"
-fields = { "classification" = "class/lkf/lkf2012" }
-evidence = "python-builder-pre-cutover:curation/classifications/LKF2012.toml:26\n\nLegacy exact value-set label: LKF 2012-01-01/ Län, kommuner och församlingar"
-
-[[statement]]
-kind = "set"
-subject = "studerande-kalenderar: kommun @2013"
-fields = { "classification" = "class/lkf/lkf2013" }
-evidence = "python-builder-pre-cutover:curation/classifications/LKF2013.toml:27\n\nLegacy exact value-set label: LKF 2013-01-01/ Län, kommuner och församlingar"
-
-[[statement]]
-kind = "set"
-subject = "studerande-kalenderar: kommun @2014"
-fields = { "classification" = "class/lkf/lkf2014" }
-evidence = "python-builder-pre-cutover:curation/classifications/LKF2014.toml:26\n\nLegacy exact value-set label: LKF 2014-01-01/ Län, kommuner och församlingar"
-
-[[statement]]
-kind = "set"
-subject = "studerande-kalenderar: kommun @2015"
-fields = { "classification" = "class/lkf/lkf2015" }
-evidence = "python-builder-pre-cutover:curation/classifications/LKF2015.toml:25\n\nLegacy exact value-set label: LKF 2015-01-01/ Län, kommuner och församlingar"
-
-[[statement]]
-kind = "set"
-subject = "studerande-kalenderar: kommun @2016"
-fields = { "classification" = "class/lkf/lkf2016" }
-evidence = "python-builder-pre-cutover:curation/classifications/LKF2016.toml:31\n\nLegacy exact value-set label: LKF 2016-01-01/ Län, kommuner och församlingar"
-
-[[statement]]
-kind = "set"
-subject = "studerande-kalenderar: kommun @2017"
-fields = { "classification" = "class/lkf/lkf2017" }
-evidence = "python-builder-pre-cutover:curation/classifications/LKF2017.toml:26\n\nLegacy exact value-set label: LKF 2017-01-01/ Län, kommuner och församlingar"
-
-[[statement]]
-kind = "set"
 subject = "sokande: kommun @2024"
 fields = { "classification" = "class/lkf/lkf2025" }
 evidence = "python-builder-pre-cutover:curation/classifications/LKF2025.toml:21\n\nLegacy exact value-set label: LKF 2025-01-01 /Län, kommuner och församlingar"
@@ -204,12 +60,6 @@ evidence = "python-builder-pre-cutover:curation/classifications/LKF2025.toml:21\
 [[statement]]
 kind = "set"
 subject = "studerande-source-range-2005-2024: sun2000inr"
-fields = { "classification" = "class/sun/sun2000-inriktning" }
-evidence = "python-builder-pre-cutover:curation/classifications/SUN2000-INRIKTNING.toml:25\n\nLegacy exact value-set label: SUN 2000 - Utbildningsinriktning"
-
-[[statement]]
-kind = "set"
-subject = "studerande-kalenderar: sun2000inr"
 fields = { "classification" = "class/sun/sun2000-inriktning" }
 evidence = "python-builder-pre-cutover:curation/classifications/SUN2000-INRIKTNING.toml:25\n\nLegacy exact value-set label: SUN 2000 - Utbildningsinriktning"
 
@@ -227,12 +77,6 @@ evidence = "python-builder-pre-cutover:curation/classifications/SUN2000-NIVA.tom
 
 [[statement]]
 kind = "set"
-subject = "studerande-kalenderar: {gymnasiebakgrund_sun2000niva,sun2000niva,sun2000niva_1}"
-fields = { "classification" = "class/sun/sun2000-niva" }
-evidence = "python-builder-pre-cutover:curation/classifications/SUN2000-NIVA.toml:45\n\nLegacy exact value-set label: SUN 2000 - Utbildningsnivå"
-
-[[statement]]
-kind = "set"
 subject = "sokande: {sun2000niva_old,sun2000niva_old_2014,sun2000niva_old_2015,sun2000niva_old_2016,sun2000niva_old_2017,sun2000niva_old_2018}"
 fields = { "classification" = "class/sun/niva-oldv1" }
 evidence = "python-builder-pre-cutover:curation/classifications/NIVA-OLD.toml:34\n\nLegacy exact value-set label: SUN 2000 NivaOld"
@@ -240,18 +84,6 @@ evidence = "python-builder-pre-cutover:curation/classifications/NIVA-OLD.toml:34
 [[statement]]
 kind = "set"
 subject = "studerande-source-range-2005-2024: {sun2000niva_old,sun2000niva_old_far,sun2000niva_old_for,sun2000niva_old_mor}"
-fields = { "classification" = "class/sun/niva-oldv1" }
-evidence = "python-builder-pre-cutover:curation/classifications/NIVA-OLD.toml:34\n\nLegacy exact value-set label: SUN 2000 NivaOld"
-
-[[statement]]
-kind = "set"
-subject = "studerande-kalenderar: {sun2000niva_old,sun2000niva_old_far,sun2000niva_old_for,sun2000niva_old_mor}"
-fields = { "classification" = "class/sun/niva-oldv1" }
-evidence = "python-builder-pre-cutover:curation/classifications/NIVA-OLD.toml:34\n\nLegacy exact value-set label: SUN 2000 NivaOld"
-
-[[statement]]
-kind = "set"
-subject = "studerande-kalenderar: {sun2020niva_old,sun2020niva_old_far,sun2020niva_old_for,sun2020niva_old_mor} where release = 'r15749'"
 fields = { "classification" = "class/sun/niva-oldv1" }
 evidence = "python-builder-pre-cutover:curation/classifications/NIVA-OLD.toml:34\n\nLegacy exact value-set label: SUN 2000 NivaOld"
 
@@ -275,12 +107,6 @@ evidence = "python-builder-pre-cutover:curation/classifications/SUN2020-INRIKTNI
 
 [[statement]]
 kind = "set"
-subject = "studerande-kalenderar: {sun1inr_utb,sun2020inr,sun4inr_utb}"
-fields = { "classification" = "class/sun/sun2020-inriktning" }
-evidence = "python-builder-pre-cutover:curation/classifications/SUN2020-INRIKTNING.toml:18\n\nLegacy exact value-set label: SUN 2020 - Utbildningsinriktning"
-
-[[statement]]
-kind = "set"
 subject = "sokande: {gymnasiebakgrund_sun2020niva,sun2020niva}"
 fields = { "classification" = "class/sun/sun2020-niva" }
 evidence = "python-builder-pre-cutover:curation/classifications/SUN2020-NIVA.toml:21\n\nLegacy exact value-set label: SUN 2020 - Utbildningsnivå"
@@ -299,12 +125,6 @@ evidence = "python-builder-pre-cutover:curation/classifications/SUN2020-NIVA.tom
 
 [[statement]]
 kind = "set"
-subject = "studerande-kalenderar: {gymnasiebakgrund_sun2020niva,sun2020niva,sun3niva_utb_beraknad}"
-fields = { "classification" = "class/sun/sun2020-niva" }
-evidence = "python-builder-pre-cutover:curation/classifications/SUN2020-NIVA.toml:21\n\nLegacy exact value-set label: SUN 2020 - Utbildningsnivå"
-
-[[statement]]
-kind = "set"
 subject = "sokande: sun2020niva_old"
 fields = { "classification" = "class/sun/niva-oldv1" }
 evidence = "python-builder-pre-cutover:curation/classifications/NIVA-OLD.toml:35\n\nLegacy exact value-set label: SUN 2020 NivaOld"
@@ -317,37 +137,7 @@ evidence = "python-builder-pre-cutover:curation/classifications/NIVA-OLD.toml:35
 
 [[statement]]
 kind = "set"
-subject = "studerande-kalenderar: {sun2020niva_old,sun2020niva_old_far,sun2020niva_old_for,sun2020niva_old_mor} where release = 'r16348'"
-fields = { "classification" = "class/sun/niva-oldv1" }
-evidence = "python-builder-pre-cutover:curation/classifications/NIVA-OLD.toml:35\n\nLegacy exact value-set label: SUN 2020 NivaOld"
-
-[[statement]]
-kind = "set"
-subject = "studerande-kalenderar: {sun2020niva_old,sun2020niva_old_far,sun2020niva_old_for,sun2020niva_old_mor} where release = 'r18163'"
-fields = { "classification" = "class/sun/niva-oldv1" }
-evidence = "python-builder-pre-cutover:curation/classifications/NIVA-OLD.toml:35\n\nLegacy exact value-set label: SUN 2020 NivaOld"
-
-[[statement]]
-kind = "set"
-subject = "studerande-source-range-2005-2024: {sun2020niva_old,sun2020niva_old_far,sun2020niva_old_for,sun2020niva_old_mor} where release = 'r20121'"
-fields = { "classification" = "class/sun/niva-oldv1" }
-evidence = "python-builder-pre-cutover:curation/classifications/NIVA-OLD.toml:35\n\nLegacy exact value-set label: SUN 2020 NivaOld"
-
-[[statement]]
-kind = "set"
-subject = "studerande-kalenderar: {sun2020niva_old,sun2020niva_old_far,sun2020niva_old_for,sun2020niva_old_mor} where release = 'r20162'"
-fields = { "classification" = "class/sun/niva-oldv1" }
-evidence = "python-builder-pre-cutover:curation/classifications/NIVA-OLD.toml:35\n\nLegacy exact value-set label: SUN 2020 NivaOld"
-
-[[statement]]
-kind = "set"
-subject = "studerande-kalenderar: {sun2020niva_old,sun2020niva_old_far,sun2020niva_old_for,sun2020niva_old_mor} where release = 'r20167'"
-fields = { "classification" = "class/sun/niva-oldv1" }
-evidence = "python-builder-pre-cutover:curation/classifications/NIVA-OLD.toml:35\n\nLegacy exact value-set label: SUN 2020 NivaOld"
-
-[[statement]]
-kind = "set"
-subject = "studerande-kalenderar: {sun2020niva_old,sun2020niva_old_far,sun2020niva_old_for,sun2020niva_old_mor} where release = 'r20191'"
+subject = "studerande-source-range-2005-2024: {sun2020niva_old,sun2020niva_old_far,sun2020niva_old_for,sun2020niva_old_mor} where release = 'r20591'"
 fields = { "classification" = "class/sun/niva-oldv1" }
 evidence = "python-builder-pre-cutover:curation/classifications/NIVA-OLD.toml:35\n\nLegacy exact value-set label: SUN 2020 NivaOld"
 
@@ -779,18 +569,6 @@ evidence = "Gruppering efter födelseland.\ncatalog:variable_text:55452:16071:17
 
 [[statement]]
 kind = "set"
-subject = "var:fodelsear"
-fields = { "sets" = [] }
-evidence = "Födelseår är en demografisk uppgift.\ncatalog:variable_text:55453:12784:20089"
-
-[[statement]]
-kind = "set"
-subject = "var:fodelsear"
-fields = { "tags" = ["demographics"] }
-evidence = "Födelseår är en demografisk uppgift.\ncatalog:variable_text:55453:12784:20089"
-
-[[statement]]
-kind = "set"
 subject = "var:fodelseland"
 fields = { "sets" = ["fodelseland"] }
 evidence = "Samma källkolumn har överlappande ägare.\ncatalog:occurrence:516124\ncatalog:occurrence:516125"
@@ -803,18 +581,6 @@ evidence = "Samma källkolumn har överlappande ägare.\ncatalog:occurrence:5161
 
 [[statement]]
 kind = "set"
-subject = "var:fodelseland-fodelselandnamn-flergen"
-fields = { "sets" = ["fodelseland"] }
-evidence = "Samma begrepp som födelseland-rtb är uppdelat på angränsande perioder.\ncatalog:occurrence:516574\ncatalog:occurrence:516609"
-
-[[statement]]
-kind = "set"
-subject = "var:fodelseland-fodelselandnamn-flergen"
-fields = { "tags" = ["demographics"] }
-evidence = "Samma begrepp som födelseland-rtb är uppdelat på angränsande perioder.\ncatalog:occurrence:516574\ncatalog:occurrence:516609"
-
-[[statement]]
-kind = "set"
 subject = "var:fodelseland-gruppering-yh"
 fields = { "sets" = ["fodelseland"] }
 evidence = "Gruppering av födelseland.\ncatalog:variable_text:55456:17532:20089"
@@ -824,18 +590,6 @@ kind = "set"
 subject = "var:fodelseland-gruppering-yh"
 fields = { "tags" = ["demographics"] }
 evidence = "Gruppering av födelseland.\ncatalog:variable_text:55456:17532:20089"
-
-[[statement]]
-kind = "set"
-subject = "var:fodelseland-rtb"
-fields = { "sets" = ["fodelseland"] }
-evidence = "Samma källkolumn har överlappande ägare; den angränsande uppdelningen mot födelseland-fodelselandnamn-flergen avser samma begrepp.\ncatalog:occurrence:516124\ncatalog:occurrence:516125\ncatalog:occurrence:516574\ncatalog:occurrence:516609"
-
-[[statement]]
-kind = "set"
-subject = "var:fodelseland-rtb"
-fields = { "tags" = ["demographics"] }
-evidence = "Samma källkolumn har överlappande ägare; den angränsande uppdelningen mot födelseland-fodelselandnamn-flergen avser samma begrepp.\ncatalog:occurrence:516124\ncatalog:occurrence:516125\ncatalog:occurrence:516574\ncatalog:occurrence:516609"
 
 [[statement]]
 kind = "set"
@@ -860,18 +614,6 @@ kind = "set"
 subject = "var:fodelseland-varldsdel-2"
 fields = { "tags" = ["demographics"] }
 evidence = "Suffixet 2 är en räknare som inte finns i källkolumnen.\ncatalog:occurrence:516123\ncatalog:variable_text:55459:16071:20089"
-
-[[statement]]
-kind = "set"
-subject = "var:fodelseland-varldsdel-flergen"
-fields = { "sets" = ["fodelseland"] }
-evidence = "Gruppering av födelseland.\ncatalog:variable_text:55460:17532:20089"
-
-[[statement]]
-kind = "set"
-subject = "var:fodelseland-varldsdel-flergen"
-fields = { "tags" = ["demographics"] }
-evidence = "Gruppering av födelseland.\ncatalog:variable_text:55460:17532:20089"
 
 [[statement]]
 kind = "set"
@@ -932,18 +674,6 @@ kind = "set"
 subject = "var:godkanda-poang"
 fields = { "tags" = ["education"] }
 evidence = "Godkända studiepoäng.\ncatalog:variable_text:55465:18262:20089"
-
-[[statement]]
-kind = "set"
-subject = "var:gymnasiebakgrund"
-fields = { "sets" = ["gymnasiebakgrund"] }
-evidence = "Typ av gymnasieprogram.\ncatalog:variable_text:55466:17532:20089"
-
-[[statement]]
-kind = "set"
-subject = "var:gymnasiebakgrund"
-fields = { "tags" = ["education"] }
-evidence = "Typ av gymnasieprogram.\ncatalog:variable_text:55466:17532:20089"
 
 [[statement]]
 kind = "set"
@@ -1019,18 +749,6 @@ evidence = "Indikator för deltagare som tillkommit under utbildningen. Coordina
 
 [[statement]]
 kind = "set"
-subject = "var:kommun"
-fields = { "sets" = [] }
-evidence = "Kommun är geografisk tillhörighet; fältnamnet anger ingen kommunroll.\ncatalog:variable_text:55473:12784:20089"
-
-[[statement]]
-kind = "set"
-subject = "var:kommun"
-fields = { "tags" = ["geography"] }
-evidence = "Kommun är geografisk tillhörighet; fältnamnet anger ingen kommunroll.\ncatalog:variable_text:55473:12784:20089"
-
-[[statement]]
-kind = "set"
 subject = "var:kon"
 fields = { "sets" = [] }
 evidence = "Kön är en demografisk uppgift.\ncatalog:variable_text:55474:18628:20089"
@@ -1040,18 +758,6 @@ kind = "set"
 subject = "var:kon"
 fields = { "tags" = ["demographics"] }
 evidence = "Kön är en demografisk uppgift.\ncatalog:variable_text:55474:18628:20089"
-
-[[statement]]
-kind = "set"
-subject = "var:kort-utbildning"
-fields = { "sets" = ["utbildningslangd"] }
-evidence = "Indikator för kort utbildning. Coordinator group membership: Fälten anger utbildningens längd i grupper eller veckor, inklusive heltidsveckor. Indikatorn för kort utbildning är en kategorisering efter utbildningslängd.\ncatalog:variable_text:55475:18262:20089\ncatalog:variable_text:55564:12784:20089\ncatalog:variable_text:55565:18262:20089\ncatalog:variable_text:55566:18262:20089"
-
-[[statement]]
-kind = "set"
-subject = "var:kort-utbildning"
-fields = { "tags" = ["education"] }
-evidence = "Indikator för kort utbildning. Coordinator group membership: Fälten anger utbildningens längd i grupper eller veckor, inklusive heltidsveckor. Indikatorn för kort utbildning är en kategorisering efter utbildningslängd.\ncatalog:variable_text:55475:18262:20089\ncatalog:variable_text:55564:12784:20089\ncatalog:variable_text:55565:18262:20089\ncatalog:variable_text:55566:18262:20089"
 
 [[statement]]
 kind = "set"
@@ -1235,18 +941,6 @@ evidence = "Startmånad hör till utbildningsomgångens start.\ncatalog:occurren
 
 [[statement]]
 kind = "set"
-subject = "var:studerande-utbildningsform"
-fields = { "sets" = ["studiedeltagande"] }
-evidence = "Samma källkolumn har överlappande ägare.\ncatalog:occurrence:516149\ncatalog:occurrence:516150"
-
-[[statement]]
-kind = "set"
-subject = "var:studerande-utbildningsform"
-fields = { "tags" = ["education"] }
-evidence = "Samma källkolumn har överlappande ägare.\ncatalog:occurrence:516149\ncatalog:occurrence:516150"
-
-[[statement]]
-kind = "set"
 subject = "var:studerande-yh"
 fields = { "sets" = ["studiedeltagande"] }
 evidence = "Samma källkolumn har överlappande ägare.\ncatalog:occurrence:516149\ncatalog:occurrence:516150"
@@ -1295,18 +989,6 @@ evidence = "Kod för senaste studiekommun.\ncatalog:variable_text:55503:12784:20
 
 [[statement]]
 kind = "set"
-subject = "var:studiekommun-slut"
-fields = { "sets" = ["studiekommun"] }
-evidence = "Studiekommun vid avslut.\ncatalog:variable_text:55504:16071:17532\ncatalog:variable_text:55504:17897:18262"
-
-[[statement]]
-kind = "set"
-subject = "var:studiekommun-slut"
-fields = { "tags" = ["geography"] }
-evidence = "Studiekommun vid avslut.\ncatalog:variable_text:55504:16071:17532\ncatalog:variable_text:55504:17897:18262"
-
-[[statement]]
-kind = "set"
 subject = "var:studiekommun-start"
 fields = { "sets" = ["studiekommun"] }
 evidence = "Studiekommun vid start.\ncatalog:variable_text:55505:16071:20089"
@@ -1424,42 +1106,6 @@ kind = "set"
 subject = "var:studielannamn-utb"
 fields = { "tags" = ["geography"] }
 evidence = "Variabeln anger studielänets namn.\ncatalog:occurrence-locators:variable:55514\ncatalog:variable_text:55514:12784:20089"
-
-[[statement]]
-kind = "set"
-subject = "var:studieort-senaste"
-fields = { "sets" = ["studieort"] }
-evidence = "Senaste studieort är geografisk tillhörighet.\ncatalog:variable_text:55515:18262:20089"
-
-[[statement]]
-kind = "set"
-subject = "var:studieort-senaste"
-fields = { "tags" = ["geography"] }
-evidence = "Senaste studieort är geografisk tillhörighet.\ncatalog:variable_text:55515:18262:20089"
-
-[[statement]]
-kind = "set"
-subject = "var:studieort-slut"
-fields = { "sets" = ["studieort"] }
-evidence = "Studieort vid avslut är geografisk tillhörighet.\ncatalog:variable_text:55516:16071:17532"
-
-[[statement]]
-kind = "set"
-subject = "var:studieort-slut"
-fields = { "tags" = ["geography"] }
-evidence = "Studieort vid avslut är geografisk tillhörighet.\ncatalog:variable_text:55516:16071:17532"
-
-[[statement]]
-kind = "set"
-subject = "var:studieort-start"
-fields = { "sets" = ["studieort"] }
-evidence = "Studieort vid start är geografisk tillhörighet.\ncatalog:variable_text:55517:18262:20089"
-
-[[statement]]
-kind = "set"
-subject = "var:studieort-start"
-fields = { "tags" = ["geography"] }
-evidence = "Studieort vid start är geografisk tillhörighet.\ncatalog:variable_text:55517:18262:20089"
 
 [[statement]]
 kind = "set"
@@ -1556,18 +1202,6 @@ kind = "set"
 subject = "var:sun2000niva"
 fields = { "tags" = ["education"] }
 evidence = "Individens utbildningsnivå.\ncatalog:variable_text:55525:18262:20089"
-
-[[statement]]
-kind = "set"
-subject = "var:sun2000niva-1"
-fields = { "sets" = ["utbildningsniva"] }
-evidence = "SUN är en klassifikationskod som inte framgår av etiketten; båda medlemmarna i familjen ges samma läsbarhetsbedömning.\ncatalog:variable_text:55526:12784:16071"
-
-[[statement]]
-kind = "set"
-subject = "var:sun2000niva-1"
-fields = { "tags" = ["education"] }
-evidence = "SUN är en klassifikationskod som inte framgår av etiketten; båda medlemmarna i familjen ges samma läsbarhetsbedömning.\ncatalog:variable_text:55526:12784:16071"
 
 [[statement]]
 kind = "set"
@@ -2039,18 +1673,6 @@ evidence = "Variabeln anger utbildningens längd i heltidsveckor.\ncatalog:occur
 
 [[statement]]
 kind = "set"
-subject = "var:utbildningslangdveckoryh-utb"
-fields = { "sets" = ["utbildningslangd"] }
-evidence = "Variabeln anger utbildningens längd i veckor.\ncatalog:occurrence-locators:variable:55566\ncatalog:variable_text:55566:18262:20089"
-
-[[statement]]
-kind = "set"
-subject = "var:utbildningslangdveckoryh-utb"
-fields = { "tags" = ["education"] }
-evidence = "Variabeln anger utbildningens längd i veckor.\ncatalog:occurrence-locators:variable:55566\ncatalog:variable_text:55566:18262:20089"
-
-[[statement]]
-kind = "set"
 subject = "var:utbildningsnamn-utb"
 fields = { "sets" = [] }
 evidence = "Variabeln anger en utbildningsomgångs namn.\ncatalog:occurrence-locators:variable:55567\ncatalog:variable_text:55567:12784:20089"
@@ -2229,7 +1851,6 @@ subject = "var:valbar"
 fields = { "tags" = ["education"] }
 evidence = "Indikator för valbar kurs.\ncatalog:variable_text:55583:16071:19723"
 
-
 [[statement]]
 kind = "set"
 subject = "var:folkbokforingslan"
@@ -2325,12 +1946,6 @@ kind = "set"
 subject = "set:studielan"
 fields = { "label" = "Studielän" }
 evidence = "#2100 group name: a member label slugifies to the group slug; kept on review."
-
-[[statement]]
-kind = "set"
-subject = "set:studieort"
-fields = { "label" = "Studieort" }
-evidence = "#2100 group name: slug words restored from the member and register labels; kept on review."
 
 [[statement]]
 kind = "set"
@@ -2454,12 +2069,6 @@ evidence = "#2102 same-label cluster 'Studieregion, start' (2 variables): judged
 
 [[statement]]
 kind = "set"
-subject = "var:fodelseland-fodelselandnamn-flergen"
-fields = { "label" = "Födelseland (FodelseLandNamn_Flergen)" }
-evidence = "#2102 same-label cluster 'Födelseland' (2 variables): judged different meaning, medium confidence; Två samtidiga kolumner i samma tabell från 2019; ingen källtext anger hur FodelseLandNamn_Flergen skiljer sig, så rå kolumnkod används."
-
-[[statement]]
-kind = "set"
 subject = "var:fodelseland-gruppering-yh"
 fields = { "label" = "Födelseland, världsdel/landgrupp (landgrupp, FodelseLand_gruppering_YH)" }
 evidence = "#2102 same-label cluster 'Födelseland, världsdel/landgrupp' (4 variables): judged different meaning, medium confidence; Gruppering_YH och gruppering har samma fem landgrupper (olika tabeller, samma variabel); Varldsdel och Varldsdel_Flergen är separata samtidiga kolumner utan kodlista."
@@ -2475,18 +2084,6 @@ kind = "set"
 subject = "var:fodelseland-varldsdel-2"
 fields = { "label" = "Födelseland, världsdel/landgrupp (världsdel)" }
 evidence = "#2102 same-label cluster 'Födelseland, världsdel/landgrupp' (4 variables): judged different meaning, medium confidence; Gruppering_YH och gruppering har samma fem landgrupper (olika tabeller, samma variabel); Varldsdel och Varldsdel_Flergen är separata samtidiga kolumner utan kodlista."
-
-[[statement]]
-kind = "set"
-subject = "var:fodelseland-varldsdel-flergen"
-fields = { "label" = "Födelseland, världsdel/landgrupp (världsdel, FodelseLand_Varldsdel_Flergen)" }
-evidence = "#2102 same-label cluster 'Födelseland, världsdel/landgrupp' (4 variables): judged different meaning, medium confidence; Gruppering_YH och gruppering har samma fem landgrupper (olika tabeller, samma variabel); Varldsdel och Varldsdel_Flergen är separata samtidiga kolumner utan kodlista."
-
-[[statement]]
-kind = "set"
-subject = "var:gymnasiebakgrund"
-fields = { "label" = "Typ av gymnasieprogram (Gymnasiebakgrund)" }
-evidence = "#2102 same-label cluster 'Typ av gymnasieprogram' (5 variables): judged different meaning, medium confidence; Programtyp (Gymnasiebakgrund, _kod, _klartext) skiljer sig från gymnasieutbildningens nivå enligt SUN 2000 respektive SUN 2020; källtext skiljer inte Gymnasiebakgrund från _kod, så rå kolumnkod används för den."
 
 [[statement]]
 kind = "set"
@@ -2654,12 +2251,6 @@ evidence = "#2102 same-label cluster 'Utbildningsinriktning' (2 variables): judg
 kind = "set"
 subject = "var:sun2000niva"
 fields = { "label" = "Utbildningsnivå (SUN 2000)" }
-evidence = "#2102 same-label cluster 'Utbildningsnivå' (21 variables): judged different meaning, medium confidence; Olika indelningar: SUN 2000 och SUN 2020 (detaljerad, 7 nivåer, grov 4 nivåer, 1-siffernivå), en egen grov indelning med 3 nivåer, samt klartextkolumner; årssuffixade kolumner i sökande är samma variabel över tid."
-
-[[statement]]
-kind = "set"
-subject = "var:sun2000niva-1"
-fields = { "label" = "Utbildningsnivå (SUN 2000, 1-siffernivå)" }
 evidence = "#2102 same-label cluster 'Utbildningsnivå' (21 variables): judged different meaning, medium confidence; Olika indelningar: SUN 2000 och SUN 2020 (detaljerad, 7 nivåer, grov 4 nivåer, 1-siffernivå), en egen grov indelning med 3 nivåer, samt klartextkolumner; årssuffixade kolumner i sökande är samma variabel över tid."
 
 [[statement]]
@@ -2868,12 +2459,6 @@ evidence = "#2102 same-label cluster 'Utbildningslängd' (3 variables): judged d
 
 [[statement]]
 kind = "set"
-subject = "var:utbildningslangdveckoryh-utb"
-fields = { "label" = "Utbildningslängd, veckor (YH)" }
-evidence = "#2102 same-label cluster 'Utbildningslängd' (3 variables): judged different meaning, medium confidence; UtbildningsLangdGrp är grupperad längd; de två andra anger antal veckor (opdef: heltid, poäng/5, respektive YH)."
-
-[[statement]]
-kind = "set"
 subject = "var:utbildningsniva"
 fields = { "label" = "Utbildningsnivå (grov indelning, 3 nivåer)" }
 evidence = "#2102 same-label cluster 'Utbildningsnivå' (21 variables): judged different meaning, medium confidence; Olika indelningar: SUN 2000 och SUN 2020 (detaljerad, 7 nivåer, grov 4 nivåer, 1-siffernivå), en egen grov indelning med 3 nivåer, samt klartextkolumner; årssuffixade kolumner i sökande är samma variabel över tid."
@@ -2904,159 +2489,33 @@ evidence = "#2102 same-label cluster 'Utländsk/svensk bakgrund' (4 variables): 
 
 [[statement]]
 kind = "set"
-subject = "avklarade-poang: avslutsar @2014-01-01..2023-12-31 where key = 'v49719'"
+subject = "avklarade-poang: avslutsar @2014-01-01..2024-12-31 where key = 'v49719'"
 fields = { "variable" = "avslutsar-avslutsar-utb" }
 evidence = "#2141 Q1 (same column in parallel tables, maintainer 2026-11-03): AvslutsAr_Utb in studerande-kurser, studerande-source-range-2005-2024; AvslutsAr in avklarade-poang: same definition and code list, never concurrent under another spelling in one table; folded into avslutsar-avslutsar-utb."
 
 [[statement]]
 kind = "set"
-subject = "avklarade-poang: avslutsarmanad @2014-01-01..2023-12-31 where key = 'v49718'"
+subject = "avklarade-poang: avslutsarmanad @2014-01-01..2024-12-31 where key = 'v49718'"
 fields = { "variable" = "avslutsar-manad-avslutsarmanad-utb" }
 evidence = "#2141 Q1 (same column in parallel tables, maintainer 2026-11-03): AvslutsArManad_Utb in studerande-kurser, studerande-source-range-2005-2024; AvslutsArManad in avklarade-poang: same definition and code list, never concurrent under another spelling in one table; folded into avslutsar-manad-avslutsarmanad-utb."
 
 [[statement]]
 kind = "set"
-subject = "avklarade-poang: startar @2014-01-01..2023-12-31 where key = 'v49716'"
+subject = "avklarade-poang: startar @2014-01-01..2024-12-31 where key = 'v49716'"
 fields = { "variable" = "startar-startar-utb" }
 evidence = "#2141 Q1 (same column in parallel tables, maintainer 2026-11-03): StartAr_Utb in studerande-kurser, studerande-source-range-2005-2024; StartAr in avklarade-poang: same definition and code list, never concurrent under another spelling in one table; folded into startar-startar-utb."
 
 [[statement]]
 kind = "set"
-subject = "avklarade-poang: startarmanad @2014-01-01..2023-12-31 where key = 'v49709'"
+subject = "avklarade-poang: startarmanad @2014-01-01..2024-12-31 where key = 'v49709'"
 fields = { "variable" = "startar-manad-startarmanad-utb" }
 evidence = "#2141 Q1 (same column in parallel tables, maintainer 2026-11-03): StartArManad_Utb in studerande-kurser, studerande-source-range-2005-2024; StartArManad in avklarade-poang: same definition and code list, never concurrent under another spelling in one table; folded into startar-manad-startarmanad-utb."
 
 [[statement]]
 kind = "set"
-subject = "avklarade-poang: utbildningslangdyhpoang @2014-01-01..2023-12-31 where key = 'v49914'"
+subject = "avklarade-poang: utbildningslangdyhpoang @2014-01-01..2024-12-31 where key = 'v49914'"
 fields = { "variable" = "utbildningspoang-yh-utbildningslangdpoangyh-utb" }
 evidence = "#2141 Q1 (same column in parallel tables, maintainer 2026-11-03): UtbildningsLangdPoangYH_Utb in studerande-kurser, studerande-source-range-2005-2024; UtbildningslangdYHpoang in avklarade-poang: same definition and code list, never concurrent under another spelling in one table; opdef difference is wording only (Only a note that 5 YH-points equal one week of full-time study; other members have none); folded into utbildningspoang-yh-utbildningslangdpoangyh-utb."
-
-[[statement]]
-kind = "assert"
-subject = "table:studerande-kalenderar"
-fact = { entity = "table", fields = { name = "Studerande och examinerade, kalenderår", coverage = "2005-01-01..2024-12-31" } }
-evidence = "Maintainer ruling 2026-11-09 (option a): SCB delivers this table on overlapping cadences, and the rows of each cadence cover a different unit of time (a term, a school year, a calendar year), so each cadence is its own table. The kalenderår releases of studerande-source-range-2005-2024 (2005, 2006, 2007, 2008, 2009, 2010, 2011, 2012, 2013, 2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024) form this table; the coverage is the union of their periods."
-
-[[statement]]
-kind = "set"
-subject = "release:studerande-source-range-2005-2024/r13794"
-fields = { "table" = "studerande-kalenderar" }
-evidence = "Release '2005' is a kalenderår delivery. Maintainer ruling 2026-11-09 (option a): SCB delivers this table on overlapping cadences, and the rows of each cadence cover a different unit of time (a term, a school year, a calendar year), so each cadence is its own table. Move the release whole, with its columns."
-
-[[statement]]
-kind = "set"
-subject = "release:studerande-source-range-2005-2024/r13793"
-fields = { "table" = "studerande-kalenderar" }
-evidence = "Release '2006' is a kalenderår delivery. Maintainer ruling 2026-11-09 (option a): SCB delivers this table on overlapping cadences, and the rows of each cadence cover a different unit of time (a term, a school year, a calendar year), so each cadence is its own table. Move the release whole, with its columns."
-
-[[statement]]
-kind = "set"
-subject = "release:studerande-source-range-2005-2024/r13792"
-fields = { "table" = "studerande-kalenderar" }
-evidence = "Release '2007' is a kalenderår delivery. Maintainer ruling 2026-11-09 (option a): SCB delivers this table on overlapping cadences, and the rows of each cadence cover a different unit of time (a term, a school year, a calendar year), so each cadence is its own table. Move the release whole, with its columns."
-
-[[statement]]
-kind = "set"
-subject = "release:studerande-source-range-2005-2024/r13791"
-fields = { "table" = "studerande-kalenderar" }
-evidence = "Release '2008' is a kalenderår delivery. Maintainer ruling 2026-11-09 (option a): SCB delivers this table on overlapping cadences, and the rows of each cadence cover a different unit of time (a term, a school year, a calendar year), so each cadence is its own table. Move the release whole, with its columns."
-
-[[statement]]
-kind = "set"
-subject = "release:studerande-source-range-2005-2024/r13790"
-fields = { "table" = "studerande-kalenderar" }
-evidence = "Release '2009' is a kalenderår delivery. Maintainer ruling 2026-11-09 (option a): SCB delivers this table on overlapping cadences, and the rows of each cadence cover a different unit of time (a term, a school year, a calendar year), so each cadence is its own table. Move the release whole, with its columns."
-
-[[statement]]
-kind = "set"
-subject = "release:studerande-source-range-2005-2024/r13789"
-fields = { "table" = "studerande-kalenderar" }
-evidence = "Release '2010' is a kalenderår delivery. Maintainer ruling 2026-11-09 (option a): SCB delivers this table on overlapping cadences, and the rows of each cadence cover a different unit of time (a term, a school year, a calendar year), so each cadence is its own table. Move the release whole, with its columns."
-
-[[statement]]
-kind = "set"
-subject = "release:studerande-source-range-2005-2024/r13788"
-fields = { "table" = "studerande-kalenderar" }
-evidence = "Release '2011' is a kalenderår delivery. Maintainer ruling 2026-11-09 (option a): SCB delivers this table on overlapping cadences, and the rows of each cadence cover a different unit of time (a term, a school year, a calendar year), so each cadence is its own table. Move the release whole, with its columns."
-
-[[statement]]
-kind = "set"
-subject = "release:studerande-source-range-2005-2024/r13787"
-fields = { "table" = "studerande-kalenderar" }
-evidence = "Release '2012' is a kalenderår delivery. Maintainer ruling 2026-11-09 (option a): SCB delivers this table on overlapping cadences, and the rows of each cadence cover a different unit of time (a term, a school year, a calendar year), so each cadence is its own table. Move the release whole, with its columns."
-
-[[statement]]
-kind = "set"
-subject = "release:studerande-source-range-2005-2024/r13786"
-fields = { "table" = "studerande-kalenderar" }
-evidence = "Release '2013' is a kalenderår delivery. Maintainer ruling 2026-11-09 (option a): SCB delivers this table on overlapping cadences, and the rows of each cadence cover a different unit of time (a term, a school year, a calendar year), so each cadence is its own table. Move the release whole, with its columns."
-
-[[statement]]
-kind = "set"
-subject = "release:studerande-source-range-2005-2024/r13742"
-fields = { "table" = "studerande-kalenderar" }
-evidence = "Release '2014' is a kalenderår delivery. Maintainer ruling 2026-11-09 (option a): SCB delivers this table on overlapping cadences, and the rows of each cadence cover a different unit of time (a term, a school year, a calendar year), so each cadence is its own table. Move the release whole, with its columns."
-
-[[statement]]
-kind = "set"
-subject = "release:studerande-source-range-2005-2024/r13741"
-fields = { "table" = "studerande-kalenderar" }
-evidence = "Release '2015' is a kalenderår delivery. Maintainer ruling 2026-11-09 (option a): SCB delivers this table on overlapping cadences, and the rows of each cadence cover a different unit of time (a term, a school year, a calendar year), so each cadence is its own table. Move the release whole, with its columns."
-
-[[statement]]
-kind = "set"
-subject = "release:studerande-source-range-2005-2024/r13740"
-fields = { "table" = "studerande-kalenderar" }
-evidence = "Release '2016' is a kalenderår delivery. Maintainer ruling 2026-11-09 (option a): SCB delivers this table on overlapping cadences, and the rows of each cadence cover a different unit of time (a term, a school year, a calendar year), so each cadence is its own table. Move the release whole, with its columns."
-
-[[statement]]
-kind = "set"
-subject = "release:studerande-source-range-2005-2024/r13739"
-fields = { "table" = "studerande-kalenderar" }
-evidence = "Release '2017' is a kalenderår delivery. Maintainer ruling 2026-11-09 (option a): SCB delivers this table on overlapping cadences, and the rows of each cadence cover a different unit of time (a term, a school year, a calendar year), so each cadence is its own table. Move the release whole, with its columns."
-
-[[statement]]
-kind = "set"
-subject = "release:studerande-source-range-2005-2024/r13737"
-fields = { "table" = "studerande-kalenderar" }
-evidence = "Release '2018' is a kalenderår delivery. Maintainer ruling 2026-11-09 (option a): SCB delivers this table on overlapping cadences, and the rows of each cadence cover a different unit of time (a term, a school year, a calendar year), so each cadence is its own table. Move the release whole, with its columns."
-
-[[statement]]
-kind = "set"
-subject = "release:studerande-source-range-2005-2024/r15749"
-fields = { "table" = "studerande-kalenderar" }
-evidence = "Release '2019' is a kalenderår delivery. Maintainer ruling 2026-11-09 (option a): SCB delivers this table on overlapping cadences, and the rows of each cadence cover a different unit of time (a term, a school year, a calendar year), so each cadence is its own table. Move the release whole, with its columns."
-
-[[statement]]
-kind = "set"
-subject = "release:studerande-source-range-2005-2024/r16348"
-fields = { "table" = "studerande-kalenderar" }
-evidence = "Release '2020' is a kalenderår delivery. Maintainer ruling 2026-11-09 (option a): SCB delivers this table on overlapping cadences, and the rows of each cadence cover a different unit of time (a term, a school year, a calendar year), so each cadence is its own table. Move the release whole, with its columns."
-
-[[statement]]
-kind = "set"
-subject = "release:studerande-source-range-2005-2024/r18163"
-fields = { "table" = "studerande-kalenderar" }
-evidence = "Release '2021' is a kalenderår delivery. Maintainer ruling 2026-11-09 (option a): SCB delivers this table on overlapping cadences, and the rows of each cadence cover a different unit of time (a term, a school year, a calendar year), so each cadence is its own table. Move the release whole, with its columns."
-
-[[statement]]
-kind = "set"
-subject = "release:studerande-source-range-2005-2024/r20162"
-fields = { "table" = "studerande-kalenderar" }
-evidence = "Release '2022' is a kalenderår delivery. Maintainer ruling 2026-11-09 (option a): SCB delivers this table on overlapping cadences, and the rows of each cadence cover a different unit of time (a term, a school year, a calendar year), so each cadence is its own table. Move the release whole, with its columns."
-
-[[statement]]
-kind = "set"
-subject = "release:studerande-source-range-2005-2024/r20167"
-fields = { "table" = "studerande-kalenderar" }
-evidence = "Release '2023' is a kalenderår delivery. Maintainer ruling 2026-11-09 (option a): SCB delivers this table on overlapping cadences, and the rows of each cadence cover a different unit of time (a term, a school year, a calendar year), so each cadence is its own table. Move the release whole, with its columns."
-
-[[statement]]
-kind = "set"
-subject = "release:studerande-source-range-2005-2024/r20191"
-fields = { "table" = "studerande-kalenderar" }
-evidence = "Release '2024' is a kalenderår delivery. Maintainer ruling 2026-11-09 (option a): SCB delivers this table on overlapping cadences, and the rows of each cadence cover a different unit of time (a term, a school year, a calendar year), so each cadence is its own table. Move the release whole, with its columns."
 
 [[statement]]
 kind = "set"
@@ -3140,12 +2599,6 @@ evidence = "Row key: personnr identify a row: the personnummer identifies the ap
 
 [[statement]]
 kind = "set"
-subject = "studerande-kalenderar: var:personnr"
-fields.row_key = true
-evidence = "Row key: personnr identify a row: the personnummer identifies the student; programme and round ids are attributes; one row per enrolment so the key does not make rows unique (maintainer ruling 2026-11-14)."
-
-[[statement]]
-kind = "set"
 subject = "studerande-kurser: var:personnr"
 fields.row_key = true
 evidence = "Row key: personnr identify a row: the personnummer identifies the student; programme and round ids are attributes; one row per course so the key does not make rows unique (maintainer ruling 2026-11-14)."
@@ -3215,3 +2668,15 @@ kind = "set"
 subject = "var:namn-utbildningsanordnare"
 fields.identifier = true
 evidence = "Identifier: Namn på utbildningsanordnare names the school's principal organiser or the education provider, a municipality, region or firm; a variable naming a unit is an identifier (maintainer ruling 2026-11-27, #2677: flag every unit-naming variable, flag-more only). Provider definition: \"Utbildningsanordnarens namn.\""
+
+[[statement]]
+kind = "set"
+subject = "studerande-kurser: UtbildningsLangdPoangYH_Utb where key = 'v39557'"
+fields = { "variable" = "utbildningspoang-yh-utbildningslangdpoangyh-utb" }
+evidence = "SCB's December 2026 export documents UtbildningsLangdPoangYH_Utb in Studerande kurser under v39557 (Utbildningslängd); the same column in Studerande och examinerade and Avklarade poäng keeps v49914 (Utbildningspoäng YH). The column keeps its variable, as in the March 2026 export."
+
+[[statement]]
+kind = "set"
+subject = "studerande-source-range-2005-2024: UtbildningsLangdPoangYH_Utb"
+fields = { "variable" = "utbildningspoang-yh-utbildningslangdpoangyh-utb" }
+evidence = "UtbildningsLangdPoangYH_Utb in Studerande och examinerade is the same column as in Studerande kurser (Utbildningspoäng YH, v49914); it stays with that variable, as in the March 2026 export."

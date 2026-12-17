@@ -127,12 +127,6 @@ caveat = "Question wording and delivered floating-point storage are documented; 
 
 [[statement]]
 kind = "set"
-subject = "aku-april-2005-dec-2020: arsektor @2007..2008,2010..2012"
-fields = { "coded" = false }
-evidence = "python-builder-pre-cutover:curation/registers/scb/aku.toml:811\n\nRetain only the uncoded residual outside documented coding windows; do not infer vintage codes for the gap."
-
-[[statement]]
-kind = "set"
 subject = "aku-januari-2021: syssoksattk"
 fields = { "label" = "Söksätt - Sysselsatta - Förberedelser för att starta eget" }
 evidence = "python-builder-pre-cutover:curation/registers/scb/aku.toml:1087\n\nSCB's name embeds the full survey question, which is longer than the 200-character search cap (#1261); the question stays verbatim in the supplied definition. Shorten the name to the family prefix plus the question's subject, matching the other Söksätt questions."
@@ -18329,13 +18323,6 @@ kind = "set"
 subject = "aku-januari-2021: var:matmanad"
 fields.row_key = true
 evidence = "Row key: matmanad (MMan) is the period of a row; one delivered file holds several months, so the unit id repeats per period and the key is id plus time (maintainer ruling 2026-11-14)."
-
-
-
-
-
-
-
 
 [[statement]]
 kind = "set"

@@ -181,30 +181,6 @@ evidence = "python-builder-pre-cutover:curation/registers/scb/utbildningsanalyse
 
 [[statement]]
 kind = "set"
-subject = "ungdomar-utan-fullfoljd-gymnasieutbildning: f32a_06"
-fields = { "label" = "Framtidsplaner_Andra studier, t.ex. Komvux, folkhögskola — Till dem som arbetar:\nVad planerar du att göra det närmaste året?\nSvarsalternativ Läsa på folkhögskola" }
-evidence = "python-builder-pre-cutover:curation/registers/scb/utbildningsanalyser.toml:5239\n\nComplete accepted source audit: Utbildningsanalyser36 native families/314 originals, exact positive native definitions/operations and physical source types, actual panel prerequisites and support joins plus all bound canonical books. Finite full-field and source-edition ownership, no inferred dates, formulas, question ordinals or statistical equivalence. Proof: Batch50-Utbildningsanalyser36-source-proof.json."
-
-[[statement]]
-kind = "set"
-subject = "ungdomar-utan-fullfoljd-gymnasieutbildning: f32b_04"
-fields = { "label" = "Framtidsplaner_Andra studier, t.ex. Komvux, folkhögskola — Till dem som inte arbetar:\nVad planerar du att göra det närmaste året?\nSvarsalternativ Läsa på folkhögskola" }
-evidence = "python-builder-pre-cutover:curation/registers/scb/utbildningsanalyser.toml:5251\n\nComplete accepted source audit: Utbildningsanalyser36 native families/314 originals, exact positive native definitions/operations and physical source types, actual panel prerequisites and support joins plus all bound canonical books. Finite full-field and source-edition ownership, no inferred dates, formulas, question ordinals or statistical equivalence. Proof: Batch50-Utbildningsanalyser36-source-proof.json."
-
-[[statement]]
-kind = "set"
-subject = "ungdomar-utan-fullfoljd-gymnasieutbildning: f32a_08"
-fields = { "label" = "Framtidsplaner_Studera på universitet/högskola eller yrkeshögskola — Till dem som arbetar:\nVad planerar du att göra det närmaste året?\nSvarsalternativ Läsa på universitet/högskola" }
-evidence = "python-builder-pre-cutover:curation/registers/scb/utbildningsanalyser.toml:5263\n\nComplete accepted source audit: Utbildningsanalyser36 native families/314 originals, exact positive native definitions/operations and physical source types, actual panel prerequisites and support joins plus all bound canonical books. Finite full-field and source-edition ownership, no inferred dates, formulas, question ordinals or statistical equivalence. Proof: Batch50-Utbildningsanalyser36-source-proof.json."
-
-[[statement]]
-kind = "set"
-subject = "ungdomar-utan-fullfoljd-gymnasieutbildning: f32b_06"
-fields = { "label" = "Framtidsplaner_Studera på universitet/högskola eller yrkeshögskola — Till dem som inte arbetar:\nVad planerar du att göra det närmaste året?\nSvarsalternativ Läsa på universitet/högskola" }
-evidence = "python-builder-pre-cutover:curation/registers/scb/utbildningsanalyser.toml:5275\n\nComplete accepted source audit: Utbildningsanalyser36 native families/314 originals, exact positive native definitions/operations and physical source types, actual panel prerequisites and support joins plus all bound canonical books. Finite full-field and source-edition ownership, no inferred dates, formulas, question ordinals or statistical equivalence. Proof: Batch50-Utbildningsanalyser36-source-proof.json."
-
-[[statement]]
-kind = "set"
 subject = "doktorsexaminerades-villkor: forpeng_bdag_lisa2006"
 fields = { "label" = "Föräldrapenning, antal bruttodagar — ForPeng_Bdag_LISA2006" }
 evidence = "python-builder-pre-cutover:curation/registers/scb/utbildningsanalyser.toml:4855\n\nComplete accepted source audit: Utbildningsanalyser36 native families/314 originals, exact positive native definitions/operations and physical source types, actual panel prerequisites and support joins plus all bound canonical books. Finite full-field and source-edition ownership, no inferred dates, formulas, question ordinals or statistical equivalence. Proof: Batch50-Utbildningsanalyser36-source-proof.json."
@@ -1140,12 +1116,6 @@ fields = { "label" = "Utlandsvistelse inom olika utbildningsformer — Svar: nej
 evidence = "python-builder-pre-cutover:curation/registers/scb/utbildningsanalyser.toml:5227\n\nComplete accepted source audit: Utbildningsanalyser36 native families/314 originals, exact positive native definitions/operations and physical source types, actual panel prerequisites and support joins plus all bound canonical books. Finite full-field and source-edition ownership, no inferred dates, formulas, question ordinals or statistical equivalence. Proof: Batch50-Utbildningsanalyser36-source-proof.json."
 
 [[statement]]
-kind = "set"
-subject = "ungdomar-utan-fullfoljd-gymnasieutbildning: f18_2"
-fields = { "label" = "Ålder — Hur gammal var du när du fick det arbetet? (F18_2)" }
-evidence = "python-builder-pre-cutover:curation/registers/scb/utbildningsanalyser.toml:4219\n\nComplete accepted source audit: Utbildningsanalyser36 native families/314 originals, exact positive native definitions/operations and physical source types, actual panel prerequisites and support joins plus all bound canonical books. Finite full-field and source-edition ownership, no inferred dates, formulas, question ordinals or statistical equivalence. Proof: Batch50-Utbildningsanalyser36-source-proof.json."
-
-[[statement]]
 kind = "assert"
 subject = "distansundervisning-grundskola: PersonNr @2020..2022"
 fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Personnummer för eleven", "definition" = "Elevens personnummer, levererat som löpnummer.", "sensitive" = false, "identifier" = true } }
@@ -1168,12 +1138,6 @@ kind = "set"
 subject = "sjukskoterskor-utanfor-yrket: astkommun"
 fields = { "classification" = "class/lkf/lkf2016" }
 evidence = "python-builder-pre-cutover:curation/classifications/LKF2016.toml:31\n\nLegacy exact value-set label: LKF 2016-01-01/ Län, kommuner och församlingar"
-
-[[statement]]
-kind = "set"
-subject = "ungdomar-utan-fullfoljd-gymnasieutbildning: ssyk_4siffer"
-fields = { "classification" = "class/ssyk/ssyk2012" }
-evidence = "python-builder-pre-cutover:curation/classifications/SSYK2012.toml:39\n\nLegacy exact value-set label: SSYK 2012, alla nivåer"
 
 [[statement]]
 kind = "set"
@@ -1231,18 +1195,6 @@ evidence = "Aktivitetskoderna beskriver huvudsaklig aktivitet och har motsvarigh
 
 [[statement]]
 kind = "set"
-subject = "var:aktivt-sokt-arbete"
-fields = { "sets" = [] }
-evidence = "Variabeln avser aktivt arbetssökande.\ncatalog:occurrence:511409\ncatalog:variable_text:53397:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:aktivt-sokt-arbete"
-fields = { "tags" = ["employment"] }
-evidence = "Variabeln avser aktivt arbetssökande.\ncatalog:occurrence:511409\ncatalog:variable_text:53397:16617:16801"
-
-[[statement]]
-kind = "set"
 subject = "var:alder"
 fields = { "sets" = ["alder"] }
 evidence = "Ålder är ett demografiskt mått och hör till åldersgruppen.\ncatalog:variable_text:53398:12784:13149"
@@ -1255,18 +1207,6 @@ evidence = "Ålder är ett demografiskt mått och hör till åldersgruppen.\ncat
 
 [[statement]]
 kind = "set"
-subject = "var:alder-31-12"
-fields = { "sets" = ["alder"] }
-evidence = "Ålder vid årets slut är ett demografiskt mått.\ncatalog:variable_text:53399:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:alder-31-12"
-fields = { "tags" = ["demographics"] }
-evidence = "Ålder vid årets slut är ett demografiskt mått.\ncatalog:variable_text:53399:16617:16801"
-
-[[statement]]
-kind = "set"
 subject = "var:alder-avslutad-utbildning"
 fields = { "sets" = ["alder"] }
 evidence = "Variabeln mäter ålder vid avslutad utbildning.\ncatalog:occurrence:510379\ncatalog:variable_text:53400:17532:17897"
@@ -1276,18 +1216,6 @@ kind = "set"
 subject = "var:alder-avslutad-utbildning"
 fields = { "tags" = ["demographics"] }
 evidence = "Variabeln mäter ålder vid avslutad utbildning.\ncatalog:occurrence:510379\ncatalog:variable_text:53400:17532:17897"
-
-[[statement]]
-kind = "set"
-subject = "var:alder-f18-2"
-fields = { "sets" = ["alder"] }
-evidence = "Frågan gäller ålder när arbetet erhölls.\ncatalog:variable_text:53401:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:alder-f18-2"
-fields = { "tags" = ["demographics"] }
-evidence = "Frågan gäller ålder när arbetet erhölls.\ncatalog:variable_text:53401:16617:16801"
 
 [[statement]]
 kind = "set"
@@ -1453,18 +1381,6 @@ evidence = "Variabeln kodar anställningsform i flera undersökningar.\ncatalog:
 
 [[statement]]
 kind = "set"
-subject = "var:anstallningsform-annan"
-fields = { "sets" = ["anstallningsform"] }
-evidence = "Fritexten specificerar annan anställningsform.\ncatalog:occurrence:511398\ncatalog:variable_text:53417:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:anstallningsform-annan"
-fields = { "tags" = ["employment"] }
-evidence = "Fritexten specificerar annan anställningsform.\ncatalog:occurrence:511398\ncatalog:variable_text:53417:16617:16801"
-
-[[statement]]
-kind = "set"
 subject = "var:anstallningsform-ansform"
 fields = { "sets" = ["anstallningsform"] }
 evidence = "Variabeln anger anställningsform.\ncatalog:occurrence:510650\ncatalog:variable_text:53418:12784:13149"
@@ -1552,18 +1468,6 @@ kind = "set"
 subject = "var:antal-manader-arbetslos-gymnasiet"
 fields = { "tags" = ["employment"] }
 evidence = "Katalogen anger en perioduppdelning med en annan variabel för samma källkolumn.\ncatalog:occurrence:511214\ncatalog:occurrence:511374"
-
-[[statement]]
-kind = "set"
-subject = "var:antal-manader-forsta-arbete-min6man"
-fields = { "sets" = ["tid-till-forsta-arbete"] }
-evidence = "Variabeln mäter väntetid till arbete.\ncatalog:variable_text:53426:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:antal-manader-forsta-arbete-min6man"
-fields = { "tags" = ["employment"] }
-evidence = "Variabeln mäter väntetid till arbete.\ncatalog:variable_text:53426:16617:16801"
 
 [[statement]]
 kind = "set"
@@ -1807,30 +1711,6 @@ evidence = "Samma källkolumn har en annan ägare i en senare period. Coordinato
 
 [[statement]]
 kind = "set"
-subject = "var:arbetat-eller-studerat-utomlands"
-fields = { "sets" = ["arbete-eller-studier-utomlands"] }
-evidence = "Samma källkolumn har en annan ägare i en tidigare period.\ncatalog:occurrence:511215\ncatalog:occurrence:511375"
-
-[[statement]]
-kind = "set"
-subject = "var:arbetat-eller-studerat-utomlands"
-fields = { "tags" = ["education"] }
-evidence = "Samma källkolumn har en annan ägare i en tidigare period.\ncatalog:occurrence:511215\ncatalog:occurrence:511375"
-
-[[statement]]
-kind = "set"
-subject = "var:arbetat-eller-studerat-utomlands-2"
-fields = { "sets" = ["arbete-eller-studier-utomlands"] }
-evidence = "Samma källkolumn har en annan ägare i en tidigare period. Coordinator group membership: Union of complete disjoint source-table decisions; no singleton judgement before union. membership-0478: Ingen vald variabel mäter arbete eller studier utomlands. membership-0479: Ingen vald variabel avser genomfört arbete eller studier utomlands. membership-0480: Ingen vald sektionsvariabel mäter arbete eller studier utomlands. membership-0481: Den valda utlandsuppgiften gäller enbart arbete och hör till den särskilda arbetskandidaten. membership-0482: Ingen vald variabel beskriver genomfört arbete eller studier utomlands. membership-0483: Ingen vald variabel anger arbete eller studier utomlands. membership-0484: Inga valda variabler anger arbete eller studier utomlands. membership-0485: Studier vid universitet utomlands omfattas av definitionens uppgifter om studier utomlands. Medlemskapet bedöms absolut över sektionerna. membership-0486: Sektionens utlandsmått gäller utbildningsanknutna vistelser, inte uppgifter om att ha arbetat eller studerat utomlands enligt denna definition. membership-0487: Inga valda variabler avser genomfört arbete eller studier utomlands. membership-0488: Ingen vald variabel anger genomfört arbete eller studier utomlands. membership-0489: Ingen vald variabel avser genomfört arbete eller studier utomlands. membership-0490: Båda variablerna anger arbete eller studier utomlands och har skyddade medlemskap. Periodernas identitetsfrågor ändrar inte det belagda begreppet. membership-0491: Ingen vald variabel mäter genomfört arbete eller studier utomlands; utlandsalternativen gäller framtidsplaner. Union of complete disjoint source-table decisions; no singleton judgement before union. membership-0478: Ingen vald variabel mäter arbete utomlands. membership-0479: Ingen vald variabel avser förekomst av arbete utomlands. membership-0480: Ingen vald sektionsvariabel mäter arbete utomlands. membership-0481: Arbete utomlands första året efter utbildningen mäter förekomst av utlandsarbete. membership-0482: Ingen vald variabel mäter förekomst av arbete utomlands. membership-0483: Ingen vald variabel mäter förekomst av arbete utomlands. membership-0484: Inga valda variabler anger förekomst av arbete utomlands. membership-0485: Variablerna anger arbete utomlands totalt och i namngivna länder eller regioner. Examens betydelse för utlandsarbete och utlandsstudier ingår inte. membership-0486: Utlandsvistelser inom utbildning och lärande samt deras platser mäter inte förekomst av arbete utomlands. membership-0487: Inga valda variabler avser förekomst av arbete utomlands. membership-0488: Ingen vald variabel anger förekomst av arbete utomlands. membership-0489: Ingen vald variabel anger förekomst av arbete utomlands. membership-0490: De valda utlandsvariablerna sammanför arbete och studier och belägger inte separat förekomst av arbete utomlands enligt den fasta definitionen. membership-0491: Det valda utlandsarbetsalternativet gäller en framtida plan, vilket definitionen utesluter.\ncatalog:occurrence:510401\ncatalog:occurrence:511215\ncatalog:occurrence:511276\ncatalog:occurrence:511375\ncatalog:occurrence:511395\ncatalog:variable_text:53391:11323:11688\ncatalog:variable_text:53415:16801:17167\ncatalog:variable_text:53447:16617:16801\ncatalog:variable_text:53448:16617:16801\ncatalog:variable_text:53449:17532:17897\ncatalog:variable_text:53463:11323:11688\ncatalog:variable_text:53474:18262:19174\ncatalog:variable_text:53481:11323:11688\ncatalog:variable_text:53611:18809:19174\ncatalog:variable_text:53612:18809:19174\ncatalog:variable_text:53847:13514:13695\ncatalog:variable_text:53852:13514:13695\ncatalog:variable_text:53938:16071:16436\ncatalog:variable_text:54069:11323:11688\ncatalog:variable_text:54111:16801:17167\ncatalog:variable_text:54112:16801:17167\ncatalog:variable_text:54124:16071:16436\ncatalog:variable_text:54279:11323:11688\ncatalog:variable_text:54289:11323:11688\ncatalog:variable_text:54331:16071:16436\ncatalog:variable_text:54339:11323:11688\ncatalog:variable_text:54350:18262:19358\ncatalog:variable_text:54519:18262:19174\ncatalog:variable_text:54523:11323:11688\ncatalog:variable_text:54536:11323:11688\ncatalog:variable_text:54602:11323:11688\ncatalog:variable_text:54611:11323:11688\ncatalog:variable_text:54612:18262:19174\ncatalog:variable_text:54615:16801:17167\ncatalog:variable_text:54626:16071:16436\ncatalog:variable_text:54627:16071:16436\ncatalog:variable_text:54635:16071:16436\ncatalog:variable_text:54638:11323:11688\ncatalog:variable_text:54646:16071:16436"
-
-[[statement]]
-kind = "set"
-subject = "var:arbetat-eller-studerat-utomlands-2"
-fields = { "tags" = ["employment"] }
-evidence = "Samma källkolumn har en annan ägare i en tidigare period. Coordinator group membership: Union of complete disjoint source-table decisions; no singleton judgement before union. membership-0478: Ingen vald variabel mäter arbete eller studier utomlands. membership-0479: Ingen vald variabel avser genomfört arbete eller studier utomlands. membership-0480: Ingen vald sektionsvariabel mäter arbete eller studier utomlands. membership-0481: Den valda utlandsuppgiften gäller enbart arbete och hör till den särskilda arbetskandidaten. membership-0482: Ingen vald variabel beskriver genomfört arbete eller studier utomlands. membership-0483: Ingen vald variabel anger arbete eller studier utomlands. membership-0484: Inga valda variabler anger arbete eller studier utomlands. membership-0485: Studier vid universitet utomlands omfattas av definitionens uppgifter om studier utomlands. Medlemskapet bedöms absolut över sektionerna. membership-0486: Sektionens utlandsmått gäller utbildningsanknutna vistelser, inte uppgifter om att ha arbetat eller studerat utomlands enligt denna definition. membership-0487: Inga valda variabler avser genomfört arbete eller studier utomlands. membership-0488: Ingen vald variabel anger genomfört arbete eller studier utomlands. membership-0489: Ingen vald variabel avser genomfört arbete eller studier utomlands. membership-0490: Båda variablerna anger arbete eller studier utomlands och har skyddade medlemskap. Periodernas identitetsfrågor ändrar inte det belagda begreppet. membership-0491: Ingen vald variabel mäter genomfört arbete eller studier utomlands; utlandsalternativen gäller framtidsplaner. Union of complete disjoint source-table decisions; no singleton judgement before union. membership-0478: Ingen vald variabel mäter arbete utomlands. membership-0479: Ingen vald variabel avser förekomst av arbete utomlands. membership-0480: Ingen vald sektionsvariabel mäter arbete utomlands. membership-0481: Arbete utomlands första året efter utbildningen mäter förekomst av utlandsarbete. membership-0482: Ingen vald variabel mäter förekomst av arbete utomlands. membership-0483: Ingen vald variabel mäter förekomst av arbete utomlands. membership-0484: Inga valda variabler anger förekomst av arbete utomlands. membership-0485: Variablerna anger arbete utomlands totalt och i namngivna länder eller regioner. Examens betydelse för utlandsarbete och utlandsstudier ingår inte. membership-0486: Utlandsvistelser inom utbildning och lärande samt deras platser mäter inte förekomst av arbete utomlands. membership-0487: Inga valda variabler avser förekomst av arbete utomlands. membership-0488: Ingen vald variabel anger förekomst av arbete utomlands. membership-0489: Ingen vald variabel anger förekomst av arbete utomlands. membership-0490: De valda utlandsvariablerna sammanför arbete och studier och belägger inte separat förekomst av arbete utomlands enligt den fasta definitionen. membership-0491: Det valda utlandsarbetsalternativet gäller en framtida plan, vilket definitionen utesluter.\ncatalog:occurrence:510401\ncatalog:occurrence:511215\ncatalog:occurrence:511276\ncatalog:occurrence:511375\ncatalog:occurrence:511395\ncatalog:variable_text:53391:11323:11688\ncatalog:variable_text:53415:16801:17167\ncatalog:variable_text:53447:16617:16801\ncatalog:variable_text:53448:16617:16801\ncatalog:variable_text:53449:17532:17897\ncatalog:variable_text:53463:11323:11688\ncatalog:variable_text:53474:18262:19174\ncatalog:variable_text:53481:11323:11688\ncatalog:variable_text:53611:18809:19174\ncatalog:variable_text:53612:18809:19174\ncatalog:variable_text:53847:13514:13695\ncatalog:variable_text:53852:13514:13695\ncatalog:variable_text:53938:16071:16436\ncatalog:variable_text:54069:11323:11688\ncatalog:variable_text:54111:16801:17167\ncatalog:variable_text:54112:16801:17167\ncatalog:variable_text:54124:16071:16436\ncatalog:variable_text:54279:11323:11688\ncatalog:variable_text:54289:11323:11688\ncatalog:variable_text:54331:16071:16436\ncatalog:variable_text:54339:11323:11688\ncatalog:variable_text:54350:18262:19358\ncatalog:variable_text:54519:18262:19174\ncatalog:variable_text:54523:11323:11688\ncatalog:variable_text:54536:11323:11688\ncatalog:variable_text:54602:11323:11688\ncatalog:variable_text:54611:11323:11688\ncatalog:variable_text:54612:18262:19174\ncatalog:variable_text:54615:16801:17167\ncatalog:variable_text:54626:16071:16436\ncatalog:variable_text:54627:16071:16436\ncatalog:variable_text:54635:16071:16436\ncatalog:variable_text:54638:11323:11688\ncatalog:variable_text:54646:16071:16436"
-
-[[statement]]
-kind = "set"
 subject = "var:arbetat-utomlands-forsta-ar"
 fields = { "tags" = ["employment"] }
 evidence = "Frågan gäller arbete utomlands efter forskarutbildningen.\ncatalog:occurrence:510401\ncatalog:variable_text:53449:17532:17897"
@@ -1927,18 +1807,6 @@ evidence = "Siffersuffixet kommer inte från källkolumnen F20E.\ncatalog:occurr
 
 [[statement]]
 kind = "set"
-subject = "var:arbete-minst-6-manader-gymnasiet"
-fields = { "sets" = [] }
-evidence = "Definition och fråga anger olika tidsmässig avgränsning.\ncatalog:occurrence:511378\ncatalog:variable_text:53460:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:arbete-minst-6-manader-gymnasiet"
-fields = { "tags" = ["employment"] }
-evidence = "Definition och fråga anger olika tidsmässig avgränsning.\ncatalog:occurrence:511378\ncatalog:variable_text:53460:16617:16801"
-
-[[statement]]
-kind = "set"
 subject = "var:arbete-sysselsattning-efter-utbildningen"
 fields = { "sets" = [] }
 evidence = "Frågan gäller arbete vid samma lärosäte som disputationen. Coordinator group membership: Union of complete disjoint source-table decisions; no singleton judgement before union. membership-0478: Ingen vald variabel mäter huvudsaklig sysselsättning. membership-0479: Ingen vald variabel mäter huvudsaklig aktivitet eller sysselsättning. membership-0480: Ingen vald sektionsvariabel mäter huvudsaklig sysselsättning. membership-0481: Arbete är skyddat och båda variablerna omfattas av kandidatens fasta inkluderingar och positiva etiketter. Ytterligare arbete vid sidan av huvudsaklig sysselsättning är inte en huvudsaklig aktivitet. membership-0482: Variablerna beskriver huvudsaklig sysselsättning, inklusive första året efter forskarutbildningen. membership-0483: Årsvariablerna kodar huvudsaklig aktivitet och hsyss huvudsaklig sysselsättning. Separat studiedeltagande ingår inte. membership-0484: huvverks beskriver huvudsaklig sysselsättning. forsta anger anställningsform och omfattas av definitionens undantag. Sektionens enda stödda medlem behålls. membership-0485: Variabeln beskriver uttryckligen personens huvudsakliga sysselsättning. Medlemskapet behålls oberoende av sektionens antal medlemmar. membership-0486: Sektionens studiedeltagande är ett separat deltagandemått och anger inte huvudsaklig sysselsättning. membership-0487: Arbete utanför skolväsendet anger inte att arbetet är huvudsaklig sysselsättning. membership-0488: Variablerna anger aktuellt arbete, huvudsaklig sysselsättning respektive aktuell eller tidigare läraranställning, som omfattas av kandidatens fasta inkludering. membership-0489: Definitionen omfattar arbete och huvudsaklig sysselsättning vid observationstidpunkter. Aktuell anställning och de två sysselsättningskodningarna stöder detta; inkomstkälla mäter något annat. membership-0490: Samtliga komponenter i batteriet anger huvudsaklig verksamhet för 2001–2006. Separat studiedeltagande, arbetssökande och försörjningssätt ingår inte. membership-0491: Variablerna anger huvudsaklig sysselsättning eller verksamhet och kompletterande fritext om annan aktivitet.\ncatalog:occurrence:510402\ncatalog:occurrence:510429\ncatalog:occurrence:510570\ncatalog:occurrence:510580\ncatalog:occurrence:510666\ncatalog:occurrence:511024\ncatalog:occurrence:511025\ncatalog:valueset:2446\ncatalog:valueset:3299\ncatalog:valueset:5992\ncatalog:valueset:6403\ncatalog:valueset:9290\ncatalog:valueset:9634\ncatalog:variable_text:53392:13149:13514\ncatalog:variable_text:53393:13149:13514\ncatalog:variable_text:53394:13149:13514\ncatalog:variable_text:53395:13149:13514\ncatalog:variable_text:53396:13149:13514\ncatalog:variable_text:53415:16801:17167\ncatalog:variable_text:53450:17532:17897\ncatalog:variable_text:53454:12418:12784\ncatalog:variable_text:53461:17532:17897\ncatalog:variable_text:53472:12418:12784\ncatalog:variable_text:53474:18262:19174\ncatalog:variable_text:53611:18809:19174\ncatalog:variable_text:53612:18809:19174\ncatalog:variable_text:53628:13514:13695\ncatalog:variable_text:53629:13514:13695\ncatalog:variable_text:53630:13514:13695\ncatalog:variable_text:53631:13514:13695\ncatalog:variable_text:53632:13514:13695\ncatalog:variable_text:53633:13514:13695\ncatalog:variable_text:53634:13514:13695\ncatalog:variable_text:53635:13514:13695\ncatalog:variable_text:53636:13514:13695\ncatalog:variable_text:53637:13514:13695\ncatalog:variable_text:53638:13514:13695\ncatalog:variable_text:53639:13514:13695\ncatalog:variable_text:53640:13514:13695\ncatalog:variable_text:53641:13514:13695\ncatalog:variable_text:53642:13514:13695\ncatalog:variable_text:53643:13514:13695\ncatalog:variable_text:53644:13514:13695\ncatalog:variable_text:53645:13514:13695\ncatalog:variable_text:53646:13514:13695\ncatalog:variable_text:53647:13514:13695\ncatalog:variable_text:53648:13514:13695\ncatalog:variable_text:53649:13514:13695\ncatalog:variable_text:53650:13514:13695\ncatalog:variable_text:53651:13514:13695\ncatalog:variable_text:53652:13514:13695\ncatalog:variable_text:53653:13514:13695\ncatalog:variable_text:53654:13514:13695\ncatalog:variable_text:53655:13514:13695\ncatalog:variable_text:53656:13514:13695\ncatalog:variable_text:53657:13514:13695\ncatalog:variable_text:53658:13514:13695\ncatalog:variable_text:53659:13514:13695\ncatalog:variable_text:53660:13514:13695\ncatalog:variable_text:53661:13514:13695\ncatalog:variable_text:53662:13514:13695\ncatalog:variable_text:53663:13514:13695\ncatalog:variable_text:53664:13514:13695\ncatalog:variable_text:53665:13514:13695\ncatalog:variable_text:53666:13514:13695\ncatalog:variable_text:53667:13514:13695\ncatalog:variable_text:53668:13514:13695\ncatalog:variable_text:53669:13514:13695\ncatalog:variable_text:53670:13514:13695\ncatalog:variable_text:53671:13514:13695\ncatalog:variable_text:53672:13514:13695\ncatalog:variable_text:53673:13514:13695\ncatalog:variable_text:53674:13514:13695\ncatalog:variable_text:53675:13514:13695\ncatalog:variable_text:53891:17532:17897\ncatalog:variable_text:54032:12784:13149\ncatalog:variable_text:54096:13149:13514\ncatalog:variable_text:54108:16801:17167\ncatalog:variable_text:54109:12418:12784\ncatalog:variable_text:54110:17532:17897\ncatalog:variable_text:54111:16801:17167\ncatalog:variable_text:54112:16801:17167\ncatalog:variable_text:54113:17532:17897\ncatalog:variable_text:54114:12784:13149\ncatalog:variable_text:54115:11323:11688\ncatalog:variable_text:54350:18262:19358\ncatalog:variable_text:54519:18262:19174\ncatalog:variable_text:54551:16071:16436\ncatalog:variable_text:54576:16617:16801\ncatalog:variable_text:54577:16617:16801\ncatalog:variable_text:54591:12418:12784\ncatalog:variable_text:54612:18262:19174\ncatalog:variable_text:54654:13514:13695"
@@ -2014,18 +1882,6 @@ kind = "set"
 subject = "var:arbetstid-per-vecka"
 fields = { "tags" = ["employment"] }
 evidence = "Samma källkolumn har en annan ägare i en senare period.\ncatalog:occurrence:511277\ncatalog:occurrence:511396"
-
-[[statement]]
-kind = "set"
-subject = "var:arbetsuppgifter"
-fields = { "sets" = ["yrke"] }
-evidence = "Arbetsuppgifterna kan specificera yrket enligt kandidatgruppen.\ncatalog:variable_text:53470:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:arbetsuppgifter"
-fields = { "tags" = ["employment"] }
-evidence = "Arbetsuppgifterna kan specificera yrket enligt kandidatgruppen.\ncatalog:variable_text:53470:16617:16801"
 
 [[statement]]
 kind = "set"
@@ -2149,30 +2005,6 @@ evidence = "Frågan avser arbete i Australien eller Oceanien.\ncatalog:occurrenc
 
 [[statement]]
 kind = "set"
-subject = "var:avbrottsorsak-blev-daligt-bemott-i-skolan-f4b-07"
-fields = { "sets" = ["orsaker-till-studieavbrott"] }
-evidence = "Frågan gäller en avbrottsorsak.\ncatalog:variable_text:53482:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:avbrottsorsak-blev-daligt-bemott-i-skolan-f4b-07"
-fields = { "tags" = ["education"] }
-evidence = "Frågan gäller en avbrottsorsak.\ncatalog:variable_text:53482:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:avbrottsorsak-blev-daligt-bemott-i-skolan-f4b-08"
-fields = { "sets" = ["orsaker-till-studieavbrott"] }
-evidence = "Angiven avbrottsorsak; frågan preciserar mobbning.\ncatalog:occurrence:511449\ncatalog:variable_text:53483:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:avbrottsorsak-blev-daligt-bemott-i-skolan-f4b-08"
-fields = { "tags" = ["education"] }
-evidence = "Angiven avbrottsorsak; frågan preciserar mobbning.\ncatalog:occurrence:511449\ncatalog:variable_text:53483:16617:16801"
-
-[[statement]]
-kind = "set"
 subject = "var:avbrottsorsak-fick-arbete"
 fields = { "sets" = ["orsaker-till-studieavbrott"] }
 evidence = "Angiven avbrottsorsak.\ncatalog:variable_text:53484:16617:16801"
@@ -2197,18 +2029,6 @@ evidence = "Angiven avbrottsorsak.\ncatalog:variable_text:53485:16617:16801"
 
 [[statement]]
 kind = "set"
-subject = "var:avbrottsorsak-psykisk-fysisk-ohalsa-f4b-12"
-fields = { "sets" = ["orsaker-till-studieavbrott"] }
-evidence = "Angiven avbrottsorsak.\ncatalog:variable_text:53486:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:avbrottsorsak-psykisk-fysisk-ohalsa-f4b-12"
-fields = { "tags" = ["education", "health"] }
-evidence = "Angiven avbrottsorsak.\ncatalog:variable_text:53486:16617:16801"
-
-[[statement]]
-kind = "set"
 subject = "var:avbrottsorsak-skoltrott"
 fields = { "sets" = ["orsaker-till-studieavbrott"] }
 evidence = "Angiven avbrottsorsak.\ncatalog:variable_text:53487:16617:16801"
@@ -2230,18 +2050,6 @@ kind = "set"
 subject = "var:avbrottsorsak-svara-studier"
 fields = { "tags" = ["education"] }
 evidence = "Angiven avbrottsorsak.\ncatalog:variable_text:53488:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:avhopp-fran-gymnasieskolan"
-fields = { "sets" = [] }
-evidence = "Samma källkolumn har en annan ägare i en tidigare period.\ncatalog:occurrence:511322\ncatalog:occurrence:511407"
-
-[[statement]]
-kind = "set"
-subject = "var:avhopp-fran-gymnasieskolan"
-fields = { "tags" = ["education"] }
-evidence = "Samma källkolumn har en annan ägare i en tidigare period.\ncatalog:occurrence:511322\ncatalog:occurrence:511407"
 
 [[statement]]
 kind = "set"
@@ -2269,18 +2077,6 @@ evidence = "År för avslutad anställning.\ncatalog:variable_text:53491:16801:1
 
 [[statement]]
 kind = "set"
-subject = "var:barn"
-fields = { "sets" = [] }
-evidence = "Variabeln anger förekomst av egna barn.\ncatalog:occurrence:511350\ncatalog:variable_text:53492:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:barn"
-fields = { "tags" = ["family-household"] }
-evidence = "Variabeln anger förekomst av egna barn.\ncatalog:occurrence:511350\ncatalog:variable_text:53492:16617:16801"
-
-[[statement]]
-kind = "set"
 subject = "var:bedamnein"
 fields = { "sets" = ["omdome-om-utbildningen"] }
 evidence = "Frågan gäller omdöme om utbildningens ämnesinnehåll.\ncatalog:occurrence:510742"
@@ -2470,18 +2266,6 @@ kind = "set"
 subject = "var:befattningskod-pedagogisk"
 fields = { "tags" = ["employment"] }
 evidence = "Befattningskod och tjänstebenämning hör till samma kandidatgrupp.\ncatalog:variable_text:53508:12418:12784"
-
-[[statement]]
-kind = "set"
-subject = "var:behorighet-fran-grundskola"
-fields = { "sets" = [] }
-evidence = "Variabeln avser behörighet till gymnasiets nationella program.\ncatalog:occurrence:511351\ncatalog:variable_text:53509:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:behorighet-fran-grundskola"
-fields = { "tags" = ["education"] }
-evidence = "Variabeln avser behörighet till gymnasiets nationella program.\ncatalog:occurrence:511351\ncatalog:variable_text:53509:16617:16801"
 
 [[statement]]
 kind = "set"
@@ -3133,102 +2917,6 @@ evidence = "Frågekoden är ogenomskinlig; fritextsvaret gäller utbildningsniv�
 
 [[statement]]
 kind = "set"
-subject = "var:kontakter-studie-yrkesvagledning-arbetsformedlingen"
-fields = { "sets" = ["kontakter-for-studie-och-yrkesvagledning"] }
-evidence = "Id:t är en frågekod.\ncatalog:variable_text:53565:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:kontakter-studie-yrkesvagledning-arbetsformedlingen"
-fields = { "tags" = ["education", "employment"] }
-evidence = "Id:t är en frågekod.\ncatalog:variable_text:53565:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:kontakter-studie-yrkesvagledning-forsakringskassan"
-fields = { "sets" = ["kontakter-for-studie-och-yrkesvagledning"] }
-evidence = "Id:t är en frågekod.\ncatalog:variable_text:53566:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:kontakter-studie-yrkesvagledning-forsakringskassan"
-fields = { "tags" = ["education", "employment"] }
-evidence = "Id:t är en frågekod.\ncatalog:variable_text:53566:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:kontakter-studie-yrkesvagledning-kommunen"
-fields = { "sets" = ["kontakter-for-studie-och-yrkesvagledning"] }
-evidence = "Id:t är en frågekod.\ncatalog:variable_text:53567:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:kontakter-studie-yrkesvagledning-kommunen"
-fields = { "tags" = ["education", "employment"] }
-evidence = "Id:t är en frågekod.\ncatalog:variable_text:53567:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:kontakter-studie-yrkesvagledning-socialtjansten"
-fields = { "sets" = ["kontakter-for-studie-och-yrkesvagledning"] }
-evidence = "Id:t är en frågekod.\ncatalog:variable_text:53568:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:kontakter-studie-yrkesvagledning-socialtjansten"
-fields = { "tags" = ["education", "employment"] }
-evidence = "Id:t är en frågekod.\ncatalog:variable_text:53568:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:f10-05"
-fields = { "sets" = ["kontakter-for-studie-och-yrkesvagledning"] }
-evidence = "Id:t är en frågekod; etiketten delas med fritextvariabeln.\ncatalog:variable_text:53569:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:f10-05"
-fields = { "tags" = ["education", "employment"] }
-evidence = "Id:t är en frågekod; etiketten delas med fritextvariabeln.\ncatalog:variable_text:53569:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:studie-yrkesvagledning-inga-kontakter"
-fields = { "sets" = ["kontakter-for-studie-och-yrkesvagledning"] }
-evidence = "Id:t är en frågekod.\ncatalog:variable_text:53570:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:studie-yrkesvagledning-inga-kontakter"
-fields = { "tags" = ["education", "employment"] }
-evidence = "Id:t är en frågekod.\ncatalog:variable_text:53570:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:kontakter-studie-yrkesvagledning-minns-inte"
-fields = { "sets" = ["kontakter-for-studie-och-yrkesvagledning"] }
-evidence = "Id:t är en frågekod.\ncatalog:variable_text:53571:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:kontakter-studie-yrkesvagledning-minns-inte"
-fields = { "tags" = ["education", "employment"] }
-evidence = "Id:t är en frågekod.\ncatalog:variable_text:53571:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:f10-txt"
-fields = { "sets" = ["kontakter-for-studie-och-yrkesvagledning"] }
-evidence = "F10_txt är en opak frågekod; etiketten anger annan kontakt för studie- eller yrkesvägledning.\ncatalog:occurrence:511360\ncatalog:variable_text:53572:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:f10-txt"
-fields = { "tags" = ["education"] }
-evidence = "F10_txt är en opak frågekod; etiketten anger annan kontakt för studie- eller yrkesvägledning.\ncatalog:occurrence:511360\ncatalog:variable_text:53572:16617:16801"
-
-[[statement]]
-kind = "set"
 subject = "var:f10vt20"
 fields = { "sets" = ["distansundervisning-via-motesverktyg"] }
 evidence = "F10VT20 är en källkod utan igenkännbara ordstammar för variabelns betydelse.\ncatalog:occurrence:509578\ncatalog:variable_text:53573:18262:18444"
@@ -3502,150 +3190,6 @@ kind = "set"
 subject = "var:f12-txt-skannad"
 fields = { "tags" = ["education", "geography"] }
 evidence = "Frågekoden är ogenomskinlig; svaret anger plats för utlandsvistelse.\ncatalog:occurrence:510819\ncatalog:variable_text:53595:16071:16436"
-
-[[statement]]
-kind = "set"
-subject = "var:kontakter-bra-anvandning-informationen"
-fields = { "sets" = ["vagledningskontakternas-funktion"] }
-evidence = "Frågekoden är opak.\ncatalog:variable_text:53596:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:kontakter-bra-anvandning-informationen"
-fields = { "tags" = ["education"] }
-evidence = "Frågekoden är opak.\ncatalog:variable_text:53596:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:kontakter-bra-forstaelse-situation"
-fields = { "sets" = ["vagledningskontakternas-funktion"] }
-evidence = "Frågekoden är opak.\ncatalog:variable_text:53597:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:kontakter-bra-forstaelse-situation"
-fields = { "tags" = ["education"] }
-evidence = "Frågekoden är opak.\ncatalog:variable_text:53597:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:kontakter-bra-latt-att-na"
-fields = { "sets" = ["vagledningskontakternas-funktion"] }
-evidence = "Frågekoden är opak.\ncatalog:variable_text:53598:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:kontakter-bra-latt-att-na"
-fields = { "tags" = ["education"] }
-evidence = "Frågekoden är opak.\ncatalog:variable_text:53598:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:kontakter-bra-lagom-ofta"
-fields = { "sets" = ["vagledningskontakternas-funktion"] }
-evidence = "Frågekoden är opak.\ncatalog:variable_text:53599:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:kontakter-bra-lagom-ofta"
-fields = { "tags" = ["education"] }
-evidence = "Frågekoden är opak.\ncatalog:variable_text:53599:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:f12a-05"
-fields = { "sets" = ["vagledningskontakternas-funktion"] }
-evidence = "Frågekoden är opak och etiketten kolliderar.\ncatalog:variable_text:53600:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:f12a-05"
-fields = { "tags" = ["education"] }
-evidence = "Frågekoden är opak och etiketten kolliderar.\ncatalog:variable_text:53600:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:f12a-txt"
-fields = { "sets" = ["vagledningskontakternas-funktion"] }
-evidence = "Frågekoden är ogenomskinlig; svaret gäller en positiv bedömning av kontakterna.\ncatalog:occurrence:511367\ncatalog:variable_text:53601:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:f12a-txt"
-fields = { "tags" = ["education"] }
-evidence = "Frågekoden är ogenomskinlig; svaret gäller en positiv bedömning av kontakterna.\ncatalog:occurrence:511367\ncatalog:variable_text:53601:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:kontakter-daligt-ingen-anvandning-informationen"
-fields = { "sets" = ["vagledningskontakternas-funktion"] }
-evidence = "Frågekoden är opak.\ncatalog:variable_text:53602:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:kontakter-daligt-ingen-anvandning-informationen"
-fields = { "tags" = ["education"] }
-evidence = "Frågekoden är opak.\ncatalog:variable_text:53602:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:kontakter-daligt-ingen-forstaelse-situation"
-fields = { "sets" = ["vagledningskontakternas-funktion"] }
-evidence = "Frågekoden är opak.\ncatalog:variable_text:53603:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:kontakter-daligt-ingen-forstaelse-situation"
-fields = { "tags" = ["education"] }
-evidence = "Frågekoden är opak.\ncatalog:variable_text:53603:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:kontakter-daligt-svar-att-na"
-fields = { "sets" = ["vagledningskontakternas-funktion"] }
-evidence = "Frågekoden är opak.\ncatalog:variable_text:53604:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:kontakter-daligt-svar-att-na"
-fields = { "tags" = ["education"] }
-evidence = "Frågekoden är opak.\ncatalog:variable_text:53604:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:kontakter-daligt-for-lite-kontakt"
-fields = { "sets" = ["vagledningskontakternas-funktion"] }
-evidence = "Frågekoden är opak.\ncatalog:variable_text:53605:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:kontakter-daligt-for-lite-kontakt"
-fields = { "tags" = ["education"] }
-evidence = "Frågekoden är opak.\ncatalog:variable_text:53605:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:f12b-05"
-fields = { "sets" = ["vagledningskontakternas-funktion"] }
-evidence = "Frågekoden är opak och etiketten kolliderar.\ncatalog:variable_text:53606:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:f12b-05"
-fields = { "tags" = ["education"] }
-evidence = "Frågekoden är opak och etiketten kolliderar.\ncatalog:variable_text:53606:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:f12b-txt"
-fields = { "sets" = ["vagledningskontakternas-funktion"] }
-evidence = "Frågekoden är ogenomskinlig; svaret gäller en negativ bedömning av kontakterna.\ncatalog:occurrence:511373\ncatalog:variable_text:53607:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:f12b-txt"
-fields = { "tags" = ["education"] }
-evidence = "Frågekoden är ogenomskinlig; svaret gäller en negativ bedömning av kontakterna.\ncatalog:occurrence:511373\ncatalog:variable_text:53607:16617:16801"
 
 [[statement]]
 kind = "set"
@@ -4411,18 +3955,6 @@ evidence = "Id:t är en frågekod.\ncatalog:variable_text:53699:18262:18809"
 
 [[statement]]
 kind = "set"
-subject = "var:f17b"
-fields = { "sets" = ["tid-till-forsta-arbete"] }
-evidence = "Frågekoden är ogenomskinlig; den delade etiketten kräver disambiguering enligt D-12.\ncatalog:variable_text:53700:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:f17b"
-fields = { "tags" = ["employment"] }
-evidence = "Frågekoden är ogenomskinlig; den delade etiketten kräver disambiguering enligt D-12.\ncatalog:variable_text:53700:16617:16801"
-
-[[statement]]
-kind = "set"
 subject = "var:lanat-gett-dator-surfplatta-enstaka-elever-fore-mars-2020"
 fields = { "sets" = ["dator-eller-surfplatta-till-elever"] }
 evidence = "Id:t är en frågekod.\ncatalog:variable_text:53701:18262:18809"
@@ -4480,18 +4012,6 @@ kind = "set"
 subject = "var:inte-lanat-gett-dator-surfplatta-enstaka-elever-nagon-period"
 fields = { "tags" = ["digital", "education"] }
 evidence = "Id:t är en frågekod.\ncatalog:variable_text:53705:18262:18809"
-
-[[statement]]
-kind = "set"
-subject = "var:f17c"
-fields = { "sets" = ["tid-till-forsta-arbete"] }
-evidence = "Frågekoden är ogenomskinlig; den delade etiketten kräver disambiguering enligt D-12.\ncatalog:variable_text:53706:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:f17c"
-fields = { "tags" = ["employment"] }
-evidence = "Frågekoden är ogenomskinlig; den delade etiketten kräver disambiguering enligt D-12.\ncatalog:variable_text:53706:16617:16801"
 
 [[statement]]
 kind = "set"
@@ -4612,18 +4132,6 @@ kind = "set"
 subject = "var:elever-inte-dator-bredband-skolan-fore-mars-2020-vt-2021"
 fields = { "tags" = ["digital", "education"] }
 evidence = "Id:t är en frågekod; etiketten beskriver utebliven tillgång till dator eller bredband i skolan.\ncatalog:variable_text:53716:18444:18809"
-
-[[statement]]
-kind = "set"
-subject = "var:f18"
-fields = { "sets" = ["alder"] }
-evidence = "Frågekoden är ogenomskinlig; den delade åldersetiketten kräver disambiguering enligt D-12.\ncatalog:variable_text:53717:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:f18"
-fields = { "tags" = ["demographics"] }
-evidence = "Frågekoden är ogenomskinlig; den delade åldersetiketten kräver disambiguering enligt D-12.\ncatalog:variable_text:53717:16617:16801"
 
 [[statement]]
 kind = "set"
@@ -4984,36 +4492,6 @@ kind = "set"
 subject = "var:anvander-ej-verktyg-for-att-kommunicera-med-eleverna"
 fields = { "tags" = ["digital", "education"] }
 evidence = "Frågekoden är ogenomskinlig.\ncatalog:variable_text:53747:18262:18444\ncatalog:variable_text:53747:18444:18809"
-
-[[statement]]
-kind = "set"
-subject = "var:funktionsnedsattning-inte-arbeta-hindrat-paborja-gymnasiet"
-fields = { "sets" = ["funktionsnedsattning-som-arbetshinder"] }
-evidence = "Frågekoden är ogenomskinlig; den delade etiketten kräver disambiguering enligt D-12.\ncatalog:variable_text:53748:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:funktionsnedsattning-inte-arbeta-hindrat-paborja-gymnasiet"
-fields = { "tags" = ["disability", "employment"] }
-evidence = "Frågekoden är ogenomskinlig; den delade etiketten kräver disambiguering enligt D-12.\ncatalog:variable_text:53748:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:funktionsnedsattning-inte-arbeta-hindrat-fullfolja-gymnasiet"
-fields = { "sets" = ["funktionsnedsattning-som-arbetshinder"] }
-evidence = "Frågekoden är ogenomskinlig; den delade etiketten kräver disambiguering enligt D-12.\ncatalog:variable_text:53749:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:funktionsnedsattning-inte-arbeta-hindrat-fullfolja-gymnasiet"
-fields = { "tags" = ["disability", "employment"] }
-evidence = "Frågekoden är ogenomskinlig; den delade etiketten kräver disambiguering enligt D-12.\ncatalog:variable_text:53749:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:studerar-pa-gymnasieskolan-just-nu-eller-inte"
-fields = { "tags" = ["education"] }
-evidence = "Id:t är en frågekod.\ncatalog:variable_text:53750:16617:16801"
 
 [[statement]]
 kind = "set"
@@ -5098,54 +4576,6 @@ kind = "set"
 subject = "var:f2-11"
 fields = { "tags" = ["education", "health"] }
 evidence = "Frågekod är ogenomskinlig; etiketten kolliderar.\ncatalog:variable_text:53758:13514:13695"
-
-[[statement]]
-kind = "set"
-subject = "var:horselnedsattning-hindrat-arbete-minst-6-manader"
-fields = { "sets" = ["typ-av-funktionsnedsattning"] }
-evidence = "Frågekoden är opak.\ncatalog:variable_text:53759:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:horselnedsattning-hindrat-arbete-minst-6-manader"
-fields = { "tags" = ["disability"] }
-evidence = "Frågekoden är opak.\ncatalog:variable_text:53759:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:rorelsehinder-hindrat-arbete-minst-6-manader"
-fields = { "sets" = ["typ-av-funktionsnedsattning"] }
-evidence = "Frågekoden är opak.\ncatalog:variable_text:53760:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:rorelsehinder-hindrat-arbete-minst-6-manader"
-fields = { "tags" = ["disability"] }
-evidence = "Frågekoden är opak.\ncatalog:variable_text:53760:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:annan-funktionsnedsattning-hindrat-arbete-minst-6-manader"
-fields = { "sets" = ["typ-av-funktionsnedsattning"] }
-evidence = "Frågekoden är ogenomskinlig och etiketten kolliderar.\ncatalog:variable_text:53761:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:annan-funktionsnedsattning-hindrat-arbete-minst-6-manader"
-fields = { "tags" = ["disability"] }
-evidence = "Frågekoden är ogenomskinlig och etiketten kolliderar.\ncatalog:variable_text:53761:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:f20-txt"
-fields = { "sets" = ["typ-av-funktionsnedsattning"] }
-evidence = "F20_txt är en ogenomskinlig frågekod; etiketten anger typen av funktionsnedsättning.\ncatalog:occurrence:511394\ncatalog:variable_text:53762:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:f20-txt"
-fields = { "tags" = ["disability"] }
-evidence = "F20_txt är en ogenomskinlig frågekod; etiketten anger typen av funktionsnedsättning.\ncatalog:occurrence:511394\ncatalog:variable_text:53762:16617:16801"
 
 [[statement]]
 kind = "set"
@@ -5905,18 +5335,6 @@ evidence = "F27_10 är en ogenomskinlig frågekod; källans etikett anger förs�
 
 [[statement]]
 kind = "set"
-subject = "var:f27-txt"
-fields = { "sets" = ["satt-att-fa-arbete"] }
-evidence = "F27_txt är en opak frågekod; etiketten anger ett annat sätt att få arbetet.\ncatalog:occurrence:511403\ncatalog:variable_text:53841:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:f27-txt"
-fields = { "tags" = ["employment"] }
-evidence = "F27_txt är en opak frågekod; etiketten anger ett annat sätt att få arbetet.\ncatalog:occurrence:511403\ncatalog:variable_text:53841:16617:16801"
-
-[[statement]]
-kind = "set"
 subject = "var:arbetsmarknad-svart-fa-arbete-personen-vill-ha"
 fields = { "sets" = ["upplevda-mojligheter-att-fa-arbete"] }
 evidence = "Frågekoden är ogenomskinlig och etiketten anger det uppmätta begreppet.\ncatalog:variable_text:53842:13514:13695"
@@ -6070,30 +5488,6 @@ kind = "set"
 subject = "var:inga-planer-narmaste-tva-ar"
 fields = { "tags" = [] }
 evidence = "Frågekoden är opak och planen saknas.\ncatalog:variable_text:53854:13514:13695"
-
-[[statement]]
-kind = "set"
-subject = "var:f29a"
-fields = { "sets" = ["arbetsloshet-efter-gymnasieskolan"] }
-evidence = "F29a är en frågekod och etiketten kolliderar.\ncatalog:variable_text:53855:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:f29a"
-fields = { "tags" = ["employment"] }
-evidence = "F29a är en frågekod och etiketten kolliderar.\ncatalog:variable_text:53855:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:f29b"
-fields = { "sets" = ["arbetsloshet-efter-gymnasieskolan"] }
-evidence = "F29b är en frågekod och etiketten kolliderar.\ncatalog:variable_text:53856:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:f29b"
-fields = { "tags" = ["employment"] }
-evidence = "F29b är en frågekod och etiketten kolliderar.\ncatalog:variable_text:53856:16617:16801"
 
 [[statement]]
 kind = "set"
@@ -6589,114 +5983,6 @@ evidence = "Frågekoden är ogenomskinlig.\ncatalog:variable_text:53905:17532:17
 
 [[statement]]
 kind = "set"
-subject = "var:f4a-01"
-fields = { "sets" = ["skal-att-inte-paborja-gymnasieskolan"] }
-evidence = "Frågekoden är opak.\ncatalog:variable_text:53906:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:f4a-01"
-fields = { "tags" = ["education"] }
-evidence = "Frågekoden är opak.\ncatalog:variable_text:53906:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:skal-till-att-inte-paborja-gymnasieskolan-borjade-arbeta"
-fields = { "sets" = ["skal-att-inte-paborja-gymnasieskolan"] }
-evidence = "Frågekoden är opak.\ncatalog:variable_text:53907:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:skal-till-att-inte-paborja-gymnasieskolan-borjade-arbeta"
-fields = { "tags" = ["education"] }
-evidence = "Frågekoden är opak.\ncatalog:variable_text:53907:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:skal-till-att-inte-paborja-gymnasieskolan-var-inte-behorig"
-fields = { "sets" = ["skal-att-inte-paborja-gymnasieskolan"] }
-evidence = "Frågekoden är opak.\ncatalog:variable_text:53908:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:skal-till-att-inte-paborja-gymnasieskolan-var-inte-behorig"
-fields = { "tags" = ["education"] }
-evidence = "Frågekoden är opak.\ncatalog:variable_text:53908:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:skal-till-att-inte-paborja-gymnasieskolan-skoltrott"
-fields = { "sets" = ["skal-att-inte-paborja-gymnasieskolan"] }
-evidence = "F4a är en opak frågekod.\ncatalog:variable_text:53909:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:skal-till-att-inte-paborja-gymnasieskolan-skoltrott"
-fields = { "tags" = ["education"] }
-evidence = "F4a är en opak frågekod.\ncatalog:variable_text:53909:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:skal-till-att-inte-paborja-gymnasieskolan-graviditet"
-fields = { "sets" = ["skal-att-inte-paborja-gymnasieskolan"] }
-evidence = "Frågekoden är opak.\ncatalog:variable_text:53910:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:skal-till-att-inte-paborja-gymnasieskolan-graviditet"
-fields = { "tags" = ["education", "pregnancy-birth"] }
-evidence = "Frågekoden är opak.\ncatalog:variable_text:53910:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:f4a-06"
-fields = { "sets" = ["skal-att-inte-paborja-gymnasieskolan"] }
-evidence = "Frågekoden är opak.\ncatalog:variable_text:53911:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:f4a-06"
-fields = { "tags" = ["disability", "education"] }
-evidence = "Frågekoden är opak.\ncatalog:variable_text:53911:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:skal-till-att-inte-paborja-gymnasieskolan-annat-halsoskal"
-fields = { "sets" = ["skal-att-inte-paborja-gymnasieskolan"] }
-evidence = "Frågekoden är opak.\ncatalog:variable_text:53912:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:skal-till-att-inte-paborja-gymnasieskolan-annat-halsoskal"
-fields = { "tags" = ["education", "health"] }
-evidence = "Frågekoden är opak.\ncatalog:variable_text:53912:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:f4a-08"
-fields = { "sets" = ["skal-att-inte-paborja-gymnasieskolan"] }
-evidence = "Frågekoden är opak och etiketten kolliderar.\ncatalog:variable_text:53913:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:f4a-08"
-fields = { "tags" = ["education"] }
-evidence = "Frågekoden är opak och etiketten kolliderar.\ncatalog:variable_text:53913:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:f4a-txt"
-fields = { "sets" = ["skal-att-inte-paborja-gymnasieskolan"] }
-evidence = "Frågekoden är ogenomskinlig; svaret anger ett annat skäl till utebliven gymnasiestart.\ncatalog:occurrence:511441\ncatalog:variable_text:53914:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:f4a-txt"
-fields = { "tags" = ["education"] }
-evidence = "Frågekoden är ogenomskinlig; svaret anger ett annat skäl till utebliven gymnasiestart.\ncatalog:occurrence:511441\ncatalog:variable_text:53914:16617:16801"
-
-[[statement]]
-kind = "set"
 subject = "var:handledares-aterkoppling-under-utbildningen"
 fields = { "sets" = ["handledning-under-utbildningen"] }
 evidence = "Frågekoden är ogenomskinlig.\ncatalog:variable_text:53915:17532:17897"
@@ -6709,66 +5995,6 @@ evidence = "Frågekoden är ogenomskinlig.\ncatalog:variable_text:53915:17532:17
 
 [[statement]]
 kind = "set"
-subject = "var:avbrottsorsak-kom-inte-in-pa-forstahandsval"
-fields = { "sets" = ["orsaker-till-studieavbrott"] }
-evidence = "Frågekod är ogenomskinlig.\ncatalog:variable_text:53916:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:avbrottsorsak-kom-inte-in-pa-forstahandsval"
-fields = { "tags" = ["education"] }
-evidence = "Frågekod är ogenomskinlig.\ncatalog:variable_text:53916:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:avbrottsorsak-hade-tillrackligt-med-utbildning"
-fields = { "sets" = ["orsaker-till-studieavbrott"] }
-evidence = "Frågekod är ogenomskinlig.\ncatalog:variable_text:53917:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:avbrottsorsak-hade-tillrackligt-med-utbildning"
-fields = { "tags" = ["education"] }
-evidence = "Frågekod är ogenomskinlig.\ncatalog:variable_text:53917:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:avbrottsorsak-oengagerade-larare"
-fields = { "sets" = ["orsaker-till-studieavbrott"] }
-evidence = "Frågekod är ogenomskinlig.\ncatalog:variable_text:53918:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:avbrottsorsak-oengagerade-larare"
-fields = { "tags" = ["education"] }
-evidence = "Frågekod är ogenomskinlig.\ncatalog:variable_text:53918:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:avbrottsorsak-stokig-skolmiljo"
-fields = { "sets" = ["orsaker-till-studieavbrott"] }
-evidence = "Frågekod är ogenomskinlig.\ncatalog:variable_text:53919:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:avbrottsorsak-stokig-skolmiljo"
-fields = { "tags" = ["education"] }
-evidence = "Frågekod är ogenomskinlig.\ncatalog:variable_text:53919:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:f4b-1"
-fields = { "sets" = ["orsaker-till-studieavbrott"] }
-evidence = "Frågekod är ogenomskinlig och etiketten kolliderar.\ncatalog:variable_text:53920:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:f4b-1"
-fields = { "tags" = ["disability", "education"] }
-evidence = "Frågekod är ogenomskinlig och etiketten kolliderar.\ncatalog:variable_text:53920:16617:16801"
-
-[[statement]]
-kind = "set"
 subject = "var:f4b-13"
 fields = { "sets" = ["orsaker-till-studieavbrott"] }
 evidence = "Frågekod är ogenomskinlig och etiketten kolliderar.\ncatalog:variable_text:53921:16617:16801"
@@ -6778,18 +6004,6 @@ kind = "set"
 subject = "var:f4b-13"
 fields = { "tags" = ["education"] }
 evidence = "Frågekod är ogenomskinlig och etiketten kolliderar.\ncatalog:variable_text:53921:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:f4b-txt"
-fields = { "sets" = ["orsaker-till-studieavbrott"] }
-evidence = "Frågekoden är opak; källan beskriver fritext för annan avbrottsorsak.\ncatalog:occurrence:511455\ncatalog:variable_text:53922:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:f4b-txt"
-fields = { "tags" = ["education"] }
-evidence = "Frågekoden är opak; källan beskriver fritext för annan avbrottsorsak.\ncatalog:occurrence:511455\ncatalog:variable_text:53922:16617:16801"
 
 [[statement]]
 kind = "set"
@@ -6814,78 +6028,6 @@ kind = "set"
 subject = "var:handledares-tid-under-utbildningen"
 fields = { "tags" = ["education"] }
 evidence = "Frågekoden är ogenomskinlig.\ncatalog:variable_text:53924:17532:17897"
-
-[[statement]]
-kind = "set"
-subject = "var:funktionsnedsattning-sprakstorning-hindrat-gymnasiet"
-fields = { "sets" = ["typ-av-funktionsnedsattning"] }
-evidence = "Frågekoden är ogenomskinlig och etiketten kolliderar.\ncatalog:variable_text:53925:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:funktionsnedsattning-sprakstorning-hindrat-gymnasiet"
-fields = { "tags" = ["disability"] }
-evidence = "Frågekoden är ogenomskinlig och etiketten kolliderar.\ncatalog:variable_text:53925:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:funktionsnedsattning-neuropsykiatrisk-hindrat-gymnasiet"
-fields = { "sets" = ["typ-av-funktionsnedsattning"] }
-evidence = "Frågekoden är ogenomskinlig och etiketten kolliderar.\ncatalog:variable_text:53926:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:funktionsnedsattning-neuropsykiatrisk-hindrat-gymnasiet"
-fields = { "tags" = ["disability"] }
-evidence = "Frågekoden är ogenomskinlig och etiketten kolliderar.\ncatalog:variable_text:53926:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:synnedsattning-blindhet-hindrat-gymnasiet"
-fields = { "sets" = ["typ-av-funktionsnedsattning"] }
-evidence = "Frågekoden är ogenomskinlig och etiketten kolliderar.\ncatalog:variable_text:53927:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:synnedsattning-blindhet-hindrat-gymnasiet"
-fields = { "tags" = ["disability"] }
-evidence = "Frågekoden är ogenomskinlig och etiketten kolliderar.\ncatalog:variable_text:53927:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:horselnedsattning-dovhet-hindrat-gymnasiet"
-fields = { "sets" = ["typ-av-funktionsnedsattning"] }
-evidence = "Frågekoden är ogenomskinlig och etiketten kolliderar.\ncatalog:variable_text:53928:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:horselnedsattning-dovhet-hindrat-gymnasiet"
-fields = { "tags" = ["disability"] }
-evidence = "Frågekoden är ogenomskinlig och etiketten kolliderar.\ncatalog:variable_text:53928:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:rorelsehinder-hindrat-gymnasiet"
-fields = { "sets" = ["typ-av-funktionsnedsattning"] }
-evidence = "Frågekoden är ogenomskinlig och etiketten kolliderar.\ncatalog:variable_text:53929:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:rorelsehinder-hindrat-gymnasiet"
-fields = { "tags" = ["disability"] }
-evidence = "Frågekoden är ogenomskinlig och etiketten kolliderar.\ncatalog:variable_text:53929:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:annan-funktionsnedsattning-hindrat-gymnasiet"
-fields = { "sets" = ["typ-av-funktionsnedsattning"] }
-evidence = "Frågekoden är ogenomskinlig och etiketten kolliderar.\ncatalog:variable_text:53930:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:annan-funktionsnedsattning-hindrat-gymnasiet"
-fields = { "tags" = ["disability"] }
-evidence = "Frågekoden är ogenomskinlig och etiketten kolliderar.\ncatalog:variable_text:53930:16617:16801"
 
 [[statement]]
 kind = "set"
@@ -8107,240 +7249,6 @@ evidence = "FoS är en ogenomskinlig bokstavskod. Coordinator group membership: 
 
 [[statement]]
 kind = "set"
-subject = "var:framtidsplaner-andra-studier-komvux"
-fields = { "sets" = ["framtida-aktivitetsplaner"] }
-evidence = "Avser framtida studier på Komvux.\ncatalog:occurrence:511414"
-
-[[statement]]
-kind = "set"
-subject = "var:framtidsplaner-andra-studier-komvux"
-fields = { "tags" = ["education"] }
-evidence = "Avser framtida studier på Komvux.\ncatalog:occurrence:511414"
-
-[[statement]]
-kind = "set"
-subject = "var:framtidsplaner-komvux-inte-arbetar"
-fields = { "sets" = ["framtida-aktivitetsplaner"] }
-evidence = "Suffixet är en tilldelad räknare och etiketten kolliderar.\ncatalog:variable_text:54050:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:framtidsplaner-komvux-inte-arbetar"
-fields = { "tags" = ["education"] }
-evidence = "Suffixet är en tilldelad räknare och etiketten kolliderar.\ncatalog:variable_text:54050:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:framtidsplaner-folkhogskola-arbetar"
-fields = { "sets" = ["framtida-aktivitetsplaner"] }
-evidence = "Id:t överstiger 60 tecken.\ncatalog:variable_text:54051:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:framtidsplaner-folkhogskola-arbetar"
-fields = { "tags" = ["education"] }
-evidence = "Id:t överstiger 60 tecken.\ncatalog:variable_text:54051:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:framtidsplaner-andra-studier-t-ex-komvux-folkhogskola-f32b-04"
-fields = { "sets" = ["framtida-aktivitetsplaner"] }
-evidence = "Namnet överstiger 60 tecken.\ncatalog:variable_text:54052:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:framtidsplaner-andra-studier-t-ex-komvux-folkhogskola-f32b-04"
-fields = { "tags" = ["education"] }
-evidence = "Namnet överstiger 60 tecken.\ncatalog:variable_text:54052:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:framtidsplaner-annat"
-fields = { "sets" = ["framtida-aktivitetsplaner"] }
-evidence = "Avser en ospecificerad framtida aktivitet.\ncatalog:variable_text:54053:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:framtidsplaner-annat"
-fields = { "tags" = [] }
-evidence = "Avser en ospecificerad framtida aktivitet.\ncatalog:variable_text:54053:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:framtidsplaner-annat-inte-arbetar"
-fields = { "sets" = ["framtida-aktivitetsplaner"] }
-evidence = "Suffixet är en tilldelad räknare och etiketten kolliderar.\ncatalog:variable_text:54054:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:framtidsplaner-annat-inte-arbetar"
-fields = { "tags" = [] }
-evidence = "Suffixet är en tilldelad räknare och etiketten kolliderar.\ncatalog:variable_text:54054:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:framtidsplaner-annat-txt"
-fields = { "sets" = ["framtida-aktivitetsplaner"] }
-evidence = "Fritext om framtida aktiviteter hör till kandidatgruppen.\ncatalog:occurrence:511420\ncatalog:variable_text:54055:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:framtidsplaner-annat-txt-2"
-fields = { "sets" = ["framtida-aktivitetsplaner"] }
-evidence = "Suffixet är en tilldelad räknare och finns inte i källkolumnen.\ncatalog:occurrence-locators:variable:54056\ncatalog:occurrence:511429\ncatalog:variable_text:54056:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:framtidsplaner-annat-txt-2"
-fields = { "tags" = [] }
-evidence = "Suffixet är en tilldelad räknare och finns inte i källkolumnen.\ncatalog:occurrence-locators:variable:54056\ncatalog:occurrence:511429\ncatalog:variable_text:54056:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:framtidsplaner-fortsatta-nuvarande-jobb"
-fields = { "sets" = ["framtida-aktivitetsplaner"] }
-evidence = "Avser framtida arbete.\ncatalog:variable_text:54057:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:framtidsplaner-fortsatta-nuvarande-jobb"
-fields = { "tags" = ["employment"] }
-evidence = "Avser framtida arbete.\ncatalog:variable_text:54057:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:framtidsplaner-skaffa-ett-jobb"
-fields = { "sets" = ["framtida-aktivitetsplaner"] }
-evidence = "Avser framtida arbete.\ncatalog:variable_text:54058:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:framtidsplaner-skaffa-ett-jobb"
-fields = { "tags" = ["employment"] }
-evidence = "Avser framtida arbete.\ncatalog:variable_text:54058:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:framtidsplaner-skaffa-jobb-inte-arbetar"
-fields = { "sets" = ["framtida-aktivitetsplaner"] }
-evidence = "Suffixet är en tilldelad räknare och etiketten kolliderar.\ncatalog:variable_text:54059:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:framtidsplaner-skaffa-jobb-inte-arbetar"
-fields = { "tags" = ["employment"] }
-evidence = "Suffixet är en tilldelad räknare och etiketten kolliderar.\ncatalog:variable_text:54059:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:framtidsplaner-skaffa-ett-nytt-jobb"
-fields = { "sets" = ["framtida-aktivitetsplaner"] }
-evidence = "Avser plan på att byta arbete.\ncatalog:variable_text:54060:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:framtidsplaner-skaffa-ett-nytt-jobb"
-fields = { "tags" = ["employment"] }
-evidence = "Avser plan på att byta arbete.\ncatalog:variable_text:54060:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:framtidsplaner-starta-eget-foretag"
-fields = { "sets" = ["framtida-aktivitetsplaner"] }
-evidence = "Avser plan på eget företag.\ncatalog:variable_text:54061:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:framtidsplaner-starta-eget-foretag"
-fields = { "tags" = ["business"] }
-evidence = "Avser plan på eget företag.\ncatalog:variable_text:54061:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:framtidsplaner-starta-eget-foretag-inte-arbetar"
-fields = { "sets" = ["framtida-aktivitetsplaner"] }
-evidence = "Suffixet är en tilldelad räknare och etiketten kolliderar.\ncatalog:variable_text:54062:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:framtidsplaner-starta-eget-foretag-inte-arbetar"
-fields = { "tags" = ["business"] }
-evidence = "Suffixet är en tilldelad räknare och etiketten kolliderar.\ncatalog:variable_text:54062:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:framtidsplaner-studera-hogskola-yh"
-fields = { "sets" = ["framtida-aktivitetsplaner"] }
-evidence = "Studieplanen hör till framtida aktivitetsplaner och utbildning.\ncatalog:occurrence:511416\ncatalog:variable_text:54063:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:framtidsplaner-studera-hogskola-yh"
-fields = { "tags" = ["education"] }
-evidence = "Studieplanen hör till framtida aktivitetsplaner och utbildning.\ncatalog:occurrence:511416\ncatalog:variable_text:54063:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:framtidsplaner-studera-hogskola-yh-2"
-fields = { "sets" = ["framtida-aktivitetsplaner"] }
-evidence = "Suffixet är en tilldelad räknare och finns inte i källkolumnen.\ncatalog:occurrence-locators:variable:54064\ncatalog:occurrence:511425\ncatalog:variable_text:54064:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:framtidsplaner-studera-hogskola-yh-2"
-fields = { "tags" = ["education"] }
-evidence = "Suffixet är en tilldelad räknare och finns inte i källkolumnen.\ncatalog:occurrence-locators:variable:54064\ncatalog:occurrence:511425\ncatalog:variable_text:54064:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:planer-universitet-hogskola-yrkeshogskola-arbetar"
-fields = { "sets" = ["framtida-aktivitetsplaner"] }
-evidence = "Namnet överstiger 60 tecken.\ncatalog:variable_text:54065:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:planer-universitet-hogskola-yrkeshogskola-arbetar"
-fields = { "tags" = ["education"] }
-evidence = "Namnet överstiger 60 tecken.\ncatalog:variable_text:54065:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:planer-universitet-hogskola-yrkeshogskola-inte-arbetar"
-fields = { "sets" = ["framtida-aktivitetsplaner"] }
-evidence = "Namnet överstiger 60 tecken.\ncatalog:variable_text:54066:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:planer-universitet-hogskola-yrkeshogskola-inte-arbetar"
-fields = { "tags" = ["education"] }
-evidence = "Namnet överstiger 60 tecken.\ncatalog:variable_text:54066:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:framtidsplaner-vet-inte"
-fields = { "sets" = ["framtida-aktivitetsplaner"] }
-evidence = "Avser okända framtidsplaner.\ncatalog:variable_text:54067:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:framtidsplaner-vet-inte"
-fields = { "tags" = [] }
-evidence = "Avser okända framtidsplaner.\ncatalog:variable_text:54067:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:framtidsplaner-vet-inte-inte-arbetar"
-fields = { "sets" = ["framtida-aktivitetsplaner"] }
-evidence = "Suffixet är en tilldelad räknare och etiketten kolliderar.\ncatalog:variable_text:54068:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:framtidsplaner-vet-inte-inte-arbetar"
-fields = { "tags" = [] }
-evidence = "Suffixet är en tilldelad räknare och etiketten kolliderar.\ncatalog:variable_text:54068:16617:16801"
-
-[[statement]]
-kind = "set"
 subject = "var:frankrike"
 fields = { "tags" = ["employment"] }
 evidence = "Frågan avser arbete i Frankrike.\ncatalog:occurrence:510769\ncatalog:variable_text:54069:11323:11688"
@@ -8380,54 +7288,6 @@ kind = "set"
 subject = "var:funkhind"
 fields = { "tags" = ["disability"] }
 evidence = "Variabeln gäller förekomst av funktionshinder.\ncatalog:occurrence:510577\ncatalog:variable_text:54072:13149:13514"
-
-[[statement]]
-kind = "set"
-subject = "var:funktionsnedsattning-annan"
-fields = { "sets" = ["typ-av-funktionsnedsattning"] }
-evidence = "Fritext om annan funktionsnedsättning.\ncatalog:variable_text:54073:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:funktionsnedsattning-annan"
-fields = { "tags" = ["disability"] }
-evidence = "Fritext om annan funktionsnedsättning.\ncatalog:variable_text:54073:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:funktionsnedsattning-neuropsykiatrisk"
-fields = { "sets" = ["typ-av-funktionsnedsattning"] }
-evidence = "Typ av funktionsnedsättning.\ncatalog:variable_text:54074:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:funktionsnedsattning-neuropsykiatrisk"
-fields = { "tags" = ["disability"] }
-evidence = "Typ av funktionsnedsättning.\ncatalog:variable_text:54074:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:funktionsnedsattning-sprak"
-fields = { "sets" = ["typ-av-funktionsnedsattning"] }
-evidence = "Typ av funktionsnedsättning.\ncatalog:variable_text:54075:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:funktionsnedsattning-sprak"
-fields = { "tags" = ["disability"] }
-evidence = "Typ av funktionsnedsättning.\ncatalog:variable_text:54075:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:funktionsnedsattning-syn"
-fields = { "sets" = ["typ-av-funktionsnedsattning"] }
-evidence = "Typ av funktionsnedsättning.\ncatalog:variable_text:54076:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:funktionsnedsattning-syn"
-fields = { "tags" = ["disability"] }
-evidence = "Typ av funktionsnedsättning.\ncatalog:variable_text:54076:16617:16801"
 
 [[statement]]
 kind = "set"
@@ -8542,12 +7402,6 @@ kind = "set"
 subject = "var:hjalpvariabel-6-distans"
 fields = { "tags" = ["methods"] }
 evidence = "Källmnemoniken är ogenomskinlig.\ncatalog:variable_text:54086:18809:19174"
-
-[[statement]]
-kind = "set"
-subject = "var:heltid-deltid-forvarvsarbetande"
-fields = { "tags" = ["employment"] }
-evidence = "Samma källkolumn har en annan ägare i en tidigare period.\ncatalog:occurrence:511279\ncatalog:occurrence:511399"
 
 [[statement]]
 kind = "set"
@@ -8689,42 +7543,6 @@ evidence = "Avser grupperade bruttoveckor med distansundervisning.\ncatalog:vari
 
 [[statement]]
 kind = "set"
-subject = "var:hur-kontakterna-har-fungerat"
-fields = { "sets" = ["vagledningskontakternas-funktion"] }
-evidence = "Samma källkolumn har en annan ägare och ett annat begrepp i en tidigare period.\ncatalog:occurrence:511212\ncatalog:occurrence:511361"
-
-[[statement]]
-kind = "set"
-subject = "var:hur-kontakterna-har-fungerat"
-fields = { "tags" = ["education"] }
-evidence = "Samma källkolumn har en annan ägare och ett annat begrepp i en tidigare period.\ncatalog:occurrence:511212\ncatalog:occurrence:511361"
-
-[[statement]]
-kind = "set"
-subject = "var:hur-man-fatt-arbetet"
-fields = { "sets" = ["satt-att-fa-arbete"] }
-evidence = "Avser tillvägagångssättet för att få arbetet.\ncatalog:variable_text:54101:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:hur-man-fatt-arbetet"
-fields = { "tags" = ["employment"] }
-evidence = "Avser tillvägagångssättet för att få arbetet.\ncatalog:variable_text:54101:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:hushallets-disponibla-inkomst"
-fields = { "sets" = [] }
-evidence = "Variabeln avser hushållets disponibla inkomst.\ncatalog:occurrence:511470\ncatalog:variable_text:54102:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:hushallets-disponibla-inkomst"
-fields = { "tags" = ["income"] }
-evidence = "Variabeln avser hushållets disponibla inkomst.\ncatalog:occurrence:511470\ncatalog:variable_text:54102:16617:16801"
-
-[[statement]]
-kind = "set"
 subject = "var:huvorsak"
 fields = { "sets" = ["orsaker-till-studieuppehall"] }
 evidence = "Huvudsaklig orsak till studieuppehåll.\ncatalog:variable_text:54103:11323:11688"
@@ -8839,30 +7657,6 @@ evidence = "Variabeln beskriver huvudsaklig sysselsättning.\ncatalog:variable_t
 
 [[statement]]
 kind = "set"
-subject = "var:indatamedium"
-fields = { "sets" = [] }
-evidence = "Variabeln anger insamlingsmedium.\ncatalog:occurrence:511471\ncatalog:variable_text:54116:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:indatamedium"
-fields = { "tags" = ["methods"] }
-evidence = "Variabeln anger insamlingsmedium.\ncatalog:occurrence:511471\ncatalog:variable_text:54116:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:inflodeskod"
-fields = { "sets" = [] }
-evidence = "Samma källkolumn har en annan ägare i en tidigare period.\ncatalog:occurrence:511209\ncatalog:occurrence:511349"
-
-[[statement]]
-kind = "set"
-subject = "var:inflodeskod"
-fields = { "tags" = ["methods"] }
-evidence = "Samma källkolumn har en annan ägare i en tidigare period.\ncatalog:occurrence:511209\ncatalog:occurrence:511349"
-
-[[statement]]
-kind = "set"
 subject = "var:inga-hemmavarande-barn"
 fields = { "sets" = ["hemmavarande-barn"] }
 evidence = "Svarsalternativet anger avsaknad av hemmavarande barn.\ncatalog:occurrence:511175\ncatalog:variable_text:54118:16801:17167"
@@ -8890,18 +7684,6 @@ kind = "set"
 subject = "var:insamlingsmetod"
 fields = { "tags" = ["methods"] }
 evidence = "Variabeln anger undersökningens insamlingsmetod.\ncatalog:occurrence:510647\ncatalog:occurrence:511197\ncatalog:occurrence:511338"
-
-[[statement]]
-kind = "set"
-subject = "var:inskriven-arbetsformedlingen"
-fields = { "sets" = [] }
-evidence = "Samma källkolumn har en annan ägare i en tidigare period.\ncatalog:occurrence:511323\ncatalog:occurrence:511408"
-
-[[statement]]
-kind = "set"
-subject = "var:inskriven-arbetsformedlingen"
-fields = { "tags" = ["employment"] }
-evidence = "Samma källkolumn har en annan ägare i en tidigare period.\ncatalog:occurrence:511323\ncatalog:occurrence:511408"
 
 [[statement]]
 kind = "set"
@@ -8938,18 +7720,6 @@ kind = "set"
 subject = "var:ivetmob"
 fields = { "tags" = ["education"] }
 evidence = "Id:t är en opak källkod.\ncatalog:variable_text:54124:16071:16436"
-
-[[statement]]
-kind = "set"
-subject = "var:kallkod"
-fields = { "sets" = [] }
-evidence = "Variabeln anger källan till utbildningsuppgiften.\ncatalog:occurrence:511472\ncatalog:valueset:2721"
-
-[[statement]]
-kind = "set"
-subject = "var:kallkod"
-fields = { "tags" = ["methods"] }
-evidence = "Variabeln anger källan till utbildningsuppgiften.\ncatalog:occurrence:511472\ncatalog:valueset:2721"
 
 [[statement]]
 kind = "set"
@@ -9214,42 +7984,6 @@ kind = "set"
 subject = "var:konkurr"
 fields = { "tags" = ["education"] }
 evidence = "Frågan gäller konkurrens om utbildningsplatser.\ncatalog:occurrence:510584\ncatalog:variable_text:54150:13149:13514"
-
-[[statement]]
-kind = "set"
-subject = "var:kontakt-avhopp-gymnasiet"
-fields = { "sets" = ["kontakt-vid-avhopp-eller-utebliven-gymnasiestart"] }
-evidence = "Frågan gäller kontakt från gymnasieskolan efter avhopp.\ncatalog:occurrence:511466\ncatalog:variable_text:54151:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:kontakt-avhopp-gymnasiet"
-fields = { "tags" = ["education"] }
-evidence = "Frågan gäller kontakt från gymnasieskolan efter avhopp.\ncatalog:occurrence:511466\ncatalog:variable_text:54151:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:kontakt-ej-paborjat-gymnasiet"
-fields = { "sets" = ["kontakt-vid-avhopp-eller-utebliven-gymnasiestart"] }
-evidence = "Siffersuffixet kommer inte från källkolumnen F9a.\ncatalog:occurrence:511467\ncatalog:variable_text:54152:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:kontakt-ej-paborjat-gymnasiet"
-fields = { "tags" = ["education"] }
-evidence = "Siffersuffixet kommer inte från källkolumnen F9a.\ncatalog:occurrence:511467\ncatalog:variable_text:54152:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:kontakt-avhopp-gymnasiet-3"
-fields = { "sets" = ["kontakt-vid-avhopp-eller-utebliven-gymnasiestart"] }
-evidence = "Siffersuffixet kommer inte från källkolumnen F9b.\ncatalog:occurrence:511468\ncatalog:variable_text:54153:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:kontakt-avhopp-gymnasiet-3"
-fields = { "tags" = ["education"] }
-evidence = "Siffersuffixet kommer inte från källkolumnen F9b.\ncatalog:occurrence:511468\ncatalog:variable_text:54153:16617:16801"
 
 [[statement]]
 kind = "set"
@@ -10412,12 +9146,6 @@ evidence = "Id:t överstiger 60 tecken.\ncatalog:variable_text:54257:18809:19174
 [[statement]]
 kind = "set"
 subject = "var:manader-forsta-arbete-eftergy"
-fields = { "sets" = ["tid-till-forsta-arbete"] }
-evidence = "F11 har olika innehåll i de observerade perioderna.\ncatalog:occurrence:511212\ncatalog:occurrence:511361"
-
-[[statement]]
-kind = "set"
-subject = "var:manader-forsta-arbete-eftergy"
 fields = { "tags" = ["employment"] }
 evidence = "F11 har olika innehåll i de observerade perioderna.\ncatalog:occurrence:511212\ncatalog:occurrence:511361"
 
@@ -10444,18 +9172,6 @@ kind = "set"
 subject = "var:maonsomf"
 fields = { "tags" = ["employment"] }
 evidence = "Frågan gäller önskad tjänstgöringsomfattning under mätveckan.\ncatalog:variable_text:54262:12784:13149"
-
-[[statement]]
-kind = "set"
-subject = "var:meritvarde"
-fields = { "sets" = [] }
-evidence = "Variabeln anger meritvärde.\ncatalog:occurrence:511475\ncatalog:variable_text:54263:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:meritvarde"
-fields = { "tags" = ["education"] }
-evidence = "Variabeln anger meritvärde.\ncatalog:occurrence:511475\ncatalog:variable_text:54263:16617:16801"
 
 [[statement]]
 kind = "set"
@@ -10720,18 +9436,6 @@ kind = "set"
 subject = "var:negativ-sarbehandling-utbildning"
 fields = { "tags" = ["education"] }
 evidence = "Avser fritext om negativ särbehandling under utbildningen.\ncatalog:variable_text:54286:17532:17897"
-
-[[statement]]
-kind = "set"
-subject = "var:nojd-med-avslutad-utbildning"
-fields = { "sets" = ["omdome-om-utbildningen"] }
-evidence = "Samma källkolumn har en annan ägare i en tidigare period.\ncatalog:occurrence:511214\ncatalog:occurrence:511374"
-
-[[statement]]
-kind = "set"
-subject = "var:nojd-med-avslutad-utbildning"
-fields = { "tags" = ["education"] }
-evidence = "Samma källkolumn har en annan ägare i en tidigare period.\ncatalog:occurrence:511214\ncatalog:occurrence:511374"
 
 [[statement]]
 kind = "set"
@@ -11173,18 +9877,6 @@ evidence = "Frågan avser arbete i övriga europeiska länder.\ncatalog:occurren
 
 [[statement]]
 kind = "set"
-subject = "var:paborjat-gymnasieskolan-eller-inte"
-fields = { "sets" = ["paborjad-utbildning"] }
-evidence = "F1 avser olika begrepp i de observerade perioderna.\ncatalog:occurrence:511210\ncatalog:occurrence:511352"
-
-[[statement]]
-kind = "set"
-subject = "var:paborjat-gymnasieskolan-eller-inte"
-fields = { "tags" = ["education"] }
-evidence = "F1 avser olika begrepp i de observerade perioderna.\ncatalog:occurrence:511210\ncatalog:occurrence:511352"
-
-[[statement]]
-kind = "set"
 subject = "var:pandemi-franvaro-uppskjuten"
 fields = { "sets" = ["hantering-av-larares-franvaro"] }
 evidence = "Variabeln gäller uppskjuten undervisning vid lärarfrånvaro.\ncatalog:variable_text:54341:18809:19174"
@@ -11356,30 +10048,6 @@ kind = "set"
 subject = "var:persutv8"
 fields = { "tags" = ["education"] }
 evidence = "Upplevd utveckling efter utbildning.\ncatalog:variable_text:54358:13149:13514"
-
-[[statement]]
-kind = "set"
-subject = "var:pgmforsta"
-fields = { "sets" = ["gymnasieprogram"] }
-evidence = "Variabeln gäller det först påbörjade gymnasieprogrammet.\ncatalog:occurrence:511477\ncatalog:variable_text:54359:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:pgmforsta"
-fields = { "tags" = ["education"] }
-evidence = "Variabeln gäller det först påbörjade gymnasieprogrammet.\ncatalog:occurrence:511477\ncatalog:variable_text:54359:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:pgmsista"
-fields = { "sets" = ["gymnasieprogram"] }
-evidence = "Variabeln gäller det sist lästa gymnasieprogrammet.\ncatalog:occurrence:511478\ncatalog:variable_text:54360:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:pgmsista"
-fields = { "tags" = ["education"] }
-evidence = "Variabeln gäller det sist lästa gymnasieprogrammet.\ncatalog:occurrence:511478\ncatalog:variable_text:54360:16617:16801"
 
 [[statement]]
 kind = "set"
@@ -13171,18 +11839,6 @@ evidence = "Suffixet 3 är en räknare som inte kommer från källkolumnen Skolf
 
 [[statement]]
 kind = "set"
-subject = "var:skolpersonal-hjalp-fullfolja-gy"
-fields = { "sets" = ["vagledning-och-stod-att-fullfolja-gymnasiet"] }
-evidence = "F7 avser olika begrepp i de observerade perioderna.\ncatalog:occurrence:511331\ncatalog:occurrence:511465"
-
-[[statement]]
-kind = "set"
-subject = "var:skolpersonal-hjalp-fullfolja-gy"
-fields = { "tags" = ["education"] }
-evidence = "F7 avser olika begrepp i de observerade perioderna.\ncatalog:occurrence:511331\ncatalog:occurrence:511465"
-
-[[statement]]
-kind = "set"
 subject = "var:skolstorlek-grundskolan"
 fields = { "sets" = [] }
 evidence = "Skolstorlek är en utbildningsresurs.\ncatalog:variable_text:54518:18262:19174"
@@ -13249,33 +11905,9 @@ evidence = "Frågan avser arbete i Spanien.\ncatalog:occurrence:510791\ncatalog:
 
 [[statement]]
 kind = "set"
-subject = "var:yrke-kodat-fritextsvar"
-fields = { "sets" = ["yrke"] }
-evidence = "SSYK är en kod som inte förekommer i etiketten; etiketten kolliderar.\ncatalog:variable_text:54524:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:yrke-kodat-fritextsvar"
-fields = { "tags" = ["employment"] }
-evidence = "SSYK är en kod som inte förekommer i etiketten; etiketten kolliderar.\ncatalog:variable_text:54524:16617:16801"
-
-[[statement]]
-kind = "set"
 subject = "var:status"
 fields = { "tags" = ["employment"] }
 evidence = "Frågan jämför yrkets status.\ncatalog:occurrence:510719\ncatalog:variable_text:54525:12784:13149"
-
-[[statement]]
-kind = "set"
-subject = "var:statusenkat"
-fields = { "sets" = [] }
-evidence = "Etiketten och värdemängden beskriver olika begrepp.\ncatalog:valueset:4724\ncatalog:variable_text:54526:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:statusenkat"
-fields = { "tags" = ["education"] }
-evidence = "Etiketten och värdemängden beskriver olika begrepp.\ncatalog:valueset:4724\ncatalog:variable_text:54526:16617:16801"
 
 [[statement]]
 kind = "set"
@@ -13537,18 +12169,6 @@ evidence = "Variabeln gäller eftergymnasialt studiedeltagande.\ncatalog:variabl
 
 [[statement]]
 kind = "set"
-subject = "var:studres"
-fields = { "sets" = [] }
-evidence = "Studres är en läsbar sammansättning av svenska ordstammar; värdena anger högsta gymnasieårskurs eller att gymnasiet aldrig påbörjats.\ncatalog:valueset:10928\ncatalog:variable_text:54552:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:studres"
-fields = { "tags" = ["education"] }
-evidence = "Studres är en läsbar sammansättning av svenska ordstammar; värdena anger högsta gymnasieårskurs eller att gymnasiet aldrig påbörjats.\ncatalog:valueset:10928\ncatalog:variable_text:54552:16617:16801"
-
-[[statement]]
-kind = "set"
 subject = "var:studsit1"
 fields = { "sets" = ["omdome-om-utbildningen"] }
 evidence = "Bedömningen gäller undervisningen som del av studiesituationen.\ncatalog:occurrence:510635\ncatalog:variable_text:54553:13149:13514"
@@ -13798,18 +12418,6 @@ kind = "set"
 subject = "var:syn-pa-arbetet-till-utbildning"
 fields = { "tags" = ["employment"] }
 evidence = "Variabeln bedömer det egna arbetets roll.\ncatalog:variable_text:54575:13514:13695"
-
-[[statement]]
-kind = "set"
-subject = "var:sysselsattning-aktivitet"
-fields = { "tags" = ["employment"] }
-evidence = "Variabeln anger huvudsaklig sysselsättning eller aktivitet.\ncatalog:valueset:2446\ncatalog:variable_text:54576:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:sysselsattning-aktivitet-annan"
-fields = { "tags" = ["employment"] }
-evidence = "Fritexten specificerar annan huvudsaklig sysselsättning.\ncatalog:variable_text:54577:16617:16801"
 
 [[statement]]
 kind = "set"
@@ -14480,12 +13088,6 @@ evidence = "Avser svensk eller utländsk bakgrund.\ncatalog:variable_text:54637:
 [[statement]]
 kind = "set"
 subject = "var:utlstud"
-fields = { "sets" = ["arbete-eller-studier-utomlands"] }
-evidence = "Avser studier utomlands. Coordinator group membership: Union of complete disjoint source-table decisions; no singleton judgement before union. membership-0478: Ingen vald variabel mäter arbete eller studier utomlands. membership-0479: Ingen vald variabel avser genomfört arbete eller studier utomlands. membership-0480: Ingen vald sektionsvariabel mäter arbete eller studier utomlands. membership-0481: Den valda utlandsuppgiften gäller enbart arbete och hör till den särskilda arbetskandidaten. membership-0482: Ingen vald variabel beskriver genomfört arbete eller studier utomlands. membership-0483: Ingen vald variabel anger arbete eller studier utomlands. membership-0484: Inga valda variabler anger arbete eller studier utomlands. membership-0485: Studier vid universitet utomlands omfattas av definitionens uppgifter om studier utomlands. Medlemskapet bedöms absolut över sektionerna. membership-0486: Sektionens utlandsmått gäller utbildningsanknutna vistelser, inte uppgifter om att ha arbetat eller studerat utomlands enligt denna definition. membership-0487: Inga valda variabler avser genomfört arbete eller studier utomlands. membership-0488: Ingen vald variabel anger genomfört arbete eller studier utomlands. membership-0489: Ingen vald variabel avser genomfört arbete eller studier utomlands. membership-0490: Båda variablerna anger arbete eller studier utomlands och har skyddade medlemskap. Periodernas identitetsfrågor ändrar inte det belagda begreppet. membership-0491: Ingen vald variabel mäter genomfört arbete eller studier utomlands; utlandsalternativen gäller framtidsplaner. Union of complete disjoint source-table decisions; no singleton judgement before union. membership-0478: De valda undervisningsmåtten mäter skolans undervisning och stödformer, inte individers studiedeltagande. membership-0479: Ingen vald variabel mäter personens studiedeltagande enligt definitionen. membership-0480: Årskurs och programtyp är inte kodningar av studiedeltagande; erbjuden distansundervisning mäter erbjudandet. membership-0481: Ingen vald variabel mäter separat studiedeltagande. membership-0482: Valda huvudsakliga sysselsättningar är inte separata kodningar av studiedeltagande. membership-0483: Årsvariablerna kodar studiedeltagande och övriga två anger deltagande på distans respektive högskola. membership-0484: Huvudsaklig sysselsättning är inte separat studiedeltagande enligt den fasta avgränsningen. membership-0485: Variablerna anger deltagande i kurs eller utbildning respektive universitetsstudier utomlands. Definitionen omfattar studiedeltagande, inklusive högskolestudier, utan geografisk begränsning. membership-0486: Variabeln anger eftergymnasialt studiedeltagande och omfattas även om den inte finns i kandidatens tidigare medlemsförslag. Medlemskapet behålls för registerövergripande union. membership-0487: Önskad utbildning och examensöverväganden mäter inte faktiskt studiedeltagande. membership-0488: Vilja att komplettera utbildning och examensöverväganden mäter inte faktiskt studiedeltagande. membership-0489: Huvudsaklig sysselsättning och utbildningsvalsskäl är inte separata kodningar av studiedeltagande. membership-0490: Variabeln anger uttryckligen pågående gymnasiestudier och omfattas av definitionen för studiedeltagande. Studiekomponenter i huvudsaklig verksamhet behåller sitt särskilda sammanhang. membership-0491: Valda studievariabler gäller planer, påbörjande, årskurs eller särskilt stödundervisningsdeltagande; ingen kodar det definierade studiedeltagandet. Union of complete disjoint source-table decisions; no singleton judgement before union. membership-0478: Ingen vald variabel mäter förekomst av utlandsvistelse för utbildning eller lärande. membership-0479: Ingen vald variabel mäter förekomst av utlandsvistelse för utbildning eller lärande. membership-0480: Ingen vald sektionsvariabel mäter utlandsvistelse för utbildning eller lärande. membership-0481: Den valda utlandsuppgiften gäller arbete efter utbildningen, inte utlandsvistelse inom utbildning och lärande. membership-0482: Utländsk bakgrund anger inte förekomst av utbildningsanknuten utlandsvistelse. membership-0483: Ingen vald variabel anger förekomst av utbildningsanknuten utlandsvistelse. membership-0484: Födelseland och boenderegion anger inte förekomst av utlandsvistelse för utbildning eller lärande. membership-0485: Studier vid universitet utomlands är en uttrycklig utbildningsspecifik uppgift om förekomst av utbildning utomlands och omfattas av definitionen. membership-0486: Variablerna kodar förekomst av utbildnings- eller lärandeanknuten utlandsvistelse, inklusive utbildningsspecifika svar, nekande svar och härledda delmått. Separata mått på längd, plats och aktivitetstyp utesluts. membership-0487: Inga valda variabler mäter förekomst av utlandsvistelse för utbildning eller lärande. membership-0488: Ingen vald variabel anger utlandsvistelse för utbildning eller lärande. membership-0489: Ingen vald variabel anger förekomst av utbildningsanknuten utlandsvistelse. membership-0490: Valda uppgifter sammanför arbete och studier utomlands och belägger inte särskilt förekomst av utlandsvistelse inom utbildning och lärande. membership-0491: Valda utlandsstudieuppgifter gäller framtidsplaner, inte förekomst av utlandsvistelse inom utbildning och lärande.\ncatalog:occurrence:509980\ncatalog:occurrence:510401\ncatalog:occurrence:511215\ncatalog:occurrence:511276\ncatalog:occurrence:511375\ncatalog:occurrence:511395\ncatalog:valueset:8163\ncatalog:valueset:9356\ncatalog:variable_text:53407:18809:19174\ncatalog:variable_text:53415:16801:17167\ncatalog:variable_text:53447:16617:16801\ncatalog:variable_text:53448:16617:16801\ncatalog:variable_text:53449:17532:17897\ncatalog:variable_text:53474:18262:19174\ncatalog:variable_text:53611:18809:19174\ncatalog:variable_text:53612:18809:19174\ncatalog:variable_text:53628:13514:13695\ncatalog:variable_text:53632:13514:13695\ncatalog:variable_text:53633:13514:13695\ncatalog:variable_text:53685:18262:18809\ncatalog:variable_text:53750:16617:16801\ncatalog:variable_text:53847:13514:13695\ncatalog:variable_text:53852:13514:13695\ncatalog:variable_text:53938:16071:16436\ncatalog:variable_text:53939:16801:17167\ncatalog:variable_text:53994:12418:13149\ncatalog:variable_text:54110:17532:17897\ncatalog:variable_text:54111:16801:17167\ncatalog:variable_text:54112:16801:17167\ncatalog:variable_text:54113:17532:17897\ncatalog:variable_text:54114:12784:13149\ncatalog:variable_text:54124:16071:16436\ncatalog:variable_text:54146:12418:12784\ncatalog:variable_text:54274:16071:16436\ncatalog:variable_text:54275:16071:16436\ncatalog:variable_text:54276:16071:16436\ncatalog:variable_text:54277:16071:16436\ncatalog:variable_text:54278:16071:16436\ncatalog:variable_text:54319:12418:12784\ncatalog:variable_text:54331:16071:16436\ncatalog:variable_text:54340:16617:16801\ncatalog:variable_text:54350:18262:19358\ncatalog:variable_text:54387:12784:13149\ncatalog:variable_text:54398:16071:16436\ncatalog:variable_text:54412:12418:12784\ncatalog:variable_text:54519:18262:19174\ncatalog:variable_text:54532:13514:13695\ncatalog:variable_text:54541:13149:13514\ncatalog:variable_text:54542:13149:13514\ncatalog:variable_text:54543:13149:13514\ncatalog:variable_text:54544:13149:13514\ncatalog:variable_text:54545:13149:13514\ncatalog:variable_text:54546:13149:13514\ncatalog:variable_text:54547:13149:13514\ncatalog:variable_text:54548:13149:13514\ncatalog:variable_text:54549:13149:13514\ncatalog:variable_text:54551:16071:16436\ncatalog:variable_text:54552:16617:16801\ncatalog:variable_text:54578:12418:12784\ncatalog:variable_text:54579:16071:16436\ncatalog:variable_text:54612:18262:19174\ncatalog:variable_text:54613:11323:11688\ncatalog:variable_text:54615:16801:17167\ncatalog:variable_text:54625:17532:17897\ncatalog:variable_text:54626:16071:16436\ncatalog:variable_text:54627:16071:16436\ncatalog:variable_text:54629:16071:16436\ncatalog:variable_text:54630:16071:16436\ncatalog:variable_text:54631:16071:16436\ncatalog:variable_text:54632:16071:16436\ncatalog:variable_text:54633:16071:16436\ncatalog:variable_text:54634:16071:16436\ncatalog:variable_text:54635:16071:16436\ncatalog:variable_text:54638:11323:11688\n\nSingle-group ruling 2026-11-02: The documented quantity belongs to arbete-eller-studier-utomlands; the other candidates are broader context or a different dimension."
-
-[[statement]]
-kind = "set"
-subject = "var:utlstud"
 fields = { "tags" = ["education"] }
 evidence = "Avser studier utomlands. Coordinator group membership: Union of complete disjoint source-table decisions; no singleton judgement before union. membership-0478: Ingen vald variabel mäter arbete eller studier utomlands. membership-0479: Ingen vald variabel avser genomfört arbete eller studier utomlands. membership-0480: Ingen vald sektionsvariabel mäter arbete eller studier utomlands. membership-0481: Den valda utlandsuppgiften gäller enbart arbete och hör till den särskilda arbetskandidaten. membership-0482: Ingen vald variabel beskriver genomfört arbete eller studier utomlands. membership-0483: Ingen vald variabel anger arbete eller studier utomlands. membership-0484: Inga valda variabler anger arbete eller studier utomlands. membership-0485: Studier vid universitet utomlands omfattas av definitionens uppgifter om studier utomlands. Medlemskapet bedöms absolut över sektionerna. membership-0486: Sektionens utlandsmått gäller utbildningsanknutna vistelser, inte uppgifter om att ha arbetat eller studerat utomlands enligt denna definition. membership-0487: Inga valda variabler avser genomfört arbete eller studier utomlands. membership-0488: Ingen vald variabel anger genomfört arbete eller studier utomlands. membership-0489: Ingen vald variabel avser genomfört arbete eller studier utomlands. membership-0490: Båda variablerna anger arbete eller studier utomlands och har skyddade medlemskap. Periodernas identitetsfrågor ändrar inte det belagda begreppet. membership-0491: Ingen vald variabel mäter genomfört arbete eller studier utomlands; utlandsalternativen gäller framtidsplaner. Union of complete disjoint source-table decisions; no singleton judgement before union. membership-0478: De valda undervisningsmåtten mäter skolans undervisning och stödformer, inte individers studiedeltagande. membership-0479: Ingen vald variabel mäter personens studiedeltagande enligt definitionen. membership-0480: Årskurs och programtyp är inte kodningar av studiedeltagande; erbjuden distansundervisning mäter erbjudandet. membership-0481: Ingen vald variabel mäter separat studiedeltagande. membership-0482: Valda huvudsakliga sysselsättningar är inte separata kodningar av studiedeltagande. membership-0483: Årsvariablerna kodar studiedeltagande och övriga två anger deltagande på distans respektive högskola. membership-0484: Huvudsaklig sysselsättning är inte separat studiedeltagande enligt den fasta avgränsningen. membership-0485: Variablerna anger deltagande i kurs eller utbildning respektive universitetsstudier utomlands. Definitionen omfattar studiedeltagande, inklusive högskolestudier, utan geografisk begränsning. membership-0486: Variabeln anger eftergymnasialt studiedeltagande och omfattas även om den inte finns i kandidatens tidigare medlemsförslag. Medlemskapet behålls för registerövergripande union. membership-0487: Önskad utbildning och examensöverväganden mäter inte faktiskt studiedeltagande. membership-0488: Vilja att komplettera utbildning och examensöverväganden mäter inte faktiskt studiedeltagande. membership-0489: Huvudsaklig sysselsättning och utbildningsvalsskäl är inte separata kodningar av studiedeltagande. membership-0490: Variabeln anger uttryckligen pågående gymnasiestudier och omfattas av definitionen för studiedeltagande. Studiekomponenter i huvudsaklig verksamhet behåller sitt särskilda sammanhang. membership-0491: Valda studievariabler gäller planer, påbörjande, årskurs eller särskilt stödundervisningsdeltagande; ingen kodar det definierade studiedeltagandet. Union of complete disjoint source-table decisions; no singleton judgement before union. membership-0478: Ingen vald variabel mäter förekomst av utlandsvistelse för utbildning eller lärande. membership-0479: Ingen vald variabel mäter förekomst av utlandsvistelse för utbildning eller lärande. membership-0480: Ingen vald sektionsvariabel mäter utlandsvistelse för utbildning eller lärande. membership-0481: Den valda utlandsuppgiften gäller arbete efter utbildningen, inte utlandsvistelse inom utbildning och lärande. membership-0482: Utländsk bakgrund anger inte förekomst av utbildningsanknuten utlandsvistelse. membership-0483: Ingen vald variabel anger förekomst av utbildningsanknuten utlandsvistelse. membership-0484: Födelseland och boenderegion anger inte förekomst av utlandsvistelse för utbildning eller lärande. membership-0485: Studier vid universitet utomlands är en uttrycklig utbildningsspecifik uppgift om förekomst av utbildning utomlands och omfattas av definitionen. membership-0486: Variablerna kodar förekomst av utbildnings- eller lärandeanknuten utlandsvistelse, inklusive utbildningsspecifika svar, nekande svar och härledda delmått. Separata mått på längd, plats och aktivitetstyp utesluts. membership-0487: Inga valda variabler mäter förekomst av utlandsvistelse för utbildning eller lärande. membership-0488: Ingen vald variabel anger utlandsvistelse för utbildning eller lärande. membership-0489: Ingen vald variabel anger förekomst av utbildningsanknuten utlandsvistelse. membership-0490: Valda uppgifter sammanför arbete och studier utomlands och belägger inte särskilt förekomst av utlandsvistelse inom utbildning och lärande. membership-0491: Valda utlandsstudieuppgifter gäller framtidsplaner, inte förekomst av utlandsvistelse inom utbildning och lärande.\ncatalog:occurrence:509980\ncatalog:occurrence:510401\ncatalog:occurrence:511215\ncatalog:occurrence:511276\ncatalog:occurrence:511375\ncatalog:occurrence:511395\ncatalog:valueset:8163\ncatalog:valueset:9356\ncatalog:variable_text:53407:18809:19174\ncatalog:variable_text:53415:16801:17167\ncatalog:variable_text:53447:16617:16801\ncatalog:variable_text:53448:16617:16801\ncatalog:variable_text:53449:17532:17897\ncatalog:variable_text:53474:18262:19174\ncatalog:variable_text:53611:18809:19174\ncatalog:variable_text:53612:18809:19174\ncatalog:variable_text:53628:13514:13695\ncatalog:variable_text:53632:13514:13695\ncatalog:variable_text:53633:13514:13695\ncatalog:variable_text:53685:18262:18809\ncatalog:variable_text:53750:16617:16801\ncatalog:variable_text:53847:13514:13695\ncatalog:variable_text:53852:13514:13695\ncatalog:variable_text:53938:16071:16436\ncatalog:variable_text:53939:16801:17167\ncatalog:variable_text:53994:12418:13149\ncatalog:variable_text:54110:17532:17897\ncatalog:variable_text:54111:16801:17167\ncatalog:variable_text:54112:16801:17167\ncatalog:variable_text:54113:17532:17897\ncatalog:variable_text:54114:12784:13149\ncatalog:variable_text:54124:16071:16436\ncatalog:variable_text:54146:12418:12784\ncatalog:variable_text:54274:16071:16436\ncatalog:variable_text:54275:16071:16436\ncatalog:variable_text:54276:16071:16436\ncatalog:variable_text:54277:16071:16436\ncatalog:variable_text:54278:16071:16436\ncatalog:variable_text:54319:12418:12784\ncatalog:variable_text:54331:16071:16436\ncatalog:variable_text:54340:16617:16801\ncatalog:variable_text:54350:18262:19358\ncatalog:variable_text:54387:12784:13149\ncatalog:variable_text:54398:16071:16436\ncatalog:variable_text:54412:12418:12784\ncatalog:variable_text:54519:18262:19174\ncatalog:variable_text:54532:13514:13695\ncatalog:variable_text:54541:13149:13514\ncatalog:variable_text:54542:13149:13514\ncatalog:variable_text:54543:13149:13514\ncatalog:variable_text:54544:13149:13514\ncatalog:variable_text:54545:13149:13514\ncatalog:variable_text:54546:13149:13514\ncatalog:variable_text:54547:13149:13514\ncatalog:variable_text:54548:13149:13514\ncatalog:variable_text:54549:13149:13514\ncatalog:variable_text:54551:16071:16436\ncatalog:variable_text:54552:16617:16801\ncatalog:variable_text:54578:12418:12784\ncatalog:variable_text:54579:16071:16436\ncatalog:variable_text:54612:18262:19174\ncatalog:variable_text:54613:11323:11688\ncatalog:variable_text:54615:16801:17167\ncatalog:variable_text:54625:17532:17897\ncatalog:variable_text:54626:16071:16436\ncatalog:variable_text:54627:16071:16436\ncatalog:variable_text:54629:16071:16436\ncatalog:variable_text:54630:16071:16436\ncatalog:variable_text:54631:16071:16436\ncatalog:variable_text:54632:16071:16436\ncatalog:variable_text:54633:16071:16436\ncatalog:variable_text:54634:16071:16436\ncatalog:variable_text:54635:16071:16436\ncatalog:variable_text:54638:11323:11688"
 
@@ -14515,18 +13117,6 @@ evidence = "Avser svensk eller utländsk bakgrund.\ncatalog:variable_text:54640:
 
 [[statement]]
 kind = "set"
-subject = "var:utlsvbakgalt"
-fields = { "sets" = ["svensk-utlandsk-bakgrund"] }
-evidence = "Avser svensk eller utländsk bakgrund.\ncatalog:variable_text:54641:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:utlsvbakgalt"
-fields = { "tags" = ["demographics"] }
-evidence = "Avser svensk eller utländsk bakgrund.\ncatalog:variable_text:54641:16617:16801"
-
-[[statement]]
-kind = "set"
 subject = "var:uttaexam"
 fields = { "sets" = ["lararexamen"] }
 evidence = "Frågan gäller uttagen lärarexamen.\ncatalog:variable_text:54642:12418:12784"
@@ -14536,30 +13126,6 @@ kind = "set"
 subject = "var:uttaexam"
 fields = { "tags" = ["education"] }
 evidence = "Frågan gäller uttagen lärarexamen.\ncatalog:variable_text:54642:12418:12784"
-
-[[statement]]
-kind = "set"
-subject = "var:vagledning-stod-gymnasiet"
-fields = { "sets" = ["vagledning-och-stod-att-fullfolja-gymnasiet"] }
-evidence = "Frågan gäller vägledning eller stöd för att påbörja gymnasiet.\ncatalog:variable_text:54643:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:vagledning-stod-gymnasiet"
-fields = { "tags" = ["education"] }
-evidence = "Frågan gäller vägledning eller stöd för att påbörja gymnasiet.\ncatalog:variable_text:54643:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:vagledning-stod-fullfolja-under-gymnasiet"
-fields = { "sets" = ["vagledning-och-stod-att-fullfolja-gymnasiet"] }
-evidence = "Suffixet är en tillagd räknare och kommer inte från källkolumnen.\ncatalog:variable_text:54644:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:vagledning-stod-fullfolja-under-gymnasiet"
-fields = { "tags" = ["education"] }
-evidence = "Suffixet är en tillagd räknare och kommer inte från källkolumnen.\ncatalog:variable_text:54644:16617:16801"
 
 [[statement]]
 kind = "set"
@@ -14890,18 +13456,6 @@ kind = "set"
 subject = "var:vt21-veckor-brutto-grp"
 fields = { "tags" = ["education"] }
 evidence = "Avser grupperade bruttoveckor med distansundervisning.\ncatalog:variable_text:54673:18444:18809"
-
-[[statement]]
-kind = "set"
-subject = "var:yrke"
-fields = { "sets" = ["yrke"] }
-evidence = "Samma källkolumn har en annan ägare och ett annat begrepp i en tidigare period.\ncatalog:occurrence:511280\ncatalog:occurrence:511400"
-
-[[statement]]
-kind = "set"
-subject = "var:yrke"
-fields = { "tags" = ["employment"] }
-evidence = "Samma källkolumn har en annan ägare och ett annat begrepp i en tidigare period.\ncatalog:occurrence:511280\ncatalog:occurrence:511400"
 
 [[statement]]
 kind = "set"
@@ -15400,12 +13954,6 @@ kind = "set"
 subject = "var:grad-skolan-former-motivera-elever-aktivt-deltagande"
 fields = { "sets" = ["former-for-aktivt-elevdeltagande"] }
 evidence = "r102 measures the school's ability to motivate active pupil participation; r105 provides the distinct partner measuring checks on activity.\ncatalog:08815422d710f377f3fd0d682b23bb643cf8cfe35f5636c8d278a04ab190b05e:variable:53726\ncatalog:5be4d4001342c07e74206c478f8b6b81c67d1d25a33fae1c7864379da8b6f01a:occurrence:509600\ncatalog:5be4d4001342c07e74206c478f8b6b81c67d1d25a33fae1c7864379da8b6f01a:occurrence:509604"
-
-[[statement]]
-kind = "set"
-subject = "var:heltid-deltid-forvarvsarbetande"
-fields = { "sets" = ["veckoarbetstid"] }
-evidence = "The question asks whether the respondent worked full-time or part-time, explicitly included by the fixed definition (r67, r90).\ncatalog:08815422d710f377f3fd0d682b23bb643cf8cfe35f5636c8d278a04ab190b05e:variable:53741\ncatalog:5be4d4001342c07e74206c478f8b6b81c67d1d25a33fae1c7864379da8b6f01a:occurrence:511399\ncatalog:5be4d4001342c07e74206c478f8b6b81c67d1d25a33fae1c7864379da8b6f01a:valueset:8991"
 
 [[statement]]
 kind = "set"
@@ -16135,18 +14683,6 @@ evidence = "F17f compares workload/stress with previous preschool teaching work 
 
 [[statement]]
 kind = "set"
-subject = "var:sysselsattning-aktivitet"
-fields = { "sets" = ["huvudsaklig-sysselsattning"] }
-evidence = "The question asks main occupation; its complete codes cover work, unemployment, studies and other activities (r88, r91). | The question asks main occupation; its complete codes cover work, unemployment, studies and other activities (r88, r91).\ncatalog:08815422d710f377f3fd0d682b23bb643cf8cfe35f5636c8d278a04ab190b05e:variable:54387\ncatalog:5be4d4001342c07e74206c478f8b6b81c67d1d25a33fae1c7864379da8b6f01a:occurrence:511376\ncatalog:5be4d4001342c07e74206c478f8b6b81c67d1d25a33fae1c7864379da8b6f01a:valueset:2446"
-
-[[statement]]
-kind = "set"
-subject = "var:sysselsattning-aktivitet-annan"
-fields = { "sets" = ["huvudsaklig-sysselsattning"] }
-evidence = "The operational question explicitly records the 'Other' response to main occupation, an included response component (r89). | The operational question explicitly records the 'Other' response to main occupation, an included response component (r89).\ncatalog:08815422d710f377f3fd0d682b23bb643cf8cfe35f5636c8d278a04ab190b05e:variable:54388\ncatalog:5be4d4001342c07e74206c478f8b6b81c67d1d25a33fae1c7864379da8b6f01a:occurrence:511377"
-
-[[statement]]
-kind = "set"
 subject = "var:taexam"
 fields = { "sets" = ["overvaga-att-skaffa-lararexamen"] }
 evidence = "r52 directly asks whether the respondent would consider obtaining a teaching degree; r84 includes unconditional and conditional willingness. | r52 directly asks whether the respondent would consider obtaining a teaching degree; r84 includes unconditional and conditional willingness.\ncatalog:08815422d710f377f3fd0d682b23bb643cf8cfe35f5636c8d278a04ab190b05e:variable:54389\ncatalog:5be4d4001342c07e74206c478f8b6b81c67d1d25a33fae1c7864379da8b6f01a:occurrence:511004\ncatalog:5be4d4001342c07e74206c478f8b6b81c67d1d25a33fae1c7864379da8b6f01a:valueset:4366"
@@ -16381,24 +14917,6 @@ evidence = "r186 asks whether easier supplementation of existing education would
 
 [[statement]]
 kind = "set"
-subject = "var:f33a-txt"
-fields = { "tags" = ["education"] }
-evidence = "r96 explicitly invites comments after screening on completed gymnasium education. Education follows the field's substantive context, consistent with r361.\ncatalog:03f53feccdf0c38a2a106feac7371fbb6e3e83261caa9d4a9640e7f796cbc3cd:occurrence:511430\ngit:8efd09b1328bdb25629b74dc7405917bbac8e088:curation"
-
-[[statement]]
-kind = "set"
-subject = "var:f33b-txt"
-fields = { "tags" = ["education"] }
-evidence = "r97 is a general comment field in the same youth education survey as the education-screening fields r96 and r98. Education consistently captures that survey context.\ncatalog:03f53feccdf0c38a2a106feac7371fbb6e3e83261caa9d4a9640e7f796cbc3cd:occurrence:511430\ncatalog:03f53feccdf0c38a2a106feac7371fbb6e3e83261caa9d4a9640e7f796cbc3cd:occurrence:511431\ncatalog:03f53feccdf0c38a2a106feac7371fbb6e3e83261caa9d4a9640e7f796cbc3cd:occurrence:511432"
-
-[[statement]]
-kind = "set"
-subject = "var:f33c-txt"
-fields = { "tags" = ["education"] }
-evidence = "r98 is closing text explicitly triggered by current gymnasium attendance. Its subject is educational participation, consistent with the register's education theme (r361).\ncatalog:03f53feccdf0c38a2a106feac7371fbb6e3e83261caa9d4a9640e7f796cbc3cd:occurrence:511432\ngit:8efd09b1328bdb25629b74dc7405917bbac8e088:curation"
-
-[[statement]]
-kind = "set"
 subject = "var:forsorjning-annat-satt"
 fields = { "tags" = ["income"] }
 evidence = "r81 records another means of personal financial support, alongside earnings and benefits (r153, r169). Income is the broad livelihood-source theme.\ncatalog:03f53feccdf0c38a2a106feac7371fbb6e3e83261caa9d4a9640e7f796cbc3cd:occurrence:511296\ncatalog:03f53feccdf0c38a2a106feac7371fbb6e3e83261caa9d4a9640e7f796cbc3cd:variable:53543\ncatalog:03f53feccdf0c38a2a106feac7371fbb6e3e83261caa9d4a9640e7f796cbc3cd:variable:53656"
@@ -16408,12 +14926,6 @@ kind = "set"
 subject = "var:forsorjning-hjalp-maka-make-partner-sammanboende"
 fields = { "tags" = ["income"] }
 evidence = "r80 and r173 record partner-provided financial support as a source of subsistence. Income fits this financial-source measure; the relationship identifies its provider.\ncatalog:03f53feccdf0c38a2a106feac7371fbb6e3e83261caa9d4a9640e7f796cbc3cd:occurrence:511292\ncatalog:03f53feccdf0c38a2a106feac7371fbb6e3e83261caa9d4a9640e7f796cbc3cd:variable:53660"
-
-[[statement]]
-kind = "set"
-subject = "var:framtidsplaner-annat-txt"
-fields = { "tags" = ["education", "employment"] }
-evidence = "Maintainer-approved Opus audit correction: Old pattern 1 persists. Residual 'other' option of the plans battery (asked of working respondents), whose siblings carry education/employment. Row 54 gave the same kind of 'vet inte' residual employment. Apply the battery theme.\naudit:7f56375a3b6d4605f18b6d3b9d85ab59706553d4ab12c7aa5f057ead218bd5c9:row:79\ncatalog:03f53feccdf0c38a2a106feac7371fbb6e3e83261caa9d4a9640e7f796cbc3cd:occurrence:511420\ncatalog:03f53feccdf0c38a2a106feac7371fbb6e3e83261caa9d4a9640e7f796cbc3cd:variable:53683\ncatalog:03f53feccdf0c38a2a106feac7371fbb6e3e83261caa9d4a9640e7f796cbc3cd:variable:53690\ncatalog:03f53feccdf0c38a2a106feac7371fbb6e3e83261caa9d4a9640e7f796cbc3cd:variable:53695"
 
 [[statement]]
 kind = "set"
@@ -16606,12 +15118,6 @@ kind = "set"
 subject = "set:anvandning-av-tryckta-larobocker"
 fields = { "label" = "Användning av tryckta läroböcker" }
 evidence = "#2100 group name: slug words restored from the member and register labels; kept on review."
-
-[[statement]]
-kind = "set"
-subject = "set:arbete-eller-studier-utomlands"
-fields = { "label" = "Arbete eller studier utomlands" }
-evidence = "#2100 group name: slug words restored from the member and register labels, then adjusted on review (casing)."
 
 [[statement]]
 kind = "set"
@@ -16813,12 +15319,6 @@ evidence = "#2100 group name: a member label slugifies to the group slug; kept o
 
 [[statement]]
 kind = "set"
-subject = "set:funktionsnedsattning-som-arbetshinder"
-fields = { "label" = "Funktionsnedsättning som arbetshinder" }
-evidence = "#2100 group name: slug words restored from catalog wording; kept on review."
-
-[[statement]]
-kind = "set"
 subject = "set:gemensamma-forhallningssatt-i-undervisningen"
 fields = { "label" = "Gemensamma förhållningssätt i undervisningen" }
 evidence = "#2100 group name: slug words restored from the member and register labels; kept on review."
@@ -16882,18 +15382,6 @@ kind = "set"
 subject = "set:karriarvagar-for-larare"
 fields = { "label" = "Karriärvägar för lärare" }
 evidence = "#2100 group name: slug words restored from the member and register labels; kept on review."
-
-[[statement]]
-kind = "set"
-subject = "set:kontakt-vid-avhopp-eller-utebliven-gymnasiestart"
-fields = { "label" = "Kontakt vid avhopp eller utebliven gymnasiestart" }
-evidence = "#2100 group name: slug words restored from catalog wording; kept on review."
-
-[[statement]]
-kind = "set"
-subject = "set:kontakter-for-studie-och-yrkesvagledning"
-fields = { "label" = "Kontakter för studie- och yrkesvägledning" }
-evidence = "#2100 group name: slug words restored from the member and register labels, then adjusted on review (suspended hyphen)."
 
 [[statement]]
 kind = "set"
@@ -17053,12 +15541,6 @@ evidence = "#2100 group name: slug words restored from catalog wording; kept on 
 
 [[statement]]
 kind = "set"
-subject = "set:satt-att-fa-arbete"
-fields = { "label" = "Sätt att få arbete" }
-evidence = "#2100 group name: slug words restored from the member and register labels; kept on review."
-
-[[statement]]
-kind = "set"
 subject = "set:sexuellt-krankande-handlingar-under-utbildningen"
 fields = { "label" = "Sexuellt kränkande handlingar under utbildningen" }
 evidence = "#2100 group name: slug words restored from the member and register labels; kept on review."
@@ -17074,12 +15556,6 @@ kind = "set"
 subject = "set:skal-att-byta-larararbete"
 fields = { "label" = "Skäl att byta lärararbete" }
 evidence = "#2100 group name: slug words restored from catalog wording; kept on review."
-
-[[statement]]
-kind = "set"
-subject = "set:skal-att-inte-paborja-gymnasieskolan"
-fields = { "label" = "Skäl att inte påbörja gymnasieskolan" }
-evidence = "#2100 group name: slug words restored from the member and register labels; kept on review."
 
 [[statement]]
 kind = "set"
@@ -17197,12 +15673,6 @@ evidence = "#2100 group name: slug words restored from the member and register l
 
 [[statement]]
 kind = "set"
-subject = "set:tid-till-forsta-arbete"
-fields = { "label" = "Tid till första arbete" }
-evidence = "#2100 group name: slug words restored from the member and register labels; kept on review."
-
-[[statement]]
-kind = "set"
 subject = "set:tillgang-till-dator-eller-bredband-pa-skolan"
 fields = { "label" = "Tillgång till dator eller bredband på skolan" }
 evidence = "#2100 group name: slug words restored from catalog wording; kept on review."
@@ -17218,12 +15688,6 @@ kind = "set"
 subject = "set:tillrackliga-studiefardigheter"
 fields = { "label" = "Tillräckliga studiefärdigheter" }
 evidence = "#2100 group name: the slug read as words, then adjusted on review (diacritics)."
-
-[[statement]]
-kind = "set"
-subject = "set:typ-av-funktionsnedsattning"
-fields = { "label" = "Typ av funktionsnedsättning" }
-evidence = "#2100 group name: slug words restored from the member and register labels; kept on review."
 
 [[statement]]
 kind = "set"
@@ -17287,18 +15751,6 @@ evidence = "#2100 group name: slug words restored from the member and register l
 
 [[statement]]
 kind = "set"
-subject = "set:vagledning-och-stod-att-fullfolja-gymnasiet"
-fields = { "label" = "Vägledning och stöd att fullfölja gymnasiet" }
-evidence = "#2100 group name: slug words restored from catalog wording; kept on review."
-
-[[statement]]
-kind = "set"
-subject = "set:vagledningskontakternas-funktion"
-fields = { "label" = "Vägledningskontakternas funktion" }
-evidence = "#2100 group name: the slug read as words, then adjusted on review (diacritics)."
-
-[[statement]]
-kind = "set"
 subject = "set:variation-i-distansundervisning-mellan-klasser-och-program"
 fields = { "label" = "Variation i distansundervisning mellan klasser och program" }
 evidence = "#2100 group name: slug words restored from the member and register labels; kept on review."
@@ -17313,12 +15765,6 @@ evidence = "#2100 group name: slug words restored from the member and register l
 kind = "set"
 subject = "set:vistelsetid-utomlands"
 fields = { "label" = "Vistelsetid utomlands" }
-evidence = "#2100 group name: a member label slugifies to the group slug; kept on review."
-
-[[statement]]
-kind = "set"
-subject = "set:yrke"
-fields = { "label" = "Yrke" }
 evidence = "#2100 group name: a member label slugifies to the group slug; kept on review."
 
 [[statement]]
@@ -17419,18 +15865,6 @@ evidence = "#2102 same-label cluster 'Anknytning till arbetsmarkanden under det 
 
 [[statement]]
 kind = "set"
-subject = "var:annan-funktionsnedsattning-hindrat-arbete-minst-6-manader"
-fields = { "label" = "Typ av funktionsnedsättning - annan, hindrat arbete minst 6 månader" }
-evidence = "#2102 same-label cluster 'Typ av funktionsnedsättning - annan' (4 variables): judged different meaning, high confidence; Opdefs: F5_* concern what hindered upper secondary school, F20_* what hindered work of at least 6 months; each as Ja/Nej option and free text."
-
-[[statement]]
-kind = "set"
-subject = "var:annan-funktionsnedsattning-hindrat-gymnasiet"
-fields = { "label" = "Typ av funktionsnedsättning - annan, hindrat gymnasiet" }
-evidence = "#2102 same-label cluster 'Typ av funktionsnedsättning - annan' (4 variables): judged different meaning, high confidence; Opdefs: F5_* concern what hindered upper secondary school, F20_* what hindered work of at least 6 months; each as Ja/Nej option and free text."
-
-[[statement]]
-kind = "set"
 subject = "var:annat"
 fields = { "label" = "Orsak till studieuppehåll (annat)" }
 evidence = "#2102 same-label cluster 'Orsak till studieuppehåll' (12 variables): judged different meaning, high confidence; Opdefs F17a-F17l: twelve different answer options (reasons) as separate Ja/Nej flags."
@@ -17452,12 +15886,6 @@ kind = "set"
 subject = "var:antal-manader-arbetslos-gymnasiet"
 fields = { "label" = "Antal månader sammanlagt arbetslös efter gymnasieskolans slut (fråga 13, sex intervall)" }
 evidence = "#2102 same-label cluster 'Antal månader sammanlagt arbetslös efter gymnasieskolans slut' (3 variables): judged different meaning, medium confidence; F13 uses six intervals (2007 survey); F29a and F29b use three intervals and are separate questions, F29b asked of those who said they were unemployed."
-
-[[statement]]
-kind = "set"
-subject = "var:antal-manader-forsta-arbete-min6man"
-fields = { "label" = "Antal månader till första arbetet som varade mer än 6 månader efter gymnasieskolans slut (efter grundskolans slut)" }
-evidence = "#2102 same-label cluster 'Antal månader till första arbetet som varade mer än 6 månader efter gymnasieskolans slut' (3 variables): judged different meaning, high confidence; Opdefs: three question variants measuring time from leaving grundskolan, dropping out of gymnasiet, and finishing gymnasiet."
 
 [[statement]]
 kind = "set"
@@ -17533,18 +15961,6 @@ evidence = "#2102 same-label cluster 'Arbetsuppgifter i arbete som ställer krav
 
 [[statement]]
 kind = "set"
-subject = "var:arbetat-eller-studerat-utomlands"
-fields = { "label" = "Arbetat eller studerat utomlands (har studerat utomlands)" }
-evidence = "#2102 same-label cluster 'Arbetat eller studerat utomlands' (2 variables): judged different meaning, high confidence; Opdefs: F14 asks about having studied abroad, F21 about having worked abroad."
-
-[[statement]]
-kind = "set"
-subject = "var:arbetat-eller-studerat-utomlands-2"
-fields = { "label" = "Arbetat eller studerat utomlands (har arbetat utomlands)" }
-evidence = "#2102 same-label cluster 'Arbetat eller studerat utomlands' (2 variables): judged different meaning, high confidence; Opdefs: F14 asks about having studied abroad, F21 about having worked abroad."
-
-[[statement]]
-kind = "set"
 subject = "var:arbete-jamfort-skola"
 fields = { "label" = "Nuvarande arbete jämfört med tidigare inom skolväsendet (möjligheter till kompetensutveckling)" }
 evidence = "#2102 same-label cluster 'Nuvarande arbete jämfört med tidigare inom skolväsendet' (10 variables): judged different meaning, high confidence; Opdefs F20a-F20j name the ten different factors compared."
@@ -17590,18 +16006,6 @@ kind = "set"
 subject = "var:austrocea"
 fields = { "label" = "Arbete utomlands i olika länder (Australien eller Oceanien)" }
 evidence = "#2102 same-label cluster 'Arbete utomlands i olika länder' (10 variables): judged different meaning, high confidence; Opdefs F31a-F31j: one Ja/Nej flag per country or region worked in."
-
-[[statement]]
-kind = "set"
-subject = "var:avbrottsorsak-blev-daligt-bemott-i-skolan-f4b-08"
-fields = { "label" = "Avbrottsorsak - blev dåligt bemött i skolan (blev mobbad)" }
-evidence = "#2102 same-label cluster 'Avbrottsorsak - blev dåligt bemött i skolan' (2 variables): judged different meaning, high confidence; Opdefs: F4b_07 is the answer option 'dåligt bemött i skolan', F4b_08 'blev mobbad'."
-
-[[statement]]
-kind = "set"
-subject = "var:avbrottsorsak-psykisk-fysisk-ohalsa-f4b-12"
-fields = { "label" = "Avbrottsorsak - psykisk/fysisk ohälsa (annat hälsoskäl)" }
-evidence = "#2102 same-label cluster 'Avbrottsorsak - psykisk/fysisk ohälsa' (3 variables): judged different meaning, medium confidence; Opdefs: F4b_11 is a functional impairment, F4b_12 another health reason; F2_11 (2007) has no text saying which it matches, so it is qualified by column code."
 
 [[statement]]
 kind = "set"
@@ -17785,18 +16189,6 @@ evidence = "#2102 same-label cluster 'Högsta avslutade utbildning' (4 variables
 
 [[statement]]
 kind = "set"
-subject = "var:f10-05"
-fields = { "label" = "Kontakter för studie-/yrkesvägledning - annan (ja/nej)" }
-evidence = "#2102 same-label cluster 'Kontakter för studie-/yrkesvägledning - annan' (2 variables): judged different meaning, high confidence; F10_05 is the Ja/Nej option, F10_txt the free-text answer (opdef)."
-
-[[statement]]
-kind = "set"
-subject = "var:f10-txt"
-fields = { "label" = "Kontakter för studie-/yrkesvägledning - annan (fritext)" }
-evidence = "#2102 same-label cluster 'Kontakter för studie-/yrkesvägledning - annan' (2 variables): judged different meaning, high confidence; F10_05 is the Ja/Nej option, F10_txt the free-text answer (opdef)."
-
-[[statement]]
-kind = "set"
 subject = "var:f12"
 fields = { "label" = "Plats för vistelse utomlands, eftergy utb minst 2 år (kodad)" }
 evidence = "#2102 same-label cluster 'Plats för vistelse utomlands, eftergy utb minst 2 år' (4 variables): judged different meaning, high confidence; Opdefs: F12 coded answer, F12_txt free text from web/phone, F12_txt_skannad free text from paper survey, F12_ny recoded from free text."
@@ -17812,30 +16204,6 @@ kind = "set"
 subject = "var:f12-txt-skannad"
 fields = { "label" = "Plats för vistelse utomlands, eftergy utb minst 2 år (fritext, pappersenkät)" }
 evidence = "#2102 same-label cluster 'Plats för vistelse utomlands, eftergy utb minst 2 år' (4 variables): judged different meaning, high confidence; Opdefs: F12 coded answer, F12_txt free text from web/phone, F12_txt_skannad free text from paper survey, F12_ny recoded from free text."
-
-[[statement]]
-kind = "set"
-subject = "var:f12a-05"
-fields = { "label" = "Hur kontakterna har fungerat - annat var bra (ja/nej)" }
-evidence = "#2102 same-label cluster 'Hur kontakterna har fungerat - annat var bra' (2 variables): judged different meaning, high confidence; F12a_05 is the Ja/Nej option 'Annat', F12a_txt the free-text answer (opdef)."
-
-[[statement]]
-kind = "set"
-subject = "var:f12a-txt"
-fields = { "label" = "Hur kontakterna har fungerat - annat var bra (fritext)" }
-evidence = "#2102 same-label cluster 'Hur kontakterna har fungerat - annat var bra' (2 variables): judged different meaning, high confidence; F12a_05 is the Ja/Nej option 'Annat', F12a_txt the free-text answer (opdef)."
-
-[[statement]]
-kind = "set"
-subject = "var:f12b-05"
-fields = { "label" = "Hur kontakterna har fungerat - annat var dåligt (ja/nej)" }
-evidence = "#2102 same-label cluster 'Hur kontakterna har fungerat - annat var dåligt' (2 variables): judged different meaning, high confidence; F12b_05 is the Ja/Nej option 'Annat', F12b_txt the free-text answer (opdef)."
-
-[[statement]]
-kind = "set"
-subject = "var:f12b-txt"
-fields = { "label" = "Hur kontakterna har fungerat - annat var dåligt (fritext)" }
-evidence = "#2102 same-label cluster 'Hur kontakterna har fungerat - annat var dåligt' (2 variables): judged different meaning, high confidence; F12b_05 is the Ja/Nej option 'Annat', F12b_txt the free-text answer (opdef)."
 
 [[statement]]
 kind = "set"
@@ -17863,24 +16231,6 @@ evidence = "#2102 same-label cluster 'Övriga kommentarer till enkäten' (5 vari
 
 [[statement]]
 kind = "set"
-subject = "var:f17b"
-fields = { "label" = "Antal månader till första arbetet som varade mer än 6 månader efter gymnasieskolans slut (efter avhopp från gymnasiet)" }
-evidence = "#2102 same-label cluster 'Antal månader till första arbetet som varade mer än 6 månader efter gymnasieskolans slut' (3 variables): judged different meaning, high confidence; Opdefs: three question variants measuring time from leaving grundskolan, dropping out of gymnasiet, and finishing gymnasiet."
-
-[[statement]]
-kind = "set"
-subject = "var:f17c"
-fields = { "label" = "Antal månader till första arbetet som varade mer än 6 månader efter gymnasieskolans slut (efter avslutat gymnasium)" }
-evidence = "#2102 same-label cluster 'Antal månader till första arbetet som varade mer än 6 månader efter gymnasieskolans slut' (3 variables): judged different meaning, high confidence; Opdefs: three question variants measuring time from leaving grundskolan, dropping out of gymnasiet, and finishing gymnasiet."
-
-[[statement]]
-kind = "set"
-subject = "var:f18"
-fields = { "label" = "Ålder (när personen fick arbetet)" }
-evidence = "#2102 same-label cluster 'Ålder' (5 variables): judged different meaning, medium confidence; Opdefs: Alder is age in 2005, F18_1 age when getting a job, Alderslut derived from personnummer (reference not stated); FodAr/FodlAr have no text but their names decode to birth year and they occur in parallel survey tables."
-
-[[statement]]
-kind = "set"
 subject = "var:f18-txt"
 fields = { "label" = "Anknytning till arbetsmarkanden under det första året efter utbildningen (annan anknytning, fritext)" }
 evidence = "#2102 same-label cluster 'Anknytning till arbetsmarkanden under det första året efter utbildningen' (2 variables): judged different meaning, high confidence; F18_07 is the chosen/not chosen 'annan anknytning' option; F18_txt is the free-text answer."
@@ -17890,12 +16240,6 @@ kind = "set"
 subject = "var:f2-11"
 fields = { "label" = "Avbrottsorsak - psykisk/fysisk ohälsa (F2_11)" }
 evidence = "#2102 same-label cluster 'Avbrottsorsak - psykisk/fysisk ohälsa' (3 variables): judged different meaning, medium confidence; Opdefs: F4b_11 is a functional impairment, F4b_12 another health reason; F2_11 (2007) has no text saying which it matches, so it is qualified by column code."
-
-[[statement]]
-kind = "set"
-subject = "var:f20-txt"
-fields = { "label" = "Typ av funktionsnedsättning - annan, hindrat arbete minst 6 månader (fritext)" }
-evidence = "#2102 same-label cluster 'Typ av funktionsnedsättning - annan' (4 variables): judged different meaning, high confidence; Opdefs: F5_* concern what hindered upper secondary school, F20_* what hindered work of at least 6 months; each as Ja/Nej option and free text."
 
 [[statement]]
 kind = "set"
@@ -17995,18 +16339,6 @@ evidence = "#2102 same-label cluster 'Överväga att skaffa lärarexamen' (8 var
 
 [[statement]]
 kind = "set"
-subject = "var:f29a"
-fields = { "label" = "Antal månader sammanlagt arbetslös efter gymnasieskolans slut (fråga 29a, tre intervall)" }
-evidence = "#2102 same-label cluster 'Antal månader sammanlagt arbetslös efter gymnasieskolans slut' (3 variables): judged different meaning, medium confidence; F13 uses six intervals (2007 survey); F29a and F29b use three intervals and are separate questions, F29b asked of those who said they were unemployed."
-
-[[statement]]
-kind = "set"
-subject = "var:f29b"
-fields = { "label" = "Antal månader sammanlagt arbetslös efter gymnasieskolans slut (fråga 29b, tre intervall, uppföljningsfråga)" }
-evidence = "#2102 same-label cluster 'Antal månader sammanlagt arbetslös efter gymnasieskolans slut' (3 variables): judged different meaning, medium confidence; F13 uses six intervals (2007 survey); F29a and F29b use three intervals and are separate questions, F29b asked of those who said they were unemployed."
-
-[[statement]]
-kind = "set"
 subject = "var:f3-txt"
 fields = { "label" = "Arbetsområde för senaste anställning (annat område, fritext)" }
 evidence = "#2102 same-label cluster 'Arbetsområde för senaste anställning' (3 variables): judged different meaning, high confidence; F3 is the detailed coded answer, F3_txt the free-text 'annat område', omrgrp a four-group helper variable used for non-response calibration (opdefs)."
@@ -18028,24 +16360,6 @@ kind = "set"
 subject = "var:f32e"
 fields = { "label" = "Arbetsuppgifter efter utbildningen - Utredning, utvärdering, analys (huvudsakligt arbete)" }
 evidence = "#2102 same-label cluster 'Arbetsuppgifter efter utbildningen - Utredning, utvärdering, analys' (2 variables): judged different meaning, high confidence; Opdefs: same task item asked for the main job (F32e) and the second job (F42e)."
-
-[[statement]]
-kind = "set"
-subject = "var:f33a-txt"
-fields = { "label" = "Övriga kommentarer till enkäten, ungdomar utan fullföljd gymnasieutbildning (har fullföljt gymnasiet)" }
-evidence = "#2102 same-label cluster 'Övriga kommentarer till enkäten' (5 variables): judged different meaning, medium confidence; Free-text comment fields in different surveys; the three in the gymnasium survey are shown to different respondents (completed gymnasium, F33a; currently in gymnasium, F33c; F33b generic closing comment)."
-
-[[statement]]
-kind = "set"
-subject = "var:f33b-txt"
-fields = { "label" = "Övriga kommentarer till enkäten, ungdomar utan fullföljd gymnasieutbildning (avslutande kommentar)" }
-evidence = "#2102 same-label cluster 'Övriga kommentarer till enkäten' (5 variables): judged different meaning, medium confidence; Free-text comment fields in different surveys; the three in the gymnasium survey are shown to different respondents (completed gymnasium, F33a; currently in gymnasium, F33c; F33b generic closing comment)."
-
-[[statement]]
-kind = "set"
-subject = "var:f33c-txt"
-fields = { "label" = "Övriga kommentarer till enkäten, ungdomar utan fullföljd gymnasieutbildning (går i gymnasiet just nu)" }
-evidence = "#2102 same-label cluster 'Övriga kommentarer till enkäten' (5 variables): judged different meaning, medium confidence; Free-text comment fields in different surveys; the three in the gymnasium survey are shown to different respondents (completed gymnasium, F33a; currently in gymnasium, F33c; F33b generic closing comment)."
 
 [[statement]]
 kind = "set"
@@ -18076,30 +16390,6 @@ kind = "set"
 subject = "var:f42c"
 fields = { "label" = "Arbetsuppgifter efter utbildningen - Utveckling och innovation (andra arbetet)" }
 evidence = "#2102 same-label cluster 'Arbetsuppgifter efter utbildningen - Utveckling och innovation' (2 variables): judged different meaning, high confidence; Opdefs: same task item asked for the main job (F32c) and the second job (F42c)."
-
-[[statement]]
-kind = "set"
-subject = "var:f4a-08"
-fields = { "label" = "Skäl till att inte påbörja gymnasieskolan - annan (ja/nej)" }
-evidence = "#2102 same-label cluster 'Skäl till att inte påbörja gymnasieskolan - annan' (2 variables): judged different meaning, high confidence; F4a_08 is the Ja/Nej option 'Annat', F4a_txt the free-text answer (opdef)."
-
-[[statement]]
-kind = "set"
-subject = "var:f4a-txt"
-fields = { "label" = "Skäl till att inte påbörja gymnasieskolan - annan (fritext)" }
-evidence = "#2102 same-label cluster 'Skäl till att inte påbörja gymnasieskolan - annan' (2 variables): judged different meaning, high confidence; F4a_08 is the Ja/Nej option 'Annat', F4a_txt the free-text answer (opdef)."
-
-[[statement]]
-kind = "set"
-subject = "var:f4b-1"
-fields = { "label" = "Avbrottsorsak - psykisk/fysisk ohälsa (funktionsnedsättning)" }
-evidence = "#2102 same-label cluster 'Avbrottsorsak - psykisk/fysisk ohälsa' (3 variables): judged different meaning, medium confidence; Opdefs: F4b_11 is a functional impairment, F4b_12 another health reason; F2_11 (2007) has no text saying which it matches, so it is qualified by column code."
-
-[[statement]]
-kind = "set"
-subject = "var:f4b-txt"
-fields = { "label" = "Avbrottsorsak - annan (fritext)" }
-evidence = "#2102 same-label cluster 'Avbrottsorsak - annan' (3 variables): judged different meaning, medium confidence; F4b_txt is the free-text answer to the 'Annat' option; F2_10 (2007) and F4b_13 (2015-2016) are the same Ja/Nej item in two survey rounds with identical codes."
 
 [[statement]]
 kind = "set"
@@ -18295,141 +16585,9 @@ evidence = "#2102 same-label cluster 'Viktigaste förändringar för att söka t
 
 [[statement]]
 kind = "set"
-subject = "var:framtidsplaner-andra-studier-komvux"
-fields = { "label" = "Framtidsplaner_Andra studier, t.ex. Komvux, folkhögskola (för dem som arbetar)" }
-evidence = "#2102 same-label cluster 'Framtidsplaner_Andra studier, t.ex. Komvux, folkhögskola' (2 variables): judged different meaning, high confidence; Opdefs: same plan option asked of those who work (F32a) and of those who do not work (F32b)."
-
-[[statement]]
-kind = "set"
-subject = "var:framtidsplaner-annat"
-fields = { "label" = "Framtidsplaner_Annat (för dem som arbetar)" }
-evidence = "#2102 same-label cluster 'Framtidsplaner_Annat' (4 variables): judged different meaning, high confidence; Opdefs: option flag and free text, each for those who work (F32a) and those who do not (F32b)."
-
-[[statement]]
-kind = "set"
-subject = "var:framtidsplaner-annat-inte-arbetar"
-fields = { "label" = "Framtidsplaner_Annat (för dem som inte arbetar)" }
-evidence = "#2102 same-label cluster 'Framtidsplaner_Annat' (4 variables): judged different meaning, high confidence; Opdefs: option flag and free text, each for those who work (F32a) and those who do not (F32b)."
-
-[[statement]]
-kind = "set"
-subject = "var:framtidsplaner-annat-txt"
-fields = { "label" = "Framtidsplaner_Annat (för dem som arbetar, fritext)" }
-evidence = "#2102 same-label cluster 'Framtidsplaner_Annat' (4 variables): judged different meaning, high confidence; Opdefs: option flag and free text, each for those who work (F32a) and those who do not (F32b)."
-
-[[statement]]
-kind = "set"
-subject = "var:framtidsplaner-annat-txt-2"
-fields = { "label" = "Framtidsplaner_Annat (för dem som inte arbetar, fritext)" }
-evidence = "#2102 same-label cluster 'Framtidsplaner_Annat' (4 variables): judged different meaning, high confidence; Opdefs: option flag and free text, each for those who work (F32a) and those who do not (F32b)."
-
-[[statement]]
-kind = "set"
-subject = "var:framtidsplaner-komvux-inte-arbetar"
-fields = { "label" = "Framtidsplaner_Andra studier, t.ex. Komvux, folkhögskola (för dem som inte arbetar)" }
-evidence = "#2102 same-label cluster 'Framtidsplaner_Andra studier, t.ex. Komvux, folkhögskola' (2 variables): judged different meaning, high confidence; Opdefs: same plan option asked of those who work (F32a) and of those who do not work (F32b)."
-
-[[statement]]
-kind = "set"
-subject = "var:framtidsplaner-skaffa-ett-jobb"
-fields = { "label" = "Framtidsplaner_Skaffa ett jobb (för dem som arbetar)" }
-evidence = "#2102 same-label cluster 'Framtidsplaner_Skaffa ett jobb' (2 variables): judged different meaning, high confidence; Opdefs: same plan option asked of those who work (F32a) and of those who do not work (F32b)."
-
-[[statement]]
-kind = "set"
-subject = "var:framtidsplaner-skaffa-jobb-inte-arbetar"
-fields = { "label" = "Framtidsplaner_Skaffa ett jobb (för dem som inte arbetar)" }
-evidence = "#2102 same-label cluster 'Framtidsplaner_Skaffa ett jobb' (2 variables): judged different meaning, high confidence; Opdefs: same plan option asked of those who work (F32a) and of those who do not work (F32b)."
-
-[[statement]]
-kind = "set"
-subject = "var:framtidsplaner-starta-eget-foretag"
-fields = { "label" = "Framtidsplaner_Starta eget företag (för dem som arbetar)" }
-evidence = "#2102 same-label cluster 'Framtidsplaner_Starta eget företag' (2 variables): judged different meaning, high confidence; Opdefs: same plan option asked of those who work (F32a) and of those who do not work (F32b)."
-
-[[statement]]
-kind = "set"
-subject = "var:framtidsplaner-starta-eget-foretag-inte-arbetar"
-fields = { "label" = "Framtidsplaner_Starta eget företag (för dem som inte arbetar)" }
-evidence = "#2102 same-label cluster 'Framtidsplaner_Starta eget företag' (2 variables): judged different meaning, high confidence; Opdefs: same plan option asked of those who work (F32a) and of those who do not work (F32b)."
-
-[[statement]]
-kind = "set"
-subject = "var:framtidsplaner-studera-hogskola-yh"
-fields = { "label" = "Framtidsplaner_Studera på universitet/högskola eller yrkeshögskola (för dem som arbetar)" }
-evidence = "#2102 same-label cluster 'Framtidsplaner_Studera på universitet/högskola eller yrkeshögskola' (2 variables): judged different meaning, high confidence; Opdefs: same plan option asked of those who work (F32a) and of those who do not work (F32b)."
-
-[[statement]]
-kind = "set"
-subject = "var:framtidsplaner-studera-hogskola-yh-2"
-fields = { "label" = "Framtidsplaner_Studera på universitet/högskola eller yrkeshögskola (för dem som inte arbetar)" }
-evidence = "#2102 same-label cluster 'Framtidsplaner_Studera på universitet/högskola eller yrkeshögskola' (2 variables): judged different meaning, high confidence; Opdefs: same plan option asked of those who work (F32a) and of those who do not work (F32b)."
-
-[[statement]]
-kind = "set"
-subject = "var:framtidsplaner-vet-inte"
-fields = { "label" = "Framtidsplaner_Vet inte (för dem som arbetar)" }
-evidence = "#2102 same-label cluster 'Framtidsplaner_Vet inte' (2 variables): judged different meaning, high confidence; Opdefs: same plan option asked of those who work (F32a) and of those who do not work (F32b)."
-
-[[statement]]
-kind = "set"
-subject = "var:framtidsplaner-vet-inte-inte-arbetar"
-fields = { "label" = "Framtidsplaner_Vet inte (för dem som inte arbetar)" }
-evidence = "#2102 same-label cluster 'Framtidsplaner_Vet inte' (2 variables): judged different meaning, high confidence; Opdefs: same plan option asked of those who work (F32a) and of those who do not work (F32b)."
-
-[[statement]]
-kind = "set"
 subject = "var:frankrike"
 fields = { "label" = "Arbete utomlands i olika länder (Frankrike)" }
 evidence = "#2102 same-label cluster 'Arbete utomlands i olika länder' (10 variables): judged different meaning, high confidence; Opdefs F31a-F31j: one Ja/Nej flag per country or region worked in."
-
-[[statement]]
-kind = "set"
-subject = "var:funktionsnedsattning-annan"
-fields = { "label" = "Typ av funktionsnedsättning - annan, hindrat gymnasiet (fritext)" }
-evidence = "#2102 same-label cluster 'Typ av funktionsnedsättning - annan' (4 variables): judged different meaning, high confidence; Opdefs: F5_* concern what hindered upper secondary school, F20_* what hindered work of at least 6 months; each as Ja/Nej option and free text."
-
-[[statement]]
-kind = "set"
-subject = "var:funktionsnedsattning-inte-arbeta-hindrat-fullfolja-gymnasiet"
-fields = { "label" = "Funktionsnedsättning som skäl för att inte arbeta (hindrat fullfölja gymnasiet)" }
-evidence = "#2102 same-label cluster 'Funktionsnedsättning som skäl för att inte arbeta' (2 variables): judged different meaning, high confidence; Opdefs: F19a follows an earlier answer that disability hindered starting upper secondary school, F19b that it hindered finishing it."
-
-[[statement]]
-kind = "set"
-subject = "var:funktionsnedsattning-inte-arbeta-hindrat-paborja-gymnasiet"
-fields = { "label" = "Funktionsnedsättning som skäl för att inte arbeta (hindrat påbörja gymnasiet)" }
-evidence = "#2102 same-label cluster 'Funktionsnedsättning som skäl för att inte arbeta' (2 variables): judged different meaning, high confidence; Opdefs: F19a follows an earlier answer that disability hindered starting upper secondary school, F19b that it hindered finishing it."
-
-[[statement]]
-kind = "set"
-subject = "var:funktionsnedsattning-neuropsykiatrisk"
-fields = { "label" = "Typ av funktionsnedsättning - neuropsykiatrisk störning, hindrat arbete minst 6 månader" }
-evidence = "#2102 same-label cluster 'Typ av funktionsnedsättning - neuropsykiatrisk störning' (2 variables): judged different meaning, high confidence; Opdefs: F5_02 concerns what hindered upper secondary school, F20_02 what hindered work of at least 6 months."
-
-[[statement]]
-kind = "set"
-subject = "var:funktionsnedsattning-neuropsykiatrisk-hindrat-gymnasiet"
-fields = { "label" = "Typ av funktionsnedsättning - neuropsykiatrisk störning, hindrat gymnasiet" }
-evidence = "#2102 same-label cluster 'Typ av funktionsnedsättning - neuropsykiatrisk störning' (2 variables): judged different meaning, high confidence; Opdefs: F5_02 concerns what hindered upper secondary school, F20_02 what hindered work of at least 6 months."
-
-[[statement]]
-kind = "set"
-subject = "var:funktionsnedsattning-sprak"
-fields = { "label" = "Typ av funktionsnedsättning - språkstörning, hindrat arbete minst 6 månader" }
-evidence = "#2102 same-label cluster 'Typ av funktionsnedsättning - språkstörning' (2 variables): judged different meaning, high confidence; Opdefs: F5_01 concerns what hindered upper secondary school, F20_01 what hindered work of at least 6 months."
-
-[[statement]]
-kind = "set"
-subject = "var:funktionsnedsattning-sprakstorning-hindrat-gymnasiet"
-fields = { "label" = "Typ av funktionsnedsättning - språkstörning, hindrat gymnasiet" }
-evidence = "#2102 same-label cluster 'Typ av funktionsnedsättning - språkstörning' (2 variables): judged different meaning, high confidence; Opdefs: F5_01 concerns what hindered upper secondary school, F20_01 what hindered work of at least 6 months."
-
-[[statement]]
-kind = "set"
-subject = "var:funktionsnedsattning-syn"
-fields = { "label" = "Typ av funktionsnedsättning - synnedsättning, hindrat arbete minst 6 månader" }
-evidence = "#2102 same-label cluster 'Typ av funktionsnedsättning - synnedsättning' (2 variables): judged different meaning, high confidence; Opdefs: F5_03 concerns what hindered upper secondary school, F20_03 what hindered work of at least 6 months."
 
 [[statement]]
 kind = "set"
@@ -18460,18 +16618,6 @@ kind = "set"
 subject = "var:hogsta-avslutade-utbildning-omkodad-fritext"
 fields = { "label" = "Högsta avslutade utbildning (omkodad från fritext)" }
 evidence = "#2102 same-label cluster 'Högsta avslutade utbildning' (4 variables): judged different meaning, high confidence; Opdefs: F1 coded answer, F1_txt free text (web/phone), F1_txt_skannad scanned free text, F1_ny recoded from the free text."
-
-[[statement]]
-kind = "set"
-subject = "var:horselnedsattning-dovhet-hindrat-gymnasiet"
-fields = { "label" = "Typ av funktionsnedsättning - hörselnedsättning, hindrat gymnasiet" }
-evidence = "#2102 same-label cluster 'Typ av funktionsnedsättning - hörselnedsättning' (2 variables): judged different meaning, high confidence; Opdefs: F5_04 concerns what hindered upper secondary school, F20_04 what hindered work of at least 6 months."
-
-[[statement]]
-kind = "set"
-subject = "var:horselnedsattning-hindrat-arbete-minst-6-manader"
-fields = { "label" = "Typ av funktionsnedsättning - hörselnedsättning, hindrat arbete minst 6 månader" }
-evidence = "#2102 same-label cluster 'Typ av funktionsnedsättning - hörselnedsättning' (2 variables): judged different meaning, high confidence; Opdefs: F5_04 concerns what hindered upper secondary school, F20_04 what hindered work of at least 6 months."
 
 [[statement]]
 kind = "set"
@@ -18574,24 +16720,6 @@ kind = "set"
 subject = "var:kompeten"
 fields = { "label" = "Nuvarande arbete jämfört med tidigare (möjligheter till kompetensutveckling)" }
 evidence = "#2102 same-label cluster 'Nuvarande arbete jämfört med tidigare' (24 variables): judged different meaning, high confidence; Opdefs: eleven comparison items F17a-F17k (bättre/sämre per factor), NyttaErf (F16, usefulness of experience) and twelve tick-box items F7a-F7l on what was most positive about the preschool-teacher job."
-
-[[statement]]
-kind = "set"
-subject = "var:kontakt-avhopp-gymnasiet"
-fields = { "label" = "Kontakt vid avhopp eller ej påbörjat gymnasieskolan (kontaktad av gymnasieskolan, ja/nej)" }
-evidence = "#2102 same-label cluster 'Kontakt vid avhopp eller ej påbörjat gymnasieskolan' (3 variables): judged different meaning, high confidence; Opdefs: F8 whether the school contacted the person after dropout, F9b who contacted after dropout, F9a who contacted when never started."
-
-[[statement]]
-kind = "set"
-subject = "var:kontakt-avhopp-gymnasiet-3"
-fields = { "label" = "Kontakt vid avhopp eller ej påbörjat gymnasieskolan (kommun eller socialtjänst, vid avhopp)" }
-evidence = "#2102 same-label cluster 'Kontakt vid avhopp eller ej påbörjat gymnasieskolan' (3 variables): judged different meaning, high confidence; Opdefs: F8 whether the school contacted the person after dropout, F9b who contacted after dropout, F9a who contacted when never started."
-
-[[statement]]
-kind = "set"
-subject = "var:kontakt-ej-paborjat-gymnasiet"
-fields = { "label" = "Kontakt vid avhopp eller ej påbörjat gymnasieskolan (kommun eller socialtjänst, ej påbörjat)" }
-evidence = "#2102 same-label cluster 'Kontakt vid avhopp eller ej påbörjat gymnasieskolan' (3 variables): judged different meaning, high confidence; Opdefs: F8 whether the school contacted the person after dropout, F9b who contacted after dropout, F9a who contacted when never started."
 
 [[statement]]
 kind = "set"
@@ -18811,18 +16939,6 @@ evidence = "#2102 same-label cluster 'Nuvarande arbete jämfört med tidigare' (
 
 [[statement]]
 kind = "set"
-subject = "var:pgmforsta"
-fields = { "label" = "Typ av gymnasieprogram (första programmet)" }
-evidence = "#2102 same-label cluster 'Typ av gymnasieprogram' (2 variables): judged different meaning, high confidence; Opdefs: Pgmforsta is the programme the pupil started, Pgmsista the last programme attended."
-
-[[statement]]
-kind = "set"
-subject = "var:pgmsista"
-fields = { "label" = "Typ av gymnasieprogram (sista programmet)" }
-evidence = "#2102 same-label cluster 'Typ av gymnasieprogram' (2 variables): judged different meaning, high confidence; Opdefs: Pgmforsta is the programme the pupil started, Pgmsista the last programme attended."
-
-[[statement]]
-kind = "set"
 subject = "var:plats-for-vistelse-utomlands-eftergy-utb-minst-2-ar-f12-ny"
 fields = { "label" = "Plats för vistelse utomlands, eftergy utb minst 2 år (omkodad från fritext)" }
 evidence = "#2102 same-label cluster 'Plats för vistelse utomlands, eftergy utb minst 2 år' (4 variables): judged different meaning, high confidence; Opdefs: F12 coded answer, F12_txt free text from web/phone, F12_txt_skannad free text from paper survey, F12_ny recoded from free text."
@@ -18934,18 +17050,6 @@ kind = "set"
 subject = "var:reggrp"
 fields = { "label" = "Kommungrupp (storstadskommun eller övriga kommuner)" }
 evidence = "#2102 same-label cluster 'Kommungrupp' (3 variables): judged different meaning, high confidence; Opdefs/value sets: municipality group name, a two-way storstadskommun/övriga helper, and the detailed A1-C6 grouping."
-
-[[statement]]
-kind = "set"
-subject = "var:rorelsehinder-hindrat-arbete-minst-6-manader"
-fields = { "label" = "Typ av funktionsnedsättning - rörelsehinder, hindrat arbete minst 6 månader" }
-evidence = "#2102 same-label cluster 'Typ av funktionsnedsättning - rörelsehinder' (2 variables): judged different meaning, high confidence; Opdefs: F5_05 concerns what hindered upper secondary school, F20_05 what hindered work of at least 6 months."
-
-[[statement]]
-kind = "set"
-subject = "var:rorelsehinder-hindrat-gymnasiet"
-fields = { "label" = "Typ av funktionsnedsättning - rörelsehinder, hindrat gymnasiet" }
-evidence = "#2102 same-label cluster 'Typ av funktionsnedsättning - rörelsehinder' (2 variables): judged different meaning, high confidence; Opdefs: F5_05 concerns what hindered upper secondary school, F20_05 what hindered work of at least 6 months."
 
 [[statement]]
 kind = "set"
@@ -19453,12 +17557,6 @@ evidence = "#2102 same-label cluster 'Nuvarande arbete jämfört med tidigare' (
 
 [[statement]]
 kind = "set"
-subject = "var:statusenkat"
-fields = { "label" = "Gymnasieskola, högsta årskurs (utbildningsstatus)" }
-evidence = "#2102 same-label cluster 'Gymnasieskola, högsta årskurs' (2 variables): judged different meaning, high confidence; StatusEnkat is a derived education status (never started, completed without final grade, dropped out); studres is the highest year 1-3 or never started."
-
-[[statement]]
-kind = "set"
 subject = "var:stod-fran-institutionen"
 fields = { "label" = "Stöd från institutionen (karriär inom universitet och högskola)" }
 evidence = "#2102 same-label cluster 'Stöd från institutionen' (2 variables): judged different meaning, high confidence; Opdefs: F5 asks about support for a career in academia, F6 about support for a career outside academia."
@@ -19501,21 +17599,9 @@ evidence = "#2102 same-label cluster 'Nuvarande arbete jämfört med tidigare' (
 
 [[statement]]
 kind = "set"
-subject = "var:studres"
-fields = { "label" = "Gymnasieskola, högsta årskurs (årskurs 1-3)" }
-evidence = "#2102 same-label cluster 'Gymnasieskola, högsta årskurs' (2 variables): judged different meaning, high confidence; StatusEnkat is a derived education status (never started, completed without final grade, dropped out); studres is the highest year 1-3 or never started."
-
-[[statement]]
-kind = "set"
 subject = "var:studtrott"
 fields = { "label" = "Orsak till studieuppehåll (studietrött)" }
 evidence = "#2102 same-label cluster 'Orsak till studieuppehåll' (12 variables): judged different meaning, high confidence; Opdefs F17a-F17l: twelve different answer options (reasons) as separate Ja/Nej flags."
-
-[[statement]]
-kind = "set"
-subject = "var:synnedsattning-blindhet-hindrat-gymnasiet"
-fields = { "label" = "Typ av funktionsnedsättning - synnedsättning, hindrat gymnasiet" }
-evidence = "#2102 same-label cluster 'Typ av funktionsnedsättning - synnedsättning' (2 variables): judged different meaning, high confidence; Opdefs: F5_03 concerns what hindered upper secondary school, F20_03 what hindered work of at least 6 months."
 
 [[statement]]
 kind = "set"
@@ -19621,18 +17707,6 @@ evidence = "#2102 same-label cluster 'Utländsk/svensk bakgrund' (4 variables): 
 
 [[statement]]
 kind = "set"
-subject = "var:vagledning-stod-fullfolja-under-gymnasiet"
-fields = { "label" = "Vägledning och stöd för att klara gymnasieskolan (fullfölja under gymnasiet)" }
-evidence = "#2102 same-label cluster 'Vägledning och stöd för att klara gymnasieskolan' (2 variables): judged different meaning, high confidence; Opdefs: F6a asks about guidance or support to start upper secondary school, F6b about support to complete it."
-
-[[statement]]
-kind = "set"
-subject = "var:vagledning-stod-gymnasiet"
-fields = { "label" = "Vägledning och stöd för att klara gymnasieskolan (påbörja gymnasiet)" }
-evidence = "#2102 same-label cluster 'Vägledning och stöd för att klara gymnasieskolan' (2 variables): judged different meaning, high confidence; Opdefs: F6a asks about guidance or support to start upper secondary school, F6b about support to complete it."
-
-[[statement]]
-kind = "set"
 subject = "var:vareftergy"
 fields = { "label" = "Plats för vistelse utomlands (skola/arbetsplats), eftergymnasial utbildning" }
 evidence = "#2102 same-label cluster 'Plats för vistelse utomlands (skola/arbetsplats)' (5 variables): judged different meaning, high confidence; Opdefs: five derived variables, one per education stage (grundskola, gymnasieskolan, eftergymnasial, fullföljd eftergymnasial >=2 år with mobility >=2 weeks or >=3 months)."
@@ -19711,18 +17785,6 @@ evidence = "#2102 same-label cluster 'Terminens längd' (2 variables): judged di
 
 [[statement]]
 kind = "set"
-subject = "var:yrke"
-fields = { "label" = "Yrke (fritext)" }
-evidence = "#2102 same-label cluster 'Yrke' (2 variables): judged different meaning, high confidence; F25 holds the free-text occupation answer; SSYK_4siffer is the 4-digit code assigned from that free text (opdef)."
-
-[[statement]]
-kind = "set"
-subject = "var:yrke-kodat-fritextsvar"
-fields = { "label" = "Yrke (SSYK, 4-siffernivå, kodat från fritext)" }
-evidence = "#2102 same-label cluster 'Yrke' (2 variables): judged different meaning, high confidence; F25 holds the free-text occupation answer; SSYK_4siffer is the 4-digit code assigned from that free text (opdef)."
-
-[[statement]]
-kind = "set"
 subject = "distansundervisning-gymnasieskolan: personnr @2020-01-01..2022-12-31 where key = 'stmt:9dcec51de8dc48c8724fbdb2a38ab474681ffad7a5b387e818436c6cea7949c6'"
 fields = { "variable" = "personnummer-for-eleven-personnr-2" }
 evidence = "#2141 Q1 (same column in parallel tables, maintainer 2026-11-03): personnr in distansundervisning-grundskola; personnr in distansundervisning-gymnasieskolan: same definition and code list, never concurrent under another spelling in one table; folded into personnummer-for-eleven-personnr-2."
@@ -19735,33 +17797,9 @@ evidence = "#2141 Q1 (same column in parallel tables, maintainer 2026-11-03): Ns
 
 [[statement]]
 kind = "set"
-subject = "var:arbete-minst-6-manader-gymnasiet"
-fields = { "description" = "Om personen har haft något arbete som varat minst 6 månader sedan hon eller han avslutade eller avbröt gymnasieutbildningen. Arbetet kan ha varit som anställd, egen företagare eller medhjälpande hushållsmedlem. 1 = ja, 2 = nej." }
-evidence = "Label and short definition ('sedan du avslutade/avbröt din gymnasieutbildning') are explicit; opdef adds the kinds of work. Value set #11301 (0 = ska ej svara, 1 = ja, 2 = nej, 77/88 bortfall)."
-
-[[statement]]
-kind = "set"
-subject = "var:f20-txt"
-fields = { "description" = "Fritext: annan typ av funktionsnedsättning än svarsalternativen, som enligt personen hindrade arbete i minst 6 månader. Besvaras bara av dem som angett att en funktionsnedsättning hindrade arbete i minst 6 månader." }
-evidence = "Opdef: 'Endast de som svarat att funktionsnedsättning hindrade arbete minst 6 månader ... Annan funktionsnedsättning, nämligen...'. The short definition ('hindrat från att påbörja eller fullfölja gymnasieskolan') belongs to the F5_* items; the curated label (r366 line 17939, #2102) already separates F20_* (work) from F5_* (school)."
-
-[[statement]]
-kind = "set"
-subject = "var:f33c-txt"
-fields = { "description" = "Fritext med övriga kommentarer till enkäten från dem som uppgav att de går i gymnasiet just nu och därför inte fick fler frågor. SCB:s operationella definition återger avslutningstexten som visades för dem, inte fältets innehåll." }
-evidence = "Opdef is the closing message shown to respondents still in gymnasium ('Eftersom du sagt att du gör det, så blir det inga fler frågor'); label and short definition say 'Övriga kommentarer till enkäten' and the column suffix is _txt (free text). Answers both case 362 and id case 155."
-
-[[statement]]
-kind = "set"
 subject = "var:huvudsaklig-inkomstkalla"
 fields = { "description" = "Hjälpvariabel som anger förvärvsinkomst 2014 för den huvudsakliga inkomstkällan, grupperad i fyra intervall: 1 = upp till och med 265 000 kr, 2 = 265 001-350 000 kr, 3 = 350 001-430 000 kr, 4 = 430 001 kr eller mer. Används vid kalibrering av bortfall. Koderna är inkomstintervall, inte inkomstslag." }
 evidence = "Opdef: 'Hjälpvariabel som anger förvärvsinkomst (grupperad) för huvudsaklig inkomstkälla 2014. Används vid kalibrering av bortfall'; value set #4032 holds the four income intervals; column inkgrp."
-
-[[statement]]
-kind = "set"
-subject = "var:statusenkat"
-fields = { "description" = "Elevens utbildningsstatus i gymnasieskolan, härledd från enkätsvaren på frågorna 1 och 3: 1 = aldrig påbörjat gymnasieskolan, 2 = fullföljt gymnasieskolan utan slutbetyg/examen, 3 = hoppat av gymnasieskolan." }
-evidence = "Opdef 'härledd från enkätsvaren på frågorna 1 och 3'; value set #4724 codes 1-3 plus 77/88 bortfall. The codes are status, not a grade (årskurs)."
 
 [[statement]]
 kind = "set"
@@ -20091,12 +18129,6 @@ evidence = "Row key: eget-personnr is the table's only identifier and names its 
 
 [[statement]]
 kind = "set"
-subject = "ungdomar-utan-fullfoljd-gymnasieutbildning: var:personnr"
-fields.row_key = true
-evidence = "Row key: personnr is the table's only identifier and names its unit (K1 exact-name list; maintainer ruling 2026-11-14)."
-
-[[statement]]
-kind = "set"
 subject = "ungdomar-utan-fullfoljd-gymnasieutbildning: F2_10"
 fields = { "variable" = "f4b-13" }
 evidence = "Maintainer ruling 2026-11-16 (relayed by the Operator): variables of one register that share a label get a context-complete label. These columns carry one source variable (v15691), never delivered together in one table, so they are one variable renamed between releases: F2_10 2007-01-01..2007-06-30; F4b_13 2015-07-01..2015-12-31."
@@ -20112,12 +18144,6 @@ kind = "set"
 subject = "var:fodlar"
 fields = { "label" = "Ålder (födelseår) (Lärarförsörjningen, aktiva lärare)" }
 evidence = "Maintainer ruling 2026-11-16 (relayed by the Operator): variables of one register that share a label get a context-complete label. Q3 (same ruling): parallel population tables stay separate, with the population in the label; this variable is the one in table \"Lärarförsörjningen, aktiva lärare\"."
-
-[[statement]]
-kind = "set"
-subject = "ungdomar-utan-fullfoljd-gymnasieutbildning: F4b_13"
-fields = { "variable" = "f4b-13" }
-evidence = "Maintainer ruling 2026-11-16 (relayed by the Operator): variables of one register that share a label get a context-complete label. These columns carry one source variable (v15691), never delivered together in one table, so they are one variable renamed between releases: F2_10 2007-01-01..2007-06-30; F4b_13 2015-07-01..2015-12-31."
 
 [[statement]]
 kind = "set"
@@ -20163,12 +18189,6 @@ evidence = "Maintainer ruling 2026-11-17 (#2513, relayed by the Operator): one c
 
 [[statement]]
 kind = "set"
-subject = "set:funktionsnedsattning-som-arbetshinder"
-fields = { "description" = "Om en funktionsnedsättning har hindrat personen från att ha haft ett arbete som varat minst 6 månader. Variablerna avser personer som tidigare svarat att en funktionsnedsättning hindrade dem från att fullfölja respektive påbörja gymnasiet." }
-evidence = "Maintainer ruling 2026-11-17 (#2513, relayed by the Operator): one curated set-level description covers a set; a member gets a short addition only where it really differs; set members get no generated default description.\n\nSamma fråga för båda; skillnaden är det tidigare svaret (fullfölja eller påbörja gymnasiet).\ncatalog:variable_text:61074:16617:16801\ncatalog:variable_text:61075:16617:16801"
-
-[[statement]]
-kind = "set"
 subject = "set:handledning-under-utbildningen"
 fields = { "description" = "I vilken utsträckning påståenden om den handledare personen hade mest kontakt med under utbildningen stämmer. Variablerna avser handledarens återkoppling, engagemang, tid och uppmuntran." }
 evidence = "Maintainer ruling 2026-11-17 (#2513, relayed by the Operator): one curated set-level description covers a set; a member gets a short addition only where it really differs; set members get no generated default description.\n\nAlla medlemmar är påståenden om samma handledare; aspekten framgår av etiketten och påståendet.\ncatalog:variable_text:61100:17532:17897\ncatalog:variable_text:61101:17532:17897\ncatalog:variable_text:61102:17532:17897\ncatalog:variable_text:61103:17532:17897"
@@ -20184,12 +18204,6 @@ kind = "set"
 subject = "set:hemmavarande-barn"
 fields = { "description" = "Om personen hade hemmavarande barn, dvs. barn som bodde hemma hos personen minst halva tiden, när personen slutade sin senaste anställning som sjuksköterska inom vård och omsorg. Variablerna anger barn 11 år eller yngre, barn 12 år eller äldre respektive inga hemmavarande barn." }
 evidence = "Maintainer ruling 2026-11-17 (#2513, relayed by the Operator): one curated set-level description covers a set; a member gets a short addition only where it really differs; set members get no generated default description.\n\nTre svarsalternativ på samma fråga.\ncatalog:variable_text:61110:16801:17167\ncatalog:variable_text:61111:16801:17167\ncatalog:variable_text:61185:16801:17167"
-
-[[statement]]
-kind = "set"
-subject = "set:kontakter-for-studie-och-yrkesvagledning"
-fields = { "description" = "Vilka myndigheter eller organisationer personen kontaktat för studie- eller yrkesvägledning. Varje variabel avser ett svarsalternativ: Arbetsförmedlingen, Försäkringskassan, kommunen, socialtjänsten, annan (med fritext), minns inte eller inga kontakter." }
-evidence = "Maintainer ruling 2026-11-17 (#2513, relayed by the Operator): one curated set-level description covers a set; a member gets a short addition only where it really differs; set members get no generated default description.\n\nSvarsalternativ på samma fråga.\ncatalog:variable_text:60829:16617:16801\ncatalog:variable_text:61233:16617:16801\ncatalog:variable_text:61728:16617:16801"
 
 [[statement]]
 kind = "set"
@@ -20223,27 +18237,9 @@ evidence = "Maintainer ruling 2026-11-17 (#2513, relayed by the Operator): one c
 
 [[statement]]
 kind = "set"
-subject = "set:satt-att-fa-arbete"
-fields = { "description" = "På vilket sätt personen fick sitt arbete. Den ena variabeln anger svaret, den andra fritext för annat sätt." }
-evidence = "Maintainer ruling 2026-11-17 (#2513, relayed by the Operator): one curated set-level description covers a set; a member gets a short addition only where it really differs; set members get no generated default description.\n\nSamma fråga; skillnaden är kodat svar respektive fritext.\ncatalog:variable_text:60912:16617:16801\ncatalog:variable_text:61128:16617:16801"
-
-[[statement]]
-kind = "set"
 subject = "set:svensk-utlandsk-bakgrund"
 fields = { "description" = "Anger om en person har utländsk eller svensk bakgrund. Variablerna skiljer sig i indelning, till exempel två grupper, detaljerad indelning eller alternativ indelning." }
 evidence = "Maintainer ruling 2026-11-17 (#2513, relayed by the Operator): one curated set-level description covers a set; a member gets a short addition only where it really differs; set members get no generated default description.\n\nAlla medlemmar har samma grunddefinition; indelningen framgår av etiketterna.\ncatalog:variable_text:61804:17532:17897\ncatalog:variable_text:61816:16071:16436\ncatalog:variable_text:61819:16071:16436\ncatalog:variable_text:61821:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "set:tid-till-forsta-arbete"
-fields = { "description" = "Antal månader från att personen avslutade eller avbröt sin skolgång till personens första arbete. Variablerna skiljer sig i vilken skolgång tiden räknas från: grundskolan, avbruten gymnasieutbildning eller avslutad gymnasieutbildning." }
-evidence = "Maintainer ruling 2026-11-17 (#2513, relayed by the Operator): one curated set-level description covers a set; a member gets a short addition only where it really differs; set members get no generated default description.\n\nAlla medlemmar mäter månader till första arbete efter skolans slut; utgångspunkten framgår av etiketterna och frågorna.\ncatalog:variable_text:60634:16617:16801\ncatalog:variable_text:60864:16617:16801\ncatalog:variable_text:60865:16617:16801\ncatalog:variable_text:61351:13514:13695"
-
-[[statement]]
-kind = "set"
-subject = "set:typ-av-funktionsnedsattning"
-fields = { "description" = "Vilka typer av funktionsnedsättning som hindrat personen. Variablerna avser dels funktionsnedsättning som hindrat från att påbörja eller fullfölja gymnasieskolan, dels funktionsnedsättning som hindrat arbete i minst 6 månader. Varje variabel avser en typ: neuropsykiatrisk störning (t.ex. ADHD, Tourettes, Aspergers), språkstörning (t.ex. dyslexi), synnedsättning eller blindhet, hörselnedsättning eller dövhet, rörelsehinder eller annan funktionsnedsättning (med fritext)." }
-evidence = "Maintainer ruling 2026-11-17 (#2513, relayed by the Operator): one curated set-level description covers a set; a member gets a short addition only where it really differs; set members get no generated default description.\n\nSvarsalternativ på samma fråga; texterna nämner alltid gymnasieskolan men etiketterna och den lagrade texten visar att hälften gäller arbete, så båda anges.\ncatalog:variable_text:60619:16617:16801\ncatalog:variable_text:60620:16617:16801\ncatalog:variable_text:61076:16617:16801\ncatalog:variable_text:61078:16617:16801\ncatalog:variable_text:61080:16617:16801\ncatalog:variable_text:61122:16617:16801\ncatalog:variable_text:61513:16617:16801"
 
 [[statement]]
 kind = "set"
@@ -20259,96 +18255,6 @@ evidence = "Maintainer ruling 2026-11-17 (#2513, relayed by the Operator): one c
 
 [[statement]]
 kind = "set"
-subject = "set:typ-av-funktionsnedsattning"
-fields = { "axes" = [{ "id" = "typ", "label" = "Typ" }, { "id" = "hinder", "label" = "Hinder" }] }
-evidence = "Set fault from the #2513 set-description sweep (set-faults list, fixes requested by the Operator 2026-11-17). Axis rule: crates/DESIGN.md \"Sets and tags\" (maintainer 2026-11-13): axes only for a set of more than two members in which some axis value is shared by several members.\n\nFjorton medlemmar: typ av funktionsnedsättning för hinder i arbete minst sex månader respektive i gymnasiet, enligt etiketterna.\ncatalog:variable_text:60619:16617:16801\ncatalog:variable_text:60620:16617:16801\ncatalog:variable_text:60874:16617:16801\ncatalog:variable_text:61073:16617:16801\ncatalog:variable_text:61076:16617:16801\ncatalog:variable_text:61077:16617:16801\ncatalog:variable_text:61078:16617:16801\ncatalog:variable_text:61079:16617:16801\ncatalog:variable_text:61080:16617:16801\ncatalog:variable_text:61122:16617:16801\ncatalog:variable_text:61123:16617:16801\ncatalog:variable_text:61513:16617:16801\ncatalog:variable_text:61514:16617:16801\ncatalog:variable_text:61753:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:annan-funktionsnedsattning-hindrat-arbete-minst-6-manader"
-fields = { "facets" = { "typ" = { "value" = "annan", "label" = "Annan" }, "hinder" = { "value" = "arbete", "label" = "Hindrat arbete minst 6 månader" } } }
-evidence = "Set fault from the #2513 set-description sweep (set-faults list, fixes requested by the Operator 2026-11-17). Axis rule: crates/DESIGN.md \"Sets and tags\" (maintainer 2026-11-13): axes only for a set of more than two members in which some axis value is shared by several members.\n\nEtiketten anger medlemmens värde: Typ av funktionsnedsättning - annan, hindrat arbete minst 6 månader\ncatalog:variable_text:60619:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:annan-funktionsnedsattning-hindrat-gymnasiet"
-fields = { "facets" = { "typ" = { "value" = "annan", "label" = "Annan" }, "hinder" = { "value" = "gymnasiet", "label" = "Hindrat gymnasiet" } } }
-evidence = "Set fault from the #2513 set-description sweep (set-faults list, fixes requested by the Operator 2026-11-17). Axis rule: crates/DESIGN.md \"Sets and tags\" (maintainer 2026-11-13): axes only for a set of more than two members in which some axis value is shared by several members.\n\nEtiketten anger medlemmens värde: Typ av funktionsnedsättning - annan, hindrat gymnasiet\ncatalog:variable_text:60620:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:f20-txt"
-fields = { "facets" = { "typ" = { "value" = "annan-fritext", "label" = "Annan (fritext)" }, "hinder" = { "value" = "arbete", "label" = "Hindrat arbete minst 6 månader" } } }
-evidence = "Set fault from the #2513 set-description sweep (set-faults list, fixes requested by the Operator 2026-11-17). Axis rule: crates/DESIGN.md \"Sets and tags\" (maintainer 2026-11-13): axes only for a set of more than two members in which some axis value is shared by several members.\n\nEtiketten anger medlemmens värde: Typ av funktionsnedsättning - annan, hindrat arbete minst 6 månader (fritext)\ncatalog:variable_text:60874:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:funktionsnedsattning-annan"
-fields = { "facets" = { "typ" = { "value" = "annan-fritext", "label" = "Annan (fritext)" }, "hinder" = { "value" = "gymnasiet", "label" = "Hindrat gymnasiet" } } }
-evidence = "Set fault from the #2513 set-description sweep (set-faults list, fixes requested by the Operator 2026-11-17). Axis rule: crates/DESIGN.md \"Sets and tags\" (maintainer 2026-11-13): axes only for a set of more than two members in which some axis value is shared by several members.\n\nEtiketten anger medlemmens värde: Typ av funktionsnedsättning - annan, hindrat gymnasiet (fritext)\ncatalog:variable_text:61073:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:funktionsnedsattning-neuropsykiatrisk"
-fields = { "facets" = { "typ" = { "value" = "neuropsykiatrisk-storning", "label" = "Neuropsykiatrisk störning" }, "hinder" = { "value" = "arbete", "label" = "Hindrat arbete minst 6 månader" } } }
-evidence = "Set fault from the #2513 set-description sweep (set-faults list, fixes requested by the Operator 2026-11-17). Axis rule: crates/DESIGN.md \"Sets and tags\" (maintainer 2026-11-13): axes only for a set of more than two members in which some axis value is shared by several members.\n\nEtiketten anger medlemmens värde: Typ av funktionsnedsättning - neuropsykiatrisk störning, hindrat arbete minst 6 månader\ncatalog:variable_text:61076:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:funktionsnedsattning-neuropsykiatrisk-hindrat-gymnasiet"
-fields = { "facets" = { "typ" = { "value" = "neuropsykiatrisk-storning", "label" = "Neuropsykiatrisk störning" }, "hinder" = { "value" = "gymnasiet", "label" = "Hindrat gymnasiet" } } }
-evidence = "Set fault from the #2513 set-description sweep (set-faults list, fixes requested by the Operator 2026-11-17). Axis rule: crates/DESIGN.md \"Sets and tags\" (maintainer 2026-11-13): axes only for a set of more than two members in which some axis value is shared by several members.\n\nEtiketten anger medlemmens värde: Typ av funktionsnedsättning - neuropsykiatrisk störning, hindrat gymnasiet\ncatalog:variable_text:61077:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:funktionsnedsattning-sprak"
-fields = { "facets" = { "typ" = { "value" = "sprakstorning", "label" = "Språkstörning" }, "hinder" = { "value" = "arbete", "label" = "Hindrat arbete minst 6 månader" } } }
-evidence = "Set fault from the #2513 set-description sweep (set-faults list, fixes requested by the Operator 2026-11-17). Axis rule: crates/DESIGN.md \"Sets and tags\" (maintainer 2026-11-13): axes only for a set of more than two members in which some axis value is shared by several members.\n\nEtiketten anger medlemmens värde: Typ av funktionsnedsättning - språkstörning, hindrat arbete minst 6 månader\ncatalog:variable_text:61078:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:funktionsnedsattning-sprakstorning-hindrat-gymnasiet"
-fields = { "facets" = { "typ" = { "value" = "sprakstorning", "label" = "Språkstörning" }, "hinder" = { "value" = "gymnasiet", "label" = "Hindrat gymnasiet" } } }
-evidence = "Set fault from the #2513 set-description sweep (set-faults list, fixes requested by the Operator 2026-11-17). Axis rule: crates/DESIGN.md \"Sets and tags\" (maintainer 2026-11-13): axes only for a set of more than two members in which some axis value is shared by several members.\n\nEtiketten anger medlemmens värde: Typ av funktionsnedsättning - språkstörning, hindrat gymnasiet\ncatalog:variable_text:61079:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:funktionsnedsattning-syn"
-fields = { "facets" = { "typ" = { "value" = "synnedsattning", "label" = "Synnedsättning" }, "hinder" = { "value" = "arbete", "label" = "Hindrat arbete minst 6 månader" } } }
-evidence = "Set fault from the #2513 set-description sweep (set-faults list, fixes requested by the Operator 2026-11-17). Axis rule: crates/DESIGN.md \"Sets and tags\" (maintainer 2026-11-13): axes only for a set of more than two members in which some axis value is shared by several members.\n\nEtiketten anger medlemmens värde: Typ av funktionsnedsättning - synnedsättning, hindrat arbete minst 6 månader\ncatalog:variable_text:61080:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:horselnedsattning-dovhet-hindrat-gymnasiet"
-fields = { "facets" = { "typ" = { "value" = "horselnedsattning", "label" = "Hörselnedsättning" }, "hinder" = { "value" = "gymnasiet", "label" = "Hindrat gymnasiet" } } }
-evidence = "Set fault from the #2513 set-description sweep (set-faults list, fixes requested by the Operator 2026-11-17). Axis rule: crates/DESIGN.md \"Sets and tags\" (maintainer 2026-11-13): axes only for a set of more than two members in which some axis value is shared by several members.\n\nEtiketten anger medlemmens värde: Typ av funktionsnedsättning - hörselnedsättning, hindrat gymnasiet\ncatalog:variable_text:61122:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:horselnedsattning-hindrat-arbete-minst-6-manader"
-fields = { "facets" = { "typ" = { "value" = "horselnedsattning", "label" = "Hörselnedsättning" }, "hinder" = { "value" = "arbete", "label" = "Hindrat arbete minst 6 månader" } } }
-evidence = "Set fault from the #2513 set-description sweep (set-faults list, fixes requested by the Operator 2026-11-17). Axis rule: crates/DESIGN.md \"Sets and tags\" (maintainer 2026-11-13): axes only for a set of more than two members in which some axis value is shared by several members.\n\nEtiketten anger medlemmens värde: Typ av funktionsnedsättning - hörselnedsättning, hindrat arbete minst 6 månader\ncatalog:variable_text:61123:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:rorelsehinder-hindrat-arbete-minst-6-manader"
-fields = { "facets" = { "typ" = { "value" = "rorelsehinder", "label" = "Rörelsehinder" }, "hinder" = { "value" = "arbete", "label" = "Hindrat arbete minst 6 månader" } } }
-evidence = "Set fault from the #2513 set-description sweep (set-faults list, fixes requested by the Operator 2026-11-17). Axis rule: crates/DESIGN.md \"Sets and tags\" (maintainer 2026-11-13): axes only for a set of more than two members in which some axis value is shared by several members.\n\nEtiketten anger medlemmens värde: Typ av funktionsnedsättning - rörelsehinder, hindrat arbete minst 6 månader\ncatalog:variable_text:61513:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:rorelsehinder-hindrat-gymnasiet"
-fields = { "facets" = { "typ" = { "value" = "rorelsehinder", "label" = "Rörelsehinder" }, "hinder" = { "value" = "gymnasiet", "label" = "Hindrat gymnasiet" } } }
-evidence = "Set fault from the #2513 set-description sweep (set-faults list, fixes requested by the Operator 2026-11-17). Axis rule: crates/DESIGN.md \"Sets and tags\" (maintainer 2026-11-13): axes only for a set of more than two members in which some axis value is shared by several members.\n\nEtiketten anger medlemmens värde: Typ av funktionsnedsättning - rörelsehinder, hindrat gymnasiet\ncatalog:variable_text:61514:16617:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:synnedsattning-blindhet-hindrat-gymnasiet"
-fields = { "facets" = { "typ" = { "value" = "synnedsattning", "label" = "Synnedsättning" }, "hinder" = { "value" = "gymnasiet", "label" = "Hindrat gymnasiet" } } }
-evidence = "Set fault from the #2513 set-description sweep (set-faults list, fixes requested by the Operator 2026-11-17). Axis rule: crates/DESIGN.md \"Sets and tags\" (maintainer 2026-11-13): axes only for a set of more than two members in which some axis value is shared by several members.\n\nEtiketten anger medlemmens värde: Typ av funktionsnedsättning - synnedsättning, hindrat gymnasiet\ncatalog:variable_text:61753:16617:16801"
-
-[[statement]]
-kind = "set"
 subject = "set:studiedeltagande"
 fields = { "description" = "Den högst prioriterade utbildning som personen har deltagit i under höstterminen." }
 evidence = "Maintainer ruling 2026-11-17 (#2513, relayed by the Operator): one curated set-level description covers a set; a member gets a short addition only where it really differs; set members get no generated default description. Set rewritten after the #2513 set-fault fixes (Operator 2026-11-17).\n\nAlla variabler har samma definition; åren framgår av variablernas etiketter.\ncatalog:variable_text:61718:13149:13514"
@@ -20358,3 +18264,9 @@ kind = "set"
 subject = "var:lopnummer-for-individ"
 fields.identifier = true
 evidence = "Identifier: Löpnummer för individ is a person-level löpnummer, a pseudonymised personal key; a variable naming a unit is an identifier (maintainer ruling 2026-11-27, #2677: flag every unit-naming variable, flag-more only). Provider definition: \"Löpnumren används internt vid enkätutskick och avbockning etc.\""
+
+[[statement]]
+kind = "set"
+subject = "sjukskoterskor-utanfor-yrket: F26_txt"
+fields = { "variable" = "f26-txt" }
+evidence = "SCB's December 2026 export files F26_txt under a source key (VarID) another column of the register also carries, which would merge the two variables. F26_txt stays its own variable, as in the March 2026 export; whether the two are one variable is a curation decision (#2709), not a consequence of SCB's key."

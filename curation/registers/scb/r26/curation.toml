@@ -1,7 +1,7 @@
 
 [[statement]]
 kind = "set"
-subject = "jobbregistret: astsni"
+subject = "jobbregistret: AstSni92 where release = 'r1881'"
 fields = { "variable" = "naringsgren-huvud-sni92" }
 evidence = "private:ev-3465"
 caveat = "Catalog components follow literal exported physical fields. Shared source-native descriptions do not independently establish component roles or ordinal meanings; every original description and own coding association remains available."

@@ -164,19 +164,7 @@ evidence = "python-builder-pre-cutover:curation/registers/scb/rtb.toml:1465\n\nT
 
 [[statement]]
 kind = "set"
-subject = "grund-bosattning-folkbokforda-31-12: sarlagstiftning @2009..2010"
-fields = { "value_set" = "d5ac40c7527f629ab528e56ee7e586bfd866f20c08efa0eceba5711e9e5138cb" }
-evidence = "python-builder-pre-cutover:curation/registers/scb/rtb.toml:1465\n\nThe complete same-native same-variant physical source column has explicit agreeing0/1 dictionaries before these years and on their exactyear-end witnesses. Use the user-approved explicit variable-to-codebook identity/validity policy for these finite annualmarker gaps. Preserve all sourceprose, including contradictorySärlag/NULL or1/NULL descriptions, allpositive0/1 labels, originalsourcevalidity and everyassociation. No inventedNULLliteral, missing-tokenencoding, statistical equivalence or observed-valueconversion."
-
-[[statement]]
-kind = "set"
 subject = "grund-bosattning: forlangning @2009..2010"
-fields = { "value_set" = "e42e96c44af7fdadc558e1af8b0e530d5fd19be7ec092dbca7916b5022544c22" }
-evidence = "python-builder-pre-cutover:curation/registers/scb/rtb.toml:1476\n\nThe complete same-native same-variant physical source column has explicit agreeing0/1 dictionaries before these years and on their exactyear-end witnesses. Use the user-approved explicit variable-to-codebook identity/validity policy for these finite annualmarker gaps. Preserve all sourceprose, including contradictorySärlag/NULL or1/NULL descriptions, allpositive0/1 labels, originalsourcevalidity and everyassociation. No inventedNULLliteral, missing-tokenencoding, statistical equivalence or observed-valueconversion."
-
-[[statement]]
-kind = "set"
-subject = "grund-bosattning-folkbokforda-31-12: forlangning @2009..2010"
 fields = { "value_set" = "e42e96c44af7fdadc558e1af8b0e530d5fd19be7ec092dbca7916b5022544c22" }
 evidence = "python-builder-pre-cutover:curation/registers/scb/rtb.toml:1476\n\nThe complete same-native same-variant physical source column has explicit agreeing0/1 dictionaries before these years and on their exactyear-end witnesses. Use the user-approved explicit variable-to-codebook identity/validity policy for these finite annualmarker gaps. Preserve all sourceprose, including contradictorySärlag/NULL or1/NULL descriptions, allpositive0/1 labels, originalsourcevalidity and everyassociation. No inventedNULLliteral, missing-tokenencoding, statistical equivalence or observed-valueconversion."
 

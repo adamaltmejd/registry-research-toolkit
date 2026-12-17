@@ -3339,3 +3339,21 @@ kind = "set"
 subject = "var:unitid"
 fields.identifier = true
 evidence = "Identifier: Id-nummer, ramobjekt (PIN) identifies a frame object (provider definition: \"Löpnummer som identifierar ett ramobjekt under ett givet urvalsår.\") (maintainer ruling 2026-11-28, #2677: a bare Löpnummer with the unit unstated is an identifier unless it is a plain row number; flag-more only)."
+
+[[statement]]
+kind = "set"
+subject = "tjansteproduktionsindex: ClassId13BL_Imputed where key = 'v50078'"
+fields = { "variable" = "omsattning-inkl-moms-hemmamarknaden-classid13bl-imputed" }
+evidence = "SCB's December 2026 export files ClassId13BL_Imputed under a source key (VarID) another column of the register also carries, which would merge the two variables. ClassId13BL_Imputed stays its own variable, as in the March 2026 export; whether the two are one variable is a curation decision (#2709), not a consequence of SCB's key."
+
+[[statement]]
+kind = "set"
+subject = "tjansteproduktionsindex: ClassId13MR_Imputed where key = 'v50079'"
+fields = { "variable" = "omsattning-inkl-moms-hemmamarknaden-moms-classid13mr-imputed" }
+evidence = "SCB's December 2026 export files ClassId13MR_Imputed under a source key (VarID) another column of the register also carries, which would merge the two variables. ClassId13MR_Imputed stays its own variable, as in the March 2026 export; whether the two are one variable is a curation decision (#2709), not a consequence of SCB's key."
+
+[[statement]]
+kind = "set"
+subject = "industriproduktionsindex: SubsetId where key = 'v50051'"
+fields = { "variable" = "variabeldelmangd-benamning-pin-subsetid" }
+evidence = "SCB's December 2026 export files SubsetId under a source key (VarID) another column of the register also carries, which would merge the two variables. SubsetId stays its own variable, as in the March 2026 export; whether the two are one variable is a curation decision (#2709), not a consequence of SCB's key."

@@ -31,3 +31,5 @@ public = "esk"
 "variabelnummer" = ["Fasta bruttoinvesteringar: variabel"]
 "verksamhetsenhetens-identitetsnummer" = ["Fasta bruttoinvesteringar: venr"]
 "firmanamn-scbidnamn" = ["Lagerinvesteringar: SCBIDNAMN"]
+"namn" = ["Fasta bruttoinvesteringar: namn @ 2026-01-01"]
+"peorgnr" = ["Lagerinvestering 2026-: PeOrgNr"]

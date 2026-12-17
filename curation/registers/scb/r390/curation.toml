@@ -27,18 +27,6 @@ evidence = "python-builder-pre-cutover:curation/classifications/LKF2019.toml:25\
 
 [[statement]]
 kind = "set"
-subject = "fritidsfiske: kommun @2020"
-fields = { "classification" = "class/lkf/lkf2021" }
-evidence = "python-builder-pre-cutover:curation/classifications/LKF2021.toml:28\n\nLegacy exact value-set label: 2021-01-01/ Län, kommuner och församlingar"
-
-[[statement]]
-kind = "set"
-subject = "fritidsfiske: {kommun,lan} @2021"
-fields = { "classification" = "class/lkf/lkf2022" }
-evidence = "python-builder-pre-cutover:curation/classifications/LKF2022.toml:28\n\nLegacy exact value-set label: 2022-01-01/ Län, kommuner och församlingar"
-
-[[statement]]
-kind = "set"
 subject = "fritidsfiske: {kommun,lan} @2022..2023"
 fields = { "classification" = "class/lkf/lkf2023" }
 evidence = "python-builder-pre-cutover:curation/classifications/LKF2023.toml:27\n\nLegacy exact value-set label: 2023-01-01 /Län, kommuner och församlingar"
@@ -78,30 +66,6 @@ kind = "set"
 subject = "var:aldgkon"
 fields = { "tags" = ["demographics"] }
 evidence = "Kodningen kombinerar ålder och kön.\ncatalog:valueset:12133\ncatalog:variable_text:20996:18628:19723"
-
-[[statement]]
-kind = "set"
-subject = "var:antal-fiskedrag"
-fields = { "sets" = [] }
-evidence = "Antal fiskedrag avser fritidsfiske.\ncatalog:variable_text:20997:18628:18993"
-
-[[statement]]
-kind = "set"
-subject = "var:antal-fiskedrag"
-fields = { "tags" = ["culture", "forestry-fishing"] }
-evidence = "Antal fiskedrag avser fritidsfiske.\ncatalog:variable_text:20997:18628:18993"
-
-[[statement]]
-kind = "set"
-subject = "var:antal-meter-fiskelina"
-fields = { "sets" = [] }
-evidence = "Fiskelina avser fritidsfiske.\ncatalog:variable_text:20998:18628:18993"
-
-[[statement]]
-kind = "set"
-subject = "var:antal-meter-fiskelina"
-fields = { "tags" = ["culture", "forestry-fishing"] }
-evidence = "Fiskelina avser fritidsfiske.\ncatalog:variable_text:20998:18628:18993"
 
 [[statement]]
 kind = "set"
@@ -375,54 +339,6 @@ evidence = "F13b är en opak frågekod; etiketten delas med förekomst av barns 
 
 [[statement]]
 kind = "set"
-subject = "var:antal-meter-fiskenat-fiskat-med"
-fields = { "sets" = ["langd-fiskenat"] }
-evidence = "F17-1 är en opak frågekod; etiketten delas av flera komponenter.\ncatalog:variable_text:21025:18262:18628"
-
-[[statement]]
-kind = "set"
-subject = "var:antal-meter-fiskenat-fiskat-med"
-fields = { "tags" = ["culture", "forestry-fishing"] }
-evidence = "F17-1 är en opak frågekod; etiketten delas av flera komponenter.\ncatalog:variable_text:21025:18262:18628"
-
-[[statement]]
-kind = "set"
-subject = "var:antal-meter-fiskenat-forlorat-vattnet"
-fields = { "sets" = ["langd-fiskenat"] }
-evidence = "F17-2 är en opak frågekod; etiketten delas av flera komponenter.\ncatalog:variable_text:21026:18262:18628"
-
-[[statement]]
-kind = "set"
-subject = "var:antal-meter-fiskenat-forlorat-vattnet"
-fields = { "tags" = ["culture", "forestry-fishing"] }
-evidence = "F17-2 är en opak frågekod; etiketten delas av flera komponenter.\ncatalog:variable_text:21026:18262:18628"
-
-[[statement]]
-kind = "set"
-subject = "var:f17-3"
-fields = { "sets" = ["langd-fiskenat"] }
-evidence = "F17-3 är en opak frågekod; etiketten delas av flera komponenter.\ncatalog:variable_text:21027:18262:18628"
-
-[[statement]]
-kind = "set"
-subject = "var:f17-3"
-fields = { "tags" = ["culture", "forestry-fishing"] }
-evidence = "F17-3 är en opak frågekod; etiketten delas av flera komponenter.\ncatalog:variable_text:21027:18262:18628"
-
-[[statement]]
-kind = "set"
-subject = "var:antal-meter-fiskenat-kopt"
-fields = { "sets" = ["langd-fiskenat"] }
-evidence = "F17-4 är en opak frågekod; etiketten delas av flera komponenter.\ncatalog:variable_text:21028:18262:18628"
-
-[[statement]]
-kind = "set"
-subject = "var:antal-meter-fiskenat-kopt"
-fields = { "tags" = ["culture", "forestry-fishing"] }
-evidence = "F17-4 är en opak frågekod; etiketten delas av flera komponenter.\ncatalog:variable_text:21028:18262:18628"
-
-[[statement]]
-kind = "set"
 subject = "var:betydelse-mojlighet-fanga-fisk"
 fields = { "sets" = ["mojlighet-att-fanga-fisk"] }
 evidence = "F17a är en opak frågekod; etiketten delas med uppfyllelsevariabeln.\ncatalog:variable_text:21029:17532:18262"
@@ -516,54 +432,6 @@ kind = "set"
 subject = "var:pris-fiskekort-betydelse"
 fields = { "tags" = ["culture", "forestry-fishing", "prices"] }
 evidence = "F17h är en opak frågekod; etiketten delas med uppfyllelsevariabeln.\ncatalog:variable_text:21036:17532:18262"
-
-[[statement]]
-kind = "set"
-subject = "var:antal-burar-tinor-fiskat-med-tertial"
-fields = { "sets" = ["antal-burar-och-tinor"] }
-evidence = "F18-1 är en opak frågekod; etiketten delas av flera komponenter.\ncatalog:variable_text:21037:18262:18628"
-
-[[statement]]
-kind = "set"
-subject = "var:antal-burar-tinor-fiskat-med-tertial"
-fields = { "tags" = ["culture", "forestry-fishing"] }
-evidence = "F18-1 är en opak frågekod; etiketten delas av flera komponenter.\ncatalog:variable_text:21037:18262:18628"
-
-[[statement]]
-kind = "set"
-subject = "var:antal-burar-tinor-forlorade-i-vattnet-tertial"
-fields = { "sets" = ["antal-burar-och-tinor"] }
-evidence = "F18-2 är en opak frågekod; etiketten delas av flera komponenter.\ncatalog:variable_text:21038:18262:18628"
-
-[[statement]]
-kind = "set"
-subject = "var:antal-burar-tinor-forlorade-i-vattnet-tertial"
-fields = { "tags" = ["culture", "forestry-fishing"] }
-evidence = "F18-2 är en opak frågekod; etiketten delas av flera komponenter.\ncatalog:variable_text:21038:18262:18628"
-
-[[statement]]
-kind = "set"
-subject = "var:antal-burar-tinor-slangda-tertial"
-fields = { "sets" = ["antal-burar-och-tinor"] }
-evidence = "F18-3 är en opak frågekod; etiketten delas av flera komponenter.\ncatalog:variable_text:21039:18262:18628"
-
-[[statement]]
-kind = "set"
-subject = "var:antal-burar-tinor-slangda-tertial"
-fields = { "tags" = ["culture", "forestry-fishing"] }
-evidence = "F18-3 är en opak frågekod; etiketten delas av flera komponenter.\ncatalog:variable_text:21039:18262:18628"
-
-[[statement]]
-kind = "set"
-subject = "var:antal-burar-tinor-kopta-tertial"
-fields = { "sets" = ["antal-burar-och-tinor"] }
-evidence = "F18-4 är en opak frågekod; etiketten delas av flera komponenter.\ncatalog:variable_text:21040:18262:18628"
-
-[[statement]]
-kind = "set"
-subject = "var:antal-burar-tinor-kopta-tertial"
-fields = { "tags" = ["culture", "forestry-fishing"] }
-evidence = "F18-4 är en opak frågekod; etiketten delas av flera komponenter.\ncatalog:variable_text:21040:18262:18628"
 
 [[statement]]
 kind = "set"
@@ -1149,12 +1017,6 @@ evidence = "#2100 group name: a member label slugifies to the group slug; kept o
 
 [[statement]]
 kind = "set"
-subject = "set:antal-burar-och-tinor"
-fields = { "label" = "Antal burar och tinor" }
-evidence = "#2100 group name: slug words restored from the member and register labels; kept on review."
-
-[[statement]]
-kind = "set"
 subject = "set:antal-fiskedagar"
 fields = { "label" = "Antal fiskedagar" }
 evidence = "#2100 group name: a member label slugifies to the group slug; kept on review."
@@ -1227,12 +1089,6 @@ evidence = "#2100 group name: slug words restored from catalog wording; kept on 
 
 [[statement]]
 kind = "set"
-subject = "set:langd-fiskenat"
-fields = { "label" = "Längd fiskenät" }
-evidence = "#2100 group name: slug words restored from catalog wording; kept on review."
-
-[[statement]]
-kind = "set"
 subject = "set:lilla-n"
 fields = { "label" = "Lilla n" }
 evidence = "#2100 group name: a member label slugifies to the group slug; kept on review."
@@ -1299,51 +1155,9 @@ evidence = "#2102 same-label cluster 'Barn under 16 år som fritidsfiskat' (2 va
 
 [[statement]]
 kind = "set"
-subject = "var:antal-burar-tinor-fiskat-med-tertial"
-fields = { "label" = "Antal burar/tinor (fiskat med)" }
-evidence = "#2102 same-label cluster 'Antal burar/tinor' (4 variables): judged different meaning, high confidence; Opdefs: fiskat med, förlorat i vattnet, köpt, slängt."
-
-[[statement]]
-kind = "set"
-subject = "var:antal-burar-tinor-forlorade-i-vattnet-tertial"
-fields = { "label" = "Antal burar/tinor (förlorade i vattnet)" }
-evidence = "#2102 same-label cluster 'Antal burar/tinor' (4 variables): judged different meaning, high confidence; Opdefs: fiskat med, förlorat i vattnet, köpt, slängt."
-
-[[statement]]
-kind = "set"
-subject = "var:antal-burar-tinor-kopta-tertial"
-fields = { "label" = "Antal burar/tinor (köpta)" }
-evidence = "#2102 same-label cluster 'Antal burar/tinor' (4 variables): judged different meaning, high confidence; Opdefs: fiskat med, förlorat i vattnet, köpt, slängt."
-
-[[statement]]
-kind = "set"
-subject = "var:antal-burar-tinor-slangda-tertial"
-fields = { "label" = "Antal burar/tinor (slängda)" }
-evidence = "#2102 same-label cluster 'Antal burar/tinor' (4 variables): judged different meaning, high confidence; Opdefs: fiskat med, förlorat i vattnet, köpt, slängt."
-
-[[statement]]
-kind = "set"
 subject = "var:antal-fiskedagar-ifjol"
 fields = { "label" = "Fiskat ifjol (antal fiskedagar, F1b)" }
 evidence = "#2102 same-label cluster 'Fiskat ifjol' (3 variables): judged different meaning, high confidence; F1b continues as F01 (same day-interval code list); F1a is a separate Nej/ja question."
-
-[[statement]]
-kind = "set"
-subject = "var:antal-meter-fiskenat-fiskat-med"
-fields = { "label" = "Antal meter fiskenät (fiskat med)" }
-evidence = "#2102 same-label cluster 'Antal meter fiskenät' (4 variables): judged different meaning, high confidence; Opdefs: fiskat med, förlorat i vattnet, köpt, slängt."
-
-[[statement]]
-kind = "set"
-subject = "var:antal-meter-fiskenat-forlorat-vattnet"
-fields = { "label" = "Antal meter fiskenät (förlorat i vattnet)" }
-evidence = "#2102 same-label cluster 'Antal meter fiskenät' (4 variables): judged different meaning, high confidence; Opdefs: fiskat med, förlorat i vattnet, köpt, slängt."
-
-[[statement]]
-kind = "set"
-subject = "var:antal-meter-fiskenat-kopt"
-fields = { "label" = "Antal meter fiskenät (köpt)" }
-evidence = "#2102 same-label cluster 'Antal meter fiskenät' (4 variables): judged different meaning, high confidence; Opdefs: fiskat med, förlorat i vattnet, köpt, slängt."
 
 [[statement]]
 kind = "set"
@@ -1416,12 +1230,6 @@ kind = "set"
 subject = "var:f02a"
 fields = { "label" = "Fiskat januari-april (ja/nej)" }
 evidence = "#2102 same-label cluster 'Fiskat januari-april' (2 variables): judged different meaning, high confidence; Opdefs: F02 is the day-interval question for round januari-april, F02a the yes/no for the other rounds."
-
-[[statement]]
-kind = "set"
-subject = "var:f17-3"
-fields = { "label" = "Antal meter fiskenät (slängt)" }
-evidence = "#2102 same-label cluster 'Antal meter fiskenät' (4 variables): judged different meaning, high confidence; Opdefs: fiskat med, förlorat i vattnet, köpt, slängt."
 
 [[statement]]
 kind = "set"
@@ -1725,18 +1533,6 @@ evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintai
 
 [[statement]]
 kind = "set"
-subject = "var:antal-fiskedrag"
-fields = { "description" = "Antal fiskedrag (drag, flugor och krokar) som personen förlorat i vattnet vid fritidsfiske. År 2020 avser uppgiften aktuellt tertial." }
-evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nSamma mått; referensperioden tertial anges bara 2020 och anges med år.\ncatalog:variable_text:27929:18262:18628\ncatalog:variable_text:27929:18628:18993"
-
-[[statement]]
-kind = "set"
-subject = "var:antal-meter-fiskelina"
-fields = { "description" = "Antal meter fiskelina, den jämntjocka lina som används vid fiske med spö, som personen förlorat i vattnet vid fritidsfiske. År 2020 avser uppgiften aktuellt tertial." }
-evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nSamma mått; referensperioden tertial anges bara 2020 och anges med år.\ncatalog:variable_text:27930:18262:18628\ncatalog:variable_text:27930:18628:18993"
-
-[[statement]]
-kind = "set"
 subject = "var:fiskat-januari-april-enkatomgang-januari-april"
 fields = { "description" = "Om personen fiskat under januari–april och i så fall antal dagar, i storleksintervall. Avser endast enkätomgången januari–april." }
 evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nSamma text; endast citattecken skiljer.\ncatalog:variable_text:27956:17532:17897\ncatalog:variable_text:27956:17897:18628"
@@ -1751,12 +1547,6 @@ evidence = "Row key: personnr identify a row: survey of persons keys on the samp
 
 [[statement]]
 kind = "set"
-subject = "set:antal-burar-och-tinor"
-fields = { "description" = "Antal burar eller tinor som personen fiskade med, förlorade i vattnet, slängde eller köpte under tertialet. Varje variabel anger antalet för en av dessa fyra kategorier." }
-evidence = "Maintainer ruling 2026-11-17 (#2513, relayed by the Operator): one curated set-level description covers a set; a member gets a short addition only where it really differs; set members get no generated default description.\n\nGemensam definition; kategorin framgår av etikett.\ncatalog:variable_text:28454:18262:18628"
-
-[[statement]]
-kind = "set"
 subject = "set:antal-fiskedagar"
 fields = { "description" = "Antalet dagar en person har fiskat. Hit räknas allt fritidsfiske med spö, nät, bur med mera som sker utan yrkesfiskelicens. En fiskedag är en dag då personen har fiskat, oavsett hur länge eller om hen har fått någon fångst. Variablerna avser antingen hela enkätomgången eller en enskild månad i den." }
 evidence = "Maintainer ruling 2026-11-17 (#2513, relayed by the Operator): one curated set-level description covers a set; a member gets a short addition only where it really differs; set members get no generated default description.\n\nGemensam definition av fiskedag; omgång eller månad skiljer.\ncatalog:variable_text:28458:17897:18628\ncatalog:variable_text:28483:16801:17532"
@@ -1766,12 +1556,6 @@ kind = "set"
 subject = "set:barn-som-fritidsfiskat"
 fields = { "description" = "Barn under 16 år i personens hushåll som har fritidsfiskat under omgången. Variablerna anger antalet barn respektive om det finns sådana barn (ja eller nej)." }
 evidence = "Maintainer ruling 2026-11-17 (#2513, relayed by the Operator): one curated set-level description covers a set; a member gets a short addition only where it really differs; set members get no generated default description.\n\nGemensam definition; antal eller ja/nej skiljer.\ncatalog:variable_text:28453:16801:17532\ncatalog:variable_text:28488:16801:17532"
-
-[[statement]]
-kind = "set"
-subject = "set:langd-fiskenat"
-fields = { "description" = "Antal meter nät som personen fiskade med, förlorade i vattnet, slängde eller köpte under tertialet. Varje variabel anger antalet meter för en av dessa fyra kategorier." }
-evidence = "Maintainer ruling 2026-11-17 (#2513, relayed by the Operator): one curated set-level description covers a set; a member gets a short addition only where it really differs; set members get no generated default description.\n\nGemensam definition; kategorin framgår av etikett.\ncatalog:variable_text:28464:18262:18628"
 
 [[statement]]
 kind = "set"

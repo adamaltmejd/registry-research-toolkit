@@ -302,3 +302,7 @@ public = "ftr"
 "varderingsenhetens-identitetsnummer-idavkast" = ["Fastigheter: IDAvkast"]
 "varderingsenhetens-identitetsnummer-idhyrbygg" = ["Fastigheter: Idhyrbygg"]
 "varderingsenhetens-identitetsnummer-idve" = ["Fastigheter: IDVE"]
+"idve-just" = ["Fastigheter: idVe_Just"]
+"jurformgrp" = ["Ägare: jurformGrp @ 2025-01-01"]
+"kodjusttext" = ["Fastigheter: KodJustText"]
+"namn" = ["Ägare: Namn"]

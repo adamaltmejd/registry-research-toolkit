@@ -7,7 +7,7 @@
 //! - [`transcription`]: the transcription CSV, the interchange format thin providers
 //!   are entered in;
 //! - [`workbook`]: the Socialstyrelsen metadata template (XLSX, through calamine);
-//! - [`scb`]: the SCB metadata export (pipe-delimited CP1252 CSVs);
+//! - [`scb`]: the SCB metadata export (SQL Server `bcp -N` native files);
 //! - [`classification`]: classification CSVs, read as value sets;
 //! - [`docs`]: the `markdown` and `pdf-list` readers, parsed texts and pinned PDFs with
 //!   their subjects;
@@ -15,6 +15,7 @@
 //! - [`private_evidence`]: the private evidence file, read for its keys only;
 //! - [`census`]: a steward's census file, rounded counts from the platform.
 
+mod bcp;
 pub mod census;
 pub mod classification;
 pub mod curation;

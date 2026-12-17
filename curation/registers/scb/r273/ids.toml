@@ -379,3 +379,4 @@ public = "stativ"
 "yrke-vid-arbetstillstand" = ["STATIV: SSYK_ArbTill"]
 "yrkesstallning" = ["STATIV: YrkStalln"]
 "yrkstallnnymet" = ["STATIV: YrkStallnNyMet"]
+"inkomdatum" = ["STATIV: InkomDatum"]

@@ -1,0 +1,10 @@
+OverforingsID:SQLBIGINT|Värdemängdsversion:SQLVARYCHAR|Värdemängdsnivå:SQLVARYCHAR|Värdekod:SQLVARYCHAR|Värdebenämning:SQLVARYCHAR|CVID:SQLINT|ItemId:SQLINT
+1|Kön|Kön|1|Man|100|1
+2|Kön|Kön|2|Kvinna|100|2
+3|Kön|Kön|1|Man|101|1
+4|Kön|Kön|2|Kvinna|101|2
+5|Kön|Kön|9|Okänt|101|9
+6|Kön|Kön|1|Man|102|1
+7|Kön|Kön|2|Kvinna|102|2
+8|Kön|Kön|3|Annat|102|3
+9|Tal|Tal|Tal|Tal|200|50
