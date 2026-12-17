@@ -106,6 +106,10 @@ imitates it (maintainer, 2026-10-25). Issue #1803.
 - **Setup loading is stricter than R** on toolkit files: `1.0` is not the integer 1, a
   non-string `description` is invalid, and a duplicate JSON key is `schema_invalid` or
   `policy_invalid`.
+- **One column, one role** (`schema::dedicated`, `dedicated` in R): a truth a rule
+  reads as one thing only (`rank`'s and `wald_chi2`'s parameters, `n_obs`'s and the
+  cluster count's `units`) is named by no other field of its file, a support resolved
+  through the count it names (`reg_export_gate/DESIGN.md`, "Bindings").
 
 ## Applying the disclosure control
 

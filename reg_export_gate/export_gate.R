@@ -355,15 +355,14 @@ export_gate <- local({
       # The degrees-of-freedom rule reads parameters on rank beside the n_obs
       # count only: declared anywhere else, the rule would not run. wald_chi2
       # names the fit parameters, the fewest of any fit its row rests on, and
-      # only the dedicated fit_params_true, which no other field names: a test
-      # across models with the total, or any count, in their place would hide
-      # an intercept-only fit it spans.
+      # only the dedicated fit_params_true (dedicated keeps it to that field):
+      # a test across models with the total, or any count, in their place
+      # would hide an intercept-only fit it spans.
       all(vapply(columns, function(col) {
         is.null(col$parameters) ||
           (col$name == "rank" && identical(col_of("n_obs")$role %in% COUNT_ROLES, TRUE)) ||
           (col$name == "wald_chi2" && parameters &&
             identical(col$parameters, "fit_params_true") &&
-            sum(c(truths, keys, shares) == "fit_params_true") == 1L &&
             identical(col_of("fit_params_true")$role, "check_only") &&
             identical(col_of("fit_params_true")$type, "integer"))
       }, NA)) &&
@@ -380,7 +379,40 @@ export_gate <- local({
       all(vapply(columns, function(col) {
         col$role != "statistic" || !col$name %in% INFERENCE_CLASS ||
           (col$type == "double" && parameters)
-      }, NA))
+      }, NA)) &&
+      dedicated(columns, cells, col_of)
+  }
+
+  # One column, one role (DESIGN.md, "Bindings"): each truth a disclosure rule
+  # reads as one thing only, rank's parameters, wald_chi2's fit parameters, the
+  # n_obs count's rows and the cluster count's clusters, is a column no other
+  # field names (a support resolved through the count it names to that count's
+  # truth). Shared with a support or another count, a rule would read the wrong
+  # figure: 10 schools as the parameters of an intercept-only fit. The Rust
+  # gate's dedicated.
+  dedicated <- function(columns, cells, col_of) {
+    support_truth <- function(s) {
+      count <- col_of(s)
+      if (!is.null(count) && count$role %in% COUNT_ROLES && !is.null(count$units)) count$units else s
+    }
+    named <- c(
+      unlist(lapply(columns, function(col) {
+        c(
+          unlist(col[c("unit_support", "units", "persons", "cell_key", "parameters")]),
+          if (!is.null(col$support)) support_truth(col$support),
+          unlist(col$dominance)
+        )
+      })),
+      cells$within
+    )
+    of <- function(name, count) {
+      col <- col_of(name)
+      if (!is.null(col) && (col$role %in% COUNT_ROLES) == count) {
+        if (count) col$units else col$parameters
+      }
+    }
+    read <- c(of("rank", FALSE), of("wald_chi2", FALSE), of("n_obs", TRUE), of("clusters", TRUE))
+    all(vapply(read, function(truth) sum(named == truth) == 1L, NA))
   }
 
   # The support file a file's `cells` names: another file of the schema that

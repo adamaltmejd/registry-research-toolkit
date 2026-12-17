@@ -158,9 +158,41 @@ Every object is closed: an unknown key is a setup refusal.
     no other field names: the fewest parameters of any fit the row rests on, which the
     intercept-only rule reads (R8 in "`aggregates` version 5"). Anywhere else, or on
     `wald_chi2` naming any other column (a count's truth, `rank`'s parameters), it is
-    `schema_invalid`. `dominance` names two check-only `double` columns,
+    `schema_invalid` (Bindings, below). `dominance` names two check-only `double` columns,
     the largest unit's share and the two largest units' combined share of the
     statistic's total ("A dominance flag the gate computes").
+  - **Bindings: one column, one role** (review round 8, OPS ruling 2026-12-17). Every
+    field above that names another column is a binding a rule reads. Each must name a
+    check-only column of its own kind, and a column a rule reads as one thing only is
+    named by no other field, so no rule reads a figure meant for another (with
+    `rank`'s parameters on a schools truth the estimate also rests on, the
+    intercept-only rule would compare 10 schools to 1). Setup refuses a schema that
+    breaks any of these (`schema_invalid` on `schema.json`, both gates; a support is
+    resolved through the count it names to that count's truth):
+
+    | Binding | Must name | Enforced by |
+    | --- | --- | --- |
+    | `units` (a count's truth) | a check-only `integer` | `units_required`; `schema_invalid` (kind) |
+    | `cell_key` | a check-only `integer`, named only as a key | `schema_invalid` (kind, not the count's `units`) |
+    | `persons` | a check-only `integer` truth | `schema_invalid` (kind); a public unit's: `exact_units_without_persons` |
+    | `support` | a count, or a check-only `integer` truth | `schema_invalid` (kind) |
+    | `unit_support` | a check-only `integer` truth | `schema_invalid` (kind) |
+    | `cells.within` | a check-only `integer` truth of its file | `schema_invalid` |
+    | `dominance` | two distinct check-only `double` shares, named only as shares | `schema_invalid` (kind) |
+    | `rank.parameters` | a check-only `integer` named by nothing else, beside an `n_obs` count | `schema_invalid` (dedicated) |
+    | `wald_chi2.parameters` | `fit_params_true`, a check-only `integer` named by nothing else | `schema_invalid` (dedicated) |
+    | `n_obs.units` | a check-only `integer` named by nothing else | `schema_invalid` (dedicated) |
+    | `clusters.units` (the cluster count) | a check-only `integer` named by nothing else | `schema_invalid` (dedicated) |
+
+    The last four are *dedicated*: their rules read the column as a parameter count, a
+    row count or a cluster count, never as persons. The truths of persons and of other
+    units (`units`, `persons`, `support`, `unit_support`, `within`) may be shared among
+    themselves, since every rule reads them as what they count (`n_true` is a count's
+    truth, the persons behind other counts, the support of statistics and the cells'
+    `within` at once). A person truth used as another unit's truth is the exact-units
+    case's (`exact_units_without_persons`); a general check that a support names
+    persons rather than another unit is not made (the same under `aggregates` 4,
+    #2915).
   - `check_only`: a true figure, a cell key or a dominance share, present in staging,
     read by the rules, never exported, not scanned by the backstop. Some column must
     name it, as exactly one of a truth (`support`, `unit_support`, `units`, `persons`,
@@ -1889,7 +1921,9 @@ second row with no statistics, named beside the statistics without cells),
 parameter count), `setup-inference-without-parameters` (a `double` `std_error` in a
 file without the parameter count refused; `suppress-clustered-inference-unlabelled`,
 which has it, is the twin), `setup-wald-parameters-not-fit` (`wald_chi2` naming
-`obs_true` in place of `fit_params_true` refused; the shipped schema is the twin) and
+`obs_true` in place of `fit_params_true` refused; the shipped schema is the twin),
+`setup-parameters-shared` (`rank` naming a schools truth the estimate also rests on as
+its `unit_support` refused: one column, one role) and
 `setup-exact-units-person-truth` (an exact `n_units` whose truth is the file's
 person truth refused).
 

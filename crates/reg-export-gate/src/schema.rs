@@ -520,12 +520,19 @@ fn valid_column<'a>(col: &Column, col_of: &impl Fn(&str) -> Option<&'a Column>) 
     }
 }
 
-/// How many fields of `file` name the column `name`: a support, a truth, a
-/// key, a parameter count, a dominance share, or the cells' `within`.
+/// How many fields of `file` name the column `name`: a support (resolved
+/// through the count it names to that count's truth), a truth, a key, a
+/// parameter count, a dominance share, or the cells' `within`.
 fn columns_naming(file: &File, name: &str) -> usize {
+    let support = |s: &str| {
+        file.column(s)
+            .filter(|c| c.role.is_count())
+            .and_then(|c| c.units.as_deref())
+            .unwrap_or(s)
+            .to_owned()
+    };
     let fields = file.columns.iter().flat_map(|c| {
         [
-            &c.support,
             &c.unit_support,
             &c.units,
             &c.persons,
@@ -533,13 +540,44 @@ fn columns_naming(file: &File, name: &str) -> usize {
             &c.parameters,
         ]
         .into_iter()
-        .filter_map(|f| f.as_deref())
-        .chain(c.dominance.iter().flatten().map(String::as_str))
+        .flatten()
+        .cloned()
+        .chain(c.support.as_deref().map(support))
+        .chain(c.dominance.iter().flatten().cloned())
     });
     fields
-        .chain(file.cells.as_ref().map(|c| c.within.as_str()))
-        .filter(|f| *f == name)
+        .chain(file.cells.as_ref().map(|c| c.within.clone()))
+        .filter(|f| f == name)
         .count()
+}
+
+/// One column, one role (`reg_export_gate/DESIGN.md`, "Bindings"): each truth
+/// a disclosure rule reads as one thing only, `rank`'s parameters,
+/// `wald_chi2`'s fit parameters, the `n_obs` count's rows and the cluster
+/// count's clusters, is a column no other field names. Shared with a support or
+/// another count, a rule would read the wrong figure: 10 schools as the
+/// parameters of an intercept-only fit.
+fn dedicated(file: &File) -> bool {
+    let of = |name: &str, count: bool| {
+        file.column(name)
+            .filter(|c| c.role.is_count() == count)
+            .and_then(|c| {
+                if count {
+                    c.units.clone()
+                } else {
+                    c.parameters.clone()
+                }
+            })
+    };
+    [
+        of(crate::model::RANK, false),
+        of(crate::model::WALD_CHI2, false),
+        of(crate::model::N_OBS, true),
+        of(crate::model::CLUSTERS, true),
+    ]
+    .into_iter()
+    .flatten()
+    .all(|truth| columns_naming(file, &truth) == 1)
 }
 
 fn valid_columns(file: &File) -> bool {
@@ -557,15 +595,13 @@ fn valid_columns(file: &File) -> bool {
     });
     let inference = crate::model::INFERENCE_CLASS;
     // `wald_chi2` names the fit parameters, the fewest of any fit its row rests
-    // on, and only the dedicated `fit_params_true`, which no other field names:
-    // a test across models with the total, or any count, in their place would
-    // hide an intercept-only fit it spans.
-    let fit_named_elsewhere = columns_naming(file, crate::model::FIT_PARAMS_TRUE) > 1;
+    // on, and only the dedicated `fit_params_true` (which `dedicated` keeps to
+    // that one field): a test across models with the total, or any count, in
+    // their place would hide an intercept-only fit it spans.
     let fit_ready = |col: &Column| {
         col.name == crate::model::WALD_CHI2
             && parameters
             && col.parameters.as_deref() == Some(crate::model::FIT_PARAMS_TRUE)
-            && !fit_named_elsewhere
             && file
                 .column(crate::model::FIT_PARAMS_TRUE)
                 .is_some_and(|c| c.role == Role::CheckOnly && c.ty == ColumnType::Integer)
@@ -700,7 +736,10 @@ pub(crate) fn load_schema(path: Option<&Path>) -> Result<Schema, Refusal> {
         && schema.version >= 1
         && !schema.files.is_empty()
         && schema.files.iter().all(|f| {
-            file_names.insert(f.name.as_str()) && is_file_name(&f.name) && valid_columns(f)
+            file_names.insert(f.name.as_str())
+                && is_file_name(&f.name)
+                && valid_columns(f)
+                && dedicated(f)
         });
     if !ok || !schema.files.iter().all(|f| valid_cells(&schema, f)) {
         return Err(invalid());
