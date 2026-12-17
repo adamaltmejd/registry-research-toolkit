@@ -112,6 +112,11 @@ const TITLES: Readonly<Record<string, string>> = {
   not_in_database: "This column is not in the chosen database",
   // Data the project states by hand, which the catalog does not describe.
   manual_item: "Not checked",
+  manual_column_missing: "A file of this table lacks this column",
+  manual_column_ambiguous: "Two columns of a file have this name",
+  manual_column_orderable: "Already ordered, or a catalog variable",
+  manual_column_unmapped: "Not offered by the steward",
+  manual_type_differs: "Stored in another type than stated",
 };
 
 export function issueTitle(issue: ValidationIssue): string {

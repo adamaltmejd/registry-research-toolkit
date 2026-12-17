@@ -296,12 +296,17 @@ fn packed(
             .iter()
             .find(|r| r.binding.is_some())
             .unwrap_or(&refs[0]);
+        let fix = if column.role == manifest::Role::Manual {
+            "set its `manual.type` to text"
+        } else {
+            "remove the binding's `type` override"
+        };
         refusals.push(Refusal::new(
             "packed_type",
             format!("{}/{}", r.source, r.variable),
             format!(
-                "{} holds several codes in one text value, so its binding's `type` in \
-                 project_data.json must be text: remove the override",
+                "{} holds several codes in one text value, so its type in project_data.json \
+                 must be text: {fix}",
                 column.name
             ),
         ));
@@ -1133,26 +1138,53 @@ impl Context<'_> {
         let at = format!("{file}/{}", column.name);
         let mut spec: Option<SpecColumn> = None;
         for r in &column.refs {
+            // The reference's own binding: a column entered by hand at that index of a
+            // catalog source on the reference's table, stated under the reference's
+            // spelling, which folds to the file's name for it. Anything else is a saved
+            // answer for another project or another column.
             let stated = self
                 .project
                 .sources
                 .iter()
                 .find(|s| s.name() == r.source)
-                .and_then(|source| {
-                    source
-                        .manual_columns()
-                        .find(|(b, _)| Some(*b) == r.binding)
-                        .map(|(_, m)| &m.manual)
+                .and_then(Source::catalog)
+                .filter(|source| source.table == r.table)
+                .and_then(|source| match source.bindings.get(r.binding?)? {
+                    Binding::Manual(m) => Some(&m.manual),
+                    Binding::Catalog(_) => None,
+                })
+                .filter(|manual| {
+                    manual.column == r.spelling
+                        && reg_core::fold_identity(&manual.column)
+                            == reg_core::fold_identity(&column.name)
                 });
             let Some(manual) = stated else {
                 refusals.push(Refusal::new(
                     "column_unplaced",
                     at,
                     "the order file has a column entered by hand that the project does not \
-                     enter: save the materialize answer again",
+                     enter at that place: save the materialize answer again",
                 ));
                 return None;
             };
+            // A löpnummer is drawn as an id: a stated code would be drawn for every row
+            // and join rows that are not the same person or unit.
+            if column.lopnr && manual.codes.as_ref().is_some_and(|c| !c.is_empty()) {
+                refusals.push(Refusal::new(
+                    "identifier_codes",
+                    format!(
+                        "/sources/{}/bindings/{}/manual/codes",
+                        r.source,
+                        r.binding.unwrap_or_default()
+                    ),
+                    format!(
+                        "{} is a person or unit number in the steward's data: remove its \
+                         codes from project_data.json and state its type as identifier",
+                        column.name
+                    ),
+                ));
+                return None;
+            }
             let this = self.manual_spec(&r.source, &column.name, manual, refusals)?;
             match &spec {
                 Some(first) if *first != this => {
@@ -1487,11 +1519,12 @@ fn apply_rules(
                 .iter()
                 .filter_map(|source| {
                     let column_rules = rules.sources.get(source)?.columns.get(&column.name)?;
-                    used.insert((source.clone(), column.name.clone()));
+                    let first = used.insert((source.clone(), column.name.clone()));
                     // A column entered by hand takes its codes from the project only, so
                     // each fact has one home. Checked under the name the rule matches: in
-                    // the delivery layout, the file's spelling, not the stated one.
-                    if entered && column_rules.codes.is_some() {
+                    // the delivery layout, the file's spelling, not the stated one; once per
+                    // rule entry, however many files the source spans.
+                    if first && entered && column_rules.codes.is_some() {
                         refusals.push(Refusal::new(
                             "codes_in_project",
                             format!("/sources/{source}/columns/{}", column.name),
@@ -1576,7 +1609,9 @@ fn check_packed(
             at(),
             format!(
                 "the code {:?} contains the column's separator {separator:?}, so it would \
-                 be read as several codes: give the column its codes in the rules",
+                 be read as several codes: correct the code list where it is declared (the \
+                 rules' `codes`, or `manual.codes` in project_data.json for a column \
+                 entered by hand)",
                 code.code
             ),
         ));

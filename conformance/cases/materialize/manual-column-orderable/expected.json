@@ -13,7 +13,7 @@
       "level": "error",
       "code": "manual_column_orderable",
       "path": "/sources/0/bindings/1",
-      "message": "RECEIVED_ID in demo/held is the catalog variable demo/held/id. Bind the variable instead of entering the column by hand.",
+      "message": "RECEIVED_ID in demo/held is already in the order file, as a catalog variable the project orders. Remove the manual binding; the order already includes this column.",
       "source": "k",
       "table": "demo/held",
       "table_name": "Held reference metadata"

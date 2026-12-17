@@ -206,9 +206,11 @@ their one home.
   order file places it (role `manual`, crates/DESIGN.md, "Manual columns"): it is in
   the files the order file puts it in, under the file's name for it, with the stated
   type and codes of the project binding each reference names, which must agree
-  (`column_types_disagree`; a reference naming no manual binding is `column_unplaced`).
-  It then takes a delivery column's handling: a löpnummer is drawn as an id and written
-  as `bigint`, a packed column keeps its separator and width, and the period attribute
+  (`column_types_disagree`). A reference is `column_unplaced` unless it names a manual
+  binding of a catalog source on its table, stated under its spelling, which folds to
+  the file's name. It then takes a delivery column's handling: a löpnummer is drawn as an
+  id and written as `bigint` (its stated codes are `identifier_codes`: a code drawn for
+  every row would join rows that are not one person or unit), a packed column keeps its separator and width, and the period attribute
   applies. It has no segment, so it is
   drawn by type, and its identifier flag comes from `type = identifier`: without it the
   column would be written as an id but drawn as a plain integer. It is a random id

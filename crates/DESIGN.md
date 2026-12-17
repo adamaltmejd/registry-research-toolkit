@@ -3055,10 +3055,11 @@ to resolve against.
   rule with a manual clip if researchers hit it). `manual_column_ambiguous` when two
   columns of a file fold to the name (`ID` and `Id` in a case-sensitive table).
   `manual_column_orderable` when the holdings map the column to a variable, or the order
-  already adds it (a row key or the period column). Its message says what to do: bind
-  the variable it holds for the source's table over those days; ask the steward when it
-  holds one only in other years or tables; remove the manual binding when the order
-  already includes the column. A manual twin of an orderable column would also collide
+  already adds it (ordered, a row key, a carried key or the period column). Its message
+  says what to do: remove the manual binding when the file already has the column; bind
+  the variable whose mapping for the source's table covers every requested day; bind a
+  variable for the years it covers and ask the steward about the rest; ask the steward
+  when the column holds a variable only in other years or tables. A manual twin of an orderable column would also collide
   with it in the file.
 - **Warnings.** The `manual_item` on a catalog source is a warning, naming each column
   (and "an identifier" when stated so); on a manual source, where nothing is extracted,

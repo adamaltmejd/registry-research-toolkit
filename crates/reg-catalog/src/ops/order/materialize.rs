@@ -1435,14 +1435,15 @@ fn manual_columns(
             [column.id],
             |r| r.get(0),
         )?;
-        let added = draft
+        let existing = draft
             .columns
             .get(&column.id)
-            .is_some_and(|c| c.1 != Role::Manual);
-        if mapped || added {
+            .map(|c| c.1)
+            .filter(|role| *role != Role::Manual);
+        if mapped || existing.is_some() {
             refuse(
                 "manual_column_orderable",
-                orderable_message(held, server, manual, column.id, source, &days, mapped)?,
+                orderable_message(held, server, manual, column.id, source, &days, existing)?,
             );
             continue;
         }
@@ -1512,10 +1513,12 @@ fn held_column<'a>(
     }
 }
 
-/// Why a manual column the order cannot take is refused, and what to do instead: the
-/// variable it holds for the source's table over these days, when the holdings map it
-/// so; it holds a variable only elsewhere; or the order already adds it (a row key or
-/// the period column).
+/// Why a manual column the order cannot take is refused, and what to do instead, for a
+/// column the file already has (`existing`: ordered, a row key, a carried key or the
+/// period column) or one the holdings map: remove the binding; bind the variable whose mapping
+/// for the source's table covers every requested day; bind a variable for the years its
+/// mapping covers and ask the steward about the rest; or ask the steward, when the
+/// column holds a variable only in other years or tables.
 fn orderable_message(
     held: &Connection,
     server: &Server,
@@ -1523,36 +1526,64 @@ fn orderable_message(
     column: i64,
     source: &CatalogSource,
     days: &[Days],
-    mapped: bool,
+    existing: Option<Role>,
 ) -> Result<String, Error> {
-    let mut here: BTreeSet<String> = BTreeSet::new();
-    for &(lo, hi) in days {
-        here.extend(rows(
-            held,
-            "SELECT variable_pid FROM holding_mapping
-             WHERE column_id = ? AND table_pid = ? AND start < ? AND end > ?",
-            rusqlite::params![column, source.table, hi, lo],
-            |r| r.get::<_, String>(0),
-        )?);
-    }
     let named = format!("{} in {}", manual.column, source.table);
-    Ok(if !here.is_empty() {
-        let variables: Vec<&str> = here.iter().map(String::as_str).collect();
+    if let Some(role) = existing {
+        let what = if role == Role::Ordered {
+            "a catalog variable the project orders"
+        } else {
+            "a row identifier or the period column"
+        };
+        return Ok(format!(
+            "{named} is already in the order file, as {what}. Remove the manual binding; \
+             the order already includes this column."
+        ));
+    }
+    // Each variable the column holds for the source's table, with the requested days its
+    // mappings cover.
+    let mut covered: BTreeMap<String, Vec<Days>> = BTreeMap::new();
+    for (variable, start, end) in rows(
+        held,
+        "SELECT variable_pid, start, end FROM holding_mapping
+         WHERE column_id = ? AND table_pid = ?",
+        rusqlite::params![column, source.table],
+        |r| Ok((r.get::<_, String>(0)?, r.get(1)?, r.get(2)?)),
+    )? {
+        covered.entry(variable).or_default().push((start, end));
+    }
+    let covered: Vec<(String, Vec<Days>)> = covered
+        .into_iter()
+        .map(|(variable, spans)| (variable, overlap(days, &merge(spans))))
+        .filter(|(_, spans)| !spans.is_empty())
+        .collect();
+    let whole: Vec<&str> = covered
+        .iter()
+        .filter(|(_, spans)| minus(days, spans).is_empty())
+        .map(|(variable, _)| variable.as_str())
+        .collect();
+    Ok(if !whole.is_empty() {
         format!(
             "{named} is the catalog variable {}. Bind the variable instead of entering the \
              column by hand.",
-            variables.join(", ")
+            whole.join(", ")
         )
-    } else if mapped {
+    } else if !covered.is_empty() {
+        let parts: Vec<String> = covered
+            .iter()
+            .map(|(variable, spans)| format!("{variable} for {}", plain(server, spans)))
+            .collect();
+        format!(
+            "{named} holds the catalog variable {}, not the whole period, so it cannot be \
+             entered by hand. Bind the variable for those years, and ask the steward about \
+             the rest.",
+            parts.join(", ")
+        )
+    } else {
         format!(
             "{named} holds a catalog variable in other years or tables, but none for {}, so \
              it cannot be entered by hand. Ask the steward about those years.",
             plain(server, days)
-        )
-    } else {
-        format!(
-            "{named} is a row identifier or the period column of the file. Remove the manual \
-             binding; the order already includes this column."
         )
     })
 }
