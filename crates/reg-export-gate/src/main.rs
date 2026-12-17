@@ -206,7 +206,12 @@ fn run(command: &Command) -> Result<Option<Vec<u8>>, Refusal> {
             bytes.push(b'\n');
             Some(bytes)
         }),
-        Command::Config { schema, policy } => check_config(schema, policy).map(|()| None),
+        Command::Config { schema, policy } => check_config(schema, policy).map(|warning| {
+            if let Some(warning) = warning {
+                let _ = writeln!(std::io::stderr(), "{warning}");
+            }
+            None
+        }),
     }
 }
 
