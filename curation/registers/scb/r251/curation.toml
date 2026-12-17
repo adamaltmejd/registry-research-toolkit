@@ -864,3 +864,9 @@ kind = "set"
 subject = "var:kursdeltid"
 fields.identifier = true
 evidence = "Identifier: Löpnummer för kursdeltagaren identifies a course enrolment, one individual on one course (maintainer ruling 2026-11-28, #2677: course-enrolment keys are identifiers; flag-more only). Provider definition: \"Avser löpnummer för kursdeltagaren\""
+
+[[statement]]
+kind = "assert"
+subject = "table:kursdeltagare-lasar"
+fact = { entity = "table", fields = { description = "Ett totalregister över alla kursdeltagare i Nationellt centrum för flexibelt lärande (CFL) under läsåret. Skolorna låg i Norrköping och Härnösand och bedrev även distansutbildning. Uppgifterna utgör en del i Skolverkets nationella uppföljningssystem för skolsektorn." } }
+evidence = "SCB Registerinformation, beskrivningar av tabellens utgåvor, till exempel \"Ett totalregister över alla kursdeltagare i Nationellt centrum för flexibelt lärande (CFL) under läsåret 2002/2003. Skolorna fanns enbart i Norrköping och Härnösand men de bedrev även distansutbildning.\" Tabellens namn anger periodenheten. "

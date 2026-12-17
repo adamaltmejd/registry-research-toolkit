@@ -90,3 +90,9 @@ kind = "set"
 subject = "utrikeshandel-tjanster: var:redovisningsar"
 fields.row_key = true
 evidence = "Row key: redovisningsar (Ar) is the period of a row; one delivered file holds several years, so the unit id repeats per period and the key is id plus time (maintainer ruling 2026-11-14)."
+
+[[statement]]
+kind = "assert"
+subject = "table:utrikeshandel-tjanster"
+fact = { entity = "table", fields = { description = "Företagens kvartalsvis rapporterade utrikeshandel med tjänster (UHT), klassificerad enligt IMF:s betalningsbalansmanual BPM6. Belopp i tusentals kronor, fördelat på tjänsteslag (Scbkod), motpartsland (Landkod) och riktning (intäkt/export eller kostnad/import). Levererade årgångar 2004–2024." } }
+evidence = "Registerbeskrivning (catalog/source/transcriptions/scb/registers.csv: utrikeshandel-tjanster): \"Utrikeshandel med tjänster (UHT): företagens kvartalsvis rapporterade utrikes tjänstehandel, klassificerad enligt IMF:s betalningsbalansmanual BPM6. Belopp i tusentals kronor, fördelat på tjänsteslag (Scbkod), motpartsland (Landkod). Levererade årgångar 2004–2024.\" Riktning (export/intäkt, import/kostnad) är kolumnen Riktning i catalog/source/transcriptions/scb/utrikeshandel-tjanster.csv. Tabellen är registrets enda tabell, så beskrivningen återger registertexten."

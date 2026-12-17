@@ -120,3 +120,9 @@ kind = "set"
 subject = "sminet: var:fallid"
 fields.row_key = true
 evidence = "Row key: fallid identifies a row: it is read as the case id of the notification, and personnr and rikskod are attributes (maintainer ruling 2026-11-14)."
+
+[[statement]]
+kind = "assert"
+subject = "table:sminet"
+fact = { entity = "table", fields = { description = "Anmälningspliktiga smittsamma sjukdomar enligt smittskyddslagen, per fall: klinikers anmälningar sammanförda med laboratoriernas anmälningar, med diagnos, insjuknande-, provtagnings- och diagnosdatum, smittväg, sannolikt smittland och ansvarig smittskyddsenhet." } }
+evidence = "Registerbeskrivning (catalog/source/transcriptions/fohm/registers.csv: sminet): \"Nationellt övervakningsregister för anmälningspliktiga smittsamma sjukdomar enligt smittskyddslagen. Sammanför klinikers anmälningar med laboratoriernas anmälningar per fall.\" Kolumnerna står i catalog/source/transcriptions/fohm/sminet.csv."

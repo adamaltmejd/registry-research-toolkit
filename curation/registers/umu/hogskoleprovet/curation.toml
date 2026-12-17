@@ -222,3 +222,9 @@ kind = "set"
 subject = "hogskoleprovet: var:lopnr-personnr"
 fields.row_key = true
 evidence = "Row key: lopnr-personnr is the table's only identifier and names its unit (K1 exact-name list; maintainer ruling 2026-11-14)."
+
+[[statement]]
+kind = "assert"
+subject = "table:hogskoleprovet"
+fact = { entity = "table", fields = { description = "Provresultat från högskoleprovet (SweSAT): råpoäng per delprov (verbala ORD, LÄS, MEK och ELF, kvantitativa XYZ, KVA, NOG och DTK) och normerade resultat (verbalt, kvantitativt och totalt); delproven varierar mellan åren och verbalt och kvantitativt normerat resultat finns från 2011. Dessutom finns provtillfälle, provår och provort eller lärosäte." } }
+evidence = "Registerbeskrivning (catalog/source/transcriptions/umu/registers.csv: hogskoleprovet): \"Provresultat från högskoleprovet (SweSAT): normerade och råa poäng per delprov (verbala ORD/LÄS/MEK/ELF, kvantitativa XYZ/KVA/NOG/DTK), verbal och kvantitativ delsumma, totalt normerat resultat, samt provtillfälle, provår och provort/lärosäte.\" Delprov, normerade resultat och år står i kolumnerna i catalog/source/transcriptions/umu/hogskoleprovet.csv."

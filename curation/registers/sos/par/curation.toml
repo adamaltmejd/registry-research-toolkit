@@ -1963,3 +1963,39 @@ subject = "par-sv: {hdia,ekod1,ekod2} @1998.."
 fields = { classification = "class/icd/icd-10-se" }
 evidence = "catalog/source/Socialstyrelsen/Metadata_Patientregistret (PAR)_webb.xlsx: 'Metadata - Variabelnivå' rows 107, 95, 96 (in subject order)\nThe value set cell of HDIA and EKOD1: '1997-: året för vårdkontakten gällande version av kapitel XX (20) i ICD-10-SE', HDIA adding '(Skåne från 1998)'; EKOD2 starts 1997 with the ICD-10-SE version of the year.\nYear windows inside an occurrence (#2749, maintainer rulings 2026-12-07): each window lies within its occurrence. 1964-1968 (ICD-7) has no catalogued edition and stays unbound. DIAGNOS (row 90) and OP (row 129) can also hold ATC codes and stay unbound."
 caveat = "1997 stays unbound: Skåne coded ICD-9 that year and the rest of the country ICD-10 (row 107: 'Skåne från 1998'). Row 108 describes the record's ICD column as the edition of HDIA, but documents only the codes 0 (no main diagnosis) and 10 (ICD-10), so the documented code list does not mark a 1997 ICD-9 record."
+
+[[statement]]
+kind = "assert"
+subject = "table:par-ov-diagnoser"
+fact = { entity = "table", fields = { description = "Diagnoser vid vårdkontakter i öppen vård som inte är primärvård från 2015, i flerfilsform med flera rader per vårdkontakt: diagnoskod (eller ATC-kod vid skada eller förgiftning), typ av diagnos, yttre orsakskod och sekvensnummer. Kopplas till vårdkontakten via löpnummer (IDNR) i tabellen Öppen vård." } }
+evidence = "Socialstyrelsens metadata för PAR (catalog/source/Socialstyrelsen/Metadata_Patientregistret (PAR)_webb.xlsx): variablerna i tabellen, till exempel sekvensnummer \"i flerfil\" och löpnumret IDNR som kopplar flerfilen till vårdkontakten. Kolumner: DIA, HDIA, YO, ATC, SEKVENSNR_DIA, IDNR (\"Löpnummer för öppenvårdskontakt\")."
+
+[[statement]]
+kind = "assert"
+subject = "table:par-sv-diagnoser"
+fact = { entity = "table", fields = { description = "Diagnoser vid slutenvårdstillfällen från 2015, i flerfilsform med flera rader per vårdtillfälle: diagnoskod (eller ATC-kod vid skada eller förgiftning), typ av diagnos, yttre orsakskod och sekvensnummer. Kopplas till vårdtillfället via löpnummer (IDNR) i tabellen Sluten vård." } }
+evidence = "Socialstyrelsens metadata för PAR (catalog/source/Socialstyrelsen/Metadata_Patientregistret (PAR)_webb.xlsx): variablerna i tabellen, till exempel sekvensnummer \"i flerfil\" och löpnumret IDNR som kopplar flerfilen till vårdkontakten. Kolumner: DIA, HDIA, YO, ATC, SEKVENSNR_DIA, IDNR (\"Löpnummer för slutenvårdstillfälle\")."
+
+[[statement]]
+kind = "assert"
+subject = "table:par-ov-atgarder"
+fact = { entity = "table", fields = { description = "Åtgärder vid vårdkontakter i öppen vård som inte är primärvård från 2015, i flerfilsform med flera rader per vårdkontakt: åtgärdskod (eller ATC-kod som avser läkemedelstillförsel), åtgärdsdatum och sekvensnummer. Kopplas till vårdkontakten via löpnummer (IDNR) i tabellen Öppen vård." } }
+evidence = "Socialstyrelsens metadata för PAR (catalog/source/Socialstyrelsen/Metadata_Patientregistret (PAR)_webb.xlsx): variablerna i tabellen, till exempel sekvensnummer \"i flerfil\" och löpnumret IDNR som kopplar flerfilen till vårdkontakten. Kolumner: ATG (\"Åtgärdskod eller ATC-kod som avser läkemedelstillförsel\"), ATGDATUM, SEKVENSNR_ATG, ATCO, IDNR."
+
+[[statement]]
+kind = "assert"
+subject = "table:par-sv-atgarder"
+fact = { entity = "table", fields = { description = "Åtgärder vid slutenvårdstillfällen från 2015, i flerfilsform med flera rader per vårdtillfälle: åtgärdskod (eller ATC-kod som avser läkemedelstillförsel), åtgärdsdatum och sekvensnummer. Kopplas till vårdtillfället via löpnummer (IDNR) i tabellen Sluten vård." } }
+evidence = "Socialstyrelsens metadata för PAR (catalog/source/Socialstyrelsen/Metadata_Patientregistret (PAR)_webb.xlsx): variablerna i tabellen, till exempel sekvensnummer \"i flerfil\" och löpnumret IDNR som kopplar flerfilen till vårdkontakten. Kolumner: ATG, ATGDATUM, SEKVENSNR_ATG, ATCO, IDNR."
+
+[[statement]]
+kind = "assert"
+subject = "table:par-ov-lakemedel"
+fact = { entity = "table", fields = { description = "Läkemedelstillförsel vid vårdkontakter i öppen vård som inte är primärvård från 2025, i flerfilsform med flera rader per vårdkontakt: ATC-kod för läkemedelstillförseln, datum då den påbörjades och sekvensnummer. Kopplas till vårdkontakten via löpnummer (IDNR) i tabellen Öppen vård." } }
+evidence = "Socialstyrelsens metadata för PAR (catalog/source/Socialstyrelsen/Metadata_Patientregistret (PAR)_webb.xlsx): variablerna i tabellen, till exempel sekvensnummer \"i flerfil\" och löpnumret IDNR som kopplar flerfilen till vårdkontakten. Kolumner: LT_ATC (\"ATC-kod för läkemedelstillförsel\"), LTDATUM (\"Datum då läkemedelstillförseln påbörjades\"), SEKVENSNR_LT (\"i flerfil\"), IDNR."
+
+[[statement]]
+kind = "assert"
+subject = "table:par-sv-lakemedel"
+fact = { entity = "table", fields = { description = "Läkemedelstillförsel vid slutenvårdstillfällen från 2025, i flerfilsform med flera rader per vårdtillfälle: ATC-kod för läkemedelstillförseln, datum då den påbörjades och sekvensnummer. Kopplas till vårdtillfället via löpnummer (IDNR) i tabellen Sluten vård." } }
+evidence = "Socialstyrelsens metadata för PAR (catalog/source/Socialstyrelsen/Metadata_Patientregistret (PAR)_webb.xlsx): variablerna i tabellen, till exempel sekvensnummer \"i flerfil\" och löpnumret IDNR som kopplar flerfilen till vårdkontakten. Kolumner: LT_ATC, LTDATUM, SEKVENSNR_LT, IDNR."

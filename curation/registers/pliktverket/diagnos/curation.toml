@@ -42,3 +42,9 @@ kind = "set"
 subject = "diagnos: var:personnr"
 fields.row_key = true
 evidence = "Row key: personnr is the table's only identifier and names its unit (K1 exact-name list; maintainer ruling 2026-11-14)."
+
+[[statement]]
+kind = "assert"
+subject = "table:diagnos"
+fact = { entity = "table", fields = { description = "Tabell över de diagnoser som registrerades vid mönstring 1997–2010, kodade enligt klassifikation av sjukdomar (ICD)." } }
+evidence = "Registerbeskrivning (catalog/source/transcriptions/pliktverket/registers.csv: diagnos): \"Diagnoser registrerade vid mönstring 1997–2010, kodade enligt klassifikation av sjukdomar (ICD).\" Tabellen är registrets enda tabell. Texten är inte ordagrant lika med registertexten, eftersom en identisk assertion avvisas som redundant mot den implicita tabellens registerpremiss."

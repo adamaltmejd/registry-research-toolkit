@@ -30,3 +30,9 @@ kind = "set"
 subject = "aktivitetsstod: var:utbetalningsperiod-from"
 fields.row_key = true
 evidence = "Row key: utbetalningsperiod-from is the first day of the period a payment covers, distinct from the payment month (utbetalningsmanad); a retroactive or corrected payment pays an earlier period in a later month, so one person can have several rows per payment month. Key: person, payment month, period start (COS ruling on the #2479 review, 2026-11-14)."
+
+[[statement]]
+kind = "assert"
+subject = "table:aktivitetsstod"
+fact = { entity = "table", fields = { description = "Aktivitetsstöd som Försäkringskassan betalar ut till deltagare i arbetsmarknadspolitiska program: utbetalda belopp per ersättningsperiod." } }
+evidence = "FK:s registerbeskrivning (catalog/source/transcriptions/fk/registers.csv: aktivitetsstod): \"Aktivitetsstöd som Försäkringskassan betalar ut till deltagare i arbetsmarknadspolitiska program. Registret innehåller utbetalda belopp per ersättningsperiod.\" Tabellen är registrets enda tabell, så beskrivningen återger registertexten."
