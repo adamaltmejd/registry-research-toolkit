@@ -102,9 +102,9 @@ impl Feedback {
 
     /// A call's note, or the refusal: `invalid_parameter` for an argument this way does
     /// not take, a `message` that is not a non-blank string of at most [`MAX_CHARS`]
-    /// characters, a `page` that is not a path of at most [`MAX_PAGE`] characters, or a
-    /// `reply_to` that is not a plain email address; then `feedback_limit` past the
-    /// day's notes.
+    /// characters, a `page` that is not a path of at most [`MAX_PAGE`] characters (the
+    /// form's must be there), or a `reply_to` that is not a plain email address; then
+    /// `feedback_limit` past the day's notes.
     fn accept(&self, arguments: JsonObject) -> Result<Note, Error> {
         let mut note = Note {
             message: String::new(),
@@ -129,6 +129,10 @@ impl Feedback {
         }
         if note.message.is_empty() {
             return Err(Error::invalid_parameter(MESSAGE));
+        }
+        // The form always names the page it was sent from; the mail is about it.
+        if self.form && note.page.is_none() {
+            return Err(Error::invalid_parameter(PAGE));
         }
         if !self.take() {
             return Err(Error::new(
@@ -156,8 +160,23 @@ impl Feedback {
     }
 
     /// `POST /api/feedback`: the form's JSON object body ([`body::parse`]) as the call's
-    /// arguments.
-    pub fn submit(&self, server: &Server, bytes: &[u8]) -> Response {
+    /// arguments, sent as `Content-Type: application/json` or refused
+    /// `malformed_request`. A page on another site can post a form or plain text to this
+    /// route without asking the browser first, but not JSON; the edge also refuses any
+    /// request that is not `Sec-Fetch-Site: same-origin`.
+    pub fn submit(&self, server: &Server, content_type: Option<&str>, bytes: &[u8]) -> Response {
+        let json = content_type.is_some_and(|value| {
+            let media = value.split(';').next().unwrap_or_default().trim();
+            media.eq_ignore_ascii_case("application/json")
+        });
+        if !json {
+            let err = Error::new(
+                Code::MalformedRequest,
+                "The body must be sent as Content-Type: application/json.",
+                vec![],
+            );
+            return refused(server, err).into_response();
+        }
         let answer = match body::parse(bytes) {
             Ok(Value::Object(arguments)) => self.answer(server, arguments),
             Ok(_) => unreachable!("body::parse admits only an object"),
@@ -179,8 +198,8 @@ fn is_page(text: &str) -> bool {
     text.starts_with('/') && text.chars().count() <= MAX_PAGE && !text.chars().any(char::is_control)
 }
 
-/// A plain email address, `local@domain.tld` in printable ASCII without the characters
-/// that quote, group or separate addresses: it becomes the mail's `Reply-To` header, so
+/// A plain email address, `local@domain.tld` (two or more domain labels, none empty),
+/// in printable ASCII without the characters that quote, group or separate addresses: it becomes the mail's `Reply-To` header, so
 /// nothing in it may end the header or add another address.
 fn is_address(text: &str) -> bool {
     let Some((local, domain)) = text.split_once('@') else {
@@ -192,9 +211,8 @@ fn is_address(text: &str) -> bool {
             .all(|b| b.is_ascii_graphic() && !b"<>()[]\\,;:\"".contains(&b))
         && !local.is_empty()
         && !domain.contains('@')
-        && domain
-            .split_once('.')
-            .is_some_and(|(head, tail)| !head.is_empty() && !tail.is_empty())
+        && domain.contains('.')
+        && domain.split('.').all(|label| !label.is_empty())
 }
 
 /// The tool: `message` in, `{data: {received: true}, meta}` or `{error, meta}` out.

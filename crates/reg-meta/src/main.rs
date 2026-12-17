@@ -37,7 +37,7 @@ use std::sync::Arc;
 use axum::Router;
 use axum::body::Bytes;
 use axum::extract::{DefaultBodyLimit, Path, Query, State};
-use axum::http::{HeaderValue, StatusCode, header};
+use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
 use axum::middleware::from_fn_with_state;
 use axum::response::{IntoResponse, Response};
 use axum::routing::{MethodRouter, get, post};
@@ -219,12 +219,23 @@ async fn serve(
         app = app.route(&axum_route(download.path), handler);
     }
     if feedback {
-        // The web form shares the write limits; its day's cap is its own (`feedback.rs`).
+        // The web form shares the write limits, then has a per-address limit
+        // (`Limits::form`) and a day's cap (`feedback.rs`) of its own.
         let form = Feedback::form();
-        let handler = post(move |State(server): State<Arc<Server>>, bytes: Bytes| {
-            let form = Arc::clone(&form);
-            async move { form.submit(&server, &bytes) }
-        });
+        let handler = post(
+            move |State(server): State<Arc<Server>>, headers: HeaderMap, bytes: Bytes| {
+                let form = Arc::clone(&form);
+                let content_type = headers.get(header::CONTENT_TYPE).cloned();
+                async move {
+                    let content_type = content_type.as_ref().and_then(|v| v.to_str().ok());
+                    form.submit(&server, content_type, &bytes)
+                }
+            },
+        )
+        .layer::<_, Infallible>(from_fn_with_state(
+            Limits::form(Arc::clone(&server)),
+            limit::guard,
+        ));
         app = app.route(feedback::ROUTE, write(handler));
     }
     let tool = feedback.then(Feedback::tool);

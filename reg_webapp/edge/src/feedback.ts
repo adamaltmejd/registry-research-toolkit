@@ -66,13 +66,32 @@ function parseNote(value: string): Note | null {
   return {
     text: note,
     page: typeof page === "string" ? page : undefined,
-    // The origin admits only a plain address; this keeps a header break or a second
-    // address out of `Reply-To` whatever arrives.
-    replyTo:
-      typeof reply_to === "string" && /^[!-~]+@[!-~]+$/.test(reply_to) && !/[<>,;"]/.test(reply_to)
-        ? reply_to
-        : undefined,
+    replyTo: typeof reply_to === "string" && isAddress(reply_to) ? reply_to : undefined,
   };
+}
+
+// The origin's rule for a reply address (`is_address` in crates/reg-meta/src/feedback.rs),
+// checked again where it becomes the `Reply-To` header: printable ASCII without the
+// characters that quote, group or separate addresses, one `@`, two or more domain labels,
+// none empty. Whatever arrives, no header break or second address gets through.
+function isAddress(text: string): boolean {
+  const at = text.indexOf("@");
+  const domain = text.slice(at + 1);
+  return (
+    text.length <= 254 &&
+    /^[!-~]+$/.test(text) &&
+    !/[<>()[\]\\,;:"]/.test(text) &&
+    at > 0 &&
+    !domain.includes("@") &&
+    domain.includes(".") &&
+    domain.split(".").every((label) => label.length > 0)
+  );
+}
+
+// Every case-insensitive occurrence of `value` in `text` replaced by `mask`.
+function masked(text: string, value: string, mask: string): string {
+  const escaped = value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return text.replace(new RegExp(escaped, "gi"), mask);
 }
 
 async function send(mail: FeedbackMail, note: Note, request: Request, answer: Response) {
@@ -94,8 +113,9 @@ async function send(mail: FeedbackMail, note: Note, request: Request, answer: Re
     // Lost, but logged for the Workers dashboard: the error message only, with the
     // addresses masked, never the note.
     let message = error instanceof Error ? error.message : String(error);
-    message = message.replaceAll(mail.to, "<to>").replaceAll(mail.from, "<from>");
-    if (note.replyTo) message = message.replaceAll(note.replyTo, "<reply-to>");
+    // Addresses compare case-insensitively, so an error may spell one differently.
+    message = masked(masked(message, mail.to, "<to>"), mail.from, "<from>");
+    if (note.replyTo) message = masked(message, note.replyTo, "<reply-to>");
     console.error(`feedback mail failed: ${message}`);
   }
 }

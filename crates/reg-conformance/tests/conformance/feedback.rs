@@ -60,6 +60,7 @@ fn feedback_form_mails_reply_address_unscrubbed() {
 
     let response = post(&json!({
         "message": "Fel kod",
+        "page": "/catalog/scb/lisa/kon",
         "reply_to": "anna@example.se\r\nBcc: someone@example.se",
     }));
     let answer: Value = serde_json::from_slice(&response.content).unwrap();

@@ -1,6 +1,6 @@
 import { type FormEvent, useId, useState } from "react";
 import { Input, Label, TextArea, TextField } from "react-aria-components";
-import { ApiError, errMessage, sendFeedback } from "./api";
+import { ApiError, sendFeedback } from "./api";
 import styles from "./ReportProblem.module.css";
 import { Button } from "./ui/Button";
 import { ConfirmDialog } from "./ui/ConfirmDialog";
@@ -15,22 +15,43 @@ const ISSUE_CHARS = 700;
 const NEW_ISSUE =
   "https://github.com/adamaltmejd/registry-research-toolkit/issues/new";
 
-type Sending = "idle" | "busy" | "sent" | { failed: string };
+type Failure = {
+  text: string;
+  /** The reply address was refused: its field is marked. */
+  replyTo?: boolean;
+};
 
-/** Why a send failed, in words: the server names a refused field by its JSON
- * name, which the form shows as a label. */
-function failure(e: unknown): string {
-  if (e instanceof ApiError) {
-    const body = e.body as {
-      error?: { code?: unknown; fields?: { parameter?: unknown } };
-    } | null;
-    if (body?.error?.code === "invalid_parameter") {
-      return body.error.fields?.parameter === "reply_to"
-        ? "A reply cannot go to that email address. Check it, or leave it empty."
-        : "The report could not be read. Try again, or open a GitHub issue.";
-    }
+type Sending = "idle" | "busy" | "sent" | { failed: Failure };
+
+/** Why a send failed, in plain words: never a browser's or the server's own
+ * wording, which name fields and statuses the reader does not see. */
+function failure(e: unknown): Failure {
+  if (!(e instanceof ApiError)) {
+    return {
+      text: "The report could not reach the server. Try again, or open a GitHub issue.",
+    };
   }
-  return `${errMessage(e).replace(/\.?$/, ".")} Try again, or open a GitHub issue.`;
+  if (e.status === 429) {
+    // The address's hourly limit or the form's day: either way, not now.
+    return {
+      text: "Too many reports have come in. Try again later, or open a GitHub issue.",
+    };
+  }
+  const body = e.body as {
+    error?: { code?: unknown; fields?: { parameter?: unknown } };
+  } | null;
+  if (
+    body?.error?.code === "invalid_parameter" &&
+    body.error.fields?.parameter === "reply_to"
+  ) {
+    return {
+      text: "A reply cannot go to that email address. Check it, or leave it empty.",
+      replyTo: true,
+    };
+  }
+  return {
+    text: "The report was not sent. Try again, or open a GitHub issue.",
+  };
 }
 
 /** "Report a problem" at the foot of the detail pane (reg_webapp/DESIGN.md →
@@ -46,8 +67,17 @@ export function ReportProblem({ catalogVersion }: { catalogVersion: string }) {
   const [replyTo, setReplyTo] = useState("");
   const [sending, setSending] = useState<Sending>("idle");
   const countId = useId();
+  const failedId = useId();
+  const failed = typeof sending === "object" ? sending.failed : null;
+  /** An edit answers a failure: its row goes until the next send. */
+  const edited = () => {
+    if (failed) setSending("idle");
+  };
 
   const open = () => {
+    setOpen(true);
+    // A send in flight keeps its page and its state; its answer lands here.
+    if (sending === "busy") return;
     setPage(window.location.pathname);
     // A report sent before starts over; an unsent draft is kept.
     if (sending === "sent") {
@@ -55,7 +85,6 @@ export function ReportProblem({ catalogVersion }: { catalogVersion: string }) {
       setReplyTo("");
     }
     setSending("idle");
-    setOpen(true);
   };
 
   const submit = async (event: FormEvent) => {
@@ -135,13 +164,15 @@ export function ReportProblem({ catalogVersion }: { catalogVersion: string }) {
             <TextField
               className={styles.field}
               value={message}
-              onChange={setMessage}
+              onChange={(text) => {
+                setMessage(text);
+                edited();
+              }}
               maxLength={MAX_CHARS}
               isRequired
-              aria-describedby={countId}
             >
               <Label className="micro-label">What is wrong or missing?</Label>
-              <TextArea rows={6} />
+              <TextArea rows={6} aria-describedby={countId} />
             </TextField>
             <p id={countId} className={styles.count}>
               {message.length.toLocaleString("en-US")} of{" "}
@@ -151,16 +182,25 @@ export function ReportProblem({ catalogVersion }: { catalogVersion: string }) {
               className={styles.field}
               type="email"
               value={replyTo}
-              onChange={setReplyTo}
+              onChange={(text) => {
+                setReplyTo(text);
+                edited();
+              }}
+              // The server judges it; a refusal marks it (`aria-invalid`).
+              validationBehavior="aria"
+              isInvalid={failed?.replyTo === true}
             >
               <Label className="micro-label">
                 Your email, if you want a reply (optional)
               </Label>
-              <Input autoComplete="email" />
+              <Input
+                autoComplete="email"
+                aria-describedby={failed?.replyTo ? failedId : undefined}
+              />
             </TextField>
-            {typeof sending === "object" && (
-              <StatusRow tone="error" live="alert">
-                Not sent: {sending.failed}
+            {failed && (
+              <StatusRow id={failedId} tone="error" live="alert">
+                {failed.text}
               </StatusRow>
             )}
             <div className={styles.actions}>

@@ -69,6 +69,10 @@
 .field textarea {
   resize: vertical;
 }
+/* A refused value: the field takes the error hue its StatusRow below names. */
+.field[data-invalid] input {
+  border-color: var(--err);
+}
 .field input:focus-visible,
 .field textarea:focus-visible {
   outline: none;

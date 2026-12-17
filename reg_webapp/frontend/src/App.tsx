@@ -215,7 +215,9 @@ export function App() {
                   />
                 )}
               </div>
-              {context.data?.feedback && (
+              {/* Not on the start page: there the site's footer link is the way in
+                (maintainer, 2026-12-17). */}
+              {context.data?.feedback && route.name !== "home" && (
                 <ReportProblem catalogVersion={context.data.catalog_version} />
               )}
             </main>

@@ -289,9 +289,13 @@ downloads a draft `project_data.json`, with no Generate order (frontend/DESIGN.m
     characters as `\u` escapes, so at most about 30 KiB for 2,000 characters and a
     page): the scrubbed text as `note`, and from the form the scrubbed `page` and the
     reader's `reply_to` as given. Its usage label is `{"op": "feedback"}`, never the
-    text. The form is an `/api` POST, so the edge forwards it like any other, and it
-    shares the origin's per-address rate limit. Only the global `fly.toml` sets the
-    variable; removing it and deploying is the off switch, for the form too.
+    text. The form is an `/api` POST, which the edge forwards only with
+    `Sec-Fetch-Site: same-origin` (any other is a `no-store` 403) and the origin takes
+    only as `Content-Type: application/json`, so another site's page cannot send a
+    report in a reader's name. It shares the origin's per-address write limit and has
+    its own of 5 reports an hour per address, so one sender cannot use up the form's
+    50 a day (maintainer, 2026-12-17). Only the global `fly.toml` sets the variable;
+    removing it and deploying is the off switch, for the form too.
   - **Feedback mail** (`edge/src/feedback.ts`, #2855): every worker strips
     `x-reg-feedback`. The global worker, with its `send_email` binding `FEEDBACK_MAIL`,
     sender `FEEDBACK_FROM` and the secret `FEEDBACK_TO` (a verified Email Routing
