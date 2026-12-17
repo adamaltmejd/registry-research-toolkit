@@ -751,5 +751,27 @@ pub(crate) fn load_policy(path: Option<&Path>, schema: &Schema) -> Result<Policy
             )));
         }
     }
+    // A public unit's count drops only its own noise and floor: every `n_units`
+    // the list can reach (beside a string `unit`) must be a count of units on
+    // its persons, which keep their floor.
+    if policy.exact_units.as_ref().is_some_and(|u| !u.is_empty()) {
+        for f in &schema.files {
+            let has_unit = f
+                .column(crate::model::UNIT)
+                .is_some_and(|c| c.role == Role::Dimension && c.ty == crate::ColumnType::String);
+            let reached = f
+                .column(crate::model::N_UNITS)
+                .filter(|c| has_unit && c.role.is_count());
+            if let Some(col) = reached
+                && (col.role != Role::Count || col.persons.is_none() || col.persons == col.units)
+            {
+                return Err(Refusal::setup(Finding::column(
+                    "exact_units_without_persons",
+                    &f.name,
+                    &col.name,
+                )));
+            }
+        }
+    }
     Ok(policy)
 }

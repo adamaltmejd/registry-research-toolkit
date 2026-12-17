@@ -11,6 +11,7 @@
 //!   row it matches, or beside a row whose `within` is null.
 
 use std::collections::{HashMap, HashSet};
+use std::sync::Arc;
 
 use crate::Finding;
 use crate::review::{Cell, cells};
@@ -49,12 +50,12 @@ fn column(cand: &Candidate, name: &str) -> Option<Vec<Cell>> {
 /// true 0 is not under the floor), and the first small cell's name in
 /// support-file order, the cell the receipt names (null if the support file
 /// left it null). That cell's own count is suppressed in the support file, so
-/// naming it tells nothing more.
+/// naming it tells nothing more. The rows it reaches share the name.
 #[derive(Clone, Debug, Default)]
 pub(crate) struct RowCells {
     pub has: bool,
     pub small: bool,
-    pub cell: Option<String>,
+    pub cell: Option<Arc<str>>,
 }
 
 /// One join key's cells, summarized as the join goes, so memory stays linear in
@@ -138,6 +139,7 @@ pub(crate) fn join(
             }
         }
         let names = column(support, CELL).expect("the support file's cell");
+        let mut shared: HashMap<usize, Option<Arc<str>>> = HashMap::new();
         let mut per_row = Vec::with_capacity(cand.rows());
         for row in 0..cand.rows() {
             let summary = keys[&key_of(row)];
@@ -153,9 +155,14 @@ pub(crate) fn join(
             per_row.push(RowCells {
                 has: summary.has,
                 small: summary.small.is_some(),
-                cell: summary.small.and_then(|s| match &names[s] {
-                    Cell::Text(name) => Some(name.clone()),
-                    _ => None,
+                cell: summary.small.and_then(|s| {
+                    shared
+                        .entry(s)
+                        .or_insert_with(|| match &names[s] {
+                            Cell::Text(name) => Some(Arc::from(name.as_str())),
+                            _ => None,
+                        })
+                        .clone()
                 }),
             });
         }

@@ -1,5 +1,5 @@
 {
-  "description": "A count of a unit the policy declares public (exact_units, here cutoff) is published exact: n_units is its true count, without noise and without the unit floor, and its cell key may be null or is not read. 3 cutoffs beside 40 persons are published as 3, where 3 schools, a unit the policy does not list, are suppressed (count_units_too_small); 12 cutoffs with a key that would draw +2 are published as 12. The person floor stays on every row: 12 cutoffs beside 9 persons are suppressed with the persons.",
+  "description": "A count of a unit the policy declares public (exact_units, here cutoff) is published exact: n_units is its true count, without noise and without the unit floor, and its cell key may be null or is not read. 3 cutoffs beside 40 persons are published as 3 while the persons draw +2 (42), where 3 schools, a unit the policy does not list, are suppressed (count_units_too_small); 12 cutoffs with a key that would draw +2 are published as 12 beside persons drawn at -1 (39). The person floor stays on every row: 12 cutoffs beside 9 persons are suppressed with the persons. A statistic on 3 public cutoffs keeps its unit floor: its n_units is published exact and its persons noisy, and its value is suppressed (statistic_support_too_small).",
   "schema": "../../../schemas/aggregates.schema.json",
   "policy": "policy.json",
   "candidate": {
@@ -99,10 +99,10 @@
           "name": "n_key",
           "type": "int64",
           "values": [
+            54784707,
             33554432,
             33554432,
-            33554432,
-            33554432
+            28849671
           ]
         },
         {
@@ -142,87 +142,121 @@
         {
           "name": "table",
           "type": "string",
-          "values": []
+          "values": [
+            "table_5"
+          ]
         },
         {
           "name": "year",
           "type": "int64",
-          "values": []
+          "values": [
+            2020
+          ]
         },
         {
           "name": "group_1",
           "type": "string",
-          "values": []
+          "values": [
+            "programme_a"
+          ]
         },
         {
           "name": "group_2",
           "type": "string",
-          "values": []
+          "values": [
+            null
+          ]
         },
         {
           "name": "group_3",
           "type": "string",
-          "values": []
+          "values": [
+            null
+          ]
         },
         {
           "name": "group_4",
           "type": "string",
-          "values": []
+          "values": [
+            null
+          ]
         },
         {
           "name": "group_5",
           "type": "string",
-          "values": []
+          "values": [
+            null
+          ]
         },
         {
           "name": "unit",
           "type": "string",
-          "values": []
+          "values": [
+            "cutoff"
+          ]
         },
         {
           "name": "statistic",
           "type": "string",
-          "values": []
+          "values": [
+            "mean_admission_score"
+          ]
         },
         {
           "name": "n_true",
           "type": "int64",
-          "values": []
+          "values": [
+            40
+          ]
         },
         {
           "name": "n_key",
           "type": "int64",
-          "values": []
+          "values": [
+            54784707
+          ]
         },
         {
           "name": "units_true",
           "type": "int64",
-          "values": []
+          "values": [
+            3
+          ]
         },
         {
           "name": "units_key",
           "type": "int64",
-          "values": []
+          "values": [
+            null
+          ]
         },
         {
           "name": "top_1_share",
           "type": "double",
-          "values": []
+          "values": [
+            null
+          ]
         },
         {
           "name": "top_2_share",
           "type": "double",
-          "values": []
+          "values": [
+            null
+          ]
         },
         {
           "name": "review_flag",
           "type": "string",
-          "values": []
+          "values": [
+            null
+          ]
         },
         {
           "name": "value",
           "type": "double",
-          "values": []
+          "values": [
+            123.4
+          ]
         }
       ]
     },
@@ -702,16 +736,27 @@
     "export": {
       "counts.parquet": {
         "n_persons": [
-          40,
+          42,
           40,
           null,
-          40
+          39
         ],
         "n_units": [
           3,
           null,
           null,
           12
+        ]
+      },
+      "statistics.parquet": {
+        "n_persons": [
+          42
+        ],
+        "n_units": [
+          3
+        ],
+        "value": [
+          null
         ]
       }
     },
@@ -732,6 +777,16 @@
           "rows": [
             2,
             3
+          ]
+        }
+      ],
+      "statistics.parquet": [
+        {
+          "column": "value",
+          "rule": "statistic_support_too_small",
+          "cell": null,
+          "rows": [
+            1
           ]
         }
       ]

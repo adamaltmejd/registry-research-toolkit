@@ -690,8 +690,12 @@ gated it (installer plan, round 8; Neon's design review, finding 1):
 
 - `approve` refuses `gate_changed` when the run's recorded gate (`run.gate`: binary
   SHA-256 and version) differs from the live pin. `render` refuses the same, only
-  while the run awaits review: an approved run stays viewable after a gate upgrade.
-  Each reads one config snapshot, so a reload between its checks cannot slip a run
+  while the run awaits review: an approved run stays viewable after a gate upgrade,
+  as long as the new gate reads its sealed receipt and schema. One that does not (a
+  format 3 receipt under gate 0.13.0) refuses the view (`receipt_mismatch`); that is
+  not the same as an old baseline, which the new gate compares as unverified, so every
+  row shows as new. Pre-v1, nothing converts old receipts. Each reads one config
+  snapshot, so a reload between its checks cannot slip a run
   past.
 - The run page and the review page name both gates and say to resubmit; the approve
   form's refusal has its own text. There is no re-gate, by button or on reload: the

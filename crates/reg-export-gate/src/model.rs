@@ -64,7 +64,7 @@ impl<'a> Model<'a> {
         (col.role == role).then(|| self.cand.array(name))
     }
 
-    /// An integer statistic's cells (`rank`, `clusters`, `restrictions`).
+    /// An integer statistic's cells (`rank`, `restrictions`).
     pub(crate) fn integers(&self, name: &str) -> Option<Vec<Option<i64>>> {
         let col = self.cand.spec.column(name)?;
         (col.ty == crate::ColumnType::Integer)

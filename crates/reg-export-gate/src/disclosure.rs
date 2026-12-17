@@ -13,17 +13,18 @@
 //! truth plus the p-table's noise for its cell key (a public unit's `n_units`
 //! as its truth); then the value-dependent rules null what falls below the
 //! floor, each cell under the first rule that reaches it, in this order: a
-//! count's truth (not a public unit's) and its persons
-//! (`count_units_too_small`), a statistic's support and second unit
+//! count's truth (not a public unit's, nor the cluster count's) and its
+//! persons (`count_units_too_small`), a statistic's support and second unit
 //! (`statistic_support_too_small`), its row's support cells
 //! (`cell_too_small`), the residual degrees of freedom
-//! (`residual_df_too_small`) and the cluster count against its persons
-//! (`cluster_count_too_small`). A cell the pipeline left null is not the
-//! gate's and is not recorded. The receipt names a `cell_too_small`
-//! suppression's support cell. Every non-null `double` statistic is rounded to
-//! the policy's significant digits. Last, each row's review flags: the
-//! pipeline's, then the gate's (`dominance`, `balanced_panel`). Integer rules compare in
-//! `i128`, so no sum or difference of two `int64` values wraps.
+//! (`residual_df_too_small`) and the cluster count on its own floor and against
+//! its persons (`cluster_count_too_small`, one reason for both). A cell the
+//! pipeline left null is not the gate's and is not recorded. The receipt names a
+//! `cell_too_small` suppression's support cell. Every non-null `double`
+//! statistic is rounded to the policy's significant digits. Last, each row's
+//! review flags: the pipeline's, then the gate's (`dominance`,
+//! `balanced_panel`). Integer rules compare in `i128`, so no sum or difference
+//! of two `int64` values wraps.
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -52,7 +53,7 @@ pub(crate) struct Suppressed {
 
 /// What suppressed a published cell: the rule, and for `cell_too_small` the
 /// support cell.
-type Cause = (&'static str, Option<String>);
+type Cause = (&'static str, Option<Arc<str>>);
 
 /// A file as the gate publishes it: its published columns (in the export's
 /// types), the gate's suppressions and the pipeline's review flags by row.
@@ -190,6 +191,9 @@ impl Pass<'_> {
             let key = integers(cand.array(col.cell_key.as_deref().expect("a cell key")));
             let persons = col.persons.as_deref().map(|p| integers(cand.array(p)));
             let exact = Model::of(cand).exact(col, policy);
+            let clusters = Model::of(cand)
+                .count(model::CLUSTERS)
+                .is_some_and(|c| c.name == col.name);
             let mut written = Vec::with_capacity(truth.len());
             for (row, (t, k)) in truth.iter().zip(&key).enumerate() {
                 written.push(t.map(|t| {
@@ -201,9 +205,10 @@ impl Pass<'_> {
                     t.checked_add(noise).expect("held within int64")
                 }));
                 // Floored on its own truth (a public unit's count only on its
-                // persons) and on the persons it counts for; a null count is the
-                // pipeline's, not the gate's.
-                let own = if exact[row] { None } else { *t };
+                // persons; the cluster count's own floor is the cluster rule's,
+                // so its reason never tells which truth tripped it) and on the
+                // persons it counts for; a null count is the pipeline's.
+                let own = if exact[row] || clusters { None } else { *t };
                 let on_persons = persons.as_ref().and_then(|p| p[row]);
                 if t.is_some()
                     && [own, on_persons]
@@ -306,11 +311,13 @@ impl Pass<'_> {
             .cloned()
     }
 
-    /// The cluster count, a count the gate writes and floors like any other,
-    /// is published only at least 2D below the published N (the count on its
-    /// persons), both as the gate wrote them, so whether it is published says
-    /// nothing a reader cannot see; whenever it is suppressed, the row's
-    /// supplied inference goes with it.
+    /// The cluster count, a count the gate writes and floors on its persons
+    /// like any other, is published only on at least the floor of true clusters
+    /// and at least 2D below the published N (the count on its persons), both
+    /// as the gate wrote them, so whether the 2D rule fires says nothing a
+    /// reader cannot see. Both suppress under one reason, so the receipt never
+    /// tells which tripped; whenever it is suppressed, the row's supplied
+    /// inference goes with it.
     fn clusters(&mut self, d: i32) {
         let cand = self.cand;
         let m = Model::of(cand);
@@ -318,6 +325,7 @@ impl Pass<'_> {
             return;
         };
         let clusters = self.counts[model::CLUSTERS].clone();
+        let truth = integers(cand.array(count.units.as_deref().expect("units")));
         let published = count.persons.as_deref().and_then(|p| self.published_on(p));
         let two_d = 2 * i128::from(d);
         let supplied: Vec<&str> = model::SUPPLIED
@@ -329,7 +337,8 @@ impl Pass<'_> {
                 continue;
             };
             let n = published.as_ref().and_then(|p| p[row]).map(i128::from);
-            if n.is_none_or(|n| g > n - two_d) {
+            let few = truth[row].is_some_and(|t| self.small(i128::from(t)));
+            if few || n.is_none_or(|n| g > n - two_d) {
                 self.suppress(model::CLUSTERS, row, "cluster_count_too_small");
             }
             if self.suppressed(model::CLUSTERS, row) {
@@ -503,7 +512,7 @@ fn publish(cand: &Candidate, policy: &Policy) -> Published {
         suppressed.extend(by_cause.into_iter().map(|((rule, cell), rows)| Suppressed {
             column: col.name.clone(),
             rule,
-            cell: cell.clone(),
+            cell: cell.as_deref().map(str::to_owned),
             rows,
         }));
     }

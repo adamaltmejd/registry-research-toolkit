@@ -130,9 +130,10 @@ control"):
   decodes: per naming file, rows are keyed by the support file's dimensions it shares
   (as the review's typed cells, so `int32` and `int64` keys match), each support row is
   matched through a hash map that summarizes each key (whether a cell has a truth, the
-  smallest positive and the largest), so memory stays linear in the rows however many
-  cells share a key; each row keeps its key's summary for the disclosure step. A
-  support row's dimension that the naming file lacks must be null. The join's
+  largest, and the first small cell in support-file order, whose name the rows share),
+  so memory stays linear in the rows however many cells share a key; each row keeps
+  its key's summary for the disclosure step. A support row's dimension that the
+  naming file lacks must be null. The join's
   findings (a duplicate or orphan cell, a null cell truth, a cell above `within`) are
   located on the support file; an orphan is told only once every file naming the
   support file decoded, so a decoding refusal elsewhere adds no second finding.
@@ -143,10 +144,12 @@ control"):
   The residual-df rule reads the `n_obs` the gate has just written (before
   suppression) less `params_true`, at the floor plus D, over a named list of model
   statistics and the cluster count; the cluster rule reads the cluster count and the
-  `n_persons` the gate has just written and the p-table's D, and suppresses the row's
-  supplied inference with a suppressed cluster count. Neither reads a truth the reader
-  cannot see. An `n_units` on a row whose `unit` the policy lists in `exact_units` is
-  written as its truth, floored on its persons only. Each suppression is a (file,
+  `n_persons` the gate has just written and the p-table's D (the 2D rule, on no truth
+  the reader cannot see) and the clusters' own floor, under one reason, and suppresses
+  the row's supplied inference with a suppressed cluster count. An `n_units` on a row
+  whose `unit` the policy lists in `exact_units` is written as its truth, floored on
+  its persons only; setup refuses a list that could reach an `n_units` without
+  persons (`exact_units_without_persons`). Each suppression is a (file,
   column, rule, cell, row) record, `cell` the first support cell under the floor for
   `cell_too_small` and null otherwise, sorted by column in schema order, then rule,
   then cell, for the receipt (format 4).

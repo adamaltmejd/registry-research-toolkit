@@ -518,9 +518,10 @@ fn read_flags(path: &Path, receipt: &str) -> Option<HashMap<String, HashMap<u64,
         .collect()
 }
 
-/// The receipt's suppressions for `file`: per 1-based row, its columns and rules.
-fn suppressions(receipt: &Value, file: &str) -> BTreeMap<u64, Vec<Value>> {
-    let mut by_row: BTreeMap<u64, Vec<Value>> = BTreeMap::new();
+/// The receipt's suppressions for `file`: per 1-based row, the receipt's entries
+/// that list it, shared, so a cell name is copied only for a row a view shows.
+fn suppressions<'a>(receipt: &'a Value, file: &str) -> BTreeMap<u64, Vec<&'a Value>> {
+    let mut by_row: BTreeMap<u64, Vec<&'a Value>> = BTreeMap::new();
     let listed = receipt["files"].as_array().into_iter().flatten();
     for f in listed.filter(|f| f["name"] == file) {
         for s in f["suppressed"].as_array().into_iter().flatten() {
@@ -530,10 +531,7 @@ fn suppressions(receipt: &Value, file: &str) -> BTreeMap<u64, Vec<Value>> {
                 .flatten()
                 .filter_map(Value::as_u64)
             {
-                by_row
-                    .entry(row)
-                    .or_default()
-                    .push(json!({ "column": s["column"], "rule": s["rule"], "cell": s["cell"] }));
+                by_row.entry(row).or_default().push(s);
             }
         }
     }
@@ -596,7 +594,7 @@ struct Compared<'a> {
     new: HashSet<usize>,
     changed: HashMap<usize, &'a Changed>,
     flags: Option<&'a HashMap<u64, Value>>,
-    suppressed: &'a BTreeMap<u64, Vec<Value>>,
+    suppressed: &'a BTreeMap<u64, Vec<&'a Value>>,
 }
 
 impl Compared<'_> {
@@ -617,7 +615,7 @@ impl Compared<'_> {
         }
     }
 
-    fn suppressed(&self, e: Entry) -> Option<&Vec<Value>> {
+    fn suppressed(&self, e: Entry) -> Option<&Vec<&Value>> {
         match e {
             Entry::Current(i) => self.suppressed.get(&(i as u64 + 1)),
             Entry::Removed(_) => None,
@@ -662,7 +660,10 @@ impl Compared<'_> {
             r.insert("flags".into(), codes.clone());
         }
         if let Some(s) = self.suppressed(e) {
-            r.insert("suppressed".into(), Value::Array(s.clone()));
+            let s = s
+                .iter()
+                .map(|s| json!({ "column": s["column"], "rule": s["rule"], "cell": s["cell"] }));
+            r.insert("suppressed".into(), Value::Array(s.collect()));
         }
         Value::Object(r)
     }

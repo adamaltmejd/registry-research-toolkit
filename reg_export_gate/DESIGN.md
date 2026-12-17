@@ -256,9 +256,12 @@ jsonlite, which gives those as doubles).
   file may hold ("File caps"). Absent, 8 MiB (8,388,608) and 100,000. Above the
   ceiling, 64 MiB (67,108,864) and 1,000,000, either is `policy_invalid`.
 - `exact_units`, optional (from policy version 6): the units the project declares
-  public, distinct column-name strings matched against a count row's `unit` ("Public
-  units are counted exactly"). The shipped policy lists none; the example's `cutoff` is
-  a project's own.
+  public, distinct column-name strings matched against a count row's `unit` ("`aggregates`
+  version 5", "Public units counted exactly"). The shipped policy lists none;
+  the example's `cutoff` is a project's own. With a non-empty list, every `n_units`
+  the list can reach (a count of that name beside a string `unit`) must be a `count`
+  naming `persons`, distinct from its `units`: otherwise the public count would drop the
+  person floor too (`exact_units_without_persons`, setup, located on the column).
 
 A gate that predates a field refuses a policy naming it (`policy_invalid`), so an older
 gate fails closed; a policy without `cell_key`, as any written for gate 0.8.0 or older,
@@ -314,7 +317,8 @@ partial run is never checked, so it cannot become a releasable output. In order:
    file cannot become a large table, is readable Parquet, and its columns are the
    schema's staged columns (all but the gate-written counts) in the schema's order, each
    of an accepted type. Then the values the pipeline supplies must be possible evidence:
-   - `cell_key_invalid`: a count's key is null beside a non-null truth, non-null beside
+   - `cell_key_invalid`: a count's key is null beside a non-null truth (except an
+     `n_units` on a public unit's row, which is written as its truth), non-null beside
      a null truth, outside 0 to 2^`key_bits` − 1, or non-zero on a true 0 (the sum of no
      keys);
    - `truth_invalid`: a negative truth, a truth whose published count would leave
@@ -327,9 +331,9 @@ partial run is never checked, so it cannot become a releasable output. In order:
      duplicate cell, a support row that matches no row, a null cell truth; "Support
      cells"), and the model rules ("`aggregates` version 3"): a `rank` or
      `restrictions` below 1, a `rank` missing beside a non-null `estimate`, a negative
-     `std_error`, `wald_chi2` or `first_stage_f`, an `r_squared` above 1, a `clusters`
-     below 1 or above its bound (the estimation rows where the file counts them, else
-     its truth), an `inference` set exactly when no inference is supplied or the
+     `std_error`, `wald_chi2` or `first_stage_f`, an `r_squared` above 1, a
+     `clusters_true` (the cluster count's truth) below 1 or above its bound (the
+     estimation rows where the file counts them, else its persons), an `inference` set exactly when no inference is supplied or the
      reverse, and a `p_value` on a `normal` row;
    - `review_flag_invalid`: a flag outside the policy's codes.
 
@@ -341,7 +345,8 @@ partial run is never checked, so it cannot become a releasable output. In order:
    51) survive Parquet and the rewrite, so a cell that looks suppressed could carry a
    value. A non-null statistic without its evidence is `unsupported_statistic`: its
    truth null, no support cell where it rests on cells, or, for a model statistic of the
-   degrees-of-freedom rule, its estimation rows or parameters null. Null-ness is Arrow's
+   degrees-of-freedom rule or a cluster count with a non-null truth, its estimation rows
+   or parameters null. Null-ness is Arrow's
    validity, which is what the rewrite writes. R reads some valid Arrow values as `NA`
    (a NaN whose low 32-bit word is 1954, R's `NA_real_` pattern with room for 21 free
    payload bits; `int32` `INT_MIN`; the `int64` NA sentinel), so both gates read
@@ -581,9 +586,10 @@ holding one very large income is recovered to within a few percent, and so is th
 dropped person of a nested sample. That is why the gate flags dominance for the
 reviewer ("The shipped files").
 
-The receipt records the suppressions ("Receipt"): per file, column and
-rule, the suppressed row numbers. Row numbers and schema names only, no values, as in
-the review. It is in the receipt so that the sealed package, and the rendered review
+The receipt records the suppressions ("Receipt"): per file, column, rule and, for
+`cell_too_small`, the support cell, the suppressed row numbers. Row numbers, schema
+names and a cell's name only, no values, as in the review: the cell's name is the
+support row's `cell`, a dimension value the export already publishes. It is in the receipt so that the sealed package, and the rendered review
 built from it, say which nulls are the gate's: a researcher reports those as suppressed
 by the gate and the pipeline's own nulls as not applicable. A pipeline rarely nulls a
 figure beside a published count, so the record adds little to the null itself.
@@ -737,12 +743,15 @@ it derives the others, from the published G.
   nearly one per person publishes a G that equals or nearly equals the true persons,
   and undoes the noise on `n_persons`. So G takes the noise like any count: the same
   clusters draw the same noise in every table, and clustering by person gives G's key
-  as the persons' key, so G publishes exactly the `n_persons` beside it. The cost: a
+  as the persons' key, so the G the gate computes is exactly the `n_persons` beside it
+  (and the 2D rule below never releases it). The cost: a
   few-cluster reference on G − 1 moves with up to ±5 of noise, which the reader's
   derivation labels as resting on the perturbed G, as it does for N.
 - *The floor applies, in clusters and persons.* `clusters` names `persons: n_true`, so
-  the count rule floors it on its truth and on the persons (`count_units_too_small`):
-  a model on fewer than 10 clusters rests on a handful of units, often small ones
+  the count rule floors it on the persons (`count_units_too_small`), and the cluster
+  rule on its own truth (`cluster_count_too_small`, the 2D rule's reason too, so the
+  receipt never tells whether the true G was under the floor; review round 1): a model
+  on fewer than 10 clusters rests on a handful of units, often small ones
   (households, workplaces). The estimate and standard error stay; the reader has no
   few-cluster reference for them, and the pipeline flags such a model (`few_clusters`).
   It is a model figure: the degrees-of-freedom rule suppresses it with the model
@@ -1128,8 +1137,9 @@ The structure rules close the join, so an incomplete declaration fails closed:
   is null, is `truth_invalid`, as `k_true` above `n_true` was in version 3: every cell
   is a subset of the model's persons, and one beside no persons is no evidence (settled
   in review);
-- the join keeps, per key, only whether a cell has a truth, its smallest positive truth
-  and its largest, so its memory is linear in the rows however many cells share a key;
+- the join keeps, per key, only whether a cell has a truth, its largest truth and the
+  first small cell in support-file order (the one the receipt names), so its memory is
+  linear in the rows however many cells share a key;
 - a non-null cell statistic on a row with no cells is `unsupported_statistic` (a typo
   on the row's side).
 
@@ -1701,8 +1711,8 @@ re-pins.
   ones; the gate, which sees no values, reads the shares as before ("A dominance flag
   the gate computes").
 - **The cluster count under the cell key** (A1). `clusters` is a gate-written count from
-  `clusters_true` and `clusters_key`, floored on the clusters and the persons, with the
-  2D rule on the published figures, which the maintainer accepted with no condition on
+  `clusters_true` and `clusters_key`, floored on the persons and, under the 2D rule's
+  reason, on the clusters, with the 2D rule on the published figures, which the maintainer accepted with no condition on
   the true G (2026-12-17; "Clustered inference: the cluster count is published under the
   cell key"). An exact G undid the noise on a model clustered by a
   unit that is nearly one per person.
@@ -1715,7 +1725,9 @@ re-pins.
   is suppressed with them (a count of 12 cutoffs beside 9 persons goes), and a statistic
   on the row keeps its unit floor (`unit_support`), so a mean over 3 cutoffs is still
   suppressed. The key may be null on such a row (`cell_key_invalid` otherwise). The
-  shipped policy lists no unit: whether a unit is public is the project's declaration
+  persons floor is what keeps the exact count safe, so setup refuses a list that could
+  reach an `n_units` without a `persons` link distinct from its units
+  (`exact_units_without_persons`; review round 1). The shipped policy lists no unit: whether a unit is public is the project's declaration
   and the reviewer's check, and a unit wrongly listed (a school, a firm) publishes its
   exact count, which is the cost of the declaration.
 - **The cell behind a suppression** (R1). A `cell_too_small` suppression names the
@@ -1726,13 +1738,17 @@ re-pins.
   added. Every other rule's `cell` is null.
 
 The corpus adds one case per behavior at its hardest point: `pass-exact-public-units`
-(3 public units published exact beside a school count of 3 suppressed, 12 public units
-beside 9 persons suppressed, 12 with a +2 key published as 12), `suppress-cluster-count`
-rewritten for the perturbed G (a G of 9 under the floor; true 31 drawn at −1 beside an N
+(3 public units published exact beside noisy persons and a school count of 3
+suppressed, 12 public units beside 9 persons suppressed, 12 with a +2 key published as
+12, a statistic on 3 public units suppressed on its unit floor),
+`suppress-cluster-count` rewritten for the perturbed G (a G of 9 under the floor, which
+passes the 2D rule, under the same reason; true 31 drawn at −1 beside an N
 published as 40, published 30; true 29 drawn at +2, over N − 2D, suppressed; clusters
 by cutoff above the persons), `suppress-cell-too-small` (the first small cell named,
 not the smallest), `flag-dominance` (a control mean as an intercept row, flagged on the
-raw variable's shares) and `setup-clusters-not-count` (version 4's statistic refused).
+raw variable's shares), `suppress-residual-df` (the cluster count in the
+degrees-of-freedom scope: suppressed at 14, published at 15) and
+`setup-clusters-not-count` (version 4's statistic refused).
 
 ## The export is a rewrite
 
@@ -1783,7 +1799,8 @@ The code is the category; the rule locates the finding. Both are stable.
   `output_not_gate_export`, `output_not_removable`, `schema_unreadable`,
   `schema_invalid`, `schema_version`, `schema_reserved_name`, `policy_missing`,
   `policy_unreadable`, `policy_invalid`, `policy_version`, `policy_schema_mismatch`,
-  `units_required`, `source_invalid`, `export_not_writable`, `move_failed`,
+  `units_required`, `exact_units_without_persons`, `source_invalid`,
+  `export_not_writable`, `move_failed`,
   `internal_error` (Rust: an IO
   or writer failure, reported without its message). In the binary's `review` only:
   `receipt_schema_mismatch`. In the R gate only: `jsonlite_missing`, `arrow_missing`,

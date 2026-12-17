@@ -614,6 +614,25 @@ export_gate <- local({
         }
       }
     }
+    # A public unit's count drops only its own noise and floor: every n_units
+    # the list can reach (beside a string unit) must be a count of units on its
+    # persons, which keep their floor.
+    if (length(p$exact_units)) {
+      for (f in schema$files) {
+        col_of <- function(name) Filter(function(col) identical(col$name, name), f$columns)
+        unit <- col_of("unit")
+        has_unit <- length(unit) &&
+          identical(unit[[1L]]$role, "dimension") &&
+          identical(unit[[1L]]$type, "string")
+        n_units <- col_of("n_units")
+        if (has_unit && length(n_units) && n_units[[1L]]$role %in% COUNT_ROLES) {
+          col <- n_units[[1L]]
+          if (col$role != "count" || is.null(col$persons) || identical(col$persons, col$units)) {
+            refuse("setup", list(finding("exact_units_without_persons", f$name, col$name)))
+          }
+        }
+      }
+    }
     list(
       name = p$name,
       version = p$version,
@@ -1352,10 +1371,12 @@ export_gate <- local({
         truth$cast(arrow::int64()),
         arrow::Array$create(noise)$cast(arrow::int64())
       )
-      # Floored on its own truth (a public unit's count only on its persons)
-      # and on the persons it counts for; a null count is the pipeline's, not
-      # the gate's.
-      thin <- small(truth, floor) %in% TRUE & !exact
+      # Floored on its own truth (a public unit's count only on its persons;
+      # the cluster count's own floor is the cluster rule's, so its reason never
+      # tells which truth tripped it) and on the persons it counts for; a null
+      # count is the pipeline's, not the gate's.
+      own <- !exact & !identical(model_count(cand, "clusters")$name, col$name)
+      thin <- small(truth, floor) %in% TRUE & own
       if (!is.null(col$persons)) {
         thin <- thin | (!is_null(truth) & small(columns[[col$persons]], floor) %in% TRUE)
       }
@@ -1405,10 +1426,11 @@ export_gate <- local({
         }
       }
     }
-    # The cluster count, written and floored like any count, is published
-    # only at least 2D below the published N (the count on its persons), both
-    # as the gate wrote them; whenever it is suppressed, the row's supplied
-    # inference goes with it.
+    # The cluster count, written and floored on its persons like any count, is
+    # published only on at least the floor of true clusters and at least 2D
+    # below the published N (the count on its persons), both as the gate wrote
+    # them, under one reason, so the receipt never tells which tripped;
+    # whenever it is suppressed, the row's supplied inference goes with it.
     clusters <- model_count(cand, "clusters")
     if (!is.null(clusters)) {
       g <- written[["clusters"]]
@@ -1419,6 +1441,8 @@ export_gate <- local({
         compare("less", difference(n_published, g), bound(2 * policy$cell_key$d)) |
           is_null(n_published)
       }
+      # The true clusters' floor, under the same reason.
+      thin <- (thin %in% TRUE) | (small(columns[[clusters$units]], floor) %in% TRUE)
       suppress("clusters", thin, "cluster_count_too_small")
       gone <- !is_null(g) & !is.na(rules$clusters)
       for (s in SUPPLIED) {
@@ -1459,17 +1483,24 @@ export_gate <- local({
       rule_of <- rules[[name]]
       cell_of <- cells_at[[name]]
       hit <- which(!is.na(rule_of))
-      causes <- unique(data.frame(rule = rule_of[hit], cell = cell_of[hit]))
-      causes <- causes[order(causes$rule, causes$cell, method = "radix", na.last = FALSE), ]
-      for (i in seq_len(nrow(causes))) {
-        rule <- causes$rule[[i]]
-        cell <- causes$cell[[i]]
-        same_cell <- if (is.na(cell)) is.na(cell_of) else cell_of %in% cell
+      if (!length(hit)) next
+      # One sorted pass: the rows by cause, each cause's rows ascending.
+      hit <- hit[order(rule_of[hit], cell_of[hit], hit, method = "radix", na.last = FALSE)]
+      r <- rule_of[hit]
+      cl <- cell_of[hit]
+      m <- length(hit)
+      a <- cl[-1L]
+      b <- cl[-m]
+      same <- r[-1L] == r[-m] & ((is.na(a) & is.na(b)) | (!is.na(a) & !is.na(b) & a == b))
+      starts <- which(c(TRUE, !same))
+      for (k in seq_along(starts)) {
+        at <- starts[[k]]:(c(starts[-1L] - 1L, m)[[k]])
+        cell <- cl[[at[[1L]]]]
         suppressed[[length(suppressed) + 1L]] <- list(
           column = name,
-          rule = rule,
+          rule = r[[at[[1L]]]],
           cell = if (!is.na(cell)) cell,
-          rows = as.list(which(rule_of %in% rule & same_cell))
+          rows = as.list(hit[at])
         )
       }
     }
