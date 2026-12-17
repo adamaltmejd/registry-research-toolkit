@@ -533,7 +533,7 @@ fn note_fields() -> &'static str {
     "<p><strong>No values.</strong> The note goes to the agent. Write no figure, count, \
      identifier, name or anything read from the run's output or logs: say what to fix, \
      not what the data holds.</p>\n\
-     <p><textarea name=\"note\" rows=\"4\" cols=\"80\" maxlength=\"2000\"></textarea></p>\n\
+     <p><textarea name=\"note\" rows=\"4\" cols=\"80\" style=\"max-width:100%\" maxlength=\"2000\"></textarea></p>\n\
      <p><label><input type=\"checkbox\" name=\"confirm\"> The note holds no values</label></p>\n\
      <p><label><input type=\"checkbox\" name=\"identifier_ok\"> Any number in it shaped like a \
      personal identity number is not one</label></p>\n"
@@ -1055,6 +1055,13 @@ fn render_file(
         let title = if has_table {
             match &table["table"] {
                 serde_json::Value::Null => "<em>no table</em>".to_owned(),
+                // A blank name is a table of its own and still needs a label to click.
+                serde_json::Value::String(s) if s.is_empty() => {
+                    "<em>empty table name</em>".to_owned()
+                }
+                serde_json::Value::String(s) if s.trim().is_empty() => {
+                    "<em>blank table name</em>".to_owned()
+                }
                 value => format!("<code>{}</code>", cell(value)),
             }
         } else {
@@ -1074,8 +1081,8 @@ fn render_file(
             format!("?{flagged_param}baseline={baseline}&amp;file={place}&amp;table={number}");
         let _ = write!(
             list,
-            "<li id=\"{id}\"{class}><a href=\"{base}#{id}\">{title}</a>: {} rows, {} changed, {} new\
-             {removed}, {flagged} flagged, {} suppressed{mark}",
+            "<li id=\"{id}\"{class}><a href=\"{base}#{id}\">{title}</a>{mark}: {} rows, {} changed, {} new\
+             {removed}, {flagged} flagged, {} suppressed",
             count("rows"),
             count("changed"),
             count("new"),
@@ -1088,10 +1095,13 @@ fn render_file(
             let total = usize::try_from(open["total"].as_u64().unwrap_or(0)).unwrap_or(0);
             let end = start + rows.len();
             list.push('\n');
-            if total > page_rows {
-                list.push_str(&page_nav(&base, &id, start, end, total, page_rows));
-            }
-            list.push_str("<table>\n<tr><th>Row</th><th>Flags</th>");
+            let nav = if total > page_rows {
+                page_nav(&base, &id, start, end, total, page_rows)
+            } else {
+                String::new()
+            };
+            list.push_str(&nav);
+            list.push_str("<div class=\"scroll\"><table>\n<tr><th>Row</th><th>Flags</th>");
             for column in columns {
                 let _ = write!(list, "<th>{}</th>", cell(&column["name"]));
             }
@@ -1099,7 +1109,8 @@ fn render_file(
             for row in rows {
                 list.push_str(&render_row(row, columns));
             }
-            list.push_str("</table>\n");
+            list.push_str("</table></div>\n");
+            list.push_str(&nav);
         }
         list.push_str("</li>\n");
     }
@@ -1278,7 +1289,7 @@ async fn page_review(
         "<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><title>Run {id}: review</title>\n\
          <style>.flag{{background:#fde68a;padding:0 .3em}}.flag.strong{{background:#f59e0b}}\
          tr.changed{{background:#eef}}tr.new{{background:#efe}}tr.removed{{background:#fee}}\
-         td,th{{padding:.1em .5em;text-align:left}}</style></head>\n\
+         td,th{{padding:.1em .5em;text-align:left}}.scroll{{overflow-x:auto}}</style></head>\n\
          <body><p><a href=\"/\">Runs</a> · <a href=\"/runs/{id}/start\">Commit and diff</a> · \
          <a href=\"/runs/{id}/log\">Logs</a></p>\n<h1>Run {id}: review {job} of {project}</h1>\n\
          <p>Status: {status}. Commit <code>{commit}</code> of branch <code>{branch}</code>.</p>\n{body}{reject}</body></html>\n",
