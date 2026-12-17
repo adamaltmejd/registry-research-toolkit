@@ -25,7 +25,7 @@ base=$1 steward=$2 clone=$3 out=$4 prev_db=${5:-}
 rb=${REG_BUILD:-target/release/reg-build}
 [ -x "$rb" ] || { echo "holdings-check: $rb is not built" >&2; exit 2; }
 [ -f "$base" ] || { echo "holdings-check: base $base not found" >&2; exit 2; }
-[ -z "$prev_db" ] || [ -f "$prev_db" ] || { echo "holdings-check: previous holdings $prev_db not found" >&2; exit 2; }
+[ "$#" -ne 5 ] || [ -f "$prev_db" ] || { echo "holdings-check: previous holdings '$prev_db' not found" >&2; exit 2; }
 # A worktree has a `.git` file, not a directory: ask git for the checkout root.
 top=$(git -C "$clone" rev-parse --show-toplevel 2>/dev/null) || top=
 if [ -z "$top" ] || [ "$top" != "$(cd "$clone" && pwd -P)" ]; then

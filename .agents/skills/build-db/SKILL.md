@@ -49,10 +49,10 @@ The out-dir holds `summary.txt` (read it first), `job.log`, one log per step
 `catalog-diff.{txt,json}` and `holdings-<steward>/`. All of it is private evidence: keep it
 in `.local`, never in a PR.
 
-Locks: when the worktree is still at the run's commit, the script writes the changed
+Locks: when the worktree is still clean at the run's commit, the script writes the changed
 `curation.lock` files into it (`changed-locks.txt` lists them). It never commits: review
-the lock diff and commit it on your branch. If HEAD moved, the locks stay in
-`locks.tar` and the run exits 2.
+the lock diff and commit it on your branch. If HEAD moved or the worktree
+changed, the locks stay in `locks.tar` and the run exits 2.
 
 If the box script is killed after the job started, the VM keeps running (a 3-hour limit
 deletes it): resume with `buildvm.sh attach <out-dir>`. `buildvm.sh status` lists the VM
