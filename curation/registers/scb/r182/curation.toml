@@ -17899,7 +17899,7 @@ evidence = "Maintainer ruling 2026-12-17 (#2444 lane B): settle the #2322 carry-
 kind = "set"
 subject = "var:utlandsvistelse-total"
 fields = { "label" = "Utlandsvistelse för att forska, undervisa, studera" }
-evidence = "Maintainer ruling 2026-12-17 (#2444 lane B): settle the #2322 carry-overs. Maintainer ruling 2026-11-11 (#2322): identity fixes and corrections of previous curation are in scope.\n\nThe lane B moves bring 2017 columns whose provider label names the answer question, not the measure, so the derived label would change; keep the label the variable carried in 0.109.0."
+evidence = "Maintainer ruling 2026-12-17 (#2444 lane B): settle the #2322 carry-overs. Maintainer ruling 2026-11-11 (#2322): identity fixes and corrections of previous curation are in scope.\n\nThe 2017 F4 column moved in by lane B carries the broader provider label 'Utlandsvistelser i arbetet', so the derived label would change; keep the 0.109.0 label, which names the question."
 
 [[statement]]
 kind = "set"
@@ -17923,7 +17923,7 @@ evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintai
 kind = "set"
 subject = "var:utlandsvistelse-total"
 fields = { "description" = "Om individen under referensåret har forskat, undervisat eller studerat utomlands: ja (2017: en vecka eller mer), ja men under mindre än en vecka, eller nej." }
-evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording. Maintainer ruling 2026-12-17 (#2444 lane B): settle the #2322 carry-overs.\n\nThe 2015 answer column: the definition speaks of weeks, the operational definition gives the answers Ja, Ja under mindre än en vecka, Nej; the week count is its own column. 2017 F4 asks the same question with codes 1 Ja, en vecka eller mer; 2 Ja, mindre än en vecka; 3 Nej.\ncatalog:variable_text:21620:16436:16801"
+evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording. Maintainer ruling 2026-12-17 (#2444 lane B): settle the #2322 carry-overs.\n\nThe 2015 answer column: the definition speaks of weeks, the operational definition gives the answers Ja, Ja under mindre än en vecka, Nej; the week count is its own column. 2017 F4 asks the same question with codes 1 Ja, en vecka eller mer; 2 Ja, mindre än en vecka; 3 Nej.\ncatalog:variable_text:21620:16436:16801\ncatalog:variable_text:20908:17167:17532\ncatalog:valueset:689"
 
 [[statement]]
 kind = "set"
