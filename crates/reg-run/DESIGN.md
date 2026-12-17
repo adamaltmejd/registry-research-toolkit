@@ -571,8 +571,8 @@ table is refused: "the gate is managed by `reg-run gate pin`; remove [gate]".
 There is one way to pin: `update` runs `reg-run gate pin` on the server, and a human who
 installs a gate by hand runs the same command (maintainer, 2026-12-16). Writing a pin
 changes nothing until the next start or reload, so a pin and its reload are one step
-in `update`. A rollback is the same command on the old binary, which stays in
-`~/.local/lib/regkit/<version>/`.
+in `update`. `update --rollback` pins the old gate with the same command, run by the old
+reg-run; both binaries stay in `~/.local/lib/regkit/<version>/`.
 
 ## Sealing
 
@@ -683,8 +683,9 @@ app in `reg_webapp/frontend` built at release and embedded, after it).
 ### The gate changed
 
 A reload can move the gate pin while a run awaits review (`update` pins and reloads after
-its y/N, which says so). An export is reviewed and approved only under the gate that
-gated it (installer plan, round 8; Neon's design review, finding 1):
+its y/N, which counts the runs awaiting review first). An export is reviewed and
+approved only under the gate that gated it (installer plan, round 8; Neon's design
+review, finding 1):
 
 - `approve` refuses `gate_changed` when the run's recorded gate (`run.gate`: binary
   SHA-256 and version) differs from the live pin. `render` refuses the same, only
@@ -816,7 +817,7 @@ pin is not in it ("The gate pin").
 | `reg-run connect <server>`           | laptop        | own the ssh connection and its forwards; notify when a run needs a human                 |
 | `reg-run packages <server> <project> <ref>` | laptop | the package install ("Package installs")                                                |
 | `reg-run remote <server> <project>`  | laptop        | the human git remote, with its credential helper                                         |
-| `reg-run update <server>`            | laptop        | move the server's reg-run and gate to the latest release ("Updating the server")         |
+| `reg-run update <server> [--rollback]` | laptop      | move the server's reg-run and gate to the latest release, or back ("Updating the server") |
 | `reg-run submit <project> <ref> <job>` | box, laptop | `POST /runs`; print the run id, and its page's address on stderr                         |
 | `reg-run wait <run>`                 | box           | wait for a run; install an approved package                                              |
 | `reg-run local <job>`                | box, laptop   | a mock run with the server's contract                                                    |
@@ -1058,7 +1059,7 @@ terminal, has no `--yes`, and needs `gh`.
 
 1. **Both sides.** The latest release from `gh release view --repo …`. From the server
    (shell only): `uname -sm` (Linux x86_64 or aarch64), `~/.local/bin/reg-run
-   --version`, where that path links, the `systemd --user` unit (`LoadState`,
+   --version`, where that path links, the rollback record (step 5), the `systemd --user` unit (`LoadState`,
    `KillMode`, `ExecStart`, `Environment`, `EnvironmentFiles`, with `XDG_RUNTIME_DIR` defaulted as systemd
    does, since a non-interactive ssh command may lack it), and the config `serve`
    reads: the unit's `--config`, else its `REG_RUN_CONFIG`, else the default (with no
@@ -1080,49 +1081,62 @@ terminal, has no `--yes`, and needs `gh`.
    asset means the release is still uploading. The check reaches the Sigstore TUF hosts
    and GitHub's attestation storage, `tmaproduction.blob.core.windows.net`; a laptop
    behind an egress allowlist must allow them all (the plugin README names the hosts).
-3. **Confirm.** "reg-run A → B, gate X → Y", the warning below, and when the gate moves
-   one sentence that a run awaiting review under the old gate is then `gate_changed`
-   and is resubmitted, then one y/N; nothing changes before the
-   yes, and Ctrl-C is a no.
-4. **Copy.** Both binaries to `~/.local/lib/regkit/<version>/`, piped over ssh stdin
-   into a temporary file the server checks against its SHA-256 before the rename.
-5. **Switch, pin and restart.** The server is read again: the config path, its SHA-256,
-   the pin, the unit and the binary must be what was validated before the question, else it
-   stops and asks for a rerun. On a first update the binary in place is copied to its
-   release's folder (staged beside it, renamed and compared; an earlier copy is reused
-   only when it is an executable file with the same bytes). A guard runs in
-   the same ssh command as the switch, and again before the restart: the unit still
-   runs `~/.local/bin/reg-run` with `KillMode=process`. A package install in progress
-   is not checked for, but see below. `~/.local/bin/reg-run` is pointed at the new binary with a
-   temporary link and `mv -f -T` (one rename), refused unless the target is an
-   executable file, so neither the switch nor the rollback leaves a broken link. When the
-   gate moves, the new reg-run pins the new gate (`reg-run gate pin`). Then `systemctl
-   --user restart reg-run`, which reads the pin; without a unit it says to restart by
-   hand. A failed switch or restart says the outcome may be
-   unknown, how to check it, and the rollback. The rollback is not printed before the
-   switch: a dropped connection fails the ssh command, and that error carries it.
+3. **Confirm.** One line, "reg-run A → B, gate X → Y" (a part that stays has no
+   arrow), the package warning below when the runner restarts, and when the gate moves
+   and runs await review, how many: they are then `gate_changed` (the count reads the
+   run records' top-level `status` line in the same ssh command as the pin; it is
+   advice, the server's refusal is the guard). Then one y/N; nothing changes before
+   the yes, and Ctrl-C is a no. Nothing else is printed before the question.
+4. **Copy.** The binaries that change to `~/.local/lib/regkit/<version>/`, piped over
+   ssh stdin into a temporary file the server checks against its SHA-256 before the
+   rename.
+5. **Record, switch, pin and restart.** The server is read again: the config path, its
+   SHA-256, the pin, the unit, the binary and the rollback record must be what was
+   validated before the question, else it stops and asks for a rerun. On a first update
+   the binary in place is copied to its release's folder (staged beside it, renamed and
+   compared; an earlier copy is reused only when it is an executable file with the same
+   bytes). Then, before any switch, what the update replaces is written to
+   `~/.local/lib/regkit/previous` through a rename: the reg-run target and its release
+   when reg-run moves, the old gate's binary and version when the gate moves and one
+   was pinned. An update that replaces neither (a first pin) removes the file, so no
+   older record outlives it. A failed write stops it with nothing switched. A guard
+   runs in the same ssh command as the switch, and again before the restart: the unit
+   still runs `~/.local/bin/reg-run` with `KillMode=process`. A package install in
+   progress is not checked for, but see below. `~/.local/bin/reg-run` is pointed at
+   the new binary with a temporary link and `mv -f -T` (one rename), refused unless
+   the target is an executable file, so neither the switch nor the rollback leaves a
+   broken link. When the gate moves, the new reg-run pins the new gate (`reg-run gate
+   pin`). Then `systemctl --user restart reg-run`, which reads the pin, and in the same
+   ssh command, a second later, the check: the unit is still active and its main
+   process's executable (`/proc/<pid>/exe --version`) is the release switched to. It
+   prints "running reg-run B, gate Y", or fails. Without a unit it says to restart by
+   hand. Any failure after the record says what may have changed and ends with `To
+   undo: reg-run update <server> --rollback`.
 6. **Gate only.** On a server already on the latest release whose pin differs from the
-   release's gate, the server is read again after the y/N (as in step 5; any change
-   stops it), the gate is copied and pinned, then the runner reloaded (`systemctl
-   --user kill -s HUP --kill-who=main reg-run`), or started when there was no pin,
-   since `serve` does not start without one; without a unit it says to do so by hand.
-   The pin and the reload are separate commands: a failed reload says the gate is
-   pinned and prints the rollback. The gate move is part of every update, not an option:
-   a runner is built for its release's gate (0.106.0 calls `check-config`, which 0.11.0
-   lacks).
-7. **Rollback, then connect.** On success the rollback, printed once: how to check
-   which reg-run runs (the main process's executable), then one guarded command that
-   switches back to the previous target, pins the old gate again with that reg-run
-   (when the gate moved; the previous binary is known to run, the new one may not),
-   and restarts (by hand without a unit). There is no `--to` mode. Last, `reg-run connect
-   <server>`, which the old runner refused (`version_mismatch`).
+   release's gate, the same steps with the gate alone: the record names the old gate,
+   the runner is reloaded (`systemctl --user kill -s HUP --kill-who=main reg-run`) and
+   checked, or started when there was no pin, since `serve` does not start without
+   one; without a unit it says to do so by hand. The gate move is part of every
+   update, not an option: a runner is built for its release's gate (0.106.0 calls
+   `check-config`, which 0.11.0 lacks).
+7. **Undo, then connect.** On success `To undo: reg-run update <server> --rollback`
+   (when there is a record), then `reg-run connect <server>` after a restart, which the
+   old runner refused (`version_mismatch`).
+
+**Rollback.** `reg-run update <server> --rollback` puts back what the record names, as
+step 5 makes a change: the same reads, y/N and warnings, the reread, the guarded switch
+to the recorded target, the old gate pinned by the reg-run then in place (the previous
+one, known to run; the new one may not), the restart (a reload when only the gate
+moved) and the check. Only then is the record removed, so a failed rollback is rerun
+and a second one says there is nothing to roll back to. One previous release is
+enough: an update overwrites the record, and there is no `--to` mode.
 
 **No package install across an update.** The package hold lives in the runner's
 memory, so a restart forgets it. The open tunnel holds the queue of the new runner
 ("Package installs"), but two cases escape it: a `reg-run packages` that received an
 idle hold and has not yet opened its forward, and a rollback to a runner older than the
-tunnel check. Both commands are typed by one human on one laptop, so `update` and its
-rollback text say to stop any install first and start none until they finish, rather
+tunnel check. Both commands are typed by one human on one laptop, so `update` and
+`--rollback` say, before the question, to start no install until they finish, rather
 than carrying the hold across the restart (#2864 review, round 3).
 
 ## Package installs (process backend)

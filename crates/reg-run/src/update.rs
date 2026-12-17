@@ -5,11 +5,12 @@
 //!
 //! It reads both sides, downloads and checks the release's binaries with `gh`
 //! (`SHA256SUMS` and the build attestation), asks once, copies them to
-//! `~/.local/lib/regkit/<version>/`, switches `~/.local/bin/reg-run` to the new one
-//! with a rename, pins the new gate with the new reg-run (`reg-run gate pin`) and
-//! restarts the `systemd --user` unit. On a server whose reg-run is already current
-//! it copies and pins a gate the pin does not name, then reloads. It prints the
-//! one-command rollback, then `connect`.
+//! `~/.local/lib/regkit/<version>/`, records what it replaces, switches
+//! `~/.local/bin/reg-run` to the new one with a rename, pins the new gate with the
+//! new reg-run (`reg-run gate pin`), restarts the `systemd --user` unit and checks
+//! which reg-run runs. On a server whose reg-run is already current it copies and pins
+//! a gate the pin does not name, then reloads. `update <server> --rollback` puts back
+//! what the last update recorded, the same way.
 
 use std::fs;
 use std::io::{IsTerminal as _, Write as _};
@@ -29,15 +30,16 @@ const REPO: &str = "adamaltmejd/registry-research-toolkit";
 /// the server account's home.
 const BIN: &str = ".local/bin/reg-run";
 const LIB: &str = ".local/lib/regkit";
+/// What the last update replaced, which `--rollback` puts back ([`Change::record`]).
+const PREVIOUS: &str = ".local/lib/regkit/previous";
 /// The `systemd --user` unit (DESIGN.md, "Hosting on the trial server").
 const UNIT: &str = "reg-run";
-/// Over a non-interactive ssh command the user bus may not be named: systemd's own
-/// default for it.
 /// A restart forgets the runner's in-memory package hold (DESIGN.md, "Updating the
 /// server").
-const NO_INSTALL: &str = "Stop any `reg-run packages` install on the server first, and run none until this is done: \
-     the restart forgets its hold, so a run could start during the install.";
+const NO_INSTALL: &str = "Run no `reg-run packages` install until this finishes.";
 
+/// Over a non-interactive ssh command the user bus may not be named: systemd's own
+/// default for it.
 const USER_BUS: &str = r#"export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}""#;
 
 /// The latest release, as `gh` gives it.
@@ -62,6 +64,64 @@ struct Side {
     config_sha256: String,
     /// The pin in the config's state folder; `None` before the first.
     gate: Option<GateBinary>,
+    /// What the last update replaced; `None` when nothing is recorded.
+    previous: Option<Change>,
+    /// The runs awaiting review in the config's state folder.
+    awaiting: usize,
+}
+
+/// A change `update` makes on the server, and the record of what it replaced.
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct Change {
+    /// The target `~/.local/bin/reg-run` is pointed at, and that reg-run's release.
+    run: Option<(String, String)>,
+    /// The gate binary pinned, and its version.
+    gate: Option<(String, String)>,
+}
+
+impl Change {
+    const KEYS: [&str; 4] = ["reg-run", "reg-run-version", "gate", "gate-version"];
+
+    /// The record as `read` gets it: each line of the file after `previous.`.
+    fn parse(out: &str) -> Option<Change> {
+        let get = |key: &str| field(out, &format!("previous.{key}")).map(str::to_owned);
+        let pair =
+            |path: &str, version: &str| Some((get(path)?, get(version).filter(|v| plain(v))?));
+        let change = Change {
+            run: pair(Self::KEYS[0], Self::KEYS[1]),
+            gate: pair(Self::KEYS[2], Self::KEYS[3]),
+        };
+        (change.run.is_some() || change.gate.is_some()).then_some(change)
+    }
+
+    /// The shell that writes `self` as the record `--rollback` reads, through a
+    /// rename; an empty change removes it, so no older record outlives an update.
+    fn record(&self) -> String {
+        let pairs = [&self.run, &self.gate];
+        let lines: Vec<String> = Self::KEYS
+            .chunks(2)
+            .zip(pairs)
+            .filter_map(|(keys, pair)| {
+                let (path, version) = pair.as_ref()?;
+                Some(format!(
+                    "{} {}",
+                    quote(&format!("{}={path}", keys[0])),
+                    quote(&format!("{}={version}", keys[1]))
+                ))
+            })
+            .collect();
+        if lines.is_empty() {
+            return format!(r#"rm -f "$HOME/{PREVIOUS}""#);
+        }
+        format!(
+            r#"set -e
+f="$HOME/{PREVIOUS}"; t="$f.tmp.$$"; trap 'rm -f "$t"' EXIT
+mkdir -p "$HOME/{LIB}"
+printf '%s\n' {} > "$t"
+mv -f "$t" "$f""#,
+            lines.join(" ")
+        )
+    }
 }
 
 /// Whether `a` is the same gate as `b`: its bytes and version, wherever it lies.
@@ -176,6 +236,8 @@ echo "config_env=${REG_RUN_CONFIG:-}"
 b="$HOME/.local/bin/reg-run"
 if [ -x "$b" ]; then echo "version=$("$b" --version)"; fi
 if [ -L "$b" ]; then echo "link=$(readlink "$b")"; fi
+p="$HOME/.local/lib/regkit/previous"
+if [ -f "$p" ]; then sed 's/^/previous./' "$p"; fi
 if [ -d /run/systemd/system ]; then
   command -v systemctl >/dev/null 2>&1 || { echo "systemd runs here, but systemctl is not on the PATH of an ssh command" >&2; exit 1; }
   export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
@@ -259,28 +321,7 @@ fn read(c: &Connection, server: &str, stopped: &dyn Fn() -> bool) -> Result<Side
     let parsed = Config::from_text(&text).map_err(|e| {
         format!("{config} on {server} is not a config reg-run serve takes ({e}): fix it, then update again")
     })?;
-    let pin = GateBinary::path(&parsed.state).display().to_string();
-    // A marker line whenever anything is at the path, a dangling link included, so
-    // that only an absent file is "no pin yet"; an empty or unreadable one fails.
-    let pinned = remote(
-        c,
-        "reading the gate pin",
-        &format!(
-            "f={}; if [ -e \"$f\" ] || [ -L \"$f\" ]; then echo {PIN_MARK}; cat -- \"$f\"; fi",
-            quote(&pin)
-        ),
-        stopped,
-    )?;
-    let gate = if pinned.is_empty() {
-        None
-    } else {
-        let text = pinned
-            .strip_prefix(&format!("{PIN_MARK}\n"))
-            .ok_or_else(|| format!("reading {pin} on {server}: unexpected output"))?;
-        Some(GateBinary::from_text(text).map_err(|e| {
-            format!("{pin} on {server} is not a gate pin ({e}): pin the gate with `reg-run gate pin <binary>` there, then update again")
-        })?)
-    };
+    let (gate, awaiting) = state(c, server, &parsed.state, stopped)?;
     Ok(Side {
         home,
         target,
@@ -288,9 +329,51 @@ fn read(c: &Connection, server: &str, stopped: &dyn Fn() -> bool) -> Result<Side
         link,
         unit,
         gate,
+        previous: Change::parse(&out),
+        awaiting,
         config_sha256: reg_core::sha256_hex(text.as_bytes()),
         config,
     })
+}
+
+/// From the config's state folder, in one command: the gate pin, and how many runs
+/// await review.
+fn state(
+    c: &Connection,
+    server: &str,
+    state: &Path,
+    stopped: &dyn Fn() -> bool,
+) -> Result<(Option<GateBinary>, usize), String> {
+    let pin = GateBinary::path(state).display().to_string();
+    // First the runs awaiting review: their records' top-level `status` line, as
+    // `Store::save` writes it (pretty, two spaces; a history entry is indented
+    // deeper). A layout change only loses the advisory line it feeds.
+    // Then a marker line whenever anything is at the pin's path, a dangling link
+    // included, so that only an absent file is "no pin yet"; an empty or unreadable
+    // one fails.
+    let out = remote(
+        c,
+        "reading the gate pin",
+        &format!(
+            r#"find {runs} -name run.json -exec grep -lxF '  "status": "awaiting_review",' {{}} + 2>/dev/null | wc -l
+f={pin}; if [ -e "$f" ] || [ -L "$f" ]; then echo {PIN_MARK}; cat -- "$f"; fi"#,
+            runs = quote(&state.join("runs").display().to_string()),
+            pin = quote(&pin)
+        ),
+        stopped,
+    )?;
+    let (awaiting, pinned) = out.split_once('\n').unwrap_or((&out, ""));
+    let awaiting = awaiting.trim().parse().unwrap_or(0);
+    if pinned.is_empty() {
+        return Ok((None, awaiting));
+    }
+    let text = pinned
+        .strip_prefix(&format!("{PIN_MARK}\n"))
+        .ok_or_else(|| format!("reading {pin} on {server}: unexpected output"))?;
+    let gate = GateBinary::from_text(text).map_err(|e| {
+        format!("{pin} on {server} is not a gate pin ({e}): pin the gate with `reg-run gate pin <binary>` there, then update again")
+    })?;
+    Ok((Some(gate), awaiting))
 }
 
 /// The unit runs `~/.local/bin/reg-run`, which the switch moves, and a restart
@@ -434,11 +517,11 @@ const PIN_MARK: &str = "pinned";
 
 /// The shell line that pins `binary` with the server's `~/.local/bin/reg-run`,
 /// against the config `serve` reads.
-fn pin(side: &Side, binary: &Path) -> String {
+fn pin(side: &Side, binary: &str) -> String {
     format!(
         r#""$HOME/{BIN}" gate --config {} pin {}"#,
         quote(&side.config),
-        quote(&binary.display().to_string())
+        quote(binary)
     )
 }
 
@@ -447,44 +530,59 @@ fn reload() -> String {
     format!("{USER_BUS} && systemctl --user kill -s HUP --kill-who=main {UNIT}")
 }
 
-/// How the human checks which reg-run runs, and rolls back in one command: the
-/// switch back, the old gate pinned again by that reg-run when the gate moved (its
-/// binary is still where it was), and the restart (which forgets the package hold,
-/// so it repeats the install warning). Printed when the switch, the pin or the
-/// restart fails, else once after a successful update. Not before the switch: a
-/// dropped connection there fails `remote`, whose error carries it.
-fn recovery(server: &str, side: &Side, previous: &str, gate_moves: bool) -> String {
-    let check = if side.unit {
-        format!(
-            "ssh {server} {}",
-            quote(&format!(
-                r#"{USER_BUS}; readlink "/proc/$(systemctl --user show -p MainPID --value {UNIT})/exe""#
-            ))
-        )
-    } else {
-        format!("on {server}, `readlink /proc/<pid of reg-run serve>/exe`")
-    };
-    let repin = match &side.gate {
-        Some(old) if gate_moves => format!(" && {}", pin(side, &old.binary)),
-        _ => String::new(),
-    };
-    // Switched back first, so the previous reg-run, known to run, pins the old gate.
-    let back = format!("{}\n({}){repin}", guard(side.unit), switch(previous));
-    let command = if side.unit {
-        format!("ssh {server} {}", quote(&format!("{back} && {RESTART}")))
-    } else {
-        format!(
-            "ssh {server} {}\n  then stop `reg-run serve` there and start it again",
-            quote(&back)
-        )
-    };
-    format!("The reg-run that runs: {check}\nTo roll back:\n  {NO_INSTALL}\n  {command}")
+/// After a restart or reload: the unit still active a second later (a runner that
+/// refuses its config or pin exits at once), then the release of the binary its
+/// main process runs.
+const RUNNING: &str = r#"sleep 1
+systemctl --user is-active --quiet reg-run || { echo "the reg-run unit is not active: journalctl --user -u reg-run says why" >&2; exit 1; }
+"/proc/$(systemctl --user show -p MainPID --value reg-run)/exe" --version"#;
+
+/// Whether `change` restarts the runner, which forgets its package hold: a new
+/// reg-run, or a first pin (`serve` does not start without one). Else it reloads.
+fn restarts(side: &Side, change: &Change) -> bool {
+    change.run.is_some() || side.gate.is_none()
 }
 
-/// Said before the question when the gate moves: a reload under a new pin changes
-/// disclosure behaviour for a run already gated.
-const GATE_CHANGES: &str = "The new gate is pinned as part of the update: a run awaiting review under the old \
-     gate can then not be approved (`gate_changed`); resubmit it.";
+/// "reg-run A → B, gate X → Y"; a part that stays has no arrow.
+fn versions(side: &Side, change: &Change) -> String {
+    let part = |from: &str, to: Option<&(String, String)>| match to {
+        Some((_, v)) if v != from => format!("{from} → {v}"),
+        _ => from.to_owned(),
+    };
+    format!(
+        "reg-run {}, gate {}",
+        part(&side.version, change.run.as_ref()),
+        part(version_of(side.gate.as_ref()), change.gate.as_ref())
+    )
+}
+
+/// The versions, the warnings that apply, then one y/N: no package install across
+/// a restart, and runs awaiting review when the gate moves (the server approves a
+/// run only under the gate that gated it).
+fn ask(
+    server: &str,
+    side: &Side,
+    change: &Change,
+    verb: &str,
+    stop: &std::sync::atomic::AtomicBool,
+) -> Result<bool, String> {
+    println!("{server}: {}", versions(side, change));
+    if restarts(side, change) {
+        println!("{NO_INSTALL}");
+    }
+    if change.gate.is_some() && side.awaiting > 0 {
+        println!(
+            "{} run(s) awaiting review on {server} cannot be approved once the gate moves \
+             (`gate_changed`): review them first, or resubmit them after.",
+            side.awaiting
+        );
+    }
+    let yes = confirm(&format!("{verb} {server}?"), stop)?;
+    if !yes {
+        println!("nothing changed");
+    }
+    Ok(yes)
+}
 
 /// Asks y/N; a Ctrl-C or an empty line is a no.
 fn confirm(question: &str, stop: &std::sync::atomic::AtomicBool) -> Result<bool, String> {
@@ -532,7 +630,7 @@ fn assets(release: &Release, target: &str) -> Result<(String, String, String), S
 }
 
 /// After the question, before any change: the server is as it was read before it
-/// (the same config file, byte for byte, the same pin, unit and reg-run).
+/// (the same config file, byte for byte, the same pin, unit, reg-run and record).
 fn unchanged(
     c: &Connection,
     server: &str,
@@ -547,6 +645,7 @@ fn unchanged(
         &now.link,
         &now.version,
         &now.gate,
+        &now.previous,
     ) != (
         &side.config,
         &side.config_sha256,
@@ -554,6 +653,7 @@ fn unchanged(
         &side.link,
         &side.version,
         &side.gate,
+        &side.previous,
     ) {
         return Err(format!(
             "{server} changed since update read it ({}, the gate pin, the {UNIT} unit or ~/{BIN}): \
@@ -564,17 +664,11 @@ fn unchanged(
     Ok(())
 }
 
-/// Before the switch: the server unchanged ([`unchanged`]), and on a first update
-/// the binary in place kept as its release's, before any rollback is offered:
-/// staged beside it, renamed and checked to be the same file (an earlier copy is
-/// reused only when it is). The rollback's target.
-fn prepare_switch(
-    c: &Connection,
-    server: &str,
-    side: &Side,
-    stopped: &dyn Fn() -> bool,
-) -> Result<String, String> {
-    unchanged(c, server, side, stopped)?;
+/// The reg-run in place, as a rollback's target: where `~/.local/bin/reg-run`
+/// links, or on a first update the binary itself, kept as its release's: staged
+/// beside it, renamed and checked to be the same file (an earlier copy is reused
+/// only when it is).
+fn keep_old(c: &Connection, side: &Side, stopped: &dyn Fn() -> bool) -> Result<String, String> {
     if let Some(link) = &side.link {
         return Ok(link.clone());
     }
@@ -591,93 +685,112 @@ kept"#,
     Ok(format!("{}/{LIB}/{}/reg-run", side.home, side.version))
 }
 
-/// On a server whose reg-run is already the release's: the release's gate, when
-/// the pin does not name it, copied and pinned after a yes and with the server
-/// unchanged since it was read, then the runner reloaded (`SIGHUP`), or started when
-/// there was no pin, since `serve` does not start without one (by hand without a
-/// unit), with the one-line rollback. A failed reload says the pin moved.
-fn gate_only(
+/// Makes `change` on the server read as `side`: `~/.local/bin/reg-run` switched
+/// (guarded), the gate pinned by the reg-run it then names (switched first, so a
+/// rollback's old gate is pinned by the old reg-run, known to run), then the unit
+/// restarted, or reloaded when only the gate moves, and the reg-run it runs checked
+/// to be the one switched to. Without a unit the human restarts it. `undo` ends
+/// each error, since any step may have run.
+fn apply(
     c: &Connection,
     server: &str,
     side: &Side,
-    release: &Release,
-    new_gate: &GateBinary,
-    gate_bytes: Vec<u8>,
-    stop: &std::sync::atomic::AtomicBool,
+    change: &Change,
+    undo: &str,
+    stopped: &dyn Fn() -> bool,
 ) -> Result<(), String> {
-    let stopped = || stop.load(Ordering::Relaxed);
-    println!(
-        "reg-run on {server} is {}, the latest release",
-        side.version
-    );
-    if side.gate.as_ref().is_some_and(|g| same(g, new_gate)) {
-        return Ok(());
-    }
-    println!(
-        "{server}: gate {} → {} is not pinned",
-        version_of(side.gate.as_ref()),
-        new_gate.version
-    );
-    println!("{GATE_CHANGES}");
-    if !confirm(&format!("Pin the release's gate on {server}?"), stop)? {
-        println!("nothing changed");
-        return Ok(());
-    }
-    unchanged(c, server, side, &stopped)?;
-    upload(c, &release.version, "reg-export-gate", gate_bytes, &stopped)?;
-    let rollback = side.gate.as_ref().map(|old| {
-        let back = pin(side, &old.binary);
-        let back = if side.unit {
-            format!("{back} && {}", reload())
+    let fail = |text: String| {
+        if undo.is_empty() {
+            text
         } else {
-            back
-        };
-        format!("To roll back: ssh {server} {}", quote(&back))
-    });
-    let then_rollback = || {
-        rollback
-            .as_ref()
-            .map_or(String::new(), |r| format!("\n{r}"))
+            format!("{text}\n{undo}")
+        }
     };
-    // A dropped connection can end the command after the pin was written.
-    remote(c, "pinning the gate", &pin(side, &new_gate.binary), &stopped).map_err(|e| {
-        let show = format!(r#""$HOME/{BIN}" gate --config {}"#, quote(&side.config));
-        format!(
-            "{e}\nthe gate pin on {server} may be unchanged or the new one: `ssh {server} {}` shows which.{}",
-            quote(&show),
-            then_rollback()
-        )
-    })?;
-    println!("pinned gate {} on {server}", new_gate.version);
-    if side.unit {
-        let (what, script) = if side.gate.is_some() {
-            ("the reload", reload())
-        } else {
-            (
-                "the start",
-                format!(
-                    "{}\n{RESTART} && systemctl --user is-active {UNIT}",
-                    guard(true)
-                ),
-            )
-        };
-        remote(c, what, &script, &stopped).map_err(|e| {
-            format!(
-                "{e}\nthe gate is pinned on {server}, but {what} did not complete.{}",
-                then_rollback()
-            )
+    if let Some((target, _)) = &change.run {
+        let script = format!("{}\n{}", guard(side.unit), switch(target));
+        remote(c, "the switch", &script, stopped).map_err(|e| {
+            fail(format!(
+                "{e}\n~/{BIN} on {server} may be unchanged or switched."
+            ))
         })?;
     }
-    if let Some(rollback) = &rollback {
-        println!("{rollback}");
+    if let Some((binary, _)) = &change.gate {
+        remote(c, "pinning the gate", &pin(side, binary), stopped).map_err(|e| {
+            fail(format!(
+                "{e}\nthe gate pin on {server} may be unchanged or the new one."
+            ))
+        })?;
     }
+    let run = change
+        .run
+        .as_ref()
+        .map_or(side.version.as_str(), |(_, v)| v);
+    let gate = change
+        .gate
+        .as_ref()
+        .map_or(version_of(side.gate.as_ref()), |(_, v)| v);
     if !side.unit {
-        println!(
-            "\nNext: send SIGHUP to the `reg-run serve` process on {server} (`kill -HUP <its pid>`), \
-             or start it if it is not running"
-        );
+        println!("{server}: reg-run {run}, gate {gate} installed; the runner is not restarted");
+        return Ok(());
     }
+    let (what, action) = if restarts(side, change) {
+        ("the restart", format!("{}\n{RESTART}", guard(true)))
+    } else {
+        ("the reload", reload())
+    };
+    let out = remote(c, what, &format!("{action}\n{RUNNING}"), stopped).map_err(|e| {
+        fail(format!(
+            "{e}\n{what} of the {UNIT} unit on {server} did not complete."
+        ))
+    })?;
+    let running = out.trim();
+    if running.strip_prefix("reg-run ") != Some(run) {
+        return Err(fail(format!(
+            "{server} runs {running:?} after {what}, not reg-run {run}"
+        )));
+    }
+    println!("{server}: running reg-run {run}, gate {gate}");
     Ok(())
+}
+
+/// What the human does next: `connect` after a restart, or the restart itself on a
+/// server without a unit.
+fn next(server: &str, side: &Side, change: &Change) {
+    match (side.unit, restarts(side, change)) {
+        (true, true) => println!("Next: reg-run connect {server}"),
+        (true, false) => {}
+        (false, true) => println!(
+            "Next: no {UNIT} systemd unit on {server}: stop `reg-run serve` there and start it \
+             again, then reg-run connect {server}"
+        ),
+        (false, false) => println!(
+            "Next: send SIGHUP to the `reg-run serve` process on {server} (`kill -HUP <its pid>`), \
+             or start it if it is not running"
+        ),
+    }
+}
+
+/// R1: a server update needs a human, who answers the question.
+fn human(command: &str) -> Result<(), String> {
+    if std::io::stdin().is_terminal() {
+        return Ok(());
+    }
+    Err(format!(
+        "update asks a human before it changes the server: run `{command}` in a terminal"
+    ))
+}
+
+/// reg-run's ssh connection (`connect`'s when it runs), and the server read.
+fn open(server: &str, stopped: &dyn Fn() -> bool) -> Result<(Connection, Side), String> {
+    let c = if let Some(c) = Connection::of_connect(server) {
+        c
+    } else {
+        eprintln!("reg-run: connecting to {server}…");
+        Connection::open(server, true, &crate::ssh::say_touch, stopped)
+            .map_err(|f| f.text().to_owned())?
+    };
+    let side = read(&c, server, stopped)?;
+    Ok((c, side))
 }
 
 /// Runs the update.
@@ -685,23 +798,11 @@ fn gate_only(
 /// # Errors
 /// Why it stopped; nothing on the server changed unless the error says so.
 pub fn update(server: &str) -> Result<(), String> {
-    // R1: a server update needs a human, who answers the question below.
-    if !std::io::stdin().is_terminal() {
-        return Err(format!(
-            "update asks a human before it changes {server}: run `reg-run update {server}` in a terminal"
-        ));
-    }
+    human(&format!("reg-run update {server}"))?;
     let stop = signal::flag_on(&[SignalKind::interrupt(), SignalKind::terminate()]);
     let stopped = || stop.load(Ordering::Relaxed);
     let release = latest()?;
-    let c = if let Some(c) = Connection::of_connect(server) {
-        c
-    } else {
-        eprintln!("reg-run: connecting to {server}…");
-        Connection::open(server, true, &crate::ssh::say_touch, &stopped)
-            .map_err(|f| f.text().to_owned())?
-    };
-    let side = read(&c, server, &stopped)?;
+    let (c, side) = open(server, &stopped)?;
     let (run_asset, gate_asset, gate_version) = assets(&release, side.target)?;
     // A current reg-run still needs the release's gate: the pin is compared either way.
     let current = side.version == release.version;
@@ -710,7 +811,6 @@ pub fn update(server: &str) -> Result<(), String> {
     } else {
         &[&run_asset, &gate_asset]
     };
-    println!("checking {} ({})", release.tag, names.join(", "));
     let mut bytes = download(&release, names)?;
     let gate_bytes = bytes.pop().unwrap_or_default();
     let run_bytes = bytes.pop().unwrap_or_default();
@@ -720,91 +820,105 @@ pub fn update(server: &str) -> Result<(), String> {
         sha256: reg_core::sha256_hex(&gate_bytes),
         version: gate_version,
     };
-    if current {
-        return gate_only(&c, server, &side, &release, &new_gate, gate_bytes, &stop);
-    }
     let gate_moves = !side.gate.as_ref().is_some_and(|g| same(g, &new_gate));
-    println!(
-        "{server}: reg-run {} → {}, gate {} → {}",
-        side.version,
-        release.version,
-        version_of(side.gate.as_ref()),
-        new_gate.version
-    );
-    println!("{NO_INSTALL}");
-    if gate_moves {
-        println!("{GATE_CHANGES}");
-    }
-    if !confirm(&format!("Update {server}?"), &stop)? {
-        println!("nothing changed");
+    let change = Change {
+        run: (!current).then(|| (format!("{new_dir}/reg-run"), release.version.clone())),
+        gate: gate_moves.then(|| (pinned(&new_gate), new_gate.version.clone())),
+    };
+    if !current && !gate_moves {
+        println!(
+            "{server}: reg-run {}, gate {}, the latest release",
+            side.version, new_gate.version
+        );
         return Ok(());
     }
-    upload(&c, &release.version, "reg-run", run_bytes, &stopped)?;
-    upload(
-        &c,
-        &release.version,
-        "reg-export-gate",
-        gate_bytes,
-        &stopped,
-    )?;
-    let previous = prepare_switch(&c, server, &side, &stopped)?;
-    let recovery = recovery(server, &side, &previous, gate_moves);
-    let switched = format!(
-        "{}\n{}",
-        guard(side.unit),
-        switch(&format!("{new_dir}/reg-run"))
-    );
-    remote(&c, "the switch", &switched, &stopped).map_err(|e| {
-        format!(
-            "{e}\n~/{BIN} on {server} may be unchanged or switched: \
-             `ssh {server} readlink {BIN}` shows which.\n{recovery}"
-        )
-    })?;
-    println!("~/{BIN} on {server} is now reg-run {}", release.version);
-    pin_and_restart(
+    if !ask(server, &side, &change, "Update", &stop)? {
+        return Ok(());
+    }
+    if !current {
+        upload(&c, &release.version, "reg-run", run_bytes, &stopped)?;
+    }
+    if gate_moves {
+        upload(
+            &c,
+            &release.version,
+            "reg-export-gate",
+            gate_bytes,
+            &stopped,
+        )?;
+    }
+    unchanged(&c, server, &side, &stopped)?;
+    let previous = Change {
+        run: if current {
+            None
+        } else {
+            Some((keep_old(&c, &side, &stopped)?, side.version.clone()))
+        },
+        // A first pin has no gate to go back to.
+        gate: side
+            .gate
+            .as_ref()
+            .filter(|_| gate_moves)
+            .map(|g| (pinned(g), g.version.clone())),
+    };
+    remote(&c, "recording the rollback", &previous.record(), &stopped)
+        .map_err(|e| format!("{e}\nnothing switched or pinned"))?;
+    let undo = if previous.run.is_some() || previous.gate.is_some() {
+        format!("To undo: reg-run update {server} --rollback")
+    } else {
+        String::new()
+    };
+    apply(&c, server, &side, &change, &undo, &stopped)?;
+    if !undo.is_empty() {
+        println!("{undo}");
+    }
+    next(server, &side, &change);
+    Ok(())
+}
+
+/// Puts back what the last update recorded (`update <server> --rollback`): its
+/// reg-run, its gate, or both, the way `update` makes a change, then removes the
+/// record, so a second rollback finds nothing.
+///
+/// # Errors
+/// Why it stopped, nothing to roll back to included; nothing on the server changed
+/// unless the error says so.
+pub fn rollback(server: &str) -> Result<(), String> {
+    let again = format!("reg-run update {server} --rollback");
+    human(&again)?;
+    let stop = signal::flag_on(&[SignalKind::interrupt(), SignalKind::terminate()]);
+    let stopped = || stop.load(Ordering::Relaxed);
+    let (c, side) = open(server, &stopped)?;
+    let Some(change) = side.previous.clone() else {
+        return Err(format!(
+            "nothing to roll back to on {server}: no update is recorded there (~/{PREVIOUS}), \
+             or the last one was rolled back already"
+        ));
+    };
+    if !ask(server, &side, &change, "Roll back", &stop)? {
+        return Ok(());
+    }
+    unchanged(&c, server, &side, &stopped)?;
+    apply(
         &c,
         server,
         &side,
-        gate_moves.then_some(&new_gate),
-        &recovery,
+        &change,
+        &format!("To retry: {again}"),
         &stopped,
-    )
+    )?;
+    let done = Change {
+        run: None,
+        gate: None,
+    };
+    remote(&c, "removing the rollback record", &done.record(), &stopped).map_err(|e| {
+        format!("{e}\n{server} is rolled back, but ~/{PREVIOUS} remains: remove it there")
+    })?;
+    next(server, &side, &change);
+    Ok(())
 }
 
-/// After the switch: the new gate pinned by the new reg-run (`new_gate`, when it
-/// moves), before the restart, which reads the pin; then the rollback and `connect`.
-fn pin_and_restart(
-    c: &Connection,
-    server: &str,
-    side: &Side,
-    new_gate: Option<&GateBinary>,
-    recovery: &str,
-    stopped: &dyn Fn() -> bool,
-) -> Result<(), String> {
-    if let Some(new_gate) = new_gate {
-        remote(c, "pinning the gate", &pin(side, &new_gate.binary), stopped).map_err(|e| {
-            format!("{e}\nreg-run is switched but the gate is not pinned.\n{recovery}")
-        })?;
-        println!("pinned gate {} on {server}", new_gate.version);
-    }
-    if side.unit {
-        let restart = format!(
-            "{}\n{RESTART} && systemctl --user is-active {UNIT}",
-            guard(true)
-        );
-        remote(c, "the restart", &restart, stopped).map_err(|e| {
-            format!("{e}\nreg-run is switched but the restart did not complete.\n{recovery}")
-        })?;
-        println!("restarted the {UNIT} unit");
-    }
-    println!("\n{recovery}");
-    if side.unit {
-        println!("\nNext: reg-run connect {server}");
-    } else {
-        println!(
-            "\nNext: no {UNIT} systemd unit on {server}: stop `reg-run serve` there and start it \
-             again, then reg-run connect {server}"
-        );
-    }
-    Ok(())
+/// A pin's binary, as the shell names it.
+fn pinned(gate: &GateBinary) -> String {
+    gate.binary.display().to_string()
 }

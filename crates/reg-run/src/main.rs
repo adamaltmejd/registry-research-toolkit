@@ -33,9 +33,10 @@
 //!   the commit's lockfile on the server (exit 0 built, 1 declined or failed).
 //! - `remote <server> <project>`: on the laptop, in the project's folder: the human
 //!   git remote, named after the server, with `credential` as its helper.
-//! - `update <server>`: on the laptop, by a human at a terminal: the server's
-//!   reg-run and gate moved to the latest release (`gh` downloads and checks them),
-//!   after one y/N; pins the new gate and reloads, and prints the rollback command.
+//! - `update <server> [--rollback]`: on the laptop, by a human at a terminal: the
+//!   server's reg-run and gate moved to the latest release (`gh` downloads and checks
+//!   them), after one y/N; pins the new gate, restarts or reloads and checks the
+//!   reg-run that runs. `--rollback` puts back what the last update replaced.
 //! - `credential <server> <operation>`: git's credential helper (internal).
 //! - `--version`: the toolkit release the binary ships in.
 //! - `supervise <step dir>` and `hook pre-receive`: internal.
@@ -70,7 +71,7 @@ const COMMANDS: &[(&str, &str)] = &[
         "reg-run remote <server> <project>\n    adds a git remote named after the server, whose credential helper is reg-run, \
          so `git push <server>` works while `reg-run connect` runs",
     ),
-    ("update", "reg-run update <server>"),
+    ("update", "reg-run update <server> [--rollback]"),
     ("log", "reg-run log [--config FILE] [-f] <run>"),
     (
         "submit",
@@ -175,7 +176,9 @@ fn main() -> ExitCode {
             None => usage(),
         },
         ("remote", [server, project]) => done(reg_run::client::remote(server, project)),
-        ("update", [server]) if !has_config => done(reg_run::update::update(server)),
+        ("update", [server, flags @ ..]) if !has_config => {
+            update(server, flags).map_or_else(usage, done)
+        }
         ("credential", [server, operation]) => done(reg_run::client::credential(server, operation)),
         ("log", [run]) => match run.parse() {
             Ok(id) => done(log(&config_path, id)),
@@ -212,6 +215,15 @@ fn main() -> ExitCode {
         },
         ("hook", ["pre-receive"]) if args.len() == 2 => reg_run::repo::pre_receive(),
         _ => usage(),
+    }
+}
+
+/// `update <server>` or `update <server> --rollback`; `None` for any other flags.
+fn update(server: &str, flags: &[&str]) -> Option<Result<(), String>> {
+    match flags {
+        [] => Some(reg_run::update::update(server)),
+        ["--rollback"] => Some(reg_run::update::rollback(server)),
+        _ => None,
     }
 }
 
