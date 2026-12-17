@@ -9,7 +9,7 @@ import {
 import { CommandPalette } from "./CommandPalette";
 import { ProjectBanner } from "./ProjectBanner";
 import { commandShortcutHint, isMacPlatform } from "./platform";
-import { HOME_PATH } from "./router";
+import { BESIDE_SITE, HOME_PATH } from "./router";
 import styles from "./TopBar.module.css";
 import { Button } from "./ui/Button";
 import type { ProjectCheck } from "./use_project";
@@ -17,7 +17,8 @@ import type { ProjectCheck } from "./use_project";
 const mac = isMacPlatform();
 
 /** The top bar (DESIGN.md → Layout): the brand (the deployment's name, or its
- * logo where the name does not fit), the one search bar, the project banner
+ * logo where the name does not fit; on regkit.se with the link to the site
+ * under it), the one search bar, the project banner
  * and, below the narrow breakpoint, the button that shows the register
  * browser (#2403). There are no "Search" or "Project" nav items; the bar and the banner
  * are those. It sticks to the top of the page, and publishes its height
@@ -94,16 +95,23 @@ export function TopBar({
           over the detail pane's edge instead of the screen's. */}
       <div className={styles.inner}>
         {brand !== null && (
-          <a href={HOME_PATH} className={styles.brand}>
-            <span className={styles.brandName}>{brand}</span>
-            {config && (
-              <img
-                className={styles.brandLogo}
-                alt={brand}
-                src={`data:image/svg+xml,${encodeURIComponent(config.logo)}`}
-              />
+          <div className={styles.brand}>
+            <a href={HOME_PATH} className={styles.brandLink}>
+              <span className={styles.brandName}>{brand}</span>
+              {config && (
+                <img
+                  className={styles.brandLogo}
+                  alt={brand}
+                  src={`data:image/svg+xml,${encodeURIComponent(config.logo)}`}
+                />
+              )}
+            </a>
+            {BESIDE_SITE && (
+              <a href="/" className={`link ${styles.siteLink}`}>
+                About the toolkit
+              </a>
             )}
-          </a>
+          </div>
         )}
         {/* The field searches and filters nothing (#2398): its results, the
           palette, open under it as the text reaches the search minimum, and

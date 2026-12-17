@@ -3,13 +3,15 @@
    files, so the pages and the catalog browser share one type and colour system.
    Roles only, never a primitive ramp (frontend/DESIGN.md → Colors). */
 
+/* A reading page, not a dense pane: body steps up from the SPA's 14px. */
 body {
   font-size: 1rem;
   line-height: 1.6;
 }
 
+/* 38rem keeps prose near 65 characters a line. */
 .page {
-  max-width: 42rem;
+  max-width: 38rem;
   margin: 0 auto;
   padding: 0 var(--space-4);
 }
@@ -21,9 +23,9 @@ header {
 
 header .page {
   display: flex;
-  flex-wrap: wrap;
   align-items: baseline;
-  gap: var(--space-2) var(--space-5);
+  justify-content: space-between;
+  gap: var(--space-4);
   padding-top: var(--space-3);
   padding-bottom: var(--space-3);
 }
@@ -36,41 +38,60 @@ header .page {
   border-bottom: none;
 }
 
+.brand:hover {
+  background: none;
+}
+
 nav {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-4);
+  gap: var(--space-4);
   font-size: var(--text-sm);
 }
 
+/* Padded to a usable tap target on a phone. */
 nav a {
+  padding-block: var(--space-2);
   color: var(--text-muted);
-  border-bottom: 1.5px solid transparent;
+  border-bottom-color: transparent;
 }
 
 nav a:hover {
   color: var(--text);
   background: none;
+  border-bottom-color: var(--accent);
 }
 
-main {
+/* main.page: `.page` sets the side padding, which a bare `main` would lose to. */
+main.page {
   padding-top: var(--space-6);
   padding-bottom: var(--space-6);
 }
 
+main > :first-child {
+  margin-top: 0;
+}
+
+/* The page's one loud thing: the name at the display size. */
 h1 {
-  font-size: var(--text-h1);
+  font-size: var(--text-display);
   font-weight: var(--display-weight);
-  letter-spacing: var(--h1-tracking);
-  line-height: 1.2;
-  margin: 0 0 var(--space-4);
+  letter-spacing: var(--display-tracking);
+  line-height: 1.05;
+  margin: 0 0 var(--space-3);
+  text-wrap: balance;
 }
 
 h2 {
   font-size: var(--text-h2);
   font-weight: var(--heading-weight);
   letter-spacing: var(--h2-tracking);
-  margin: var(--space-6) 0 var(--space-2);
+  line-height: 1.25;
+  margin: var(--space-6) 0 var(--space-3);
+}
+
+p {
+  margin: 0 0 var(--space-3);
+  text-wrap: pretty;
 }
 
 /* A link is ink, never pine (frontend/DESIGN.md → Colors): prose links take a 1.5px
@@ -97,21 +118,74 @@ pre {
   font-size: var(--text-mono);
 }
 
-pre {
-  background: var(--surface-sunken);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: var(--space-3);
-  overflow-x: auto;
-}
-
 .lead {
   font-size: var(--text-h2);
+  line-height: 1.45;
+  margin-bottom: var(--space-4);
+}
+
+.byline,
+.status {
+  font-size: var(--text-sm);
   color: var(--text-muted);
+  margin-bottom: var(--space-1);
+}
+
+/* The install block: small, near the top, the two commands copyable. One click
+   selects the whole block (user-select: all), so both lines copy at once without
+   a script. Wrapped lines keep the copied text intact: wrapping is visual only. */
+.install {
+  margin-top: var(--space-5);
+}
+
+/* Smaller than the other h2s on purpose: the block is a side note to the page. */
+.install h2 {
+  font-size: var(--text-h3);
+  margin: 0 0 var(--space-1);
+}
+
+.install p {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+  margin-bottom: var(--space-2);
+}
+
+.install pre {
+  margin: 0 0 var(--space-2);
+  padding: var(--space-3);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font-size: var(--text-sm);
+  line-height: 1.7;
+  white-space: pre-wrap;
+  user-select: all;
+  -webkit-user-select: all;
+}
+
+/* A wrapped command hangs under its first line, so it does not read as a
+   second command. */
+.install pre code {
+  display: block;
+  padding-left: 2ch;
+  text-indent: -2ch;
+  font-size: inherit;
+}
+
+/* How it works: a real sequence, so numbered. The numbers hang in a narrow gutter
+   so the text keeps the width at 375px. */
+ol.steps {
+  margin: 0;
+  padding-left: 1.5rem;
 }
 
 ol.steps > li {
   margin-bottom: var(--space-3);
+  padding-left: var(--space-1);
+}
+
+ol.steps > li::marker {
+  color: var(--text-muted);
 }
 
 footer {

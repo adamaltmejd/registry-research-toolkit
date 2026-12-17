@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Register Research Toolkit</title>
+  <title>Register Research Toolkit · regkit</title>
   <meta name="description" content="Tools for agent-assisted work on Swedish microdata.">
   <link rel="stylesheet" href="/tokens.css">
   <link rel="stylesheet" href="/site.css">
@@ -21,12 +21,17 @@
   <main class="page">
     <h1>Register Research Toolkit</h1>
     <p class="lead">Tools for agent-assisted work on Swedish microdata.</p>
+    <p class="byline">Maintained by Adam Altmejd. An independent project, not affiliated with
+      SCB or any other data provider.</p>
+    <p class="status">Work in progress: expect breaking changes. Projects are written in R
+      for now; browsing the catalog needs no R.</p>
 
     <section class="install">
       <h2>Install</h2>
       <p>In Claude Code:</p>
-      <pre>claude plugin marketplace add adamaltmejd/registry-research-toolkit
-claude plugin install regkit@regkit</pre>
+      <!-- One <code> per command, with no text between them: each is a block with a
+        hanging indent, and a copy still reads as two lines. -->
+      <pre><code>claude plugin marketplace add adamaltmejd/registry-research-toolkit</code><code>claude plugin install regkit@regkit</code></pre>
       <p>The agent installs anything else it needs.</p>
     </section>
 
@@ -45,13 +50,14 @@ claude plugin install regkit@regkit</pre>
           <a href="https://www.scb.se/mona">MONA</a> or another server that holds the
           data.</li>
         <li><strong>Export the results.</strong> The export gate checks them for small
-          cells and identifiers.</li>
+          cells and identifiers. It adds noise to counts, rounds statistics and
+          leaves out figures based on too few people, so the results are approximate,
+          not exact.</li>
       </ol>
 
       <h2>Personal data</h2>
-      <p>The catalog holds metadata only. No agent runs where the data is, and only
-        aggregate results that pass the export gate and a person's review leave the
-        server.</p>
+      <p>The catalog holds metadata only. The toolkit is built so that only aggregate
+        results that pass the export gate and a person's review leave the server.</p>
     </section>
   </main>
   <footer>

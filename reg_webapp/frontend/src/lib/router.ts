@@ -46,6 +46,10 @@ const CATALOG_ROOT = "/catalog";
 export const HOME_PATH: string =
   (import.meta.env.VITE_HOME_PATH || "/").replace(/\/+$/, "") || "/";
 
+/** The global catalog on regkit.se: the static site about the toolkit is at `/`,
+ * beside the catalog. */
+export const BESIDE_SITE = HOME_PATH !== "/";
+
 /** `/catalog`, with or without trailing slashes, becomes the start page in place:
  * no reload and no new history entry, its query and hash dropped. A cold load
  * reaches it through the edge's SPA fallback, a link through `navigate`. */
