@@ -178,8 +178,9 @@ jobs:
       # Fails closed: the merge needs the pin-check job concluded `success` in the newest
       # run of the caller's PR workflow for this PR, this head and this base, not any
       # same-named check on the commit. Failed, cancelled, skipped, neutral or missing
-      # (within ~15 minutes) leaves the PR open and the run red. The base must still be
-      # the commit the bump branched from: a base that moved could hold a workflow at the
+      # (within ~15 minutes) leaves the PR open and the run red. The base branch's live tip
+      # must still be the commit the bump branched from (a PR's `baseRefOid` is a snapshot
+      # that does not follow the branch): a base that moved could hold a workflow at the
       # old tag that the check never saw. `--match-head-commit` refuses the merge if
       # anyone pushed to the branch meanwhile.
       # A base push in the seconds between the base check and the merge is not caught here;
@@ -230,6 +231,9 @@ jobs:
           [ "$pr_base" = "$BASE" ] || { echo "::error::PR #$PR targets $pr_base, not $BASE"; exit 1; }
           [ "$pr_base_sha" = "$BASE_SHA" ] ||
             { echo "::error::$BASE moved to $pr_base_sha since the bump branched from $BASE_SHA: update the PR so its pin check runs again"; exit 1; }
+          tip=$(gh api "repos/$GITHUB_REPOSITORY/branches/$BASE" --jq .commit.sha)
+          [ "$tip" = "$BASE_SHA" ] ||
+            { echo "::error::$BASE moved to $tip since the bump branched from $BASE_SHA: update the PR so its pin check runs again"; exit 1; }
           gh pr merge "$PR" --repo "$GITHUB_REPOSITORY" --squash --match-head-commit "$SHA"
       # Only the default branch releases, and a rehearsal branch, whose Main runs in its
       # own concurrency group, proves the dispatch. Any other branch (a by-hand repair
