@@ -12,7 +12,7 @@ too few true persons suppressed, every statistic rounded. It derives nothing ("T
 disclosure control"). The MONA check (`export_gate.R`), the schema and policy and the
 case corpus are built, and so is the Rust binary,
 [`crates/reg-export-gate`](../crates/reg-export-gate/DESIGN.md) (#1803), the reference
-the R check imitates. The R check is at gate 0.11.0 and the binary at 0.12.0; both read `aggregates` version 4 (support
+the R check imitates. The R check is at gate 0.11.0 and the binary at 0.12.1; both read `aggregates` version 4 (support
 cells, counts of other units, the dominance and `balanced_panel` flags, the source id;
 "`aggregates` version 4"), with the file caps set by the policy ("File caps"). Trial steps
 for MONA are in [README.md](README.md).
@@ -2038,7 +2038,7 @@ The Rust binary and the R file are two implementations of one check, an exceptio
 expected export or refusal) runs against both, so their agreement is the oracle. The
 binary is the reference; `EXPORT_GATE_VERSION` in the R file is its pin, in every
 receipt: it names the binary version the R file imitates (0.11.0, while the binary is at
-0.12.0; `crates/reg-export-gate/DESIGN.md`, "The R gate follows"). The R file may lag the
+0.12.1; `crates/reg-export-gate/DESIGN.md`, "The R gate follows"). The R file may lag the
 binary; the corpus marks a case with `gate_min`, and the R run skips a case past its
 version.
 
