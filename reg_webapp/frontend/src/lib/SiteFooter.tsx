@@ -2,13 +2,14 @@ import { ReportProblem } from "./ReportProblem";
 import styles from "./SiteFooter.module.css";
 
 /** regkit.se's footer, under every page (`REGKIT_SITE` builds only): "Report
- * a problem" where the server takes reports (the start page's only way to it;
- * the other pages also have the row at their foot), the work-in-progress
- * notice, the maintainer line, the licence, source and privacy links. */
+ * a problem" on a page without the row at its foot (the start page), the
+ * work-in-progress notice, the maintainer line, the licence, source and
+ * privacy links. */
 export function SiteFooter({
   reportVersion,
 }: {
-  /** The catalog version a report names; `null` where the server takes none. */
+  /** The catalog version a report names; `null` where the server takes none
+   * or the page has its own row. */
   reportVersion: string | null;
 }) {
   return (

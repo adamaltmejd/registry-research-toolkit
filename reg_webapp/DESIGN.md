@@ -453,8 +453,10 @@ The flag does four things, all on regkit.se only:
   to GitHub for detail, so the copy has little to drift. The plain-language rule
   applies (no invented concepts).
 - **The wordmark** (`src/lib/Wordmark.tsx`) as the top bar's brand, and the footer
-  (`src/lib/SiteFooter.tsx`) with "Report a problem" (where the server takes reports;
-  the start page's only way to it), the work-in-progress notice and the maintainer line.
+  (`src/lib/SiteFooter.tsx`) with the work-in-progress notice and the maintainer line.
+  "Report a problem" is in one place per page (maintainer rulings 2026-12-17): the row
+  at the page's foot on the catalog pages and /project, and the footer's button on a
+  page without that row (the start page).
 - **The head** (`regkitSite()` in `vite.config.ts`): the page title and description,
   the Open Graph and Twitter card tags (absolute `regkit.se` URLs), and a `<noscript>`
   lead. A steward build's `index.html` carries the icons but no card tags, so its links

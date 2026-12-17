@@ -1465,8 +1465,8 @@ grow new visual language meanwhile.
   shown before sending, with free text, an optional reply email and a line asking for no
   personal data; only the global catalog offers it; it sits on the catalog pages and
   /project, and the start page has only the footer link, no row. On regkit.se that link
-  is the site footer's ghost "Report a problem", opening the same dialog; the footer is
-  under every page, so the catalog pages have both (proposed by the implementer). The layout that follows
+  is the site footer's ghost "Report a problem", opening the same dialog, and only on a
+  page without the row: one place per page (maintainer rulings 2026-12-17). The layout that follows
   is proposed by the implementer. Where `/api/context` answers `feedback: true`, the foot
   of the detail pane, under a `border` hairline, reads "Something wrong or missing on
   this page?" in `body-sm` `text-muted` with a ghost "Report a problem". It opens a form

@@ -65,6 +65,13 @@ export function App() {
     };
   }, [brand, logo]);
   const route = useRoute();
+  // "Report a problem" is in one place per page, where the server takes
+  // reports: the row at the page's foot, or on a page without one (the start
+  // page) regkit.se's footer (maintainer rulings 2026-12-17).
+  const catalogVersion = context.data?.feedback
+    ? context.data.catalog_version
+    : null;
+  const reportRow = catalogVersion !== null && route.name !== "home";
   const validation = useProjectCheck(context.data?.catalog ?? null);
   const registerFqid =
     route.name === "catalog-node" ? registerOfPath(route.fqidPath) : null;
@@ -227,19 +234,11 @@ export function App() {
                   />
                 )}
               </div>
-              {/* Not on the start page: there the site footer's button is the
-                way in (maintainer, 2026-12-17). */}
-              {context.data?.feedback && route.name !== "home" && (
-                <ReportProblem catalogVersion={context.data.catalog_version} />
-              )}
+              {reportRow && <ReportProblem catalogVersion={catalogVersion} />}
             </main>
           </div>
           {REGKIT_SITE && (
-            <SiteFooter
-              reportVersion={
-                context.data?.feedback ? context.data.catalog_version : null
-              }
-            />
+            <SiteFooter reportVersion={reportRow ? null : catalogVersion} />
           )}
         </div>
       </I18nProvider>
