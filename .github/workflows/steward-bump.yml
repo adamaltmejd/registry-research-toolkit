@@ -182,6 +182,8 @@ jobs:
       # the commit the bump branched from: a base that moved could hold a workflow at the
       # old tag that the check never saw. `--match-head-commit` refuses the merge if
       # anyone pushed to the branch meanwhile.
+      # A base push in the seconds between the base check and the merge is not caught here;
+      # the release run's resolve pin check then fails closed before anything publishes.
       - name: Merge the PR on a successful pin check
         id: merge
         if: steps.find.outputs.newest

@@ -478,7 +478,9 @@ lists its inputs and an example call.
   caller's workflows (the `uses:` refs and `reg_meta_tag` inputs), opens a PR with a
   token the caller supplies (`GITHUB_TOKEN` cannot change workflow files), merges it on
   its green pin check and, on the default branch or a `rehearse/*` branch, dispatches
-  the caller's release workflow. It waits for a
+  the caller's release workflow. It merges only if the base has not moved since it
+  branched; a base push in the seconds before the merge is not caught, and then the release
+  run's `resolve` pin check fails closed before anything publishes. It waits for a
   release's `SHA256SUMS`. The toolkit's `publish.yml` dispatches each steward's bump
   after a release (`stewards` job, the repositories in the variable `STEWARD_REPOS`); the
   steward's daily schedule is the backstop.
