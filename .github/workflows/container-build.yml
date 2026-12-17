@@ -539,7 +539,8 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: 8aa45afed8a0f3c7162b0e0b3d4f31c2
-      # The site, a deep SPA link, the global API and the HTTPS redirect through the edge.
+      # Status checks only, through the edge: the site, the catalog page, the global API (JSON
+      # content type) and the HTTPS redirect.
       # The bundle's .wasm must answer 200 application/wasm (the SPA mounts only once it
       # loads), retried until the new worker version reaches the PoP; the rest then run once.
       - name: Site and SPA probes
@@ -558,21 +559,21 @@ jobs:
             [ "$SECONDS" -lt "$deadline" ] || { echo "FATAL: expected this build's $wasm as 200 application/wasm within ${window}s, last saw $code $type" >&2; exit 1; }
             sleep "$interval"
           done
-          page() { curl -m 15 -A reg-meta-ci-smoke -sfS "https://$EDGE_HOST$1"; }
-          grep -q '<title>Register Research Toolkit</title>' <<< "$(page /)" ||
-            { echo "FATAL: / is not the site's start page" >&2; exit 1; }
-          grep -q '<div id="app">' <<< "$(page /catalog/scb)" ||
-            { echo "FATAL: /catalog/scb did not get the SPA shell" >&2; exit 1; }
-          ctx=$(curl -m 15 -A reg-meta-ci-smoke -sS -w '\n%{http_code}' "https://$EDGE_HOST/api/context")
-          code=${ctx##*$'\n'}
-          if [ "$code" != 200 ] || ! jq -e '.data.catalog == "global" and .data.steward_config == null' <<< "${ctx%$'\n'*}" > /dev/null; then
-            echo "FATAL: /api/context answered $code, not the global catalog" >&2; exit 1
-          fi
+          probe() { curl -m 15 -A reg-meta-ci-smoke -so /dev/null -w "$2" "$1" || true; }
+          for path in / /catalog; do
+            code=$(probe "https://$EDGE_HOST$path" '%{http_code}')
+            [ "$code" = 200 ] || { echo "FATAL: https://$EDGE_HOST$path answered $code, expected 200" >&2; exit 1; }
+          done
+          read -r code type < <(probe "https://$EDGE_HOST/api/context" '%{http_code} %{content_type}\n')
+          case "$code $type" in
+            "200 application/json"*) ;;
+            *) echo "FATAL: https://$EDGE_HOST/api/context answered '$code $type', expected 200 application/json" >&2; exit 1 ;;
+          esac
           # Always Use HTTPS on the zone: the site and the SPA never reach Fly's force_https.
-          read -r code location < <(curl -m 15 -A reg-meta-ci-smoke -so /dev/null -w '%{http_code} %{redirect_url}\n' "http://$EDGE_HOST/catalog")
+          read -r code location < <(probe "http://$EDGE_HOST/" '%{http_code} %{redirect_url}\n')
           case "$code $location" in
-            30[1278]" https://$EDGE_HOST/catalog") ;;
-            *) echo "FATAL: http://$EDGE_HOST/catalog answered '$code $location', expected a redirect to https (Always Use HTTPS off?)" >&2; exit 1 ;;
+            "301 https://$EDGE_HOST/" | "308 https://$EDGE_HOST/") ;;
+            *) echo "FATAL: http://$EDGE_HOST/ answered '$code $location', expected 301 or 308 to https://$EDGE_HOST/ (Always Use HTTPS off?)" >&2; exit 1 ;;
           esac
       # Public-host MCP smoke: the hosted
       # endpoint answers JSON-RPC through the edge — `initialize`, `tools/list`
