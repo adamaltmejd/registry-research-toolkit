@@ -36,8 +36,7 @@ export function Home({
             download its project_data.json.
           </p>
           <p className={styles.links}>
-            <a href="/">About the toolkit</a> ·{" "}
-            <a href="/stewards">Data stewards</a>
+            <a href="/">About the toolkit</a>
           </p>
         </>
       )}

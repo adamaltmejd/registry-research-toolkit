@@ -4,57 +4,55 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Register Research Toolkit</title>
+  <meta name="description" content="Tools for agent-assisted work on Swedish microdata.">
   <link rel="stylesheet" href="/tokens.css">
   <link rel="stylesheet" href="/site.css">
 </head>
 <body>
-  <!-- simplify: shared header and footer pasted in 6 files; move to a template step if pages pass ~10 or the nav changes often -->
+  <!-- simplify: header and footer pasted in 2 files; move to a template step if pages pass ~10 or the nav changes often -->
   <header>
     <div class="page">
       <a class="brand" href="/">regkit</a>
       <nav aria-label="Site">
-        <a href="/flow">How it works</a>
-        <a href="/tools">Tools</a>
-        <a href="/stewards">Data stewards</a>
-        <a href="/install">Install</a>
         <a href="/catalog">Catalog</a>
       </nav>
     </div>
   </header>
   <main class="page">
     <h1>Register Research Toolkit</h1>
-    <p class="lead">Tools for research on Swedish register data. Find the variables you
-      need, write the data order, and build and test your analysis on mock data before
-      it runs where the data is.</p>
+    <p class="lead">Tools for agent-assisted work on Swedish microdata.</p>
 
-    <h2>What it does</h2>
-    <ul>
-      <li><strong>A catalog of register metadata.</strong> Registers from SCB,
-        Socialstyrelsen and other data holders: their variables, value codes and the
-        years each variable exists. <a href="/catalog">Browse it</a>, or let an AI agent
-        search it for you.</li>
-      <li><strong>A data order you can check.</strong> The variables and years you pick
-        become <code>project_data.json</code>, a file that the toolkit validates against
-        the catalog.</li>
-      <li><strong>Mock data.</strong> Fake data with the same tables, columns and codes
-        as your order, so your code runs on your own computer before the real data
-        exists.</li>
-      <li><strong>A check before anything leaves the server.</strong> The export gate
-        checks every result file for small cells and personal identifiers before it is
-        exported.</li>
-    </ul>
+    <section class="install">
+      <h2>Install</h2>
+      <p>In Claude Code:</p>
+      <pre>claude plugin marketplace add adamaltmejd/registry-research-toolkit
+claude plugin install regkit@regkit</pre>
+      <p>The agent installs anything else it needs.</p>
+    </section>
 
-    <h2>Who it is for</h2>
-    <p>Researchers who work with Swedish register microdata on
-      <a href="https://www.scb.se/mona">MONA</a> or another server that holds it, and
-      the AI agents that help them write code.</p>
+    <section>
+      <h2>How it works</h2>
+      <ol class="steps">
+        <li><strong>Find the data.</strong> The <a href="/catalog">catalog</a> lists
+          registers from SCB, Socialstyrelsen and others: variables, value codes and
+          years.</li>
+        <li><strong>Write the order.</strong> Your agent writes the variables and years
+          you pick to <code>project_data.json</code> and checks it against the
+          catalog.</li>
+        <li><strong>Test on mock data.</strong> Build and run the analysis on your own
+          computer, on fake data with the same tables, columns and codes.</li>
+        <li><strong>Run on the real data.</strong> A person runs the code on
+          <a href="https://www.scb.se/mona">MONA</a> or another server that holds the
+          data.</li>
+        <li><strong>Export the results.</strong> The export gate checks them for small
+          cells and identifiers.</li>
+      </ol>
 
-    <h2>Personal data</h2>
-    <p>The catalog and the agent plugin never see row-level data. The catalog holds
-      metadata only. No agent runs where the data is, and only aggregate results that
-      pass the export gate and a person's review leave the server.</p>
-
-    <p><a href="/flow">How a project works</a> · <a href="/install">Install</a></p>
+      <h2>Personal data</h2>
+      <p>The catalog holds metadata only. No agent runs where the data is, and only
+        aggregate results that pass the export gate and a person's review leave the
+        server.</p>
+    </section>
   </main>
   <footer>
     <div class="page">

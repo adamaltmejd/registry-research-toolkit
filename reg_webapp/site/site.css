@@ -53,12 +53,6 @@ nav a:hover {
   background: none;
 }
 
-/* The current page is marked by a border as well as colour, not by hue alone. */
-nav a[aria-current="page"] {
-  color: var(--text);
-  border-bottom-color: var(--accent);
-}
-
 main {
   padding-top: var(--space-6);
   padding-bottom: var(--space-6);
