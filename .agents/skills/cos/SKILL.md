@@ -19,10 +19,10 @@ merge, build or gate, and does not clean up. It may write its own notes and brie
 ## Setup
 
 `rex do cos_boot` builds the layout: COS (left), OPS (top right), tracker (bottom right).
-After a Rex restart the COS resumes on its own; run
-`rex do cos_boot block_id="$REX_BLOCK"` from it (the pane now runs the agent, so
-`cos_boot` needs the pane named) to restore OPS and the tracker, then tell OPS to
-relaunch the open tasks.
+After a Rex restart the COS may resume on its own; if its pane is at a shell, the
+maintainer runs `rex do cos_boot resume=latest` there. Once COS runs, restore OPS and the
+tracker with `rex do cos_boot block_id="$REX_BLOCK"` (the pane now runs the agent, so
+`cos_boot` needs the pane named), then tell OPS to relaunch the open tasks.
 
 ## Read state
 
@@ -41,6 +41,11 @@ relaunch the open tasks.
 worker, review or merge a PR, run a release step, file an issue. Long instructions go in
 `/work/regkit/.local/briefs/<name>.md` and the message names the path. Pass on the
 maintainer's rulings with their date so OPS can cite them.
+
+A `[rex-worker]` line in COS means OPS is stopped: wake-ups reach COS only then. Restore
+OPS with `rex do cos_boot block_id="$REX_BLOCK"` from COS's own Bash tool (from another
+pane, pass the COS pane's id), then tell OPS to pick up. Do the same when `ops_send`
+fails with "OPS is stopped".
 
 OPS reports back with `[from OPS]` lines (`decision`, `blocked`, `done`, `fyi`). Bring
 decisions and blocks to the maintainer; settle what an earlier ruling already covers and
