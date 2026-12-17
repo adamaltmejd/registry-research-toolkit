@@ -769,3 +769,9 @@ kind = "set"
 subject = "var:skolans-namn"
 fields.identifier = true
 evidence = "Identifier: Skolans namn names the school, school unit or preschool; a variable naming a unit is an identifier (maintainer ruling 2026-11-27, #2677: flag every unit-naming variable, flag-more only). Provider definition: \"Namn på skolan.\""
+
+[[statement]]
+kind = "set"
+subject = "var:sun-niva-old-mor"
+fields = { "description" = "Moderns utbildningsnivå enligt Svensk utbildningsnomenklatur (SUN 2000), grupperad i sju nivåer enligt den äldre indelningen." }
+evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-12-17 (#2444 lane B): settle the #2322 carry-overs. crates/DESIGN.md (maintainer 2026-11-13): an export error with no own text elsewhere is left out of the description and reported.\n\nThe 2009 and 2010 operational definitions of SunNiva_old_Mor (VarId 8073) are SunNiva_old_Far's text ('uppgift om biologisk far … dennes utbildningsnivå'). The column has no text of its own in this register, so no occurrence correction; the description keeps the label, the definition and the grouping, and leaves the copied parent out.\ncatalog:variable_text:29567:14245:14610\ncatalog:variable_text:29567:14610:14975"

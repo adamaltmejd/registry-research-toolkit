@@ -1952,8 +1952,8 @@ evidence = "Kodningen hör till företagets näringsgren.\ncatalog:variable_text
 [[statement]]
 kind = "set"
 subject = "var:ovrersforskskatt"
-fields = { "sets" = [] }
-evidence = "Skattefria ersättningar och förmåner är inkomstrelaterade.\ncatalog:variable_text:39105:17897:20089"
+fields = { "sets" = ["ovrersforskskatt"] }
+evidence = "Maintainer ruling 2026-12-17 (#2444 lane B): settle the #2322 carry-overs. Maintainer ruling 2026-11-12 (#2322): a total is another view of the same measure, so it belongs in its original variable's group (a component beside its sum is a slot).\n\nOvrErsForskSkatt per anställning and its KUAGG sum per organisationsnummer (ovrersforskskatt-foretag) are one measure at two levels.\ncatalog:variable_text:46519:17897:20454"
 
 [[statement]]
 kind = "set"
@@ -3146,8 +3146,8 @@ evidence = "Maintainer ruling 2026-11-11 (#2322): identity fixes and corrections
 [[statement]]
 kind = "set"
 subject = "foretag-kuagg: OvrErsForskSkatt"
-fields = { "variable" = "ovriga-ersattningar-foretag" }
-evidence = "Maintainer ruling 2026-11-11 (#2322): identity fixes and corrections of previous curation are in scope. crates/DESIGN.md: a material change in meaning requires a separate variable; parallel tables get a candidate split, succession over time a continues link with an evidenced at.\n\nFöretag - Uppgifter aggregerade till företagsnivå (KUAGG) gives the amount summed per company/organisation (SCB's sum of the persons' amounts); the employment and person tables give it per employment or person. A company sum is a different quantity from its parts, so the KUAGG column gets its own variable."
+fields = { "variable" = "ovrersforskskatt-foretag" }
+evidence = "Maintainer ruling 2026-12-17 (#2444 lane B): settle the #2322 carry-overs. Maintainer ruling 2026-11-11 (#2322): identity fixes and corrections of previous curation are in scope. crates/DESIGN.md: a material change in meaning requires a separate variable; parallel tables get a candidate split.\n\nKUAGG sums a person-level column per organisationsnummer ('Summering av värdet i variabeln per organisationsnummer'). Its column OvrErs (1996–2018) becomes OvrErsForskSkatt from 2019, the year the employment table's OvrErs ends and its OvrErsForskSkatt starts (VarId 41334: 'Vissa inte skattepliktiga ersättningar till utländska experter m.fl. enligt beslut från Forskarskattenämnden'). The KUAGG column keeps OvrErs's VarId 6098 and text, but by name and by what KUAGG sums it is the company sum of OvrErsForskSkatt, a narrower concept than övriga ersättningar (#2442 split the person level on the same ground). It leaves ovriga-ersattningar-foretag for its own variable; no continues link, since the concepts differ."
 
 [[statement]]
 kind = "set"
@@ -3464,8 +3464,8 @@ evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintai
 [[statement]]
 kind = "set"
 subject = "var:skatt"
-fields = { "description" = "Det belopp som arbetsgivaren eller utbetalaren dragit av i preliminär A-skatt under inkomståret för personen." }
-evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nDelad variabel: person- och anställningstabellerna anger skatten per person; summorna per arbetsställe och per organisationsnummer är egna variabler.\ncatalog:variable_text:45914:9496:12418\ncatalog:variable_text:45914:14610:15340"
+fields = { "description" = "Det belopp som arbetsgivaren eller utbetalaren dragit av i preliminär A-skatt under inkomståret för personen, per anställning." }
+evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nDelad variabel: person- och anställningstabellerna anger skatten per person; summorna per arbetsställe och per organisationsnummer är egna variabler. #2444 lane B: the Individer table is the social-benefit tax, now skatt-sociala-ersattningar; skatt keeps the employment tables.\ncatalog:variable_text:45914:9496:12418\ncatalog:variable_text:45914:14610:15340"
 
 [[statement]]
 kind = "set"
@@ -3542,8 +3542,8 @@ evidence = "Maintainer ruling 2026-11-12 (#2322): a total is another view of the
 [[statement]]
 kind = "set"
 subject = "set:ovriga-ersattningar"
-fields = { "description" = "Övriga ersättningar som inte är skattepliktiga, per anställning 1996–2018 och summerade per företag eller organisation (organisationsnummer) 1996–2024." }
-evidence = "Maintainer ruling 2026-11-02: one variable, one description; a group reads as one bigger variable. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording. Maintainer ruling 2026-11-12 (#2322): every level of one measure belongs in one group.\n\nÖvriga ej skattepliktiga ersättningar per anställning 1996–2018 och summerade per organisationsnummer 1996–2024.\ncatalog:variable_text:45893:9496:14610\ncatalog:variable_text:45893:14610:15340\ncatalog:variable_text:45893:16071:17532"
+fields = { "description" = "Övriga ersättningar som inte är skattepliktiga, per anställning och summerade per företag eller organisation (organisationsnummer), 1996–2018." }
+evidence = "Maintainer ruling 2026-11-02: one variable, one description; a group reads as one bigger variable. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording. Maintainer ruling 2026-11-12 (#2322): every level of one measure belongs in one group.\n\nÖvriga ej skattepliktiga ersättningar per anställning 1996–2018 och summerade per organisationsnummer 1996–2024. #2444 lane B: the KUAGG column from 2019 (OvrErsForskSkatt) is the company sum of the Forskarskattenämnden concept and moved to set:ovrersforskskatt, so both levels end in 2018.\ncatalog:variable_text:45893:9496:14610\ncatalog:variable_text:45893:14610:15340\ncatalog:variable_text:45893:16071:17532"
 
 [[statement]]
 kind = "set"
@@ -3590,8 +3590,8 @@ evidence = "Maintainer ruling 2026-11-12 (#2322): a total is another view of the
 [[statement]]
 kind = "set"
 subject = "set:skatt"
-fields = { "description" = "Det belopp som arbetsgivaren eller utbetalaren dragit av i preliminär A-skatt för en person under inkomståret, per anställning, per person 1996–2018 och summerat per arbetsställe och per företag eller organisation (organisationsnummer)." }
-evidence = "Maintainer ruling 2026-11-02: one variable, one description; a group reads as one bigger variable. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording. Maintainer ruling 2026-11-12 (#2322): a total is another view of the same measure, so it belongs in its original variable's group, as G3 ruled (a component beside its sum is a slot).\n\nGemensam DEF för alla medlemmar; nivåerna följer av tabellerna Anställningar, Individer (1996–2018), KUAST och KUAGG.\ncatalog:variable_text:45914:9496:12418\ncatalog:variable_text:45914:14610:15340\ncatalog:variable_text:45914:16071:18262"
+fields = { "description" = "Det belopp som arbetsgivaren eller utbetalaren dragit av i preliminär A-skatt för en person under inkomståret: per anställning, per skattepliktig social ersättning enligt social kontrolluppgift 1996–2018, och summerat per arbetsställe och per företag eller organisation (organisationsnummer)." }
+evidence = "Maintainer ruling 2026-11-02: one variable, one description; a group reads as one bigger variable. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording. Maintainer ruling 2026-11-12 (#2322): a total is another view of the same measure, so it belongs in its original variable's group, as G3 ruled (a component beside its sum is a slot).\n\nGemensam DEF för alla medlemmar; nivåerna följer av tabellerna Anställningar, Individer (1996–2018), KUAST och KUAGG. #2444 lane B: Individer - sociala AGI/KU holds social control statements (payer, ersättningskod, amount), so its Skatt is the tax withheld from a social benefit, now skatt-sociala-ersattningar.\ncatalog:variable_text:45914:9496:12418\ncatalog:variable_text:45914:14610:15340\ncatalog:variable_text:45914:16071:18262"
 
 [[statement]]
 kind = "set"
@@ -3732,3 +3732,69 @@ kind = "set"
 subject = "set:skatt-i-beskickningslandet"
 fields = { "description" = "Om personen är anställd vid en diplomatisk representation hos främmande stat i Sverige och ska betala skatt i beskickningslandet enligt skatteavtal. Variablerna anger dels om personen har markeringen, dels antalet arbetsgivardeklarationer eller kontrolluppgifter (AGI/KU) per företag eller organisation med markeringen." }
 evidence = "Maintainer ruling 2026-11-17 (#2513, relayed by the Operator): one curated set-level description covers a set; a member gets a short addition only where it really differs; set members get no generated default description.\n\nAlla medlemmar har samma grunddefinition; de skiljer i person respektive antal per företag.\ncatalog:variable_text:46170:17897:20089\ncatalog:variable_text:46191:18628:20089"
+
+[[statement]]
+kind = "set"
+subject = "var:ovrersforskskatt-foretag"
+fields = { "label" = "Skattefria förmåner och ersättningar (Forskarskattenämnden), summa per företag" }
+evidence = "Maintainer ruling 2026-12-17 (#2444 lane B): settle the #2322 carry-overs. Maintainer ruling 2026-11-11 (#2322): identity fixes and corrections of previous curation are in scope. crates/DESIGN.md: a material change in meaning requires a separate variable; parallel tables get a candidate split.\n\nKUAGG sums a person-level column per organisationsnummer ('Summering av värdet i variabeln per organisationsnummer'). Its column OvrErs (1996–2018) becomes OvrErsForskSkatt from 2019, the year the employment table's OvrErs ends and its OvrErsForskSkatt starts (VarId 41334: 'Vissa inte skattepliktiga ersättningar till utländska experter m.fl. enligt beslut från Forskarskattenämnden'). The KUAGG column keeps OvrErs's VarId 6098 and text, but by name and by what KUAGG sums it is the company sum of OvrErsForskSkatt, a narrower concept than övriga ersättningar (#2442 split the person level on the same ground). It leaves ovriga-ersattningar-foretag for its own variable; no continues link, since the concepts differ."
+
+[[statement]]
+kind = "set"
+subject = "var:ovrersforskskatt-foretag"
+fields = { "description" = "Vissa skattefria förmåner och ersättningar till utländska experter m.fl. enligt beslut från Forskarskattenämnden. Summerat av SCB per företag eller organisation (organisationsnummer)." }
+evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording. Maintainer ruling 2026-12-17 (#2444 lane B): settle the #2322 carry-overs.\n\nKUAGG sums the person-level column of the same name per organisationsnummer; the meaning is that column's text.\ncatalog:variable_text:46519:17897:20454\ncatalog:variable_text:46521:16436:20454"
+
+[[statement]]
+kind = "set"
+subject = "var:ovrersforskskatt-foretag"
+fields = { "sets" = ["ovrersforskskatt"] }
+evidence = "Maintainer ruling 2026-12-17 (#2444 lane B): settle the #2322 carry-overs. Maintainer ruling 2026-11-12 (#2322): a total is another view of the same measure, so it belongs in its original variable's group (a component beside its sum is a slot).\n\nOvrErsForskSkatt per anställning and its KUAGG sum per organisationsnummer are one measure at two levels.\ncatalog:variable_text:46519:17897:20454"
+
+[[statement]]
+kind = "set"
+subject = "var:ovrersforskskatt-foretag"
+fields = { "tags" = ["income"] }
+evidence = "Skattefria ersättningar och förmåner är inkomstrelaterade, som ovrersforskskatt.\ncatalog:variable_text:46519:17897:20454"
+
+[[statement]]
+kind = "set"
+subject = "set:ovrersforskskatt"
+fields = { "label" = "Skattefria förmåner och ersättningar (Forskarskattenämnden)" }
+evidence = "Maintainer ruling 2026-12-17 (#2444 lane B): settle the #2322 carry-overs. Maintainer ruling 2026-11-12 (#2322): a total is another view of the same measure, so it belongs in its original variable's group (a component beside its sum is a slot).\n\nGroup label from the member label of ovrersforskskatt, with the decision-maker its definition names."
+
+[[statement]]
+kind = "set"
+subject = "set:ovrersforskskatt"
+fields = { "description" = "Vissa skattefria förmåner och ersättningar till utländska experter m.fl. enligt beslut från Forskarskattenämnden, per anställning och summerade per företag eller organisation (organisationsnummer)." }
+evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording. Maintainer ruling 2026-12-17 (#2444 lane B): settle the #2322 carry-overs.\n\nOne measure at two levels: the employment table and the KUAGG sum per organisationsnummer.\ncatalog:variable_text:46519:17897:20454\ncatalog:variable_text:46521:16436:20454"
+
+[[statement]]
+kind = "set"
+subject = "individer-sociala-agi-ku: Skatt"
+fields = { "variable" = "skatt-sociala-ersattningar" }
+evidence = "Maintainer ruling 2026-12-17 (#2444 lane B): settle the #2322 carry-overs. Maintainer ruling 2026-11-11 (#2322): identity fixes and corrections of previous curation are in scope. crates/DESIGN.md: a material change in meaning requires a separate variable; parallel tables get a candidate split.\n\nIndivider - sociala AGI/KU holds the skattepliktiga sociala ersättningar from social control statements: payer (Peorgnr), person, ersättningskod (ErsKod: 'Kod på sociala kontrolluppgiften som anger vilken typ av ersättning som avses') and the paid amount (Belopp: 'Utbetald ersättning enligt social kontrolluppgift'). Its Skatt (VarId 1835, shared with the employment tables) is the A-tax the payer withheld from that benefit, not a sum over a person's employments (#2433's finding). Tax withheld from a social benefit is a different payment base from tax withheld from an employment, so the column gets its own variable and stays in set:skatt."
+
+[[statement]]
+kind = "set"
+subject = "var:skatt-sociala-ersattningar"
+fields = { "label" = "Skatt på sociala ersättningar" }
+evidence = "Maintainer ruling 2026-12-17 (#2444 lane B): settle the #2322 carry-overs. Maintainer ruling 2026-11-11 (#2322): identity fixes and corrections of previous curation are in scope. crates/DESIGN.md: a material change in meaning requires a separate variable; parallel tables get a candidate split.\n\nIndivider - sociala AGI/KU holds the skattepliktiga sociala ersättningar from social control statements: payer (Peorgnr), person, ersättningskod (ErsKod: 'Kod på sociala kontrolluppgiften som anger vilken typ av ersättning som avses') and the paid amount (Belopp: 'Utbetald ersättning enligt social kontrolluppgift'). Its Skatt (VarId 1835, shared with the employment tables) is the A-tax the payer withheld from that benefit, not a sum over a person's employments (#2433's finding). Tax withheld from a social benefit is a different payment base from tax withheld from an employment, so the column gets its own variable and stays in set:skatt."
+
+[[statement]]
+kind = "set"
+subject = "var:skatt-sociala-ersattningar"
+fields = { "description" = "Det belopp som utbetalaren dragit av i preliminär A-skatt under inkomståret från en skattepliktig social ersättning enligt social kontrolluppgift." }
+evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording. Maintainer ruling 2026-12-17 (#2444 lane B): settle the #2322 carry-overs.\n\nThe shared definition (arbetsgivare/utbetalare, preliminär A-skatt, inkomståret) read in the table of skattepliktiga sociala ersättningar, whose rows carry the payer, the ersättningskod and the amount paid under a social control statement.\ncatalog:variable_text:46545:9496:14610\ncatalog:variable_text:46545:14610:15340\ncatalog:variable_text:46545:15340:17897"
+
+[[statement]]
+kind = "set"
+subject = "var:skatt-sociala-ersattningar"
+fields = { "sets" = ["skatt"] }
+evidence = "Maintainer ruling 2026-12-17 (#2444 lane B): settle the #2322 carry-overs. Maintainer ruling 2026-11-12 (#2322): a total is another view of the same measure, so it belongs in its original variable's group (a component beside its sum is a slot).\n\nThe tax withheld from social benefits is the same measure as the employment tax for another payment base, a slot of set:skatt.\ncatalog:variable_text:46545:9496:14610"
+
+[[statement]]
+kind = "set"
+subject = "var:skatt-sociala-ersattningar"
+fields = { "tags" = ["taxation"] }
+evidence = "Preliminär A-skatt är en skatt, som skatt.\ncatalog:variable_text:46545:9496:14610"
