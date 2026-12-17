@@ -25760,7 +25760,7 @@ evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/li
 kind = "set"
 subject = "individer: ttjlonu_iot @2011..2019,2024"
 fields.variable = "utlandskt-beskattad-nordisk-lon-iot"
-evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A418:F418\nThe backfilled 2011–2023 occurrences continue the 2024 column TTJLONU_IoT; the selector takes every year so the 2024 occurrence is assigned too, whichever group the ledger anchor reaches first (#2704). The 2020–2023 releases are left out: the delivered LISA files for those years carry TTJLONU, not TTJLONU_IoT (see the TTJLONU statements below)."
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A418:F418\nThe backfilled 2011–2023 occurrences continue the 2024 column TTJLONU_IoT; the selector takes every year so the 2024 occurrence is assigned too, whichever group the ledger anchor reaches first (#2704). The 2020–2023 releases are left out: SCB's March 2026 export documented them as TTJLONU (see the TTJLONU statements below)."
 
 [[statement]]
 kind = "set"
@@ -25861,10 +25861,10 @@ evidence = "SCB's December 2026 export documents Raks_HuvInkKallaAlt for 2019–
 kind = "set"
 subject = "individer: TTJLONU_IoT @2020..2023 where key = 'v1172'"
 fields = { "spelling" = "TTJLONU" }
-evidence = "SCB's December 2026 export documents Kontant bruttolön (v1172) in the LISA releases 2020-2023 as column TTJLONU_IoT; SCB's March 2026 export documented it as TTJLONU, and the delivered LISA files for 2020-2023 carry TTJLONU (IFAU holdings, steward storage export). Delivered data wins: the column is TTJLONU and stays with kontant-bruttolon, as for 2011-2019 and in the March 2026 export."
+evidence = "SCB's December 2026 export documents Kontant bruttolön (v1172) in the LISA releases 2020-2023 as column TTJLONU_IoT. SCB's March 2026 export (Registerinformation.csv) documented the same releases as TTJLONU, the column name of 2011-2019; the column stays TTJLONU with kontant-bruttolon, as in the March 2026 export."
 
 [[statement]]
 kind = "set"
 subject = "individer: TTJLONU_IoT @2020..2023 where key = 'v1172'"
 fields = { "variable" = "kontant-bruttolon" }
-evidence = "SCB's December 2026 export documents Kontant bruttolön (v1172) in the LISA releases 2020-2023 as column TTJLONU_IoT; SCB's March 2026 export documented it as TTJLONU, and the delivered LISA files for 2020-2023 carry TTJLONU (IFAU holdings, steward storage export). Delivered data wins: the column is TTJLONU and stays with kontant-bruttolon, as for 2011-2019 and in the March 2026 export."
+evidence = "SCB's December 2026 export documents Kontant bruttolön (v1172) in the LISA releases 2020-2023 as column TTJLONU_IoT. SCB's March 2026 export (Registerinformation.csv) documented the same releases as TTJLONU, the column name of 2011-2019; the column stays TTJLONU with kontant-bruttolon, as in the March 2026 export."
