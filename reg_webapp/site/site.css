@@ -55,10 +55,13 @@ nav a {
   border-bottom-color: transparent;
 }
 
+/* The padding would push a border-bottom 8px under the word: the hover line is
+   an underline that hugs the text. */
 nav a:hover {
   color: var(--text);
   background: none;
-  border-bottom-color: var(--accent);
+  text-decoration: underline 1.5px var(--accent);
+  text-underline-offset: 3px;
 }
 
 /* main.page: `.page` sets the side padding, which a bare `main` would lose to. */
@@ -176,7 +179,7 @@ pre {
    so the text keeps the width at 375px. */
 ol.steps {
   margin: 0;
-  padding-left: 1.5rem;
+  padding-left: var(--space-5);
 }
 
 ol.steps > li {
