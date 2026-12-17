@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Register Research Toolkit · regkit</title>
   <meta name="description" content="Tools for agent-assisted work on Swedish microdata.">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/tokens.css">
   <link rel="stylesheet" href="/site.css">
 </head>
@@ -12,59 +13,113 @@
   <!-- simplify: header and footer pasted in 2 files; move to a template step if pages pass ~10 or the nav changes often -->
   <header>
     <div class="page">
-      <a class="brand" href="/">regkit</a>
+      <a class="brand" href="/" aria-label="regkit, start page"><svg class="logo" viewBox="0 -24 89 31" aria-hidden="true" focusable="false"><path fill="currentColor" d="M2.203125 -16.87L6.863125 -12.21L6.863125 0L2.203125 0Z"/><path class="logo-accent" d="M3.803125 -16.87L13.421875 -16.87L13.421875 -12.47L8.203125 -12.47Z"/><g transform="translate(0 0)"><path fill="currentColor" d="M23.59 0.41Q21.10 0.41 19.13-0.67Q17.15-1.75 16-3.74Q14.85-5.73 14.85-8.45Q14.85-11.16 15.99-13.14Q17.12-15.12 19.08-16.20Q21.04-17.28 23.56-17.28Q24.95-17.28 26.38-16.86Q27.81-16.44 29.01-15.37Q30.21-14.30 30.95-12.38Q31.68-10.47 31.68-7.50L17.84-7.50L17.84-10.16L27.52-10.16L27.04-9.33Q26.91-11.02 26.41-12.05Q25.91-13.08 25.15-13.55Q24.38-14.02 23.43-14.02Q22.20-14.02 21.37-13.31Q20.54-12.61 20.13-11.35Q19.71-10.09 19.71-8.44Q19.71-5.94 20.66-4.48Q21.60-3.03 23.56-3.03Q24.82-3.03 25.74-3.69Q26.65-4.34 27.13-5.69L31.35-4.61Q30.76-2.86 29.56-1.75Q28.35-0.64 26.80-0.12Q25.24 0.41 23.59 0.41"/><path fill="currentColor" d="M41.27 6.50L40.66 6.50Q36.58 6.50 34.60 5.42Q32.61 4.34 32.61 2.09Q32.61 0.70 33.32-0.16Q34.03-1.02 35.27-1.42Q34.69-1.83 34.35-2.44Q34.02-3.05 34.02-3.78Q34.02-4.73 34.61-5.45Q35.20-6.17 36.31-6.48Q35.08-7.27 34.38-8.49Q33.69-9.72 33.69-11.30Q33.69-13.11 34.59-14.45Q35.49-15.80 37.11-16.54Q38.74-17.28 40.91-17.28Q43.08-17.28 44.70-16.54Q46.33-15.80 47.24-14.45Q48.14-13.09 48.14-11.28Q48.14-9.50 47.24-8.16Q46.33-6.81 44.70-6.07Q43.06-5.33 40.88-5.33L39.75-5.33Q38.20-5.33 38.20-4.50Q38.20-3.70 39.75-3.70L43.16-3.70Q44.91-3.70 46.11-3.28Q47.31-2.86 48.07-2.15Q48.83-1.44 49.18-0.52Q49.53 0.41 49.53 1.42Q49.53 3.98 47.50 5.24Q45.47 6.50 41.27 6.50M40.77 3.53L41.33 3.53Q44.81 3.53 44.81 1.44Q44.81 0.63 44.20 0.09Q43.60-0.45 41.99-0.45L39.77-0.45Q38.80-0.45 38.02 0.01Q37.24 0.47 37.24 1.55Q37.24 2.55 38.10 3.04Q38.95 3.53 40.77 3.53M40.91-8.25Q42.27-8.25 43.01-9.05Q43.75-9.84 43.75-11.28Q43.75-12.72 43.01-13.53Q42.27-14.34 40.91-14.34Q39.56-14.34 38.81-13.54Q38.06-12.73 38.06-11.28Q38.06-9.84 38.81-9.05Q39.56-8.25 40.91-8.25M46.27-14.86L43.41-14.86L43.41-16.56Q43.41-18.28 44.41-19.20Q45.41-20.11 47.31-20.11L48.92-20.11L48.92-16.69L47.05-16.69Q46.56-16.69 46.42-16.52Q46.27-16.34 46.27-15.83"/><path fill="currentColor" d="M56.26 0L51.60 0L51.60-23.44L56.26-23.44L56.26-10.37L62.78-16.87L68.09-16.87L61.74-10.56L68.34 0L63.14 0L58.62-7.34L56.26-5"/><path fill="currentColor" d="M74.74 0L70.08 0L70.08-16.87L74.74-16.87L74.74 0M72.41-18.89Q71.02-18.89 70.18-19.73Q69.33-20.58 69.33-21.97Q69.33-23.37 70.18-24.21Q71.02-25.05 72.41-25.05Q73.82-25.05 74.65-24.21Q75.49-23.37 75.49-21.97Q75.49-20.58 74.65-19.73Q73.82-18.89 72.41-18.89"/><path fill="currentColor" d="M87.12 0L83 0Q81.12 0 80.11-0.91Q79.11-1.83 79.11-3.55L79.11-13.47L76.70-13.47L76.70-16.87L79.11-16.87L79.11-20.19L83.76-21.31L83.76-16.87L86.89-16.87L86.89-13.47L83.76-13.47L83.76-4.28Q83.76-3.77 83.91-3.59Q84.06-3.41 84.54-3.41L87.12-3.41"/></g></svg></a>
       <nav aria-label="Site">
-        <a href="/catalog">Catalog</a>
+        <a class="cta" href="/catalog">Browse the catalog</a>
       </nav>
     </div>
   </header>
   <main class="page">
     <h1>Register Research Toolkit</h1>
     <p class="lead">Tools for agent-assisted work on Swedish microdata.</p>
-    <p class="byline">Maintained by Adam Altmejd. An independent project, not affiliated with
-      SCB or any other data provider.</p>
-    <p class="status">Work in progress: expect breaking changes. Projects are written in R
-      for now; browsing the catalog needs no R.</p>
 
-    <section class="install">
-      <h2>Install</h2>
-      <p>In Claude Code:</p>
-      <!-- One <code> per command, with no text between them: each is a block with a
-        hanging indent, and a copy still reads as two lines. -->
-      <pre><code>claude plugin marketplace add adamaltmejd/registry-research-toolkit</code><code>claude plugin install regkit@regkit</code></pre>
-      <p>The agent installs anything else it needs.</p>
+    <section class="install" aria-labelledby="install">
+      <h2 id="install">Install</h2>
+      <!-- One <details> per agent, one open at a time (name=), no script. One <code>
+        per command, with no text between them: each is a block with a hanging indent,
+        and a copy still reads as two lines. -->
+      <details name="agent" open>
+        <summary>Claude Code</summary>
+        <p>In a terminal:</p>
+        <pre><code>claude plugin marketplace add adamaltmejd/registry-research-toolkit</code><code>claude plugin install regkit@regkit</code></pre>
+        <p>The agent installs anything else it needs.</p>
+      </details>
+      <details name="agent">
+        <summary>Codex</summary>
+        <p>In a terminal:</p>
+        <pre><code>codex plugin marketplace add adamaltmejd/registry-research-toolkit</code></pre>
+        <p>Then open the Codex plugin marketplace, find <code>regkit</code> under
+          <code>registry-research-toolkit</code>, and install it. The agent installs
+          anything else it needs.</p>
+      </details>
+      <details name="agent">
+        <summary>Other agents</summary>
+        <p>Add the catalog as a remote MCP server:</p>
+        <pre><code>https://regkit.se/mcp</code></pre>
+        <p>This gives the agent the catalog only, without the plugin's skills for
+          projects, mock data and the export gate.</p>
+      </details>
     </section>
 
-    <section>
-      <h2>How it works</h2>
-      <ol class="steps">
-        <li><strong>Find the data.</strong> The <a href="/catalog">catalog</a> lists
-          registers from SCB, Socialstyrelsen and others: variables, value codes and
-          years.</li>
-        <li><strong>Write the order.</strong> Your agent writes the variables and years
-          you pick to <code>project_data.json</code> and checks it against the
-          catalog.</li>
-        <li><strong>Test on mock data.</strong> Build and run the analysis on your own
-          computer, on fake data with the same tables, columns and codes.</li>
-        <li><strong>Run on the real data.</strong> A person runs the code on
-          <a href="https://www.scb.se/mona">MONA</a> or another server that holds the
-          data.</li>
-        <li><strong>Export the results.</strong> The export gate checks them for small
-          cells and identifiers. It adds noise to counts, rounds statistics and
-          leaves out figures based on too few people, so the results are approximate,
-          not exact.</li>
-      </ol>
+    <section aria-labelledby="parts">
+      <h2 id="parts">Three parts</h2>
+      <p>A catalog of what the registers hold, tools to build the analysis on your own
+        computer, and a way to run it on the real data.</p>
 
-      <h2>Personal data</h2>
-      <p>The catalog holds metadata only. The toolkit is built so that only aggregate
-        results that pass the export gate and a person's review leave the server.</p>
+      <figure class="map">
+        <div class="node">
+          <strong>Catalog</strong>
+          <span>Metadata from many providers</span>
+        </div>
+        <div class="edge">
+          <span>metadata</span>
+          <span class="arrow" aria-hidden="true"></span>
+        </div>
+        <div class="node">
+          <strong>Your computer</strong>
+          <span>The analysis, on mock data</span>
+        </div>
+        <div class="edge both">
+          <span>code</span>
+          <span class="arrow" aria-hidden="true"></span>
+          <span class="arrow back" aria-hidden="true"></span>
+          <span>approved results</span>
+        </div>
+        <div class="node">
+          <strong>Data server</strong>
+          <span>The real data, which stays there</span>
+        </div>
+      </figure>
+
+      <h3>Catalog</h3>
+      <p>A knowledge base of Swedish microdata: metadata and documentation from SCB,
+        Socialstyrelsen and other providers, with their registers, variables, value
+        codes and years. It holds no personal data.</p>
+      <p>One catalog, two ways in: the <a href="/catalog">web app</a> for humans and the
+        MCP server at <code>regkit.se/mcp</code> for agents. Both read the same
+        content.</p>
+      <p>Starting a project? Your agent can write the data order,
+        <code>project_data.json</code>, and check it against the catalog before you send
+        it to the data provider.</p>
+
+      <h3>Your computer</h3>
+      <p>The plugin sets up a project folder around <code>project_data.json</code> and
+        makes mock data: fake data with the same tables, columns and codes as the real
+        delivery. Your agent builds and tests the analysis on it and never sees the real
+        data.</p>
+
+      <h3>Data server</h3>
+      <p>A human runs the code where the data is: on
+        <a href="https://www.scb.se/mona">MONA</a>, or on a private research server with
+        the toolkit's runner. The export gate checks the results before anything leaves.
+        It looks for identifiers, leaves out figures based on too few people, adds noise
+        to counts and rounds statistics, following the
+        <a href="https://securedatagroup.org/sdc-handbook/"><cite>Handbook on Statistical
+        Disclosure Control for Outputs</cite></a> (Griffiths et al.). The results are
+        approximate, not exact.</p>
+      <p>A human then reviews them. Only aggregate results that pass the gate and that
+        review leave the server.</p>
     </section>
   </main>
   <footer>
     <div class="page">
-      Register Research Toolkit. MIT license.
-      <a href="https://github.com/adamaltmejd/registry-research-toolkit">Source and issues on GitHub</a>.
-      <a href="https://github.com/adamaltmejd/registry-research-toolkit/blob/main/plugins/regkit/PRIVACY.md">Privacy</a>.
+      <p class="status">Work in progress: expect breaking changes. Projects are written in
+        R for now; browsing the catalog needs no R.</p>
+      <p>Maintained by Adam Altmejd. An independent project, not affiliated with SCB or
+        any other data provider.</p>
+      <p>Register Research Toolkit. MIT license.
+        <a href="https://github.com/adamaltmejd/registry-research-toolkit">Source and issues on GitHub</a>.
+        <a href="https://github.com/adamaltmejd/registry-research-toolkit/blob/main/plugins/regkit/PRIVACY.md">Privacy</a>.</p>
     </div>
   </footer>
 </body>

@@ -426,12 +426,13 @@ deployments, their rollback and their secrets are documented in each steward rep
 ## Static site (`site/`)
 
 `site/` holds the two hand-written HTML pages of `regkit.se/` (#2837): one page with
-what the toolkit is, how a project works and the plugin install commands, and a 404. No
+the install commands and the toolkit's three parts (the catalog, the researcher's computer,
+the data server, drawn as a small CSS diagram), and a 404. No
 generator and no build: a template step pays only once the pages pass about ten or the
 nav changes often. Each page repeats the header and footer, marked `simplify:`.
 `site.css` reads the SPA's roles from `frontend/src/tokens.css`, so the site and the
 catalog browser share one design language. The global edge serves them:
-`site/assemble.sh` copies the pages, `site.css`, `tokens.css` and the fonts (with their
+`site/assemble.sh` copies the pages, `site.css`, `favicon.svg`, `tokens.css` and the fonts (with their
 licences) beside the SPA bundle into the worker's assets directory, refusing a name in both, and renames the SPA's
 `index.html` to `catalog.html` (the worker's `APP_SHELL`). `container-build.yml` runs
 it after building the SPA with `VITE_HOME_PATH=/catalog`. The worker forwards the origin
@@ -440,9 +441,20 @@ serves the rest from the assets binding, so `/` is `index.html` and an unknown p
 `404.html`.
 
 The page is short and links to GitHub for detail, so the copy has little to drift. It
-names only the plugin install commands: the agent installs the binaries, so the site
-describes neither them nor the MCP server URL, and it says nothing about data stewards.
-The plain-language rule applies (no invented concepts).
+gives one install pane per agent: the plugin commands for Claude Code and Codex in their
+terminal form (`claude plugin …`, where the plugin README gives the in-session `/plugin …`
+commands), and the MCP server URL for any other agent (the catalog only,
+no skills). The agent installs the binaries, so the site does not describe them, and it
+says nothing about data stewards. The plain-language rule applies (no invented
+concepts). Install panes are `<details name>`, so one opens at a time without a script.
+
+The logo is the "regkit" wordmark in Schibsted Grotesk Bold, outlined to paths, with its
+r drawn as the mitered r: an ink stem and a pine arm split by a 45° seam (maintainer
+pick, 2026-12-17). It is inline SVG in each page's header (ink `currentColor`, arm
+`--accent`). The mitered r alone, on a 24 grid, is `favicon.svg`, with its own dark
+colours under `prefers-color-scheme`, and is the compact logo where the wordmark does not
+fit. The header's way into the catalog is the page's one primary button, "Browse the
+catalog". The footer carries the work-in-progress notice and the maintainer line.
 
 ## Steward repositories (reusable workflows)
 

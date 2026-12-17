@@ -20,7 +20,7 @@ mkdir -p -- "$out"
 cp -R -- "$spa/." "$out/"
 mv -- "$out/index.html" "$out/catalog.html"
 # A site file must not shadow the SPA's (or the shell's) name.
-for file in "$site"/*.html "$site/site.css" "$frontend/tokens.css"; do
+for file in "$site"/*.html "$site/site.css" "$site/favicon.svg" "$frontend/tokens.css"; do
   name=$(basename -- "$file")
   [ ! -e "$out/$name" ] || { echo "assemble.sh: $name is in both the site and the SPA bundle" >&2; exit 1; }
   cp -- "$file" "$out/$name"
