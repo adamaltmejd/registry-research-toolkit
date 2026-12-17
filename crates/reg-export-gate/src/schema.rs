@@ -520,6 +520,28 @@ fn valid_column<'a>(col: &Column, col_of: &impl Fn(&str) -> Option<&'a Column>) 
     }
 }
 
+/// How many fields of `file` name the column `name`: a support, a truth, a
+/// key, a parameter count, a dominance share, or the cells' `within`.
+fn columns_naming(file: &File, name: &str) -> usize {
+    let fields = file.columns.iter().flat_map(|c| {
+        [
+            &c.support,
+            &c.unit_support,
+            &c.units,
+            &c.persons,
+            &c.cell_key,
+            &c.parameters,
+        ]
+        .into_iter()
+        .filter_map(|f| f.as_deref())
+        .chain(c.dominance.iter().flatten().map(String::as_str))
+    });
+    fields
+        .chain(file.cells.as_ref().map(|c| c.within.as_str()))
+        .filter(|f| *f == name)
+        .count()
+}
+
 fn valid_columns(file: &File) -> bool {
     // The degrees-of-freedom rule reads `parameters` on `rank` beside the `n_obs`
     // count only: declared anywhere else, the rule would not run.
@@ -534,16 +556,19 @@ fn valid_columns(file: &File) -> bool {
         rank.role == Role::Statistic && rank.parameters.is_some() && df_ready(rank)
     });
     let inference = crate::model::INFERENCE_CLASS;
-    let rank_parameters = file
-        .column(crate::model::RANK)
-        .and_then(|rank| rank.parameters.as_deref());
     // `wald_chi2` names the fit parameters, the fewest of any fit its row rests
-    // on, apart from `rank`'s: a test across models with the total in their
-    // place would hide an intercept-only fit it spans.
+    // on, and only the dedicated `fit_params_true`, which no other field names:
+    // a test across models with the total, or any count, in their place would
+    // hide an intercept-only fit it spans.
+    let fit_named_elsewhere = columns_naming(file, crate::model::FIT_PARAMS_TRUE) > 1;
     let fit_ready = |col: &Column| {
         col.name == crate::model::WALD_CHI2
             && parameters
-            && col.parameters.as_deref() != rank_parameters
+            && col.parameters.as_deref() == Some(crate::model::FIT_PARAMS_TRUE)
+            && !fit_named_elsewhere
+            && file
+                .column(crate::model::FIT_PARAMS_TRUE)
+                .is_some_and(|c| c.role == Role::CheckOnly && c.ty == ColumnType::Integer)
     };
     let columns = &file.columns;
     let mut names = HashSet::new();

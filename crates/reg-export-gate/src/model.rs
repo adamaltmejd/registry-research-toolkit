@@ -23,6 +23,9 @@ pub(crate) const CI_LOWER: &str = "ci_lower";
 pub(crate) const CI_UPPER: &str = "ci_upper";
 pub(crate) const R_SQUARED: &str = "r_squared";
 pub(crate) const WALD_CHI2: &str = "wald_chi2";
+/// The check-only fit parameters `wald_chi2` names: the fewest parameters of any
+/// fit a row rests on.
+pub(crate) const FIT_PARAMS_TRUE: &str = "fit_params_true";
 pub(crate) const FIRST_STAGE_F: &str = "first_stage_f";
 pub(crate) const INFERENCE: &str = "inference";
 /// The count of a model's estimation rows, which the residual

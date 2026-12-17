@@ -153,8 +153,12 @@ Every object is closed: an unknown key is a setup refusal.
     same minimum (a row's count of another unit; null on a persons-only row). `cells:
     true` rests the statistic on its row's support cells (below). `parameters`, on
     `rank`, names the check-only count of every estimated parameter ("Residual degrees
-    of freedom"); it is valid only there, beside an `n_obs` count, where the rule reads
-    it (`schema_invalid` elsewhere). `dominance` names two check-only `double` columns,
+    of freedom"), valid there beside an `n_obs` count, where the rule reads it. On
+    `wald_chi2` it is required and names exactly `fit_params_true`, a check-only integer
+    no other field names: the fewest parameters of any fit the row rests on, which the
+    intercept-only rule reads (R8 in "`aggregates` version 5"). Anywhere else, or on
+    `wald_chi2` naming any other column (a count's truth, `rank`'s parameters), it is
+    `schema_invalid`. `dominance` names two check-only `double` columns,
     the largest unit's share and the two largest units' combined share of the
     statistic's total ("A dominance flag the gate computes").
   - `check_only`: a true figure, a cell key or a dominance share, present in staging,
@@ -1764,7 +1768,9 @@ re-pins.
   fit the row rests on (a model row's own `params_true`; for a test, the smallest of the
   models it spans), named by `wald_chi2` as its `parameters` (OPS and COS, 2026-12-17).
   The rule fires on a row whose `params_true` or `fit_params_true` is 1 or less. Setup
-  refuses a `wald_chi2` that names no `parameters`, or `rank`'s, and a non-null
+  refuses a `wald_chi2` whose `parameters` is not that dedicated column (none, `rank`'s,
+  or a count's truth such as `obs_true`, which a joint test of two intercept-only fits
+  would hold at 70; review round 7), and a non-null
   `wald_chi2` beside a null `fit_params_true` is `unsupported_statistic`. The template's
   `model_counts()` computes it from the fits it is given, never from a hand-entered
   number.
@@ -1801,7 +1807,6 @@ re-pins.
   published count of 26). The reviewer withholds one of them. The
   gate cannot see that figures in different rows or files describe one sample, so this is
   the reviewer's check, not the gate's.
-  gate's).
 - **Dominance on coefficient rows and on the raw variable** (A2). `coefficients.parquet`
   gains `top_1_share` and `top_2_share`, named by `estimate`, so a control mean (or any
   mean published as a coefficient) is flagged as a mean in `statistics.parquet` is. A
@@ -1883,7 +1888,8 @@ second row with no statistics, named beside the statistics without cells),
 `setup-supplied-inference-not-double` (a string `p_value` statistic refused, beside the
 parameter count), `setup-inference-without-parameters` (a `double` `std_error` in a
 file without the parameter count refused; `suppress-clustered-inference-unlabelled`,
-which has it, is the twin) and
+which has it, is the twin), `setup-wald-parameters-not-fit` (`wald_chi2` naming
+`obs_true` in place of `fit_params_true` refused; the shipped schema is the twin) and
 `setup-exact-units-person-truth` (an exact `n_units` whose truth is the file's
 person truth refused).
 

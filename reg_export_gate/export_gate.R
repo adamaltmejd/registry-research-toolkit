@@ -354,13 +354,18 @@ export_gate <- local({
       all(vapply(columns, function(col) is.null(col$cells) || !is.null(cells), NA)) &&
       # The degrees-of-freedom rule reads parameters on rank beside the n_obs
       # count only: declared anywhere else, the rule would not run. wald_chi2
-      # names the fit parameters, the fewest of any fit its row rests on, apart
-      # from rank's: a test across models with the total in their place would
-      # hide an intercept-only fit it spans.
+      # names the fit parameters, the fewest of any fit its row rests on, and
+      # only the dedicated fit_params_true, which no other field names: a test
+      # across models with the total, or any count, in their place would hide
+      # an intercept-only fit it spans.
       all(vapply(columns, function(col) {
         is.null(col$parameters) ||
           (col$name == "rank" && identical(col_of("n_obs")$role %in% COUNT_ROLES, TRUE)) ||
-          (col$name == "wald_chi2" && parameters && !identical(col$parameters, rank$parameters))
+          (col$name == "wald_chi2" && parameters &&
+            identical(col$parameters, "fit_params_true") &&
+            sum(c(truths, keys, shares) == "fit_params_true") == 1L &&
+            identical(col_of("fit_params_true")$role, "check_only") &&
+            identical(col_of("fit_params_true")$type, "integer"))
       }, NA)) &&
       all(vapply(columns, function(col) {
         col$role != "statistic" || col$name != "wald_chi2" || !is.null(col$parameters)
