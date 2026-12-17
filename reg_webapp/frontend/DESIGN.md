@@ -402,8 +402,11 @@ The shell is a top bar and two browse columns beside a detail pane, not a rail.
   `breakpoint-narrow` the name would push the banner off the row, or take a row of its
   own, so there the brand is the steward's logo, with the full name as the link's
   accessible name (#1820, maintainer rulings 2026-10-23). Each steward supplies a logo
-  (`stewards/<id>/logo.svg`), used in the compact header and as the favicon. The bar
-  sticks to the top of the page above `breakpoint-narrow`. Below it the bar has two rows
+  (`stewards/<id>/logo.svg`), used in the compact header and as the favicon (the
+  toolkit's touch icon is removed). Until the context loads, or if it fails, a steward
+  site shows the shell's static icons, the toolkit's mark, and the title "Data
+  browser". The bar sticks to the top of the page above `breakpoint-narrow`. Below it
+  the bar has two rows
   that scroll away with the page (#2403, maintainer decisions 2026-11-11): the logo,
   then the search field filling the row, always shown; under them the menu button and
   the project banner, which fills the rest of the row. The logo and the button are
