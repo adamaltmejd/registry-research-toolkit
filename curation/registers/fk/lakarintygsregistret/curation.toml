@@ -372,3 +372,9 @@ kind = "set"
 subject = "lakarintygsregistret: var:detalj-lopnr"
 fields.row_key = true
 evidence = "Row key: detalj-lopnr identifies a row: it is the unique certificate key, and the person lopnr is an attribute of the certificate (maintainer ruling 2026-11-14)."
+
+[[statement]]
+kind = "set"
+subject = "table:lakarintygsregistret"
+fields = { "description" = "Läkarintyg (blankett FK7804, tidigare FK7263) med svar och delsvar som ligger till grund för bland annat sjukpenning: intygens fält, som diagnoskod, sjukskrivningsperioder per omfattningsnivå, åtgärder och prognos." }
+evidence = "FK:s registerbeskrivning (catalog/source/transcriptions/fk/registers.csv: lakarintygsregistret): \"Läkarintyg (blankett FK7804, tidigare FK7263) med svar och delsvar som ligger till grund för bl.a. sjukpenning. Innehåller intygens fält: diagnoskod, sjukskrivningsperioder per omfattningsnivå, åtgärder och prognos.\" Tabellen är registrets enda tabell, så beskrivningen återger registertexten."

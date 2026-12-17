@@ -36,3 +36,9 @@ kind = "set"
 subject = "handikappersattning: var:utbetalningsmanad"
 fields.row_key = true
 evidence = "Row key: utbetalningsmanad (utbetalningsmanad) is the period of a row; one delivered file holds several months, so the unit id repeats per period and the key is id plus time (maintainer ruling 2026-11-14)."
+
+[[statement]]
+kind = "set"
+subject = "table:handikappersattning"
+fields = { "description" = "Handikappersättning till personer med funktionsnedsättning eller sjukdom som medför merkostnader eller behov av hjälp: utbetalt belopp och omfattning per ersättningsperiod. Ersattes från 2019 av merkostnadsersättning." }
+evidence = "FK:s registerbeskrivning (catalog/source/transcriptions/fk/registers.csv: handikappersattning): \"Handikappersättning till personer med funktionsnedsättning eller sjukdom som medför merkostnader eller behov av hjälp. Ersattes från 2019 av merkostnadsersättning. Registret innehåller utbetalt belopp och omfattning per ersättningsperiod.\" Tabellen är registrets enda tabell, så beskrivningen återger registertexten."

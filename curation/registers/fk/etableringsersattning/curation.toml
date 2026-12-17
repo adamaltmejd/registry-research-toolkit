@@ -24,3 +24,9 @@ kind = "set"
 subject = "etableringsersattning: var:utbetalningsmanad"
 fields.row_key = true
 evidence = "Row key: utbetalningsmanad (UTTAG_MANAD) is the period of a row; one delivered file holds several months, so the unit id repeats per period and the key is id plus time (maintainer ruling 2026-11-14)."
+
+[[statement]]
+kind = "set"
+subject = "table:etableringsersattning"
+fields = { "description" = "Etableringsersättning till nyanlända invandrare som deltar i etableringsinsatser: utbetalt belopp per ersättningsperiod." }
+evidence = "FK:s registerbeskrivning (catalog/source/transcriptions/fk/registers.csv: etableringsersattning): \"Etableringsersättning till nyanlända invandrare som deltar i etableringsinsatser. Registret innehåller utbetalt belopp per ersättningsperiod.\" Tabellen är registrets enda tabell, så beskrivningen återger registertexten."

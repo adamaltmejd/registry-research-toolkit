@@ -1278,3 +1278,51 @@ kind = "set"
 subject = "set:patientens-lan"
 fields = { "description" = "Det län där patienten är folkbokförd, som kod eller beskrivning." }
 evidence = "Maintainer ruling 2026-11-17 (#2513, relayed by the Operator): one curated set-level description covers a set; a member gets a short addition only where it really differs; set members get no generated default description.\n\nAlla medlemmar anger patientens län enligt folkbokföringen; referenstidpunkten skiljer mellan texterna och utelämnas.\ncatalog:variable_text:610:13879:2932897\ncatalog:variable_text:611:13879:2932897"
+
+[[statement]]
+kind = "set"
+subject = "table:atgarder"
+fields = { "description" = "Tandvårdsåtgärder registrerade i ärenden inom det statliga tandvårdsstödet: åtgärdskod och åtgärdens status, tillstånd, tandposition och tandnummer, vårdgivarens pris och referenspris, ärendets typ och status, samt uppgifter om patienten, mottagningen och vårdgivaren. För ärenden av typen EG-fördragsvård anges land, anledning och form av vård." }
+evidence = "FK:s kolumndefinitioner för tabellen atgarder (catalog/source/transcriptions/fk/tandvardsstodet.csv); FK ger ingen tabelltext, så beskrivningen bygger på kolumnernas definitioner: ATGARD_KOD \"Anger den åtgärdskod som utförts\", TILLSTAND \"Anger det tillstånd som ligger till grund för åtgärden\", TANDPOSITION, TANDNUMMER, VARDGIVARPRIS, REFERENSPRIS_ATGARD, EGFORDRAGSVARD_LAND \"vid ärenden av typ EG fördragsvård (ZRV1)\"."
+
+[[statement]]
+kind = "set"
+subject = "table:betalningar"
+fields = { "description" = "Betalningar inom det statliga tandvårdsstödet: utbetalt belopp per betalning, ersättningstyp (ATB, STB eller HCP), planerat betalningsdatum, ärendetyp och, för korrigeringsärenden, ursprungsärendets typ, samt uppgifter om patienten, mottagningen och vårdgivaren. Ett negativt belopp innebär att betalningsmottagaren ska återbetala en tidigare utbetald ersättning." }
+evidence = "FK:s kolumndefinitioner för tabellen betalningar (catalog/source/transcriptions/fk/tandvardsstodet.csv); FK ger ingen tabelltext, så beskrivningen bygger på kolumnernas definitioner: BELOPP \"Det belopp som utbetalas. Om beloppet är negativt innebär det att betalningsmottagaren skall återbetala en tidigare utbetald ersättning\", ERSATTNING_TYP \"(ATB, STB, HCP)\", BETALNINGSDATUM \"Betalningens planerade utbetalningsdatum\"."
+
+[[statement]]
+kind = "set"
+subject = "table:abonnemang"
+fields = { "description" = "Abonnemangsavtal om tandvård inom det statliga tandvårdsstödet, en post per laddningsmånad under vilken abonnemanget pågår: avtalets start, slut och längd, antal beslutade och förhandsprövade besök som använt avtalet, samt patientens och mottagningens län och vårdgivarens kategori." }
+evidence = "FK:s kolumndefinitioner för tabellen abonnemang (catalog/source/transcriptions/fk/tandvardsstodet.csv); FK ger ingen tabelltext, så beskrivningen bygger på kolumnernas definitioner: MANAD \"Laddningsmånad, månad under vilken abonnemang pågår\", AVTALSSTART, AVTALSUPPHORANDE, LANGD_AVTAL_MANAD, ANTAL_BESOK \"Bara besök som använt abonnemangsavtalet räknas\"."
+
+[[statement]]
+kind = "set"
+subject = "table:abonnemang-detaljerat"
+fields = { "description" = "Abonnemangsavtal om tandvård inom det statliga tandvårdsstödet, en rad per ärende (inte per månad): avtalets start och slut, vårdgivarens totala pris för avtalet, ärendetyp och ärendestatus samt tidpunkt för inskickande och senaste ändring." }
+evidence = "FK:s kolumndefinitioner för tabellen abonnemang-detaljerat (catalog/source/transcriptions/fk/tandvardsstodet.csv); FK ger ingen tabelltext, så beskrivningen bygger på kolumnernas definitioner: ABONNEMANG_PRIS \"Vårdgivarens totala pris för avtal om abonnemangstandvård\", AVTALSSTART, AVTALSUPPHORANDE, ARENDETYP_KOD, ARENDE_STATUS_BESK, INSKICKAD_TIDPUNKT, SENAST_ANDRAD."
+
+[[statement]]
+kind = "set"
+subject = "table:ersattningsperioder"
+fields = { "description" = "Ersättningsperioder inom det statliga tandvårdsstödet: periodens start- och slutdatum, det ersättningsgrundande belopp patienten tjänat in under perioden och dess intervall, utbetalt HCP-belopp, antal ärenden samt besök och dagar inom abonnemangsavtal samt patientens kön, ålder, län och kommun. En post avser en ersättningsperiod som avslutats under laddningsmånaden." }
+evidence = "FK:s kolumndefinitioner för tabellen ersattningsperioder (catalog/source/transcriptions/fk/tandvardsstodet.csv); FK ger ingen tabelltext, så beskrivningen bygger på kolumnernas definitioner: ERSPERIOD_STARTDATUM, ERSPERIOD_SLUTDATUM, HCP_INTERVALL_KOD \"Intervall för det ersättningsgrundande belopp som patienten har tjänat in under ersättningsperioden\", LADD_MANAD \"avser de ersättningsperioder som avslutats under månaden\", UTBETALT_HCP_BELOPP."
+
+[[statement]]
+kind = "set"
+subject = "table:efterhandskontroll"
+fields = { "description" = "Efterhandskontroller av ärenden inom det statliga tandvårdsstödet: kontrollens huvudstatus, ursprungsärendets typ och korrigeringsanledning, kontrollens beslutstidpunkt, ärendets besöksdatum, totalt tandvårdsstöd i ärendet samt vårdgivare, mottagning, vårdgivarkategori och län." }
+evidence = "FK:s kolumndefinitioner för tabellen efterhandskontroll (catalog/source/transcriptions/fk/tandvardsstodet.csv); FK ger ingen tabelltext, så beskrivningen bygger på kolumnernas definitioner: HUVUDSTATUS_EHK \"Efterhandkontrollens huvudstatus\", LOPNR_ARENDE_ID_EHK, TANDVARDSSTOD \"Totalt tandvårdsstöd för ärendet\", BESK_KORRANLEDNING, ÄRENDETYP URSPRUNG."
+
+[[statement]]
+kind = "set"
+subject = "table:arenden-detaljerat"
+fields = { "description" = "Ärenden inom det statliga tandvårdsstödet med belopp: ersättningsgrundande belopp före och efter korrigering, totalt tandvårdsstöd, utnyttjat bidragsbelopp (ATB), högkostnadsskydd, patientens och vårdgivarens pris, korrigeringar, kopplingar till föregående, ursprungligt och abonnemangsärende, samt vårdgivare, mottagning, behandlare och, vid EG-fördragsvård, land och anledning." }
+evidence = "FK:s kolumndefinitioner för tabellen arenden-detaljerat (catalog/source/transcriptions/fk/tandvardsstodet.csv); FK ger ingen tabelltext, så beskrivningen bygger på kolumnernas definitioner: TANDVARDSSTOD \"Totalt tandvårdsstöd för ärendet. Detta är en summering av utnyttjat ATB, STB och högkostnadsskydd i ärendet\", TANDVARDSSTOD_FORE_KORR \"vid korrigering\", ATB_ERS \"Totalt utnyttjat bidragsbelopp (ATB) i ärendet\", LOPNR_ARENDE_ID_FOREGAENDE, _ORIGINAL, _ABONNEMANG."
+
+[[statement]]
+kind = "set"
+subject = "table:arende-atgard"
+fields = { "description" = "Ärenden och åtgärder inom det statliga tandvårdsstödet: sekvensnummer som kodnycklar till bland annat tillstånd, åtgärd, åtgärdsstatus, tandposition, tandnummer, avslagsanledning och remiss, samt belopp: utnyttjat bidragsbelopp (ATB), STB, referenspris, vårdgivarens pris och ersättningsgrundande belopp." }
+evidence = "FK:s kolumndefinitioner för tabellen arende-atgard (catalog/source/transcriptions/fk/tandvardsstodet.csv); FK ger ingen tabelltext, så beskrivningen bygger på kolumnernas definitioner: SEKVNR, TPN_SEKVNR_TANDNUMMER, TPN_SEKVNR_TANDPOS, ATB_ERS \"Totalt utnyttjat bidragsbelopp (ATB) i ärendet\", STB_ERS, REFERENSPRIS, VARDGIVARENS_PRIS, ERSGRUND_BELOPP; kolumnerna saknar egna definitioner i FK:s text utöver namnen."

@@ -645,3 +645,9 @@ kind = "set"
 subject = "var:ftgid"
 fields.identifier = true
 evidence = "Identifier: Jordbruksföretagsidentitet is the löpnummer of a firm or authority; a variable naming a unit is an identifier (maintainer ruling 2026-11-27, #2677: flag every unit-naming variable, flag-more only). Provider definition: \"Kod som identifierar ett företag i undersökningen.\""
+
+[[statement]]
+kind = "set"
+subject = "table:ekologiska-arealer"
+fields = { "description" = "Uppgifter per jordbruksföretag om höstsådd areal som är avsedd att odlas ekologiskt, med arealen per gröda (höstvete, höstråg, höstrågvete, höstkorn, höstraps, höstrybs, höstdinkel) i egna kolumner: årlig undersökning baserad på intervjuer med ett urval av jordbrukare." }
+evidence = "SCB Registerinformation, beskrivningar av tabellens utgåvor, till exempel \"Sedan 1968 har uppgifter om höstsådda arealer årligen insamlats i anslutning till skördestatistiken. [...] Från och med 2005 görs en särskild insamling av höstsådda arealer som är avsedda att odlas ekologiskt.\" Tabellens namn anger periodenheten. Registertexten: \"Årlig undersökning baserad på intervjuer med ett urval av jordbrukare.\" Grödorna är tabellens variabler (Ekologisk höstsådd areal höstvete med flera)."

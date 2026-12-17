@@ -24,3 +24,9 @@ kind = "set"
 subject = "barnbidrag: var:utbetalningsmanad"
 fields.row_key = true
 evidence = "Row key: utbetalningsmanad (Utb_manad) is the period of a row; one delivered file holds several months, so the unit id repeats per period and the key is id plus time (maintainer ruling 2026-11-14)."
+
+[[statement]]
+kind = "set"
+subject = "table:barnbidrag"
+fields = { "description" = "Allmänt barnbidrag och flerbarnstillägg som betalas ut för barn bosatta i Sverige: utbetalt belopp per utbetalningsmånad." }
+evidence = "FK:s registerbeskrivning (catalog/source/transcriptions/fk/registers.csv: barnbidrag): \"Allmänt barnbidrag (och flerbarnstillägg) som betalas ut för barn bosatta i Sverige. Registret innehåller utbetalt belopp per utbetalningsmånad.\" Tabellen är registrets enda tabell, så beskrivningen återger registertexten."

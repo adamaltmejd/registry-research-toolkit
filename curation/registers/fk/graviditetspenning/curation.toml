@@ -36,3 +36,9 @@ kind = "set"
 subject = "graviditetspenning: var:utbetalningsmanad"
 fields.row_key = true
 evidence = "Row key: utbetalningsmanad (utbetalningsmanad) is the period of a row; one delivered file holds several months, so the unit id repeats per period and the key is id plus time (maintainer ruling 2026-11-14)."
+
+[[statement]]
+kind = "set"
+subject = "table:graviditetspenning"
+fields = { "description" = "Graviditetspenning till gravida som inte kan arbeta på grund av fysiskt ansträngande arbete eller risker i arbetsmiljön: utbetalt belopp och omfattning per ersättningsperiod." }
+evidence = "FK:s registerbeskrivning (catalog/source/transcriptions/fk/registers.csv: graviditetspenning): \"Graviditetspenning till gravida som inte kan arbeta på grund av fysiskt ansträngande arbete eller risker i arbetsmiljön. Registret innehåller utbetalt belopp och omfattning per ersättningsperiod.\" Tabellen är registrets enda tabell, så beskrivningen återger registertexten."

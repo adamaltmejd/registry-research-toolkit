@@ -42,3 +42,9 @@ kind = "set"
 subject = "diagnos: var:personnr"
 fields.row_key = true
 evidence = "Row key: personnr is the table's only identifier and names its unit (K1 exact-name list; maintainer ruling 2026-11-14)."
+
+[[statement]]
+kind = "set"
+subject = "table:diagnos"
+fields = { "description" = "Diagnoser registrerade vid mönstring 1997–2010, kodade enligt klassifikation av sjukdomar (ICD)." }
+evidence = "Registerbeskrivning (catalog/source/transcriptions/pliktverket/registers.csv: diagnos): \"Diagnoser registrerade vid mönstring 1997–2010, kodade enligt klassifikation av sjukdomar (ICD).\" Tabellen är registrets enda tabell, så beskrivningen återger registertexten."

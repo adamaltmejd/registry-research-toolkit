@@ -140,3 +140,9 @@ kind = "set"
 subject = "var:vardgivare"
 fields.identifier = true
 evidence = "Identifier: Ansvarig vårdgivare names the care provider or care unit; a variable naming a unit is an identifier (maintainer ruling 2026-11-27, #2677: flag every unit-naming variable, flag-more only). Provider definition: \"Ansvarig vårdgivare (namn och organisationsnummer).\""
+
+[[statement]]
+kind = "set"
+subject = "table:nvr"
+fields = { "description" = "Alla vaccinationer i Nationella vaccinationsregistret (tabellerna covid-19 och barnvaccinationer delar upp samma vaccinationer), med vaccin, vaccintyp, dosnummer, satsnummer, vaccinationsdatum, utförande vårdenhet och ansvarig vårdgivare. Täckning: barnvaccinationer från 2013, covid-19 från 2021, pneumokock (riskgrupper) från 2022 och tuberkulos från 2025." }
+evidence = "Registerbeskrivning (catalog/source/transcriptions/fohm/registers.csv: nvr): \"Nationellt register över vaccinationer inom de nationella vaccinationsprogrammen och mot covid-19. Täckning: barnvaccinationer fr.o.m. 2013, covid-19 fr.o.m. 2021, pneumokock (riskgrupper) fr.o.m. 2022, tuberkulos fr.o.m. 2025.\" Tabellen är registrets enda tabell, så beskrivningen återger registertexten. Tabellen nvr samlar alla vaccinationer; tabellerna covid-19 och barnvaccinationer delar upp dem."

@@ -1491,3 +1491,15 @@ kind = "set"
 subject = "var:kursdeltid"
 fields.identifier = true
 evidence = "Identifier: Löpnummer för kursdeltagaren (KursDeltID) identifies a course enrolment, one individual on one course (maintainer ruling 2026-11-28, #2677: course-enrolment keys are identifiers; flag-more only). Provider definition: \"Avser löpnummer för kursdeltagaren\""
+
+[[statement]]
+kind = "set"
+subject = "table:elever-kalenderar"
+fields = { "description" = "Ett totalregister över alla elever i anpassad kommunal vuxenutbildning (tidigare Komvux som särskild utbildning, särvux) under kalenderåret 2024 (äldre år finns i andra tabeller för anpassad utbildning). Uppgifterna utgör en del i Skolverkets nationella uppföljningssystem för skolsektorn." }
+evidence = "SCB Registerinformation, beskrivningar av tabellens utgåvor, till exempel \"Ett totalregister över alla elever i anpassad kommunal vuxenutbildning under 2024.\" Tabellens namn anger periodenheten. Registertexten: \"Skolformen hette tidigare Komvux som särskild utbildning (särvux).\""
+
+[[statement]]
+kind = "set"
+subject = "table:kursdeltagare-kalenderar"
+fields = { "description" = "Ett totalregister över alla kursdeltagare i anpassad kommunal vuxenutbildning under kalenderåret 2024 (äldre år finns i andra tabeller för anpassad utbildning). Uppgifterna utgör en del i Skolverkets nationella uppföljningssystem för skolsektorn." }
+evidence = "SCB Registerinformation, beskrivningar av tabellens utgåvor, till exempel \"Ett totalregister över alla kursdeltagare i anpassad kommunal vuxenutbildning under kalenderåret 2024.\" Tabellens namn anger periodenheten. Registertexten: \"Uppgifterna utgör en del i Skolverkets nationella uppföljningssystem för skolsektorn.\""
