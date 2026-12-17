@@ -61,11 +61,17 @@ struct Bucket {
 }
 
 impl Bucket {
-    /// Add a token per whole `every` since the last refill, up to `capacity`.
+    /// Add a token per whole `every` since the last refill, up to `capacity`. A full
+    /// bucket restarts its clock: time spent full earns nothing, or a part-period banked
+    /// then would add a token right after a burst (6 in 2 s on a 5-an-hour limit).
     fn refill(&mut self, now: Instant, capacity: u64, every: Duration) -> &mut Self {
         let periods = now.duration_since(self.refilled).as_secs() / every.as_secs();
         self.tokens = self.tokens.saturating_add(periods).min(capacity);
-        self.refilled += every * u32::try_from(periods).unwrap_or(u32::MAX);
+        if self.tokens == capacity {
+            self.refilled = now;
+        } else {
+            self.refilled += every * u32::try_from(periods).unwrap_or(u32::MAX);
+        }
         self
     }
 }
