@@ -154,7 +154,7 @@ impl Change {
 f="$HOME/{PREVIOUS}"; t="$f.tmp.$$"; trap 'rm -f "$t"' EXIT
 mkdir -p "$HOME/{LIB}"
 printf '%s\n' {} > "$t"
-mv -f "$t" "$f""#,
+mv -f -T "$t" "$f""#,
             lines.join(" ")
         )
     }
@@ -266,6 +266,9 @@ fn exec_argv(exec_start: &str) -> Vec<&str> {
         .collect()
 }
 
+/// The server read in one command. The rollback record ends with a newline of its own
+/// (and its unreadable marker starts with one), so a file without a final newline
+/// cannot join its last line to the next field.
 const READ: &str = r#"uname -sm
 echo "home=$HOME"
 echo "config_env=${REG_RUN_CONFIG:-}"
@@ -273,7 +276,7 @@ b="$HOME/.local/bin/reg-run"
 if [ -x "$b" ]; then echo "version=$("$b" --version)"; fi
 if [ -L "$b" ]; then echo "link=$(readlink "$b")"; fi
 p="$HOME/.local/lib/regkit/previous"
-if [ -e "$p" ] || [ -L "$p" ]; then echo previous=yes; sed 's/^/previous./' "$p" 2>/dev/null || echo previous.unreadable=yes; fi
+if [ -e "$p" ] || [ -L "$p" ]; then echo previous=yes; sed 's/^/previous./' "$p" 2>/dev/null || printf '\nprevious.unreadable=yes\n'; echo; fi
 if [ -d /run/systemd/system ]; then
   command -v systemctl >/dev/null 2>&1 || { echo "systemd runs here, but systemctl is not on the PATH of an ssh command" >&2; exit 1; }
   export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
@@ -959,6 +962,13 @@ pub fn rollback(server: &str) -> Result<(), String> {
         }
         Some(Ok(change)) => change,
     };
+    // A gate-only rollback pins with the reg-run in place, which must run.
+    if change.run.is_none() && side.version.is_none() {
+        return Err(format!(
+            "~/{BIN} on {server} is missing or does not run (`--version`), and the record \
+             names only a gate, which that reg-run would pin: nothing changed"
+        ));
+    }
     if !ask(server, &side, &change, "Roll back", &stop)? {
         return Ok(());
     }
