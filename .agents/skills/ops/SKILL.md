@@ -25,7 +25,8 @@ the fact rather than by stopping. Decide what an earlier ruling settles.
   `cargo xtask gh-issue view <n>`; `gh pr view` only for `--json` status fields.
 - Escalate with `rex do cos_brief msg="..." kind=decision|blocked|done|fyi`: a decision
   only the maintainer can make, a blocked task, a merged PR, a release step. Write the
-  message yourself; never quote raw worker text.
+  message yourself; never quote raw worker text, and don't type a `[from OPS]` prefix
+  (the action adds it). No relay noise or restated attribution.
 
 ## Launch
 
@@ -44,9 +45,10 @@ It makes a `cow-worktree` under `.claude/worktrees/` and starts the agent in it;
 - Opus for design-heavy or large work, Sonnet for docs and mechanical edits.
 - Never two workers on one contract surface or generated file (`curation.lock`, schemas).
 - To continue a finished branch, or after a pinfold restart, relaunch in the same
-  worktree: `task_start name=<slug> branch=<branch> reuse=true prompt="..."` (without
-  `branch=`, the worktree is looked up by `<slug>`). Follow-up and fix workers stay in the
-  task's tab.
+  worktree: `task_start name=<slug> branch=<branch> reuse=true prompt="..."`. It replaces
+  only the `work-<slug>` pane (reviewer panes stay). Without `branch=` it finds the
+  worktree from the old work pane, else one on branch or named `<slug>`, and fails rather
+  than create a new one. Follow-up and fix workers stay in the task's tab.
 
 Every brief says:
 - Before `gate.sh all`, flows or a real-seed build (one heavy run at a time), report the
