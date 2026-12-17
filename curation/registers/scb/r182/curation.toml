@@ -17880,6 +17880,30 @@ evidence = "Veckor utomlands i tjänsten, som utlandsvistelse-total.\ncatalog:va
 [[statement]]
 kind = "set"
 subject = "var:antal-veckor-utomlands-for-att-framst-forska"
+fields = { "label" = "Antal veckor utomlands för att främst forska" }
+evidence = "Maintainer ruling 2026-12-17 (#2444 lane B): settle the #2322 carry-overs. Maintainer ruling 2026-11-11 (#2322): identity fixes and corrections of previous curation are in scope.\n\nThe lane B moves bring 2017 columns whose provider label names the answer question, not the measure, so the derived label would change; keep the label the variable carried in 0.109.0."
+
+[[statement]]
+kind = "set"
+subject = "var:antal-veckor-utomlands-for-att-framst-undervisa"
+fields = { "label" = "Antal veckor utomlands för att främst undervisa" }
+evidence = "Maintainer ruling 2026-12-17 (#2444 lane B): settle the #2322 carry-overs. Maintainer ruling 2026-11-11 (#2322): identity fixes and corrections of previous curation are in scope.\n\nThe lane B moves bring 2017 columns whose provider label names the answer question, not the measure, so the derived label would change; keep the label the variable carried in 0.109.0."
+
+[[statement]]
+kind = "set"
+subject = "var:antal-veckor-utomlands-for-att-framst-studera"
+fields = { "label" = "Antal veckor utomlands för att främst studera" }
+evidence = "Maintainer ruling 2026-12-17 (#2444 lane B): settle the #2322 carry-overs. Maintainer ruling 2026-11-11 (#2322): identity fixes and corrections of previous curation are in scope.\n\nThe lane B moves bring 2017 columns whose provider label names the answer question, not the measure, so the derived label would change; keep the label the variable carried in 0.109.0."
+
+[[statement]]
+kind = "set"
+subject = "var:utlandsvistelse-total"
+fields = { "label" = "Utlandsvistelse för att forska, undervisa, studera" }
+evidence = "Maintainer ruling 2026-12-17 (#2444 lane B): settle the #2322 carry-overs. Maintainer ruling 2026-11-11 (#2322): identity fixes and corrections of previous curation are in scope.\n\nThe lane B moves bring 2017 columns whose provider label names the answer question, not the measure, so the derived label would change; keep the label the variable carried in 0.109.0."
+
+[[statement]]
+kind = "set"
+subject = "var:antal-veckor-utomlands-for-att-framst-forska"
 fields = { "description" = "Antal veckor utomlands då individen främst har forskat." }
 evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording. Maintainer ruling 2026-12-17 (#2444 lane B): settle the #2322 carry-overs.\n\n2015 (F5_1) and 2017 (F6b, part of the total weeks in question 5) count the same weeks.\ncatalog:variable_text:20837:16436:16801\ncatalog:variable_text:21618:17167:17532"
 
