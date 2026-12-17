@@ -1,5 +1,5 @@
 {
-  "gate_min": "0.10.0",
+  "gate_min": "0.13.0",
   "description": "A model's count of estimation rows is floored on its persons as well as its own truth: 3 persons over 10 years would publish about 30 rows beside a suppressed 3, and 30 / 10 gives them back. n_obs is suppressed with n_persons (count_units_too_small), and the model's statistics on its persons.",
   "schema": "../../../schemas/aggregates.schema.json",
   "policy": "../../../schemas/aggregates-min10.policy.json",

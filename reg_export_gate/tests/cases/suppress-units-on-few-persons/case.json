@@ -1,5 +1,5 @@
 {
-  "gate_min": "0.10.0",
+  "gate_min": "0.13.0",
   "description": "A row counting another unit beside its persons rests on both: a mean over 10 schools that hold 9 pupils describes fewer than 10 persons, so its value is suppressed (statistic_support_too_small), and so is its count of schools, floored on the persons too (count_units_too_small); a mean over 9 schools of 40 pupils is suppressed on the schools. 10 schools of 10 pupils publish both counts and the mean.",
   "schema": "../../../schemas/aggregates.schema.json",
   "policy": "../../../schemas/aggregates-min10.policy.json",

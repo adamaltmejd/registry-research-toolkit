@@ -1,5 +1,5 @@
 {
-  "gate_min": "0.10.0",
+  "gate_min": "0.13.0",
   "description": "A review flag outside the policy's closed codes refuses as structure, located by its column, never its text: a free-text flag would be a channel from the pipeline into the review.",
   "schema": "../../../schemas/aggregates.schema.json",
   "policy": "../../../schemas/aggregates-min10.policy.json",

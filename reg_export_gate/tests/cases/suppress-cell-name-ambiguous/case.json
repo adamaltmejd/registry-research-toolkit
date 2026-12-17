@@ -1,4 +1,5 @@
 {
+  "gate_min": "0.13.0",
   "description": "The receipt names a small support cell only where that is unambiguous: where its count's own floor is the only rule that can suppress it, so the first null count a reader sees is the cell named. Here both support files publish every count null for another reason, so naming the first small cell (below, 5) would tell whether the hidden cell before it (above, 20) met the floor: a count that names its persons is floored on them too (20 spells of 5 persons), and a support count named clusters is suppressed by the cluster rule (no published persons to hold it 2D below). Each row's estimate is suppressed (cell_too_small) with a null cell. suppress-cell-too-small is the twin: a support count of persons, whose small cells are named.",
   "schema": "schema.json",
   "policy": "policy.json",

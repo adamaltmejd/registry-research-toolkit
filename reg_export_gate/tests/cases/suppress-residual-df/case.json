@@ -1,5 +1,5 @@
 {
-  "gate_min": "0.10.0",
+  "gate_min": "0.13.0",
   "description": "The residual degrees of freedom are estimation rows less every estimated parameter, absorbed fixed-effect levels included, read on the published row count, never its truth, and held to the floor plus D (15), so a row that passes has true degrees of freedom of at least 10 on every draw. A panel of 20 persons with person fixed effects has more parameters than persons: 61 true rows published as 60 less 46 parameters leave 14, so its estimate, standard error and R-squared are suppressed (on the truth it would be 15 and pass); 59 true rows published as 62 less 47 leave 15 and everything is published (on the truth, 12). The counts and the published rank, which excludes absorbed levels, stay. The cluster count is a model figure in the same scope: 10 clusters (a key that draws no noise) are suppressed with the estimate at 14 and published at 15.",
   "schema": "../../../schemas/aggregates.schema.json",
   "policy": "../../../schemas/aggregates-min10.policy.json",

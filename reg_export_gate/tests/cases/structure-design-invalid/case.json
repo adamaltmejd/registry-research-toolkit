@@ -1,5 +1,5 @@
 {
-  "gate_min": "0.10.0",
+  "gate_min": "0.13.0",
   "description": "Impossible design figures refuse as structure (design_invalid), one per row: a rank of 0, 41 clusters among 40 estimation rows, an inference label outside the schema's closed values (normal, resampling), a p-value on a normal row, which the reader derives from the interval, and a null term, which the schema requires; a row naming a second unit without its count, and a largest unit's share above the two largest units' share.",
   "schema": "../../../schemas/aggregates.schema.json",
   "policy": "../../../schemas/aggregates-min10.policy.json",

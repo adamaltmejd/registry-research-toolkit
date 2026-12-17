@@ -1,5 +1,5 @@
 {
-  "gate_min": "0.10.0",
+  "gate_min": "0.13.0",
   "description": "A support row that matches no row of a file naming the support file refuses as structure (design_invalid, on cell): a typo in its keys (term treatd) would otherwise leave the row it was meant for with fewer cells, the small one missing, and passing.",
   "schema": "../../../schemas/aggregates.schema.json",
   "policy": "../../../schemas/aggregates-min10.policy.json",

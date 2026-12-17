@@ -1,5 +1,5 @@
 {
-  "gate_min": "0.10.0",
+  "gate_min": "0.13.0",
   "description": "A support cell is a subset of its row's persons, so a cell beside a row whose persons (within, n_true) are null is no evidence and refuses as structure (truth_invalid, on the cell truth): otherwise a control_mean on 10 control persons, resting on its cells, would publish beside a model sample the gate never saw.",
   "schema": "../../../schemas/aggregates.schema.json",
   "policy": "../../../schemas/aggregates-min10.policy.json",

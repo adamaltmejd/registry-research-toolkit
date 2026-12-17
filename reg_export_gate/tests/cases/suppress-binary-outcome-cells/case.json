@@ -1,5 +1,5 @@
 {
-  "gate_min": "0.10.0",
+  "gate_min": "0.13.0",
   "description": "A term on a 0/1 outcome declares its sides' ones and zeros as cells of their own, so the floor reaches them: a 2% outcome on 1,000 treated persons holds 3 cases, and the share times the published N would give them back. Its estimate and standard error are suppressed (cell_too_small, naming the cell treated_1) and the 3 is suppressed as a count; an outcome whose ones and zeros are all at least 10 is published. A share is derived after release from the cells' published counts.",
   "schema": "../../../schemas/aggregates.schema.json",
   "policy": "../../../schemas/aggregates-min10.policy.json",

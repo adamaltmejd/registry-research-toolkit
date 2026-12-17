@@ -1,5 +1,5 @@
 {
-  "gate_min": "0.10.0",
+  "gate_min": "0.13.0",
   "description": "A count of rows from which a reader who knows the panel's design gets back the exact persons is flagged balanced_panel. The true rows lie within D (5) of the published count; a reader who knows the missing rows adds them back, so the persons are exact when only one multiple of the periods lies within 5 of the sum. The gate takes the shortest design that holds the rows: periods = ceil(rows / persons). 40 persons over 10 complete periods published as 400 are flagged (395 to 405 hold one multiple of 10); the same panel published as 405 is not (400 and 410 both fit). Nested panels of 40 and 41 persons over 10 periods, each 4 rows short and published as 396 and 406, are both flagged: adding the 4 back gives 400 and 410, so 40 and 41 persons, and their difference is a cell of one. 50 persons over 30 periods with 13 rows missing, published at the largest draw as 1,492, are flagged (30 > 5 + 5), as is any count of 11 (2D + 1) or more rows a person whatever the draw. The flag is review-only, and a count suppressed on its persons (9 persons, 270 rows) gets none.",
   "schema": "../../../schemas/aggregates.schema.json",
   "policy": "../../../schemas/aggregates-min10.policy.json",

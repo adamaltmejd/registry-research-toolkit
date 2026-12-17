@@ -1,5 +1,5 @@
 {
-  "gate_min": "0.10.0",
+  "gate_min": "0.13.0",
   "description": "A non-null statistic that rests on cells, on a row with no support cell, is a figure without its evidence (unsupported_statistic): a typo in the row's keys would otherwise leave it with no cell to floor. Every such statistic of the file is named. A cluster count is a model figure too: on a second row, 12 clusters with a valid key beside a null params_true and no statistics have no residual degrees of freedom to check, so the count is named as well.",
   "schema": "../../../schemas/aggregates.schema.json",
   "policy": "../../../schemas/aggregates-min10.policy.json",

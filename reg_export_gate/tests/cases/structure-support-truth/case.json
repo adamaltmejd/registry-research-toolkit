@@ -1,5 +1,5 @@
 {
-  "gate_min": "0.10.0",
+  "gate_min": "0.13.0",
   "description": "A support cell must be possible evidence, or the join fails closed: a declared cell with a null truth would match its row and pass the floor (design_invalid), and a cell of 50 persons under a row of 40 is not a subset of the row's persons (truth_invalid). Both refuse as structure, located by the support file's truth column.",
   "schema": "../../../schemas/aggregates.schema.json",
   "policy": "../../../schemas/aggregates-min10.policy.json",

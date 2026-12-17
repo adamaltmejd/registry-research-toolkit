@@ -1,4 +1,5 @@
 {
+  "gate_min": "0.13.0",
   "description": "The cluster rules (the floor on its persons, the 2D rule against the published persons, supplied inference following a suppressed count) read clusters as a gate-written count only: a schema that declares it a statistic, as aggregates version 4 did, would publish it exact with none of them, so it refuses (schema_invalid).",
   "schema": "schema.json",
   "policy": "../pass-minimal/policy.json",

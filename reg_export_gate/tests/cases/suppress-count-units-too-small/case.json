@@ -1,5 +1,5 @@
 {
-  "gate_min": "0.9.0",
+  "gate_min": "0.13.0",
   "description": "A count whose truth is 9, one below the floor of 10, is suppressed and passes, and the mean resting on it goes with it; beside it a truth of exactly 10 is published. The receipt records each suppression by file, column, rule and row. A mock run that passes predicts a real run that passes, whatever the real cell sizes.",
   "schema": "../pass-minimal/schema.json",
   "policy": "../pass-minimal/policy.json",

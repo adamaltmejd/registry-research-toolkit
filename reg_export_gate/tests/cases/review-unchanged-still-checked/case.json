@@ -1,5 +1,5 @@
 {
-  "gate_min": "0.9.0",
+  "gate_min": "0.13.0",
   "description": "An unchanged table is checked like any other: exactly the approved export, under a policy whose floor (11) its truth of 10 now falls below. That count is suppressed and the run passes, and the review shows the row changed: the gate's suppression is a change the reviewer sees.",
   "schema": "../pass-minimal/schema.json",
   "policy": "policy.json",
