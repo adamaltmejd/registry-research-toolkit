@@ -1617,7 +1617,7 @@ fn manual_warnings(
     };
     if differs {
         let stored = if column.lopnr {
-            "a person or unit number (an SCB löpnummer, written as a 64-bit integer)"
+            "a person or unit number (a löpnummer, written as a 64-bit integer)"
         } else {
             column.dtype.as_deref().unwrap_or_default()
         };
