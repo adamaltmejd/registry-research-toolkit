@@ -130,7 +130,12 @@ fn encode(path: &Path) -> Result<(Vec<u8>, Vec<u8>), String> {
                 ),
                 (Kind::Int(n), false) => {
                     let v: i64 = cell.parse().map_err(|_| at())?;
-                    Some(v.to_le_bytes()[..n].to_vec())
+                    let bytes = match n {
+                        2 => i16::try_from(v).map_err(|_| at())?.to_le_bytes().to_vec(),
+                        4 => i32::try_from(v).map_err(|_| at())?.to_le_bytes().to_vec(),
+                        _ => v.to_le_bytes().to_vec(),
+                    };
+                    Some(bytes)
                 }
                 (Kind::Date, false) => {
                     let day = reg_core::iso_day_number(cell).ok_or_else(at)? + 25_567;

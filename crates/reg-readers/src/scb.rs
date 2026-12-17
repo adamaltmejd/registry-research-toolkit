@@ -1077,7 +1077,7 @@ fn valid_dates(
         dates
             .entry(id)
             .or_insert_with(Vec::new)
-            .push(reader.text(to)?);
+            .push(reader.date(to)?);
     }
     Ok(dates)
 }

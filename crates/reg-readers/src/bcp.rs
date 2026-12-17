@@ -215,6 +215,21 @@ impl<R: Read> Table<R> {
         }))
     }
 
+    /// Column `c` of the current row as its ISO day (the time of day is dropped); `None`
+    /// for NULL.
+    ///
+    /// # Errors
+    /// A column that is not a smalldatetime.
+    pub fn date(&self, c: usize) -> Result<Option<String>, ReadError> {
+        if self.fields[c].1 != Kind::SmallDateTime {
+            return Err(error(
+                &self.input,
+                format!("{} is not a smalldatetime", self.names[c]),
+            ));
+        }
+        self.text(c)
+    }
+
     /// Column `c` of the current row as an integer; `None` for NULL.
     ///
     /// # Errors
@@ -268,6 +283,7 @@ type Columns = Vec<(usize, String, String)>;
 fn parse_format(xml: &str) -> Result<(Fields, Columns), String> {
     let mut reader = quick_xml::Reader::from_str(xml);
     let (mut fields, mut columns) = (Vec::new(), Vec::new());
+    let mut root = false;
     loop {
         let element = match reader.read_event().map_err(|e| e.to_string())? {
             Event::Eof => break,
@@ -275,6 +291,13 @@ fn parse_format(xml: &str) -> Result<(Fields, Columns), String> {
             _ => continue,
         };
         let tag = element.name().as_ref().to_owned();
+        if !root {
+            if tag != "BCPFORMAT" {
+                return Err("root element is not BCPFORMAT".to_owned());
+            }
+            root = true;
+            continue;
+        }
         if tag != "FIELD" && tag != "COLUMN" {
             continue;
         }
@@ -300,9 +323,16 @@ fn parse_format(xml: &str) -> Result<(Fields, Columns), String> {
                 .map_err(|_| format!("{k} is not a number"))
         };
         if tag == "FIELD" {
+            // A terminator would sit between fields, which this reader never consumes.
+            if attr.get("TERMINATOR").is_some_and(|t| !t.is_empty()) {
+                return Err(format!("field {} has a TERMINATOR", get("ID")?));
+            }
             let encoding = match get("xsi:type")?.as_str() {
-                "NativePrefix" if number("PREFIX_LENGTH")? == 1 => Encoding::NativePrefix,
-                "NCharPrefix" if number("PREFIX_LENGTH")? == 2 => Encoding::NCharPrefix,
+                kind @ ("NativePrefix" | "NCharPrefix") => match (kind, number("PREFIX_LENGTH")?) {
+                    ("NativePrefix", 1) => Encoding::NativePrefix,
+                    ("NCharPrefix", 2) => Encoding::NCharPrefix,
+                    (_, n) => return Err(format!("field encoding {kind} with PREFIX_LENGTH {n}")),
+                },
                 "NativeFixed" => Encoding::NativeFixed(number("LENGTH")?),
                 other => return Err(format!("field encoding {other}")),
             };
@@ -310,6 +340,9 @@ fn parse_format(xml: &str) -> Result<(Fields, Columns), String> {
         } else {
             columns.push((number("SOURCE")?, get("NAME")?, get("xsi:type")?));
         }
+    }
+    if fields.is_empty() {
+        return Err("no fields".to_owned());
     }
     if fields.iter().enumerate().any(|(i, (id, _))| *id != i + 1) {
         return Err("fields must be numbered 1, 2, … in order".to_owned());
