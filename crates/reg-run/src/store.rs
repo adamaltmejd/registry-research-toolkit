@@ -172,6 +172,13 @@ pub struct Run {
     /// The job's data folder (`$REG_DATA`), fixed when the run starts: a reload
     /// while `validate` runs cannot move it.
     pub data: Option<String>,
+    /// The project's output folder (`$REG_OUTPUT`), fixed when the run starts as
+    /// `data` is; `None` when the project has none.
+    pub output: Option<String>,
+    /// Whether the job exports through the gate (`runner.toml`'s `export`), fixed
+    /// at submission; on by default, as in `runner.toml`.
+    #[serde(default = "on")]
+    pub export: bool,
     /// The cache the job uses (`runner.toml`'s `cache`, else the job's name), fixed
     /// when the run starts.
     pub cache: Option<String>,
@@ -553,4 +560,8 @@ pub struct EnvRecord {
     pub lockfile: String,
     pub lockfile_sha256: String,
     pub at: u64,
+}
+
+fn on() -> bool {
+    true
 }

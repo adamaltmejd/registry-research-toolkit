@@ -567,6 +567,9 @@ pub fn remote(server: &str, project: &str) -> Result<(), String> {
 pub enum Waited {
     /// `approved`, and the package is installed in this folder.
     Installed(PathBuf),
+    /// `finished`: a job that exports nothing succeeded; there is nothing to install.
+    /// The human's note, if there is one.
+    Finished(Option<String>),
     /// A final status with no release, what the status answer gave beside it, and
     /// the human's note if there is one.
     Final(Status, Details, Option<String>),
@@ -586,7 +589,7 @@ impl Waited {
     #[must_use]
     pub fn code(&self) -> u8 {
         match self {
-            Waited::Installed(_) => 0,
+            Waited::Installed(_) | Waited::Finished(_) => 0,
             Waited::Final(..) => 10,
             Waited::NeedsHuman(_) => 11,
             Waited::NoAnswer => 12,
@@ -621,7 +624,7 @@ const RETRY: Duration = Duration::from_secs(5);
 /// laptop's sleep, until the run is final or awaits review: through start approval,
 /// with a line on stderr at first and every [`START_REMINDER`]. An approved package is checked and
 /// installed into `results/<run>/` of the project around the working directory,
-/// and recorded in `results/manifest.json`.
+/// and recorded in `results/manifest.json`; a `finished` run leaves both alone.
 ///
 /// # Errors
 /// When it cannot start: no `$REG_RUN_URL`, not in a git repository, no such run,
@@ -731,6 +734,9 @@ pub fn wait(id: u64, server: Option<&str>) -> Result<Waited, String> {
                     .ok()
                     .and_then(|(_, body)| body["note"].as_str().map(str::to_owned)),
             };
+            if status == Status::Finished {
+                return Ok(Waited::Finished(note));
+            }
             return Ok(Waited::Final(status, details, note));
         }
     }

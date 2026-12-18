@@ -2,13 +2,13 @@
 //!
 //! - `local <job>`: a mock run of the project around the working directory; prints
 //!   the status the server would give. Exit status: 0 when the run would await
-//!   review, 10 for any other status (printed), 2 when it cannot start.
+//!   review or end `finished`, 10 for any other status (printed), 2 when it cannot start.
 //! - `serve [--config FILE]`: the runner, on the server.
 //! - `token [--config FILE]`: the human socket's token and the UI's login path.
 //! - `log [--config FILE] [-f] <run>`: a run's raw logs, for a human on the server;
 //!   with `-f`, followed until the run is no longer queued, running or awaiting its
 //!   start.
-//! - `keys [--config FILE] new-epoch <project>`: arms the project's next real run to
+//! - `keys [--config FILE] new-epoch <project>`: arms the project's next exporting real run to
 //!   start a new cell-key epoch; refused while a run of the project is queued or
 //!   running.
 //! - `gate [--config FILE]`: the pinned gate (DESIGN.md, "The gate pin"); `gate
@@ -20,7 +20,7 @@
 //!   final prints why on stderr and exits 10.
 //! - `wait <run> [--server HOST]`: waits for a run (the address as `submit` finds it) and installs an approved package
 //!   into `results/<run>/`, recorded in `results/manifest.json`. Exit status: 0
-//!   installed, 10 a final status with no release, 11 the run awaits review, 12 no
+//!   installed or `finished`, 10 any other final status, 11 the run awaits review, 12 no
 //!   answer for ten minutes, 13 the package failed verification, 14 the status
 //!   answer is not the contract (each printed), 2 when it cannot start or cannot
 //!   record an installed run.
@@ -295,11 +295,13 @@ fn local(job: &str) -> ExitCode {
     match reg_run::local::run(job) {
         Ok(status) => {
             println!("{status}");
-            ExitCode::from(if status == Status::AwaitingReview {
-                0
-            } else {
-                10
-            })
+            ExitCode::from(
+                if matches!(status, Status::AwaitingReview | Status::Finished) {
+                    0
+                } else {
+                    10
+                },
+            )
         }
         Err(e) => {
             eprintln!("reg-run: {e}");
@@ -413,6 +415,12 @@ fn wait(id: u64, server: Option<&str>) -> ExitCode {
     };
     match &waited {
         Waited::Installed(path) => println!("approved: installed in {}", path.display()),
+        Waited::Finished(note) => {
+            println!("finished: the run succeeded and released nothing");
+            if let Some(note) = note {
+                println!("note: {note}");
+            }
+        }
         Waited::Final(status, details, note) => {
             println!("{status}");
             for f in &details.findings {
@@ -450,7 +458,7 @@ fn wait(id: u64, server: Option<&str>) -> ExitCode {
 
 /// `reg-run keys new-epoch <project>` (DESIGN.md, "Cell keys"): on the server, by a
 /// human, with no real run of the project in flight. The runner starts the next
-/// real run with `REG_NEW_EPOCH=1` and disarms it as that run starts.
+/// exporting real run with `REG_NEW_EPOCH=1` and disarms it as that run starts.
 fn new_epoch(config_path: &Path, project: &str) -> Result<(), String> {
     let config = Config::load_unpinned(config_path)?;
     if !config.projects.contains_key(project) {
@@ -470,7 +478,7 @@ fn new_epoch(config_path: &Path, project: &str) -> Result<(), String> {
         ));
     }
     store.request_epoch(project).map_err(|e| e.to_string())?;
-    println!("the next real run of {project} starts a new key epoch");
+    println!("the next exporting real run of {project} starts a new key epoch");
     Ok(())
 }
 
@@ -499,6 +507,13 @@ fn pin(config_path: &Path, binary: &Path) -> Result<(), String> {
     let staged = reg_run::config::GatePin::stage(binary, &config.projects)?;
     let store =
         Store::open(&config.state).map_err(|e| format!("{}: {e}", config.state.display()))?;
+    // The folder checks the runner's start and reload make, on the running runs'
+    // recorded folders too: a pin the reload would refuse is refused here first, so
+    // `update` never reports a gate the runner does not take.
+    let runs = store
+        .load_runs()
+        .map_err(|e| format!("{}: {e}", config.state.display()))?;
+    reg_run::folders::Folders::scan(&config, reg_run::folders::running_folders(&runs))?;
     // A pin from before the stock list has none to compare.
     let old = reg_run::config::GatePin::read(&store.root).ok().flatten();
     let pin = staged.install(&store.root)?;

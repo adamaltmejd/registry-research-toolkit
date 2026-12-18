@@ -17,7 +17,15 @@ pub const RUNNER_TOML: &str = "runner.toml";
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RunnerToml {
-    pub gate: GateSpec,
+    /// The schema and policy an exporting job is gated under; a project whose jobs
+    /// export nothing needs none.
+    pub gate: Option<GateSpec>,
+    /// Whether the project uses an output folder: its runs get `$REG_OUTPUT` only when
+    /// it says so (and on the server, the config gives one). Off by default, so a
+    /// branch from before output folders, whose staging code may empty `$REG_OUTPUT`,
+    /// never gets one.
+    #[serde(default)]
+    pub output: bool,
     pub jobs: BTreeMap<String, Job>,
     /// The project's environment, where the server builds one.
     pub environment: Option<Environment>,
@@ -71,6 +79,11 @@ pub struct Job {
     pub memory: u64,
     #[serde(deserialize_with = "timeout")]
     pub timeout: Duration,
+    /// Whether the job exports through the gate (DESIGN.md, "The job's contract"). A
+    /// job that does not gets no `$REG_EXPORT` or `$REG_KEYS`, and exit 0 ends
+    /// `finished`, with nothing to release.
+    #[serde(default = "on")]
+    pub export: bool,
 }
 
 impl Job {
@@ -89,10 +102,11 @@ impl RunnerToml {
     /// When the text is not a valid `runner.toml`.
     pub fn parse(text: &str) -> Result<Self, String> {
         let parsed: RunnerToml = toml::from_str(text).map_err(|e| e.to_string())?;
-        for (what, pin) in [
-            ("schema", &parsed.gate.schema),
-            ("policy", &parsed.gate.policy),
-        ] {
+        for (what, pin) in parsed
+            .gate
+            .iter()
+            .flat_map(|g| [("schema", &g.schema), ("policy", &g.policy)])
+        {
             if !is_slug(&pin.name) {
                 return Err(format!("gate.{what}.name is not a slug: {:?}", pin.name));
             }
@@ -130,6 +144,10 @@ impl RunnerToml {
         }
         Ok(parsed)
     }
+}
+
+fn on() -> bool {
+    true
 }
 
 /// `64G`: a whole number and a binary unit, `K`, `M`, `G` or `T`.

@@ -238,6 +238,11 @@ start_approval = {start_approval}
     }
 
     pub fn push(&self, dir: &Path, refspec: &str) {
+        self.push_to(dir, "p", refspec);
+    }
+
+    /// [`Server::push`] to project `project`'s repository.
+    pub fn push_to(&self, dir: &Path, project: &str, refspec: &str) {
         let header = format!("http.extraHeader=Authorization: Bearer {}", self.token);
         git(
             dir,
@@ -246,7 +251,7 @@ start_approval = {start_approval}
                 &header,
                 "push",
                 "-q",
-                &format!("{}/git/p.git", self.git_url),
+                &format!("{}/git/{project}.git", self.git_url),
                 refspec,
             ],
         );

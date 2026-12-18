@@ -40,7 +40,8 @@ fn gate_file(case_dir: &Path, case: &serde_json::Value, key: &str) -> GateFile {
 }
 
 /// A new, empty folder of the system's temporary folder, short enough to hold a
-/// socket path.
+/// socket path, by its real path: the runner refuses config paths through a link
+/// (macOS `/var`, a linked `TMPDIR`).
 pub fn scratch() -> PathBuf {
     static N: AtomicU32 = AtomicU32::new(0);
     let dir = std::env::temp_dir().join(format!(
@@ -50,7 +51,7 @@ pub fn scratch() -> PathBuf {
     ));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
-    dir
+    fs::canonicalize(&dir).unwrap()
 }
 
 pub fn gate() -> &'static Gate {
@@ -115,7 +116,7 @@ impl Default for Job<'_> {
             // A real run: the runner sets the mode, and the data is the project's
             // one folder (the harness puts `persons.csv` in it).
             run: r#"test "$REG_MODE" = real && test "$REG_CPUS" = 1 && test -f "$REG_DATA/persons.csv" || exit 4
-cp fixture/*.parquet "$REG_OUTPUT"/"#,
+cp fixture/*.parquet "$REG_EXPORT"/"#,
             validate: r#"test "$REG_CPUS" = 1 && echo main"#,
             timeout: "1m",
             schema_sha256: None,

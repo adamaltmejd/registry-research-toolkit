@@ -3,6 +3,7 @@ output/
 .regkit/keys/
 .regkit/cell_keys.made
 .regkit/staging/
+.regkit/output/
 .regkit/mock-run/
 .regkit/targets/
 .regkit/exports/

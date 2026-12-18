@@ -116,7 +116,8 @@ fn bind(socket: &Path) -> Result<UnixListener, String> {
 pub fn serve(config_path: &Path) -> Result<(), String> {
     let config = Config::load(config_path)?;
     let exe = std::env::current_exe().map_err(|e| format!("the runner's path: {e}"))?;
-    let engine = Arc::new(Engine::new(config, exe).map_err(|e| format!("the state: {e}"))?);
+    let engine =
+        Arc::new(Engine::new(config, exe).map_err(|e| format!("starting the runner: {e}"))?);
     let token: Arc<str> = engine
         .store
         .token()

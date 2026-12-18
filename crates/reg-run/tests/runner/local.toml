@@ -10,23 +10,23 @@
 
 [[case]]
 name = "late-writer-in-group-reaches-gate"
-fails_if = "the job ends when its leader exits, not when its process group is empty (the gate sees empty staging: gate_refused:inventory); or the snapshot is not the files git would commit, the job gets a mode (unset is mock; the caller's REG_MODE=real or R_LIBS leaks, or HOME is the caller's and not a scratch folder), or REG_DATA is not the mock data folder itself, or REG_CPUS is not runner.toml's cpus (code_error)"
+fails_if = "the job ends when its leader exits, not when its process group is empty (the gate sees empty staging: gate_refused:inventory); or the snapshot is not the files git would commit, the job gets a mode (unset is mock; the caller's REG_MODE=real or R_LIBS leaks, or HOME is the caller's and not a scratch folder), or the job gets REG_OUTPUT though runner.toml does not set output = true, or REG_DATA is not the mock data folder itself, or REG_CPUS is not runner.toml's cpus (code_error)"
 validate = '''test "$REG_CPUS" = 1 && echo main'''
-run = '''test -f untracked.txt && test ! -e ignored.txt && test -z "${REG_MODE+set}${R_LIBS+set}" && test "$HOME" != /caller-home && test -d "$HOME" && test "$REG_CPUS" = 1 && test -f "$REG_DATA/persons.csv" || exit 3
-(sleep 1; cp fixture/*.parquet "$REG_OUTPUT"/) &
+run = '''test -f untracked.txt && test ! -e ignored.txt && test -z "${REG_MODE+set}${R_LIBS+set}${REG_OUTPUT+set}" && test "$HOME" != /caller-home && test -d "$HOME" && test "$REG_CPUS" = 1 && test -f "$REG_DATA/persons.csv" || exit 3
+(sleep 1; cp fixture/*.parquet "$REG_EXPORT"/) &
 exit 0'''
 expect = "awaiting_review"
 
 [[case]]
 name = "gate-refusal-maps-to-category"
 fails_if = "the gate's exit status is not mapped to its refusal category (inventory is exit 11)"
-run = '''cp fixture/*.parquet "$REG_OUTPUT"/ && touch "$REG_OUTPUT"/extra.txt'''
+run = '''cp fixture/*.parquet "$REG_EXPORT"/ && touch "$REG_EXPORT"/extra.txt'''
 expect = "gate_refused:inventory"
 
 [[case]]
 name = "job-writing-its-source-fails"
 fails_if = "the snapshot is writable, so a job that writes into its own source passes here but not on the server"
-run = '''echo x > written.txt && cp fixture/*.parquet "$REG_OUTPUT"/'''
+run = '''echo x > written.txt && cp fixture/*.parquet "$REG_EXPORT"/'''
 expect = "code_error"
 
 [[case]]
@@ -39,15 +39,15 @@ expect = "timeout"
 [[case]]
 name = "validate-sees-no-data"
 fails_if = "validate gets the job's variables (or the caller's REG_MODE=real or R_LIBS), so it exits 0 and the run passes; or a failing validate is not pipeline_invalid"
-validate = '''test -n "$REG_DATA$REG_OUTPUT$REG_CACHE$REG_KEYS$REG_MODE$R_LIBS"'''
-run = '''cp fixture/*.parquet "$REG_OUTPUT"/'''
+validate = '''test -n "$REG_DATA$REG_EXPORT$REG_OUTPUT$REG_CACHE$REG_KEYS$REG_MODE$R_LIBS"'''
+run = '''cp fixture/*.parquet "$REG_EXPORT"/'''
 expect = "pipeline_invalid"
 
 [[case]]
 name = "schema-not-the-pinned-one"
 fails_if = "the schema file is not checked against runner.toml's pin before the job"
 schema_sha256 = "0000000000000000000000000000000000000000000000000000000000000000"
-run = '''cp fixture/*.parquet "$REG_OUTPUT"/'''
+run = '''cp fixture/*.parquet "$REG_EXPORT"/'''
 expect = "gate_config_mismatch"
 
 [[case]]
@@ -55,5 +55,5 @@ name = "library-at-the-projects-own-path"
 fails_if = "the working tree's git-ignored library (runner.toml's [environment] library) is not placed at its own path in the read-only copy, so validate or the job finds no packages (an rv project's .Rprofile reads it there)"
 lockfile = "dep 1.0\n"
 validate = "test -f lib/ready && echo main"
-run = '''test -f lib/ready || exit 3; cp fixture/*.parquet "$REG_OUTPUT"/'''
+run = '''test -f lib/ready || exit 3; cp fixture/*.parquet "$REG_EXPORT"/'''
 expect = "awaiting_review"

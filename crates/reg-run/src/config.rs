@@ -66,13 +66,19 @@ pub struct GateBinary {
 #[serde(deny_unknown_fields)]
 pub struct Project {
     /// The authoritative schema and policy files, each a stock name or an absolute
-    /// path ([`GateFile`]); a run's `[gate]` must name them exactly.
-    pub schema: GateFile,
-    pub policy: GateFile,
+    /// path ([`GateFile`]); a run's `[gate]` must name them exactly. Both or neither:
+    /// a project with neither runs only jobs that export nothing.
+    pub schema: Option<GateFile>,
+    pub policy: Option<GateFile>,
     /// The job's input data, one folder (`<data-root>/<project>`): `$REG_DATA`
     /// is this folder itself, organised as the project likes (`raw/`, `processed/`).
     /// Read-only to the job is the server setup's work: the runner does not own it.
     pub data: PathBuf,
+    /// The project's output folder (DESIGN.md, "Output folders"): `$REG_OUTPUT` in
+    /// every real run that declares `output = true` in `runner.toml`, kept across
+    /// runs. The runner never reads, lists, cleans or serves it; the server's human
+    /// makes it, as with `data`.
+    pub output: Option<PathBuf>,
     /// Whether a run waits for a human before any of its code runs
     /// (DESIGN.md, "A run, start to end", 2). On unless the config turns it off: the
     /// process backend has no isolation.
@@ -210,14 +216,18 @@ impl Config {
         (bytes, Source::Stock)
     }
 
-    /// The config at `path` without its gate pin, for the commands that need only
-    /// the state folder or the projects.
+    /// The config at `path` without its gate pin, for the server's commands that need
+    /// only the state folder or the projects. Unlike [`Config::from_text`], it checks
+    /// the disk: `state` has no link in any part, before anything writes through it.
     ///
     /// # Errors
     /// Why it cannot be read or is not a valid config.
     pub fn load_unpinned(path: &Path) -> Result<Config, String> {
-        let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
-        Config::from_text(&text).map_err(|e| format!("{}: {e}", path.display()))
+        let shown = |e: String| format!("{}: {e}", path.display());
+        let text = std::fs::read_to_string(path).map_err(|e| shown(e.to_string()))?;
+        let config = Config::from_text(&text).map_err(shown)?;
+        crate::folders::plain_on_disk("state", &config.state).map_err(shown)?;
+        Ok(config)
     }
 
     /// A config from its text, as `serve` would take it (`update` reads the server's
@@ -240,9 +250,7 @@ impl Config {
     }
 
     fn validate(&self) -> Result<(), String> {
-        if !self.state.is_absolute() {
-            return Err("state must be an absolute path".into());
-        }
+        plain_form("state", &self.state)?;
         if self.budget.cpus == 0 || self.budget.memory == 0 {
             return Err("the budget must be above zero".into());
         }
@@ -250,16 +258,39 @@ impl Config {
             if !is_slug(name) {
                 return Err(format!("project name is not a slug: {name:?}"));
             }
-            if !project.data.is_absolute() {
-                return Err(format!("projects.{name}: paths must be absolute"));
+            plain_form(&format!("projects.{name}.data"), &project.data)?;
+            if let Some(output) = &project.output {
+                plain_form(&format!("projects.{name}.output"), output)?;
+            }
+            // The job writes its output folder: never over the runner's state, and
+            // never into the folder it reads.
+            if let Some(output) = &project.output {
+                if overlaps(output, &self.state) {
+                    return Err(format!(
+                        "projects.{name}.output overlaps state: neither may hold the other"
+                    ));
+                }
+                if overlaps(output, &project.data) {
+                    return Err(format!(
+                        "projects.{name}.output overlaps its data: neither may hold the other"
+                    ));
+                }
+            }
+            if project.schema.is_some() != project.policy.is_some() {
+                return Err(format!(
+                    "projects.{name}: give both schema and policy, or neither"
+                ));
             }
             for (kind, file) in [("schema", &project.schema), ("policy", &project.policy)] {
-                if let GateFile::Stock(stock) = file
+                if let Some(GateFile::Stock(stock)) = file
                     && !is_slug(stock)
                 {
                     return Err(format!(
                         "projects.{name}.{kind}: {stock:?} is neither a stock file's name (a slug, such as aggregates) nor an absolute path"
                     ));
+                }
+                if let Some(GateFile::Path(path)) = file {
+                    plain_form(&format!("projects.{name}.{kind}"), path)?;
                 }
             }
             if let Some(env) = &project.environment
@@ -317,7 +348,7 @@ pub fn unshipped(
             [("schema", &project.schema), ("policy", &project.policy)]
                 .into_iter()
                 .filter_map(move |(kind, file)| match file {
-                    GateFile::Stock(name)
+                    Some(GateFile::Stock(name))
                         if !stock.iter().any(|s| s.file == kind && s.name == *name) =>
                     {
                         Some(format!("projects.{p}.{kind} names stock {name}"))
@@ -795,6 +826,37 @@ pub fn path(flag: Option<PathBuf>) -> Result<PathBuf, String> {
         std::env::var_os("XDG_CONFIG_HOME").as_deref(),
         std::env::var_os("HOME").as_deref(),
     )
+}
+
+/// Refuses `path`, the config's `field`, unless it is absolute and written in plain
+/// form: no `.` or `..`, no doubled or trailing `/`, so [`overlaps`] can compare it as
+/// written. The server also refuses a link in any part of it (`folders`).
+///
+/// # Errors
+/// Naming `field`, with the plain spelling when the text alone gives it (no `..`,
+/// which a link could make mean another folder).
+pub fn plain_form(field: &str, path: &Path) -> Result<(), String> {
+    // For an absolute path, `components` drops every `.` and doubled or trailing `/`.
+    let spelled: PathBuf = path.components().collect();
+    let up = path.components().any(|c| c == Component::ParentDir);
+    if path.is_absolute() && !up && spelled.as_os_str() == path.as_os_str() {
+        return Ok(());
+    }
+    let instead = if path.is_absolute() && !up {
+        format!(": write {}", spelled.display())
+    } else {
+        String::new()
+    };
+    Err(format!(
+        "{field} ({}) must be an absolute path in plain form: no `.`, `..`, doubled or trailing `/`{instead}",
+        path.display()
+    ))
+}
+
+/// Whether `a` and `b` are one folder or one holds the other, by their components.
+#[must_use]
+pub fn overlaps(a: &Path, b: &Path) -> bool {
+    a.starts_with(b) || b.starts_with(a)
 }
 
 fn on() -> bool {

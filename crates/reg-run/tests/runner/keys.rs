@@ -28,7 +28,7 @@ fn a_new_epoch_goes_to_the_next_run_only() {
         &Job {
             run: r#"epoch="$(dirname "$REG_KEYS")/epoch"
 if [ "$REG_NEW_EPOCH" = 1 ]; then echo new > "$epoch"; else echo same > "$epoch"; fi
-sleep 1; cp fixture/*.parquet "$REG_OUTPUT"/"#,
+sleep 1; cp fixture/*.parquet "$REG_EXPORT"/"#,
             ..Job::default()
         },
     );
