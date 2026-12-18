@@ -65,6 +65,14 @@ struct Remote {
     agent: String,
 }
 
+/// The folder (`config::dir`), refused when its real path is not plain: project-setup
+/// writes a deny rule for that path too. Reads only.
+fn folder() -> Result<PathBuf, String> {
+    let dir = crate::config::dir()?;
+    crate::config::real(&dir)?;
+    Ok(dir)
+}
+
 /// The laptop's reg-run folder (`config::dir`, mode 0700, outside any folder
 /// the agent box mounts), for a server named as an ssh host. It holds the token and
 /// ssh's control sockets, so a folder that is not the account's own and private is
@@ -79,9 +87,7 @@ pub(crate) fn laptop_dir(server: &str) -> Result<PathBuf, String> {
     {
         return Err(format!("not an ssh host name: {server:?}"));
     }
-    let dir = crate::config::dir()?;
-    // Its real path must be plain too: project-setup writes a deny rule for it.
-    crate::config::real(&dir)?;
+    let dir = folder()?;
     let shown = dir.display();
     fs::DirBuilder::new()
         .recursive(true)
@@ -186,7 +192,7 @@ pub(crate) fn url(server: &str) -> Result<String, String> {
 
 /// The servers `connect` has kept an address for, by name.
 pub(crate) fn known_servers() -> Result<Vec<String>, String> {
-    let dir = crate::config::dir()?;
+    let dir = folder()?;
     let mut names: Vec<String> = fs::read_dir(dir)
         .into_iter()
         .flatten()

@@ -293,7 +293,7 @@ nl='
 cr=$(printf '\r')
 case "$HOME${REG_RUN_CONFIG:-}${XDG_CONFIG_HOME:-}" in *"$nl"*|*"$cr"*) echo "HOME, REG_RUN_CONFIG or XDG_CONFIG_HOME holds a line break" >&2; exit 1 ;; esac
 printf 'home=%s\n' "$HOME"
-printf 'config_env=%s\n' "${REG_RUN_CONFIG:-}"
+if [ "${REG_RUN_CONFIG+set}" = set ]; then printf 'config_env=%s\n' "$REG_RUN_CONFIG"; fi
 printf 'xdg_env=%s\n' "${XDG_CONFIG_HOME:-}"
 hex() { od -An -v -tx1 | tr -d ' \n'; }
 for d in /proc/[0-9]*; do
@@ -391,7 +391,14 @@ fn read(c: &Connection, server: &str, stopped: &dyn Fn() -> bool) -> Result<Side
 fn served_config(out: &str, server: &str, unit: bool, home: &str) -> Result<String, String> {
     let runners = runners(out, server)?;
     let default = || {
-        let env = field(out, "config_env").filter(|c| !c.is_empty());
+        // Present only when set: an empty one is no path, and `serve` would fail on it.
+        let env = field(out, "config_env");
+        if env == Some("") {
+            return Err(format!(
+                "REG_RUN_CONFIG is set but empty in {server}'s ssh environment: unset it or \
+                 name the config, then update again"
+            ));
+        }
         let xdg = field(out, "xdg_env").filter(|x| !x.is_empty());
         let path = crate::config::path_in(
             None,
