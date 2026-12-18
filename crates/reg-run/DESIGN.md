@@ -481,15 +481,18 @@ cell key, and a small cell never refuses a run.
   SHA-256, checked before each gate run. The gate version, the two file hashes and each
   file's source, name and version are recorded with the run; the run page says "schema
   stock aggregates version 5 (gate 0.14.0)" or "the server's file", so a later reader
-  knows whose policy applied. The receipt is unchanged: it records the files' names,
+  knows whose policy applied ("Gated by" once the gate ran, "Gate selected for this
+  run" before). The receipt is unchanged: it records the files' names,
   versions and hashes, and the gate cannot know the source.
 - **A mismatch** is kept with the run (`project::Mismatch`): which file, `schema` or
   `policy`; its `source`, `stock` or `path`; why; its SHA-256 and the pin's. The reason
   is `unreadable`, `name_version` (the pinned bytes under another name or version),
   `sha256` (other bytes under the pinned name and version, or a file without them), or,
-  when the server's file has another name or version, `project_behind` (the server's is
+  when the server's file is a gate file of that role (its `format`, a slug `name`, an
+  integer `version`) with another name or version, `project_behind` (the server's is
   newer), `server_behind` (older) or `name` (another file), each with both names and
-  versions. Hashes, a closed role and toolkit names and versions, never a path or a
+  versions; any other file gets hashes only. Hashes, a closed role and toolkit names
+  and versions, never a path or a
   value, so the run page and the agent's status show it (trial round 4: "which file,
   and what hash?"). `Mismatch::explain` is the one text for the run page, `submit` and
   `wait`: `project_behind` says to re-pin to the server's version; `server_behind` says
@@ -593,31 +596,38 @@ Which gate binary the runner runs is not in the server config. It is `<state>/ga
 (`binary`, an absolute path; `sha256`; `version`; `stock`, the list below), and only
 `reg-run gate pin <binary>` writes it: the binary's absolute path, its SHA-256, and the
 version its `--version` prints (`reg-export-gate <version>`; anything else is refused).
-`reg-run gate` prints the pin.
+`reg-run gate` prints the pin. `serve` reads it with the config, at start and on reload,
+and does not start without one. The state folder holds it because it is the runner's own
+state, which the config already names: `serve`, `gate pin` and `update` find it with no
+second path, and two runners on one account never share a pin. A config that still has
+a `[gate]` table is refused: "the gate is managed by `reg-run gate pin`; remove [gate]".
 
 The pin also installs the gate's **stock files**. `gate pin` runs `<binary> stock --out`
-into a new folder of the state folder (the scrubbed environment, 10 s, as
-`check-config`), reads each file back (JSON; its `format` tells a schema from a policy;
-`name` a slug; `version` an integer; no role and name twice) and installs it as
-`<state>/gate-files/<sha256>.json`, read-only, listed in `gate.json` as `stock: [{file,
-name, version, sha256}]`. The files come inside the binary (`reg-export-gate stock`), so
-they arrive with the gate `update` already checks against the release's digests and
-attestation, a hand-installed gate brings its own, and a gate never comes with files it
-cannot load. Before it writes anything, `gate pin` loads the config and refuses a gate
-that does not ship a stock file a project names ("projects.p.policy names stock
-aggregates-min10, which gate X does not ship"): a refused reload keeps the old config
-and pin, which `update`'s check would not see, so the refusal stops `update` before its
-restart or reload. It prints the list, each version change shown ("stock: schema
-aggregates 5, policy aggregates-min10 6 → 7"). A pin without a `stock` list (written by
-a reg-run before the stock files) is invalid to `serve`; `update` re-pins, since the
-gate moves with that release. Tying the list to the pin makes rollback free: pinning the
-old gate brings back its list, and the content-addressed files stay. `simplify:` never
-pruned (a few KB a release); prune the files no pin lists if the folder grows past a
-few hundred. `serve` reads it with the config, at start and on reload, and does not start
-without one. The state folder holds it because it is the runner's own state, which the
-config already names: `serve`, `gate pin` and `update` find it with no second path, and
-two runners on one account never share a pin. A config that still has a `[gate]`
-table is refused: "the gate is managed by `reg-run gate pin`; remove [gate]".
+into a scratch folder of the system's temporary folder (the scrubbed environment, 10 s,
+as `check-config`) and reads each file back as a gate file (JSON; its `format` tells a
+schema from a policy; `name` a slug; `version` an integer; no role and name twice). It
+then loads the config and refuses a gate that does not ship a stock file a project
+names ("projects.p.policy names stock aggregates-min10, which gate X does not ship"),
+before it opens the state folder, so a refusal writes nothing: a refused reload keeps
+the old config and pin, which `update`'s check would not see, so the refusal stops
+`update` before its restart or reload. Only then is each file installed as
+`<state>/gate-files/<sha256>.json`, read-only (an existing file is kept only when it is
+a regular file with those bytes and no write bits; anything else at the name is
+replaced), and listed in `gate.json` as `stock: [{file, name, version, sha256}]`, the
+schema first. It prints the list, each version change shown ("stock: schema aggregates
+5, policy aggregates-min10 6 → 7"). The files come inside the binary (`reg-export-gate
+stock`), so they arrive with the gate `update` already checks against the release's
+digests and attestation, a hand-installed gate brings its own, and a gate never comes
+with files it cannot load. A stock file is read at submission and start only while its
+installed copy still has the digest, role, name and version the pin lists, so another
+file put under that name never passes as stock (it is `unreadable`).
+
+A pin without a `stock` list (written by a reg-run before the stock files, or by hand
+with one) is invalid to `serve`. `update` reads it, and pins again even when the gate is
+already the release's; a malformed list stops `update` before any switch. Tying the
+list to the pin makes rollback free: pinning the old gate brings back its list, and the
+content-addressed files stay. `simplify:` never pruned (a few KB a release); prune the
+files no pin lists if the folder grows past a few hundred.
 
 There is one way to pin: `update` runs `reg-run gate pin` on the server, and a human who
 installs a gate by hand runs the same command (maintainer, 2026-12-16). Writing a pin
@@ -1235,10 +1245,32 @@ record naming nothing stops it as damaged, never as "nothing to roll back to". O
 after the check is the record removed, so a failed rollback is rerun and a second one
 says there is nothing to roll back to. One previous release is enough: an update
 overwrites the record, and there is no `--to` mode. The old reg-run writes its own pin
-and stock list; the old stock files are still installed. One exception: rolling back to
-the last release before stock files needs the config's stock names turned back into
-paths first, since that reg-run takes absolute paths only. Rollback goes one release
-back, so it applies to that release alone.
+and stock list; the old stock files are still installed.
+
+**Rolling back to the last release before stock files** (COS ruling 2026-12-18: steps,
+no compatibility code). Rollback goes one release back, so this applies to that release
+alone. That reg-run takes absolute paths only and refuses unknown fields in run records
+(a gate record's `schema` and `policy`, a mismatch's `source`); one such record stops
+its start. Before `update <server> --rollback`, on the server:
+
+1. Turn the config's stock names back into paths: `schema =
+   "<data-root>/gate/aggregates.schema.json"`, `policy =
+   "<data-root>/gate/aggregates-min10.policy.json"`, with those files in place (copies
+   of `<state>/gate-files/<sha256>.json`, the `sha256` the pin lists for each).
+2. Move aside every run this release wrote:
+   `cd <state>/runs && mkdir -p ../runs-aside && for d in $(grep -l '"source"' */run.json | cut -d/ -f1); do mv "$d" ../runs-aside/; done`.
+   Those runs are gone for the old runner (their exports can no longer be approved
+   there); keep the folder until the server moves forward again, and do not move it
+   back under a runner that has made runs since (run ids are reused).
+
+`update --rollback` does not check either: run without step 1, the old reg-run's `gate
+pin` refuses the config ("paths must be absolute") after the switch, and the old runner
+keeps serving until the retry; without step 2, the restart fails ("unknown field
+`source`") and the unit stops. Either way it ends with `To retry`, which succeeds once
+both steps are done (checked on a GCP test VM, 2026-12-18). `simplify:` the warning
+before the y/N is left out: `update` cannot tell which release a rollback target is
+without knowing the release that brought stock files; add it if a rollback to that
+release is ever done on a server with users.
 
 **Moving a server to stock files** (once, no shim). After the update that brings them,
 the existing path config keeps working. By hand, in the server config, replace

@@ -184,6 +184,31 @@ impl Config {
         }
     }
 
+    /// The bytes of the project's `kind` file (`schema` or `policy`) and where they
+    /// came from: the configured path's, or the stock file's installed copy, only
+    /// while it still holds the bytes the pin lists for it (its SHA-256, role, name
+    /// and version), so another file put under that name never passes as stock.
+    /// `None` when they cannot be read or are not the listed ones.
+    #[must_use]
+    pub fn read_gate_file(&self, file: &GateFile, kind: &str) -> (Option<Vec<u8>>, Source) {
+        let name = match file {
+            GateFile::Path(path) => return (std::fs::read(path).ok(), Source::Path),
+            GateFile::Stock(name) => name,
+        };
+        let bytes = self
+            .stock
+            .iter()
+            .find(|s| s.file == kind && s.name == *name)
+            .and_then(|s| {
+                let bytes = std::fs::read(GatePin::stock_path(&self.state, &s.sha256)).ok()?;
+                let id = crate::project::identify(&bytes)?;
+                (sha256_hex(&bytes) == s.sha256
+                    && (id.file, id.name.as_str(), id.version) == (kind, name.as_str(), s.version))
+                    .then_some(bytes)
+            });
+        (bytes, Source::Stock)
+    }
+
     /// The config at `path` without its gate pin, for the commands that need only
     /// the state folder or the projects.
     ///
@@ -313,42 +338,55 @@ impl GateBinary {
         state.join("gate.json")
     }
 
-    /// The binary a pin's text names (`update` reads the server's over ssh): a pin
-    /// of any release, with or without its stock list, which only `serve` needs.
+    /// A pin's text as `update` reads the server's over ssh: the binary it names,
+    /// and its stock list, `None` for a pin written before stock lists (of any
+    /// release, which `update` must still read).
     ///
     /// # Errors
-    /// Why it is not a valid pin.
-    pub fn from_text(text: &str) -> Result<GateBinary, String> {
+    /// Why it is not a valid pin, a malformed stock list included.
+    pub fn from_text(text: &str) -> Result<(GateBinary, Option<Vec<StockFile>>), String> {
         #[derive(Deserialize)]
         #[serde(deny_unknown_fields)]
-        struct AnyPin {
+        struct PinFile {
             binary: PathBuf,
             sha256: String,
             version: String,
-            #[serde(default, rename = "stock")]
-            _stock: Option<serde::de::IgnoredAny>,
+            #[serde(default)]
+            stock: Option<Vec<StockFile>>,
         }
-        let pin: AnyPin = serde_json::from_str(text).map_err(|e| e.to_string())?;
+        let pin: PinFile = serde_json::from_str(text).map_err(|e| e.to_string())?;
         let gate = GateBinary {
             binary: pin.binary,
             sha256: pin.sha256,
             version: pin.version,
         };
-        gate.validate()?;
-        Ok(gate)
-    }
-
-    fn validate(&self) -> Result<(), String> {
-        if !self.binary.is_absolute() {
+        if !gate.binary.is_absolute() {
             return Err("binary must be an absolute path".into());
         }
-        if !is_sha256_hex(&self.sha256) {
+        if !is_sha256_hex(&gate.sha256) {
             return Err("sha256 is not a lowercase SHA-256".into());
         }
-        if self.version.is_empty() || self.version.contains(char::is_whitespace) {
+        if gate.version.is_empty() || gate.version.contains(char::is_whitespace) {
             return Err("version is empty or has whitespace".into());
         }
-        Ok(())
+        for (i, s) in pin.stock.iter().flatten().enumerate() {
+            if !matches!(s.file.as_str(), "schema" | "policy")
+                || !is_slug(&s.name)
+                || !is_sha256_hex(&s.sha256)
+            {
+                return Err(format!("stock entry {} is not a stock file", i + 1));
+            }
+            if pin
+                .stock
+                .iter()
+                .flatten()
+                .take(i)
+                .any(|t| t.file == s.file && t.name == s.name)
+            {
+                return Err(format!("stock lists {} {} twice", s.file, s.name));
+            }
+        }
+        Ok((gate, pin.stock))
     }
 }
 
@@ -370,13 +408,19 @@ pub struct StockFile {
 }
 
 /// `<state>/gate.json`: the pinned gate binary and the stock files it ships.
-#[derive(Debug, PartialEq, Deserialize, Serialize)]
-#[serde(deny_unknown_fields)]
+#[derive(Debug, PartialEq, Serialize)]
 pub struct GatePin {
     pub binary: PathBuf,
     pub sha256: String,
     pub version: String,
     pub stock: Vec<StockFile>,
+}
+
+/// A gate checked for pinning ([`GatePin::stage`]): its binary, version and stock
+/// files with their bytes, nothing written yet.
+pub struct Staged {
+    pin: GatePin,
+    files: Vec<(StockFile, Vec<u8>)>,
 }
 
 impl GatePin {
@@ -398,7 +442,15 @@ impl GatePin {
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
             Err(e) => return Err(format!("{}: {e}", path.display())),
         };
-        GatePin::from_text(&text).map(Some).map_err(|e| {
+        let pinned = GateBinary::from_text(&text).and_then(|(gate, stock)| {
+            Ok(GatePin {
+                binary: gate.binary,
+                sha256: gate.sha256,
+                version: gate.version,
+                stock: stock.ok_or("no stock list (a pin from before stock files)")?,
+            })
+        });
+        pinned.map(Some).map_err(|e| {
             format!(
                 "{}: {e}: pin the gate with `reg-run gate pin <binary>`",
                 path.display()
@@ -406,39 +458,14 @@ impl GatePin {
         })
     }
 
-    fn from_text(text: &str) -> Result<GatePin, String> {
-        let pin: GatePin = serde_json::from_str(text).map_err(|e| e.to_string())?;
-        GateBinary::from_text(text)?;
-        for (i, s) in pin.stock.iter().enumerate() {
-            if !matches!(s.file.as_str(), "schema" | "policy")
-                || !is_slug(&s.name)
-                || !is_sha256_hex(&s.sha256)
-            {
-                return Err(format!("stock entry {} is not a stock file", i + 1));
-            }
-            if pin.stock[..i]
-                .iter()
-                .any(|t| t.file == s.file && t.name == s.name)
-            {
-                return Err(format!("stock lists {} {} twice", s.file, s.name));
-            }
-        }
-        Ok(pin)
-    }
-
-    /// Pins `binary` in `state` (`reg-run gate pin`): its absolute path, its
-    /// SHA-256, the version its `--version` prints, and the stock files its `stock`
-    /// writes, each installed as `gate-files/<sha256>.json`. Refused, with nothing
-    /// written, when a project of `projects` names a stock file it does not ship.
+    /// The first half of `reg-run gate pin`, which writes nothing: `binary`'s
+    /// absolute path, its SHA-256, the version its `--version` prints, and the stock
+    /// files its `stock` writes into a scratch folder of the system's. Refused when
+    /// a project of `projects` names a stock file it does not ship.
     ///
     /// # Errors
-    /// Why the binary cannot be read or run, a project's stock name it lacks, or why
-    /// the files or the pin cannot be written.
-    pub fn pin(
-        state: &Path,
-        binary: &Path,
-        projects: &BTreeMap<String, Project>,
-    ) -> Result<GatePin, String> {
+    /// Why the binary cannot be read or run, or a project's stock name it lacks.
+    pub fn stage(binary: &Path, projects: &BTreeMap<String, Project>) -> Result<Staged, String> {
         let binary =
             std::fs::canonicalize(binary).map_err(|e| format!("{}: {e}", binary.display()))?;
         let bytes = std::fs::read(&binary).map_err(|e| format!("{}: {e}", binary.display()))?;
@@ -458,37 +485,22 @@ impl GatePin {
                     binary.display()
                 )
             })?;
-        // Written in the state folder, so nothing lands in `gate-files/` before the
-        // projects are checked against the list.
-        let scratch = state.join(format!(".stock-{}", std::process::id()));
-        fsx::remove(&scratch).map_err(|e| format!("{}: {e}", scratch.display()))?;
-        let shipped = stock(&binary, &scratch, BaseEnv::Empty);
+        let scratch =
+            fsx::scratch_dir("reg-run-stock").map_err(|e| format!("a scratch folder: {e}"))?;
+        let files = stock(&binary, &scratch.join("stock"), BaseEnv::Empty);
         let _ = fsx::remove(&scratch);
-        let shipped = shipped?;
-        let list: Vec<StockFile> = shipped.iter().map(|(s, _)| s.clone()).collect();
+        let files = files?;
+        let list: Vec<StockFile> = files.iter().map(|(s, _)| s.clone()).collect();
         unshipped(projects, &list, &version)?;
-        let dir = state.join(GATE_FILES);
-        let io = |e: std::io::Error| format!("{}: {e}", dir.display());
-        std::fs::create_dir_all(&dir).map_err(io)?;
-        for (s, bytes) in &shipped {
-            let path = GatePin::stock_path(state, &s.sha256);
-            if std::fs::read(&path).is_ok_and(|b| sha256_hex(&b) == s.sha256) {
-                continue;
-            }
-            fsx::remove(&path).map_err(io)?;
-            fsx::write_new(&path, bytes, 0o444).map_err(io)?;
-        }
-        let pin = GatePin {
-            binary,
-            sha256: sha256_hex(&bytes),
-            version,
-            stock: list,
-        };
-        let mut text = serde_json::to_string_pretty(&pin).map_err(|e| e.to_string())?;
-        text.push('\n');
-        fsx::write_private(&GateBinary::path(state), text.as_bytes())
-            .map_err(|e| format!("{}: {e}", GateBinary::path(state).display()))?;
-        Ok(pin)
+        Ok(Staged {
+            pin: GatePin {
+                binary,
+                sha256: sha256_hex(&bytes),
+                version,
+                stock: list,
+            },
+            files,
+        })
     }
 
     /// The stock list as one line, with the version each file had in `old` where it
@@ -525,10 +537,42 @@ impl GatePin {
     }
 }
 
+impl Staged {
+    /// The second half of `reg-run gate pin`: each stock file installed in `state` as
+    /// `gate-files/<sha256>.json`, then the pin written. An installed file is kept
+    /// only when it is a regular file with these bytes and no write bits; anything
+    /// else at its name is replaced.
+    ///
+    /// # Errors
+    /// Why the files or the pin cannot be written.
+    pub fn install(self, state: &Path) -> Result<GatePin, String> {
+        use std::os::unix::fs::PermissionsExt as _;
+        let dir = state.join(GATE_FILES);
+        let io = |e: std::io::Error| format!("{}: {e}", dir.display());
+        std::fs::create_dir_all(&dir).map_err(io)?;
+        for (s, bytes) in &self.files {
+            let path = GatePin::stock_path(state, &s.sha256);
+            let sound = std::fs::symlink_metadata(&path)
+                .is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o222 == 0)
+                && std::fs::read(&path).is_ok_and(|b| sha256_hex(&b) == s.sha256);
+            if sound {
+                continue;
+            }
+            fsx::remove(&path).map_err(io)?;
+            fsx::write_new(&path, bytes, 0o444).map_err(io)?;
+        }
+        let mut text = serde_json::to_string_pretty(&self.pin).map_err(|e| e.to_string())?;
+        text.push('\n');
+        fsx::write_private(&GateBinary::path(state), text.as_bytes())
+            .map_err(|e| format!("{}: {e}", GateBinary::path(state).display()))?;
+        Ok(self.pin)
+    }
+}
+
 /// The stock files gate `binary` ships: its `stock --out` run into `out` (which must
 /// not exist) under the gate's config-check time limit, each file read back as a
-/// gate file: `format` gives its role, `name` a slug, `version` an integer, no role
-/// and name twice. Sorted by role and name, with the bytes.
+/// gate file ([`crate::project::identify`]), no role and name twice. The schema
+/// first, then the policy, each by name, with the bytes.
 ///
 /// # Errors
 /// Why the gate wrote no stock files (a gate before 0.14.0 has no `stock`), or which
@@ -573,35 +617,25 @@ pub fn stock(
             return Err(bad("is not a file"));
         }
         let bytes = std::fs::read(entry.path()).map_err(|e| bad(&e.to_string()))?;
-        let json: serde_json::Value =
-            serde_json::from_slice(&bytes).map_err(|_| bad("is not JSON"))?;
-        let file = match json["format"].as_str() {
-            Some("reg-export-gate/schema") => "schema",
-            Some("reg-export-gate/policy") => "policy",
-            _ => return Err(bad("is neither a schema nor a policy")),
+        let Some(id) = crate::project::identify(&bytes) else {
+            return Err(bad(
+                "is not a schema or policy with a slug name and an integer version",
+            ));
         };
-        let (Some(stock_name), Some(version)) = (json["name"].as_str(), json["version"].as_u64())
-        else {
-            return Err(bad("has no name and integer version"));
-        };
-        if !is_slug(stock_name) {
-            return Err(bad("has a name that is not a slug"));
-        }
         files.push((
             StockFile {
-                file: file.to_owned(),
-                name: stock_name.to_owned(),
-                version,
+                file: id.file.to_owned(),
+                name: id.name,
+                version: id.version,
                 sha256: sha256_hex(&bytes),
             },
             bytes,
         ));
     }
-    files.sort_by(|(a, _), (b, _)| (&a.file, &a.name).cmp(&(&b.file, &b.name)));
-    if let Some(w) = files
-        .windows(2)
-        .find(|w| (&w[0].0.file, &w[0].0.name) == (&w[1].0.file, &w[1].0.name))
-    {
+    // The schema before the policy, as the config and runner.toml give them.
+    let key = |s: &StockFile| (s.file != "schema", s.name.clone());
+    files.sort_by_key(|(s, _)| key(s));
+    if let Some(w) = files.windows(2).find(|w| key(&w[0].0) == key(&w[1].0)) {
         return Err(format!(
             "{shown} stock wrote {} {} twice",
             w[0].0.file, w[0].0.name

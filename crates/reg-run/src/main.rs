@@ -472,11 +472,13 @@ fn show_pin(config_path: &Path) -> Result<(), String> {
 /// version change against the pin it replaces.
 fn pin(config_path: &Path, binary: &Path) -> Result<(), String> {
     let config = Config::load_unpinned(config_path)?;
+    // Checked before the state folder is opened, so a refused gate writes nothing.
+    let staged = reg_run::config::GatePin::stage(binary, &config.projects)?;
     let store =
         Store::open(&config.state).map_err(|e| format!("{}: {e}", config.state.display()))?;
     // A pin from before the stock list has none to compare.
     let old = reg_run::config::GatePin::read(&store.root).ok().flatten();
-    let pin = reg_run::config::GatePin::pin(&store.root, binary, &config.projects)?;
+    let pin = staged.install(&store.root)?;
     print_pin(&pin, old.as_ref());
     println!("pinned: the runner takes it at its next start or reload (SIGHUP)");
     Ok(())

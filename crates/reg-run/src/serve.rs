@@ -681,7 +681,7 @@ async fn page_run(State(app): State<App>, id: Result<UrlPath<String>, PathReject
     ([(header::CACHE_CONTROL, "no-store")], Html(page)).into_response()
 }
 
-/// The run page's line on what the run was gated under: the gate, and each file's
+/// The run page's line on the gate the run was started under: the gate, and each file's
 /// source, name and version, so a reader knows whether the toolkit's stock file or
 /// the server admin's own applied.
 fn gated_under(run: &Run) -> String {
@@ -702,8 +702,14 @@ fn gated_under(run: &Run) -> String {
         ),
         None => format!("{kind} <code>{}</code>", escape(sha)),
     };
+    // The gate is chosen at the start, before the snapshot: "gated" only once it ran.
+    let lead = if run.gate_attempts > 0 {
+        "Gated by"
+    } else {
+        "Gate selected for this run:"
+    };
     format!(
-        "<p>Gated by reg-export-gate {} under {}, and {}.</p>\n",
+        "<p>{lead} reg-export-gate {} under {}, and {}.</p>\n",
         escape(&g.version),
         file("schema", g.schema.as_ref(), &g.schema_sha256),
         file("policy", g.policy.as_ref(), &g.policy_sha256),

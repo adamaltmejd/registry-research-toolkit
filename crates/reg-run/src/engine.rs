@@ -1924,12 +1924,8 @@ fn gate_files(
     config: &Config,
 ) -> Result<[(Vec<u8>, Source); 2], Box<Mismatch>> {
     let one = |file: &GateFile, pin: &Pin, kind: &str| {
-        // A stock name the pin lacks is refused at load; were one to slip through,
-        // the empty path reads as `unreadable`.
-        let (path, source) = config
-            .locate(file, kind)
-            .unwrap_or((PathBuf::new(), Source::Stock));
-        pinned(&path, source, pin, kind).map(|bytes| (bytes, source))
+        let (bytes, source) = config.read_gate_file(file, kind);
+        pinned(bytes, source, pin, kind).map(|bytes| (bytes, source))
     };
     Ok([
         one(&server.schema, &runner.gate.schema, "schema")?,

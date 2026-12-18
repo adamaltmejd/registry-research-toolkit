@@ -65,8 +65,18 @@ pub fn run(job: &str) -> Result<Status, String> {
     let schema = root.join(format!("src/{}.schema.json", runner.gate.schema.name));
     let policy = root.join(format!("src/{}.policy.json", runner.gate.policy.name));
     let pins = match (
-        pinned(&schema, Source::Path, &runner.gate.schema, "schema"),
-        pinned(&policy, Source::Path, &runner.gate.policy, "policy"),
+        pinned(
+            fs::read(&schema).ok(),
+            Source::Path,
+            &runner.gate.schema,
+            "schema",
+        ),
+        pinned(
+            fs::read(&policy).ok(),
+            Source::Path,
+            &runner.gate.policy,
+            "policy",
+        ),
     ) {
         (Ok(schema), Ok(policy)) => [schema, policy],
         (Err(e), _) | (_, Err(e)) => {

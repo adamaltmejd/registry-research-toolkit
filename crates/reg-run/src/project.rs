@@ -3,7 +3,6 @@
 //! nothing in it grants anything.
 
 use std::collections::BTreeMap;
-use std::path::Path;
 use std::time::Duration;
 
 use reg_core::{is_sha256_hex, is_slug, sha256_hex};
@@ -348,16 +347,46 @@ pub fn explain(
     }
 }
 
-/// The bytes of the gate file at `path`, from `source`, if it is the one `pin` names:
-/// the SHA-256 of its bytes, and its own `name` and `version`. The caller hands the
-/// gate a copy of these bytes, never the path again, so a later edit cannot reach the
-/// check. `file` is its role, `schema` or `policy`.
+/// A gate file's identity, read from its own fields: its role from `format`, its
+/// `name` (a slug) and `version` (an integer).
+#[derive(Debug, PartialEq, Eq)]
+pub struct Identity {
+    pub file: &'static str,
+    pub name: String,
+    pub version: u64,
+}
+
+/// The identity of `bytes` if they are a gate file: JSON whose `format` is the
+/// gate's schema or policy format, with a slug `name` and an integer `version`.
+#[must_use]
+pub fn identify(bytes: &[u8]) -> Option<Identity> {
+    let json: serde_json::Value = serde_json::from_slice(bytes).ok()?;
+    let file = match json["format"].as_str()? {
+        "reg-export-gate/schema" => "schema",
+        "reg-export-gate/policy" => "policy",
+        _ => return None,
+    };
+    let name = json["name"].as_str().filter(|n| is_slug(n))?.to_owned();
+    let version = json["version"].as_u64()?;
+    Some(Identity {
+        file,
+        name,
+        version,
+    })
+}
+
+/// `bytes`, the server's gate file from `source` (`None` when it cannot be read), if
+/// it is the one `pin` names: the SHA-256 of its bytes, and its own `name` and
+/// `version`. The caller hands the gate a copy of these bytes, never the path again,
+/// so a later edit cannot reach the check. `file` is its role, `schema` or `policy`.
 ///
 /// # Errors
 /// What differs: on other bytes, which side is behind when the file is another
-/// version of the pinned one, or that it is another file.
+/// version of the pinned one, or that it is another file. Names and versions are
+/// given only for a gate file of the role ([`identify`]); anything else gets hashes
+/// only.
 pub fn pinned(
-    path: &Path,
+    bytes: Option<Vec<u8>>,
     source: Source,
     pin: &Pin,
     file: &str,
@@ -373,37 +402,36 @@ pub fn pinned(
         pinned_name: None,
         pinned_version: None,
     };
-    let Ok(bytes) = std::fs::read(path) else {
+    let Some(bytes) = bytes else {
         return Err(Box::new(mismatch("unreadable", None)));
     };
     let digest = sha256_hex(&bytes);
-    let json = serde_json::from_slice::<serde_json::Value>(&bytes).ok();
-    let name = json
-        .as_ref()
-        .and_then(|j| j.get("name"))
-        .and_then(serde_json::Value::as_str);
-    let version = json
-        .as_ref()
-        .and_then(|j| j.get("version"))
-        .and_then(serde_json::Value::as_u64);
     if digest != pin.sha256 {
-        let reason = match (name, version) {
-            (Some(n), Some(_)) if is_slug(n) && n != pin.name => "name",
-            (Some(n), Some(v)) if is_slug(n) && v > pin.version => "project_behind",
-            (Some(n), Some(v)) if is_slug(n) && v < pin.version => "server_behind",
-            _ => return Err(Box::new(mismatch("sha256", Some(digest)))),
+        let Some(id) = identify(&bytes).filter(|id| id.file == file) else {
+            return Err(Box::new(mismatch("sha256", Some(digest))));
+        };
+        let reason = if id.name != pin.name {
+            "name"
+        } else if id.version > pin.version {
+            "project_behind"
+        } else if id.version < pin.version {
+            "server_behind"
+        } else {
+            return Err(Box::new(mismatch("sha256", Some(digest))));
         };
         return Err(Box::new(Mismatch {
-            name: name.map(str::to_owned),
-            version,
+            name: Some(id.name),
+            version: Some(id.version),
             pinned_name: Some(pin.name.clone()),
             pinned_version: Some(pin.version),
             ..mismatch(reason, Some(digest))
         }));
     }
-    if json.is_none() {
+    let Ok(json) = serde_json::from_slice::<serde_json::Value>(&bytes) else {
         return Err(Box::new(mismatch("unreadable", Some(digest))));
-    }
+    };
+    let name = json.get("name").and_then(serde_json::Value::as_str);
+    let version = json.get("version").and_then(serde_json::Value::as_u64);
     if name != Some(pin.name.as_str()) || version != Some(pin.version) {
         return Err(Box::new(mismatch("name_version", Some(digest))));
     }

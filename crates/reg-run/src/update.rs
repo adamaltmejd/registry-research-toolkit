@@ -73,6 +73,10 @@ struct Side {
     config_sha256: String,
     /// The pin in the config's state folder; `None` before the first.
     gate: Option<GateBinary>,
+    /// Whether the pin lists its gate's stock files: a pin written before stock
+    /// lists, or by hand with an older reg-run, does not, and `serve` refuses it, so
+    /// `update` pins again even when the gate is the release's.
+    stock_listed: bool,
     /// What the last update replaced; `None` when nothing is recorded, an error
     /// when the record cannot be read or is damaged.
     previous: Option<Result<Change, String>>,
@@ -360,7 +364,10 @@ fn read(c: &Connection, server: &str, stopped: &dyn Fn() -> bool) -> Result<Side
     let parsed = Config::from_text(&text).map_err(|e| {
         format!("{config} on {server} is not a config reg-run serve takes ({e}): fix it, then update again")
     })?;
-    let gate = gate_pin(c, server, &parsed.state, stopped)?;
+    let (gate, stock_listed) = match gate_pin(c, server, &parsed.state, stopped)? {
+        Some((gate, listed)) => (Some(gate), listed),
+        None => (None, false),
+    };
     Ok(Side {
         home,
         target,
@@ -368,19 +375,21 @@ fn read(c: &Connection, server: &str, stopped: &dyn Fn() -> bool) -> Result<Side
         link,
         unit,
         gate,
+        stock_listed,
         previous: Change::parse(&out),
         config_sha256: reg_core::sha256_hex(text.as_bytes()),
         config,
     })
 }
 
-/// The gate pin in the config's state folder; `None` before the first.
+/// The gate pin in the config's state folder, and whether it lists its stock files;
+/// `None` before the first. A malformed stock list stops `update` before any switch.
 fn gate_pin(
     c: &Connection,
     server: &str,
     state: &Path,
     stopped: &dyn Fn() -> bool,
-) -> Result<Option<GateBinary>, String> {
+) -> Result<Option<(GateBinary, bool)>, String> {
     let pin = GateBinary::path(state).display().to_string();
     // A marker line whenever anything is at the path, a dangling link included, so
     // that only an absent file is "no pin yet"; an empty or unreadable one fails.
@@ -399,10 +408,10 @@ fn gate_pin(
     let text = pinned
         .strip_prefix(&format!("{PIN_MARK}\n"))
         .ok_or_else(|| format!("reading {pin} on {server}: unexpected output"))?;
-    let gate = GateBinary::from_text(text).map_err(|e| {
+    let (gate, stock) = GateBinary::from_text(text).map_err(|e| {
         format!("{pin} on {server} is not a gate pin ({e}): pin the gate with `reg-run gate pin <binary>` there, then update again")
     })?;
-    Ok(Some(gate))
+    Ok(Some((gate, stock.is_some())))
 }
 
 /// The unit runs `~/.local/bin/reg-run`, which the switch moves, and a restart
@@ -687,6 +696,7 @@ fn unchanged(
         &now.link,
         &now.version,
         &now.gate,
+        now.stock_listed,
         &now.previous,
     ) != (
         &side.config,
@@ -695,6 +705,7 @@ fn unchanged(
         &side.link,
         &side.version,
         &side.gate,
+        side.stock_listed,
         &side.previous,
     ) {
         return Err(format!(
@@ -888,7 +899,8 @@ pub fn update(server: &str) -> Result<(), String> {
         sha256: reg_core::sha256_hex(&gate_bytes),
         version: gate_version,
     };
-    let gate_moves = !side.gate.as_ref().is_some_and(|g| same(g, &new_gate));
+    // A pin without its stock list is pinned again, which writes one.
+    let gate_moves = !(side.stock_listed && side.gate.as_ref().is_some_and(|g| same(g, &new_gate)));
     let change = Change {
         run: (!current).then(|| (format!("{new_dir}/reg-run"), release.version.clone())),
         gate: gate_moves.then(|| (pinned(&new_gate), new_gate.version.clone())),
