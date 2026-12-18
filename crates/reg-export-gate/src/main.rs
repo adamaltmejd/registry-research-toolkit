@@ -16,8 +16,9 @@
 //!   sealed export, as JSON on stdout.
 //! - `stock --out DIR`: writes the stock schema and policy this gate ships,
 //!   byte for byte, into DIR (made if absent) as `<name>.schema.json` and
-//!   `<name>.policy.json`, and prints each file name (exit 2 when it cannot
-//!   write one), so a runner server can install the files its gate reads.
+//!   `<name>.policy.json`, and prints each file name (exit 2 for an empty DIR
+//!   or when it cannot write one), so a runner server can install the files its
+//!   gate reads.
 //! - `--version`: the gate's version, as its receipts name it.
 //!
 //! `check` prints one line on stdout, `pass` or `refused: <code>`, and nothing
@@ -298,13 +299,14 @@ fn hash(mut args: impl Iterator<Item = OsString>) -> ExitCode {
 }
 
 /// `stock --out DIR`: the stock files in DIR and their names on stdout, exit 0;
-/// 2 for usage or when a file cannot be written (no path is echoed).
+/// 2 for usage (an empty DIR too) or when a file cannot be written (no path is
+/// echoed).
 fn stock(args: impl Iterator<Item = OsString>) -> ExitCode {
     let args: Vec<OsString> = args.collect();
     let [flag, dir] = &args[..] else {
         return usage();
     };
-    if flag != "--out" {
+    if flag != "--out" || dir.is_empty() {
         return usage();
     }
     let dir = std::path::Path::new(dir);
