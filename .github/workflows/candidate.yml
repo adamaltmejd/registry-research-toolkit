@@ -15,9 +15,11 @@ name: Candidate
 # `steward-checks`. A pass names the artifact, its catalog and its generation, which a
 # release verifies before it carries the candidate (scripts/fetch-candidate.sh);
 # anything else is a failure with fixed text. Nothing from a steward's private run
-# reaches this repository but its conclusion. A newer push cancels an older first
-# attempt (newest wins); a cancelled run's status stays pending, and a failed one never
-# stands, so the next push builds again (carrying the catalog, with new binaries).
+# reaches this repository but its conclusion. A push never cancels a running build: its
+# build queues behind it with at most one pending, and a newer push replaces the pending
+# one (newest wins). A replaced or cancelled run's status stays pending, and a failed
+# one never stands, so the next push builds again (carrying the catalog, with new
+# binaries).
 #
 # A same-repository PR labelled `check-stewards` runs the same on its head, as advice for a
 # change known to move content between the global catalog and a steward: its status is
@@ -26,7 +28,7 @@ name: Candidate
 #
 # A red steward check: fix the toolkit on main (a new candidate), or the steward on its
 # `next-toolkit` branch and then `gh run rerun <run> --failed` (release skill). A re-run
-# runs outside the newest-wins group, so it never cancels a newer push's candidate.
+# runs outside the PR group and the build queue, so it never cancels a newer candidate.
 on:
   push:
     branches: [main]
@@ -39,15 +41,16 @@ defaults:
   run:
     shell: bash
 
-# Newest wins: on main and per labelled PR, first attempts only. A re-run, and any other
-# PR event (unlabelled, another label added), runs alone, so it never cancels a check in
-# progress.
+# Newest wins per labelled PR, first attempts only. A re-run, any other PR event
+# (unlabelled, another label added) and every push to main run alone here; main's queue
+# is the `catalog` job's (catalog-build.yml), so a push that `decide` skips never waits
+# on or cancels a running build.
 concurrency:
   group: >-
-    ${{ github.run_attempt == '1' && (github.event_name == 'push' && 'candidate-main'
-    || (contains(github.event.pull_request.labels.*.name, 'check-stewards')
+    ${{ github.run_attempt == '1' && github.event_name == 'pull_request'
+    && contains(github.event.pull_request.labels.*.name, 'check-stewards')
     && (github.event.action != 'labeled' || github.event.label.name == 'check-stewards')
-    && format('candidate-pr-{0}', github.event.pull_request.number)))
+    && format('candidate-pr-{0}', github.event.pull_request.number)
     || format('candidate-alone-{0}', github.run_id) }}
   cancel-in-progress: true
 
@@ -213,10 +216,13 @@ jobs:
           echo "- $REPO: ${state#completed }" >> "$GITHUB_STEP_SUMMARY"
           [ "$state" = "completed success" ] || { echo "::error::$REPO's check is not green: $state"; exit 1; }
 
-  # Not on a cancelled run: its status stays pending, so the next push builds again.
+  # Not on a cancelled run, nor when a newer push replaced this build in the queue: its
+  # status stays pending, so the next push builds again.
   status:
     needs: [decide, catalog, targets, check]
-    if: ${{ !cancelled() && needs.decide.outputs.build == 'true' }}
+    if: >-
+      ${{ !cancelled() && needs.decide.outputs.build == 'true'
+      && needs.catalog.result != 'cancelled' }}
     runs-on: ubuntu-latest
     permissions:
       statuses: write
