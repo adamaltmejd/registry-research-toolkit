@@ -16,9 +16,7 @@ export function SiteFooter({
     <footer className={styles.footer}>
       <div className={styles.inner}>
         {reportVersion !== null && (
-          <div className={styles.report}>
-            <ReportProblem catalogVersion={reportVersion} at="footer" />
-          </div>
+          <ReportProblem catalogVersion={reportVersion} at="footer" />
         )}
         <p>
           Work in progress: expect breaking changes. Projects are written in R
