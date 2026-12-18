@@ -510,8 +510,11 @@ lists its inputs and an example call.
   send it, a probe without it must get 401 on every kind of path, and one signs in
   through the sign-in page.
   `dry_run` builds and runs the image and stops there.
-- `steward-bump.yml`: when a newer `v*` release exists, re-locks the curation
-  against its base, refreshes the config's `[pins]` digests (`reg-build pin`, which adds
+- `steward-bump.yml`: when a newer `v*` release exists and it moves the catalog
+  generation or the holdings compiler since the steward's pinned holdings (`reg-build
+  holdings --compare`; else the pin stays), or the steward has a `next-toolkit` branch,
+  re-locks the curation (on `next-toolkit` merged with the caller's ref, when it exists,
+  deleted after the merge) against its base, refreshes the config's `[pins]` digests (`reg-build pin`, which adds
   and drops no pin), moves `toolkit.toml` and every mention of the old tag in the
   caller's workflows (the `uses:` refs and `reg_meta_tag` inputs), opens a PR with a
   token the caller supplies (`GITHUB_TOKEN` cannot change workflow files), merges it on
@@ -519,9 +522,17 @@ lists its inputs and an example call.
   the caller's release workflow. It merges only if the base has not moved since it
   branched; a base push in the seconds before the merge is not caught, and then the release
   run's `resolve` pin check fails closed before anything publishes. It waits for a
-  release's `SHA256SUMS`. The toolkit's `publish.yml` dispatches each steward's bump
+  release's `SHA256SUMS`. The toolkit's `release.yml` dispatches each steward's bump
   after a release (`stewards` job, the repositories in the variable `STEWARD_REPOS`); the
   steward's daily schedule is the backstop.
+- `steward-check.yml`: called at `@main` by the steward's `check.yml`, which the
+  toolkit's `candidate.yml` dispatches with its run id (crates/DESIGN.md, "Catalog
+  candidates"). It re-locks `next-toolkit` merged with the default branch (else the
+  default branch) against the candidate's catalog, builds the holdings and runs pair
+  conformance with the candidate's binaries, and pushes, publishes and deploys nothing.
+  The steward's `resolve.yml` exempts this one reference from the pin check. Its secret
+  `TOOLKIT_ARTIFACTS_TOKEN` (Actions read on the toolkit repository) reads the
+  candidate's artifact.
 
 Steward repositories are private, so their CI spends a metered Actions quota; the
 toolkit's own CI does not. A steward therefore builds where it releases, not on every PR

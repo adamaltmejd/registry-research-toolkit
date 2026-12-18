@@ -9,7 +9,7 @@ use std::process::Command;
 use reg_conformance::{Scratch, cached_reader_artifact, fixture, holdings_case, pinned_holdings};
 use serde_json::Value;
 
-use crate::common::cli::{Ran, column, exec, execute, verify_holdings};
+use crate::common::cli::{Ran, column, exec, execute, reg_build, verify_holdings};
 use crate::common::steward::{self, append, edit, locked_copy, read, splice_slot_family, write};
 use crate::common::{read_json, run_all};
 
@@ -67,6 +67,25 @@ fn compiled_pair_is_deterministic_and_verified() {
     let wrong_base = cached_reader_artifact(&fixture("base")).unwrap();
     verify_holdings(&published, &wrong_base, &holdings.root)
         .refused(&["holdings_catalog_mismatch"]);
+    // A steward bump skips a release only on exit 0 here: fails if `--compare` reads
+    // another key than the base's generation, or reports another base as unchanged.
+    let compare = |base: &Path| {
+        reg_build([
+            "holdings".as_ref(),
+            "--compare".as_ref(),
+            published.as_os_str(),
+            "--base".as_ref(),
+            base.as_os_str(),
+        ])
+    };
+    assert_eq!(compare(&holdings.base).ok().stdout, "unchanged\n");
+    let moved = compare(&wrong_base);
+    assert_eq!(moved.code, Some(1), "{}", moved.stderr);
+    assert!(
+        moved.stdout.starts_with("catalog generation: "),
+        "{}",
+        moved.stdout
+    );
     verify_refusals(&published, &holdings.base, &holdings.root, "base");
 }
 

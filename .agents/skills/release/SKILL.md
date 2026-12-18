@@ -32,13 +32,15 @@ gh workflow run release.yml --ref main
 ```
 
 That commit must be strictly ahead of the previous release and its `ci.yml` green (the
-`wait-ci` job). Its catalog must come from somewhere the stewards have checked:
-carried from the previous release (no builder input changed since it), or from a
-catalog candidate (crates/DESIGN.md, "Catalog candidates") whose commit status
-`steward-checks` is green. After a catalog-changing merge, wait for its `candidate.yml`
-run and its steward checks before dispatching. `-f steward_override=true` releases
-without them (a fresh build, or a red check) and needs the maintainer's go. Watch the run in the background (`gh run watch <id> --exit-status`) and
-report its URL. Main keeps moving during the run; a later merge goes into the next
+`wait-ci` job). Its catalog must be one the stewards have checked: carried from the
+previous release (no builder input changed since it), or a catalog candidate
+(crates/DESIGN.md, "Catalog candidates") whose commit status `steward-checks` is
+green. After a catalog-changing merge, wait for its `candidate.yml` run and its steward
+checks (`gh api repos/adamaltmejd/registry-research-toolkit/commits/<sha>/status`)
+before dispatching. A candidate artifact lives 30 days. `-f steward_override=true`
+releases anyway (it carries a candidate with a red check, or builds) and needs the
+maintainer's go. Watch the run in the background (`gh run watch <id> --exit-status`)
+and report its URL. Main keeps moving during the run; a later merge goes into the next
 release.
 
 `-f stop_at_draft=true` stops after the draft holds every asset: a rehearsal. Read the
@@ -54,7 +56,8 @@ draft, then delete it (`gh release delete vX.Y.Z --yes`; a draft has no tag).
 - `catalog`: the summary names the step. It refuses first when the catalog has no green
   steward check and no `steward_override` (above). 8a carries the previous catalog when
   `cargo xtask release-base-reuse --previous` finds the builder's inputs unchanged, else
-  a checked candidate (`--candidate`), else builds from the pinned inputs (output in the runner's private folder only). 8b
+  a checked candidate (`--candidate`), else builds from the pinned inputs (output in
+  the runner's private folder only). 8b
   `reg-build verify --previous`, 8c `reg-build diff` (exit 2 is an error), 8d release
   conformance, 8e `zstd -19 -T0`. A verify refusal across a schema bump
   (`schema N is not comparable`) needs a reviewed procedure change. If server admission
@@ -99,16 +102,20 @@ inputs (`steward-build.yml`, `steward-deploy.yml`, `steward-bump.yml`) or
 
 ## A red steward check
 
-`candidate.yml` records each steward's `check.yml` result as pass or fail on the
-commit; the steward's own run (private) has the reason. A failure that the toolkit
+`candidate.yml` records the stewards' `check.yml` results as one commit status,
+`steward-checks` (`steward-checks/pr` on a PR labelled `check-stewards`, which is
+advice: no release carries a PR's catalog); each steward's own run (private) has the
+reason. A failure that the toolkit
 caused is fixed on main, which makes a new candidate. A change the steward must make to
 work with the next toolkit (a re-lock conflict, a holdings refusal, a renamed asset or
 workflow input) goes on the steward's `next-toolkit` branch, by a PR into that branch.
 Then re-run the candidate's failed steward job (`gh run rerun <run> --failed`): the
-check tests `next-toolkit` when it exists. After the release, the steward's bump
-applies the pin and re-lock onto `next-toolkit` and opens its PR into `main`: the pair
-lands as one PR. Bumps are selective: a release that changes neither the catalog nor
-`reg-build` since a steward's pin costs that steward nothing.
+check tests `next-toolkit`, merged with `main`, when it exists. After the release, the
+steward's bump applies the pin and re-lock onto `next-toolkit` merged with `main` and
+opens its PR into `main`: the pair lands as one PR, and `next-toolkit` is deleted.
+Bumps are selective: a release that moves neither the catalog generation nor the
+holdings compiler since a steward's pinned holdings (`reg-build holdings --compare`)
+leaves that steward's pin, and its site's server and SPA, where they are.
 
 ## Recovery
 

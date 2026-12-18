@@ -148,6 +148,54 @@ pub(crate) fn verify_args(mut args: impl Iterator<Item = String>) -> Result<()> 
     verify::pair(&file, Path::new(base), Path::new(root))
 }
 
+/// `reg-build holdings --compare HOLDINGS --base FILE`: would compiling against `FILE` with
+/// this `reg-build` move the toolkit side of `HOLDINGS`? It compares the holdings' recorded
+/// `catalog_generation` with the base's `generation_id` (a restamp keeps it) and their
+/// `compiler_digest` with this binary's, and prints each that differs. A steward's bump
+/// (`steward-bump.yml`) skips a release where neither moved. Exit 0: unchanged, 1: changed,
+/// 2: error, as `reg-build diff`.
+pub(crate) fn compare(args: impl Iterator<Item = String>) -> std::process::ExitCode {
+    let usage = "usage: reg-build holdings --compare HOLDINGS --base FILE";
+    let compared = flags(args).and_then(|flags| {
+        let (Some(holdings), Some(base), 2) =
+            (flags.get("--compare"), flags.get("--base"), flags.len())
+        else {
+            return Err(usage.into());
+        };
+        let holdings = open(Path::new(holdings))?;
+        let base = open(Path::new(base))?;
+        let mut changed = Vec::new();
+        let (built, now) = (
+            meta(&holdings, "catalog_generation")?,
+            meta(&base, "generation_id")?,
+        );
+        if built != now {
+            changed.push(format!("catalog generation: {built} -> {now}"));
+        }
+        let (built, now) = (meta(&holdings, "compiler_digest")?, compiler_digest());
+        if built != now {
+            changed.push(format!("compiler digest: {built} -> {now}"));
+        }
+        Ok(changed)
+    });
+    match compared {
+        Ok(changed) if changed.is_empty() => {
+            println!("unchanged");
+            std::process::ExitCode::SUCCESS
+        }
+        Ok(changed) => {
+            for line in changed {
+                println!("{line}");
+            }
+            std::process::ExitCode::from(1)
+        }
+        Err(e) => {
+            eprintln!("reg-build: {e}");
+            std::process::ExitCode::from(2)
+        }
+    }
+}
+
 /// `reg-build pin --steward-repo DIR --config FILE`: refresh the config's pin digests.
 pub(crate) fn pin_args(args: impl Iterator<Item = String>) -> Result<()> {
     let flags = flags(args)?;

@@ -175,24 +175,32 @@ plugin declares one hosted MCP server whose URL is a user setting: the global ca
 default, a hosted steward catalog (`https://data.swecov.se/mcp`) instead.
 
 **Catalog candidates.** The catalog is built after the merge that changes it, not at
-release. A main push whose builder inputs changed since both the newest release and the
-last candidate (`cargo xtask release-base-reuse --since`, the same closure 8a diffs) runs
-`candidate.yml`: `scripts/release-build.sh` at main's own `0.0.0-dev`, with verify, diff
-and release conformance against the newest release. The newest push wins. Its artifacts
-are the catalog, the Linux `reg-build` and `reg-meta` and the conformance test binary.
-Each steward then checks the candidate before any release can carry it: the candidate
-dispatches the steward's `check.yml` (the toolkit's reusable `steward-check.yml`), which
-re-locks the steward's `next-toolkit` branch (else `main`) against the candidate's
-catalog, builds its holdings and runs pair conformance, and publishes nothing. The
-results come back to the public repository only as a commit status with fixed text. A
-release carries the candidate forward (`release-base-reuse --candidate`, then `reg-build
-restamp` to the release version) when no builder input changed since it, and refuses a
-catalog that is neither carried from the previous release nor from a candidate whose
-steward checks passed, unless dispatched with `steward_override`. A same-repository PR
-labelled `check-stewards` runs the same pipeline on its head, as advice: only main's
-candidates count for a release. A steward change the next toolkit needs goes on the
-steward's `next-toolkit` branch, which the check tests and the next bump lands with the
-new pin, in one PR.
+release. A main push whose builder inputs changed since the newest release and since
+the newest candidate on main (`cargo xtask release-base-reuse --since`, the same
+closure 8a diffs) runs `candidate.yml`: `scripts/release-build.sh` at main's own
+`0.0.0-dev` (`catalog-build.yml`, which release.yml's catalog job also runs), with
+verify, diff and release conformance against the newest release. The newest push wins;
+a candidate whose steward checks never finished does not stand. Its artifact
+`catalog-candidate` (kept 30 days) holds the catalog, the Linux `reg-build` and
+`reg-meta` and the conformance test binary. Each steward then checks the candidate
+before any release can carry it: the candidate dispatches the steward's `check.yml`
+(the toolkit's reusable `steward-check.yml`, called at `@main`), which re-locks the
+steward's `next-toolkit` branch merged with `main` (else `main`) against the
+candidate's catalog, builds its holdings and runs pair conformance, and publishes
+nothing. The results come back to the public repository only as the commit status
+`steward-checks`, with fixed text. A release carries the newest candidate on its
+commit's history (`scripts/find-candidate.sh`; `release-base-reuse --candidate`, then
+`reg-build restamp` to the release version) when no builder input changed since it,
+and refuses a catalog that is neither carried from the previous release nor from a
+candidate whose steward checks passed, unless dispatched with `steward_override`. A
+same-repository PR labelled `check-stewards` runs the same pipeline on its head, as
+advice (status `steward-checks/pr`): only main's candidates count for a release. A
+steward change the next toolkit needs goes on the steward's `next-toolkit` branch,
+which the check tests and the next bump lands with the new pin, in one PR. A steward
+bumps only when a release moves the catalog generation (a restamp keeps it) or the
+holdings compiler (`compiler_digest`) since its pinned holdings: `reg-build holdings
+--compare` tells (exit 0 unchanged, 1 changed). Its site keeps the pinned release's
+server and SPA until then.
 
 
 ## The catalog builder
