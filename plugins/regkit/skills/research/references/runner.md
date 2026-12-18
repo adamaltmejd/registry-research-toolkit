@@ -66,7 +66,7 @@ plain `curl` to `$REG_RUN_URL` is refused `version_mismatch`. Use the commands.
 server's speak different runner protocols (different releases with the same protocol
 work); the message says which side to update. Tell the researcher: the server is
 updated with `reg-run update <server>` (see "A human's commands on the laptop"), the box
-with the installer.
+with `brew upgrade regkit`, or the plugin's installer without Homebrew.
 `reg-run local` exits 0 for `awaiting_review`, 10 for any other status (printed as its
 last line; a pin that differs is `gate_config_mismatch`) and 2 when it cannot start
 (no `.regkit/mock-data/`).
