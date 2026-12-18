@@ -149,7 +149,7 @@ A human on the server provides these; tell the researcher what is missing.
 
 ## Start approval
 
-A server approves each agent start by default (`start_approval` in its config). Turn it
+A server approves each start by default, whoever submits it, in the web app (`start_approval` in its config). Turn it
 off when nobody reads the code before a start: what still guards the data is the gate,
 the human review of every export before it leaves, logs that are never released and, on
 the next server, a VM per run. Keep it on for a server shared with others, or a project

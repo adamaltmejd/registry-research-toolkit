@@ -32,7 +32,7 @@ url = "https://packages.invalid/dep"
 /// (`sync_cancelled`) and free the queue for the next install.
 #[test]
 fn a_run_needs_its_environment_built() {
-    let server = Server::start_full(30, ENVIRONMENT);
+    let server = Server::start_full(30, ENVIRONMENT, false);
     // The dependency, pushed by a human.
     let dep = scratch().join("dep");
     fs::create_dir_all(&dep).unwrap();
@@ -136,7 +136,7 @@ library_var = "TEST_LIB"
 hosts = ["packages.invalid"]
 "#;
     // Every environment is past a window of 0 days as soon as it is built.
-    let mut server = Server::start_full(0, SYNC);
+    let mut server = Server::start_full(0, SYNC, true);
     let build = |branch: &str| {
         let (_, info) = server.api("GET", &format!("/projects/p/environment?ref={branch}"), "");
         let (_, held) = server.api("POST", "/hold", "");
@@ -159,6 +159,7 @@ hosts = ["packages.invalid"]
     server.push(&dir, "main");
     let main_env = build("main");
     let id = server.submit("p", "main").1["id"].as_u64().unwrap();
+    server.api("POST", &format!("/runs/{id}/start"), "");
     server.settle(id);
     let branch = |name: &str, lock: &str| {
         git(&dir, &["checkout", "-q", "-B", name, "main"]);
@@ -170,6 +171,7 @@ hosts = ["packages.invalid"]
     // A branch that ran, then went: its cache and environment are no one's.
     let gone_env = branch("agent/x", "b\n");
     let id = server.submit("p", "agent/x").1["id"].as_u64().unwrap();
+    server.api("POST", &format!("/runs/{id}/start"), "");
     server.settle(id);
     // An agent's run waiting for a human, its branch gone too.
     let waiting_env = branch("agent/w", "c\n");

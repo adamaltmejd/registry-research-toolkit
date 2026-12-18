@@ -34,11 +34,12 @@ impl Server {
 
     /// [`Server::start`], keeping files `retention_days`.
     pub fn start_with(retention_days: u32) -> Server {
-        Server::start_full(retention_days, "")
+        Server::start_full(retention_days, "", false)
     }
 
-    /// [`Server::start_with`], with `extra` TOML at the end of the config.
-    pub fn start_full(retention_days: u32, extra: &str) -> Server {
+    /// [`Server::start_with`], with `extra` TOML at the end of the config and start
+    /// approval `start_approval`: off in the other starts, so a run starts at once.
+    pub fn start_full(retention_days: u32, extra: &str, start_approval: bool) -> Server {
         let gate = gate();
         let root = scratch();
         let files = root.join("files");
@@ -69,18 +70,21 @@ schema = "{files}/schema.json"
 policy = "{files}/policy.json"
 data = "{files}/data"
 reviewers = ["{user}"]
+start_approval = {start_approval}
 
 [projects.q]
 schema = "{files}/other-schema.json"
 policy = "{files}/policy.json"
 data = "{files}/data"
 reviewers = ["{user}"]
+start_approval = {start_approval}
 
 [projects.r]
 schema = "{files}/schema.json"
 policy = "{files}/refused-policy.json"
 data = "{files}/data"
 reviewers = ["{user}"]
+start_approval = {start_approval}
 {extra}"#,
                 state = root.join("state").display(),
                 path = std::env::var("PATH").unwrap(),

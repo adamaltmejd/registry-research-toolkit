@@ -66,7 +66,7 @@ pub struct Project {
     /// is this folder itself, organised as the project likes (`raw/`, `processed/`).
     /// Read-only to the job is the server setup's work: the runner does not own it.
     pub data: PathBuf,
-    /// Whether an agent's run waits for a human before any of its code runs
+    /// Whether a run waits for a human before any of its code runs
     /// (DESIGN.md, "A run, start to end", 2). On unless the config turns it off: the
     /// process backend has no isolation.
     #[serde(default = "on")]
