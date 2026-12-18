@@ -63,7 +63,7 @@ fn agents_push_only_agent_branches() {
 /// before a human starts it, or the snapshot and the page disagree on what runs.
 #[test]
 fn an_agent_run_waits_for_a_human() {
-    let server = Server::start();
+    let server = Server::start_full(30, "", true);
     let dir = server.root.join("project");
     project(
         &dir,
@@ -116,7 +116,7 @@ fn an_agent_run_waits_for_a_human() {
 #[test]
 fn a_rejected_start_never_runs() {
     use std::io::BufRead as _;
-    let server = Server::start();
+    let server = Server::start_full(30, "", true);
     let dir = server.root.join("project");
     project(&dir, &Job::default());
     assert!(agent_push(&server, &dir, "HEAD:refs/heads/agent/try"));
