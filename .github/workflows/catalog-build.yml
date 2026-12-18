@@ -65,6 +65,15 @@ defaults:
 jobs:
   catalog:
     runs-on: ubuntu-latest
+    # A candidate on a push to main queues behind the running build instead of cancelling
+    # it; one build waits, and a newer push replaces it (newest wins). When the wait ends,
+    # "Carry or build" finds the candidate that just finished. Everything else (a release,
+    # a PR's candidate, a re-run) runs alone. `github` is the caller's context.
+    concurrency:
+      group: >-
+        ${{ inputs.mode == 'candidate' && github.event_name == 'push' && github.run_attempt == '1'
+        && 'candidate-main' || format('catalog-alone-{0}-{1}', github.run_id, github.run_attempt) }}
+      cancel-in-progress: false
     # The real build peaks near 10.5 GiB; the 16 GB runner holds it with the checks.
     timeout-minutes: 75
     permissions:

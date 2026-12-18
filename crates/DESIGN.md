@@ -180,7 +180,9 @@ the nearest candidate on its history (`cargo xtask release-base-reuse --since`, 
 same closure 8a diffs) runs `candidate.yml`: `scripts/release-build.sh` at main's own
 `0.0.0-dev` (`catalog-build.yml`, which release.yml's catalog job also runs), with
 verify, diff and release conformance against the newest release. A rerun of an older
-run never cancels a newer one. Its artifact `catalog-candidate` (kept 30 days) holds
+run never cancels a newer one, and a push never cancels a running build: its build
+queues behind it, one pending at most, the newest push replacing an older pending one.
+Its artifact `catalog-candidate` (kept 30 days) holds
 the catalog, the Linux `reg-build` and `reg-meta`, the conformance test binary and an
 `identity` file (commit, catalog sha256, generation) under `SHA256SUMS`. Each steward
 then checks exactly that artifact, by its id, before any release can carry it: the
