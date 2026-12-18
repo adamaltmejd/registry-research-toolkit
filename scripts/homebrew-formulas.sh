@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Write the Homebrew formulas of the local tools (`reg-mock`, `reg-run`, `reg-export-gate`)
-# for one published release, into <tap>/Formula/ (the tap repository
-# adamaltmejd/homebrew-regkit, issue #2930). release.yml's `homebrew` job runs it after
-# publish and pushes the result; it also seeds the tap.
+# for one published release, into <tap>/Formula/ (the shared tap repository
+# adamaltmejd/homebrew-tap, issue #2930). It writes those three files and nothing else:
+# the tap holds other formulas too. release.yml's `homebrew` job runs it after publish
+# and commits only those three paths; it also seeded them.
 #
 #     bash scripts/homebrew-formulas.sh <vX.Y.Z> <SHA256SUMS> <tap>
 #
