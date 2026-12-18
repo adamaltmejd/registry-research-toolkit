@@ -27,7 +27,7 @@ name = "Riksarkivet"
 
 [[provider]]
 pid = "umu"
-name = "Umeå universitet"
+name = "Umeå universitet (Högskoleprovet)"
 
 # Source: "ASTAT-dokumentation" (edition 2026-07-29),
 # https://www.iaf.se/globalassets/statistik/databaserna/astatdokumentation.pdf, pinned
@@ -43,7 +43,7 @@ name = "Inspektionen för arbetslöshetsförsäkringen"
 # catalog/evidence/gu/ugu-codebooks.json). No licence stated.
 [[provider]]
 pid = "gu"
-name = "Göteborgs universitet"
+name = "Göteborgs universitet (UGU)"
 
 [[provider]]
 pid = "sos"
