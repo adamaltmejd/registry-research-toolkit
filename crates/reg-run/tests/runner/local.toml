@@ -10,9 +10,9 @@
 
 [[case]]
 name = "late-writer-in-group-reaches-gate"
-fails_if = "the job ends when its leader exits, not when its process group is empty (the gate sees empty staging: gate_refused:inventory); or the snapshot is not the files git would commit, the job gets a mode (unset is mock; the caller's REG_MODE=real or R_LIBS leaks, or HOME is the caller's and not a scratch folder), or REG_DATA is not the mock data folder itself, or REG_CPUS is not runner.toml's cpus (code_error)"
+fails_if = "the job ends when its leader exits, not when its process group is empty (the gate sees empty staging: gate_refused:inventory); or the snapshot is not the files git would commit, the job gets a mode (unset is mock; the caller's REG_MODE=real or R_LIBS leaks, or HOME is the caller's and not a scratch folder), or the job gets REG_OUTPUT though runner.toml does not set output = true, or REG_DATA is not the mock data folder itself, or REG_CPUS is not runner.toml's cpus (code_error)"
 validate = '''test "$REG_CPUS" = 1 && echo main'''
-run = '''test -f untracked.txt && test ! -e ignored.txt && test -z "${REG_MODE+set}${R_LIBS+set}" && test "$HOME" != /caller-home && test -d "$HOME" && test "$REG_CPUS" = 1 && test -f "$REG_DATA/persons.csv" || exit 3
+run = '''test -f untracked.txt && test ! -e ignored.txt && test -z "${REG_MODE+set}${R_LIBS+set}${REG_OUTPUT+set}" && test "$HOME" != /caller-home && test -d "$HOME" && test "$REG_CPUS" = 1 && test -f "$REG_DATA/persons.csv" || exit 3
 (sleep 1; cp fixture/*.parquet "$REG_EXPORT"/) &
 exit 0'''
 expect = "awaiting_review"

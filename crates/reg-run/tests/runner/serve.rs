@@ -93,10 +93,10 @@ touch "$busy"; sleep 1; rm "$busy"; cp fixture/*.parquet "$REG_EXPORT"/"#,
 }
 
 /// The job `build`, appended to `dir`'s `runner.toml` and committed: `run`, with
-/// `export = false`, in a project that declares its output folder.
-fn add_build_job(dir: &std::path::Path, run: &str) {
+/// `export = false`, in a project whose `runner.toml` sets `output` to `output`.
+fn add_build_job(dir: &std::path::Path, run: &str, output: bool) {
     let mut toml = format!(
-        "output = true\n{}",
+        "output = {output}\n{}",
         fs::read_to_string(dir.join("runner.toml")).unwrap()
     );
     writeln!(
@@ -116,18 +116,25 @@ fn submit_build(server: &Server, project: &str) -> u64 {
 }
 
 /// A job with `export = false` gets neither `$REG_EXPORT` nor `$REG_KEYS`, no gate
-/// runs, and exit 0 ends `finished`, which the agent's `/release` refuses. Fails if
-/// such a run goes to the gate (`gate_refused:inventory` on nothing staged), gets
-/// a staging folder or the keys (the job exits 7, `code_error`), or a `finished`
+/// runs, and exit 0 ends `finished`, which the agent's `/release` refuses. Project
+/// `r` has an output folder (and a policy the gate would refuse) but its
+/// `runner.toml` does not set `output = true`, so the job gets no `$REG_OUTPUT`.
+/// Fails if such a run goes to the gate (`gate_refused`), gets a staging folder,
+/// the keys or the output folder (the job exits 7, `code_error`), or a `finished`
 /// run is released.
 #[test]
 fn a_job_that_exports_nothing_ends_finished() {
-    let server = Server::start();
+    let output = scratch().join("output");
+    let server = Server::start_full(30, &format!("output = \"{}\"", output.display()), false);
     let dir = server.root.join("project");
     project(&dir, &Job::default());
-    add_build_job(&dir, r#"test -z "${REG_EXPORT+x}${REG_KEYS+x}" || exit 7"#);
-    server.push(&dir, "main");
-    let id = submit_build(&server, "p");
+    add_build_job(
+        &dir,
+        r#"test -z "${REG_EXPORT+x}${REG_KEYS+x}${REG_OUTPUT+x}" || exit 7"#,
+        false,
+    );
+    server.push_to(&dir, "r", "main");
+    let id = submit_build(&server, "r");
     assert_eq!(server.settle(id), ["queued", "running", "finished"]);
     let (code, body) = server.agent_request("GET", &format!("/runs/{id}/release"), &[], "");
     assert_eq!((code, body.as_str()), (409, r#"{"error":"not_approved"}"#));
@@ -176,6 +183,7 @@ cp fixture/*.parquet "$REG_EXPORT"/"#,
     add_build_job(
         &dir,
         r#"sleep 2; mkdir -p "$REG_OUTPUT/current"; touch "$REG_OUTPUT/current/done""#,
+        true,
     );
     server.push(&dir, "main");
     server.push_to(&dir, "w", "main");

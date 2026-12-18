@@ -246,7 +246,7 @@ impl Config {
 
     fn validate(&self) -> Result<(), String> {
         if !plain(&self.state) {
-            return Err("state must be an absolute path with no `..`".into());
+            return Err("state must be an absolute path in plain form: no `.`, `..`, doubled or trailing `/`".into());
         }
         if self.budget.cpus == 0 || self.budget.memory == 0 {
             return Err("the budget must be above zero".into());
@@ -257,7 +257,7 @@ impl Config {
             }
             if !plain(&project.data) || !project.output.as_deref().is_none_or(plain) {
                 return Err(format!(
-                    "projects.{name}: paths must be absolute, with no `..`"
+                    "projects.{name}: paths must be absolute, in plain form: no `.`, `..`, doubled or trailing `/`"
                 ));
             }
             // The job writes its output folder: never over the runner's state, and
@@ -285,6 +285,13 @@ impl Config {
                 {
                     return Err(format!(
                         "projects.{name}.{kind}: {stock:?} is neither a stock file's name (a slug, such as aggregates) nor an absolute path"
+                    ));
+                }
+                if let Some(GateFile::Path(path)) = file
+                    && !plain(path)
+                {
+                    return Err(format!(
+                        "projects.{name}.{kind}: the path must be in plain form: no `.`, `..`, doubled or trailing `/`"
                     ));
                 }
             }
@@ -823,12 +830,17 @@ pub fn path(flag: Option<PathBuf>) -> Result<PathBuf, String> {
     )
 }
 
-/// Whether `path` is absolute with no `..`, so [`overlaps`] can compare it as written.
-fn plain(path: &Path) -> bool {
+/// Whether `path` is absolute and written in plain form: no `.` or `..`, no doubled or
+/// trailing `/`, so [`overlaps`] can compare it as written. The server also refuses a
+/// link in any part of it (`folders`).
+#[must_use]
+pub fn plain(path: &Path) -> bool {
+    use std::path::Component;
     path.is_absolute()
+        && path.components().collect::<PathBuf>().as_os_str() == path.as_os_str()
         && !path
             .components()
-            .any(|c| c == std::path::Component::ParentDir)
+            .any(|c| matches!(c, Component::CurDir | Component::ParentDir))
 }
 
 /// Whether `a` and `b` are one folder or one holds the other, by their components.

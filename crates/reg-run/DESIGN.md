@@ -364,20 +364,24 @@ folder.
   it (review round 1, 2026-12-18). The runner never reads, lists, cleans or serves it,
   and the agent API never names it. Only the server config sets the path, so an agent
   cannot.
-- Checks. `Config::validate` (pure, also run by `update` on the laptop) refuses an
-  `output` (or `state`, or `data`) with `..`, and an `output` that is, holds or lies
-  inside `state` or the project's own `data`, as written. At start and reload the
-  runner repeats both on the paths resolved on disk, so a link cannot alias an output
-  into the state folder (the key store) or the project's own data, and refuses a
-  schema or policy given by path that lies in any output folder, where a job could
-  rewrite it (`folders::Folders::scan`).
+- Checks. The server config's own paths are plain: `state`, every `data` and `output`,
+  and a schema or policy given by path name their folders and files directly, with no
+  link in any part, no `.` or `..` and no doubled or trailing `/` (a part that does not
+  exist yet is fine); anything else is refused, naming the field and, where it can, the
+  path to write instead (review round 2). So every overlap is a comparison of the paths
+  as written. `Config::validate` (pure, also run by `update` on the laptop) checks the
+  form and refuses an `output` that is, holds or lies inside `state` or the project's
+  own `data`. At start and reload the runner checks on disk that no part is a link,
+  also for the folders a still-running run recorded, and refuses a schema or policy
+  given by path that lies in any output folder, where a job could rewrite it
+  (`folders::Folders::scan`).
 - The runner knows nothing of versions. The project keeps them: it builds each version
   into a new subfolder, compares it with the previous one, swaps a `current` link in one
   step and prunes old versions. A second, exporting job may send the comparison's
   statistics through the gate.
 - A consumer reads a producer's output through its own data folder: the server's human
   links an entry of it to the producer's output folder (or to the `current` link inside
-  it). Nothing in the runner inspects `$REG_DATA`'s entries, so this needs no field.
+  it). This needs no field: the scheduler finds the link ("Scheduler").
 - The gate stays the only export path: `/release` serves only an approved sealed
   package, and a `finished` run has neither.
 
@@ -397,14 +401,18 @@ macOS and would still need a wrapper.
   readers, so alternating consumers cannot starve a producer, while unrelated projects
   still start (review round 1). A running run is compared by the folders it recorded at
   start, whatever a reload or a restart since says, until it ends; a queued one by the
-  config's. The runner works the folders out when it loads or reloads the config
+  config's; a queued run of a project a reload removed ends at once with
+  `gate_config_mismatch`, as its start would. The runner works the folders out when it loads or reloads the config
   (`folders.rs`), under the runs lock, and the tick reads the config and the folders
-  under that lock too, so the two always belong together. Each folder and link target is
-  resolved on disk: its longest existing ancestor with links followed, the rest as
-  written with `..` taken lexically, so a link to a producer's `current` made before the
-  first build counts. A link added later counts from the next reload. The scan fails
-  closed: a data folder, entry or link it cannot read refuses the start or reload,
-  naming it (a data folder that does not exist yet has no links). A data folder that
+  under that lock too, so the two always belong together. The config's paths are plain
+  ("Output folders"), so only the links directly inside a data folder are resolved:
+  walked part by part with each link followed; once a part is confirmed absent, the
+  rest is taken as written, so a link to a producer's `current` made before the first
+  build counts. A link added later counts from the next reload. Each project is also
+  held in its read-only form, for a run whose branch does not set `output = true`. The
+  scan fails closed: a data folder, entry or link it cannot read or resolve (permissions,
+  I/O, a link loop) refuses the start or reload, naming it (a data folder that does not
+  exist yet has no links). A data folder that
   lies inside an output folder is not listed, since the runner never lists an output;
   it is paired with every project that has an output folder. The pairs are shown
   nowhere an agent sees. The process backend enforces the timeout only; `cpus` and `memory` are budget

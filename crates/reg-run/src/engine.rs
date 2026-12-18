@@ -1497,22 +1497,21 @@ impl Engine {
             .values_mut()
             .filter(|r| r.status == Status::Queued && !held)
         {
-            let key = config
-                .projects
-                .get(&run.project)
-                .map(|p| (p.data.clone(), p.output.clone()));
+            // A project a reload removed: its run ends at once, as its start would end
+            // it, and holds nothing back.
+            let Some(server) = config.projects.get(&run.project) else {
+                self.start(run, &config);
+                self.save(run);
+                continue;
+            };
+            let key = (server.data.clone(), server.output.clone());
             let waits = ahead.iter().any(|(project, other)| {
                 *project == run.project
-                    || match (&key, other) {
-                        (Some(a), Some(b)) => folders.conflict(a, b),
-                        // A run with no recorded folders shares with all; a project
-                        // the config no longer has ends at its start.
-                        (Some(_), None) => true,
-                        (None, _) => false,
-                    }
+                    // A running run with no recorded folders shares with all.
+                    || other.as_ref().is_none_or(|b| folders.conflict(&key, b))
             });
             if waits {
-                ahead.push((run.project.clone(), key));
+                ahead.push((run.project.clone(), Some(key)));
                 continue;
             }
             if cpus + run.cpus > config.budget.cpus || memory + run.memory > config.budget.memory {
