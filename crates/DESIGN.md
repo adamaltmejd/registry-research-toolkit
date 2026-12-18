@@ -200,9 +200,10 @@ that is neither carried from the previous release nor from such a candidate, unl
 dispatched with `steward_override`. A same-repository PR labelled `check-stewards`
 runs the same pipeline on its head, as advice (status `steward-checks/pr`): only
 main's candidates count for a release. A steward change the next toolkit needs goes on
-the steward's `next-toolkit` branch, which the check tests; the bump to the release
-that carries the checked candidate lands it with the new pin, in one PR, and any other
-release's bump leaves it. Every release bumps every steward, and its release build
+the steward's `next-toolkit` branch, which the check tests. The bump to the release
+that carries the checked candidate artifact (named in its notes; a release that carried
+that catalog forward counts too, back to the steward's pin; an overridden check does
+not) lands it with the new pin, in one PR, and any other release's bump leaves it. Every release bumps every steward, and its release build
 rebuilds the holdings. `reg-build holdings --compare` is the test a reuse of the pinned
 holdings takes: exit 0 only when the catalog generation (kept by a restamp) and the
 holdings compiler `compiler_digest` (a hash of everything `reg-build` compiles from,

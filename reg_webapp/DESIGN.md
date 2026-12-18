@@ -512,8 +512,9 @@ lists its inputs and an example call.
   `dry_run` builds and runs the image and stops there.
 - `steward-bump.yml`: when a newer `v*` release exists (every release bumps every
   steward), re-locks the curation (on `next-toolkit` merged with the caller's ref, only
-  when the steward's check passed that branch's tip for the candidate this release
-  carries; the branch is then deleted after the merge, with a lease on that tip)
+  when the steward's check passed that branch's tip for the candidate artifact this
+  release carries, followed back through releases that carried their predecessor's
+  catalog to the steward's pin; the branch is then deleted after the merge, with a lease on that tip)
   against its base, refreshes the config's `[pins]` digests (`reg-build pin`, which adds
   and drops no pin), moves `toolkit.toml` and every mention of the old tag in the
   caller's workflows (the `uses:` refs and `reg_meta_tag` inputs), opens a PR with a
@@ -533,7 +534,7 @@ lists its inputs and an example call.
   candidate's catalog, builds the holdings and runs pair conformance with the
   candidate's binaries, and pushes, publishes and deploys nothing. Their output stays in
   files on the runner; the log shows only fixed results and counts. A pass with
-  `next-toolkit` uploads the marker artifact `toolkit-check-<candidate>-<tip>`, which
+  `next-toolkit` uploads the marker artifact `toolkit-check-<artifact id>-<tip>`, which
   the bump reads. The steward's `resolve.yml` exempts exactly this one reference from
   the pin check. Its secret `TOOLKIT_ARTIFACTS_TOKEN` (Actions read on the toolkit
   repository) reads the candidate's artifact.

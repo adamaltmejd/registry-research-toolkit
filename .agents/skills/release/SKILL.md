@@ -112,10 +112,11 @@ steward must make to work with the next toolkit (a re-lock conflict, a holdings
 refusal, a renamed asset or workflow input) goes on the steward's `next-toolkit` branch,
 by a PR into that branch. Then re-run the candidate's failed steward job
 (`gh run rerun <run> --failed`): the check tests the same artifact against
-`next-toolkit`, merged with `main`. After the release that carries that candidate, the
-steward's bump applies the pin and re-lock onto `next-toolkit` merged with `main` and
+`next-toolkit`, merged with `main`. After the release that carries that candidate (or a
+later one that carries its catalog forward), the steward's bump applies the pin and re-lock onto `next-toolkit` merged with `main` and
 opens its PR into `main`: the pair lands as one PR, and `next-toolkit` is deleted. A
-release that carries another catalog bumps the steward without it. Every release bumps
+release that carries another catalog, or this one under `steward_override`, bumps the
+steward without it. Every release bumps
 every steward.
 
 ### First pin of the new bump and a stuck caller

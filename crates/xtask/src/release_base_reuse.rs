@@ -60,6 +60,10 @@ use std::process::Command;
 use rusqlite::{Connection, OpenFlags, OptionalExtension};
 use serde_json::Value;
 
+#[path = "../../reg-build/lock_closure.rs"]
+mod lock_closure;
+use lock_closure::lock_closure;
+
 const EXIT_REBUILD: u8 = 1;
 const EXIT_REFUSED: u8 = 2;
 
@@ -173,59 +177,16 @@ fn outside_builder(built: &str, release: &str, path: &str, paths: &PathSets) -> 
                 .as_table_mut()?
                 .remove("version")?;
         } else {
-            let closure = lock_closure(table.get("package")?.as_array()?)?;
+            let packages = table.get("package")?.as_array()?;
+            let closure = lock_closure(packages, &BUILT_TOGETHER)?
+                .into_iter()
+                .map(|i| packages[i].clone())
+                .collect();
             table.insert("package".to_owned(), toml::Value::Array(closure));
         }
         Some(table)
     };
     matches!((read(built), read(release)), (Some(a), Some(b)) if a == b)
-}
-
-/// The lockfile entries `BUILT_TOGETHER` reach through the lockfile's dependency lists,
-/// in lockfile order. A dependency is `name`, `name version` or `name version (source)`;
-/// every entry that matches the given parts counts. None when an entry or a root is
-/// missing or malformed.
-fn lock_closure(packages: &[toml::Value]) -> Option<Vec<toml::Value>> {
-    fn field<'a>(entry: &'a toml::Table, key: &str) -> Option<&'a str> {
-        entry.get(key).and_then(toml::Value::as_str)
-    }
-    let entries: Vec<&toml::Table> = packages
-        .iter()
-        .map(toml::Value::as_table)
-        .collect::<Option<_>>()?;
-    let mut seen = BTreeSet::new();
-    let mut todo: Vec<String> = BUILT_TOGETHER.map(str::to_owned).to_vec();
-    while let Some(dep) = todo.pop() {
-        let mut parts = dep.split_whitespace();
-        let name = parts.next()?;
-        let version = parts.next();
-        let source = parts
-            .next()
-            .map(|s| s.trim_start_matches('(').trim_end_matches(')'));
-        let matches: Vec<usize> = (0..entries.len())
-            .filter(|&i| {
-                field(entries[i], "name") == Some(name)
-                    && version.is_none_or(|v| field(entries[i], "version") == Some(v))
-                    && source.is_none_or(|s| field(entries[i], "source") == Some(s))
-            })
-            .collect();
-        if matches.is_empty() {
-            return None;
-        }
-        for i in matches {
-            if seen.insert(i) {
-                for d in entries[i]
-                    .get("dependencies")
-                    .and_then(toml::Value::as_array)
-                    .into_iter()
-                    .flatten()
-                {
-                    todo.push(d.as_str()?.to_owned());
-                }
-            }
-        }
-    }
-    Some(seen.into_iter().map(|i| packages[i].clone()).collect())
 }
 
 /// The earlier catalog's commit, once its catalog supports carrying it forward.
