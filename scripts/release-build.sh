@@ -24,10 +24,11 @@
 # terminal then gets fixed lines only (steps, exit codes, counts). reg-build has no stable
 # error codes, so a failure names the step and its exit code.
 #
-# The evidence records 8a's choice in `8a` (`carried <tag> <commit>` or `built`) and the
-# reuse check's output in `reuse.txt`. A carry records `carried-from` (the previous tag,
-# its commit, its catalog's sha256). Exit status: 0 when every check passed and 8e wrote
-# the asset, 1 when a check failed, 2 on a setup or build error.
+# The evidence records 8a's choice in `8a` (`carried <tag> <commit>` or `built`), 8c's in
+# `8c` (`unchanged` or `changed`) and the reuse check's output in `reuse.txt`. A carry
+# records `carried-from` (the previous tag, its commit, its catalog's sha256). Exit status:
+# 0 when every check passed and 8e wrote the asset, 1 when a check failed, 2 on a setup or
+# build error.
 set -euo pipefail
 trap 'exit 2' ERR
 
@@ -150,8 +151,8 @@ else
 	failed=1
 fi
 case $s8c in
-0) echo "8c diff: no changes" ;;
-1) echo "8c diff: changes to review in catalog-diff.txt" ;;
+0) echo "8c diff: no changes"; echo unchanged > "$evidence/8c" ;;
+1) echo "8c diff: changes to review in catalog-diff.txt"; echo changed > "$evidence/8c" ;;
 *) fail "8c diff failed (exit $s8c): catalog-diff.err"; failed=1 ;;
 esac
 if [ "$s8d" = 0 ]; then
