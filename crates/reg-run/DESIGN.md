@@ -892,8 +892,7 @@ asks for a touch.
   login, so it asks for no touch, and a laptop that reaches its server with no default
   route still connects. The first failure once the network is back is not counted
   either (5 s; the network may still be settling). A refused login or host key stops it,
-  as before. A key that did not sign does not: `connect` says "waiting for your security
-  key", raises a notification, and tries again only on an event: Enter in its terminal, a
+  as before. A key that did not sign does not: `connect` says "waiting for your key", raises a notification, and tries again only on an event: Enter in its terminal, a
   wake or a network change (maintainer 2026-12-17: events only, never a timer, so a
   laptop left on one network is not asked all night). A login after the first is never
   on a timer unless it follows a failure with a network. A key did not sign when ssh
@@ -907,14 +906,22 @@ asks for a touch.
   `Broken pipe`, `Network is unreachable`, `No route to host`, `… assign requested
   address`: a network failure). Any other key ssh could not use (one not in the agent,
   under `BatchMode`) is a refused login, which stops `connect`. The message never
-  quotes ssh's line, which names the key's file.
+  quotes ssh's line, which names the key's file. An agent key that never answers (a
+  prompt left up on the laptop) is the same state after 60 s: the key state, not a
+  network retry. A login that needs typing (`password` or `keyboard-interactive` in
+  `Permission denied (<methods>)`) is refused with a plain message, not "check that
+  `ssh <server>` works": "<server> asks for a password or code; reg-run connect needs a
+  login ssh can complete without typing: a key in your ssh agent, a security key, or a
+  Secure Enclave / Touch ID agent key". reg-run does not decide the user's login policy,
+  so its messages name "your key" and "your login", not a product.
 - **A connect timeout that never cuts a touch** (Mac trial 2026-12-18). ssh's
   `ConnectTimeout` also bounds the banner exchange, and through a `ProxyJump` that
   exchange waits on the jump host's login, so it cut the jump host's touch at 10 s
   and counted it as a network failure. The master runs without it; reg-run gives up an
   attempt whose ssh printed nothing for 10 s while no touch is awaited, one whose
-  security key was not touched within a minute (the key usually gives up sooner on its
-  own), and any attempt after 30 s plus a minute per touch asked, however much ssh or a
+  accepted key did not sign within a minute (any key, a touch or an agent's prompt; the
+  key usually gives up sooner on its own), and any attempt after 30 s plus a minute per
+  accepted key, however much ssh or a
   `ProxyCommand` prints. A given-up attempt's whole process group is killed, so a
   `ProxyJump`'s ssh or a `ProxyCommand` does not outlive it.
 - **One status line** (H4). Each state is printed once, when it changes:
@@ -924,14 +931,15 @@ asks for a touch.
   `reconnecting to <server> in <n> s: <why>`, `offline: waiting for a network` (ssh's
   reason left out: with no network it is noise, also when a connection closes),
   `the network is back: connecting to <server> again in 5 s`,
-  `waiting for your security key: <why>`, and on a stop `stopped: <why>` with the
+  `waiting for your key: <why>`, and on a stop `stopped: <why>` with the
   command that starts it again. A master that ended silently says "the connection to
   <server> stopped answering (no reply for 15 s)", not "ssh said nothing". Each time ssh
-  waits for a security key's touch, `connect` says "touch your security key to log in to
-  <server>" and raises a notification (`packages` and `update` say it too). ssh
+  waits for a key to sign (a `-SK` key at once, an agent's key after 2 s of silence, so a
+  plain agent key raises nothing), `connect` says "confirm the login to <server> on your
+  laptop" and raises a notification (`packages` and `update` say it too). ssh
   prompts only on a terminal, so the master runs with `-v` (which ssh passes on to a
-  `ProxyJump`'s ssh) for the line that shows it: the server accepted a `-SK` key
-  (`Server accepts key: … ED25519-SK …`); `-v`'s other lines are kept out of the reason.
+  `ProxyJump`'s ssh) for the line that shows it: the server accepted a key
+  (`Server accepts key: …`); `-v`'s other lines are kept out of the reason.
 
 No touch-free reconnect: there is no `authorized_keys` control on the trial host or its
 jump host (maintainer 2026-12-17), so H5's restricted session key or certificate is
