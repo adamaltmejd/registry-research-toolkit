@@ -256,6 +256,7 @@ if [ "$check" = 1 ]; then
 	fi
 	plugin_behind=0
 	tools_behind=0
+	brew_fresh=0
 	if find_brew; then
 		is_version "$brew_version" ||
 			fail "cannot read the version of Homebrew's regkit from $brew_prefix/opt/regkit"
@@ -276,10 +277,16 @@ if [ "$check" = 1 ]; then
 			esac
 		done
 	else
-		none_in_dir=1
+		# Brew present and no tool in $dir: a fresh install, which is brew's (below).
+		brew_fresh=$have_brew
+		for tool in $TOOLS; do
+			[ ! -f "$dir/$tool" ] || brew_fresh=0
+		done
+		[ "$brew_fresh" = 0 ] || tools_behind=1
+	fi
+	if [ -z "$brew_prefix" ] && [ "$brew_fresh" = 0 ]; then
 		for tool in $TOOLS; do
 			latest=$(latest_version "$tool")
-			[ ! -f "$dir/$tool" ] || none_in_dir=0
 			# A file that differs from the release is never run, not even for --version.
 			if [ ! -f "$dir/$tool" ]; then
 				tools_behind=1
@@ -309,7 +316,7 @@ if [ "$check" = 1 ]; then
 	[ -z "$dir_given" ] || opts=" --dir $(squote "$dir")"
 	[ "$modify_path" = 1 ] || opts="$opts --no-modify-path"
 	if [ -z "$brew_prefix" ] && [ "$tools_behind" = 1 ]; then
-		if [ "$have_brew" = 1 ] && [ "$none_in_dir" = 1 ]; then
+		if [ "$brew_fresh" = 1 ]; then
 			say "Install the tools: brew install adamaltmejd/tap/regkit"
 		elif [ -n "$script" ]; then
 			say "Install or update the tools: sh $(squote "$script")$opts"
