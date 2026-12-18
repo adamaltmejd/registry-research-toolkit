@@ -1,34 +1,40 @@
 #!/usr/bin/env bash
 # Usage: bash scripts/find-candidate.sh <commit>
 #
-# Prints `<run id> <commit>` for the newest catalog candidate at <commit> or an ancestor
-# of it, and nothing when there is none (crates/DESIGN.md, "Catalog candidates"). A
-# candidate is the unexpired `catalog-candidate` artifact of a candidate.yml run on a
-# push to main; a labelled PR's run is advice and never counts. Only the newest such
-# artifact on <commit>'s history is a candidate: an older one is never preferred to it.
-# Whether it is <commit>'s catalog is `cargo xtask release-base-reuse --candidate`'s
-# question, and whether the stewards passed it is the commit status `steward-checks`.
+# Prints `<run id> <commit> <artifact id>` for the catalog candidate nearest <commit> on
+# its history, and nothing when there is none (crates/DESIGN.md, "Catalog candidates").
+# A candidate is an unexpired `catalog-candidate` artifact of a candidate.yml run on a
+# push to main; a labelled PR's run is advice and never counts. Nearest is by history,
+# not upload time: the candidate whose commit is fewest commits behind <commit> wins, so
+# a re-run of an older run never supersedes a newer commit's candidate; between two
+# artifacts of one commit, the newer upload. Whether it is <commit>'s catalog is
+# `cargo xtask release-base-reuse --candidate`'s question, and whether the stewards
+# passed exactly this artifact is the commit status `steward-checks`.
 #
 # Needs GH_TOKEN (Actions: read) and GITHUB_REPOSITORY. Exit status: 0, or 2 on an API
-# failure.
+# failure (never a silently skipped candidate).
 set -euo pipefail
 trap 'exit 2' ERR
 
 [ "$#" -eq 1 ] || { echo "usage: bash scripts/find-candidate.sh <commit>" >&2; exit 2; }
 commit=$1
 
-# Newest first; the artifact names its run and the run's commit.
+# simplify: one page of 100 artifacts (30-day retention, a few a day); paginate if a
+# month ever holds more.
 artifacts=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=catalog-candidate&per_page=100" \
 	--jq '[.artifacts[] | select((.expired | not) and .workflow_run.head_branch == "main")]
-		| sort_by(.created_at) | reverse | .[] | "\(.workflow_run.id) \(.workflow_run.head_sha)"')
-while read -r run sha; do
-	[ -n "$run" ] || continue
-	[ "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" --jq '"\(.path) \(.event)"')" = \
-		".github/workflows/candidate.yml push" ] || continue
-	case $(gh api "repos/$GITHUB_REPOSITORY/compare/$sha...$commit" --jq .status) in
-	identical | ahead)
-		echo "$run $sha"
-		exit 0
-		;;
-	esac
+		| sort_by(.created_at) | reverse | .[] | "\(.id) \(.workflow_run.id) \(.workflow_run.head_sha)"')
+best='' best_behind=''
+while read -r artifact run sha; do
+	[ -n "$artifact" ] || continue
+	origin=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" --jq '"\(.path) \(.event)"')
+	[ "$origin" = ".github/workflows/candidate.yml push" ] || continue
+	compare=$(gh api "repos/$GITHUB_REPOSITORY/compare/$sha...$commit" --jq '"\(.status) \(.ahead_by)"')
+	read -r status behind <<< "$compare"
+	case $status in identical | ahead) ;; *) continue ;; esac
+	# Newest upload first, so a strict improvement keeps the newer of two at one commit.
+	if [ -z "$best" ] || [ "$behind" -lt "$best_behind" ]; then
+		best="$run $sha $artifact" best_behind=$behind
+	fi
 done <<< "$artifacts"
+if [ -n "$best" ]; then echo "$best"; fi

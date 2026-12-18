@@ -33,15 +33,16 @@ gh workflow run release.yml --ref main
 
 That commit must be strictly ahead of the previous release and its `ci.yml` green (the
 `wait-ci` job). Its catalog must be one the stewards have checked: carried from the
-previous release (no builder input changed since it), or a catalog candidate
-(crates/DESIGN.md, "Catalog candidates") whose commit status `steward-checks` is
-green. After a catalog-changing merge, wait for its `candidate.yml` run and its steward
-checks (`gh api repos/adamaltmejd/registry-research-toolkit/commits/<sha>/status`)
-before dispatching. A candidate artifact lives 30 days. `-f steward_override=true`
-releases anyway (it carries a candidate with a red check, or builds) and needs the
-maintainer's go. Watch the run in the background (`gh run watch <id> --exit-status`)
-and report its URL. Main keeps moving during the run; a later merge goes into the next
-release.
+previous release (no builder input changed since it), or the catalog candidate
+(crates/DESIGN.md, "Catalog candidates") nearest on its history, whose commit status
+`steward-checks` is green for that very artifact (the status links the candidate's run
+and names its artifact id). After a catalog-changing merge, wait for its
+`candidate.yml` run and its steward checks
+(`gh api repos/adamaltmejd/registry-research-toolkit/commits/<sha>/status`) before
+dispatching. A candidate artifact lives 30 days. `-f steward_override=true` releases
+anyway (it carries a candidate with a red check, or builds) and needs the maintainer's
+go. Watch the run in the background (`gh run watch <id> --exit-status`) and report its
+URL. Main keeps moving during the run; a later merge goes into the next release.
 
 `-f stop_at_draft=true` stops after the draft holds every asset: a rehearsal. Read the
 draft, then delete it (`gh release delete vX.Y.Z --yes`; a draft has no tag).
@@ -105,17 +106,30 @@ inputs (`steward-build.yml`, `steward-deploy.yml`, `steward-bump.yml`) or
 `candidate.yml` records the stewards' `check.yml` results as one commit status,
 `steward-checks` (`steward-checks/pr` on a PR labelled `check-stewards`, which is
 advice: no release carries a PR's catalog); each steward's own run (private) has the
-reason. A failure that the toolkit
-caused is fixed on main, which makes a new candidate. A change the steward must make to
-work with the next toolkit (a re-lock conflict, a holdings refusal, a renamed asset or
-workflow input) goes on the steward's `next-toolkit` branch, by a PR into that branch.
-Then re-run the candidate's failed steward job (`gh run rerun <run> --failed`): the
-check tests `next-toolkit`, merged with `main`, when it exists. After the release, the
+result, and its runner kept the details. A failure that the toolkit caused is fixed on
+main, which makes a new candidate (a failed candidate never blocks one). A change the
+steward must make to work with the next toolkit (a re-lock conflict, a holdings
+refusal, a renamed asset or workflow input) goes on the steward's `next-toolkit` branch,
+by a PR into that branch. Then re-run the candidate's failed steward job
+(`gh run rerun <run> --failed`): the check tests the same artifact against
+`next-toolkit`, merged with `main`. After the release that carries that candidate, the
 steward's bump applies the pin and re-lock onto `next-toolkit` merged with `main` and
-opens its PR into `main`: the pair lands as one PR, and `next-toolkit` is deleted.
-Bumps are selective: a release that moves neither the catalog generation nor the
-holdings compiler since a steward's pinned holdings (`reg-build holdings --compare`)
-leaves that steward's pin, and its site's server and SPA, where they are.
+opens its PR into `main`: the pair lands as one PR, and `next-toolkit` is deleted. A
+release that carries another catalog bumps the steward without it. Every release bumps
+every steward.
+
+### First pin of the new bump and a stuck caller
+
+A steward's `bump.yml` runs the `steward-bump.yml` of the release it pins. A pin at
+v0.113.0 or older cannot read `next-toolkit` or the check markers: the first release
+with the candidate machinery is a plain bump (keep `next-toolkit` empty until the
+steward pins it). When a caller cannot take its successor at all (its bump fails to
+download or read the new release's assets, or a renamed workflow input breaks it),
+update it by hand: one PR in the steward that moves `toolkit.toml` and every
+`steward-*.yml@v…` ref together (the pin check refuses a partial move), re-locked
+against the new base with that release's `reg-build`
+(`reg-build lock` then `reg-build pin`, as the bump does); merge it, then
+`gh workflow run main.yml --ref main` in the steward.
 
 ## Recovery
 

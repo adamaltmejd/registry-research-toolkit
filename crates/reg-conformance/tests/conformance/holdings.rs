@@ -67,7 +67,7 @@ fn compiled_pair_is_deterministic_and_verified() {
     let wrong_base = cached_reader_artifact(&fixture("base")).unwrap();
     verify_holdings(&published, &wrong_base, &holdings.root)
         .refused(&["holdings_catalog_mismatch"]);
-    // A steward bump skips a release only on exit 0 here: fails if `--compare` reads
+    // A steward reuses its holdings only on exit 0 here: fails if `--compare` reads
     // another key than the base's generation, or reports another base as unchanged.
     let compare = |base: &Path| {
         reg_build([
