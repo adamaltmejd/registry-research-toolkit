@@ -773,9 +773,17 @@ which through ssh is the ssh account. Logins come with a multi-user server.
   through a 0600 page in that folder
   that forwards the browser to the login link, so the token is in no command line
   and no output (a printed link was pasted into chats, trial 2026-12-14).
-- In the browser the token becomes a `SameSite=Strict` cookie. Host is checked on every
-  request, and Origin on every browser request (git and the CLI send none; they carry
-  the token in an `Authorization` header instead).
+- In the browser the token becomes a `SameSite=Strict`, `HttpOnly` cookie with a
+  30-day `Max-Age`: the token does not change between connects, so a login survives
+  reconnects and a browser restart, and after a token rotation the old cookie gets the
+  log-in page. `/login` answers 200 with a page that sets the cookie and then
+  navigates to `/`, not a redirect: a redirect that follows `connect`'s `file://` page
+  is still cross-site, so the browser withheld the Strict cookie from the first `/` and
+  the page showed logged out (reproduced in Chromium 156; Safari not checked). The
+  cookie's name carries the Host's port, since cookies ignore ports and two runners
+  forwarded to different ports of 127.0.0.1 would otherwise overwrite each other's
+  login. Host is checked on every request, and Origin on every browser request (git and
+  the CLI send none; they carry the token in an `Authorization` header instead).
 - The CLI reaches the socket through the same local TCP forward as the browser and the
   human git remote, with the token as `Authorization: Bearer`.
 - The human git remote carries it as the password of `Authorization: Basic` (user

@@ -40,7 +40,9 @@ const MAX_SOCKET_PATH: usize = 103;
 /// A git request or response, in memory. `simplify:` buffered, not streamed;
 /// stream them if a project's repository nears this size.
 const MAX_GIT_BYTES: usize = 256 << 20;
-const COOKIE: &str = "reg_run_token";
+/// The login cookie lasts this long: the token does not change, so a login survives
+/// reconnects and a browser restart.
+const COOKIE_MAX_AGE: u64 = 30 * 24 * 3600;
 /// The user name `reg-run credential` gives git; its password is the token.
 pub const GIT_USER: &str = "reg-run";
 /// How often a held status request looks again.
@@ -281,10 +283,20 @@ fn refuse(status: StatusCode, code: &'static str) -> Response {
     (status, axum::Json(serde_json::json!({ "error": code }))).into_response()
 }
 
-/// The Host a forward gives: loopback, any port.
+/// The login cookie's name for this Host. Cookies ignore the port, so servers forwarded
+/// to different ports of 127.0.0.1 each keep their own, not one overwriting the other.
+fn cookie_name(host: &str) -> String {
+    let port = host.rsplit_once(':').map_or("80", |(_, p)| p);
+    format!("reg_run_token_{port}")
+}
+
+/// The Host a forward gives: loopback, any port (a number, as `cookie_name` uses it).
 fn host_ok(headers: &HeaderMap) -> Option<String> {
     let host = headers.get(header::HOST)?.to_str().ok()?;
-    let name = host.rsplit_once(':').map_or(host, |(n, _)| n);
+    let name = match host.rsplit_once(':') {
+        Some((n, port)) => port.parse::<u16>().ok().map(|_| n)?,
+        None => host,
+    };
     matches!(name, "localhost" | "127.0.0.1" | "[::1]").then(|| host.to_owned())
 }
 
@@ -311,16 +323,13 @@ async fn human_guard(State(app): State<App>, req: Request, next: Next) -> Respon
         .get(header::AUTHORIZATION)
         .and_then(|v| v.to_str().ok())
         .and_then(|v| v.strip_prefix("Bearer "));
+    let cookie_prefix = format!("{}=", cookie_name(&host));
     let cookie = headers
         .get_all(header::COOKIE)
         .iter()
         .filter_map(|v| v.to_str().ok())
         .flat_map(|v| v.split(';'))
-        .find_map(|c| {
-            c.trim()
-                .strip_prefix(&format!("{COOKIE}="))
-                .map(str::to_owned)
-        });
+        .find_map(|c| c.trim().strip_prefix(&cookie_prefix).map(str::to_owned));
     let origin = headers.get(header::ORIGIN).and_then(|v| v.to_str().ok());
     if origin.is_some_and(|o| o != format!("http://{host}")) {
         return refuse(StatusCode::FORBIDDEN, "bad_origin");
@@ -366,14 +375,25 @@ struct Login {
 }
 
 async fn login(State(app): State<App>, headers: HeaderMap, Query(q): Query<Login>) -> Response {
-    if host_ok(&headers).is_none() {
+    let Some(host) = host_ok(&headers) else {
         return refuse(StatusCode::BAD_REQUEST, "bad_host");
-    }
+    };
     if !equal(&q.token, &app.token) {
         return unauthorized(&headers);
     }
-    let cookie = format!("{COOKIE}={}; HttpOnly; SameSite=Strict; Path=/", q.token);
-    ([(header::SET_COOKIE, cookie)], Redirect::to("/")).into_response()
+    let cookie = format!(
+        "{}={}; HttpOnly; SameSite=Strict; Path=/; Max-Age={COOKIE_MAX_AGE}",
+        cookie_name(&host),
+        q.token
+    );
+    // Not a redirect: one that follows a cross-site start (`connect`'s file:// page)
+    // is still cross-site, and the browser withholds the Strict cookie from it. This
+    // page's own navigation is same-site.
+    (
+        [(header::SET_COOKIE, cookie), (header::CACHE_CONTROL, "no-store".to_owned())],
+        Html("<!doctype html><meta http-equiv=\"refresh\" content=\"0; url=/\"><title>reg-run</title><a href=\"/\">Continue</a>\n"),
+    )
+        .into_response()
 }
 
 async fn submit(

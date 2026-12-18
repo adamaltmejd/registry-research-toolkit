@@ -263,7 +263,7 @@ fn human_socket_needs_the_token() {
     use std::process::{Command, Stdio};
     let server = Server::start();
     assert_eq!(server.request("GET", "/runs/1", &[], "").0, 401);
-    let cookie = format!("Cookie: reg_run_token={}", server.token);
+    let cookie = format!("Cookie: reg_run_token_80={}", server.token);
     let foreign = server.request("GET", "/", &[&cookie, "Origin: http://example.org"], "");
     assert_eq!(foreign.0, 403);
     let own = server.request("GET", "/", &[&cookie, "Origin: http://localhost"], "");
