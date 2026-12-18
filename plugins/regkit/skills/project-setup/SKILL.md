@@ -149,6 +149,40 @@ results/   approved exports: MONA by date, committed; runner by run, ignored but
    pointers, not explanations: keep it that short. If the project already has an
    instructions file (`AGENTS.md` or `CLAUDE.md`), add to it; do not replace it or
    write a second one.
+8. **The runner token stays with the human** (a runner project only). The token in
+   `~/.config/reg-run/` (written by `reg-run connect`) is the human's alone: it opens
+   the human socket, the approvals and the human git remote. An agent never reads or
+   sends it; `submit`, `wait` and git use the agent address with no token. Write
+   `.claude/settings.json` (merge into an existing one) so Claude Code refuses it:
+
+   ```json
+   {
+     "permissions": {
+       "deny": [
+         "Read(~/.config/reg-run/**)",
+         "Bash(cat *reg-run*)",
+         "Bash(head *reg-run*)",
+         "Bash(tail *reg-run*)",
+         "Bash(less *reg-run*)",
+         "Bash(cp *reg-run*)",
+         "Bash(base64 *reg-run*)",
+         "Bash(xxd *reg-run*)",
+         "Bash(grep *reg-run*)",
+         "Bash(sed *reg-run*)",
+         "Bash(awk *reg-run*)",
+         "Bash(curl *reg-run*)"
+       ]
+     }
+   }
+   ```
+
+   The `Read` rule also covers Grep, Glob and the file commands Claude Code can parse.
+   The `Bash` patterns match the command text only, so they stop an accident (reaching
+   for the token after a 401), not a deliberate bypass. Codex has no per-project
+   equivalent: its path read-deny (`deny_read`) is set in the human's own
+   `requirements.toml`, not in the project, so say so to a Codex user and tell them not
+   to give the agent that folder.
+
 
 Projects use R: the template is R, and reads Parquet files. The toolkit supports no
 other language. If the user's analysis is in another language, say so before writing
