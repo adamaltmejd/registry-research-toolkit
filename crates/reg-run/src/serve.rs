@@ -791,7 +791,8 @@ fn unauthorized(headers: &HeaderMap) -> Response {
              the runner made a new one). Log in once with the link \
              <code>/login?token=&lt;token&gt;</code> on this address, then reload this page.</p>\n\
              <p>The token is in the file <code>reg-run connect</code> keeps on the laptop, \
-             <code>~/.config/reg-run/&lt;server&gt;.token</code>; on the server, \
+             <code>&lt;server&gt;.token</code> in the folder <code>reg-run config-dir</code> \
+             prints there; on the server, \
              <code>reg-run token</code> prints it.</p>\n</body></html>\n",
         ),
     )

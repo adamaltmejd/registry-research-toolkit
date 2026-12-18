@@ -6,6 +6,7 @@
 //! start and on reload (`SIGHUP`); an invalid one leaves the running config in place.
 
 use std::collections::BTreeMap;
+use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 
 use reg_core::{is_sha256_hex, is_slug, sha256_hex};
@@ -659,15 +660,70 @@ pub fn stock(
     Ok(files)
 }
 
-/// The config path: `--config`, else `$REG_RUN_CONFIG`, else
-/// `~/.config/reg-run/server.toml`.
-#[must_use]
-pub fn path(flag: Option<PathBuf>) -> PathBuf {
-    flag.or_else(|| std::env::var_os("REG_RUN_CONFIG").map(PathBuf::from))
-        .unwrap_or_else(|| {
-            let home = std::env::var_os("HOME").unwrap_or_default();
-            Path::new(&home).join(".config/reg-run/server.toml")
-        })
+/// reg-run's folder (DESIGN.md, "The config folder"), on the laptop and the server
+/// alike: `$XDG_CONFIG_HOME/reg-run` when that is set, non-empty and absolute (the XDG
+/// spec says to ignore a relative one), else `$HOME/.config/reg-run`. On every OS,
+/// macOS included.
+///
+/// # Errors
+///
+/// When neither gives an absolute folder.
+pub fn dir_in(xdg_config_home: Option<&OsStr>, home: Option<&OsStr>) -> Result<PathBuf, String> {
+    if let Some(base) = absolute(xdg_config_home) {
+        return Ok(base.join("reg-run"));
+    }
+    absolute(home)
+        .map(|h| h.join(".config/reg-run"))
+        .ok_or_else(|| "HOME is not set to an absolute folder".to_owned())
+}
+
+fn absolute(value: Option<&OsStr>) -> Option<&Path> {
+    value.map(Path::new).filter(|p| p.is_absolute())
+}
+
+/// [`dir_in`] for this process's environment.
+///
+/// # Errors
+///
+/// As [`dir_in`].
+pub fn dir() -> Result<PathBuf, String> {
+    dir_in(
+        std::env::var_os("XDG_CONFIG_HOME").as_deref(),
+        std::env::var_os("HOME").as_deref(),
+    )
+}
+
+/// The config path from its sources: `--config`, else `$REG_RUN_CONFIG`, else
+/// `server.toml` in the folder ([`dir_in`]). The one rule for this process and for a
+/// running runner read from `/proc` (`runners`) or over ssh (`update`).
+///
+/// # Errors
+///
+/// As [`dir_in`], when the folder is needed.
+pub fn path_in(
+    flag: Option<PathBuf>,
+    reg_run_config: Option<&OsStr>,
+    xdg_config_home: Option<&OsStr>,
+    home: Option<&OsStr>,
+) -> Result<PathBuf, String> {
+    match flag.or_else(|| reg_run_config.map(PathBuf::from)) {
+        Some(path) => Ok(path),
+        None => Ok(dir_in(xdg_config_home, home)?.join("server.toml")),
+    }
+}
+
+/// [`path_in`] for this process's environment.
+///
+/// # Errors
+///
+/// As [`path_in`].
+pub fn path(flag: Option<PathBuf>) -> Result<PathBuf, String> {
+    path_in(
+        flag,
+        std::env::var_os("REG_RUN_CONFIG").as_deref(),
+        std::env::var_os("XDG_CONFIG_HOME").as_deref(),
+        std::env::var_os("HOME").as_deref(),
+    )
 }
 
 fn on() -> bool {

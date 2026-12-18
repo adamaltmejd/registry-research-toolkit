@@ -6,7 +6,7 @@
 //! the forwards nor breaks them. The ssh host itself, and how to log in to it, is the
 //! laptop's own config; every request over the master reads no config at all.
 //!
-//! `connect`'s master is at `~/.config/reg-run/<server>.ssh`, beside
+//! `connect`'s master is at `<server>.ssh` in the laptop folder (`reg-run config-dir`), beside
 //! `<server>.lock`, which `connect` holds for its whole run; a one-off command (`packages`, `submit`)
 //! uses it while `connect` runs, else opens its own, beside it, for as long as it runs.
 
@@ -367,7 +367,7 @@ pub(crate) fn laptop_socket(server: &str, suffix: &str) -> Result<PathBuf, Strin
     let path = crate::connect::laptop_dir(server)?.join(format!("{server}.{suffix}"));
     if path.as_os_str().len() > MAX_SOCKET_PATH {
         return Err(format!(
-            "{}: ssh's socket path is too long; use a shorter ssh host name or HOME",
+            "{}: ssh's socket path is too long; use a shorter ssh host name or config folder (`reg-run config-dir`)",
             path.display()
         ));
     }

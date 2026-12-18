@@ -12,6 +12,7 @@
 //! a gate the pin does not name, then reloads. `update <server> --rollback` puts back
 //! what the last update recorded, the same way.
 
+use std::ffi::{OsStr, OsString};
 use std::fs;
 use std::io::{IsTerminal as _, Write as _};
 use std::path::{Path, PathBuf};
@@ -284,6 +285,18 @@ fn exec_argv(exec_start: &str) -> Vec<&str> {
 const READ: &str = r#"uname -sm
 echo "home=$HOME"
 echo "config_env=${REG_RUN_CONFIG:-}"
+echo "xdg_env=${XDG_CONFIG_HOME:-}"
+nl='
+'
+for d in /proc/[0-9]*; do
+  [ -O "$d" ] && a=$(tr '\0' '\n' < "$d/cmdline" 2>/dev/null) || continue
+  case "${a%%"$nl"*}" in reg-run|*/reg-run) ;; *) continue ;; esac
+  r=${a#*"$nl"}; [ "${r%%"$nl"*}" = serve ] || continue
+  echo "runner=${d#/proc/}"
+  printf '%s\n' "$a" | sed 's/^/runner.arg=/'
+  tr '\0' '\n' < "$d/environ" 2>/dev/null | grep -E '^(REG_RUN_CONFIG|XDG_CONFIG_HOME|HOME)=' | sed 's/^/runner.env=/'
+  echo "runner.cwd=$(readlink "$d/cwd")"
+done
 b="$HOME/.local/bin/reg-run"
 if [ -x "$b" ]; then echo "version=$("$b" --version)"; fi
 if [ -L "$b" ]; then echo "link=$(readlink "$b")"; fi
@@ -297,8 +310,10 @@ if [ -d /run/systemd/system ]; then
 fi"#;
 
 /// Reads the server: its target, its `reg-run`, the unit and the config `serve`
-/// reads (the unit's `--config`, else its `REG_RUN_CONFIG`, else the default; with
-/// no unit, the account's `REG_RUN_CONFIG`), which must be one `serve` takes.
+/// reads, which must be one `serve` takes: the unit's `--config`, else its
+/// `REG_RUN_CONFIG`; else the running runner's, read from `/proc` (DESIGN.md, "The
+/// config folder"); else the rule over the unit's environment, or with no unit the
+/// account's (`config::path_in`).
 /// Only a host without systemd, or a unit systemd does not find, is run by hand; a
 /// unit that cannot be inspected, or is in any other state, stops it.
 fn read(c: &Connection, server: &str, stopped: &dyn Fn() -> bool) -> Result<Side, String> {
@@ -328,7 +343,8 @@ fn read(c: &Connection, server: &str, stopped: &dyn Fn() -> bool) -> Result<Side
                 ));
             }
         };
-    let config = if unit {
+    let mut xdg = field(&out, "xdg_env").filter(|x| !x.is_empty());
+    let explicit = if unit {
         let argv = exec_argv(field(&out, "ExecStart").unwrap_or_default());
         // The guard checks the binary and KillMode again before the switch.
         unit_ok(&argv, field(&out, "KillMode"), &home, server)?;
@@ -344,19 +360,35 @@ fn read(c: &Connection, server: &str, stopped: &dyn Fn() -> bool) -> Result<Side
                  then update again"
             ));
         }
-        flag.or_else(|| {
-            // `simplify:` whitespace-split; a quoted value with spaces is misread.
+        // `simplify:` whitespace-split; a quoted value with spaces is misread.
+        let environment = |name: &str| {
             field(&out, "Environment")?
                 .split_whitespace()
-                .find_map(|kv| kv.strip_prefix("REG_RUN_CONFIG="))
-                .map(str::to_owned)
-        })
+                .find_map(|kv| kv.strip_prefix(name)?.strip_prefix('='))
+        };
+        if let Some(x) = environment("XDG_CONFIG_HOME") {
+            xdg = Some(x);
+        }
+        flag.or_else(|| environment("REG_RUN_CONFIG").map(str::to_owned))
     } else {
-        field(&out, "config_env")
-            .filter(|c| !c.is_empty())
-            .map(str::to_owned)
+        None
     };
-    let config = config.unwrap_or_else(|| format!("{home}/.config/reg-run/server.toml"));
+    let config = if let Some(config) = explicit {
+        config
+    } else if let Some(config) = running_config(&out, server)? {
+        config
+    } else {
+        // With no unit, a runner started by hand reads the account's variables.
+        let env = field(&out, "config_env").filter(|c| !unit && !c.is_empty());
+        crate::config::path_in(
+            None,
+            env.map(OsStr::new),
+            xdg.map(OsStr::new),
+            Some(OsStr::new(&home)),
+        )?
+        .display()
+        .to_string()
+    };
     let text = remote(
         c,
         "reading the config",
@@ -385,6 +417,55 @@ fn read(c: &Connection, server: &str, stopped: &dyn Fn() -> bool) -> Result<Side
         config_sha256: reg_core::sha256_hex(text.as_bytes()),
         config,
     })
+}
+
+/// The config the server's running runners read, from the `runner` lines of `READ`
+/// (each runner's arguments, `REG_RUN_CONFIG`, `XDG_CONFIG_HOME`, `HOME` and working
+/// folder), by the rule `serve` uses (`runners::config_of`). `None` when none runs.
+/// `simplify:` a line per argument and value; one holding a newline is misread.
+fn running_config(out: &str, server: &str) -> Result<Option<String>, String> {
+    let mut found: Vec<Result<PathBuf, String>> = Vec::new();
+    let mut lines = out.lines().peekable();
+    while let Some(line) = lines.next() {
+        if line.strip_prefix("runner=").is_none() {
+            continue;
+        }
+        let (mut args, mut env, mut cwd) = (Vec::new(), Vec::new(), None);
+        while let Some(next) = lines.next_if(|l| l.starts_with("runner.")) {
+            if let Some(a) = next.strip_prefix("runner.arg=") {
+                args.push(OsStr::new(a));
+            } else if let Some(kv) = next.strip_prefix("runner.env=") {
+                env.extend(kv.split_once('='));
+            } else if let Some(d) = next.strip_prefix("runner.cwd=") {
+                cwd = Some(Path::new(d)).filter(|d| d.is_absolute());
+            }
+        }
+        let lookup = |name: &str| {
+            env.iter()
+                .find(|(k, _)| *k == name)
+                .map(|(_, v)| OsString::from(v))
+        };
+        found.extend(crate::runners::config_of(&args, &lookup, cwd));
+    }
+    let mut configs: Vec<String> = Vec::new();
+    for config in found {
+        let config = config
+            .map_err(|e| format!("a running reg-run serve on {server}: {e}"))?
+            .display()
+            .to_string();
+        if !configs.contains(&config) {
+            configs.push(config);
+        }
+    }
+    match configs.as_slice() {
+        [] => Ok(None),
+        [one] => Ok(Some(one.clone())),
+        many => Err(format!(
+            "the running reg-run serve processes on {server} read different configs ({}): \
+             stop all but the unit's, or add `--config <path>` to its ExecStart, then update again",
+            many.join(", ")
+        )),
+    }
 }
 
 /// A server's gate pin and its stock list, if it has one.

@@ -881,6 +881,45 @@ gate files, budgets, reviewers, the hint and start-approval
 settings, the retention window and the package repository's hosts. The gate binary's
 pin is not in it ("The gate pin").
 
+### The config folder
+
+One rule, `config::dir`, for every path reg-run keeps (the laptop's token, addresses,
+login page and ssh sockets; the server's default config, `server.toml` in it; the path
+`update` reads over ssh; the logged-out page's text, which names `reg-run config-dir`),
+on every OS (maintainer, 2026-12-18):
+
+- `$XDG_CONFIG_HOME/reg-run` when `XDG_CONFIG_HOME` is set, non-empty and absolute (the
+  XDG spec says to ignore a relative value), macOS included;
+- else `~/.config/reg-run`.
+- Windows, should the crate ever build there (it is Unix-only through `nix` and Unix
+  sockets): `%LOCALAPPDATA%\reg-run`, not `%APPDATA%`, since the folder holds secrets
+  that must not roam with a domain profile. No code.
+
+`reg-run config-dir` prints the absolute folder and nothing else, for the project-setup
+skill's deny rules and for a human. `~/.config` on macOS, not `~/Library/Application
+Support`: it is what comparable CLIs do (`gh`, git's `~/.config/git`), and a space in
+the path makes deny patterns and copied shell lines fragile. One folder, not split by XDG kind (config, state, runtime): one deny
+rule, one 0700 check, one place to explain. `simplify:` one folder; split if a platform
+cleans `~/.config`. The token is a file, not the Keychain (maintainer, 2026-12-18).
+
+**The server checks the runner's config.** The runner (a `systemd --user` unit), an ssh
+command (`token`, `gate`, `update`'s) and an interactive shell can see different
+environments: an `XDG_CONFIG_HOME` exported after `.bashrc`'s interactive guard reaches
+a typed `reg-run gate pin` but not `serve`. So every server command but `serve` (`token`,
+`log`, `keys`, `gate` today; the commands the sessions and the tunnel add follow)
+whose config comes from the environment (no `--config`) compares
+it with the config of each `reg-run serve` the account runs, read from `/proc`
+(`runners.rs`): its `--config` from `cmdline`, else `REG_RUN_CONFIG`, `XDG_CONFIG_HOME`
+and `HOME` from `environ`, by the same rule; a relative path is taken against the
+runner's `cwd`, and both are compared absolute and canonical. When no runner reads it,
+the command refuses with both paths and the fix (`--config`, or the variable set the
+same for the unit, ssh commands and the shell). No runner running: no check (a first
+`gate pin` before the first start). A `--config` names its file, so it is not compared:
+a human or `update` naming a config is not drift, and a host may run several runners.
+Not via a file in the state folder: the state folder is named inside the config, so a
+command reading the wrong config could not find it. `connect` refuses to run where a
+runner of the account runs, from the same scan.
+
 ## Commands
 
 | Command                              | Where         | What                                                                                     |
@@ -897,6 +936,7 @@ pin is not in it ("The gate pin").
 | `reg-run submit <project> <ref> <job>` | box, laptop | `POST /runs`; print the run id, its page on stderr, and a run final at submission (exit 10) |
 | `reg-run wait <run> [--server <host>]` | box, laptop agent | wait for a run; install an approved package; on the laptop at the agent address `connect` keeps (`<server>.agent-url`), no token |
 | `reg-run local <job>`                | box, laptop   | a mock run with the server's contract                                                    |
+| `reg-run config-dir`                 | laptop, server | print reg-run's folder ("The config folder")                                          |
 
 `submit` is a thin client added here so the skill text has a command, not a `curl` line.
 The page address it prints is the human socket's: on the laptop, `connect`'s address;
@@ -1023,7 +1063,7 @@ each, with nothing printed while it waited), and under a user's `ControlMaster a
   /dev/null` and `ProxyCommand=false`, so a missing master fails instead of opening a
   second connection): `reg-run token`, the forwards (`-O forward -L`, `-O forward -R`,
   removed with `-O cancel`; a cancel that fails is printed). One key touch a session.
-- `connect`'s master is `~/.config/reg-run/<server>.ssh`; a second `connect` to the
+- `connect`'s master is `<server>.ssh` in the config folder; a second `connect` to the
   same server is refused while the first runs (a lock on `<server>.lock`). The folder
   must be the user's own and closed to others (mode 0700). `packages` uses `connect`'s
   connection and forward when they answer; else it opens its
@@ -1170,9 +1210,14 @@ terminal, has no `--yes`, and needs `gh`.
    --version`, where that path links, the rollback record (step 5), the `systemd --user` unit (`LoadState`,
    `KillMode`, `ExecStart`, `Environment`, `EnvironmentFiles`, with `XDG_RUNTIME_DIR` defaulted as systemd
    does, since a non-interactive ssh command may lack it), and the config `serve`
-   reads: the unit's `--config`, else its `REG_RUN_CONFIG`, else the default (with no
-   unit, the account's `REG_RUN_CONFIG`; a unit with an `EnvironmentFile` and no
-   `--config` stops it, since the file may set the path), parsed and validated as `serve` does (an
+   reads: the unit's `--config`, else its `REG_RUN_CONFIG` (a unit with an
+   `EnvironmentFile` and no `--config` stops it, since the file may set the path); else
+   the running runner's, read from `/proc` as the server commands read it ("The config
+   folder"; runners that read different configs stop it); else the folder rule over the
+   unit's `XDG_CONFIG_HOME`, else the ssh command's (with no unit, the account's
+   `REG_RUN_CONFIG` first). `simplify:` with no runner running, the ssh environment
+   stands in for the user manager's; read `systemctl --user show-environment` if they
+   differ on a server. The config is parsed and validated as `serve` does (an
    error never quotes the file). Only a host without systemd or a unit systemd does
    not find (`LoadState=not-found`) is run by hand; a failed inspection or any other
    state stops it. A unit that runs another binary than `~/.local/bin/reg-run`, or
@@ -1505,8 +1550,8 @@ Settled with `reg-run serve` (human socket, queue, gate, sealing):
   records the branch for its cache and the UI.
 - The queue: a run held back by its project's running run does not hold back other
   projects. A run that does not fit the budget holds back every later run.
-- Server commands take `--config FILE`, else `$REG_RUN_CONFIG`, else
-  `~/.config/reg-run/server.toml`. The browser signs in at `/login?token=`, which sets
+- Server commands take `--config FILE`, else `$REG_RUN_CONFIG`, else `server.toml` in
+  the config folder ("The config folder"). The browser signs in at `/login?token=`, which sets
   the cookie.
 - One runner per state folder: `serve` holds an exclusive lock on `<state>/lock`.
   A second runner on the same state would schedule from its own copy of the runs.
@@ -1594,7 +1639,7 @@ Settled with the agent socket and start approval:
 - `reg-run submit` and `reg-run wait` read the runner's address from `$REG_RUN_URL` (the
   box, or an agent on the laptop; `$REG_RUN_TOKEN_FILE` beside it names a token file).
   On the laptop, with it unset, both use the agent address `connect` keeps
-  (`~/.config/reg-run/<server>.agent-url`, no token) for the one server `connect` has
+  (`<server>.agent-url` in the config folder, no token) for the one server `connect` has
   run for, or `--server <host>` when there are several, so a human and an agent in a
   terminal behave the same (maintainer, 2026-12-18; #2938). The human token (`.token`)
   is for the web app, the human git remote (`remote`, `credential`) and `packages`
@@ -1674,8 +1719,8 @@ Settled with `keys new-epoch` and `connect`:
   path, which `connect` reads over ssh.
 - `reg-run connect <server>` forwards the human socket to `127.0.0.1:7650` and the
   agent socket to `127.0.0.1:7651` (`--port <number>` and `--agent <address>` change
-  them), both on its own ssh connection. It keeps the token in
-  `~/.config/reg-run/<server>.token` (0600, folder 0700) and the address in
+  them), both on its own ssh connection. It keeps the token in `<server>.token` in the
+  config folder (0600, folder 0700) and the address in
   `<server>.url` beside it, which the laptop commands and `reg-run remote` read. It
   refuses addresses already taken, says it is connected only once its forward answers:
   the UI's address, opened logged in (else the token file's path), the `reg-run remote`
@@ -1788,6 +1833,9 @@ Open until answered on a real server; the design does not assume an answer.
   reads only the exit status, so the template's own exit check is required either way.
 - Whether a project's `rv sync` fails offline today. If it does, that is the evidence
   the package tunnel is needed; the design does not depend on the answer.
+- Claude Code's matching of a `//` path and a glob in `.claude/settings.local.json`
+  for a config folder other than the default (project-setup step 8): from its
+  documentation, not run.
 
 ## Docs this changes
 

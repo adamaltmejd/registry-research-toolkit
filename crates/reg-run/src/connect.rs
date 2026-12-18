@@ -65,7 +65,7 @@ struct Remote {
     agent: String,
 }
 
-/// The laptop's reg-run folder, `~/.config/reg-run` (mode 0700, outside any folder
+/// The laptop's reg-run folder (`config::dir`, mode 0700, outside any folder
 /// the agent box mounts), for a server named as an ssh host. It holds the token and
 /// ssh's control sockets, so a folder that is not the account's own and private is
 /// refused, not used.
@@ -79,8 +79,7 @@ pub(crate) fn laptop_dir(server: &str) -> Result<PathBuf, String> {
     {
         return Err(format!("not an ssh host name: {server:?}"));
     }
-    let home = std::env::var_os("HOME").ok_or("HOME is not set")?;
-    let dir = PathBuf::from(home).join(".config/reg-run");
+    let dir = crate::config::dir()?;
     let shown = dir.display();
     fs::DirBuilder::new()
         .recursive(true)
@@ -185,10 +184,10 @@ pub(crate) fn url(server: &str) -> Result<String, String> {
 
 /// The servers `connect` has kept an address for, by name.
 pub(crate) fn known_servers() -> Vec<String> {
-    let Some(home) = std::env::var_os("HOME") else {
+    let Ok(dir) = crate::config::dir() else {
         return Vec::new();
     };
-    let mut names: Vec<String> = fs::read_dir(PathBuf::from(home).join(".config/reg-run"))
+    let mut names: Vec<String> = fs::read_dir(dir)
         .into_iter()
         .flatten()
         .filter_map(|e| {
@@ -407,7 +406,7 @@ fn refuse_on_server(config: &Path) -> Result<(), String> {
     let found = if config.exists() {
         Some(format!("a reg-run server config ({})", config.display()))
     } else {
-        runner_running().then(|| "a running reg-run serve".to_owned())
+        (!crate::runners::running().is_empty()).then(|| "a running reg-run serve".to_owned())
     };
     match found {
         Some(what) => Err(format!(
@@ -415,29 +414,6 @@ fn refuse_on_server(config: &Path) -> Result<(), String> {
         )),
         None => Ok(()),
     }
-}
-
-/// Whether a `reg-run serve` of this account runs here, whatever its config:
-/// read from `/proc` (a Linux server; a laptop has none to read).
-fn runner_running() -> bool {
-    let me = nix::unistd::getuid().as_raw();
-    fs::read_dir("/proc")
-        .into_iter()
-        .flatten()
-        .flatten()
-        .any(|entry| {
-            let dir = entry.path();
-            if fs::metadata(&dir).map_or(true, |m| m.uid() != me) {
-                return false;
-            }
-            let Ok(cmdline) = fs::read(dir.join("cmdline")) else {
-                return false;
-            };
-            let mut args = cmdline.split(|&b| b == 0);
-            let program = args.next().unwrap_or_default();
-            program.rsplit(|&b| b == b'/').next() == Some(b"reg-run".as_slice())
-                && args.next() == Some(b"serve".as_slice())
-        })
 }
 
 /// What `connect` waits for before it opens its connection, and the status line

@@ -149,11 +149,14 @@ results/   approved exports: MONA by date, committed; runner by run, ignored but
    pointers, not explanations: keep it that short. If the project already has an
    instructions file (`AGENTS.md` or `CLAUDE.md`), add to it; do not replace it or
    write a second one.
-8. **The runner token stays with the human** (a runner project only). The token in
-   `~/.config/reg-run/` (written by `reg-run connect`) is the human's alone: it opens
-   the human socket, the approvals and the human git remote. An agent never reads or
-   sends it; `submit`, `wait` and git use the agent address with no token. Write
-   `.claude/settings.json` (merge into an existing one) so Claude Code refuses it:
+8. **reg-run's folder stays with the human** (a runner project only). `reg-run connect`
+   keeps the runner token there and, while it runs, its ssh connection to the server: a
+   process that reaches the folder has the human socket, the approvals, the human git
+   remote and a shell on the server. An agent never reads or sends the token; `submit`,
+   `wait` and git use the agent address with no token. The folder is what
+   `reg-run config-dir` prints: `$XDG_CONFIG_HOME/reg-run` when that is set to an
+   absolute folder, else `~/.config/reg-run`. Write `.claude/settings.json` (merge into an
+   existing one) so Claude Code refuses the default folder, for every collaborator on it:
 
    ```json
    {
@@ -165,6 +168,15 @@ results/   approved exports: MONA by date, committed; runner by run, ignored but
      }
    }
    ```
+
+   Then run `reg-run config-dir`. When it prints another folder, also write that
+   folder's pair to `.claude/settings.local.json` (per user: merge into an existing one,
+   and keep it in `.gitignore`): `Read(/<folder>/**)`, where a leading `//` is the
+   filesystem root to Claude Code, and `Bash(*<its last two path parts>*)`. For
+   `/x/conf/reg-run` that is `Read(//x/conf/reg-run/**)` and `Bash(*conf/reg-run*)`. The
+   committed file cannot follow one user's `XDG_CONFIG_HOME`.
+   When `reg-run` is not installed yet, write the default pair only and tell the user to
+   rerun this step after installing it.
 
    The `Read` rule also covers Grep, Glob and the file commands Claude Code can parse.
    The `Bash` pattern matches the command text only, so it stops an accident (reaching

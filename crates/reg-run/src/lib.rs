@@ -19,6 +19,7 @@ pub mod packages;
 pub mod project;
 pub mod protocol;
 pub mod repo;
+pub mod runners;
 pub mod serve;
 pub mod signal;
 pub mod ssh;
