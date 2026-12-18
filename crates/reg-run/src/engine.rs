@@ -22,7 +22,7 @@ use crate::packages::REMOTE_PORT;
 use crate::project::{Job, Mismatch, RUNNER_TOML, RunnerToml, pinned};
 use crate::repo;
 use crate::status::Status;
-use crate::store::{Approval, GateRecord, Run, Sealed, StepName, Store, Submitter, now};
+use crate::store::{Approval, GateRecord, Role, Run, Sealed, StepName, Store, Submitter, now};
 use crate::store::{ENV_RECORD, EnvRecord};
 
 /// How often the runner looks at its runs.
@@ -309,8 +309,8 @@ impl Engine {
             .projects
             .get(project)
             .ok_or(Refused::UnknownProject)?;
-        // Every run waits for a human before it runs, where the project asks, whoever submitted it.
-        let approve_first = server.start_approval;
+        // An agent's code waits for a human before it runs, where the project asks.
+        let approve_first = submitter.role == Role::Agent && server.start_approval;
         // A queued run is in flight for `keys new-epoch`: queued under its lock.
         let _queue = self
             .store
