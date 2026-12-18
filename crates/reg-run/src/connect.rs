@@ -760,6 +760,33 @@ struct Watch<'a> {
     next: Instant,
 }
 
+impl<'a> Watch<'a> {
+    /// Before the first connection: no token yet; the browser opened at the first
+    /// answer when `open`.
+    fn new(server: &'a str, url: String, agent: &'a str, open: bool) -> Result<Self, String> {
+        Ok(Watch {
+            server,
+            url,
+            file: token_file(server)?,
+            agent,
+            browser: if open {
+                Browser::ToOpen
+            } else {
+                Browser::LoggedOut
+            },
+            told: BTreeSet::new(),
+            token: String::new(),
+            client: None,
+            announced: false,
+            introduced: false,
+            said: None,
+            validating: false,
+            last_fetch: Instant::now(),
+            next: Instant::now(),
+        })
+    }
+}
+
 impl Watch<'_> {
     /// A new connection with `token`: looked at at once, and announced once it answers.
     fn start(&mut self, token: String) -> Result<(), String> {
@@ -954,26 +981,7 @@ pub fn connect(
         human_end.clone(),
     )?;
     hold_open(agent, "--agent <address>", agent_end.clone())?;
-    let mut watch = Watch {
-        server,
-        url: url.clone(),
-        file: token_file(server)?,
-        agent,
-        browser: if open {
-            Browser::ToOpen
-        } else {
-            Browser::LoggedOut
-        },
-        told: BTreeSet::new(),
-        token: String::new(),
-        client: None,
-        announced: false,
-        introduced: false,
-        said: None,
-        validating: false,
-        last_fetch: Instant::now(),
-        next: Instant::now(),
-    };
+    let mut watch = Watch::new(server, url.clone(), agent, open)?;
     let mut sensor = Sensor::new();
     let mut status = Status::default();
     let mut backoff = Backoff::new();
@@ -994,7 +1002,9 @@ pub fn connect(
                 continue;
             }
         };
-        // Logged in: a failure from here on is the server's, whatever the route says.
+        // Logged in: a failure from here on is the server's, whatever the route says,
+        // and not the network's return.
+        backoff.offline = false;
         let fetched = remote(&c, server, &stopped).and_then(|first| {
             // ssh binds no socket where one is left; none is in use, `connect`'s lock held.
             for end in [&human_end, &agent_end] {

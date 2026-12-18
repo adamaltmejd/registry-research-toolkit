@@ -896,18 +896,27 @@ asks for a touch.
   key", raises a notification, and tries again only on an event: Enter in its terminal, a
   wake or a network change (maintainer 2026-12-17: events only, never a timer, so a
   laptop left on one network is not asked all night). A login after the first is never
-  on a timer unless it follows a failure with a network. "Did not sign" is read from
-  `-v`, not from ssh's wording, which differs by platform and key: the server accepted a
-  key (`Server accepts key:`) and the attempt ended with no login after it
-  (`Authenticated to`), whatever ssh said (through a jump host it said "Connection timed
-  out during banner exchange", Mac trial 2026-12-18; after ssh's other keys,
-  `Permission denied`), unless the host key was refused.
+  on a timer unless it follows a failure with a network. A key did not sign when ssh
+  says so (`signing failed for`, `agent refused operation`), and an untouched security
+  key is read from `-v`, not from ssh's wording, which differs by platform and key: the
+  server accepted a `-SK` key (`Server accepts key:`) and the attempt ended with no
+  login step after it (`Authenticated to`, `Authenticated with partial success`),
+  whatever ssh said (through a jump host it said "Connection timed out during banner
+  exchange", Mac trial 2026-12-18; after ssh's other keys, `Permission denied`), unless
+  the host key was refused or the path itself failed (`Connection reset by peer`,
+  `Broken pipe`, `Network is unreachable`, `No route to host`, `Can't assign requested
+  address`: a network failure). Any other key ssh could not use (one not in the agent,
+  under `BatchMode`) is a refused login, which stops `connect`. The message never
+  quotes ssh's line, which names the key's file.
 - **A connect timeout that never cuts a touch** (Mac trial 2026-12-18). ssh's
   `ConnectTimeout` also bounds the banner exchange, and through a `ProxyJump` that
   exchange waits on the jump host's login, so it cut the jump host's touch at 10 s
   and counted it as a network failure. The master runs without it; reg-run gives up an
-  attempt whose ssh printed nothing for 10 s while no key is signing, and one whose key
-  has not signed within a minute (a security key usually gives up sooner on its own).
+  attempt whose ssh printed nothing for 10 s while no touch is awaited, one whose
+  security key was not touched within a minute (the key usually gives up sooner on its
+  own), and any attempt after 30 s plus a minute per touch asked, however much ssh or a
+  `ProxyCommand` prints. A given-up attempt's whole process group is killed, so a
+  `ProxyJump`'s ssh or a `ProxyCommand` does not outlive it.
 - **One status line** (H4). Each state is printed once, when it changes:
   `connecting to <server>…`, `connected to <server>: <address>` (the remote command and
   the agent route only the first time), `reconnecting to <server>: <why>` (ssh's
