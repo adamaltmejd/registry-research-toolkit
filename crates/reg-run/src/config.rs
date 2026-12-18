@@ -215,14 +215,18 @@ impl Config {
         (bytes, Source::Stock)
     }
 
-    /// The config at `path` without its gate pin, for the commands that need only
-    /// the state folder or the projects.
+    /// The config at `path` without its gate pin, for the server's commands that need
+    /// only the state folder or the projects. Unlike [`Config::from_text`], it checks
+    /// the disk: `state` has no link in any part, before anything writes through it.
     ///
     /// # Errors
     /// Why it cannot be read or is not a valid config.
     pub fn load_unpinned(path: &Path) -> Result<Config, String> {
-        let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
-        Config::from_text(&text).map_err(|e| format!("{}: {e}", path.display()))
+        let shown = |e: String| format!("{}: {e}", path.display());
+        let text = std::fs::read_to_string(path).map_err(|e| shown(e.to_string()))?;
+        let config = Config::from_text(&text).map_err(shown)?;
+        crate::folders::plain_on_disk("state", &config.state).map_err(shown)?;
+        Ok(config)
     }
 
     /// A config from its text, as `serve` would take it (`update` reads the server's
@@ -245,9 +249,7 @@ impl Config {
     }
 
     fn validate(&self) -> Result<(), String> {
-        if !normal(&self.state) {
-            return Err("state must be an absolute path in plain form: no `.`, `..`, doubled or trailing `/`".into());
-        }
+        plain_form("state", &self.state)?;
         if self.budget.cpus == 0 || self.budget.memory == 0 {
             return Err("the budget must be above zero".into());
         }
@@ -255,10 +257,9 @@ impl Config {
             if !is_slug(name) {
                 return Err(format!("project name is not a slug: {name:?}"));
             }
-            if !normal(&project.data) || !project.output.as_deref().is_none_or(normal) {
-                return Err(format!(
-                    "projects.{name}: paths must be absolute, in plain form: no `.`, `..`, doubled or trailing `/`"
-                ));
+            plain_form(&format!("projects.{name}.data"), &project.data)?;
+            if let Some(output) = &project.output {
+                plain_form(&format!("projects.{name}.output"), output)?;
             }
             // The job writes its output folder: never over the runner's state, and
             // never into the folder it reads.
@@ -287,12 +288,8 @@ impl Config {
                         "projects.{name}.{kind}: {stock:?} is neither a stock file's name (a slug, such as aggregates) nor an absolute path"
                     ));
                 }
-                if let Some(GateFile::Path(path)) = file
-                    && !normal(path)
-                {
-                    return Err(format!(
-                        "projects.{name}.{kind}: the path must be in plain form: no `.`, `..`, doubled or trailing `/`"
-                    ));
+                if let Some(GateFile::Path(path)) = file {
+                    plain_form(&format!("projects.{name}.{kind}"), path)?;
                 }
             }
             if let Some(env) = &project.environment
@@ -830,16 +827,29 @@ pub fn path(flag: Option<PathBuf>) -> Result<PathBuf, String> {
     )
 }
 
-/// Whether `path` is absolute and written in normal form: no `.` or `..`, no doubled or
-/// trailing `/`, so [`overlaps`] can compare it as written. The server also refuses a
-/// link in any part of it (`folders`).
-#[must_use]
-pub fn normal(path: &Path) -> bool {
-    path.is_absolute()
-        && path.components().collect::<PathBuf>().as_os_str() == path.as_os_str()
-        && !path
-            .components()
-            .any(|c| matches!(c, Component::CurDir | Component::ParentDir))
+/// Refuses `path`, the config's `field`, unless it is absolute and written in plain
+/// form: no `.` or `..`, no doubled or trailing `/`, so [`overlaps`] can compare it as
+/// written. The server also refuses a link in any part of it (`folders`).
+///
+/// # Errors
+/// Naming `field`, with the plain spelling when the text alone gives it (no `..`,
+/// which a link could make mean another folder).
+pub fn plain_form(field: &str, path: &Path) -> Result<(), String> {
+    // For an absolute path, `components` drops every `.` and doubled or trailing `/`.
+    let spelled: PathBuf = path.components().collect();
+    let up = path.components().any(|c| c == Component::ParentDir);
+    if path.is_absolute() && !up && spelled.as_os_str() == path.as_os_str() {
+        return Ok(());
+    }
+    let instead = if path.is_absolute() && !up {
+        format!(": write {}", spelled.display())
+    } else {
+        String::new()
+    };
+    Err(format!(
+        "{field} ({}) must be an absolute path in plain form: no `.`, `..`, doubled or trailing `/`{instead}",
+        path.display()
+    ))
 }
 
 /// Whether `a` and `b` are one folder or one holds the other, by their components.

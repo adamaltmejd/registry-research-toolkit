@@ -243,9 +243,10 @@ impl Engine {
         }
         // A queued run bigger than the new budget would hold back the queue forever.
         // Checked, and the config swapped, under the runs lock, where `submit` reads it.
-        let runs = locked(&self.runs);
+        let mut runs = locked(&self.runs);
         if let Some(run) = runs.values().find(|r| {
             r.status == Status::Queued
+                && config.projects.contains_key(&r.project)
                 && (r.cpus > config.budget.cpus || r.memory > config.budget.memory)
         }) {
             return Err(format!(
@@ -260,6 +261,15 @@ impl Engine {
         let folders = Folders::scan(&config, running_folders(&runs))?;
         for dep in config.git_dependencies.keys() {
             repo::init_dependency(&self.store, dep).map_err(|e| e.to_string())?;
+        }
+        // A queued run of a project the config no longer has could never start: it
+        // ends now, as its start would, whatever holds the queue.
+        for run in runs
+            .values_mut()
+            .filter(|r| r.status == Status::Queued && !config.projects.contains_key(&r.project))
+        {
+            Self::finish(run, Status::GateConfigMismatch);
+            self.save(run);
         }
         *locked(&self.folders) = Arc::new(folders);
         *self
@@ -1497,10 +1507,11 @@ impl Engine {
             .values_mut()
             .filter(|r| r.status == Status::Queued && !held)
         {
-            // A project a reload removed: its run ends at once, as its start would end
-            // it, and holds nothing back.
+            // A project the config no longer has, after a restart or a start approved
+            // after the reload that removed it (the reload ends the queued ones): the
+            // run ends, as its start would, holding nothing back.
             let Some(server) = config.projects.get(&run.project) else {
-                self.start(run, &config);
+                Self::finish(run, Status::GateConfigMismatch);
                 self.save(run);
                 continue;
             };

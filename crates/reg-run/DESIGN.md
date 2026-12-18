@@ -371,8 +371,10 @@ folder.
   path to write instead (review round 2). So every overlap is a comparison of the paths
   as written. `Config::validate` (pure, also run by `update` on the laptop) checks the
   form and refuses an `output` that is, holds or lies inside `state` or the project's
-  own `data`. At start and reload the runner checks on disk that no part is a link,
-  also for the folders a still-running run recorded, and refuses a schema or policy
+  own `data`. Every server command that loads the config checks on disk that no part
+  of `state` is a link, before anything writes through it; at start and reload the
+  runner checks the same for every other path, also for the folders a still-running
+  run recorded, and refuses a schema or policy
   given by path that lies in any output folder, where a job could rewrite it
   (`folders::Folders::scan`).
 - The runner knows nothing of versions. The project keeps them: it builds each version
@@ -401,12 +403,14 @@ macOS and would still need a wrapper.
   readers, so alternating consumers cannot starve a producer, while unrelated projects
   still start (review round 1). A running run is compared by the folders it recorded at
   start, whatever a reload or a restart since says, until it ends; a queued one by the
-  config's; a queued run of a project a reload removed ends at once with
-  `gate_config_mismatch`, as its start would. The runner works the folders out when it loads or reloads the config
+  config's; a queued run of a project a reload removed ends at the reload with
+  `gate_config_mismatch`, as its start would, whatever holds the queue. The runner
+  works the folders out when it loads or reloads the config
   (`folders.rs`), under the runs lock, and the tick reads the config and the folders
   under that lock too, so the two always belong together. The config's paths are plain
   ("Output folders"), so only the links directly inside a data folder are resolved:
-  walked part by part with each link followed; once a part is confirmed absent, the
+  walked part by part with each link followed, `..` taken from a folder the walk can
+  search (a file or a folder it may not search is refused); once a part is confirmed absent, the
   rest is taken as written, so a link to a producer's `current` made before the first
   build counts. A link added later counts from the next reload. Each project is also
   held in its read-only form, for a run whose branch does not set `output = true`. The

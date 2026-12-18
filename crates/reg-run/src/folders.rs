@@ -13,7 +13,7 @@ use std::fs;
 use std::io;
 use std::path::{Component, Path, PathBuf};
 
-use crate::config::{Config, GateFile, normal, overlaps};
+use crate::config::{Config, GateFile, overlaps, plain_form};
 
 /// A run's folders as written: its data folder and its output folder, if any. A
 /// queued run's come from the config, a running run's from its record.
@@ -41,10 +41,11 @@ pub struct Folders {
 impl Folders {
     /// The footprints of `config`'s projects and of `running`, the folders of the runs
     /// still running (kept until they end, whatever the config now says), after the
-    /// checks only the filesystem can make: `state`, every data and output folder and
-    /// every gate file given by path, configured or recorded, is plain on disk; no
-    /// output folder is, holds or lies inside the state folder or its own data folder;
-    /// and no gate file given by path lies inside an output folder.
+    /// checks only the filesystem can make: every data and output folder and every gate
+    /// file given by path, configured or recorded, is plain on disk (`state` is checked
+    /// when the config loads, [`Config::load_unpinned`]); no output folder is, holds or
+    /// lies inside the state folder or its own data folder; and no gate file given by
+    /// path lies inside an output folder.
     ///
     /// # Errors
     /// The check that fails, located, or a data folder, entry or link that cannot be
@@ -53,7 +54,6 @@ impl Folders {
         config: &Config,
         running: impl IntoIterator<Item = Key>,
     ) -> Result<Folders, String> {
-        plain_on_disk("state", &config.state)?;
         let mut keys: Vec<(String, Key)> = config
             .projects
             .iter()
@@ -135,18 +135,13 @@ impl Folders {
 }
 
 /// Refuses `path`, the config's `field`, unless it is plain: absolute, written in
-/// normal form (no `.` or `..`, no doubled or trailing `/`), and with no link in any
+/// plain form (no `.` or `..`, no doubled or trailing `/`), and with no link in any
 /// part that exists. A missing tail is fine (a folder the server's human makes later).
 ///
 /// # Errors
 /// What is wrong, with the path to write where it can be worked out.
-fn plain_on_disk(field: &str, path: &Path) -> Result<(), String> {
-    if !normal(path) {
-        return Err(format!(
-            "{field} ({}) must be an absolute path in plain form: no `.`, `..`, doubled or trailing `/`",
-            path.display()
-        ));
-    }
+pub(crate) fn plain_on_disk(field: &str, path: &Path) -> Result<(), String> {
+    plain_form(field, path)?;
     let mut prefix = PathBuf::new();
     for part in path.components() {
         prefix.push(part);
@@ -222,6 +217,12 @@ fn resolve(path: &Path) -> Result<PathBuf, String> {
     while let Some(part) = todo.pop_front() {
         match part {
             Part::Up => {
+                // From a folder that exists, `..` is taken only if the walk could pass
+                // through it: a folder (not a file) it may search. `out/.` checks both.
+                if missing == 0 {
+                    fs::symlink_metadata(out.join("."))
+                        .map_err(|e| format!("{}: {e}", out.display()))?;
+                }
                 missing = missing.saturating_sub(1);
                 out.pop();
             }
