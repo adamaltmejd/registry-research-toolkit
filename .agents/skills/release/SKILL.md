@@ -32,7 +32,12 @@ gh workflow run release.yml --ref main
 ```
 
 That commit must be strictly ahead of the previous release and its `ci.yml` green (the
-`wait-ci` job). Watch the run in the background (`gh run watch <id> --exit-status`) and
+`wait-ci` job). Its catalog must come from somewhere the stewards have checked:
+carried from the previous release (no builder input changed since it), or from a
+catalog candidate (crates/DESIGN.md, "Catalog candidates") whose commit status
+`steward-checks` is green. After a catalog-changing merge, wait for its `candidate.yml`
+run and its steward checks before dispatching. `-f steward_override=true` releases
+without them (a fresh build, or a red check) and needs the maintainer's go. Watch the run in the background (`gh run watch <id> --exit-status`) and
 report its URL. Main keeps moving during the run; a later merge goes into the next
 release.
 
@@ -46,9 +51,10 @@ draft, then delete it (`gh release delete vX.Y.Z --yes`; a draft has no tag).
 - `wait-ci`: `ci.yml` is red or missing on the commit. Fix main and dispatch again.
 - `binaries`: a leg failed. A runner fault: `gh run rerun <run> --failed`. A binary
   added to the matrix needs its own smoke case and its name in `publish`'s set.
-- `catalog`: the summary names the step. 8a carries the previous catalog when
-  `cargo xtask release-base-reuse --previous` finds the builder's inputs unchanged,
-  else builds from the pinned inputs (output in the runner's private folder only). 8b
+- `catalog`: the summary names the step. It refuses first when the catalog has no green
+  steward check and no `steward_override` (above). 8a carries the previous catalog when
+  `cargo xtask release-base-reuse --previous` finds the builder's inputs unchanged, else
+  a checked candidate (`--candidate`), else builds from the pinned inputs (output in the runner's private folder only). 8b
   `reg-build verify --previous`, 8c `reg-build diff` (exit 2 is an error), 8d release
   conformance, 8e `zstd -19 -T0`. A verify refusal across a schema bump
   (`schema N is not comparable`) needs a reviewed procedure change. If server admission
@@ -91,11 +97,18 @@ diff lines. Add a line by hand when the release changes a reusable steward workf
 inputs (`steward-build.yml`, `steward-deploy.yml`, `steward-bump.yml`) or
 `HOLDINGS_SCHEMA_VERSION`. Notes stay editable; assets do not.
 
-A release that renames or drops an asset an older steward pin downloads breaks that
-steward's automatic bump. Bump it by hand: push a branch whose `bump.yml` calls
-`steward-bump.yml` at the new tag, `gh workflow run Bump --repo <steward repo> --ref
-<branch>`, merge the branch's PR into `main`, then `gh workflow run main.yml --repo
-<steward repo> --ref main` (not while the steward's `STEWARD_RELEASE` is `auto`).
+## A red steward check
+
+`candidate.yml` records each steward's `check.yml` result as pass or fail on the
+commit; the steward's own run (private) has the reason. A failure that the toolkit
+caused is fixed on main, which makes a new candidate. A change the steward must make to
+work with the next toolkit (a re-lock conflict, a holdings refusal, a renamed asset or
+workflow input) goes on the steward's `next-toolkit` branch, by a PR into that branch.
+Then re-run the candidate's failed steward job (`gh run rerun <run> --failed`): the
+check tests `next-toolkit` when it exists. After the release, the steward's bump
+applies the pin and re-lock onto `next-toolkit` and opens its PR into `main`: the pair
+lands as one PR. Bumps are selective: a release that changes neither the catalog nor
+`reg-build` since a steward's pin costs that steward nothing.
 
 ## Recovery
 

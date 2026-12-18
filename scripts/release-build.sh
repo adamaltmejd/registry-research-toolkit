@@ -12,7 +12,11 @@
 # and <previous reg_meta.db> its catalog, decompressed. <evidence> must not exist: every
 # 8a gets a new evidence directory. 8a carries the previous catalog forward
 # (`reg-build restamp`) when `cargo xtask release-base-reuse --previous` finds the builder's
-# inputs unchanged since that release, and builds otherwise. A build needs <inputs>, a
+# inputs unchanged since that release; else it carries a catalog candidate forward when
+# RELEASE_BUILD_CANDIDATE=<commit> and RELEASE_BUILD_CANDIDATE_DB=<its reg_meta.db> name
+# one and `release-base-reuse --candidate` finds them unchanged since that commit; else it
+# builds. Candidates come from candidate.yml, which runs this script at the version
+# 0.0.0-dev (crates/DESIGN.md, "Catalog candidates"). A build needs <inputs>, a
 # clean checkout of the inputs repository at the commit `curation/inputs.toml` pins, and
 # <assets>, its pinned release assets as <release>/<path>; a carry reads neither. The
 # script uploads nothing.
@@ -24,9 +28,10 @@
 # terminal then gets fixed lines only (steps, exit codes, counts). reg-build has no stable
 # error codes, so a failure names the step and its exit code.
 #
-# The evidence records 8a's choice in `8a` (`carried <tag> <commit>` or `built`), 8c's in
-# `8c` (`unchanged` or `changed`) and the reuse check's output in `reuse.txt`. A carry
-# records `carried-from` (the previous tag, its commit, its catalog's sha256). Exit status:
+# The evidence records 8a's choice in `8a` (`carried <tag> <commit>`, `carried candidate
+# <commit>` or `built`), 8c's in `8c` (`unchanged` or `changed`) and the reuse checks'
+# output in `reuse.txt` and `reuse-candidate.txt`. A carry records `carried-from` (the
+# previous tag or `candidate`, its commit, its catalog's sha256). Exit status:
 # 0 when every check passed and 8e wrote the asset, 1 when a check failed, 2 on a setup or
 # build error.
 set -euo pipefail
@@ -55,6 +60,8 @@ evidence=$(cd "$evidence" && pwd)
 mkdir "$evidence/catalog"
 db=$evidence/catalog/reg_meta.db
 git rev-parse HEAD > "$evidence/source-revision"
+# One invocation, as `release-base-reuse` assumes (its BUILT_TOGETHER): cargo unifies
+# features across the packages it builds together.
 cargo build --release --locked -p xtask -p reg-build
 
 # Exit 0: carry; 1: rebuild; 2: the records refuse a carry, rebuild. Its output names
@@ -65,19 +72,39 @@ target/release/xtask release-base-reuse --previous "$prev_tag" "$prev" \
 	> "$evidence/reuse.txt" 2>&1 || reuse=$?
 grep -v '^builder closure:' "$evidence/reuse.txt" || true
 
+# A catalog candidate (crates/DESIGN.md, "Catalog candidates"), when the previous
+# release's catalog cannot be carried: the same check against the candidate's commit.
+candidate=${RELEASE_BUILD_CANDIDATE:-} candidate_db=${RELEASE_BUILD_CANDIDATE_DB:-}
+if [ -n "$candidate" ] && [ -z "$candidate_db" ]; then
+	fail "RELEASE_BUILD_CANDIDATE needs RELEASE_BUILD_CANDIDATE_DB"
+	exit 2
+fi
+from=previous
+if [ "$reuse" != 0 ] && [ -n "$candidate" ]; then
+	status=0
+	target/release/xtask release-base-reuse --candidate "$candidate" "$candidate_db" \
+		> "$evidence/reuse-candidate.txt" 2>&1 || status=$?
+	grep -v '^builder closure:' "$evidence/reuse-candidate.txt" || true
+	if [ "$status" = 0 ]; then from=candidate; fi
+fi
+
 # The release version in the runner's tree only (main says 0.0.0-dev), for `reg-meta`,
 # which 8d runs. The builder does not read it: the catalog takes --catalog-version.
 bash scripts/set-version.sh "$version" > /dev/null
 cargo build --release --locked -p reg-meta
 
-if [ "$reuse" = 0 ]; then
-	prev_commit=$(git rev-parse "$prev_tag^{commit}")
-	echo "== 8a carry ($(git rev-parse HEAD), from $prev_tag at $prev_commit)"
-	echo "$prev_tag $prev_commit $(shasum -a 256 "$prev" | cut -d' ' -f1)" > "$evidence/carried-from"
+if [ "$reuse" = 0 ] || [ "$from" = candidate ]; then
+	if [ "$from" = candidate ]; then
+		src=$candidate_db src_commit=$(git rev-parse "$candidate^{commit}") label=candidate
+	else
+		src=$prev src_commit=$(git rev-parse "$prev_tag^{commit}") label=$prev_tag
+	fi
+	echo "== 8a carry ($(git rev-parse HEAD), from $label at $src_commit)"
+	echo "$label $src_commit $(shasum -a 256 "$src" | cut -d' ' -f1)" > "$evidence/carried-from"
 	status=0
-	target/release/reg-build restamp "$prev" --catalog-version "$version" --out "$db" || status=$?
+	target/release/reg-build restamp "$src" --catalog-version "$version" --out "$db" || status=$?
 	[ "$status" = 0 ] || { fail "8a restamp failed (exit $status)"; exit 2; }
-	echo "carried $prev_tag $prev_commit" > "$evidence/8a"
+	echo "carried $label $src_commit" > "$evidence/8a"
 else
 	if [ -z "$inputs" ] || [ -z "$assets" ]; then
 		fail "8a must build (reuse check exit $reuse): pass <inputs> <assets>"
