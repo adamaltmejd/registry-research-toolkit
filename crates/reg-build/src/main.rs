@@ -331,10 +331,21 @@ fn read(args: &Args) -> Result<()> {
     Ok(())
 }
 
+/// A file's SHA-256 and size, read in 64 KiB blocks.
 fn sha256_file(path: &Path) -> Result<(String, i64)> {
-    let bytes = std::fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?;
-    let len = i64::try_from(bytes.len())?;
-    Ok((reg_core::sha256_hex(&bytes), len))
+    use sha2::{Digest as _, Sha256};
+    let io = |e: std::io::Error| format!("{}: {e}", path.display());
+    let mut file = std::fs::File::open(path).map_err(io)?;
+    let (mut hash, mut buffer, mut len) = (Sha256::new(), vec![0_u8; 1 << 16], 0);
+    loop {
+        let read = emit::read_full(&mut file, &mut buffer).map_err(io)?;
+        if read == 0 {
+            break;
+        }
+        hash.update(&buffer[..read]);
+        len += read;
+    }
+    Ok((reg_core::hex(&hash.finalize()), i64::try_from(len)?))
 }
 
 /// The digest of a set of files: SHA-256 over `path\tsha256\n` lines in path order,
@@ -477,6 +488,25 @@ fn build_with_provenance(
         }
     }
 
+    // A steward's pins and its holdings rebase cover each input's declared path only, so
+    // a reader there may read nothing outside it (a docs `sources = "../x"`).
+    if admitted_pin.is_some() {
+        for (input, output) in manifest.input.iter().zip(&outputs) {
+            let inside = |file: &String| {
+                let file = Path::new(file);
+                file.components()
+                    .all(|c| matches!(c, std::path::Component::Normal(_)))
+                    && file.starts_with(&input.path)
+            };
+            if !output.files.iter().all(inside) {
+                return Err(format!(
+                    "input={}: holdings_input_path_invalid: a reader read outside the input's path",
+                    input.name
+                )
+                .into());
+            }
+        }
+    }
     let mut inputs = Vec::new();
     let mut warnings = Vec::new();
     warnings.extend(applied.findings.iter().cloned());

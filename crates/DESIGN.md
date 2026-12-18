@@ -214,17 +214,25 @@ at boot; `reg-build verify --steward-repo` at the recorded commit) accepts the p
 unchanged.
 It refuses unless everything the holdings were compiled from is unchanged:
 
-- the base: its `generation_id` (a restamp keeps it), and its SHA-256 restamped to a
-  fixed version, which the compile records as `catalog_normalized_sha256`. Generation
-  hashes the build's inputs, not the rows, so only the second proves the new base is
-  the compiled one up to its version stamp. Each such digest writes one copy of the
-  base beside the output and removes it;
+- the base: its `generation_id` (a restamp keeps it), and its normalized digest, which
+  the compile records as `catalog_normalized_sha256`. Generation hashes the build's
+  inputs, not the rows, so only the second proves the new base is the compiled one up
+  to its version stamp. A restamp rewrites only `meta`'s page (`VACUUM INTO` lays out
+  every other page alike), so the digest is SHA-256 over the file's pages with that
+  page replaced by `meta`'s rows, sorted and length-framed, `catalog_version` fixed.
+  One read-only pass (`emit::catalog_digests`) gives it and the exact pin. It is
+  defined only where `meta` is that page: the file is exactly its pages, none free, and
+  `meta` is one index-leaf page whose rows cannot overflow. Otherwise the compile
+  records none and a rebase refuses;
 - the compiler: this `reg-build`'s `compiler_digest` (a hash of everything it compiles
   from, without the version stamp);
 - the steward: the checkout, admitted as a build admits it (every pin names a present
   input with its digest), has the recorded repository, config path and input manifest;
   the recorded commit is an ancestor of `HEAD`, and `git diff` finds no change between
-  the two in the config or any consumed path (contents, names, deletions, modes).
+  the two in the config or any consumed path (contents, names, deletions, modes), none
+  of them reached through a symlink (git compares a link, not what it reaches). A
+  steward build refuses a reader that reads outside its input's declared path (a docs
+  `sources = "../x"`), so those paths are all the build reads.
 
 A directory pin hashes a single file's bytes without its name; the `git diff` covers a
 rename there, and the digest stays as it is, since changing it would move every pin.

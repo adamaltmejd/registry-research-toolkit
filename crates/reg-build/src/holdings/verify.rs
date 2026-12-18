@@ -416,11 +416,17 @@ pub(super) fn pair_at(
         "generation_id",
         "semantic_generation",
         "semantic_sha256",
-        "catalog_normalized_sha256",
         "compiler_digest",
         "input_manifest_sha256",
+        "catalog_normalized_sha256",
     ] {
-        let value = meta(&db, key)?;
+        // Only the normalized digest may be absent (a base layout it does not cover).
+        let Ok(value) = meta(&db, key) else {
+            if key == "catalog_normalized_sha256" {
+                continue;
+            }
+            return Err(format!("holdings_meta_invalid: missing {key}").into());
+        };
         if value.len() != 64 || !value.bytes().all(|b| b.is_ascii_hexdigit()) {
             return Err(format!("holdings_meta_invalid: invalid {key}").into());
         }

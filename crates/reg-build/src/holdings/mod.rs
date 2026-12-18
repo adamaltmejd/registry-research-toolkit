@@ -205,18 +205,17 @@ fn rebase(flags: &BTreeMap<String, String>) -> Result<()> {
         )
     };
     input::unchanged_since(root, &pin, &config, &built)?;
-    // Last: it writes a copy of the base. Generation hashes the build's inputs, not the
-    // rows; this proves the base is the compiled one up to its version stamp.
-    if crate::emit::normalized_sha256(base, out, &[holdings, base])? != normalized {
+    // Generation hashes the build's inputs, not the rows; the normalized digest proves
+    // the base is the compiled one up to its version stamp. One read gives the pin too.
+    let digests = crate::emit::catalog_digests(base)?;
+    if digests.normalized.as_ref() != Some(&normalized) {
         return Err(refused("catalog content"));
     }
-    let (base_sha, _) = crate::sha256_file(base)?;
     let mut summary = String::new();
     crate::emit::rewrite_meta(
         holdings,
-        &[("catalog_sha256", &base_sha)],
+        &[("catalog_sha256", &digests.sha256)],
         out,
-        &[base],
         |staged| {
             verify::pair_at(staged, base, root, Some(&pin.commit))?;
             summary = counts(&open(staged)?)?;
@@ -330,9 +329,10 @@ fn write(
     references::write(&semantic, &declarations)?;
     verify::distinct(&semantic, &base_db, &declarations)?;
     let base_generation = meta(&base_db, "generation_id")?;
-    let (base_sha, _) = crate::sha256_file(base)?;
+    // One read: the pair pin and, where the layout allows, the rebase's content digest.
+    let base_digests = crate::emit::catalog_digests(base)?;
+    let base_sha = base_digests.sha256;
     drop(semantic);
-    let base_normalized = crate::emit::normalized_sha256(base, staged, &[base])?;
     let topology: input::Topology = crate::toml_file(&input::path(root, &config.inputs.holdings)?)
         .map_err(|_| "holdings_topology_invalid: malformed authored topology".to_owned())?;
     let held = reg_readers::holdings::read(
@@ -400,7 +400,7 @@ fn write(
         };
         Ok(serde_json::to_string(&value)?)
     };
-    let metadata = BTreeMap::from([
+    let mut metadata = BTreeMap::from([
         (
             "schema_version",
             reg_core::HOLDINGS_SCHEMA_VERSION.to_string(),
@@ -414,7 +414,6 @@ fn write(
         ("semantic_sha256", semantic_sha256),
         ("catalog_generation", base_generation),
         ("catalog_sha256", base_sha),
-        ("catalog_normalized_sha256", base_normalized),
         ("owner_kind", "steward".into()),
         ("owner_id", owner.into()),
         ("steward_repo", pin.repo.clone()),
@@ -440,6 +439,10 @@ fn write(
             config.inputs.extract_config.is_some().to_string(),
         ),
     ]);
+    // Absent where the base's layout is not covered: a rebase then refuses.
+    if let Some(normalized) = base_digests.normalized {
+        metadata.insert("catalog_normalized_sha256", normalized);
+    }
     let tx = db.transaction()?;
     for (key, value) in metadata {
         tx.execute(

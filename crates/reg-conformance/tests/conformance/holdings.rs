@@ -118,6 +118,28 @@ fn rebase_reuses_only_unchanged_holdings() {
     let other = cached_reader_artifact(&fixture("base")).unwrap();
     rebase(&built, &other, &dir.path().join("other.db"))
         .refused(&["holdings_rebase_refused: catalog generation"]);
+    // Same generation, one text changed: fails if the rebase trusts the generation,
+    // which hashes the build's inputs, not the rows.
+    let edited = dir.path().join("edited.db");
+    fs::copy(&restamped, &edited).unwrap();
+    let mut mode = fs::metadata(&edited).unwrap().permissions();
+    std::os::unix::fs::PermissionsExt::set_mode(&mut mode, 0o644);
+    fs::set_permissions(&edited, mode).unwrap();
+    execute(
+        &edited,
+        "UPDATE text SET body = body || ' edited' WHERE id = (SELECT max(id) FROM text)",
+    );
+    rebase(&built, &edited, &dir.path().join("edited-holdings.db"))
+        .refused(&["holdings_rebase_refused: catalog content"]);
+    // A mode change keeps every pin and the manifest: fails if the rebase compares
+    // pins only, not the commits' trees.
+    let storage = holdings.root.join("storage.csv");
+    let mut mode = fs::metadata(&storage).unwrap().permissions();
+    std::os::unix::fs::PermissionsExt::set_mode(&mut mode, 0o755);
+    fs::set_permissions(&storage, mode).unwrap();
+    pinned_holdings(dir.path()).unwrap();
+    rebase(&built, &restamped, &dir.path().join("mode.db"))
+        .refused(&["holdings_rebase_refused: steward inputs changed"]);
     append(&holdings.root.join("storage.csv"), "\n").unwrap();
     pinned_holdings(dir.path()).unwrap();
     rebase(&built, &restamped, &dir.path().join("changed.db"))

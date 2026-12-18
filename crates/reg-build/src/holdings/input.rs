@@ -194,8 +194,8 @@ fn git(root: &Path, args: &[&str]) -> Result<String> {
 
 /// Refuse unless `built`, the commit a holdings file records, is `pin.commit` or an
 /// ancestor of it and git sees no difference between the two in the config or any path
-/// the build reads (contents, names, deletions and file modes). `config` is the one
-/// `admit` read at `pin`.
+/// the build reads (contents, names, deletions and file modes), none of them reached
+/// through a symlink. `config` is the one `admit` read at `pin`.
 pub(super) fn unchanged_since(root: &Path, pin: &Pin, config: &Config, built: &str) -> Result<()> {
     if built.len() != 40 || !built.bytes().all(|b| b.is_ascii_hexdigit()) {
         return Err("holdings_meta_invalid: invalid steward_commit".into());
@@ -214,7 +214,26 @@ pub(super) fn unchanged_since(root: &Path, pin: &Pin, config: &Config, built: &s
             "holdings_rebase_refused: the holdings' steward commit is not in this history".into(),
         );
     }
+    let paths: Vec<String> = std::iter::once(pin.config.clone())
+        .chain(consumed(root, config)?)
+        .collect();
+    // Git compares a symlink as its target string, not the files it reaches.
+    for rel in &paths {
+        let mut at = root.to_path_buf();
+        for part in Path::new(rel).components() {
+            at.push(part);
+            if at
+                .symlink_metadata()
+                .is_ok_and(|m| m.file_type().is_symlink())
+            {
+                return Err(
+                    "holdings_rebase_refused: a steward input is reached through a symlink".into(),
+                );
+            }
+        }
+    }
     let mut args = vec![
+        "--literal-pathspecs".to_owned(),
         "diff".to_owned(),
         "--quiet".to_owned(),
         "--no-ext-diff".to_owned(),
@@ -222,9 +241,8 @@ pub(super) fn unchanged_since(root: &Path, pin: &Pin, config: &Config, built: &s
         built.to_owned(),
         pin.commit.clone(),
         "--".to_owned(),
-        pin.config.clone(),
     ];
-    args.extend(consumed(root, config)?);
+    args.extend(paths);
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
     if status(&args)? != Some(0) {
         return Err(
@@ -332,22 +350,25 @@ pub(super) fn admit(root: &Path, pin: &Pin, owner: &str) -> Result<Config> {
             return Err("holdings_input_digest_mismatch: declared input changed".into());
         }
     }
+    // The digests are checked above; each consumed path need only be pinned, whole or
+    // file by file.
+    let pinned = |rel: &str| -> Result<()> {
+        if config.pins.contains_key(rel) {
+            Ok(())
+        } else {
+            Err("holdings_input_unpinned: consumed input has no hash".into())
+        }
+    };
     for rel in &consumed(root, &config)? {
         let full = path(root, rel)?;
-        if full.is_dir() {
+        if full.is_dir() && !config.pins.contains_key(rel) {
             let mut files = std::collections::BTreeSet::new();
             tree(&full, "", &mut files)?;
-            if let Some(expected) = config.pins.get(rel) {
-                if *expected != crate::digest(&full, &files)?.0 {
-                    return Err("holdings_input_digest_mismatch: declared input changed".into());
-                }
-            } else {
-                for file in &files {
-                    check(root, &format!("{rel}/{file}"), &config.pins)?;
-                }
+            for file in &files {
+                pinned(&format!("{rel}/{file}"))?;
             }
         } else {
-            check(root, rel, &config.pins)?;
+            pinned(rel)?;
         }
     }
     Ok(config)
@@ -444,16 +465,6 @@ pub(super) fn pin_lines(pins: &BTreeMap<String, String>) -> String {
         writeln!(lines, "{path}\t{sha}").expect("write to String");
         lines
     })
-}
-
-fn check(root: &Path, rel: &str, pins: &BTreeMap<String, String>) -> Result<()> {
-    let expected = pins
-        .get(rel)
-        .ok_or("holdings_input_unpinned: consumed input has no hash")?;
-    if expected.len() != 64 || crate::sha256_file(&path(root, rel)?)?.0 != *expected {
-        return Err("holdings_input_digest_mismatch: declared input changed".into());
-    }
-    Ok(())
 }
 
 /// Inputs cannot redirect directory traversal through a symlink, even if Git tracks it.
