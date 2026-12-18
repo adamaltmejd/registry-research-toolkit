@@ -423,13 +423,13 @@ fn laptop_server(named: Option<&str>) -> Result<String, String> {
 
 /// `reg-run credential <server> get`, git's credential helper for the human git
 /// remote (`reg-run remote`): the token `connect` keeps, as the password of the
-/// user name the runner expects, and only for the runner's own address (plain
-/// `http` to loopback at the port `connect` keeps), as the CLI sends it only
-/// there. Any other operation (`store`, `erase`) does nothing: the token stays
-/// only in its file.
+/// user name the runner expects, and only for the address of a `connect` that has
+/// logged in and still runs (`connect::ready_url`: plain `http` to loopback at its
+/// port), as the CLI sends it only there. Any other operation (`store`, `erase`)
+/// does nothing: the token stays only in its file.
 ///
 /// # Errors
-/// When no token is kept for the server.
+/// When no `connect` to the server runs, or no token is kept for it.
 pub fn credential(server: &str, operation: &str) -> Result<(), String> {
     let mut request = String::new();
     let _ = std::io::Read::read_to_string(&mut std::io::stdin(), &mut request);
@@ -441,7 +441,9 @@ pub fn credential(server: &str, operation: &str) -> Result<(), String> {
             .lines()
             .find_map(|l| l.strip_prefix(key)?.strip_prefix('='))
     };
-    let base = crate::connect::url(server)?;
+    let base = crate::connect::ready_url(server)?.ok_or_else(|| {
+        format!("reg-run connect {server} is not running here: start it, then push again")
+    })?;
     let host = base.strip_prefix("http://").unwrap_or_default();
     if field("protocol") != Some("http") || field("host") != Some(host) {
         // Not the runner: git goes on without this helper's answer.

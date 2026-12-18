@@ -138,8 +138,18 @@ start_approval = {start_approval}
 
     /// Starts `reg-run serve` and waits for its socket.
     pub fn run(&mut self) {
+        self.run_with(serve_command());
+    }
+
+    /// [`Server::run`] under the name `reg-run`, so other commands see a runner (hold
+    /// [`seen_runner`] meanwhile).
+    pub fn run_seen(&mut self) {
+        self.run_with(Command::new(env!("CARGO_BIN_EXE_reg-run")));
+    }
+
+    fn run_with(&mut self, mut serve: Command) {
         let _ = fs::remove_file(self.socket());
-        let child = Command::new(env!("CARGO_BIN_EXE_reg-run"))
+        let child = serve
             .args(["serve", "--config"])
             .arg(&self.config)
             .stdout(Stdio::null())
@@ -344,9 +354,62 @@ pub fn refused_policy() -> Vec<u8> {
     serde_json::to_vec_pretty(&policy).unwrap()
 }
 
+/// `reg-run` for `serve`, through a link of another name: `reg-run connect` refuses
+/// where a `reg-run serve` of the account runs (it reads program names from `/proc`),
+/// and the tunnel case runs `connect` beside the suite's runners.
+pub fn serve_command() -> Command {
+    static LINK: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
+    let link = LINK.get_or_init(|| {
+        let link = crate::support::scratch().join("rr-serve");
+        std::os::unix::fs::symlink(env!("CARGO_BIN_EXE_reg-run"), &link).unwrap();
+        link
+    });
+    Command::new(link)
+}
+
+/// Held by a case that runs a runner other commands see ([`Server::run_seen`]) and by
+/// one that runs `connect`, which refuses beside it.
+pub fn seen_runner() -> std::sync::MutexGuard<'static, ()> {
+    static SEEN: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    SEEN.lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+}
+
 /// One HTTP/1.1 request on `socket`: the status code and the body.
 fn request(socket: &Path, method: &str, path: &str, headers: &[&str], body: &str) -> (u16, String) {
-    let mut stream = UnixStream::connect(socket).unwrap();
+    exchange(
+        UnixStream::connect(socket).unwrap(),
+        method,
+        path,
+        headers,
+        body,
+    )
+}
+
+/// The same on a loopback TCP address.
+pub fn tcp_request(
+    address: &str,
+    method: &str,
+    path: &str,
+    headers: &[&str],
+    body: &str,
+) -> (u16, String) {
+    exchange(
+        std::net::TcpStream::connect(address).unwrap(),
+        method,
+        path,
+        headers,
+        body,
+    )
+}
+
+fn exchange(
+    mut stream: impl std::io::Read + std::io::Write,
+    method: &str,
+    path: &str,
+    headers: &[&str],
+    body: &str,
+) -> (u16, String) {
     let mut head = format!(
         "{method} {path} HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\nContent-Length: {}\r\n",
         body.len()

@@ -26,5 +26,6 @@ pub mod signal;
 pub mod ssh;
 pub mod status;
 pub mod store;
+pub mod tunnel;
 pub mod update;
 pub mod upstream;

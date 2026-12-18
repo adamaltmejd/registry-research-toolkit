@@ -8,20 +8,27 @@ build = "../reg-mock/build.rs"
 
 [dependencies]
 axum = { version = "0.8.9", default-features = false, features = ["form", "http1", "json", "query", "tokio"] }
-# Signals to a job's process group and the socket peer's account name (the workspace
-# forbids unsafe, so not libc).
-nix = { version = "0.32.0", default-features = false, features = ["signal", "user"] }
+# The tunnel (src/tunnel.rs): yamux's own I/O traits, for the pipes it runs over.
+futures = { version = "0.3.34", default-features = false, features = ["std"] }
+# Signals to a job's process group and the socket peer's account name, and the
+# tunnel's non-blocking pipes, and the listeners' last look at a client socket (the
+# workspace forbids unsafe, so not libc).
+nix = { version = "0.32.0", default-features = false, features = ["fs", "signal", "socket", "user"] }
 reg-core = { path = "../reg-core" }
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
-# `reg-run serve`, and SIGINT and SIGTERM for `reg-run local` (the job sits in its own
-# process group, out of reach of the terminal's Ctrl-C, so the runner forwards a cancel).
-tokio = { version = "1.54.1", features = ["rt-multi-thread", "macros", "signal", "net", "process", "io-util", "time"] }
+# `reg-run serve` and the tunnel's runtimes, and SIGINT and SIGTERM for `reg-run local`
+# (the job sits in its own process group, out of reach of the terminal's Ctrl-C, so the
+# runner forwards a cancel).
+tokio = { version = "1.54.1", features = ["rt-multi-thread", "macros", "signal", "net", "process", "io-util", "sync", "time"] }
 toml = "1.1.8"
 # `reg-run submit` (and later `wait`): plain HTTP to a loopback forward, no TLS.
 ureq = { version = "3.5.1", default-features = false }
 # The agent API's OpenAPI document (`openapi.json`), as `reg-catalog` builds its own.
 utoipa = "6.0.0"
+# The tunnel's streams over one ssh session (src/tunnel.rs): flow control, half-close
+# and streams from either side.
+yamux = "0.14.1"
 
 # The runner suite (DESIGN.md, "Tests"): a real git repository, the job as a real
 # subprocess and the real gate. `test = false`: `cargo test --workspace` would test a

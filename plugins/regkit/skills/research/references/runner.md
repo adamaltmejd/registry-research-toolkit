@@ -103,21 +103,30 @@ and the locale of yours, and a scratch `HOME`, so your R user library, `R_LIBS` 
 
 ## A human's commands on the laptop
 
-For the researcher, never the agent. `reg-run connect <server>` keeps reg-run's own ssh
-connection to the server (one login a session) with the forwards on it; it names
-the token's file, never prints the token, and opens the UI logged in (`--no-open` does
-not). The login must be one ssh completes without typing: a key in the ssh agent, a
-security key, or a Secure Enclave / Touch ID agent key. A server that asks for a password
+For the researcher, never the agent. `reg-run connect <server>` keeps one plain ssh
+session to the server (one login a session) running `reg-run tunnel` there, and relays
+the two local addresses through it; no master and no socket another process could use
+for a shell. `~/.config/reg-run/` holds the token, the address files and `connect`'s
+lock, not a connection. It names the token's file, never prints the token, and opens
+the UI logged in (`--no-open` does not). The login must be one ssh completes without
+typing: a key in the ssh agent, a security key, or a Secure Enclave / Touch ID agent
+key. A server that asks for a password
 or code is refused: "<server> asks for a password or code; reg-run connect needs a login
 ssh can complete without typing: a key in your ssh agent, a security key, or a Secure
 Enclave / Touch ID agent key". A key waiting for a confirmation on the laptop is
 announced ("confirm the login to <server> on your laptop"); one that does not sign
 within 60 s leaves `connect` "waiting for your key", and Enter there tries again.
-`reg-run packages <server> <project> <ref>` opens that connection itself when
-`connect` is not running (`submit` and `wait` need `connect` running). Once per project folder,
-`reg-run remote <server> <project>` adds the human's git remote, named after the server,
-whose credential comes from reg-run. A push to it needs `connect` running: without it
-git says `Failed to connect to 127.0.0.1 port 7650`.
+A login that needs no human (a plain key in the ssh agent, a key file without a
+passphrase, a Kerberos ticket) gives any process of the user a shell on the server,
+whatever reg-run does. For a data server, use a login that asks on each use: a security
+key, a Secure Enclave / Touch ID agent (Secretive, 1Password's SSH agent) set to ask on
+every use, or `ssh-add -c`; and set no `ControlPersist` or `ForwardAgent` for it.
+`reg-run packages <server> <project> <ref>` shows its preview through `connect` when it
+runs, then opens its own session for the install (one login after the yes); without
+`connect` it opens that session first (`submit` and `wait` need `connect` running).
+Once per project folder, `reg-run remote <server> <project>` adds the human's git
+remote, named after the server, whose credential comes from reg-run. A push to it needs
+`connect` running: without it git says `Failed to connect to 127.0.0.1 port 7650`.
 
 **Git dependencies.** A package the lockfile pins to a git commit
 (`source = { git = ..., sha = ... }` in `rv.lock`) is never fetched from its URL on the
