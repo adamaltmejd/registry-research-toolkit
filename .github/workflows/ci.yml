@@ -7,9 +7,9 @@ on:
     branches: [main]
   # Manual re-fire (#326): GitHub occasionally drops a push event (hit on the
   # #317 rollout — container-build.yml got the event, ci.yml didn't), and the
-  # deploy gate (wait-ci in container-build.yml) hard-requires a green ci.yml
-  # run on main HEAD. `gh workflow run ci.yml --ref main` unbricks the gate
-  # without an empty commit; wait-ci matches runs by SHA regardless of trigger.
+  # release gate (wait-ci in release.yml) hard-requires a green ci.yml run on the
+  # released SHA. `gh workflow run ci.yml --ref main` unbricks the gate without an
+  # empty commit; wait-ci matches runs by SHA regardless of trigger.
   workflow_dispatch:
 
 jobs:
@@ -122,7 +122,7 @@ jobs:
       # are `#!/usr/bin/env node` launchers, so bun does not decide the runtime
       # they get: without this step the gates run on whatever node the runner
       # happens to ship, and stop exercising the one production builds use.
-      # Same Node pin as publish.yml's `binaries` job, which builds the SPA
+      # Same Node pin as release.yml's `binaries` job, which builds the SPA
       # bundle that ships.
       - &setup-node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
