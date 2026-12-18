@@ -13,7 +13,7 @@ use std::fs;
 use std::io;
 use std::path::{Component, Path, PathBuf};
 
-use crate::config::{Config, GateFile, overlaps, plain};
+use crate::config::{Config, GateFile, normal, overlaps};
 
 /// A run's folders as written: its data folder and its output folder, if any. A
 /// queued run's come from the config, a running run's from its record.
@@ -141,7 +141,7 @@ impl Folders {
 /// # Errors
 /// What is wrong, with the path to write where it can be worked out.
 fn plain_on_disk(field: &str, path: &Path) -> Result<(), String> {
-    if !plain(path) {
+    if !normal(path) {
         return Err(format!(
             "{field} ({}) must be an absolute path in plain form: no `.`, `..`, doubled or trailing `/`",
             path.display()

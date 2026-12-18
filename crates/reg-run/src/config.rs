@@ -245,7 +245,7 @@ impl Config {
     }
 
     fn validate(&self) -> Result<(), String> {
-        if !plain(&self.state) {
+        if !normal(&self.state) {
             return Err("state must be an absolute path in plain form: no `.`, `..`, doubled or trailing `/`".into());
         }
         if self.budget.cpus == 0 || self.budget.memory == 0 {
@@ -255,7 +255,7 @@ impl Config {
             if !is_slug(name) {
                 return Err(format!("project name is not a slug: {name:?}"));
             }
-            if !plain(&project.data) || !project.output.as_deref().is_none_or(plain) {
+            if !normal(&project.data) || !project.output.as_deref().is_none_or(normal) {
                 return Err(format!(
                     "projects.{name}: paths must be absolute, in plain form: no `.`, `..`, doubled or trailing `/`"
                 ));
@@ -288,7 +288,7 @@ impl Config {
                     ));
                 }
                 if let Some(GateFile::Path(path)) = file
-                    && !plain(path)
+                    && !normal(path)
                 {
                     return Err(format!(
                         "projects.{name}.{kind}: the path must be in plain form: no `.`, `..`, doubled or trailing `/`"
@@ -830,12 +830,11 @@ pub fn path(flag: Option<PathBuf>) -> Result<PathBuf, String> {
     )
 }
 
-/// Whether `path` is absolute and written in plain form: no `.` or `..`, no doubled or
+/// Whether `path` is absolute and written in normal form: no `.` or `..`, no doubled or
 /// trailing `/`, so [`overlaps`] can compare it as written. The server also refuses a
 /// link in any part of it (`folders`).
 #[must_use]
-pub fn plain(path: &Path) -> bool {
-    use std::path::Component;
+pub fn normal(path: &Path) -> bool {
     path.is_absolute()
         && path.components().collect::<PathBuf>().as_os_str() == path.as_os_str()
         && !path
