@@ -13,9 +13,10 @@ name: Steward build
 # against GitHub's), runs `reg-build holdings` on the caller's checkout (which also runs
 # the pair verifier and its content check), and diffs the holdings against `previous`.
 # The diff goes to the job summary, which the caller's release notes link.
-# `conformance` runs the release's pair checks (`reg-conformance --test release`) with
-# the released `reg-meta`. The pair leaves as the workflow artifact `holdings`:
-# `reg_meta_<steward>.db.zst` and its `.sha256`, plus the private build report.
+# `conformance` runs the release's pair checks (the release's prebuilt conformance test
+# binary, `reg-conformance-release-<target>`) with the released `reg-meta`. The pair
+# leaves as the workflow artifact `holdings`: `reg_meta_<steward>.db.zst` and its
+# `.sha256`, plus the private build report.
 #
 # On a pull_request event actions/checkout builds the PR's merge commit, so that is
 # the steward commit the artifact records; publish only from a build of main.
@@ -74,15 +75,16 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Download reg-build and the base catalog
+      - name: Download the release binaries and the base catalog
         run: &download-base |
           set -euo pipefail
           dir="$RUNNER_TEMP/toolkit"
           mkdir -p "$dir"
           gh release download "$TAG" --repo "$TOOLKIT" --dir "$dir" \
             --pattern "reg-build-$TARGET" --pattern "reg-meta-$TARGET" \
-            --pattern reg_meta.db.zst
-          for name in "reg-build-$TARGET" "reg-meta-$TARGET" reg_meta.db.zst; do
+            --pattern "reg-conformance-release-$TARGET" --pattern reg_meta.db.zst
+          for name in "reg-build-$TARGET" "reg-meta-$TARGET" "reg-conformance-release-$TARGET" \
+            reg_meta.db.zst; do
             want=$(gh release view "$TAG" --repo "$TOOLKIT" --json assets \
               --jq ".assets[] | select(.name == \"$name\") | .digest")
             test "$want" = "sha256:$(shasum -a 256 "$dir/$name" | cut -d' ' -f1)" ||
@@ -91,6 +93,7 @@ jobs:
           zstd -q -d --rm "$dir/reg_meta.db.zst" -o "$dir/reg_meta.db"
           install -m 755 "$dir/reg-build-$TARGET" "$dir/reg-build"
           install -m 755 "$dir/reg-meta-$TARGET" "$dir/reg-meta"
+          install -m 755 "$dir/reg-conformance-release-$TARGET" "$dir/reg-conformance-release"
       - name: Compile and verify the holdings
         run: |
           set -euo pipefail
@@ -161,8 +164,8 @@ jobs:
           path: ${{ runner.temp }}/out/
           if-no-files-found: error
 
-  # The pair checks of the toolkit's release step 8f, run with the released reg-meta.
-  # Compiles reg-conformance at the tag (cached).
+  # The pair checks of the toolkit's release step 8f: the release's conformance test
+  # binary against the released reg-meta, with no toolkit checkout or compile.
   conformance:
     needs: build
     runs-on: ubuntu-latest
@@ -173,17 +176,7 @@ jobs:
       TAG: ${{ inputs.reg_meta_tag }}
       GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: adamaltmejd/registry-research-toolkit
-          ref: ${{ inputs.reg_meta_tag }}
-          persist-credentials: false
-      - run: rustup toolchain install
-      # Only main saves: other refs' entries are unreadable elsewhere and evict main's.
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-        with:
-          save-if: ${{ github.ref == 'refs/heads/main' }}
-      - name: Download reg-build, reg-meta and the base catalog
+      - name: Download the release binaries and the base catalog
         run: *download-base
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -199,4 +192,5 @@ jobs:
           zstd -q -d "$RUNNER_TEMP/holdings/reg_meta_$STEWARD.db.zst" -o "$pair/reg_meta_$STEWARD.db"
           mv "$RUNNER_TEMP/toolkit/reg_meta.db" "$pair/reg_meta.db"
           REG_META_BIN="$RUNNER_TEMP/toolkit/reg-meta" REG_ARTIFACT_DIR="$pair" REG_CATALOG="$STEWARD" \
-            cargo test -p reg-conformance --test release --locked -- --nocapture
+            REG_CONFORMANCE_TMPDIR="$RUNNER_TEMP/conformance" \
+            "$RUNNER_TEMP/toolkit/reg-conformance-release" --nocapture

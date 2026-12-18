@@ -128,8 +128,9 @@ decision, not an implementation detail. `toml` is a runtime dependency only of
 dependency.
 
 **Distribution.** The server image is one static binary plus the baked `reg_meta.db`,
-fetched in the Dockerfile with `curl`, SHA-256 verification against GitHub's asset
-digests, and `zstd`. Each `v*` release ships only assets with a consumer, each
+verified in the Dockerfile against its SHA-256 and unpacked with `zstd`; release.yml
+builds it from its own catalog artifact beside publication, a break-glass deploy from
+the published asset. Each `v*` release ships only assets with a consumer, each
 verified against GitHub's per-asset SHA-256 digest:
 
 - `reg_meta.db.zst`, the one DB asset (documents included; no separate docs asset);

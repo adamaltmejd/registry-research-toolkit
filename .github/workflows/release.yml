@@ -9,17 +9,20 @@ name: Release
 # dispatched commit, which must be strictly ahead of the newest published release, and
 # the next version, that release plus one minor (`scripts/set-version.sh`); every job
 # that builds sets the version in its own tree with the same script. Then, in parallel:
-# `wait-ci` (ci.yml green on the commit), `binaries` (every platform's binaries and the
-# SPA bundle, smoke-tested and attested where they are built) and `catalog` (the version
-# lints against the previous release, then steps 8a-8e, scripts/release-build.sh: carry
-# or build the catalog, verify, diff and release conformance against the previous
-# release, compress). `publish` creates the draft at the commit (the tag appears only on
+# `wait-ci` (ci.yml green on the commit), `binaries` (every platform's binaries, the SPA
+# bundle and the release conformance tests, smoke-tested and attested where they are
+# built) and `catalog` (the version lints against the previous release, then steps
+# 8a-8e, scripts/release-build.sh: carry or build the catalog, verify, diff and release
+# conformance against the previous release, compress). `publish` creates the draft at the commit (the tag appears only on
 # publish), uploads every asset with `SHA256SUMS` last, writes the notes, checks the
 # draft's target and full asset set, and publishes. Always: there is no approval step,
-# the catalog diff is reviewed after publish (release skill). `deploy` then ships the
-# server, the SPA and the edge worker from the release (container-build.yml, reusable),
-# and `stewards` dispatches each steward's bump. Releasing with GITHUB_TOKEN fires no
-# `release` event, so both are jobs here, and nothing else deploys.
+# the catalog diff is reviewed after publish (release skill). Beside `publish`, `image`
+# builds the server image from the catalog artifact, smoke-tests it and pushes it to the
+# registry (container-build.yml, reusable); nothing deploys it before publication. After
+# publication `deploy` ships that image, the SPA and the edge worker, `stewards`
+# dispatches each steward's bump and `homebrew` rewrites the tap's regkit formula. Releasing
+# with GITHUB_TOKEN fires no `release` event, so these are jobs here, and nothing else
+# deploys.
 #
 # `stop_at_draft` stops after the draft holds every asset (a rehearsal): read it, then
 # `gh release delete vX.Y.Z --yes` (a draft has no tag).
@@ -32,14 +35,19 @@ name: Release
 #   unusable draft only after `gh release view vX.Y.Z --json isDraft` says true for that
 #   tag: `gh release delete vX.Y.Z --yes`.
 # - `publish` failed after publication (its tag check, a lost response): no resume, a
-#   re-run refuses the published tag. First confirm the tag is this run's commit
+#   re-run refuses the published tag, and `deploy`, `stewards` and `homebrew` never ran.
+#   First confirm the tag is this run's commit
 #   (`gh api repos/<repo>/commits/tags/vX.Y.Z --jq .sha` equals the `resolve` summary's
 #   SHA); if not, stop and fix forward with the next release. If it is, deploy with the
 #   break-glass dispatch
 #   (`gh workflow run container-build.yml --ref main -f tag=vX.Y.Z`), then dispatch each
 #   steward's bump by hand (`gh workflow run bump.yml --repo <repo> --ref main` for every
-#   repository in the variable STEWARD_REPOS).
-# - `deploy` or `stewards` failed: `gh run rerun <run> --failed`.
+#   repository in the variable STEWARD_REPOS). If vX.Y.Z is still the newest release,
+#   update the tap by hand: check SHA256SUMS against its asset digest, run
+#   `scripts/homebrew-formula.sh vX.Y.Z SHA256SUMS <tap clone>` and commit and push only
+#   Formula/regkit.rb (release skill).
+# - `image`, `deploy`, `stewards` or `homebrew` failed: `gh run rerun <run> --failed`. A
+#   failed `image` leaves the release published but not deployed until the re-run.
 on:
   workflow_dispatch:
     inputs:
@@ -124,9 +132,10 @@ jobs:
   # the runner ships for, named by the gate crate's own version,
   # crates/reg-export-gate/DESIGN.md), `reg-mock` (every researcher platform, including
   # Linux arm64) and `reg-run`, plus the SPA bundle a steward deploy serves (Linux leg;
-  # platform-independent). Each leg attests its binaries and keeps them as a workflow
-  # artifact for `publish`. Linux links the runner's glibc, so it runs on Ubuntu
-  # 24.04-era distributions and newer.
+  # platform-independent) and the release conformance tests as one test binary, which a
+  # steward build runs on its pair (Linux x86_64 leg). Each leg attests its binaries and
+  # keeps them as a workflow artifact for `publish`. Linux links the runner's glibc, so
+  # it runs on Ubuntu 24.04-era distributions and newer.
   binaries:
     needs: resolve
     strategy:
@@ -139,6 +148,7 @@ jobs:
             target: x86_64-unknown-linux-gnu
             bins: reg-meta reg-build reg-export-gate reg-mock reg-run
             spa: true
+            conformance: true
           - os: ubuntu-24.04-arm
             target: aarch64-unknown-linux-gnu
             bins: reg-export-gate reg-mock reg-run
@@ -157,15 +167,32 @@ jobs:
       EXE: ${{ matrix.exe }}
       VERSION: ${{ needs.resolve.outputs.version }}
     steps:
+      # Everything but `curation/` (the catalog's sources, nearly all of the tree's bytes),
+      # which no binary reads; blobs only for what is checked out.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.resolve.outputs.sha }}
+          sparse-checkout: |
+            /*
+            !/curation/
+          sparse-checkout-cone-mode: false
+          filter: blob:none
       - run: rustup toolchain install
       # A runner image that changes architecture must fail here, not ship a
       # mislabelled asset.
       - name: Check the host target
         run: |
           test "$(rustc -vV | sed -n 's/^host: //p')" = "$TARGET"
+      # Compiled dependencies only (the workspace crates always build): a cached
+      # dependency is the same compiler output from the same sources and flags, so the
+      # binaries do not change. The runner image is in the key (exact and fallback): a
+      # new image can bring a new C compiler, and the bundled SQLite embeds its version.
+      # Dispatched on main only (`resolve`), so the cache is main's, readable by the next
+      # release and by nothing else.
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: ${{ matrix.target }}
+          env-vars: ImageOS ImageVersion
       - run: bash scripts/set-version.sh "$VERSION"
       # `--locked` asserts Cargo.lock is current (with the version edit), as in the
       # Dockerfile.
@@ -185,9 +212,23 @@ jobs:
             esac
             cp "target/release/$bin$EXE" "dist/$name"
           done
+      # The `release` test target (crates/reg-conformance), built once here and run by a
+      # steward build on its pair, with REG_META_BIN, REG_ARTIFACT_DIR and
+      # REG_CONFORMANCE_TMPDIR set (conformance/README.md, "Release checks").
+      - name: Build the release conformance tests
+        if: matrix.conformance
+        run: |
+          exe=$(cargo test --release --locked -p reg-conformance --test release --no-run \
+            --message-format=json | jq -r 'select(.reason == "compiler-artifact"
+              and .target.name == "release" and .executable != null) | .executable')
+          if [ "$(grep -c . <<< "$exe")" != 1 ] || [ ! -f "$exe" ]; then
+            echo "::error::no single release test executable: '$exe'"; exit 1
+          fi
+          cp "$exe" "dist/reg-conformance-release-$TARGET"
       # Each binary's documented refusal on a missing input proves it loads and parses
       # its arguments: `reg-meta` `db_not_found` (exit 10), `reg-build verify` (exit 1),
-      # the gate's setup refusal (exit 10, one stdout line), `reg-mock` `io` (exit 2).
+      # the gate's setup refusal (exit 10, one stdout line), `reg-mock` `io` (exit 2); the
+      # conformance tests list themselves (`--list`, which runs none).
       # `reg-meta`, `reg-mock` and `reg-run` name the release in `--version`.
       - name: Smoke-test the binaries
         run: |
@@ -231,6 +272,11 @@ jobs:
                 cat smoke.err
                 test "$status" -eq 2
                 grep -q "^reg-run: not in a git repository" smoke.err ;;
+              reg-conformance-release-*)
+                out=$("$path" --list) || status=$?
+                tail -n 1 <<< "$out"
+                test "$status" -eq 0
+                grep -qE '^[1-9][0-9]* tests, 0 benchmarks$' <<< "$out" ;;
               *) echo "::error::no smoke test for $path"; exit 1 ;;
             esac
           done
@@ -297,66 +343,87 @@ jobs:
     outputs:
       notes: ${{ steps.notes.outputs.notes }}
     steps:
+      # Without `curation/` (nearly all of the tree's bytes) and without blobs outside the
+      # checkout: a carry never reads it, and the carry check diffs commits, fetching the
+      # few blobs it reads on demand. A build checks it out below.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.resolve.outputs.sha }}
-      - run: rustup toolchain install
-      # Dispatched on main only (`resolve`), so the cache is main's.
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+          sparse-checkout: |
+            /*
+            !/curation/
+          sparse-checkout-cone-mode: false
+          filter: blob:none
       # The inputs tree (~6.5 GB), the catalogs and the evidence go to the runner's
       # second disk; the workspace disk keeps the checkout and target/.
       - name: Prepare the work disk
         run: |
           sudo install -d -o "$(id -u)" -g "$(id -g)" /mnt/release
           echo "WORK=/mnt/release" >> "$GITHUB_ENV"
+          mkdir -p /mnt/release/fetch /mnt/release/private
           df -h / /mnt
-      # Its asset must match GitHub's digest; its tag is fetched for 8a's carry check.
-      - name: Fetch the previous release's catalog
+      # The two downloads run in the background while cargo builds; `Wait for ...` steps
+      # collect them. Each writes <name>.status (its exit code) when it ends. The previous
+      # release's catalog must match GitHub's digest.
+      - name: Start fetching the previous release's catalog
         run: |
-          git fetch -q --depth 1 --no-tags origin "refs/tags/$PREV_TAG:refs/tags/$PREV_TAG"
+          cat > "$WORK/fetch/prev.sh" <<'SCRIPT'
+          set -euo pipefail
           gh release download "$PREV_TAG" --repo "$GITHUB_REPOSITORY" \
             --pattern reg_meta.db.zst --dir "$WORK/prev"
           want=$(gh release view "$PREV_TAG" --repo "$GITHUB_REPOSITORY" --json assets \
             --jq '.assets[] | select(.name == "reg_meta.db.zst") | .digest')
           test "$want" = "sha256:$(shasum -a 256 "$WORK/prev/reg_meta.db.zst" | cut -d' ' -f1)" ||
-            { echo "::error::$PREV_TAG reg_meta.db.zst does not match its digest"; exit 1; }
+            { echo "$PREV_TAG reg_meta.db.zst does not match its digest"; exit 1; }
           zstd -q -d "$WORK/prev/reg_meta.db.zst" -o "$WORK/prev/reg_meta.db"
           rm "$WORK/prev/reg_meta.db.zst"
-      # PR CI's version lints again, against the previous release as it is now: a gate or
-      # schema change whose CI passed against an older release must not ship under a
-      # version this release's predecessor already used. On the clean tree, before any
-      # version edit.
-      - name: Version lints against the previous release
-        run: cargo test -p xtask --test release_versions --locked
-      # The binaries the carry check and the script run before the version edit; the
-      # script builds the same set again (a no-op) and then `reg-meta` at the version.
-      - run: cargo build --release --locked -p xtask -p reg-build
-      # Whether 8a carries the previous catalog forward; only a build needs the inputs.
-      # The script runs the same check again and records it.
-      - name: Carry or build
-        id: reuse
-        run: |
-          status=0
-          target/release/xtask release-base-reuse --previous "$PREV_TAG" "$WORK/prev/reg_meta.db" ||
-            status=$?
-          if [ "$status" = 0 ]; then echo "carry=true" >> "$GITHUB_OUTPUT"; fi
-      # Private: nothing from the inputs repository is printed or uploaded.
-      - name: Fetch the pinned inputs
-        if: steps.reuse.outputs.carry != 'true'
+          SCRIPT
+          # Ends the <name> fetch's process group: SIGTERM, 10 seconds, then SIGKILL. Fails
+          # only if the group outlives SIGKILL.
+          cat > "$WORK/fetch/stop.sh" <<'SCRIPT'
+          [ -f "$WORK/fetch/$1.pid" ] || exit 0
+          group=$(cat "$WORK/fetch/$1.pid")
+          kill -TERM -- "-$group" 2> /dev/null || exit 0
+          for _ in $(seq 20); do kill -0 -- "-$group" 2> /dev/null || exit 0; sleep 0.5; done
+          kill -KILL -- "-$group" 2> /dev/null || exit 0
+          sleep 1
+          ! kill -0 -- "-$group" 2> /dev/null || { echo "::error::the $1 fetch survived SIGKILL"; exit 1; }
+          SCRIPT
+          # Waits for <name>.status (at most 30 minutes) and exits with the fetch's code; a
+          # timeout stops the fetch.
+          cat > "$WORK/fetch/wait.sh" <<'SCRIPT'
+          for _ in $(seq 900); do [ -f "$WORK/fetch/$1.status" ] && exit "$(cat "$WORK/fetch/$1.status")"; sleep 2; done
+          bash "$WORK/fetch/stop.sh" "$1"
+          echo "::error::the $1 fetch did not finish within 30 minutes"; exit 1
+          SCRIPT
+          # shellcheck disable=SC2016 # expanded by the background shell
+          setsid bash -c 's=0; bash "$WORK/fetch/prev.sh" || s=$?; echo "$s" > "$WORK/fetch/prev.tmp" && mv "$WORK/fetch/prev.tmp" "$WORK/fetch/prev.status"' \
+            > "$WORK/fetch/prev.log" 2>&1 < /dev/null &
+          echo "$!" > "$WORK/fetch/prev.pid"
+      # Private: nothing from the inputs repository is printed or uploaded; its log goes
+      # to $WORK/private and only a fixed line reaches the job log. The token lives in
+      # this step's environment and the background fetch it starts, nowhere else. Always
+      # started, since only the carry check below knows whether 8a builds; a carry stops
+      # it.
+      - name: Start fetching the pinned inputs
         env:
           INPUTS_TOKEN: ${{ secrets.INPUTS_TOKEN }}
         run: |
-          repo=$(sed -n 's/^repo = "\(.*\)"$/\1/p' curation/inputs.toml)
-          commit=$(sed -n 's/^commit = "\([0-9a-f]*\)"$/\1/p' curation/inputs.toml)
+          inputs_toml=$(git show HEAD:curation/inputs.toml)
+          repo=$(sed -n 's/^repo = "\(.*\)"$/\1/p' <<< "$inputs_toml")
+          commit=$(sed -n 's/^commit = "\([0-9a-f]*\)"$/\1/p' <<< "$inputs_toml")
           [ -n "$INPUTS_TOKEN" ] || { echo "::error::the INPUTS_TOKEN secret is not set"; exit 1; }
           if [ -z "$repo" ] || [ -z "$commit" ]; then
             echo "::error::curation/inputs.toml has no inputs repo or commit"; exit 1
           fi
           auth=$(printf 'x-access-token:%s' "$INPUTS_TOKEN" | base64 -w0)
           echo "::add-mask::$auth"
+          printf '%s\n' "$inputs_toml" > "$WORK/fetch/inputs.toml"
+          cat > "$WORK/fetch/inputs.sh" <<'SCRIPT'
+          set -euo pipefail
           git init -q "$WORK/inputs"
-          git -C "$WORK/inputs" -c "http.extraHeader=Authorization: Basic $auth" \
-            fetch -q --depth 1 --no-tags "https://github.com/$repo.git" "$commit"
+          git -C "$WORK/inputs" -c "http.extraHeader=Authorization: Basic $INPUTS_AUTH" \
+            fetch -q --depth 1 --no-tags "https://github.com/$INPUTS_REPO.git" "$INPUTS_COMMIT"
           git -C "$WORK/inputs" -c advice.detachedHead=false checkout -q --detach FETCH_HEAD
           # Each [[input]] with a `release` field is an asset of that release, read from
           # <assets>/<release>/<path>; the reader checks its pinned SHA-256.
@@ -366,19 +433,83 @@ jobs:
             $1 == "release" { release = $2; gsub(/"/, "", release) }
             $1 == "path" { path = $2; gsub(/"/, "", path) }
             END { flush() }
-          ' curation/inputs.toml |
+          ' "$WORK/fetch/inputs.toml" |
             while IFS=$'\t' read -r release path; do
-              GH_TOKEN=$INPUTS_TOKEN gh release download "$release" --repo "$repo" \
+              GH_TOKEN=$INPUTS_TOKEN gh release download "$release" --repo "$INPUTS_REPO" \
                 --pattern "$path" --dir "$WORK/assets/$release"
             done
+          SCRIPT
+          # shellcheck disable=SC2016 # expanded by the background shell
+          INPUTS_AUTH=$auth INPUTS_REPO=$repo INPUTS_COMMIT=$commit \
+            setsid bash -c 's=0; bash "$WORK/fetch/inputs.sh" || s=$?; echo "$s" > "$WORK/fetch/inputs.tmp" && mv "$WORK/fetch/inputs.tmp" "$WORK/fetch/inputs.status"' \
+            > "$WORK/private/inputs-fetch.log" 2>&1 < /dev/null &
+          echo "$!" > "$WORK/fetch/inputs.pid"
+      - run: rustup toolchain install
+      # Dispatched on main only (`resolve`), so the cache is main's; keyed by the runner
+      # image, as in `binaries`.
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          env-vars: ImageOS ImageVersion
+      # Its tag, for the version lints and 8a's carry check.
+      - name: Fetch the previous release's tag
+        run: git fetch -q --depth 1 --no-tags origin "refs/tags/$PREV_TAG:refs/tags/$PREV_TAG"
+      # PR CI's version lints again, against the previous release as it is now: a gate or
+      # schema change whose CI passed against an older release must not ship under a
+      # version this release's predecessor already used. On the clean tree, before any
+      # version edit.
+      - name: Version lints against the previous release
+        run: cargo test -p xtask --test release_versions --locked
+      # The binaries the carry check and the script run before the version edit; the
+      # script builds the same set again (a no-op) and then `reg-meta` at the version.
+      - run: cargo build --release --locked -p xtask -p reg-build
+      - name: Wait for the previous release's catalog
+        run: |
+          status=0
+          bash "$WORK/fetch/wait.sh" prev || status=$?
+          cat "$WORK/fetch/prev.log"
+          [ "$status" = 0 ] || { echo "::error::fetching $PREV_TAG's catalog failed (exit $status)"; exit 1; }
+      # Whether 8a carries the previous catalog forward; only a build needs the inputs.
+      # The script runs the same check again and records it.
+      - name: Carry or build
+        id: reuse
+        run: |
+          status=0
+          target/release/xtask release-base-reuse --previous "$PREV_TAG" "$WORK/prev/reg_meta.db" ||
+            status=$?
+          if [ "$status" = 0 ]; then echo "carry=true" >> "$GITHUB_OUTPUT"; fi
+      # A carry reads neither: the download stops (its whole process group).
+      - name: Stop the inputs fetch
+        if: steps.reuse.outputs.carry == 'true'
+        run: |
+          bash "$WORK/fetch/stop.sh" inputs
+          echo "8a carries: the inputs are not needed"
+      - name: Check out curation and wait for the pinned inputs
+        if: steps.reuse.outputs.carry != 'true'
+        run: |
+          git sparse-checkout disable
+          status=0
+          bash "$WORK/fetch/wait.sh" inputs || status=$?
+          [ "$status" = 0 ] ||
+            { echo "::error::fetching the pinned inputs failed (exit $status); the log stays private"; exit 1; }
       # The output of `reg-build build` and `verify` can quote the private inputs: it goes to
       # $WORK/private, never printed or uploaded; the log gets fixed lines and counts.
       - name: Build and check (8a-8e)
+        env:
+          CARRY: ${{ steps.reuse.outputs.carry }}
         run: |
           inputs=()
-          if [ -d "$WORK/inputs" ]; then inputs=("$WORK/inputs" "$WORK/assets"); fi
+          if [ "$CARRY" != true ]; then inputs=("$WORK/inputs" "$WORK/assets"); fi
           RELEASE_BUILD_PRIVATE=$WORK/private bash scripts/release-build.sh "$VERSION" \
             "$PREV_TAG" "$WORK/prev/reg_meta.db" "$WORK/evidence" "${inputs[@]}"
+      # Before anything is uploaded, whatever happened above (a failure, a timeout, a
+      # cancel): no fetch outlives the build, so INPUTS_TOKEN does not either.
+      - name: Stop the background fetches
+        if: always()
+        run: |
+          [ -f "${WORK:-}/fetch/stop.sh" ] || exit 0
+          status=0
+          for name in prev inputs; do bash "$WORK/fetch/stop.sh" "$name" || status=1; done
+          exit "$status"
       # Fixed-format lines only (the 8a record, verify's counts, the diff's verdict, the
       # release order line), for the job summary and the release notes.
       - name: Summary
@@ -481,14 +612,15 @@ jobs:
             reg-export-gate-*-x86_64-unknown-linux-gnu reg-mock-x86_64-unknown-linux-gnu
             reg-run-x86_64-unknown-linux-gnu reg-export-gate-*-aarch64-unknown-linux-gnu
             reg-mock-aarch64-unknown-linux-gnu reg-run-aarch64-unknown-linux-gnu
-            reg-mock-x86_64-pc-windows-msvc.exe reg-webapp-spa-$VERSION.tar.zst"
+            reg-mock-x86_64-pc-windows-msvc.exe reg-webapp-spa-$VERSION.tar.zst
+            reg-conformance-release-x86_64-unknown-linux-gnu"
           for pattern in $want; do
             # Unquoted: the pattern globs; an unmatched one stays literal and fails -f.
             for path in dist/$pattern; do
               test -f "$path" || { echo "::error::no artifact matches $pattern"; exit 1; }
             done
           done
-          test "$(find dist -type f | wc -l)" -eq 14 || { ls dist; echo "::error::expected 14 artifacts"; exit 1; }
+          test "$(find dist -type f | wc -l)" -eq 15 || { ls dist; echo "::error::expected 15 artifacts"; exit 1; }
           (cd catalog && sed 's|  .*/|  |' assets.sha256 | shasum -a 256 -c -)
       - name: Write SHA256SUMS
         run: |
@@ -578,17 +710,36 @@ jobs:
           test "$tagged" = "$SHA" || { echo "::error::$TAG points at $tagged, not $SHA"; exit 1; }
           echo "published $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$TAG" >> "$GITHUB_STEP_SUMMARY"
 
-  # The server, the SPA and the edge worker from the release, never from a main push.
-  deploy:
-    needs: [resolve, publish]
+  # The server image, built beside `publish` from this run's catalog artifact, smoke-tested
+  # and pushed to the registry. Nothing runs it until `deploy`, after publication: an image
+  # whose release never publishes is never deployed (the registry prune drops it later).
+  image:
+    needs: [resolve, catalog]
     if: ${{ !inputs.stop_at_draft }}
     permissions:
       contents: read
       actions: read
     uses: ./.github/workflows/container-build.yml
     with:
+      stage: image
       tag: v${{ needs.resolve.outputs.version }}
       sha: ${{ needs.resolve.outputs.sha }}
+    secrets: inherit
+
+  # The server (that image), the SPA and the edge worker from the release, never from a
+  # main push.
+  deploy:
+    needs: [resolve, publish, image]
+    if: ${{ !inputs.stop_at_draft }}
+    permissions:
+      contents: read
+      actions: read
+    uses: ./.github/workflows/container-build.yml
+    with:
+      stage: deploy
+      tag: v${{ needs.resolve.outputs.version }}
+      sha: ${{ needs.resolve.outputs.sha }}
+      image: ${{ needs.image.outputs.image }}
     secrets: inherit
 
   # Each steward repository named by the variable STEWARD_REPOS (space-separated
@@ -620,3 +771,62 @@ jobs:
             fi
           done
           exit "$failed"
+
+  # The formula `regkit` in the shared tap adamaltmejd/homebrew-tap, rewritten from the
+  # published SHA256SUMS (scripts/homebrew-formula.sh). Only `Formula/regkit.rb` is
+  # written and committed; the tap's other files are never touched. Only the newest
+  # release writes it, so a re-run of an older run's failed job cannot move the formula
+  # back. Nothing needs this job. HOMEBREW_TAP_TOKEN is a fine-grained token with
+  # Contents write on the tap alone.
+  homebrew:
+    needs: [resolve, publish]
+    if: ${{ !inputs.stop_at_draft }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: v${{ needs.resolve.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.resolve.outputs.sha }}
+          sparse-checkout: /scripts/homebrew-formula.sh
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Only the newest release
+        id: newest
+        run: |
+          newest=$(gh release list --repo "$GITHUB_REPOSITORY" --exclude-drafts --exclude-pre-releases \
+            --limit 100 --json tagName -q '[.[].tagName | select(test("^v[0-9]"))][0] // empty')
+          if [ "$TAG" != "$newest" ]; then
+            echo "::notice::$TAG is not the newest release (${newest:-none}): the formula stays"
+            exit 0
+          fi
+          echo "newest=true" >> "$GITHUB_OUTPUT"
+      # SHA256SUMS must match GitHub's digest for it.
+      - name: Write the formula
+        if: steps.newest.outputs.newest
+        env:
+          TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+        run: |
+          [ -n "$TAP_TOKEN" ] || { echo "::error::the HOMEBREW_TAP_TOKEN secret is not set"; exit 1; }
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern SHA256SUMS --dir "$RUNNER_TEMP"
+          want=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets \
+            --jq '.assets[] | select(.name == "SHA256SUMS") | .digest')
+          test "$want" = "sha256:$(sha256sum "$RUNNER_TEMP/SHA256SUMS" | cut -d' ' -f1)" ||
+            { echo "::error::$TAG SHA256SUMS does not match its digest"; exit 1; }
+          auth=$(printf 'x-access-token:%s' "$TAP_TOKEN" | base64 -w0)
+          echo "::add-mask::$auth"
+          tap=$RUNNER_TEMP/tap
+          git -c "http.extraHeader=Authorization: Basic $auth" \
+            clone -q --depth 1 https://github.com/adamaltmejd/homebrew-tap.git "$tap"
+          bash scripts/homebrew-formula.sh "$TAG" "$RUNNER_TEMP/SHA256SUMS" "$tap"
+          cd "$tap"
+          git add Formula/regkit.rb
+          if git diff --cached --quiet; then echo "Formula/regkit.rb is already $TAG"; exit 0; fi
+          git -c user.name="github-actions[bot]" \
+            -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "regkit ${TAG#v}" -- Formula/regkit.rb
+          git -c "http.extraHeader=Authorization: Basic $auth" push -q origin HEAD
+          echo "Formula/regkit.rb: regkit ${TAG#v}" >> "$GITHUB_STEP_SUMMARY"
