@@ -379,9 +379,10 @@ macOS and would still need a wrapper.
    `runner.toml` names no job, so it is this code too); `[gate]` matches the
    server's files and the pinned gate loads them (`gate_config_mismatch`, "The gate");
    an environment exists for the commit (`env_missing`).
-2. **Start approval.** An agent-submitted run on an unisolated backend waits for a
-   human, `awaiting_start_approval`, approved for its commit and job. A per-project
-   server setting, on by default for unisolated backends. A human's run skips it.
+2. **Start approval.** Where the project asks, every run on an unisolated backend waits
+   for a human, `awaiting_start_approval`, approved for its commit and job, whoever
+   submitted it and through whichever socket. A per-project server setting, on by
+   default for unisolated backends; approval is given only in the web app.
    Rejected: `start_rejected`. `validate` runs after this step, because it is the
    agent's code running on the server.
 3. **Queue.** `queued` until the scheduler starts it. The gate pins are checked again
