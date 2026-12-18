@@ -88,13 +88,20 @@ older() {
 # Homebrew's regkit: sets brew_prefix and brew_version (the formula's version without a
 # revision suffix) from <prefix>/opt/regkit, the link Homebrew keeps to the installed
 # keg, under HOMEBREW_PREFIX, the brew on PATH or a default prefix. It reads that link
-# and never runs brew, which takes a second or more to start.
+# and never runs brew, which takes a second or more to start. Sets have_brew when a brew
+# is found at all, with or without regkit.
 brew_prefix=
 brew_version=
+have_brew=0
 find_brew() {
 	brew=$(command -v brew 2>/dev/null) || brew=
-	for p in "${HOMEBREW_PREFIX:-}" "${brew%/bin/brew}" /opt/homebrew /home/linuxbrew/.linuxbrew; do
+	[ -z "$brew" ] || have_brew=1
+	for p in "${HOMEBREW_PREFIX:-}" "${brew%/bin/brew}" /opt/homebrew /home/linuxbrew/.linuxbrew \
+		"$HOME/.linuxbrew"; do
+		# A trailing slash would keep the PATH match below from seeing <prefix>/bin.
+		while case $p in *?/) true ;; *) false ;; esac; do p=${p%/}; done
 		[ -n "$p" ] || continue
+		[ ! -x "$p/bin/brew" ] || have_brew=1
 		[ -L "$p/opt/regkit" ] || continue
 		keg=$(readlink "$p/opt/regkit") || continue
 		brew_prefix=$p
@@ -269,8 +276,10 @@ if [ "$check" = 1 ]; then
 			esac
 		done
 	else
+		none_in_dir=1
 		for tool in $TOOLS; do
 			latest=$(latest_version "$tool")
+			[ ! -f "$dir/$tool" ] || none_in_dir=0
 			# A file that differs from the release is never run, not even for --version.
 			if [ ! -f "$dir/$tool" ]; then
 				tools_behind=1
@@ -295,12 +304,14 @@ if [ "$check" = 1 ]; then
 		fi
 	fi
 	# The update command installs where this checked, with the same PATH choice; a
-	# Homebrew install named its own above.
+	# Homebrew install named its own above, and a fresh install with brew present is brew's.
 	opts=
 	[ -z "$dir_given" ] || opts=" --dir $(squote "$dir")"
 	[ "$modify_path" = 1 ] || opts="$opts --no-modify-path"
 	if [ -z "$brew_prefix" ] && [ "$tools_behind" = 1 ]; then
-		if [ -n "$script" ]; then
+		if [ "$have_brew" = 1 ] && [ "$none_in_dir" = 1 ]; then
+			say "Install the tools: brew install adamaltmejd/tap/regkit"
+		elif [ -n "$script" ]; then
 			say "Install or update the tools: sh $(squote "$script")$opts"
 		else
 			say "Install or update the tools: run this installer without --check${opts:+, with$opts}."
