@@ -3,8 +3,7 @@
 # forward or build it at this checkout (8a), then verify it against the previous release
 # (8b), diff it (8c) and run release conformance (8d) in parallel, and compress and
 # checksum the asset (8e) only when all three pass. Run from the repository root of a
-# clean checkout at the release commit, by `.github/workflows/release-build.yml` or by
-# hand in the box.
+# clean checkout at the release commit, by `.github/workflows/release-build.yml`.
 #
 #     bash scripts/release-build.sh <version> <previous tag> <previous reg_meta.db> <evidence> [<inputs> <assets>]
 #
@@ -26,11 +25,8 @@
 #
 # The evidence records 8a's choice in `8a` (`carried <tag> <commit>` or `built`) and the
 # reuse check's output in `reuse.txt`. A carry records `carried-from` (the previous tag,
-# its commit, its catalog's sha256); a build records the files `cargo xtask
-# release-base-reuse <evidence>` reads. `passed` gets `8b <base sha>` when verify passes;
-# `8c` stays the reviewer's mark, appended after reading the diff. Exit status: 0 when
-# every check passed and 8e wrote the asset, 1 when a check failed, 2 on a setup or build
-# error.
+# its commit, its catalog's sha256). Exit status: 0 when every check passed and 8e wrote
+# the asset, 1 when a check failed, 2 on a setup or build error.
 set -euo pipefail
 trap 'exit 2' ERR
 
@@ -60,8 +56,7 @@ evidence=$(cd "$evidence" && pwd)
 mkdir "$evidence/catalog"
 db=$evidence/catalog/reg_meta.db
 git rev-parse HEAD > "$evidence/source-revision"
-rustc -vV > "$evidence/rustc.txt"
-cargo build --release --workspace --locked
+cargo build --release --locked -p xtask -p reg-build -p reg-meta
 
 # Exit 0: carry; 1: rebuild; 2: the records refuse a carry, rebuild. Its output names
 # commits and repository paths only.
@@ -92,7 +87,6 @@ else
 	args=(build --inputs "$inputs" --assets "$assets"
 		--curation curation --out "$db"
 		--catalog-version "$version" --report "${private:-$evidence}/build-report.json" --release)
-	printf '%s\n' "${args[@]}" > "$evidence/build-args.txt"
 	status=0
 	if [ -n "$private" ]; then
 		target/release/reg-build "${args[@]}" > "$private/build.log" 2>&1 || status=$?
@@ -142,7 +136,6 @@ failed=0
 s8b=$(cat "$evidence/.8b") s8c=$(cat "$evidence/.8c") s8d=$(cat "$evidence/.8d")
 rm "$evidence/.8b" "$evidence/.8c" "$evidence/.8d"
 if [ "$s8b" = 0 ]; then
-	echo "8b $base_sha" >> "$evidence/passed"
 	echo "8b verify: pass"
 	# Its fixed-format summary lines carry only counts and schema numbers.
 	grep -E '^previous release(: cross-schema comparison: previous schema [0-9]+, current schema [0-9]+| \(pre-v1\): id changes: [0-9]+)$' \
@@ -167,7 +160,10 @@ fi
 echo "== 8e compress"
 [ "$(shasum -a 256 "$db" | cut -d' ' -f1)" = "$base_sha" ] ||
 	{ fail "8e: the base no longer matches base.sha256"; exit 1; }
-zstd -q -19 "$db" -o "$evidence/reg_meta.db.zst"
+# zstd's multithreaded mode (-T1, its default, and up) writes the same bytes for any
+# thread count, so -T0 keeps the asset byte-identical across machines. --single-thread
+# would not.
+zstd -q -19 -T0 "$db" -o "$evidence/reg_meta.db.zst"
 shasum -a 256 "$evidence/reg_meta.db.zst" > "$evidence/assets.sha256"
 echo "asset $(cut -d' ' -f1 "$evidence/assets.sha256")"
-echo "8c: review catalog-diff.txt, then: echo \"8c $base_sha\" >> $evidence/passed"
+echo "8c: review catalog-diff.txt before publishing"

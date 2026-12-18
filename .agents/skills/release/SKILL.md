@@ -67,41 +67,14 @@ linked inline; append `(HT @username)` to a non-owner's bullet
 The `version` line in `crates/reg-meta/Cargo.toml`, then
 `cargo update -p reg-meta --offline` to refresh `Cargo.lock`.
 
-The export gate too: bump `version` in `crates/reg-export-gate/Cargo.toml` (then
-`cargo update -p reg-export-gate --offline`) when anything that builds into the gate
-changed since the previous release: the sources of the gate or of any workspace crate
-it depends on (`reg-core` among them), or its external dependency versions.
-`cargo tree` shows no path-dependency source changes, so check both:
-
-```sh
-git diff --stat <prev-tag>..HEAD -- $(cargo tree -p reg-export-gate --prefix none -e normal --offline | grep -o '(/[^)]*' | tr -d '(' | sort -u)
-diff <(git show <prev-tag>:Cargo.lock) Cargo.lock   # then judge the gate's closure with cargo tree
-```
-
-Any output from the first command bumps the gate. Its asset is named by that
-version, receipts record it and `export` relies on byte identity per version, so two
-different binaries must never ship under one version. Unchanged: leave it, and the
-release ships the same version again.
-
-If `reg_export_gate/export_gate.R` changed since the previous release, the gate
-changed: bump `crates/reg-export-gate` too even when its sources did not, and set
-`EXPORT_GATE_VERSION` to that new version, so neither gate ships a version it already carried.
-
-**Schema version check.** Compare the DDL and the single version authority with the
-previous release:
-
-```sh
-git diff <prev-tag>..HEAD -- crates/reg-build/src/schema.sql crates/reg-build/src/holdings/schema.sql crates/reg-core/src/lib.rs
-```
-
-If `schema.sql` changed, `reg_core::CATALOG_SCHEMA_VERSION` must have changed in the
-same release, and vice versa. **The holdings DDL pairs the same way:**
-`holdings/schema.sql` and `reg_core::HOLDINGS_SCHEMA_VERSION` change together. The
-reader admits on exact equality, without a major/minor compatibility rule. If a paired
-change is missing, stop and land it through a reviewed PR first. A catalog schema bump's
-PR and subsequent main pushes are expected to be red at `schema-guard` (which compares
-`CATALOG_SCHEMA_VERSION`) until the matching release publishes; that check is not
-required on main. Merge first, then release when the maintainer runs it. A gap is
+The export gate's version and the schema versions are not judged here: PR CI checks
+them against the previous release (`crates/xtask/tests/release_versions.rs`). A gate
+change bumps `crates/reg-export-gate` (and `EXPORT_GATE_VERSION` when `export_gate.R`
+changed) in its own PR; `schema.sql` and `reg_core::CATALOG_SCHEMA_VERSION`, and
+`holdings/schema.sql` and `reg_core::HOLDINGS_SCHEMA_VERSION`, move together. So main
+is ready to release as it stands. A catalog schema bump's PR and subsequent main pushes
+are expected to be red at `schema-guard` (which compares `CATALOG_SCHEMA_VERSION`)
+until the matching release publishes; that check is not required on main. A gap is
 allowed; the guard blocks deployment throughout it.
 
 ### 4. Gate the committed bump in CI
@@ -152,8 +125,7 @@ the deploy.
 `git push` refuses a non-fast-forward. If `main` moved meanwhile, rebase the bump onto
 it, push the branch again and wait for CI on the new commit. Move the draft to the new
 commit (`gh release edit vX.Y.Z --target <new bump>`) and dispatch the release
-build again; in the box, the base build made at the old bump commit is reused or rebuilt
-by the rule in 8a.
+build again.
 
 ### 6. Create draft GitHub release
 
@@ -170,39 +142,31 @@ gh release create vX.Y.Z --draft --target "$target" --title "vX.Y.Z" --notes-fil
 
 ### 8. Build and upload release assets
 
-There is no step 7. The numbers stay because `cargo xtask release-base-reuse` and each
-evidence directory's `passed` marks name steps 8a–8c.
+There is no step 7. The numbers stay because `scripts/release-build.sh` and its
+evidence name steps 8a–8e.
 
 Every release uploads its own `reg_meta.db.zst` (the reference catalog, documents
-inside); there is no separate docs asset. 8a either carries the previous published
-release's catalog forward, restamped to this version, when the builder's inputs are
-unchanged since that release (maintainer decision 2026-12-15; 8a, "Carrying the catalog
-forward"), or builds it, normally at the release commit (in the box, an earlier evidence
-build of this release can be reused: 8a, "Reusing an earlier build"). Either way 8b–8e run
-against the previous release. Steward holdings are not built here: each steward
-repository builds its own against the release it pins (step 10).
+inside); there is no separate docs asset. `release-build.yml` runs
+`scripts/release-build.sh` on a GitHub-hosted runner at the draft's target commit: 8a
+carries the previous published release's catalog forward, restamped to this version,
+when the builder's inputs are unchanged since that release (maintainer decision
+2026-12-15), or builds it; then 8b, 8c and 8d run in parallel against the previous
+release, and 8e compresses and checksums only when all three pass. Steward holdings are
+not built here: each steward repository builds its own against the release it pins
+(step 10).
 
-`scripts/release-build.sh` runs 8a–8e: the carry or the build, then 8b, 8c and 8d in
-parallel, then 8e's compression and checksum only when all three pass. It writes the evidence records
-below and appends `8b` to `passed`; it uploads nothing. The subsections below are what
-it does and what to read.
-
-**In GitHub Actions (the default).** `release-build.yml` runs the script on a
-GitHub-hosted runner at the draft's target commit. It fetches the previous published
-release's tag and DB (digest checked), runs the carry check and, only when 8a must build,
-the pinned inputs and their release assets with the `INPUTS_TOKEN` secret (read access to
-the inputs repository). It uploads the evidence as the
-workflow artifact `release-evidence-X.Y.Z` on success and failure (kept 7 days, without
-the catalog, which is the draft's asset), and uploads `reg_meta.db.zst` to the draft only
-when every check passed and the draft is still a draft, still targets the built commit
-and has no asset yet; then it checks 8e's admission. The output of `reg-build build` and
-`verify` and the build report (`RELEASE_BUILD_PRIVATE`) stay on the runner, since they
-can quote the private inputs: the log gets the steps, exit codes, the report's warning
-and refusal counts and `generation_id`, and verify's id-change and cross-schema lines. A
-red step names the check that failed. One run per version: a new dispatch cancels a
-running one. Dispatch it on main as soon as the draft exists (step 4), wait for the new
-run (a plain `--limit 1` right after the dispatch can return the previous run), then
-fetch the evidence:
+The workflow fetches the previous published release's tag and DB (digest checked), runs
+the carry check and, only when 8a must build, the pinned inputs and their release assets
+with the `INPUTS_TOKEN` secret (read access to the inputs repository). It uploads
+`reg_meta.db.zst` to the draft only when every check passed and the draft is still a
+draft, still targets the built commit and has no asset yet; then it checks 8e's
+admission. The output of `reg-build build` and `verify` and the build report
+(`RELEASE_BUILD_PRIVATE`) stay on the runner, since they can quote the private inputs:
+the log gets the steps, exit codes, the report's warning and refusal counts and
+`generation_id`, and verify's id-change and cross-schema lines. A red step names the
+check that failed. One run per version: a new dispatch cancels a running one. Dispatch
+it on main as soon as the draft exists (step 4) and wait for the new run (a plain
+`--limit 1` right after the dispatch can return the previous run):
 
 ```sh
 last=$(gh run list --workflow release-build.yml --limit 1 --json databaseId -q '.[0].databaseId // 0')
@@ -213,222 +177,72 @@ while [ "$run" = "$last" ]; do
   run=$(gh run list --workflow release-build.yml --limit 1 --json databaseId -q '.[0].databaseId // 0')
 done
 gh run watch "$run" --exit-status
-gh run download "$run" --name release-evidence-X.Y.Z \
-  --dir /work/regkit/.local/release-X.Y.Z/evidence-<short sha>
 ```
 
-Read 8a's line in the job summary (`carried vA.B.C <commit>` or `built`, with
-the report's counts and `generation_id` for a build), the diff (8c, then
-append its mark to `passed`) and the release order line (8d). If the release commit
-moves, delete the draft's asset (`gh release delete-asset`) and dispatch again: a rebuild
-on the runner costs no box time.
+Read the job summary: 8a's line (`carried vA.B.C <commit>` or `built`, with the report's
+counts and `generation_id` for a build), the diff (8c) and the release order line (8d).
+The summary holds the diff's first 200 lines; a longer diff is in the run's
+`release-evidence-X.Y.Z` artifact. If the release commit moves, delete the draft's asset
+(`gh release delete-asset`) and dispatch again.
 
-**In the box (the fallback).** Fetch the previous release's tag and DB (8b), and the
-inputs clone and assets (8a) unless `cargo xtask release-base-reuse --previous` says
-carry, then run the same script from the release worktree root and upload the asset by
-hand (8e):
+#### 8a. Carry or build
 
-```sh
-bash scripts/release-build.sh X.Y.Z vA.B.C "$prev/reg_meta.db" "$evidence" ["$inputs" "$assets"]
-```
+`cargo xtask release-base-reuse --previous` diffs the previous release's commit and the
+release commit over the builder's inputs (the workspace crates `reg-build` depends on,
+every member's `Cargo.toml`, `curation/` including the inputs pin, `Cargo.toml`,
+`Cargo.lock`, `.cargo/`, any `rust-toolchain*` and `scripts/release-build.sh`), ignoring
+a change that only moves the version of a member outside the builder's closure (every
+bump moves `reg-meta`'s), and checks the previous DB records that release's version and
+the current schema. Carry: `reg-build restamp` writes the bytes a fresh build at this
+version would (it changes `meta.catalog_version` and refuses another SQLite or builder
+version). Otherwise the script builds from the inputs repository at the commit in
+`curation/inputs.toml`, with the full manifest and `--release` (which refuses unplaced
+or split ledger ids and variables without a ledger id). A carried catalog still goes
+through 8b–8e against the previous release; a published release's asset is never
+re-uploaded or edited, the carry writes a new asset for the new draft.
 
-Reusing an earlier build (8a) applies to the box route, whose evidence keeps
-`catalog/reg_meta.db`.
+#### 8b. Verify
 
-Variables used below (absolute paths, as in 8a):
-
-```sh
-prev=/absolute/path/to/previous-release-dir  # reg_meta.db, decompressed (8b)
-```
-
-#### 8a. Carry or build the catalog
-
-**Carrying the catalog forward** (maintainer decision 2026-12-15). First, from the clean
-release checkout with the previous release's tag fetched
-(`git fetch origin tag vA.B.C --no-tags`):
-
-```sh
-cargo xtask release-base-reuse --previous vA.B.C "$prev/reg_meta.db"
-```
-
-It diffs the previous release's commit and the release commit over the builder's inputs
-(the same set as "Reusing an earlier build" below, plus `scripts/release-build.sh`),
-ignoring a change that only moves the version of a member outside the builder's closure
-(every bump moves `reg-meta`'s), and checks the previous DB records that release's
-version and the current schema. Exit 0 (`base: carry`): write the catalog with
-
-```sh
-target/release/reg-build restamp "$prev/reg_meta.db" --catalog-version "$version" --out "$evidence/catalog/reg_meta.db"
-```
-
-which writes the bytes a fresh build at this version would (it changes
-`meta.catalog_version` and refuses another SQLite or builder version), record
-`carried-from`, and go on to `base.sha256` and 8b. Exit 1 or 2: build, below. A carried
-catalog still goes through 8b–8e against the previous release; a published release's
-asset is never re-uploaded or edited, the carry writes a new asset for the new draft.
-
-**Building.**
-Build from a shared clone of the inputs repository at the exact repository and commit in
-`curation/inputs.toml` (build-db skill, "Select inputs"). Check its HEAD and clean
-status before building; never edit the pinned inputs in place or mix files from
-different revisions. For every input with a `release` field, fetch its
-pinned asset beforehand to `<assets>/<release>/<path>`:
-
-```sh
-gh release download <input-release> --repo <inputs-repo> --pattern <input-path> --dir <assets>/<input-release>
-```
-
-The reader verifies the manifest's SHA-256. Keep the source revision, inputs commit,
-manifest, build report and subsequent check outputs in the release evidence directory.
-Use the full manifest: no register subset or diagnostic artifact. Build optimized
-(`target/release`): the real build is long and the verifiers and conformance run the
-same binaries. The evidence directory goes under `/work/regkit/.local/release-X.Y.Z/`.
-
-```sh
-set -euo pipefail
-inputs=/absolute/path/to/pinned-inputs-clone
-assets=/absolute/path/to/pinned-release-assets
-evidence=/absolute/path/to/release-evidence
-version=X.Y.Z
-mkdir "$evidence"  # a new directory per build: refuses an existing one
-mkdir "$evidence/catalog"
-test -z "$(git status --porcelain)"
-git rev-parse HEAD > "$evidence/source-revision"
-rustc -vV > "$evidence/rustc.txt"
-cargo build --release --workspace --locked
-args=(build --inputs "$inputs" --assets "$assets" \
-  --curation curation --out "$evidence/catalog/reg_meta.db" \
-  --catalog-version "$version" --report "$evidence/build-report.json" --release)
-printf '%s\n' "${args[@]}" > "$evidence/build-args.txt"
-target/release/reg-build "${args[@]}"
-shasum -a 256 "$evidence/catalog/reg_meta.db" > "$evidence/base.sha256"
-base_sha=$(cut -d' ' -f1 "$evidence/base.sha256")
-```
-
-`source-revision`, `rustc.txt`, `build-args.txt` and `base.sha256` are the records a
-later reuse is checked against (below). Every build gets a new evidence directory, so an
-interrupted build leaves no `base.sha256` and an older one's records and pass marks
-never describe a newer base. `--out` is a database filename, not a directory.
-`--release` refuses unplaced or split ledger ids and variables without a ledger id. Read
-the report's warnings and confirm all expected providers and inputs are present.
-`base_sha` is the digest every later step re-checks: the base uploaded in 8e must still
-equal it.
-
-**Reusing an earlier build** (maintainer ruling 2026-11-04). When the release commit is
-not the commit an evidence build of this release ran at (`main` moved under the bump, a
-re-pin, a reader-only fix), do not rebuild by default. From a clean checkout at the
-release commit, run:
-
-```sh
-cargo xtask release-base-reuse "$earlier_evidence"
-```
-
-It diffs the two commits over the builder's dependency closure, read from
-`cargo metadata` (the workspace crates `reg-build` depends on), every workspace member's
-`Cargo.toml` (a `--workspace` build unifies features), plus `curation/` (including the
-inputs pin), `Cargo.toml`, `Cargo.lock`, `.cargo/`, any `rust-toolchain*` and
-`scripts/release-build.sh`, less version-only bumps of members outside the closure. It also
-checks the recorded toolchain, `--release`, `--catalog-version` and that the base still
-hashes to `base.sha256`. A missing or inconsistent record fails closed (exit 2). Follow
-what it prints:
-
-- `base: rebuild` (exit 1 or 2): build again at the release commit, from 8a.
-- `base: reuse` with exit 0 (a later error can follow a printed `reuse`; any non-zero
-  exit means rebuild): keep `$earlier_evidence` as `$evidence` and set
-  `base_sha=$(cut -d' ' -f1 "$evidence/base.sha256")`.
-- A step carries over only when `$evidence/passed` lists it; otherwise the command says
-  `run it`. 8b and 8c append `<step> <base sha>` to `passed` once they pass, so a build
-  whose checks never finished carries nothing over, and a mark made against another base
-  does not count.
-- Always run 8d and the 8e `base_sha` check at the release commit: conformance runs the
-  release commit's server.
-
-The release notes record both commits, the built one and the release one, and the
-command's output, including when the built commit is a squash-merged PR head that is not
-on `main`. Merging reader-only fixes before the bump avoids the question altogether.
-
-#### 8b. Verify the base
-
-Download the immediately previous published release's `reg_meta.db.zst`, verify its
-compressed SHA-256 against GitHub's asset digest, and decompress it into a separate
-directory (`$prev`). Never substitute an older release or a synthetic artifact. Run the
-single validation authority:
-
-```sh
-target/release/reg-build verify "$evidence/catalog/reg_meta.db" --previous "$prev/reg_meta.db" > "$evidence/catalog-verify.txt"
-```
-
-Retain stdout in `catalog-verify.txt` beside `catalog-diff.json`, including the pre-v1
-id-change report when the previous release is pre-v1. `--previous` is required. A
-verification failure stops publication. The verifier compares across a catalog schema
-bump: the previous DB's schema version must be present and no newer than the current
-one, and when it is older stdout carries a
-`cross-schema comparison: previous schema N, current schema M` line that the evidence
-keeps. If the id queries cannot run on the older schema (a dropped table or column),
+`reg-build verify --previous` against the immediately previous published release's
+catalog, never an older release or a synthetic artifact. A verification failure stops
+publication. The verifier compares across a catalog schema bump: the previous DB's
+schema version must be present and no newer than the current one, and when it is older
+the output carries a `cross-schema comparison: previous schema N, current schema M`
+line. If the id queries cannot run on the older schema (a dropped table or column),
 verify refuses with `previous release: schema N is not comparable: <sqlite error>`; that
 refusal needs a reviewed procedure change before release, not an unrecorded skip.
 
 #### 8c. Review the catalog diff
 
-Compare with that same previous DB and retain the full JSON output in the evidence
-directory:
+`reg-build diff` against that same previous DB, text and JSON. Exit 0 means no changes,
+1 means differences to review, and 2 means an error that stops the release. Across a
+catalog schema bump the diff starts with `cross-schema comparison: previous schema N,
+current schema M`, and a `schema changes` section names each table and column on one
+side only, without diffing their rows. Review that section against the bump's PR. A
+query the older schema cannot answer exits 2 with `schema N is not comparable: <sqlite
+error>`, which needs the same reviewed procedure change as 8b. The release agent reads
+the diff, confirms only intended changes, and puts its summary in the release notes.
 
-```sh
-target/release/reg-build diff "$prev/reg_meta.db" "$evidence/catalog/reg_meta.db"
-target/release/reg-build diff "$prev/reg_meta.db" "$evidence/catalog/reg_meta.db" --json > "$evidence/catalog-diff.json"
-```
+#### 8d. Conformance against the catalog
 
-Exit 0 means no changes, 1 means differences to review, and 2 means an error that stops
-the release. Handle exit 1 explicitly if running under `set -e`. Across a catalog schema
-bump the diff accepts a previous DB on an older schema (never a newer one): the text
-starts with `cross-schema comparison: previous schema N, current schema M` (JSON
-`cross_schema`), and a `schema changes` section (JSON `schema_changes`) names each table
-and column on one side only, without diffing their rows. Review that section against the
-bump's PR. A query the older schema cannot answer exits 2 with
-`schema N is not comparable: <sqlite error>`, which needs the same reviewed procedure
-change as 8b. The builder agent reads the diff, confirms only intended changes, and puts
-its summary in the release notes. The script records 8b when verify passes
-(`echo "8b $base_sha" >> "$evidence/passed"`); record 8c after the diff review:
-`echo "8c $base_sha" >> "$evidence/passed"`.
-
-#### 8d. Run conformance against the catalog
-
-Run the release checks (`crates/reg-conformance`, `--test release`) on the new catalog
-directory with the release server:
-
-```sh
-export REG_META_BIN=target/release/reg-meta REG_ARTIFACT_DIR="$evidence/catalog"
-cargo test -p reg-conformance --test release --locked -- --nocapture
-```
-
-`gate.sh rust` runs the same target on a synthetic artifact; that run does not validate
-the release DB. A red artifact run stops publication. Do not change tests to get a pass.
-If admission times out at server start, raise `SERVER_READY_SECONDS` (120) in
-`crates/reg-conformance/tests/common/server.rs` through a reviewed PR, not in place.
+The release checks (`crates/reg-conformance`, `--test release`) on the new catalog with
+the release server. `gate.sh rust` runs the same target on a synthetic artifact; that run
+does not validate the release DB. A red artifact run stops publication. Do not change
+tests to get a pass. If admission times out at server start, raise
+`SERVER_READY_SECONDS` (120) in `crates/reg-conformance/tests/common/server.rs` through
+a reviewed PR, not in place.
 
 The run prints `release order: N tables sampled, M blocked`; record it in the notes. A
 sample where most tables are blocked covers little: report it to the maintainer, do not
 wave it through. Any census/server disagreement fails the run and stops the release for
 the maintainer's call. Never adjust the census to get a pass.
 
-#### 8e. Compress, checksum and upload the asset to the draft
+#### 8e. Compress, checksum and upload
 
-After verification, diff review and conformance:
-
-```sh
-[ "$(shasum -a 256 "$evidence/catalog/reg_meta.db" | cut -d' ' -f1)" = "$base_sha" ]
-zstd -19 "$evidence/catalog/reg_meta.db" -o "$evidence/reg_meta.db.zst"
-shasum -a 256 "$evidence/reg_meta.db.zst" > "$evidence/assets.sha256"
-gh release upload vX.Y.Z "$evidence/reg_meta.db.zst"
-gh release view vX.Y.Z --json assets --jq '.assets[] | [.name, .digest] | @tsv'
-```
-
-Admission: the draft must hold exactly that one DB asset, with a SHA-256 digest equal to
-the local compressed file (`assets.sha256`). Only then publish (step 9). Keep the
-checksums with the evidence; the binaries are uploaded by step 10.
-Remove disposable downloads after the release. Keep this release's evidence; when it
-publishes, OPS deletes the evidence of older releases (ops,
-"Housekeeping").
+`zstd -19 -T0` (multithreaded output does not depend on the thread count, so every
+runner writes the same bytes), then `assets.sha256`. Admission: the draft must hold
+exactly that one DB asset, with a SHA-256 digest equal to `assets.sha256`. Only then
+publish (step 9). The binaries are uploaded by step 10.
 
 **Publish ordering.** Publishing a release fires `publish.yml`, which
 dispatches `container-build.yml`. That workflow resolves the release's asset when it
@@ -451,13 +265,12 @@ gh release edit vX.Y.Z --draft=false
 ### 10. Monitor the release workflow
 
 `publish.yml` checks that `ci.yml` is green on the tagged commit (the bump's CI
-from step 4, not a re-run), then runs artifact conformance (`integration.yml`, on the
-global asset), and dispatches `container-build.yml`, which bakes and deploys the
-catalog. Integration and deployment dispatch both depend on that check, not on each
-other. The deploy guard passes only when the released `CATALOG_SCHEMA_VERSION` equals
-main's and the newest published release is the one of main's `reg-meta` crate version;
-a missing constant or a mismatch blocks deployment. Scope the run lookup to this
-release; an unfiltered `--limit 1` can match a stale run:
+from step 4, not a re-run), then dispatches `container-build.yml`, which bakes and deploys
+the catalog. Artifact conformance ran in 8d on the same bytes. The deploy guard passes
+only when the released `CATALOG_SCHEMA_VERSION` equals main's and the newest published
+release is the one of main's `reg-meta` crate version; a missing constant or a mismatch
+blocks deployment. Scope the run lookup to this release; an unfiltered `--limit 1` can
+match a stale run:
 
 ```sh
 git fetch --tags origin
@@ -472,11 +285,9 @@ gh run watch "$run_id" --exit-status
 
 Share the run URL, then watch the dispatched `container-build.yml` (event
 `workflow_dispatch`, not the bump's red push run from step 5) through its deploys.
-A red `integration` job, a missing or wrong or duplicated asset, or failing artifact
-conformance means a fixed build and a new patch release: a published release's assets
-are never re-uploaded (step 8e, publish ordering). Re-validate a transient failure with
-`gh workflow run integration.yml --ref main`. Do **not** re-release a working version
-over a stale check.
+A missing, wrong or duplicated asset means a fixed build and a new patch release: a
+published release's assets are never re-uploaded (step 8e, publish ordering). Do **not**
+re-release a working version over a stale check.
 
 **Stewards bump themselves.** Once `checksums` has uploaded `SHA256SUMS`, the
 `stewards` job dispatches `bump.yml` in each repository named by the variable
@@ -570,12 +381,11 @@ gate moves only here, after the release that ships the same gate version as the
   `origin/main` (steps 5--6), refresh the notes, replace invalidated assets and re-run
   the checks at that revision.
 - Tag already exists for the target version: investigate before proceeding.
-- A `reg-build` build, verification or conformance failure stops the release: fix it,
-  rerun 8a (it carries the previous release's catalog again only when
-  `cargo xtask release-base-reuse --previous` still says carry; in the box, reuse the
-  earlier base when `cargo xtask release-base-reuse` says the fix cannot move it), and
-  repeat steps 8b--8e; never copy an older release's asset forward except by 8a's carry,
-  which restamps it and checks it again.
+- A `reg-build` build, verification or conformance failure stops the release: fix it
+  and dispatch the release build again (8a carries the previous release's catalog only
+  when `cargo xtask release-base-reuse --previous` still says carry); never copy an
+  older release's asset forward except by 8a's carry, which restamps it and checks it
+  again.
 - **Once published, never delete, re-cut or re-upload a release's assets.** Deploys and
   release consumers reference the tag and digests. An asset that was published wrong is
   recovered by a new patch release. Fix downstream failures in place, or cut a new patch
