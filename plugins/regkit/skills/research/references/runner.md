@@ -96,8 +96,8 @@ For the researcher, never the agent. `reg-run connect <server>` keeps reg-run's 
 connection to the server (one key touch a session) with the forwards on it; it names
 the token's file, never prints the token, and opens the UI logged in (`--no-open` does
 not).
-`reg-run packages <server> <project> <ref>` and `reg-run submit` open that connection
-themselves when `connect` is not running. Once per project folder,
+`reg-run packages <server> <project> <ref>` opens that connection itself when
+`connect` is not running (`submit` and `wait` need `connect` running). Once per project folder,
 `reg-run remote <server> <project>` adds the human's git remote, named after the server,
 whose credential comes from reg-run. A push to it needs `connect` running: without it
 git says `Failed to connect to 127.0.0.1 port 7650`.
@@ -162,9 +162,11 @@ whose code a steward checks.
 - **Before the code read data:** `ref_not_found` (the branch is not on the runner: push
   first), `job_not_found` (no such job, or `runner.toml` does not parse), `env_missing`
   (the server has no packages for this lockfile: a human runs `reg-run packages`),
-  `gate_config_mismatch` (`[gate]` differs from the server's files; `reg-run wait`
-  prints a `mismatch:` line naming the file and both SHA-256s: a human copies the
-  project's pinned file to the server's gate folder, or the project re-pins),
+  `gate_config_mismatch` (`[gate]` differs from the server's files; `reg-run submit`
+  prints it at once and exits 10, `reg-run wait` prints it too: a `mismatch:` line naming
+  the file and both SHA-256s. The server's file is authoritative: a human runs
+  `reg-run update <server>` if the server is behind, or the project re-pins `[gate]` to
+  the server's file; never copy the project's file to the server),
   `pipeline_invalid` (`validate` failed: the pipeline does not load; reproduce with
   `reg-run local`),
   `start_rejected`, `cancelled`.

@@ -190,7 +190,7 @@ fn main() -> ExitCode {
             ["--server", host] => submit(project, branch, job, Some(host)),
             _ => usage(),
         },
-        ("wait", [run, server @ ..]) => match (run.parse(), server) {
+        ("wait", [run, server @ ..]) if !has_config => match (run.parse(), server) {
             (Ok(id), []) => wait(id, None),
             (Ok(id), ["--server", host]) => wait(id, Some(host)),
             _ => usage(),

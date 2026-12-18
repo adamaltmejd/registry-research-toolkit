@@ -61,7 +61,7 @@ impl Client {
         let url = std::env::var("REG_RUN_URL")
             .ok()
             .filter(|u| !u.is_empty())
-            .ok_or("REG_RUN_URL is not set: the runner's address, such as http://127.0.0.1:7650")?;
+            .ok_or("REG_RUN_URL is not set: the runner's address, such as http://127.0.0.1:7651")?;
         let token = match std::env::var_os("REG_RUN_TOKEN_FILE").filter(|f| !f.is_empty()) {
             Some(file) => Some(
                 std::fs::read_to_string(&file)
@@ -98,7 +98,7 @@ impl Client {
         }) && !url.contains('#');
         if !plain {
             return Err(
-                "REG_RUN_URL must be a plain address, such as http://127.0.0.1:7650: \
+                "REG_RUN_URL must be a plain address, such as http://127.0.0.1:7651: \
                  no user, password, query or fragment"
                     .into(),
             );
@@ -330,11 +330,16 @@ pub fn submit(
         .and_then(|(code, body)| (code == 200).then_some(body))
         .and_then(|body| status_answer(body).ok())
         .filter(|(status, _)| status.is_final());
-    let page = base.map_or_else(
+    let page = page(&client, base.as_deref(), id);
+    Ok(Placed { id, page, ended })
+}
+
+/// A run's page: at the human address `connect` keeps when known, else [`Client::page`].
+fn page(client: &Client, base: Option<&str>, id: u64) -> String {
+    base.map_or_else(
         || client.page(id),
         |b| format!("{b}/runs/{id} (open while `reg-run connect` runs)"),
-    );
-    Ok(Placed { id, page, ended })
+    )
 }
 
 impl Client {
@@ -580,7 +585,7 @@ const RETRY: Duration = Duration::from_secs(5);
 /// a `results/manifest.json` that is not valid; or when an installed run cannot
 /// be recorded (a rerun records it).
 pub fn wait(id: u64, server: Option<&str>) -> Result<Waited, String> {
-    let (client, _) = agent_client(server)?;
+    let (client, base) = agent_client(server)?;
     let results = crate::local::toplevel()?.join("results");
     // A manifest that cannot take the run stops the wait before it starts.
     read_manifest(&results)?;
@@ -609,8 +614,8 @@ pub fn wait(id: u64, server: Option<&str>) -> Result<Waited, String> {
             Ok((code @ (401 | 403), _)) => {
                 return Err(format!(
                     "the runner at {} answered {code}: that is the human address, which wants a \
-                     token. Agents use the agent address ({}, or `reg-run connect`'s --agent): \
-                     set REG_RUN_URL to it",
+                     token. Agents use the agent address (http://{}, or `reg-run connect`'s \
+                     --agent): on the laptop leave REG_RUN_URL unset, or set it to that address",
                     client.url,
                     crate::connect::AGENT_ADDRESS
                 ));
@@ -666,7 +671,7 @@ pub fn wait(id: u64, server: Option<&str>) -> Result<Waited, String> {
             if !told {
                 eprintln!(
                     "waiting for a human to approve the start at {}",
-                    client.page(id)
+                    page(&client, base.as_deref(), id)
                 );
                 told = true;
             }

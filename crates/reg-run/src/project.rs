@@ -230,9 +230,9 @@ impl Mismatch {
     pub fn explain(&self) -> String {
         let what = self.describe();
         let file = &self.file;
-        let act = if self.reason == "unreadable" && self.sha256.is_none() {
+        let act = if self.reason == "unreadable" {
             format!(
-                "The server's {file} file is missing: tell the researcher, since only the \
+                "The server's {file} file is missing or not JSON: tell the researcher, since only the \
                  server's admin can restore it."
             )
         } else {

@@ -124,14 +124,27 @@ fn agent_file(server: &str) -> Result<PathBuf, String> {
 /// When `connect` has not run for `server`.
 pub(crate) fn agent_url(server: &str) -> Result<String, String> {
     let path = agent_file(server)?;
-    fs::read_to_string(&path)
-        .map(|u| u.trim().to_owned())
-        .map_err(|e| {
-            format!(
-                "no agent address for {server} ({}: {e}): run reg-run connect {server}, or set REG_RUN_URL",
-                path.display()
-            )
-        })
+    let text = fs::read_to_string(&path).map_err(|e| {
+        format!(
+            "no agent address for {server} ({}: {e}): run reg-run connect {server}, or set REG_RUN_URL",
+            path.display()
+        )
+    })?;
+    let url = text.trim();
+    if !is_loopback_url(url) {
+        return Err(format!(
+            "{} is not an address reg-run connect wrote: run reg-run connect {server} again",
+            path.display()
+        ));
+    }
+    Ok(url.to_owned())
+}
+
+/// Exactly `http://127.0.0.1:<port>`, as `connect` writes it.
+fn is_loopback_url(url: &str) -> bool {
+    url.strip_prefix("http://127.0.0.1:")
+        .and_then(|p| p.parse::<u16>().ok())
+        .is_some_and(|port| port != 0 && url == format!("http://127.0.0.1:{port}"))
 }
 
 /// The runner's address for `server`: the one `connect` keeps, exactly the
@@ -148,14 +161,13 @@ pub(crate) fn url(server: &str) -> Result<String, String> {
         other => other.map_err(|e| format!("{}: {e}", path.display()))?,
     };
     let url = text.trim();
-    match url.strip_prefix("http://127.0.0.1:").map(str::parse::<u16>) {
-        Some(Ok(port)) if port != 0 && url == format!("http://127.0.0.1:{port}") => {
-            Ok(url.to_owned())
-        }
-        _ => Err(format!(
+    if is_loopback_url(url) {
+        Ok(url.to_owned())
+    } else {
+        Err(format!(
             "{} is not an address reg-run connect wrote: run reg-run connect {server} again",
             path.display()
-        )),
+        ))
     }
 }
 
@@ -1006,7 +1018,7 @@ pub struct Session {
     pub connection: Connection,
 }
 
-/// The runner on `server` for a one-off laptop command (`packages`, `submit`):
+/// The runner on `server` for a one-off laptop command (`packages`):
 /// `connect`'s connection and forward when they answer, else a connection of its
 /// own with the human forward on a free port of its own, for as long as the
 /// command runs. `timeout` is each later request's; the look at `connect`'s

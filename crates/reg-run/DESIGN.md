@@ -838,10 +838,8 @@ pin is not in it ("The gate pin").
 | `reg-run local <job>`                | box, laptop   | a mock run with the server's contract                                                    |
 
 `submit` is a thin client added here so the skill text has a command, not a `curl` line.
-The page address it prints is the human socket's: on the laptop, which holds the token,
-`connect`'s address (a one-off connection's port closes when `submit` exits); with
-`$REG_RUN_URL` and a token, built from its host and port alone; else `connect`'s default
-port, since the box has no route to the page. A `$REG_RUN_URL` with a user, password,
+The page address it prints is the human socket's: on the laptop, `connect`'s address;
+with `$REG_RUN_URL`, `connect`'s default port, since the box has no route to the page. A `$REG_RUN_URL` with a user, password,
 query or fragment is refused.
 `supervise`, `credential` (git's) and the git hook are internal subcommands.
 
@@ -881,10 +879,8 @@ asks for a touch.
   timeout, Ctrl-C, the browser's Stop) is dropped, its request never relayed: an
   aborted `POST` never runs later. A held request is read into memory as it comes, which
   is how a close behind it is seen; one over 64 MiB (a very large `git push`) is refused
-  while held rather than risked. The laptop's `submit` sends through this listener
-  while `connect` runs (it holds `<server>.lock`), so it waits through a reconnect
-  instead of opening a connection of its own (two more touches through a jump host);
-  `packages` still needs the ssh connection itself for its `-R` tunnel. The relay is
+  while held rather than risked. The laptop's `submit` and `wait` use the agent listener, so they wait through a
+  reconnect and need `connect` running; `packages` needs the ssh connection itself for its `-R` tunnel. The relay is
   the transport's one seam: another transport (a WireGuard class tunnel where a server
   allows one) changes only the socket behind it. The listeners are loopback-only (a
   `--port` or `--agent` elsewhere is refused) and the token stays where it was.
@@ -910,7 +906,7 @@ asks for a touch.
   command that starts it again. A master that ended silently says "the connection to
   <server> stopped answering (no reply for 15 s)", not "ssh said nothing". Each time ssh
   waits for a security key's touch, `connect` says "touch your security key to log in to
-  <server>" and raises a notification (`packages`, `submit` and `update` say it too). ssh
+  <server>" and raises a notification (`packages` and `update` say it too). ssh
   prompts only on a terminal, so the master runs with `-v` (which ssh passes on to a
   `ProxyJump`'s ssh) for the line that shows it: the server accepted a `-SK` key
   (`Server accepts key: … ED25519-SK …`); `-v`'s other lines are kept out of the reason.
@@ -929,7 +925,7 @@ each, with nothing printed while it waited), and under a user's `ControlMaster a
   `ControlPersist=no`, its own `ControlPath` and `ClearAllForwardings=yes`, on the
   command line, so the user's sharing settings and the forwards in their ssh config
   never apply. It runs in its own process group, so a Ctrl-C reaches reg-run, which
-  removes its forwards and closes the connection: `connect`, `packages` and `submit`
+  removes its forwards and closes the connection: `connect` and `packages`
   catch Ctrl-C from before they connect (at `packages`' prompt it is a no). It prints
   "connecting to <server>…" first. Every command goes over it as a client (`-S`, `ControlMaster=no`, `-F
   /dev/null` and `ProxyCommand=false`, so a missing master fails instead of opening a
@@ -938,10 +934,9 @@ each, with nothing printed while it waited), and under a user's `ControlMaster a
 - `connect`'s master is `~/.config/reg-run/<server>.ssh`; a second `connect` to the
   same server is refused while the first runs (a lock on `<server>.lock`). The folder
   must be the user's own and closed to others (mode 0700). `packages` uses `connect`'s
-  connection and forward when they answer, and the laptop's `submit` `connect`'s
-  listener while `connect` runs; else each opens its
+  connection and forward when they answer; else it opens its
   own (`<server>.<pid>.ssh`) with the human forward on a free local port for as long
-  as they run, so neither needs `connect` running. A `git push` does: git asks its credential helper
+  as it runs, so it does not need `connect` running. A `git push` does: git asks its credential helper
   only after a refusal, so nothing of reg-run runs before git connects, and with no
   forward git says `Failed to connect to 127.0.0.1 port 7650` (COS, 2026-12-15: no push
   wrapper).
@@ -1041,7 +1036,7 @@ mismatch (rulings R2 and "always latest", installer plan round 8).
   package, `reg-run token`'s lines and `packages`. It is bumped on any change the other
   side would misread.
 - **`reg-run token`** prints `protocol:` and `version:` lines. `connect` (and the
-  one-off connection of `packages` and `submit`) compares them before any forward opens
+  one-off connection of `packages`) compares them before any forward opens
   and stops at once: no git, UI or agent route over a mismatched runner.
 - **Headers both ways.** Every `reg-run` request carries `Reg-Run-Protocol` and
   `Reg-Run-Version`; every answer, a refusal included, carries the server's. The agent
@@ -1053,7 +1048,7 @@ mismatch (rulings R2 and "always latest", installer plan round 8).
   so the closed `version_mismatch` refusal even under matching headers (a forward
   dropped the request's header): `submit`, `packages` and `wait` stop at once (`wait`'s
   last note request too), and `connect`'s probes and token refresh stop it; only
-  transport errors are retried. `submit` over `$REG_RUN_URL` makes a read-only request
+  transport errors are retried. `submit` makes a read-only request
   first, so a runner of another protocol never records a run the client then refuses
   to read. The message names both releases and which side to update.
 - **Exempt:** `reg-run update`, which reads the server with shell commands alone.
@@ -1508,7 +1503,7 @@ Settled with `keys new-epoch` and `connect`:
   `GET /runs` (the runs that need a human) and notifies once per run and status. A
   401 there means the server's token was replaced (its file removed, the runner
   restarted): `connect` fetches it again over ssh, at most once per 30 seconds,
-  replaces its token file whole (so `submit` and `packages` never read it missing
+  replaces its token file whole (so `packages` never reads it missing
   or part-written) and says so. Why a fetch failed, or that the server refuses the
   token it holds (a just-installed one included), is said when the reason changes.
   A token file it cannot write stops `connect`, its forwards with it.
