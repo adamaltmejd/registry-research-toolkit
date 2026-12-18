@@ -1,6 +1,6 @@
 //! A flag the given signals set, for the commands that must stop what they started
 //! before they exit: `reg-run local` (the job's process group), `reg-run connect`
-//! (its ssh child), and `packages` and `submit` (their own ssh connection).
+//! (its tunnel), and `packages` and `update` (their own ssh session).
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};

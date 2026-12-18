@@ -128,7 +128,7 @@ after the gate is detected, not released.
   its own repository, pinned by commit in the lockfile, so building an environment never
   needs GitHub.
 - **Git speaks HTTP over TCP,** not over a Unix socket. Each client reaches the git
-  endpoint through a local TCP address its forward provides: on the laptop, `reg-run
+  endpoint through a local TCP address: on the laptop, `reg-run
   connect`'s port; in the box, the agent route's address. The same address carries the
   agent API.
 
@@ -903,10 +903,10 @@ which through ssh is the ssh account. Logins come with a multi-user server.
   is still cross-site, so the browser withheld the Strict cookie from the first `/` and
   the page showed logged out (reproduced in Chromium 156; Safari not checked). The
   cookie's name carries the Host's port, since cookies ignore ports and two runners
-  forwarded to different ports of 127.0.0.1 would otherwise overwrite each other's
+  relayed to different ports of 127.0.0.1 would otherwise overwrite each other's
   login. Host is checked on every request, and Origin on every browser request (git and
   the CLI send none; they carry the token in an `Authorization` header instead).
-- The CLI reaches the socket through the same local TCP forward as the browser and the
+- The CLI reaches the socket through the same local TCP port as the browser and the
   human git remote, with the token as `Authorization: Bearer`.
 - The human git remote carries it as the password of `Authorization: Basic` (user
   `reg-run`), from git's credential helper `reg-run credential <server>`, which
@@ -915,8 +915,8 @@ which through ssh is the ssh account. Logins come with a multi-user server.
   only, and answers a refused git request with `WWW-Authenticate: Basic` so git asks
   the helper; a page or a human action never accepts it, since a browser may cache a
   `Basic` credential (maintainer, 2026-12-15). The comparison is the token check's.
-- On the laptop, `reg-run connect` fetches the token over ssh (`reg-run token`) and
-  keeps it in a laptop file, mode 0600, outside any folder the agent box mounts; the
+- On the laptop, `reg-run connect` fetches the token over its tunnel (the `token`
+  stream) and keeps it in a laptop file, mode 0600, outside any folder the agent box mounts; the
   laptop commands and the human git remote read it from there. The box never holds it:
   its only route is the agent socket, which takes no token.
 
@@ -945,7 +945,7 @@ pin is not in it ("The gate pin").
 ### The config folder
 
 One rule, `config::dir`, for every path reg-run keeps (the laptop's token, addresses,
-login page and ssh sockets; the server's default config, `server.toml` in it; the path
+login page and locks; the server's default config, `server.toml` in it; the path
 `update` reads over ssh; the logged-out page's text, which names `reg-run config-dir`),
 on every OS (maintainer, 2026-12-18):
 
@@ -997,11 +997,12 @@ runner of the account runs, from the same scan.
 | Command                              | Where         | What                                                                                     |
 | ------------------------------------ | ------------- | ---------------------------------------------------------------------------------------- |
 | `reg-run serve`                      | server        | the runner                                                                               |
-| `reg-run token`                      | server (ssh)  | print the human socket's token and UI address                                            |
+| `reg-run token`                      | server (ssh)  | print the human socket's token and the UI's login path                                   |
+| `reg-run tunnel`                     | server (ssh, internal) | what `connect` and `packages` run over ssh: the tunnel's streams on stdin and stdout ("The tunnel") |
 | `reg-run log [-f] <run>`             | server (ssh)  | a run's raw logs, for a human; `-f` follows them while the run is in flight           |
 | `reg-run keys new-epoch <project>`   | server (ssh)  | start the next key epoch                                                                 |
 | `reg-run gate [pin <binary>]`        | server (ssh)  | print the gate pin, or pin `binary` ("The gate pin")                                     |
-| `reg-run connect <server>`           | laptop        | own the ssh connection and its forwards; notify when a run needs a human                 |
+| `reg-run connect <server>`           | laptop        | own the tunnel to the server and the two local listeners; notify when a run needs a human |
 | `reg-run packages <server> <project> <ref>` | laptop | the package install ("Package installs")                                                |
 | `reg-run remote <server> <project>`  | laptop        | the human git remote, with its credential helper                                         |
 | `reg-run update <server> [--rollback]` | laptop      | move the server's reg-run and gate to the latest release, or back ("Updating the server") |
@@ -1017,9 +1018,10 @@ query or fragment is refused.
 `supervise`, `credential` (git's) and the git hook are internal subcommands.
 
 **`reg-run connect <server>`** reads the ssh host from the laptop's own config, never
-from a file the box's shells load. It forwards the human socket to one local TCP port for
-the browser, the CLI and the human git remote, and the agent socket to the address
-the agent route forwards into the box. It restores them after sleep, and raises a macOS
+from a file the box's shells load. It relays one local TCP port to the human socket for
+the browser, the CLI and the human git remote, and the address the agent route
+forwards into the box to the agent socket, both over its tunnel ("The tunnel"). It
+restores the tunnel after sleep, and raises a macOS
 notification when a run needs a human (the box is Linux and cannot).
 
 **A connection that stays up** (trial item U2, maintainer 2026-12-17; the measurements
@@ -1031,31 +1033,34 @@ what `connect` controls is how soon it notices, what clients see meanwhile, and 
 asks for a touch.
 
 - **A dead path in seconds, and no reconnect that is not needed** (H1). Every reconnect
-  is a login, a touch (two through a jump host), so `connect` closes a live master only
+  is a login, a touch (two through a jump host), so `connect` closes a live tunnel only
   when its path cannot work any more (maintainer 2026-12-17). ssh's keepalive is
   `ServerAliveInterval=5`, `ServerAliveCountMax=3` (15 to 20 s with no other signal).
   `connect` also looks once a second for a wake (the wall clock stepped more than 10 s
   between looks, whatever the monotonic clock does across a sleep) and a network change
   (the source address the kernel picks for the default route, per family, read by a UDP
   `connect()` that sends nothing). When the laptop has a network from another address
-  than the connection was opened on, it asks the runner (`GET /runs`, 3 s, twice): an
-  answer keeps the connection, none closes it and connects again at once. On the same
+  than the connection was opened on, it pings the tunnel (a `ping` stream, 3 s,
+  twice): an answer keeps the connection, none closes it and connects again at once. On the same
   address (a sleep on one network, Wi-Fi still rejoining after a wake) it asks nothing
   and leaves the decision to ssh's keepalive, so that sleep costs no touch.
 - **Requests wait instead of failing** (H2, `hold.rs`). `connect` binds the human port
-  and the agent address itself, for its whole run, and relays each connection to the
-  ssh forward behind it: a Unix socket in the laptop folder (`<server>.human.sock`,
-  `<server>.agent.sock`), never a second TCP port. While the forward is down, a new
-  connection is held for up to a minute, so the browser loads slowly, `git push` and
+  and the agent address itself, for its whole run (one tokio runtime owns both
+  listeners, `tunnel::Mux`), and relays each connection into a stream of whichever
+  tunnel is up: no Unix socket and no second TCP port on the laptop. While no tunnel is
+  up, a new connection is held for up to a minute, waiting on the tunnel coming up, so the browser loads slowly, `git push` and
   `submit` wait, and the box's `wait` sees a slow answer, not a refused one. A request in
   flight when the connection closes still fails, and a held client that gives up (a
   timeout, Ctrl-C, the browser's Stop) is dropped, its request never relayed: an
   aborted `POST` never runs later. A held request is read into memory as it comes, which
   is how a close behind it is seen; one over 64 MiB (a very large `git push`) is refused
-  while held rather than risked. The laptop's `submit` and `wait` use the agent listener, so they wait through a
-  reconnect and need `connect` running; `packages` needs the ssh connection itself for its `-R` tunnel. The relay is
+  while held rather than risked. The minute also bounds the stream's open (yamux holds
+  an open back while 256 streams are unacknowledged), and before any relay the client's
+  socket is read once more by a plain non-blocking read (tokio's can say "nothing yet"
+  before its reactor has seen a close). The laptop's `submit` and `wait` use the agent listener, so they wait through a
+  reconnect and need `connect` running. The relay is
   the transport's one seam: another transport (a WireGuard class tunnel where a server
-  allows one) changes only the socket behind it. The listeners are loopback-only (a
+  allows one) changes only what is behind it. The listeners are loopback-only (a
   `--port` or `--agent` elsewhere is refused) and the token stays where it was.
 - **One rule for unattended reconnects** (H3). A connection that closed is opened again
   at once. Backoff (5 s doubling to 5 minutes, stop after 10 in a row) counts only
@@ -1091,7 +1096,7 @@ asks for a touch.
 - **A connect timeout that never cuts a touch** (Mac trial 2026-12-18). ssh's
   `ConnectTimeout` also bounds the banner exchange, and through a `ProxyJump` that
   exchange waits on the jump host's login, so it cut the jump host's touch at 10 s
-  and counted it as a network failure. The master runs without it; reg-run gives up an
+  and counted it as a network failure. The login runs without it; reg-run gives up an
   attempt whose ssh printed nothing for 10 s while no signature is awaited, one whose
   accepted key did not sign within a minute (any key, a touch or an agent's prompt; the
   key usually gives up sooner on its own), and any attempt after 30 s plus a minute per
@@ -1104,14 +1109,17 @@ asks for a touch.
   reason, or "the network changed, and the connection to <server> stopped answering"),
   `reconnecting to <server> in <n> s: <why>`, `offline: waiting for a network` (ssh's
   reason left out: with no network it is noise, also when a connection closes),
+  `the server closed the connection (<why>): connecting to <server> again` (the
+  server's `reg-run tunnel` ended or was stopped: its exit status or signal reached
+  ssh, so the path works whatever the laptop's route says),
   `the network is back: connecting to <server> again in 5 s`,
   `waiting for your key: <why>`, and on a stop `stopped: <why>` with the
-  command that starts it again. A master that ended silently says "the connection to
+  command that starts it again. A tunnel that ended silently says "the connection to
   <server> stopped answering (no reply for 15 s)", not "ssh said nothing". Each time ssh
   waits for a key to sign (a `-SK` key at once, an agent's key after 2 s of silence, so a
   plain agent key raises nothing), `connect` says "confirm the login to <server> on your
   laptop" and raises a notification (`packages` and `update` say it too). ssh
-  prompts only on a terminal, so the master runs with `-v` (which ssh passes on to a
+  prompts only on a terminal, so every ssh of reg-run's runs with `-v` (which ssh passes on to a
   `ProxyJump`'s ssh) for the line that shows it: the server accepted a key
   (`Server accepts key: …`); `-v`'s other lines are kept out of the reason.
 
@@ -1119,38 +1127,145 @@ No touch-free reconnect: there is no `authorized_keys` control on the trial host
 jump host (maintainer 2026-12-17), so H5's restricted session key or certificate is
 dropped; there is no WireGuard code until a server allows UDP or is ours.
 
-**One ssh connection, reg-run's own** (trial, 2026-12-14: the layer was "too unstable
-and cryptic"). Each laptop command used to open its own ssh connection (a key touch
-each, with nothing printed while it waited), and under a user's `ControlMaster auto`
-`connect`'s `ssh -N -L` handed its forwards to the user's master and exited, which
-`connect` took for a closed forward, in a loop. Now (`ssh.rs`):
+**The tunnel** (`tunnel.rs`, `ssh.rs`; maintainer 2026-12-18). Before it, `connect` ran
+one ssh master of its own (`~/.config/reg-run/<server>.ssh`, trial 2026-12-14, after
+per-command logins and a user's `ControlMaster auto` made the layer "too unstable and
+cryptic"), and `reg-run token`, the `-L` and `-R` forwards and `update`'s scripts were
+its mux clients. While a master ran, `ssh -S <path> <server> sh` from any process of the
+user was a shell on the data server with no login: OpenSSH has no access control on mux
+clients, the folder's mode is the only check, and the path was in `ps` and beside the
+token. `ControlMaster=ask` does not fix it: it asks before a new session, a forward or
+`-O exit`, but `ssh -O proxy` passes a client's channel opens through with no question
+(OpenSSH 9.6p1, `mux.c`, `channels.c`). Now reg-run leaves no standing, discoverable path
+to a shell on the server that needs no human.
 
-- reg-run opens one master connection of its own: `ControlMaster=yes`,
-  `ControlPersist=no`, its own `ControlPath` and `ClearAllForwardings=yes`, on the
-  command line, so the user's sharing settings and the forwards in their ssh config
-  never apply. It runs in its own process group, so a Ctrl-C reaches reg-run, which
-  removes its forwards and closes the connection: `connect` and `packages`
-  catch Ctrl-C from before they connect (at `packages`' prompt it is a no). It prints
-  "connecting to <server>…" first. Every command goes over it as a client (`-S`, `ControlMaster=no`, `-F
-  /dev/null` and `ProxyCommand=false`, so a missing master fails instead of opening a
-  second connection): `reg-run token`, the forwards (`-O forward -L`, `-O forward -R`,
-  removed with `-O cancel`; a cancel that fails is printed). One key touch a session.
-- `connect`'s master is `<server>.ssh` in the config folder; a second `connect` to the
-  same server is refused while the first runs (a lock on `<server>.lock`). The folder
-  must be the user's own and closed to others (mode 0700). `packages` uses `connect`'s
-  connection and forward when they answer; else it opens its
-  own (`<server>.<pid>.ssh`) with the human forward on a free local port for as long
-  as it runs, so it does not need `connect` running. A `git push` does: git asks its credential helper
-  only after a refusal, so nothing of reg-run runs before git connects, and with no
-  forward git says `Failed to connect to 127.0.0.1 port 7650` (COS, 2026-12-15: no push
-  wrapper).
+- **One plain ssh per session.** Every ssh of reg-run's is `ssh -T -v -o … -- <server>
+  <command>`, its stdin and stdout piped to reg-run, its stderr read for the login's
+  steps. Options on the command line, where the first value wins over the user's
+  config:
+  - `ControlMaster=no`, `ControlPath=none`, `ControlPersist=no`: no master and no
+    control socket, the user's sharing settings included, so nothing another process
+    can join.
+  - `ClearAllForwardings=yes`, `ForwardAgent=no`, `ForwardX11=no`, `Tunnel=no`: no
+    forward from the user's config, and no laptop agent or display on the data server
+    (a user's `Host *` with `ForwardAgent` would put the agent there).
+  - `PermitLocalCommand=no` (a `LocalCommand` printing to stdout would corrupt the
+    stream), `RemoteCommand=none` (ssh refuses a command beside a configured one),
+    `RequestTTY=no`, `EscapeChar=none`: the pipe carries only what runs on the server.
+  - `BatchMode=yes`: ssh never prompts; a login that needs typing is refused ("A
+    connection that stays up").
+  - `ServerAliveInterval=5`, `ServerAliveCountMax=3`: a dead path ends in 15 to 20 s.
+
+  Nothing newer than these (`SessionType`, `StdinNull`, `ForkAfterAuthentication` are
+  left out): an older ssh on a laptop refuses an option it does not know. Host, user,
+  port, keys and `ProxyJump` come from the user's config. Each ssh runs in its own
+  process group, and the whole group is killed (`SIGKILL`) when the session ends or a
+  login is given up, so a `ProxyJump`'s ssh or a `ProxyCommand` never outlives it
+  holding the pipes.
+- **`connect` and `packages` run `reg-run tunnel`** (`[--config FILE]`, internal). It
+  connects to the runner's two sockets and `packages`' listener only: no command, no
+  path from the laptop.
+- **A preamble.** The command runs through the account's login shell, whose startup
+  files may print (conda, module init). `reg-run tunnel` first writes one line,
+  `reg-run-tunnel <RUNNER_PROTOCOL> <release>`, after a line end of its own (startup
+  output need not end its last line). The laptop reads stdout byte by byte (no
+  buffered byte of the first frame is lost) up to 8 KiB, skipping other lines. No
+  preamble within 8 KiB is refused with the last line quoted; another protocol is
+  refused as a version mismatch ("Versions").
+- **yamux** (0.14) over stdin and stdout after it: per-stream windows, half-close,
+  reset, and streams opened from either side. Own framing was rejected: flow control
+  and half-close (`hold.rs` relies on `shutdown(Write)`) are where a small mux goes
+  wrong, and `packages` needs streams opened from the server.
+- **Streams by name.** Each laptop stream's first line names it: `human` or `agent`
+  (relayed to that runner socket, resolved from the server's own config, so the
+  laptop never names a path; the runner's peer check still sees the account; the two
+  directions end on their own, so a runner's early refusal reaches the laptop while
+  an upload is still being written), `token` (the human socket's token, also
+  `connect`'s refetch on a 401, with no new login; a server that cannot read it
+  answers `refused: <why>`, and an answer cut short, the connection lost, is a
+  reconnect, not a refusal), `ping`, and `listen` (`packages`' proxy, below). One
+  stream per request: there is no
+  long-lived control stream; `connect` is up once the preamble and the `token` answer
+  are read.
+- **Ping and orphan.** The laptop pings every 15 s. `reg-run tunnel` ends at stdin EOF,
+  and, only while `packages`' listener is open, after 45 s with no stream, so a tunnel
+  orphaned by a dead path on a server whose sshd has no `ClientAliveInterval` closes
+  that listener. Otherwise it waits: a laptop asleep longer than 45 s keeps its session
+  (no new login) when ssh's connection survives the sleep, as H1 promises; a timer
+  always on would cost a login after every sleep. So a server-side `reg-run tunnel`
+  can outlive its laptop behind IAP or a proxy that keeps sshd's connection open (seen
+  on the rehearsal VM: ten minutes after `packages` ended); it holds no listener and
+  no streams, so it exposes nothing.
+- **Exit status before the preamble.** 255 is ssh's own failure, read from its lines as
+  before (a refused login or host key stops `connect`; a key that did not sign is the
+  key state; anything else, a drop mid-login included, a counted retry). Ended by a
+  signal: a counted retry. 126 or 127: refused, no `reg-run` on the `PATH` an ssh
+  command gets ("Hosting on the trial server"). 2: refused, a server `reg-run` with no
+  `tunnel` command, "run `reg-run update <server>`". Any other status: refused, with
+  the remote's stderr. A refusal is never a retry that asks for another touch. After
+  the preamble, any end is a reconnect.
+- **One `connect` per server.** A second `connect` to the same server is refused while
+  the first runs (a lock on `<server>.lock`). The laptop folder holds the token, the
+  address files and that lock; no socket and no connection. It must be the user's own
+  and closed to others (mode 0700). Once its listeners are bound, `connect` writes the
+  address files and takes a second lock, `<server>.ready`, for its whole run. Other
+  commands send the token to the address file's port only while that lock is held: an
+  address file from an earlier `connect` may name a port another program holds now.
+  A `git push` needs `connect` running: git asks its
+  credential helper only after a refusal, so nothing of reg-run runs before git
+  connects, and with no listener git says `Failed to connect to 127.0.0.1 port 7650`
+  (COS, 2026-12-15: no push wrapper).
 - A command's failure over ssh says what ssh or the command printed, never only that
-  it failed: the token fetch's stderr is shown.
+  it failed.
 - `connect` refuses to start where a server config is found or a `reg-run serve` of the
   user's runs: "connect is the laptop's command" (run on the server it tried to ssh to
   itself).
 
-**`reg-run wait <run>`** polls with short requests and reconnects after a dropped forward
+What dropping the master buys depends on the login:
+
+| Login | Can a local process get a shell with no human, master or not? | What dropping the master buys |
+| --- | --- | --- |
+| Plain key in ssh-agent, or a key file with no passphrase | Yes (`SSH_AUTH_SOCK`) | Little: the footgun goes |
+| Kerberos ticket, short-lived certificate | Yes, while valid | No shell after it expires or is removed (a master outlived both) |
+| Agent key added with `ssh-add -c` | No: each signature asks | The door closes |
+| Secure Enclave / Touch ID agent (Secretive; 1Password's SSH agent) | No, if the agent asks on each use | The door closes, as for `ssh-add -c` |
+| FIDO security key (touch) | No: each login asks | The door closes |
+| Password, one-time code, push, PIN | No: each login asks | Not supported: `connect` refuses such a login |
+
+And what each supported login costs:
+
+| Login | Per connect or reconnect (twice through a jump host that asks too) | Reconnect with nobody at the laptop |
+| --- | --- | --- |
+| Key in ssh-agent | nothing | yes |
+| Kerberos, short-lived certificate | nothing while valid | yes while valid |
+| Agent key with `ssh-add -c` | one confirmation (the agent's prompt) | tried on Enter, a wake or a network change |
+| Touch ID agent (Secretive, 1Password) | one Touch ID | tried on Enter, a wake or a network change |
+| Security key, touch | one touch | tried on Enter, a wake or a network change |
+
+**The no-touch limit** (maintainer 2026-12-18). A login that needs no human (a plain key
+in ssh-agent, a key file without a passphrase, a Kerberos ticket, a short-lived
+certificate) gives any process of the user a shell on the data server, whatever reg-run
+does. A hostile process of the user can also change `~/.ssh/config` or replace `ssh` on
+`PATH` and ride the human's next login; the threat model is accidents and opportunistic
+agents (maintainer 2026-12-15). For a data server the docs recommend a login that asks
+on each use:
+
+- a FIDO security key (touch);
+- a macOS Secure Enclave / Touch ID agent, Secretive or 1Password's SSH agent, set to
+  ask on every use (Secretive chooses per key at creation; 1Password by default lets an
+  approved application use the key until it locks, so other processes of the same
+  terminal may sign with no prompt);
+- `ssh-add -c` for a key in ssh-agent.
+
+They also say not to set `ControlPersist` (with `ControlMaster auto`) or `ForwardAgent`
+for the data server, which recreate the problem outside reg-run, and to keep agents
+inside the box. A `ProxyJump` hop's own ssh reads the user's config for the jump host,
+sharing included: a master there is one to the jump host, not to the data server.
+Optional hardening where a server allows it: `reg-run tunnel` as the forced command of a
+restricted key or certificate (`authorized_keys` or a CA, which the trial host does not
+offer).
+
+**`reg-run wait <run>`** polls with short requests and reconnects after a dropped connection
 or laptop sleep. Exit codes:
 
 - 0: `approved`, and the package is installed; or `finished`, with nothing to install
@@ -1249,11 +1364,16 @@ mismatch (rulings R2 and "always latest", installer plan round 8).
 
 - **`RUNNER_PROTOCOL`** (`protocol.rs`) is one number for everything the laptop's or
   box's `reg-run` and the server's must agree on: the human and agent APIs, the release
-  package, `reg-run token`'s lines and `packages`. It is bumped on any change the other
-  side would misread.
-- **`reg-run token`** prints `protocol:` and `version:` lines. `connect` (and the
-  one-off connection of `packages`) compares them before any forward opens
-  and stops at once: no git, UI or agent route over a mismatched runner.
+  package, `reg-run tunnel`'s preamble and streams, and `packages`. It is bumped on
+  any change the other side would misread.
+- **The tunnel's preamble** (`reg-run-tunnel <protocol> <release>`) carries the
+  server's protocol and release. `connect` and `packages`' own tunnel check it before
+  any relay and stop at once: no git, UI or agent route over a mismatched runner. One
+  release bumped the protocol to 4 for both the tunnel and the output folder's new
+  `finished` status and `$REG_EXPORT` rename (`STATUS_VERSION` 4 with it). A new laptop against an old server gets exit 2 (no
+  `tunnel` command), which says to run `reg-run update <server>`. An old laptop's
+  `connect` still runs `reg-run token`, whose `protocol:` and `version:` lines name the
+  newer server, so it refuses with its own mismatch text: update reg-run here.
 - **Headers both ways.** Every `reg-run` request carries `Reg-Run-Protocol` and
   `Reg-Run-Version`; every answer, a refusal included, carries the server's. The agent
   socket requires the request header on every route but `/git/*`, so a client from
@@ -1261,27 +1381,42 @@ mismatch (rulings R2 and "always latest", installer plan round 8).
   names another protocol; a browser and git send none. The refusal is the closed
   `{"error": "version_mismatch"}` (409), with the server's release only in the header.
 - **The client** treats an answer that names another protocol, or none, as fatal, and
-  so the closed `version_mismatch` refusal even under matching headers (a forward
+  so the closed `version_mismatch` refusal even under matching headers (a relay
   dropped the request's header): `submit`, `packages` and `wait` stop at once (`wait`'s
   last note request too), and `connect`'s probes and token refresh stop it; only
   transport errors are retried. `submit` makes a read-only request
   first, so a runner of another protocol never records a run the client then refuses
   to read. The message names both releases and which side to update.
 - **Exempt:** `reg-run update`, which reads the server with shell commands alone.
-- **Not checked:** `token` prints the protocol of the executable ssh finds, not of the
+- **Not checked:** the preamble names the protocol of the executable ssh finds, not of the
   runner that owns the sockets. They differ only between a switch and a restart, which
   `update` does itself with a unit, and says to do by hand without one (Codex review
   of #2864, declined).
   The same holds for a second, older `reg-run` ahead of `~/.local/bin` on the ssh
-  `PATH` (a shell startup file adding another folder first): `token` and `connect`'s
+  `PATH` (a shell startup file adding another folder first): `connect`'s
   check would see that binary's protocol, not the runner's. Keep one `reg-run` on the
   server's ssh `PATH` (update rehearsal, 0.106.0).
 
 ### Updating the server
 
-`reg-run update <server>`, on the laptop, over reg-run's ssh connection (`connect`'s
-when it runs). A server update needs a human (ruling R1): it refuses unless stdin is a
+`reg-run update <server>`, on the laptop, over one ssh session of its own running `sh`
+on the server (one login for the whole update, the question included; never
+`connect`'s tunnel, since it must work when the server's `reg-run` is missing or
+broken). A server update needs a human (ruling R1): it refuses unless stdin is a
 terminal, has no `--yes`, and needs `gh`.
+
+The shell (`ssh.rs` `Shell`, the tunnel's ssh options) first prints a start mark on
+stdout and stderr, read past up to 8 KiB of the account's startup output each (on
+stdout up to the mark's offset, on stderr the lines before it that are not ssh's own
+`-v` lines). stderr is read as bytes, a line that is not UTF-8 shown lossily; a step's
+stdout that is not UTF-8 is an error naming the byte, never read lossily (it is
+parsed and hashed: the server config). Each
+step then runs as `sh -c '<script>' </dev/null` (its own `set -e`, `exit`, `trap`;
+never reading the command stream), its stdout and stderr in `mktemp` files on the
+server, then prints a random mark of the step's own with its status on stdout and a
+mark on stderr; a step ends when both are read. Since a step writes to files, a
+dropped connection does not stop it halfway. Rejected: one login per script (up to
+12), and a short-lived master during the update (a socket again, while it runs).
 
 1. **Both sides.** The latest release from `gh release view --repo …`. From the server
    (shell only): `uname -sm` (Linux x86_64 or aarch64), `~/.local/bin/reg-run
@@ -1324,9 +1459,13 @@ terminal, has no `--yes`, and needs `gh`.
    that a project pinned to another stock version than the new gate ships must re-pin
    (`project_behind` at its next start; `update` cannot list the new stock files first,
    since the server's gate does not run on the laptop). Then one y/N; nothing changes before the yes, and Ctrl-C is a no. Nothing else is printed before the question.
-4. **Copy.** The binaries that change to `~/.local/lib/regkit/<version>/`, piped over
-   ssh stdin into a temporary file the server checks against its SHA-256 before the
-   rename.
+4. **Copy.** The binaries that change to `~/.local/lib/regkit/<version>/`, sent as
+   base64 here-documents of 1 MiB each (delimiter `_REG_RUN_`, outside base64's
+   alphabet) appended to a temporary file of the copy's own (`mktemp` in that folder,
+   so two updates never share one), so neither the shell's stdin buffering nor a small
+   `/tmp` matters; the server checks it against its SHA-256 (`sha256sum -c`) before
+   the `chmod` and the rename, and a failed copy removes only its own file (a dropped
+   connection may leave it).
 5. **Record, switch, pin and restart.** The server is read again: the config path, its
    SHA-256, the pin, the unit, the binary and the rollback record must be what was
    validated before the question, else it stops and asks for a rerun. On a first update
@@ -1336,19 +1475,24 @@ terminal, has no `--yes`, and needs `gh`.
    `~/.local/lib/regkit/previous` through a rename: the reg-run target and its release
    when reg-run moves, the old gate's binary and version when the gate moves and one
    was pinned. An update that replaces neither (a first pin) removes the file, so no
-   older record outlives it. A failed write stops it with nothing switched. A guard
-   runs in the same ssh command as the switch, and again before the restart: the unit
-   still runs `~/.local/bin/reg-run` with `KillMode=process`. A package install in
+   older record outlives it. A failed write stops it with nothing switched. The switch,
+   the pin and the restart (or reload) with its check are then one step, so a dropped
+   connection cannot stop between them; each action prints `step=<n>` first, so a
+   failure names its action. A guard runs in the same step before the switch, and again
+   before the restart: the unit still runs `~/.local/bin/reg-run` with
+   `KillMode=process`. A package install in
    progress is not checked for, but see below. `~/.local/bin/reg-run` is pointed at
    the new binary with a temporary link and `mv -f -T` (one rename), refused unless
    the target is an executable file, so neither the switch nor the rollback leaves a
-   broken link. When the gate moves, the new reg-run pins the new gate (`reg-run gate
+   broken link; the switch runs in a subshell (its `cd` stays there) checked whole
+   (`set -e` does not stop inside an `&&` chain), so a failed link stops the step.
+   When the gate moves, the new reg-run pins the new gate (`reg-run gate
    pin`), which installs its stock files; `update` prints the pin's stock line, each
-   version change shown. Then `systemctl --user restart reg-run`, which reads the pin, and in the same
-   ssh command under `set -e` (a failed restart stops there, with systemctl's error), a
-   second later, the check: the unit is still active, has a main process, and that
-   process's executable (`/proc/<pid>/exe --version`) is the release switched to. It
-   prints "running reg-run B, gate Y", or fails. Without a unit it says to restart by
+   version change shown. Then `systemctl --user restart reg-run`, which reads the pin, and under `set
+   -e` (a failed restart stops there, with systemctl's error), a second later, the
+   check: the unit is still active, has a main process, and that process's executable
+   (`/proc/<pid>/exe --version`, printed as a `running=` line) is the release switched
+   to. It prints "running reg-run B, gate Y", or fails. Without a unit it says to restart by
    hand. Any failure after the record says what may have changed and ends with `To
    undo: reg-run update <server> --rollback`.
 6. **Gate only.** On a server already on the latest release whose pin differs from the
@@ -1436,10 +1580,10 @@ policy path with `policy = "aggregates-min10"`, reload (`systemctl --user kill -
 `<data-root>/gate/` once a run passes.
 
 **No package install across an update.** The package hold lives in the runner's
-memory, so a restart forgets it. The open tunnel holds the queue of the new runner
-("Package installs"), but two cases escape it: a `reg-run packages` that received an
-idle hold and has not yet opened its forward, and a rollback to a runner older than the
-tunnel check. Both commands are typed by one human on one laptop, so `update` and
+memory, so a restart forgets it. The open package listener holds the queue of the new
+runner ("Package installs"), but two cases escape it: a `reg-run packages` that received
+an idle hold and has not yet opened its listener, and a rollback to a runner older than the
+listener check. Both commands are typed by one human on one laptop, so `update` and
 `--rollback` say, before the question, to start no install until they finish, rather
 than carrying the hold across the restart (#2864 review, round 3).
 
@@ -1453,15 +1597,32 @@ on the laptop:
    that, a commit the runner's repository lacks is pushed from a local clone, after its
    own approval.
 2. It asks the runner to hold the queue and waits until nothing runs: **nothing runs
-   while the tunnel is open.**
+   while the package listener is open.**
 3. It starts a proxy on the laptop that allows CONNECT only to the package repository's
-   hosts (server config) on port 443, behind one `ssh -R` forward, and the runner runs
-   one `rv sync --locked` for the commit's lockfile with that proxy. No GitHub forward:
-   git dependencies come from the runner's own repositories.
+   hosts (server config) on port 443. Its tunnel's `listen` stream makes `reg-run
+   tunnel` listen on the server's `127.0.0.1:7652`, each connection there a stream to
+   that proxy, and the runner runs one `rv sync --locked` for the commit's lockfile with
+   that proxy. No GitHub route: git dependencies come from the runner's own
+   repositories.
 4. It records the environment key and releases the queue, also if any step fails.
+   Closing the `listen` stream closes the listener and its connections, and the server
+   answers `closed`; the hold is released only after that answer (with none it is not
+   released, and the listener ends with the tunnel).
+
+**Preview first, then a login of its own** (maintainer 2026-12-18). While `connect`
+runs, `packages` runs the read-only preview (and the git-source checks and push) over
+`connect`'s human port and asks y/N; only after a yes does it open its own tunnel (one
+login), with a human listener on a free loopback port of its own, so a `connect`
+reconnecting mid-sync does not touch it. Hold and sync go over that tunnel. Without
+`connect` it opens its tunnel first. "Already built" and a no cost no login; an install
+costs one login, also while `connect` runs. Rejected for now: opening the listener
+through `connect`'s tunnel with no login, via a laptop socket. Unguarded, any local
+process could open a server listener relayed to an endpoint of its choosing while a
+job runs: a path for row data around the gate. The guarded form is a socket and a
+server check to save one login on a rare command.
 
 Install scripts can still reach the package hosts, with no data read and no job running;
-that is accepted. The reverse-forwarded port is on the server's loopback, which other
+that is accepted. The listener's port is on the server's loopback, which other
 users of the machine could use for as long as the sync runs; it reaches only the
 package hosts. The stronger option, building the environment on a machine with no data
 and copying it over, is the container backend's plan.
@@ -1499,15 +1660,15 @@ answer field and route bumped `RUNNER_PROTOCOL` to 3.
   survives.
 - It listens on Unix sockets in a 0700 folder, since other users share the machine.
   Socket paths stay under about 108 bytes. Stale sockets are unlinked at start.
-- It is reached over ssh forwards that `reg-run connect` owns. Review happens on the
-  laptop.
-- `connect` runs `ssh <server> reg-run token`, a non-interactive command, whose PATH
-  is the system's: `~/.local/bin` and other user folders are not on it on a usual
+- It is reached over the tunnel that `reg-run connect` owns ("The tunnel"): no sshd
+  forwarding is needed. Review happens on the laptop.
+- `connect` and `packages` run `reg-run tunnel` over a non-interactive ssh command,
+  whose PATH is the system's: `~/.local/bin` and other user folders are not on it on a usual
   Linux server (Ubuntu's `~/.profile` adds them only for login shells, and `~/.bashrc`
   returns early unless the shell is interactive). Without sudo, put an
   `export PATH="$HOME/.local/bin:$PATH"` line at the top of `~/.bashrc`, before the
-  interactive check: bash reads `~/.bashrc` for a command that comes over ssh. The
-  forwards (`connect`'s `-L`, `packages`' `-R`) run no command there. Steps, the
+  interactive check: bash reads `~/.bashrc` for a command that comes over ssh. A
+  `reg-run` missing from that PATH stops `connect` (exit 126 or 127). Steps, the
   environment sync included, run with the server config's `path`, never the
   account's.
 - A project environment's `hosts` lists every host its package repository sends
@@ -1613,8 +1774,7 @@ Accepted by the Operator with the build plan (2026-12-09), each stated where it 
 
 - `reg-run local` takes the gate from `PATH` and the pinned schema and policy from
   `src/<name>.schema.json` and `src/<name>.policy.json`, checked against `[gate]`.
-- The CLI shares the browser's TCP forward; there is no Unix-socket forward on the
-  laptop.
+- The CLI shares the browser's TCP port; there is no Unix socket on the laptop.
 - The `env_missing` check lands with `reg-run packages`, once the trial names the
   lockfile; until then a run needs no environment.
 - The new-epoch variable is `REG_NEW_EPOCH=1` and the epoch file is `epoch` beside
@@ -1807,14 +1967,16 @@ Settled with `keys new-epoch` and `connect`:
   (`REG_NEW_EPOCH=1`) and removes it once the job has started; a run with
   `export = false` neither reads nor removes it. Every exporting run records the first
   line of `epoch` beside `$REG_KEYS` after its job as `key_epoch`.
-- `reg-run token` prints the token, then `human:` and `agent:` with each socket's
-  path, which `connect` reads over ssh.
-- `reg-run connect <server>` forwards the human socket to `127.0.0.1:7650` and the
-  agent socket to `127.0.0.1:7651` (`--port <number>` and `--agent <address>` change
-  them), both on its own ssh connection. It keeps the token in `<server>.token` in the
+- `reg-run token` prints the token, the UI's login path (`UI: /login?token=…`) and the
+  server's `protocol:` and `version:`, for a human on the server and for an older
+  laptop's `connect`, which reads them to say which side to update; `connect` gets the
+  token from its tunnel's `token` stream.
+- `reg-run connect <server>` relays `127.0.0.1:7650` to the human socket and
+  `127.0.0.1:7651` to the agent socket (`--port <number>` and `--agent <address>`
+  change them), both over its own tunnel. It keeps the token in `<server>.token` in the
   config folder (0600, folder 0700) and the address in
   `<server>.url` beside it, which the laptop commands and `reg-run remote` read. It
-  refuses addresses already taken, says it is connected only once its forward answers:
+  refuses addresses already taken, says it is connected only once the runner answers through the tunnel:
   the UI's address, opened logged in (else the token file's path), the `reg-run remote`
   command while the working folder has no remote named after the server, and the agent
   route (trial round 4: four lines became two or three), and opens the connection again
@@ -1823,16 +1985,15 @@ Settled with `keys new-epoch` and `connect`:
   key that did not sign). Every 30 seconds it reads the human socket's
   `GET /runs` (the runs that need a human) and notifies once per run and status. A
   401 there means the server's token was replaced (its file removed, the runner
-  restarted): `connect` fetches it again over ssh, at most once per 30 seconds,
+  restarted): `connect` fetches it again over the tunnel (no new login), at most once per 30 seconds,
   replaces its token file whole (so `packages` never reads it missing
   or part-written) and says so. Why a fetch failed, or that the server refuses the
   token it holds (a just-installed one included), is said when the reason changes.
-  A token file it cannot write stops `connect`, its forwards with it.
+  A token file it cannot write stops `connect`, its tunnel with it.
 - `connect` stops promptly on SIGINT, SIGTERM or SIGHUP (a launchd stop or a logout
   signals `connect` alone, not the terminal's group): no wait of it is longer than
   a few seconds, and it stops its ssh children whenever it exits, on a signal, an
-  error or a panic. A forward left behind would keep the addresses a new `connect`
-  needs.
+  error or a panic.
 - A run whose commit's environment is not built ends `env_missing`, at submission
   and again at the start (a project the server config gives no `environment` needs
   none). The environment's key is the SHA-256 of the project, the platform, the
@@ -1851,15 +2012,15 @@ Settled with `keys new-epoch` and `connect`:
   files; after the sync the path must be a real folder. The sync's output goes to
   `<state>/envs/<key>.log`.
 - `reg-run packages <server> <project> <ref>` (the server name is the laptop's ssh
-  host, as for `connect`, whose connection and token it uses, or its own connection
-  when `connect` is not running). It shows the lockfile's change
+  host, as for `connect`, over whose port and token it runs the preview, then a tunnel
+  of its own, "Package installs"). It shows the lockfile's change
   since the project's last built environment (as `name version` lines) and asks; it then
   takes the queue's hold (`POST /hold`, which answers with the hold's id once nothing
   runs or after 55 seconds, renewed by id until idle, expiring after 30 minutes
   unrenewed; another install's hold is refused `held` with the account that holds it
   and the seconds its hold lasts unrenewed, which `packages` prints). It starts the
-  `CONNECT`-only proxy on the laptop behind a `-R 127.0.0.1:7652` forward on the
-  connection, and the runner
+  `CONNECT`-only proxy on the laptop behind the tunnel's listener on the server's
+  `127.0.0.1:7652`, and the runner
   runs the sync (`POST /projects/<p>/environment`, naming the hold and the commit and
   key the human saw; a key that is no longer the commit's is `stale_preview`) with
   `HTTPS_PROXY` at that port. The laptop's proxy reaches each allowed host straight,
@@ -1882,13 +2043,13 @@ Settled with `keys new-epoch` and `connect`:
   read from the file the runner created for that sync, never what the path holds
   after it, and `packages` prints them: package-install text from a snapshot with no data in
   it. The hold lasts through the sync and until the laptop,
-  its tunnel closed, releases it (`DELETE /hold/<id>`, also on a failure), or two
+  its listener closed, releases it (`DELETE /hold/<id>`, also on a failure), or two
   minutes after the sync. A git dependency's repository
   is a human's: the agent socket does not serve it.
 - **A restart during an install.** The hold lives in the runner's memory, so a runner
   restarted during an install (by `reg-run update`, a crash or a human) has none. The
-  tunnel itself holds the queue: no run starts while its port (7652) listens on the
-  server's loopback (127.0.0.1 or 0.0.0.0), and the queue goes on once the tunnel
+  package listener itself holds the queue: no run starts while its port (7652) listens
+  on the server's loopback (127.0.0.1 or 0.0.0.0), and the queue goes on once it
   closes. On Linux the runner reads the IPv4 socket table, and an unreadable table counts
   as open (logged once on entering that state); elsewhere it
   probes the port by binding it (#2864 review, round 2).
@@ -1897,11 +2058,12 @@ Settled with `keys new-epoch` and `connect`:
 
 Open until answered on a real server; the design does not assume an answer.
 
-1. **Lingering services and Unix-socket forwarding on the trial server.** Answered
-   (2026-12-09): its sshd forwards to Unix sockets (tested), so `connect` works as
-   built. `loginctl enable-linger` ran without error (the maintainer is confirming
+1. **Lingering services on the trial server.** Answered (2026-12-09).
+   `loginctl enable-linger` ran without error (the maintainer is confirming
    `Linger=yes`), so a `systemd --user` unit is the expected way to keep the runner up;
-   a user crontab is usable, so `@reboot` is the fallback.
+   a user crontab is usable, so `@reboot` is the fallback. Its Unix-socket
+   forwarding question is closed as no longer needed: the tunnel needs no sshd
+   forwarding ("The tunnel").
 2. **Whether the agent route passes long-held responses and large or chunked POST
    bodies.** `?wait=` long polls depend on the first; if it does not, `reg-run wait`
    uses `wait=0` and polls. `git push` depends on the second; git's `http.postBuffer`
@@ -1993,6 +2155,11 @@ real gate.
   package; after approval it serves exactly the reviewed bytes. The oracle is the gate's
   own receipt for the run, not the runner's record. Fetched twice, the archive is the
   same bytes, which is the release's determinism check.
+- **The tunnel:** one case runs `reg-run connect` with a stand-in for ssh that prints
+  startup text with no line end and runs `reg-run tunnel` against the suite's runner;
+  each port must reach its own socket (the human port asks for the token, the agent
+  port answers the protocol header). The suite's runners run under another program
+  name, since `connect` refuses beside a `reg-run serve`.
 
 Git, socket and subprocess tests exceed the 10 s `crates/` budget, so they are their own
 suite with their own tier row. The crate is a workspace member, so `cargo test

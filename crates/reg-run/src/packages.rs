@@ -1,10 +1,12 @@
 //! `reg-run packages <server> <project> <ref>` (DESIGN.md, "Package installs"), on
 //! the laptop, by a human: the lockfile's change since the project's last built
 //! environment, an approval, the queue held until nothing runs, then the server's
-//! sync with a proxy on the laptop as its only way out, behind one `-R` forward on
-//! reg-run's ssh connection (`connect`'s, or the command's own). The queue is
-//! released at the end, also on a failure or Ctrl-C, which stops the server's sync;
-//! a package host the laptop cannot reach ends the sync with that reason.
+//! sync with a proxy on the laptop as its only way out. The preview runs over
+//! `connect`'s listener when `connect` runs; the install over a tunnel of the command's
+//! own (one login, after the yes), whose listener on the server's `127.0.0.1:7652`
+//! relays to the proxy. The queue is released at the end, also on a failure or Ctrl-C,
+//! which stops the server's sync; a package host the laptop cannot reach ends the
+//! sync with that reason.
 //!
 //! The proxy takes `CONNECT` to the package repository's hosts (the server
 //! config's) on port 443 and nothing else, straight or through the laptop's own
@@ -23,7 +25,7 @@ use tokio::signal::unix::SignalKind;
 use serde_json::Value;
 
 use crate::client::Client;
-use crate::connect::{Session, session};
+use crate::connect::{Session, own_session, session};
 use crate::upstream::{self, Upstream};
 use crate::{fsx, signal};
 
@@ -35,6 +37,8 @@ const SYNC: Duration = Duration::from_hours(2);
 const RETRY: Duration = Duration::from_secs(2);
 /// How often a wait looks at the stop flag and the proxy.
 const SLICE: Duration = Duration::from_millis(100);
+/// How long the server has to close the package listener.
+const CLOSE: Duration = Duration::from_secs(10);
 
 /// Runs the install; `Ok(None)` when the human declined it.
 ///
@@ -51,10 +55,10 @@ pub fn packages(
 ) -> Result<Option<String>, String> {
     // Before the approval: an unusable proxy setting fails here, not mid-sync.
     let upstream = Upstream::from_env()?;
-    // From here a Ctrl-C stops the command, never kills it: its own ssh connection
+    // From here a Ctrl-C stops the command, never kills it: its own tunnel
     // closes, and once the install has begun, the server's sync and the hold go too.
     let stop = signal::flag_on(&[SignalKind::interrupt(), SignalKind::terminate()]);
-    let mut session = session(server, SYNC, &|| stop.load(Ordering::Relaxed))?;
+    let session = session(server, SYNC, &|| stop.load(Ordering::Relaxed))?;
     let client = session.client.clone();
     let path = format!(
         "/projects/{project}/environment?ref={}",
@@ -105,6 +109,14 @@ pub fn packages(
     ))? {
         return Ok(None);
     }
+    // The install's listener needs a tunnel of the command's own: one login, also
+    // while `connect` runs.
+    let session = if session.tunnel().is_some() {
+        session
+    } else {
+        drop(session);
+        own_session(server, SYNC, &|| stop.load(Ordering::Relaxed))?
+    };
     let hosts: Vec<String> = info["hosts"]
         .as_array()
         .into_iter()
@@ -113,23 +125,16 @@ pub fn packages(
         .collect();
     let mut held = Held::default();
     let result = install(
-        &mut session,
-        server,
-        project,
-        &info,
-        hosts,
-        upstream,
-        &mut held,
-        &stop,
+        &session, server, project, &info, hosts, upstream, &mut held, &stop,
     );
-    // Released whatever happened, once the tunnel is closed (nothing runs while it
+    // Released whatever happened, once the listener is closed (nothing runs while it
     // is open): a release while the sync runs stops it.
-    let released = match (held.hold, &held.tunnel) {
+    let released = match (held.hold, held.listening) {
         (None, _) => Ok(()),
-        (Some(_), Some(tunnel)) => Err(format!(
-            "the package tunnel ({tunnel}) would not close, so the server's queue stays held: stop reg-run connect {server} to close it; the hold then ends within 30 minutes"
+        (Some(_), true) => Err(format!(
+            "the package listener on {server} would not close, so the server's queue stays held: the listener closes as this command's tunnel ends; the hold then ends within 30 minutes"
         )),
-        (Some(id), None) => match client.delete(&format!("/hold/{id}")) {
+        (Some(id), false) => match session.client.delete(&format!("/hold/{id}")) {
             Ok(204) => Ok(()),
             Ok(code) => Err(format!(
                 "the server did not release the hold ({code}); it ends within 30 minutes"
@@ -149,12 +154,12 @@ pub fn packages(
     }
 }
 
-/// What an install holds on the server: the queue's hold, and the `-R` tunnel while
-/// it is open.
+/// What an install holds on the server: the queue's hold, and whether the package
+/// listener is open.
 #[derive(Default)]
 struct Held {
     hold: Option<u64>,
-    tunnel: Option<String>,
+    listening: bool,
 }
 
 fn refusal(answer: &Value) -> String {
@@ -416,7 +421,7 @@ type Failed = Arc<Mutex<Option<String>>>;
 
 #[allow(clippy::too_many_arguments)]
 fn install(
-    session: &mut Session,
+    session: &Session,
     server: &str,
     project: &str,
     info: &Value,
@@ -445,13 +450,15 @@ fn install(
         println!("waiting for the running runs to end");
     }
     let listener = TcpListener::bind("127.0.0.1:0").map_err(|e| e.to_string())?;
-    let local = listener.local_addr().map_err(|e| e.to_string())?.port();
+    let local = listener.local_addr().map_err(|e| e.to_string())?;
     let failed: Failed = Arc::default();
     let proxy_failed = failed.clone();
     std::thread::spawn(move || proxy(&listener, &hosts, upstream.as_ref(), &proxy_failed));
-    let tunnel = format!("127.0.0.1:{REMOTE_PORT}:127.0.0.1:{local}");
-    session.connection.forward("-R", &tunnel)?;
-    held.tunnel = Some(tunnel.clone());
+    let listening = session
+        .tunnel()
+        .ok_or("no tunnel of its own")?
+        .listen(local)?;
+    held.listening = true;
     // The commit and key the human reviewed: the server refuses a stale preview.
     let body = serde_json::json!({
         "hold": held.hold,
@@ -484,10 +491,10 @@ fn install(
             Err(mpsc::RecvTimeoutError::Disconnected) => break Err("runner_error".into()),
         }
     };
-    // The tunnel closes before the hold is released.
-    match session.connection.cancel("-R", &tunnel) {
-        Ok(()) => held.tunnel = None,
-        Err(e) => eprintln!("reg-run: {e}"),
+    // The listener closes before the hold is released.
+    match listening.close(CLOSE) {
+        Ok(()) => held.listening = false,
+        Err(e) => eprintln!("reg-run: the package listener on {server} did not close: {e}"),
     }
     let (status, answer) = answered?;
     match (status, answer["key"].as_str()) {

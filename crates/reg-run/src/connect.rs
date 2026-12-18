@@ -1,15 +1,15 @@
-//! `reg-run connect <server>` (DESIGN.md, "Commands"), on the laptop: it keeps
-//! reg-run's own ssh connection (`crate::ssh`) with the forwards on it, opens it
-//! again after a dropped connection or sleep, keeps the human token and the
-//! runner's address in laptop files, and raises a notification when a run needs a
-//! human. [`session`] gives the laptop's one-off commands the runner, through
-//! `connect`'s forward or a connection of their own.
+//! `reg-run connect <server>` (DESIGN.md, "Commands"), on the laptop: it keeps a
+//! tunnel to the server (`crate::tunnel`, one plain ssh session carrying `reg-run
+//! tunnel`) under its own loopback listeners (`crate::hold`), opens it again after a
+//! dropped connection or sleep, keeps the human token and the runner's address in
+//! laptop files, and raises a notification when a run needs a human. [`session`] gives
+//! the laptop's one-off commands the runner, through `connect`'s listener or a tunnel
+//! of their own.
 //!
 //! The ssh host is the laptop's own (`~/.ssh/config`), never one from a file the
-//! box's shells load. The human socket is forwarded to one loopback TCP port for the
+//! box's shells load. The human socket is relayed to one loopback TCP port for the
 //! browser, the CLI and the human git remote; the agent socket to the address the
-//! agent route forwards into the box. Both need the server's sshd to forward to
-//! Unix sockets (DESIGN.md, "Open questions", 1).
+//! agent route forwards into the box.
 
 use std::collections::BTreeSet;
 use std::fs;
@@ -25,7 +25,8 @@ use std::time::{Duration, Instant, SystemTime};
 use tokio::signal::unix::SignalKind;
 
 use crate::client::{Client, ClientError};
-use crate::ssh::{Connection, Failure};
+use crate::ssh::Failure;
+use crate::tunnel::{Mux, Socket, Tunnel};
 use crate::{fsx, hold, signal};
 
 /// How often the runs that need a human are looked at, and the token fetched again
@@ -41,7 +42,7 @@ const RECONNECT_MAX: Duration = Duration::from_mins(5);
 const ATTEMPTS: u32 = 10;
 /// How long one look at the runs may take, so a stop is not held up by it.
 const REQUEST: Duration = Duration::from_secs(5);
-/// How long a new forward has to answer.
+/// How long the runner has to answer through a new tunnel.
 const SETTLE: Duration = Duration::from_secs(10);
 /// How long the look after a wake or a network change waits for an answer; two
 /// unanswered close the connection.
@@ -53,17 +54,10 @@ const TICK: Duration = Duration::from_secs(1);
 /// How often a wait looks at the stop flag.
 const SLICE: Duration = Duration::from_millis(100);
 
-/// The ports `connect` forwards to, by default: the human socket's and the
+/// The addresses `connect` relays from, by default: the human socket's and the
 /// agent socket's.
 pub const HUMAN_PORT: u16 = 7650;
 pub const AGENT_ADDRESS: &str = "127.0.0.1:7651";
-
-/// What `reg-run token` prints on the server.
-struct Remote {
-    token: String,
-    human: String,
-    agent: String,
-}
 
 /// The folder (`config::dir`), refused when its real path is not plain: project-setup
 /// writes a deny rule for that path too. Reads only.
@@ -74,9 +68,8 @@ fn folder() -> Result<PathBuf, String> {
 }
 
 /// The laptop's reg-run folder (`config::dir`, mode 0700, outside any folder
-/// the agent box mounts), for a server named as an ssh host. It holds the token and
-/// ssh's control sockets, so a folder that is not the account's own and private is
-/// refused, not used.
+/// the agent box mounts), for a server named as an ssh host. It holds the token, so a
+/// folder that is not the account's own and private is refused, not used.
 pub(crate) fn laptop_dir(server: &str) -> Result<PathBuf, String> {
     // A leading `-` would read as an ssh or git option, a leading `.` as a hidden
     // or relative name.
@@ -231,39 +224,53 @@ fn pause(time: Duration, stopped: &dyn Fn() -> bool) {
     }
 }
 
-/// `reg-run token` on the server, over the connection.
-fn remote(c: &Connection, server: &str, stopped: &dyn Fn() -> bool) -> Result<Remote, Failure> {
-    let text = c.run(&["reg-run", "token"], stopped)?;
-    let token = text.lines().next().unwrap_or_default().trim().to_owned();
-    let bad = |what: &str| {
-        // Not a transport failure: the server's reg-run answered something else.
-        Failure::Refused(format!(
-            "`reg-run token` on {server} gave no {what}: is the runner set up there (`reg-run serve`)?"
-        ))
-    };
-    let field = |key: &str| {
-        text.lines()
-            .find_map(|l| l.strip_prefix(key))
-            .map(|v| v.trim().to_owned())
-            .ok_or_else(|| bad(key))
-    };
-    if !reg_core::is_sha256_hex(&token) {
-        return Err(bad("token"));
+/// `connect`'s lock on `server`, `<server>.lock`, held for its whole run (dropped with
+/// the file): one `connect` per server, and while it runs, the laptop's other commands
+/// use its listeners.
+///
+/// # Errors
+/// When another `connect` to `server` holds it, or the file cannot be opened.
+pub(crate) fn lock(server: &str) -> Result<fs::File, String> {
+    let path = laptop_dir(server)?.join(format!("{server}.lock"));
+    let file = fs::File::options()
+        .create(true)
+        .truncate(false)
+        .write(true)
+        .open(&path)
+        .map_err(|e| format!("{}: {e}", path.display()))?;
+    if file.try_lock().is_err() {
+        return Err(format!(
+            "another reg-run connect to {server} is running: stop it first"
+        ));
     }
-    // Before any forward opens: a mismatch blocks git, the UI and the agent route.
-    let protocol = field("protocol:").ok().and_then(|p| p.parse::<u32>().ok());
-    if protocol != Some(crate::protocol::RUNNER_PROTOCOL) {
-        let version = field("version:").ok();
-        return Err(Failure::Refused(crate::protocol::mismatch(
-            protocol,
-            version.as_deref(),
-        )));
-    }
-    Ok(Remote {
-        token,
-        human: field("human:")?,
-        agent: field("agent:")?,
-    })
+    Ok(file)
+}
+
+/// `connect`'s second lock, `<server>.ready`, taken once its listeners are bound and
+/// their addresses kept, and held for its whole run: while it is held, `<server>.url`
+/// names this `connect`'s own listener, so a laptop command may send the token there.
+/// [`lock`] alone does not say that: until then the address file may be an earlier
+/// `connect`'s, whose port another program may hold now.
+fn ready_lock(server: &str) -> Result<fs::File, String> {
+    let path = laptop_dir(server)?.join(format!("{server}.ready"));
+    let file = fs::File::options()
+        .create(true)
+        .truncate(false)
+        .write(true)
+        .open(&path)
+        .map_err(|e| format!("{}: {e}", path.display()))?;
+    file.try_lock()
+        .map_err(|e| format!("{}: {e}", path.display()))?;
+    Ok(file)
+}
+
+/// Whether a `connect` to `server` holds [`ready_lock`].
+fn connect_ready(server: &str) -> bool {
+    laptop_dir(server)
+        .and_then(|dir| {
+            fs::File::open(dir.join(format!("{server}.ready"))).map_err(|e| e.to_string())
+        })
+        .is_ok_and(|file| file.try_lock_shared().is_err())
 }
 
 /// A notification for a human: macOS's own where there is one, else a line.
@@ -278,11 +285,17 @@ fn notify(text: &str) {
     }
 }
 
-/// Binds `address` (loopback only) for `connect`'s whole run, relayed to `upstream` ([`hold`]). A
-/// listener already there (another connect, any local service) would get the token;
-/// retrying cannot help, so it stops `connect`.
-fn hold_open(address: &str, flag: &str, upstream: PathBuf) -> Result<(), String> {
-    hold::listen(address, upstream).map_err(|e| match e.kind() {
+/// Binds `address` (loopback only) for the command's whole run, relayed to `socket`
+/// through `mux`'s tunnel ([`hold`]): the address bound. A listener already there
+/// (another connect, any local service) would get the token; retrying cannot help, so
+/// it stops the command.
+fn hold_open(
+    mux: &Mux,
+    address: &str,
+    flag: &str,
+    socket: Socket,
+) -> Result<std::net::SocketAddr, String> {
+    hold::listen(mux, address, socket).map_err(|e| match e.kind() {
         std::io::ErrorKind::InvalidInput => {
             format!("{address}: {e}: choose a loopback address with {flag}")
         }
@@ -290,24 +303,6 @@ fn hold_open(address: &str, flag: &str, upstream: PathBuf) -> Result<(), String>
             "{address} is taken on this laptop ({e}): stop what listens there, or choose another with {flag}"
         ),
     })
-}
-
-/// A free loopback port, for a one-off command's own forward.
-fn free_port() -> Result<u16, String> {
-    std::net::TcpListener::bind("127.0.0.1:0")
-        .and_then(|l| l.local_addr())
-        .map(|a| a.port())
-        .map_err(|e| format!("a free loopback port: {e}"))
-}
-
-/// Forwards each laptop end to its socket on the server: `(laptop, server)`. A
-/// forward ssh refuses (the connection lost meanwhile) is a failure to retry.
-fn forward(c: &mut Connection, ends: &[(String, &str)]) -> Result<(), Failure> {
-    for (laptop, server) in ends {
-        c.forward("-L", &format!("{laptop}:{server}"))
-            .map_err(Failure::Other)?;
-    }
-    Ok(())
 }
 
 /// Said each time ssh waits for the key to sign, and raised: after a network change
@@ -443,12 +438,15 @@ enum Next {
 
 impl Next {
     /// After the connection closed: tried again at once, said with ssh's reason,
-    /// unless the laptop has no network, where the reason is noise.
-    fn closed(server: &str, why: &str) -> Next {
-        Next::Now(if Route::now().online() {
-            format!("reconnecting to {server}: {why}")
-        } else {
-            OFFLINE.to_owned()
+    /// unless the laptop has no network, where the reason is noise. The server's own
+    /// close is said whatever the route: the server answered, so the path works.
+    fn closed(server: &str, why: &Failure) -> Next {
+        Next::Now(match why {
+            Failure::Closed(why) => {
+                format!("the server closed the connection ({why}): connecting to {server} again")
+            }
+            why if Route::now().online() => format!("reconnecting to {server}: {}", why.text()),
+            _ => OFFLINE.to_owned(),
         })
     }
 
@@ -501,7 +499,7 @@ impl Backoff {
             Failure::Key(reason) => return Ok(Next::Key(reason)),
             Failure::Other(_) if !online => return Ok(Next::Network),
             Failure::Other(_) if was_offline => return Ok(Next::Back),
-            Failure::Other(reason) => reason,
+            Failure::Closed(reason) | Failure::Other(reason) => reason,
         };
         self.failures += 1;
         if self.failures >= ATTEMPTS {
@@ -658,13 +656,9 @@ impl Sensor {
     }
 }
 
-/// Whether the runner answers through the forward within [`PROBE`], in two tries:
-/// any answer, a refused token or another protocol included, shows the path works.
-fn probe(url: &str, token: &str) -> bool {
-    let Ok(client) = Client::with_timeout(url, Some(token.to_owned()), PROBE) else {
-        return true;
-    };
-    (0..2).any(|_| !matches!(client.get("/runs"), Err(ClientError::Unreachable(_))))
+/// Whether the tunnel answers a ping within [`PROBE`], in two tries.
+fn probe(tunnel: &Tunnel) -> bool {
+    (0..2).any(|_| tunnel.ping(PROBE))
 }
 
 /// The status line: each state is said once, on one line, when it changes.
@@ -790,37 +784,37 @@ impl Watch<'_> {
         Ok(())
     }
 
-    /// Keeps the connection `c` until stopped (`None`) or until it closes or stops
-    /// answering: why.
+    /// Keeps the tunnel until stopped (`None`) or until it closes or stops answering:
+    /// why.
     fn hold(
         &mut self,
-        c: &mut Connection,
+        tunnel: &mut Tunnel,
         sensor: &mut Sensor,
         stopped: &dyn Fn() -> bool,
-    ) -> Result<Option<String>, String> {
+    ) -> Result<Option<Failure>, String> {
         sensor.settle();
         let opened = sensor.route;
         while !stopped() {
-            if let Err(failure) = c.check() {
-                return Ok(Some(failure.text().to_owned()));
+            if let Err(failure) = tunnel.check() {
+                return Ok(Some(failure));
             }
             // A reconnect costs a login (a touch, two through a jump host), so only a
             // path that cannot work any more is closed at once: after a wake or a
             // network change, the laptop has a network from another address than the
-            // connection's, and the runner does not answer. On the same address (a
+            // tunnel's, and the server does not answer a ping. On the same address (a
             // sleep on one network, Wi-Fi still rejoining) ssh's keepalive decides.
             if let Some(event) = sensor.look()
                 && sensor.route.online()
                 && sensor.route != opened
-                && !probe(&self.url, &self.token)
+                && !probe(tunnel)
             {
-                return Ok(Some(format!(
+                return Ok(Some(Failure::Other(format!(
                     "{}, and the connection to {} stopped answering",
                     event.said(),
                     self.server
-                )));
+                ))));
             }
-            self.poll(c, stopped)?;
+            self.poll(tunnel, stopped)?;
             pause(TICK, stopped);
         }
         Ok(None)
@@ -831,7 +825,7 @@ impl Watch<'_> {
     }
 
     /// One look at the runs, when it is due.
-    fn poll(&mut self, c: &Connection, stopped: &dyn Fn() -> bool) -> Result<(), String> {
+    fn poll(&mut self, tunnel: &Tunnel, stopped: &dyn Fn() -> bool) -> Result<(), String> {
         // One clock per poll: a slow request never skips the next fetch.
         let now = Instant::now();
         if now < self.next {
@@ -864,7 +858,7 @@ impl Watch<'_> {
                 }
                 notify_runs(&body, &mut self.told);
             }
-            Ok((401, _)) => self.refused(c, now, stopped)?,
+            Ok((401, _)) => self.refused(tunnel, now, stopped)?,
             // The server's runner was replaced by one of another protocol.
             Err(ClientError::VersionMismatch(e)) => {
                 return Err(format!(
@@ -878,10 +872,11 @@ impl Watch<'_> {
     }
 
     /// The runner refused the token: the server's token was replaced (its file
-    /// removed, the runner restarted), so it is fetched again, at most once per poll.
+    /// removed, the runner restarted), so it is fetched again over the tunnel, at most
+    /// once per poll.
     fn refused(
         &mut self,
-        c: &Connection,
+        tunnel: &Tunnel,
         now: Instant,
         stopped: &dyn Fn() -> bool,
     ) -> Result<(), String> {
@@ -905,14 +900,14 @@ impl Watch<'_> {
             return Ok(());
         }
         self.last_fetch = now;
-        let fetched = remote(c, server, stopped);
+        let fetched = tunnel.token(REQUEST);
         if stopped() {
             return Ok(());
         }
         match fetched {
-            Ok(fresh) if fresh.token != self.token => {
-                keep(&self.file, &fresh.token)?;
-                self.start(fresh.token)?;
+            Ok(fresh) if fresh != self.token => {
+                keep(&self.file, &fresh)?;
+                self.start(fresh)?;
                 self.validating = true;
                 println!("reg-run: {server} has a new token; {shown} now holds it");
             }
@@ -920,10 +915,9 @@ impl Watch<'_> {
             Ok(_) if installed => {}
             Ok(_) => report(
                 &mut self.said,
-                format!("{server} refuses the token `reg-run token` gives"),
+                format!("{server} refuses the token its reg-run gives"),
             ),
-            // The server's reg-run answered something unusable (another protocol, no
-            // token): retrying cannot help.
+            // The server's reg-run answered something unusable: retrying cannot help.
             Err(Failure::Refused(e)) => return Err(e),
             Err(e) => report(&mut self.said, e.text().to_owned()),
         }
@@ -931,9 +925,9 @@ impl Watch<'_> {
     }
 }
 
-/// Runs until stopped by SIGINT, SIGTERM or SIGHUP, or until the connection fails
-/// in a way retrying cannot fix: a refused login, a taken address, or
-/// [`ATTEMPTS`] failures in a row while the laptop has a network.
+/// Runs until stopped by SIGINT, SIGTERM or SIGHUP, or until the tunnel fails in a
+/// way retrying cannot fix: a refused login, a taken address, or [`ATTEMPTS`]
+/// failures in a row while the laptop has a network.
 ///
 /// # Errors
 /// Why it stopped, and how to start it again.
@@ -946,7 +940,7 @@ pub fn connect(
 ) -> Result<(), String> {
     refuse_on_server(config)?;
     // Held until `connect` returns, across every reconnect.
-    let _lock = crate::ssh::lock(server)?;
+    let _lock = lock(server)?;
     let stop = signal::flag_on(&[
         SignalKind::interrupt(),
         SignalKind::terminate(),
@@ -954,15 +948,18 @@ pub fn connect(
     ]);
     let stopped = || stop.load(Ordering::Relaxed);
     let url = format!("http://127.0.0.1:{port}");
-    // The laptop ends of the forwards, behind `connect`'s own listeners.
-    let human_end = crate::ssh::laptop_socket(server, "human.sock")?;
-    let agent_end = crate::ssh::laptop_socket(server, "agent.sock")?;
+    let mux = Mux::new()?;
     hold_open(
+        &mux,
         &format!("127.0.0.1:{port}"),
         "--port <number>",
-        human_end.clone(),
+        Socket::Human,
     )?;
-    hold_open(agent, "--agent <address>", agent_end.clone())?;
+    hold_open(&mux, agent, "--agent <address>", Socket::Agent)?;
+    // Before any token is sent: the addresses are this run's own listeners, which hold
+    // a request until the tunnel is up.
+    keep_addresses(server, &url, agent)?;
+    let _ready = ready_lock(server)?;
     let mut watch = Watch::new(server, url.clone(), agent, open)?;
     let mut sensor = Sensor::new();
     let mut status = Status::default();
@@ -975,9 +972,9 @@ pub fn connect(
         if stopped() {
             break;
         }
-        let mut c = match Connection::open(server, false, &touch, &stopped) {
+        let mut tunnel = match Tunnel::open(server, &mux, &touch, &stopped) {
             _ if stopped() => break,
-            Ok(c) => c,
+            Ok(tunnel) => tunnel,
             Err(failure) => {
                 sensor.settle();
                 next = backoff.fail(server, failure, sensor.route.online())?;
@@ -987,32 +984,19 @@ pub fn connect(
         // Logged in: a failure from here on is the server's, whatever the route says,
         // and not the network's return.
         backoff.offline = false;
-        let fetched = remote(&c, server, &stopped).and_then(|first| {
-            // ssh binds no socket where one is left; none is in use, `connect`'s lock held.
-            for end in [&human_end, &agent_end] {
-                let _ = fs::remove_file(end);
-            }
-            forward(
-                &mut c,
-                &[
-                    (human_end.display().to_string(), &first.human),
-                    (agent_end.display().to_string(), &first.agent),
-                ],
-            )?;
-            Ok(first)
-        });
-        let first = match fetched {
+        let token = match tunnel.token(REQUEST) {
             _ if stopped() => break,
-            Ok(first) => first,
+            Ok(token) => token,
             Err(failure) => {
                 next = backoff.fail(server, failure, true)?;
                 continue;
             }
         };
-        keep(&watch.file, &first.token)?;
-        watch.start(first.token.clone())?;
+        tunnel.relay(&mux);
+        keep(&watch.file, &token)?;
+        watch.start(token)?;
         if !answers(watch.client()?, &stopped)? && !stopped() {
-            drop(c);
+            drop(tunnel);
             let failure = Failure::Other(format!(
                 "the runner on {server} does not answer at {url}: is `reg-run serve` running there?"
             ));
@@ -1022,32 +1006,42 @@ pub fn connect(
         if stopped() {
             break;
         }
-        // Published only now that this connect owns the connection and its forward.
-        keep_addresses(server, &url, agent)?;
         backoff.reset();
         // Said by `announce` at the first answer: the next state change is said anew.
         status = Status::default();
-        let closed = watch.hold(&mut c, &mut sensor, &stopped)?;
-        drop(c);
+        let closed = watch.hold(&mut tunnel, &mut sensor, &stopped)?;
+        drop(tunnel);
         let Some(why) = closed else { break };
         next = Next::closed(server, &why);
     }
     Ok(())
 }
 
-/// The runner for a laptop command: its client, and the connection it opened when
-/// `connect` was not running (closed when this drops).
-pub struct Session {
-    pub client: Client,
-    pub connection: Connection,
+/// A tunnel a one-off command opened, on its own runtime (the tunnel ends first).
+struct Own {
+    tunnel: Tunnel,
+    _mux: Mux,
 }
 
-/// The runner on `server` for a one-off laptop command (`packages`):
-/// `connect`'s connection and forward when they answer, else a connection of its
-/// own with the human forward on a free port of its own, for as long as the
-/// command runs. `timeout` is each later request's; the look at `connect`'s
-/// forward takes [`REQUEST`] at most. Once `stopped`, it gives up, its own
-/// connection closed.
+/// The runner for a laptop command: its client, and the tunnel it opened when it did
+/// not use `connect`'s listener (closed when this drops).
+pub struct Session {
+    pub client: Client,
+    own: Option<Own>,
+}
+
+impl Session {
+    /// The tunnel of this command's own, if it opened one.
+    #[must_use]
+    pub fn tunnel(&self) -> Option<&Tunnel> {
+        self.own.as_ref().map(|own| &own.tunnel)
+    }
+}
+
+/// The runner on `server` for a one-off laptop command (`packages`): `connect`'s
+/// listener when `connect` runs and the runner answers there, else [`own_session`].
+/// `timeout` is each later request's; the look at `connect`'s listener takes
+/// [`REQUEST`] at most.
 ///
 /// # Errors
 /// Why the runner cannot be reached, or `stopped`.
@@ -1056,7 +1050,9 @@ pub fn session(
     timeout: Duration,
     stopped: &dyn Fn() -> bool,
 ) -> Result<Session, String> {
-    if let (Some(c), Some(token)) = (Connection::of_connect(server), kept_token(server)?) {
+    if connect_ready(server)
+        && let Some(token) = kept_token(server)?
+    {
         let url = url(server)?;
         let probe = Client::with_timeout(&url, Some(token.clone()), REQUEST)?;
         let answer = probe.get("/runs");
@@ -1066,20 +1062,35 @@ pub fn session(
         if matches!(answer, Ok((200, _))) {
             return Ok(Session {
                 client: Client::with_timeout(&url, Some(token), timeout)?,
-                connection: c,
+                own: None,
             });
         }
     }
+    own_session(server, timeout, stopped)
+}
+
+/// A tunnel of the command's own (one login), with the human socket on a free
+/// loopback port of its own, for as long as the command runs: a `connect` that
+/// reconnects meanwhile does not touch it. Once `stopped`, it gives up, its tunnel
+/// closed.
+///
+/// # Errors
+/// Why the runner cannot be reached, or `stopped`.
+pub fn own_session(
+    server: &str,
+    timeout: Duration,
+    stopped: &dyn Fn() -> bool,
+) -> Result<Session, String> {
     eprintln!("reg-run: connecting to {server}…");
-    let mut c = Connection::open(server, true, &crate::ssh::say_touch, stopped)
+    let mux = Mux::new()?;
+    let mut tunnel = Tunnel::open(server, &mux, &crate::ssh::say_touch, stopped)
         .map_err(|f| f.text().to_owned())?;
-    let remote = remote(&c, server, stopped).map_err(|f| f.text().to_owned())?;
-    keep(&token_file(server)?, &remote.token)?;
-    let port = free_port()?;
-    forward(&mut c, &[(format!("127.0.0.1:{port}"), &remote.human)])
-        .map_err(|f| f.text().to_owned())?;
-    let url = format!("http://127.0.0.1:{port}");
-    let probe = Client::with_timeout(&url, Some(remote.token.clone()), REQUEST)?;
+    let token = tunnel.token(REQUEST).map_err(|f| f.text().to_owned())?;
+    keep(&token_file(server)?, &token)?;
+    let bound = hold_open(&mux, "127.0.0.1:0", "", Socket::Human)?;
+    tunnel.relay(&mux);
+    let url = format!("http://127.0.0.1:{}", bound.port());
+    let probe = Client::with_timeout(&url, Some(token.clone()), REQUEST)?;
     if !answers(&probe, stopped)? {
         if stopped() {
             return Err("stopped".into());
@@ -1089,7 +1100,7 @@ pub fn session(
         ));
     }
     Ok(Session {
-        client: Client::with_timeout(&url, Some(remote.token), timeout)?,
-        connection: c,
+        client: Client::with_timeout(&url, Some(token), timeout)?,
+        own: Some(Own { tunnel, _mux: mux }),
     })
 }

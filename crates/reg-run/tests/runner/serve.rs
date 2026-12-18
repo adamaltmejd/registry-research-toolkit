@@ -440,7 +440,7 @@ fn a_damaged_token_stops_the_runner() {
     server.kill();
     fs::write(server.root.join("state/token"), "").unwrap();
     let _ = fs::remove_file(server.socket());
-    let mut child = std::process::Command::new(env!("CARGO_BIN_EXE_reg-run"))
+    let mut child = crate::harness::serve_command()
         .args(["serve", "--config"])
         .arg(&server.config)
         .stdout(std::process::Stdio::null())

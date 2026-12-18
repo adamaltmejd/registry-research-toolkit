@@ -5,6 +5,8 @@
 //!   review or end `finished`, 10 for any other status (printed), 2 when it cannot start.
 //! - `serve [--config FILE]`: the runner, on the server.
 //! - `token [--config FILE]`: the human socket's token and the UI's login path.
+//! - `tunnel [--config FILE]`: on the server, run by `connect` and `packages` over ssh
+//!   (internal): the tunnel's streams on stdin and stdout (`reg_run::tunnel`).
 //! - `log [--config FILE] [-f] <run>`: a run's raw logs, for a human on the server;
 //!   with `-f`, followed until the run is no longer queued, running or awaiting its
 //!   start.
@@ -25,8 +27,8 @@
 //!   answer is not the contract (each printed), 2 when it cannot start or cannot
 //!   record an installed run.
 //! - `connect <server> [--port NUMBER] [--agent ADDRESS] [--no-open]`: on the laptop,
-//!   reg-run's own ssh connection and its forwards (the human socket to
-//!   127.0.0.1:NUMBER, 7650 by default; the agent socket to ADDRESS, 127.0.0.1:7651),
+//!   reg-run's tunnel to the server and its listeners (the human socket on
+//!   127.0.0.1:NUMBER, 7650 by default; the agent socket on ADDRESS, 127.0.0.1:7651),
 //!   the token and the address kept in the config folder, and a notification when
 //!   a run needs a human; it opens the UI logged in unless `--no-open`.
 //! - `packages <server> <project> <ref> [--git-source <package>=<path>]...`: on the
@@ -65,6 +67,10 @@ const COMMANDS: &[(&str, &str)] = &[
     ("local", "reg-run local <job>"),
     ("serve", "reg-run serve [--config FILE]"),
     ("token", "reg-run token [--config FILE]"),
+    (
+        "tunnel",
+        "reg-run tunnel [--config FILE]\n    internal: what reg-run connect and packages run over ssh",
+    ),
     ("keys", "reg-run keys [--config FILE] new-epoch <project>"),
     ("gate", "reg-run gate [--config FILE] [pin <binary>]"),
     (
@@ -172,6 +178,7 @@ fn main() -> ExitCode {
         ("config-dir", []) if args.len() == 1 => done(config_dir()),
         ("serve", []) => done(config_path().and_then(|p| reg_run::serve::serve(&p))),
         ("token", []) => done(server_config().and_then(|p| token(&p))),
+        ("tunnel", []) => done(server_config().and_then(|p| reg_run::tunnel::serve(&p))),
         ("keys", ["new-epoch", project]) => {
             done(server_config().and_then(|p| new_epoch(&p, project)))
         }
@@ -319,16 +326,9 @@ fn token(config_path: &Path) -> Result<(), String> {
     let store = store(config_path)?;
     let token = store.token().map_err(|e| format!("the token: {e}"))?;
     println!("{token}");
-    // `reg-run connect` reads these lines over ssh.
-    println!(
-        "human: {}",
-        reg_run::serve::human_socket(&store.root).display()
-    );
-    println!(
-        "agent: {}",
-        reg_run::serve::agent_socket(&store.root).display()
-    );
     println!("UI: /login?token={token}");
+    // The server's protocol and release: an older laptop's `connect` reads them
+    // and names the side to update.
     println!("protocol: {}", reg_run::protocol::RUNNER_PROTOCOL);
     println!("version: {}", reg_run::protocol::VERSION);
     Ok(())

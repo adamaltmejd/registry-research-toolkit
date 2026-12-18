@@ -199,7 +199,8 @@ pub fn connect(upstream: Option<&Upstream>, host: &str) -> Result<TcpStream, Str
     }
 }
 
-/// Standard base64 with padding: a proxy's and git's `Basic` credentials.
+/// Standard base64 with padding: a proxy's and git's `Basic` credentials, and
+/// `update`'s uploads.
 pub(crate) fn base64(bytes: &[u8]) -> String {
     const ALPHABET: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
     let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);

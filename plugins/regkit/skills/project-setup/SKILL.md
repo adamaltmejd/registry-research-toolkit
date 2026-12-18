@@ -149,14 +149,19 @@ results/   approved exports: MONA by date, committed; runner by run, ignored but
    pointers, not explanations: keep it that short. If the project already has an
    instructions file (`AGENTS.md` or `CLAUDE.md`), add to it; do not replace it or
    write a second one.
-8. **reg-run's folder stays with the human** (a runner project only). `reg-run connect`
-   keeps the runner token there and, while it runs, its ssh connection to the server: a
-   process that reaches the folder has the human socket, the approvals, the human git
-   remote and a shell on the server. An agent never reads or sends the token; `submit`,
-   `wait` and git use the agent address with no token. The folder is what
-   `reg-run config-dir` prints: `$XDG_CONFIG_HOME/reg-run` when that is set to an
-   absolute folder, else `~/.config/reg-run`. Write `.claude/settings.json` (merge into an
-   existing one) so Claude Code refuses the default folder, for every collaborator on it:
+8. **The runner token stays with the human** (a runner project only). `reg-run connect`
+   keeps the runner token in reg-run's folder: it opens the human socket, the approvals
+   and the human git remote. An agent never reads or sends it; `submit`, `wait` and git
+   use the agent address with no token. The folder holds the token, the address files
+   and `connect`'s locks, not a connection to the server. `connect` needs a login ssh
+   completes without typing; tell the human that one needing no human at all (a plain
+   key in the ssh agent, a key file without a passphrase) gives any of their processes
+   a shell on the server, so a data server is better reached with a login that asks on
+   each use: a security key, a Secure Enclave / Touch ID agent key set to ask every
+   time, or `ssh-add -c`. The folder is what `reg-run config-dir` prints:
+   `$XDG_CONFIG_HOME/reg-run` when that is set to an absolute folder, else
+   `~/.config/reg-run`. Write `.claude/settings.json` (merge into an existing one) so
+   Claude Code refuses the default folder, for every collaborator on it:
 
    ```json
    {
