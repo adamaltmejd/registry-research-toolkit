@@ -1,10 +1,15 @@
 name: Wait for CI
 
 # Reusable gate: succeeds once ci.yml is green on the caller's commit (`GITHUB_SHA`; a
-# called workflow inherits the caller's `github` context), fails when that run failed
-# and times out after 20 minutes. Matches runs by SHA whatever their trigger, so a PR
-# run on the same head counts. container-build.yml gates every deploy on it;
-# publish.yml gates the release's integration and deploy on it instead of
+# called workflow inherits the caller's `github` context), fails when it is not and
+# times out after 20 minutes. Matches runs by SHA whatever their trigger, so a PR run
+# on the same head counts. The verdict is the newest completed run (by `updatedAt`, so
+# a re-run attempt counts as new): green passes at once, without waiting for a later
+# first-attempt run on the same SHA (the push run after a merge), but not while a re-run
+# (attempt > 1) is queued or running, which is awaited, since it supersedes the earlier
+# green; red fails unless another run on the SHA is still queued or running, which is
+# then awaited. container-build.yml gates
+# every deploy on it; publish.yml gates the release's deploy on it instead of
 # re-running CI on the tag.
 on:
   workflow_call:
@@ -18,13 +23,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           for _ in $(seq 1 40); do
-            run=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml \
-              --commit "$GITHUB_SHA" --limit 1 --json status,conclusion \
-              -q '.[0] | (.status + " " + (.conclusion // ""))')
-            echo "ci.yml @ $GITHUB_SHA: ${run:-no run found yet}"
-            case "$run" in
-              "completed success") exit 0 ;;
-              completed*) echo "FATAL: CI did not succeed on this commit" >&2; exit 1 ;;
+            runs=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml \
+              --commit "$GITHUB_SHA" --limit 20 --json status,conclusion,updatedAt,attempt)
+            newest=$(jq -r '[.[] | select(.status == "completed")] | sort_by(.updatedAt)
+              | last | .conclusion // ""' <<< "$runs")
+            pending=$(jq '[.[] | select(.status != "completed")] | length' <<< "$runs")
+            rerun=$(jq '[.[] | select(.status != "completed" and .attempt > 1)] | length' <<< "$runs")
+            echo "ci.yml @ $GITHUB_SHA: newest completed ${newest:-none}, $pending pending ($rerun re-runs)"
+            case "$newest:$rerun:$pending" in
+              success:0:*) exit 0 ;;
+              ?*:*:0) echo "FATAL: CI did not succeed on this commit" >&2; exit 1 ;;
             esac
             sleep 30
           done

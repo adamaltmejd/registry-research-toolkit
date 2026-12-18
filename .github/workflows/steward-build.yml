@@ -150,7 +150,8 @@ jobs:
         run: |
           set -euo pipefail
           cd "$RUNNER_TEMP/out"
-          zstd -q -19 --rm "reg_meta_$STEWARD.db" -o "reg_meta_$STEWARD.db.zst"
+          # -T0: multithreaded output does not depend on the thread count (byte-stable).
+          zstd -q -19 -T0 --rm "reg_meta_$STEWARD.db" -o "reg_meta_$STEWARD.db.zst"
           shasum -a 256 "reg_meta_$STEWARD.db.zst" > "reg_meta_$STEWARD.db.zst.sha256"
           echo "sha256=$(cut -d' ' -f1 "reg_meta_$STEWARD.db.zst.sha256")" >> "$GITHUB_OUTPUT"
       # The report names every input pin: private evidence, kept with the run.
