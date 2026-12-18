@@ -81,17 +81,19 @@ const KEY_UNSIGNED: [&str; 2] = ["signing failed for", "agent refused operation"
 /// What OpenSSH prints when the path itself failed: a network failure, even with a
 /// touch awaited.
 const TRANSPORT: [&str; 5] = [
-    "Connection reset by peer",
+    "Connection reset by ",
     "Broken pipe",
     "Network is unreachable",
     "No route to host",
-    "Can't assign requested address",
+    // macOS says `Can't`, Linux `Cannot`.
+    "assign requested address",
 ];
 
 /// `-v`'s lines for a login step done, the master's or a `ProxyJump`'s ssh's
 /// (`Authenticated to <host> ([<address>]:<port>) using "publickey".`, and a key
-/// accepted as one of two factors): the key accepted before them has signed.
-const LOGGED_IN: [&str; 2] = ["Authenticated to ", "Authenticated with partial success"];
+/// accepted as one of two factors, `Authenticated using "<method>" with partial
+/// success.`): the key accepted before them has signed.
+const LOGGED_IN: [&str; 2] = ["Authenticated to ", "with partial success"];
 
 /// The master runs with `-v`, which ssh also passes to a `ProxyJump`'s ssh, for the
 /// line that shows the server accepted a key, so ssh now asks it to sign
@@ -218,6 +220,10 @@ impl Heard {
         }
         if verbose && LOGGED_IN.iter().any(|l| line.contains(l)) {
             self.touching = false;
+            // What ssh said before a login (a jump host's) is not why a later step fails.
+            if line.contains(LOGGED_IN[0]) {
+                self.lines.clear();
+            }
         }
         if verbose && VERBOSE.iter().any(|v| line.starts_with(v)) {
             return;

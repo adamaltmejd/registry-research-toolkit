@@ -900,11 +900,11 @@ asks for a touch.
   says so (`signing failed for`, `agent refused operation`), and an untouched security
   key is read from `-v`, not from ssh's wording, which differs by platform and key: the
   server accepted a `-SK` key (`Server accepts key:`) and the attempt ended with no
-  login step after it (`Authenticated to`, `Authenticated with partial success`),
+  login step after it (`Authenticated to`, `… with partial success`),
   whatever ssh said (through a jump host it said "Connection timed out during banner
   exchange", Mac trial 2026-12-18; after ssh's other keys, `Permission denied`), unless
-  the host key was refused or the path itself failed (`Connection reset by peer`,
-  `Broken pipe`, `Network is unreachable`, `No route to host`, `Can't assign requested
+  the host key was refused or the path itself failed (`Connection reset by`,
+  `Broken pipe`, `Network is unreachable`, `No route to host`, `… assign requested
   address`: a network failure). Any other key ssh could not use (one not in the agent,
   under `BatchMode`) is a refused login, which stops `connect`. The message never
   quotes ssh's line, which names the key's file.
