@@ -492,11 +492,16 @@ fn build_with_provenance(
     // a reader there may read nothing outside it (a docs `sources = "../x"`).
     if admitted_pin.is_some() {
         for (input, output) in manifest.input.iter().zip(&outputs) {
+            // Dot-prefixed entries below the input are refused as the pin walk skips them.
             let inside = |file: &String| {
                 let file = Path::new(file);
                 file.components()
                     .all(|c| matches!(c, std::path::Component::Normal(_)))
-                    && file.starts_with(&input.path)
+                    && file.strip_prefix(&input.path).is_ok_and(|below| {
+                        below
+                            .components()
+                            .all(|c| !c.as_os_str().to_string_lossy().starts_with('.'))
+                    })
             };
             if !output.files.iter().all(inside) {
                 return Err(format!(

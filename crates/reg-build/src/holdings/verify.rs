@@ -4,7 +4,7 @@ use std::path::Path;
 
 use reg_core::days;
 use reg_core::manifest::StorageFamily;
-use rusqlite::Connection;
+use rusqlite::{Connection, OptionalExtension};
 
 use super::{compile, input, keys, meta, open, references};
 use crate::error::{Result, rows};
@@ -420,12 +420,21 @@ pub(super) fn pair_at(
         "input_manifest_sha256",
         "catalog_normalized_sha256",
     ] {
-        // Only the normalized digest may be absent (a base layout it does not cover).
-        let Ok(value) = meta(&db, key) else {
-            if key == "catalog_normalized_sha256" {
+        // Only the normalized digest may be absent (a base layout it does not cover); an
+        // unreadable value refuses like a malformed one.
+        let value = if key == "catalog_normalized_sha256" {
+            let Some(value) = db
+                .query_row("SELECT value FROM meta WHERE key = ?1", [key], |r| {
+                    r.get::<_, String>(0)
+                })
+                .optional()
+                .map_err(|_| format!("holdings_meta_invalid: invalid {key}"))?
+            else {
                 continue;
-            }
-            return Err(format!("holdings_meta_invalid: missing {key}").into());
+            };
+            value
+        } else {
+            meta(&db, key)?
         };
         if value.len() != 64 || !value.bytes().all(|b| b.is_ascii_hexdigit()) {
             return Err(format!("holdings_meta_invalid: invalid {key}").into());

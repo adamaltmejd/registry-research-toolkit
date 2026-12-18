@@ -353,7 +353,26 @@ pub(crate) struct CatalogDigests {
 /// # Errors
 /// A SQLite or IO failure.
 pub(crate) fn catalog_digests(path: &Path) -> Result<CatalogDigests> {
+    // The pages hashed are the main file's: changes still in a WAL would be missed.
+    let mut wal = path.as_os_str().to_owned();
+    wal.push("-wal");
+    let refuse_wal = || -> crate::error::Error {
+        format!(
+            "{}: catalog_wal_active: the catalog is in WAL mode or has uncheckpointed changes; \
+             use the released file, or run `PRAGMA wal_checkpoint(TRUNCATE); PRAGMA \
+             journal_mode = DELETE;` on it",
+            path.display()
+        )
+        .into()
+    };
+    if std::fs::metadata(&wal).is_ok_and(|m| m.len() > 0) {
+        return Err(refuse_wal());
+    }
     let db = Connection::open_with_flags(path, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)?;
+    let mode: String = db.query_row("PRAGMA journal_mode", [], |r| r.get(0))?;
+    if mode.eq_ignore_ascii_case("wal") {
+        return Err(refuse_wal());
+    }
     let pragma = |name: &str| -> Result<u64> {
         let value: i64 = db.query_row(&format!("PRAGMA {name}"), [], |r| r.get(0))?;
         Ok(u64::try_from(value)?)
