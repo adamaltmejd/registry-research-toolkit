@@ -366,7 +366,7 @@ fn submit(project: &str, branch: &str, job: &str, server: Option<&str>) -> ExitC
             };
             eprintln!("run {} is already final: {status}", placed.id);
             if let Some(text) =
-                reg_run::project::explain(status, details.mismatch.as_ref(), project, branch)
+                reg_run::project::explain(status, details.mismatch.as_deref(), project, branch)
             {
                 eprintln!("{status}: {text}");
             }
@@ -399,9 +399,12 @@ fn wait(id: u64, server: Option<&str>) -> ExitCode {
                 println!("size: {}", reg_run::gate::describe_size(f));
             }
             // The status answer names no project or ref.
-            if let Some(text) =
-                reg_run::project::explain(*status, details.mismatch.as_ref(), "<project>", "<ref>")
-            {
+            if let Some(text) = reg_run::project::explain(
+                *status,
+                details.mismatch.as_deref(),
+                "<project>",
+                "<ref>",
+            ) {
                 println!("{status}: {text}");
             }
             if let Some(note) = note {
@@ -448,29 +451,33 @@ fn new_epoch(config_path: &Path, project: &str) -> Result<(), String> {
     Ok(())
 }
 
-fn print_pin(pin: &reg_run::config::GateBinary) {
+fn print_pin(pin: &reg_run::config::GatePin, old: Option<&reg_run::config::GatePin>) {
     println!("binary: {}", pin.binary.display());
     println!("sha256: {}", pin.sha256);
     println!("version: {}", pin.version);
+    println!("{}", pin.stock_line(old));
 }
 
 /// `reg-run gate`: the pin, as the runner reads it at its next start or reload.
 fn show_pin(config_path: &Path) -> Result<(), String> {
     let config = Config::load_unpinned(config_path)?;
-    let pin = reg_run::config::GateBinary::read(&config.state)?
+    let pin = reg_run::config::GatePin::read(&config.state)?
         .ok_or("no gate is pinned: run `reg-run gate pin <binary>`")?;
-    print_pin(&pin);
+    print_pin(&pin, None);
     Ok(())
 }
 
 /// `reg-run gate pin <binary>` (DESIGN.md, "The gate pin"): the one way a gate is
-/// pinned, by `update` and by a human alike.
+/// pinned, by `update` and by a human alike. The stock line shows each stock file's
+/// version change against the pin it replaces.
 fn pin(config_path: &Path, binary: &Path) -> Result<(), String> {
     let config = Config::load_unpinned(config_path)?;
     let store =
         Store::open(&config.state).map_err(|e| format!("{}: {e}", config.state.display()))?;
-    let pin = reg_run::config::GateBinary::pin(&store.root, binary)?;
-    print_pin(&pin);
+    // A pin from before the stock list has none to compare.
+    let old = reg_run::config::GatePin::read(&store.root).ok().flatten();
+    let pin = reg_run::config::GatePin::pin(&store.root, binary, &config.projects)?;
+    print_pin(&pin, old.as_ref());
     println!("pinned: the runner takes it at its next start or reload (SIGHUP)");
     Ok(())
 }

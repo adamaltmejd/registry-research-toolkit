@@ -3,7 +3,7 @@
 use std::fmt;
 
 /// The status-code contract's version, in every agent API response.
-pub const STATUS_VERSION: u32 = 2;
+pub const STATUS_VERSION: u32 = 3;
 
 /// The gate's refusal category, from its exit status.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

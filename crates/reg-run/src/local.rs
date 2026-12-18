@@ -15,9 +15,10 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use tokio::signal::unix::SignalKind;
 
 use crate::backend::{BaseEnv, End, Step, supervise};
+use crate::config::Source;
 use crate::fsx;
 use crate::gate::{self, Check};
-use crate::project::{Job, RUNNER_TOML, RunnerToml, pinned};
+use crate::project::{GateSpec, Job, RUNNER_TOML, RunnerToml, pinned};
 use crate::signal;
 use crate::status::Status;
 
@@ -64,8 +65,8 @@ pub fn run(job: &str) -> Result<Status, String> {
     let schema = root.join(format!("src/{}.schema.json", runner.gate.schema.name));
     let policy = root.join(format!("src/{}.policy.json", runner.gate.policy.name));
     let pins = match (
-        pinned(&schema, &runner.gate.schema, "schema"),
-        pinned(&policy, &runner.gate.policy, "policy"),
+        pinned(&schema, Source::Path, &runner.gate.schema, "schema"),
+        pinned(&policy, Source::Path, &runner.gate.policy, "policy"),
     ) {
         (Ok(schema), Ok(policy)) => [schema, policy],
         (Err(e), _) | (_, Err(e)) => {
@@ -80,6 +81,7 @@ pub fn run(job: &str) -> Result<Status, String> {
     }
     let scratch =
         fsx::scratch_dir("reg-run-local").map_err(|e| format!("a scratch folder: {e}"))?;
+    warn_behind(&gate, &runner.gate, &scratch.join("stock"));
     // The gate reads copies of the bytes that passed the pin check.
     let (schema, policy) = (scratch.join("schema.json"), scratch.join("policy.json"));
     for (path, bytes) in [(&schema, &pins[0]), (&policy, &pins[1])] {
@@ -117,6 +119,7 @@ pub fn run(job: &str) -> Result<Status, String> {
         "steps.txt",
         "schema.json",
         "policy.json",
+        "stock",
     ] {
         let _ = fsx::remove(&scratch.join(entry));
     }
@@ -535,5 +538,26 @@ fn shown(names: &BTreeSet<&str>) -> String {
     match names.len().saturating_sub(SHOWN) {
         0 => first.join(", "),
         more => format!("{} and {more} more", first.join(", ")),
+    }
+}
+
+/// Warns when `[gate]` pins an older version of a stock file than the gate on `PATH`
+/// ships, which an updated server refuses as `project_behind`: the project learns it
+/// at its mock run. Says nothing when that gate cannot write its stock files.
+fn warn_behind(gate: &Path, pins: &GateSpec, out: &Path) {
+    let Ok(stock) = crate::config::stock(gate, out, BaseEnv::Caller) else {
+        return;
+    };
+    for (kind, pin) in [("schema", &pins.schema), ("policy", &pins.policy)] {
+        if let Some((s, _)) = stock
+            .iter()
+            .find(|(s, _)| s.file == kind && s.name == pin.name && s.version > pin.version)
+        {
+            eprintln!(
+                "warning: runner.toml pins {kind} {} version {}; the gate on PATH ships version {}: \
+                 re-pin before submitting (the research skill, \"What changed\")",
+                pin.name, pin.version, s.version
+            );
+        }
     }
 }

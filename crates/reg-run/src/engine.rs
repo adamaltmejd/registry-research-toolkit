@@ -14,15 +14,15 @@ use std::time::{Duration, Instant};
 use reg_core::sha256_hex;
 
 use crate::backend::{self, BaseEnv, End, State, Step};
-use crate::config::{Config, GateBinary};
+use crate::config::{Config, GateBinary, GateFile, Source};
 use crate::fsx::{self, utf8};
 use crate::gate::{self, Check};
 use crate::package::{self, RECEIPT, Receipt};
 use crate::packages::REMOTE_PORT;
-use crate::project::{Job, Mismatch, RUNNER_TOML, RunnerToml, pinned};
+use crate::project::{Job, Mismatch, Pin, RUNNER_TOML, RunnerToml, pinned};
 use crate::repo;
 use crate::status::Status;
-use crate::store::{Approval, GateRecord, Run, Sealed, StepName, Store, Submitter, now};
+use crate::store::{Approval, FileUsed, GateRecord, Run, Sealed, StepName, Store, Submitter, now};
 use crate::store::{ENV_RECORD, EnvRecord};
 
 /// How often the runner looks at its runs.
@@ -354,8 +354,8 @@ impl Engine {
                     }
                     run.cpus = spec.cpus;
                     run.memory = spec.memory;
-                    if let Err(mismatch) = gate_files(&runner, server) {
-                        run.mismatch = Some(mismatch);
+                    if let Err(mismatch) = gate_files(&runner, server, &config) {
+                        run.mismatch = Some(*mismatch);
                         Status::GateConfigMismatch
                     } else if let Some(status) = checked {
                         status
@@ -397,8 +397,10 @@ impl Engine {
         let config = self.config();
         let server = config.projects.get(project)?;
         let runner = runner_toml(repo, commit).filter(|r| r.jobs.contains_key(job))?;
-        gate_files(&runner, server).ok()?;
-        config_check(&config, &server.schema, &server.policy, Path::new("/"))
+        gate_files(&runner, server, &config).ok()?;
+        let (schema, _) = config.locate(&server.schema, "schema")?;
+        let (policy, _) = config.locate(&server.policy, "policy")?;
+        config_check(&config, &schema, &policy, Path::new("/"))
             .err()
             .map(|e| e.status(&format!("a submit to {project}")))
     }
@@ -1615,13 +1617,14 @@ impl Engine {
         let Some(job) = runner.jobs.get(&run.job) else {
             return Self::finish(run, Status::JobNotFound);
         };
-        let (schema, policy) = match gate_files(&runner, server) {
-            Ok(files) => files,
-            Err(mismatch) => {
-                run.mismatch = Some(mismatch);
-                return Self::finish(run, Status::GateConfigMismatch);
-            }
-        };
+        let [(schema, schema_source), (policy, policy_source)] =
+            match gate_files(&runner, server, config) {
+                Ok(files) => files,
+                Err(mismatch) => {
+                    run.mismatch = Some(*mismatch);
+                    return Self::finish(run, Status::GateConfigMismatch);
+                }
+            };
         if !self.env_ready(config, &run.project, &runner, &repo, &commit) {
             return Self::finish(run, Status::EnvMissing);
         }
@@ -1639,6 +1642,8 @@ impl Engine {
             binary_sha256: config.gate.sha256.clone(),
             schema_sha256: sha256_hex(&schema),
             policy_sha256: sha256_hex(&policy),
+            schema: Some(FileUsed::of(schema_source, &runner.gate.schema)),
+            policy: Some(FileUsed::of(policy_source, &runner.gate.policy)),
         });
         let source = dir.join("source");
         let prepared = (|| -> io::Result<()> {
@@ -1911,15 +1916,25 @@ fn runner_toml(repo: &Path, commit: &str) -> Option<RunnerToml> {
     RunnerToml::parse(std::str::from_utf8(&bytes).ok()?).ok()
 }
 
-/// The server's schema and policy bytes, if they are the files `[gate]` names.
+/// The server's schema and policy bytes, each with its source, if they are the files
+/// `[gate]` names.
 fn gate_files(
     runner: &RunnerToml,
     server: &crate::config::Project,
-) -> Result<(Vec<u8>, Vec<u8>), Mismatch> {
-    Ok((
-        pinned(&server.schema, &runner.gate.schema, "schema")?,
-        pinned(&server.policy, &runner.gate.policy, "policy")?,
-    ))
+    config: &Config,
+) -> Result<[(Vec<u8>, Source); 2], Box<Mismatch>> {
+    let one = |file: &GateFile, pin: &Pin, kind: &str| {
+        // A stock name the pin lacks is refused at load; were one to slip through,
+        // the empty path reads as `unreadable`.
+        let (path, source) = config
+            .locate(file, kind)
+            .unwrap_or((PathBuf::new(), Source::Stock));
+        pinned(&path, source, pin, kind).map(|bytes| (bytes, source))
+    };
+    Ok([
+        one(&server.schema, &runner.gate.schema, "schema")?,
+        one(&server.policy, &runner.gate.policy, "policy")?,
+    ])
 }
 
 /// Why the gate's config check did not pass.

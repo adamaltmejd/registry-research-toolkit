@@ -604,7 +604,7 @@ impl Waited {
 pub struct Details {
     pub findings: Vec<Finding>,
     pub files: Vec<FileSize>,
-    pub mismatch: Option<Mismatch>,
+    pub mismatch: Option<Box<Mismatch>>,
 }
 
 /// How long `wait` goes on without an answer before it gives up.
@@ -975,7 +975,7 @@ fn status_answer(body: Value) -> Result<(Status, Details), InvalidAnswer> {
             if !(answer.status == Status::GateConfigMismatch && m.well_formed()) {
                 return Err(InvalidAnswer);
             }
-            Some(m)
+            Some(Box::new(m))
         }
     };
     Ok((

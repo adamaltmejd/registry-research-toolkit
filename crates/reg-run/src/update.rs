@@ -40,6 +40,11 @@ const NO_INSTALL: &str = "Run no `reg-run packages` install until this finishes.
 /// Said when the gate moves: a run awaiting review under the old gate is refused.
 const GATE_CHANGES: &str =
     "A run awaiting review under the old gate can then not be approved (`gate_changed`).";
+/// Said when the gate moves: its stock files may be other versions, which `update`
+/// cannot list before the pin (the server's gate does not run on the laptop).
+const STOCK_CHANGES: &str = "A project whose runner.toml pins another version of a stock \
+                             schema or policy than this gate ships must re-pin before its \
+                             runs start (`gate_config_mismatch`, `project_behind`).";
 
 /// Over a non-interactive ssh command the user bus may not be named: systemd's own
 /// default for it.
@@ -612,6 +617,7 @@ fn ask(
     }
     if change.gate.is_some() {
         println!("{GATE_CHANGES}");
+        println!("{STOCK_CHANGES}");
     }
     let yes = confirm(&format!("{verb} {server}?"), stop)?;
     if !yes {
@@ -771,11 +777,15 @@ fn apply(
         })?;
     }
     if let Some((binary, _)) = &change.gate {
-        remote(c, "pinning the gate", &pin(side, binary), stopped).map_err(|e| {
+        let pinned = remote(c, "pinning the gate", &pin(side, binary), stopped).map_err(|e| {
             fail(format!(
                 "{e}\nthe gate pin on {server} may be unchanged or the new one."
             ))
         })?;
+        // The stock files the new pin lists, each version change shown.
+        for line in pinned.lines().filter(|l| l.starts_with("stock: ")) {
+            println!("{server}: {line}");
+        }
     }
     let gate = change
         .gate

@@ -24,9 +24,9 @@ pub struct Server {
 }
 
 impl Server {
-    /// A runner with project `p` (the gate's own schema and policy), project
-    /// `q`, whose server schema is not the one the project pins, and project `r`,
-    /// whose server policy the gate refuses ([`refused_policy`]). The test's
+    /// A runner with project `p` (the stock schema and policy its pinned gate ships,
+    /// by name), project `q`, whose server schema is not the one the project pins,
+    /// and project `r`, whose server policy the gate refuses ([`refused_policy`]). The test's
     /// account reviews each; files are kept 30 days.
     pub fn start() -> Server {
         Server::start_with(30)
@@ -66,8 +66,8 @@ cpus = 4
 memory = "8G"
 
 [projects.p]
-schema = "{files}/schema.json"
-policy = "{files}/policy.json"
+schema = "{schema}"
+policy = "{policy}"
 data = "{files}/data"
 reviewers = ["{user}"]
 start_approval = {start_approval}
@@ -89,6 +89,8 @@ start_approval = {start_approval}
                 state = root.join("state").display(),
                 path = std::env::var("PATH").unwrap(),
                 files = files.display(),
+                schema = gate.schema.name,
+                policy = gate.policy.name,
                 user = whoami(),
             ),
         )

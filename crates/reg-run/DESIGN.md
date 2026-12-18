@@ -419,7 +419,8 @@ start.
 ## Status codes
 
 A closed, versioned contract (the version, `status_version`, is in every agent API
-response; 2 since a status answer may carry file sizes and a gate-file mismatch).
+response; 2 since a status answer may carry file sizes and a gate-file mismatch, 3 since
+a mismatch names its source and which side is behind, with both versions).
 
 - **Decided before the code reads data:** `queued`, `awaiting_start_approval`,
   `running`, `ref_not_found`, `job_not_found`, `env_missing`, `gate_config_mismatch`,
@@ -458,16 +459,44 @@ pass; only structural rules refuse. There is one count method, so every policy h
 cell key, and a small cell never refuses a run.
 
 - **The schema and policy files come from the server config,** never from the commit.
-  Before the job starts the runner checks each against `runner.toml`'s `[gate]`: the
-  file's own `name` and `version`, and the SHA-256 of its bytes. Any difference is
-  `gate_config_mismatch`. The gate pin (below) names the gate binary by SHA-256, checked
-  before each gate run. The gate version and the two file hashes are recorded with the
-  run. A mismatch is kept with the run (`project::Mismatch`): which file, `schema` or
-  `policy`, why (`unreadable`, `sha256` or `name_version`), its SHA-256 and the pin's.
-  Hashes and a closed role, never a path or a value, so the run page and the agent's
-  status show it (trial round 4: "which file, and what hash?"). At each start the
-  runner drops one that is not well-formed or whose run is no longer
-  `gate_config_mismatch`.
+  The config names each per project, with no default: a **stock** file by its name
+  (`policy = "aggregates-min10"`), one of the files the pinned gate ships ("The gate
+  pin"), or a hand-written file by its absolute **path**. Stock files are the
+  toolkit's, so a schema or policy release reaches a server with its gate, by `reg-run
+  update`, with no hand copy and no config edit; a path is the admin's own file
+  (maintainer, 2026-12-18, plan `gate-files`, Q2 to Q5). A config that names a stock
+  file the pinned gate does not ship is refused at start and reload, and `gate pin`
+  refuses to pin such a gate.
+- **Only the stock versions the pinned gate ships are accepted** (maintainer,
+  2026-12-18, Q1): a disclosure fix can live in a policy, and accepting the old version
+  would keep the leak; and the gate usually cannot read an older schema anyway. A
+  project pinned to an older version stops with `project_behind` until it re-pins.
+  `simplify:` one version per stock name; ship the older versions the gate still
+  accepts (retired at once when a new version tightens disclosure) if a server holds
+  several projects that cannot re-pin together.
+- **The check.** Before the job starts the runner checks each file against
+  `runner.toml`'s `[gate]`: the file's own `name` and `version`, and the SHA-256 of its
+  bytes; a stock file is read from its installed copy, checked the same way. Any
+  difference is `gate_config_mismatch`. The gate pin (below) names the gate binary by
+  SHA-256, checked before each gate run. The gate version, the two file hashes and each
+  file's source, name and version are recorded with the run; the run page says "schema
+  stock aggregates version 5 (gate 0.14.0)" or "the server's file", so a later reader
+  knows whose policy applied. The receipt is unchanged: it records the files' names,
+  versions and hashes, and the gate cannot know the source.
+- **A mismatch** is kept with the run (`project::Mismatch`): which file, `schema` or
+  `policy`; its `source`, `stock` or `path`; why; its SHA-256 and the pin's. The reason
+  is `unreadable`, `name_version` (the pinned bytes under another name or version),
+  `sha256` (other bytes under the pinned name and version, or a file without them), or,
+  when the server's file has another name or version, `project_behind` (the server's is
+  newer), `server_behind` (older) or `name` (another file), each with both names and
+  versions. Hashes, a closed role and toolkit names and versions, never a path or a
+  value, so the run page and the agent's status show it (trial round 4: "which file,
+  and what hash?"). `Mismatch::explain` is the one text for the run page, `submit` and
+  `wait`: `project_behind` says to re-pin to the server's version; `server_behind` says
+  a human runs `reg-run update <server>` (a stock file) or replaces the server's file
+  (a path); every other reason is the researcher's, never a pin edited to match. At
+  each start the runner drops one that is not well-formed or whose run is no longer
+  `gate_config_mismatch` (a record from before sources has none, so it is dropped).
 - **The pinned gate must load them.** A pin match does not show that this gate can check
   under the files (a policy field newer than the gate, say), so the runner runs
   `reg-export-gate check-config --schema <file> --policy <file>` at submission, after
@@ -561,10 +590,30 @@ that on this backend; the container backend closes it.
 ### The gate pin
 
 Which gate binary the runner runs is not in the server config. It is `<state>/gate.json`
-(`binary`, an absolute path; `sha256`; `version`), and only `reg-run gate pin <binary>`
-writes it: the binary's absolute path, its SHA-256, and the version its `--version`
-prints (`reg-export-gate <version>`; anything else is refused). `reg-run gate` prints
-the pin. `serve` reads it with the config, at start and on reload, and does not start
+(`binary`, an absolute path; `sha256`; `version`; `stock`, the list below), and only
+`reg-run gate pin <binary>` writes it: the binary's absolute path, its SHA-256, and the
+version its `--version` prints (`reg-export-gate <version>`; anything else is refused).
+`reg-run gate` prints the pin.
+
+The pin also installs the gate's **stock files**. `gate pin` runs `<binary> stock --out`
+into a new folder of the state folder (the scrubbed environment, 10 s, as
+`check-config`), reads each file back (JSON; its `format` tells a schema from a policy;
+`name` a slug; `version` an integer; no role and name twice) and installs it as
+`<state>/gate-files/<sha256>.json`, read-only, listed in `gate.json` as `stock: [{file,
+name, version, sha256}]`. The files come inside the binary (`reg-export-gate stock`), so
+they arrive with the gate `update` already checks against the release's digests and
+attestation, a hand-installed gate brings its own, and a gate never comes with files it
+cannot load. Before it writes anything, `gate pin` loads the config and refuses a gate
+that does not ship a stock file a project names ("projects.p.policy names stock
+aggregates-min10, which gate X does not ship"): a refused reload keeps the old config
+and pin, which `update`'s check would not see, so the refusal stops `update` before its
+restart or reload. It prints the list, each version change shown ("stock: schema
+aggregates 5, policy aggregates-min10 6 → 7"). A pin without a `stock` list (written by
+a reg-run before the stock files) is invalid to `serve`; `update` re-pins, since the
+gate moves with that release. Tying the list to the pin makes rollback free: pinning the
+old gate brings back its list, and the content-addressed files stay. `simplify:` never
+pruned (a few KB a release); prune the files no pin lists if the folder grows past a
+few hundred. `serve` reads it with the config, at start and on reload, and does not start
 without one. The state folder holds it because it is the runner's own state, which the
 config already names: `serve`, `gate pin` and `update` find it with no second path, and
 two runners on one account never share a pin. A config that still has a `[gate]`
@@ -1028,6 +1077,12 @@ rename; the lock and the temporary file live in that folder, which a project's
   shows the gate's findings and is `gate_config_mismatch`; a gate older than the
   command (its usage error, exit 2) or any other end cannot start (exit 2). Both name
   the gate's executable path and say where to update it;
+- after that check, the gate's `stock --out` into the run's scratch folder: when
+  `[gate]` pins a stock file of an older version than the gate on `PATH` ships, a
+  warning on stderr ("runner.toml pins policy aggregates-min10 version 6; the gate on
+  PATH ships version 7: re-pin before submitting"), the `project_behind` an updated
+  server would give, seen at mock time; a gate that cannot write its stock files is
+  left unsaid;
 - then the gate: `reg-export-gate` from `PATH`, with the project's pinned copies of the
   schema and policy at `src/<name>.schema.json` and `src/<name>.policy.json` (the names
   `[gate]` gives), each checked against `[gate]` as the server checks its own files,
@@ -1126,8 +1181,10 @@ terminal, has no `--yes`, and needs `gh`.
    behind an egress allowlist must allow them all (the plugin README names the hosts).
 3. **Confirm.** One line, "reg-run A → B, gate X → Y" (a part that stays has no
    arrow), the package warning below when the runner restarts, and when the gate moves
-   one line that a run awaiting review under the old gate is then `gate_changed`. Then
-   one y/N; nothing changes before the yes, and Ctrl-C is a no. Nothing else is printed before the question.
+   one line that a run awaiting review under the old gate is then `gate_changed` and one
+   that a project pinned to another stock version than the new gate ships must re-pin
+   (`project_behind` at its next start; `update` cannot list the new stock files first,
+   since the server's gate does not run on the laptop). Then one y/N; nothing changes before the yes, and Ctrl-C is a no. Nothing else is printed before the question.
 4. **Copy.** The binaries that change to `~/.local/lib/regkit/<version>/`, piped over
    ssh stdin into a temporary file the server checks against its SHA-256 before the
    rename.
@@ -1147,7 +1204,8 @@ terminal, has no `--yes`, and needs `gh`.
    the new binary with a temporary link and `mv -f -T` (one rename), refused unless
    the target is an executable file, so neither the switch nor the rollback leaves a
    broken link. When the gate moves, the new reg-run pins the new gate (`reg-run gate
-   pin`). Then `systemctl --user restart reg-run`, which reads the pin, and in the same
+   pin`), which installs its stock files; `update` prints the pin's stock line, each
+   version change shown. Then `systemctl --user restart reg-run`, which reads the pin, and in the same
    ssh command under `set -e` (a failed restart stops there, with systemctl's error), a
    second later, the check: the unit is still active, has a main process, and that
    process's executable (`/proc/<pid>/exe --version`) is the release switched to. It
@@ -1176,7 +1234,18 @@ an unreadable file, an unknown, repeated or empty key, a path without its versio
 record naming nothing stops it as damaged, never as "nothing to roll back to". Only
 after the check is the record removed, so a failed rollback is rerun and a second one
 says there is nothing to roll back to. One previous release is enough: an update
-overwrites the record, and there is no `--to` mode.
+overwrites the record, and there is no `--to` mode. The old reg-run writes its own pin
+and stock list; the old stock files are still installed. One exception: rolling back to
+the last release before stock files needs the config's stock names turned back into
+paths first, since that reg-run takes absolute paths only. Rollback goes one release
+back, so it applies to that release alone.
+
+**Moving a server to stock files** (once, no shim). After the update that brings them,
+the existing path config keeps working. By hand, in the server config, replace
+`schema = "<data-root>/gate/aggregates.schema.json"` with `schema = "aggregates"` and the
+policy path with `policy = "aggregates-min10"`, reload (`systemctl --user kill -s HUP
+--kill-who=main reg-run`), check with a submission, and remove the hand-copied files in
+`<data-root>/gate/` once a run passes.
 
 **No package install across an update.** The package hold lives in the runner's
 memory, so a restart forgets it. The open tunnel holds the queue of the new runner
@@ -1432,8 +1501,8 @@ cpus = 32
 memory = "200G"
 
 [projects.<name>]
-schema = "<data-root>/gate/aggregates.schema.json"
-policy = "<data-root>/gate/aggregates-min10.policy.json"
+schema = "aggregates"                # a stock name, or an absolute path to the admin's file
+policy = "aggregates-min10"
 data = "<data-root>/<name>"         # the one data folder, $REG_DATA
 start_approval = true               # the default
 reviewers = ["<account>"]
@@ -1475,8 +1544,8 @@ Settled with the agent socket and start approval:
   so. It prints one line when it starts retrying.
 - `submit` reports a run that is final at submission (exit 10, as `wait`): for
   `gate_config_mismatch`, the same `Mismatch::explain` text as the run page and `wait`
-  (which file, the pin and the server's SHA-256, the server's file authoritative, `reg-run
-  update <server>` or re-pin `runner.toml` `[gate]`); for `env_missing`, that the lockfile
+  (which file, where the server takes it from, both SHA-256s or both versions, which side is
+  behind and what to do: re-pin `runner.toml` `[gate]`, or `reg-run update <server>`); for `env_missing`, that the lockfile
   changed or no environment is built yet, and `reg-run packages <server> <project> <ref>`
   then a new submission (#2953). One function, `project::explain`, gives both texts to all
   three, each printed as a `<status>:` line (`wait` has no project or ref in the status
@@ -1698,7 +1767,10 @@ Open until answered on a real server; the design does not assume an answer.
     its published `clusters`. The skill says what the agent may do (push, submit, read
     codes, a refusal's gate findings and notes, fetch released packages) and must
     never do (ask for logs, error text, screenshots or unapproved output, or drive a
-    browser to the review UI).
+    browser to the review UI). A `gate_config_mismatch` is handled by its reason:
+    `project_behind` re-pins per "What changed"; `server_behind` tells the human to run
+    `reg-run update <server>`; `name`, `sha256` and `unreadable` are the human's (the
+    server config), never a pin edited to match.
   - Its "Other servers" text (rsync, the gate's server mode) is replaced by the runner.
   - The template's `AGENTS.md` gets a runner section beside the MONA one.
   - MONA's flow is unchanged, but its skill and template text takes the same gate
@@ -1714,6 +1786,10 @@ real gate.
 - **Status sequences:** a `runner.toml` plus a fake job (exits with a given code, or
   writes a given staging folder) gives an expected status sequence, as data.
 - **Agent API goldens:** request → response files, plus the OpenAPI snapshot.
+- **Stock files:** the harness's project `p` names the stock schema and policy, so every
+  status sequence runs through `gate pin`'s extraction and stock resolution against the
+  real workspace gate; the expected bytes are `reg_export_gate/schemas/`, the source
+  fixture.
 - **The one decisive behavior at the agent socket:** before approval it serves no
   package; after approval it serves exactly the reviewed bytes. The oracle is the gate's
   own receipt for the run, not the runner's record. Fetched twice, the archive is the
