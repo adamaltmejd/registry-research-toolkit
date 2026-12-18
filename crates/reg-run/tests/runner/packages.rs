@@ -41,11 +41,11 @@ fn a_run_needs_its_environment_built() {
     git(&dep, &["init", "-q", "-b", "main"]);
     git(&dep, &["add", "."]);
     git(&dep, &["commit", "-q", "-m", "dep"]);
-    let head = std::process::Command::new("git")
+    let rev_parse = std::process::Command::new("git")
         .args(["-C", dep.to_str().unwrap(), "rev-parse", "HEAD"])
         .output()
         .unwrap();
-    let commit = String::from_utf8(head.stdout).unwrap();
+    let commit = String::from_utf8(rev_parse.stdout).unwrap();
     // What `packages` asks before the sync: whether the runner's repository holds
     // the lockfile's pinned commit.
     let has = format!("/git-dependencies/dep/commits/{}", commit.trim());
