@@ -1255,17 +1255,32 @@ alone. That reg-run takes absolute paths only and refuses unknown fields in run 
 retention leaves them after it rewrites a record); one such record stops its start.
 Before `update <server> --rollback`, on the server, in this order:
 
-1. Pause submissions: stop the agents and close every `reg-run connect`.
-2. Wait for every queued or running run to finish, or cancel it (the run list on the
-   human socket has a cancel button). Stopping the unit does not stop a running job
-   (`KillMode=process`), and step 5 would move its folder from under it.
-3. Stop the runner: `systemctl --user stop reg-run`.
+1. Pause submissions: stop the agents, and keep one human `reg-run connect` open for
+   the run list.
+2. Cancel every queued or running run, or wait for it, until a refreshed run list
+   shows none queued or running, cancelled ones included: a cancel returns while the
+   job may still write for up to 5 s before it is killed. Stopping the unit does not
+   stop a running job (`KillMode=process`), and step 5 would move its folder from under
+   it. Then close the connection.
+3. Check that `jq` is installed (`command -v jq`; step 5 needs it), then stop the
+   runner: `systemctl --user stop reg-run`.
 4. Turn the config's stock names back into paths: `schema =
    "<data-root>/gate/aggregates.schema.json"`, `policy =
    "<data-root>/gate/aggregates-min10.policy.json"`, with those files in place (copies
    of `<state>/gate-files/<sha256>.json`, the `sha256` the pin lists for each).
-5. Move aside every run this release wrote:
-   `cd <state>/runs && mkdir -p ../runs-aside && for d in */; do d=${d%/}; jq -e '[(.gate|objects|(has("schema") or has("policy"))), (.mismatch|objects|has("source"))] | any' "$d/run.json" >/dev/null 2>&1 && mv "$d" ../runs-aside/; done`.
+5. Move aside every run this release wrote. The loop skips folders without a
+   `run.json` and stops at a `jq` error or a failed `mv`:
+
+   ```sh
+   cd <state>/runs && mkdir -p ../runs-aside && for d in */; do
+     d=${d%/}; [ -f "$d/run.json" ] || continue
+     jq -e '[(.gate|objects|(has("schema") or has("policy"))), (.mismatch|objects|has("source"))] | any' "$d/run.json" >/dev/null
+     rc=$?
+     if [ "$rc" -eq 0 ]; then mv "$d" ../runs-aside/ || break
+     elif [ "$rc" -ne 1 ]; then echo "jq failed on $d (exit $rc)" >&2; break; fi
+   done
+   ```
+
    Those runs are gone for the old runner (their exports can no longer be approved
    there); keep the folder until the server moves forward again, and do not move it
    back under a runner that has made runs since (run ids are reused).
@@ -1274,9 +1289,10 @@ Then `update <server> --rollback` starts the old runner. The laptop and each age
 the matching older client too: `update` works across versions, `connect` does not (the
 runner protocol differs), so do not `connect` with the newer client.
 
-`update --rollback` checks none of this: run without step 4, the old reg-run's `gate
-pin` refuses the config ("paths must be absolute") after the switch, and the old runner
-keeps serving until the retry; without step 5, the restart fails ("unknown field
+`update --rollback` checks none of this. Without step 4, the old reg-run's `gate pin`
+refuses the config ("paths must be absolute") after the switch and `update` returns
+before the restart: a runner left running keeps serving, and one stopped in step 3
+stays stopped, until the retry. Without step 5, the restart fails ("unknown field
 `source`") and the unit stops. Either way it ends with `To retry`, which succeeds once
 the steps are done (both orders checked on a GCP test VM, 2026-12-18). `simplify:` the
 warning before the y/N is left out: `update` cannot tell which release a rollback target
