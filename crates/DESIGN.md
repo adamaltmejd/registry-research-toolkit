@@ -155,10 +155,11 @@ verified against GitHub's per-asset SHA-256 digest:
   last, so its presence marks a complete release. Each binary carries a build
   provenance attestation.
 
-The shared Homebrew tap `adamaltmejd/homebrew-tap` installs `reg-mock`, `reg-run` and
-`reg-export-gate` from the newest release (`brew install adamaltmejd/tap/reg-mock`; macOS
-arm64, Linux arm64 and x86_64); each release rewrites those three formulas from its
-`SHA256SUMS` (`scripts/homebrew-formulas.sh`), and no other file of the tap.
+The formula `regkit` in the shared Homebrew tap `adamaltmejd/homebrew-tap` installs
+`reg-mock`, `reg-run` and `reg-export-gate` from the newest release (`brew install
+adamaltmejd/tap/regkit`; macOS arm64, Linux arm64 and x86_64); each release rewrites
+`Formula/regkit.rb` from its `SHA256SUMS` (`scripts/homebrew-formula.sh`), and no other
+file of the tap.
 
 A steward repository downloads `reg-build`, `reg-meta`, the conformance test binary and
 the SPA bundle at its pinned tag. The MONA runner `extract.R` is one self-contained file,
