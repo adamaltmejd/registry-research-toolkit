@@ -12,11 +12,14 @@ name: Steward build
 # `build` downloads the release's `reg-build` and base catalog (public, digests checked
 # against GitHub's), runs `reg-build holdings` on the caller's checkout (which also runs
 # the pair verifier and its content check), and diffs the holdings against `previous`.
+# When `previous` is a release compiled from everything this build would compile from,
+# `reg-build holdings --rebase` re-pairs it with the new base instead of building; any
+# refusal builds (crates/DESIGN.md, "Holdings rebase").
 # The diff goes to the job summary, which the caller's release notes link.
 # `conformance` runs the release's pair checks (the release's prebuilt conformance test
 # binary, `reg-conformance-release-<target>`) with the released `reg-meta`. The pair
 # leaves as the workflow artifact `holdings`: `reg_meta_<steward>.db.zst` and its
-# `.sha256`, plus the private build report.
+# `.sha256`, plus the private build report (a build only, not a rebase).
 #
 # On a pull_request event actions/checkout builds the PR's merge commit, so that is
 # the steward commit the artifact records; publish only from a build of main.
@@ -69,11 +72,13 @@ jobs:
         run: |
           [[ "$STEWARD" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]] || { echo "::error::steward '$STEWARD' is not a slug"; exit 1; }
           [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::reg_meta_tag '$TAG' is not vX.Y.Z"; exit 1; }
-      # Full blobs: the compiler reads every input and checks the config bytes against
-      # HEAD. Nothing is written into this checkout: `reg-build holdings` refuses a
-      # dirty tree, untracked files included, so every download goes to RUNNER_TEMP.
+      # Full blobs and history: the compiler reads every input and checks the config bytes
+      # against HEAD, and a rebase reads the commit the previous holdings record. Nothing
+      # is written into this checkout: `reg-build holdings` refuses a dirty tree,
+      # untracked files included, so every download goes to RUNNER_TEMP.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
       - name: Download the release binaries and the base catalog
         run: &download-base |
@@ -94,7 +99,82 @@ jobs:
           install -m 755 "$dir/reg-build-$TARGET" "$dir/reg-build"
           install -m 755 "$dir/reg-meta-$TARGET" "$dir/reg-meta"
           install -m 755 "$dir/reg-conformance-release-$TARGET" "$dir/reg-conformance-release"
+      # The previous holdings, the diff's baseline and the rebase's input. Only a release
+      # of the caller repository is checked against its digest; a URL baseline is only
+      # diffed.
+      - name: Fetch the previous holdings
+        id: previous
+        env:
+          PREVIOUS: ${{ inputs.previous }}
+        run: |
+          set -euo pipefail
+          [ -n "$PREVIOUS" ] || exit 0
+          old="$RUNNER_TEMP/previous"
+          mkdir -p "$old"
+          if [[ "$PREVIOUS" == https://* ]]; then
+            curl -fsSL --retry 3 -o "$old/holdings.db.zst" "$PREVIOUS"
+          else
+            gh release download "$PREVIOUS" --repo "$GITHUB_REPOSITORY" --dir "$old" \
+              --pattern "reg_meta_$STEWARD.db.zst"
+            want=$(gh release view "$PREVIOUS" --repo "$GITHUB_REPOSITORY" --json assets \
+              --jq ".assets[] | select(.name == \"reg_meta_$STEWARD.db.zst\") | .digest")
+            test "$want" = "sha256:$(shasum -a 256 "$old/reg_meta_$STEWARD.db.zst" | cut -d' ' -f1)" ||
+              { echo "::error::the baseline does not match its digest on $PREVIOUS"; exit 1; }
+            mv "$old/reg_meta_$STEWARD.db.zst" "$old/holdings.db.zst"
+            echo "release=true" >> "$GITHUB_OUTPUT"
+          fi
+          zstd -q -d --rm "$old/holdings.db.zst" -o "$old/holdings.db"
+      # A release whose holdings would compile to the same content reuses the previous
+      # ones, re-paired with this base (crates/DESIGN.md, "Holdings rebase"). Any refusal
+      # builds; the log names only the refusal's code.
+      - name: Rebase the previous holdings
+        id: rebase
+        if: steps.previous.outputs.release == 'true'
+        env:
+          PREVIOUS: ${{ inputs.previous }}
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/out"
+          mkdir -p "$out"
+          # The summary takes only the four counts, as integers, never text from the file.
+          counts='^holdings: rebased, tables=([0-9]+) columns=([0-9]+) mapped=([0-9]+) unmatched=([0-9]+)$'
+          if "$RUNNER_TEMP/toolkit/reg-build" holdings --rebase "$RUNNER_TEMP/previous/holdings.db" \
+            --base "$RUNNER_TEMP/toolkit/reg_meta.db" --steward "$STEWARD" \
+            --steward-repo "$GITHUB_WORKSPACE" --config "$CONFIG" \
+            --out "$out/reg_meta_$STEWARD.db" 2> "$RUNNER_TEMP/rebase.log" &&
+            [[ "$(tail -n 1 "$RUNNER_TEMP/rebase.log")" =~ $counts ]]; then
+            echo "rebased=true" >> "$GITHUB_OUTPUT"
+            {
+              echo "### Holdings for \`$STEWARD\` against \`$TAG\`"
+              echo
+              echo "Rebased from \`$PREVIOUS\`: nothing they are compiled from changed."
+              echo "Checkout verified for this release: \`$(git -C "$GITHUB_WORKSPACE" rev-parse HEAD)\` ($GITHUB_EVENT_NAME)."
+              echo
+              printf "\`holdings: rebased, tables=%s columns=%s mapped=%s unmatched=%s\`\n" \
+                "${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}" "${BASH_REMATCH[3]}" "${BASH_REMATCH[4]}"
+            } >> "$GITHUB_STEP_SUMMARY"
+          else
+            rm -f "$out/reg_meta_$STEWARD.db"
+            # Fixed text for known refusals only: another diagnostic can name a private
+            # locator.
+            line=$(sed -n '/^reg-build: /{p;q;}' "$RUNNER_TEMP/rebase.log")
+            prefix='reg-build: holdings_rebase_refused: '
+            case "$line" in
+              "${prefix}catalog generation differs from the holdings") reason='the catalog generation changed' ;;
+              "${prefix}catalog content differs from the holdings") reason='the catalog content changed' ;;
+              "${prefix}compiler digest differs from the holdings") reason='reg-build changed' ;;
+              "${prefix}steward differs from the holdings") reason='another steward, repository or config' ;;
+              "${prefix}steward input manifest differs from the holdings") reason='the steward input pins changed' ;;
+              "${prefix}steward inputs changed since the holdings were built") reason='the steward inputs changed' ;;
+              "${prefix}the holdings' steward commit is not in this history") reason='the previous commit is not in this history' ;;
+              "${prefix}a steward input is reached through a symlink") reason='a steward input is a symlink' ;;
+              'reg-build: holdings_meta_invalid: missing catalog_normalized_sha256') reason='the previous holdings carry no content digest' ;;
+              *) reason='another refusal' ;;
+            esac
+            echo "Rebase refused ($reason): building."
+          fi
       - name: Compile and verify the holdings
+        if: steps.rebase.outputs.rebased != 'true'
         run: |
           set -euo pipefail
           out="$RUNNER_TEMP/out"
@@ -120,19 +200,6 @@ jobs:
             exit 0
           fi
           old="$RUNNER_TEMP/previous"
-          mkdir -p "$old"
-          if [[ "$PREVIOUS" == https://* ]]; then
-            curl -fsSL --retry 3 -o "$old/holdings.db.zst" "$PREVIOUS"
-          else
-            gh release download "$PREVIOUS" --repo "$GITHUB_REPOSITORY" --dir "$old" \
-              --pattern "reg_meta_$STEWARD.db.zst"
-            want=$(gh release view "$PREVIOUS" --repo "$GITHUB_REPOSITORY" --json assets \
-              --jq ".assets[] | select(.name == \"reg_meta_$STEWARD.db.zst\") | .digest")
-            test "$want" = "sha256:$(shasum -a 256 "$old/reg_meta_$STEWARD.db.zst" | cut -d' ' -f1)" ||
-              { echo "::error::the baseline does not match its digest on $PREVIOUS"; exit 1; }
-            mv "$old/reg_meta_$STEWARD.db.zst" "$old/holdings.db.zst"
-          fi
-          zstd -q -d --rm "$old/holdings.db.zst" -o "$old/holdings.db"
           status=0
           "$RUNNER_TEMP/toolkit/reg-build" diff --holdings "$old/holdings.db" \
             "$RUNNER_TEMP/out/reg_meta_$STEWARD.db" > "$RUNNER_TEMP/holdings-diff.txt" || status=$?
