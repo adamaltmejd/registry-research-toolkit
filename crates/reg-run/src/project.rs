@@ -222,6 +222,30 @@ impl Mismatch {
             _ => format!("the {file} is not JSON; runner.toml pins SHA-256 {pinned}"),
         }
     }
+
+    /// What differs and what to do, in plain sentences for an agent or a human: the
+    /// run page and `reg-run submit` and `wait` print this same text. The server's
+    /// file is authoritative: a project's own gate file is never used on the server.
+    #[must_use]
+    pub fn explain(&self) -> String {
+        let what = self.describe();
+        let file = &self.file;
+        let act = if self.reason == "unreadable" && self.sha256.is_none() {
+            format!(
+                "The server's {file} file is missing: tell the researcher, since only the \
+                 server's admin can restore it."
+            )
+        } else {
+            format!(
+                "The server's {file} file is authoritative, and a project's own {file} is \
+                 never used there. If the server is behind, a human runs `reg-run update \
+                 <server>` (until the gate files can be updated that way, the server's admin \
+                 installs the new file). If the project pins another file, set [gate] in \
+                 runner.toml to the server's file, then submit again."
+            )
+        };
+        format!("On this server, {what}. {act}")
+    }
 }
 
 /// The bytes of the gate file at `path` if it is the one `pin` names: the SHA-256

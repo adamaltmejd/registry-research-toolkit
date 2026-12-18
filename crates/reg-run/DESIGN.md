@@ -833,7 +833,7 @@ pin is not in it ("The gate pin").
 | `reg-run packages <server> <project> <ref>` | laptop | the package install ("Package installs")                                                |
 | `reg-run remote <server> <project>`  | laptop        | the human git remote, with its credential helper                                         |
 | `reg-run update <server> [--rollback]` | laptop      | move the server's reg-run and gate to the latest release, or back ("Updating the server") |
-| `reg-run submit <project> <ref> <job>` | box, laptop | `POST /runs`; print the run id, and its page's address on stderr                         |
+| `reg-run submit <project> <ref> <job>` | box, laptop | `POST /runs`; print the run id, its page on stderr, and a run final at submission (exit 10) |
 | `reg-run wait <run> [--server <host>]` | box, laptop agent | wait for a run; install an approved package; on the laptop at the agent address `connect` keeps (`<server>.agent-url`), no token |
 | `reg-run local <job>`                | box, laptop   | a mock run with the server's contract                                                    |
 
@@ -1417,17 +1417,20 @@ Settled with the agent socket and start approval:
   an `export-ignore` change lets in since that base is shown whole, since the diff
   would show only the attribute change. When git cannot give the diff or the list,
   there is no page and so no start.
-- `reg-run wait` reads `$REG_RUN_URL`; unset on the laptop, it reads the agent address `connect` keeps
-  (`~/.config/reg-run/<server>.agent-url`, no token: an agent never holds one). A 401 or 403
-  (the human address) stops it at once, saying so; a silent retry loop hid that (#2938). It
-  prints one line when it starts retrying, and `submit` says when the run is already final.
-- `reg-run submit` reads the runner's address from `$REG_RUN_URL` (the box; with
-  `$REG_RUN_TOKEN_FILE` beside it, a token file). On the laptop, with `$REG_RUN_URL`
-  unset, it reads the address and token `connect` keeps (`~/.config/reg-run/<server>.url`
-  and `.token`) for the one server `connect` has run for, or `--server <host>` when
-  there are several, and opens reg-run's connection when `connect` is not running
-  (trial, 2026-12-14: setting both variables in every terminal, and the bare git error
-  without them). The token is sent only to a loopback `http` address.
+- `reg-run submit` and `reg-run wait` read the runner's address from `$REG_RUN_URL` (the
+  box, or an agent on the laptop; `$REG_RUN_TOKEN_FILE` beside it names a token file).
+  On the laptop, with it unset, both use the agent address `connect` keeps
+  (`~/.config/reg-run/<server>.agent-url`, no token) for the one server `connect` has
+  run for, or `--server <host>` when there are several, so a human and an agent in a
+  terminal behave the same (maintainer, 2026-12-18; #2938). The human token (`.token`)
+  is for the web app, the human git remote (`remote`, `credential`) and `packages`
+  (`/projects/<p>/environment`) alone; those open reg-run's own connection when
+  `connect` is not running. A 401 or 403 (the human address) stops `wait` at once, saying
+  so. It prints one line when it starts retrying.
+- `submit` reports a run that is final at submission (exit 10, as `wait`): for
+  `gate_config_mismatch`, the same `Mismatch::explain` text as the run page and `wait`
+  (which file, the pin and the server's SHA-256, the server's file authoritative, `reg-run
+  update <server>` or re-pin `runner.toml` `[gate]`).
 - Every human decision (start, reject, cancel) is answered only once recorded.
 
 Settled with review, approval and release:

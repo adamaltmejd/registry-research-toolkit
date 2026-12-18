@@ -719,10 +719,8 @@ fn gate_section(run: &Run) -> String {
     } else if let Some(m) = &run.mismatch {
         let _ = write!(
             findings,
-            "<h2>The gate files</h2>\n<p>On this server, {}. The agent's status carries this too. Copy the \
-             project's pinned file to the server's gate folder, or pin the server's file in \
-             <code>runner.toml</code>.</p>\n",
-            escape(&m.describe()),
+            "<h2>The gate files</h2>\n<p>{}</p>\n",
+            escape(&m.explain()),
         );
     } else if matches!(run.status, Status::GateRefused(_)) {
         findings.push_str(

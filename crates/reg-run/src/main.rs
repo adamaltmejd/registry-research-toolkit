@@ -15,10 +15,10 @@
 //!   [--config FILE] pin <binary>` pins `binary`, which the runner takes at its next
 //!   start or reload.
 //! - `submit <project> <ref> <job> [--server HOST]`: submits a run and prints its id,
-//!   and its page's address on stderr: at the runner `$REG_RUN_URL` names (the box),
-//!   else on the laptop as a human, at the server `connect` has run for (or HOST),
-//!   opening reg-run's ssh connection when `connect` is not running.
-//! - `wait <run> [--server HOST]`: waits for a run at `$REG_RUN_URL`, else (laptop) the agent address `connect` keeps, and installs an approved package
+//!   and its page's address on stderr: at the runner `$REG_RUN_URL` names, else on the
+//!   laptop at the agent address `connect` keeps for the server (or HOST). A run already
+//!   final prints why on stderr and exits 10.
+//! - `wait <run> [--server HOST]`: waits for a run (the address as `submit` finds it) and installs an approved package
 //!   into `results/<run>/`, recorded in `results/manifest.json`. Exit status: 0
 //!   installed, 10 a final status with no release, 11 the run awaits review, 12 no
 //!   answer for ten minutes, 13 the package failed verification, 14 the status
@@ -331,13 +331,18 @@ fn follow(config_path: &Path, id: u64) -> Result<(), String> {
 
 fn submit(project: &str, branch: &str, job: &str, server: Option<&str>) -> ExitCode {
     match reg_run::client::submit(project, branch, job, server) {
-        Ok((id, page, ended)) => {
-            println!("{id}");
-            eprintln!("run page: {page}");
-            if let Some(status) = ended {
-                eprintln!("run {id} is already final ({status}): reg-run wait {id} shows why");
+        Ok(placed) => {
+            println!("{}", placed.id);
+            eprintln!("run page: {}", placed.page);
+            // Final at submission: nothing to wait for. Exit 10, as `wait` does.
+            let Some((status, details)) = placed.ended else {
+                return ExitCode::SUCCESS;
+            };
+            eprintln!("run {} is already final: {status}", placed.id);
+            if let Some(m) = &details.mismatch {
+                eprintln!("mismatch: {}", m.explain());
             }
-            ExitCode::SUCCESS
+            ExitCode::from(10)
         }
         Err(e) => {
             eprintln!("reg-run: {e}");
@@ -366,7 +371,7 @@ fn wait(id: u64, server: Option<&str>) -> ExitCode {
                 println!("size: {}", reg_run::gate::describe_size(f));
             }
             if let Some(m) = &details.mismatch {
-                println!("mismatch: {}", m.describe());
+                println!("mismatch: {}", m.explain());
             }
             if let Some(note) = note {
                 println!("note: {note}");

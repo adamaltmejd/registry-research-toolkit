@@ -35,11 +35,12 @@ when a step failed; `staged`, the last target, always runs and writes `$REG_OUTP
 
 The agent route's address is `$REG_RUN_URL`; the project's repository on the runner is
 `$REG_RUN_URL/git/<project>.git`. In the box the route sets it. An agent running directly
-on the researcher's laptop sets it to the address `reg-run connect <server>` forwards the
-agent socket to, `http://127.0.0.1:7651` by default (`--agent <address>` changes it); the
-researcher keeps `connect` running. That address needs no token. Never use the human
-address, `http://127.0.0.1:7650`, or a remote pointed at it: it asks for a password, and
-`reg-run wait` there stops with "that is the human address". Once per project folder:
+on the researcher's laptop leaves `REG_RUN_URL` unset for `reg-run submit` and `wait`,
+which then use the address `reg-run connect <server>` keeps for the agent socket (the
+researcher keeps `connect` running; `--server <host>` names one of several). For git set
+`REG_RUN_URL` to that address, `http://127.0.0.1:7651` by default (`--agent <address>`
+changes it). It needs no token. Never use the human address, `http://127.0.0.1:7650`, or a
+remote pointed at it: it asks for a password. Once per project folder:
 
 ```bash
 git remote add runner "$REG_RUN_URL/git/<project>.git"
@@ -54,7 +55,7 @@ there. An agent pushes only to `agent/*` branches; `main` is a human's.
 | ----------------------------------------- | ------------------------------------------------------------ |
 | `reg-run local pipeline`                  | the mock run, with the server's contract and the gate        |
 | `git push runner HEAD:agent/<name>`       | the code to the runner                                       |
-| `reg-run submit <project> agent/<name> pipeline` | a run; prints its id                                  |
+| `reg-run submit <project> agent/<name> pipeline` | a run; prints its id (exit 10 and why on stderr when it is already final) |
 | `reg-run wait <id>`                       | waits; installs an approved package in `results/<id>/`       |
 
 `reg-run wait` exits 0 when the package is installed, 10 for a final status with no

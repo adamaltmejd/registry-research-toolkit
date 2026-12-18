@@ -1057,26 +1057,3 @@ pub fn session(
         connection: c,
     })
 }
-
-/// The runner on `server` for a laptop `submit`: through `connect`'s own listener
-/// while `connect` runs, where a request waits through a reconnect with no login of
-/// its own; else [`session`]'s, returned with it so its connection stays open.
-///
-/// # Errors
-/// Why the runner cannot be reached, or `stopped`.
-pub fn client(
-    server: &str,
-    timeout: Duration,
-    stopped: &dyn Fn() -> bool,
-) -> Result<(Client, Option<Session>), String> {
-    if crate::ssh::connect_running(server)?
-        && let Some(token) = kept_token(server)?
-    {
-        return Ok((
-            Client::with_timeout(&url(server)?, Some(token), timeout)?,
-            None,
-        ));
-    }
-    let session = session(server, timeout, stopped)?;
-    Ok((session.client.clone(), Some(session)))
-}
