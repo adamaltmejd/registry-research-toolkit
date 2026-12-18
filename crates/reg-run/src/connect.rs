@@ -305,11 +305,11 @@ fn forward(c: &mut Connection, ends: &[(String, &str)]) -> Result<(), Failure> {
     Ok(())
 }
 
-/// Said each time ssh waits for the security key, and raised: after a network change
+/// Said each time ssh waits for the key to sign, and raised: after a network change
 /// nobody may be watching, and the key waits only so long.
 fn ask_touch(server: &str) {
     notify(&format!(
-        "touch your security key to log in to {server}: ssh is waiting for it"
+        "confirm the login to {server} on your laptop: ssh is waiting for your key"
     ));
 }
 
@@ -482,7 +482,7 @@ impl Next {
                 RECONNECT.as_secs()
             ),
             Next::Key(why) => format!(
-                "waiting for your security key: {why}; press Enter here to connect to {server} again, then touch the key"
+                "waiting for your key: {why}; press Enter here to connect to {server} again"
             ),
         }
     }
