@@ -1182,9 +1182,9 @@ The per-project package tunnels are replaced by `reg-run packages`, run by a hum
 on the laptop:
 
 1. It shows the packages of the lockfile that changed since the last synced environment,
-   and each git source (package, URL, pinned commit) with whether the runner's
-   repository holds the commit, and asks for approval. A commit the runner lacks is
-   pushed first, from a local clone, after its own approval.
+   and each git source (package, URL, pinned commit), and asks for approval. Before
+   that, a commit the runner's repository lacks is pushed from a local clone, after its
+   own approval.
 2. It asks the runner to hold the queue and waits until nothing runs: **nothing runs
    while the tunnel is open.**
 3. It starts a proxy on the laptop that allows CONNECT only to the package repository's

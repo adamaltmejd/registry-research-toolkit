@@ -116,6 +116,7 @@ server config does not name stops it too: the server's admin adds it.
 A dated package-manager snapshot (a repository URL with a date, such as
 `.../cran/2025-06-01`) makes `rv upgrade` change nothing until that date in
 `rproject.toml` moves.
+
 `reg-run update <server>` moves the server's reg-run and gate to the latest release, after
 one y/N at a terminal (an agent cannot run it). It pins the new gate on the server and
 restarts or reloads the runner, checks which reg-run runs, then prints the undo command

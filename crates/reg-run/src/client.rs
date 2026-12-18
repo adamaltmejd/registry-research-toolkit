@@ -143,6 +143,8 @@ impl Client {
             .arg(clone)
             .args([
                 "push",
+                // A user's `push.followTags` would also send tags outside refs/pins.
+                "--no-follow-tags",
                 &format!("{}/git/{repo}.git", self.url),
                 &format!("{commit}:refs/pins/{commit}"),
             ])
