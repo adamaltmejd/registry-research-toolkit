@@ -24,7 +24,6 @@ use tokio::signal::unix::SignalKind;
 
 use serde_json::Value;
 
-use crate::client::Client;
 use crate::connect::{Session, own_session, session};
 use crate::upstream::{self, Upstream};
 use crate::{fsx, signal};
@@ -59,7 +58,7 @@ pub fn packages(
     // closes, and once the install has begun, the server's sync and the hold go too.
     let stop = signal::flag_on(&[SignalKind::interrupt(), SignalKind::terminate()]);
     let session = session(server, SYNC, &|| stop.load(Ordering::Relaxed))?;
-    let client = session.client.clone();
+    let client = session.client()?.clone();
     let path = format!(
         "/projects/{project}/environment?ref={}",
         fsx::percent_encode(branch)
@@ -99,7 +98,7 @@ pub fn packages(
             println!("{} {} {}", s.package, s.url, s.commit);
         }
         if !git_sources_on_server(
-            &client, server, project, branch, &info, &sources, clones, &ask,
+            &session, server, project, branch, &info, &sources, clones, &ask,
         )? {
             return Ok(None);
         }
@@ -134,7 +133,10 @@ pub fn packages(
         (Some(_), true) => Err(format!(
             "the package listener on {server} would not close, so the server's queue stays held: the listener closes as this command's tunnel ends; the hold then ends within 30 minutes"
         )),
-        (Some(id), false) => match session.client.delete(&format!("/hold/{id}")) {
+        (Some(id), false) => match session
+            .client()
+            .and_then(|c| c.delete(&format!("/hold/{id}")).map_err(String::from))
+        {
             Ok(204) => Ok(()),
             Ok(code) => Err(format!(
                 "the server did not release the hold ({code}); it ends within 30 minutes"
@@ -220,7 +222,7 @@ struct GitSource {
 /// Why the sync would fail on a git source, with the command that fixes it.
 #[allow(clippy::too_many_arguments)]
 fn git_sources_on_server(
-    client: &Client,
+    session: &Session,
     server: &str,
     project: &str,
     branch: &str,
@@ -230,7 +232,7 @@ fn git_sources_on_server(
     ask: &dyn Fn(&str) -> Result<bool, String>,
 ) -> Result<bool, String> {
     let has = |repo: &str, commit: &str| -> Result<bool, String> {
-        match client.get(&format!(
+        match session.client()?.get(&format!(
             "/git-dependencies/{repo}/commits/{}",
             fsx::percent_encode(commit)
         ))? {
@@ -280,7 +282,8 @@ fn git_sources_on_server(
         ))? {
             return Ok(false);
         }
-        client.push_commit(&clone, &repo, commit)?;
+        // After the y/N: the token goes only to the `connect` the preview used.
+        session.client()?.push_commit(&clone, &repo, commit)?;
         if !has(&repo, commit)? {
             return Err(format!(
                 "{package}: the push ended, yet the server's repository {repo} still lacks commit {commit}"
@@ -436,7 +439,7 @@ fn install(
     // the hold it takes is known and released.
     loop {
         let body = serde_json::json!({ "hold": held.hold });
-        let (status, answer) = session.client.post("/hold", &body)?;
+        let (status, answer) = session.client()?.post("/hold", &body)?;
         if status != 200 {
             return Err(refusal(&answer));
         }
@@ -467,7 +470,7 @@ fn install(
         "proxy": format!("http://127.0.0.1:{REMOTE_PORT}"),
     });
     let (tx, rx) = mpsc::channel();
-    let client = session.client.clone();
+    let client = session.client()?.clone();
     let path = format!("/projects/{project}/environment");
     std::thread::spawn(move || {
         let _ = tx.send(client.post(&path, &body).map_err(String::from));

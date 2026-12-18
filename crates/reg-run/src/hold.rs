@@ -121,17 +121,23 @@ async fn relay(mut client: TcpStream, mut link: watch::Receiver<Option<Opener>>,
     };
     // A last look, now that the runner answers: a client that left meanwhile is not
     // relayed. A read of the socket itself, not tokio's, which can say "would block"
-    // before its reactor has seen a close the kernel already has.
+    // before its reactor has seen a close the kernel already has. It reads what was
+    // queued at the handoff, at most the socket's receive buffer: a close is seen
+    // only behind that, and more means the client is still sending (a live upload,
+    // which then goes up beside the answer, unbounded by the hold's limit).
+    let queued = nix::sys::socket::getsockopt(&client, nix::sys::socket::sockopt::RcvBuf)
+        .unwrap_or(HELD_BYTES);
     let mut buf = vec![0u8; 16 << 10];
-    loop {
+    let mut looked = 0;
+    while looked <= queued {
         let read = match nix::unistd::read(&client, &mut buf) {
             Err(nix::errno::Errno::EAGAIN) => break,
             Err(nix::errno::Errno::EINTR) => continue,
-            read => read.map_err(io::Error::from),
+            Ok(0) | Err(_) => return,
+            Ok(n) => n,
         };
-        if !still_there(&read, &buf, &mut held) {
-            return;
-        }
+        held.extend_from_slice(&buf[..read]);
+        looked += read;
     }
     let (mut from_client, mut to_client) = client.into_split();
     let (mut from_server, mut to_server) = tokio::io::split(channel);

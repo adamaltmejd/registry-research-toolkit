@@ -22,6 +22,9 @@ use nix::unistd::Pid;
 
 /// How often a wait looks at the stop flag and ssh.
 const SLICE: Duration = Duration::from_millis(50);
+/// How long a login that ended unanswered waits for its stdout reader to reach the
+/// pipe's end, where an answer may still be.
+const READER_ENDS: Duration = Duration::from_millis(500);
 /// ssh's last lines kept, for the reason a connection or a command failed.
 const KEEP_LINES: usize = 6;
 /// ssh's keepalive: a request every [`ALIVE`] seconds, the connection closed after
@@ -274,8 +277,8 @@ pub(crate) struct Heard {
     marks: Vec<String>,
     /// Whether the remote command's exit status or signal reached ssh ([`EXITED`]).
     exited: bool,
-    /// The bytes of the lines kept since the last login: a [`Shell`]'s startup
-    /// output on stderr, bounded like stdout's.
+    /// The bytes read since the last login, but for `-v`'s lines and marks: a
+    /// [`Shell`]'s startup output on stderr, bounded like stdout's.
     noise: usize,
 }
 
@@ -295,8 +298,11 @@ impl Heard {
         }
     }
 
-    fn hear(&mut self, line: String) {
+    /// `raw` is the line's length as read, its newline included: startup output is
+    /// bounded in bytes sent, not in the text kept.
+    fn hear(&mut self, line: String, raw: usize) {
         if line.trim().is_empty() {
+            self.noise += raw;
             return;
         }
         self.last = Instant::now();
@@ -333,7 +339,7 @@ impl Heard {
         if VERBOSE.iter().any(|v| line.starts_with(v)) {
             return;
         }
-        self.noise += line.len() + 1;
+        self.noise += raw;
         self.lines.push(line);
         let excess = self.lines.len().saturating_sub(KEEP_LINES);
         self.lines.drain(..excess);
@@ -377,11 +383,12 @@ impl Tail {
         let shared = heard.clone();
         let reader = std::thread::spawn(move || {
             for line in BufReader::new(pipe).split(b'\n').map_while(Result::ok) {
+                let raw = line.len() + 1;
                 let line = line.strip_suffix(b"\r").unwrap_or(&line);
                 shared
                     .lock()
                     .unwrap_or_else(std::sync::PoisonError::into_inner)
-                    .hear(String::from_utf8_lossy(line).into_owned());
+                    .hear(String::from_utf8_lossy(line).into_owned(), raw);
             }
         });
         Tail {
@@ -555,9 +562,12 @@ impl Login {
             if let Some(Err(refused)) = answered {
                 return Err(refused);
             }
-            self.check()?;
+            // An answer before ssh ended makes its end a reconnect, not a refusal.
+            self.up = answered.is_some();
+            if let Err(failure) = self.check() {
+                return Err(self.answered_late(failure, ready));
+            }
             if answered.is_some() {
-                self.up = true;
                 // What ssh said while it logged in is not why it closes later.
                 self.tail.heard().lines.clear();
                 return Ok(());
@@ -587,6 +597,33 @@ impl Login {
             }
             std::thread::sleep(SLICE);
         }
+    }
+
+    /// ssh ended (`failure`) before `ready` said the remote command answered: its
+    /// stdout may still hold the answer, which the reader reads to the pipe's end. An
+    /// answer found within [`READER_ENDS`] makes the end a reconnect ([`Remote::ended`]
+    /// after it answered); a refusal in it wins.
+    fn answered_late(
+        &mut self,
+        failure: Failure,
+        ready: &mut dyn FnMut(&Heard) -> Option<Result<(), Failure>>,
+    ) -> Failure {
+        if self.up {
+            return failure;
+        }
+        let until = Instant::now() + READER_ENDS;
+        while Instant::now() < until {
+            let answered = ready(&self.tail.heard());
+            match answered {
+                Some(Err(refused)) => return refused,
+                Some(Ok(())) => {
+                    self.up = true;
+                    return self.check().err().unwrap_or(failure);
+                }
+                None => std::thread::sleep(SLICE),
+            }
+        }
+        failure
     }
 
     /// Whether ssh still runs; once it has ended, why ([`Remote::ended`]).
@@ -686,7 +723,7 @@ impl Shell {
         login.wait(touch, stopped, &mut |heard| {
             out.extend(output.try_iter().flatten());
             // Each pipe's startup output is bounded before its mark counts: on stdout by
-            // the mark's offset, on stderr by the bytes kept before it (not ssh's `-v`).
+            // the mark's offset, on stderr by the bytes read before it (not ssh's `-v`).
             let at = mark_at(out, &mark);
             // Before the mark is whole, its part read so far is not counted.
             let printed = at.unwrap_or_else(|| out.len().saturating_sub(mark.len() + 4));
@@ -871,7 +908,7 @@ mod tests {
     fn heard(stderr: &str) -> Heard {
         let mut heard = Heard::new();
         for line in stderr.lines() {
-            heard.hear(line.to_owned());
+            heard.hear(line.to_owned(), line.len() + 1);
         }
         heard
     }

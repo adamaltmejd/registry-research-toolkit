@@ -1057,7 +1057,8 @@ asks for a touch.
   while held rather than risked. The minute also bounds the stream's open (yamux holds
   an open back while 256 streams are unacknowledged), and before any relay the client's
   socket is read once more by a plain non-blocking read (tokio's can say "nothing yet"
-  before its reactor has seen a close). The laptop's `submit` and `wait` use the agent listener, so they wait through a
+  before its reactor has seen a close), up to its receive buffer: more than that is a
+  live upload, relayed as it comes, beside the answer. The laptop's `submit` and `wait` use the agent listener, so they wait through a
   reconnect and need `connect` running. The relay is
   the transport's one seam: another transport (a WireGuard class tunnel where a server
   allows one) changes only what is behind it. The listeners are loopback-only (a
@@ -1203,14 +1204,19 @@ to a shell on the server that needs no human.
   command gets ("Hosting on the trial server"). 2: refused, a server `reg-run` with no
   `tunnel` command, "run `reg-run update <server>`". Any other status: refused, with
   the remote's stderr. A refusal is never a retry that asks for another touch. After
-  the preamble, any end is a reconnect.
+  the preamble, any end is a reconnect, also when the remote printed the preamble and
+  ended before `connect` looked again: the preamble is read before the exit is judged.
 - **One `connect` per server.** A second `connect` to the same server is refused while
   the first runs (a lock on `<server>.lock`). The laptop folder holds the token, the
   address files and that lock; no socket and no connection. It must be the user's own
-  and closed to others (mode 0700). Once its listeners are bound, `connect` writes the
-  address files and takes a second lock, `<server>.ready`, for its whole run. Other
-  commands send the token to the address file's port only while that lock is held: an
-  address file from an earlier `connect` may name a port another program holds now.
+  and closed to others (mode 0700). Once the runner first answers through the tunnel
+  (a login made), `connect` writes the address files and takes a second lock,
+  `<server>.ready`, for its whole run. Other commands (`packages`' previews and push,
+  git's credential helper) send the token to the address file's port only while that
+  lock is held, read twice around the lock check, with no default port: an address
+  file from an earlier `connect` may name a port another program holds now. A command
+  that borrows `connect` checks again before each request with the token (after
+  `packages`' y/N too) and stops, sending nothing, if `connect` stopped or moved.
   A `git push` needs `connect` running: git asks its
   credential helper only after a refusal, so nothing of reg-run runs before git
   connects, and with no listener git says `Failed to connect to 127.0.0.1 port 7650`
@@ -1407,8 +1413,8 @@ terminal, has no `--yes`, and needs `gh`.
 
 The shell (`ssh.rs` `Shell`, the tunnel's ssh options) first prints a start mark on
 stdout and stderr, read past up to 8 KiB of the account's startup output each (on
-stdout up to the mark's offset, on stderr the lines before it that are not ssh's own
-`-v` lines). stderr is read as bytes, a line that is not UTF-8 shown lossily; a step's
+stdout up to the mark's offset, on stderr the bytes read before it, as read, but for
+ssh's own `-v` lines and the mark). stderr is read as bytes, a line that is not UTF-8 shown lossily; a step's
 stdout that is not UTF-8 is an error naming the byte, never read lossily (it is
 parsed and hashed: the server config). Each
 step then runs as `sh -c '<script>' </dev/null` (its own `set -e`, `exit`, `trap`;

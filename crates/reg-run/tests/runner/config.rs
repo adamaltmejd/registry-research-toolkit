@@ -68,7 +68,10 @@ fn config_dir_follows_an_absolute_xdg_config_home() {
 #[cfg(target_os = "linux")]
 #[test]
 fn a_server_command_on_another_config_than_the_runner_is_refused() {
-    let server = Server::start();
+    let _seen = crate::harness::seen_runner();
+    let mut server = Server::start();
+    server.kill();
+    server.run_seen();
     let own = std::fs::canonicalize(&server.config).unwrap();
     let out = reg_run(&["gate"], &[("REG_RUN_CONFIG", own.to_str())]);
     assert!(out.status.success(), "{out:?}");

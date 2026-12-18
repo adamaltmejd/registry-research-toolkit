@@ -387,6 +387,10 @@ fn human_socket_needs_the_token() {
     fs::set_permissions(&laptop, fs::Permissions::from_mode(0o700)).unwrap();
     fs::write(laptop.join("srv.token"), &server.token).unwrap();
     fs::write(laptop.join("srv.url"), &server.git_url).unwrap();
+    // `connect`'s ready lock, held for the case as a running `connect` holds it: the
+    // helper answers only then.
+    let ready = fs::File::create(laptop.join("srv.ready")).unwrap();
+    ready.try_lock().unwrap();
     let dir = server.root.join("project");
     project(&dir, &Job::default());
     let in_project = |program: &str| {

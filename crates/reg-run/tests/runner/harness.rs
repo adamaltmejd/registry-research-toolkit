@@ -138,8 +138,18 @@ start_approval = {start_approval}
 
     /// Starts `reg-run serve` and waits for its socket.
     pub fn run(&mut self) {
+        self.run_with(serve_command());
+    }
+
+    /// [`Server::run`] under the name `reg-run`, so other commands see a runner (hold
+    /// [`seen_runner`] meanwhile).
+    pub fn run_seen(&mut self) {
+        self.run_with(Command::new(env!("CARGO_BIN_EXE_reg-run")));
+    }
+
+    fn run_with(&mut self, mut serve: Command) {
         let _ = fs::remove_file(self.socket());
-        let child = serve_command()
+        let child = serve
             .args(["serve", "--config"])
             .arg(&self.config)
             .stdout(Stdio::null())
@@ -355,6 +365,14 @@ pub fn serve_command() -> Command {
         link
     });
     Command::new(link)
+}
+
+/// Held by a case that runs a runner other commands see ([`Server::run_seen`]) and by
+/// one that runs `connect`, which refuses beside it.
+pub fn seen_runner() -> std::sync::MutexGuard<'static, ()> {
+    static SEEN: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    SEEN.lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
 }
 
 /// One HTTP/1.1 request on `socket`: the status code and the body.

@@ -183,6 +183,41 @@ pub(crate) fn url(server: &str) -> Result<String, String> {
     }
 }
 
+/// The human address of a `connect` to `server` that has logged in and still runs,
+/// the only one a command sends the token to (packages' previews, git's credential
+/// helper): the address file, read before and after the look at [`ready_lock`], and
+/// the same both times. `None` when there is no such `connect`; never the default
+/// port's guess.
+///
+/// # Errors
+/// When the folder or the file cannot be read, or the file holds anything else.
+pub(crate) fn ready_url(server: &str) -> Result<Option<String>, String> {
+    let path = url_file(server)?;
+    let read = || match fs::read_to_string(&path) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        other => other
+            .map(Some)
+            .map_err(|e| format!("{}: {e}", path.display())),
+    };
+    let Some(before) = read()? else {
+        return Ok(None);
+    };
+    // The file is written before the lock is taken, so a file read before a held
+    // lock and unchanged after it is that `connect`'s.
+    if !connect_ready(server) || read()?.as_ref() != Some(&before) {
+        return Ok(None);
+    }
+    let url = before.trim();
+    if is_loopback_url(url) {
+        Ok(Some(url.to_owned()))
+    } else {
+        Err(format!(
+            "{} is not an address reg-run connect wrote: run reg-run connect {server} again",
+            path.display()
+        ))
+    }
+}
+
 /// The servers `connect` has kept an address for, by name.
 pub(crate) fn known_servers() -> Result<Vec<String>, String> {
     let dir = folder()?;
@@ -956,10 +991,8 @@ pub fn connect(
         Socket::Human,
     )?;
     hold_open(&mux, agent, "--agent <address>", Socket::Agent)?;
-    // Before any token is sent: the addresses are this run's own listeners, which hold
-    // a request until the tunnel is up.
-    keep_addresses(server, &url, agent)?;
-    let _ready = ready_lock(server)?;
+    // Taken at the first runner that answers, and held to the end ([`ready_url`]).
+    let mut ready = None;
     let mut watch = Watch::new(server, url.clone(), agent, open)?;
     let mut sensor = Sensor::new();
     let mut status = Status::default();
@@ -1006,6 +1039,12 @@ pub fn connect(
         if stopped() {
             break;
         }
+        // Published only now that this connect relays to a runner that answers: the
+        // addresses first, then the lock that vouches for them.
+        if ready.is_none() {
+            keep_addresses(server, &url, agent)?;
+            ready = Some(ready_lock(server)?);
+        }
         backoff.reset();
         // Said by `announce` at the first answer: the next state change is said anew.
         status = Status::default();
@@ -1026,8 +1065,11 @@ struct Own {
 /// The runner for a laptop command: its client, and the tunnel it opened when it did
 /// not use `connect`'s listener (closed when this drops).
 pub struct Session {
-    pub client: Client,
+    client: Client,
     own: Option<Own>,
+    /// `connect`'s listener this session borrows, by server and address: checked
+    /// again before each request ([`Session::client`]).
+    borrowed: Option<(String, String)>,
 }
 
 impl Session {
@@ -1036,12 +1078,29 @@ impl Session {
     pub fn tunnel(&self) -> Option<&Tunnel> {
         self.own.as_ref().map(|own| &own.tunnel)
     }
+
+    /// The client, for one request. A borrowed listener is looked at again first: a
+    /// `connect` stopped meanwhile (at a y/N, say), or another in its place, gets no
+    /// token.
+    ///
+    /// # Errors
+    /// When the `connect` this session borrows no longer runs at its address.
+    pub fn client(&self) -> Result<&Client, String> {
+        if let Some((server, url)) = &self.borrowed
+            && ready_url(server)?.as_ref() != Some(url)
+        {
+            return Err(format!(
+                "reg-run connect {server} stopped or moved while this ran: nothing was sent; run the command again"
+            ));
+        }
+        Ok(&self.client)
+    }
 }
 
 /// The runner on `server` for a one-off laptop command (`packages`): `connect`'s
-/// listener when `connect` runs and the runner answers there, else [`own_session`].
-/// `timeout` is each later request's; the look at `connect`'s listener takes
-/// [`REQUEST`] at most.
+/// listener when a `connect` that has logged in runs ([`ready_url`]) and the runner
+/// answers there, else [`own_session`]. `timeout` is each later request's; the look
+/// at `connect`'s listener takes [`REQUEST`] at most.
 ///
 /// # Errors
 /// Why the runner cannot be reached, or `stopped`.
@@ -1050,10 +1109,9 @@ pub fn session(
     timeout: Duration,
     stopped: &dyn Fn() -> bool,
 ) -> Result<Session, String> {
-    if connect_ready(server)
+    if let Some(url) = ready_url(server)?
         && let Some(token) = kept_token(server)?
     {
-        let url = url(server)?;
         let probe = Client::with_timeout(&url, Some(token.clone()), REQUEST)?;
         let answer = probe.get("/runs");
         if let Err(ClientError::VersionMismatch(e)) = answer {
@@ -1063,6 +1121,7 @@ pub fn session(
             return Ok(Session {
                 client: Client::with_timeout(&url, Some(token), timeout)?,
                 own: None,
+                borrowed: Some((server.to_owned(), url)),
             });
         }
     }
@@ -1102,5 +1161,6 @@ pub fn own_session(
     Ok(Session {
         client: Client::with_timeout(&url, Some(token), timeout)?,
         own: Some(Own { tunnel, _mux: mux }),
+        borrowed: None,
     })
 }

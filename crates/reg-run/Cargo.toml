@@ -11,8 +11,9 @@ axum = { version = "0.8.9", default-features = false, features = ["form", "http1
 # The tunnel (src/tunnel.rs): yamux's own I/O traits, for the pipes it runs over.
 futures = { version = "0.3.34", default-features = false, features = ["std"] }
 # Signals to a job's process group and the socket peer's account name, and the
-# tunnel's non-blocking pipes (the workspace forbids unsafe, so not libc).
-nix = { version = "0.32.0", default-features = false, features = ["fs", "signal", "user"] }
+# tunnel's non-blocking pipes, and the listeners' last look at a client socket (the
+# workspace forbids unsafe, so not libc).
+nix = { version = "0.32.0", default-features = false, features = ["fs", "signal", "socket", "user"] }
 reg-core = { path = "../reg-core" }
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"

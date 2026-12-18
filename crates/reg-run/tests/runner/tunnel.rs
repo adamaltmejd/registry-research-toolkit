@@ -9,13 +9,12 @@ use std::process::{Child, Command, Stdio};
 use crate::harness::{Server, protocol_header, tcp_request};
 use crate::support::scratch;
 
-/// A free loopback port.
-fn free_port() -> u16 {
-    TcpListener::bind("127.0.0.1:0")
-        .unwrap()
-        .local_addr()
-        .unwrap()
-        .port()
+/// A loopback listener on a free port: kept bound until every port is chosen, so
+/// two calls cannot get the same one.
+fn free_port() -> (TcpListener, u16) {
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = listener.local_addr().unwrap().port();
+    (listener, port)
 }
 
 /// `connect`, stopped when the case ends.
@@ -36,6 +35,7 @@ impl Drop for Connect {
 /// the startup text is lost (no answer: the hold ends).
 #[test]
 fn connect_relays_each_port_to_its_socket_past_startup_text() {
+    let _seen = crate::harness::seen_runner();
     let server = Server::start();
     let home = scratch();
     let bin = home.join("bin");
@@ -53,7 +53,8 @@ fn connect_relays_each_port_to_its_socket_past_startup_text() {
     )
     .unwrap();
     fs::set_permissions(&ssh, fs::Permissions::from_mode(0o755)).unwrap();
-    let (human, agent) = (free_port(), free_port());
+    let ((human_held, human), (agent_held, agent)) = (free_port(), free_port());
+    drop((human_held, agent_held));
     let _connect = Connect(
         Command::new(env!("CARGO_BIN_EXE_reg-run"))
             .args(["connect", "srv", "--port", &human.to_string(), "--agent"])
