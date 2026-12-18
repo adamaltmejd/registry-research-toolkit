@@ -5,20 +5,21 @@
 # and `/mcp`. A steward's image is steward.Dockerfile.
 #
 # Build context is the REPO ROOT (not reg_webapp/): the server stage needs the
-# Cargo workspace. The DB bake needs the release tag, the SHA-256 digest GitHub
-# records for the asset (container-build.yml resolves both) and a GitHub token as the
-# `gh_token` build secret. Build with:
+# Cargo workspace. The catalog comes in as the named build context `catalog`, a
+# directory holding the release's `reg_meta.db.zst`, with its SHA-256 as a build arg
+# (container-build.yml supplies both: a release's asset, or for a release not yet
+# published, its run's artifact). Build with:
 #
-#   GH_TOKEN=$(gh auth token) docker build -f reg_webapp/Dockerfile -t reg-webapp \
-#     --secret id=gh_token,env=GH_TOKEN \
-#     --build-arg REG_META_TAG=vX.Y.Z --build-arg REG_META_DB_SHA256=<hex> .
+#   gh release download vX.Y.Z --pattern reg_meta.db.zst --dir /tmp/catalog
+#   docker build -f reg_webapp/Dockerfile -t reg-webapp \
+#     --build-context catalog=/tmp/catalog --build-arg REG_META_DB_SHA256=<hex> .
 #
 # (`gh release view vX.Y.Z --json assets` lists each asset's digest.)
 #
-# Three stages: (1) a DB-bake stage fetches the release's catalog DB with curl,
-# verifies it and unpacks it with zstd — isolated so server edits don't re-download it
-# (#290), (2) a pinned Rust stage builds `reg-meta`, (3) a lean runtime that runs
-# `reg-meta serve` behind an entrypoint smoke gate.
+# Three stages: (1) a DB-bake stage verifies the catalog DB and unpacks it with zstd —
+# isolated so server edits don't re-bake it (#290), (2) a pinned Rust stage builds
+# `reg-meta`, (3) a lean runtime that runs `reg-meta serve` behind an entrypoint smoke
+# gate.
 #
 # Every external image — the syntax frontend and each FROM base — is pinned as
 # a readable exact tag PLUS its immutable multi-arch
@@ -28,48 +29,30 @@
 # non-reproducible.
 
 # ---------------------------------------------------------------------------
-# Stage 1 — regmeta-db: fetch + bake the reg_meta DB.
+# Stage 1 — regmeta-db: verify + bake the reg_meta DB.
 # ---------------------------------------------------------------------------
-# Isolated from the server stage (#290): it copies nothing from the build context,
-# so its cache key is the base image plus the two ARGs below, and server edits
-# reuse the cached DB layer instead of re-fetching it. The digest is part of
-# that key, so an asset re-uploaded under an existing tag rebakes on its own.
+# Isolated from the server stage (#290): it copies only from the `catalog` context, so
+# its cache key is the base image, that file and the digest ARG, and server edits reuse
+# the cached DB layer instead of re-baking it.
 #
-# The stage downloads `reg_meta.db.zst` from the release REG_META_TAG names, verifies
-# it against GitHub's SHA-256 digest and unpacks it into /opt/reg_meta, which the
-# runtime serves with `reg-meta serve --db`. A missing asset is a broken release: curl
-# fails the build (#343). Schema admission is the server's, at boot (the entrypoint
-# smoke gate); container-build.yml's schema guard keeps a mismatched schema from being
-# built at all.
+# The stage checks `reg_meta.db.zst` against REG_META_DB_SHA256 and unpacks it into
+# /opt/reg_meta, which the runtime serves with `reg-meta serve --db`. A missing file
+# fails the build at its COPY (#343). Schema admission is the server's, at boot (the
+# entrypoint smoke gate); container-build.yml's schema guard keeps a mismatched schema
+# from being built at all.
 #
-# The tag and digest have no defaults: nothing resolves `latest`, and an unverified
-# download never enters the image. The digest is bare lowercase hex
-# (GitHub's `sha256:` prefix stripped). The tag's `/` is URL-encoded in the URL.
-#
-# The fetch goes through the REST API with the `gh_token` secret, not the anonymous
-# releases/download URL: anonymous downloads 504ed for 30 min in GitHub's 2026-11-09
-# incident and blocked a deploy. The secret is required, so a build without it fails
-# rather than falling back to anonymous. A secret mount is in no layer and not in the
-# cache key. curl drops the Authorization header on the API's redirect to the object
-# store, which is what that host expects (no --location-trusted).
+# The digest has no default: an unverified catalog never enters the image. It is bare
+# lowercase hex (GitHub's `sha256:` prefix stripped).
 FROM debian:trixie-20261104-slim@sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f070c51600d63b6b2 AS regmeta-db
 
-# ca-certificates is only a Recommends of curl, so it is named for the HTTPS fetch.
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends ca-certificates curl jq zstd \
+    && apt-get install -y --no-install-recommends zstd \
     && rm -rf /var/lib/apt/lists/*
 
-ARG REG_META_TAG
 ARG REG_META_DB_SHA256
 WORKDIR /opt/reg_meta
-RUN --mount=type=secret,id=gh_token,required=true,env=GH_TOKEN \
-    : "${REG_META_TAG:?build arg REG_META_TAG (vX.Y.Z) is required}" \
-    && : "${REG_META_DB_SHA256:?build arg REG_META_DB_SHA256 is required (the release has no such catalog asset?)}" \
-    && api="https://api.github.com/repos/adamaltmejd/registry-research-toolkit/releases/tags/$(printf '%s' "$REG_META_TAG" | sed 's|/|%2F|g')" \
-    && auth="Authorization: Bearer $GH_TOKEN" \
-    && asset=$(curl -fsSL --retry 3 -H "$auth" "$api" \
-        | jq -er '[.assets[] | select(.name == "reg_meta.db.zst") | .url] | if length == 1 then .[0] else error("no single reg_meta.db.zst") end') \
-    && curl -fsSL --retry 3 -H "$auth" -H "Accept: application/octet-stream" -o db.zst "$asset" \
+COPY --from=catalog reg_meta.db.zst db.zst
+RUN : "${REG_META_DB_SHA256:?build arg REG_META_DB_SHA256 is required}" \
     && printf '%s  db.zst\n' "$REG_META_DB_SHA256" | sha256sum --strict -c - \
     && zstd -q -d --rm db.zst -o reg_meta.db \
     && mkdir -p /opt/reg_webapp \

@@ -92,13 +92,22 @@ fn pooled(db: &Path, catalog: Option<&str>) -> Result<Arc<Server>, String> {
     .clone()
 }
 
-/// This run's directory in the cargo target's temp dir, for the server logs. The
+/// `$REG_CONFORMANCE_TMPDIR`, set only by the standalone prebuilt test binary.
+fn standalone_tmpdir() -> Option<PathBuf> {
+    std::env::var_os("REG_CONFORMANCE_TMPDIR")
+        .filter(|v| !v.is_empty())
+        .map(PathBuf::from)
+}
+
+/// This run's directory for the server logs, under `$REG_CONFORMANCE_TMPDIR`, else the
+/// cargo target's temp dir. A prebuilt test binary (the release asset a steward runs)
+/// sets the variable: the target it was built in does not exist where it runs. The
 /// session-built stewards are elsewhere (`steward::run_dir`).
 pub fn log_dir() -> PathBuf {
     static DIR: OnceLock<PathBuf> = OnceLock::new();
     DIR.get_or_init(|| {
-        let dir = Path::new(env!("CARGO_TARGET_TMPDIR"))
-            .join(format!("conformance-{}", std::process::id()));
+        let tmp = standalone_tmpdir().unwrap_or_else(|| PathBuf::from(env!("CARGO_TARGET_TMPDIR")));
+        let dir = tmp.join(format!("conformance-{}", std::process::id()));
         // A process id repeats across runs (CI restores the target dir from cache on a
         // fresh runner), so an earlier run's directory is emptied: this run's logs are
         // not mixed with a stale run's.
@@ -127,7 +136,13 @@ pub fn start(db: &Path, argv: &[String], env: &[(&str, &str)]) -> Result<Server,
         ])
         .arg(reg_meta())
         .args(argv)
-        .current_dir(reg_conformance::repo())
+        // The repository, so a relative REG_META_BIN or --db resolves; the standalone
+        // prebuilt binary (REG_CONFORMANCE_TMPDIR set) runs without one.
+        .current_dir(if standalone_tmpdir().is_some() {
+            log_dir()
+        } else {
+            reg_conformance::repo()
+        })
         .env("REG_META_DB", db)
         .envs(env.iter().copied())
         .stdin(Stdio::piped())

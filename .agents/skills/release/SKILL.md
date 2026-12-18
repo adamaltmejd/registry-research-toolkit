@@ -57,9 +57,14 @@ draft, then delete it (`gh release delete vX.Y.Z --yes`; a draft has no tag).
   a gate or schema change merged without its version bump; fix it on main.
 - `publish`: a draft for the version exists at another commit, an upload found a
   different digest, or the draft changed before publication. See Recovery.
-- `deploy` or `stewards`: the release is out. Re-run the failed job
-  (`gh run rerun <run> --failed`), or deploy by hand (Recovery). `deploy` also waits
-  for green CI on the tag's commit and smoke-tests the image before Fly. A red steward
+- `image` (beside `publish`: the server image from the run's catalog, smoke-tested and
+  pushed, deployed by nothing yet): a red one holds back only `deploy`. Re-run it with
+  `gh run rerun <run> --failed`; `deploy` follows.
+- `deploy`, `stewards` or `homebrew`: the release is out. Re-run the failed job
+  (`gh run rerun <run> --failed`), or deploy by hand (Recovery). `deploy` waits for
+  green CI on the tag's commit and ships the image `image` smoke-tested. `homebrew`
+  rewrites `Formula/regkit.rb` in the tap `adamaltmejd/homebrew-tap` (secret
+  `HOMEBREW_TAP_TOKEN`) and only for the newest release. A red steward
   Bump or Main run is a steward task and never holds up the toolkit.
 
 Never: re-upload, delete or edit a published asset; edit tests to get a pass; adjust
@@ -109,11 +114,16 @@ steward's automatic bump. Bump it by hand: push a branch whose `bump.yml` calls
   explicit tag (a draft has no git tag, so nothing points at it):
   `gh release delete vX.Y.Z --yes`. Never delete a published release.
 - `publish` failed after it published (its tag check, or a lost response): there is no
-  resume, since a re-run refuses the published tag and `deploy` and `stewards` never
-  ran. First confirm the tag is the run's commit:
+  resume, since a re-run refuses the published tag and `deploy`, `stewards` and
+  `homebrew` never ran. First confirm the tag is the run's commit:
   `gh api repos/adamaltmejd/registry-research-toolkit/commits/tags/vX.Y.Z --jq .sha`
   must equal the SHA in the run's `resolve` summary. If it differs, stop: deploy
   nothing, bump nothing, and fix forward with the next release. If it matches, deploy
   with the break-glass dispatch above (`-f tag=vX.Y.Z`), then dispatch each steward's
   bump by hand: `gh workflow run bump.yml --repo <owner/repo> --ref main` for every
-  repository in the variable `STEWARD_REPOS`.
+  repository in the variable `STEWARD_REPOS`. If `vX.Y.Z` is still the newest
+  release (`gh release view --json tagName --jq .tagName`), update the tap by hand:
+  download `SHA256SUMS`, check it against the asset digest
+  `gh release view vX.Y.Z --json assets` lists, run
+  `bash scripts/homebrew-formula.sh vX.Y.Z SHA256SUMS <tap clone>` in a clone of
+  `adamaltmejd/homebrew-tap`, and commit and push only `Formula/regkit.rb`.

@@ -260,8 +260,8 @@ downloads a draft `project_data.json`, with no Generate order (frontend/DESIGN.m
 
 - **The image runs the Rust server alone**: `reg-meta serve --db /opt/reg_meta` with the
   base catalog. There is no Python at runtime. The Dockerfile has three stages: the
-  `regmeta-db` bake (Debian slim with `curl` and `zstd`: download the catalog asset,
-  verify it against the SHA-256 digest GitHub records for it, unpack), a pinned Rust
+  `regmeta-db` bake (Debian slim with `zstd`: take the catalog from the `catalog` build
+  context, verify it against its SHA-256, unpack), a pinned Rust
   stage building `reg-meta`, and a Debian slim runtime with `curl` for the smoke gate.
   The image serves the API and `/mcp` only; the edge worker serves the SPA and the
   site.
@@ -382,9 +382,12 @@ downloads a draft `project_data.json`, with no Generate order (frontend/DESIGN.m
   release publishes; the check is not required on main. The maintainer runs the release
   after the merge.
 - **Build/registry economics**: the reg_meta DB bake lives in its own Dockerfile stage
-  (`regmeta-db`) that copies nothing from the build context; its build args (tag,
-  digest) name the asset, so one re-uploaded under an existing tag changes its digest
-  and rebakes. CI builds use no layer cache: the GHA buildx cache cost about 2 min per
+  (`regmeta-db`) that copies only `reg_meta.db.zst` from the named build context
+  `catalog` and checks it against the build arg `REG_META_DB_SHA256`, so a different
+  catalog changes the digest and rebakes. `container-build.yml` fills that context from
+  the release run's catalog artifact or, for a break-glass deploy, the published asset;
+  `fly deploy` cannot pass it, so a manual Fly deploy uses a prebuilt image
+  (`fly deploy --image`, `reg_webapp/fly.toml`). CI builds use no layer cache: the GHA buildx cache cost about 2 min per
   export, never hit the cargo layer (`COPY crates/` busts it on every change) and saved
   only the apt layers and the DB download (about 10 s from cache). PR builds do not
   `load` the image into the runner's docker (nothing runs it; all gates execute during

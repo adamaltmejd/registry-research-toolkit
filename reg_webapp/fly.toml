@@ -1,9 +1,9 @@
 # Fly.io config for the reg_webapp `global` deployment.
 #
-# Deploy from the REPO ROOT — the Dockerfile needs the uv and Cargo workspaces as
-# build context (see reg_webapp/Dockerfile header):
+# container-build.yml deploys it. By hand, from the REPO ROOT, deploy an image built
+# as the reg_webapp/Dockerfile header shows:
 #
-#   fly deploy . --config reg_webapp/fly.toml --ha=false
+#   fly deploy . --config reg_webapp/fly.toml --ha=false --image <ref>
 #
 # --ha=false: `fly deploy` otherwise provisions TWO machines for redundancy;
 # `global` runs a single always-on machine (Cloudflare edge caching in front
@@ -15,9 +15,9 @@ primary_region = "arn" # Stockholm — the user base is Swedish register researc
 [build]
   # Resolved relative to this file (flyctl convention), i.e. reg_webapp/Dockerfile.
   dockerfile = "Dockerfile"
-  # A local `fly deploy` must pass the bake's build args: REG_META_TAG=vX.Y.Z
-  # and the REG_META_DB_SHA256 asset digest, plus the build secret
-  # `--build-secret gh_token=<token>` (Dockerfile header).
+  # Fly cannot build it: the image needs the named build context `catalog` (the
+  # release's reg_meta.db.zst) and its REG_META_DB_SHA256 build arg, which `fly
+  # deploy` does not pass. Hence `--image` (header).
 
 [env]
   # regkit.se (reg_webapp/DESIGN.md, "Deployment"): `/mcp` admits this `Host` besides
