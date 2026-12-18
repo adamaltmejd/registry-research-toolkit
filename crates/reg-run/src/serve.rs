@@ -290,10 +290,14 @@ fn cookie_name(host: &str) -> String {
     format!("reg_run_token_{port}")
 }
 
-/// The Host a forward gives: loopback, any port.
+/// The Host a forward gives: loopback, any port (a number, as `cookie_name` uses it).
 fn host_ok(headers: &HeaderMap) -> Option<String> {
     let host = headers.get(header::HOST)?.to_str().ok()?;
-    let name = host.rsplit_once(':').map_or(host, |(n, _)| n);
+    let name = match host.rsplit_once(':') {
+        Some((n, port)) => port.parse::<u16>().ok().map(|_| n)?,
+        None => host,
+    };
+|(n, _)| n);
     matches!(name, "localhost" | "127.0.0.1" | "[::1]").then(|| host.to_owned())
 }
 
