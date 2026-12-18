@@ -261,18 +261,21 @@ A batch is one commit, run as one job. [runner.md](references/runner.md) has the
 commands, the status codes and what each asks of the agent.
 
 1. `air format .` and `jarl check .`, then commit. Run the tests and
-   `reg-run local pipeline` until it ends `awaiting_review`.
+   `reg-run local <job>` (the job the batch runs, usually `pipeline`) until it ends
+   `awaiting_review`, or `finished` for a job with `export = false`, which exports
+   nothing.
 2. Push the commit to the runner's repository, on a branch of your own:
    `git push runner HEAD:agent/<name>`. Only `agent/*` branches take an agent's push.
    A push that adds or changes `rv.lock` needs a human's `reg-run packages` first, or the
    run ends `env_missing`: tell the researcher before submitting.
-3. `reg-run submit <project> agent/<name> pipeline` prints the run id. Write the commit
+3. `reg-run submit <project> agent/<name> <job>` prints the run id. Write the commit
    and the run id in the ticket.
 4. `reg-run wait <id>`. When the server approves starts, tell the researcher to approve
    this one first: `wait` waits through start approval. It ends when the run awaits
    review (exit 11: tell the researcher, then wait again), with a final status and no
    release (exit 10, the status and any note printed), or with the approved package
-   installed in `results/<id>/` and recorded in `results/manifest.json` (exit 0).
+   installed in `results/<id>/` and recorded in `results/manifest.json` (exit 0). A job
+   with `export = false` succeeds with `finished` (exit 0), with no package to install.
 
 What the agent may do: push to `agent/*`, submit, wait, read status codes and humans'
 notes, fetch and install approved packages, and read the project's approved releases.

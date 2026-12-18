@@ -263,19 +263,17 @@ impl Engine {
             repo::init_dependency(&self.store, dep).map_err(|e| e.to_string())?;
         }
         // A queued run of a project the config no longer has could never start: it
-        // ends now, as its start would, whatever holds the queue. Each is ended only
-        // once recorded; a record that fails refuses the reload, the running config
-        // stays.
+        // ends now, as its start would, whatever holds the queue. A record that
+        // fails stops the runner: going on would keep the old config, and its gate pin,
+        // while `update` reports the new one live.
         for run in runs
             .values_mut()
             .filter(|r| r.status == Status::Queued && !config.projects.contains_key(&r.project))
         {
-            let mut next = run.clone();
-            Self::finish(&mut next, Status::GateConfigMismatch);
-            self.store
-                .save(&next)
-                .map_err(|e| format!("run {}: the record: {e}", run.id))?;
-            *run = next;
+            Self::finish(run, Status::GateConfigMismatch);
+            if let Err(e) = self.store.save(run) {
+                fsx::fatal(&format!("run {}: the record", run.id), &e);
+            }
         }
         *locked(&self.folders) = Arc::new(folders);
         *self
