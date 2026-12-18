@@ -408,6 +408,45 @@ pub fn credential(server: &str, operation: &str) -> Result<(), String> {
     Ok(())
 }
 
+/// A Homebrew install's versioned `<prefix>/Cellar/regkit/<version>/bin/<name>` as
+/// its `<prefix>/opt/regkit/bin/<name>`, which `brew upgrade` keeps; any other path
+/// as it is.
+fn stable_path(exe: &Path) -> PathBuf {
+    let parts: Vec<_> = exe.components().collect();
+    if let Some(i) = parts.iter().position(|c| c.as_os_str() == "Cellar")
+        && parts.len() == i + 5
+        && parts[i + 1].as_os_str() == "regkit"
+        && parts[i + 3].as_os_str() == "bin"
+    {
+        let mut path: PathBuf = parts[..i].iter().collect();
+        path.extend(["opt", "regkit", "bin"]);
+        path.push(parts[i + 4]);
+        return path;
+    }
+    exe.to_path_buf()
+}
+
+/// A note for a `reg-run remote` credential helper in git's config whose program is
+/// gone (a moved or removed install), or `None`.
+#[must_use]
+pub fn missing_helper(server: &str) -> Option<String> {
+    let base = crate::connect::url(server).ok()?;
+    let out = std::process::Command::new("git")
+        .args(["config", "--get-all", &format!("credential.{base}.helper")])
+        .stderr(std::process::Stdio::null())
+        .output()
+        .ok()?;
+    let text = String::from_utf8_lossy(&out.stdout);
+    let helper = text.lines().find_map(|l| l.strip_prefix("!'"))?;
+    let (path, _) = helper.split_once("' credential ")?;
+    let path = path.replace("'\\''", "'");
+    (!Path::new(&path).exists()).then(|| {
+        format!(
+            "git's credential helper for {server} points at {path}, which is gone: rerun `reg-run remote {server} <project>` in the project folder"
+        )
+    })
+}
+
 /// `reg-run remote <server> <project>`, in the project's folder on the laptop: a git
 /// remote named after the server, at the runner's address `connect` keeps, with no
 /// proxy (git would send a loopback request, and its credential, to an
@@ -456,6 +495,7 @@ pub fn remote(server: &str, project: &str) -> Result<(), String> {
     git(&["config", &format!("remote.{server}.proxy"), ""])?;
     // This binary by its path: a helper found on PATH could be another reg-run.
     let exe = std::env::current_exe().map_err(|e| format!("reg-run's own path: {e}"))?;
+    let exe = stable_path(&exe);
     let exe = exe.to_string_lossy().replace('\'', "'\\''");
     // An empty helper first clears the helpers set before it (a keychain, say).
     let key = format!("credential.{base}.helper");

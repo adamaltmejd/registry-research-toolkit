@@ -166,13 +166,7 @@ fn main() -> ExitCode {
             }
         }
         ("connect", [server, flags @ ..]) => match connect_flags(flags) {
-            Some((port, agent, open)) => done(reg_run::connect::connect(
-                server,
-                port,
-                agent,
-                open,
-                &config_path,
-            )),
+            Some((port, agent, open)) => done(connect(server, port, agent, open, &config_path)),
             None => usage(),
         },
         ("remote", [server, project]) => done(reg_run::client::remote(server, project)),
@@ -225,6 +219,14 @@ fn update(server: &str, flags: &[&str]) -> Option<Result<(), String>> {
         ["--rollback"] => Some(reg_run::update::rollback(server)),
         _ => None,
     }
+}
+
+/// `connect`, after a note if `reg-run remote`'s credential helper is gone.
+fn connect(server: &str, port: u16, agent: &str, open: bool, config: &Path) -> Result<(), String> {
+    if let Some(note) = reg_run::client::missing_helper(server) {
+        eprintln!("reg-run: {note}");
+    }
+    reg_run::connect::connect(server, port, agent, open, config)
 }
 
 /// `connect`'s flags, in any order: the port, the agent address, and `--no-open`.
