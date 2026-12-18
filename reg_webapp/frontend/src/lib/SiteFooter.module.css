@@ -1,5 +1,8 @@
-/* Under the shell, on the paper, its text on the start page's grid: centred,
-   `content-max` plus the pane's padding (frontend/DESIGN.md → Layout). */
+/* Under the shell, on the paper, as wide as the window on every page: its
+   lines are centred on the window within `content-max` plus the pane's
+   padding (frontend/DESIGN.md → Layout). Centred, not on the pane's left
+   edge, because the catalog pages pin their columns left, so no page edge
+   is shared by every page. */
 .footer {
   border-top: 1px solid var(--border);
   background: var(--bg);
@@ -8,17 +11,17 @@
 }
 .inner {
   box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
   max-width: calc(var(--content-max) + 2 * var(--space-5));
   margin: 0 auto;
   padding: var(--space-4) var(--space-5) var(--space-6);
-}
-/* The ghost button's text on the paragraphs' edge. */
-.report {
-  margin: 0 0 var(--space-2) calc(-1 * var(--space-3));
+  text-align: center;
 }
 .inner p {
-  max-width: 60ch;
-  margin: 0 0 var(--space-2);
+  margin: 0;
 }
 @media (max-width: 60rem) {
   .inner {

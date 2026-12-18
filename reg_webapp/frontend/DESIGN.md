@@ -575,6 +575,15 @@ The shell is a top bar and two browse columns beside a detail pane, not a rail.
   page: it redirects here in place (`history.replaceState`, no reload, its query and hash dropped), since
   the columns stand beside every page (maintainer 2026-11-11, #2403). A cold load
   reaches it through the edge's SPA fallback.
+- **Site footer (regkit.se):** under the shell on every page, on the paper (`bg`) under
+  a `border` rule, as wide as the window, in `body-sm` `text-muted`. Its lines are
+  centred on the window, each its own centred line within `content-max` plus the pane's
+  padding, with its "Report a problem" button centred above them where the page has no
+  row of its own. It is centred, not on the pane's left edge, because the catalog
+  pages pin their columns to the window's left edge, so the pane's edge moves from page
+  to page and only the window's centre is shared (maintainer 2026-12-18: the
+  left-aligned 60ch column read as narrow and off centre; rule proposed by the
+  implementer).
 - **Detail pane:** breadcrumb path (the ancestors' names in the UI face, `text-muted`:
   the provider, then the register, each a link, ending at the page's parent, since the
   `h1` names the page itself; maintainer Q5, 2026-11-04), at every width (#2403). The
