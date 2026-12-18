@@ -12,7 +12,6 @@ pub mod search_eval;
 pub mod usage;
 
 pub const USAGE: &str = "usage: cargo xtask gh-issue view <n> [--comments]
-       cargo xtask release-base-reuse <earlier evidence dir>
        cargo xtask release-base-reuse --previous <vX.Y.Z> <its reg_meta.db>
        cargo xtask gen-case-folding --source <CaseFolding.txt>
        cargo xtask scb-fixture
