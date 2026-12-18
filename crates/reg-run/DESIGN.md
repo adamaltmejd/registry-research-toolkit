@@ -1221,18 +1221,18 @@ terminal, has no `--yes`, and needs `gh`.
    --version`, where that path links, the rollback record (step 5), the `systemd --user` unit (`LoadState`,
    `KillMode`, `ExecStart`, `Environment`, `EnvironmentFiles`, with `XDG_RUNTIME_DIR` defaulted as systemd
    does, since a non-interactive ssh command may lack it), and the config `serve`
-   reads: the unit's `--config`, else its `REG_RUN_CONFIG` (a unit with an
-   `EnvironmentFile` and no `--config` stops it, since the file may set the path; so
-   does a quoted value in its `Environment=` for either variable, which update does not
-   decode). Else, while the unit runs, its main process's (`MainPID`), read from `/proc`
-   as the server commands read it ("The config folder"): update binds to the unit's
-   runner, never another one's state. Else, the unit stopped, the folder rule over the
-   unit's `XDG_CONFIG_HOME`, else the user manager's (`systemctl --user
-   show-environment`; a quoted value stops it); a runner started by hand beside the
-   stopped unit stops it too, since both would claim the state. With no unit: the
-   running runner's from `/proc` (runners that read different configs stop it), else the
-   rule over the ssh command's `REG_RUN_CONFIG` and `XDG_CONFIG_HOME`. The `/proc`
-   fields travel as hex, so an argument or value holding a newline cannot forge another.
+   reads, without guessing from environments (#2959 review). A running unit: the config
+   its main process (`MainPID`) runs with, read from `/proc` as the server commands read
+   it ("The config folder"); an `ExecStart` `--config` that names another (a
+   `daemon-reload` without a restart) stops it. A stopped unit: its absolute `--config`,
+   else the default the account's ssh commands resolve (`REG_RUN_CONFIG`, else the
+   folder rule); a stopped unit whose `Environment=` names `REG_RUN_CONFIG` or
+   `XDG_CONFIG_HOME`, or that has an `EnvironmentFile`, stops it, and so does a runner
+   started by hand beside the stopped unit. So a stopped runner with a non-default
+   folder that is not set in the ssh environment needs `--config` in its `ExecStart`.
+   With no unit: the running runner's (runners that read different configs stop it),
+   else that default. A relative `--config` stops it. The account's variables are
+   refused with a line break in them; the `/proc` fields travel as hex.
    The config is parsed and validated as `serve` does (an
    error never quotes the file). Only a host without systemd or a unit systemd does
    not find (`LoadState=not-found`) is run by hand; a failed inspection or any other

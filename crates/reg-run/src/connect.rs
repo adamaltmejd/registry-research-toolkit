@@ -80,6 +80,8 @@ pub(crate) fn laptop_dir(server: &str) -> Result<PathBuf, String> {
         return Err(format!("not an ssh host name: {server:?}"));
     }
     let dir = crate::config::dir()?;
+    // Its real path must be plain too: project-setup writes a deny rule for it.
+    crate::config::real(&dir)?;
     let shown = dir.display();
     fs::DirBuilder::new()
         .recursive(true)
@@ -183,10 +185,8 @@ pub(crate) fn url(server: &str) -> Result<String, String> {
 }
 
 /// The servers `connect` has kept an address for, by name.
-pub(crate) fn known_servers() -> Vec<String> {
-    let Ok(dir) = crate::config::dir() else {
-        return Vec::new();
-    };
+pub(crate) fn known_servers() -> Result<Vec<String>, String> {
+    let dir = crate::config::dir()?;
     let mut names: Vec<String> = fs::read_dir(dir)
         .into_iter()
         .flatten()
@@ -196,7 +196,7 @@ pub(crate) fn known_servers() -> Vec<String> {
         })
         .collect();
     names.sort();
-    names
+    Ok(names)
 }
 
 /// The token kept for `server`, if there is one.
