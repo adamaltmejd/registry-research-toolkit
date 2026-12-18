@@ -114,11 +114,16 @@ steward's automatic bump. Bump it by hand: push a branch whose `bump.yml` calls
   explicit tag (a draft has no git tag, so nothing points at it):
   `gh release delete vX.Y.Z --yes`. Never delete a published release.
 - `publish` failed after it published (its tag check, or a lost response): there is no
-  resume, since a re-run refuses the published tag and `deploy` and `stewards` never
-  ran. First confirm the tag is the run's commit:
+  resume, since a re-run refuses the published tag and `deploy`, `stewards` and
+  `homebrew` never ran. First confirm the tag is the run's commit:
   `gh api repos/adamaltmejd/registry-research-toolkit/commits/tags/vX.Y.Z --jq .sha`
   must equal the SHA in the run's `resolve` summary. If it differs, stop: deploy
   nothing, bump nothing, and fix forward with the next release. If it matches, deploy
   with the break-glass dispatch above (`-f tag=vX.Y.Z`), then dispatch each steward's
   bump by hand: `gh workflow run bump.yml --repo <owner/repo> --ref main` for every
-  repository in the variable `STEWARD_REPOS`.
+  repository in the variable `STEWARD_REPOS`. If `vX.Y.Z` is still the newest
+  release (`gh release view --json tagName --jq .tagName`), update the tap by hand:
+  download `SHA256SUMS`, check it against the asset digest
+  `gh release view vX.Y.Z --json assets` lists, run
+  `bash scripts/homebrew-formula.sh vX.Y.Z SHA256SUMS <tap clone>` in a clone of
+  `adamaltmejd/homebrew-tap`, and commit and push only `Formula/regkit.rb`.

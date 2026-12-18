@@ -47,7 +47,7 @@ target() {
 	local mock run gate
 	mock=$(asset "reg-mock-$1")
 	run=$(asset "reg-run-$1")
-	gate=$(asset "reg-export-gate-[0-9]+\\.[0-9]+\\.[0-9]+-$1")
+	gate=$(asset "reg-export-gate-[0-9]+[.][0-9]+[.][0-9]+-$1")
 	src "$mock" "      "
 	echo
 	echo '      resource "reg-run" do'
@@ -97,7 +97,7 @@ $linux_x86
   test do
     assert_equal "reg-mock #{version}", shell_output("#{bin}/reg-mock --version").strip
     assert_equal "reg-run #{version}", shell_output("#{bin}/reg-run --version").strip
-    # The gate prints no version: its documented setup refusal proves it loads.
+    # The gate loads and refuses a missing staging directory with its setup code.
     gate = "#{bin}/reg-export-gate check --staging #{testpath}/none --output #{testpath}/out"
     assert_equal "refused: setup", shell_output("#{gate} --source #{"0" * 40}", 10).strip
   end
