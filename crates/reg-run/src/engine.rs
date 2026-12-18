@@ -14,7 +14,7 @@ use std::time::{Duration, Instant};
 use reg_core::sha256_hex;
 
 use crate::backend::{self, BaseEnv, End, State, Step};
-use crate::config::{Config, GateBinary, GateFile, Source};
+use crate::config::{Config, GateBinary, GateFile, Source, overlaps};
 use crate::fsx::{self, utf8};
 use crate::gate::{self, Check};
 use crate::package::{self, RECEIPT, Receipt};
@@ -95,6 +95,9 @@ pub struct Engine {
     pub store: Store,
     exe: PathBuf,
     config: RwLock<Arc<Config>>,
+    /// The projects each project's runs are serialized with ([`shares`]), from the
+    /// config of the moment: swapped with it, under the runs lock.
+    shares: Mutex<Arc<Shares>>,
     runs: Mutex<BTreeMap<u64, Run>>,
     /// Supervisors this process started, reaped as they end.
     children: Mutex<Vec<Child>>,
@@ -208,6 +211,7 @@ impl Engine {
         Ok(Engine {
             store,
             exe,
+            shares: Mutex::new(Arc::new(shares(&config))),
             config: RwLock::new(Arc::new(config)),
             runs: Mutex::new(runs),
             children: Mutex::new(Vec::new()),
@@ -234,6 +238,8 @@ impl Engine {
         if config.state != self.store.root {
             return Err("state cannot change while the runner runs".into());
         }
+        // Read from the filesystem before the runs lock.
+        let shared = shares(&config);
         // A queued run bigger than the new budget would hold back the queue forever.
         // Checked, and the config swapped, under the runs lock, where `submit` reads it.
         let runs = locked(&self.runs);
@@ -252,6 +258,7 @@ impl Engine {
         for dep in config.git_dependencies.keys() {
             repo::init_dependency(&self.store, dep).map_err(|e| e.to_string())?;
         }
+        *locked(&self.shares) = Arc::new(shared);
         *self
             .config
             .write()
@@ -342,6 +349,8 @@ impl Engine {
             library: None,
             env: None,
             data: None,
+            output: None,
+            export: true,
             cache: None,
         };
         let status = match &commit {
@@ -354,8 +363,11 @@ impl Engine {
                     }
                     run.cpus = spec.cpus;
                     run.memory = spec.memory;
-                    if let Err(mismatch) = gate_files(&runner, server, &config) {
-                        run.mismatch = Some(*mismatch);
+                    run.export = spec.export;
+                    if let Some(Err(mismatch)) =
+                        spec.export.then(|| gate_files(&runner, server, &config))
+                    {
+                        run.mismatch = mismatch.map(|m| *m);
                         Status::GateConfigMismatch
                     } else if let Some(status) = checked {
                         status
@@ -391,15 +403,16 @@ impl Engine {
     }
 
     /// `check-config` for a submission, on the config of the moment: the status it
-    /// gives when the job's `[gate]` matches the server's files and the gate refuses
-    /// them or fails, else `None`.
+    /// gives when the job exports, its `[gate]` matches the server's files and the
+    /// gate refuses them or fails, else `None`.
     fn submit_check(&self, project: &str, repo: &Path, commit: &str, job: &str) -> Option<Status> {
         let config = self.config();
         let server = config.projects.get(project)?;
-        let runner = runner_toml(repo, commit).filter(|r| r.jobs.contains_key(job))?;
+        let runner =
+            runner_toml(repo, commit).filter(|r| r.jobs.get(job).is_some_and(|j| j.export))?;
         gate_files(&runner, server, &config).ok()?;
-        let (schema, _) = config.locate(&server.schema, "schema")?;
-        let (policy, _) = config.locate(&server.policy, "policy")?;
+        let (schema, _) = config.locate(server.schema.as_ref()?, "schema")?;
+        let (policy, _) = config.locate(server.policy.as_ref()?, "policy")?;
         config_check(&config, &schema, &policy, Path::new("/"))
             .err()
             .map(|e| e.status(&format!("a submit to {project}")))
@@ -1444,8 +1457,9 @@ impl Engine {
 
     /// One pass: reap supervisors, move each running run on, then start what the
     /// queue allows. Real runs are serialized per project (cell-key writes, and so
-    /// the caches too); a queued run that does not fit the budget holds back every
-    /// later one, first in, first out.
+    /// the caches too) and with the projects it shares a folder with ([`shares`]); a
+    /// queued run that does not fit the budget holds back every later one, first in,
+    /// first out.
     ///
     /// `simplify:` the pass holds the run list while it snapshots and seals; move
     /// that work off the lock if requests wait on it.
@@ -1466,13 +1480,18 @@ impl Engine {
         let mut cpus: u32 = running().map(|r| r.cpus).sum();
         let mut memory: u64 = running().map(|r| r.memory).sum();
         let mut busy: BTreeSet<String> = running().map(|r| r.project.clone()).collect();
+        let shares = locked(&self.shares).clone();
         // Probed only when a run waits to start.
         let held = runs.values().any(|r| r.status == Status::Queued) && self.held();
         for run in runs
             .values_mut()
             .filter(|r| r.status == Status::Queued && !held)
         {
-            if busy.contains(&run.project) {
+            if busy.contains(&run.project)
+                || shares
+                    .get(&run.project)
+                    .is_some_and(|s| !s.is_disjoint(&busy))
+            {
                 continue;
             }
             if cpus + run.cpus > config.budget.cpus || memory + run.memory > config.budget.memory {
@@ -1556,8 +1575,10 @@ impl Engine {
             },
             Some(StepName::Job) => {
                 // The epoch the key helper used, as it reported it: a run record, never
-                // released.
-                run.key_epoch = self.store.key_epoch(&run.project);
+                // released. A run that exports nothing used none.
+                if run.export {
+                    run.key_epoch = self.store.key_epoch(&run.project);
+                }
                 self.after_job(run, config, end);
             }
             Some(StepName::Gate) => self.after_gate(run, config, end),
@@ -1569,6 +1590,8 @@ impl Engine {
         match gate::job_status(end) {
             Some(status) => Self::finish(run, status),
             None if run.cancel_requested => Self::finish(run, Status::Cancelled),
+            // Nothing to gate, seal or release.
+            None if !run.export => Self::finish(run, Status::Finished),
             None => self.start_gate(run, config),
         }
     }
@@ -1617,14 +1640,20 @@ impl Engine {
         let Some(job) = runner.jobs.get(&run.job) else {
             return Self::finish(run, Status::JobNotFound);
         };
-        let [(schema, schema_source), (policy, policy_source)] =
+        run.export = job.export;
+        // Only an exporting job is gated: the files it is gated under, as `[gate]`
+        // pins them.
+        let pins = if job.export {
             match gate_files(&runner, server, config) {
-                Ok(files) => files,
+                Ok(files) => Some(files),
                 Err(mismatch) => {
-                    run.mismatch = Some(*mismatch);
+                    run.mismatch = mismatch.map(|m| *m);
                     return Self::finish(run, Status::GateConfigMismatch);
                 }
-            };
+            }
+        } else {
+            None
+        };
         if !self.env_ready(config, &run.project, &runner, &repo, &commit) {
             return Self::finish(run, Status::EnvMissing);
         }
@@ -1636,54 +1665,40 @@ impl Engine {
             Ok(data) => Some(data),
             Err(e) => return Self::fail(run, "the data folder", &e),
         };
+        run.output = match server.output.as_deref().map(utf8).transpose() {
+            Ok(output) => output,
+            Err(e) => return Self::fail(run, "the output folder", &e),
+        };
         let dir = self.store.run_dir(run.id);
-        run.gate = Some(GateRecord {
-            version: config.gate.version.clone(),
-            binary_sha256: config.gate.sha256.clone(),
-            schema_sha256: sha256_hex(&schema),
-            policy_sha256: sha256_hex(&policy),
-            schema: Some(FileUsed::of(schema_source, &runner.gate.schema)),
-            policy: Some(FileUsed::of(policy_source, &runner.gate.policy)),
-        });
+        if let (Some([(schema, schema_source), (policy, policy_source)]), Some(gate)) =
+            (&pins, &runner.gate)
+        {
+            run.gate = Some(GateRecord {
+                version: config.gate.version.clone(),
+                binary_sha256: config.gate.sha256.clone(),
+                schema_sha256: sha256_hex(schema),
+                policy_sha256: sha256_hex(policy),
+                schema: Some(FileUsed::of(*schema_source, &gate.schema)),
+                policy: Some(FileUsed::of(*policy_source, &gate.policy)),
+            });
+        }
         let source = dir.join("source");
-        let prepared = (|| -> io::Result<()> {
-            for sub in ["source", "home", "tmp", "staging", "validate", "pins"] {
-                fsx::remove(&dir.join(sub))?;
-            }
-            for sub in ["source", "home", "tmp", "staging", "pins"] {
-                fs::create_dir(dir.join(sub))?;
-            }
-            // The gate reads copies of the bytes that passed the pin check.
-            fs::write(dir.join("pins/schema.json"), &schema)?;
-            fs::write(dir.join("pins/policy.json"), &policy)?;
-            repo::archive(&repo, &commit, &source)?;
-            if let Some(l) = &library {
-                fsx::place_library(&source, &l.at, Path::new(&l.path))?;
-            }
-            fsx::read_only(&source)?;
-            // A restart may go straight to the job, or run the gate long after:
-            // the snapshot and the pins are on disk before either starts.
-            fsx::sync_tree(&source)?;
-            fsx::sync_tree(&dir.join("pins"))?;
-            fsx::sync_dir(&dir);
-            self.cache(run)?;
-            let keys = self.store.keys(&run.project);
-            fsx::make_dirs(keys.parent().expect("the keys folder"), 0o777)?;
-            Ok(())
-        })();
+        let prepared = self.prepare(run, &dir, &commit, library.as_ref(), pins.as_ref());
         if let Err(e) = prepared {
             return Self::fail(run, "preparing the run", &e);
         }
-        let pins = dir.join("pins");
-        let checked = config_check(
-            config,
-            &pins.join("schema.json"),
-            &pins.join("policy.json"),
-            &dir,
-        );
-        if let Err(e) = checked {
-            let status = e.status(&format!("run {}", run.id));
-            return Self::finish(run, status);
+        if pins.is_some() {
+            let pins = dir.join("pins");
+            let checked = config_check(
+                config,
+                &pins.join("schema.json"),
+                &pins.join("policy.json"),
+                &dir,
+            );
+            if let Err(e) = checked {
+                let status = e.status(&format!("run {}", run.id));
+                return Self::finish(run, status);
+            }
         }
         let Some(validate) = &job.validate else {
             return self.start_job(run, config);
@@ -1701,6 +1716,53 @@ impl Engine {
             })
         })();
         self.launch(run, StepName::Validate, &dir.join("validate"), step);
+    }
+
+    /// A starting run's folders: fresh scratch folders, the read-only snapshot with
+    /// its library, the cache and, for an exporting run, staging, the pins and the
+    /// cell keys' folder.
+    fn prepare(
+        &self,
+        run: &Run,
+        dir: &Path,
+        commit: &str,
+        library: Option<&Library>,
+        pins: Option<&GateFiles>,
+    ) -> io::Result<()> {
+        let source = dir.join("source");
+        let repo = self.store.repo(&run.project);
+        for sub in ["source", "home", "tmp", "staging", "validate", "pins"] {
+            fsx::remove(&dir.join(sub))?;
+        }
+        for sub in ["source", "home", "tmp"] {
+            fs::create_dir(dir.join(sub))?;
+        }
+        if let Some([(schema, _), (policy, _)]) = pins {
+            fs::create_dir(dir.join("staging"))?;
+            fs::create_dir(dir.join("pins"))?;
+            // The gate reads copies of the bytes that passed the pin check.
+            fs::write(dir.join("pins/schema.json"), schema)?;
+            fs::write(dir.join("pins/policy.json"), policy)?;
+        }
+        repo::archive(&repo, commit, &source)?;
+        if let Some(l) = library {
+            fsx::place_library(&source, &l.at, Path::new(&l.path))?;
+        }
+        fsx::read_only(&source)?;
+        // A restart may go straight to the job, or run the gate long after:
+        // the snapshot and the pins are on disk before either starts.
+        fsx::sync_tree(&source)?;
+        if pins.is_some() {
+            fsx::sync_tree(&dir.join("pins"))?;
+        }
+        fsx::sync_dir(dir);
+        self.cache(run)?;
+        // Only an exporting run uses the cell keys.
+        if run.export {
+            let keys = self.store.keys(&run.project);
+            fsx::make_dirs(keys.parent().expect("the keys folder"), 0o777)?;
+        }
+        Ok(())
     }
 
     /// The (project, cache name, branch) cache, made on first use: a new branch's
@@ -1751,7 +1813,8 @@ impl Engine {
             Ok(queue) => queue,
             Err(e) => return Self::fail(run, "the project's queue lock", &e),
         };
-        let new_epoch = self.store.epoch_requested(&run.project);
+        // A run that exports nothing uses no cell keys: an armed epoch waits for one that does.
+        let new_epoch = run.export && self.store.epoch_requested(&run.project);
         let repo = self.store.repo(&run.project);
         let step = (|| -> io::Result<Step> {
             let runner = runner_toml(&repo, run.commit.as_deref().unwrap_or_default())
@@ -1768,10 +1831,17 @@ impl Engine {
             let mut env = base_env(config, &dir, run)?;
             env.extend([
                 ("REG_DATA".to_owned(), data),
-                ("REG_OUTPUT".to_owned(), utf8(&dir.join("staging"))?),
                 ("REG_CACHE".to_owned(), utf8(&self.cache(run)?)?),
-                ("REG_KEYS".to_owned(), utf8(&self.store.keys(&run.project))?),
             ]);
+            if let Some(output) = &run.output {
+                env.push(("REG_OUTPUT".to_owned(), output.clone()));
+            }
+            if run.export {
+                env.extend([
+                    ("REG_EXPORT".to_owned(), utf8(&dir.join("staging"))?),
+                    ("REG_KEYS".to_owned(), utf8(&self.store.keys(&run.project))?),
+                ]);
+            }
             // An armed new epoch goes to this run alone: disarmed once it has started.
             if new_epoch {
                 env.push(("REG_NEW_EPOCH".to_owned(), "1".to_owned()));
@@ -1917,20 +1987,66 @@ fn runner_toml(repo: &Path, commit: &str) -> Option<RunnerToml> {
 }
 
 /// The server's schema and policy bytes, each with its source, if they are the files
-/// `[gate]` names.
+/// `[gate]` names: for an exporting job, which `gate_config_mismatch` ends without
+/// them. `Err(None)` when `runner.toml` has no `[gate]`; a server file the config
+/// does not give is `unreadable`, as a missing one is.
 fn gate_files(
     runner: &RunnerToml,
     server: &crate::config::Project,
     config: &Config,
-) -> Result<[(Vec<u8>, Source); 2], Box<Mismatch>> {
-    let one = |file: &GateFile, pin: &Pin, kind: &str| {
-        let (bytes, source) = config.read_gate_file(file, kind);
+) -> Result<GateFiles, Option<Box<Mismatch>>> {
+    let gate = runner.gate.as_ref().ok_or(None)?;
+    let one = |file: Option<&GateFile>, pin: &Pin, kind: &str| {
+        let (bytes, source) = file.map_or((None, Source::Path), |f| config.read_gate_file(f, kind));
         pinned(bytes, source, pin, kind).map(|bytes| (bytes, source))
     };
     Ok([
-        one(&server.schema, &runner.gate.schema, "schema")?,
-        one(&server.policy, &runner.gate.policy, "policy")?,
+        one(server.schema.as_ref(), &gate.schema, "schema")?,
+        one(server.policy.as_ref(), &gate.policy, "policy")?,
     ])
+}
+
+/// The schema and policy bytes a run is gated under, each with its source.
+type GateFiles = [(Vec<u8>, Source); 2];
+
+/// Each project's partners: the projects its runs never run beside.
+type Shares = BTreeMap<String, BTreeSet<String>>;
+
+/// The projects whose runs are serialized with each other (DESIGN.md, "Scheduler"):
+/// one's output folder is, holds or lies inside the other's output folder, its data
+/// folder, or the target of a link directly inside its data folder (how a consumer
+/// reads a producer's output). Two data folders that overlap are no pair: both are
+/// only read. Each folder and link target is resolved as it is now (its path as
+/// written where it does not exist), so a link made later counts from the next
+/// reload.
+fn shares(config: &Config) -> Shares {
+    let resolve = |p: &Path| fs::canonicalize(p).unwrap_or_else(|_| p.to_owned());
+    let folders: Vec<(&String, Vec<PathBuf>, Option<PathBuf>)> = config
+        .projects
+        .iter()
+        .map(|(name, p)| {
+            let mut reads = vec![resolve(&p.data)];
+            for entry in fs::read_dir(&p.data).into_iter().flatten().flatten() {
+                if entry.file_type().is_ok_and(|t| t.is_symlink())
+                    && let Ok(target) = fs::read_link(entry.path())
+                {
+                    reads.push(resolve(&p.data.join(target)));
+                }
+            }
+            (name, reads, p.output.as_deref().map(resolve))
+        })
+        .collect();
+    let mut shares = Shares::new();
+    for (a, _, output) in &folders {
+        let Some(output) = output else { continue };
+        for (b, reads, other) in &folders {
+            if a != b && reads.iter().chain(other).any(|f| overlaps(output, f)) {
+                shares.entry((*a).clone()).or_default().insert((*b).clone());
+                shares.entry((*b).clone()).or_default().insert((*a).clone());
+            }
+        }
+    }
+    shares
 }
 
 /// Why the gate's config check did not pass.

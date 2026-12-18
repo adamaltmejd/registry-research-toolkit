@@ -261,7 +261,7 @@ release.
 ## The pipeline's last step
 
 The pipeline's last target, `staged`, writes its complete output into a fresh staging
-folder, `$REG_OUTPUT`, on every run (`tar_cue(mode = "always")`: a skipped one would
+folder, `$REG_EXPORT`, on every run (`tar_cue(mode = "always")`: a skipped one would
 leave the folder empty). Then the gate runs, with nothing after it writing to the export
 folder. On a runner server the runner runs it, outside the job. On MONA the call is in
 `run.R`, so no batch upload can drop it:
@@ -458,6 +458,20 @@ files to replace unchanged, what changes in the project's own code, and what the
 review after it shows. Copy replaced files from the `project-setup` skill's `pinned/`
 and `template/`, never by hand.
 
+### Plugin 0.32: staging is `$REG_EXPORT`; `$REG_OUTPUT` is the output folder
+
+- **Replace unchanged:** `run.R`, `src/staging.R` and `.gitignore` (it adds
+  `.regkit/output/`; upload `run.R` again on MONA, carrying the project's `DATA_DIR` and
+  `PACKAGES` into it first). The gate, schema, policy and `cell_key.R` are unchanged, so
+  the `PINS` hashes are the same.
+- **The project's code:** the staging folder's variable is now `REG_EXPORT`; rename
+  `REG_OUTPUT` to `REG_EXPORT` wherever the project stages files. `REG_OUTPUT` now names
+  the project's output folder, kept across runs, and is unset unless the server gives the
+  project one: code that still stages into it stops with an error instead of writing
+  to the wrong place.
+- **New:** a job may declare `export = false` (it builds row-level files into
+  `$REG_OUTPUT` and exports nothing); such a run ends `finished`. See `runner.md`.
+
 ### Plugin 0.30.8: `aggregates` version 5 (gate 0.13.0, policy version 6)
 
 - **Replace unchanged:** `export_gate.R` (MONA), `aggregates.schema.json` (version 5),
@@ -510,8 +524,8 @@ and `template/`, never by hand.
   `src/staging.R` (upload `run.R` again on MONA, carrying the project's `DATA_DIR` and
   `PACKAGES` into it first). The gate, schema, policy and `cell_key.R` are unchanged, so
   the `PINS` hashes are the same.
-- **The project's code:** the job variables changed prefix, `RRT` to `REG` (`REG_DATA`, `REG_OUTPUT`,
-  `REG_CACHE`, `REG_KEYS`, `REG_MODE`, `REG_NEW_EPOCH`, `REG_CPUS`). Rename them in the
+- **The project's code:** the job variables changed prefix, `RRT` to `REG` (`REG_DATA`,
+  the staging folder's, which is `REG_EXPORT` since 0.32, `REG_CACHE`, `REG_KEYS`, `REG_MODE`, `REG_NEW_EPOCH`, `REG_CPUS`). Rename them in the
   project's own code too; the old names are no longer set and nothing falls
   back to them.
 

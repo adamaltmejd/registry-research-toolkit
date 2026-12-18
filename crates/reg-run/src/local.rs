@@ -25,14 +25,15 @@ use crate::status::Status;
 /// The gate binary, looked up on `PATH`.
 const GATE: &str = "reg-export-gate";
 /// Under the project root: the mock data `REG_DATA` names (the `mock-data`
-/// skill writes it) and the mock cell-key file `REG_KEYS` names. No `REG_MODE`:
-/// unset is mock.
+/// skill writes it), the mock cell-key file `REG_KEYS` names and the mock output
+/// folder `REG_OUTPUT` names, kept between runs. No `REG_MODE`: unset is mock.
 const MOCK_DATA: &str = ".regkit/mock-data";
 const MOCK_KEYS: &str = ".regkit/keys/cell_keys.csv";
+const MOCK_OUTPUT: &str = ".regkit/output";
 
 /// Runs `job` of the project around the working directory and gives the status the
 /// server would give. A run that cannot start at all (not in a git repository, no
-/// mock data, no gate on `PATH`) is an error, not a status.
+/// mock data, an exporting job with no gate on `PATH`) is an error, not a status.
 ///
 /// # Errors
 /// What to fix before a mock run can start.
@@ -44,9 +45,6 @@ pub fn run(job: &str) -> Result<Status, String> {
             "no mock data in {MOCK_DATA}/: make it first (the mock-data skill, reg-mock)"
         ));
     }
-    let gate = on_path(GATE)
-        .and_then(|p| std::path::absolute(p).ok())
-        .ok_or_else(|| format!("{GATE} is not on PATH: install it"))?;
     let runner = match fs::read_to_string(root.join(RUNNER_TOML))
         .map_err(|e| e.to_string())
         .and_then(|text| RunnerToml::parse(&text))
@@ -61,49 +59,30 @@ pub fn run(job: &str) -> Result<Status, String> {
         eprintln!("{RUNNER_TOML} has no job {job:?}");
         return Ok(Status::JobNotFound);
     };
-    // The project's pinned copies stand in for the server's files.
-    let schema = root.join(format!("src/{}.schema.json", runner.gate.schema.name));
-    let policy = root.join(format!("src/{}.policy.json", runner.gate.policy.name));
-    let pins = match (
-        pinned(
-            fs::read(&schema).ok(),
-            Source::Path,
-            &runner.gate.schema,
-            "schema",
-        ),
-        pinned(
-            fs::read(&policy).ok(),
-            Source::Path,
-            &runner.gate.policy,
-            "policy",
-        ),
-    ) {
-        (Ok(schema), Ok(policy)) => [schema, policy],
-        (Err(e), _) | (_, Err(e)) => {
-            let path = if e.file == "schema" { &schema } else { &policy };
-            eprintln!("{}: {}", path.display(), e.describe());
-            return Ok(Status::GateConfigMismatch);
+    // Only an exporting job is gated.
+    let gated = if spec.export {
+        match gated(&root, &runner)? {
+            Ok(gated) => Some(gated),
+            Err(status) => return Ok(status),
         }
+    } else {
+        None
     };
-    // A stale gate stops here, in seconds, not after the job.
-    if let Some(status) = config_check(&gate, &schema, &policy)? {
-        return Ok(status);
-    }
     let scratch =
         fsx::scratch_dir("reg-run-local").map_err(|e| format!("a scratch folder: {e}"))?;
-    warn_behind(&gate, &runner.gate, &scratch.join("stock"));
-    // The gate reads copies of the bytes that passed the pin check.
-    let (schema, policy) = (scratch.join("schema.json"), scratch.join("policy.json"));
-    for (path, bytes) in [(&schema, &pins[0]), (&policy, &pins[1])] {
-        fs::write(path, bytes).map_err(|e| format!("{}: {e}", path.display()))?;
+    if let Some(g) = &gated {
+        warn_behind(&g.binary, g.spec, &scratch.join("stock"));
+        // The gate reads copies of the bytes that passed the pin check.
+        for (name, bytes) in [("schema.json", &g.pins[0]), ("policy.json", &g.pins[1])] {
+            let path = scratch.join(name);
+            fs::write(&path, bytes).map_err(|e| format!("{}: {e}", path.display()))?;
+        }
     }
     let gate_dir = scratch.join("gate");
     let files = Files {
         root: &root,
         scratch: &scratch,
-        gate: &gate,
-        schema: &schema,
-        policy: &policy,
+        gate: gated.as_ref().map(|g| g.binary.as_path()),
         source: &source,
         library: runner.environment.as_ref().map(|e| e.library.as_str()),
         lockfile: runner.environment.as_ref().map(|e| e.lockfile.as_str()),
@@ -139,6 +118,48 @@ pub fn run(job: &str) -> Result<Status, String> {
         let _ = fs::remove_dir(&scratch);
     }
     Ok(status)
+}
+
+/// An exporting job's gate: the binary on `PATH`, the project's `[gate]` and the
+/// bytes of its pinned schema and policy.
+struct Gated<'a> {
+    binary: PathBuf,
+    spec: &'a GateSpec,
+    pins: [Vec<u8>; 2],
+}
+
+/// The gate on `PATH` and the project's pinned copies of the schema and policy,
+/// which stand in for the server's files, checked as the server checks its own:
+/// `Ok(Err(status))` when the server would end the run there.
+///
+/// # Errors
+/// No gate on `PATH`, or one older than this reg-run.
+fn gated<'a>(root: &Path, runner: &'a RunnerToml) -> Result<Result<Gated<'a>, Status>, String> {
+    let binary = on_path(GATE)
+        .and_then(|p| std::path::absolute(p).ok())
+        .ok_or_else(|| format!("{GATE} is not on PATH: install it"))?;
+    let Some(spec) = &runner.gate else {
+        eprintln!("{RUNNER_TOML}: the job exports, so it needs [gate]; or set export = false");
+        return Ok(Err(Status::GateConfigMismatch));
+    };
+    let schema = root.join(format!("src/{}.schema.json", spec.schema.name));
+    let policy = root.join(format!("src/{}.policy.json", spec.policy.name));
+    let pins = match (
+        pinned(fs::read(&schema).ok(), Source::Path, &spec.schema, "schema"),
+        pinned(fs::read(&policy).ok(), Source::Path, &spec.policy, "policy"),
+    ) {
+        (Ok(schema), Ok(policy)) => [schema, policy],
+        (Err(e), _) | (_, Err(e)) => {
+            let path = if e.file == "schema" { &schema } else { &policy };
+            eprintln!("{}: {}", path.display(), e.describe());
+            return Ok(Err(Status::GateConfigMismatch));
+        }
+    };
+    // A stale gate stops here, in seconds, not after the job.
+    if let Some(status) = config_check(&binary, &schema, &policy)? {
+        return Ok(Err(status));
+    }
+    Ok(Ok(Gated { binary, spec, pins }))
 }
 
 /// Where the gate is updated from. `simplify:` one fixed line until the installer
@@ -187,9 +208,8 @@ fn config_check(gate: &Path, schema: &Path, policy: &Path) -> Result<Option<Stat
 struct Files<'a> {
     root: &'a Path,
     scratch: &'a Path,
-    gate: &'a Path,
-    schema: &'a Path,
-    policy: &'a Path,
+    /// The gate binary, for an exporting job; it reads the pins in `scratch`.
+    gate: Option<&'a Path>,
     /// The commit `HEAD` names, the gate's source.
     source: &'a str,
     /// The project's library path (`runner.toml`'s `[environment] library`).
@@ -198,8 +218,9 @@ struct Files<'a> {
     lockfile: Option<&'a str>,
 }
 
-/// Snapshot, `validate` if the job has one, the job, the gate: the status at the
-/// first that fails.
+/// Snapshot, `validate` if the job has one, the job, the gate for an exporting
+/// job: the status at the first that fails, `finished` for a job that exports
+/// nothing and succeeds.
 fn steps(f: &Files<'_>, job: &Job, cancel: &Arc<AtomicBool>) -> io::Result<Status> {
     let source = f.scratch.join("source");
     let (tmp, staging, cache, home) = (
@@ -208,10 +229,14 @@ fn steps(f: &Files<'_>, job: &Job, cancel: &Arc<AtomicBool>) -> io::Result<Statu
         f.scratch.join("cache"),
         f.scratch.join("home"),
     );
-    for dir in [&tmp, &staging, &cache, &home] {
+    for dir in [&tmp, &cache, &home] {
         fs::create_dir(dir)?;
     }
-    fs::create_dir_all(f.root.join(MOCK_KEYS).parent().expect("a folder"))?;
+    fs::create_dir_all(f.root.join(MOCK_OUTPUT))?;
+    if f.gate.is_some() {
+        fs::create_dir(&staging)?;
+        fs::create_dir_all(f.root.join(MOCK_KEYS).parent().expect("a folder"))?;
+    }
     snapshot(f.root, &source, f.library)?;
     let cancelled = || cancel.load(Ordering::Relaxed);
     let tmp_env = ("TMPDIR".to_owned(), fsx::utf8(&tmp)?);
@@ -254,10 +279,17 @@ fn steps(f: &Files<'_>, job: &Job, cancel: &Arc<AtomicBool>) -> io::Result<Statu
             base,
             vec![
                 var("REG_DATA", &f.root.join(MOCK_DATA))?,
-                var("REG_OUTPUT", &staging)?,
                 var("REG_CACHE", &cache)?,
-                var("REG_KEYS", &f.root.join(MOCK_KEYS))?,
+                var("REG_OUTPUT", &f.root.join(MOCK_OUTPUT))?,
             ],
+            if f.gate.is_some() {
+                vec![
+                    var("REG_EXPORT", &staging)?,
+                    var("REG_KEYS", &f.root.join(MOCK_KEYS))?,
+                ]
+            } else {
+                Vec::new()
+            },
         ]
         .concat(),
         timeout: job.timeout,
@@ -267,15 +299,18 @@ fn steps(f: &Files<'_>, job: &Job, cancel: &Arc<AtomicBool>) -> io::Result<Statu
     if let Some(status) = gate::job_status(supervise(&run, &cancelled, &mut |_| {})?) {
         return Ok(status);
     }
+    let Some(gate) = f.gate else {
+        return Ok(Status::Finished);
+    };
     let gate_dir = f.scratch.join("gate");
     fs::create_dir(&gate_dir)?;
     let check = Step {
         argv: gate::argv(&Check {
-            gate: f.gate,
+            gate,
             staging: &staging,
             output: &gate_dir.join("export"),
-            schema: f.schema,
-            policy: f.policy,
+            schema: &f.scratch.join("schema.json"),
+            policy: &f.scratch.join("policy.json"),
             source: f.source,
         })?,
         cwd: f.scratch.to_owned(),

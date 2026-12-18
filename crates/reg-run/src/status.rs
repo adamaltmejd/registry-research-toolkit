@@ -3,7 +3,7 @@
 use std::fmt;
 
 /// The status-code contract's version, in every agent API response.
-pub const STATUS_VERSION: u32 = 3;
+pub const STATUS_VERSION: u32 = 4;
 
 /// The gate's refusal category, from its exit status.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -29,8 +29,7 @@ impl Refusal {
     }
 }
 
-/// A run's status. `published` (an upstream producer's run) joins the list with
-/// producers, which v1 defers.
+/// A run's status.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Status {
     Queued,
@@ -44,6 +43,9 @@ pub enum Status {
     StartRejected,
     Cancelled,
     CodeError,
+    /// A job that exports nothing (`export = false`) exited 0: the run succeeded and
+    /// has nothing to release.
+    Finished,
     Timeout,
     OutOfMemory,
     GateRefused(Refusal),
@@ -69,6 +71,7 @@ impl fmt::Display for Status {
             Status::StartRejected => "start_rejected",
             Status::Cancelled => "cancelled",
             Status::CodeError => "code_error",
+            Status::Finished => "finished",
             Status::Timeout => "timeout",
             Status::OutOfMemory => "out_of_memory",
             Status::GateRefused(refusal) => return write!(f, "gate_refused:{}", refusal.as_str()),
@@ -95,7 +98,7 @@ impl std::str::FromStr for Status {
 }
 
 /// Every status, for parsing by the one spelling `Display` gives.
-const ALL: [Status; 24] = [
+const ALL: [Status; 25] = [
     Status::Queued,
     Status::AwaitingStartApproval,
     Status::Running,
@@ -107,6 +110,7 @@ const ALL: [Status; 24] = [
     Status::StartRejected,
     Status::Cancelled,
     Status::CodeError,
+    Status::Finished,
     Status::Timeout,
     Status::OutOfMemory,
     Status::GateRefused(Refusal::Setup),

@@ -7,7 +7,7 @@ and a staging target. Nothing below moves its code into `src/pipeline.R`.
 ## The job
 
 The runner reads only the exit status, and the job's contract is the `REG_*` job variables:
-`REG_DATA` (the input folder, read-only), `REG_OUTPUT` (an empty staging folder, new each
+`REG_DATA` (the input folder, read-only), `REG_EXPORT` (an empty staging folder, new each
 run), `REG_CACHE` (the job's cache), `REG_KEYS` (the cell-key file), `REG_NEW_EPOCH`, `REG_CPUS` (the job's `cpus`: size workers from it, never from
 `parallel::detectCores()`, which is NA in a macOS sandbox) and
 `REG_MODE` (`real` on the server, unset in a mock run). Copy the template's
@@ -46,7 +46,7 @@ The pipeline must then:
   `.regkit/mock-data/`;
 - treat the run as mock unless `Sys.getenv("REG_MODE") == "real"`;
 - end in a staging target that always runs (`cue = targets::tar_cue(mode = "always")`)
-  and writes the schema's files to `Sys.getenv("REG_OUTPUT")`: the template's
+  and writes the schema's files to `Sys.getenv("REG_EXPORT")`: the template's
   `src/staging.R` (`write_staging()`). A skipped staging target leaves the fresh folder
   empty, and the gate refuses the run (`gate_refused:inventory`);
 - make its cell keys in one key step before any table (the template's

@@ -180,8 +180,8 @@ fn a_refusal_carries_the_gates_findings_and_no_undeclared_name() {
     pushed(
         &server,
         &Job {
-            run: r#"cp fixture/*.parquet "$REG_OUTPUT"/
-cp fixture/counts.parquet "$REG_OUTPUT"/199001011234.parquet"#,
+            run: r#"cp fixture/*.parquet "$REG_EXPORT"/
+cp fixture/counts.parquet "$REG_EXPORT"/199001011234.parquet"#,
             ..Job::default()
         },
     );
@@ -195,7 +195,7 @@ cp fixture/counts.parquet "$REG_OUTPUT"/199001011234.parquet"#,
         assert_eq!(
             serde_json::from_str::<serde_json::Value>(&answer).unwrap(),
             serde_json::json!({
-                "status_version": 3,
+                "status_version": 4,
                 "status": "gate_refused:inventory",
                 "findings": [{ "rule": "extra_file", "position": 1 }],
             })

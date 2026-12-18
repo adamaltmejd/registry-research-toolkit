@@ -27,7 +27,7 @@ questions/         one ticket per research question
 output/            MONA: a run's export/, review/, run_manifest.json (ignored)
 results/           approved exports: MONA by date; runner results/<run>/ (ignored) and
                    manifest.json (committed)
-.regkit/           mock/ (rules, committed); mock-data/, keys/, staging/, targets/ (ignored)
+.regkit/           mock/ (rules, committed); mock-data/, keys/, staging/, output/, targets/ (ignored)
 ```
 
 ## Commands
@@ -59,7 +59,8 @@ results/           approved exports: MONA by date; runner results/<run>/ (ignore
 ## A batch on the runner
 
 1. A mock run: `reg-run local pipeline` (mock data, the server's contract, the gate). It
-   prints the status the server would give; `awaiting_review` is a pass.
+   prints the status the server would give; `awaiting_review` is a pass (`finished` for
+   a job with `export = false`).
 2. Commit, push to the runner: `git push runner HEAD:agent/<name>` (the remote is
    `$REG_RUN_URL/git/<project>.git`). On the laptop, git's `REG_RUN_URL` is
    `http://127.0.0.1:7651` (`reg-run connect`'s agent address), never port 7650;

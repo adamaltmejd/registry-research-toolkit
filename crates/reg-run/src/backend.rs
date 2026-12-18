@@ -371,8 +371,9 @@ pub fn cancel(dir: &Path) -> io::Result<()> {
 pub const MARKER: &str = "REG_RUN_STEP";
 
 /// The variables the runner sets for a job; the runner owns these names.
-pub const JOB_VARS: [&str; 7] = [
+pub const JOB_VARS: [&str; 8] = [
     "REG_DATA",
+    "REG_EXPORT",
     "REG_OUTPUT",
     "REG_CACHE",
     "REG_KEYS",

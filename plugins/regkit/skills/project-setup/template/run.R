@@ -310,13 +310,13 @@ source_id <- substr(source_tree, 1, 8)
 
 # ---- Pipeline ----
 # src/pipeline.R declares the steps as targets and ends in the target `staged`, which
-# writes the disclosure-treated tables to staging (REG_OUTPUT) on every run. Unchanged
+# writes the disclosure-treated tables to staging (REG_EXPORT) on every run. Unchanged
 # steps are skipped; their results are in .regkit/targets/.
 unlink(staging, recursive = TRUE)
 Sys.setenv(
   REG_MODE = mode,
   REG_DATA = normalizePath(data_dir),
-  REG_OUTPUT = file.path(getwd(), staging),
+  REG_EXPORT = file.path(getwd(), staging),
   REG_KEYS = file.path(getwd(), keys_file)
 )
 # One store per mode: a real run never reuses a mock run's results.

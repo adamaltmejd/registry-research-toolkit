@@ -89,8 +89,8 @@ One narrow interface: start, state, exit status, cancel.
   `out_of_memory`. Not built now; the interface is shaped so it fits.
 
 **Variable names.** A tool's own settings are `REG_<TOOL>_*` (`REG_RUN_URL`, `REG_META_DB`).
-A job variable never starts with a tool name: the job's are `REG_DATA`, `REG_OUTPUT`,
-`REG_CACHE`, `REG_KEYS`, `REG_MODE`, `REG_NEW_EPOCH` and `REG_CPUS`, and the runner
+A job variable never starts with a tool name: the job's are `REG_DATA`, `REG_EXPORT`,
+`REG_OUTPUT`, `REG_CACHE`, `REG_KEYS`, `REG_MODE`, `REG_NEW_EPOCH` and `REG_CPUS`, and the runner
 refuses a `library_var` that is one of them. `REG_RUN_STEP` is the runner's own mark, not
 a job variable.
 
@@ -99,7 +99,7 @@ could write the runner's config, approvals, key store and sockets, or leave a pr
 outside its group. Start approval (below) is the real guard on this backend. The cheap
 guards against accidents:
 
-- a scrubbed environment: only the job variables below (`REG_DATA`, `REG_OUTPUT`, `REG_CACHE`, `REG_KEYS`, `REG_MODE`, `REG_NEW_EPOCH`, `REG_CPUS`), a fixed `PATH` from the
+- a scrubbed environment: only the job variables below (`REG_DATA`, `REG_EXPORT`, `REG_OUTPUT`, `REG_CACHE`, `REG_KEYS`, `REG_MODE`, `REG_NEW_EPOCH`, `REG_CPUS`), a fixed `PATH` from the
   server config, the locale, the environment's library variable, and `REG_RUN_STEP`,
   the runner's mark for a lost step's cleanup (a reserved name);
 - `HOME` and `TMPDIR` in a scratch folder for the run; the working directory is the
@@ -254,7 +254,7 @@ checks it against the server's files ("The gate").
 - `$REG_MODE`: `real` on the server, for `validate` and the job; unset is mock, and
   `reg-run local` sets nothing (maintainer, 2026-12-11). Only the runner makes a run
   real.
-- `$REG_OUTPUT`: an empty staging folder, new for each run, for the files the
+- `$REG_EXPORT`: an exporting job's empty staging folder, new for each run, for the files the
   declared schema describes, less the counts the gate writes. For each published
   count the job writes its true count and its cell key (check-only columns), never
   the published count: the gate adds the noise, suppresses what falls below the floor
@@ -268,11 +268,20 @@ checks it against the server's files ("The gate").
   like any count and suppresses it below the floor or where it would give N. It
   may also write a `review_flag` column, one closed code per row, for the reviewer
   ("Review").
+- `$REG_OUTPUT`: the project's output folder, the server config's `output`, where it gives
+  one; unset otherwise, so a job that still stages into it fails rather than writing
+  to the wrong place ("Output folders"). Fixed when the run starts, as `$REG_DATA` is.
 - `$REG_CACHE`: a persistent, opaque cache for each (project, cache name, branch).
   A job's `cache` (a slug) names it; without one the cache name is the job's own. Jobs
   naming the same cache share it (maintainer, 2026-12-10). Reusable file targets go
   here, never in staging.
-- `$REG_KEYS`: the project's cell-key store ("Cell keys").
+- `$REG_KEYS`: the project's cell-key store ("Cell keys"), for an exporting job only.
+- **`export`** (default `true`): whether the job exports through the gate. A job with
+  `export = false` gets no `$REG_EXPORT` or `$REG_KEYS`, no gate, seal, review or
+  package; exit 0 ends `finished`. `[gate]` is needed only by a project with an
+  exporting job: an exporting job without it, or on a project the server config gives no
+  `schema` and `policy`, ends `gate_config_mismatch` (with no mismatch detail when
+  `[gate]` is missing; the server's missing file is `unreadable`).
 - **Exit status:** non-zero is `code_error`.
 - **`validate`** (optional, maintainer 2026-12-10) runs before the job, in the snapshot,
   with `REG_MODE=real`, `REG_DATA` unset and no output, cache or keys. Non-zero is
@@ -284,9 +293,10 @@ checks it against the server's files ("The gate").
   the file is read. After the trial; where the job writes it is settled then.
 
 Read the data, use the cache and keys, write the declared output with its truths and
-cell keys to staging, exit 0: that is the whole contract.
+cell keys to staging, exit 0: that is the whole contract. A job that exports
+nothing reads the data, uses the cache and writes its output folder.
 
-## Caches, keys, upstream data
+## Caches, keys, output folders
 
 **Caches.** One per (project, cache name, branch); the cache name is the job's `cache`,
 else its own name, and the run records it when it starts. Caches can hold person-level
@@ -328,7 +338,8 @@ the published count. The job never perturbs a count, and the runner never reads 
   in the runner's store and a lost key file still stops the run. The epoch stays inside
   the key file, where the helper writes it.
 - **Epochs.** `reg-run keys new-epoch <project>` (on the server, a human, no real run
-  of the project in flight) arms the project's next real run to start a new epoch: the
+  of the project in flight) arms the project's next exporting real run to start a new
+  epoch (a run with `export = false` neither reads nor clears it): the
   runner starts that run with `REG_NEW_EPOCH=1`, which makes the helper call its
   new-epoch path (`ck_keys_create(..., new_epoch = TRUE)`), and disarms it once the run starts. Who
   may do so and when follows the gate's rules for key epochs: a table released under
@@ -341,21 +352,25 @@ the published count. The job never perturbs a count, and the runner never reads 
   noise in every project. Open: who may start an epoch, and how key writes from
   several projects are serialized (maintainer, 2026-12-11).
 
-**Upstream projects** (a project whose product feeds others), deferred from v1 until a
-project needs one (the trial does not):
+**Output folders** (STEER 2, maintainer 2026-12-18). A project whose product is row-level
+files that stay on the server, a dataset other projects read, writes them into its output
+folder.
 
-- the server config marks the job as a producer with a product folder; the job writes a
-  new generation into a fresh folder the runner gives it, and on exit 0 the runner
-  switches the product's pointer to it (a rename), so consumers see only completed
-  generations;
-- a consumer reads the product through its data folder (how the product's current
-  generation appears there is settled with the first upstream project); each
-  consuming run records the generation it read;
-- a product never enters any release path: no gate, no review, no package.
-
-A producer run has no gate or review, so it needs a final status the closed list below
-lacks: it ends `published`, a final status of its own. Later: versioned data products
-readable by named consumers.
+- The server config gives a project an optional `output`, an absolute path the server's
+  human makes, as with `data`. Every real run of the project gets it as `$REG_OUTPUT`,
+  writable and kept across runs. The runner never reads, lists, cleans or serves it, and
+  the agent API never names it. Only the server config sets it, so an agent cannot.
+  `Config::validate` refuses an `output` (or `state`, or `data`) with `..`, and an
+  `output` that is, holds or lies inside `state` or the project's own `data`.
+- The runner knows nothing of versions. The project keeps them: it builds each version
+  into a new subfolder, compares it with the previous one, swaps a `current` link in one
+  step and prunes old versions. A second, exporting job may send the comparison's
+  statistics through the gate.
+- A consumer reads a producer's output through its own data folder: the server's human
+  links an entry of it to the producer's output folder (or to the `current` link inside
+  it). Nothing in the runner inspects `$REG_DATA`'s entries, so this needs no field.
+- The gate stays the only export path: `/release` serves only an approved sealed
+  package, and a `finished` run has neither.
 
 ## Scheduler
 
@@ -365,7 +380,15 @@ macOS and would still need a wrapper.
 - **Trial:** one first-in-first-out queue within a CPU and memory budget from the server
   config. A request bigger than the whole budget is refused at submission. Runs sharing a
   cache or a key store are serialized, and nothing starts while the package tunnel is
-  open. The process backend enforces the timeout only; `cpus` and `memory` are budget
+  open. So are runs of two projects when one's output folder is, holds or lies inside
+  the other's output folder, its data folder, or the target of a link directly inside its
+  data folder (one level): a queued run waits while a run of its own project or of a
+  project it shares with runs, a consumer behind its producer and the reverse. Two data
+  folders that overlap are no pair (both only read). The runner works the pairs out when
+  it loads or reloads the config, resolving each folder and each link's target as it is
+  then, so a link added later counts from the next reload; resolving touches the
+  filesystem, so it is the engine's (`engine::shares`), not the pure `Config::validate`,
+  which `update` also runs on the laptop. The pairs are shown nowhere an agent sees. The process backend enforces the timeout only; `cpus` and `memory` are budget
   bookkeeping, since it has no hard limits.
 - **Later, designed for, not built:** round-robin across users, per-user and per-project
   caps, priority, `over_quota`, backfill.
@@ -377,7 +400,8 @@ macOS and would still need a wrapper.
    a run is recorded and checked in order: the ref resolves (`ref_not_found`); the
    commit's `runner.toml` parses and names the job (`job_not_found`; an unreadable
    `runner.toml` names no job, so it is this code too); `[gate]` matches the
-   server's files and the pinned gate loads them (`gate_config_mismatch`, "The gate");
+   server's files and the pinned gate loads them, for an exporting job
+   (`gate_config_mismatch`, "The gate");
    an environment exists for the commit (`env_missing`).
 2. **Start approval.** Where the project asks, every run on an unisolated backend waits
    for a human, `awaiting_start_approval`, approved for its commit and job, whoever
@@ -390,7 +414,8 @@ macOS and would still need a wrapper.
    the files before `validate`.
 4. **Snapshot and validate.** `git archive`, read-only; `validate` if the job has one
    (`pipeline_invalid`).
-5. **Job.** `running`. Ends `code_error`, `timeout`, `out_of_memory` (container only) or
+5. **Job.** `running`. Ends `code_error`, `finished` (a job with `export = false` exited
+   0: nothing to gate, steps 6 and 7 do not apply), `timeout`, `out_of_memory` (container only) or
    `cancelled` (a human, at any point before here too).
 6. **Gate.** After the job and all its processes have exited ("The gate").
    `gate_refused:<setup|inventory|structure|disclosure|backstop>`, or sealed and
@@ -420,14 +445,16 @@ start.
 
 A closed, versioned contract (the version, `status_version`, is in every agent API
 response; 2 since a status answer may carry file sizes and a gate-file mismatch, 3 since
-a mismatch names its source and which side is behind, with both versions).
+a mismatch names its source and which side is behind, with both versions, 4 since
+`finished`).
 
 - **Decided before the code reads data:** `queued`, `awaiting_start_approval`,
   `running`, `ref_not_found`, `job_not_found`, `env_missing`, `gate_config_mismatch`,
   `pipeline_invalid`, `start_rejected`, `cancelled`.
-- **Decided after:** `code_error`, `timeout`, `out_of_memory` (container backend only),
+- **Decided after:** `code_error`, `finished` (a job that exports nothing succeeded),
+  `timeout`, `out_of_memory` (container backend only),
   `gate_refused:<setup|inventory|structure|disclosure|backstop>`, `awaiting_review`,
-  `approved`, `rejected`, `expired`, and `published` for a producer run.
+  `approved`, `rejected`, `expired`.
 - **Operational:** `interrupted`, `runner_error`.
 
 `awaiting_start_approval` and `awaiting_review` need a human. `queued` and `running` are
@@ -1092,8 +1119,9 @@ each, with nothing printed while it waited), and under a user's `ControlMaster a
 **`reg-run wait <run>`** polls with short requests and reconnects after a dropped forward
 or laptop sleep. Exit codes:
 
-- 0: `approved`, and the package is installed;
-- 10: a final status with no release (printed);
+- 0: `approved`, and the package is installed; or `finished`, with nothing to install
+  (the manifest is left alone);
+- 10: any other final status (printed);
 - 11: the run awaits review (printed); rerun `wait` to go on waiting;
 - 12: no answer from the runner for ten minutes (transport);
 - 13: the package failed verification; nothing installed.
@@ -1132,8 +1160,12 @@ rename; the lock and the temporary file live in that folder, which a project's
   (`simplify:`, a copy each run costs too much); a copy that already holds something
   at that path (a committed library) is refused, as on the server;
 - `validate` with no data if the job has one, then the job with
-  `REG_DATA=.regkit/mock-data`, no `REG_MODE` (unset is mock), temporary staging and
-  cache folders, and the mock keys in `.regkit/keys/`;
+  `REG_DATA=.regkit/mock-data`, no `REG_MODE` (unset is mock), a temporary cache folder,
+  `REG_OUTPUT=.regkit/output/` (made if missing, kept between runs, git-ignored) and, for
+  an exporting job, a temporary staging folder and the mock keys in `.regkit/keys/`; a
+  job with `export = false` gets no staging or keys, needs no `reg-export-gate` on
+  `PATH` (the lookup comes after reading `runner.toml`), skips the checks and the gate
+  below, and ends `finished`;
 - before anything runs, `reg-export-gate check-config` on the pinned schema and policy
   (below), so a stale gate stops in seconds, not after the job: a refusal (exit 10)
   shows the gate's findings and is `gate_config_mismatch`; a gate older than the
@@ -1152,7 +1184,7 @@ rename; the lock and the temporary file live in that folder, which a project's
   receipt names the commit the work stands on, not exactly its files (it is never
   released), and a project with no commit yet cannot start;
 - it prints the status the server would give as its last stdout line and exits 0 for
-  `awaiting_review`, 10 for any other status, 2 when it cannot start; the job's and the
+  `awaiting_review` and `finished`, 10 for any other status, 2 when it cannot start; the job's and the
   gate's output show on the terminal (it is mock), and the gate folder is kept in the
   system's temporary folder, its path on stderr;
 - `validate` and the job get the environment the server gives (`engine::base_env`):
@@ -1521,7 +1553,7 @@ of the open questions below.
 - `cp --reflink=always`, not `auto`, for a new branch's cache.
 - Whole real runs serialized per project because of key writes.
 - The key store layout and `keys new-epoch` arming the next run ("Cell keys").
-- A new final status, `published`, for an upstream producer's run.
+- A new final status, `finished`, for a job with `export = false` (STEER 2, 2026-12-18).
 - An unreadable `runner.toml` is `job_not_found`; an unknown project or an over-budget
   request is an HTTP refusal with no run.
 - `validate` after start approval, not before.
@@ -1551,7 +1583,10 @@ Accepted by the Operator with the build plan (2026-12-09), each stated where it 
   lockfile; until then a run needs no environment.
 - The new-epoch variable is `REG_NEW_EPOCH=1` and the epoch file is `epoch` beside
   `$REG_KEYS`.
-- Upstream producers and `published` are deferred until a project needs one.
+- Output folders (`$REG_OUTPUT`) and `export = false` replace the deferred upstream
+  producers and `published` (STEER 2, 2026-12-18; "Output folders"). The staging
+  variable is `$REG_EXPORT`, and `$REG_OUTPUT` is unset without an `output`, so a job
+  that still stages into it fails loudly (maintainer naming ruling, 2026-12-18).
 - The job's working directory is the read-only snapshot, not a scratch folder.
 
 Settled with `reg-run serve` (human socket, queue, gate, sealing):
@@ -1621,9 +1656,10 @@ cpus = 32
 memory = "200G"
 
 [projects.<name>]
-schema = "aggregates"                # a stock name, or an absolute path to the admin's file
-policy = "aggregates-min10"
+schema = "aggregates"                # a stock name, or an absolute path to the admin's file;
+policy = "aggregates-min10"          #   both or neither (neither: no job exports)
 data = "<data-root>/<name>"         # the one data folder, $REG_DATA
+output = "<data-root>/<name>-output" # optional: the output folder, $REG_OUTPUT
 start_approval = true               # the default
 reviewers = ["<account>"]
 
@@ -1865,7 +1901,7 @@ Open until answered on a real server; the design does not assume an answer.
     for `aggregates` cites its floor of 10, not 5. `aggregates` is the only pair it
     offers: the gate deletes `trial` and `mock-stats` (the gate's note, "One method").
   - The template: staging becomes the pipeline's last target, writing to
-    `$REG_OUTPUT`; the store is `$REG_CACHE`; a few lines exit non-zero if any
+    `$REG_EXPORT`; the store is `$REG_CACHE`; a few lines exit non-zero if any
     target failed; the hint file is written from the store's metadata. A run is mock
     unless `REG_MODE=real`, which only the runner sets (on MONA, where a batch sets
     no variable, `run.R` is real when its data folder exists), never from `.Rprofile`

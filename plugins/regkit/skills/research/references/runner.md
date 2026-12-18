@@ -21,7 +21,8 @@ The job's contract, the variables it gets:
 | Variable        | What                                                                   |
 | --------------- | ---------------------------------------------------------------------- |
 | `REG_DATA`      | the input folder, read-only: the server's data folder, which `.regkit/mock-data/` mirrors |
-| `REG_OUTPUT`    | an empty staging folder, new each run: the schema's files, truths and keys |
+| `REG_EXPORT`    | an empty staging folder, new each run: the schema's files, truths and keys; only an exporting job gets it |
+| `REG_OUTPUT`    | the project's output folder, kept across runs, where the server's human gives the project one (else unset); `.regkit/output/` in a mock run |
 | `REG_CACHE`     | the job's cache (the `targets` store), kept per branch                 |
 | `REG_KEYS`      | the project's cell-key file, kept by the runner                        |
 | `REG_NEW_EPOCH` | `1` for the one run that starts a new key epoch, armed by a human      |
@@ -29,7 +30,15 @@ The job's contract, the variables it gets:
 | `REG_MODE`      | `real` on the server; unset in a mock run, which is then mock          |
 
 The template's `src/make.R` builds the pipeline into `$REG_CACHE` and exits non-zero
-when a step failed; `staged`, the last target, always runs and writes `$REG_OUTPUT`.
+when a step failed; `staged`, the last target, always runs and writes `$REG_EXPORT`.
+
+A job with `export = false` in `runner.toml` exports nothing: no gate, no `$REG_EXPORT`, no
+`$REG_KEYS`. It is for a project whose product is row-level files that stay on the
+server (a built dataset other projects read): it writes them into `$REG_OUTPUT`, and exit
+0 ends `finished`. The runner never reads, lists or serves that folder, and `wait` never
+fetches it. A project with no exporting job needs no `[gate]`; an exporting job without
+`[gate]`, or on a server that gives the project no schema and policy, ends
+`gate_config_mismatch`. `finished` means the run succeeded and released nothing.
 
 ## Setting up the remote
 
@@ -58,7 +67,7 @@ there. An agent pushes only to `agent/*` branches; `main` is a human's.
 | `reg-run submit <project> agent/<name> pipeline` | a run; prints its id (exit 10 and why on stderr when it is already final) |
 | `reg-run wait <id>`                       | waits; installs an approved package in `results/<id>/`       |
 
-`reg-run wait` exits 0 when the package is installed, 10 for a final status with no
+`reg-run wait` exits 0 when the package is installed or the run is `finished`, 10 for a final status with no
 release (the status and a human's note, if any, are printed), 11 when the run awaits
 review (rerun `wait` after telling the researcher), 12 when the runner has not answered
 for ten minutes, 13 when the package failed verification (nothing installed), and 14
@@ -73,7 +82,7 @@ server's speak different runner protocols (different releases with the same prot
 work); the message says which side to update. Tell the researcher: the server is
 updated with `reg-run update <server>` (see "A human's commands on the laptop"), the box
 with `brew upgrade regkit`, or the plugin's installer without Homebrew.
-`reg-run local` exits 0 for `awaiting_review`, 10 for any other status (printed as its
+`reg-run local` exits 0 for `awaiting_review` and `finished`, 10 for any other status (printed as its
 last line; a pin that differs is `gate_config_mismatch`) and 2 when it cannot start
 (no `.regkit/mock-data/`).
 
@@ -194,7 +203,8 @@ whose code a steward checks.
   `pipeline_invalid` (`validate` failed: the pipeline does not load; reproduce with
   `reg-run local`),
   `start_rejected`, `cancelled`.
-- **After:** `code_error` (the job exited non-zero), `timeout`, `gate_refused:<category>`
+- **After:** `code_error` (the job exited non-zero), `finished` (a job with `export = false`
+exited 0: nothing to review or release), `timeout`, `gate_refused:<category>`
   (as on MONA: `setup` is a human's; any other is the pipeline's bug, which the mock run
   shows too but for a backstop finding on a real value; `reg-run wait` prints its
   findings, one `finding:` line each: the rule, and the file and column where the schema

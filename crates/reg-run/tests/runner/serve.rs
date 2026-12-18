@@ -2,6 +2,7 @@
 //! submitted, and the statuses the runner records (DESIGN.md, "A run, start to
 //! end"). Each test has its own runner and state folder.
 
+use std::fmt::Write as _;
 use std::fs;
 use std::time::{Duration, Instant};
 
@@ -57,7 +58,7 @@ fn restart_resumes_a_running_job() {
     pushed(
         &server,
         &Job {
-            run: r#"sleep 2; cp fixture/*.parquet "$REG_OUTPUT"/"#,
+            run: r#"sleep 2; cp fixture/*.parquet "$REG_EXPORT"/"#,
             ..Job::default()
         },
     );
@@ -81,7 +82,7 @@ fn runs_of_one_project_never_overlap() {
         &server,
         &Job {
             run: r#"busy="$REG_KEYS.busy"; test ! -e "$busy" || exit 7
-touch "$busy"; sleep 1; rm "$busy"; cp fixture/*.parquet "$REG_OUTPUT"/"#,
+touch "$busy"; sleep 1; rm "$busy"; cp fixture/*.parquet "$REG_EXPORT"/"#,
             ..Job::default()
         },
     );
@@ -89,6 +90,98 @@ touch "$busy"; sleep 1; rm "$busy"; cp fixture/*.parquet "$REG_OUTPUT"/"#,
     let second = server.submit("p", "main").1["id"].as_u64().unwrap();
     assert_eq!(server.settle(first).last().unwrap(), "awaiting_review");
     assert_eq!(server.settle(second).last().unwrap(), "awaiting_review");
+}
+
+/// The job `build`, appended to `dir`'s `runner.toml` and committed: `run`, with
+/// `export = false`.
+fn add_build_job(dir: &std::path::Path, run: &str) {
+    let mut toml = fs::read_to_string(dir.join("runner.toml")).unwrap();
+    writeln!(
+        toml,
+        "\n[jobs.build]\nrun = '{run}'\nexport = false\ncpus = 1\nmemory = \"1G\"\ntimeout = \"1m\"\n"
+    )
+    .unwrap();
+    fs::write(dir.join("runner.toml"), toml).unwrap();
+    git(dir, &["commit", "-q", "-am", "build job"]);
+}
+
+fn submit_build(server: &Server, project: &str) -> u64 {
+    let body = serde_json::json!({ "project": project, "ref": "main", "job": "build" });
+    server.api("POST", "/runs", &body.to_string()).1["id"]
+        .as_u64()
+        .unwrap()
+}
+
+/// A job with `export = false` gets neither `$REG_EXPORT` nor `$REG_KEYS`, no gate
+/// runs, and exit 0 ends `finished`, which the agent's `/release` refuses. Fails if
+/// such a run goes to the gate (`gate_refused:inventory` on nothing staged), gets
+/// a staging folder or the keys (the job exits 7, `code_error`), or a `finished`
+/// run is released.
+#[test]
+fn a_job_that_exports_nothing_ends_finished() {
+    let server = Server::start();
+    let dir = server.root.join("project");
+    project(&dir, &Job::default());
+    add_build_job(&dir, r#"test -z "${REG_EXPORT+x}${REG_KEYS+x}" || exit 7"#);
+    server.push(&dir, "main");
+    let id = submit_build(&server, "p");
+    assert_eq!(server.settle(id), ["queued", "running", "finished"]);
+    let (code, body) = server.agent_request("GET", &format!("/runs/{id}/release"), &[], "");
+    assert_eq!((code, body.as_str()), (409, r#"{"error":"not_approved"}"#));
+}
+
+/// A consumer reads a producer's output through a link in its data folder, so the
+/// runner never runs the two at once: project `w` builds into its output folder,
+/// writing `done` after a pause, and `p`'s job, submitted while `w`'s runs, needs
+/// it. Fails if the link is not followed when the runner works out which projects
+/// share a folder, or a queued run starts beside a running one it shares with: the
+/// consumer starts early and exits 7, `code_error`.
+#[test]
+fn a_consumer_waits_for_the_producer_it_reads() {
+    let server = Server::start();
+    let files = server.root.join("files");
+    let output = server.root.join("output");
+    fs::create_dir_all(&output).unwrap();
+    fs::create_dir_all(files.join("w-data")).unwrap();
+    std::os::unix::fs::symlink(&output, files.join("data/upstream")).unwrap();
+    let mut config = fs::read_to_string(&server.config).unwrap();
+    writeln!(
+        config,
+        "\n[projects.w]\ndata = \"{}\"\noutput = \"{}\"\nreviewers = []\nstart_approval = false\n",
+        files.join("w-data").display(),
+        output.display()
+    )
+    .unwrap();
+    fs::write(&server.config, config).unwrap();
+    server.reload();
+    let deadline = Instant::now() + Duration::from_secs(10);
+    while server.api("GET", "/projects/w/releases", "").0 != 200 {
+        assert!(Instant::now() < deadline, "the reload did not take w");
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    let dir = server.root.join("project");
+    project(
+        &dir,
+        &Job {
+            run: r#"test -e "$REG_DATA/upstream/done" || exit 7
+cp fixture/*.parquet "$REG_EXPORT"/"#,
+            ..Job::default()
+        },
+    );
+    add_build_job(&dir, r#"sleep 2; touch "$REG_OUTPUT/done""#);
+    server.push(&dir, "main");
+    server.push_to(&dir, "w", "main");
+    let producer = submit_build(&server, "w");
+    while server.status(producer) != "running" {
+        assert!(Instant::now() < deadline, "the producer did not start");
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    let consumer = server.submit("p", "main").1["id"].as_u64().unwrap();
+    assert_eq!(
+        server.settle(consumer),
+        ["queued", "running", "awaiting_review"]
+    );
+    assert_eq!(server.settle(producer), ["queued", "running", "finished"]);
 }
 
 /// A check job naming the pipeline's cache and declaring no `validate`: it finds
@@ -102,7 +195,7 @@ fn a_check_job_shares_the_pipelines_cache_without_validate() {
     crate::support::project(
         &dir,
         &Job {
-            run: r#"touch "$REG_CACHE/built"; cp fixture/*.parquet "$REG_OUTPUT"/"#,
+            run: r#"touch "$REG_CACHE/built"; cp fixture/*.parquet "$REG_EXPORT"/"#,
             ..Job::default()
         },
     );
@@ -110,7 +203,7 @@ fn a_check_job_shares_the_pipelines_cache_without_validate() {
     toml.push_str(
         r#"
 [jobs.check]
-run = 'test -e "$REG_CACHE/built" || exit 7; cp fixture/*.parquet "$REG_OUTPUT"/'
+run = 'test -e "$REG_CACHE/built" || exit 7; cp fixture/*.parquet "$REG_EXPORT"/'
 cache = "main"
 cpus = 1
 memory = "1G"
@@ -196,7 +289,7 @@ fn submission_checks() {
     assert_eq!(
         agent_status(&server, id),
         serde_json::json!({
-            "status_version": 3,
+            "status_version": 4,
             "status": "gate_config_mismatch",
             "mismatch": {
                 "file": "schema",
@@ -229,7 +322,7 @@ fn submission_checks() {
     assert_eq!(server.settle(id), ["gate_config_mismatch"]);
     assert_eq!(
         agent_status(&server, id),
-        serde_json::json!({ "status_version": 3, "status": "gate_config_mismatch" })
+        serde_json::json!({ "status_version": 4, "status": "gate_config_mismatch" })
     );
     git(&dir, &["reset", "-q", "--hard", "HEAD~1"]);
     // A job over the budget's 4 cpus, on a branch of its own.
@@ -390,7 +483,7 @@ fn a_project_behind_the_stock_policy_learns_both_versions() {
     assert_eq!(
         agent_status(&server, id),
         serde_json::json!({
-            "status_version": 3,
+            "status_version": 4,
             "status": "gate_config_mismatch",
             "mismatch": {
                 "file": "policy",

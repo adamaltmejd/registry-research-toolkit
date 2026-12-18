@@ -653,6 +653,7 @@
           "start_rejected",
           "cancelled",
           "code_error",
+          "finished",
           "timeout",
           "out_of_memory",
           "gate_refused:setup",

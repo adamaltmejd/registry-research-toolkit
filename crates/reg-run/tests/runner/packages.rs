@@ -64,7 +64,7 @@ fn a_run_needs_its_environment_built() {
         &Job {
             // The built library at the project's own path in the snapshot, from
             // `validate` on, and named by the library variable.
-            run: r#"test -f "$TEST_LIB/ready" && test -f lib/ready || exit 3; cp fixture/*.parquet "$REG_OUTPUT"/"#,
+            run: r#"test -f "$TEST_LIB/ready" && test -f lib/ready || exit 3; cp fixture/*.parquet "$REG_EXPORT"/"#,
             validate: "test -f lib/ready && echo main",
             lockfile: Some("dep 1.0\n"),
             ..Job::default()

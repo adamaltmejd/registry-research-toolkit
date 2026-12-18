@@ -14,7 +14,7 @@ policy = { name = "aggregates-min10", version = 6, sha256 = "67097a41906841eb17a
 lockfile = "rv.lock"
 library = "rv/library"
 
-# The whole pipeline, ending in the staging folder the gate checks.
+# The whole pipeline, ending in the staging folder the gate checks ($REG_EXPORT).
 # cpus and memory must fit the server's budget, or submit is refused over_budget.
 [jobs.pipeline]
 run = "Rscript src/make.R"
@@ -22,3 +22,7 @@ validate = "Rscript -e 'cat(targets::tar_manifest(script = \"src/pipeline.R\")$n
 cpus = 4
 memory = "32G"
 timeout = "12h"
+
+# A job that builds row-level files for other projects on the server and exports
+# nothing sets export = false: it writes $REG_OUTPUT, the gate does not run, and a
+# run that succeeds ends finished. A project with no exporting job needs no [gate].
