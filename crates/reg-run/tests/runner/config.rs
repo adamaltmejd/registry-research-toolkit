@@ -22,14 +22,30 @@ fn reg_run(args: &[&str], env: &[(&str, Option<&str>)]) -> Output {
 /// `XDG_CONFIG_HOME` → the folder, from the XDG spec: used when absolute; unset,
 /// empty or relative falls back to `~/.config`. Fails if an empty or relative value
 /// is taken, which would put the token and ssh's socket in whatever folder reg-run
-/// runs from, an agent's project folder included.
+/// runs from, an agent's project folder included. A folder that is not a plain path
+/// (whitespace, a glob character, one part) is refused and one with `//`, `.` or `..`
+/// is printed normalized, since the deny rules name it literally; fails if either is
+/// printed as given.
 #[test]
 fn config_dir_follows_an_absolute_xdg_config_home() {
+    for xdg in ["/x/my conf", "/x/conf*", "/"] {
+        let out = reg_run(
+            &["config-dir"],
+            &[("HOME", Some("/h")), ("XDG_CONFIG_HOME", Some(xdg))],
+        );
+        assert_eq!(
+            (out.status.code(), out.stdout.len()),
+            (Some(1), 0),
+            "{xdg:?}: {out:?}"
+        );
+    }
     for (xdg, expected) in [
         (None, "/h/.config/reg-run"),
         (Some(""), "/h/.config/reg-run"),
         (Some("rel/conf"), "/h/.config/reg-run"),
         (Some("/x/conf"), "/x/conf/reg-run"),
+        (Some("/x/conf///"), "/x/conf/reg-run"),
+        (Some("/x/./a/../conf"), "/x/conf/reg-run"),
     ] {
         let out = reg_run(
             &["config-dir"],
@@ -46,18 +62,22 @@ fn config_dir_follows_an_absolute_xdg_config_home() {
 
 /// With a runner running, a server command whose config comes from its environment
 /// and is not a runner's is refused, naming both paths; the runner's own config
-/// passes. Fails if the check is dropped, which lets `gate pin` or `token` act on a
-/// state folder no runner reads.
+/// passes. The other config is a valid one, so only the check can refuse it. Linux
+/// only: the runners are read from `/proc`. Fails if the check is dropped, which lets
+/// `gate pin` or `token` act on a state folder no runner reads.
+#[cfg(target_os = "linux")]
 #[test]
 fn a_server_command_on_another_config_than_the_runner_is_refused() {
     let server = Server::start();
-    let own = server.config.to_str().unwrap();
-    let out = reg_run(&["gate"], &[("REG_RUN_CONFIG", Some(own))]);
+    let own = std::fs::canonicalize(&server.config).unwrap();
+    let out = reg_run(&["gate"], &[("REG_RUN_CONFIG", own.to_str())]);
     assert!(out.status.success(), "{out:?}");
     let other = server.root.join("other.toml");
-    let other = other.to_str().unwrap();
-    let out = reg_run(&["gate"], &[("REG_RUN_CONFIG", Some(other))]);
+    std::fs::copy(&server.config, &other).unwrap();
+    let other = std::fs::canonicalize(&other).unwrap();
+    let out = reg_run(&["gate"], &[("REG_RUN_CONFIG", other.to_str())]);
     let stderr = String::from_utf8_lossy(&out.stderr);
     assert_eq!(out.status.code(), Some(1), "{out:?}");
+    let (own, other) = (own.to_str().unwrap(), other.to_str().unwrap());
     assert!(stderr.contains(other) && stderr.contains(own), "{stderr}");
 }

@@ -17,23 +17,32 @@ pub struct Runner {
     pub config: Result<PathBuf, String>,
 }
 
+/// Whether a command line is a runner's: `reg-run serve`, by any path to the binary.
+#[must_use]
+pub fn is_runner(args: &[&OsStr]) -> bool {
+    match args {
+        [program, serve, ..] => {
+            program.as_bytes().rsplit(|&b| b == b'/').next() == Some(b"reg-run".as_slice())
+                && *serve == "serve"
+        }
+        _ => false,
+    }
+}
+
 /// The config a runner reads, from its arguments (`reg-run serve [--config FILE]`),
 /// its environment and its working folder, by the rule this process uses
-/// ([`config::path_in`]); a relative path is taken against `cwd`. `None` when the
-/// arguments are not a runner's.
+/// ([`config::path_in`]); a relative path is taken against `cwd`. For arguments
+/// [`is_runner`] takes.
+///
+/// # Errors
+///
+/// When the rule gives no path, or a relative one with no `cwd`.
 pub fn config_of(
     args: &[&OsStr],
     env: &dyn Fn(&str) -> Option<OsString>,
     cwd: Option<&Path>,
-) -> Option<Result<PathBuf, String>> {
-    let [program, serve, rest @ ..] = args else {
-        return None;
-    };
-    let name = program.as_bytes().rsplit(|&b| b == b'/').next();
-    if name != Some(b"reg-run".as_slice()) || *serve != "serve" {
-        return None;
-    }
-    let flag = match rest {
+) -> Result<PathBuf, String> {
+    let flag = match args.get(2..).unwrap_or_default() {
         [flag, file, ..] if *flag == "--config" => Some(PathBuf::from(file)),
         _ => None,
     };
@@ -43,14 +52,32 @@ pub fn config_of(
         env("XDG_CONFIG_HOME").as_deref(),
         env("HOME").as_deref(),
     );
-    Some(path.and_then(|p| match cwd {
+    path.and_then(|p| match cwd {
         _ if p.is_absolute() => Ok(p),
         Some(cwd) => Ok(cwd.join(p)),
         None => Err(format!(
             "its config {} is relative and its working folder cannot be read",
             p.display()
         )),
-    }))
+    })
+}
+
+/// A variable's value in a NUL-separated environment block.
+#[must_use]
+pub fn env_value(environ: &[u8], name: &str) -> Option<OsString> {
+    nul_split(environ).find_map(|kv| {
+        let rest = kv.as_bytes().strip_prefix(name.as_bytes())?;
+        rest.strip_prefix(b"=")
+            .map(|v| OsStr::from_bytes(v).to_owned())
+    })
+}
+
+/// A NUL-separated block's entries, empty ones dropped.
+pub fn nul_split(bytes: &[u8]) -> impl Iterator<Item = &OsStr> {
+    bytes
+        .split(|&b| b == 0)
+        .filter(|a| !a.is_empty())
+        .map(OsStr::from_bytes)
 }
 
 /// This account's runners, read from `/proc`.
@@ -67,35 +94,30 @@ pub fn running() -> Vec<Runner> {
             continue;
         };
         let args: Vec<&OsStr> = nul_split(&cmdline).collect();
-        let environ = fs::read(dir.join("environ"));
-        let env = |name: &str| {
-            let environ = environ.as_ref().ok()?;
-            nul_split(environ).find_map(|kv| {
-                let rest = kv.as_bytes().strip_prefix(name.as_bytes())?;
-                rest.strip_prefix(b"=")
-                    .map(|v| OsStr::from_bytes(v).to_owned())
-            })
-        };
-        let cwd = fs::read_link(dir.join("cwd")).ok();
-        if let Some(config) = config_of(&args, &env, cwd.as_deref()) {
-            let config = match &environ {
-                Ok(_) => config,
-                Err(e) => Err(format!("its environment cannot be read: {e}")),
-            };
-            found.push(Runner {
-                pid: entry.file_name().to_string_lossy().into_owned(),
-                config,
-            });
+        // Only a runner's environment and folder are read.
+        if !is_runner(&args) {
+            continue;
         }
+        let cwd = fs::read_link(dir.join("cwd")).ok();
+        // A `--config` decides alone: the environment is read only without one.
+        let environ = if args.get(2).is_some_and(|a| *a == "--config") {
+            Ok(Vec::new())
+        } else {
+            fs::read(dir.join("environ"))
+        };
+        let config = match environ {
+            Ok(environ) => {
+                let env = |name: &str| env_value(&environ, name);
+                config_of(&args, &env, cwd.as_deref())
+            }
+            Err(e) => Err(format!("its environment cannot be read: {e}")),
+        };
+        found.push(Runner {
+            pid: entry.file_name().to_string_lossy().into_owned(),
+            config,
+        });
     }
     found
-}
-
-fn nul_split(bytes: &[u8]) -> impl Iterator<Item = &OsStr> {
-    bytes
-        .split(|&b| b == 0)
-        .filter(|a| !a.is_empty())
-        .map(OsStr::from_bytes)
 }
 
 /// A server command's check before it reads `config`: when this account runs a

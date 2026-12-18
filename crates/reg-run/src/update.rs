@@ -12,9 +12,10 @@
 //! a gate the pin does not name, then reloads. `update <server> --rollback` puts back
 //! what the last update recorded, the same way.
 
-use std::ffi::{OsStr, OsString};
+use std::ffi::OsStr;
 use std::fs;
 use std::io::{IsTerminal as _, Write as _};
+use std::os::unix::ffi::OsStrExt as _;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::atomic::Ordering;
@@ -281,39 +282,44 @@ fn exec_argv(exec_start: &str) -> Vec<&str> {
 
 /// The server read in one command. The rollback record ends with a newline of its own
 /// (and its unreadable marker starts with one), so a file without a final newline
-/// cannot join its last line to the next field.
+/// cannot join its last line to the next field. Each running `reg-run serve`'s command
+/// line, the three variables of its environment the config rule reads and its working
+/// folder go as hex: an argument or value may hold any byte but NUL.
 const READ: &str = r#"uname -sm
-echo "home=$HOME"
-echo "config_env=${REG_RUN_CONFIG:-}"
-echo "xdg_env=${XDG_CONFIG_HOME:-}"
+printf 'home=%s\n' "$HOME"
+printf 'config_env=%s\n' "${REG_RUN_CONFIG:-}"
+printf 'xdg_env=%s\n' "${XDG_CONFIG_HOME:-}"
+hex() { od -An -v -tx1 | tr -d ' \n'; }
 nl='
 '
 for d in /proc/[0-9]*; do
   [ -O "$d" ] && a=$(tr '\0' '\n' < "$d/cmdline" 2>/dev/null) || continue
   case "${a%%"$nl"*}" in reg-run|*/reg-run) ;; *) continue ;; esac
   r=${a#*"$nl"}; [ "${r%%"$nl"*}" = serve ] || continue
-  echo "runner=${d#/proc/}"
-  printf '%s\n' "$a" | sed 's/^/runner.arg=/'
-  tr '\0' '\n' < "$d/environ" 2>/dev/null | grep -E '^(REG_RUN_CONFIG|XDG_CONFIG_HOME|HOME)=' | sed 's/^/runner.env=/'
-  echo "runner.cwd=$(readlink "$d/cwd")"
+  printf 'runner=%s\n' "${d#/proc/}"
+  printf 'runner.cmdline=%s\n' "$(hex < "$d/cmdline")"
+  printf 'runner.environ=%s\n' "$({ grep -zE '^(REG_RUN_CONFIG|XDG_CONFIG_HOME|HOME)=' "$d/environ" 2>/dev/null || :; } | hex)"
+  printf 'runner.cwd=%s\n' "$(readlink "$d/cwd" | hex)"
 done
 b="$HOME/.local/bin/reg-run"
-if [ -x "$b" ]; then echo "version=$("$b" --version)"; fi
-if [ -L "$b" ]; then echo "link=$(readlink "$b")"; fi
+if [ -x "$b" ]; then printf 'version=%s\n' "$("$b" --version)"; fi
+if [ -L "$b" ]; then printf 'link=%s\n' "$(readlink "$b")"; fi
 p="$HOME/.local/lib/regkit/previous"
 if [ -e "$p" ] || [ -L "$p" ]; then echo previous=yes; sed 's/^/previous./' "$p" 2>/dev/null || printf '\nprevious.unreadable=yes\n'; echo; fi
 if [ -d /run/systemd/system ]; then
   command -v systemctl >/dev/null 2>&1 || { echo "systemd runs here, but systemctl is not on the PATH of an ssh command" >&2; exit 1; }
   export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
   echo systemd=yes
-  systemctl --user show -p LoadState -p KillMode -p ExecStart -p Environment -p EnvironmentFiles reg-run
+  systemctl --user show -p LoadState -p KillMode -p ExecStart -p Environment -p EnvironmentFiles -p MainPID reg-run
+  systemctl --user show-environment 2>/dev/null | sed -n 's/^XDG_CONFIG_HOME=/manager_xdg=/p'
 fi"#;
 
 /// Reads the server: its target, its `reg-run`, the unit and the config `serve`
-/// reads, which must be one `serve` takes: the unit's `--config`, else its
-/// `REG_RUN_CONFIG`; else the running runner's, read from `/proc` (DESIGN.md, "The
-/// config folder"); else the rule over the unit's environment, or with no unit the
-/// account's (`config::path_in`).
+/// reads, which must be one `serve` takes (DESIGN.md, "Updating the server"). With the
+/// unit: its `--config`, else its `REG_RUN_CONFIG`; else, while it runs, its main
+/// process's, read from `/proc`; else, stopped, the folder rule over its environment
+/// and the user manager's, refused while a runner started by hand runs. With no unit:
+/// the runner's from `/proc`, else the rule over the account's variables.
 /// Only a host without systemd, or a unit systemd does not find, is run by hand; a
 /// unit that cannot be inspected, or is in any other state, stops it.
 fn read(c: &Connection, server: &str, stopped: &dyn Fn() -> bool) -> Result<Side, String> {
@@ -343,52 +349,7 @@ fn read(c: &Connection, server: &str, stopped: &dyn Fn() -> bool) -> Result<Side
                 ));
             }
         };
-    let mut xdg = field(&out, "xdg_env").filter(|x| !x.is_empty());
-    let explicit = if unit {
-        let argv = exec_argv(field(&out, "ExecStart").unwrap_or_default());
-        // The guard checks the binary and KillMode again before the switch.
-        unit_ok(&argv, field(&out, "KillMode"), &home, server)?;
-        let flag = argv
-            .windows(2)
-            .find(|w| w[0] == "--config")
-            .map(|w| w[1].to_owned());
-        // An environment file may set REG_RUN_CONFIG, and update does not read it.
-        if flag.is_none() && field(&out, "EnvironmentFiles").is_some_and(|f| !f.is_empty()) {
-            return Err(format!(
-                "the {UNIT} unit on {server} reads an EnvironmentFile and has no --config, so update \
-                 cannot tell which config serve reads: add `--config <path>` to its ExecStart, \
-                 then update again"
-            ));
-        }
-        // `simplify:` whitespace-split; a quoted value with spaces is misread.
-        let environment = |name: &str| {
-            field(&out, "Environment")?
-                .split_whitespace()
-                .find_map(|kv| kv.strip_prefix(name)?.strip_prefix('='))
-        };
-        if let Some(x) = environment("XDG_CONFIG_HOME") {
-            xdg = Some(x);
-        }
-        flag.or_else(|| environment("REG_RUN_CONFIG").map(str::to_owned))
-    } else {
-        None
-    };
-    let config = if let Some(config) = explicit {
-        config
-    } else if let Some(config) = running_config(&out, server)? {
-        config
-    } else {
-        // With no unit, a runner started by hand reads the account's variables.
-        let env = field(&out, "config_env").filter(|c| !unit && !c.is_empty());
-        crate::config::path_in(
-            None,
-            env.map(OsStr::new),
-            xdg.map(OsStr::new),
-            Some(OsStr::new(&home)),
-        )?
-        .display()
-        .to_string()
-    };
+    let config = served_config(&out, server, unit, &home)?;
     let text = remote(
         c,
         "reading the config",
@@ -419,53 +380,171 @@ fn read(c: &Connection, server: &str, stopped: &dyn Fn() -> bool) -> Result<Side
     })
 }
 
-/// The config the server's running runners read, from the `runner` lines of `READ`
-/// (each runner's arguments, `REG_RUN_CONFIG`, `XDG_CONFIG_HOME`, `HOME` and working
-/// folder), by the rule `serve` uses (`runners::config_of`). `None` when none runs.
-/// `simplify:` a line per argument and value; one holding a newline is misread.
-fn running_config(out: &str, server: &str) -> Result<Option<String>, String> {
-    let mut found: Vec<Result<PathBuf, String>> = Vec::new();
-    let mut lines = out.lines().peekable();
-    while let Some(line) = lines.next() {
-        if line.strip_prefix("runner=").is_none() {
-            continue;
+/// The config `serve` reads on the server (`read`), from `READ`'s output.
+fn served_config(out: &str, server: &str, unit: bool, home: &str) -> Result<String, String> {
+    let runners = runners(out, server)?;
+    let config = if unit {
+        let argv = exec_argv(field(out, "ExecStart").unwrap_or_default());
+        // The guard checks the binary and KillMode again before the switch.
+        unit_ok(&argv, field(out, "KillMode"), home, server)?;
+        let flag = argv
+            .windows(2)
+            .find(|w| w[0] == "--config")
+            .map(|w| w[1].to_owned());
+        // An environment file may set REG_RUN_CONFIG, and update does not read it.
+        if flag.is_none() && field(out, "EnvironmentFiles").is_some_and(|f| !f.is_empty()) {
+            return Err(format!(
+                "the {UNIT} unit on {server} reads an EnvironmentFile and has no --config, so update \
+                 cannot tell which config serve reads: add `--config <path>` to its ExecStart, \
+                 then update again"
+            ));
         }
-        let (mut args, mut env, mut cwd) = (Vec::new(), Vec::new(), None);
-        while let Some(next) = lines.next_if(|l| l.starts_with("runner.")) {
-            if let Some(a) = next.strip_prefix("runner.arg=") {
-                args.push(OsStr::new(a));
-            } else if let Some(kv) = next.strip_prefix("runner.env=") {
-                env.extend(kv.split_once('='));
-            } else if let Some(d) = next.strip_prefix("runner.cwd=") {
-                cwd = Some(Path::new(d)).filter(|d| d.is_absolute());
+        let main_pid = field(out, "MainPID").filter(|p| *p != "0");
+        // Stopped, the unit and a runner started by hand would both claim the state.
+        if main_pid.is_none() && !runners.is_empty() {
+            let pids: Vec<&str> = runners.iter().map(|(p, _)| p.as_str()).collect();
+            return Err(format!(
+                "the {UNIT} unit on {server} is stopped and reg-run serve runs by hand (pid {}): \
+                 stop it, or start the unit, then update again",
+                pids.join(", ")
+            ));
+        }
+        let unit_env = unit_environment(out, server)?;
+        if let Some(config) = flag.or_else(|| unit_env("REG_RUN_CONFIG")) {
+            config
+        } else if let Some(pid) = main_pid {
+            match runners.into_iter().find(|(p, _)| p == pid) {
+                Some((_, config)) => config?,
+                None => {
+                    return Err(format!(
+                        "the {UNIT} unit's main process on {server} (pid {pid}) is not a reg-run serve \
+                         update can read: run `systemctl --user status {UNIT}` there, then update again"
+                    ));
+                }
+            }
+        } else {
+            let xdg = unit_env("XDG_CONFIG_HOME").or(plain_value(out, "manager_xdg", server)?);
+            rule(None, xdg.as_deref(), home)?
+        }
+    } else {
+        let mut configs: Vec<String> = Vec::new();
+        for (_, config) in runners {
+            let config = config?;
+            if !configs.contains(&config) {
+                configs.push(config);
             }
         }
-        let lookup = |name: &str| {
-            env.iter()
-                .find(|(k, _)| *k == name)
-                .map(|(_, v)| OsString::from(v))
-        };
-        found.extend(crate::runners::config_of(&args, &lookup, cwd));
-    }
-    let mut configs: Vec<String> = Vec::new();
-    for config in found {
-        let config = config
-            .map_err(|e| format!("a running reg-run serve on {server}: {e}"))?
-            .display()
-            .to_string();
-        if !configs.contains(&config) {
-            configs.push(config);
+        match configs.as_slice() {
+            [one] => one.clone(),
+            [] => {
+                let env = field(out, "config_env").filter(|c| !c.is_empty());
+                let xdg = field(out, "xdg_env").filter(|x| !x.is_empty());
+                rule(env, xdg, home)?
+            }
+            many => {
+                return Err(format!(
+                    "the reg-run serve processes on {server} read different configs ({}): stop all \
+                     but one, then update again",
+                    many.join(", ")
+                ));
+            }
         }
-    }
-    match configs.as_slice() {
-        [] => Ok(None),
-        [one] => Ok(Some(one.clone())),
-        many => Err(format!(
-            "the running reg-run serve processes on {server} read different configs ({}): \
-             stop all but the unit's, or add `--config <path>` to its ExecStart, then update again",
-            many.join(", ")
+    };
+    Ok(config)
+}
+
+/// The config rule over a server's variables, as a path for its shell.
+fn rule(reg_run_config: Option<&str>, xdg: Option<&str>, home: &str) -> Result<String, String> {
+    Ok(crate::config::path_in(
+        None,
+        reg_run_config.map(OsStr::new),
+        xdg.map(OsStr::new),
+        Some(OsStr::new(home)),
+    )?
+    .display()
+    .to_string())
+}
+
+/// A value `systemctl show-environment` printed plainly; one it quoted or escaped
+/// (whitespace, quotes, `$`, `\`) is refused, not decoded.
+fn plain_value(out: &str, key: &str, server: &str) -> Result<Option<String>, String> {
+    match field(out, key) {
+        Some(v) if v.contains(|c: char| c.is_whitespace() || "'\"$\\".contains(c)) => Err(format!(
+            "the user manager's XDG_CONFIG_HOME on {server} is quoted ({v}), which update does not \
+             read: add an absolute `--config <path>` to the {UNIT} unit's ExecStart, then update again"
         )),
+        v => Ok(v.map(str::to_owned)),
     }
+}
+
+/// A variable of the unit's `Environment=`, as `systemctl show` prints it: words split
+/// on whitespace. A quoted or escaped word (a value with a space) is refused when the
+/// line names one of the config rule's variables, not decoded.
+fn unit_environment<'a>(
+    out: &'a str,
+    server: &str,
+) -> Result<impl Fn(&str) -> Option<String> + 'a, String> {
+    let line = field(out, "Environment").unwrap_or_default();
+    if line.contains(['"', '\'', '\\'])
+        && ["REG_RUN_CONFIG=", "XDG_CONFIG_HOME="]
+            .iter()
+            .any(|k| line.contains(k))
+    {
+        return Err(format!(
+            "the {UNIT} unit on {server} sets a quoted value in Environment=, which update does not \
+             read: add an absolute `--config <path>` to its ExecStart, then update again"
+        ));
+    }
+    Ok(move |name: &str| {
+        line.split_whitespace()
+            .find_map(|kv| kv.strip_prefix(name)?.strip_prefix('='))
+            .map(str::to_owned)
+    })
+}
+
+/// A server runner's pid and the config it reads, or why that cannot be told.
+type RemoteRunner = (String, Result<String, String>);
+
+/// The server's running runners from `READ`'s `runner` records (hex, so any byte but
+/// NUL survives), each with the config it reads by the rule `serve` uses
+/// (`runners::config_of`), or why it cannot be told.
+fn runners(out: &str, server: &str) -> Result<Vec<RemoteRunner>, String> {
+    let bad =
+        || format!("reading the running reg-run serve processes on {server}: unexpected output");
+    let mut found = Vec::new();
+    let mut lines = out.lines().peekable();
+    while let Some(line) = lines.next() {
+        let Some(pid) = line.strip_prefix("runner=") else {
+            continue;
+        };
+        let mut record = |key: &str| {
+            lines
+                .next_if(|l| l.starts_with(key))
+                .and_then(|l| reg_core::unhex(&l[key.len()..]))
+                .ok_or_else(bad)
+        };
+        let cmdline = record("runner.cmdline=")?;
+        let environ = record("runner.environ=")?;
+        let mut cwd = record("runner.cwd=")?;
+        if cwd.last() == Some(&b'\n') {
+            cwd.pop();
+        }
+        let args: Vec<&OsStr> = crate::runners::nul_split(&cmdline).collect();
+        if !crate::runners::is_runner(&args) {
+            continue;
+        }
+        let cwd = Some(Path::new(OsStr::from_bytes(&cwd))).filter(|d| d.is_absolute());
+        let env = |name: &str| crate::runners::env_value(&environ, name);
+        let config = crate::runners::config_of(&args, &env, cwd)
+            .and_then(|p| {
+                p.to_str()
+                    .map(str::to_owned)
+                    .ok_or_else(|| format!("its config {} is not UTF-8", p.display()))
+            })
+            .map_err(|e| format!("the reg-run serve on {server} (pid {pid}): {e}"));
+        found.push((pid.to_owned(), config));
+    }
+    Ok(found)
 }
 
 /// A server's gate pin and its stock list, if it has one.

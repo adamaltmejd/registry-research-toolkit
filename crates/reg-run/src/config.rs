@@ -7,7 +7,7 @@
 
 use std::collections::BTreeMap;
 use std::ffi::OsStr;
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 
 use reg_core::{is_sha256_hex, is_slug, sha256_hex};
 use serde::{Deserialize, Serialize};
@@ -667,14 +667,85 @@ pub fn stock(
 ///
 /// # Errors
 ///
-/// When neither gives an absolute folder.
+/// When neither gives an absolute folder, or the folder is not a plain path
+/// ([`plain`]).
 pub fn dir_in(xdg_config_home: Option<&OsStr>, home: Option<&OsStr>) -> Result<PathBuf, String> {
-    if let Some(base) = absolute(xdg_config_home) {
-        return Ok(base.join("reg-run"));
+    let dir = match absolute(xdg_config_home) {
+        Some(base) => base.join("reg-run"),
+        None => absolute(home)
+            .map(|h| h.join(".config/reg-run"))
+            .ok_or("HOME is not set to an absolute folder")?,
+    };
+    plain(&lexical(&dir))
+}
+
+/// `path` with repeated slashes, `.` and `..` resolved by the text alone: the deny
+/// rules match the printed folder literally, and a path is checked here that may be
+/// another machine's (`update`).
+fn lexical(path: &Path) -> PathBuf {
+    let mut out = PathBuf::new();
+    for part in path.components() {
+        match part {
+            Component::CurDir => {}
+            Component::ParentDir => {
+                out.pop();
+            }
+            other => out.push(other),
+        }
     }
-    absolute(home)
-        .map(|h| h.join(".config/reg-run"))
-        .ok_or_else(|| "HOME is not set to an absolute folder".to_owned())
+    out
+}
+
+/// `dir` when its path is plain: UTF-8, no whitespace and no glob character
+/// (`* ? [ ] { }`), and two parts or more. The project-setup skill's deny rules name
+/// the folder literally and by its last two parts, which anything else would make miss.
+///
+/// # Errors
+///
+/// A path that is not plain, with the fix.
+pub fn plain(dir: &Path) -> Result<PathBuf, String> {
+    let ok = dir
+        .components()
+        .filter(|c| matches!(c, Component::Normal(_)))
+        .count()
+        >= 2
+        && dir
+            .to_str()
+            .is_some_and(|d| !d.contains(|c: char| c.is_whitespace() || "*?[]{}".contains(c)));
+    if ok {
+        Ok(dir.to_owned())
+    } else {
+        Err(format!(
+            "reg-run's folder {} is not a plain path (UTF-8, two parts or more, no whitespace, \
+             no * ? [ ] {{ }}): set XDG_CONFIG_HOME to a folder whose path is",
+            dir.display()
+        ))
+    }
+}
+
+/// `dir` with its symlinks resolved: the deepest ancestor that exists, canonical, with
+/// the rest joined. A folder under a linked `~/.config` (a dotfiles repository) is
+/// also reachable by this path, which the deny rules must name too.
+///
+/// # Errors
+///
+/// As [`plain`], for the resolved path.
+pub fn real(dir: &Path) -> Result<PathBuf, String> {
+    let mut rest = Vec::new();
+    let mut base = dir;
+    let canonical = loop {
+        if let Ok(c) = std::fs::canonicalize(base) {
+            break c;
+        }
+        match (base.file_name(), base.parent()) {
+            (Some(name), Some(parent)) => {
+                rest.push(name);
+                base = parent;
+            }
+            _ => break base.to_owned(),
+        }
+    };
+    plain(&rest.iter().rev().fold(canonical, |p, name| p.join(name)))
 }
 
 fn absolute(value: Option<&OsStr>) -> Option<&Path> {

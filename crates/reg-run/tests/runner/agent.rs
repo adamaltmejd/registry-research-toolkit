@@ -182,6 +182,7 @@ fn laptop_commands_use_the_agent_address_and_explain_a_final_run() {
             .args(args)
             .current_dir(&dir)
             .env("HOME", &home)
+            .env_remove("XDG_CONFIG_HOME")
             .env_remove("REG_RUN_URL")
             .env_remove("REG_RUN_TOKEN_FILE")
             .output()

@@ -169,14 +169,19 @@ results/   approved exports: MONA by date, committed; runner by run, ignored but
    }
    ```
 
-   Then run `reg-run config-dir`. When it prints another folder, also write that
-   folder's pair to `.claude/settings.local.json` (per user: merge into an existing one,
-   and keep it in `.gitignore`): `Read(/<folder>/**)`, where a leading `//` is the
-   filesystem root to Claude Code, and `Bash(*<its last two path parts>*)`. For
-   `/x/conf/reg-run` that is `Read(//x/conf/reg-run/**)` and `Bash(*conf/reg-run*)`. The
-   committed file cannot follow one user's `XDG_CONFIG_HOME`.
-   When `reg-run` is not installed yet, write the default pair only and tell the user to
-   rerun this step after installing it.
+   Your own environment may differ from the shell the human runs `connect` in, so do
+   not resolve the folder yourself: ask the human to run `reg-run config-dir` in that
+   shell (in Claude Code, `! reg-run config-dir`, which puts its output here). It prints
+   the folder, and on a second line the folder's real path when a symlink leads there
+   (a `~/.config` linked into a dotfiles repository). For each printed path that is not
+   the default folder, write its pair to `.claude/settings.local.json` (per user: merge
+   into an existing one, and keep it in `.gitignore`): `Read(/<path>/**)`, where a
+   leading `//` is the filesystem root to Claude Code, and `Bash(*<its last two path
+   parts>*)`. For `/x/conf/reg-run` that is `Read(//x/conf/reg-run/**)` and
+   `Bash(*conf/reg-run*)`. The committed file cannot follow one user's setup: tell the
+   human that each collaborator with another folder or a linked one does the same on
+   their own machine. When `reg-run` is not installed yet, write the default pair only
+   and tell the user to rerun this step after installing it.
 
    The `Read` rule also covers Grep, Glob and the file commands Claude Code can parse.
    The `Bash` pattern matches the command text only, so it stops an accident (reaching

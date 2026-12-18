@@ -42,7 +42,8 @@
 //! - `credential <server> <operation>`: git's credential helper (internal).
 //! - `--version`: the toolkit release the binary ships in.
 //! - `config-dir`: the config folder, absolute (DESIGN.md, "The config folder"):
-//!   `$XDG_CONFIG_HOME/reg-run` when that is absolute, else `~/.config/reg-run`.
+//!   `$XDG_CONFIG_HOME/reg-run` when that is absolute, else `~/.config/reg-run`; on a
+//!   second line its real path, when a symlinked ancestor makes it differ.
 //! - `supervise <step dir>` and `hook pre-receive`: internal.
 //!
 //! The config is `--config`, else `$REG_RUN_CONFIG`, else `server.toml` in the
@@ -84,7 +85,8 @@ const COMMANDS: &[(&str, &str)] = &[
     ("update", "reg-run update <server> [--rollback]"),
     (
         "config-dir",
-        "reg-run config-dir\n    prints reg-run's folder: the laptop's token and connection, the server's config",
+        "reg-run config-dir\n    prints reg-run's folder (the laptop's token and connection, the server's config), \
+         then its real path when a symlink leads there",
     ),
     ("log", "reg-run log [--config FILE] [-f] <run>"),
     (
@@ -167,9 +169,7 @@ fn main() -> ExitCode {
             ExitCode::SUCCESS
         }
         ("local", [job]) if args.len() == 2 => local(job),
-        ("config-dir", []) if args.len() == 1 => {
-            done(config::dir().map(|d| println!("{}", d.display())))
-        }
+        ("config-dir", []) if args.len() == 1 => done(config_dir()),
         ("serve", []) => done(config_path().and_then(|p| reg_run::serve::serve(&p))),
         ("token", []) => done(server_config().and_then(|p| token(&p))),
         ("keys", ["new-epoch", project]) => {
@@ -504,5 +504,17 @@ fn pin(config_path: &Path, binary: &Path) -> Result<(), String> {
     let pin = staged.install(&store.root)?;
     print_pin(&pin, old.as_ref());
     println!("pinned: the runner takes it at its next start or reload (SIGHUP)");
+    Ok(())
+}
+
+/// `reg-run config-dir`: the folder, then its real path when that differs (the
+/// project-setup skill writes deny rules for both).
+fn config_dir() -> Result<(), String> {
+    let dir = config::dir()?;
+    let real = config::real(&dir)?;
+    println!("{}", dir.display());
+    if real != dir {
+        println!("{}", real.display());
+    }
     Ok(())
 }

@@ -895,12 +895,22 @@ on every OS (maintainer, 2026-12-18):
   sockets): `%LOCALAPPDATA%\reg-run`, not `%APPDATA%`, since the folder holds secrets
   that must not roam with a domain profile. No code.
 
-`reg-run config-dir` prints the absolute folder and nothing else, for the project-setup
-skill's deny rules and for a human. `~/.config` on macOS, not `~/Library/Application
+`reg-run config-dir` prints the absolute folder, and on a second line its real path
+when a symlinked ancestor makes that differ (the deepest existing ancestor canonical,
+the rest joined): a `~/.config` linked into a dotfiles repository puts the token in that
+repository too, where an agent could browse it by accident. The project-setup skill
+writes a deny pair for each line; the human runs the command in the shell that runs
+`connect`, since the agent's environment may differ. The folder is normalized by its
+text alone (repeated slashes, `.` and `..`; `update` checks another machine's paths)
+and must be a plain path: UTF-8, two parts or more, no whitespace and none of
+`* ? [ ] { }`. The deny rules name it literally and by its last two parts, so anything
+else is refused, with the fix, rather than leaving a rule that misses (Codex and Neon,
+#2959 review). `~/.config` on macOS, not `~/Library/Application
 Support`: it is what comparable CLIs do (`gh`, git's `~/.config/git`), and a space in
-the path makes deny patterns and copied shell lines fragile. One folder, not split by XDG kind (config, state, runtime): one deny
-rule, one 0700 check, one place to explain. `simplify:` one folder; split if a platform
-cleans `~/.config`. The token is a file, not the Keychain (maintainer, 2026-12-18).
+the path makes deny patterns and copied shell lines fragile. One folder, not split by
+XDG kind (config, state, runtime): one deny rule, one 0700 check, one place to explain.
+`simplify:` one folder; split if a platform cleans `~/.config`. The token is a file,
+not the Keychain (maintainer, 2026-12-18).
 
 **The server checks the runner's config.** The runner (a `systemd --user` unit), an ssh
 command (`token`, `gate`, `update`'s) and an interactive shell can see different
@@ -910,8 +920,9 @@ a typed `reg-run gate pin` but not `serve`. So every server command but `serve` 
 whose config comes from the environment (no `--config`) compares
 it with the config of each `reg-run serve` the account runs, read from `/proc`
 (`runners.rs`): its `--config` from `cmdline`, else `REG_RUN_CONFIG`, `XDG_CONFIG_HOME`
-and `HOME` from `environ`, by the same rule; a relative path is taken against the
-runner's `cwd`, and both are compared absolute and canonical. When no runner reads it,
+and `HOME` from `environ` (read only for a runner with no `--config`), by the same rule;
+a relative path is taken against the runner's `cwd`, and both are compared absolute
+and canonical. When no runner reads it,
 the command refuses with both paths and the fix (`--config`, or the variable set the
 same for the unit, ssh commands and the shell). No runner running: no check (a first
 `gate pin` before the first start). A `--config` names its file, so it is not compared:
@@ -1211,13 +1222,18 @@ terminal, has no `--yes`, and needs `gh`.
    `KillMode`, `ExecStart`, `Environment`, `EnvironmentFiles`, with `XDG_RUNTIME_DIR` defaulted as systemd
    does, since a non-interactive ssh command may lack it), and the config `serve`
    reads: the unit's `--config`, else its `REG_RUN_CONFIG` (a unit with an
-   `EnvironmentFile` and no `--config` stops it, since the file may set the path); else
-   the running runner's, read from `/proc` as the server commands read it ("The config
-   folder"; runners that read different configs stop it); else the folder rule over the
-   unit's `XDG_CONFIG_HOME`, else the ssh command's (with no unit, the account's
-   `REG_RUN_CONFIG` first). `simplify:` with no runner running, the ssh environment
-   stands in for the user manager's; read `systemctl --user show-environment` if they
-   differ on a server. The config is parsed and validated as `serve` does (an
+   `EnvironmentFile` and no `--config` stops it, since the file may set the path; so
+   does a quoted value in its `Environment=` for either variable, which update does not
+   decode). Else, while the unit runs, its main process's (`MainPID`), read from `/proc`
+   as the server commands read it ("The config folder"): update binds to the unit's
+   runner, never another one's state. Else, the unit stopped, the folder rule over the
+   unit's `XDG_CONFIG_HOME`, else the user manager's (`systemctl --user
+   show-environment`; a quoted value stops it); a runner started by hand beside the
+   stopped unit stops it too, since both would claim the state. With no unit: the
+   running runner's from `/proc` (runners that read different configs stop it), else the
+   rule over the ssh command's `REG_RUN_CONFIG` and `XDG_CONFIG_HOME`. The `/proc`
+   fields travel as hex, so an argument or value holding a newline cannot forge another.
+   The config is parsed and validated as `serve` does (an
    error never quotes the file). Only a host without systemd or a unit systemd does
    not find (`LoadState=not-found`) is run by hand; a failed inspection or any other
    state stops it. A unit that runs another binary than `~/.local/bin/reg-run`, or
