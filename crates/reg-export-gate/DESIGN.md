@@ -217,6 +217,15 @@ control"):
   the hash, or exits 1 (a fixed line on stderr, no path) when a path is outside the
   grammar or an entry is a link, another type, unreadable or resolves outside DIR;
   `tests/source_hash/` holds it to the shared fixture.
+- `reg-export-gate stock --out DIR`: writes the stock files, the schema and policy the
+  toolkit ships (`reg_export_gate/schemas/`, compiled into the binary), byte for byte
+  into DIR (made if absent; an empty DIR is a usage error) as `<name>.schema.json` and
+  `<name>.policy.json`, the plugin's file names, and prints each file name; exit 2 (a
+  fixed line, no path) when a file cannot be written. A runner server is to take its
+  stock files from the gate it pins (not built yet: `reg-run` still takes absolute
+  paths), so a gate never comes with files it cannot load and the files arrive inside
+  the binary the server's update already checks against the release's digests; no
+  separate release asset carries them.
 
 `check` prints one line on stdout, `pass` or `refused: <code>`, and nothing else, so its
 caller learns only the category; findings go to the report. `review` prints the render
@@ -334,7 +343,7 @@ binary takes the same one.
 this one, naming the gate version it matches in `EXPORT_GATE_VERSION`. Where it cannot
 match is in `reg_export_gate/DESIGN.md`, "The R file". A corpus change lands with the
 Rust change, and R follows in the same change wherever a MONA project needs the
-behavior; both are at 0.13.0. R reads a rounded rendering back through jsonlite (C
+behavior; both are at 0.14.0. R reads a rounded rendering back through jsonlite (C
 `strtod`), since `as.numeric` is not correctly rounded at extreme exponents, and reads
 p-table bounds through the same parser, so both gates compare the same doubles. Integer
 truth rules compare in `i128` here; R has no `i128`, so it widens to Arrow's

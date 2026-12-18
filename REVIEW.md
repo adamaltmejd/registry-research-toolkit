@@ -14,7 +14,10 @@ guard "release blocker" in the finding's first line, however small the diff:
   a true figure, a cell key, a screenshot) reaches an agent or an external service.
 - **Disclosure control weakens.** The gate runs as a fixed step outside the job; the job
   never perturbs or suppresses a published figure itself; sealing, human approval and
-  start approval stay; the bytes released are the bytes reviewed.
+  start approval stay; the bytes released are the bytes reviewed. A stock policy
+  (`reg_export_gate/schemas/`) that loosens disclosure (a lower floor, a wider p-table,
+  higher caps, a new public unit, a dominance rule dropped or relaxed) takes a new name,
+  since a server names it and takes up its next version unseen; tightening may keep it.
 - **Determinism breaks.** Builds and serializations stay byte-identical for the same
   inputs.
 - **A contract goes unvalidated.** JSON and TOML contracts are checked where they are

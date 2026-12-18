@@ -25,8 +25,9 @@ for MONA are in [README.md](README.md).
 - **`reg-export-gate`.** One Rust binary, in a crate of the same name in `crates/`,
   released as an asset of each `v*` release. It runs the whole check and
   writes the export (`check`), loads only a schema and policy so a caller learns before
-  a job runs whether this gate can check under them (`check-config`, which also warns on stderr when the policy keeps the name and version of the shipped one with other bytes; a warning, not a refusal), and renders a
-  sealed export's review with its values for a human (`review`). On a private research server the runner, `reg-run`, calls it
+  a job runs whether this gate can check under them (`check-config`, which also warns on stderr when the policy keeps the name and version of the shipped one with other bytes; a warning, not a refusal), renders a
+  sealed export's review with its values for a human (`review`) and writes the stock
+  schema and policy it ships (`stock`). On a private research server the runner, `reg-run`, calls it
   ("Private-server runner"); an agent never reimplements it. The name says what it
   does: the check is disclosure control on aggregates, not only PII detection, so "pii"
   is avoided.
@@ -86,14 +87,18 @@ in the same commit. So schemas and policy are toolkit files, never project code.
 The choice of schema is configuration, kept in two places by mode:
 
 - **MONA.** It lives with the project, since MONA mode has no separate app.
-- **Server.** The runner's server configuration, outside any repo an agent can write;
-  the project's `runner.toml` pins the files by name, version and SHA-256 ("Private-server
-  runner").
+- **Server.** The runner's server configuration, outside any repo an agent can write,
+  names each file: a stock file by its name (`schema = "aggregates"`), taken from the
+  gate the server pins, or a hand-written file by its path; the project's `runner.toml`
+  pins the files by name, version and SHA-256 ("Private-server runner"). Stock names are
+  not built yet: `reg-run` still takes absolute paths only, until it installs the stock
+  files with its gate pin.
 
 Wherever the choice lives, the schema and policy files are toolkit files: on MONA the
-project setup copies them in with the R file, and on the server they live in the runner's
-configuration. A policy change loosens or tightens disclosure, so it is a human,
-reviewed step.
+project setup copies them in with the R file, and on the server the pinned gate brings
+the stock ones (`reg-export-gate stock`) and the runner's configuration names one of
+them or a hand-written file (stock names pending in `reg-run`, above). A policy change
+loosens or tightens disclosure, so it is a human, reviewed step.
 
 ### Schema format (`format_version` 1)
 
@@ -338,6 +343,17 @@ counts perturbed by the pipeline and checked by the gate), 3 and 4 and the `tria
 `mock-stats` pairs are in git history; a project that pinned a copy of one keeps its
 copy, which gate 0.13.0 and later refuses at setup (version 4's `clusters`, a statistic,
 is `schema_invalid`: the cluster rules read it as a count).
+
+The gate compiles the shipped pair in and writes it with `reg-export-gate stock --out
+DIR`; these are the stock files a runner server is to name by name ("Private-server
+runner"; `reg-run` still takes absolute paths until it installs them with its gate pin).
+A stock policy's floor never changes under its name: the name carries it
+(`aggregates-min10`), and a test of the gate holds every stock policy named `<x>-min<k>`
+to `min_cell_count` k. Any other change that loosens a stock policy (a wider p-table,
+higher caps, a public unit, a weaker dominance rule) also takes a new name, which a
+server's admin must choose explicitly; tightening may keep the name, with a new version
+(maintainer, 2026-12-18; `REVIEW.md`). A server takes up a stock file's new version
+with its next gate, unseen, so only a tightening may arrive that way.
 
 Known limits of the default: dominance is a reviewer flag, not a suppression, so a
 magnitude statistic over firms (a mean turnover) dominated by one firm is published and
@@ -2403,7 +2419,7 @@ The Rust binary and the R file are two implementations of one check, an exceptio
 "one implementation per contract". One case corpus (schema and candidate folder →
 expected export or refusal) runs against both, so their agreement is the oracle. The
 binary is the reference; `EXPORT_GATE_VERSION` in the R file is its pin, in every
-receipt: it names the binary version the R file imitates (0.13.0, the binary's version too;
+receipt: it names the binary version the R file imitates (0.14.0, the binary's version too;
 `crates/reg-export-gate/DESIGN.md`, "The R gate follows"). The R file may lag the binary;
 the corpus marks a case with `gate_min`, and the R run skips a case past its version.
 
@@ -2505,12 +2521,14 @@ DESIGN.md](../crates/reg-export-gate/DESIGN.md).
 The runner, not the pipeline, calls the gate. After a job has ended and all its
 processes have exited, the runner runs `reg-export-gate check` on the server, with the
 run's staging folder, a new output folder of its own for the run, and the schema and
-policy files the server's configuration names. The project's committed `runner.toml`
-pins those by name, version and SHA-256 (the policy by its own name, `aggregates-min10`
-for the default); the runner compares the pins with the configured files before the job
-starts, and refuses the run on a mismatch. The job never names the gate's files or
-folders and never sees the output. That makes the check the guard. The rest is the
-runner's:
+policy files the server's configuration names: a stock file by its name, from the files
+the pinned gate ships ("The shipped files"), or a hand-written file by
+its path (stock names not built yet: `reg-run` still takes absolute paths only). The
+project's committed `runner.toml` pins those by name, version and SHA-256 (the policy
+by its own name, `aggregates-min10` for the default); the runner compares the pins with
+the configured files before the job starts, and refuses the run on a mismatch. The job
+never names the gate's files or folders and never sees the output. That makes the check
+the guard. The rest is the runner's:
 
 - **Sealing.** The runner records the SHA-256 of the gate's `receipt.json` when the gate
   passes. Review, approval and release refer to that hash, and the released package is

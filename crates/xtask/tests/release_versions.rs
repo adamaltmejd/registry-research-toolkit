@@ -3,8 +3,9 @@
 //!
 //! - The export gate: when anything that builds into `reg-export-gate` (the sources of it
 //!   and of every workspace crate it depends on, normal or build, and the versions of its
-//!   external dependencies in `Cargo.lock`) or `reg_export_gate/export_gate.R` differs from
-//!   the previous release, the gate crate's version must be above that release's. Its
+//!   external dependencies in `Cargo.lock`), the stock files it compiles in
+//!   (`reg_export_gate/schemas/`) or `reg_export_gate/export_gate.R` differs from the
+//!   previous release, the gate crate's version must be above that release's. Its
 //!   asset is named by that version, receipts record it and `export` relies on byte
 //!   identity per version. When `export_gate.R` changed, its `EXPORT_GATE_VERSION` must
 //!   equal the crate's version. Regression caught: a gate change released under the
@@ -29,6 +30,8 @@ use serde_json::Value;
 
 const GATE: &str = "reg-export-gate";
 const GATE_R: &str = "reg_export_gate/export_gate.R";
+/// The stock schema and policy, compiled into the gate (`stock`).
+const GATE_SCHEMAS: &str = "reg_export_gate/schemas";
 
 fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
@@ -248,6 +251,7 @@ fn gate_version_moves_with_the_gate() {
     let (dirs, externals) = gate_closure(&root);
     let mut paths = dirs;
     paths.push(GATE_R.to_owned());
+    paths.push(GATE_SCHEMAS.to_owned());
     let mut reasons = changed(&root, &base, &paths);
     // simplify: compares every locked version of a name the gate uses, so a second copy
     // of that name moving elsewhere in the workspace also asks for a gate bump; read the

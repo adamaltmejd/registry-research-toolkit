@@ -742,19 +742,34 @@ pub(crate) fn load_schema(path: Option<&Path>) -> Result<Schema, Refusal> {
     Ok(schema)
 }
 
-/// The policy the toolkit ships (`reg_export_gate/schemas/`), compiled in.
-const SHIPPED_POLICY: &[u8] =
-    include_bytes!("../../../reg_export_gate/schemas/aggregates-min10.policy.json");
+/// The stock files: the schema and policy the toolkit ships
+/// (`reg_export_gate/schemas/`), compiled in, each by its file name
+/// (`<name>.schema.json`, `<name>.policy.json`). `stock --out` writes them, and
+/// a runner server's config names them by `name`.
+pub const STOCK: [(&str, &[u8]); 2] = [
+    (
+        "aggregates.schema.json",
+        include_bytes!("../../../reg_export_gate/schemas/aggregates.schema.json"),
+    ),
+    (
+        "aggregates-min10.policy.json",
+        include_bytes!("../../../reg_export_gate/schemas/aggregates-min10.policy.json"),
+    ),
+];
 
-/// A warning when `policy` keeps the name and version of the shipped policy
-/// but not its bytes: an edit a reader of the receipt would take for the
-/// shipped one.
+/// A warning when `policy` keeps the name and version of a stock policy but
+/// not its bytes: an edit a reader of the receipt would take for the stock one.
 pub(crate) fn edited_shipped_policy(policy: &Policy) -> Option<String> {
-    let shipped: Policy = typed(SHIPPED_POLICY).expect("the shipped policy parses");
-    (policy.name == shipped.name
-        && policy.version == shipped.version
-        && policy.sha256 != reg_core::sha256_hex(SHIPPED_POLICY))
-    .then(|| {
+    let edited = STOCK
+        .iter()
+        .filter(|(file, _)| file.ends_with(".policy.json"))
+        .any(|(_, bytes)| {
+            let stock: Policy = typed(bytes).expect("a stock policy parses");
+            policy.name == stock.name
+                && policy.version == stock.version
+                && policy.sha256 != reg_core::sha256_hex(bytes)
+        });
+    edited.then(|| {
         format!(
             "warning: policy {} version {} differs from the policy of that name and version \
              this gate ships; give an edited policy its own name or a new version",
