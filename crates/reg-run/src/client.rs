@@ -372,7 +372,7 @@ fn laptop_server(named: Option<&str>) -> Result<String, String> {
     match crate::connect::known_servers().as_slice() {
         [one] => Ok(one.clone()),
         [] => Err(
-            "REG_RUN_URL is not set and reg-run connect has not run on this machine: in the box, set REG_RUN_URL; on the laptop, run reg-run connect <server> once".into(),
+            "REG_RUN_URL is not set and reg-run connect has not run on this machine: in the box, set REG_RUN_URL; on the laptop, run reg-run connect <server>".into(),
         ),
         several => Err(format!(
             "reg-run connect has run for several servers ({}): name one with --server",

@@ -1419,7 +1419,7 @@ Settled with the agent socket and start approval:
   run for, or `--server <host>` when there are several, so a human and an agent in a
   terminal behave the same (maintainer, 2026-12-18; #2938). The human token (`.token`)
   is for the web app, the human git remote (`remote`, `credential`) and `packages`
-  (`/projects/<p>/environment`) alone; those open reg-run's own connection when
+  (`/projects/<p>/environment`) alone; only `packages` opens reg-run's own connection when
   `connect` is not running. A 401 or 403 (the human address) stops `wait` at once, saying
   so. It prints one line when it starts retrying.
 - `submit` reports a run that is final at submission (exit 10, as `wait`): for

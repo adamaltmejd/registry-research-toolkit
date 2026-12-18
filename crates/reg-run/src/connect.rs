@@ -131,7 +131,7 @@ pub(crate) fn agent_url(server: &str) -> Result<String, String> {
         )
     })?;
     let url = text.trim();
-    if !is_loopback_url(url) {
+    if !is_agent_url(url) {
         return Err(format!(
             "{} is not an address reg-run connect wrote: run reg-run connect {server} again",
             path.display()
@@ -140,11 +140,23 @@ pub(crate) fn agent_url(server: &str) -> Result<String, String> {
     Ok(url.to_owned())
 }
 
-/// Exactly `http://127.0.0.1:<port>`, as `connect` writes it.
+/// Exactly `http://127.0.0.1:<port>`, as `connect` writes the human address.
 fn is_loopback_url(url: &str) -> bool {
     url.strip_prefix("http://127.0.0.1:")
         .and_then(|p| p.parse::<u16>().ok())
         .is_some_and(|port| port != 0 && url == format!("http://127.0.0.1:{port}"))
+}
+
+/// `http://<host>:<port>` for a loopback host `--agent` allows, as `connect` writes it.
+fn is_agent_url(url: &str) -> bool {
+    url.strip_prefix("http://")
+        .and_then(|rest| rest.rsplit_once(':'))
+        .is_some_and(|(host, port)| {
+            matches!(host, "127.0.0.1" | "[::1]" | "localhost")
+                && port
+                    .parse::<u16>()
+                    .is_ok_and(|p| p != 0 && port == p.to_string())
+        })
 }
 
 /// The runner's address for `server`: the one `connect` keeps, exactly the
