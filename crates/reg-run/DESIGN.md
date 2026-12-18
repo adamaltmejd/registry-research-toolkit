@@ -269,8 +269,8 @@ checks it against the server's files ("The gate").
   may also write a `review_flag` column, one closed code per row, for the reviewer
   ("Review").
 - `$REG_OUTPUT`: the project's output folder, the server config's `output`, where it gives
-  one; unset otherwise, so a job that still stages into it fails rather than writing
-  to the wrong place ("Output folders"). Fixed when the run starts, as `$REG_DATA` is.
+  one and `runner.toml` declares `output = true`; unset otherwise ("Output folders").
+  Fixed when the run starts, as `$REG_DATA` is.
 - `$REG_CACHE`: a persistent, opaque cache for each (project, cache name, branch).
   A job's `cache` (a slug) names it; without one the cache name is the job's own. Jobs
   naming the same cache share it (maintainer, 2026-12-10). Reusable file targets go
@@ -357,11 +357,20 @@ files that stay on the server, a dataset other projects read, writes them into i
 folder.
 
 - The server config gives a project an optional `output`, an absolute path the server's
-  human makes, as with `data`. Every real run of the project gets it as `$REG_OUTPUT`,
-  writable and kept across runs. The runner never reads, lists, cleans or serves it, and
-  the agent API never names it. Only the server config sets it, so an agent cannot.
-  `Config::validate` refuses an `output` (or `state`, or `data`) with `..`, and an
-  `output` that is, holds or lies inside `state` or the project's own `data`.
+  human makes, as with `data`. A real run of the project gets it as `$REG_OUTPUT`,
+  writable and kept across runs, when the commit's `runner.toml` also declares
+  `output = true` (top level, off by default): a branch from before output folders,
+  whose staging code empties `$REG_OUTPUT` before writing (the old meaning), never gets
+  it (review round 1, 2026-12-18). The runner never reads, lists, cleans or serves it,
+  and the agent API never names it. Only the server config sets the path, so an agent
+  cannot.
+- Checks. `Config::validate` (pure, also run by `update` on the laptop) refuses an
+  `output` (or `state`, or `data`) with `..`, and an `output` that is, holds or lies
+  inside `state` or the project's own `data`, as written. At start and reload the
+  runner repeats both on the paths resolved on disk, so a link cannot alias an output
+  into the state folder (the key store) or the project's own data, and refuses a
+  schema or policy given by path that lies in any output folder, where a job could
+  rewrite it (`folders::Folders::scan`).
 - The runner knows nothing of versions. The project keeps them: it builds each version
   into a new subfolder, compares it with the previous one, swaps a `current` link in one
   step and prunes old versions. A second, exporting job may send the comparison's
@@ -380,15 +389,25 @@ macOS and would still need a wrapper.
 - **Trial:** one first-in-first-out queue within a CPU and memory budget from the server
   config. A request bigger than the whole budget is refused at submission. Runs sharing a
   cache or a key store are serialized, and nothing starts while the package tunnel is
-  open. So are runs of two projects when one's output folder is, holds or lies inside
+  open. So are runs whose folders overlap: one's output folder is, holds or lies inside
   the other's output folder, its data folder, or the target of a link directly inside its
-  data folder (one level): a queued run waits while a run of its own project or of a
-  project it shares with runs, a consumer behind its producer and the reverse. Two data
-  folders that overlap are no pair (both only read). The runner works the pairs out when
-  it loads or reloads the config, resolving each folder and each link's target as it is
-  then, so a link added later counts from the next reload; resolving touches the
-  filesystem, so it is the engine's (`engine::shares`), not the pure `Config::validate`,
-  which `update` also runs on the laptop. The pairs are shown nowhere an agent sees. The process backend enforces the timeout only; `cpus` and `memory` are budget
+  data folder (one level). Two data folders that overlap are no pair (both only read).
+  A queued run waits while a run of its own project, or one it shares with, runs or
+  waits ahead of it in the queue: a waiting writer holds its place against later
+  readers, so alternating consumers cannot starve a producer, while unrelated projects
+  still start (review round 1). A running run is compared by the folders it recorded at
+  start, whatever a reload or a restart since says, until it ends; a queued one by the
+  config's. The runner works the folders out when it loads or reloads the config
+  (`folders.rs`), under the runs lock, and the tick reads the config and the folders
+  under that lock too, so the two always belong together. Each folder and link target is
+  resolved on disk: its longest existing ancestor with links followed, the rest as
+  written with `..` taken lexically, so a link to a producer's `current` made before the
+  first build counts. A link added later counts from the next reload. The scan fails
+  closed: a data folder, entry or link it cannot read refuses the start or reload,
+  naming it (a data folder that does not exist yet has no links). A data folder that
+  lies inside an output folder is not listed, since the runner never lists an output;
+  it is paired with every project that has an output folder. The pairs are shown
+  nowhere an agent sees. The process backend enforces the timeout only; `cpus` and `memory` are budget
   bookkeeping, since it has no hard limits.
 - **Later, designed for, not built:** round-robin across users, per-user and per-project
   caps, priority, `over_quota`, backfill.
@@ -1161,7 +1180,8 @@ rename; the lock and the temporary file live in that folder, which a project's
   at that path (a committed library) is refused, as on the server;
 - `validate` with no data if the job has one, then the job with
   `REG_DATA=.regkit/mock-data`, no `REG_MODE` (unset is mock), a temporary cache folder,
-  `REG_OUTPUT=.regkit/output/` (made if missing, kept between runs, git-ignored) and, for
+  `REG_OUTPUT=.regkit/output/` where `runner.toml` declares `output = true` (made if
+  missing, kept between runs, git-ignored) and, for
   an exporting job, a temporary staging folder and the mock keys in `.regkit/keys/`; a
   job with `export = false` gets no staging or keys, needs no `reg-export-gate` on
   `PATH` (the lookup comes after reading `runner.toml`), skips the checks and the gate
@@ -1341,12 +1361,13 @@ says there is nothing to roll back to. One previous release is enough: an update
 overwrites the record, and there is no `--to` mode. The old reg-run writes its own pin
 and stock list; the old stock files are still installed.
 
-**Rolling back to the last release before stock files** (COS ruling 2026-12-18: steps,
-no compatibility code). Rollback goes one release back, so this applies to that release
-alone. That reg-run takes absolute paths only and refuses unknown fields in run records
-(a gate record's `schema` and `policy`, a mismatch's `source`, even when `null`, as
-retention leaves them after it rewrites a record); one such record stops its start.
-Before `update <server> --rollback`, on the server, in this order:
+**Rolling back to the last release before output folders** (0.115.0; steps, no
+compatibility code). Rollback goes one release back, so this applies to that release alone. That reg-run refuses unknown fields in the server
+config (a project's `output`) and in run records (`output` and `export`, which this
+release writes into every record it saves, a record of an older run that retention
+rewrote included), and needs `schema` and `policy` on every project; one such record or
+project stops its start. Before `update <server> --rollback`, on the server, in this
+order:
 
 1. Pause submissions: stop the agents, and keep one human `reg-run connect` open for
    the run list.
@@ -1357,40 +1378,36 @@ Before `update <server> --rollback`, on the server, in this order:
    it. Then close the connection.
 3. Check that `jq` is installed (`command -v jq`; step 5 needs it), then stop the
    runner: `systemctl --user stop reg-run`.
-4. Turn the config's stock names back into paths: `schema =
-   "<data-root>/gate/aggregates.schema.json"`, `policy =
-   "<data-root>/gate/aggregates-min10.policy.json"`, with those files in place (copies
-   of `<state>/gate-files/<sha256>.json`, the `sha256` the pin lists for each).
+4. In the server config, remove every project's `output` line, and give every project
+   both `schema` and `policy` (or remove a project that has none: it has no exporting
+   job). The output folders stay on disk, untouched.
 5. Move aside every run this release wrote. The loop skips folders without a
    `run.json` and stops at a `jq` error or a failed `mv`:
 
    ```sh
    cd <state>/runs && mkdir -p ../runs-aside && for d in */; do
      d=${d%/}; [ -f "$d/run.json" ] || continue
-     jq -e '[(.gate|objects|(has("schema") or has("policy"))), (.mismatch|objects|has("source"))] | any' "$d/run.json" >/dev/null
+     jq -e 'has("output") or has("export")' "$d/run.json" >/dev/null
      rc=$?
      if [ "$rc" -eq 0 ]; then mv "$d" ../runs-aside/ || break
      elif [ "$rc" -ne 1 ]; then echo "jq failed on $d (exit $rc)" >&2; break; fi
    done
    ```
 
-   Those runs are gone for the old runner (their exports can no longer be approved
-   there); keep the folder until the server moves forward again, and do not move it
-   back under a runner that has made runs since (run ids are reused).
+   Those runs are gone for the old runner (their exports can no longer be approved or
+   released there); keep the folder until the server moves forward again, and do not
+   move it back under a runner that has made runs since (run ids are reused).
 
 Then `update <server> --rollback` starts the old runner. The laptop and each agent need
 the matching older client too: `update` works across versions, `connect` does not (the
-runner protocol differs), so do not `connect` with the newer client.
+runner protocol differs), so do not `connect` with the newer client. A project branch
+that uses `export = false`, `output = true` or no `[gate]` ends `job_not_found` there.
 
-`update --rollback` checks none of this. Without step 4, the old reg-run's `gate pin`
-refuses the config ("paths must be absolute") after the switch and `update` returns
-before the restart: a runner left running keeps serving, and one stopped in step 3
-stays stopped, until the retry. Without step 5, the restart fails ("unknown field
-`source`") and the unit stops. Either way it ends with `To retry`, which succeeds once
-the steps are done (both orders checked on a GCP test VM, 2026-12-18). `simplify:` the
-warning before the y/N is left out: `update` cannot tell which release a rollback target
-is without knowing the release that brought stock files; add it if a rollback to that
-release is ever done on a server with users.
+`update --rollback` checks none of this. Without step 4, the old reg-run refuses the
+config (`unknown field output`, or a missing `schema`) and `update` returns before the
+restart; without step 5, the restart fails (`unknown field output`) and the unit stops.
+Either way it ends with `To retry`, which succeeds once the steps are done. `simplify:`
+not rehearsed on a test VM; rehearse it before a rollback on a server with users.
 
 **Moving a server to stock files** (once, no shim). After the update that brings them,
 the existing path config keeps working. By hand, in the server config, replace
@@ -1585,8 +1602,10 @@ Accepted by the Operator with the build plan (2026-12-09), each stated where it 
   `$REG_KEYS`.
 - Output folders (`$REG_OUTPUT`) and `export = false` replace the deferred upstream
   producers and `published` (STEER 2, 2026-12-18; "Output folders"). The staging
-  variable is `$REG_EXPORT`, and `$REG_OUTPUT` is unset without an `output`, so a job
-  that still stages into it fails loudly (maintainer naming ruling, 2026-12-18).
+  variable is `$REG_EXPORT`, and `$REG_OUTPUT` is unset without an `output` (maintainer
+  naming ruling, 2026-12-18) and, server or mock, without `output = true` in
+  `runner.toml`, so an old branch's staging code, which empties the folder it is given,
+  never reaches a product (review round 1).
 - The job's working directory is the read-only snapshot, not a scratch folder.
 
 Settled with `reg-run serve` (human socket, queue, gate, sealing):
@@ -1659,7 +1678,8 @@ memory = "200G"
 schema = "aggregates"                # a stock name, or an absolute path to the admin's file;
 policy = "aggregates-min10"          #   both or neither (neither: no job exports)
 data = "<data-root>/<name>"         # the one data folder, $REG_DATA
-output = "<data-root>/<name>-output" # optional: the output folder, $REG_OUTPUT
+output = "<data-root>/<name>-output" # optional: the output folder, $REG_OUTPUT where
+                                    #   runner.toml declares output = true
 start_approval = true               # the default
 reviewers = ["<account>"]
 
@@ -1764,9 +1784,10 @@ Settled with `keys new-epoch` and `connect`:
   project's queue lock (`queue.lock` beside it), which the runner also holds while a
   run of the project becomes queued or starts its job. That
   file sits beside the key store, not in it. The command is refused while a run of
-  the project is queued or running. The next run to start its job takes the request
-  (`REG_NEW_EPOCH=1`) and removes it once the job has started. Every run records the first line of `epoch`
-  beside `$REG_KEYS` after its job as `key_epoch`.
+  the project is queued or running. The next exporting run to start its job takes the request
+  (`REG_NEW_EPOCH=1`) and removes it once the job has started; a run with
+  `export = false` neither reads nor removes it. Every exporting run records the first
+  line of `epoch` beside `$REG_KEYS` after its job as `key_epoch`.
 - `reg-run token` prints the token, then `human:` and `agent:` with each socket's
   path, which `connect` reads over ssh.
 - `reg-run connect <server>` forwards the human socket to `127.0.0.1:7650` and the

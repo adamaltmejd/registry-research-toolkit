@@ -24,5 +24,7 @@ memory = "32G"
 timeout = "12h"
 
 # A job that builds row-level files for other projects on the server and exports
-# nothing sets export = false: it writes $REG_OUTPUT, the gate does not run, and a
-# run that succeeds ends finished. A project with no exporting job needs no [gate].
+# nothing sets export = false: it writes $REG_OUTPUT (which needs output = true at the
+# top of this file), the gate does not run, and a run that succeeds ends finished. A
+# project with no exporting job needs no [gate] (the project-setup skill, "A project
+# whose product is row-level files").

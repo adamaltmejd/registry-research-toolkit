@@ -14,7 +14,8 @@ use std::time::{Duration, Instant};
 use reg_core::sha256_hex;
 
 use crate::backend::{self, BaseEnv, End, State, Step};
-use crate::config::{Config, GateBinary, GateFile, Source, overlaps};
+use crate::config::{Config, GateBinary, GateFile, Source};
+use crate::folders::{Folders, Key};
 use crate::fsx::{self, utf8};
 use crate::gate::{self, Check};
 use crate::package::{self, RECEIPT, Receipt};
@@ -95,9 +96,9 @@ pub struct Engine {
     pub store: Store,
     exe: PathBuf,
     config: RwLock<Arc<Config>>,
-    /// The projects each project's runs are serialized with ([`shares`]), from the
-    /// config of the moment: swapped with it, under the runs lock.
-    shares: Mutex<Arc<Shares>>,
+    /// The folders the scheduler compares ([`Folders`]), for the config of the
+    /// moment and the runs still running: swapped with the config, under the runs lock.
+    folders: Mutex<Arc<Folders>>,
     runs: Mutex<BTreeMap<u64, Run>>,
     /// Supervisors this process started, reaped as they end.
     children: Mutex<Vec<Child>>,
@@ -180,7 +181,8 @@ impl Engine {
     /// written and each project's repository made.
     ///
     /// # Errors
-    /// When the state cannot be read or a repository made.
+    /// When the state cannot be read, a repository made, or the folders checked
+    /// ([`Folders::scan`]).
     pub fn new(config: Config, exe: PathBuf) -> io::Result<Engine> {
         let store = Store::open(&config.state)?;
         let owner = store.own()?;
@@ -208,10 +210,11 @@ impl Engine {
                 run.mismatch = None;
             }
         }
+        let folders = Folders::scan(&config, running_folders(&runs)).map_err(io::Error::other)?;
         Ok(Engine {
             store,
             exe,
-            shares: Mutex::new(Arc::new(shares(&config))),
+            folders: Mutex::new(Arc::new(folders)),
             config: RwLock::new(Arc::new(config)),
             runs: Mutex::new(runs),
             children: Mutex::new(Vec::new()),
@@ -238,8 +241,6 @@ impl Engine {
         if config.state != self.store.root {
             return Err("state cannot change while the runner runs".into());
         }
-        // Read from the filesystem before the runs lock.
-        let shared = shares(&config);
         // A queued run bigger than the new budget would hold back the queue forever.
         // Checked, and the config swapped, under the runs lock, where `submit` reads it.
         let runs = locked(&self.runs);
@@ -255,10 +256,12 @@ impl Engine {
         for project in config.projects.keys() {
             repo::init(&self.store, project).map_err(|e| e.to_string())?;
         }
+        // Under the runs lock, so no run starts or ends between the scan and the swap.
+        let folders = Folders::scan(&config, running_folders(&runs))?;
         for dep in config.git_dependencies.keys() {
             repo::init_dependency(&self.store, dep).map_err(|e| e.to_string())?;
         }
-        *locked(&self.shares) = Arc::new(shared);
+        *locked(&self.folders) = Arc::new(folders);
         *self
             .config
             .write()
@@ -1457,16 +1460,20 @@ impl Engine {
 
     /// One pass: reap supervisors, move each running run on, then start what the
     /// queue allows. Real runs are serialized per project (cell-key writes, and so
-    /// the caches too) and with the projects it shares a folder with ([`shares`]); a
-    /// queued run that does not fit the budget holds back every later one, first in,
-    /// first out.
+    /// the caches too) and with runs whose folders it shares ([`Folders::conflict`]): a
+    /// queued run waits while one of its own project, or one it shares with, runs or
+    /// waits ahead of it, so a writer is never passed by later readers. A queued run
+    /// that does not fit the budget holds back every later one, first in, first out.
     ///
     /// `simplify:` the pass holds the run list while it snapshots and seals; move
     /// that work off the lock if requests wait on it.
     pub fn tick(&self) {
         locked(&self.children).retain_mut(|c| matches!(c.try_wait(), Ok(None)));
-        let config = self.config();
+        // The runs lock first: `reload` swaps the config and the folders under it, so
+        // the two read here belong together.
         let mut runs = locked(&self.runs);
+        let config = self.config();
+        let folders = locked(&self.folders).clone();
         for run in runs.values_mut().filter(|r| r.status == Status::Running) {
             let before = (run.status, run.step, run.gate_attempts);
             self.advance(run, &config);
@@ -1479,19 +1486,33 @@ impl Engine {
         let running = || runs.values().filter(|r| r.status == Status::Running);
         let mut cpus: u32 = running().map(|r| r.cpus).sum();
         let mut memory: u64 = running().map(|r| r.memory).sum();
-        let mut busy: BTreeSet<String> = running().map(|r| r.project.clone()).collect();
-        let shares = locked(&self.shares).clone();
+        // What a queued run waits behind: each running run, by its recorded folders, and
+        // each queued run ahead of it that waits, by the config's.
+        let mut ahead: Vec<(String, Option<Key>)> = running()
+            .map(|r| (r.project.clone(), run_folders(r)))
+            .collect();
         // Probed only when a run waits to start.
         let held = runs.values().any(|r| r.status == Status::Queued) && self.held();
         for run in runs
             .values_mut()
             .filter(|r| r.status == Status::Queued && !held)
         {
-            if busy.contains(&run.project)
-                || shares
-                    .get(&run.project)
-                    .is_some_and(|s| !s.is_disjoint(&busy))
-            {
+            let key = config
+                .projects
+                .get(&run.project)
+                .map(|p| (p.data.clone(), p.output.clone()));
+            let waits = ahead.iter().any(|(project, other)| {
+                *project == run.project
+                    || match (&key, other) {
+                        (Some(a), Some(b)) => folders.conflict(a, b),
+                        // A run with no recorded folders shares with all; a project
+                        // the config no longer has ends at its start.
+                        (Some(_), None) => true,
+                        (None, _) => false,
+                    }
+            });
+            if waits {
+                ahead.push((run.project.clone(), key));
                 continue;
             }
             if cpus + run.cpus > config.budget.cpus || memory + run.memory > config.budget.memory {
@@ -1501,7 +1522,7 @@ impl Engine {
             if run.status == Status::Running {
                 cpus += run.cpus;
                 memory += run.memory;
-                busy.insert(run.project.clone());
+                ahead.push((run.project.clone(), run_folders(run)));
             }
             self.save(run);
         }
@@ -1665,7 +1686,9 @@ impl Engine {
             Ok(data) => Some(data),
             Err(e) => return Self::fail(run, "the data folder", &e),
         };
-        run.output = match server.output.as_deref().map(utf8).transpose() {
+        // Only a project that declares it gets its output folder.
+        let output = server.output.as_deref().filter(|_| runner.output);
+        run.output = match output.map(utf8).transpose() {
             Ok(output) => output,
             Err(e) => return Self::fail(run, "the output folder", &e),
         };
@@ -2009,44 +2032,19 @@ fn gate_files(
 /// The schema and policy bytes a run is gated under, each with its source.
 type GateFiles = [(Vec<u8>, Source); 2];
 
-/// Each project's partners: the projects its runs never run beside.
-type Shares = BTreeMap<String, BTreeSet<String>>;
+/// A run's recorded folders, once it has started.
+fn run_folders(run: &Run) -> Option<Key> {
+    let data = PathBuf::from(run.data.as_ref()?);
+    Some((data, run.output.as_ref().map(PathBuf::from)))
+}
 
-/// The projects whose runs are serialized with each other (DESIGN.md, "Scheduler"):
-/// one's output folder is, holds or lies inside the other's output folder, its data
-/// folder, or the target of a link directly inside its data folder (how a consumer
-/// reads a producer's output). Two data folders that overlap are no pair: both are
-/// only read. Each folder and link target is resolved as it is now (its path as
-/// written where it does not exist), so a link made later counts from the next
-/// reload.
-fn shares(config: &Config) -> Shares {
-    let resolve = |p: &Path| fs::canonicalize(p).unwrap_or_else(|_| p.to_owned());
-    let folders: Vec<(&String, Vec<PathBuf>, Option<PathBuf>)> = config
-        .projects
-        .iter()
-        .map(|(name, p)| {
-            let mut reads = vec![resolve(&p.data)];
-            for entry in fs::read_dir(&p.data).into_iter().flatten().flatten() {
-                if entry.file_type().is_ok_and(|t| t.is_symlink())
-                    && let Ok(target) = fs::read_link(entry.path())
-                {
-                    reads.push(resolve(&p.data.join(target)));
-                }
-            }
-            (name, reads, p.output.as_deref().map(resolve))
-        })
-        .collect();
-    let mut shares = Shares::new();
-    for (a, _, output) in &folders {
-        let Some(output) = output else { continue };
-        for (b, reads, other) in &folders {
-            if a != b && reads.iter().chain(other).any(|f| overlaps(output, f)) {
-                shares.entry((*a).clone()).or_default().insert((*b).clone());
-                shares.entry((*b).clone()).or_default().insert((*a).clone());
-            }
-        }
-    }
-    shares
+/// The recorded folders of every running run, which the scheduler keeps comparing
+/// until each ends, whatever a reload changes.
+fn running_folders(runs: &BTreeMap<u64, Run>) -> Vec<Key> {
+    runs.values()
+        .filter(|r| r.status == Status::Running)
+        .filter_map(run_folders)
+        .collect()
 }
 
 /// Why the gate's config check did not pass.

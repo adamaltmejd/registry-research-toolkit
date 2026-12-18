@@ -568,7 +568,8 @@ pub enum Waited {
     /// `approved`, and the package is installed in this folder.
     Installed(PathBuf),
     /// `finished`: a job that exports nothing succeeded; there is nothing to install.
-    Finished,
+    /// The human's note, if there is one.
+    Finished(Option<String>),
     /// A final status with no release, what the status answer gave beside it, and
     /// the human's note if there is one.
     Final(Status, Details, Option<String>),
@@ -588,7 +589,7 @@ impl Waited {
     #[must_use]
     pub fn code(&self) -> u8 {
         match self {
-            Waited::Installed(_) | Waited::Finished => 0,
+            Waited::Installed(_) | Waited::Finished(_) => 0,
             Waited::Final(..) => 10,
             Waited::NeedsHuman(_) => 11,
             Waited::NoAnswer => 12,
@@ -725,9 +726,6 @@ pub fn wait(id: u64, server: Option<&str>) -> Result<Waited, String> {
         if status.needs_human() {
             return Ok(Waited::NeedsHuman(status));
         }
-        if status == Status::Finished {
-            return Ok(Waited::Finished);
-        }
         if status.is_final() {
             // The note is optional: only a mismatch stops here.
             let note = match client.get(&format!("/runs/{id}/note")) {
@@ -736,6 +734,9 @@ pub fn wait(id: u64, server: Option<&str>) -> Result<Waited, String> {
                     .ok()
                     .and_then(|(_, body)| body["note"].as_str().map(str::to_owned)),
             };
+            if status == Status::Finished {
+                return Ok(Waited::Finished(note));
+            }
             return Ok(Waited::Final(status, details, note));
         }
     }

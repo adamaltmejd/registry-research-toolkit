@@ -26,7 +26,7 @@ use crate::status::Status;
 const GATE: &str = "reg-export-gate";
 /// Under the project root: the mock data `REG_DATA` names (the `mock-data`
 /// skill writes it), the mock cell-key file `REG_KEYS` names and the mock output
-/// folder `REG_OUTPUT` names, kept between runs. No `REG_MODE`: unset is mock.
+/// folder `REG_OUTPUT` names where `runner.toml` declares one, kept between runs. No `REG_MODE`: unset is mock.
 const MOCK_DATA: &str = ".regkit/mock-data";
 const MOCK_KEYS: &str = ".regkit/keys/cell_keys.csv";
 const MOCK_OUTPUT: &str = ".regkit/output";
@@ -83,6 +83,7 @@ pub fn run(job: &str) -> Result<Status, String> {
         root: &root,
         scratch: &scratch,
         gate: gated.as_ref().map(|g| g.binary.as_path()),
+        output: runner.output,
         source: &source,
         library: runner.environment.as_ref().map(|e| e.library.as_str()),
         lockfile: runner.environment.as_ref().map(|e| e.lockfile.as_str()),
@@ -210,6 +211,8 @@ struct Files<'a> {
     scratch: &'a Path,
     /// The gate binary, for an exporting job; it reads the pins in `scratch`.
     gate: Option<&'a Path>,
+    /// Whether the project declares an output folder (`runner.toml`'s `output`).
+    output: bool,
     /// The commit `HEAD` names, the gate's source.
     source: &'a str,
     /// The project's library path (`runner.toml`'s `[environment] library`).
@@ -232,7 +235,9 @@ fn steps(f: &Files<'_>, job: &Job, cancel: &Arc<AtomicBool>) -> io::Result<Statu
     for dir in [&tmp, &cache, &home] {
         fs::create_dir(dir)?;
     }
-    fs::create_dir_all(f.root.join(MOCK_OUTPUT))?;
+    if f.output {
+        fs::create_dir_all(f.root.join(MOCK_OUTPUT))?;
+    }
     if f.gate.is_some() {
         fs::create_dir(&staging)?;
         fs::create_dir_all(f.root.join(MOCK_KEYS).parent().expect("a folder"))?;
@@ -270,28 +275,25 @@ fn steps(f: &Files<'_>, job: &Job, cancel: &Arc<AtomicBool>) -> io::Result<Statu
             _ => return Ok(Status::PipelineInvalid),
         }
     }
-    let var = |k: &str, v: &Path| Ok::<_, io::Error>((k.to_owned(), fsx::utf8(v)?));
+    let mut env = base;
+    let mut var = |k: &str, v: &Path| -> io::Result<()> {
+        env.push((k.to_owned(), fsx::utf8(v)?));
+        Ok(())
+    };
+    var("REG_DATA", &f.root.join(MOCK_DATA))?;
+    var("REG_CACHE", &cache)?;
+    if f.output {
+        var("REG_OUTPUT", &f.root.join(MOCK_OUTPUT))?;
+    }
+    if f.gate.is_some() {
+        var("REG_EXPORT", &staging)?;
+        var("REG_KEYS", &f.root.join(MOCK_KEYS))?;
+    }
     let run = Step {
         argv: Step::shell(&job.run),
         cwd: source,
         base_env: BaseEnv::Empty,
-        env: [
-            base,
-            vec![
-                var("REG_DATA", &f.root.join(MOCK_DATA))?,
-                var("REG_CACHE", &cache)?,
-                var("REG_OUTPUT", &f.root.join(MOCK_OUTPUT))?,
-            ],
-            if f.gate.is_some() {
-                vec![
-                    var("REG_EXPORT", &staging)?,
-                    var("REG_KEYS", &f.root.join(MOCK_KEYS))?,
-                ]
-            } else {
-                Vec::new()
-            },
-        ]
-        .concat(),
+        env,
         timeout: job.timeout,
         stdout: None,
         stderr: None,

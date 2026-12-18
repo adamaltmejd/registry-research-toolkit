@@ -93,9 +93,12 @@ touch "$busy"; sleep 1; rm "$busy"; cp fixture/*.parquet "$REG_EXPORT"/"#,
 }
 
 /// The job `build`, appended to `dir`'s `runner.toml` and committed: `run`, with
-/// `export = false`.
+/// `export = false`, in a project that declares its output folder.
 fn add_build_job(dir: &std::path::Path, run: &str) {
-    let mut toml = fs::read_to_string(dir.join("runner.toml")).unwrap();
+    let mut toml = format!(
+        "output = true\n{}",
+        fs::read_to_string(dir.join("runner.toml")).unwrap()
+    );
     writeln!(
         toml,
         "\n[jobs.build]\nrun = '{run}'\nexport = false\ncpus = 1\nmemory = \"1G\"\ntimeout = \"1m\"\n"
@@ -130,12 +133,13 @@ fn a_job_that_exports_nothing_ends_finished() {
     assert_eq!((code, body.as_str()), (409, r#"{"error":"not_approved"}"#));
 }
 
-/// A consumer reads a producer's output through a link in its data folder, so the
-/// runner never runs the two at once: project `w` builds into its output folder,
-/// writing `done` after a pause, and `p`'s job, submitted while `w`'s runs, needs
-/// it. Fails if the link is not followed when the runner works out which projects
-/// share a folder, or a queued run starts beside a running one it shares with: the
-/// consumer starts early and exits 7, `code_error`.
+/// A consumer reads a producer's output through a link in its data folder, relative
+/// and made before the producer's first build, so the runner never runs the two at
+/// once: project `w` builds `current/done` into its output folder after a pause, and
+/// `p`'s job, submitted while `w`'s runs, needs it. Fails if the link's target is not
+/// resolved when the runner works out which runs share a folder (it does not exist
+/// yet), or a queued run starts beside a running one it shares with: the consumer
+/// starts early and exits 7, `code_error`.
 #[test]
 fn a_consumer_waits_for_the_producer_it_reads() {
     let server = Server::start();
@@ -143,7 +147,8 @@ fn a_consumer_waits_for_the_producer_it_reads() {
     let output = server.root.join("output");
     fs::create_dir_all(&output).unwrap();
     fs::create_dir_all(files.join("w-data")).unwrap();
-    std::os::unix::fs::symlink(&output, files.join("data/upstream")).unwrap();
+    // Relative, to the `current` the producer has not made yet: the hardest form.
+    std::os::unix::fs::symlink("../../output/current", files.join("data/upstream")).unwrap();
     let mut config = fs::read_to_string(&server.config).unwrap();
     writeln!(
         config,
@@ -168,7 +173,10 @@ cp fixture/*.parquet "$REG_EXPORT"/"#,
             ..Job::default()
         },
     );
-    add_build_job(&dir, r#"sleep 2; touch "$REG_OUTPUT/done""#);
+    add_build_job(
+        &dir,
+        r#"sleep 2; mkdir -p "$REG_OUTPUT/current"; touch "$REG_OUTPUT/current/done""#,
+    );
     server.push(&dir, "main");
     server.push_to(&dir, "w", "main");
     let producer = submit_build(&server, "w");

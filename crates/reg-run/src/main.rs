@@ -415,7 +415,12 @@ fn wait(id: u64, server: Option<&str>) -> ExitCode {
     };
     match &waited {
         Waited::Installed(path) => println!("approved: installed in {}", path.display()),
-        Waited::Finished => println!("finished: the run succeeded and released nothing"),
+        Waited::Finished(note) => {
+            println!("finished: the run succeeded and released nothing");
+            if let Some(note) = note {
+                println!("note: {note}");
+            }
+        }
         Waited::Final(status, details, note) => {
             println!("{status}");
             for f in &details.findings {
@@ -453,7 +458,7 @@ fn wait(id: u64, server: Option<&str>) -> ExitCode {
 
 /// `reg-run keys new-epoch <project>` (DESIGN.md, "Cell keys"): on the server, by a
 /// human, with no real run of the project in flight. The runner starts the next
-/// real run with `REG_NEW_EPOCH=1` and disarms it as that run starts.
+/// exporting real run with `REG_NEW_EPOCH=1` and disarms it as that run starts.
 fn new_epoch(config_path: &Path, project: &str) -> Result<(), String> {
     let config = Config::load_unpinned(config_path)?;
     if !config.projects.contains_key(project) {
@@ -473,7 +478,7 @@ fn new_epoch(config_path: &Path, project: &str) -> Result<(), String> {
         ));
     }
     store.request_epoch(project).map_err(|e| e.to_string())?;
-    println!("the next real run of {project} starts a new key epoch");
+    println!("the next exporting real run of {project} starts a new key epoch");
     Ok(())
 }
 

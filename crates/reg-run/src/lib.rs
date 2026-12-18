@@ -10,6 +10,7 @@ pub mod client;
 pub mod config;
 pub mod connect;
 pub mod engine;
+pub mod folders;
 pub mod fsx;
 pub mod gate;
 pub mod hold;

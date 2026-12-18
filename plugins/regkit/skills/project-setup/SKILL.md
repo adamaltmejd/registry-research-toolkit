@@ -198,11 +198,26 @@ On a runner server a project can build row-level files that stay there, a datase
 projects read, rather than export aggregates. Its build job declares `export = false` in
 `runner.toml` and writes into `$REG_OUTPUT`, the project's output folder, kept across
 runs; it gets no `$REG_EXPORT` or `$REG_KEYS`, no gate runs, and exit 0 ends `finished`.
-Keep `[gate]` and the pinned schema and policy only if a job of the project still
-exports. The server's human sets `output` for the project in the server config and, for
-each project that reads the files, links an entry of that project's data folder to the
-output folder (or to a subfolder in it), then reloads the runner; the runner then never
-runs the two projects at once. In a mock run `$REG_OUTPUT` is `.regkit/output/`.
+`runner.toml` declares `output = true` at its top level (before any table): without it
+no run gets `$REG_OUTPUT`. In a mock run `$REG_OUTPUT` is `.regkit/output/`.
+
+Steps 3 to 5 then change:
+
+- **The pipeline.** The build job has its own targets script, `src/build.R`, laid out as
+  `src/pipeline.R` but sourcing only `inputs.R` and the project's own files, with no key
+  step, no `release` and no `staged`: its last target writes the new version into
+  `$REG_OUTPUT` (below), with `cue = targets::tar_cue(mode = "always")`. The job runs
+  it through the template's runner: `run = "Rscript src/make.R src/build.R"`, `validate`
+  naming `src/build.R` in place of `src/pipeline.R`, and `export = false`.
+- **The gate, only for an exporting job.** `[gate]`, the pinned `cell_key.R`, schema and
+  policy, `src/pipeline.R` with `disclosure.R` and `staging.R`, and `reg-export-gate` on
+  the laptop are needed only when a job of the project still exports (the default
+  `export = true`). A project whose every job has `export = false` leaves them all out.
+
+The server's human sets `output` for the project in the server config and, for each
+project that reads the files, links an entry of that project's data folder to the output
+folder (or to a subfolder in it), then reloads the runner; the runner then never runs the
+two projects at once.
 
 The runner keeps no versions of the output folder: the project does. Build each version
 into a new subfolder, compare it with the previous one, then point a `current` link at it

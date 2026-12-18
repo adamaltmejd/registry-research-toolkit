@@ -460,15 +460,17 @@ and `template/`, never by hand.
 
 ### Plugin 0.32: staging is `$REG_EXPORT`; `$REG_OUTPUT` is the output folder
 
-- **Replace unchanged:** `run.R`, `src/staging.R` and `.gitignore` (it adds
-  `.regkit/output/`; upload `run.R` again on MONA, carrying the project's `DATA_DIR` and
-  `PACKAGES` into it first). The gate, schema, policy and `cell_key.R` are unchanged, so
-  the `PINS` hashes are the same.
+- **Replace unchanged:** `run.R` and `src/staging.R` (upload `run.R` again on MONA,
+  carrying the project's `DATA_DIR` and `PACKAGES` into it first). The gate, schema,
+  policy and `cell_key.R` are unchanged, so the `PINS` hashes are the same. Add
+  `.regkit/output/` to the project's own `.gitignore`; do not replace the file.
 - **The project's code:** the staging folder's variable is now `REG_EXPORT`; rename
   `REG_OUTPUT` to `REG_EXPORT` wherever the project stages files. `REG_OUTPUT` now names
-  the project's output folder, kept across runs, and is unset unless the server gives the
-  project one: code that still stages into it stops with an error instead of writing
-  to the wrong place.
+  the project's output folder, kept across runs. A run gets it only when the commit's
+  `runner.toml` declares `output = true` (and, on a server, the server gives the project
+  one), because the old staging code empties the folder it is given before writing: a
+  branch still on the old name would empty the project's output. Rename staging on
+  every branch that may still run before any branch declares `output = true`.
 - **New:** a job may declare `export = false` (it builds row-level files into
   `$REG_OUTPUT` and exports nothing); such a run ends `finished`. See `runner.md`.
 

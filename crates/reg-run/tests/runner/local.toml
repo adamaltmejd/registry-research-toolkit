@@ -39,7 +39,7 @@ expect = "timeout"
 [[case]]
 name = "validate-sees-no-data"
 fails_if = "validate gets the job's variables (or the caller's REG_MODE=real or R_LIBS), so it exits 0 and the run passes; or a failing validate is not pipeline_invalid"
-validate = '''test -n "$REG_DATA$REG_EXPORT$REG_CACHE$REG_KEYS$REG_MODE$R_LIBS"'''
+validate = '''test -n "$REG_DATA$REG_EXPORT$REG_OUTPUT$REG_CACHE$REG_KEYS$REG_MODE$R_LIBS"'''
 run = '''cp fixture/*.parquet "$REG_EXPORT"/'''
 expect = "pipeline_invalid"
 

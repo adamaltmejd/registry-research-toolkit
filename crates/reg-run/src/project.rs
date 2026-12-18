@@ -20,6 +20,12 @@ pub struct RunnerToml {
     /// The schema and policy an exporting job is gated under; a project whose jobs
     /// export nothing needs none.
     pub gate: Option<GateSpec>,
+    /// Whether the project uses an output folder: its runs get `$REG_OUTPUT` only when
+    /// it says so (and on the server, the config gives one). Off by default, so a
+    /// branch from before output folders, whose staging code may empty `$REG_OUTPUT`,
+    /// never gets one.
+    #[serde(default)]
+    pub output: bool,
     pub jobs: BTreeMap<String, Job>,
     /// The project's environment, where the server builds one.
     pub environment: Option<Environment>,

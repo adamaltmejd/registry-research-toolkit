@@ -22,7 +22,7 @@ The job's contract, the variables it gets:
 | --------------- | ---------------------------------------------------------------------- |
 | `REG_DATA`      | the input folder, read-only: the server's data folder, which `.regkit/mock-data/` mirrors |
 | `REG_EXPORT`    | an empty staging folder, new each run: the schema's files, truths and keys; only an exporting job gets it |
-| `REG_OUTPUT`    | the project's output folder, kept across runs, where the server's human gives the project one (else unset); `.regkit/output/` in a mock run |
+| `REG_OUTPUT`    | the project's output folder, kept across runs, where `runner.toml` declares `output = true` and the server's human gives the project one (else unset); `.regkit/output/` in a mock run |
 | `REG_CACHE`     | the job's cache (the `targets` store), kept per branch                 |
 | `REG_KEYS`      | the project's cell-key file, kept by the runner                        |
 | `REG_NEW_EPOCH` | `1` for the one run that starts a new key epoch, armed by a human      |
@@ -36,9 +36,11 @@ A job with `export = false` in `runner.toml` exports nothing: no gate, no `$REG_
 `$REG_KEYS`. It is for a project whose product is row-level files that stay on the
 server (a built dataset other projects read): it writes them into `$REG_OUTPUT`, and exit
 0 ends `finished`. The runner never reads, lists or serves that folder, and `wait` never
-fetches it. A project with no exporting job needs no `[gate]`; an exporting job without
+fetches it. A run gets `$REG_OUTPUT` only when `runner.toml` declares `output = true` at its
+top level. A project with no exporting job needs no `[gate]`; an exporting job without
 `[gate]`, or on a server that gives the project no schema and policy, ends
-`gate_config_mismatch`. `finished` means the run succeeded and released nothing.
+`gate_config_mismatch`. `finished` means the run succeeded and released nothing; `wait`
+prints a human's note on it, if any.
 
 ## Setting up the remote
 
@@ -235,7 +237,7 @@ Approved packages are never edited. A fresh clone gets them back with `reg-run w
 The runner keeps the project's key file and gives its path in `REG_KEYS`. The pipeline's
 key step makes it on the first real run and extends it; nobody opens it. A new key epoch
 is a human's decision, armed on the server (`reg-run keys new-epoch <project>`); the
-next real run starts it (`REG_NEW_EPOCH=1`), and every count then has new noise. A mock
+next exporting real run starts it (`REG_NEW_EPOCH=1`; a job with `export = false` leaves it armed), and every count then has new noise. A mock
 run's keys are separate, in `.regkit/keys/`.
 
 ## The review
