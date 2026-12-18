@@ -23,7 +23,7 @@ pub fn mismatch(theirs: Option<u32>, their_version: Option<&str>) -> String {
         _ => "a reg-run older than the runner protocol".to_owned(),
     };
     let update = if theirs.is_some_and(|p| p > RUNNER_PROTOCOL) {
-        "update reg-run here (the installer, plugins/regkit/scripts/install.sh)"
+        "update reg-run here (`brew upgrade regkit`, or the plugin's scripts/install.sh without Homebrew)"
     } else {
         "update the server: `reg-run update <server>` on the laptop"
     };

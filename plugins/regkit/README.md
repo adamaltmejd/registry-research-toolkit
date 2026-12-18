@@ -44,9 +44,19 @@ codex plugin add regkit@registry-research-toolkit
 
 ### Local tools
 
-`reg-mock`, `reg-run` and `reg-export-gate` always run at the latest release. The
-plugin's `scripts/install.sh` installs or updates them in `~/.local/bin` on macOS arm64,
-Linux x86_64 and Linux arm64. It checks each file against the release's `SHA256SUMS`,
+`reg-mock`, `reg-run` and `reg-export-gate` always run at the latest release. Install
+them with [Homebrew](https://brew.sh) on macOS arm64, Linux x86_64 and Linux arm64:
+
+```sh
+brew install adamaltmejd/tap/regkit
+```
+
+and update them with `brew upgrade regkit`. An agent tells you these commands; it does
+not run them itself.
+
+Without Homebrew, the plugin's `scripts/install.sh` installs or updates them in
+`~/.local/bin` on the same platforms. It refuses when Homebrew's `regkit` is installed,
+since its copies would shadow Homebrew's. It checks each file against the release's `SHA256SUMS`,
 and its build attestation when `gh` is signed in. Checking attestations reaches the
 Sigstore TUF hosts (`tuf-repo-cdn.sigstore.dev`, `tuf-repo.github.com`) and GitHub's
 attestation storage, `tmaproduction.blob.core.windows.net`, so a network with an egress
@@ -59,10 +69,12 @@ f=$(mktemp) &&
   sh "$f"
 ```
 
-`--check` prints whether each tool is at the latest release instead (exit 1 if
+`--check` prints whether the tools are at the latest release instead (exit 1 if
 anything is behind), `--dir` installs elsewhere, and `--no-modify-path` leaves the
-shell's startup files alone. In Claude Code the plugin runs the check when a session
-starts and prints only what is behind or missing: it asks GitHub for the latest release
+shell's startup files alone. With Homebrew's `regkit` installed, `--check` checks its
+version and names any other copy of a tool that comes first on `PATH`. In Claude Code
+the plugin runs the check when a session starts and prints only what is behind or
+missing: it asks GitHub for the latest release
 at most once a day and checks the local files every time; `REG_NO_UPDATE_CHECK=1` turns
 it off. On Windows only `reg-mock` ships: the [repository
 README's Mock data section](https://github.com/adamaltmejd/registry-research-toolkit#mock-data) has its

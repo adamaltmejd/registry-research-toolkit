@@ -61,8 +61,9 @@ is a setting). SWECOV's catalog is also browsable at <https://data.swecov.se>.
 
 The `mock-data` skill generates local mock data shaped like a project's
 delivery with `reg-mock`. Each `v*` release carries it for macOS arm64, Linux x86_64,
-Linux arm64 and Windows x86_64. On macOS and Linux, the plugin's installer installs it
-with `reg-run` and `reg-export-gate` and keeps them at the latest release (the [plugin
+Linux arm64 and Windows x86_64. On macOS and Linux, Homebrew installs it with `reg-run`
+and `reg-export-gate` (`brew install adamaltmejd/tap/regkit`, updated with
+`brew upgrade regkit`); without Homebrew, the plugin's installer does (the [plugin
 README's Local tools section](plugins/regkit/README.md#local-tools)).
 
 On Windows, download `reg-mock-x86_64-pc-windows-msvc.exe` and `SHA256SUMS` from the

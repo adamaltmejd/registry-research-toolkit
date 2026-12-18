@@ -8,9 +8,11 @@
 # Install: downloads each tool whose installed file differs from the release, verifies
 # it against SHA256SUMS and the release's own digest (and its attestation when `gh` is
 # signed in), then renames it into DIR (default ~/.local/bin). Any failure before the
-# renames exits 2 and changes nothing.
+# renames exits 2 and changes nothing. It refuses (exit 2) when Homebrew's formula
+# regkit is installed, which `brew upgrade regkit` updates: copies in DIR would shadow it.
 # --check: prints each tool and this plugin against the latest; exit 1 if anything is
-# behind or missing. --hook (the plugin's SessionStart hook, implies --check): prints
+# behind or missing. With Homebrew's regkit installed it checks the formula's version
+# instead of DIR, and names any other copy of a tool found first on PATH. --hook (the plugin's SessionStart hook, implies --check): prints
 # only what is behind or missing, caches the API answers for 24 h, always exits 0, and
 # is silent on any failure, under CI, or with REG_NO_UPDATE_CHECK set.
 set -eu
@@ -75,6 +77,32 @@ squote() { printf "'%s'" "$(printf '%s' "$1" | sed "s/'/'\\\\''/g")"; }
 is_version() {
 	case $1 in *[!0-9.]* | '') return 1 ;; esac
 	say "$1" | grep -qxE '[0-9]+\.[0-9]+\.[0-9]+'
+}
+
+# True when version $1 is lower than version $2.
+older() {
+	[ "$1" != "$2" ] &&
+		[ "$(printf '%s\n%s\n' "$1" "$2" | sort -t. -k1,1n -k2,2n -k3,3n | head -n 1)" = "$1" ]
+}
+
+# Homebrew's regkit: sets brew_prefix and brew_version (the formula's version without a
+# revision suffix) from <prefix>/opt/regkit, the link Homebrew keeps to the installed
+# keg, under HOMEBREW_PREFIX, the brew on PATH or a default prefix. It reads that link
+# and never runs brew, which takes a second or more to start.
+brew_prefix=
+brew_version=
+find_brew() {
+	brew=$(command -v brew 2>/dev/null) || brew=
+	for p in "${HOMEBREW_PREFIX:-}" "${brew%/bin/brew}" /opt/homebrew /home/linuxbrew/.linuxbrew; do
+		[ -n "$p" ] || continue
+		[ -L "$p/opt/regkit" ] || continue
+		keg=$(readlink "$p/opt/regkit") || continue
+		brew_prefix=$p
+		brew_version=${keg##*/}
+		brew_version=${brew_version%_*}
+		return 0
+	done
+	return 1
 }
 
 case $(uname -s)/$(uname -m) in
@@ -221,45 +249,71 @@ if [ "$check" = 1 ]; then
 	fi
 	plugin_behind=0
 	tools_behind=0
-	for tool in $TOOLS; do
-		latest=$(latest_version "$tool")
-		# A file that differs from the release is never run, not even for --version.
-		if [ ! -f "$dir/$tool" ]; then
+	if find_brew; then
+		is_version "$brew_version" ||
+			fail "cannot read the version of Homebrew's regkit from $brew_prefix/opt/regkit"
+		if older "$brew_version" "$version"; then
 			tools_behind=1
-			printf '%s not installed in %s, latest %s\n' "$tool" "$dir" "$latest"
-		elif [ "sha256:$(sha256 "$dir/$tool")" = "$(asset "$(asset_name "$tool")" 4)" ]; then
-			[ "$hook" = 1 ] || say "$tool $latest: current"
+			say "regkit $brew_version (Homebrew), latest $version: behind; update it with brew upgrade regkit"
 		else
-			tools_behind=1
-			say "$tool: behind the latest $latest"
+			[ "$hook" = 1 ] || say "regkit $brew_version (Homebrew): current"
 		fi
-	done
+		for tool in $TOOLS; do
+			found=$(command -v "$tool") || continue
+			case $found in
+			"$brew_prefix"/*) ;;
+			*)
+				tools_behind=1
+				say "$tool on PATH is $found, not Homebrew's: remove it"
+				;;
+			esac
+		done
+	else
+		for tool in $TOOLS; do
+			latest=$(latest_version "$tool")
+			# A file that differs from the release is never run, not even for --version.
+			if [ ! -f "$dir/$tool" ]; then
+				tools_behind=1
+				printf '%s not installed in %s, latest %s\n' "$tool" "$dir" "$latest"
+			elif [ "sha256:$(sha256 "$dir/$tool")" = "$(asset "$(asset_name "$tool")" 4)" ]; then
+				[ "$hook" = 1 ] || say "$tool $latest: current"
+			else
+				tools_behind=1
+				say "$tool: behind the latest $latest"
+			fi
+		done
+	fi
 	if [ -n "$plugin_manifest" ] && [ -f "$plugin_manifest" ]; then
 		plugin=$(json_version <"$plugin_manifest")
 		is_version "$plugin" || fail "cannot read this plugin's version in $plugin_manifest"
 		# Behind only when lower: a plugin from a branch can be ahead of main.
-		lowest=$(printf '%s\n%s\n' "$plugin" "$latest_plugin" | sort -t. -k1,1n -k2,2n -k3,3n | head -n 1)
-		if [ "$plugin" = "$latest_plugin" ] || [ "$lowest" = "$latest_plugin" ]; then
-			[ "$hook" = 1 ] || say "regkit plugin $plugin, latest $latest_plugin: current"
-		else
+		if older "$plugin" "$latest_plugin"; then
 			plugin_behind=1
 			say "regkit plugin $plugin, latest $latest_plugin: behind; update it from its marketplace"
+		else
+			[ "$hook" = 1 ] || say "regkit plugin $plugin, latest $latest_plugin: current"
 		fi
 	fi
-	# The update command installs where this checked, with the same PATH choice.
+	# The update command installs where this checked, with the same PATH choice; a
+	# Homebrew install named its own above.
 	opts=
 	[ -z "$dir_given" ] || opts=" --dir $(squote "$dir")"
 	[ "$modify_path" = 1 ] || opts="$opts --no-modify-path"
-	if [ "$tools_behind" = 1 ] && [ -n "$script" ]; then
-		say "Install or update the tools: sh $(squote "$script")$opts"
-	elif [ "$tools_behind" = 1 ]; then
-		say "Install or update the tools: run this installer without --check${opts:+, with$opts}."
+	if [ -z "$brew_prefix" ] && [ "$tools_behind" = 1 ]; then
+		if [ -n "$script" ]; then
+			say "Install or update the tools: sh $(squote "$script")$opts"
+		else
+			say "Install or update the tools: run this installer without --check${opts:+, with$opts}."
+		fi
 	fi
 	[ "$hook" = 1 ] && exit 0
 	[ "$plugin_behind" = 0 ] && [ "$tools_behind" = 0 ] || exit 1
 	exit 0
 fi
 
+if find_brew; then
+	fail "regkit ${brew_version:-?} is installed with Homebrew in $brew_prefix: update it with brew upgrade regkit. This installer would put second copies in $dir that Homebrew never updates."
+fi
 fetch_release
 for tool in $TOOLS; do
 	if [ -d "$dir/$tool" ]; then
