@@ -106,6 +106,59 @@ fn url_file(server: &str) -> Result<PathBuf, String> {
     Ok(laptop_dir(server)?.join(format!("{server}.url")))
 }
 
+/// Keeps the human and agent addresses `connect` forwards, for the commands that read them.
+fn keep_addresses(server: &str, url: &str, agent: &str) -> Result<(), String> {
+    keep(&url_file(server)?, url)?;
+    keep(&agent_file(server)?, &format!("http://{agent}"))
+}
+
+/// The laptop file that keeps the agent address `connect` forwards: no token.
+fn agent_file(server: &str) -> Result<PathBuf, String> {
+    Ok(laptop_dir(server)?.join(format!("{server}.agent-url")))
+}
+
+/// The agent address `connect` keeps for `server`, the one an agent on the laptop uses
+/// (it needs no token; the human address does).
+///
+/// # Errors
+/// When `connect` has not run for `server`.
+pub(crate) fn agent_url(server: &str) -> Result<String, String> {
+    let path = agent_file(server)?;
+    let text = fs::read_to_string(&path).map_err(|e| {
+        format!(
+            "no agent address for {server} ({}: {e}): run reg-run connect {server}, or set REG_RUN_URL",
+            path.display()
+        )
+    })?;
+    let url = text.trim();
+    if !is_agent_url(url) {
+        return Err(format!(
+            "{} is not an address reg-run connect wrote: run reg-run connect {server} again",
+            path.display()
+        ));
+    }
+    Ok(url.to_owned())
+}
+
+/// Exactly `http://127.0.0.1:<port>`, as `connect` writes the human address.
+fn is_loopback_url(url: &str) -> bool {
+    url.strip_prefix("http://127.0.0.1:")
+        .and_then(|p| p.parse::<u16>().ok())
+        .is_some_and(|port| port != 0 && url == format!("http://127.0.0.1:{port}"))
+}
+
+/// `http://<host>:<port>` for a loopback host `--agent` allows, as `connect` writes it.
+fn is_agent_url(url: &str) -> bool {
+    url.strip_prefix("http://")
+        .and_then(|rest| rest.rsplit_once(':'))
+        .is_some_and(|(host, port)| {
+            matches!(host, "127.0.0.1" | "[::1]" | "localhost")
+                && port
+                    .parse::<u16>()
+                    .is_ok_and(|p| p != 0 && port == p.to_string())
+        })
+}
+
 /// The runner's address for `server`: the one `connect` keeps, exactly the
 /// `http://127.0.0.1:<port>` it writes, else (no file) the default port's.
 ///
@@ -120,14 +173,13 @@ pub(crate) fn url(server: &str) -> Result<String, String> {
         other => other.map_err(|e| format!("{}: {e}", path.display()))?,
     };
     let url = text.trim();
-    match url.strip_prefix("http://127.0.0.1:").map(str::parse::<u16>) {
-        Some(Ok(port)) if port != 0 && url == format!("http://127.0.0.1:{port}") => {
-            Ok(url.to_owned())
-        }
-        _ => Err(format!(
+    if is_loopback_url(url) {
+        Ok(url.to_owned())
+    } else {
+        Err(format!(
             "{} is not an address reg-run connect wrote: run reg-run connect {server} again",
             path.display()
-        )),
+        ))
     }
 }
 
@@ -959,7 +1011,7 @@ pub fn connect(
             break;
         }
         // Published only now that this connect owns the connection and its forward.
-        keep(&url_file(server)?, &url)?;
+        keep_addresses(server, &url, agent)?;
         backoff.reset();
         // Said by `announce` at the first answer: the next state change is said anew.
         status = Status::default();
@@ -978,7 +1030,7 @@ pub struct Session {
     pub connection: Connection,
 }
 
-/// The runner on `server` for a one-off laptop command (`packages`, `submit`):
+/// The runner on `server` for a one-off laptop command (`packages`):
 /// `connect`'s connection and forward when they answer, else a connection of its
 /// own with the human forward on a free port of its own, for as long as the
 /// command runs. `timeout` is each later request's; the look at `connect`'s
@@ -1028,27 +1080,4 @@ pub fn session(
         client: Client::with_timeout(&url, Some(remote.token), timeout)?,
         connection: c,
     })
-}
-
-/// The runner on `server` for a laptop `submit`: through `connect`'s own listener
-/// while `connect` runs, where a request waits through a reconnect with no login of
-/// its own; else [`session`]'s, returned with it so its connection stays open.
-///
-/// # Errors
-/// Why the runner cannot be reached, or `stopped`.
-pub fn client(
-    server: &str,
-    timeout: Duration,
-    stopped: &dyn Fn() -> bool,
-) -> Result<(Client, Option<Session>), String> {
-    if crate::ssh::connect_running(server)?
-        && let Some(token) = kept_token(server)?
-    {
-        return Ok((
-            Client::with_timeout(&url(server)?, Some(token), timeout)?,
-            None,
-        ));
-    }
-    let session = session(server, timeout, stopped)?;
-    Ok((session.client.clone(), Some(session)))
 }

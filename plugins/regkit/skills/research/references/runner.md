@@ -33,8 +33,14 @@ when a step failed; `staged`, the last target, always runs and writes `$REG_OUTP
 
 ## Setting up the remote
 
-The agent route's address is `$REG_RUN_URL` in the box; the project's repository on the
-runner is `$REG_RUN_URL/git/<project>.git`. Once per project folder:
+The agent route's address is `$REG_RUN_URL`; the project's repository on the runner is
+`$REG_RUN_URL/git/<project>.git`. In the box the route sets it. An agent running directly
+on the researcher's laptop leaves `REG_RUN_URL` unset for `reg-run submit` and `wait`,
+which then use the address `reg-run connect <server>` keeps for the agent socket (the
+researcher keeps `connect` running; `--server <host>` names one of several). For git set
+`REG_RUN_URL` to that address, `http://127.0.0.1:7651` by default (`--agent <address>`
+changes it). It needs no token. Never use the human address, `http://127.0.0.1:7650`, or a
+remote pointed at it: it asks for a password. Once per project folder:
 
 ```bash
 git remote add runner "$REG_RUN_URL/git/<project>.git"
@@ -49,7 +55,7 @@ there. An agent pushes only to `agent/*` branches; `main` is a human's.
 | ----------------------------------------- | ------------------------------------------------------------ |
 | `reg-run local pipeline`                  | the mock run, with the server's contract and the gate        |
 | `git push runner HEAD:agent/<name>`       | the code to the runner                                       |
-| `reg-run submit <project> agent/<name> pipeline` | a run; prints its id                                  |
+| `reg-run submit <project> agent/<name> pipeline` | a run; prints its id (exit 10 and why on stderr when it is already final) |
 | `reg-run wait <id>`                       | waits; installs an approved package in `results/<id>/`       |
 
 `reg-run wait` exits 0 when the package is installed, 10 for a final status with no
@@ -90,8 +96,8 @@ For the researcher, never the agent. `reg-run connect <server>` keeps reg-run's 
 connection to the server (one key touch a session) with the forwards on it; it names
 the token's file, never prints the token, and opens the UI logged in (`--no-open` does
 not).
-`reg-run packages <server> <project> <ref>` and `reg-run submit` open that connection
-themselves when `connect` is not running. Once per project folder,
+`reg-run packages <server> <project> <ref>` opens that connection itself when
+`connect` is not running (`submit` and `wait` need `connect` running). Once per project folder,
 `reg-run remote <server> <project>` adds the human's git remote, named after the server,
 whose credential comes from reg-run. A push to it needs `connect` running: without it
 git says `Failed to connect to 127.0.0.1 port 7650`.
@@ -156,9 +162,11 @@ whose code a steward checks.
 - **Before the code read data:** `ref_not_found` (the branch is not on the runner: push
   first), `job_not_found` (no such job, or `runner.toml` does not parse), `env_missing`
   (the server has no packages for this lockfile: a human runs `reg-run packages`),
-  `gate_config_mismatch` (`[gate]` differs from the server's files; `reg-run wait`
-  prints a `mismatch:` line naming the file and both SHA-256s: a human copies the
-  project's pinned file to the server's gate folder, or the project re-pins),
+  `gate_config_mismatch` (`[gate]` differs from the server's files; `reg-run submit`
+  prints it at once and exits 10, `reg-run wait` prints it too: a `mismatch:` line naming
+  the file and both SHA-256s. The server's file is authoritative: a human runs
+  `reg-run update <server>` if the server is behind, or the project re-pins `[gate]` to
+  the server's file; never copy the project's file to the server),
   `pipeline_invalid` (`validate` failed: the pipeline does not load; reproduce with
   `reg-run local`),
   `start_rejected`, `cancelled`.

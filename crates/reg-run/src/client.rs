@@ -2,10 +2,8 @@
 //! (`submit`, `wait`): plain HTTP to a local TCP address that a forward
 //! carries to the runner's socket.
 //!
-//! The address is `$REG_RUN_URL` in the box (the agent route's), with no token. On
-//! the laptop, with `$REG_RUN_URL` unset, `submit` reads the address and the human
-//! token from where `reg-run connect` keeps them, and opens reg-run's ssh connection
-//! when `connect` is not running (`crate::connect::session`). `$REG_RUN_TOKEN_FILE`
+//! The address is `$REG_RUN_URL` (the box's agent route, or an agent on the laptop), with no
+//! token; unset on the laptop, the agent address `reg-run connect` keeps. `$REG_RUN_TOKEN_FILE`
 //! beside `$REG_RUN_URL` still names a token file; the box never holds one.
 
 use std::fs;
@@ -63,7 +61,7 @@ impl Client {
         let url = std::env::var("REG_RUN_URL")
             .ok()
             .filter(|u| !u.is_empty())
-            .ok_or("REG_RUN_URL is not set: the runner's address, such as http://127.0.0.1:7650")?;
+            .ok_or("REG_RUN_URL is not set: the runner's address, such as http://127.0.0.1:7651")?;
         let token = match std::env::var_os("REG_RUN_TOKEN_FILE").filter(|f| !f.is_empty()) {
             Some(file) => Some(
                 std::fs::read_to_string(&file)
@@ -100,7 +98,7 @@ impl Client {
         }) && !url.contains('#');
         if !plain {
             return Err(
-                "REG_RUN_URL must be a plain address, such as http://127.0.0.1:7650: \
+                "REG_RUN_URL must be a plain address, such as http://127.0.0.1:7651: \
                  no user, password, query or fragment"
                     .into(),
             );
@@ -275,8 +273,34 @@ fn refused_protocol(status: u16, body: &Value) -> Result<(), ClientError> {
     Ok(())
 }
 
-/// `reg-run submit <project> <ref> <job> [--server <host>]`: the run id, and its
-/// page's address for a human, never with the token; or the runner's refusal code.
+/// A submitted run: its id, its page's address for a human (never with a token), and
+/// its status and details when it is already final.
+#[derive(Debug)]
+pub struct Placed {
+    pub id: u64,
+    pub page: String,
+    pub ended: Option<(Status, Details)>,
+}
+
+/// The runner an agent-facing command talks to, and the human page's base address
+/// when it is known: `$REG_RUN_URL` (the box, or an agent on the laptop), else on
+/// the laptop the agent address `connect` keeps, never the human address and its
+/// token. What still needs the human socket (`connect`'s token): the web app, the
+/// human git remote (`remote`, `credential`) and `packages`.
+fn agent_client(server: Option<&str>) -> Result<(Client, Option<String>), String> {
+    if server.is_none() && std::env::var("REG_RUN_URL").is_ok_and(|u| !u.is_empty()) {
+        return Ok((Client::from_env()?, None));
+    }
+    let server = laptop_server(server)?;
+    Ok((
+        Client::new(&crate::connect::agent_url(&server)?, None)?,
+        Some(crate::connect::url(&server)?),
+    ))
+}
+
+/// `reg-run submit <project> <ref> <job> [--server <host>]`: the run id and its
+/// page's address, and its status when it is already final; or the runner's
+/// refusal code.
 ///
 /// # Errors
 /// The refusal or the transport failure, for stderr.
@@ -285,56 +309,37 @@ pub fn submit(
     branch: &str,
     job: &str,
     server: Option<&str>,
-) -> Result<(u64, String), String> {
-    let env_url = std::env::var("REG_RUN_URL").is_ok_and(|u| !u.is_empty());
-    // On the laptop, `connect`'s listener while it runs, else a connection of its own,
-    // kept open until the answer. Its page is at `connect`'s address: a one-off
-    // forward closes when submit exits. A Ctrl-C there stops the command, never kills
-    // it, so its own connection closes.
-    let (client, session, base) = match server {
-        None if env_url => (Client::from_env()?, None, None),
-        _ => {
-            let stop = crate::signal::flag_on(&[
-                tokio::signal::unix::SignalKind::interrupt(),
-                tokio::signal::unix::SignalKind::terminate(),
-            ]);
-            let server = laptop_server(server)?;
-            let (client, session) =
-                crate::connect::client(&server, Duration::from_secs(120), &|| {
-                    stop.load(std::sync::atomic::Ordering::Relaxed)
-                })?;
-            let base = crate::connect::url(&server)?;
-            (client, Some((session, stop)), Some(base))
-        }
-    };
+) -> Result<Placed, String> {
+    let (client, base) = agent_client(server)?;
+    // A small read-only request first (run 0 is never a run: its `unknown_run`
+    // answer is stamped): a runner of another protocol never records a run this
+    // client would then refuse to read.
+    client.get("/runs/0")?;
     let body = serde_json::json!({ "project": project, "ref": branch, "job": job });
-    let (status, reply) = match &session {
-        None => {
-            // A small read-only request first (run 0 is never a run: its `unknown_run`
-            // answer is stamped): a runner of another protocol never records a run
-            // this client would then refuse to read.
-            client.get("/runs/0")?;
-            client.post("/runs", &body)?
-        }
-        Some((_, stop)) => {
-            let client = client.clone();
-            crate::signal::until_stopped(stop, move || client.post("/runs", &body))
-                .ok_or("stopped")??
-        }
-    };
-    match (status, reply["id"].as_u64()) {
-        (200, Some(id)) => Ok((
-            id,
-            base.map_or_else(
-                || client.page(id),
-                |b| format!("{b}/runs/{id} (open while `reg-run connect` runs)"),
-            ),
-        )),
-        _ => Err(format!(
+    let (status, reply) = client.post("/runs", &body)?;
+    let (200, Some(id)) = (status, reply["id"].as_u64()) else {
+        return Err(format!(
             "refused: {}",
             reply["error"].as_str().unwrap_or("runner_error")
-        )),
-    }
+        ));
+    };
+    // A run can end at submission (`gate_config_mismatch`): say so, so nobody waits on it.
+    let ended = client
+        .get(&format!("/runs/{id}"))
+        .ok()
+        .and_then(|(code, body)| (code == 200).then_some(body))
+        .and_then(|body| status_answer(body).ok())
+        .filter(|(status, _)| status.is_final());
+    let page = page(&client, base.as_deref(), id);
+    Ok(Placed { id, page, ended })
+}
+
+/// A run's page: at the human address `connect` keeps when known, else [`Client::page`].
+fn page(client: &Client, base: Option<&str>, id: u64) -> String {
+    base.map_or_else(
+        || client.page(id),
+        |b| format!("{b}/runs/{id} (open while `reg-run connect` runs)"),
+    )
 }
 
 impl Client {
@@ -367,7 +372,7 @@ fn laptop_server(named: Option<&str>) -> Result<String, String> {
     match crate::connect::known_servers().as_slice() {
         [one] => Ok(one.clone()),
         [] => Err(
-            "REG_RUN_URL is not set and reg-run connect has not run on this machine: in the box, set REG_RUN_URL; on the laptop, run reg-run connect <server> once".into(),
+            "REG_RUN_URL is not set and reg-run connect has not run on this machine: in the box, set REG_RUN_URL; on the laptop, run reg-run connect <server>".into(),
         ),
         several => Err(format!(
             "reg-run connect has run for several servers ({}): name one with --server",
@@ -579,8 +584,8 @@ const RETRY: Duration = Duration::from_secs(5);
 /// When it cannot start: no `$REG_RUN_URL`, not in a git repository, no such run,
 /// a `results/manifest.json` that is not valid; or when an installed run cannot
 /// be recorded (a rerun records it).
-pub fn wait(id: u64) -> Result<Waited, String> {
-    let client = Client::from_env()?;
+pub fn wait(id: u64, server: Option<&str>) -> Result<Waited, String> {
+    let (client, base) = agent_client(server)?;
     let results = crate::local::toplevel()?.join("results");
     // A manifest that cannot take the run stops the wait before it starts.
     read_manifest(&results)?;
@@ -591,6 +596,7 @@ pub fn wait(id: u64) -> Result<Waited, String> {
     // Since the first `approved` answer: downloads that keep failing stop too.
     let mut approved_at: Option<Instant> = None;
     let mut told = false;
+    let mut told_no_answer = false;
     loop {
         let mut details = Details::default();
         let status = match client.get(&format!("/runs/{id}?wait={hold}")) {
@@ -604,6 +610,16 @@ pub fn wait(id: u64) -> Result<Waited, String> {
                 Err(InvalidAnswer) => return Ok(Waited::InvalidAnswer),
             },
             Ok((404, _)) => return Err(format!("no run {id}")),
+            // The human address answers an agent 401: every retry would too.
+            Ok((code @ (401 | 403), _)) => {
+                return Err(format!(
+                    "the runner at {} answered {code}: that is the human address, which wants a \
+                     token. Agents use the agent address (http://{}, or `reg-run connect`'s \
+                     --agent): on the laptop leave REG_RUN_URL unset, or set it to that address",
+                    client.url,
+                    crate::connect::AGENT_ADDRESS
+                ));
+            }
             // Retrying cannot help: stops at once, never after ten minutes.
             Err(ClientError::VersionMismatch(e)) => return Err(e),
             _ => None,
@@ -612,9 +628,15 @@ pub fn wait(id: u64) -> Result<Waited, String> {
             if answered.elapsed() > NO_ANSWER {
                 return Ok(Waited::NoAnswer);
             }
+            if !told_no_answer {
+                let left = NO_ANSWER.saturating_sub(answered.elapsed()).as_secs();
+                eprintln!("no answer from {}, retrying for up to {left} s", client.url);
+                told_no_answer = true;
+            }
             std::thread::sleep(RETRY);
             continue;
         };
+        told_no_answer = false;
         answered = Instant::now();
         hold = HOLD;
         if status == Status::Approved {
@@ -649,7 +671,7 @@ pub fn wait(id: u64) -> Result<Waited, String> {
             if !told {
                 eprintln!(
                     "waiting for a human to approve the start at {}",
-                    client.page(id)
+                    page(&client, base.as_deref(), id)
                 );
                 told = true;
             }

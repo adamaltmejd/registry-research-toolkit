@@ -6,7 +6,9 @@ use std::path::Path;
 use std::process::Command;
 use std::time::Duration;
 
-use crate::harness::Server;
+use std::os::unix::fs::PermissionsExt;
+
+use crate::harness::{Server, pushed};
 use crate::support::{Job, git, project};
 
 /// An agent's push of `refspec` (no token: the agent route carries none).
@@ -154,4 +156,44 @@ fn a_rejected_start_never_runs() {
         (out.status.code(), String::from_utf8(out.stdout).unwrap()),
         (Some(10), "start_rejected\n".to_owned())
     );
+}
+
+/// With `REG_RUN_URL` unset on the laptop, `submit` and `wait` use the agent
+/// address `connect` keeps (`<server>.agent-url`) with no token file anywhere, and
+/// a run already final at submission (project `q`: the server's schema is not the
+/// pinned one) exits 10 with the explanation, the same from `wait`. Fails if they
+/// go back to the human address and token, or `submit` stays silent and exits 0 on
+/// a run that can never go on.
+#[test]
+fn laptop_commands_use_the_agent_address_and_explain_a_final_run() {
+    let server = Server::start();
+    let dir = pushed(&server, &Job::default());
+    let header = format!("http.extraHeader=Authorization: Bearer {}", server.token);
+    let q = format!("{}/git/q.git", server.git_url);
+    git(&dir, &["-c", &header, "push", "-q", &q, "main"]);
+    let home = server.root.join("home");
+    let kept = home.join(".config/reg-run");
+    fs::create_dir_all(&kept).unwrap();
+    fs::set_permissions(&kept, fs::Permissions::from_mode(0o700)).unwrap();
+    fs::write(kept.join("srv.url"), "http://127.0.0.1:7650").unwrap();
+    fs::write(kept.join("srv.agent-url"), &server.agent_url).unwrap();
+    let reg_run = |args: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_reg-run"))
+            .args(args)
+            .current_dir(&dir)
+            .env("HOME", &home)
+            .env_remove("REG_RUN_URL")
+            .env_remove("REG_RUN_TOKEN_FILE")
+            .output()
+            .unwrap()
+    };
+    let out = reg_run(&["submit", "q", "main", "main"]);
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert_eq!(out.status.code(), Some(10), "{out:?}");
+    assert!(stderr.contains("mismatch: On this server"), "{stderr}");
+    let id = String::from_utf8(out.stdout).unwrap().trim().to_owned();
+    let out = reg_run(&["wait", &id]);
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert_eq!(out.status.code(), Some(10), "{out:?}");
+    assert!(stdout.contains("mismatch: On this server"), "{stdout}");
 }

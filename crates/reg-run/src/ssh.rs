@@ -561,24 +561,3 @@ pub fn lock(server: &str) -> Result<File, String> {
     }
     Ok(file)
 }
-
-/// Whether a `connect` to `server` runs on this laptop: it holds `<server>.lock`.
-/// simplify: the look takes the lock for an instant, so a `connect` starting at that
-/// instant is refused as a second one; a look that answers by itself (a lock-holder
-/// query) replaces it if that ever bites.
-///
-/// # Errors
-/// When the lock file cannot be read.
-pub fn connect_running(server: &str) -> Result<bool, String> {
-    let path = socket_path(server, false)?.with_extension("lock");
-    let file = match File::open(&path) {
-        Ok(file) => file,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(false),
-        Err(e) => return Err(format!("{}: {e}", path.display())),
-    };
-    match file.try_lock_shared() {
-        Ok(()) => Ok(false),
-        Err(std::fs::TryLockError::WouldBlock) => Ok(true),
-        Err(std::fs::TryLockError::Error(e)) => Err(format!("{}: {e}", path.display())),
-    }
-}
