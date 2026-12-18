@@ -1,0 +1,622 @@
+name: Release
+
+# One dispatch makes a release of main's head (release skill; crates/DESIGN.md,
+# "Distribution"):
+#
+#     gh workflow run release.yml --ref main [-f stop_at_draft=true]
+#
+# Main is versionless (`crates/reg-meta/Cargo.toml` says 0.0.0-dev). `resolve` takes the
+# dispatched commit, which must be strictly ahead of the newest published release, and
+# the next version, that release plus one minor (`scripts/set-version.sh`); every job
+# that builds sets the version in its own tree with the same script. Then, in parallel:
+# `wait-ci` (ci.yml green on the commit), `binaries` (every platform's binaries and the
+# SPA bundle, smoke-tested and attested where they are built) and `catalog` (the version
+# lints against the previous release, then steps 8a-8e, scripts/release-build.sh: carry
+# or build the catalog, verify, diff and release conformance against the previous
+# release, compress). `publish` creates the draft at the commit (the tag appears only on
+# publish), uploads every asset with `SHA256SUMS` last, writes the notes, checks the
+# draft's target and full asset set, and publishes. Always: there is no approval step,
+# the catalog diff is reviewed after publish (release skill). `deploy` then ships the
+# server, the SPA and the edge worker from the release (container-build.yml, reusable),
+# and `stewards` dispatches each steward's bump. Releasing with GITHUB_TOKEN fires no
+# `release` event, so both are jobs here, and nothing else deploys.
+#
+# `stop_at_draft` stops after the draft holds every asset (a rehearsal): read it, then
+# `gh release delete vX.Y.Z --yes` (a draft has no tag).
+#
+# Recovery:
+# - `publish` failed before publication: a draft may exist. Retry first with
+#   `gh run rerun <run> --failed`, which reuses this run's artifacts so every upload
+#   finds its digest. A fresh dispatch rebuilds binaries that are not byte-reproducible
+#   (the Windows `reg-mock`) and its uploads refuse an earlier draft's. Delete an
+#   unusable draft only after `gh release view vX.Y.Z --json isDraft` says true for that
+#   tag: `gh release delete vX.Y.Z --yes`.
+# - `publish` failed after publication (its tag check, a lost response): no resume, a
+#   re-run refuses the published tag. First confirm the tag is this run's commit
+#   (`gh api repos/<repo>/commits/tags/vX.Y.Z --jq .sha` equals the `resolve` summary's
+#   SHA); if not, stop and fix forward with the next release. If it is, deploy with the
+#   break-glass dispatch
+#   (`gh workflow run container-build.yml --ref main -f tag=vX.Y.Z`), then dispatch each
+#   steward's bump by hand (`gh workflow run bump.yml --repo <repo> --ref main` for every
+#   repository in the variable STEWARD_REPOS).
+# - `deploy` or `stewards` failed: `gh run rerun <run> --failed`.
+on:
+  workflow_dispatch:
+    inputs:
+      stop_at_draft:
+        description: Stop once the draft holds every asset; publish nothing.
+        default: false
+        type: boolean
+
+permissions: {}
+
+# Every `run` step under `bash -eo pipefail` (Git Bash on the Windows runner): a failed
+# command inside a pipe fails the step.
+defaults:
+  run:
+    shell: bash
+
+# One release at a time; a second dispatch waits for the first.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  resolve:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      sha: ${{ steps.version.outputs.sha }}
+      version: ${{ steps.version.outputs.version }}
+      prev_tag: ${{ steps.version.outputs.prev_tag }}
+    steps:
+      # Dispatched on main, so the jobs run main's workflows and scripts and the rust
+      # caches saved here are readable by the next release. The release is the dispatched
+      # commit, the one the attestations name.
+      - name: Check the ref
+        run: |
+          [ "$GITHUB_REF" = refs/heads/main ] ||
+            { echo "::error::dispatch release.yml on main, not $GITHUB_REF"; exit 1; }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: |
+            /scripts/set-version.sh
+            /Cargo.lock
+            /crates/reg-meta/Cargo.toml
+          sparse-checkout-cone-mode: false
+      # The version comes from the tags (set-version.sh); the previous release, which 8b-8d
+      # compare against, from the releases. They must agree: a tag without a published
+      # release, or a pre-release, stops here. The commit must be strictly ahead of the
+      # previous release, so a re-run of an older run never publishes older code as a newer
+      # version; rolling back is container-build.yml's break-glass dispatch.
+      - name: Resolve the version
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(bash scripts/set-version.sh)
+          prev=$(gh release list --repo "$GITHUB_REPOSITORY" --exclude-drafts \
+            --exclude-pre-releases --limit 100 --json tagName \
+            --jq '[.[].tagName | select(test("^v[0-9]"))][0] // ""')
+          [ -n "$prev" ] || { echo "::error::no published release"; exit 1; }
+          IFS=. read -r major minor _ <<< "${prev#v}"
+          [ "$version" = "$major.$((minor + 1)).0" ] ||
+            { echo "::error::the tags give $version but the newest published release is $prev"; exit 1; }
+          status=$(gh api "repos/$GITHUB_REPOSITORY/compare/$prev...$GITHUB_SHA" --jq .status)
+          [ "$status" = ahead ] ||
+            { echo "::error::$GITHUB_SHA is not strictly ahead of $prev (compare: $status)"; exit 1; }
+          printf 'sha=%s\nversion=%s\nprev_tag=%s\n' "$GITHUB_SHA" "$version" "$prev" >> "$GITHUB_OUTPUT"
+          echo "### v$version at $GITHUB_SHA (previous release $prev)" >> "$GITHUB_STEP_SUMMARY"
+
+  # ci.yml green on the commit, read by SHA (a PR run on the same head counts).
+  wait-ci:
+    needs: resolve
+    permissions:
+      actions: read
+    uses: ./.github/workflows/wait-ci.yml
+    with:
+      sha: ${{ needs.resolve.outputs.sha }}
+
+  # The release binaries, built natively on each runner: `reg-meta` (Linux, the server a
+  # steward deploy runs), `reg-build` (Linux for steward CI, macOS for local holdings
+  # checks), the export gate's `reg-export-gate` (macOS arm64 and Linux, every platform
+  # the runner ships for, named by the gate crate's own version,
+  # crates/reg-export-gate/DESIGN.md), `reg-mock` (every researcher platform, including
+  # Linux arm64) and `reg-run`, plus the SPA bundle a steward deploy serves (Linux leg;
+  # platform-independent). Each leg attests its binaries and keeps them as a workflow
+  # artifact for `publish`. Linux links the runner's glibc, so it runs on Ubuntu
+  # 24.04-era distributions and newer.
+  binaries:
+    needs: resolve
+    strategy:
+      matrix:
+        include:
+          - os: macos-latest
+            target: aarch64-apple-darwin
+            bins: reg-build reg-export-gate reg-mock reg-run
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            bins: reg-meta reg-build reg-export-gate reg-mock reg-run
+            spa: true
+          - os: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
+            bins: reg-export-gate reg-mock reg-run
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            bins: reg-mock
+            exe: .exe
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    env:
+      BINS: ${{ matrix.bins }}
+      TARGET: ${{ matrix.target }}
+      EXE: ${{ matrix.exe }}
+      VERSION: ${{ needs.resolve.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.resolve.outputs.sha }}
+      - run: rustup toolchain install
+      # A runner image that changes architecture must fail here, not ship a
+      # mislabelled asset.
+      - name: Check the host target
+        run: |
+          test "$(rustc -vV | sed -n 's/^host: //p')" = "$TARGET"
+      - run: bash scripts/set-version.sh "$VERSION"
+      # `--locked` asserts Cargo.lock is current (with the version edit), as in the
+      # Dockerfile.
+      - name: Build
+        run: |
+          packages=()
+          for bin in $BINS; do packages+=(-p "$bin"); done
+          cargo build --release --locked "${packages[@]}"
+      - name: Package
+        run: |
+          gate_version=$(cargo pkgid -p reg-export-gate | sed 's/.*[#@]//')
+          mkdir dist
+          for bin in $BINS; do
+            case $bin in
+              reg-export-gate) name="reg-export-gate-$gate_version-$TARGET$EXE" ;;
+              *) name="$bin-$TARGET$EXE" ;;
+            esac
+            cp "target/release/$bin$EXE" "dist/$name"
+          done
+      # Each binary's documented refusal on a missing input proves it loads and parses
+      # its arguments: `reg-meta` `db_not_found` (exit 10), `reg-build verify` (exit 1),
+      # the gate's setup refusal (exit 10, one stdout line), `reg-mock` `io` (exit 2).
+      # `reg-meta`, `reg-mock` and `reg-run` name the release in `--version`.
+      - name: Smoke-test the binaries
+        run: |
+          for path in dist/*; do
+            status=0
+            case ${path#dist/} in
+              reg-meta-* | reg-mock-* | reg-run-*)
+                bin=${path#dist/}
+                bin=${bin%-"$TARGET$EXE"}
+                test "$("$path" --version | tr -d '\r')" = "$bin $VERSION" ||
+                  { echo "::error::$path --version is not $bin $VERSION"; exit 1; } ;;
+            esac
+            case ${path#dist/} in
+              reg-meta-*)
+                "$path" serve --db "$RUNNER_TEMP/no-catalog" --port 0 2> smoke.err || status=$?
+                cat smoke.err
+                test "$status" -eq 10
+                grep -q '"code":"db_not_found"' smoke.err ;;
+              reg-build-*)
+                "$path" verify "$RUNNER_TEMP/no-catalog.db" 2> smoke.err || status=$?
+                cat smoke.err
+                test "$status" -eq 1
+                grep -q '^reg-build: unable to open database file' smoke.err ;;
+              reg-export-gate-*)
+                out=$("$path" check --staging "$RUNNER_TEMP/no-staging" \
+                  --output "$RUNNER_TEMP/no-output" \
+                  --source 0000000000000000000000000000000000000000) || status=$?
+                echo "$out"
+                test "$status" -eq 10
+                test "$out" = "refused: setup" ;;
+              reg-mock-*)
+                "$path" generate --spec "$RUNNER_TEMP/no-spec.json" \
+                  --out "$RUNNER_TEMP/no-mock" 2> smoke.err || status=$?
+                cat smoke.err
+                test "$status" -eq 2
+                grep -q '"code":"io"' smoke.err ;;
+              reg-run-*)
+                # Outside any git repository `local` refuses before reading anything.
+                bin="$PWD/$path"
+                (cd "$RUNNER_TEMP" && "$bin" local pipeline) 2> smoke.err || status=$?
+                cat smoke.err
+                test "$status" -eq 2
+                grep -q "^reg-run: not in a git repository" smoke.err ;;
+              *) echo "::error::no smoke test for $path"; exit 1 ;;
+            esac
+          done
+      # Build provenance for the binaries alone (the SPA bundle is added below);
+      # `install.sh` checks it with `gh attestation verify` where `gh` is signed in.
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist/*
+      # The SPA bundle that steward deployments ship (steward-deploy.yml downloads it):
+      # `frontend/dist` with the wasm and the API types generated at this commit, packed
+      # as `reg-webapp-spa-<version>.tar.zst`. The Node, bun and wasm-bindgen pins match
+      # ci.yml's frontend job.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: matrix.spa
+        with:
+          node-version: "26.15.0"
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        if: matrix.spa
+        with:
+          bun-version: "1.4.5"
+      - uses: taiki-e/install-action@b1bff72f9b577aab3eca17ec2d85fb5926c2c457 # v2.90.19
+        if: matrix.spa
+        with:
+          tool: wasm-bindgen@0.2.130
+      - name: Build and pack the SPA bundle
+        if: matrix.spa
+        run: |
+          spa="reg-webapp-spa-$VERSION.tar.zst"
+          (cd reg_webapp/frontend && bun install --frozen-lockfile &&
+            bun run gen:wasm && bun run gen:types && bun run build)
+          # Normalized entries: a rerun rebuilds the same bytes, so the upload step
+          # skips the asset instead of refusing a digest mismatch.
+          tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner --format=gnu \
+            -C reg_webapp/frontend/dist -cf - . | zstd -q -19 -o "dist/$spa"
+          # The bundle must hold the page and the wasm the SPA mounts with.
+          listing=$(zstd -dc "dist/$spa" | tar -tf -)
+          grep -qx './index.html' <<< "$listing"
+          grep -q '^\./assets/.*\.wasm$' <<< "$listing"
+      - name: Upload as workflow artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: binaries-${{ matrix.target }}
+          path: dist/
+          if-no-files-found: error
+          # A rerun of a failed leg replaces its own earlier upload.
+          overwrite: true
+
+  # Steps 8a-8e (scripts/release-build.sh) at the SHA, against the previous published
+  # release: carry its catalog forward when the builder's inputs are unchanged since it,
+  # or build from the pinned inputs; then verify, diff and release conformance, and
+  # compress only when all three pass. The catalog goes to `publish` as a workflow
+  # artifact.
+  catalog:
+    needs: resolve
+    runs-on: ubuntu-latest
+    # The real build peaks near 10.5 GiB; the 16 GB runner holds it with the checks.
+    timeout-minutes: 75
+    permissions:
+      contents: read
+    env:
+      VERSION: ${{ needs.resolve.outputs.version }}
+      PREV_TAG: ${{ needs.resolve.outputs.prev_tag }}
+      GH_TOKEN: ${{ github.token }}
+    outputs:
+      notes: ${{ steps.notes.outputs.notes }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.resolve.outputs.sha }}
+      - run: rustup toolchain install
+      # Dispatched on main only (`resolve`), so the cache is main's.
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      # The inputs tree (~6.5 GB), the catalogs and the evidence go to the runner's
+      # second disk; the workspace disk keeps the checkout and target/.
+      - name: Prepare the work disk
+        run: |
+          sudo install -d -o "$(id -u)" -g "$(id -g)" /mnt/release
+          echo "WORK=/mnt/release" >> "$GITHUB_ENV"
+          df -h / /mnt
+      # Its asset must match GitHub's digest; its tag is fetched for 8a's carry check.
+      - name: Fetch the previous release's catalog
+        run: |
+          git fetch -q --depth 1 --no-tags origin "refs/tags/$PREV_TAG:refs/tags/$PREV_TAG"
+          gh release download "$PREV_TAG" --repo "$GITHUB_REPOSITORY" \
+            --pattern reg_meta.db.zst --dir "$WORK/prev"
+          want=$(gh release view "$PREV_TAG" --repo "$GITHUB_REPOSITORY" --json assets \
+            --jq '.assets[] | select(.name == "reg_meta.db.zst") | .digest')
+          test "$want" = "sha256:$(shasum -a 256 "$WORK/prev/reg_meta.db.zst" | cut -d' ' -f1)" ||
+            { echo "::error::$PREV_TAG reg_meta.db.zst does not match its digest"; exit 1; }
+          zstd -q -d "$WORK/prev/reg_meta.db.zst" -o "$WORK/prev/reg_meta.db"
+          rm "$WORK/prev/reg_meta.db.zst"
+      # PR CI's version lints again, against the previous release as it is now: a gate or
+      # schema change whose CI passed against an older release must not ship under a
+      # version this release's predecessor already used. On the clean tree, before any
+      # version edit.
+      - name: Version lints against the previous release
+        run: cargo test -p xtask --test release_versions --locked
+      # The binaries the carry check and the script run before the version edit; the
+      # script builds the same set again (a no-op) and then `reg-meta` at the version.
+      - run: cargo build --release --locked -p xtask -p reg-build
+      # Whether 8a carries the previous catalog forward; only a build needs the inputs.
+      # The script runs the same check again and records it.
+      - name: Carry or build
+        id: reuse
+        run: |
+          status=0
+          target/release/xtask release-base-reuse --previous "$PREV_TAG" "$WORK/prev/reg_meta.db" ||
+            status=$?
+          if [ "$status" = 0 ]; then echo "carry=true" >> "$GITHUB_OUTPUT"; fi
+      # Private: nothing from the inputs repository is printed or uploaded.
+      - name: Fetch the pinned inputs
+        if: steps.reuse.outputs.carry != 'true'
+        env:
+          INPUTS_TOKEN: ${{ secrets.INPUTS_TOKEN }}
+        run: |
+          repo=$(sed -n 's/^repo = "\(.*\)"$/\1/p' curation/inputs.toml)
+          commit=$(sed -n 's/^commit = "\([0-9a-f]*\)"$/\1/p' curation/inputs.toml)
+          [ -n "$INPUTS_TOKEN" ] || { echo "::error::the INPUTS_TOKEN secret is not set"; exit 1; }
+          if [ -z "$repo" ] || [ -z "$commit" ]; then
+            echo "::error::curation/inputs.toml has no inputs repo or commit"; exit 1
+          fi
+          auth=$(printf 'x-access-token:%s' "$INPUTS_TOKEN" | base64 -w0)
+          echo "::add-mask::$auth"
+          git init -q "$WORK/inputs"
+          git -C "$WORK/inputs" -c "http.extraHeader=Authorization: Basic $auth" \
+            fetch -q --depth 1 --no-tags "https://github.com/$repo.git" "$commit"
+          git -C "$WORK/inputs" -c advice.detachedHead=false checkout -q --detach FETCH_HEAD
+          # Each [[input]] with a `release` field is an asset of that release, read from
+          # <assets>/<release>/<path>; the reader checks its pinned SHA-256.
+          awk -F' = ' '
+            function flush() { if (release != "" && path != "") print release "\t" path; release = path = "" }
+            /^\[/ { flush() }
+            $1 == "release" { release = $2; gsub(/"/, "", release) }
+            $1 == "path" { path = $2; gsub(/"/, "", path) }
+            END { flush() }
+          ' curation/inputs.toml |
+            while IFS=$'\t' read -r release path; do
+              GH_TOKEN=$INPUTS_TOKEN gh release download "$release" --repo "$repo" \
+                --pattern "$path" --dir "$WORK/assets/$release"
+            done
+      # The output of `reg-build build` and `verify` can quote the private inputs: it goes to
+      # $WORK/private, never printed or uploaded; the log gets fixed lines and counts.
+      - name: Build and check (8a-8e)
+        run: |
+          inputs=()
+          if [ -d "$WORK/inputs" ]; then inputs=("$WORK/inputs" "$WORK/assets"); fi
+          RELEASE_BUILD_PRIVATE=$WORK/private bash scripts/release-build.sh "$VERSION" \
+            "$PREV_TAG" "$WORK/prev/reg_meta.db" "$WORK/evidence" "${inputs[@]}"
+      # Fixed-format lines only (the 8a record, verify's counts, the diff's verdict, the
+      # release order line), for the job summary and the release notes.
+      - name: Summary
+        id: notes
+        if: always()
+        run: |
+          e=$WORK/evidence
+          [ -f "$e/source-revision" ] || exit 0
+          notes=$WORK/notes.md
+          {
+            echo "- Catalog (8a): $(cat "$e/8a" 2>/dev/null || echo 'not reached')"
+            if [ -f "$WORK/private/build-report.json" ]; then
+              jq -r '"- Build report: \(.warnings | length) warnings, \(.refusals | length) refusals, generation \(.generation_id)"' \
+                "$WORK/private/build-report.json"
+            fi
+            grep -E '^previous release(: cross-schema comparison: previous schema [0-9]+, current schema [0-9]+| \(pre-v1\): id changes: [0-9]+)$' \
+              "$WORK/private/catalog-verify.txt" 2>/dev/null | sed 's/^/- Verify: /' || true
+            case $(cat "$e/8c" 2>/dev/null) in
+              unchanged) echo "- Diff (8c): the catalog is unchanged" ;;
+              changed) echo "- Diff (8c): $(wc -l < "$e/catalog-diff.txt") lines in the run's release-evidence-$VERSION artifact, reviewed after publish" ;;
+              *) echo "- Diff (8c): not reached" ;;
+            esac
+            grep -m1 '^release order:' "$e/conformance.txt" 2>/dev/null | sed 's/^/- Conformance (8d): /' || true
+          } > "$notes"
+          cat "$notes" >> "$GITHUB_STEP_SUMMARY"
+          {
+            echo "notes<<NOTES_EOF"
+            cat "$notes"
+            echo "NOTES_EOF"
+          } >> "$GITHUB_OUTPUT"
+          # shellcheck disable=SC2016 # literal Markdown fences
+          if [ -f "$e/catalog-diff.txt" ]; then
+            printf 'diff (first 200 lines):\n```\n%s\n```\n' "$(head -n 200 "$e/catalog-diff.txt")" >> "$GITHUB_STEP_SUMMARY"
+          fi
+      # The records and check outputs, for the post-publish diff review. Not the catalog
+      # (its own artifact below); the build report is in $WORK/private (its warnings quote
+      # the private inputs).
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: release-evidence-${{ env.VERSION }}
+          path: |
+            ${{ env.WORK }}/evidence/
+            !${{ env.WORK }}/evidence/catalog/
+            !${{ env.WORK }}/evidence/reg_meta.db.zst
+          if-no-files-found: ignore
+          retention-days: 7
+          overwrite: true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: catalog
+          path: |
+            ${{ env.WORK }}/evidence/reg_meta.db.zst
+            ${{ env.WORK }}/evidence/assets.sha256
+          if-no-files-found: error
+          retention-days: 7
+          overwrite: true
+          # Already zstd-compressed.
+          compression-level: 0
+
+  # The draft at the SHA, every asset on it with `SHA256SUMS` last (its presence marks a
+  # complete release for `install.sh`, the plugin's update check and the steward bumps),
+  # then publication. Idempotent, never `--clobber`: an upload skips an asset that exists
+  # with the same digest and fails on a different one.
+  publish:
+    needs: [resolve, wait-ci, binaries, catalog]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SHA: ${{ needs.resolve.outputs.sha }}
+      VERSION: ${{ needs.resolve.outputs.version }}
+      TAG: v${{ needs.resolve.outputs.version }}
+      PREV_TAG: ${{ needs.resolve.outputs.prev_tag }}
+      CATALOG_NOTES: ${{ needs.catalog.outputs.notes }}
+      STOP_AT_DRAFT: ${{ inputs.stop_at_draft }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.resolve.outputs.sha }}
+          sparse-checkout: plugins/regkit/scripts/install.sh
+          sparse-checkout-cone-mode: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: binaries-*
+          path: dist
+          merge-multiple: true
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: catalog
+          path: catalog
+      # The whole matrix before anything is uploaded: a rerun after a leg's artifact
+      # expired must not publish a partial set. The list mirrors `binaries`'s matrix.
+      - name: Check the artifact set
+        run: |
+          want="reg-build-aarch64-apple-darwin reg-export-gate-*-aarch64-apple-darwin
+            reg-mock-aarch64-apple-darwin reg-run-aarch64-apple-darwin
+            reg-meta-x86_64-unknown-linux-gnu reg-build-x86_64-unknown-linux-gnu
+            reg-export-gate-*-x86_64-unknown-linux-gnu reg-mock-x86_64-unknown-linux-gnu
+            reg-run-x86_64-unknown-linux-gnu reg-export-gate-*-aarch64-unknown-linux-gnu
+            reg-mock-aarch64-unknown-linux-gnu reg-run-aarch64-unknown-linux-gnu
+            reg-mock-x86_64-pc-windows-msvc.exe reg-webapp-spa-$VERSION.tar.zst"
+          for pattern in $want; do
+            # Unquoted: the pattern globs; an unmatched one stays literal and fails -f.
+            for path in dist/$pattern; do
+              test -f "$path" || { echo "::error::no artifact matches $pattern"; exit 1; }
+            done
+          done
+          test "$(find dist -type f | wc -l)" -eq 14 || { ls dist; echo "::error::expected 14 artifacts"; exit 1; }
+          (cd catalog && sed 's|  .*/|  |' assets.sha256 | shasum -a 256 -c -)
+      - name: Write SHA256SUMS
+        run: |
+          cp plugins/regkit/scripts/install.sh dist/
+          mkdir sums
+          (cd dist && sha256sum -- *) > sums/SHA256SUMS
+          cat sums/SHA256SUMS
+      # The merged PR titles since the previous release, grouped by the commit scope,
+      # then the catalog lines.
+      - name: Write the notes
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/compare/$PREV_TAG...$SHA" --paginate \
+            --jq '.commits[] | select(.parents | length == 1) | .commit.message | split("\n")[0]' |
+            awk '{
+              scope = "other"
+              if (match($0, /^[a-z]+\([^)]*\)/)) { scope = substr($0, 1, RLENGTH); sub(/^[a-z]+\(/, "", scope); sub(/\)$/, "", scope) }
+              print scope "\t" $0
+            }' | sort -s -t$'\t' -k1,1 |
+            awk -F'\t' '$1 != last { printf "%s### %s\n\n", (NR > 1 ? "\n" : ""), $1; last = $1 } { print "- " $2 }' > notes.md
+          {
+            echo
+            echo "### Catalog"
+            echo
+            echo "${CATALOG_NOTES:-- (no catalog lines)}"
+            echo
+            echo "Released from $SHA by run $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID."
+          } >> notes.md
+          cat notes.md
+      # A draft from an earlier run at the same commit is reused; one at another commit,
+      # or a published release under this tag, stops the run. Every later check reads the
+      # draft by its id.
+      - name: Create the draft
+        run: |
+          if release=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft,targetCommitish 2>/dev/null); then
+            [ "$(jq -r .isDraft <<< "$release")" = true ] ||
+              { echo "::error::$TAG is already published"; exit 1; }
+            [ "$(jq -r .targetCommitish <<< "$release")" = "$SHA" ] ||
+              { echo "::error::a draft $TAG targets $(jq -r .targetCommitish <<< "$release"), not $SHA: see the release skill's Recovery"; exit 1; }
+            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --notes-file notes.md
+            echo "reusing the draft $TAG"
+          else
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --target "$SHA" \
+              --title "$TAG" --notes-file notes.md
+          fi
+          id=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json databaseId --jq .databaseId)
+          [[ $id =~ ^[0-9]+$ ]] || { echo "::error::no release id for $TAG"; exit 1; }
+          echo "RELEASE_ID=$id" >> "$GITHUB_ENV"
+      - name: Upload the assets
+        run: |
+          for path in catalog/reg_meta.db.zst dist/* sums/SHA256SUMS; do
+            name=${path##*/}
+            digest() {
+              gh api "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" \
+                --jq ".assets[] | select(.name == \"$name\") | .digest"
+            }
+            remote=$(digest)
+            if [ -z "$remote" ]; then
+              # gh may have retried after the first attempt landed: re-check.
+              gh release upload "$TAG" "$path" --repo "$GITHUB_REPOSITORY" || true
+              remote=$(digest)
+            fi
+            test "$remote" = "sha256:$(sha256sum "$path" | cut -d' ' -f1)" ||
+              { echo "::error::$name on $TAG is '${remote:-missing}', not this run's"; exit 1; }
+          done
+      # Immediately before publication: still a draft, still this tag at this commit, and
+      # exactly this run's assets with this run's digests.
+      - name: Check the draft and publish
+        run: |
+          release=$(gh api "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID")
+          jq -e --arg tag "$TAG" --arg sha "$SHA" \
+            '.draft and .tag_name == $tag and .target_commitish == $sha' <<< "$release" > /dev/null ||
+            { echo "::error::release $RELEASE_ID is no longer the draft $TAG at $SHA"; exit 1; }
+          want=$(for path in catalog/reg_meta.db.zst dist/* sums/SHA256SUMS; do
+            echo "${path##*/} sha256:$(sha256sum "$path" | cut -d' ' -f1)"
+          done | sort)
+          have=$(jq -r '.assets[] | "\(.name) \(.digest)"' <<< "$release" | sort)
+          [ "$have" = "$want" ] ||
+            { diff <(echo "$want") <(echo "$have") || true; echo "::error::$TAG's assets are not this run's"; exit 1; }
+          echo "$TAG: $(wc -l <<< "$have") assets match"
+          if [ "$STOP_AT_DRAFT" = true ]; then
+            echo "stopped at the draft $TAG; delete it with: gh release delete $TAG --yes" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" \
+            -F draft=false -f make_latest=true > /dev/null
+          tagged=$(gh api "repos/$GITHUB_REPOSITORY/commits/tags/$TAG" --jq .sha)
+          test "$tagged" = "$SHA" || { echo "::error::$TAG points at $tagged, not $SHA"; exit 1; }
+          echo "published $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$TAG" >> "$GITHUB_STEP_SUMMARY"
+
+  # The server, the SPA and the edge worker from the release, never from a main push.
+  deploy:
+    needs: [resolve, publish]
+    if: ${{ !inputs.stop_at_draft }}
+    permissions:
+      contents: read
+      actions: read
+    uses: ./.github/workflows/container-build.yml
+    with:
+      tag: v${{ needs.resolve.outputs.version }}
+      sha: ${{ needs.resolve.outputs.sha }}
+    secrets: inherit
+
+  # Each steward repository named by the variable STEWARD_REPOS (space-separated
+  # `owner/repo`) bumps itself: its bump.yml (steward-bump.yml) re-locks, merges on a
+  # green pin check and dispatches its release (reg_webapp/DESIGN.md, "Steward
+  # repositories"). Every repository is tried; a failed dispatch turns this job red and
+  # the steward's daily schedule retries it. Nothing needs this job, so a steward never
+  # holds up the toolkit release. The token is a fine-grained PAT on the steward
+  # repositories with Actions write; GITHUB_TOKEN cannot reach another repository.
+  stewards:
+    needs: publish
+    if: ${{ !inputs.stop_at_draft }}
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Dispatch each steward's bump
+        env:
+          GH_TOKEN: ${{ secrets.STEWARD_DISPATCH_TOKEN }}
+          REPOS: ${{ vars.STEWARD_REPOS }}
+        run: |
+          [ -n "$REPOS" ] || { echo "::error::the variable STEWARD_REPOS is empty"; exit 1; }
+          failed=0
+          for repo in $REPOS; do
+            if gh workflow run bump.yml --repo "$repo" --ref main; then
+              echo "::notice::dispatched bump.yml in $repo"
+            else
+              echo "::error::could not dispatch bump.yml in $repo"
+              failed=1
+            fi
+          done
+          exit "$failed"

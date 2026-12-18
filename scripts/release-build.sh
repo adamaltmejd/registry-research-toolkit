@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# Release steps 8a-8e (release skill, step 8): carry the previous release's catalog
-# forward or build it at this checkout (8a), then verify it against the previous release
-# (8b), diff it (8c) and run release conformance (8d) in parallel, and compress and
-# checksum the asset (8e) only when all three pass. Run from the repository root of a
-# clean checkout at the release commit, by `.github/workflows/release-build.yml`.
+# Release steps 8a-8e: carry the previous release's catalog forward or build it at this
+# checkout (8a), then verify it against the previous release (8b), diff it (8c) and run
+# release conformance (8d) in parallel, and compress and checksum the asset (8e) only
+# when all three pass. Run from the repository root of a clean checkout at the release
+# commit, by `.github/workflows/release.yml`'s `catalog` job. The script sets <version>
+# in the tree itself (`scripts/set-version.sh`) after the carry check.
 #
 #     bash scripts/release-build.sh <version> <previous tag> <previous reg_meta.db> <evidence> [<inputs> <assets>]
 #
@@ -23,10 +24,11 @@
 # terminal then gets fixed lines only (steps, exit codes, counts). reg-build has no stable
 # error codes, so a failure names the step and its exit code.
 #
-# The evidence records 8a's choice in `8a` (`carried <tag> <commit>` or `built`) and the
-# reuse check's output in `reuse.txt`. A carry records `carried-from` (the previous tag,
-# its commit, its catalog's sha256). Exit status: 0 when every check passed and 8e wrote
-# the asset, 1 when a check failed, 2 on a setup or build error.
+# The evidence records 8a's choice in `8a` (`carried <tag> <commit>` or `built`), 8c's in
+# `8c` (`unchanged` or `changed`) and the reuse check's output in `reuse.txt`. A carry
+# records `carried-from` (the previous tag, its commit, its catalog's sha256). Exit status:
+# 0 when every check passed and 8e wrote the asset, 1 when a check failed, 2 on a setup or
+# build error.
 set -euo pipefail
 trap 'exit 2' ERR
 
@@ -43,9 +45,6 @@ fail() {
 
 [ -z "$(git status --porcelain)" ] || { fail "the checkout is not clean"; exit 2; }
 [ -f "$prev" ] || { fail "previous catalog $prev not found"; exit 2; }
-crate=$(sed -n 's/^version = "\(.*\)"$/\1/p' crates/reg-meta/Cargo.toml | head -n 1)
-[ "$crate" = "$version" ] ||
-	{ fail "version $version is not crates/reg-meta/Cargo.toml's $crate at this checkout"; exit 2; }
 
 # Where `build` and `verify` write (and the build report): the evidence and the terminal,
 # or the private folder.
@@ -56,14 +55,21 @@ evidence=$(cd "$evidence" && pwd)
 mkdir "$evidence/catalog"
 db=$evidence/catalog/reg_meta.db
 git rev-parse HEAD > "$evidence/source-revision"
-cargo build --release --locked -p xtask -p reg-build -p reg-meta
+cargo build --release --locked -p xtask -p reg-build
 
 # Exit 0: carry; 1: rebuild; 2: the records refuse a carry, rebuild. Its output names
-# commits and repository paths only.
+# commits and repository paths only. It runs before the version edit below: it refuses a
+# dirty checkout, and it diffs commits, never the working tree.
 reuse=0
 target/release/xtask release-base-reuse --previous "$prev_tag" "$prev" \
 	> "$evidence/reuse.txt" 2>&1 || reuse=$?
 grep -v '^builder closure:' "$evidence/reuse.txt" || true
+
+# The release version in the runner's tree only (main says 0.0.0-dev), for `reg-meta`,
+# which 8d runs. The builder does not read it: the catalog takes --catalog-version.
+bash scripts/set-version.sh "$version" > /dev/null
+cargo build --release --locked -p reg-meta
+
 if [ "$reuse" = 0 ]; then
 	prev_commit=$(git rev-parse "$prev_tag^{commit}")
 	echo "== 8a carry ($(git rev-parse HEAD), from $prev_tag at $prev_commit)"
@@ -145,8 +151,8 @@ else
 	failed=1
 fi
 case $s8c in
-0) echo "8c diff: no changes" ;;
-1) echo "8c diff: changes to review in catalog-diff.txt" ;;
+0) echo "8c diff: no changes"; echo unchanged > "$evidence/8c" ;;
+1) echo "8c diff: changes to review in catalog-diff.txt"; echo changed > "$evidence/8c" ;;
 *) fail "8c diff failed (exit $s8c): catalog-diff.err"; failed=1 ;;
 esac
 if [ "$s8d" = 0 ]; then
@@ -166,4 +172,4 @@ echo "== 8e compress"
 zstd -q -19 -T0 "$db" -o "$evidence/reg_meta.db.zst"
 shasum -a 256 "$evidence/reg_meta.db.zst" > "$evidence/assets.sha256"
 echo "asset $(cut -d' ' -f1 "$evidence/assets.sha256")"
-echo "8c: review catalog-diff.txt before publishing"
+echo "8c: catalog-diff.txt is reviewed after publish (release skill)"

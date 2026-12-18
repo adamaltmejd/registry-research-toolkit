@@ -8,9 +8,9 @@ name: Steward bump
 # workflow at that ref. The release build is the bump's holdings gate: a red build
 # publishes and deploys nothing (reg_webapp/DESIGN.md, "Steward repositories"). A
 # release that breaks the steward contract fails the re-lock here, and the steward stays
-# on its last good pin. A release is ready once `SHA256SUMS` is on it (publish.yml,
-# `checksums`); before that the bump waits for the next run. A day with no newer release
-# costs a checkout and one release listing. The toolkit's publish.yml dispatches the
+# on its last good pin. A release is ready once `SHA256SUMS` is on it (release.yml,
+# `publish`); before that the bump waits for the next run. A day with no newer release
+# costs a checkout and one release listing. The toolkit's release.yml dispatches the
 # caller after each release; the caller's daily schedule is the backstop.
 #
 #   on: { schedule: [{ cron: "23 5 * * *" }], workflow_dispatch: {} }

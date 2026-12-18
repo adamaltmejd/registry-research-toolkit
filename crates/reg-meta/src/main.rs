@@ -3,6 +3,7 @@
 //! ```text
 //! reg-meta serve --db DIR --port N [--host ADDR] [--public-host HOST]
 //!                [--write-limit N] [--mmap-size BYTES] [--catalog NAME] [--feedback]
+//! reg-meta --version
 //! ```
 //!
 //! `serve` admits `DIR/reg_meta.db`. `--catalog NAME` additionally admits its pinned
@@ -146,6 +147,11 @@ fn refuse(err: &Error) -> ! {
 
 #[tokio::main]
 async fn main() {
+    // The release the binary was built in (`scripts/set-version.sh`); `0.0.0-dev` off a release.
+    if std::env::args().skip(1).eq(["--version"]) {
+        println!("reg-meta {VERSION}");
+        return;
+    }
     let args = parse_args(std::env::args().skip(1)).unwrap_or_else(|err| refuse(&err));
     let catalog_sha256 = catalog_sha256().unwrap_or_else(|err| refuse(&err));
     let feedback = feedback::enabled(args.feedback).unwrap_or_else(|err| refuse(&err));

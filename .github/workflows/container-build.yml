@@ -1,231 +1,126 @@
 # reg_webapp build + deploy of the global catalog: the Fly origin image and the
 # Cloudflare edge worker (topology in reg_webapp/DESIGN.md → "Deployment").
 # `reg-webapp-global` sits behind the regkit.se worker: the SPA's regkit build (built
-# here at the same commit, its start page at `/`) and `/api`, `/openapi.json` and `/mcp` forwarded. Steward
-# deployments are not here: each steward repository deploys itself through the reusable
-# `steward-deploy.yml`.
+# here from the same release, its start page at `/`) and `/api`, `/openapi.json` and
+# `/mcp` forwarded. Steward deployments are not here: each steward repository deploys
+# itself through the reusable `steward-deploy.yml`.
 #
-# PRs: build-only. `build-image` proves the multi-stage Dockerfile still builds,
-# including the digest-verified DB bake and the `reg-meta` Rust build. Nothing deploys.
+# Only releases deploy. release.yml calls this workflow with the tag it just published
+# and that tag's commit. The server, the SPA and the edge worker are built from the
+# tag's commit, the server at the release's version (`scripts/set-version.sh`), and the
+# image bakes that release's catalog, so the server and its catalog always come from the
+# same release. A main push deploys nothing. Every deploy waits for green CI on the
+# tag's commit (wait-ci.yml) and smoke-tests the built image (its entrypoint gate and
+# the release version) before Fly runs it. Origin and edge deploy in one job under one
+# lock for every entry point, so two deploys never interleave.
 #
-# Pushes to main: the `changes` filter, diffed against the last deployed commit rather
-# than the push's `before` (#1481, see the job), scopes the deploy jobs. Image-affecting
-# paths build, push and `flyctl deploy` the origin (`deploy`). The edge job
-# (`edge-deploy`) runs when the worker's inputs change, and after every origin deploy:
-# its public MCP smoke checks the new origin through the edge. It `needs:` the origin
-# deploy, so the worker never ships ahead of its origin (deploy-skew guard). Every
-# deploy job also verifies it is still main's HEAD before shipping: GHA concurrency
-# serializes deploys but admits them in BUILD-COMPLETION order, so without the guard an
-# older commit's slow build could overwrite a newer deploy. A commit the guard skips is not lost: the next push's
-# `changes` range still starts at the last deployed commit, so it covers it.
+# Break-glass: `gh workflow run container-build.yml --ref main -f tag=vX.Y.Z` deploys an
+# earlier (or the same) published release the same way, e.g. to put the previous release
+# back on the site, or to finish a release whose `publish` job failed after publishing
+# (release skill, Recovery). It supports releases from v0.110.0 on, the first with this
+# site layout (the SPA's `VITE_SITE=regkit` build served by the worker from
+# `reg_webapp/frontend/dist`, regkit.se in fly.toml); an older tag fails the deploy job's
+# checks before Fly or the worker changes.
 #
-# There is no separate staging, so every relevant main push deploys.
-# workflow_dispatch is the manual escape hatch (rebuild + deploy everything); the
-# HEAD guards make a non-main dispatch a no-op at the deploy steps, so it cannot ship
-# branch code to prod.
-#
-# Nothing deploys without green CI: a `wait-ci` job polls the ci.yml run for this
-# commit and every deploy job requires its success — an image that builds but fails
-# lint/types/tests never ships.
-#
-# Nothing deploys while main's `reg-meta` crate version has no published release
-# (#2388): `schema-guard` fails closed, so the bump commit of a release, which reaches
-# main before the release is published, cannot ship the new server on the previous
-# release's catalog. Publishing dispatches this workflow, and that run does the deploy.
+# PRs that touch the image: build-only. `build-image` proves the multi-stage Dockerfile
+# still builds, including the digest-verified DB bake of the newest release and the
+# `reg-meta` Rust build, at 0.0.0-dev. Nothing deploys.
 
 name: Container build
 
 on:
-  push:
-    branches: [main]
   pull_request:
     branches: [main]
-  # Manual escape hatch: rebuild + deploy after a DATA-only
-  # release. The bake build-arg always carries the CONCRETE
-  # newest v* tag (resolved per run, below), so a data-only release
-  # rebakes by itself — no input needed unless pinning an OLDER release.
-  # A v* release ALSO reaches this workflow indirectly: publish.yml
-  # dispatches this workflow after publishing, so an owed-bump or data-only release
-  # auto-rebakes + deploys without a manual run (the #448 self-clearing path).
+    # What enters the Docker image (the Dockerfile's COPY surfaces and bake inputs).
+    paths:
+      - "reg_webapp/Dockerfile"
+      - "reg_webapp/docker-entrypoint.sh"
+      - "crates/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - ".dockerignore"
+      - ".github/workflows/container-build.yml"
+  workflow_call:
+    inputs:
+      tag:
+        description: The published release to deploy, vX.Y.Z.
+        required: true
+        type: string
+      sha:
+        description: The commit release.yml published as the tag.
+        required: true
+        type: string
   workflow_dispatch:
     inputs:
-      reg_meta_tag:
-        description: >-
-          release tag to bake (e.g. v0.9.0). Leave empty to
-          resolve the newest v* release.
-        required: false
-        default: ""
+      tag:
+        description: The published release to deploy, vX.Y.Z (break-glass).
+        required: true
+
+permissions:
+  contents: read
+  actions: read
 
 env:
-  # Image tag for the pushed artifact. Dispatch re-builds on
-  # an existing main HEAD (e.g. after a data-only release) get a -<run_id>
-  # suffix so they don't overwrite the plain :sha tag, keeping every pushed tag an
-  # immutable rollback handle (#290). Push builds use the bare sha.
-  IMAGE_TAG: ${{ github.event_name == 'workflow_dispatch' && format('{0}-{1}', github.sha, github.run_id) || github.sha }}
+  # Empty on a pull request.
+  TAG: ${{ inputs.tag }}
+  # Every pushed image tag is an immutable rollback handle (#290): the release and the run.
+  IMAGE: registry.fly.io/reg-webapp-global:${{ inputs.tag }}-${{ github.run_id }}
 
 jobs:
-  # Path scoping runs as a job (not `on.paths`) so image and edge surfaces
-  # share one trigger and one filter definition. Skipped on dispatch — the
-  # downstream `if`s treat dispatch as "everything changed".
-  changes:
-    if: github.event_name != 'workflow_dispatch'
-    runs-on: ubuntu-latest
-    outputs:
-      image: ${{ steps.base.outputs.all == 'true' && 'true' || steps.filter.outputs.image }}
-      edge_global: ${{ steps.base.outputs.all == 'true' && 'true' || steps.filter.outputs.edge_global }}
-    steps:
-      # No history, no blobs and almost no tree: the filter only runs `git diff
-      # --name-status` between two commits, which reads trees, never blobs. The base
-      # commit is fetched on its own below (a push) or by the filter itself (a PR, whose
-      # base is the merge commit's first parent). Both ranges are compared two-dot
-      # (`base..head`), so no merge-base, and therefore no history, is needed.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          sparse-checkout: .github
-          filter: blob:none
-      # A push diffs against the last DEPLOYED commit, not the push's `before` (#1481).
-      # Every deploy job skips unless its commit is still main's HEAD, so when push A
-      # touches a served path and push B lands before A's deploy runs, A skips; diffed
-      # against `before` (= A), B would see no served path and skip too, leaving A off
-      # production. Diffed against the last deployed commit, B's range includes A.
-      #
-      # "Deployed" is read from this workflow's run history: the newest successful main
-      # run (push or dispatch only: a fork PR from a branch named `main` also lists
-      # here) during which no other push run started, so it was still HEAD when it
-      # finished and none of its deploys took the HEAD skip. A push created up to 300 s
-      # after the run's `updatedAt` also counts as overlapping, so a HEAD-skip just
-      # before the run ends cannot pass as deployed. A run that overlapped a later push
-      # might have skipped, so it never counts; widening the window only excludes more
-      # candidates, so that over-includes paths (a redundant redeploy) but never misses one. An unfinished
-      # or failed run never counts either, so a red deploy is retried by the next push.
-      # Blind spot: a `[skip ci]` push starts no run, so
-      # a run it overlapped (and HEAD-skipped) would count: the gap reopens for that
-      # one case; none of main's commits use it. No commit found in the last 200 runs
-      # (or one that is not an ancestor, or that cannot be fetched) counts as everything
-      # changed.
-      #
-      # Ancestry comes from the compare API instead of `git merge-base --is-ancestor`,
-      # which needs history: `ahead` or `identical` is exactly "base is an ancestor of
-      # (or equal to) this commit"; `behind`, `diverged`, a 404 (base gone from the
-      # repository) and any API failure fail closed to everything changed. The base
-      # commit alone is then fetched at depth 1 for paths-filter's two-dot diff.
-      #
-      # Rejected: dispatching HEAD's run from a skipped deploy needs `actions: write`,
-      # which this workflow does not hold; reading the deployed version from the edge
-      # or Fly needs a version header the workers do not expose, or the deploy tokens.
-      - name: Resolve the last deployed commit
-        id: base
-        if: github.event_name == 'push'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          # shellcheck disable=SC2016  # $pushes and $r are jq variables
-          base=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow container-build.yml \
-            --branch main --limit 200 --json headSha,event,conclusion,createdAt,updatedAt \
-            --jq '[.[] | select(.event == "push") | .createdAt] as $pushes
-              | [.[] | select(.conclusion == "success"
-                              and (.event == "push" or .event == "workflow_dispatch"))
-                  | . as $r
-                  | select(all($pushes[]; . <= $r.createdAt
-                      or (fromdateiso8601) >= ($r.updatedAt | fromdateiso8601) + 300))]
-              | sort_by(.createdAt) | last | .headSha // empty')
-          if [ -n "$base" ] \
-            && status=$(gh api "repos/$GITHUB_REPOSITORY/compare/$base...$GITHUB_SHA?per_page=1" --jq .status) \
-            && { [ "$status" = ahead ] || [ "$status" = identical ]; } \
-            && git fetch --no-tags --depth=1 --filter=blob:none origin "$base"; then
-            echo "Diffing against the last deployed commit $base"
-            echo "sha=$base" >> "$GITHUB_OUTPUT"
-          else
-            if [ -n "$base" ]; then
-              echo "::warning::last deployed commit $base is not an ancestor of $GITHUB_SHA (compare: ${status:-unavailable}) or could not be fetched; treating every path as changed"
-            else
-              echo "::warning::no deployed commit found in the last 200 main runs; treating every path as changed"
-            fi
-            echo "all=true" >> "$GITHUB_OUTPUT"
-          fi
-      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
-        id: filter
-        if: steps.base.outputs.all != 'true'
-        with:
-          # Use git on PRs: GitHub's diff API can time out on large changes.
-          token: ""
-          base: ${{ steps.base.outputs.sha || github.event.pull_request.base.sha }}
-          # `image` lists exactly what enters the Docker image (Dockerfile
-          # COPY surfaces + bake inputs) plus Fly origin config that should
-          # force a redeploy. NOT all of reg_webapp/**: edge/, .claude/, and
-          # docs don't change image/origin content, and an image deploy swaps
-          # prod machines (brief origin blip), so content-identical rebuilds
-          # are worth avoiding.
-          #
-          # The edge filter lists the worker's inputs.
-          filters: |
-            image:
-              - "reg_webapp/Dockerfile"
-              - "reg_webapp/docker-entrypoint.sh"
-              - "reg_webapp/fly.toml"
-              - "crates/**"
-              - "Cargo.toml"
-              - "Cargo.lock"
-              - ".dockerignore"
-              - ".github/workflows/container-build.yml"
-            edge_global:
-              - "reg_webapp/edge/src/**"
-              - "reg_webapp/edge/wrangler.jsonc"
-              - "reg_webapp/frontend/**"
-              - ".github/workflows/container-build.yml"
-
-  # Schema guard — its OWN job so EVERY deploy path can consult it, including an
-  # edge-only push that skips build-image. Resolves the v* tag to bake and
-  # fails closed unless the code's catalog schema constant equals the newest
-  # release's, and (push and dispatch) unless that release is the one of the code's
-  # `reg-meta` crate version. Two outcomes only, no pass-through: between the merge of
-  # a schema change and its release, and between a release's bump commit and its
-  # publication, every main push is red here and nothing deploys
-  # (plan: "Deploy window"). Publishing the release (publish.yml) dispatches
-  # this workflow, which then passes. Red, not a green skip: the `changes` resolver
-  # reads a successful run as a deployed commit.
-  schema-guard:
-    needs: changes
-    if: >-
-      !cancelled() && (needs.changes.outputs.image == 'true' ||
-      needs.changes.outputs.edge_global == 'true' ||
-      github.event_name == 'workflow_dispatch')
+  # The release to bake, its commit, and whether its catalog schema is the server's. On a
+  # deploy the server is built from the same commit, so they agree unless the tag
+  # predates the schema constant. On a pull request the bake is the newest release and
+  # the server the PR's code, which may carry a schema bump ahead of its release: then
+  # the PR skips its image build with a warning instead of baking an asset the server
+  # would refuse at boot.
+  resolve:
     runs-on: ubuntu-latest
     outputs:
       tag: ${{ steps.regmeta.outputs.tag }}
+      commit: ${{ steps.regmeta.outputs.commit }}
       db_sha256: ${{ steps.regmeta.outputs.db_sha256 }}
       schema_match: ${{ steps.schemaguard.outputs.schema_match }}
     steps:
-      # Only the code side's schema constants file and the `reg-meta` manifest (the
-      # crate version): the schema guard below reads the released asset's side from the
-      # resolved v* tag, which it fetches alone, without blobs (a sparse path
-      # missing here fails its guard: "code has 'absent'").
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          sparse-checkout: |
-            /crates/reg-core/src/lib.rs
-            /crates/reg-meta/Cargo.toml
-          sparse-checkout-cone-mode: false
-          filter: blob:none
-      # Resolve the CONCRETE newest v* release tag for the bake
-      # build-arg. A literal `latest` would name no release: the Dockerfile
-      # requires a concrete tag, and the schema guard below reads that tag's source.
+      # A deploy names a published release and runs main's workflow (a dispatch on
+      # another branch would ship that branch's deploy steps). The tag is resolved to its
+      # commit once, through the tag ref (a branch of the same name never stands in), and
+      # every later checkout uses that commit. Called by release.yml, it must be the
+      # commit release.yml published. A pull request bakes the newest release.
       #
-      # Resolve GitHub's SHA-256 digest for reg_meta.db.zst as bare hex. A missing or
+      # GitHub's SHA-256 digest for reg_meta.db.zst, as bare hex. A missing or
       # duplicated asset resolves empty, which the bake refuses.
-      - name: Resolve the release tag and asset digest
+      - name: Resolve the release, its commit and its asset digest
         id: regmeta
         env:
           GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          PUBLISHED_SHA: ${{ inputs.sha }}
         run: |
           set -euo pipefail
-          tag="${{ inputs.reg_meta_tag }}"
-          if [ -z "$tag" ]; then
-            tag=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 100 \
-              --json tagName -q '[.[].tagName | select(test("^v[0-9]"))][0]')
+          tag=$TAG
+          if [ "$EVENT" = pull_request ]; then
+            tag=$(gh release list --repo "$GITHUB_REPOSITORY" --exclude-drafts --exclude-pre-releases \
+              --limit 100 --json tagName -q '[.[].tagName | select(test("^v[0-9]"))][0] // empty')
+            [ -n "$tag" ] || { echo "::error::no published release"; exit 1; }
+          else
+            [ "$GITHUB_REF" = refs/heads/main ] ||
+              { echo "::error::deploy from main's workflow, not $GITHUB_REF"; exit 1; }
+            [[ $tag =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::tag $tag is not vX.Y.Z"; exit 1; }
+            [ "$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft -q .isDraft)" = false ] ||
+              { echo "::error::$tag is not a published release"; exit 1; }
+            read -r type sha < <(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" \
+              --jq '"\(.object.type) \(.object.sha)"')
+            if [ "$type" = tag ]; then
+              sha=$(gh api "repos/$GITHUB_REPOSITORY/git/tags/$sha" --jq .object.sha)
+            fi
+            [[ $sha =~ ^[0-9a-f]{40}$ ]] || { echo "::error::tag $tag resolves to '$sha'"; exit 1; }
+            if [ -n "$PUBLISHED_SHA" ] && [ "$sha" != "$PUBLISHED_SHA" ]; then
+              echo "::error::$tag points at $sha, not $PUBLISHED_SHA, the commit release.yml published"
+              exit 1
+            fi
+            echo "commit=$sha" >> "$GITHUB_OUTPUT"
+            echo "Deploying $tag at $sha"
           fi
-          [ -n "$tag" ] || { echo "FATAL: no release found" >&2; exit 1; }
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "Baking release: $tag"
           digest=$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets \
@@ -234,92 +129,67 @@ jobs:
             | sed -n 's/^sha256:\([0-9a-f]\{64\}\)$/\1/p')
           [ -n "$digest" ] || echo "::warning::release $tag has no single sha256-digested reg_meta.db.zst"
           echo "db_sha256=$digest" >> "$GITHUB_OUTPUT"
-      # The Rust server refuses to boot on an asset whose schema differs from its
-      # `CATALOG_SCHEMA_VERSION` (crates/reg-core/src/lib.rs). The asset's schema is
-      # read from the release tag's source (a data-only release keeps the tag-commit
-      # schema), hence the tag fetch. A release from before the constant
-      # existed has none, which is a mismatch too. An explicit `reg_meta_tag` pin
-      # follows the same rule. `HOLDINGS_SCHEMA_VERSION` is not checked: the global
-      # server serves no holdings, and a steward image boots from released binaries.
-      #
-      # On a pull request a mismatch is a warning, not a failure: main legitimately
-      # carries a schema bump ahead of its release, and every PR would go red until the
-      # release ships. The PR then skips its build-only image (it would bake an asset
-      # the server refuses). Push and dispatch still fail, which blocks every deploy.
+      # Only the code side's schema constants file: the guard below reads the released
+      # asset's side from the tag, which it fetches alone, without blobs (a sparse path
+      # missing here fails its guard: "code has 'absent'"). Empty on a pull request,
+      # which checks out the PR.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ steps.regmeta.outputs.commit }}
+          sparse-checkout: /crates/reg-core/src/lib.rs
+          sparse-checkout-cone-mode: false
+          filter: blob:none
+      # The server refuses to boot on an asset whose schema differs from its
+      # `CATALOG_SCHEMA_VERSION` (crates/reg-core/src/lib.rs). The asset's schema is read
+      # from the release tag's source, hence the tag fetch. A release from before the
+      # constant existed has none, which is a mismatch too. `HOLDINGS_SCHEMA_VERSION` is
+      # not checked: the global server serves no holdings.
       - name: Schema guard
         id: schemaguard
+        env:
+          RELEASE: ${{ steps.regmeta.outputs.tag }}
+          EVENT: ${{ github.event_name }}
         run: |
           set -euo pipefail
-          TAG="${{ steps.regmeta.outputs.tag }}"
-          # The tag's commit without history or blobs; `git show` below fetches the one
-          # blob it names. A tag that cannot be fetched blocks the deploy like a mismatch.
-          git fetch --no-tags --depth=1 --filter=blob:none origin "+refs/tags/$TAG:refs/tags/$TAG" \
-            || { echo "::error::schema-guard: cannot fetch release tag $TAG; deploys blocked."; exit 1; }
+          git fetch --no-tags --depth=1 --filter=blob:none origin "+refs/tags/$RELEASE:refs/tags/$RELEASE" \
+            || { echo "::error::schema-guard: cannot fetch release tag $RELEASE"; exit 1; }
           pattern="CATALOG_SCHEMA_VERSION: u32 = [0-9]+"
           code=$(grep -oE "$pattern" crates/reg-core/src/lib.rs || true)
-          asset=$(git show "$TAG:crates/reg-core/src/lib.rs" | grep -oE "$pattern" || true)
+          asset=$(git show "$RELEASE:crates/reg-core/src/lib.rs" | grep -oE "$pattern" || true)
           if [ -z "$code" ] || [ "$code" != "$asset" ]; then
-            msg="schema-guard: CATALOG_SCHEMA_VERSION: code has '${code:-absent}' but release $TAG has '${asset:-absent}' — publish the release first"
-            if [ "${{ github.event_name }}" = pull_request ]; then
-              echo "::warning::$msg; PR image build skipped."
+            msg="schema-guard: CATALOG_SCHEMA_VERSION: code has '${code:-absent}' but release $RELEASE has '${asset:-absent}'"
+            if [ "$EVENT" = pull_request ]; then
+              echo "::warning::$msg; PR image build skipped until the release ships."
               echo "schema_match=false" >> "$GITHUB_OUTPUT"
               exit 0
             fi
-            echo "::error::$msg; deploys blocked."
+            echo "::error::$msg; nothing deploys."
             exit 1
           fi
           echo "schema_match=true" >> "$GITHUB_OUTPUT"
-          echo "schema-guard: code and $TAG agree on the catalog schema version"
-      # The baked catalog must be the release of this commit's `reg-meta` crate version
-      # (#2388). A release's bump commit lands on main before the release is published
-      # (release skill, steps 5 to 9), and the newest published release is then still
-      # the previous one: deploying would ship the new server on the previous catalog,
-      # and could finish after the release's own dispatched deploy and replace it.
-      # Between releases the crate version is the newest release's, so ordinary pushes
-      # pass. Not checked on a pull request (build-only; the bump's PR bakes the
-      # previous catalog as its Dockerfile proof) or under an explicit `reg_meta_tag`
-      # pin, which exists to bake another release than the newest.
-      - name: Release guard
-        if: github.event_name != 'pull_request'
-        env:
-          TAG: ${{ steps.regmeta.outputs.tag }}
-          PIN: ${{ inputs.reg_meta_tag }}
-        run: |
-          set -euo pipefail
-          if [ -n "$PIN" ]; then
-            echo "release-guard: explicit pin $PIN; crate version not compared"
-            exit 0
-          fi
-          version=$(sed -n 's/^version = "\(.*\)"$/\1/p' crates/reg-meta/Cargo.toml | head -n 1)
-          if [ "$TAG" != "v${version:-absent}" ]; then
-            echo "::error::release-guard: reg-meta crate version is '${version:-absent}' but the newest published release is $TAG; deploys blocked until v${version:-absent} is published (its dispatched run deploys)."
-            exit 1
-          fi
-          echo "release-guard: $TAG is the release of crate version $version"
+          echo "schema-guard: code and $RELEASE agree on the catalog schema version"
 
-  # Deploy gate: nothing ships unless the ci.yml run for THIS commit succeeded
-  # (lint, Rust and SPA jobs). CI runs on every main push (no paths
-  # filter), so a run always exists; for a workflow_dispatch the gate finds the
-  # CI run from the SHA's original push. Polls because ci.yml (~2 min) and the
-  # image build run in parallel — this usually resolves first.
+  # Green ci.yml on the deployed commit, on every deploy path (#2923's re-run rule).
   wait-ci:
+    needs: resolve
     if: github.event_name != 'pull_request'
     uses: ./.github/workflows/wait-ci.yml
+    with:
+      sha: ${{ needs.resolve.outputs.commit }}
 
   build-image:
-    needs: [changes, schema-guard]
-    if: >-
-      !cancelled() && needs.schema-guard.result == 'success' &&
-      needs.schema-guard.outputs.schema_match == 'true' &&
-      (needs.changes.outputs.image == 'true' ||
-      github.event_name == 'workflow_dispatch')
+    needs: resolve
+    if: needs.resolve.outputs.schema_match == 'true'
     runs-on: ubuntu-latest
+    outputs:
+      image: ${{ steps.push.outputs.image }}
     steps:
       # Exactly what the Dockerfile COPYs (`Cargo.toml`, `Cargo.lock`, `crates/`,
       # `reg_webapp/docker-entrypoint.sh`) plus the Dockerfile itself and `.dockerignore`,
       # which filters the context. A missing path fails the build at its COPY.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ needs.resolve.outputs.commit }}
           sparse-checkout: |
             /Cargo.toml
             /Cargo.lock
@@ -329,6 +199,19 @@ jobs:
             /reg_webapp/docker-entrypoint.sh
           sparse-checkout-cone-mode: false
           filter: blob:none
+      # The server reports the release's version (`regkit_version` seeds new projects).
+      # The script comes from this workflow's revision, so a tag from before main was
+      # versionless, which has no script and already carries its version, deploys too.
+      - name: Set the release version
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api -H 'Accept: application/vnd.github.raw' \
+            "repos/$GITHUB_REPOSITORY/contents/scripts/set-version.sh?ref=$GITHUB_SHA" \
+            > "$RUNNER_TEMP/set-version.sh"
+          bash "$RUNNER_TEMP/set-version.sh" "${TAG#v}"
       # Authenticated Docker Hub pulls (buildkit and the Dockerfile bases): anonymous
       # pulls from shared runner IPs hit Docker Hub's rate limit (429). Every event,
       # PRs included; fork PRs get no secrets and fail here.
@@ -338,8 +221,51 @@ jobs:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
-      # Registry push auth (main/dispatch only). The username is ignored by
-      # Fly's registry — the FLY_API_TOKEN deploy token authenticates.
+      # Build context is the repo root (the Dockerfile needs the Cargo workspace);
+      # -f points at reg_webapp/Dockerfile. PRs build-only: no push, no `load` (nothing
+      # runs the PR image: all gates execute during the build itself, and loading exports
+      # the full ~1 GB image for nothing, #290). A deploy loads the image for the smoke
+      # test below and pushes it only after. No layer cache: the GHA cache's export cost
+      # ~2 min per build and only the apt layers ever hit (`COPY crates/` busts the cargo
+      # layer on every change).
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: reg_webapp/Dockerfile
+          push: false
+          load: ${{ github.event_name != 'pull_request' }}
+          tags: ${{ github.event_name == 'pull_request' && 'reg-webapp:ci' || env.IMAGE }}
+          build-args: |
+            REG_META_TAG=${{ needs.resolve.outputs.tag }}
+            REG_META_DB_SHA256=${{ needs.resolve.outputs.db_sha256 }}
+          # The DB bake's authenticated release fetch (Dockerfile, stage 1).
+          secrets: |
+            gh_token=${{ github.token }}
+      # The image Fly will run: its entrypoint gate (context, search, docs search, /mcp)
+      # passes, and the server and its catalog both name the release. A failed gate exits
+      # the container.
+      - name: Smoke-test the image
+        if: github.event_name != 'pull_request'
+        run: |
+          set -euo pipefail
+          docker run -d --name global-smoke -p 8000:8000 "$IMAGE"
+          deadline=$((SECONDS + 300))
+          # Logs captured first: under pipefail, grep -q closing the pipe early fails it.
+          while :; do
+            logs=$(docker logs global-smoke 2>&1)
+            grep -qx 'entrypoint: smoke gate passed' <<< "$logs" && break
+            [ "$(docker inspect -f '{{.State.Running}}' global-smoke)" = true ] ||
+              { docker logs global-smoke; echo "::error::the entrypoint gate failed"; exit 1; }
+            [ "$SECONDS" -lt "$deadline" ] || { docker logs global-smoke; echo "::error::the entrypoint gate did not finish within 300s"; exit 1; }
+            sleep 2
+          done
+          versions=$(curl -fsS --max-time 30 "http://127.0.0.1:8000/api/context" |
+            jq -r '"\(.data.regkit_version) \(.meta.catalog_version)"')
+          [ "$versions" = "${TAG#v} ${TAG#v}" ] ||
+            { echo "::error::the image names server and catalog '$versions', not ${TAG#v}"; exit 1; }
+          docker rm -f global-smoke
+      # Registry push auth. The username is ignored by Fly's registry: the FLY_API_TOKEN
+      # deploy token authenticates.
       - name: Log in to registry.fly.io
         if: github.event_name != 'pull_request'
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
@@ -347,172 +273,71 @@ jobs:
           registry: registry.fly.io
           username: x
           password: ${{ secrets.FLY_API_TOKEN }}
-      # Build context is the repo root (the Dockerfile needs the Cargo workspace);
-      # -f points at reg_webapp/Dockerfile. PRs build-only: no push, no `load`
-      # (nothing ever runs the PR image — all gates execute during the build
-      # itself, and loading exports the full ~1 GB image into the runner's
-      # docker daemon for nothing, #290). main/dispatch pushes to Fly's
-      # registry addressed by IMAGE_TAG, so the deploy job (and a manual
-      # rollback) references an immutable tag. No layer cache: the GHA cache's export
-      # cost ~2 min per build and only the apt layers ever hit (`COPY crates/` busts
-      # the cargo layer on every change). If a cargo-layer cache is wanted, use
-      # cargo-chef or a registry cache that actually hits.
-      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
-        with:
-          context: .
-          file: reg_webapp/Dockerfile
-          push: ${{ github.event_name != 'pull_request' }}
-          tags: ${{ github.event_name == 'pull_request' && 'reg-webapp:ci' || format('registry.fly.io/reg-webapp-global:{0}', env.IMAGE_TAG) }}
-          build-args: |
-            REG_META_TAG=${{ needs.schema-guard.outputs.tag }}
-            REG_META_DB_SHA256=${{ needs.schema-guard.outputs.db_sha256 }}
-          # The DB bake's authenticated release fetch (Dockerfile, stage 1).
-          secrets: |
-            gh_token=${{ github.token }}
+      # The smoke-tested image, addressed by its digest for the deploy.
+      - name: Push the image
+        id: push
+        if: github.event_name != 'pull_request'
+        run: |
+          set -euo pipefail
+          docker push "$IMAGE"
+          image=$(docker inspect --format '{{index .RepoDigests 0}}' "$IMAGE")
+          [[ $image == registry.fly.io/reg-webapp-global@sha256:* ]] ||
+            { echo "::error::pushed image has no registry digest: '$image'"; exit 1; }
+          echo "image=$image" >> "$GITHUB_OUTPUT"
+          echo "pushed $image"
 
+  # Origin, then edge worker, in one job under one lock shared by every entry point
+  # (release.yml's call and the break-glass dispatch): two deploys never interleave (A's
+  # SPA on B's origin), and a re-run redeploys the origin before the worker. A queued
+  # deploy waits rather than cancels: an interrupted flyctl run can strand the machine
+  # mid-update.
   deploy:
-    needs: [build-image, wait-ci, schema-guard]
-    if: >-
-      !cancelled() && needs.build-image.result == 'success' &&
-      needs.wait-ci.result == 'success' &&
-      github.event_name != 'pull_request'
+    needs: [resolve, wait-ci, build-image]
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
-    # One deploy at a time; queue rather than cancel — an interrupted flyctl
-    # run can strand the machine mid-update. NOTE: concurrency serializes but
-    # does NOT order by commit; the HEAD guard below handles ordering.
     concurrency:
-      group: fly-deploy-global
+      group: deploy-global
       cancel-in-progress: false
-    # Whether this run shipped (passed the HEAD guard); `prune-registry` runs only then.
-    outputs:
-      deployed: ${{ steps.head.outputs.skip != 'true' }}
+    env:
+      IMAGE_DIGEST: ${{ needs.build-image.outputs.image }}
     steps:
-      # Checkout only for reg_webapp/fly.toml — the image is already pushed. The
-      # Dockerfile that its [build] section names rides along; `--image` does not use it.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          sparse-checkout: |
-            /reg_webapp/fly.toml
-            /reg_webapp/Dockerfile
-          sparse-checkout-cone-mode: false
-          filter: blob:none
-      # Stale-deploy guard: only ship if this commit is still main's HEAD.
-      # Build times vary, so an older commit's deploy
-      # can reach this job AFTER a newer commit already deployed; without this
-      # check it would roll prod back. Also blocks non-main dispatches.
-      - &head-guard
-        name: Skip unless HEAD of main
-        id: head
+      # release.yml's deploy ships only the newest published release, read live here,
+      # inside the lock, on every attempt: a re-run of an older release's failed deploy
+      # would roll the site back. Rolling back is the break-glass dispatch.
+      - name: Only the newest release
+        if: inputs.sha != ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          main_sha=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" -q .object.sha)
-          if [ "$main_sha" != "$GITHUB_SHA" ]; then
-            echo "::notice::skipping deploy: $GITHUB_SHA is not main HEAD ($main_sha)"
-            echo "skip=true" >> "$GITHUB_OUTPUT"
-          fi
-      - uses: superfly/flyctl-actions/setup-flyctl@ed8efb33836e8b2096c7fd3ba1c8afe303ebbff1 # 1.6
-        if: steps.head.outputs.skip != 'true'
-        with:
-          version: "0.5.31"
-      # Two gates guard a bad image: the container entrypoint probes
-      # `context`, `search`, docs search and `/mcp` before `reg-meta serve` takes traffic (a
-      # bad image exits non-zero), and fly.toml's /healthz HTTP check must
-      # pass before flyctl reports success.
-      # --ha=false keeps the single-machine topology (see fly.toml header).
-      - if: steps.head.outputs.skip != 'true'
-        run: >-
-          flyctl deploy
-          --config reg_webapp/fly.toml
-          --image registry.fly.io/reg-webapp-global:${{ env.IMAGE_TAG }}
-          --ha=false
-        env:
-          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
-
-  # Registry pruning (#290) with scripts/fly-prune.sh, the script steward-deploy.yml's
-  # prune job runs: keep the newest tags as rollback handles, delete older manifests.
-  # Its own job after the deploy, off the critical path. continue-on-error: a prune
-  # hiccup must not fail a successful deploy, and the run must stay green for the
-  # deployed-commit resolver in `changes`.
-  prune-registry:
-    needs: deploy
-    if: >-
-      !cancelled() && needs.deploy.result == 'success' &&
-      needs.deploy.outputs.deployed == 'true'
-    runs-on: ubuntu-latest
-    continue-on-error: true
-    # Prunes never overlap; a pending one is superseded by the newer one.
-    concurrency:
-      group: fly-prune-global
-      cancel-in-progress: false
-    steps:
+          newest=$(gh release list --repo "$GITHUB_REPOSITORY" --exclude-drafts --exclude-pre-releases \
+            --limit 100 --json tagName -q '[.[].tagName | select(test("^v[0-9]"))][0] // empty')
+          [ "$TAG" = "$newest" ] ||
+            { echo "::error::$TAG is not the newest release (${newest:-none}); deploy it with the break-glass dispatch"; exit 1; }
+      # The whole tree: fly.toml, the edge worker, and the SPA's wasm, which builds from
+      # the workspace's `reg-core-wasm`.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ needs.resolve.outputs.commit }}
           persist-credentials: false
-          sparse-checkout: /scripts/fly-prune.sh
-          sparse-checkout-cone-mode: false
-      - name: Prune old registry tags
-        continue-on-error: true
-        env:
-          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
-          # The tag this run just deployed — never pruned, regardless of
-          # .created ordering. Defensive since the GHA layer cache was dropped: a
-          # fully cached rebuild used to inherit the ORIGINAL build's image-config
-          # .created, so on a >KEEP-releases-old commit the just-deployed tag could
-          # sort outside the keep window and the prune would delete the manifest
-          # prod is actively running (review on #296).
-          DEPLOYED_TAG: ${{ env.IMAGE_TAG }}
-          FLY_APP: reg-webapp-global
-        run: bash scripts/fly-prune.sh
-
-  # Edge worker for the global catalog on regkit.se: the SPA and the
-  # origin paths (reg_webapp/DESIGN.md → "Deployment"). Runs AFTER the global
-  # origin deploy, so the worker never forwards to an origin that does not yet admit
-  # the public host. `needs.deploy` being skipped (edge-only change → no image
-  # rebuild) is fine; a FAILED image build/deploy blocks the edge ship.
-  edge-deploy:
-    needs: [changes, build-image, deploy, wait-ci, schema-guard]
-    # A guard FAILURE also blocks the edge: build-image being skipped is tolerated
-    # below, so a failed guard must not fall through.
-    if: >-
-      !cancelled() && github.event_name != 'pull_request' &&
-      needs.wait-ci.result == 'success' &&
-      needs.schema-guard.result == 'success' &&
-      needs.build-image.result != 'failure' && needs.deploy.result != 'failure' &&
-      (needs.changes.outputs.edge_global == 'true' ||
-      needs.changes.outputs.image == 'true' ||
-      github.event_name == 'workflow_dispatch')
-    runs-on: ubuntu-latest
-    concurrency:
-      group: edge-deploy-global
-      cancel-in-progress: false
-    steps:
-      # The whole tree: the SPA's wasm builds from the workspace's `reg-core-wasm`.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - *head-guard
-      # The SPA build's pins match publish.yml's SPA bundle and ci.yml's frontend job:
+      # Everything the worker ships is built and checked before Fly changes: a tag whose
+      # site layout this workflow does not deploy (before v0.110.0) fails here with the
+      # production origin and worker untouched.
+      # The SPA build's pins match release.yml's SPA bundle and ci.yml's frontend job:
       # Node, bun, the rust-toolchain.toml toolchain (wasm32) and wasm-bindgen at the
       # version Cargo.lock pins. Bun also runs the pinned Wrangler CLI.
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        if: steps.head.outputs.skip != 'true'
         with:
           node-version: "26.15.0"
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        if: steps.head.outputs.skip != 'true'
         with:
           bun-version: "1.4.5"
-      - if: steps.head.outputs.skip != 'true'
-        run: rustup toolchain install
+      - run: rustup toolchain install
       - uses: taiki-e/install-action@b1bff72f9b577aab3eca17ec2d85fb5926c2c457 # v2.90.19
-        if: steps.head.outputs.skip != 'true'
         with:
           tool: wasm-bindgen@0.2.130
       # The SPA's regkit build, the worker's assets directory (reg_webapp/frontend/dist,
       # with its index.html also as 404.html; reg_webapp/DESIGN.md → "The regkit.se build").
       - name: Build the SPA
-        if: steps.head.outputs.skip != 'true'
         run: |
           set -euo pipefail
           cd reg_webapp/frontend
@@ -520,45 +345,79 @@ jobs:
           bun run gen:wasm
           VITE_SITE=regkit bun run build
           [ -f dist/404.html ] || { echo "FATAL: the regkit build wrote no dist/404.html" >&2; exit 1; }
+      # The tag's host configuration is regkit.se's: the origin admits it, the worker routes
+      # it and serves the SPA build above. Then wrangler bundles the worker without
+      # deploying, which fails on a config this Wrangler cannot ship.
+      - name: Check the site configuration
+        run: |
+          set -euo pipefail
+          grep -qx '  REG_META_PUBLIC_HOST = "regkit.se"' reg_webapp/fly.toml ||
+            { echo "::error::reg_webapp/fly.toml at $TAG does not admit regkit.se"; exit 1; }
+          grep -q '"pattern": "regkit.se/\*"' reg_webapp/edge/wrangler.jsonc ||
+            { echo "::error::reg_webapp/edge/wrangler.jsonc at $TAG does not route regkit.se"; exit 1; }
+          grep -q '"directory": "../frontend/dist"' reg_webapp/edge/wrangler.jsonc ||
+            { echo "::error::reg_webapp/edge/wrangler.jsonc at $TAG does not serve the SPA build"; exit 1; }
+          bunx wrangler@4.173.1 deploy --dry-run --outdir "$RUNNER_TEMP/worker" \
+            --config reg_webapp/edge/wrangler.jsonc
       # The worker's route lives in zone regkit.se, which the token must list under its
       # Zone Resources; wrangler's own refusal names neither the zone nor the fix.
       - name: Check the Cloudflare token reaches zone regkit.se
-        if: steps.head.outputs.skip != 'true'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
           count=$(curl -sS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
             'https://api.cloudflare.com/client/v4/zones?name=regkit.se' | jq '.result | length')
           [ "$count" = 1 ] || { echo "::error::CLOUDFLARE_API_TOKEN cannot see zone regkit.se: add regkit.se to the token's Zone Resources" >&2; exit 1; }
+      - uses: superfly/flyctl-actions/setup-flyctl@ed8efb33836e8b2096c7fd3ba1c8afe303ebbff1 # 1.6
+        with:
+          version: "0.5.31"
+      # Two gates guard a bad image on Fly as well: the container entrypoint probes
+      # `context`, `search`, docs search and `/mcp` before `reg-meta serve` takes traffic (a
+      # bad image exits non-zero), and fly.toml's /healthz HTTP check must
+      # pass before flyctl reports success.
+      # --ha=false keeps the single-machine topology (see fly.toml header).
+      - run: >-
+          flyctl deploy
+          --config reg_webapp/fly.toml
+          --image "$IMAGE_DIGEST"
+          --ha=false
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
       # wrangler reads CLOUDFLARE_API_TOKEN from the env; exact-pinned so no
       # wrangler release lands unreviewed. A fresh DEPLOY_VERSION per run makes the
       # previous deploy's `/api` cache entries unreachable (edge/src/index.ts).
-      - if: steps.head.outputs.skip != 'true'
-        run: >-
+      - run: >-
           bunx wrangler@4.173.1 deploy --config reg_webapp/edge/wrangler.jsonc
           --var "DEPLOY_VERSION:$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: 8aa45afed8a0f3c7162b0e0b3d4f31c2
-      # Status checks only, through the edge: the start page, the catalog page and a deep
-      # catalog link (the app's shell), the 404 page for an unknown path, the global API
-      # (JSON content type) and the HTTPS redirect.
-      # The bundle's .wasm must answer 200 application/wasm (the SPA mounts only once it
-      # loads), retried until the new worker version reaches the PoP; the rest then run once.
+      # Status checks only, through the edge. Retried until the new worker version reaches
+      # the PoP: the bundle's .wasm answers 200 application/wasm (the SPA mounts only once
+      # it loads) and `/api/context` names the release as server and catalog version (a
+      # release that leaves the wasm unchanged keeps its file name, so the .wasm alone can
+      # pass on the old worker). Then once: the start page, the catalog page and a deep
+      # catalog link (the app's shell), the 404 page for an unknown path and the HTTPS
+      # redirect.
       - name: Site and SPA probes
-        if: steps.head.outputs.skip != 'true'
         env:
           EDGE_HOST: regkit.se
         run: |
           set -euo pipefail
           wasm=$(cd reg_webapp/frontend/dist && ls assets/*.wasm)
+          want="${TAG#v} ${TAG#v}"
           window=180 interval=10
           deadline=$((SECONDS + window))
           while :; do
             read -r code type < <(curl -m 15 -A reg-meta-ci-smoke -so /dev/null -w '%{http_code} %{content_type}\n' "https://$EDGE_HOST/$wasm")
-            echo "$wasm: $code $type"
-            [ "$code" = 200 ] && [ "$type" = application/wasm ] && break
-            [ "$SECONDS" -lt "$deadline" ] || { echo "FATAL: expected this build's $wasm as 200 application/wasm within ${window}s, last saw $code $type" >&2; exit 1; }
+            # Status, media type and both versions from one response.
+            read -r ccode ctype < <(curl -m 15 -A reg-meta-ci-smoke -so "$RUNNER_TEMP/context.json" \
+              -w '%{http_code} %{content_type}\n' "https://$EDGE_HOST/api/context" || echo "000 none")
+            versions=$(jq -r '"\(.data.regkit_version) \(.meta.catalog_version)"' "$RUNNER_TEMP/context.json" 2>/dev/null || true)
+            echo "$wasm: $code $type; /api/context: $ccode $ctype, versions ${versions:-none}"
+            [ "$code" = 200 ] && [ "$type" = application/wasm ] &&
+              [ "$ccode" = 200 ] && [[ $ctype == application/json* ]] && [ "$versions" = "$want" ] && break
+            [ "$SECONDS" -lt "$deadline" ] || { echo "FATAL: expected this build's $wasm as 200 application/wasm and /api/context as 200 application/json naming $want within ${window}s, last saw $code $type and $ccode $ctype '${versions:-none}'" >&2; exit 1; }
             sleep "$interval"
           done
           probe() { curl -m 15 -A reg-meta-ci-smoke -so /dev/null -w "$2" "$1" || true; }
@@ -570,11 +429,6 @@ jobs:
           case "$code $type" in
             "404 text/html"*) ;;
             *) echo "FATAL: https://$EDGE_HOST/no-such-page answered '$code $type', expected 404 text/html (the 404 page)" >&2; exit 1 ;;
-          esac
-          read -r code type < <(probe "https://$EDGE_HOST/api/context" '%{http_code} %{content_type}\n')
-          case "$code $type" in
-            "200 application/json"*) ;;
-            *) echo "FATAL: https://$EDGE_HOST/api/context answered '$code $type', expected 200 application/json" >&2; exit 1 ;;
           esac
           # Always Use HTTPS on the zone: the SPA never reaches Fly's force_https.
           read -r code location < <(probe "http://$EDGE_HOST/" '%{http_code} %{redirect_url}\n')
@@ -588,7 +442,6 @@ jobs:
       # when the worker stops routing /mcp, the origin's allowed hosts drop the
       # public host, or the tool stops answering.
       - name: Public MCP smoke
-        if: steps.head.outputs.skip != 'true'
         env:
           EDGE_HOST: regkit.se
         run: |
@@ -606,3 +459,30 @@ jobs:
           rpc tools/call '{"name": "search", "arguments": {"q": "inkomst", "limit": 1}}' \
             | jq -e '.result.isError == false'
 
+  # Registry pruning (#290) with scripts/fly-prune.sh, the script steward-deploy.yml's
+  # prune job runs: keep the newest tags as rollback handles, delete older manifests.
+  # Its own job after the deploy, off the critical path. continue-on-error: a prune
+  # hiccup must not fail a successful deploy.
+  prune-registry:
+    needs: deploy
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    # Prunes never overlap; a pending one is superseded by the newer one.
+    concurrency:
+      group: fly-prune-global
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: /scripts/fly-prune.sh
+          sparse-checkout-cone-mode: false
+      - name: Prune old registry tags
+        continue-on-error: true
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+          # The tag this run just deployed: never pruned, regardless of .created ordering
+          # (review on #296).
+          DEPLOYED_TAG: ${{ inputs.tag }}-${{ github.run_id }}
+          FLY_APP: reg-webapp-global
+        run: bash scripts/fly-prune.sh
