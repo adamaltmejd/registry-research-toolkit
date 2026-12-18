@@ -90,14 +90,12 @@ The choice of schema is configuration, kept in two places by mode:
 - **Server.** The runner's server configuration, outside any repo an agent can write,
   names each file: a stock file by its name (`schema = "aggregates"`), taken from the
   gate the server pins, or a hand-written file by its path; the project's `runner.toml`
-  pins the files by name, version and SHA-256 ("Private-server runner"). Stock names are
-  not built yet: `reg-run` still takes absolute paths only, until it installs the stock
-  files with its gate pin.
+  pins the files by name, version and SHA-256 ("Private-server runner").
 
 Wherever the choice lives, the schema and policy files are toolkit files: on MONA the
 project setup copies them in with the R file, and on the server the pinned gate brings
 the stock ones (`reg-export-gate stock`) and the runner's configuration names one of
-them or a hand-written file (stock names pending in `reg-run`, above). A policy change
+them or a hand-written file. A policy change
 loosens or tightens disclosure, so it is a human, reviewed step.
 
 ### Schema format (`format_version` 1)
@@ -345,8 +343,8 @@ copy, which gate 0.13.0 and later refuses at setup (version 4's `clusters`, a st
 is `schema_invalid`: the cluster rules read it as a count).
 
 The gate compiles the shipped pair in and writes it with `reg-export-gate stock --out
-DIR`; these are the stock files a runner server is to name by name ("Private-server
-runner"; `reg-run` still takes absolute paths until it installs them with its gate pin).
+DIR`; these are the stock files a runner server names by name ("Private-server runner";
+`reg-run gate pin` installs them with the gate).
 A stock policy's floor never changes under its name: the name carries it
 (`aggregates-min10`), and a test of the gate holds every stock policy named `<x>-min<k>`
 to `min_cell_count` k. Any other change that loosens a stock policy (a wider p-table,
@@ -2523,7 +2521,7 @@ processes have exited, the runner runs `reg-export-gate check` on the server, wi
 run's staging folder, a new output folder of its own for the run, and the schema and
 policy files the server's configuration names: a stock file by its name, from the files
 the pinned gate ships ("The shipped files"), or a hand-written file by
-its path (stock names not built yet: `reg-run` still takes absolute paths only). The
+its path. The
 project's committed `runner.toml` pins those by name, version and SHA-256 (the policy
 by its own name, `aggregates-min10` for the default); the runner compares the pins with
 the configured files before the job starts, and refuses the run on a mismatch. The job

@@ -459,9 +459,10 @@
       },
       "Mismatch": {
         "type": "object",
-        "description": "Why a gate file is not the one `[gate]` pins (DESIGN.md, \"The gate\"): which file\nand its SHA-256 against the pin. Hashes and a closed role, never a path or a\nvalue, so the agent's status may carry it.",
+        "description": "Why a gate file is not the one `[gate]` pins (DESIGN.md, \"The gate\"): which file,\nwhere the server takes it from, and why, with both hashes; when the server's file\nis another version or another file, both names and versions. Hashes, a closed\nrole and toolkit names and versions, never a path or a value, so the agent's\nstatus may carry it.",
         "required": [
           "file",
+          "source",
           "reason",
           "pinned_sha256"
         ],
@@ -470,13 +471,34 @@
             "type": "string",
             "description": "`schema` or `policy`."
           },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The server file's own `name` and `version`, and the pin's: only beside\n`project_behind`, `server_behind` and `name`."
+          },
+          "pinned_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "pinned_sha256": {
             "type": "string",
             "description": "The SHA-256 `runner.toml` pins."
           },
+          "pinned_version": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "minimum": 0
+          },
           "reason": {
             "type": "string",
-            "description": "`unreadable` (missing or not JSON), `sha256` (other bytes), or `name_version`\n(the pinned bytes, but not the `name` and `version` the pin gives)."
+            "description": "`unreadable` (missing or not JSON), `sha256` (other bytes under the pinned\nname and version, or a file without them), `name_version` (the pinned bytes,\nbut not the `name` and `version` the pin gives), `project_behind` (the server's\nfile is a newer version of the pinned one), `server_behind` (an older one) or\n`name` (another file)."
           },
           "sha256": {
             "type": [
@@ -484,6 +506,18 @@
               "null"
             ],
             "description": "The file's SHA-256; absent when it cannot be read."
+          },
+          "source": {
+            "type": "string",
+            "description": "`stock` (a file the server's pinned gate ships) or `path` (a file the\nserver's admin wrote)."
+          },
+          "version": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "minimum": 0
           }
         },
         "additionalProperties": false

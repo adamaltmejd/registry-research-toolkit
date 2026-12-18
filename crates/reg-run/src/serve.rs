@@ -635,7 +635,8 @@ async fn page_run(State(app): State<App>, id: Result<UrlPath<String>, PathReject
     } else {
         format!("<code>reg-run log {id}</code> prints it")
     };
-    let mut findings = gate_section(&run);
+    let mut findings = gated_under(&run);
+    findings.push_str(&gate_section(&run));
     let live = &app.engine.config().gate;
     if run.status == Status::AwaitingReview && !crate::engine::gated_by(&run, live) {
         findings.push_str(&gate_changed(&run, live));
@@ -678,6 +679,42 @@ async fn page_run(State(app): State<App>, id: Result<UrlPath<String>, PathReject
         log = escape(&log),
     );
     ([(header::CACHE_CONTROL, "no-store")], Html(page)).into_response()
+}
+
+/// The run page's line on the gate the run was started under: the gate, and each file's
+/// source, name and version, so a reader knows whether the toolkit's stock file or
+/// the server admin's own applied.
+fn gated_under(run: &Run) -> String {
+    let Some(g) = &run.gate else {
+        return String::new();
+    };
+    let file = |kind: &str, used: Option<&crate::store::FileUsed>, sha: &str| match used {
+        Some(u) if u.source == crate::config::Source::Stock => format!(
+            "{kind} stock {} version {} (gate {})",
+            escape(&u.name),
+            u.version,
+            escape(&g.version)
+        ),
+        Some(u) => format!(
+            "{kind} the server's file {} version {}",
+            escape(&u.name),
+            u.version
+        ),
+        None => format!("{kind} <code>{}</code>", escape(sha)),
+    };
+    // The gate is chosen at the start, before the snapshot: "gated" only once it gave
+    // a result, a seal or a refusal (its attempt count moves before it launches).
+    let lead = if run.sealed.is_some() || matches!(run.status, Status::GateRefused(_)) {
+        "Gated by"
+    } else {
+        "Gate selected for this run:"
+    };
+    format!(
+        "<p>{lead} reg-export-gate {} under {}, and {}.</p>\n",
+        escape(&g.version),
+        file("schema", g.schema.as_ref(), &g.schema_sha256),
+        file("policy", g.policy.as_ref(), &g.policy_sha256),
+    )
 }
 
 /// The run page's gate section: a refusal's findings and sizes, the gate file that

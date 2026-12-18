@@ -81,6 +81,32 @@ pub struct GateRecord {
     pub binary_sha256: String,
     pub schema_sha256: String,
     pub policy_sha256: String,
+    /// Where each file came from, with its name and version; absent in a record from
+    /// before sources.
+    pub schema: Option<FileUsed>,
+    pub policy: Option<FileUsed>,
+}
+
+/// A gate file a run was gated under: the pinned gate's stock file or the
+/// admin's path (DESIGN.md, "The gate"), and its own name and version.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FileUsed {
+    pub source: crate::config::Source,
+    pub name: String,
+    pub version: u64,
+}
+
+impl FileUsed {
+    /// The file `pin` names, which matched it, from `source`.
+    #[must_use]
+    pub fn of(source: crate::config::Source, pin: &crate::project::Pin) -> FileUsed {
+        FileUsed {
+            source,
+            name: pin.name.clone(),
+            version: pin.version,
+        }
+    }
 }
 
 /// The sealed export's digests ("Sealing").

@@ -20,7 +20,7 @@ use std::sync::atomic::Ordering;
 
 use tokio::signal::unix::SignalKind;
 
-use crate::config::{Config, GateBinary};
+use crate::config::{Config, GateBinary, StockFile};
 use crate::ssh::Connection;
 use crate::{fsx, signal};
 
@@ -40,6 +40,11 @@ const NO_INSTALL: &str = "Run no `reg-run packages` install until this finishes.
 /// Said when the gate moves: a run awaiting review under the old gate is refused.
 const GATE_CHANGES: &str =
     "A run awaiting review under the old gate can then not be approved (`gate_changed`).";
+/// Said when the gate moves: its stock files may be other versions, which `update`
+/// cannot list before the pin (the server's gate does not run on the laptop).
+const STOCK_CHANGES: &str = "A project whose runner.toml pins another version of a stock \
+                             schema or policy than this gate ships must re-pin before its \
+                             runs start (`gate_config_mismatch`, `project_behind`).";
 
 /// Over a non-interactive ssh command the user bus may not be named: systemd's own
 /// default for it.
@@ -68,6 +73,13 @@ struct Side {
     config_sha256: String,
     /// The pin in the config's state folder; `None` before the first.
     gate: Option<GateBinary>,
+    /// The pin's stock list; `None` for a pin written before stock lists, or by
+    /// hand with an older reg-run. Compared again after the question.
+    stock: Option<Vec<StockFile>>,
+    /// Whether `serve` takes the pin with this config: a stock list that ships
+    /// every stock file a project names. Else `update` pins again even when the gate
+    /// is the release's, and restarts, as for a first pin (the runner may not run).
+    stock_complete: bool,
     /// What the last update replaced; `None` when nothing is recorded, an error
     /// when the record cannot be read or is damaged.
     previous: Option<Result<Change, String>>,
@@ -355,7 +367,11 @@ fn read(c: &Connection, server: &str, stopped: &dyn Fn() -> bool) -> Result<Side
     let parsed = Config::from_text(&text).map_err(|e| {
         format!("{config} on {server} is not a config reg-run serve takes ({e}): fix it, then update again")
     })?;
-    let gate = gate_pin(c, server, &parsed.state, stopped)?;
+    let (gate, stock) = gate_pin(c, server, &parsed.state, stopped)?.unzip();
+    let stock = stock.flatten();
+    let stock_complete = gate.as_ref().zip(stock.as_ref()).is_some_and(|(g, list)| {
+        crate::config::unshipped(&parsed.projects, list, &g.version).is_ok()
+    });
     Ok(Side {
         home,
         target,
@@ -363,19 +379,26 @@ fn read(c: &Connection, server: &str, stopped: &dyn Fn() -> bool) -> Result<Side
         link,
         unit,
         gate,
+        stock,
+        stock_complete,
         previous: Change::parse(&out),
         config_sha256: reg_core::sha256_hex(text.as_bytes()),
         config,
     })
 }
 
-/// The gate pin in the config's state folder; `None` before the first.
+/// A server's gate pin and its stock list, if it has one.
+type ServerPin = (GateBinary, Option<Vec<StockFile>>);
+
+/// The gate pin in the config's state folder, and whether it lists its stock files;
+/// `None` before the first. A malformed stock list, an empty or `null` one included,
+/// stops `update` before any switch.
 fn gate_pin(
     c: &Connection,
     server: &str,
     state: &Path,
     stopped: &dyn Fn() -> bool,
-) -> Result<Option<GateBinary>, String> {
+) -> Result<Option<ServerPin>, String> {
     let pin = GateBinary::path(state).display().to_string();
     // A marker line whenever anything is at the path, a dangling link included, so
     // that only an absent file is "no pin yet"; an empty or unreadable one fails.
@@ -394,10 +417,10 @@ fn gate_pin(
     let text = pinned
         .strip_prefix(&format!("{PIN_MARK}\n"))
         .ok_or_else(|| format!("reading {pin} on {server}: unexpected output"))?;
-    let gate = GateBinary::from_text(text).map_err(|e| {
+    let (gate, stock) = GateBinary::from_text(text).map_err(|e| {
         format!("{pin} on {server} is not a gate pin ({e}): pin the gate with `reg-run gate pin <binary>` there, then update again")
     })?;
-    Ok(Some(gate))
+    Ok(Some((gate, stock)))
 }
 
 /// The unit runs `~/.local/bin/reg-run`, which the switch moves, and a restart
@@ -574,9 +597,10 @@ p=$(systemctl --user show -p MainPID --value reg-run)
 "/proc/$p/exe" --version"#;
 
 /// Whether `change` restarts the runner, which forgets its package hold: a new
-/// reg-run, or a first pin (`serve` does not start without one). Else it reloads.
+/// reg-run, or a pin `serve` does not take (none yet, or without the stock files the
+/// config names), so the runner may not run. Else it reloads.
 fn restarts(side: &Side, change: &Change) -> bool {
-    change.run.is_some() || side.gate.is_none()
+    change.run.is_some() || !side.stock_complete
 }
 
 /// "reg-run A → B, gate X → Y"; a part that stays has no arrow.
@@ -612,6 +636,7 @@ fn ask(
     }
     if change.gate.is_some() {
         println!("{GATE_CHANGES}");
+        println!("{STOCK_CHANGES}");
     }
     let yes = confirm(&format!("{verb} {server}?"), stop)?;
     if !yes {
@@ -681,6 +706,7 @@ fn unchanged(
         &now.link,
         &now.version,
         &now.gate,
+        &now.stock,
         &now.previous,
     ) != (
         &side.config,
@@ -689,6 +715,7 @@ fn unchanged(
         &side.link,
         &side.version,
         &side.gate,
+        &side.stock,
         &side.previous,
     ) {
         return Err(format!(
@@ -771,11 +798,15 @@ fn apply(
         })?;
     }
     if let Some((binary, _)) = &change.gate {
-        remote(c, "pinning the gate", &pin(side, binary), stopped).map_err(|e| {
+        let pinned = remote(c, "pinning the gate", &pin(side, binary), stopped).map_err(|e| {
             fail(format!(
                 "{e}\nthe gate pin on {server} may be unchanged or the new one."
             ))
         })?;
+        // The stock files the new pin lists, each version change shown.
+        for line in pinned.lines().filter(|l| l.starts_with("stock: ")) {
+            println!("{server}: {line}");
+        }
     }
     let gate = change
         .gate
@@ -878,7 +909,10 @@ pub fn update(server: &str) -> Result<(), String> {
         sha256: reg_core::sha256_hex(&gate_bytes),
         version: gate_version,
     };
-    let gate_moves = !side.gate.as_ref().is_some_and(|g| same(g, &new_gate));
+    // A pin `serve` would not take with this config (no stock list, or one without
+    // a stock file a project names) is pinned again, which writes the release's list.
+    let gate_moves =
+        !(side.stock_complete && side.gate.as_ref().is_some_and(|g| same(g, &new_gate)));
     let change = Change {
         run: (!current).then(|| (format!("{new_dir}/reg-run"), release.version.clone())),
         gate: gate_moves.then(|| (pinned(&new_gate), new_gate.version.clone())),

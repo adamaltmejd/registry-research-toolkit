@@ -196,10 +196,11 @@ fn submission_checks() {
     assert_eq!(
         agent_status(&server, id),
         serde_json::json!({
-            "status_version": 2,
+            "status_version": 3,
             "status": "gate_config_mismatch",
             "mismatch": {
                 "file": "schema",
+                "source": "path",
                 "reason": "sha256",
                 "sha256": reg_core::sha256_hex(&other),
                 "pinned_sha256": reg_core::sha256_hex(&gate().schema.bytes),
@@ -228,7 +229,7 @@ fn submission_checks() {
     assert_eq!(server.settle(id), ["gate_config_mismatch"]);
     assert_eq!(
         agent_status(&server, id),
-        serde_json::json!({ "status_version": 2, "status": "gate_config_mismatch" })
+        serde_json::json!({ "status_version": 3, "status": "gate_config_mismatch" })
     );
     git(&dir, &["reset", "-q", "--hard", "HEAD~1"]);
     // A job over the budget's 4 cpus, on a branch of its own.
@@ -355,4 +356,105 @@ fn agent_status(server: &Server, id: u64) -> serde_json::Value {
     let (code, answer) = server.agent_request("GET", &format!("/runs/{id}"), &[], "");
     assert_eq!(code, 200);
     serde_json::from_str(&answer).unwrap()
+}
+
+/// Project p takes the stock policy its gate ships; a project pinned to the
+/// version before it is `project_behind` at submission, and the agent's status
+/// carries the source and both versions. Fails if the reason, the source or a
+/// version stops reaching the agent (expected from the fixture, not the runner).
+#[test]
+fn a_project_behind_the_stock_policy_learns_both_versions() {
+    let server = Server::start();
+    let dir = pushed(&server, &Job::default());
+    let policy = &gate().policy;
+    let mut runner: toml::Table =
+        toml::from_str(&fs::read_to_string(dir.join("runner.toml")).unwrap()).unwrap();
+    let mut old = runner["gate"]["policy"].as_table().unwrap().clone();
+    old.insert(
+        "version".into(),
+        i64::try_from(policy.version - 1).unwrap().into(),
+    );
+    old.insert("sha256".into(), "0".repeat(64).into());
+    runner["gate"]
+        .as_table_mut()
+        .unwrap()
+        .insert("policy".into(), old.into());
+    fs::write(dir.join("runner.toml"), toml::to_string(&runner).unwrap()).unwrap();
+    git(&dir, &["commit", "-q", "-am", "older policy"]);
+    server.push(&dir, "HEAD:refs/heads/older");
+    let (_, body) = server.submit("p", "older");
+    let id = body["id"].as_u64().unwrap();
+    assert_eq!(server.settle(id), ["gate_config_mismatch"]);
+    assert_eq!(
+        agent_status(&server, id),
+        serde_json::json!({
+            "status_version": 3,
+            "status": "gate_config_mismatch",
+            "mismatch": {
+                "file": "policy",
+                "source": "stock",
+                "reason": "project_behind",
+                "sha256": reg_core::sha256_hex(&policy.bytes),
+                "pinned_sha256": "0".repeat(64),
+                "name": policy.name,
+                "version": policy.version,
+                "pinned_name": policy.name,
+                "pinned_version": policy.version - 1,
+            },
+        })
+    );
+}
+
+/// `reg-run gate pin` refuses a gate that does not ship a stock file the config
+/// names, with its exit status and the located refusal, and writes nothing, not
+/// even the state folder. Fails if the check is dropped or moves after the state
+/// is opened, which would let `update` pin a gate whose reload the runner then
+/// refuses, leaving the server on its old pin unseen.
+#[test]
+fn gate_pin_refuses_an_unshipped_stock_name() {
+    let root = scratch();
+    let config = root.join("server.toml");
+    fs::write(
+        &config,
+        format!(
+            r#"state = "{state}"
+path = "/usr/bin"
+retention_days = 30
+
+[budget]
+cpus = 1
+memory = "1G"
+
+[projects.p]
+schema = "{schema}"
+policy = "aggregates-min5"
+data = "{data}"
+reviewers = []
+"#,
+            state = root.join("state").display(),
+            schema = gate().schema.name,
+            data = root.display(),
+        ),
+    )
+    .unwrap();
+    let out = std::process::Command::new(env!("CARGO_BIN_EXE_reg-run"))
+        .args(["gate", "--config"])
+        .arg(&config)
+        .arg("pin")
+        .arg(&gate().bin)
+        .output()
+        .unwrap();
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert_eq!(
+        (out.status.code(), stderr.trim()),
+        (
+            Some(1),
+            format!(
+                "reg-run: projects.p.policy names stock aggregates-min5, which gate {} does not ship",
+                gate().version
+            )
+            .as_str()
+        ),
+    );
+    assert!(!root.join("state").exists(), "the state folder was made");
 }

@@ -221,9 +221,8 @@ control"):
   toolkit ships (`reg_export_gate/schemas/`, compiled into the binary), byte for byte
   into DIR (made if absent; an empty DIR is a usage error) as `<name>.schema.json` and
   `<name>.policy.json`, the plugin's file names, and prints each file name; exit 2 (a
-  fixed line, no path) when a file cannot be written. A runner server is to take its
-  stock files from the gate it pins (not built yet: `reg-run` still takes absolute
-  paths), so a gate never comes with files it cannot load and the files arrive inside
+  fixed line, no path) when a file cannot be written. A runner server takes its stock
+  files from the gate it pins (`reg-run gate pin` installs them), so a gate never comes with files it cannot load and the files arrive inside
   the binary the server's update already checks against the release's digests; no
   separate release asset carries them.
 

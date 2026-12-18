@@ -3,12 +3,12 @@
 //! nothing in it grants anything.
 
 use std::collections::BTreeMap;
-use std::path::Path;
 use std::time::Duration;
 
 use reg_core::{is_sha256_hex, is_slug, sha256_hex};
 use serde::{Deserialize, Serialize};
 
+use crate::config::Source;
 use crate::status::Status;
 
 /// The file's name at the project's root.
@@ -172,51 +172,110 @@ fn amount(text: &str, unit: impl Fn(char) -> Option<u64>) -> Option<u64> {
     digits.parse::<u64>().ok()?.checked_mul(unit(last)?)
 }
 
-/// Why a gate file is not the one `[gate]` pins (DESIGN.md, "The gate"): which file
-/// and its SHA-256 against the pin. Hashes and a closed role, never a path or a
-/// value, so the agent's status may carry it.
+/// Why a gate file is not the one `[gate]` pins (DESIGN.md, "The gate"): which file,
+/// where the server takes it from, and why, with both hashes; when the server's file
+/// is another version or another file, both names and versions. Hashes, a closed
+/// role and toolkit names and versions, never a path or a value, so the agent's
+/// status may carry it.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Mismatch {
     /// `schema` or `policy`.
     pub file: String,
-    /// `unreadable` (missing or not JSON), `sha256` (other bytes), or `name_version`
-    /// (the pinned bytes, but not the `name` and `version` the pin gives).
+    /// `stock` (a file the server's pinned gate ships) or `path` (a file the
+    /// server's admin wrote).
+    // Defaulted, empty, only in a run record from before sources: not well-formed,
+    // so the runner drops it at start rather than refusing to load the record.
+    #[serde(default)]
+    #[schema(required = true)]
+    pub source: String,
+    /// `unreadable` (missing or not JSON), `sha256` (other bytes under the pinned
+    /// name and version, or a file without them), `name_version` (the pinned bytes,
+    /// but not the `name` and `version` the pin gives), `project_behind` (the server's
+    /// file is a newer version of the pinned one), `server_behind` (an older one) or
+    /// `name` (another file).
     pub reason: String,
     /// The file's SHA-256; absent when it cannot be read.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sha256: Option<String>,
     /// The SHA-256 `runner.toml` pins.
     pub pinned_sha256: String,
+    /// The server file's own `name` and `version`, and the pin's: only beside
+    /// `project_behind`, `server_behind` and `name`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub version: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pinned_name: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pinned_version: Option<u64>,
 }
+
+/// The reasons that name both files.
+const NAMED: [&str; 3] = ["project_behind", "server_behind", "name"];
 
 impl Mismatch {
     /// Whether it has a shape [`pinned`] gives, for a reader without the files.
     #[must_use]
     pub fn well_formed(&self) -> bool {
         let sha256 = self.sha256.as_deref();
+        let named = match (
+            self.name.as_deref(),
+            self.version,
+            self.pinned_name.as_deref(),
+            self.pinned_version,
+        ) {
+            (None, None, None, None) => !NAMED.contains(&self.reason.as_str()),
+            (Some(name), Some(v), Some(pinned), Some(pv)) if is_slug(name) && is_slug(pinned) => {
+                match self.reason.as_str() {
+                    "project_behind" => name == pinned && v > pv,
+                    "server_behind" => name == pinned && v < pv,
+                    "name" => name != pinned,
+                    _ => false,
+                }
+            }
+            _ => false,
+        };
         matches!(self.file.as_str(), "schema" | "policy")
+            && matches!(self.source.as_str(), "stock" | "path")
             && match self.reason.as_str() {
                 // A file that cannot be read has no digest; one not JSON has.
                 "unreadable" => sha256.is_none_or(is_sha256_hex),
-                "sha256" | "name_version" => sha256.is_some_and(is_sha256_hex),
+                "sha256" | "name_version" | "project_behind" | "server_behind" | "name" => {
+                    sha256.is_some_and(is_sha256_hex)
+                }
                 _ => false,
             }
+            && named
             && is_sha256_hex(&self.pinned_sha256)
     }
 
-    /// One line for a human: the file, what differs, and both hashes.
+    /// One line for a human: the file, what differs, and both hashes, or both names
+    /// and versions.
     #[must_use]
     pub fn describe(&self) -> String {
         let (file, pinned) = (&self.file, &self.pinned_sha256);
-        match (self.reason.as_str(), &self.sha256) {
-            ("sha256", Some(sha)) => {
+        let named = (
+            self.name.as_deref(),
+            self.version,
+            self.pinned_name.as_deref(),
+            self.pinned_version,
+        );
+        match (self.reason.as_str(), &self.sha256, named) {
+            ("project_behind" | "server_behind", _, (Some(name), Some(v), _, Some(pv))) => {
+                format!("the {file} is {name} version {v}; runner.toml pins version {pv}")
+            }
+            ("name", _, (Some(name), Some(v), Some(pn), Some(pv))) => {
+                format!("the {file} is {name} version {v}; runner.toml pins {pn} version {pv}")
+            }
+            ("sha256", Some(sha), _) => {
                 format!("the {file} has SHA-256 {sha}; runner.toml pins {pinned}")
             }
-            ("name_version", _) => format!(
+            ("name_version", _, _) => format!(
                 "the {file} has the pinned SHA-256 {pinned}, but not the name and version runner.toml gives it"
             ),
-            (_, None) => {
+            (_, None, _) => {
                 format!(
                     "the {file} is missing or cannot be read; runner.toml pins SHA-256 {pinned}"
                 )
@@ -232,19 +291,33 @@ impl Mismatch {
     pub fn explain(&self) -> String {
         let what = self.describe();
         let file = &self.file;
-        let act = if self.reason == "unreadable" {
-            format!(
-                "The server's {file} file is missing or not JSON: tell the researcher, since only the \
-                 server's admin can restore it."
-            )
-        } else {
-            format!(
-                "The server's {file} file is authoritative, and a project's own {file} is \
-                 never used there. If the server is behind, a human runs `reg-run update \
-                 <server>` (until the gate files can be updated that way, the server's admin \
-                 installs the new file). If the project pins another file, set [gate] in \
-                 runner.toml to the server's file, then submit again."
-            )
+        let stock = self.source == "stock";
+        let act = match self.reason.as_str() {
+            "unreadable" => format!(
+                "The server's {file} file is missing or not JSON: tell the researcher, since only \
+                 the server's admin can restore it."
+            ),
+            "project_behind" => format!(
+                "The project is behind: re-pin [gate] {file} in runner.toml to version {} \
+                 (the research skill, \"What changed\"), then submit again.",
+                self.version.unwrap_or_default()
+            ),
+            "server_behind" if stock => format!(
+                "The server is behind: its gate ships an older stock {file}. Tell the \
+                 researcher: a human runs `reg-run update <server>` on the laptop, then \
+                 submit again."
+            ),
+            "server_behind" => format!(
+                "The server is behind: its {file} is a file its admin wrote. Tell the \
+                 researcher: a human replaces the server's file with version {}, then submit \
+                 again.",
+                self.pinned_version.unwrap_or_default()
+            ),
+            _ => format!(
+                "The server's {file} is chosen by its admin and is authoritative; a project's \
+                 own {file} is never used there. Tell the researcher, who decides whether the \
+                 server config or the project changes; do not edit the pin to match on your own."
+            ),
         };
         format!("On this server, {what}. {act}")
     }
@@ -274,34 +347,93 @@ pub fn explain(
     }
 }
 
-/// The bytes of the gate file at `path` if it is the one `pin` names: the SHA-256
-/// of its bytes, and its own `name` and `version`. The caller hands the gate a copy
-/// of these bytes, never the path again, so a later edit cannot reach the check.
-/// `file` is its role, `schema` or `policy`.
+/// A gate file's identity, read from its own fields: its role from `format`, its
+/// `name` (a slug) and `version` (an integer).
+#[derive(Debug, PartialEq, Eq)]
+pub struct Identity {
+    pub file: &'static str,
+    pub name: String,
+    pub version: u64,
+}
+
+/// The identity of `bytes` if they are a gate file: JSON whose `format` is the
+/// gate's schema or policy format, with a slug `name` and an integer `version`.
+#[must_use]
+pub fn identify(bytes: &[u8]) -> Option<Identity> {
+    let json: serde_json::Value = serde_json::from_slice(bytes).ok()?;
+    let file = match json["format"].as_str()? {
+        "reg-export-gate/schema" => "schema",
+        "reg-export-gate/policy" => "policy",
+        _ => return None,
+    };
+    let name = json["name"].as_str().filter(|n| is_slug(n))?.to_owned();
+    let version = json["version"].as_u64()?;
+    Some(Identity {
+        file,
+        name,
+        version,
+    })
+}
+
+/// `bytes`, the server's gate file from `source` (`None` when it cannot be read), if
+/// it is the one `pin` names: the SHA-256 of its bytes, and its own `name` and
+/// `version`. The caller hands the gate a copy of these bytes, never the path again,
+/// so a later edit cannot reach the check. `file` is its role, `schema` or `policy`.
 ///
 /// # Errors
-/// What differs.
-pub fn pinned(path: &Path, pin: &Pin, file: &str) -> Result<Vec<u8>, Mismatch> {
+/// What differs: on other bytes, which side is behind when the file is another
+/// version of the pinned one, or that it is another file. Names and versions are
+/// given only for a gate file of the role ([`identify`]); anything else gets hashes
+/// only.
+pub fn pinned(
+    bytes: Option<Vec<u8>>,
+    source: Source,
+    pin: &Pin,
+    file: &str,
+) -> Result<Vec<u8>, Box<Mismatch>> {
     let mismatch = |reason: &str, sha256: Option<String>| Mismatch {
         file: file.to_owned(),
+        source: source.as_str().to_owned(),
         reason: reason.to_owned(),
         sha256,
         pinned_sha256: pin.sha256.clone(),
+        name: None,
+        version: None,
+        pinned_name: None,
+        pinned_version: None,
     };
-    let Ok(bytes) = std::fs::read(path) else {
-        return Err(mismatch("unreadable", None));
+    let Some(bytes) = bytes else {
+        return Err(Box::new(mismatch("unreadable", None)));
     };
     let digest = sha256_hex(&bytes);
     if digest != pin.sha256 {
-        return Err(mismatch("sha256", Some(digest)));
+        let Some(id) = identify(&bytes).filter(|id| id.file == file) else {
+            return Err(Box::new(mismatch("sha256", Some(digest))));
+        };
+        let reason = if id.name != pin.name {
+            "name"
+        } else if id.version > pin.version {
+            "project_behind"
+        } else if id.version < pin.version {
+            "server_behind"
+        } else {
+            return Err(Box::new(mismatch("sha256", Some(digest))));
+        };
+        return Err(Box::new(Mismatch {
+            name: Some(id.name),
+            version: Some(id.version),
+            pinned_name: Some(pin.name.clone()),
+            pinned_version: Some(pin.version),
+            ..mismatch(reason, Some(digest))
+        }));
     }
     let Ok(json) = serde_json::from_slice::<serde_json::Value>(&bytes) else {
-        return Err(mismatch("unreadable", Some(digest)));
+        return Err(Box::new(mismatch("unreadable", Some(digest))));
     };
     let name = json.get("name").and_then(serde_json::Value::as_str);
     let version = json.get("version").and_then(serde_json::Value::as_u64);
     if name != Some(pin.name.as_str()) || version != Some(pin.version) {
-        return Err(mismatch("name_version", Some(digest)));
+        return Err(Box::new(mismatch("name_version", Some(digest))));
     }
     Ok(bytes)
 }
