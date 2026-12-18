@@ -605,6 +605,54 @@ fn verify_refuses_invented_family_evidence() {
 }
 
 #[test]
+fn lineage_lock_keys_on_the_base_generation() {
+    // A steward locked against a base compiles against a restamp of it without a
+    // re-lock, and refuses a base of another generation with `premise-changed`. Fails
+    // if a premise on a base id records the file digest again (`catalog_sha256`): every
+    // release's restamp would then move every steward lock and no holdings rebase
+    // would apply.
+    let dir = Scratch::new("lineage-generation").unwrap();
+    let holdings = steward::holdings(dir.path()).unwrap();
+    let compile = |base: &Path, out: &str| {
+        exec(
+            Command::new(reg_conformance::reg_build())
+                .arg("holdings")
+                .arg("--base")
+                .arg(base)
+                .args(["--steward", "fixture", "--steward-repo"])
+                .arg(&holdings.root)
+                .args(["--config", "steward.toml", "--out"])
+                .arg(dir.path().join(out)),
+        )
+    };
+    let restamped = dir.path().join("restamped.db");
+    reg_build([
+        "restamp".as_ref(),
+        holdings.base.as_os_str(),
+        "--catalog-version".as_ref(),
+        "9.9.9".as_ref(),
+        "--out".as_ref(),
+        restamped.as_os_str(),
+    ])
+    .ok();
+    compile(&restamped, "restamped-holdings.db").ok();
+    let other = dir.path().join("other-generation.db");
+    fs::copy(&holdings.base, &other).unwrap();
+    let mut mode = fs::metadata(&other).unwrap().permissions();
+    std::os::unix::fs::PermissionsExt::set_mode(&mut mode, 0o644);
+    fs::set_permissions(&other, mode).unwrap();
+    execute(
+        &other,
+        &format!(
+            "UPDATE meta SET value='{}' WHERE key='generation_id'",
+            "0".repeat(64)
+        ),
+    );
+    compile(&other, "not-published.db").refused(&["premise-changed"]);
+    assert!(!dir.path().join("not-published.db").exists());
+}
+
+#[test]
 fn pin_refresh_readmits_a_relocked_steward() {
     // Fails if `reg-build pin` computes a digest the compiler does not (a directory pin
     // over another file walk), leaves a changed pin stale, adds or drops a pin, or

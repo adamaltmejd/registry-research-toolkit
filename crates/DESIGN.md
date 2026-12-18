@@ -212,12 +212,23 @@ reuses its previous release's holdings instead of rebuilding them (maintainer
 `catalog_sha256` rewritten to the new base's, so the exact pair admission (`reg-catalog`
 at boot; `reg-build verify --steward-repo` at the recorded commit) accepts the pair
 unchanged.
-It refuses unless everything the holdings were compiled from is unchanged: the base's
-`generation_id` (a restamp keeps it) and this `reg-build`'s `compiler_digest` (a hash
-of everything it compiles from, without the version stamp) equal the recorded ones,
-and the steward checkout, admitted as a build admits it, has the recorded repository,
-config path and input manifest, and the config bytes of the recorded commit, which
-must be an ancestor of `HEAD`. It then runs the pair verifier on its output, reading
+It refuses unless everything the holdings were compiled from is unchanged:
+
+- the base: its `generation_id` (a restamp keeps it), and its SHA-256 restamped to a
+  fixed version, which the compile records as `catalog_normalized_sha256`. Generation
+  hashes the build's inputs, not the rows, so only the second proves the new base is
+  the compiled one up to its version stamp. Each such digest writes one copy of the
+  base beside the output and removes it;
+- the compiler: this `reg-build`'s `compiler_digest` (a hash of everything it compiles
+  from, without the version stamp);
+- the steward: the checkout, admitted as a build admits it (every pin names a present
+  input with its digest), has the recorded repository, config path and input manifest;
+  the recorded commit is an ancestor of `HEAD`, and `git diff` finds no change between
+  the two in the config or any consumed path (contents, names, deletions, modes).
+
+A directory pin hashes a single file's bytes without its name; the `git diff` covers a
+rename there, and the digest stays as it is, since changing it would move every pin.
+The rebase then runs the pair verifier on its output, reading
 the steward sources at `HEAD`. The recorded `steward_commit` and `generation_id` stay:
 the holdings name the commit they were compiled from, and their content did not move.
 A rebase there and back gives back the input bytes. `steward-build.yml` rebases the

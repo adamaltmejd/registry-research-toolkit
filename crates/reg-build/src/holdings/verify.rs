@@ -416,6 +416,7 @@ pub(super) fn pair_at(
         "generation_id",
         "semantic_generation",
         "semantic_sha256",
+        "catalog_normalized_sha256",
         "compiler_digest",
         "input_manifest_sha256",
     ] {

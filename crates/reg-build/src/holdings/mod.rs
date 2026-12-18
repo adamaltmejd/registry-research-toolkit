@@ -145,13 +145,15 @@ pub(crate) fn verify_args(mut args: impl Iterator<Item = String>) -> Result<()> 
 /// `reg-build holdings --rebase HOLDINGS --base FILE --steward NAME --steward-repo DIR
 /// --config FILE --out FILE`: write `HOLDINGS` to `--out` paired with `--base`, a
 /// restamp of the catalog they were compiled against, when nothing they were compiled
-/// from changed (crates/DESIGN.md, "Catalog candidates"). It refuses unless the base's
-/// `generation_id` (a restamp keeps it) and this binary's `compiler_digest` equal those
+/// from changed (crates/DESIGN.md, "Holdings rebase"). It refuses unless the base's
+/// `generation_id` and its digest restamped to a fixed version
+/// (`catalog_normalized_sha256`) and this binary's `compiler_digest` equal those
 /// recorded, and the steward checkout, admitted as a build admits it, has the recorded
-/// repository, config path and input manifest, with config bytes unchanged since the
-/// recorded commit, an ancestor of `HEAD`. The output differs from `HOLDINGS` only in
-/// `catalog_sha256`, so the exact pair admission accepts it; it is checked as a pair
-/// against the checkout before it is written. Any refusal means: build the holdings.
+/// repository, config path and input manifest, and no change to the config or any
+/// consumed path since the recorded commit, an ancestor of `HEAD`. The output differs
+/// from `HOLDINGS` only in `catalog_sha256`, so the exact pair admission accepts it; it
+/// is checked as a pair against the checkout before it is written. Any refusal means:
+/// build the holdings.
 fn rebase(flags: &BTreeMap<String, String>) -> Result<()> {
     let usage = "usage: reg-build holdings --rebase HOLDINGS --base FILE --steward NAME \
                  --steward-repo DIR --config FILE --out FILE";
@@ -171,20 +173,17 @@ fn rebase(flags: &BTreeMap<String, String>) -> Result<()> {
     let root = Path::new(&flags["--steward-repo"]);
     let out = Path::new(&flags["--out"]);
     let owner = &flags["--steward"];
-    let same = |path: &Path| {
-        path == out || matches!((path.canonicalize(), out.canonicalize()), (Ok(a), Ok(b)) if a == b)
-    };
-    if same(holdings) || same(base) {
+    if crate::emit::same_file(holdings, out) || crate::emit::same_file(base, out) {
         return Err("holdings_output_invalid: output must differ from its inputs".into());
     }
     let pin = input::checkout(root, &flags["--config"])?;
     let config = input::admit(root, &pin, owner)?;
     crate::verify::catalog(base, None)?;
-    let built = {
+    let refused = |what: &str| -> crate::error::Error {
+        format!("holdings_rebase_refused: {what} differs from the holdings").into()
+    };
+    let (built, normalized) = {
         let db = open(holdings)?;
-        let refused = |what: &str| -> crate::error::Error {
-            format!("holdings_rebase_refused: {what} differs from the holdings").into()
-        };
         if meta(&db, "catalog_generation")? != meta(&open(base)?, "generation_id")? {
             return Err(refused("catalog generation"));
         }
@@ -200,26 +199,50 @@ fn rebase(flags: &BTreeMap<String, String>) -> Result<()> {
         if meta(&db, "input_manifest_sha256")? != input::manifest_digest(&config.pins) {
             return Err(refused("steward input manifest"));
         }
-        meta(&db, "steward_commit")?
+        (
+            meta(&db, "steward_commit")?,
+            meta(&db, "catalog_normalized_sha256")?,
+        )
     };
-    input::unchanged_since(root, &pin, &built)?;
+    input::unchanged_since(root, &pin, &config, &built)?;
+    // Last: it writes a copy of the base. Generation hashes the build's inputs, not the
+    // rows; this proves the base is the compiled one up to its version stamp.
+    if crate::emit::normalized_sha256(base, out, &[holdings, base])? != normalized {
+        return Err(refused("catalog content"));
+    }
     let (base_sha, _) = crate::sha256_file(base)?;
-    crate::emit::rewrite_meta(holdings, &[("catalog_sha256", &base_sha)], out, |staged| {
-        verify::pair_at(staged, base, root, Some(&pin.commit))
-    })?;
-    eprintln!("holdings: rebased, {}", counts(&open(out)?)?);
+    let mut summary = String::new();
+    crate::emit::rewrite_meta(
+        holdings,
+        &[("catalog_sha256", &base_sha)],
+        out,
+        &[base],
+        |staged| {
+            verify::pair_at(staged, base, root, Some(&pin.commit))?;
+            summary = counts(&open(staged)?)?;
+            Ok(())
+        },
+    )?;
+    eprintln!("holdings: rebased, {summary}");
     Ok(())
 }
 
-/// The build summary's counts, `tables=N columns=N mapped=N unmatched=N`.
+/// The build summary's counts, `tables=N columns=N mapped=N unmatched=N`, each a
+/// non-negative integer or a refusal: steward workflows print this line.
 fn counts(db: &Connection) -> Result<String> {
-    Ok(format!(
-        "tables={} columns={} mapped={} unmatched={}",
-        meta(db, "held_tables")?,
-        meta(db, "held_columns")?,
-        meta(db, "mapped_columns")?,
-        meta(db, "unmatched_columns")?
-    ))
+    let mut parts = Vec::new();
+    for (label, key) in [
+        ("tables", "held_tables"),
+        ("columns", "held_columns"),
+        ("mapped", "mapped_columns"),
+        ("unmatched", "unmatched_columns"),
+    ] {
+        let count: u64 = meta(db, key)?
+            .parse()
+            .map_err(|_| format!("holdings_meta_invalid: {key} is not a count"))?;
+        parts.push(format!("{label}={count}"));
+    }
+    Ok(parts.join(" "))
 }
 
 /// `reg-build pin --steward-repo DIR --config FILE`: refresh the config's pin digests.
@@ -309,6 +332,7 @@ fn write(
     let base_generation = meta(&base_db, "generation_id")?;
     let (base_sha, _) = crate::sha256_file(base)?;
     drop(semantic);
+    let base_normalized = crate::emit::normalized_sha256(base, staged, &[base])?;
     let topology: input::Topology = crate::toml_file(&input::path(root, &config.inputs.holdings)?)
         .map_err(|_| "holdings_topology_invalid: malformed authored topology".to_owned())?;
     let held = reg_readers::holdings::read(
@@ -390,6 +414,7 @@ fn write(
         ("semantic_sha256", semantic_sha256),
         ("catalog_generation", base_generation),
         ("catalog_sha256", base_sha),
+        ("catalog_normalized_sha256", base_normalized),
         ("owner_kind", "steward".into()),
         ("owner_id", owner.into()),
         ("steward_repo", pin.repo.clone()),

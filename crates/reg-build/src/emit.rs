@@ -325,23 +325,66 @@ pub fn restamp(source: &Path, version: &str, out: &Path) -> Result<()> {
         }
     }
     drop(db);
-    rewrite_meta(source, &[("catalog_version", version)], out, |staged| {
-        crate::verify::catalog(staged, None)
-    })
+    rewrite_meta(
+        source,
+        &[("catalog_version", version)],
+        out,
+        &[],
+        |staged| crate::verify::catalog(staged, None),
+    )
+}
+
+/// The `catalog_version` [`normalized_sha256`] writes.
+const NORMALIZED_VERSION: &str = "normalized";
+
+/// The SHA-256 of `catalog` restamped to a fixed version: equal for a catalog and every
+/// restamp of it, and different for any other content. The restamp is written beside
+/// `near` and removed; `protect` are paths its scratch files must not be.
+///
+/// # Errors
+/// As [`rewrite_meta`].
+pub(crate) fn normalized_sha256(catalog: &Path, near: &Path, protect: &[&Path]) -> Result<String> {
+    let name = near
+        .file_name()
+        .map_or_else(String::new, |n| n.to_string_lossy().into_owned());
+    let normalized = near.with_file_name(format!(".{name}.catalog-normalized"));
+    let mut written = None;
+    let result = rewrite_meta(
+        catalog,
+        &[("catalog_version", NORMALIZED_VERSION)],
+        &normalized,
+        protect,
+        |staged| {
+            written = Some(crate::sha256_file(staged)?.0);
+            Ok(())
+        },
+    );
+    result?;
+    std::fs::remove_file(&normalized).map_err(|e| format!("{}: {e}", normalized.display()))?;
+    Ok(written.expect("the check ran"))
+}
+
+/// Whether `a` and `b` name one file: equal paths, or paths that resolve to one.
+pub(crate) fn same_file(a: &Path, b: &Path) -> bool {
+    a == b || matches!((a.canonicalize(), b.canonicalize()), (Ok(x), Ok(y)) if x == y)
 }
 
 /// Write the SQLite file `source` to `out` with each `(key, value)` of `set` written over
 /// its existing `meta` row, and nothing else changed: `VACUUM INTO` lays the file out as
 /// a build writes it, and the schema cookie is kept (`VACUUM INTO` writes the source's
 /// plus one). `check` runs on the staged file before it moves to `out`; a failure leaves
-/// `out` as it was. `restamp` and `reg-build holdings --rebase` write through it.
+/// `out` as it was. Its scratch and staged files sit beside `out`; it refuses when either
+/// (or `out`) is `source` or one of `protect` (or resolves to it) before it removes anything.
+/// `restamp` and `reg-build holdings --rebase` write through it.
 ///
 /// # Errors
-/// A key with no row, a SQLite or IO failure, a changed cookie, or a failed `check`.
+/// A key with no row, a scratch path that is an input, a SQLite or IO failure, a changed
+/// cookie, or a failed `check`.
 pub(crate) fn rewrite_meta(
     source: &Path,
     set: &[(&str, &str)],
     out: &Path,
+    protect: &[&Path],
     check: impl FnOnce(&Path) -> Result<()>,
 ) -> Result<()> {
     let cookie: i64 =
@@ -352,8 +395,21 @@ pub(crate) fn rewrite_meta(
         .map_or_else(String::new, |n| n.to_string_lossy().into_owned());
     let scratch = out.with_file_name(format!(".{name}.scratch"));
     let staged = out.with_file_name(format!(".{name}.staged"));
+    for path in [out, &scratch, &staged] {
+        if std::iter::once(source)
+            .chain(protect.iter().copied())
+            .any(|input| same_file(path, input))
+        {
+            return Err(format!(
+                "{}: the output or its scratch path is an input",
+                path.display()
+            )
+            .into());
+        }
+    }
     for path in [&scratch, &staged] {
-        if path.exists() {
+        // `symlink_metadata`: a dangling link is removed too, never written through.
+        if path.symlink_metadata().is_ok() {
             std::fs::remove_file(path).map_err(|e| format!("{}: {e}", path.display()))?;
         }
     }

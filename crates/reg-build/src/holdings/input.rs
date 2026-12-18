@@ -193,40 +193,45 @@ fn git(root: &Path, args: &[&str]) -> Result<String> {
 }
 
 /// Refuse unless `built`, the commit a holdings file records, is `pin.commit` or an
-/// ancestor of it with the same config bytes. With `admit` at `pin` and an equal input
-/// manifest, every input the holdings read is then unchanged since `built`.
-pub(super) fn unchanged_since(root: &Path, pin: &Pin, built: &str) -> Result<()> {
-    let refuse = || -> crate::error::Error {
-        "holdings_rebase_refused: steward config changed since the holdings were built".into()
-    };
+/// ancestor of it and git sees no difference between the two in the config or any path
+/// the build reads (contents, names, deletions and file modes). `config` is the one
+/// `admit` read at `pin`.
+pub(super) fn unchanged_since(root: &Path, pin: &Pin, config: &Config, built: &str) -> Result<()> {
     if built.len() != 40 || !built.bytes().all(|b| b.is_ascii_hexdigit()) {
-        return Err(refuse());
+        return Err("holdings_meta_invalid: invalid steward_commit".into());
     }
-    let ancestor = Command::new("git")
-        .arg("-C")
-        .arg(root)
-        .args(["merge-base", "--is-ancestor", built, &pin.commit])
-        .output()
-        .map_err(|e| format!("holdings_pin_invalid: git: {e}"))?;
-    if !ancestor.status.success() {
+    let status = |args: &[&str]| {
+        Command::new("git")
+            .arg("-C")
+            .arg(root)
+            .args(args)
+            .output()
+            .map(|out| out.status.code())
+            .map_err(|e| format!("holdings_pin_invalid: git: {e}"))
+    };
+    if status(&["merge-base", "--is-ancestor", built, &pin.commit])? != Some(0) {
         return Err(
             "holdings_rebase_refused: the holdings' steward commit is not in this history".into(),
         );
     }
-    let config = |commit: &str| {
-        Command::new("git")
-            .arg("-C")
-            .arg(root)
-            .args(["show", &format!("{commit}:{}", pin.config)])
-            .output()
-            .ok()
-            .filter(|out| out.status.success())
-            .map(|out| out.stdout)
-    };
-    match (config(built), config(&pin.commit)) {
-        (Some(then), Some(now)) if then == now => Ok(()),
-        _ => Err(refuse()),
+    let mut args = vec![
+        "diff".to_owned(),
+        "--quiet".to_owned(),
+        "--no-ext-diff".to_owned(),
+        "--no-renames".to_owned(),
+        built.to_owned(),
+        pin.commit.clone(),
+        "--".to_owned(),
+        pin.config.clone(),
+    ];
+    args.extend(consumed(root, config)?);
+    let args: Vec<&str> = args.iter().map(String::as_str).collect();
+    if status(&args)? != Some(0) {
+        return Err(
+            "holdings_rebase_refused: steward inputs changed since the holdings were built".into(),
+        );
     }
+    Ok(())
 }
 
 /// The pin of the checkout at `root` as it stands; `admit` then refuses a dirty tree.
@@ -310,38 +315,24 @@ pub(super) fn admit(root: &Path, pin: &Pin, owner: &str) -> Result<Config> {
             "holdings_owner_invalid: configured owner differs from selected steward".into(),
         );
     }
-    let curation = Path::new(&config.curation_root)
-        .parent()
-        .ok_or("holdings_input_path_invalid: curation_root has no parent")?
-        .to_string_lossy()
-        .into_owned();
-    let mut consumed = vec![
-        &config.scope,
-        &curation,
-        &config.presentation.steward,
-        &config.presentation.logo,
-        &config.inputs.storage_export,
-        &config.inputs.holdings,
-        &config.inputs.holdings_reader,
-    ];
-    let manifest: crate::Manifest =
-        crate::toml_file(&path(root, &format!("{curation}/inputs.toml"))?)
-            .map_err(|_| "holdings_config_invalid: malformed supplemental manifest".to_owned())?;
-    if manifest.input.iter().any(|input| input.release.is_some()) {
-        return Err(
-            "holdings_input_invalid: supplemental inputs must be inside the pinned checkout".into(),
-        );
+    // Every pin names a present input with its digest: a pinned file deleted from a
+    // per-file pinned directory refuses, though no consumed path reaches it any more.
+    for (rel, expected) in &config.pins {
+        let full = path(root, rel)?;
+        let actual = if full.is_dir() {
+            let mut files = std::collections::BTreeSet::new();
+            tree(&full, "", &mut files)?;
+            crate::digest(&full, &files)?.0
+        } else if full.is_file() {
+            crate::sha256_file(&full)?.0
+        } else {
+            return Err("holdings_input_missing: a pinned input is missing".into());
+        };
+        if actual != *expected {
+            return Err("holdings_input_digest_mismatch: declared input changed".into());
+        }
     }
-    if config.inputs.census.is_some() != config.inputs.extract_config.is_some() {
-        return Err(
-            "holdings_config_invalid: inputs.census and inputs.extract_config go together".into(),
-        );
-    }
-    consumed.extend(config.inputs.reference_occurrences.iter());
-    consumed.extend(config.inputs.census.iter());
-    consumed.extend(config.inputs.extract_config.iter());
-    consumed.extend(manifest.input.iter().map(|input| &input.path));
-    for rel in consumed {
+    for rel in &consumed(root, &config)? {
         let full = path(root, rel)?;
         if full.is_dir() {
             let mut files = std::collections::BTreeSet::new();
@@ -360,6 +351,43 @@ pub(super) fn admit(root: &Path, pin: &Pin, owner: &str) -> Result<Config> {
         }
     }
     Ok(config)
+}
+
+/// The paths a holdings build reads, relative to the steward root: the config's inputs,
+/// the curation tree and the supplemental manifest's inputs.
+fn consumed(root: &Path, config: &Config) -> Result<Vec<String>> {
+    let curation = Path::new(&config.curation_root)
+        .parent()
+        .ok_or("holdings_input_path_invalid: curation_root has no parent")?
+        .to_string_lossy()
+        .into_owned();
+    let manifest: crate::Manifest =
+        crate::toml_file(&path(root, &format!("{curation}/inputs.toml"))?)
+            .map_err(|_| "holdings_config_invalid: malformed supplemental manifest".to_owned())?;
+    if manifest.input.iter().any(|input| input.release.is_some()) {
+        return Err(
+            "holdings_input_invalid: supplemental inputs must be inside the pinned checkout".into(),
+        );
+    }
+    if config.inputs.census.is_some() != config.inputs.extract_config.is_some() {
+        return Err(
+            "holdings_config_invalid: inputs.census and inputs.extract_config go together".into(),
+        );
+    }
+    let mut consumed = vec![
+        config.scope.clone(),
+        curation,
+        config.presentation.steward.clone(),
+        config.presentation.logo.clone(),
+        config.inputs.storage_export.clone(),
+        config.inputs.holdings.clone(),
+        config.inputs.holdings_reader.clone(),
+    ];
+    consumed.extend(config.inputs.reference_occurrences.iter().cloned());
+    consumed.extend(config.inputs.census.iter().cloned());
+    consumed.extend(config.inputs.extract_config.iter().cloned());
+    consumed.extend(manifest.input.into_iter().map(|input| input.path));
+    Ok(consumed)
 }
 
 /// Recompute the digest of every path already in the config's `[pins]` and rewrite the
