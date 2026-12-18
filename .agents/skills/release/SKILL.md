@@ -98,17 +98,22 @@ steward's automatic bump. Bump it by hand: push a branch whose `bump.yml` calls
   it.
 - Put an older release back on regkit.se:
   `gh workflow run container-build.yml --ref main -f tag=vX.Y.Z` (server, SPA and edge
-  worker from that tag's source, its catalog baked).
-- A run that failed in `publish` before publication leaves a draft. Resume it with
-  `gh run rerun <run> --failed`: that reuses the run's artifacts, so every digest
-  matches. A fresh dispatch rebuilds the binaries, and some (the Windows `reg-mock`)
-  are not byte-reproducible, so its uploads refuse the draft's assets. To start over
-  instead, delete the draft first: check `gh release view vX.Y.Z --json isDraft` says
-  `true` (a draft has no tag, so nothing points at it), then
+  worker from that tag's commit, its catalog baked). Releases from v0.110.0 on; an
+  older tag's site layout fails the deploy's checks before anything changes.
+- `publish` failed before publication: a draft may exist (a failure before
+  `Create the draft` leaves none). Retry first with `gh run rerun <run> --failed`: it
+  reuses the run's artifacts, so every digest matches. A fresh dispatch rebuilds the
+  binaries, and some (the Windows `reg-mock`) are not byte-reproducible, so its uploads
+  refuse an earlier draft's assets. Only when the draft is unusable, delete it, and
+  only after `gh release view vX.Y.Z --json isDraft --jq .isDraft` says `true` for that
+  explicit tag (a draft has no git tag, so nothing points at it):
   `gh release delete vX.Y.Z --yes`. Never delete a published release.
 - `publish` failed after it published (its tag check, or a lost response): there is no
   resume, since a re-run refuses the published tag and `deploy` and `stewards` never
-  ran. Deploy the release with the break-glass dispatch
-  above (`-f tag=vX.Y.Z`), then dispatch each steward's bump by hand:
-  `gh workflow run bump.yml --repo <owner/repo> --ref main` for every repository in the
-  variable `STEWARD_REPOS`.
+  ran. First confirm the tag is the run's commit:
+  `gh api repos/adamaltmejd/registry-research-toolkit/commits/tags/vX.Y.Z --jq .sha`
+  must equal the SHA in the run's `resolve` summary. If it differs, stop: deploy
+  nothing, bump nothing, and fix forward with the next release. If it matches, deploy
+  with the break-glass dispatch above (`-f tag=vX.Y.Z`), then dispatch each steward's
+  bump by hand: `gh workflow run bump.yml --repo <owner/repo> --ref main` for every
+  repository in the variable `STEWARD_REPOS`.
