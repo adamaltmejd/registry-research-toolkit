@@ -4,7 +4,7 @@ use std::path::Path;
 
 use reg_core::days;
 use reg_core::manifest::StorageFamily;
-use rusqlite::Connection;
+use rusqlite::{Connection, OptionalExtension};
 
 use super::{compile, input, keys, meta, open, references};
 use crate::error::{Result, rows};
@@ -30,6 +30,7 @@ fn sources(
     primaries: &compile::Primaries,
     starts: &super::cumulative::Starts,
     root: &Path,
+    commit: &str,
 ) -> Result<(
     input::Topology,
     reg_readers::holdings::ReadOutput,
@@ -37,7 +38,7 @@ fn sources(
 )> {
     let pin = input::Pin {
         repo: meta(db, "steward_repo")?,
-        commit: meta(db, "steward_commit")?,
+        commit: commit.to_owned(),
         config: meta(db, "steward_config")?,
     };
     let config = input::admit(root, &pin, &meta(db, "owner_id")?)?;
@@ -352,8 +353,22 @@ fn no_rows(db: &Connection, sql: &str, code: &str) -> Result<()> {
     Ok(())
 }
 
-#[allow(clippy::too_many_lines)]
+/// The pair check of `reg-build verify FILE --catalog FILE --steward-repo DIR`: the
+/// steward checkout must be the commit the holdings record.
 pub(super) fn pair(path: &Path, catalog: &Path, root: &Path) -> Result<()> {
+    pair_at(path, catalog, root, None)
+}
+
+/// [`pair`], reading the steward sources at `commit` instead of the recorded commit: a
+/// rebase checks its output against the release checkout once `input::unchanged_since`
+/// has shown that checkout's inputs equal the recorded ones.
+#[allow(clippy::too_many_lines)]
+pub(super) fn pair_at(
+    path: &Path,
+    catalog: &Path,
+    root: &Path,
+    commit: Option<&str>,
+) -> Result<()> {
     crate::verify::catalog(catalog, None)?;
     let base = open(catalog)?;
     let db = open(path)?;
@@ -381,7 +396,11 @@ pub(super) fn pair(path: &Path, catalog: &Path, root: &Path) -> Result<()> {
     super::cumulative::check(&db, &starts)?;
     let primaries = compile::primaries(&base, &db)?;
     let shared = compile::shared_days(&primaries);
-    let (topology, held, declarations) = sources(&db, &primaries, &starts, root)?;
+    let commit = match commit {
+        Some(commit) => commit.to_owned(),
+        None => meta(&db, "steward_commit")?,
+    };
+    let (topology, held, declarations) = sources(&db, &primaries, &starts, root, &commit)?;
     for key in ["steward", "scope"] {
         if !serde_json::from_str::<serde_json::Value>(&meta(&db, key)?)
             .map_err(|_| "holdings_presentation_invalid")?
@@ -399,8 +418,24 @@ pub(super) fn pair(path: &Path, catalog: &Path, root: &Path) -> Result<()> {
         "semantic_sha256",
         "compiler_digest",
         "input_manifest_sha256",
+        "catalog_normalized_sha256",
     ] {
-        let value = meta(&db, key)?;
+        // Only the normalized digest may be absent (a base layout it does not cover); an
+        // unreadable value refuses like a malformed one.
+        let value = if key == "catalog_normalized_sha256" {
+            let Some(value) = db
+                .query_row("SELECT value FROM meta WHERE key = ?1", [key], |r| {
+                    r.get::<_, String>(0)
+                })
+                .optional()
+                .map_err(|_| format!("holdings_meta_invalid: invalid {key}"))?
+            else {
+                continue;
+            };
+            value
+        } else {
+            meta(&db, key)?
+        };
         if value.len() != 64 || !value.bytes().all(|b| b.is_ascii_hexdigit()) {
             return Err(format!("holdings_meta_invalid: invalid {key}").into());
         }

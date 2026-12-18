@@ -10,7 +10,7 @@
 //! version a release stamps into `Cargo.lock`, is not in the closure, so the same sources
 //! at two release versions give one digest, and any change to a file the builder
 //! compiles gives another. A steward may reuse its holdings only while this digest and
-//! the base catalog's generation are unchanged (`reg-build holdings --compare`).
+//! the base catalog's content are unchanged (`reg-build holdings --rebase`).
 
 #[path = "lock_closure.rs"]
 mod lock_closure;

@@ -67,26 +67,83 @@ fn compiled_pair_is_deterministic_and_verified() {
     let wrong_base = cached_reader_artifact(&fixture("base")).unwrap();
     verify_holdings(&published, &wrong_base, &holdings.root)
         .refused(&["holdings_catalog_mismatch"]);
-    // A steward reuses its holdings only on exit 0 here: fails if `--compare` reads
-    // another key than the base's generation, or reports another base as unchanged.
-    let compare = |base: &Path| {
-        reg_build([
-            "holdings".as_ref(),
-            "--compare".as_ref(),
-            published.as_os_str(),
-            "--base".as_ref(),
-            base.as_os_str(),
-        ])
-    };
-    assert_eq!(compare(&holdings.base).ok().stdout, "unchanged\n");
-    let moved = compare(&wrong_base);
-    assert_eq!(moved.code, Some(1), "{}", moved.stderr);
-    assert!(
-        moved.stdout.starts_with("catalog generation: "),
-        "{}",
-        moved.stdout
-    );
     verify_refusals(&published, &holdings.base, &holdings.root, "base");
+}
+
+#[test]
+fn rebase_reuses_only_unchanged_holdings() {
+    // A release whose catalog is a restamp reuses the steward's holdings through
+    // `--rebase`. Fails if the rebase changes more than the catalog pin (a rebase there
+    // and back must give back the compiled bytes), if it refuses a later steward commit
+    // that changes no input, or if it accepts a base of another generation or a changed
+    // steward input, which a build would compile differently.
+    let dir = Scratch::new("rebase").unwrap();
+    let holdings = steward::holdings(dir.path()).unwrap();
+    let built = dir.path().join("built.db");
+    exec(holdings.command().arg("--out").arg(&built)).ok();
+    let restamped = dir.path().join("restamped.db");
+    reg_build([
+        "restamp".as_ref(),
+        holdings.base.as_os_str(),
+        "--catalog-version".as_ref(),
+        "9.9.9".as_ref(),
+        "--out".as_ref(),
+        restamped.as_os_str(),
+    ])
+    .ok();
+    let rebase = |from: &Path, base: &Path, out: &Path| {
+        let mut command = Command::new(reg_conformance::reg_build());
+        command
+            .args(["holdings", "--rebase"])
+            .arg(from)
+            .arg("--base")
+            .arg(base)
+            .args(["--steward", "fixture", "--steward-repo"])
+            .arg(&holdings.root)
+            .args(["--config", "steward.toml", "--out"])
+            .arg(out);
+        exec(&mut command)
+    };
+    // A bump commit: the toolkit pin moves, no steward input does.
+    write(&holdings.root.join("toolkit.toml"), "tag = \"v9.9.9\"\n").unwrap();
+    pinned_holdings(dir.path()).unwrap();
+    let rebased = dir.path().join("rebased.db");
+    rebase(&built, &restamped, &rebased).ok();
+    let back = dir.path().join("back.db");
+    rebase(&rebased, &holdings.base, &back).ok();
+    assert!(
+        fs::read(&built).unwrap() == fs::read(&back).unwrap(),
+        "a rebase there and back changed the holdings"
+    );
+    let other = cached_reader_artifact(&fixture("base")).unwrap();
+    rebase(&built, &other, &dir.path().join("other.db"))
+        .refused(&["holdings_rebase_refused: catalog generation"]);
+    // Same generation, one text changed: fails if the rebase trusts the generation,
+    // which hashes the build's inputs, not the rows.
+    let edited = dir.path().join("edited.db");
+    fs::copy(&restamped, &edited).unwrap();
+    let mut mode = fs::metadata(&edited).unwrap().permissions();
+    std::os::unix::fs::PermissionsExt::set_mode(&mut mode, 0o644);
+    fs::set_permissions(&edited, mode).unwrap();
+    execute(
+        &edited,
+        "UPDATE text SET body = body || ' edited' WHERE id = (SELECT max(id) FROM text)",
+    );
+    rebase(&built, &edited, &dir.path().join("edited-holdings.db"))
+        .refused(&["holdings_rebase_refused: catalog content"]);
+    // A mode change keeps every pin and the manifest: fails if the rebase compares
+    // pins only, not the commits' trees.
+    let storage = holdings.root.join("storage.csv");
+    let mut mode = fs::metadata(&storage).unwrap().permissions();
+    std::os::unix::fs::PermissionsExt::set_mode(&mut mode, 0o755);
+    fs::set_permissions(&storage, mode).unwrap();
+    pinned_holdings(dir.path()).unwrap();
+    rebase(&built, &restamped, &dir.path().join("mode.db"))
+        .refused(&["holdings_rebase_refused: steward inputs changed"]);
+    append(&holdings.root.join("storage.csv"), "\n").unwrap();
+    pinned_holdings(dir.path()).unwrap();
+    rebase(&built, &restamped, &dir.path().join("changed.db"))
+        .refused(&["holdings_rebase_refused: steward input manifest"]);
 }
 
 /// Replace the steward's declared entity-time key with the case file `name`.
@@ -570,34 +627,51 @@ fn verify_refuses_invented_family_evidence() {
 }
 
 #[test]
-fn holdings_base_change_invalidates_lineage_lock() {
-    // Fails if curation ignores the external source's exact file identity: the base's
-    // public ids and advertised generation stay unchanged, only its bytes move.
-    let dir = Scratch::new("base-change").unwrap();
+fn lineage_lock_keys_on_the_base_generation() {
+    // A steward locked against a base compiles against a restamp of it without a
+    // re-lock, and refuses a base of another generation with `premise-changed`. Fails
+    // if a premise on a base id records the file digest again (`catalog_sha256`): every
+    // release's restamp would then move every steward lock and no holdings rebase
+    // would apply.
+    let dir = Scratch::new("lineage-generation").unwrap();
     let holdings = steward::holdings(dir.path()).unwrap();
-    let changed = dir.path().join("changed-base.db");
-    fs::copy(&holdings.base, &changed).unwrap();
-    let mut mode = fs::metadata(&changed).unwrap().permissions();
+    let compile = |base: &Path, out: &str| {
+        exec(
+            Command::new(reg_conformance::reg_build())
+                .arg("holdings")
+                .arg("--base")
+                .arg(base)
+                .args(["--steward", "fixture", "--steward-repo"])
+                .arg(&holdings.root)
+                .args(["--config", "steward.toml", "--out"])
+                .arg(dir.path().join(out)),
+        )
+    };
+    let restamped = dir.path().join("restamped.db");
+    reg_build([
+        "restamp".as_ref(),
+        holdings.base.as_os_str(),
+        "--catalog-version".as_ref(),
+        "9.9.9".as_ref(),
+        "--out".as_ref(),
+        restamped.as_os_str(),
+    ])
+    .ok();
+    compile(&restamped, "restamped-holdings.db").ok();
+    let other = dir.path().join("other-generation.db");
+    fs::copy(&holdings.base, &other).unwrap();
+    let mut mode = fs::metadata(&other).unwrap().permissions();
     std::os::unix::fs::PermissionsExt::set_mode(&mut mode, 0o644);
-    fs::set_permissions(&changed, mode).unwrap();
+    fs::set_permissions(&other, mode).unwrap();
     execute(
-        &changed,
-        "UPDATE meta SET value='changed' WHERE key='catalog_version'",
+        &other,
+        &format!(
+            "UPDATE meta SET value='{}' WHERE key='generation_id'",
+            "0".repeat(64)
+        ),
     );
-    let out = dir.path().join("not-published.db");
-    exec(
-        Command::new(reg_conformance::reg_build())
-            .arg("holdings")
-            .arg("--base")
-            .arg(&changed)
-            .args(["--steward", "fixture", "--steward-repo"])
-            .arg(&holdings.root)
-            .args(["--config", "steward.toml"])
-            .arg("--out")
-            .arg(&out),
-    )
-    .refused(&["premise-changed"]);
-    assert!(!out.exists());
+    compile(&other, "not-published.db").refused(&["premise-changed"]);
+    assert!(!dir.path().join("not-published.db").exists());
 }
 
 #[test]

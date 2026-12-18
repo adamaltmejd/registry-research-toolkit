@@ -40,37 +40,38 @@ const DDL: [&str; 3] = [
 const OPTIONAL_TABLES: [&str; 1] = ["holding_relation"];
 
 /// Every meta key a holdings DB carries: the base catalog's keys plus the steward's.
-const META_KEYS: [&str; 30] = [
-    "schema_version",          // base: schema version
-    "builder_version",         // base: builder provenance
-    "catalog_version",         // base: release label
-    "generation_id",           // base: content digest
-    "curation_digest",         // base: curation digest
-    "sqlite_version",          // base: SQLite that built the file
-    "period_grammar",          // base: period grammar the reader parses
-    "delivery_name_grammar",   // base: delivery-name grammar
-    "open_start",              // base: open-interval sentinel
-    "open_end",                // base: open-interval sentinel
-    "semantic_schema_version", // holdings: schema of the semantic build
-    "semantic_generation",     // holdings: provenance of the semantic build
-    "semantic_sha256",         // holdings: digest of the semantic build
-    "catalog_generation",      // holdings: the paired base catalog
-    "catalog_sha256",          // holdings: the paired base catalog
-    "owner_kind",              // holdings: owner of the file
-    "owner_id",                // holdings: owner of the file
-    "steward_repo",            // holdings: provenance, steward repository
-    "steward_commit",          // holdings: provenance, steward commit
-    "steward_config",          // holdings: provenance, steward config path
-    "compiler_digest",         // holdings: provenance, compiler build
-    "input_manifest_sha256",   // holdings: provenance, digest of the pinned input list
-    "steward",                 // holdings: steward presentation, shown in the SPA
-    "scope",                   // holdings: the steward's public scope document
-    "logo",                    // holdings: steward logo, shown in the SPA
-    "held_tables",             // holdings: aggregate count
-    "held_columns",            // holdings: aggregate count
-    "mapped_columns",          // holdings: aggregate count
-    "unmatched_columns",       // holdings: aggregate count
-    "extract_runner",          // holdings: the steward runs the extract runner, shown in the SPA
+const META_KEYS: [&str; 31] = [
+    "schema_version",            // base: schema version
+    "builder_version",           // base: builder provenance
+    "catalog_version",           // base: release label
+    "generation_id",             // base: content digest
+    "curation_digest",           // base: curation digest
+    "sqlite_version",            // base: SQLite that built the file
+    "period_grammar",            // base: period grammar the reader parses
+    "delivery_name_grammar",     // base: delivery-name grammar
+    "open_start",                // base: open-interval sentinel
+    "open_end",                  // base: open-interval sentinel
+    "semantic_schema_version",   // holdings: schema of the semantic build
+    "semantic_generation",       // holdings: provenance of the semantic build
+    "semantic_sha256",           // holdings: digest of the semantic build
+    "catalog_generation",        // holdings: the paired base catalog
+    "catalog_sha256",            // holdings: the paired base catalog
+    "catalog_normalized_sha256", // holdings: the paired base catalog, version stamp fixed
+    "owner_kind",                // holdings: owner of the file
+    "owner_id",                  // holdings: owner of the file
+    "steward_repo",              // holdings: provenance, steward repository
+    "steward_commit",            // holdings: provenance, steward commit
+    "steward_config",            // holdings: provenance, steward config path
+    "compiler_digest",           // holdings: provenance, compiler build
+    "input_manifest_sha256",     // holdings: provenance, digest of the pinned input list
+    "steward",                   // holdings: steward presentation, shown in the SPA
+    "scope",                     // holdings: the steward's public scope document
+    "logo",                      // holdings: steward logo, shown in the SPA
+    "held_tables",               // holdings: aggregate count
+    "held_columns",              // holdings: aggregate count
+    "mapped_columns",            // holdings: aggregate count
+    "unmatched_columns",         // holdings: aggregate count
+    "extract_runner",            // holdings: the steward runs the extract runner, shown in the SPA
 ];
 
 /// Size bounds in bytes, set from the 0.71.0 preview DB's maxima with margin: no ordinary

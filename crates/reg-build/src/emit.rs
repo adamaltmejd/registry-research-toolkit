@@ -20,6 +20,7 @@ use crate::error::Result;
 use crate::link::{self, Entity};
 use rusqlite::Connection;
 use rusqlite::types::{ToSqlOutput, ValueRef};
+use sha2::{Digest, Sha256};
 
 const SCHEMA: &str = include_str!("schema.sql");
 
@@ -324,22 +325,197 @@ pub fn restamp(source: &Path, version: &str, out: &Path) -> Result<()> {
             .into());
         }
     }
-    let cookie: i64 = db.query_row("PRAGMA schema_version", [], |r| r.get(0))?;
     drop(db);
+    rewrite_meta(source, &[("catalog_version", version)], out, |staged| {
+        crate::verify::catalog(staged, None)
+    })
+}
+
+/// The `catalog_version` the normalized digest of [`catalog_digests`] hashes.
+const NORMALIZED_VERSION: &str = "normalized";
+
+/// A base catalog's digests, from one read of its bytes.
+pub(crate) struct CatalogDigests {
+    /// The file's SHA-256: the pair pin.
+    pub sha256: String,
+    /// The SHA-256 of its pages with `meta`'s page replaced by its rows under a fixed
+    /// `catalog_version`: equal for a catalog and every restamp of it, different for any
+    /// other content. `None` when the layout is not one this covers.
+    pub normalized: Option<String>,
+}
+
+/// Both digests of the catalog at `path` in one streaming read. A restamp rewrites only
+/// `meta`'s page (`VACUUM INTO` lays out every other page alike), so the normalized
+/// digest needs a layout where that page holds all of `meta`: the file is exactly its
+/// pages, none free, and `meta` is one index-leaf page whose rows cannot overflow.
+/// Otherwise `normalized` is `None`, and a holdings rebase refuses.
+///
+/// # Errors
+/// A SQLite or IO failure.
+pub(crate) fn catalog_digests(path: &Path) -> Result<CatalogDigests> {
+    // The pages hashed are the main file's: changes still in a WAL would be missed.
+    let mut wal = path.as_os_str().to_owned();
+    wal.push("-wal");
+    let refuse_wal = || -> crate::error::Error {
+        format!(
+            "{}: catalog_wal_active: the catalog is in WAL mode or has uncheckpointed changes; \
+             use the released file, or run `PRAGMA wal_checkpoint(TRUNCATE); PRAGMA \
+             journal_mode = DELETE;` on it",
+            path.display()
+        )
+        .into()
+    };
+    if std::fs::metadata(&wal).is_ok_and(|m| m.len() > 0) {
+        return Err(refuse_wal());
+    }
+    let db = Connection::open_with_flags(path, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)?;
+    let mode: String = db.query_row("PRAGMA journal_mode", [], |r| r.get(0))?;
+    if mode.eq_ignore_ascii_case("wal") {
+        return Err(refuse_wal());
+    }
+    let pragma = |name: &str| -> Result<u64> {
+        let value: i64 = db.query_row(&format!("PRAGMA {name}"), [], |r| r.get(0))?;
+        Ok(u64::try_from(value)?)
+    };
+    let (page_size, page_count, free) = (
+        pragma("page_size")?,
+        pragma("page_count")?,
+        pragma("freelist_count")?,
+    );
+    let root: i64 = db.query_row(
+        "SELECT rootpage FROM sqlite_schema WHERE type = 'table' AND name = 'meta'",
+        [],
+        |r| r.get(0),
+    )?;
+    let mut rows: Vec<(String, String)> = db
+        .prepare("SELECT key, value FROM meta ORDER BY key")?
+        .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?
+        .collect::<rusqlite::Result<_>>()?;
+    drop(db);
+    let mut file = std::fs::File::open(path).map_err(|e| format!("{}: {e}", path.display()))?;
+    let len = file
+        .metadata()
+        .map_err(|e| format!("{}: {e}", path.display()))?
+        .len();
+    let mut layout = len == page_size * page_count
+        && free == 0
+        && root >= 2
+        && rows.iter().any(|(key, _)| key == "catalog_version");
+    let root = u64::try_from(root).unwrap_or(0);
+    let mut exact = Sha256::new();
+    let mut normalized = Sha256::new();
+    let mut page = vec![0_u8; usize::try_from(page_size)?];
+    let mut number = 0_u64;
+    loop {
+        let read =
+            read_full(&mut file, &mut page).map_err(|e| format!("{}: {e}", path.display()))?;
+        if read == 0 {
+            break;
+        }
+        number += 1;
+        exact.update(&page[..read]);
+        if read != page.len() {
+            layout = false;
+            continue;
+        }
+        if number == 1 {
+            // A row of an index-leaf page overflows past ((U - 12) * 64 / 255) - 23
+            // payload bytes (U the usable size); a meta row's payload is at most its
+            // key and value plus a 19-byte header.
+            let usable = page_size - u64::from(page[20]);
+            let limit = (usable - 12) * 64 / 255 - 23;
+            layout &= rows
+                .iter()
+                .all(|(key, value)| (key.len() + value.len() + 19) as u64 <= limit);
+        }
+        if number == root {
+            layout &= page[0] == 0x0a;
+            for (key, value) in &mut rows {
+                if key == "catalog_version" {
+                    NORMALIZED_VERSION.clone_into(value);
+                }
+                for part in [key.as_bytes(), value.as_bytes()] {
+                    normalized.update((part.len() as u64).to_le_bytes());
+                    normalized.update(part);
+                }
+            }
+        } else {
+            normalized.update(&page[..read]);
+        }
+    }
+    layout &= number == page_count;
+    Ok(CatalogDigests {
+        sha256: reg_core::hex(&exact.finalize()),
+        normalized: layout.then(|| reg_core::hex(&normalized.finalize())),
+    })
+}
+
+/// Fill `buffer` from `file` unless it ends first; the bytes read.
+pub(crate) fn read_full(file: &mut std::fs::File, buffer: &mut [u8]) -> std::io::Result<usize> {
+    use std::io::Read as _;
+    let mut filled = 0;
+    while filled < buffer.len() {
+        match file.read(&mut buffer[filled..]) {
+            Ok(0) => break,
+            Ok(n) => filled += n,
+            Err(e) if e.kind() == std::io::ErrorKind::Interrupted => {}
+            Err(e) => return Err(e),
+        }
+    }
+    Ok(filled)
+}
+
+/// Whether `a` and `b` name one file: equal paths, or paths that resolve to one.
+pub(crate) fn same_file(a: &Path, b: &Path) -> bool {
+    a == b || matches!((a.canonicalize(), b.canonicalize()), (Ok(x), Ok(y)) if x == y)
+}
+
+/// Write the SQLite file `source` to `out` with each `(key, value)` of `set` written over
+/// its existing `meta` row, and nothing else changed: `VACUUM INTO` lays the file out as
+/// a build writes it, and the schema cookie is kept (`VACUUM INTO` writes the source's
+/// plus one). `check` runs on the staged file before it moves to `out`; a failure leaves
+/// `out` as it was. Its scratch and staged files beside `out` are created new, so an
+/// occupied path refuses and nothing this call did not create is removed. `restamp` and
+/// `reg-build holdings --rebase` write through it.
+///
+/// # Errors
+/// `out` naming `source`, an occupied scratch path, a key with no row, a SQLite or IO
+/// failure, a changed cookie, or a failed `check`.
+pub(crate) fn rewrite_meta(
+    source: &Path,
+    set: &[(&str, &str)],
+    out: &Path,
+    check: impl FnOnce(&Path) -> Result<()>,
+) -> Result<()> {
+    if same_file(source, out) {
+        return Err(format!("{}: the output is the source", out.display()).into());
+    }
+    let cookie: i64 =
+        Connection::open_with_flags(source, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)?
+            .query_row("PRAGMA schema_version", [], |r| r.get(0))?;
     let name = out
         .file_name()
         .map_or_else(String::new, |n| n.to_string_lossy().into_owned());
     let scratch = out.with_file_name(format!(".{name}.scratch"));
     let staged = out.with_file_name(format!(".{name}.staged"));
-    for path in [&scratch, &staged] {
-        if path.exists() {
-            std::fs::remove_file(path).map_err(|e| format!("{}: {e}", path.display()))?;
-        }
+    // `create_new` refuses any existing entry, a symlink included.
+    let reserve = |path: &Path| -> Result<()> {
+        std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(path)
+            .map(drop)
+            .map_err(|e| format!("{}: scratch path occupied: {e}", path.display()).into())
+    };
+    reserve(&scratch)?;
+    if let Err(e) = reserve(&staged) {
+        let _ = std::fs::remove_file(&scratch);
+        return Err(e);
     }
     staged_into(&scratch, &staged, || {
         let io = |e: std::io::Error| format!("{}: {e}", scratch.display());
         std::fs::copy(source, &scratch).map_err(io)?;
-        // A published catalog is often read-only, and the copy keeps its mode.
+        // A published file is often read-only, and the copy keeps its mode.
         let mut permissions = std::fs::metadata(&scratch).map_err(io)?.permissions();
         #[allow(clippy::permissions_set_readonly_false)]
         permissions.set_readonly(false);
@@ -349,22 +525,23 @@ pub fn restamp(source: &Path, version: &str, out: &Path) -> Result<()> {
             "PRAGMA journal_mode = OFF; PRAGMA schema_version = {};",
             cookie - 1
         ))?;
-        db.execute(
-            "UPDATE meta SET value = ?1 WHERE key = 'catalog_version'",
-            [version],
-        )?;
+        for (key, value) in set {
+            if db.execute("UPDATE meta SET value = ?2 WHERE key = ?1", [key, value])? != 1 {
+                return Err(format!("{}: meta has no {key}", source.display()).into());
+            }
+        }
+        // `VACUUM INTO` writes into the reserved file, which is empty.
         db.execute("VACUUM INTO ?1", [staged.to_string_lossy().as_ref()])?;
         drop(db);
         let written: i64 =
             Connection::open_with_flags(&staged, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)?
                 .query_row("PRAGMA schema_version", [], |r| r.get(0))?;
         if written != cookie {
-            return Err(format!(
-                "restamp: schema cookie {written}, the source's is {cookie}: rebuild"
-            )
-            .into());
+            return Err(
+                format!("schema cookie {written}, the source's is {cookie}: rebuild").into(),
+            );
         }
-        crate::verify::catalog(&staged, None)?;
+        check(&staged)?;
         std::fs::rename(&staged, out).map_err(|e| format!("{}: {e}", out.display()))?;
         Ok(())
     })

@@ -9,7 +9,8 @@
 //! reg-build verify FILE --catalog FILE --steward-repo DIR
 //! reg-build holdings --base FILE --steward NAME --steward-repo DIR --config FILE
 //!                    --out FILE [--report FILE] [--findings FILE]
-//! reg-build holdings --compare HOLDINGS --base FILE
+//! reg-build holdings --rebase HOLDINGS --base FILE --steward NAME --steward-repo DIR
+//!                    --config FILE --out FILE
 //! reg-build pin --steward-repo DIR --config FILE
 //! reg-build diff [--holdings] OLD NEW [--json] [-n N]
 //! reg-build restamp FILE --catalog-version V --out FILE
@@ -32,8 +33,8 @@
 //! key (exit 0 same, 1 different, 2 error); see `diff.rs`. `holdings` compiles a
 //! steward's holdings database against a base catalog (a release build in production),
 //! and `verify --catalog`
-//! checks that pair; `holdings --compare` tells whether a newer base or builder would
-//! change a holdings file's toolkit side (exit 0 no, 1 yes, 2 error); `lock --base` locks a steward repository's curation against a base
+//! checks that pair; `holdings --rebase` re-pairs a holdings file with a restamped base
+//! when nothing it was compiled from changed (`holdings::rebase`); `lock --base` locks a steward repository's curation against a base
 //! catalog (`holdings/`). `restamp` writes a catalog under another `--catalog-version`, the
 //! bytes a fresh build of the same inputs at that version writes (`emit::restamp`).
 
@@ -330,10 +331,21 @@ fn read(args: &Args) -> Result<()> {
     Ok(())
 }
 
+/// A file's SHA-256 and size, read in 64 KiB blocks.
 fn sha256_file(path: &Path) -> Result<(String, i64)> {
-    let bytes = std::fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?;
-    let len = i64::try_from(bytes.len())?;
-    Ok((reg_core::sha256_hex(&bytes), len))
+    use sha2::{Digest as _, Sha256};
+    let io = |e: std::io::Error| format!("{}: {e}", path.display());
+    let mut file = std::fs::File::open(path).map_err(io)?;
+    let (mut hash, mut buffer, mut len) = (Sha256::new(), vec![0_u8; 1 << 16], 0);
+    loop {
+        let read = emit::read_full(&mut file, &mut buffer).map_err(io)?;
+        if read == 0 {
+            break;
+        }
+        hash.update(&buffer[..read]);
+        len += read;
+    }
+    Ok((reg_core::hex(&hash.finalize()), i64::try_from(len)?))
 }
 
 /// The digest of a set of files: SHA-256 over `path\tsha256\n` lines in path order,
@@ -476,6 +488,30 @@ fn build_with_provenance(
         }
     }
 
+    // A steward's pins and its holdings rebase cover each input's declared path only, so
+    // a reader there may read nothing outside it (a docs `sources = "../x"`).
+    if admitted_pin.is_some() {
+        for (input, output) in manifest.input.iter().zip(&outputs) {
+            // Dot-prefixed entries below the input are refused as the pin walk skips them.
+            let inside = |file: &String| {
+                let file = Path::new(file);
+                file.components()
+                    .all(|c| matches!(c, std::path::Component::Normal(_)))
+                    && file.strip_prefix(&input.path).is_ok_and(|below| {
+                        below
+                            .components()
+                            .all(|c| !c.as_os_str().to_string_lossy().starts_with('.'))
+                    })
+            };
+            if !output.files.iter().all(inside) {
+                return Err(format!(
+                    "input={}: holdings_input_path_invalid: a reader read outside the input's path",
+                    input.name
+                )
+                .into());
+            }
+        }
+    }
     let mut inputs = Vec::new();
     let mut warnings = Vec::new();
     warnings.extend(applied.findings.iter().cloned());
@@ -872,10 +908,6 @@ fn main() -> ExitCode {
         return diff::run(&args.collect::<Vec<_>>());
     }
     let result = if args.next_if_eq("holdings").is_some() {
-        // `--compare` has `diff`'s exit codes too.
-        if args.peek().is_some_and(|arg| arg == "--compare") {
-            return holdings::compare(args);
-        }
         holdings::run(args)
     } else if args.next_if_eq("pin").is_some() {
         holdings::pin_args(args)

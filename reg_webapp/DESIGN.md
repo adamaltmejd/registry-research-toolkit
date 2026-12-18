@@ -494,7 +494,10 @@ lists its inputs and an example call.
 - `steward-build.yml`: `reg-build holdings` on the caller's clean checkout (the pin is
   that checkout: `origin`, `HEAD` and `--config`), which also runs the pair verifier and
   its content check, then `reg-build diff --holdings` against a previous holdings asset
-  (a release in the caller repository or a URL). With no previous asset, the diff is
+  (a release in the caller repository or a URL). When the previous asset is a release
+  (digest-checked) compiled from what this build would compile, it rebases that asset
+  onto the new base instead (`reg-build holdings --rebase`, crates/DESIGN.md "Holdings
+  rebase"); any refusal builds. With no previous asset, the diff is
   skipped and the summary says so. A second job runs the release's pair conformance with
   the released `reg-meta`. The diff goes to the job summary. The pair leaves as a
   workflow artifact.

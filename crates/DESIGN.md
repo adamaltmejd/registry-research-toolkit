@@ -203,11 +203,49 @@ main's candidates count for a release. A steward change the next toolkit needs g
 the steward's `next-toolkit` branch, which the check tests. The bump to the release
 that carries the checked candidate artifact (named in its notes; a release that carried
 that catalog forward counts too, back to the steward's pin; an overridden check does
-not) lands it with the new pin, in one PR, and any other release's bump leaves it. Every release bumps every steward, and its release build
-rebuilds the holdings. `reg-build holdings --compare` is the test a reuse of the pinned
-holdings takes: exit 0 only when the catalog generation (kept by a restamp) and the
-holdings compiler `compiler_digest` (a hash of everything `reg-build` compiles from,
-without the version stamp) equal theirs; any other exit rebuilds.
+not) lands it with the new pin, in one PR, and any other release's bump leaves it. Every release bumps every steward.
+
+**Holdings rebase.** A steward release whose holdings would compile to the same content
+reuses its previous release's holdings instead of rebuilding them (maintainer
+2026-12-18). `reg-build holdings --rebase HOLDINGS --base FILE` (with the build's
+`--steward`, `--steward-repo`, `--config` and `--out`) writes the holdings with only
+`catalog_sha256` rewritten to the new base's, so the exact pair admission (`reg-catalog`
+at boot; `reg-build verify --steward-repo` at the recorded commit) accepts the pair
+unchanged.
+It refuses unless everything the holdings were compiled from is unchanged:
+
+- the base: its `generation_id` (a restamp keeps it), and its normalized digest, which
+  the compile records as `catalog_normalized_sha256`. Generation hashes the build's
+  inputs, not the rows, so only the second proves the new base is the compiled one up
+  to its version stamp. A restamp rewrites only `meta`'s page (`VACUUM INTO` lays out
+  every other page alike), so the digest is SHA-256 over the file's pages with that
+  page replaced by `meta`'s rows, sorted and length-framed, `catalog_version` fixed.
+  One read-only pass (`emit::catalog_digests`) gives it and the exact pin. It is
+  defined only where `meta` is that page: the file is exactly its pages, none free, and
+  `meta` is one index-leaf page whose rows cannot overflow. Otherwise the compile
+  records none and a rebase refuses;
+- the compiler: this `reg-build`'s `compiler_digest` (a hash of everything it compiles
+  from, without the version stamp);
+- the steward: the checkout, admitted as a build admits it (every pin names a present
+  input with its digest), has the recorded repository, config path and input manifest;
+  the recorded commit is an ancestor of `HEAD`, and `git diff` finds no change between
+  the two in the config or any consumed path (contents, names, deletions, modes), none
+  of them reached through a symlink (git compares a link, not what it reaches). A
+  steward build refuses a reader that reads outside its input's declared path (a docs
+  `sources = "../x"`), so those paths are all the build reads.
+
+A directory pin hashes a single file's bytes without its name; the `git diff` covers a
+rename there, and the digest stays as it is, since changing it would move every pin.
+The rebase then runs the pair verifier on its output, reading
+the steward sources at `HEAD`. The recorded `steward_commit` and `generation_id` stay:
+the holdings name the commit they were compiled from, and their content did not move.
+A rebase there and back gives back the input bytes. `steward-build.yml` rebases the
+previous release (digest-checked) when it can and builds on any refusal; pair
+conformance runs on the result either way. Admitting a pair by generation alone, or
+deploying reused holdings beside their old catalog bytes, were the rejected
+alternatives. For a rebase to apply, a restamp must move no steward lock: a lineage
+premise on a base id records its kind and the catalog generation, not the file digest
+(below).
 
 
 ## The catalog builder
@@ -2601,9 +2639,10 @@ Ordinary supplemental curation records its locks with
 `reg-build lock --base <catalog> --inputs <steward-repo> --curation <steward-repo>/curation`.
 `reg-build pin --steward-repo <dir> --config <path>` then rewrites the config's `[pins]`
 digests that the re-lock changed; it adds and drops no pin. The same premise path runs
-during holdings compilation. A referenced base public id records its kind and exact
-catalog generation/file digest in the ordinary premise; changing the base requires
-explicit lock review. `holding_relation` stores these ordinary `derived_from` links with
+during holdings compilation. A referenced base public id records its kind and the
+catalog generation in the ordinary premise; changing the base's content requires
+explicit lock review, and a restamp (another `catalog_version`, the same generation)
+moves no lock. `holding_relation` stores these ordinary `derived_from` links with
 qualified public-id endpoints and local statement provenance. The supplemental subject
 and reference object retain their own database origins, including reverse graph queries.
 Only derivation crosses this boundary; identity/succession relations are not imported as
