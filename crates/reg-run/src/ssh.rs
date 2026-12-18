@@ -280,6 +280,9 @@ pub(crate) struct Heard {
     /// The bytes read since the last login, but for `-v`'s lines and marks: a
     /// [`Shell`]'s startup output on stderr, bounded like stdout's.
     noise: usize,
+    /// Whether the last line counted in `noise` ended in a newline not yet counted: the
+    /// one before a mark is the mark's own (`\n<mark>`), not startup output.
+    newline: bool,
 }
 
 impl Heard {
@@ -295,19 +298,28 @@ impl Heard {
             marks: Vec::new(),
             exited: false,
             noise: 0,
+            newline: false,
         }
+    }
+
+    /// Counts a line of `raw` bytes in `noise`, its newline once the next line shows
+    /// it was not a mark's.
+    fn count(&mut self, raw: usize) {
+        self.noise += raw.saturating_sub(1) + usize::from(self.newline);
+        self.newline = true;
     }
 
     /// `raw` is the line's length as read, its newline included: startup output is
     /// bounded in bytes sent, not in the text kept.
     fn hear(&mut self, line: String, raw: usize) {
         if line.trim().is_empty() {
-            self.noise += raw;
+            self.count(raw);
             return;
         }
         self.last = Instant::now();
         if line.starts_with(MARK) {
             self.marks.push(line.trim().to_owned());
+            self.newline = false;
             return;
         }
         if EXITED.iter().any(|e| line.contains(e)) {
@@ -334,12 +346,13 @@ impl Heard {
             if line.contains(LOGGED_IN[0]) {
                 self.lines.clear();
                 self.noise = 0;
+                self.newline = false;
             }
         }
         if VERBOSE.iter().any(|v| line.starts_with(v)) {
             return;
         }
-        self.noise += raw;
+        self.count(raw);
         self.lines.push(line);
         let excess = self.lines.len().saturating_sub(KEEP_LINES);
         self.lines.drain(..excess);
@@ -804,7 +817,7 @@ impl Shell {
         let text = format!(
             r#"o=$(mktemp) && e=$(mktemp) || exit 1
 sh -c {} </dev/null >"$o" 2>"$e"; s=$?
-cat "$o"; printf '\n%s %s\n' {mark} "$s"; cat "$e" >&2; printf '\n%s\n' {mark} >&2; rm -f "$o" "$e"
+cat "$o" || exit 1; printf '\n%s %s\n' {mark} "$s"; cat "$e" >&2 || exit 1; printf '\n%s\n' {mark} >&2; rm -f "$o" "$e"
 "#,
             quote(script)
         );

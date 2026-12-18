@@ -39,11 +39,14 @@ pub fn listen(mux: &Mux, address: &str, socket: Socket) -> io::Result<SocketAddr
     let listener = std::net::TcpListener::bind(&addresses[..])?;
     listener.set_nonblocking(true)?;
     let bound = listener.local_addr()?;
+    // Registered with the runtime here, so a failure fails `listen`: no address is
+    // published for a listener that never accepts.
+    let listener = {
+        let _runtime = mux.handle().enter();
+        tokio::net::TcpListener::from_std(listener)?
+    };
     let link = mux.link();
     mux.handle().spawn(async move {
-        let Ok(listener) = tokio::net::TcpListener::from_std(listener) else {
-            return;
-        };
         loop {
             if let Ok((client, _)) = listener.accept().await {
                 tokio::spawn(relay(client, link.clone(), socket));

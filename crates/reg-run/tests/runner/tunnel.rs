@@ -62,6 +62,7 @@ fn connect_relays_each_port_to_its_socket_past_startup_text() {
             .arg("--no-open")
             .env("HOME", &home)
             .env_remove("REG_RUN_CONFIG")
+            .env_remove("XDG_CONFIG_HOME")
             .env(
                 "PATH",
                 format!("{}:{}", bin.display(), std::env::var("PATH").unwrap()),

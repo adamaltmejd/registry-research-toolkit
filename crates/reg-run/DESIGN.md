@@ -1376,10 +1376,10 @@ mismatch (rulings R2 and "always latest", installer plan round 8).
   server's protocol and release. `connect` and `packages`' own tunnel check it before
   any relay and stop at once: no git, UI or agent route over a mismatched runner. One
   release bumped the protocol to 4 for both the tunnel and the output folder's new
-  `finished` status and `$REG_EXPORT` rename (`STATUS_VERSION` 4 with it). A new laptop against an old server gets exit 2 (no
-  `tunnel` command), which says to run `reg-run update <server>`. An old laptop's
-  `connect` still runs `reg-run token`, whose `protocol:` and `version:` lines name the
-  newer server, so it refuses with its own mismatch text: update reg-run here.
+  `finished` status and `$REG_EXPORT` rename (`STATUS_VERSION` 4 with it). A new
+  laptop against an old server gets exit 2 (no `tunnel` command), which says to run
+  `reg-run update <server>`. An old laptop's `connect` still runs `reg-run token`,
+  whose `protocol:` and `version:` lines name the newer server, so it refuses with its own mismatch text: update reg-run here.
 - **Headers both ways.** Every `reg-run` request carries `Reg-Run-Protocol` and
   `Reg-Run-Version`; every answer, a refusal included, carries the server's. The agent
   socket requires the request header on every route but `/git/*`, so a client from
@@ -1414,13 +1414,14 @@ terminal, has no `--yes`, and needs `gh`.
 The shell (`ssh.rs` `Shell`, the tunnel's ssh options) first prints a start mark on
 stdout and stderr, read past up to 8 KiB of the account's startup output each (on
 stdout up to the mark's offset, on stderr the bytes read before it, as read, but for
-ssh's own `-v` lines and the mark). stderr is read as bytes, a line that is not UTF-8 shown lossily; a step's
-stdout that is not UTF-8 is an error naming the byte, never read lossily (it is
-parsed and hashed: the server config). Each
-step then runs as `sh -c '<script>' </dev/null` (its own `set -e`, `exit`, `trap`;
-never reading the command stream), its stdout and stderr in `mktemp` files on the
+ssh's own `-v` lines and the mark with the line end before it). stderr is read as
+bytes, a line that is not UTF-8 shown lossily; a step's stdout that is not UTF-8 is
+an error naming the byte, never read lossily (it is parsed and hashed: the server
+config). Each step then runs as `sh -c '<script>' </dev/null` (its own `set -e`,
+`exit`, `trap`; never reading the command stream), its stdout and stderr in `mktemp` files on the
 server, then prints a random mark of the step's own with its status on stdout and a
-mark on stderr; a step ends when both are read. Since a step writes to files, a
+mark on stderr; a step ends when both are read. A file that cannot be read back ends
+the shell before the step's mark, so no status is read for output lost. Since a step writes to files, a
 dropped connection does not stop it halfway. Rejected: one login per script (up to
 12), and a short-lived master during the update (a socket again, while it runs).
 

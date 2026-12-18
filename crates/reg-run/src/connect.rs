@@ -204,7 +204,7 @@ pub(crate) fn ready_url(server: &str) -> Result<Option<String>, String> {
     };
     // The file is written before the lock is taken, so a file read before a held
     // lock and unchanged after it is that `connect`'s.
-    if !connect_ready(server) || read()?.as_ref() != Some(&before) {
+    if !connect_ready(server)? || read()?.as_ref() != Some(&before) {
         return Ok(None);
     }
     let url = before.trim();
@@ -273,12 +273,13 @@ pub(crate) fn lock(server: &str) -> Result<fs::File, String> {
         .write(true)
         .open(&path)
         .map_err(|e| format!("{}: {e}", path.display()))?;
-    if file.try_lock().is_err() {
-        return Err(format!(
+    match file.try_lock() {
+        Ok(()) => Ok(file),
+        Err(fs::TryLockError::WouldBlock) => Err(format!(
             "another reg-run connect to {server} is running: stop it first"
-        ));
+        )),
+        Err(fs::TryLockError::Error(e)) => Err(format!("{}: {e}", path.display())),
     }
-    Ok(file)
 }
 
 /// `connect`'s second lock, `<server>.ready`, taken once its listeners are bound and
@@ -299,13 +300,19 @@ fn ready_lock(server: &str) -> Result<fs::File, String> {
     Ok(file)
 }
 
-/// Whether a `connect` to `server` holds [`ready_lock`].
-fn connect_ready(server: &str) -> bool {
-    laptop_dir(server)
-        .and_then(|dir| {
-            fs::File::open(dir.join(format!("{server}.ready"))).map_err(|e| e.to_string())
-        })
-        .is_ok_and(|file| file.try_lock_shared().is_err())
+/// Whether a `connect` to `server` holds [`ready_lock`]. Only a lock held elsewhere
+/// says so; a lock that cannot be tried (`ENOLCK`) is an error, never "not running".
+fn connect_ready(server: &str) -> Result<bool, String> {
+    let path = laptop_dir(server)?.join(format!("{server}.ready"));
+    let file = match fs::File::open(&path) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(false),
+        other => other.map_err(|e| format!("{}: {e}", path.display()))?,
+    };
+    match file.try_lock_shared() {
+        Ok(()) => Ok(false),
+        Err(fs::TryLockError::WouldBlock) => Ok(true),
+        Err(fs::TryLockError::Error(e)) => Err(format!("{}: {e}", path.display())),
+    }
 }
 
 /// A notification for a human: macOS's own where there is one, else a line.
