@@ -3,7 +3,7 @@ name: Release
 # One dispatch makes a release of main's head (release skill; crates/DESIGN.md,
 # "Distribution"):
 #
-#     gh workflow run release.yml --ref main [-f stop_at_draft=true]
+#     gh workflow run release.yml --ref main [-f stop_at_draft=true] [-f steward_override=true]
 #
 # Main is versionless (`crates/reg-meta/Cargo.toml` says 0.0.0-dev). `resolve` takes the
 # dispatched commit, which must be strictly ahead of the newest published release, and
@@ -11,9 +11,10 @@ name: Release
 # that builds sets the version in its own tree with the same script. Then, in parallel:
 # `wait-ci` (ci.yml green on the commit), `binaries` (every platform's binaries, the SPA
 # bundle and the release conformance tests, smoke-tested and attested where they are
-# built) and `catalog` (the version lints against the previous release, then steps
-# 8a-8e, scripts/release-build.sh: carry or build the catalog, verify, diff and release
-# conformance against the previous release, compress). `publish` creates the draft at the commit (the tag appears only on
+# built) and `catalog` (catalog-build.yml: the version lints against the previous release,
+# then steps 8a-8e, scripts/release-build.sh: carry the previous release's catalog or a
+# steward-checked catalog candidate, verify, diff and release conformance against the
+# previous release, compress). `publish` creates the draft at the commit (the tag appears only on
 # publish), uploads every asset with `SHA256SUMS` last, writes the notes, checks the
 # draft's target and full asset set, and publishes. Always: there is no approval step,
 # the catalog diff is reviewed after publish (release skill). Beside `publish`, `image`
@@ -53,6 +54,12 @@ on:
     inputs:
       stop_at_draft:
         description: Stop once the draft holds every asset; publish nothing.
+        default: false
+        type: boolean
+      steward_override:
+        description: >-
+          Release a catalog no steward check passed: build it when no candidate fits, or
+          carry one whose check is red. Needs the maintainer's go (release skill).
         default: false
         type: boolean
 
@@ -324,251 +331,27 @@ jobs:
           # A rerun of a failed leg replaces its own earlier upload.
           overwrite: true
 
-  # Steps 8a-8e (scripts/release-build.sh) at the SHA, against the previous published
-  # release: carry its catalog forward when the builder's inputs are unchanged since it,
-  # or build from the pinned inputs; then verify, diff and release conformance, and
-  # compress only when all three pass. The catalog goes to `publish` as a workflow
-  # artifact.
+  # Steps 8a-8e at the SHA against the previous release (catalog-build.yml): carry the
+  # previous catalog forward when the builder's inputs are unchanged since it, else the
+  # newest catalog candidate when they are unchanged since that and its steward checks
+  # passed, else refuse, unless `steward_override`, which builds from the pinned inputs.
+  # Then verify, diff and release conformance, and compress only when all three pass. The
+  # catalog goes to `publish` and `image` as the workflow artifact `catalog`.
   catalog:
     needs: resolve
-    runs-on: ubuntu-latest
-    # The real build peaks near 10.5 GiB; the 16 GB runner holds it with the checks.
-    timeout-minutes: 75
     permissions:
       contents: read
-    env:
-      VERSION: ${{ needs.resolve.outputs.version }}
-      PREV_TAG: ${{ needs.resolve.outputs.prev_tag }}
-      GH_TOKEN: ${{ github.token }}
-    outputs:
-      notes: ${{ steps.notes.outputs.notes }}
-    steps:
-      # Without `curation/` (nearly all of the tree's bytes) and without blobs outside the
-      # checkout: a carry never reads it, and the carry check diffs commits, fetching the
-      # few blobs it reads on demand. A build checks it out below.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ needs.resolve.outputs.sha }}
-          sparse-checkout: |
-            /*
-            !/curation/
-          sparse-checkout-cone-mode: false
-          filter: blob:none
-      # The inputs tree (~6.5 GB), the catalogs and the evidence go to the runner's
-      # second disk; the workspace disk keeps the checkout and target/.
-      - name: Prepare the work disk
-        run: |
-          sudo install -d -o "$(id -u)" -g "$(id -g)" /mnt/release
-          echo "WORK=/mnt/release" >> "$GITHUB_ENV"
-          mkdir -p /mnt/release/fetch /mnt/release/private
-          df -h / /mnt
-      # The two downloads run in the background while cargo builds; `Wait for ...` steps
-      # collect them. Each writes <name>.status (its exit code) when it ends. The previous
-      # release's catalog must match GitHub's digest.
-      - name: Start fetching the previous release's catalog
-        run: |
-          cat > "$WORK/fetch/prev.sh" <<'SCRIPT'
-          set -euo pipefail
-          gh release download "$PREV_TAG" --repo "$GITHUB_REPOSITORY" \
-            --pattern reg_meta.db.zst --dir "$WORK/prev"
-          want=$(gh release view "$PREV_TAG" --repo "$GITHUB_REPOSITORY" --json assets \
-            --jq '.assets[] | select(.name == "reg_meta.db.zst") | .digest')
-          test "$want" = "sha256:$(shasum -a 256 "$WORK/prev/reg_meta.db.zst" | cut -d' ' -f1)" ||
-            { echo "$PREV_TAG reg_meta.db.zst does not match its digest"; exit 1; }
-          zstd -q -d "$WORK/prev/reg_meta.db.zst" -o "$WORK/prev/reg_meta.db"
-          rm "$WORK/prev/reg_meta.db.zst"
-          SCRIPT
-          # Ends the <name> fetch's process group: SIGTERM, 10 seconds, then SIGKILL. Fails
-          # only if the group outlives SIGKILL.
-          cat > "$WORK/fetch/stop.sh" <<'SCRIPT'
-          [ -f "$WORK/fetch/$1.pid" ] || exit 0
-          group=$(cat "$WORK/fetch/$1.pid")
-          kill -TERM -- "-$group" 2> /dev/null || exit 0
-          for _ in $(seq 20); do kill -0 -- "-$group" 2> /dev/null || exit 0; sleep 0.5; done
-          kill -KILL -- "-$group" 2> /dev/null || exit 0
-          sleep 1
-          ! kill -0 -- "-$group" 2> /dev/null || { echo "::error::the $1 fetch survived SIGKILL"; exit 1; }
-          SCRIPT
-          # Waits for <name>.status (at most 30 minutes) and exits with the fetch's code; a
-          # timeout stops the fetch.
-          cat > "$WORK/fetch/wait.sh" <<'SCRIPT'
-          for _ in $(seq 900); do [ -f "$WORK/fetch/$1.status" ] && exit "$(cat "$WORK/fetch/$1.status")"; sleep 2; done
-          bash "$WORK/fetch/stop.sh" "$1"
-          echo "::error::the $1 fetch did not finish within 30 minutes"; exit 1
-          SCRIPT
-          # shellcheck disable=SC2016 # expanded by the background shell
-          setsid bash -c 's=0; bash "$WORK/fetch/prev.sh" || s=$?; echo "$s" > "$WORK/fetch/prev.tmp" && mv "$WORK/fetch/prev.tmp" "$WORK/fetch/prev.status"' \
-            > "$WORK/fetch/prev.log" 2>&1 < /dev/null &
-          echo "$!" > "$WORK/fetch/prev.pid"
-      # Private: nothing from the inputs repository is printed or uploaded; its log goes
-      # to $WORK/private and only a fixed line reaches the job log. The token lives in
-      # this step's environment and the background fetch it starts, nowhere else. Always
-      # started, since only the carry check below knows whether 8a builds; a carry stops
-      # it.
-      - name: Start fetching the pinned inputs
-        env:
-          INPUTS_TOKEN: ${{ secrets.INPUTS_TOKEN }}
-        run: |
-          inputs_toml=$(git show HEAD:curation/inputs.toml)
-          repo=$(sed -n 's/^repo = "\(.*\)"$/\1/p' <<< "$inputs_toml")
-          commit=$(sed -n 's/^commit = "\([0-9a-f]*\)"$/\1/p' <<< "$inputs_toml")
-          [ -n "$INPUTS_TOKEN" ] || { echo "::error::the INPUTS_TOKEN secret is not set"; exit 1; }
-          if [ -z "$repo" ] || [ -z "$commit" ]; then
-            echo "::error::curation/inputs.toml has no inputs repo or commit"; exit 1
-          fi
-          auth=$(printf 'x-access-token:%s' "$INPUTS_TOKEN" | base64 -w0)
-          echo "::add-mask::$auth"
-          printf '%s\n' "$inputs_toml" > "$WORK/fetch/inputs.toml"
-          cat > "$WORK/fetch/inputs.sh" <<'SCRIPT'
-          set -euo pipefail
-          git init -q "$WORK/inputs"
-          git -C "$WORK/inputs" -c "http.extraHeader=Authorization: Basic $INPUTS_AUTH" \
-            fetch -q --depth 1 --no-tags "https://github.com/$INPUTS_REPO.git" "$INPUTS_COMMIT"
-          git -C "$WORK/inputs" -c advice.detachedHead=false checkout -q --detach FETCH_HEAD
-          # Each [[input]] with a `release` field is an asset of that release, read from
-          # <assets>/<release>/<path>; the reader checks its pinned SHA-256.
-          awk -F' = ' '
-            function flush() { if (release != "" && path != "") print release "\t" path; release = path = "" }
-            /^\[/ { flush() }
-            $1 == "release" { release = $2; gsub(/"/, "", release) }
-            $1 == "path" { path = $2; gsub(/"/, "", path) }
-            END { flush() }
-          ' "$WORK/fetch/inputs.toml" |
-            while IFS=$'\t' read -r release path; do
-              GH_TOKEN=$INPUTS_TOKEN gh release download "$release" --repo "$INPUTS_REPO" \
-                --pattern "$path" --dir "$WORK/assets/$release"
-            done
-          SCRIPT
-          # shellcheck disable=SC2016 # expanded by the background shell
-          INPUTS_AUTH=$auth INPUTS_REPO=$repo INPUTS_COMMIT=$commit \
-            setsid bash -c 's=0; bash "$WORK/fetch/inputs.sh" || s=$?; echo "$s" > "$WORK/fetch/inputs.tmp" && mv "$WORK/fetch/inputs.tmp" "$WORK/fetch/inputs.status"' \
-            > "$WORK/private/inputs-fetch.log" 2>&1 < /dev/null &
-          echo "$!" > "$WORK/fetch/inputs.pid"
-      - run: rustup toolchain install
-      # Dispatched on main only (`resolve`), so the cache is main's; keyed by the runner
-      # image, as in `binaries`.
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-        with:
-          env-vars: ImageOS ImageVersion
-      # Its tag, for the version lints and 8a's carry check.
-      - name: Fetch the previous release's tag
-        run: git fetch -q --depth 1 --no-tags origin "refs/tags/$PREV_TAG:refs/tags/$PREV_TAG"
-      # PR CI's version lints again, against the previous release as it is now: a gate or
-      # schema change whose CI passed against an older release must not ship under a
-      # version this release's predecessor already used. On the clean tree, before any
-      # version edit.
-      - name: Version lints against the previous release
-        run: cargo test -p xtask --test release_versions --locked
-      # The binaries the carry check and the script run before the version edit; the
-      # script builds the same set again (a no-op) and then `reg-meta` at the version.
-      - run: cargo build --release --locked -p xtask -p reg-build
-      - name: Wait for the previous release's catalog
-        run: |
-          status=0
-          bash "$WORK/fetch/wait.sh" prev || status=$?
-          cat "$WORK/fetch/prev.log"
-          [ "$status" = 0 ] || { echo "::error::fetching $PREV_TAG's catalog failed (exit $status)"; exit 1; }
-      # Whether 8a carries the previous catalog forward; only a build needs the inputs.
-      # The script runs the same check again and records it.
-      - name: Carry or build
-        id: reuse
-        run: |
-          status=0
-          target/release/xtask release-base-reuse --previous "$PREV_TAG" "$WORK/prev/reg_meta.db" ||
-            status=$?
-          if [ "$status" = 0 ]; then echo "carry=true" >> "$GITHUB_OUTPUT"; fi
-      # A carry reads neither: the download stops (its whole process group).
-      - name: Stop the inputs fetch
-        if: steps.reuse.outputs.carry == 'true'
-        run: |
-          bash "$WORK/fetch/stop.sh" inputs
-          echo "8a carries: the inputs are not needed"
-      - name: Check out curation and wait for the pinned inputs
-        if: steps.reuse.outputs.carry != 'true'
-        run: |
-          git sparse-checkout disable
-          status=0
-          bash "$WORK/fetch/wait.sh" inputs || status=$?
-          [ "$status" = 0 ] ||
-            { echo "::error::fetching the pinned inputs failed (exit $status); the log stays private"; exit 1; }
-      # The output of `reg-build build` and `verify` can quote the private inputs: it goes to
-      # $WORK/private, never printed or uploaded; the log gets fixed lines and counts.
-      - name: Build and check (8a-8e)
-        env:
-          CARRY: ${{ steps.reuse.outputs.carry }}
-        run: |
-          inputs=()
-          if [ "$CARRY" != true ]; then inputs=("$WORK/inputs" "$WORK/assets"); fi
-          RELEASE_BUILD_PRIVATE=$WORK/private bash scripts/release-build.sh "$VERSION" \
-            "$PREV_TAG" "$WORK/prev/reg_meta.db" "$WORK/evidence" "${inputs[@]}"
-      # Before anything is uploaded, whatever happened above (a failure, a timeout, a
-      # cancel): no fetch outlives the build, so INPUTS_TOKEN does not either.
-      - name: Stop the background fetches
-        if: always()
-        run: |
-          [ -f "${WORK:-}/fetch/stop.sh" ] || exit 0
-          status=0
-          for name in prev inputs; do bash "$WORK/fetch/stop.sh" "$name" || status=1; done
-          exit "$status"
-      # Fixed-format lines only (the 8a record, verify's counts, the diff's verdict, the
-      # release order line), for the job summary and the release notes.
-      - name: Summary
-        id: notes
-        if: always()
-        run: |
-          e=$WORK/evidence
-          [ -f "$e/source-revision" ] || exit 0
-          notes=$WORK/notes.md
-          {
-            echo "- Catalog (8a): $(cat "$e/8a" 2>/dev/null || echo 'not reached')"
-            if [ -f "$WORK/private/build-report.json" ]; then
-              jq -r '"- Build report: \(.warnings | length) warnings, \(.refusals | length) refusals, generation \(.generation_id)"' \
-                "$WORK/private/build-report.json"
-            fi
-            grep -E '^previous release(: cross-schema comparison: previous schema [0-9]+, current schema [0-9]+| \(pre-v1\): id changes: [0-9]+)$' \
-              "$WORK/private/catalog-verify.txt" 2>/dev/null | sed 's/^/- Verify: /' || true
-            case $(cat "$e/8c" 2>/dev/null) in
-              unchanged) echo "- Diff (8c): the catalog is unchanged" ;;
-              changed) echo "- Diff (8c): $(wc -l < "$e/catalog-diff.txt") lines in the run's release-evidence-$VERSION artifact, reviewed after publish" ;;
-              *) echo "- Diff (8c): not reached" ;;
-            esac
-            grep -m1 '^release order:' "$e/conformance.txt" 2>/dev/null | sed 's/^/- Conformance (8d): /' || true
-          } > "$notes"
-          cat "$notes" >> "$GITHUB_STEP_SUMMARY"
-          {
-            echo "notes<<NOTES_EOF"
-            cat "$notes"
-            echo "NOTES_EOF"
-          } >> "$GITHUB_OUTPUT"
-          # shellcheck disable=SC2016 # literal Markdown fences
-          if [ -f "$e/catalog-diff.txt" ]; then
-            printf 'diff (first 200 lines):\n```\n%s\n```\n' "$(head -n 200 "$e/catalog-diff.txt")" >> "$GITHUB_STEP_SUMMARY"
-          fi
-      # The records and check outputs, for the post-publish diff review. Not the catalog
-      # (its own artifact below); the build report is in $WORK/private (its warnings quote
-      # the private inputs).
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
-        with:
-          name: release-evidence-${{ env.VERSION }}
-          path: |
-            ${{ env.WORK }}/evidence/
-            !${{ env.WORK }}/evidence/catalog/
-            !${{ env.WORK }}/evidence/reg_meta.db.zst
-          if-no-files-found: ignore
-          retention-days: 7
-          overwrite: true
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: catalog
-          path: |
-            ${{ env.WORK }}/evidence/reg_meta.db.zst
-            ${{ env.WORK }}/evidence/assets.sha256
-          if-no-files-found: error
-          retention-days: 7
-          overwrite: true
-          # Already zstd-compressed.
-          compression-level: 0
+      actions: read
+      statuses: read
+    uses: ./.github/workflows/catalog-build.yml
+    with:
+      mode: release
+      sha: ${{ needs.resolve.outputs.sha }}
+      version: ${{ needs.resolve.outputs.version }}
+      prev_tag: ${{ needs.resolve.outputs.prev_tag }}
+      steward_override: ${{ inputs.steward_override }}
+    secrets:
+      INPUTS_TOKEN: ${{ secrets.INPUTS_TOKEN }}
 
   # The draft at the SHA, every asset on it with `SHA256SUMS` last (its presence marks a
   # complete release for `install.sh`, the plugin's update check and the steward bumps),

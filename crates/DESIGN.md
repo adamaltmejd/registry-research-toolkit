@@ -118,9 +118,10 @@ reg-meta serve: HTTP API + /mcp (hosted)
 - `xtask`: repository tooling, not shipped. `cargo xtask gh-issue` is the
   trust gate for issue reads (maintainer or the agent account only); its tests hold the
   repo-policy lints.
-  The release skill runs `release-base-reuse` (step 8a). The holdings asset's content
-  gate is part of the pair verifier (`reg-build/src/holdings/scope.rs`), not here: a
-  steward repository verifies its pair with the released `reg-build` alone.
+  `scripts/release-build.sh` (step 8a) and `candidate.yml` run `release-base-reuse`.
+  The holdings asset's content gate is part of the pair verifier
+  (`reg-build/src/holdings/scope.rs`), not here: a steward repository verifies its pair
+  with the released `reg-build` alone.
 
 Each crate's `Cargo.toml` is its dependency list. Adding a runtime crate is a design
 decision, not an implementation detail. `toml` is a runtime dependency only of
@@ -172,6 +173,41 @@ own repository against the toolkit release it pins. There is no PyPI package, no
 `fetch` run mode and no local stdio MCP: agents use hosted MCP. The `regkit`
 plugin declares one hosted MCP server whose URL is a user setting: the global catalog by
 default, a hosted steward catalog (`https://data.swecov.se/mcp`) instead.
+
+**Catalog candidates.** The catalog is built after the merge that changes it, not at
+release. A main push whose builder inputs changed since the newest release and since
+the nearest candidate on its history (`cargo xtask release-base-reuse --since`, the
+same closure 8a diffs) runs `candidate.yml`: `scripts/release-build.sh` at main's own
+`0.0.0-dev` (`catalog-build.yml`, which release.yml's catalog job also runs), with
+verify, diff and release conformance against the newest release. A rerun of an older
+run never cancels a newer one. Its artifact `catalog-candidate` (kept 30 days) holds
+the catalog, the Linux `reg-build` and `reg-meta`, the conformance test binary and an
+`identity` file (commit, catalog sha256, generation) under `SHA256SUMS`. Each steward
+then checks exactly that artifact, by its id, before any release can carry it: the
+candidate dispatches the steward's `check.yml` (the toolkit's reusable
+`steward-check.yml`, called at `@main`), which re-locks the steward's `next-toolkit`
+branch merged with `main` (else `main`) against the candidate's catalog, builds its
+holdings and runs pair conformance, keeps their output on the runner and publishes
+nothing. The results come back to the public repository only as the commit status
+`steward-checks`, whose target is the candidate's run and whose text names the
+artifact id, catalog sha256 and generation. A main push skips only a commit whose
+candidate already passed; a failed one is rebuilt, so a toolkit fix can replace it. A
+release carries the candidate nearest on its commit's history
+(`scripts/find-candidate.sh`, `scripts/fetch-candidate.sh`; `release-base-reuse
+--candidate`, then `reg-build restamp` to the release version) when no builder input
+changed since it and its status is green for that very artifact, and refuses a catalog
+that is neither carried from the previous release nor from such a candidate, unless
+dispatched with `steward_override`. A same-repository PR labelled `check-stewards`
+runs the same pipeline on its head, as advice (status `steward-checks/pr`): only
+main's candidates count for a release. A steward change the next toolkit needs goes on
+the steward's `next-toolkit` branch, which the check tests. The bump to the release
+that carries the checked candidate artifact (named in its notes; a release that carried
+that catalog forward counts too, back to the steward's pin; an overridden check does
+not) lands it with the new pin, in one PR, and any other release's bump leaves it. Every release bumps every steward, and its release build
+rebuilds the holdings. `reg-build holdings --compare` is the test a reuse of the pinned
+holdings takes: exit 0 only when the catalog generation (kept by a restamp) and the
+holdings compiler `compiler_digest` (a hash of everything `reg-build` compiles from,
+without the version stamp) equal theirs; any other exit rebuilds.
 
 
 ## The catalog builder
@@ -816,10 +852,10 @@ release assets are left unchanged.
   does not hash it), so `reg-build restamp FILE --catalog-version V --out FILE` writes
   the bytes a fresh build at `V` would: it updates that meta row and `VACUUM INTO`s
   from a copy whose schema cookie is one lower, so the written cookie matches a fresh
-  build's, and checks it. Release step 8a carries the previous release's catalog
-  forward with it when `cargo xtask release-base-reuse --previous` finds the builder's
-  inputs unchanged; published pairs (0.104.1 → 0.104.2, 0.104.2 → 0.105.0) restamp to
-  the fresh build's bytes.
+  build's, and checks it. Release step 8a carries the previous release's catalog, or a
+  catalog candidate, forward with it when `cargo xtask release-base-reuse` finds the
+  builder's inputs unchanged since it; published pairs (0.104.1 → 0.104.2, 0.104.2 →
+  0.105.0) restamp to the fresh build's bytes.
 - The period grammar, interval algebra and text folds come from `reg-core`, as
   everything else does ("One implementation per contract").
 

@@ -14,8 +14,9 @@
 # `cargo update --offline`, which needs a warm registry cache that not every job has;
 # the jobs' `--locked` builds check the result.
 #
-# A tree already at the version is left as it is (a re-run, or a release tag from before
-# main was versionless). Exit status: 0 on success, 2 on a refusal.
+# A tree already at the version is left as it is (a re-run, a release tag from before
+# main was versionless, or candidate.yml's build at main's own 0.0.0-dev). Exit status:
+# 0 on success, 2 on a refusal.
 # shellcheck disable=SC2016 # the single-quoted strings are awk programs
 set -euo pipefail
 
@@ -41,8 +42,6 @@ if [ -z "$version" ]; then
 	IFS=. read -r major minor _ <<< "$last"
 	version=$major.$((minor + 1)).0
 fi
-[[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail "version $version is not X.Y.Z"
-
 # The manifest's first `version` line is [package]'s; in the lockfile, the line after
 # `name = "reg-meta"`. A Windows checkout may end lines in CR LF: matched without the CR,
 # written back with it.
@@ -55,6 +54,7 @@ if [ "$have" = "version = \"$version\"" ]; then
 	echo "$version"
 	exit 0
 fi
+[[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail "version $version is not X.Y.Z"
 [ "$have" = "version = \"$dev\"" ] || fail "$manifest has $have, not version = \"$dev\""
 git diff --quiet -- "$manifest" "$lock" || fail "$manifest or $lock has uncommitted changes"
 

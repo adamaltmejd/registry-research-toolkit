@@ -1,18 +1,27 @@
-//! `cargo xtask release-base-reuse`: may release 8a carry the previous release's
-//! catalog forward?
+//! `cargo xtask release-base-reuse`: may release 8a carry an earlier catalog forward
+//! instead of building it?
 //!
 //! ```text
 //! cargo xtask release-base-reuse --previous <vX.Y.Z> <its reg_meta.db>
+//! cargo xtask release-base-reuse --candidate <commit> <its reg_meta.db>
+//! cargo xtask release-base-reuse --since <commit>
 //! ```
 //!
 //! Run from the release checkout (clean, at the release commit). The catalog is a
 //! deterministic function of the `reg-build` binary, the curation tree (including the
 //! inputs pin, `curation/inputs.toml`), the toolchain and the build flags, so a carry is
-//! safe exactly when all of those are unchanged between the previous release's commit
-//! and the release commit (maintainer decision 2026-12-15). The carry writes the bytes
-//! a fresh build at this release's version would (`reg-build restamp`); a carried
-//! catalog is itself those bytes, so the previous release's commit stands for whichever
-//! commit built it.
+//! safe exactly when all of those are unchanged between the commit that built the
+//! earlier catalog and the release commit (maintainer decision 2026-12-15). The carry
+//! writes the bytes a fresh build at this release's version would (`reg-build
+//! restamp`); a carried catalog is itself those bytes, so the earlier commit stands for
+//! whichever commit built it.
+//!
+//! The earlier catalog is either the previous release's (`--previous`, its tag) or a
+//! catalog candidate (`--candidate`, the main commit `candidate.yml` built it at, with
+//! that commit's `reg-meta` version, `0.0.0-dev` on a versionless main; crates/DESIGN.md,
+//! "Catalog candidates"). `--since` reads no catalog: it answers whether the builder's
+//! inputs changed since a commit, which is how `candidate.yml` decides whether a main
+//! push needs a new candidate.
 //!
 //! What the diff covers:
 //!
@@ -21,22 +30,27 @@
 //!   crate joins without editing this file. A new dependency edge changes a closure
 //!   crate's `Cargo.toml`, which the diff sees. Every other member's `Cargo.toml` too:
 //!   cargo unifies features across the packages of one build (8a builds `reg-build`
-//!   with `reg-meta` and `xtask`), so another member's manifest can change what the
-//!   builder links. Plus `curation/`, the root `Cargo.toml` and `Cargo.lock`,
-//!   `.cargo/`, any `rust-toolchain*` and `scripts/release-build.sh` (step 8a's flags).
-//! - A change to `Cargo.lock` or a non-closure member's `Cargo.toml` that only moves
-//!   non-closure members' own versions (such as `reg-meta`'s move to `0.0.0-dev`) is
-//!   not a change: the builder neither links nor reads them. Anything else in those
-//!   files, or a file that does not parse, is.
+//!   with `xtask`), so another member's manifest can change what the builder links.
+//!   Plus `curation/`, the root `Cargo.toml` and `Cargo.lock`, `.cargo/`, any
+//!   `rust-toolchain*` and `scripts/release-build.sh` (step 8a's flags).
+//! - `Cargo.lock` counts only in the packages 8a's cargo invocation builds
+//!   (`BUILT_TOGETHER`) and everything they reach in the lockfile's own dependency
+//!   graph (every kind and platform, so a superset of what links): a dependency bump of
+//!   the server, the runner or the SPA's wasm crate does not change the builder. A
+//!   non-closure member's `Cargo.toml` whose only change is its own `package.version`
+//!   (such as `reg-meta`'s move to `0.0.0-dev`) is not a change either. A file that does
+//!   not parse is.
 //!
-//! The previous release's catalog must record that release's version as
-//! `meta.catalog_version`, and meet `reg-build restamp`'s preconditions: this toolkit's
-//! catalog schema version (`user_version` and `meta.schema_version`), its SQLite and its
-//! `reg-build` version. Its toolchain is the pinned `rust-toolchain.toml` the diff covers.
-//! Every check runs again on the carried catalog (8b-8e).
+//! The earlier catalog must record its commit's version as `meta.catalog_version` (the
+//! tag's for `--previous`, the commit's `reg-meta` manifest's for `--candidate`), and
+//! meet `reg-build restamp`'s preconditions: this toolkit's catalog schema version
+//! (`user_version` and `meta.schema_version`), its SQLite and its `reg-build` version.
+//! Its toolchain is the pinned `rust-toolchain.toml` the diff covers. Every check runs
+//! again on the carried catalog (8b-8e).
 //!
-//! A missing or inconsistent record fails closed. Exit 0: carry the catalog. Exit 1:
-//! build it. Exit 2: the records do not support a carry; build it.
+//! A missing or inconsistent record fails closed. Exit 0: carry the catalog (`--since`:
+//! the builder's inputs are unchanged). Exit 1: build it (changed). Exit 2: the records
+//! do not support a carry, or the arguments are wrong; build it.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -46,10 +60,16 @@ use std::process::Command;
 use rusqlite::{Connection, OpenFlags, OptionalExtension};
 use serde_json::Value;
 
+#[path = "../../reg-build/lock_closure.rs"]
+mod lock_closure;
+use lock_closure::lock_closure;
+
 const EXIT_REBUILD: u8 = 1;
 const EXIT_REFUSED: u8 = 2;
 
-const USAGE: &str = "usage: cargo xtask release-base-reuse --previous <vX.Y.Z> <its reg_meta.db>";
+const USAGE: &str = "usage: cargo xtask release-base-reuse --previous <vX.Y.Z> <its reg_meta.db>
+       cargo xtask release-base-reuse --candidate <commit> <its reg_meta.db>
+       cargo xtask release-base-reuse --since <commit>";
 
 const ALWAYS_BUILDER: [&str; 6] = [
     "curation",
@@ -60,17 +80,40 @@ const ALWAYS_BUILDER: [&str; 6] = [
     "scripts/release-build.sh",
 ];
 
+/// The packages of 8a's one cargo invocation (`scripts/release-build.sh`), whose
+/// features cargo unifies with the builder's.
+const BUILT_TOGETHER: [&str; 2] = ["reg-build", "xtask"];
+
+/// The manifest whose version a commit's catalog records: `reg-meta`'s.
+const VERSION_MANIFEST: &str = "crates/reg-meta/Cargo.toml";
+
+/// The earlier catalog's commit, named by the arguments.
+enum Base {
+    Previous { tag: String, db: PathBuf },
+    Candidate { commit: String, db: PathBuf },
+    Since { commit: String },
+}
+
 #[must_use]
 pub fn main(args: &[String]) -> u8 {
-    let [flag, tag, db] = args else {
-        eprintln!("{USAGE}");
-        return EXIT_REFUSED;
+    let base = match args {
+        [flag, tag, db] if flag == "--previous" => Base::Previous {
+            tag: tag.clone(),
+            db: resolve(Path::new(db)),
+        },
+        [flag, commit, db] if flag == "--candidate" => Base::Candidate {
+            commit: commit.clone(),
+            db: resolve(Path::new(db)),
+        },
+        [flag, commit] if flag == "--since" => Base::Since {
+            commit: commit.clone(),
+        },
+        _ => {
+            eprintln!("{USAGE}");
+            return EXIT_REFUSED;
+        }
     };
-    if flag != "--previous" {
-        eprintln!("{USAGE}");
-        return EXIT_REFUSED;
-    }
-    match run(tag, Path::new(db)) {
+    match run(&base) {
         Ok(code) => code,
         Err(message) => {
             eprintln!("{message}");
@@ -103,22 +146,22 @@ fn output(program: &str, args: &[&str]) -> Result<String, String> {
 }
 
 /// The builder paths that differ between `built` and `release`, less the files whose
-/// only change is a non-closure member's own version.
+/// change cannot reach the builder.
 fn changed(built: &str, release: &str, paths: &PathSets) -> Result<Vec<String>, String> {
     let mut args = vec!["diff", "--name-only", built, release, "--"];
     args.extend(paths.builder.iter().map(String::as_str));
     Ok(output("git", &args)?
         .split_whitespace()
-        .filter(|path| !version_only(built, release, path, paths))
+        .filter(|path| !outside_builder(built, release, path, paths))
         .map(str::to_owned)
         .collect())
 }
 
-/// `path` differs between the two commits only in non-closure members' versions: in
-/// `Cargo.lock`, their own `[[package]]` entries' `version`; in a non-closure member's
-/// `Cargo.toml`, `package.version`. False for any other file, or one that is missing or
-/// does not parse on either side.
-fn version_only(built: &str, release: &str, path: &str, paths: &PathSets) -> bool {
+/// `path` differs between the two commits only outside what the builder links: in
+/// `Cargo.lock`, outside the lockfile closure of `BUILT_TOGETHER`; in a non-closure
+/// member's `Cargo.toml`, in `package.version`. False for any other file, or one that
+/// is missing or does not parse on either side.
+fn outside_builder(built: &str, release: &str, path: &str, paths: &PathSets) -> bool {
     let member_manifest = paths.reader_manifests.iter().any(|m| m == path);
     if path != "Cargo.lock" && !member_manifest {
         return false;
@@ -134,31 +177,55 @@ fn version_only(built: &str, release: &str, path: &str, paths: &PathSets) -> boo
                 .as_table_mut()?
                 .remove("version")?;
         } else {
-            for package in table.get_mut("package")?.as_array_mut()? {
-                let package = package.as_table_mut()?;
-                let name = package.get("name")?.as_str()?;
-                if !package.contains_key("source") && paths.reader_names.contains(name) {
-                    package.remove("version")?;
-                }
-            }
+            let packages = table.get("package")?.as_array()?;
+            let closure = lock_closure(packages, &BUILT_TOGETHER)?
+                .into_iter()
+                .map(|i| packages[i].clone())
+                .collect();
+            table.insert("package".to_owned(), toml::Value::Array(closure));
         }
         Some(table)
     };
     matches!((read(built), read(release)), (Some(a), Some(b)) if a == b)
 }
 
-/// The previous release's commit, once its catalog supports carrying it forward.
-fn check_previous(tag: &str, db: &Path, repo: &Path) -> Result<String, Refused> {
-    let Some(version) = tag.strip_prefix('v') else {
-        return Err(refused(format!("{tag} is not a vX.Y.Z tag")));
+/// The earlier catalog's commit, once its catalog supports carrying it forward.
+fn check_base(base: &Base, repo: &Path) -> Result<String, Refused> {
+    let (rev, db) = match base {
+        Base::Previous { tag, db } => (tag, Some(db)),
+        Base::Candidate { commit, db } => (commit, Some(db)),
+        Base::Since { commit } => (commit, None),
     };
     let commit = output(
         "git",
-        &["rev-parse", "--verify", &format!("{tag}^{{commit}}")],
+        &["rev-parse", "--verify", &format!("{rev}^{{commit}}")],
     )
-    .map_err(|_| refused(format!("tag {tag} is not in this clone: git fetch it")))?
+    .map_err(|_| refused(format!("{rev} is not in this clone: git fetch it")))?
     .trim()
     .to_owned();
+    let Some(db) = db else {
+        return Ok(commit);
+    };
+    let version = match base {
+        Base::Previous { tag, .. } => tag
+            .strip_prefix('v')
+            .ok_or_else(|| refused(format!("{tag} is not a vX.Y.Z tag")))?
+            .to_owned(),
+        _ => output("git", &["show", &format!("{commit}:{VERSION_MANIFEST}")])
+            .ok()
+            .and_then(|text| text.parse::<toml::Table>().ok())
+            .and_then(|t| {
+                t.get("package")?
+                    .get("version")?
+                    .as_str()
+                    .map(str::to_owned)
+            })
+            .ok_or_else(|| {
+                refused(format!(
+                    "{VERSION_MANIFEST} at {commit} has no package.version"
+                ))
+            })?,
+    };
     if !db.is_file() {
         return Err(refused(format!("{} is missing", db.display())));
     }
@@ -183,7 +250,7 @@ fn check_previous(tag: &str, db: &Path, repo: &Path) -> Result<String, Refused> 
         )));
     }
     for (key, want) in [
-        ("catalog_version", version.to_owned()),
+        ("catalog_version", version),
         (
             "schema_version",
             reg_core::CATALOG_SCHEMA_VERSION.to_string(),
@@ -202,7 +269,6 @@ fn check_previous(tag: &str, db: &Path, repo: &Path) -> Result<String, Refused> 
     }
     Ok(commit)
 }
-
 fn open_ro(path: &Path) -> Result<Connection, String> {
     Connection::open_with_flags(
         path,
@@ -292,9 +358,7 @@ fn workspace_closure(
     Ok(seen)
 }
 
-fn run(tag: &str, db: &Path) -> Result<u8, String> {
-    // Resolved before the directory change below.
-    let db = resolve(db);
+fn run(base: &Base) -> Result<u8, String> {
     let repo = PathBuf::from(output("git", &["rev-parse", "--show-toplevel"])?.trim());
     // Every pathspec below is repository-relative.
     std::env::set_current_dir(&repo).map_err(|e| format!("{}: {e}", repo.display()))?;
@@ -303,7 +367,7 @@ fn run(tag: &str, db: &Path) -> Result<u8, String> {
         return Ok(EXIT_REFUSED);
     }
     let release = output("git", &["rev-parse", "HEAD"])?.trim().to_owned();
-    let built = match check_previous(tag, &db, &repo) {
+    let built = match check_base(base, &repo) {
         Ok(built) => built,
         Err(Refused(message)) => {
             eprintln!("refused: {message}; rebuild the base");
@@ -312,19 +376,28 @@ fn run(tag: &str, db: &Path) -> Result<u8, String> {
     };
 
     let paths = PathSets::read(&repo)?;
-    println!("built   {built} ({tag})");
+    let (label, carry) = match base {
+        Base::Previous { tag, .. } => (tag.as_str(), "the previous release's catalog"),
+        Base::Candidate { .. } => ("candidate", "the candidate's catalog"),
+        Base::Since { .. } => ("since", ""),
+    };
+    println!("built   {built} ({label})");
     println!("release {release}");
     println!("builder closure: {}", paths.builder_dirs.join(" "));
-    let base = changed(&built, &release, &paths)?;
-    if !base.is_empty() {
+    let base_changed = changed(&built, &release, &paths)?;
+    if !base_changed.is_empty() {
         println!(
             "base: rebuild (builder input changed):\n  {}",
-            base.join("\n  ")
+            base_changed.join("\n  ")
         );
         return Ok(EXIT_REBUILD);
     }
-    println!("base: carry (reg-build restamp the previous release's catalog)");
-    println!("always: 8b, 8c, 8d and 8e on the carried catalog");
+    if carry.is_empty() {
+        println!("base: unchanged (no builder input changed)");
+    } else {
+        println!("base: carry (reg-build restamp {carry})");
+        println!("always: 8b, 8c, 8d and 8e on the carried catalog");
+    }
     Ok(0)
 }
 
@@ -334,9 +407,8 @@ struct PathSets {
     builder_dirs: Vec<String>,
     /// What the base build reads.
     builder: Vec<String>,
-    /// The members outside the closure: their package names and manifests, whose own
-    /// versions the builder does not read.
-    reader_names: BTreeSet<String>,
+    /// The manifests of the members outside the closure, whose own versions the
+    /// builder does not read.
     reader_manifests: Vec<String>,
 }
 
@@ -354,7 +426,6 @@ impl PathSets {
             .filter_map(|m| m.as_str().map(str::to_owned))
             .collect();
         let mut dirs = BTreeMap::new();
-        let mut names = BTreeMap::new();
         for p in meta["packages"].as_array().into_iter().flatten() {
             let Some(id) = p["id"].as_str().filter(|id| members.contains(*id)) else {
                 continue;
@@ -365,7 +436,6 @@ impl PathSets {
                 .and_then(|d| d.strip_prefix(repo).ok())
                 .ok_or_else(|| format!("{} is outside {}", manifest.display(), repo.display()))?;
             dirs.insert(id.to_owned(), dir.display().to_string());
-            names.insert(id.to_owned(), p["name"].as_str().unwrap_or("").to_owned());
         }
         let builder = workspace_closure(&meta, &members, "reg-build")?;
         let sorted = |ids: Vec<&String>, suffix: &str| {
@@ -376,13 +446,11 @@ impl PathSets {
             v.sort();
             v
         };
-        let reader: Vec<&String> = members.difference(&builder).collect();
-        let reader_names = reader.iter().map(|id| names[*id].clone()).collect();
         let builder_dirs = sorted(builder.iter().collect(), "");
         // Cargo unifies features across the packages of one build, so a member's
         // manifest can change what the builder links (e.g. a reader crate enabling a
         // feature of a shared dependency) without touching Cargo.lock.
-        let reader_manifests = sorted(reader, "/Cargo.toml");
+        let reader_manifests = sorted(members.difference(&builder).collect(), "/Cargo.toml");
         Ok(Self {
             builder: [
                 builder_dirs.clone(),
@@ -391,7 +459,6 @@ impl PathSets {
             ]
             .concat(),
             builder_dirs,
-            reader_names,
             reader_manifests,
         })
     }

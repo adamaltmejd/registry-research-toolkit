@@ -148,6 +148,54 @@ pub(crate) fn verify_args(mut args: impl Iterator<Item = String>) -> Result<()> 
     verify::pair(&file, Path::new(base), Path::new(root))
 }
 
+/// `reg-build holdings --compare HOLDINGS --base FILE`: would compiling against `FILE` with
+/// this `reg-build` move the toolkit side of `HOLDINGS`? It compares the holdings' recorded
+/// `catalog_generation` with the base's `generation_id` (a restamp keeps it) and their
+/// `compiler_digest` with this binary's (`build.rs`), and prints each that differs. A
+/// steward release may reuse its holdings only on exit 0 (crates/DESIGN.md, "Catalog
+/// candidates"). Exit 0: unchanged, 1: changed, 2: error, as `reg-build diff`.
+pub(crate) fn compare(args: impl Iterator<Item = String>) -> std::process::ExitCode {
+    let usage = "usage: reg-build holdings --compare HOLDINGS --base FILE";
+    let compared = flags(args).and_then(|flags| {
+        let (Some(holdings), Some(base), 2) =
+            (flags.get("--compare"), flags.get("--base"), flags.len())
+        else {
+            return Err(usage.into());
+        };
+        let holdings = open(Path::new(holdings))?;
+        let base = open(Path::new(base))?;
+        let mut changed = Vec::new();
+        let (built, now) = (
+            meta(&holdings, "catalog_generation")?,
+            meta(&base, "generation_id")?,
+        );
+        if built != now {
+            changed.push(format!("catalog generation: {built} -> {now}"));
+        }
+        let (built, now) = (meta(&holdings, "compiler_digest")?, compiler_digest());
+        if built != now {
+            changed.push(format!("compiler digest: {built} -> {now}"));
+        }
+        Ok(changed)
+    });
+    match compared {
+        Ok(changed) if changed.is_empty() => {
+            println!("unchanged");
+            std::process::ExitCode::SUCCESS
+        }
+        Ok(changed) => {
+            for line in changed {
+                println!("{line}");
+            }
+            std::process::ExitCode::from(1)
+        }
+        Err(e) => {
+            eprintln!("reg-build: {e}");
+            std::process::ExitCode::from(2)
+        }
+    }
+}
+
 /// `reg-build pin --steward-repo DIR --config FILE`: refresh the config's pin digests.
 pub(crate) fn pin_args(args: impl Iterator<Item = String>) -> Result<()> {
     let flags = flags(args)?;
@@ -366,50 +414,8 @@ fn amend_report(path: &Path, key: &str, value: serde_json::Value) -> Result<()> 
     Ok(())
 }
 
+/// What `reg-build` is compiled from (`build.rs`): unchanged by a release's version
+/// stamp, changed by any source, manifest or locked dependency the builder compiles.
 fn compiler_digest() -> String {
-    // Every file of this module, and every source file the holdings compile calls into.
-    // New entries go last: the digest is order-sensitive.
-    let sources = [
-        include_str!("mod.rs"),
-        include_str!("input.rs"),
-        include_str!("keys.rs"),
-        include_str!("orderable.rs"),
-        include_str!("references.rs"),
-        include_str!("compile.rs"),
-        include_str!("verify.rs"),
-        include_str!("scope.rs"),
-        include_str!("spaces.rs"),
-        include_str!("schema.sql"),
-        include_str!("../main.rs"),
-        include_str!("../emit.rs"),
-        include_str!("../verify.rs"),
-        include_str!("../../../reg-readers/src/holdings.rs"),
-        include_str!("../../../reg-readers/src/transcription.rs"),
-        include_str!("../../../reg-resolve/src/lib.rs"),
-        include_str!("../../../reg-core/src/lib.rs"),
-        include_str!("../../../reg-core/src/grammar.rs"),
-        include_str!("../../../reg-frame/src/lib.rs"),
-        include_str!("../../../../Cargo.lock"),
-        include_str!("../external.rs"),
-        include_str!("relations.sql"),
-        include_str!("../curation.rs"),
-        include_str!("../link/curated.rs"),
-        include_str!("cumulative.rs"),
-        include_str!("verify_mappings.rs"),
-        include_str!("../error.rs"),
-        include_str!("../findings.rs"),
-        include_str!("../../../reg-readers/src/lib.rs"),
-        include_str!("../../../reg-core/src/digest.rs"),
-        include_str!("../../../reg-core/src/interval.rs"),
-        include_str!("../../../reg-core/src/issue.rs"),
-        include_str!("../../../reg-core/src/manifest.rs"),
-        include_str!("../../../reg-core/src/placement.rs"),
-        include_str!("../../../reg-core/src/project.rs"),
-        include_str!("../schema.sql"),
-        include_str!("../checks.sql"),
-        include_str!("lopnr.rs"),
-        include_str!("census.rs"),
-        include_str!("../../../reg-readers/src/census.rs"),
-    ];
-    reg_core::sha256_hex(env!("CARGO_PKG_VERSION").to_owned() + &sources.concat())
+    env!("REG_BUILD_COMPILER_DIGEST").to_owned()
 }

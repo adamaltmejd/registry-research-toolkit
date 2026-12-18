@@ -1,8 +1,9 @@
 name: Steward bump
 
-# Reusable: a steward repository's scheduled bump (SWECOV move T5, R10 and R13). When a
-# newer release than the steward's `toolkit.toml` pin exists, re-lock the
-# steward's curation against that release's base, move the pin and every
+# Reusable: a steward repository's scheduled bump (SWECOV move T5, R10 and R13). Every
+# release newer than the steward's `toolkit.toml` pin is a bump: re-lock the steward's
+# curation (on `next-toolkit` merged with the caller's ref, only when that branch was
+# checked for this release) against that release's base, move the pin and every
 # `steward-*.yml@v…` ref in the caller's workflows, open a PR into the caller's ref,
 # merge it once its pin check concluded success, and dispatch the caller's release
 # workflow at that ref. The release build is the bump's holdings gate: a red build
@@ -88,10 +89,12 @@ jobs:
     steps:
       # The caller branch's tip when the run starts, not the event's commit: a run that
       # waited in the group, or a rerun, must read the pin a previous bump merged.
+      # Full history and every branch: `next-toolkit` merges the caller's ref.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.ref }}
           token: ${{ secrets.BUMP_TOKEN }}
+          fetch-depth: 0
       - name: Find a newer release
         id: find
         run: |
@@ -119,9 +122,7 @@ jobs:
             exit 0
           fi
           { echo "current=$current"; echo "newest=$newest"; echo "branch=$branch"; } >> "$GITHUB_OUTPUT"
-      # The re-lock rewrites curation lock files, so the config's `[pins]` digests are
-      # refreshed after it; `reg-build pin` adds and drops no pin.
-      - name: Re-lock against the newer base and refresh the pins
+      - name: Download the newer release's reg-build and catalog
         if: steps.find.outputs.newest
         env:
           NEWEST: ${{ steps.find.outputs.newest }}
@@ -139,6 +140,92 @@ jobs:
           done
           zstd -q -d --rm "$dir/reg_meta.db.zst" -o "$dir/reg_meta.db"
           install -m 755 "$dir/reg-build-$TARGET" "$dir/reg-build"
+      # `next-toolkit` (a change the next toolkit needs, crates/DESIGN.md "Catalog
+      # candidates") lands only with the release it was checked for: the release whose
+      # catalog is the candidate artifact this repository's check.yml passed on
+      # next-toolkit's current tip (steward-check.yml's `toolkit-check-<artifact>-<tip>`,
+      # from a successful run). The release notes name the artifact on the line
+      # "- Steward checks: success on the candidate <commit> (artifact <id>)"; an
+      # overridden release names none. A release that carried an earlier release's catalog
+      # ("- Catalog (8a): carried vX.Y.Z <commit>") is followed back to the release that
+      # carried or built it, up to this repository's current pin (a missed bump or a quick
+      # follow-up release still lands the branch; a chain back to the pin landed it
+      # already). Any other release bumps the caller's ref alone and leaves the branch
+      # untouched. A failed lookup or a chain that cannot be read fails the run; only the
+      # default branch takes it.
+      - name: Take next-toolkit if this release was checked with it
+        id: next
+        if: steps.find.outputs.newest
+        env:
+          NEWEST: ${{ steps.find.outputs.newest }}
+          CURRENT: ${{ steps.find.outputs.current }}
+          DEFAULT: ${{ github.event.repository.default_branch }}
+        run: |
+          set -euo pipefail
+          [ "$GITHUB_REF_NAME" = "$DEFAULT" ] || exit 0
+          tip=$(git ls-remote --heads origin refs/heads/next-toolkit | cut -f1)
+          [ -n "$tip" ] || exit 0
+          release=$NEWEST artifact='' ended=''
+          # Bounded: each step goes back one release.
+          for _ in $(seq 20); do
+            # Hand-edited notes may carry CRLF line ends.
+            notes=$(gh release view "$release" --repo "$TOOLKIT" --json body --jq .body | tr -d '\r')
+            catalog=$(grep -E '^- Catalog \(8a\): ' <<< "$notes" || true)
+            if [ -z "$catalog" ] || [ "$(wc -l <<< "$catalog")" != 1 ]; then
+              echo "::error::$release's notes have no single \"- Catalog (8a):\" line"
+              exit 1
+            fi
+            re_release='^- Catalog \(8a\): carried (v[0-9]+\.[0-9]+\.[0-9]+) [0-9a-f]{40}$'
+            re_candidate='^- Catalog \(8a\): carried candidate ([0-9a-f]{40})$'
+            if [[ "$catalog" =~ $re_release ]]; then
+              release=${BASH_REMATCH[1]}
+              if [ "$(printf '%s\n%s\n' "$release" "$CURRENT" | sort -V | tail -n 1)" = "$CURRENT" ]; then
+                echo "::notice::$NEWEST's catalog is $release's, at or before the pin $CURRENT: next-toolkit ($tip) waits"
+                exit 0
+              fi
+              continue
+            fi
+            if [[ "$catalog" =~ $re_candidate ]]; then
+              artifact=$(sed -nE "s/^- Steward checks: success on the candidate ${BASH_REMATCH[1]} \(artifact ([0-9]+)\)$/\1/p" <<< "$notes")
+            fi
+            ended=true
+            break
+          done
+          [ -n "$ended" ] || { echo "::error::the catalog chain from $NEWEST is longer than 20 releases"; exit 1; }
+          if [ -z "$artifact" ]; then
+            echo "::notice::$NEWEST's catalog ($release) is no steward-checked candidate: next-toolkit ($tip) waits"
+            exit 0
+          fi
+          runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=toolkit-check-$artifact-$tip&per_page=100" \
+            --jq '.artifacts[] | select(.expired | not) | .workflow_run.id')
+          for run in $runs; do
+            conclusion=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" --jq .conclusion)
+            if [ "$conclusion" = success ]; then
+              echo "next=$tip" >> "$GITHUB_OUTPUT"
+              echo "::notice::next-toolkit ($tip) passed the check of artifact $artifact, $NEWEST's catalog: it lands with the bump"
+              exit 0
+            fi
+          done
+          echo "::notice::no passed check of artifact $artifact ($NEWEST's catalog) on next-toolkit ($tip): it waits"
+      # On `next-toolkit` when taken, merged with the caller's ref (a conflict fails the
+      # run: merge it on that branch). The re-lock rewrites curation lock files, so the
+      # config's `[pins]` digests are refreshed after it; `reg-build pin` adds and drops no
+      # pin.
+      - name: Re-lock against the newer base and refresh the pins
+        if: steps.find.outputs.newest
+        env:
+          NEXT: ${{ steps.next.outputs.next }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ -n "$NEXT" ]; then
+            git fetch -q origin "$NEXT"
+            git checkout -q --detach "$NEXT"
+            git merge -q --no-edit "origin/$GITHUB_REF_NAME" ||
+              { echo "::error::next-toolkit does not merge with $GITHUB_REF_NAME: merge it there"; exit 1; }
+          fi
+          dir="$RUNNER_TEMP/toolkit"
           "$dir/reg-build" lock --base "$dir/reg_meta.db" --inputs "$GITHUB_WORKSPACE" \
             --curation "$GITHUB_WORKSPACE/$CURATION"
           "$dir/reg-build" pin --steward-repo "$GITHUB_WORKSPACE" --config "$CONFIG"
@@ -152,6 +239,7 @@ jobs:
           NEWEST: ${{ steps.find.outputs.newest }}
           BRANCH: ${{ steps.find.outputs.branch }}
           BASE: ${{ github.ref_name }}
+          NEXT: ${{ steps.next.outputs.next }}
         run: |
           set -euo pipefail
           old=${CURRENT//./\\.}
@@ -163,16 +251,14 @@ jobs:
             [ -f "$f" ] || continue
             perl -pi -e 's#\Q$ENV{CURRENT}\E(?![0-9.])#$ENV{NEWEST}#g' "$f"
           done
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          echo "base_sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "base_sha=$(git rev-parse "origin/$BASE")" >> "$GITHUB_OUTPUT"
           git switch -c "$BRANCH"
           git add -A
           git commit -q -m "chore($STEWARD): bump the toolkit to ${NEWEST#v} and re-lock"
           git push -q origin "$BRANCH"
           url=$(gh pr create --base "$BASE" --head "$BRANCH" \
             --title "chore($STEWARD): bump the toolkit to ${NEWEST#v} and re-lock" \
-            --body "Moves the toolkit pin from \`$CURRENT\` to \`$NEWEST\` and re-locks the curation against its base. It merges itself when the pin check is green; the dispatched release workflow then builds, verifies and diffs the holdings and publishes and deploys only on a pass. The holdings diff is in that run's summary.")
+            --body "Moves the toolkit pin from \`$CURRENT\` to \`$NEWEST\` and re-locks the curation against its base.${NEXT:+ It lands \`next-toolkit\` ($NEXT), merged with \`$BASE\`, with it.} It merges itself when the pin check is green; the dispatched release workflow then builds, verifies and diffs the holdings and publishes and deploys only on a pass. The holdings diff is in that run's summary.")
           echo "$url"
           { echo "number=${url##*/}"; echo "sha=$(git rev-parse HEAD)"; } >> "$GITHUB_OUTPUT"
       # Fails closed: the merge needs the pin-check job concluded `success` in the newest
@@ -258,3 +344,13 @@ jobs:
         env:
           BRANCH: ${{ steps.find.outputs.branch }}
         run: gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/$BRANCH"
+      # The paired steward change landed with the pin: `next-toolkit` goes, atomically and
+      # only at the tip the bump took (a newer push keeps it, for the next check and bump).
+      - name: Delete next-toolkit
+        if: always() && steps.merge.outcome == 'success' && steps.next.outputs.next
+        env:
+          NEXT: ${{ steps.next.outputs.next }}
+        run: |
+          set -euo pipefail
+          git push -q --force-with-lease="refs/heads/next-toolkit:$NEXT" origin :refs/heads/next-toolkit ||
+            echo "::warning::next-toolkit is no longer at $NEXT: it stays"
