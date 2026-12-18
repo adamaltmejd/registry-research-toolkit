@@ -136,9 +136,9 @@ impl Failure {
     }
 
     /// Classifies ssh's last lines; `up` when the master had connected, so its
-    /// silent end is the keepalive's; `touching` when the server accepted a `-SK`
-    /// key and no login followed.
-    fn from_ssh(server: &str, lines: &str, up: bool, touching: bool) -> Failure {
+    /// silent end is the keepalive's; `signing` when the server accepted a key and no
+    /// login followed; `touching` when that key is a `-SK` one.
+    fn from_ssh(server: &str, lines: &str, up: bool, signing: bool, touching: bool) -> Failure {
         let said = lines.trim();
         let has = |words: &[&str]| words.iter().any(|w| said.contains(w));
         // The server accepted the security key, so no login after it means it was not
@@ -185,7 +185,9 @@ impl Failure {
                 .and_then(|(_, m)| m.split_once(')'))
                 .is_some_and(|(m, _)| m.split(',').any(|m| TYPED.contains(&m)))
         });
-        if typed {
+        // A key accepted and never used (a passphrase key not in the agent) is not a
+        // login that needs typing: the password only shows in ssh's list.
+        if typed && !signing {
             return Failure::Refused(format!(
                 "{server} asks for a password or code; reg-run connect needs a login ssh can complete without typing: a key in your ssh agent, a security key, or a Secure Enclave / Touch ID agent key"
             ));
@@ -246,6 +248,7 @@ impl Heard {
             self.signing = true;
             if line.contains("-SK") {
                 self.notices += 1;
+                self.unnoticed = false;
                 self.touching = true;
             } else {
                 self.unnoticed = true;
@@ -280,7 +283,13 @@ impl Heard {
 
     /// Why ssh ended, once it has ([`Failure::from_ssh`]).
     fn failure(&self, server: &str, up: bool) -> Failure {
-        Failure::from_ssh(server, &self.lines.join("\n"), up, self.touching)
+        Failure::from_ssh(
+            server,
+            &self.lines.join("\n"),
+            up,
+            self.signing,
+            self.touching,
+        )
     }
 }
 

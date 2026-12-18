@@ -909,16 +909,18 @@ asks for a touch.
   quotes ssh's line, which names the key's file. An agent key that never answers (a
   prompt left up on the laptop) is the same state after 60 s: the key state, not a
   network retry. A login that needs typing (`password` or `keyboard-interactive` in
-  `Permission denied (<methods>)`) is refused with a plain message, not "check that
+  `Permission denied (<methods>)`, and no key accepted without a login after it) is refused with a plain message, not "check that
   `ssh <server>` works": "<server> asks for a password or code; reg-run connect needs a
   login ssh can complete without typing: a key in your ssh agent, a security key, or a
   Secure Enclave / Touch ID agent key". reg-run does not decide the user's login policy,
-  so its messages name "your key" and "your login", not a product.
+  so its messages name "your key" and "your login", not a product. A key accepted and
+  never used (a passphrase key not in the agent) keeps the ordinary refusal, since the
+  password in ssh's list is not what the user's login needs.
 - **A connect timeout that never cuts a touch** (Mac trial 2026-12-18). ssh's
   `ConnectTimeout` also bounds the banner exchange, and through a `ProxyJump` that
   exchange waits on the jump host's login, so it cut the jump host's touch at 10 s
   and counted it as a network failure. The master runs without it; reg-run gives up an
-  attempt whose ssh printed nothing for 10 s while no touch is awaited, one whose
+  attempt whose ssh printed nothing for 10 s while no signature is awaited, one whose
   accepted key did not sign within a minute (any key, a touch or an agent's prompt; the
   key usually gives up sooner on its own), and any attempt after 30 s plus a minute per
   accepted key, however much ssh or a
