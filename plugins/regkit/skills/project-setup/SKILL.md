@@ -160,29 +160,20 @@ results/   approved exports: MONA by date, committed; runner by run, ignored but
      "permissions": {
        "deny": [
          "Read(~/.config/reg-run/**)",
-         "Bash(cat *reg-run*)",
-         "Bash(head *reg-run*)",
-         "Bash(tail *reg-run*)",
-         "Bash(less *reg-run*)",
-         "Bash(cp *reg-run*)",
-         "Bash(base64 *reg-run*)",
-         "Bash(xxd *reg-run*)",
-         "Bash(grep *reg-run*)",
-         "Bash(sed *reg-run*)",
-         "Bash(awk *reg-run*)",
-         "Bash(curl *reg-run*)"
+         "Bash(*.config/reg-run*)"
        ]
      }
    }
    ```
 
    The `Read` rule also covers Grep, Glob and the file commands Claude Code can parse.
-   The `Bash` patterns match the command text only, so they stop an accident (reaching
-   for the token after a 401), not a deliberate bypass. Codex has no per-project
+   The `Bash` pattern matches the command text only, so it stops an accident (reaching
+   for the token after a 401), not a deliberate one: a path built another way (`cd` into
+   the folder, a variable) evades it. The `Read` rule and this skill's rule are the main guard; both were
+   checked to hold in bypass mode. Codex has no per-project
    equivalent: its path read-deny (`deny_read`) is set in the human's own
    `requirements.toml`, not in the project, so say so to a Codex user and tell them not
    to give the agent that folder.
-
 
 Projects use R: the template is R, and reads Parquet files. The toolkit supports no
 other language. If the user's analysis is in another language, say so before writing
