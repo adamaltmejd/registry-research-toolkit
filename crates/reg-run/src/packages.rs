@@ -13,6 +13,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::{BufRead as _, BufReader, IsTerminal as _, Write as _};
 use std::net::{Shutdown, TcpListener, TcpStream};
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, mpsc};
 use std::time::Duration;
@@ -21,6 +22,7 @@ use tokio::signal::unix::SignalKind;
 
 use serde_json::Value;
 
+use crate::client::Client;
 use crate::connect::{Session, session};
 use crate::upstream::{self, Upstream};
 use crate::{fsx, signal};
@@ -36,9 +38,17 @@ const SLICE: Duration = Duration::from_millis(100);
 
 /// Runs the install; `Ok(None)` when the human declined it.
 ///
+/// `clones` names a local clone for a git source by its package name
+/// (`--git-source <package>=<path>`), to push a pinned commit the server lacks.
+///
 /// # Errors
 /// What failed: a refusal's code, or the transport.
-pub fn packages(server: &str, project: &str, branch: &str) -> Result<Option<String>, String> {
+pub fn packages(
+    server: &str,
+    project: &str,
+    branch: &str,
+    clones: &BTreeMap<String, PathBuf>,
+) -> Result<Option<String>, String> {
     // Before the approval: an unusable proxy setting fails here, not mid-sync.
     let upstream = Upstream::from_env()?;
     // From here a Ctrl-C stops the command, never kills it: its own ssh connection
@@ -61,7 +71,11 @@ pub fn packages(server: &str, project: &str, branch: &str) -> Result<Option<Stri
         println!("the environment of {project} at {branch} is built already");
         return Ok(Some(info["key"].as_str().unwrap_or_default().to_owned()));
     }
-    let lines = package_lines(&info)?;
+    let lockfile = info["lockfile"]
+        .as_str()
+        .ok_or("the runner's answer has no lockfile")?;
+    let lock = Lock::parse(lockfile)?;
+    let lines = package_lines(&lock, &info)?;
     println!(
         "{}",
         if info["previous"].is_string() {
@@ -73,27 +87,22 @@ pub fn packages(server: &str, project: &str, branch: &str) -> Result<Option<Stri
     for line in &lines {
         println!("{line}");
     }
-    print!("Install these packages for {project} on {server}? [y/N] ");
-    std::io::stdout().flush().map_err(|e| e.to_string())?;
-    // Ctrl-C at the prompt is a no.
-    let Some(answered) = signal::until_stopped(&stop, || {
-        let mut answer = String::new();
-        std::io::stdin().read_line(&mut answer).map(|n| (n, answer))
-    }) else {
-        println!();
-        return Ok(None);
-    };
-    let (read, answer) = answered.map_err(|e| e.to_string())?;
-    if read == 0 {
-        println!();
-        if std::io::stdin().is_terminal() {
+    let ask = |question: &str| confirm(question, &stop, &format!("{server} {project} {branch}"));
+    let sources = lock.git_sources();
+    if !sources.is_empty() {
+        println!("Git sources, which the sync reads from the server's own repositories:");
+        for s in &sources {
+            println!("{} {} {}", s.package, s.url, s.commit);
+        }
+        if !git_sources_on_server(
+            &client, server, project, branch, &info, &sources, clones, &ask,
+        )? {
             return Ok(None);
         }
-        return Err(format!(
-            "no answer was read; a human confirms the install in a terminal: run `reg-run packages {server} {project} {branch}` there"
-        ));
     }
-    if !matches!(answer.trim(), "y" | "Y" | "yes") {
+    if !ask(&format!(
+        "Install these packages for {project} on {server}?"
+    ))? {
         return Ok(None);
     }
     let hosts: Vec<String> = info["hosts"]
@@ -164,6 +173,143 @@ fn refusal(answer: &Value) -> String {
     }
 }
 
+/// Asks `question` with `[y/N]`: `Ok(false)` on a no, a Ctrl-C or an end of input in a
+/// terminal; with no terminal to answer, it says where to run the command (`args`).
+fn confirm(question: &str, stop: &Arc<AtomicBool>, args: &str) -> Result<bool, String> {
+    print!("{question} [y/N] ");
+    std::io::stdout().flush().map_err(|e| e.to_string())?;
+    // Ctrl-C at the prompt is a no.
+    let Some(answered) = signal::until_stopped(stop, || {
+        let mut answer = String::new();
+        std::io::stdin().read_line(&mut answer).map(|n| (n, answer))
+    }) else {
+        println!();
+        return Ok(false);
+    };
+    let (read, answer) = answered.map_err(|e| e.to_string())?;
+    if read == 0 {
+        println!();
+        if std::io::stdin().is_terminal() {
+            return Ok(false);
+        }
+        return Err(format!(
+            "no answer was read; a human confirms the install in a terminal: run `reg-run packages {args}` there"
+        ));
+    }
+    Ok(matches!(answer.trim(), "y" | "Y" | "yes"))
+}
+
+/// A lockfile package fetched with git: rv's `source = { git, sha }`.
+struct GitSource {
+    package: String,
+    url: String,
+    commit: String,
+}
+
+/// Checks that the server's repository for each git source holds its pinned
+/// commit (DESIGN.md, "Package installs"), and offers to push one it lacks from a
+/// local clone: the one `clones` names, or a folder beside the project named after
+/// the package or the repository. `Ok(false)` when the human declined a push.
+///
+/// # Errors
+/// Why the sync would fail on a git source, with the command that fixes it.
+#[allow(clippy::too_many_arguments)]
+fn git_sources_on_server(
+    client: &Client,
+    server: &str,
+    project: &str,
+    branch: &str,
+    info: &Value,
+    sources: &[GitSource],
+    clones: &BTreeMap<String, PathBuf>,
+    ask: &dyn Fn(&str) -> Result<bool, String>,
+) -> Result<bool, String> {
+    let has = |repo: &str, commit: &str| -> Result<bool, String> {
+        match client.get(&format!(
+            "/git-dependencies/{repo}/commits/{}",
+            fsx::percent_encode(commit)
+        ))? {
+            (204, _) => Ok(true),
+            (404, answer) if answer["error"] == "commit_not_found" => Ok(false),
+            (_, answer) => Err(refusal(&answer)),
+        }
+    };
+    for s in sources {
+        let (package, url, commit) = (&s.package, &s.url, &s.commit);
+        // The sync's `insteadOf` maps a dependency's URL exactly as the config writes it.
+        let repo = info["git_dependencies"]
+            .as_object()
+            .and_then(|deps| deps.iter().find(|(_, u)| u.as_str() == Some(url)))
+            .map(|(name, _)| name.clone())
+            .ok_or_else(|| {
+                format!(
+                    "{package}: the server keeps no repository for {url}, so the sync cannot fetch it. \
+                     The server's admin adds it to the runner's config (`[git_dependencies.<name>]` with \
+                     `url = \"{url}\"`) and reloads the runner; then run `reg-run packages {server} {project} {branch}` again"
+                )
+            })?;
+        if has(&repo, commit)? {
+            continue;
+        }
+        let fix = format!(
+            "reg-run packages {server} {project} {branch} --git-source {package}=<a local clone of {url}>"
+        );
+        let clone = match clones.get(package) {
+            Some(path) if holds(path, commit) => path.clone(),
+            Some(path) => {
+                return Err(format!(
+                    "{package}: {} is not a git clone that holds commit {commit}",
+                    path.display()
+                ));
+            }
+            None => find_clone(package, &repo, url, commit).ok_or_else(|| {
+                format!(
+                    "{package}: the server's repository {repo} lacks commit {commit}, so the sync would fail. \
+                     Push it from a local clone that holds the commit: {fix}"
+                )
+            })?,
+        };
+        if !ask(&format!(
+            "The server's repository {repo} lacks commit {commit} of {package}. Push it from {}?",
+            clone.display()
+        ))? {
+            return Ok(false);
+        }
+        client.push_commit(&clone, &repo, commit)?;
+        if !has(&repo, commit)? {
+            return Err(format!(
+                "{package}: the push ended, yet the server's repository {repo} still lacks commit {commit}"
+            ));
+        }
+    }
+    Ok(true)
+}
+
+/// Whether `path` is a git clone of its own that holds `commit`.
+fn holds(path: &Path, commit: &str) -> bool {
+    path.join(".git").exists()
+        && std::process::Command::new("git")
+            .arg("-C")
+            .arg(path)
+            .args(["cat-file", "-e", &format!("{commit}^{{commit}}")])
+            .stderr(std::process::Stdio::null())
+            .status()
+            .is_ok_and(|s| s.success())
+}
+
+/// A clone beside the project's folder that holds `commit`, named after the
+/// package, the server's repository or the URL's last part.
+fn find_clone(package: &str, repo: &str, url: &str, commit: &str) -> Option<PathBuf> {
+    let parent = crate::local::toplevel().ok()?.parent()?.to_path_buf();
+    let last = url.trim_end_matches('/').rsplit('/').next()?;
+    let last = last.strip_suffix(".git").unwrap_or(last);
+    [package, repo, last]
+        .into_iter()
+        .filter(|name| !name.is_empty() && *name != "." && *name != "..")
+        .map(|name| parent.join(name))
+        .find(|path| holds(path, commit))
+}
+
 /// A parsed `rv.lock`: its `[[packages]]` tables by name, and the other top-level keys.
 pub(crate) struct Lock {
     pub(crate) packages: BTreeMap<String, toml::Table>,
@@ -194,6 +340,21 @@ impl Lock {
         }
         Ok(Self { packages, rest })
     }
+
+    /// The packages fetched with git, with their URL and pinned commit.
+    fn git_sources(&self) -> Vec<GitSource> {
+        self.packages
+            .iter()
+            .filter_map(|(name, table)| {
+                let source = table.get("source")?.as_table()?;
+                Some(GitSource {
+                    package: name.clone(),
+                    url: source.get("git")?.as_str()?.to_owned(),
+                    commit: source.get("sha")?.as_str()?.to_owned(),
+                })
+            })
+            .collect()
+    }
 }
 
 fn version(table: &toml::Table) -> &str {
@@ -205,11 +366,7 @@ fn version(table: &toml::Table) -> &str {
 
 /// What the human approves, as lines: the lockfile's packages for the first
 /// environment, else its change since the project's last built environment.
-fn package_lines(info: &Value) -> Result<Vec<String>, String> {
-    let lockfile = info["lockfile"]
-        .as_str()
-        .ok_or("the runner's answer has no lockfile")?;
-    let lock = Lock::parse(lockfile)?;
+fn package_lines(lock: &Lock, info: &Value) -> Result<Vec<String>, String> {
     let Some(previous) = info["previous"].as_str() else {
         return Ok(lock
             .packages

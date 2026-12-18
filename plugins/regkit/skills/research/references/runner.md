@@ -63,8 +63,8 @@ release (the status and a human's note, if any, are printed), 11 when the run aw
 review (rerun `wait` after telling the researcher), 12 when the runner has not answered
 for ten minutes, 13 when the package failed verification (nothing installed), and 14
 when the runner's answer is not valid (nothing shown or installed: tell the researcher).
-`wait` waits through `awaiting_start_approval`, printing one line on stderr with the
-run page: when the server approves starts, tell the researcher to approve it before
+`wait` waits through `awaiting_start_approval`, printing a line on stderr with the
+run page at first and again every 5 minutes: when the server approves starts, tell the researcher to approve it before
 you call `wait`.
 The agent route needs the runner protocol's headers, which `submit` and `wait` send: a
 plain `curl` to `$REG_RUN_URL` is refused `version_mismatch`. Use the commands.
@@ -101,6 +101,22 @@ not).
 `reg-run remote <server> <project>` adds the human's git remote, named after the server,
 whose credential comes from reg-run. A push to it needs `connect` running: without it
 git says `Failed to connect to 127.0.0.1 port 7650`.
+
+**Git dependencies.** A package the lockfile pins to a git commit
+(`source = { git = ..., sha = ... }` in `rv.lock`) is never fetched from its URL on the
+server: the sync reads it from the runner's own repository of that URL, which the
+server's admin names in the server config (`[git_dependencies.<name>]` with the URL as
+`rv.lock` writes it). `reg-run packages` lists each git source (package, URL, commit)
+with the package changes and checks that the server holds each commit before it asks. A
+commit the server lacks is pushed from a local clone that holds it, after a y/N: the one
+`--git-source <package>=<path>` names, or a folder beside the project named after the
+package or the repository. Without one it stops with the command to run. A URL the
+server config does not name stops it too: the server's admin adds it.
+
+A dated package-manager snapshot (a repository URL with a date, such as
+`.../cran/2025-06-01`) makes `rv upgrade` change nothing until that date in
+`rproject.toml` moves.
+
 `reg-run update <server>` moves the server's reg-run and gate to the latest release, after
 one y/N at a terminal (an agent cannot run it). It pins the new gate on the server and
 restarts or reloads the runner, checks which reg-run runs, then prints the undo command
@@ -161,9 +177,11 @@ whose code a steward checks.
 - **A human's turn:** `awaiting_start_approval`, `awaiting_review`.
 - **Before the code read data:** `ref_not_found` (the branch is not on the runner: push
   first), `job_not_found` (no such job, or `runner.toml` does not parse), `env_missing`
-  (the server has no packages for this lockfile: a human runs `reg-run packages`),
+  (the server has no packages for this lockfile; `reg-run submit` and `wait` print an
+  `env_missing:` line with the command: a human runs `reg-run packages <server> <project>
+  <ref>` on the laptop, then submit again),
   `gate_config_mismatch` (`[gate]` differs from the server's files; `reg-run submit`
-  prints it at once and exits 10, `reg-run wait` prints it too: a `mismatch:` line naming
+  prints it at once and exits 10, `reg-run wait` prints it too: a `gate_config_mismatch:` line naming
   the file and both SHA-256s. The server's file is authoritative: a human runs
   `reg-run update <server>` if the server is behind, or the project re-pins `[gate]` to
   the server's file; never copy the project's file to the server),

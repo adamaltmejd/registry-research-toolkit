@@ -27,7 +27,8 @@ url = "https://packages.invalid/dep"
 /// Fails if a run starts without its environment, if a sync runs without the
 /// install's own hold or on a preview the human did not see, if a git dependency is not read from the runner's repository, if
 /// `validate` and the job do not find the built library at the project's own path
-/// (and the job by its variable), if a changed lockfile reuses the old
+/// (and the job by its variable), if the runner says it holds a git dependency's
+/// commit before the push or lacks it after, if a changed lockfile reuses the old
 /// environment, or if releasing the hold during a sync does not stop it
 /// (`sync_cancelled`) and free the queue for the next install.
 #[test]
@@ -40,9 +41,23 @@ fn a_run_needs_its_environment_built() {
     git(&dep, &["init", "-q", "-b", "main"]);
     git(&dep, &["add", "."]);
     git(&dep, &["commit", "-q", "-m", "dep"]);
+    let rev_parse = std::process::Command::new("git")
+        .args(["-C", dep.to_str().unwrap(), "rev-parse", "HEAD"])
+        .output()
+        .unwrap();
+    let commit = String::from_utf8(rev_parse.stdout).unwrap();
+    // What `packages` asks before the sync: whether the runner's repository holds
+    // the lockfile's pinned commit.
+    let has = format!("/git-dependencies/dep/commits/{}", commit.trim());
+    let (code, answer) = server.api("GET", &has, "");
+    assert_eq!(
+        (code, answer["error"].as_str()),
+        (404, Some("commit_not_found"))
+    );
     let header = format!("http.extraHeader=Authorization: Bearer {}", server.token);
     let url = format!("{}/git/dep.git", server.git_url);
     git(&dep, &["-c", &header, "push", "-q", &url, "main"]);
+    assert_eq!(server.api("GET", &has, "").0, 204);
     let dir = server.root.join("project");
     project(
         &dir,

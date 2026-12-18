@@ -91,8 +91,13 @@ schema's files, with zero rows where it has nothing to publish.
 The runner runs a `git archive` of the commit, which leaves submodules out. Vendor
 what the pipeline uses: copy the files into the project (a folder such as `vendor/`),
 commit them, and record the source commit in a comment or a `vendor/SOURCE` file. An R
-package the project maintains is a package in the lockfile instead, pinned by commit;
-the server's human pushes it to the runner.
+package the project maintains is a package in the lockfile instead, pinned by commit
+(a `git` entry in `rproject.toml`). The server never fetches it from that URL: the sync reads it
+from the runner's own repository of the URL, which the server's admin names in the
+server config. `reg-run packages` lists each git source, checks that the server holds
+the pinned commit, and offers to push one it lacks from a local clone
+(`--git-source <package>=<path>`); the `research` skill's `references/runner.md`,
+"Git dependencies", has the details.
 
 ## Mock inputs for another project's output
 

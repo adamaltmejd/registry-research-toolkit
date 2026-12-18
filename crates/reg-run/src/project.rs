@@ -9,6 +9,8 @@ use std::time::Duration;
 use reg_core::{is_sha256_hex, is_slug, sha256_hex};
 use serde::{Deserialize, Serialize};
 
+use crate::status::Status;
+
 /// The file's name at the project's root.
 pub const RUNNER_TOML: &str = "runner.toml";
 
@@ -245,6 +247,30 @@ impl Mismatch {
             )
         };
         format!("On this server, {what}. {act}")
+    }
+}
+
+/// What a run that ended before its job means and what to do, in plain sentences
+/// for an agent or a human: the run page and `reg-run submit` and `wait` print this
+/// same text. `gate_config_mismatch` is its [`Mismatch::explain`]; `env_missing` names
+/// the command that builds the environment, with `project` and `branch` where the
+/// caller knows them.
+#[must_use]
+pub fn explain(
+    status: Status,
+    mismatch: Option<&Mismatch>,
+    project: &str,
+    branch: &str,
+) -> Option<String> {
+    match (status, mismatch) {
+        (Status::GateConfigMismatch, Some(m)) => Some(m.explain()),
+        (Status::EnvMissing, _) => Some(format!(
+            "The server has no environment built for this commit's lockfile: the lockfile \
+             changed since the last built environment, or none is built yet. A human builds it \
+             on the laptop with `reg-run packages <server> {project} {branch}`, which shows the \
+             package changes and asks before installing; then submit the run again."
+        )),
+        _ => None,
     }
 }
 

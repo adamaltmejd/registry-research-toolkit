@@ -1181,7 +1181,10 @@ than carrying the hold across the restart (#2864 review, round 3).
 The per-project package tunnels are replaced by `reg-run packages`, run by a human
 on the laptop:
 
-1. It shows the packages of the lockfile that changed since the last synced environment and asks for approval.
+1. It shows the packages of the lockfile that changed since the last synced environment,
+   and each git source (package, URL, pinned commit), and asks for approval. Before
+   that, a commit the runner's repository lacks is pushed from a local clone, after its
+   own approval.
 2. It asks the runner to hold the queue and waits until nothing runs: **nothing runs
    while the tunnel is open.**
 3. It starts a proxy on the laptop that allows CONNECT only to the package repository's
@@ -1204,6 +1207,22 @@ server a human pushes it to the runner's repository of the same name
 `GIT_CONFIG_VALUE_n`), never a global config. `rv` runs the system `git` for every git
 operation (`init`, `fetch`, `ls-remote`; checked in the `rv` 0.23 source), so the
 rewrite applies, and the commit is fetched from the runner's repository.
+Never github.com, nor any host that accepts uploads, on a project's package `hosts`, and
+no GitHub credential on the server (maintainer, 2026-12-18): the `CONNECT` proxy cannot
+tell a fetch from a push, so an upload-capable host would open a way out for data.
+
+`packages` checks each git source before its approval (#2952): the laptop reads the
+lockfile's git sources (rv's `source = { git, sha }`), the environment answer names the
+config's `git_dependencies` (name and URL), and `GET
+/git-dependencies/<name>/commits/<commit>` (human socket) answers 204 when the runner's
+repository holds the commit, else 404 `commit_not_found`; the runner reads no lockfile
+for it, so it stays toolchain-blind. A source whose URL the config does not name stops
+`packages` with what the server's admin adds. A missing commit is pushed, after a y/N,
+from the clone `--git-source <package>=<path>` names, or a git clone beside the project
+named after the package, the repository or the URL's last part, as
+`refs/pins/<commit>` (which keeps it reachable for the sync's fetch), with the token as
+a per-command header; with no clone, `packages` stops with that command. The new
+answer field and route bumped `RUNNER_PROTOCOL` to 3.
 
 ## Hosting on the trial server (no sudo)
 
@@ -1447,7 +1466,11 @@ Settled with the agent socket and start approval:
 - `submit` reports a run that is final at submission (exit 10, as `wait`): for
   `gate_config_mismatch`, the same `Mismatch::explain` text as the run page and `wait`
   (which file, the pin and the server's SHA-256, the server's file authoritative, `reg-run
-  update <server>` or re-pin `runner.toml` `[gate]`).
+  update <server>` or re-pin `runner.toml` `[gate]`); for `env_missing`, that the lockfile
+  changed or no environment is built yet, and `reg-run packages <server> <project> <ref>`
+  then a new submission (#2953). One function, `project::explain`, gives both texts to all
+  three, each printed as a `<status>:` line (`wait` has no project or ref in the status
+  answer, so it prints them as placeholders).
 - Every human decision (start, reject, cancel) is answered only once recorded.
 
 Settled with review, approval and release:
@@ -1494,8 +1517,9 @@ Settled with the agent API and `wait`:
   confirms the number is not one.
 - `reg-run wait` holds its requests only while a run is in progress, prints a
   final run's note, and reinstalls an install that no longer verifies.
-- `reg-run wait` waits through `awaiting_start_approval`, with one stderr line the first
-  time that names the run page (trial round 4: an agent stopped there and could not go
+- `reg-run wait` waits through `awaiting_start_approval`, with a stderr line that names the
+  run page at first and again every 5 minutes, so a long wait never reads as a hang
+  (maintainer, 2026-12-18) (trial round 4: an agent stopped there and could not go
   on). Its ten minutes without an answer are the runner's, not the run's. The agent
   tells the human to approve the start before it calls `wait`.
 

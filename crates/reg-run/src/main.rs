@@ -29,8 +29,10 @@
 //!   127.0.0.1:NUMBER, 7650 by default; the agent socket to ADDRESS, 127.0.0.1:7651),
 //!   the token and the address kept in `~/.config/reg-run/`, and a notification when
 //!   a run needs a human; it opens the UI logged in unless `--no-open`.
-//! - `packages <server> <project> <ref>`: on the laptop: installs the environment of
-//!   the commit's lockfile on the server (exit 0 built, 1 declined or failed).
+//! - `packages <server> <project> <ref> [--git-source <package>=<path>]...`: on the
+//!   laptop: installs the environment of the commit's lockfile on the server, after
+//!   pushing a git source's pinned commit the server lacks from a local clone (exit 0
+//!   built, 1 declined or failed).
 //! - `remote <server> <project>`: on the laptop, in the project's folder: the human
 //!   git remote, named after the server, with `credential` as its helper.
 //! - `update <server> [--rollback]`: on the laptop, by a human at a terminal: the
@@ -65,7 +67,12 @@ const COMMANDS: &[(&str, &str)] = &[
         "connect",
         "reg-run connect <server> [--port <number>] [--agent <address>] [--no-open]",
     ),
-    ("packages", "reg-run packages <server> <project> <ref>"),
+    (
+        "packages",
+        "reg-run packages <server> <project> <ref> [--git-source <package>=<path>]...\n    \
+         builds the commit's environment on the server; a git source's pinned commit the server \
+         lacks is pushed from the clone at <path>, or one found beside the project",
+    ),
     (
         "remote",
         "reg-run remote <server> <project>\n    adds a git remote named after the server, whose credential helper is reg-run, \
@@ -149,8 +156,11 @@ fn main() -> ExitCode {
         ("keys", ["new-epoch", project]) => done(new_epoch(&config_path, project)),
         ("gate", []) => done(show_pin(&config_path)),
         ("gate", ["pin", binary]) => done(pin(&config_path, Path::new(binary))),
-        ("packages", [server, project, branch]) => {
-            match reg_run::packages::packages(server, project, branch) {
+        ("packages", [server, project, branch, flags @ ..]) => {
+            let Some(clones) = git_source_flags(flags) else {
+                return usage();
+            };
+            match reg_run::packages::packages(server, project, branch, &clones) {
                 Ok(Some(key)) => {
                     println!("environment {key} is built");
                     ExitCode::SUCCESS
@@ -207,6 +217,22 @@ fn update(server: &str, flags: &[&str]) -> Option<Result<(), String>> {
         ["--rollback"] => Some(reg_run::update::rollback(server)),
         _ => None,
     }
+}
+
+/// `--git-source <package>=<path>` flags, any number; `None` for anything else.
+fn git_source_flags(flags: &[&str]) -> Option<std::collections::BTreeMap<String, PathBuf>> {
+    let mut clones = std::collections::BTreeMap::new();
+    for pair in flags.chunks(2) {
+        let ["--git-source", value] = pair else {
+            return None;
+        };
+        let (package, path) = value.split_once('=')?;
+        if package.is_empty() || path.is_empty() {
+            return None;
+        }
+        clones.insert(package.to_owned(), PathBuf::from(path));
+    }
+    Some(clones)
 }
 
 /// `connect`, after a note if `reg-run remote`'s credential helper is gone.
@@ -339,8 +365,10 @@ fn submit(project: &str, branch: &str, job: &str, server: Option<&str>) -> ExitC
                 return ExitCode::SUCCESS;
             };
             eprintln!("run {} is already final: {status}", placed.id);
-            if let Some(m) = &details.mismatch {
-                eprintln!("mismatch: {}", m.explain());
+            if let Some(text) =
+                reg_run::project::explain(status, details.mismatch.as_ref(), project, branch)
+            {
+                eprintln!("{status}: {text}");
             }
             ExitCode::from(10)
         }
@@ -370,8 +398,11 @@ fn wait(id: u64, server: Option<&str>) -> ExitCode {
             for f in &details.files {
                 println!("size: {}", reg_run::gate::describe_size(f));
             }
-            if let Some(m) = &details.mismatch {
-                println!("mismatch: {}", m.explain());
+            // The status answer names no project or ref.
+            if let Some(text) =
+                reg_run::project::explain(*status, details.mismatch.as_ref(), "<project>", "<ref>")
+            {
+                println!("{status}: {text}");
             }
             if let Some(note) = note {
                 println!("note: {note}");

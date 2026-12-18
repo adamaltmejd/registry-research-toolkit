@@ -128,6 +128,46 @@ impl Client {
         })
     }
 
+    /// Pushes `commit` from the local clone at `clone` to the runner's repository
+    /// `repo` (a git dependency's, served on the human socket alone), as
+    /// `refs/pins/<commit>`, which keeps it reachable for the sync's fetch. The token
+    /// goes as a per-command header through the environment (never the command
+    /// line), with no proxy, as for `reg-run remote`.
+    ///
+    /// # Errors
+    /// When git cannot start or the push fails; git's own output is on stderr.
+    pub fn push_commit(&self, clone: &Path, repo: &str, commit: &str) -> Result<(), String> {
+        let token = self.token.as_deref().ok_or("no token for the runner")?;
+        let status = std::process::Command::new("git")
+            .arg("-C")
+            .arg(clone)
+            .args([
+                "push",
+                // A user's `push.followTags` would also send tags outside refs/pins.
+                "--no-follow-tags",
+                &format!("{}/git/{repo}.git", self.url),
+                &format!("{commit}:refs/pins/{commit}"),
+            ])
+            .env("GIT_CONFIG_COUNT", "2")
+            .env("GIT_CONFIG_KEY_0", "http.extraHeader")
+            .env(
+                "GIT_CONFIG_VALUE_0",
+                format!("Authorization: Bearer {token}"),
+            )
+            .env("GIT_CONFIG_KEY_1", "http.proxy")
+            .env("GIT_CONFIG_VALUE_1", "")
+            .stdin(std::process::Stdio::null())
+            .status()
+            .map_err(|e| format!("git: {e}"))?;
+        if status.success() {
+            Ok(())
+        } else {
+            Err(format!(
+                "git push of {commit} to the server's repository {repo} failed"
+            ))
+        }
+    }
+
     /// `POST` of `body` as JSON: the status code and the JSON answer (`null` when
     /// there is none).
     ///
@@ -571,12 +611,15 @@ pub struct Details {
 const NO_ANSWER: Duration = Duration::from_secs(600);
 /// How long each status request is held.
 const HOLD: u64 = 30;
+/// How often `wait` repeats that a run awaits its start approval, so a long wait
+/// never reads as a hang.
+const START_REMINDER: Duration = Duration::from_mins(5);
 /// The pause after a failed request.
 const RETRY: Duration = Duration::from_secs(5);
 
 /// `reg-run wait <run>`: short held requests, again after a dropped forward or a
 /// laptop's sleep, until the run is final or awaits review: through start approval,
-/// with one line on stderr the first time. An approved package is checked and
+/// with a line on stderr at first and every [`START_REMINDER`]. An approved package is checked and
 /// installed into `results/<run>/` of the project around the working directory,
 /// and recorded in `results/manifest.json`.
 ///
@@ -595,7 +638,7 @@ pub fn wait(id: u64, server: Option<&str>) -> Result<Waited, String> {
     let mut hold = 0;
     // Since the first `approved` answer: downloads that keep failing stop too.
     let mut approved_at: Option<Instant> = None;
-    let mut told = false;
+    let mut told: Option<Instant> = None;
     let mut told_no_answer = false;
     loop {
         let mut details = Details::default();
@@ -668,12 +711,12 @@ pub fn wait(id: u64, server: Option<&str>) -> Result<Waited, String> {
             }
         }
         if status == Status::AwaitingStartApproval {
-            if !told {
+            if told.is_none_or(|t| t.elapsed() >= START_REMINDER) {
                 eprintln!(
                     "waiting for a human to approve the start at {}",
                     page(&client, base.as_deref(), id)
                 );
-                told = true;
+                told = Some(Instant::now());
             }
             continue;
         }
