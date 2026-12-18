@@ -85,7 +85,9 @@ jobs:
             { echo "::error::$prev reg_meta.db.zst does not match its digest"; exit 1; }
           zstd -q -d "$WORK/prev/reg_meta.db.zst" -o "$WORK/prev/reg_meta.db"
           rm "$WORK/prev/reg_meta.db.zst"
-      - run: cargo build --release --workspace --locked
+      # Only the binaries this job and scripts/release-build.sh run (8d's conformance test
+      # builds in its own profile); the script builds the same set, so its build is a no-op.
+      - run: cargo build --release --locked -p xtask -p reg-build -p reg-meta
       # Whether 8a carries the previous catalog forward; only a build needs the inputs.
       # The script runs the same check again and records it.
       - name: Carry or build
