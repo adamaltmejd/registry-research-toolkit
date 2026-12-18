@@ -376,7 +376,8 @@ folder.
   runner checks the same for every other path, also for the folders a still-running
   run recorded, and refuses a schema or policy
   given by path that lies in any output folder, where a job could rewrite it
-  (`folders::Folders::scan`).
+  (`folders::Folders::scan`). `reg-run gate pin` makes the same checks before it installs
+  a pin, so an `update` is refused before the reload would refuse it.
 - The runner knows nothing of versions. The project keeps them: it builds each version
   into a new subfolder, compares it with the previous one, swaps a `current` link in one
   step and prunes old versions. A second, exporting job may send the comparison's
@@ -396,8 +397,8 @@ macOS and would still need a wrapper.
   config. A request bigger than the whole budget is refused at submission. Runs sharing a
   cache or a key store are serialized, and nothing starts while the package tunnel is
   open. So are runs whose folders overlap: one's output folder is, holds or lies inside
-  the other's output folder, its data folder, or the target of a link directly inside its
-  data folder (one level). Two data folders that overlap are no pair (both only read).
+  the other's output folder, its data folder, or what a link directly inside its data
+  folder leads to (one level: the links passed and where it ends). Two data folders that overlap are no pair (both only read).
   A queued run waits while a run of its own project, or one it shares with, runs or
   waits ahead of it in the queue: a waiting writer holds its place against later
   readers, so alternating consumers cannot starve a producer, while unrelated projects
@@ -409,9 +410,11 @@ macOS and would still need a wrapper.
   (`folders.rs`), under the runs lock, and the tick reads the config and the folders
   under that lock too, so the two always belong together. The config's paths are plain
   ("Output folders"), so only the links directly inside a data folder are resolved:
-  walked part by part with each link followed, `..` taken from a folder the walk can
-  search (a file or a folder it may not search is refused); once a part is confirmed absent, the
-  rest is taken as written, so a link to a producer's `current` made before the first
+  walked part by part with each link followed, `..` and a trailing `/` taken only from
+  a folder the walk can search (a file or a folder it may not search is refused). Each
+  link passed counts as read too, so `data/input -> /out/current -> /import/v0` pairs
+  with the writer of `/out`. Once a part is confirmed absent, the rest is taken as
+  written, so a link to a producer's `current` made before the first
   build counts. A link added later counts from the next reload. Each project is also
   held in its read-only form, for a run whose branch does not set `output = true`. The
   scan fails closed: a data folder, entry or link it cannot read or resolve (permissions,
@@ -1392,7 +1395,11 @@ order:
    runner: `systemctl --user stop reg-run`.
 4. In the server config, remove every project's `output` line, and give every project
    both `schema` and `policy` (or remove a project that has none: it has no exporting
-   job). The output folders stay on disk, untouched.
+   job). The output folders stay on disk, untouched. 0.115.0 ignores `XDG_CONFIG_HOME`
+   and looks for `~/.config/reg-run/server.toml`: a server whose config is found
+   through `XDG_CONFIG_HOME` gets an absolute `--config <path>` in the unit's
+   `ExecStart` (then `systemctl --user daemon-reload`), and `REG_RUN_CONFIG=<path>` for
+   the older server commands (`reg-run gate pin` and the rest, in the ssh environment).
 5. Move aside every run this release wrote. The loop skips folders without a
    `run.json` and stops at a `jq` error or a failed `mv`:
 

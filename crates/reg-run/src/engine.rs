@@ -15,7 +15,7 @@ use reg_core::sha256_hex;
 
 use crate::backend::{self, BaseEnv, End, State, Step};
 use crate::config::{Config, GateBinary, GateFile, Source};
-use crate::folders::{Folders, Key};
+use crate::folders::{Folders, Key, run_folders, running_folders};
 use crate::fsx::{self, utf8};
 use crate::gate::{self, Check};
 use crate::package::{self, RECEIPT, Receipt};
@@ -263,13 +263,19 @@ impl Engine {
             repo::init_dependency(&self.store, dep).map_err(|e| e.to_string())?;
         }
         // A queued run of a project the config no longer has could never start: it
-        // ends now, as its start would, whatever holds the queue.
+        // ends now, as its start would, whatever holds the queue. Each is ended only
+        // once recorded; a record that fails refuses the reload, the running config
+        // stays.
         for run in runs
             .values_mut()
             .filter(|r| r.status == Status::Queued && !config.projects.contains_key(&r.project))
         {
-            Self::finish(run, Status::GateConfigMismatch);
-            self.save(run);
+            let mut next = run.clone();
+            Self::finish(&mut next, Status::GateConfigMismatch);
+            self.store
+                .save(&next)
+                .map_err(|e| format!("run {}: the record: {e}", run.id))?;
+            *run = next;
         }
         *locked(&self.folders) = Arc::new(folders);
         *self
@@ -2041,21 +2047,6 @@ fn gate_files(
 
 /// The schema and policy bytes a run is gated under, each with its source.
 type GateFiles = [(Vec<u8>, Source); 2];
-
-/// A run's recorded folders, once it has started.
-fn run_folders(run: &Run) -> Option<Key> {
-    let data = PathBuf::from(run.data.as_ref()?);
-    Some((data, run.output.as_ref().map(PathBuf::from)))
-}
-
-/// The recorded folders of every running run, which the scheduler keeps comparing
-/// until each ends, whatever a reload changes.
-fn running_folders(runs: &BTreeMap<u64, Run>) -> Vec<Key> {
-    runs.values()
-        .filter(|r| r.status == Status::Running)
-        .filter_map(run_folders)
-        .collect()
-}
 
 /// Why the gate's config check did not pass.
 enum ConfigCheck {

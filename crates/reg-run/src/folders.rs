@@ -11,9 +11,12 @@ use std::collections::{BTreeMap, VecDeque};
 use std::ffi::OsString;
 use std::fs;
 use std::io;
+use std::os::unix::ffi::OsStrExt;
 use std::path::{Component, Path, PathBuf};
 
 use crate::config::{Config, GateFile, overlaps, plain_form};
+use crate::status::Status;
+use crate::store::Run;
 
 /// A run's folders as written: its data folder and its output folder, if any. A
 /// queued run's come from the config, a running run's from its record.
@@ -22,7 +25,8 @@ pub type Key = (PathBuf, Option<PathBuf>);
 /// What a pair of folders reads and writes.
 #[derive(Debug)]
 struct Footprint {
-    /// The data folder and the resolved target of each link directly inside it.
+    /// The data folder and, for each link directly inside it, every link reading it
+    /// passes and where it ends.
     reads: Vec<PathBuf>,
     write: Option<PathBuf>,
     /// The data folder lies in an output folder, so it is not listed (the runner
@@ -148,7 +152,9 @@ pub(crate) fn plain_on_disk(field: &str, path: &Path) -> Result<(), String> {
         match fs::symlink_metadata(&prefix) {
             Ok(meta) if meta.file_type().is_symlink() => {
                 let instead = resolve(path)
-                    .map_or_else(|_| String::new(), |p| format!(": write {}", p.display()));
+                    .ok()
+                    .and_then(|r| r.last().map(|p| format!(": write {}", p.display())))
+                    .unwrap_or_default();
                 return Err(format!(
                     "{field} ({}) goes through the link {}; the config's paths name folders directly{instead}",
                     path.display(),
@@ -163,8 +169,8 @@ pub(crate) fn plain_on_disk(field: &str, path: &Path) -> Result<(), String> {
     Ok(())
 }
 
-/// The resolved target of each link directly inside `data`; none when `data` does not
-/// exist yet.
+/// What a job reading each link directly inside `data` reads ([`resolve`]); nothing
+/// when `data` does not exist yet.
 fn links(data: &Path) -> Result<Vec<PathBuf>, String> {
     let shown = |e: io::Error, what: &Path| format!("{}: {e}", what.display());
     let entries = match fs::read_dir(data) {
@@ -172,56 +178,73 @@ fn links(data: &Path) -> Result<Vec<PathBuf>, String> {
         Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(Vec::new()),
         Err(e) => return Err(shown(e, data)),
     };
-    let mut targets = Vec::new();
+    let mut reads = Vec::new();
     for entry in entries {
         let entry = entry.map_err(|e| shown(e, data))?;
         let kind = entry.file_type().map_err(|e| shown(e, &entry.path()))?;
         if kind.is_symlink() {
-            targets.push(resolve(&entry.path())?);
+            reads.extend(resolve(&entry.path())?);
         }
     }
-    Ok(targets)
+    Ok(reads)
 }
 
 /// One step of a path being resolved.
 enum Part {
     Up,
     Name(OsString),
+    /// The path so far must be a folder: written with a trailing `/` or `/.`.
+    Folder,
 }
 
-fn parts(path: &Path) -> impl DoubleEndedIterator<Item = Part> + '_ {
-    path.components().filter_map(|c| match c {
-        Component::ParentDir => Some(Part::Up),
-        Component::Normal(name) => Some(Part::Name(name.to_owned())),
-        _ => None,
-    })
+fn parts(path: &Path) -> Vec<Part> {
+    let mut parts: Vec<Part> = path
+        .components()
+        .filter_map(|c| match c {
+            Component::ParentDir => Some(Part::Up),
+            Component::Normal(name) => Some(Part::Name(name.to_owned())),
+            _ => None,
+        })
+        .collect();
+    let bytes = path.as_os_str().as_bytes();
+    if bytes.ends_with(b"/") || bytes.ends_with(b"/.") {
+        parts.push(Part::Folder);
+    }
+    parts
 }
 
-/// `path`, absolute, as it is on disk: walked part by part from the root, each link
-/// followed, `..` taken from the folder reached. Once a part is confirmed absent, the
-/// rest is taken as written (a link to a folder a producer has not made yet, such as
-/// `out/current` before its first build, still names where it will be), until `..`
+/// Every place reading `path` passes through on disk: each link it follows, and where
+/// it ends. Walked part by part from the root, each link followed, `..` and a trailing
+/// `/` taken only from a folder the walk can search. Once a part is confirmed absent,
+/// the rest is taken as written (a link to a folder a producer has not made yet, such
+/// as `out/current` before its first build, still names where it will be), until `..`
 /// climbs back to a folder that exists, where the walk checks the disk again.
 ///
 /// # Errors
 /// A part that cannot be checked (permissions, I/O, a file where a folder should be) or
 /// a link loop, located.
-fn resolve(path: &Path) -> Result<PathBuf, String> {
+fn resolve(path: &Path) -> Result<Vec<PathBuf>, String> {
     /// Links followed before the walk counts it a loop.
     const HOPS: u32 = 40;
-    let mut todo: VecDeque<Part> = parts(path).collect();
+    // `out/.` is reached only through a folder the walk may search.
+    let searchable = |out: &Path| {
+        fs::symlink_metadata(out.join("."))
+            .map(|_| ())
+            .map_err(|e| format!("{}: {e}", out.display()))
+    };
+    let mut todo: VecDeque<Part> = parts(path).into();
     let mut out = PathBuf::from("/");
+    let mut passed = Vec::new();
     // How many parts at the end of `out` are confirmed absent.
     let mut missing = 0usize;
     let mut hops = 0;
     while let Some(part) = todo.pop_front() {
         match part {
+            Part::Folder if missing == 0 => searchable(&out)?,
+            Part::Folder => {}
             Part::Up => {
-                // From a folder that exists, `..` is taken only if the walk could pass
-                // through it: a folder (not a file) it may search. `out/.` checks both.
                 if missing == 0 {
-                    fs::symlink_metadata(out.join("."))
-                        .map_err(|e| format!("{}: {e}", out.display()))?;
+                    searchable(&out)?;
                 }
                 missing = missing.saturating_sub(1);
                 out.pop();
@@ -240,11 +263,12 @@ fn resolve(path: &Path) -> Result<PathBuf, String> {
                         }
                         let target =
                             fs::read_link(&out).map_err(|e| format!("{}: {e}", out.display()))?;
+                        passed.push(out.clone());
                         out.pop();
                         if target.is_absolute() {
                             out = PathBuf::from("/");
                         }
-                        for p in parts(&target).rev() {
+                        for p in parts(&target).into_iter().rev() {
                             todo.push_front(p);
                         }
                     }
@@ -255,5 +279,23 @@ fn resolve(path: &Path) -> Result<PathBuf, String> {
             }
         }
     }
-    Ok(out)
+    passed.push(out);
+    Ok(passed)
+}
+
+/// A run's recorded folders, once it has started.
+#[must_use]
+pub fn run_folders(run: &Run) -> Option<Key> {
+    let data = PathBuf::from(run.data.as_ref()?);
+    Some((data, run.output.as_ref().map(PathBuf::from)))
+}
+
+/// The recorded folders of every running run, which the scheduler keeps comparing
+/// until each ends, whatever a reload changes.
+#[must_use]
+pub fn running_folders(runs: &BTreeMap<u64, Run>) -> Vec<Key> {
+    runs.values()
+        .filter(|r| r.status == Status::Running)
+        .filter_map(run_folders)
+        .collect()
 }

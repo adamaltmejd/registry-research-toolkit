@@ -507,6 +507,13 @@ fn pin(config_path: &Path, binary: &Path) -> Result<(), String> {
     let staged = reg_run::config::GatePin::stage(binary, &config.projects)?;
     let store =
         Store::open(&config.state).map_err(|e| format!("{}: {e}", config.state.display()))?;
+    // The folder checks the runner's start and reload make, on the running runs'
+    // recorded folders too: a pin the reload would refuse is refused here first, so
+    // `update` never reports a gate the runner does not take.
+    let runs = store
+        .load_runs()
+        .map_err(|e| format!("{}: {e}", config.state.display()))?;
+    reg_run::folders::Folders::scan(&config, reg_run::folders::running_folders(&runs))?;
     // A pin from before the stock list has none to compare.
     let old = reg_run::config::GatePin::read(&store.root).ok().flatten();
     let pin = staged.install(&store.root)?;

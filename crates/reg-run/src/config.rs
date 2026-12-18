@@ -75,8 +75,9 @@ pub struct Project {
     /// Read-only to the job is the server setup's work: the runner does not own it.
     pub data: PathBuf,
     /// The project's output folder (DESIGN.md, "Output folders"): `$REG_OUTPUT` in
-    /// every real run, kept across runs. The runner never reads, lists, cleans or
-    /// serves it; the server's human makes it, as with `data`.
+    /// every real run that declares `output = true` in `runner.toml`, kept across
+    /// runs. The runner never reads, lists, cleans or serves it; the server's human
+    /// makes it, as with `data`.
     pub output: Option<PathBuf>,
     /// Whether a run waits for a human before any of its code runs
     /// (DESIGN.md, "A run, start to end", 2). On unless the config turns it off: the
