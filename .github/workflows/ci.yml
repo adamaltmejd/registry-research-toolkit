@@ -52,7 +52,7 @@ jobs:
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       # A prebuilt binary for `crates`' unused-dependency check; never compiled here.
-      - uses: taiki-e/install-action@ddbdb3c12fbe943b2930a6348dda5ca57d70454f # v2.90.18
+      - uses: taiki-e/install-action@b1bff72f9b577aab3eca17ec2d85fb5926c2c457 # v2.90.19
         with:
           tool: cargo-machete@0.10.1
       # `crates`: cargo fmt, clippy, test and machete. `rust`: the workspace build, then the
@@ -142,7 +142,7 @@ jobs:
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - &wasm-bindgen
-        uses: taiki-e/install-action@ddbdb3c12fbe943b2930a6348dda5ca57d70454f # v2.90.18
+        uses: taiki-e/install-action@b1bff72f9b577aab3eca17ec2d85fb5926c2c457 # v2.90.19
         with:
           tool: wasm-bindgen@0.2.130
       # The gate script runs from the repository root. `frontend`: gen:wasm and its size budget, check

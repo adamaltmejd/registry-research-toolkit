@@ -414,7 +414,7 @@ jobs:
       - uses: superfly/flyctl-actions/setup-flyctl@ed8efb33836e8b2096c7fd3ba1c8afe303ebbff1 # 1.6
         if: steps.head.outputs.skip != 'true'
         with:
-          version: "0.5.30"
+          version: "0.5.31"
       # Two gates guard a bad image: the container entrypoint probes
       # `context`, `search`, docs search and `/mcp` before `reg-meta serve` takes traffic (a
       # bad image exits non-zero), and fly.toml's /healthz HTTP check must
@@ -505,7 +505,7 @@ jobs:
           bun-version: "1.4.5"
       - if: steps.head.outputs.skip != 'true'
         run: rustup toolchain install
-      - uses: taiki-e/install-action@ddbdb3c12fbe943b2930a6348dda5ca57d70454f # v2.90.18
+      - uses: taiki-e/install-action@b1bff72f9b577aab3eca17ec2d85fb5926c2c457 # v2.90.19
         if: steps.head.outputs.skip != 'true'
         with:
           tool: wasm-bindgen@0.2.130
@@ -535,7 +535,7 @@ jobs:
       # previous deploy's `/api` cache entries unreachable (edge/src/index.ts).
       - if: steps.head.outputs.skip != 'true'
         run: >-
-          bunx wrangler@4.172.1 deploy --config reg_webapp/edge/wrangler.jsonc
+          bunx wrangler@4.173.1 deploy --config reg_webapp/edge/wrangler.jsonc
           --var "DEPLOY_VERSION:$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
