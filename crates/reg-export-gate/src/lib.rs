@@ -18,7 +18,7 @@ use std::path::Path;
 
 pub use review::{Baseline, PAGE_ROWS, View, render};
 pub use schema::{
-    Bound, CellKey, Column, ColumnType, File, Policy, PtableRow, Role, Schema, SchemaRef,
+    Bound, CellKey, Column, ColumnType, File, Policy, PtableRow, Role, STOCK, Schema, SchemaRef,
 };
 pub use source::{Source, source_hash};
 pub use structure::{Caps, MAX_DECODED_BYTES, MAX_RECORD_BYTES};

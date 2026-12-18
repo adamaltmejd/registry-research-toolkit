@@ -14,6 +14,10 @@
 //!   [--baseline DIR --baseline-receipt SHA256] [--flagged]
 //!   [--table FILE:TABLE [--start N]]`: one view of the rendered review of a
 //!   sealed export, as JSON on stdout.
+//! - `stock --out DIR`: writes the stock schema and policy this gate ships,
+//!   byte for byte, into DIR (made if absent) as `<name>.schema.json` and
+//!   `<name>.policy.json`, and prints each file name (exit 2 when it cannot
+//!   write one), so a runner server can install the files its gate reads.
 //! - `--version`: the gate's version, as its receipts name it.
 //!
 //! `check` prints one line on stdout, `pass` or `refused: <code>`, and nothing
@@ -31,7 +35,7 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 
 use reg_export_gate::{
-    Baseline, Code, Refusal, Source, View, check_config, export_gate, render, source_hash,
+    Baseline, Code, Refusal, STOCK, Source, View, check_config, export_gate, render, source_hash,
 };
 
 /// Fixed text: an argument is never echoed, since the pipeline chose it.
@@ -44,6 +48,7 @@ const USAGE: &str = "usage:
                          [--table FILE:TABLE [--start N]]
   reg-export-gate check-config --schema FILE --policy FILE
   reg-export-gate source-hash DIR PATH...
+  reg-export-gate stock --out DIR
   reg-export-gate --version
 ";
 
@@ -258,13 +263,15 @@ fn run(command: &Command) -> Result<Option<Vec<u8>>, Refusal> {
     }
 }
 
+/// The usage text on stderr, exit 2.
+fn usage() -> ExitCode {
+    let _ = std::io::stderr().write_all(USAGE.as_bytes());
+    ExitCode::from(2)
+}
+
 /// `source-hash DIR PATH...`: the hash on stdout, exit 0; 2 for usage, 1 when
 /// an entry cannot be hashed (no path is echoed).
 fn hash(mut args: impl Iterator<Item = OsString>) -> ExitCode {
-    let usage = || {
-        let _ = std::io::stderr().write_all(USAGE.as_bytes());
-        ExitCode::from(2)
-    };
     let Some(root) = args.next() else {
         return usage();
     };
@@ -290,6 +297,32 @@ fn hash(mut args: impl Iterator<Item = OsString>) -> ExitCode {
     ExitCode::SUCCESS
 }
 
+/// `stock --out DIR`: the stock files in DIR and their names on stdout, exit 0;
+/// 2 for usage or when a file cannot be written (no path is echoed).
+fn stock(args: impl Iterator<Item = OsString>) -> ExitCode {
+    let args: Vec<OsString> = args.collect();
+    let [flag, dir] = &args[..] else {
+        return usage();
+    };
+    if flag != "--out" {
+        return usage();
+    }
+    let dir = std::path::Path::new(dir);
+    let written = std::fs::create_dir_all(dir).and_then(|()| {
+        STOCK
+            .iter()
+            .try_for_each(|(name, bytes)| std::fs::write(dir.join(name), bytes))
+    });
+    if written.is_err() {
+        let _ = writeln!(std::io::stderr(), "stock: a file could not be written");
+        return ExitCode::from(2);
+    }
+    for (name, _) in STOCK {
+        println!("{name}");
+    }
+    ExitCode::SUCCESS
+}
+
 fn main() -> ExitCode {
     // Silent for every panic, before the library installs its decoder hook
     // (which defers to this one): the default hook prints the message, and a
@@ -306,9 +339,11 @@ fn main() -> ExitCode {
     {
         return hash(std::env::args_os().skip(2));
     }
+    if std::env::args_os().nth(1).is_some_and(|m| m == "stock") {
+        return stock(std::env::args_os().skip(2));
+    }
     let Some(command) = parse(std::env::args_os().skip(1)) else {
-        let _ = std::io::stderr().write_all(USAGE.as_bytes());
-        return ExitCode::from(2);
+        return usage();
     };
     // The library catches the check's panics; this catches the rest.
     let outcome = std::panic::catch_unwind(|| run(&command)).unwrap_or_else(|_| {
