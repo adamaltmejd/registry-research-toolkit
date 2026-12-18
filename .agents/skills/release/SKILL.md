@@ -22,8 +22,8 @@ The maintainer's go covers the whole release, from the bump to the steward deplo
 ## The release
 
 The version lives in `crates/reg-meta/Cargo.toml` (and `Cargo.lock`). The release is
-tagged `vX.Y.Z`, and `publish.yml` runs on `release: published` (CI, artifact
-conformance, deploy, binaries).
+tagged `vX.Y.Z`, and `publish.yml` runs on `release: published` (CI, deploy,
+binaries).
 
 A release carries one DB asset, `reg_meta.db.zst` (step 8), the
 `reg-meta`, `reg-build`, `reg-export-gate` and `reg-mock` binaries and the SPA bundle

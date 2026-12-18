@@ -23,6 +23,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
+use std::sync::OnceLock;
 
 use serde_json::Value;
 
@@ -66,8 +67,15 @@ fn version(text: &str, what: &str) -> (u64, u64, u64) {
     triple(text).unwrap_or_else(|| panic!("{what}: version {text} is not X.Y.Z"))
 }
 
-/// The previous release's tag and commit, or why there is none to compare with.
+/// The previous release's tag and commit, or why there is none to compare with. Found
+/// once per test binary: the tests run in parallel, and two shallow fetches into one
+/// `.git` collide on `shallow.lock`.
 fn previous_release(root: &Path) -> Result<(String, String), String> {
+    static FOUND: OnceLock<Result<(String, String), String>> = OnceLock::new();
+    FOUND.get_or_init(|| find_previous_release(root)).clone()
+}
+
+fn find_previous_release(root: &Path) -> Result<(String, String), String> {
     let in_ci = std::env::var_os("GITHUB_ACTIONS").is_some();
     let Some(listed) = git_stdout(root, &["ls-remote", "--tags", "origin", "refs/tags/v*"]) else {
         assert!(!in_ci, "cannot list origin's tags");
