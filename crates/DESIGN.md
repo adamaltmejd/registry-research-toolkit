@@ -146,15 +146,22 @@ verified against GitHub's per-asset SHA-256 digest:
   research servers;
 - the SPA bundle `reg-webapp-spa-<version>.tar.zst` (the built
   `reg_webapp/frontend/dist`), which a steward deploy serves;
+- the release conformance tests built as one Linux x86_64 test binary
+  (`reg-conformance-release-x86_64-unknown-linux-gnu`), which a steward build runs on
+  its pair instead of compiling the crate;
 - `install.sh` (the plugin's `scripts/install.sh`, which installs `reg-mock`, `reg-run` and
   `reg-export-gate` on a researcher's machine and checks them against the latest
   release) and `SHA256SUMS` over the binaries, the bundle and `install.sh`, uploaded
   last, so its presence marks a complete release. Each binary carries a build
   provenance attestation.
 
-A steward repository downloads `reg-build`, `reg-meta` and the SPA bundle at its pinned
-tag. The MONA runner `extract.R` is one self-contained file, read from the source tree
-at the same tag (`reg_mona_runner/README.md`), not a release asset. Another target is
+The Homebrew tap `adamaltmejd/homebrew-regkit` installs `reg-mock`, `reg-run` and
+`reg-export-gate` from the newest release (macOS arm64, Linux arm64 and x86_64); each
+release rewrites its formulas from its `SHA256SUMS` (`scripts/homebrew-formulas.sh`).
+
+A steward repository downloads `reg-build`, `reg-meta`, the conformance test binary and
+the SPA bundle at its pinned tag. The MONA runner `extract.R` is one self-contained file,
+read from the source tree at the same tag (`reg_mona_runner/README.md`), not a release asset. Another target is
 added when a consumer needs it. Linux builds link the runner's glibc, so they need an
 Ubuntu 24.04-era distribution or newer. A steward's holdings
 (`reg_meta_<steward>.db.zst`, pinning the base's `catalog_sha256`) are released by its
