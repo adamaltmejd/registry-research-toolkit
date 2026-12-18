@@ -834,7 +834,7 @@ pin is not in it ("The gate pin").
 | `reg-run remote <server> <project>`  | laptop        | the human git remote, with its credential helper                                         |
 | `reg-run update <server> [--rollback]` | laptop      | move the server's reg-run and gate to the latest release, or back ("Updating the server") |
 | `reg-run submit <project> <ref> <job>` | box, laptop | `POST /runs`; print the run id, and its page's address on stderr                         |
-| `reg-run wait <run>`                 | box           | wait for a run; install an approved package                                              |
+| `reg-run wait <run> [--server <host>]` | box, laptop agent | wait for a run; install an approved package; on the laptop at the agent address `connect` keeps (`<server>.agent-url`), no token |
 | `reg-run local <job>`                | box, laptop   | a mock run with the server's contract                                                    |
 
 `submit` is a thin client added here so the skill text has a command, not a `curl` line.
@@ -1417,6 +1417,10 @@ Settled with the agent socket and start approval:
   an `export-ignore` change lets in since that base is shown whole, since the diff
   would show only the attribute change. When git cannot give the diff or the list,
   there is no page and so no start.
+- `reg-run wait` reads `$REG_RUN_URL`; unset on the laptop, it reads the agent address `connect` keeps
+  (`~/.config/reg-run/<server>.agent-url`, no token: an agent never holds one). A 401 or 403
+  (the human address) stops it at once, saying so; a silent retry loop hid that (#2938). It
+  prints one line when it starts retrying, and `submit` says when the run is already final.
 - `reg-run submit` reads the runner's address from `$REG_RUN_URL` (the box; with
   `$REG_RUN_TOKEN_FILE` beside it, a token file). On the laptop, with `$REG_RUN_URL`
   unset, it reads the address and token `connect` keeps (`~/.config/reg-run/<server>.url`

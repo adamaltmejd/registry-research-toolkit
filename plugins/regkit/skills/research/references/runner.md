@@ -33,8 +33,13 @@ when a step failed; `staged`, the last target, always runs and writes `$REG_OUTP
 
 ## Setting up the remote
 
-The agent route's address is `$REG_RUN_URL` in the box; the project's repository on the
-runner is `$REG_RUN_URL/git/<project>.git`. Once per project folder:
+The agent route's address is `$REG_RUN_URL`; the project's repository on the runner is
+`$REG_RUN_URL/git/<project>.git`. In the box the route sets it. An agent running directly
+on the researcher's laptop sets it to the address `reg-run connect <server>` forwards the
+agent socket to, `http://127.0.0.1:7651` by default (`--agent <address>` changes it); the
+researcher keeps `connect` running. That address needs no token. Never use the human
+address, `http://127.0.0.1:7650`, or a remote pointed at it: it asks for a password, and
+`reg-run wait` there stops with "that is the human address". Once per project folder:
 
 ```bash
 git remote add runner "$REG_RUN_URL/git/<project>.git"

@@ -18,7 +18,7 @@
 //!   and its page's address on stderr: at the runner `$REG_RUN_URL` names (the box),
 //!   else on the laptop as a human, at the server `connect` has run for (or HOST),
 //!   opening reg-run's ssh connection when `connect` is not running.
-//! - `wait <run>`: waits for a run at `$REG_RUN_URL` and installs an approved package
+//! - `wait <run> [--server HOST]`: waits for a run at `$REG_RUN_URL`, else (laptop) the agent address `connect` keeps, and installs an approved package
 //!   into `results/<run>/`, recorded in `results/manifest.json`. Exit status: 0
 //!   installed, 10 a final status with no release, 11 the run awaits review, 12 no
 //!   answer for ten minutes, 13 the package failed verification, 14 the status
@@ -77,7 +77,7 @@ const COMMANDS: &[(&str, &str)] = &[
         "submit",
         "reg-run submit <project> <ref> <job> [--server <host>]",
     ),
-    ("wait", "reg-run wait <run>"),
+    ("wait", "reg-run wait <run> [--server <host>]"),
 ];
 
 fn usage_text(command: Option<&str>) -> String {
@@ -185,27 +185,15 @@ fn main() -> ExitCode {
         ("supervise", [dir]) if args.len() == 2 => {
             done(reg_run::backend::run_supervisor(Path::new(dir)).map_err(|e| e.to_string()))
         }
-        ("submit", [project, branch, job, server @ ..]) if !has_config => {
-            let server = match server {
-                [] => None,
-                ["--server", host] => Some(*host),
-                _ => return usage(),
-            };
-            match reg_run::client::submit(project, branch, job, server) {
-                Ok((id, page)) => {
-                    println!("{id}");
-                    eprintln!("run page: {page}");
-                    ExitCode::SUCCESS
-                }
-                Err(e) => {
-                    eprintln!("reg-run: {e}");
-                    ExitCode::from(1)
-                }
-            }
-        }
-        ("wait", [run]) if args.len() == 2 => match run.parse() {
-            Ok(id) => wait(id),
-            Err(_) => usage(),
+        ("submit", [project, branch, job, server @ ..]) if !has_config => match server {
+            [] => submit(project, branch, job, None),
+            ["--server", host] => submit(project, branch, job, Some(host)),
+            _ => usage(),
+        },
+        ("wait", [run, server @ ..]) => match (run.parse(), server) {
+            (Ok(id), []) => wait(id, None),
+            (Ok(id), ["--server", host]) => wait(id, Some(host)),
+            _ => usage(),
         },
         ("hook", ["pre-receive"]) if args.len() == 2 => reg_run::repo::pre_receive(),
         _ => usage(),
@@ -341,9 +329,26 @@ fn follow(config_path: &Path, id: u64) -> Result<(), String> {
     }
 }
 
-fn wait(id: u64) -> ExitCode {
+fn submit(project: &str, branch: &str, job: &str, server: Option<&str>) -> ExitCode {
+    match reg_run::client::submit(project, branch, job, server) {
+        Ok((id, page, ended)) => {
+            println!("{id}");
+            eprintln!("run page: {page}");
+            if let Some(status) = ended {
+                eprintln!("run {id} is already final ({status}): reg-run wait {id} shows why");
+            }
+            ExitCode::SUCCESS
+        }
+        Err(e) => {
+            eprintln!("reg-run: {e}");
+            ExitCode::from(1)
+        }
+    }
+}
+
+fn wait(id: u64, server: Option<&str>) -> ExitCode {
     use reg_run::client::Waited;
-    let waited = match reg_run::client::wait(id) {
+    let waited = match reg_run::client::wait(id, server) {
         Ok(waited) => waited,
         Err(e) => {
             eprintln!("reg-run: {e}");

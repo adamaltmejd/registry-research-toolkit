@@ -276,7 +276,8 @@ fn refused_protocol(status: u16, body: &Value) -> Result<(), ClientError> {
 }
 
 /// `reg-run submit <project> <ref> <job> [--server <host>]`: the run id, and its
-/// page's address for a human, never with the token; or the runner's refusal code.
+/// page's address for a human, never with the token, and its status
+/// when it is already final; or the runner's refusal code.
 ///
 /// # Errors
 /// The refusal or the transport failure, for stderr.
@@ -285,7 +286,7 @@ pub fn submit(
     branch: &str,
     job: &str,
     server: Option<&str>,
-) -> Result<(u64, String), String> {
+) -> Result<(u64, String, Option<Status>), String> {
     let env_url = std::env::var("REG_RUN_URL").is_ok_and(|u| !u.is_empty());
     // On the laptop, `connect`'s listener while it runs, else a connection of its own,
     // kept open until the answer. Its page is at `connect`'s address: a one-off
@@ -322,19 +323,25 @@ pub fn submit(
                 .ok_or("stopped")??
         }
     };
-    match (status, reply["id"].as_u64()) {
-        (200, Some(id)) => Ok((
-            id,
-            base.map_or_else(
-                || client.page(id),
-                |b| format!("{b}/runs/{id} (open while `reg-run connect` runs)"),
-            ),
-        )),
-        _ => Err(format!(
+    let (200, Some(id)) = (status, reply["id"].as_u64()) else {
+        return Err(format!(
             "refused: {}",
             reply["error"].as_str().unwrap_or("runner_error")
-        )),
-    }
+        ));
+    };
+    // A run can end at submission (`gate_config_mismatch`): say so, so nobody waits on it.
+    let ended = client
+        .get(&format!("/runs/{id}"))
+        .ok()
+        .and_then(|(code, body)| (code == 200).then_some(body))
+        .and_then(|body| status_answer(body).ok())
+        .map(|(status, _)| status)
+        .filter(|s| s.is_final());
+    let page = base.map_or_else(
+        || client.page(id),
+        |b| format!("{b}/runs/{id} (open while `reg-run connect` runs)"),
+    );
+    Ok((id, page, ended))
 }
 
 impl Client {
@@ -579,8 +586,13 @@ const RETRY: Duration = Duration::from_secs(5);
 /// When it cannot start: no `$REG_RUN_URL`, not in a git repository, no such run,
 /// a `results/manifest.json` that is not valid; or when an installed run cannot
 /// be recorded (a rerun records it).
-pub fn wait(id: u64) -> Result<Waited, String> {
-    let client = Client::from_env()?;
+pub fn wait(id: u64, server: Option<&str>) -> Result<Waited, String> {
+    // `$REG_RUN_URL`, else on the laptop the agent address `connect` keeps: never a token.
+    let client = if std::env::var("REG_RUN_URL").is_ok_and(|u| !u.is_empty()) {
+        Client::from_env()?
+    } else {
+        Client::new(&crate::connect::agent_url(&laptop_server(server)?)?, None)?
+    };
     let results = crate::local::toplevel()?.join("results");
     // A manifest that cannot take the run stops the wait before it starts.
     read_manifest(&results)?;
@@ -591,6 +603,7 @@ pub fn wait(id: u64) -> Result<Waited, String> {
     // Since the first `approved` answer: downloads that keep failing stop too.
     let mut approved_at: Option<Instant> = None;
     let mut told = false;
+    let mut told_no_answer = false;
     loop {
         let mut details = Details::default();
         let status = match client.get(&format!("/runs/{id}?wait={hold}")) {
@@ -604,6 +617,16 @@ pub fn wait(id: u64) -> Result<Waited, String> {
                 Err(InvalidAnswer) => return Ok(Waited::InvalidAnswer),
             },
             Ok((404, _)) => return Err(format!("no run {id}")),
+            // The human address answers an agent 401: every retry would too.
+            Ok((code @ (401 | 403), _)) => {
+                return Err(format!(
+                    "the runner at {} answered {code}: that is the human address, which wants a \
+                     token. Agents use the agent address ({}, or `reg-run connect`'s --agent): \
+                     set REG_RUN_URL to it",
+                    client.url,
+                    crate::connect::AGENT_ADDRESS
+                ));
+            }
             // Retrying cannot help: stops at once, never after ten minutes.
             Err(ClientError::VersionMismatch(e)) => return Err(e),
             _ => None,
@@ -612,9 +635,15 @@ pub fn wait(id: u64) -> Result<Waited, String> {
             if answered.elapsed() > NO_ANSWER {
                 return Ok(Waited::NoAnswer);
             }
+            if !told_no_answer {
+                let left = NO_ANSWER.saturating_sub(answered.elapsed()).as_secs();
+                eprintln!("no answer from {}, retrying for up to {left} s", client.url);
+                told_no_answer = true;
+            }
             std::thread::sleep(RETRY);
             continue;
         };
+        told_no_answer = false;
         answered = Instant::now();
         hold = HOLD;
         if status == Status::Approved {

@@ -106,6 +106,34 @@ fn url_file(server: &str) -> Result<PathBuf, String> {
     Ok(laptop_dir(server)?.join(format!("{server}.url")))
 }
 
+/// Keeps the human and agent addresses `connect` forwards, for the commands that read them.
+fn keep_addresses(server: &str, url: &str, agent: &str) -> Result<(), String> {
+    keep(&url_file(server)?, url)?;
+    keep(&agent_file(server)?, &format!("http://{agent}"))
+}
+
+/// The laptop file that keeps the agent address `connect` forwards: no token.
+fn agent_file(server: &str) -> Result<PathBuf, String> {
+    Ok(laptop_dir(server)?.join(format!("{server}.agent-url")))
+}
+
+/// The agent address `connect` keeps for `server`, the one an agent on the laptop uses
+/// (it needs no token; the human address does).
+///
+/// # Errors
+/// When `connect` has not run for `server`.
+pub(crate) fn agent_url(server: &str) -> Result<String, String> {
+    let path = agent_file(server)?;
+    fs::read_to_string(&path)
+        .map(|u| u.trim().to_owned())
+        .map_err(|e| {
+            format!(
+                "no agent address for {server} ({}: {e}): run reg-run connect {server}, or set REG_RUN_URL",
+                path.display()
+            )
+        })
+}
+
 /// The runner's address for `server`: the one `connect` keeps, exactly the
 /// `http://127.0.0.1:<port>` it writes, else (no file) the default port's.
 ///
@@ -959,7 +987,7 @@ pub fn connect(
             break;
         }
         // Published only now that this connect owns the connection and its forward.
-        keep(&url_file(server)?, &url)?;
+        keep_addresses(server, &url, agent)?;
         backoff.reset();
         // Said by `announce` at the first answer: the next state change is said anew.
         status = Status::default();
