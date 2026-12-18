@@ -25,9 +25,9 @@
 //!   builder links. Plus `curation/`, the root `Cargo.toml` and `Cargo.lock`,
 //!   `.cargo/`, any `rust-toolchain*` and `scripts/release-build.sh` (step 8a's flags).
 //! - A change to `Cargo.lock` or a non-closure member's `Cargo.toml` that only moves
-//!   non-closure members' own versions (every release bump moves `reg-meta`'s) is not a
-//!   change: the builder neither links nor reads them. Anything else in those files, or
-//!   a file that does not parse, is.
+//!   non-closure members' own versions (such as `reg-meta`'s move to `0.0.0-dev`) is
+//!   not a change: the builder neither links nor reads them. Anything else in those
+//!   files, or a file that does not parse, is.
 //!
 //! The previous release's catalog must record that release's version as
 //! `meta.catalog_version`, and meet `reg-build restamp`'s preconditions: this toolkit's
