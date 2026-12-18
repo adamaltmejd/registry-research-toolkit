@@ -192,6 +192,43 @@ fn git(root: &Path, args: &[&str]) -> Result<String> {
         .map_err(|_| "holdings_pin_invalid: invalid git output".into())
 }
 
+/// Refuse unless `built`, the commit a holdings file records, is `pin.commit` or an
+/// ancestor of it with the same config bytes. With `admit` at `pin` and an equal input
+/// manifest, every input the holdings read is then unchanged since `built`.
+pub(super) fn unchanged_since(root: &Path, pin: &Pin, built: &str) -> Result<()> {
+    let refuse = || -> crate::error::Error {
+        "holdings_rebase_refused: steward config changed since the holdings were built".into()
+    };
+    if built.len() != 40 || !built.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return Err(refuse());
+    }
+    let ancestor = Command::new("git")
+        .arg("-C")
+        .arg(root)
+        .args(["merge-base", "--is-ancestor", built, &pin.commit])
+        .output()
+        .map_err(|e| format!("holdings_pin_invalid: git: {e}"))?;
+    if !ancestor.status.success() {
+        return Err(
+            "holdings_rebase_refused: the holdings' steward commit is not in this history".into(),
+        );
+    }
+    let config = |commit: &str| {
+        Command::new("git")
+            .arg("-C")
+            .arg(root)
+            .args(["show", &format!("{commit}:{}", pin.config)])
+            .output()
+            .ok()
+            .filter(|out| out.status.success())
+            .map(|out| out.stdout)
+    };
+    match (config(built), config(&pin.commit)) {
+        (Some(then), Some(now)) if then == now => Ok(()),
+        _ => Err(refuse()),
+    }
+}
+
 /// The pin of the checkout at `root` as it stands; `admit` then refuses a dirty tree.
 pub(super) fn checkout(root: &Path, config: &str) -> Result<Pin> {
     Ok(Pin {

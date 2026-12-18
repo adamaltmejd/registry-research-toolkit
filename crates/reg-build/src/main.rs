@@ -9,7 +9,8 @@
 //! reg-build verify FILE --catalog FILE --steward-repo DIR
 //! reg-build holdings --base FILE --steward NAME --steward-repo DIR --config FILE
 //!                    --out FILE [--report FILE] [--findings FILE]
-//! reg-build holdings --compare HOLDINGS --base FILE
+//! reg-build holdings --rebase HOLDINGS --base FILE --steward NAME --steward-repo DIR
+//!                    --config FILE --out FILE
 //! reg-build pin --steward-repo DIR --config FILE
 //! reg-build diff [--holdings] OLD NEW [--json] [-n N]
 //! reg-build restamp FILE --catalog-version V --out FILE
@@ -32,8 +33,8 @@
 //! key (exit 0 same, 1 different, 2 error); see `diff.rs`. `holdings` compiles a
 //! steward's holdings database against a base catalog (a release build in production),
 //! and `verify --catalog`
-//! checks that pair; `holdings --compare` tells whether a newer base or builder would
-//! change a holdings file's toolkit side (exit 0 no, 1 yes, 2 error); `lock --base` locks a steward repository's curation against a base
+//! checks that pair; `holdings --rebase` re-pairs a holdings file with a restamped base
+//! when nothing it was compiled from changed (`holdings::rebase`); `lock --base` locks a steward repository's curation against a base
 //! catalog (`holdings/`). `restamp` writes a catalog under another `--catalog-version`, the
 //! bytes a fresh build of the same inputs at that version writes (`emit::restamp`).
 
@@ -872,10 +873,6 @@ fn main() -> ExitCode {
         return diff::run(&args.collect::<Vec<_>>());
     }
     let result = if args.next_if_eq("holdings").is_some() {
-        // `--compare` has `diff`'s exit codes too.
-        if args.peek().is_some_and(|arg| arg == "--compare") {
-            return holdings::compare(args);
-        }
         holdings::run(args)
     } else if args.next_if_eq("pin").is_some() {
         holdings::pin_args(args)

@@ -203,11 +203,30 @@ main's candidates count for a release. A steward change the next toolkit needs g
 the steward's `next-toolkit` branch, which the check tests. The bump to the release
 that carries the checked candidate artifact (named in its notes; a release that carried
 that catalog forward counts too, back to the steward's pin; an overridden check does
-not) lands it with the new pin, in one PR, and any other release's bump leaves it. Every release bumps every steward, and its release build
-rebuilds the holdings. `reg-build holdings --compare` is the test a reuse of the pinned
-holdings takes: exit 0 only when the catalog generation (kept by a restamp) and the
-holdings compiler `compiler_digest` (a hash of everything `reg-build` compiles from,
-without the version stamp) equal theirs; any other exit rebuilds.
+not) lands it with the new pin, in one PR, and any other release's bump leaves it. Every release bumps every steward.
+
+**Holdings rebase.** A steward release whose holdings would compile to the same content
+reuses its previous release's holdings instead of rebuilding them (maintainer
+2026-12-18). `reg-build holdings --rebase HOLDINGS --base FILE` (with the build's
+`--steward`, `--steward-repo`, `--config` and `--out`) writes the holdings with only
+`catalog_sha256` rewritten to the new base's, so the exact pair admission (`reg-catalog`
+at boot; `reg-build verify --steward-repo` at the recorded commit) accepts the pair
+unchanged.
+It refuses unless everything the holdings were compiled from is unchanged: the base's
+`generation_id` (a restamp keeps it) and this `reg-build`'s `compiler_digest` (a hash
+of everything it compiles from, without the version stamp) equal the recorded ones,
+and the steward checkout, admitted as a build admits it, has the recorded repository,
+config path and input manifest, and the config bytes of the recorded commit, which
+must be an ancestor of `HEAD`. It then runs the pair verifier on its output, reading
+the steward sources at `HEAD`. The recorded `steward_commit` and `generation_id` stay:
+the holdings name the commit they were compiled from, and their content did not move.
+A rebase there and back gives back the input bytes. `steward-build.yml` rebases the
+previous release (digest-checked) when it can and builds on any refusal; pair
+conformance runs on the result either way. Admitting a pair by generation alone, or
+deploying reused holdings beside their old catalog bytes, were the rejected
+alternatives. For a rebase to apply, a restamp must move no steward lock: a lineage
+premise on a base id records its kind and the catalog generation, not the file digest
+(below).
 
 
 ## The catalog builder

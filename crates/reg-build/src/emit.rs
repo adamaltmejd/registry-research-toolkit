@@ -324,8 +324,29 @@ pub fn restamp(source: &Path, version: &str, out: &Path) -> Result<()> {
             .into());
         }
     }
-    let cookie: i64 = db.query_row("PRAGMA schema_version", [], |r| r.get(0))?;
     drop(db);
+    rewrite_meta(source, &[("catalog_version", version)], out, |staged| {
+        crate::verify::catalog(staged, None)
+    })
+}
+
+/// Write the SQLite file `source` to `out` with each `(key, value)` of `set` written over
+/// its existing `meta` row, and nothing else changed: `VACUUM INTO` lays the file out as
+/// a build writes it, and the schema cookie is kept (`VACUUM INTO` writes the source's
+/// plus one). `check` runs on the staged file before it moves to `out`; a failure leaves
+/// `out` as it was. `restamp` and `reg-build holdings --rebase` write through it.
+///
+/// # Errors
+/// A key with no row, a SQLite or IO failure, a changed cookie, or a failed `check`.
+pub(crate) fn rewrite_meta(
+    source: &Path,
+    set: &[(&str, &str)],
+    out: &Path,
+    check: impl FnOnce(&Path) -> Result<()>,
+) -> Result<()> {
+    let cookie: i64 =
+        Connection::open_with_flags(source, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)?
+            .query_row("PRAGMA schema_version", [], |r| r.get(0))?;
     let name = out
         .file_name()
         .map_or_else(String::new, |n| n.to_string_lossy().into_owned());
@@ -339,7 +360,7 @@ pub fn restamp(source: &Path, version: &str, out: &Path) -> Result<()> {
     staged_into(&scratch, &staged, || {
         let io = |e: std::io::Error| format!("{}: {e}", scratch.display());
         std::fs::copy(source, &scratch).map_err(io)?;
-        // A published catalog is often read-only, and the copy keeps its mode.
+        // A published file is often read-only, and the copy keeps its mode.
         let mut permissions = std::fs::metadata(&scratch).map_err(io)?.permissions();
         #[allow(clippy::permissions_set_readonly_false)]
         permissions.set_readonly(false);
@@ -349,22 +370,22 @@ pub fn restamp(source: &Path, version: &str, out: &Path) -> Result<()> {
             "PRAGMA journal_mode = OFF; PRAGMA schema_version = {};",
             cookie - 1
         ))?;
-        db.execute(
-            "UPDATE meta SET value = ?1 WHERE key = 'catalog_version'",
-            [version],
-        )?;
+        for (key, value) in set {
+            if db.execute("UPDATE meta SET value = ?2 WHERE key = ?1", [key, value])? != 1 {
+                return Err(format!("{}: meta has no {key}", source.display()).into());
+            }
+        }
         db.execute("VACUUM INTO ?1", [staged.to_string_lossy().as_ref()])?;
         drop(db);
         let written: i64 =
             Connection::open_with_flags(&staged, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)?
                 .query_row("PRAGMA schema_version", [], |r| r.get(0))?;
         if written != cookie {
-            return Err(format!(
-                "restamp: schema cookie {written}, the source's is {cookie}: rebuild"
-            )
-            .into());
+            return Err(
+                format!("schema cookie {written}, the source's is {cookie}: rebuild").into(),
+            );
         }
-        crate::verify::catalog(&staged, None)?;
+        check(&staged)?;
         std::fs::rename(&staged, out).map_err(|e| format!("{}: {e}", out.display()))?;
         Ok(())
     })

@@ -67,26 +67,61 @@ fn compiled_pair_is_deterministic_and_verified() {
     let wrong_base = cached_reader_artifact(&fixture("base")).unwrap();
     verify_holdings(&published, &wrong_base, &holdings.root)
         .refused(&["holdings_catalog_mismatch"]);
-    // A steward reuses its holdings only on exit 0 here: fails if `--compare` reads
-    // another key than the base's generation, or reports another base as unchanged.
-    let compare = |base: &Path| {
-        reg_build([
-            "holdings".as_ref(),
-            "--compare".as_ref(),
-            published.as_os_str(),
-            "--base".as_ref(),
-            base.as_os_str(),
-        ])
-    };
-    assert_eq!(compare(&holdings.base).ok().stdout, "unchanged\n");
-    let moved = compare(&wrong_base);
-    assert_eq!(moved.code, Some(1), "{}", moved.stderr);
-    assert!(
-        moved.stdout.starts_with("catalog generation: "),
-        "{}",
-        moved.stdout
-    );
     verify_refusals(&published, &holdings.base, &holdings.root, "base");
+}
+
+#[test]
+fn rebase_reuses_only_unchanged_holdings() {
+    // A release whose catalog is a restamp reuses the steward's holdings through
+    // `--rebase`. Fails if the rebase changes more than the catalog pin (a rebase there
+    // and back must give back the compiled bytes), if it refuses a later steward commit
+    // that changes no input, or if it accepts a base of another generation or a changed
+    // steward input, which a build would compile differently.
+    let dir = Scratch::new("rebase").unwrap();
+    let holdings = steward::holdings(dir.path()).unwrap();
+    let built = dir.path().join("built.db");
+    exec(holdings.command().arg("--out").arg(&built)).ok();
+    let restamped = dir.path().join("restamped.db");
+    reg_build([
+        "restamp".as_ref(),
+        holdings.base.as_os_str(),
+        "--catalog-version".as_ref(),
+        "9.9.9".as_ref(),
+        "--out".as_ref(),
+        restamped.as_os_str(),
+    ])
+    .ok();
+    let rebase = |from: &Path, base: &Path, out: &Path| {
+        let mut command = Command::new(reg_conformance::reg_build());
+        command
+            .args(["holdings", "--rebase"])
+            .arg(from)
+            .arg("--base")
+            .arg(base)
+            .args(["--steward", "fixture", "--steward-repo"])
+            .arg(&holdings.root)
+            .args(["--config", "steward.toml", "--out"])
+            .arg(out);
+        exec(&mut command)
+    };
+    // A bump commit: the toolkit pin moves, no steward input does.
+    write(&holdings.root.join("toolkit.toml"), "tag = \"v9.9.9\"\n").unwrap();
+    pinned_holdings(dir.path()).unwrap();
+    let rebased = dir.path().join("rebased.db");
+    rebase(&built, &restamped, &rebased).ok();
+    let back = dir.path().join("back.db");
+    rebase(&rebased, &holdings.base, &back).ok();
+    assert!(
+        fs::read(&built).unwrap() == fs::read(&back).unwrap(),
+        "a rebase there and back changed the holdings"
+    );
+    let other = cached_reader_artifact(&fixture("base")).unwrap();
+    rebase(&built, &other, &dir.path().join("other.db"))
+        .refused(&["holdings_rebase_refused: catalog generation"]);
+    append(&holdings.root.join("storage.csv"), "\n").unwrap();
+    pinned_holdings(dir.path()).unwrap();
+    rebase(&built, &restamped, &dir.path().join("changed.db"))
+        .refused(&["holdings_rebase_refused: steward input manifest"]);
 }
 
 /// Replace the steward's declared entity-time key with the case file `name`.

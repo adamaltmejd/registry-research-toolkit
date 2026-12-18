@@ -21,6 +21,9 @@ use rusqlite::{Connection, OpenFlags, params};
 
 pub(crate) fn run(args: impl Iterator<Item = String>) -> Result<()> {
     let flags = flags(args)?;
+    if flags.contains_key("--rebase") {
+        return rebase(&flags);
+    }
     let need = |name: &str| {
         flags
             .get(name)
@@ -93,16 +96,7 @@ pub(crate) fn run(args: impl Iterator<Item = String>) -> Result<()> {
             if let Some(path) = &report {
                 amend_report(path, "orderability", orderable.clone())?;
             }
-            (
-                format!(
-                    "holdings: tables={} columns={} mapped={} unmatched={}",
-                    meta(&db, "held_tables")?,
-                    meta(&db, "held_columns")?,
-                    meta(&db, "mapped_columns")?,
-                    meta(&db, "unmatched_columns")?
-                ),
-                orderable,
-            )
+            (format!("holdings: {}", counts(&db)?), orderable)
         };
         std::fs::rename(&staged, &out)?;
         // A warning, never a refusal: holds and unplaced columns are valid recorded states.
@@ -148,52 +142,84 @@ pub(crate) fn verify_args(mut args: impl Iterator<Item = String>) -> Result<()> 
     verify::pair(&file, Path::new(base), Path::new(root))
 }
 
-/// `reg-build holdings --compare HOLDINGS --base FILE`: would compiling against `FILE` with
-/// this `reg-build` move the toolkit side of `HOLDINGS`? It compares the holdings' recorded
-/// `catalog_generation` with the base's `generation_id` (a restamp keeps it) and their
-/// `compiler_digest` with this binary's (`build.rs`), and prints each that differs. A
-/// steward release may reuse its holdings only on exit 0 (crates/DESIGN.md, "Catalog
-/// candidates"). Exit 0: unchanged, 1: changed, 2: error, as `reg-build diff`.
-pub(crate) fn compare(args: impl Iterator<Item = String>) -> std::process::ExitCode {
-    let usage = "usage: reg-build holdings --compare HOLDINGS --base FILE";
-    let compared = flags(args).and_then(|flags| {
-        let (Some(holdings), Some(base), 2) =
-            (flags.get("--compare"), flags.get("--base"), flags.len())
-        else {
-            return Err(usage.into());
-        };
-        let holdings = open(Path::new(holdings))?;
-        let base = open(Path::new(base))?;
-        let mut changed = Vec::new();
-        let (built, now) = (
-            meta(&holdings, "catalog_generation")?,
-            meta(&base, "generation_id")?,
-        );
-        if built != now {
-            changed.push(format!("catalog generation: {built} -> {now}"));
-        }
-        let (built, now) = (meta(&holdings, "compiler_digest")?, compiler_digest());
-        if built != now {
-            changed.push(format!("compiler digest: {built} -> {now}"));
-        }
-        Ok(changed)
-    });
-    match compared {
-        Ok(changed) if changed.is_empty() => {
-            println!("unchanged");
-            std::process::ExitCode::SUCCESS
-        }
-        Ok(changed) => {
-            for line in changed {
-                println!("{line}");
-            }
-            std::process::ExitCode::from(1)
-        }
-        Err(e) => {
-            eprintln!("reg-build: {e}");
-            std::process::ExitCode::from(2)
-        }
+/// `reg-build holdings --rebase HOLDINGS --base FILE --steward NAME --steward-repo DIR
+/// --config FILE --out FILE`: write `HOLDINGS` to `--out` paired with `--base`, a
+/// restamp of the catalog they were compiled against, when nothing they were compiled
+/// from changed (crates/DESIGN.md, "Catalog candidates"). It refuses unless the base's
+/// `generation_id` (a restamp keeps it) and this binary's `compiler_digest` equal those
+/// recorded, and the steward checkout, admitted as a build admits it, has the recorded
+/// repository, config path and input manifest, with config bytes unchanged since the
+/// recorded commit, an ancestor of `HEAD`. The output differs from `HOLDINGS` only in
+/// `catalog_sha256`, so the exact pair admission accepts it; it is checked as a pair
+/// against the checkout before it is written. Any refusal means: build the holdings.
+fn rebase(flags: &BTreeMap<String, String>) -> Result<()> {
+    let usage = "usage: reg-build holdings --rebase HOLDINGS --base FILE --steward NAME \
+                 --steward-repo DIR --config FILE --out FILE";
+    let keys = [
+        "--rebase",
+        "--base",
+        "--steward",
+        "--steward-repo",
+        "--config",
+        "--out",
+    ];
+    if flags.len() != keys.len() || keys.iter().any(|key| !flags.contains_key(*key)) {
+        return Err(usage.into());
     }
+    let holdings = Path::new(&flags["--rebase"]);
+    let base = Path::new(&flags["--base"]);
+    let root = Path::new(&flags["--steward-repo"]);
+    let out = Path::new(&flags["--out"]);
+    let owner = &flags["--steward"];
+    let same = |path: &Path| {
+        path == out || matches!((path.canonicalize(), out.canonicalize()), (Ok(a), Ok(b)) if a == b)
+    };
+    if same(holdings) || same(base) {
+        return Err("holdings_output_invalid: output must differ from its inputs".into());
+    }
+    let pin = input::checkout(root, &flags["--config"])?;
+    let config = input::admit(root, &pin, owner)?;
+    crate::verify::catalog(base, None)?;
+    let built = {
+        let db = open(holdings)?;
+        let refused = |what: &str| -> crate::error::Error {
+            format!("holdings_rebase_refused: {what} differs from the holdings").into()
+        };
+        if meta(&db, "catalog_generation")? != meta(&open(base)?, "generation_id")? {
+            return Err(refused("catalog generation"));
+        }
+        if meta(&db, "compiler_digest")? != compiler_digest() {
+            return Err(refused("compiler digest"));
+        }
+        if meta(&db, "owner_id")? != *owner
+            || meta(&db, "steward_repo")? != pin.repo
+            || meta(&db, "steward_config")? != pin.config
+        {
+            return Err(refused("steward"));
+        }
+        if meta(&db, "input_manifest_sha256")? != input::manifest_digest(&config.pins) {
+            return Err(refused("steward input manifest"));
+        }
+        meta(&db, "steward_commit")?
+    };
+    input::unchanged_since(root, &pin, &built)?;
+    let (base_sha, _) = crate::sha256_file(base)?;
+    crate::emit::rewrite_meta(holdings, &[("catalog_sha256", &base_sha)], out, |staged| {
+        verify::pair_at(staged, base, root, Some(&pin.commit))
+    })?;
+    eprintln!("holdings: rebased, {}", counts(&open(out)?)?);
+    Ok(())
+}
+
+/// The build summary's counts, `tables=N columns=N mapped=N unmatched=N`.
+fn counts(db: &Connection) -> Result<String> {
+    Ok(format!(
+        "tables={} columns={} mapped={} unmatched={}",
+        meta(db, "held_tables")?,
+        meta(db, "held_columns")?,
+        meta(db, "mapped_columns")?,
+        meta(db, "unmatched_columns")?
+    ))
 }
 
 /// `reg-build pin --steward-repo DIR --config FILE`: refresh the config's pin digests.
