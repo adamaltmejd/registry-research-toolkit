@@ -11,6 +11,7 @@ mod materialize;
 
 mod agent;
 mod api;
+mod config;
 mod harness;
 mod keys;
 mod local;

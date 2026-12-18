@@ -284,6 +284,8 @@ fn human_socket_needs_the_token() {
         let mut cmd = Command::new(program);
         cmd.current_dir(&dir)
             .env("HOME", &home)
+            // The fixture is the folder under HOME: git's helper inherits this too.
+            .env_remove("XDG_CONFIG_HOME")
             .env("GIT_TERMINAL_PROMPT", "0");
         cmd
     };

@@ -27,7 +27,7 @@
 //! - `connect <server> [--port NUMBER] [--agent ADDRESS] [--no-open]`: on the laptop,
 //!   reg-run's own ssh connection and its forwards (the human socket to
 //!   127.0.0.1:NUMBER, 7650 by default; the agent socket to ADDRESS, 127.0.0.1:7651),
-//!   the token and the address kept in `~/.config/reg-run/`, and a notification when
+//!   the token and the address kept in the config folder, and a notification when
 //!   a run needs a human; it opens the UI logged in unless `--no-open`.
 //! - `packages <server> <project> <ref> [--git-source <package>=<path>]...`: on the
 //!   laptop: installs the environment of the commit's lockfile on the server, after
@@ -41,13 +41,17 @@
 //!   reg-run that runs. `--rollback` puts back what the last update replaced.
 //! - `credential <server> <operation>`: git's credential helper (internal).
 //! - `--version`: the toolkit release the binary ships in.
+//! - `config-dir`: the config folder, absolute (DESIGN.md, "The config folder"):
+//!   `$XDG_CONFIG_HOME/reg-run` when that is absolute, else `~/.config/reg-run`; on a
+//!   second line its real path, when a symlinked ancestor makes it differ.
 //! - `supervise <step dir>` and `hook pre-receive`: internal.
 //!
-//! The config is `--config`, else `$REG_RUN_CONFIG`, else
-//! `~/.config/reg-run/server.toml`. Usage errors exit 2; a server command that
-//! fails exits 1 with the reason on stderr. Any server-side process (`serve`, a
-//! supervisor, `token`, `keys`) exits 3 at once when a state change is visible
-//! but cannot be flushed to disk (`fsx::fatal`).
+//! The config is `--config`, else `$REG_RUN_CONFIG`, else `server.toml` in the
+//! config folder. A server command but `serve` whose config is not a running
+//! runner's is refused (DESIGN.md, "The config folder"). Usage errors exit 2; a
+//! server command that fails exits 1 with the reason on stderr. Any server-side
+//! process (`serve`, a supervisor, `token`, `keys`) exits 3 at once when a state
+//! change is visible but cannot be flushed to disk (`fsx::fatal`).
 
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -79,6 +83,11 @@ const COMMANDS: &[(&str, &str)] = &[
          so `git push <server>` works while `reg-run connect` runs",
     ),
     ("update", "reg-run update <server> [--rollback]"),
+    (
+        "config-dir",
+        "reg-run config-dir\n    prints reg-run's folder (the laptop's token and connection, the server's config), \
+         then its real path when a symlink leads there",
+    ),
     ("log", "reg-run log [--config FILE] [-f] <run>"),
     (
         "submit",
@@ -137,7 +146,16 @@ fn main() -> ExitCode {
         rest => (None, rest),
     };
     let has_config = config_flag.is_some();
-    let config_path = config::path(config_flag);
+    let config_path = || config::path(config_flag.clone());
+    // Every server command but `serve` (DESIGN.md, "The config folder"). A `--config`
+    // names its file, so only a path from the environment is compared.
+    let server_config = || {
+        let path = config_path()?;
+        if !has_config {
+            reg_run::runners::check(&path)?;
+        }
+        Ok::<_, String>(path)
+    };
     let done = |result: Result<(), String>| match result {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
@@ -151,11 +169,14 @@ fn main() -> ExitCode {
             ExitCode::SUCCESS
         }
         ("local", [job]) if args.len() == 2 => local(job),
-        ("serve", []) => done(reg_run::serve::serve(&config_path)),
-        ("token", []) => done(token(&config_path)),
-        ("keys", ["new-epoch", project]) => done(new_epoch(&config_path, project)),
-        ("gate", []) => done(show_pin(&config_path)),
-        ("gate", ["pin", binary]) => done(pin(&config_path, Path::new(binary))),
+        ("config-dir", []) if args.len() == 1 => done(config_dir()),
+        ("serve", []) => done(config_path().and_then(|p| reg_run::serve::serve(&p))),
+        ("token", []) => done(server_config().and_then(|p| token(&p))),
+        ("keys", ["new-epoch", project]) => {
+            done(server_config().and_then(|p| new_epoch(&p, project)))
+        }
+        ("gate", []) => done(server_config().and_then(|p| show_pin(&p))),
+        ("gate", ["pin", binary]) => done(server_config().and_then(|p| pin(&p, Path::new(binary)))),
         ("packages", [server, project, branch, flags @ ..]) => {
             let Some(clones) = git_source_flags(flags) else {
                 return usage();
@@ -176,7 +197,9 @@ fn main() -> ExitCode {
             }
         }
         ("connect", [server, flags @ ..]) => match connect_flags(flags) {
-            Some((port, agent, open)) => done(connect(server, port, agent, open, &config_path)),
+            Some((port, agent, open)) => {
+                done(config_path().and_then(|p| connect(server, port, agent, open, &p)))
+            }
             None => usage(),
         },
         ("remote", [server, project]) => done(reg_run::client::remote(server, project)),
@@ -185,11 +208,11 @@ fn main() -> ExitCode {
         }
         ("credential", [server, operation]) => done(reg_run::client::credential(server, operation)),
         ("log", [run]) => match run.parse() {
-            Ok(id) => done(log(&config_path, id)),
+            Ok(id) => done(server_config().and_then(|p| log(&p, id))),
             Err(_) => usage(),
         },
         ("log", ["-f", run]) => match run.parse() {
-            Ok(id) => done(follow(&config_path, id)),
+            Ok(id) => done(server_config().and_then(|p| follow(&p, id))),
             Err(_) => usage(),
         },
         ("supervise", [dir]) if args.len() == 2 => {
@@ -481,5 +504,17 @@ fn pin(config_path: &Path, binary: &Path) -> Result<(), String> {
     let pin = staged.install(&store.root)?;
     print_pin(&pin, old.as_ref());
     println!("pinned: the runner takes it at its next start or reload (SIGHUP)");
+    Ok(())
+}
+
+/// `reg-run config-dir`: the folder, then its real path when that differs (the
+/// project-setup skill writes deny rules for both).
+fn config_dir() -> Result<(), String> {
+    let dir = config::dir()?;
+    let real = config::real(&dir)?;
+    println!("{}", dir.display());
+    if real != dir {
+        println!("{}", real.display());
+    }
     Ok(())
 }
