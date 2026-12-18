@@ -22,25 +22,28 @@ job graph; `scripts/release-build.sh` has steps 8a–8e.
 ## Dispatch
 
 Release when a change should reach users. Not while a multi-PR change is half merged:
-check for an open stack first (`gh pr list --state open`). Then:
+check for an open stack first. List open PR numbers only
+(`gh pr list --state open --json number --jq '.[].number'`) and read any of them
+through `cargo xtask gh-issue view <n>`, never their raw titles or bodies. Then dispatch
+on main; the run releases main's head at the dispatch:
 
 ```sh
-gh workflow run release.yml --ref main              # main's head
-gh workflow run release.yml --ref main -f sha=<sha> # an earlier commit on main
+gh workflow run release.yml --ref main
 ```
 
-The SHA must be on main and its `ci.yml` green (the `wait-ci` job). Watch the run in
-the background (`gh run watch <id> --exit-status`) and report its URL. Main keeps
-moving during the run; a later merge goes into the next release.
+That commit must be strictly ahead of the previous release and its `ci.yml` green (the
+`wait-ci` job). Watch the run in the background (`gh run watch <id> --exit-status`) and
+report its URL. Main keeps moving during the run; a later merge goes into the next
+release.
 
 `-f stop_at_draft=true` stops after the draft holds every asset: a rehearsal. Read the
 draft, then delete it (`gh release delete vX.Y.Z --yes`; a draft has no tag).
 
 ## A red run
 
-- `resolve`: the SHA is not on main, the version disagrees with the newest published
-  release, or a draft for the version exists at another SHA (delete that draft).
-- `wait-ci`: `ci.yml` is red or missing on the SHA. Fix main; release a later SHA.
+- `resolve`: not dispatched on main, the commit is not strictly ahead of the previous
+  release, or the version (from the tags) disagrees with the newest published release.
+- `wait-ci`: `ci.yml` is red or missing on the commit. Fix main and dispatch again.
 - `binaries`: a leg failed. A runner fault: `gh run rerun <run> --failed`. A binary
   added to the matrix needs its own smoke case and its name in `publish`'s set.
 - `catalog`: the summary names the step. 8a carries the previous catalog when
@@ -49,12 +52,15 @@ draft, then delete it (`gh release delete vX.Y.Z --yes`; a draft has no tag).
   `reg-build verify --previous`, 8c `reg-build diff` (exit 2 is an error), 8d release
   conformance, 8e `zstd -19 -T0`. A verify refusal across a schema bump
   (`schema N is not comparable`) needs a reviewed procedure change. If server admission
-  times out in 8d, raise `SERVER_READY_SECONDS` in a reviewed PR.
-- `publish`: an upload refused a different digest. Published assets are never
-  replaced.
-- `deploy` or `stewards`: the release is out. Re-run the failed job, or deploy by hand
-  (below). A red steward Bump or Main run is a steward task and never holds up the
-  toolkit.
+  times out in 8d, raise `SERVER_READY_SECONDS` in a reviewed PR. The job first re-runs
+  the version lints (`release_versions`) against the previous release: a red one means
+  a gate or schema change merged without its version bump; fix it on main.
+- `publish`: a draft for the version exists at another commit, an upload found a
+  different digest, or the draft changed before publication. See Recovery.
+- `deploy` or `stewards`: the release is out. Re-run the failed job
+  (`gh run rerun <run> --failed`), or deploy by hand (Recovery). `deploy` also waits
+  for green CI on the tag's commit and smoke-tests the image before Fly. A red steward
+  Bump or Main run is a steward task and never holds up the toolkit.
 
 Never: re-upload, delete or edit a published asset; edit tests to get a pass; adjust
 the census; publish a draft by hand (the deploy and steward jobs would not run).
@@ -70,7 +76,8 @@ When 8c found changes (the `catalog` summary; the full diff is in the run's
 id changes (verify's count), removed tables or columns, cross-schema lines, description
 churn, anything the merged PRs do not explain. It appends a `Catalog review: ok` or
 `Catalog review: fix` section, with the lines it questions, to the release notes
-(`gh release view --json body`, then `gh release edit vX.Y.Z --notes-file`). A `fix`
+of that same tag, never the latest: `gh release view vX.Y.Z --json body --jq .body >
+notes.md`, append, then `gh release edit vX.Y.Z --notes-file notes.md`. A `fix`
 verdict becomes an OPS task whose PR ships in the next release. An empty diff needs no
 review; the notes already say the catalog is unchanged.
 
@@ -92,5 +99,16 @@ steward's automatic bump. Bump it by hand: push a branch whose `bump.yml` calls
 - Put an older release back on regkit.se:
   `gh workflow run container-build.yml --ref main -f tag=vX.Y.Z` (server, SPA and edge
   worker from that tag's source, its catalog baked).
-- A failed run before publish leaves a draft. Dispatching again at the same SHA reuses
-  it (uploads skip assets with the same digest); at another SHA, delete it first.
+- A run that failed in `publish` before publication leaves a draft. Resume it with
+  `gh run rerun <run> --failed`: that reuses the run's artifacts, so every digest
+  matches. A fresh dispatch rebuilds the binaries, and some (the Windows `reg-mock`)
+  are not byte-reproducible, so its uploads refuse the draft's assets. To start over
+  instead, delete the draft first: check `gh release view vX.Y.Z --json isDraft` says
+  `true` (a draft has no tag, so nothing points at it), then
+  `gh release delete vX.Y.Z --yes`. Never delete a published release.
+- `publish` failed after it published (its tag check, or a lost response): there is no
+  resume, since a re-run refuses the published tag and `deploy` and `stewards` never
+  ran. Deploy the release with the break-glass dispatch
+  above (`-f tag=vX.Y.Z`), then dispatch each steward's bump by hand:
+  `gh workflow run bump.yml --repo <owner/repo> --ref main` for every repository in the
+  variable `STEWARD_REPOS`.
