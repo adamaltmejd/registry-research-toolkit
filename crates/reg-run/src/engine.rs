@@ -1223,7 +1223,33 @@ impl Engine {
             library: runner.environment.ok_or("env_missing")?.library,
             previous: self.store.last_env(project).map(|r| r.lockfile),
             hosts: env.hosts.clone(),
+            git_dependencies: config
+                .git_dependencies
+                .iter()
+                .map(|(name, dep)| (name.clone(), dep.url.clone()))
+                .collect(),
         })
+    }
+
+    /// Whether the runner's repository of git dependency `name` holds `commit`
+    /// (DESIGN.md, "Package installs"): `packages` checks each pinned commit before
+    /// the sync, which would otherwise fail deep in its fetch. The runner reads no
+    /// lockfile for this: the laptop names the commit.
+    ///
+    /// # Errors
+    /// `unknown_dependency`, or `bad_commit` for a name that is not a full commit id.
+    pub fn dependency_has(&self, name: &str, commit: &str) -> Result<bool, &'static str> {
+        if !self.config().git_dependencies.contains_key(name) {
+            return Err("unknown_dependency");
+        }
+        let id = matches!(commit.len(), 40 | 64)
+            && commit
+                .bytes()
+                .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b));
+        if !id {
+            return Err("bad_commit");
+        }
+        Ok(repo::has_commit(&self.store.repo(name), commit))
     }
 
     /// Builds the environment the human reviewed (DESIGN.md, "Package installs",
@@ -1989,6 +2015,9 @@ pub struct EnvInfo {
     pub library: String,
     pub previous: Option<String>,
     pub hosts: Vec<String>,
+    /// The server config's git dependencies: the runner's repository name, and the
+    /// URL the sync reads from it.
+    pub git_dependencies: BTreeMap<String, String>,
 }
 
 /// The environment's key for a commit (DESIGN.md, "Projects declare environment

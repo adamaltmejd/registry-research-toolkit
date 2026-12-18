@@ -212,6 +212,10 @@ fn human_router(app: App) -> Router {
             "/projects/{project}/environment",
             get(environment).post(sync),
         )
+        .route(
+            "/git-dependencies/{name}/commits/{commit}",
+            get(dependency_commit),
+        )
         .route("/hold", post(hold))
         .route("/hold/{id}", delete(release_hold))
         .route(
@@ -676,8 +680,8 @@ async fn page_run(State(app): State<App>, id: Result<UrlPath<String>, PathReject
     ([(header::CACHE_CONTROL, "no-store")], Html(page)).into_response()
 }
 
-/// The run page's gate section: a refusal's findings and sizes, or the gate file
-/// that is not the pinned one. Never a value.
+/// The run page's gate section: a refusal's findings and sizes, the gate file that
+/// is not the pinned one, or the environment to build. Never a value.
 fn gate_section(run: &Run) -> String {
     let mut findings = String::new();
     if let Some(list) = run.findings.as_ref().map(|r| &r.findings) {
@@ -716,12 +720,15 @@ fn gate_section(run: &Run) -> String {
             }
             findings.push_str("</table>\n");
         }
-    } else if let Some(m) = &run.mismatch {
-        let _ = write!(
-            findings,
-            "<h2>The gate files</h2>\n<p>{}</p>\n",
-            escape(&m.explain()),
-        );
+    } else if let Some(text) =
+        crate::project::explain(run.status, run.mismatch.as_ref(), &run.project, &run.branch)
+    {
+        let heading = if run.status == Status::EnvMissing {
+            "The environment"
+        } else {
+            "The gate files"
+        };
+        let _ = write!(findings, "<h2>{heading}</h2>\n<p>{}</p>\n", escape(&text));
     } else if matches!(run.status, Status::GateRefused(_)) {
         findings.push_str(
             "<h2>The gate's findings</h2>\n<p>The gate's report could not be read: the log \
@@ -1351,6 +1358,22 @@ async fn environment(
     match tokio::task::spawn_blocking(move || engine.environment(&project, &q.branch)).await {
         Ok(Ok(info)) => axum::Json(info).into_response(),
         Ok(Err(code)) => refuse(StatusCode::CONFLICT, code),
+        Err(_) => refuse(StatusCode::INTERNAL_SERVER_ERROR, "runner_error"),
+    }
+}
+
+/// Whether a git dependency's repository holds a commit (human socket only): 204,
+/// or 404 `commit_not_found`.
+async fn dependency_commit(
+    State(app): State<App>,
+    UrlPath((name, commit)): UrlPath<(String, String)>,
+) -> Response {
+    let engine = app.engine.clone();
+    match tokio::task::spawn_blocking(move || engine.dependency_has(&name, &commit)).await {
+        Ok(Ok(true)) => StatusCode::NO_CONTENT.into_response(),
+        Ok(Ok(false)) => refuse(StatusCode::NOT_FOUND, "commit_not_found"),
+        Ok(Err(code @ "bad_commit")) => refuse(StatusCode::BAD_REQUEST, code),
+        Ok(Err(code)) => refuse(StatusCode::NOT_FOUND, code),
         Err(_) => refuse(StatusCode::INTERNAL_SERVER_ERROR, "runner_error"),
     }
 }

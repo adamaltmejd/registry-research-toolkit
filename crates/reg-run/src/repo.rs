@@ -381,6 +381,17 @@ pub fn export_ignored(repo: &Path, commit: &str) -> io::Result<Vec<String>> {
     Ok(ignored)
 }
 
+/// Whether `repo` holds `commit` as a commit, for a git dependency's pinned commit.
+#[must_use]
+pub fn has_commit(repo: &Path, commit: &str) -> bool {
+    git(repo)
+        .args(["cat-file", "-e", &format!("{commit}^{{commit}}")])
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status()
+        .is_ok_and(|s| s.success())
+}
+
 /// Makes a git dependency's bare repository if it is missing: a human pushes it,
 /// an environment's sync fetches from it by path, by commit.
 ///
