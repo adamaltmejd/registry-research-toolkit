@@ -481,8 +481,8 @@ cell key, and a small cell never refuses a run.
   SHA-256, checked before each gate run. The gate version, the two file hashes and each
   file's source, name and version are recorded with the run; the run page says "schema
   stock aggregates version 5 (gate 0.14.0)" or "the server's file", so a later reader
-  knows whose policy applied ("Gated by" once the gate ran, "Gate selected for this
-  run" before). The receipt is unchanged: it records the files' names,
+  knows whose policy applied ("Gated by" once the gate gave a seal or a refusal, "Gate selected
+  for this run" before). The receipt is unchanged: it records the files' names,
   versions and hashes, and the gate cannot know the source.
 - **A mismatch** is kept with the run (`project::Mismatch`): which file, `schema` or
   `policy`; its `source`, `stock` or `path`; why; its SHA-256 and the pin's. The reason
@@ -623,11 +623,12 @@ installed copy still has the digest, role, name and version the pin lists, so an
 file put under that name never passes as stock (it is `unreadable`).
 
 A pin without a `stock` list (written by a reg-run before the stock files, or by hand
-with one) is invalid to `serve`. `update` reads it, and pins again even when the gate is
-already the release's; a malformed list stops `update` before any switch. Tying the
-list to the pin makes rollback free: pinning the old gate brings back its list, and the
-content-addressed files stay. `simplify:` never pruned (a few KB a release); prune the
-files no pin lists if the folder grows past a few hundred.
+with one) is invalid to `serve`. `update` reads it and, as for a list that lacks a stock name
+the config uses, pins again and restarts the runner even when the gate is already the
+release's; a malformed list (an empty or `null` one included) stops `update` before any
+switch. Tying the list to the pin makes rollback free: pinning the old gate brings back
+its list, and the content-addressed files stay. `simplify:` never pruned (a few KB a
+release); prune the files no pin lists if the folder grows past a few hundred.
 
 There is one way to pin: `update` runs `reg-run gate pin` on the server, and a human who
 installs a gate by hand runs the same command (maintainer, 2026-12-16). Writing a pin
@@ -1250,26 +1251,36 @@ and stock list; the old stock files are still installed.
 **Rolling back to the last release before stock files** (COS ruling 2026-12-18: steps,
 no compatibility code). Rollback goes one release back, so this applies to that release
 alone. That reg-run takes absolute paths only and refuses unknown fields in run records
-(a gate record's `schema` and `policy`, a mismatch's `source`); one such record stops
-its start. Before `update <server> --rollback`, on the server:
+(a gate record's `schema` and `policy`, a mismatch's `source`, even when `null`, as
+retention leaves them after it rewrites a record); one such record stops its start.
+Before `update <server> --rollback`, on the server, in this order:
 
-1. Turn the config's stock names back into paths: `schema =
+1. Pause submissions: stop the agents and close every `reg-run connect`.
+2. Wait for every queued or running run to finish, or cancel it (the run list on the
+   human socket has a cancel button). Stopping the unit does not stop a running job
+   (`KillMode=process`), and step 5 would move its folder from under it.
+3. Stop the runner: `systemctl --user stop reg-run`.
+4. Turn the config's stock names back into paths: `schema =
    "<data-root>/gate/aggregates.schema.json"`, `policy =
    "<data-root>/gate/aggregates-min10.policy.json"`, with those files in place (copies
    of `<state>/gate-files/<sha256>.json`, the `sha256` the pin lists for each).
-2. Move aside every run this release wrote:
-   `cd <state>/runs && mkdir -p ../runs-aside && for d in $(grep -l '"source"' */run.json | cut -d/ -f1); do mv "$d" ../runs-aside/; done`.
+5. Move aside every run this release wrote:
+   `cd <state>/runs && mkdir -p ../runs-aside && for d in */; do d=${d%/}; jq -e '[(.gate|objects|(has("schema") or has("policy"))), (.mismatch|objects|has("source"))] | any' "$d/run.json" >/dev/null 2>&1 && mv "$d" ../runs-aside/; done`.
    Those runs are gone for the old runner (their exports can no longer be approved
    there); keep the folder until the server moves forward again, and do not move it
    back under a runner that has made runs since (run ids are reused).
 
-`update --rollback` does not check either: run without step 1, the old reg-run's `gate
+Then `update <server> --rollback` starts the old runner. The laptop and each agent need
+the matching older client too: `update` works across versions, `connect` does not (the
+runner protocol differs), so do not `connect` with the newer client.
+
+`update --rollback` checks none of this: run without step 4, the old reg-run's `gate
 pin` refuses the config ("paths must be absolute") after the switch, and the old runner
-keeps serving until the retry; without step 2, the restart fails ("unknown field
+keeps serving until the retry; without step 5, the restart fails ("unknown field
 `source`") and the unit stops. Either way it ends with `To retry`, which succeeds once
-both steps are done (checked on a GCP test VM, 2026-12-18). `simplify:` the warning
-before the y/N is left out: `update` cannot tell which release a rollback target is
-without knowing the release that brought stock files; add it if a rollback to that
+the steps are done (both orders checked on a GCP test VM, 2026-12-18). `simplify:` the
+warning before the y/N is left out: `update` cannot tell which release a rollback target
+is without knowing the release that brought stock files; add it if a rollback to that
 release is ever done on a server with users.
 
 **Moving a server to stock files** (once, no shim). After the update that brings them,

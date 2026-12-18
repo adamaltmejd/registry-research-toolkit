@@ -302,7 +302,10 @@ impl Config {
 
 /// Every stock name a project in `projects` gives that `stock`, the list of gate
 /// `version`, does not ship, as one refusal.
-fn unshipped(
+///
+/// # Errors
+/// The refusal, naming each project file.
+pub fn unshipped(
     projects: &BTreeMap<String, Project>,
     stock: &[StockFile],
     version: &str,
@@ -351,8 +354,14 @@ impl GateBinary {
             binary: PathBuf,
             sha256: String,
             version: String,
-            #[serde(default)]
+            // Only an omitted list is absent: `null` is malformed, as is `[]` below.
+            #[serde(default, deserialize_with = "present")]
             stock: Option<Vec<StockFile>>,
+        }
+        fn present<'de, D: serde::Deserializer<'de>>(
+            d: D,
+        ) -> Result<Option<Vec<StockFile>>, D::Error> {
+            Vec::deserialize(d).map(Some)
         }
         let pin: PinFile = serde_json::from_str(text).map_err(|e| e.to_string())?;
         let gate = GateBinary {
@@ -368,6 +377,9 @@ impl GateBinary {
         }
         if gate.version.is_empty() || gate.version.contains(char::is_whitespace) {
             return Err("version is empty or has whitespace".into());
+        }
+        if pin.stock.as_ref().is_some_and(Vec::is_empty) {
+            return Err("the stock list is empty".into());
         }
         for (i, s) in pin.stock.iter().flatten().enumerate() {
             if !matches!(s.file.as_str(), "schema" | "policy")

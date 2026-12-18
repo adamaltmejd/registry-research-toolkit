@@ -702,8 +702,9 @@ fn gated_under(run: &Run) -> String {
         ),
         None => format!("{kind} <code>{}</code>", escape(sha)),
     };
-    // The gate is chosen at the start, before the snapshot: "gated" only once it ran.
-    let lead = if run.gate_attempts > 0 {
+    // The gate is chosen at the start, before the snapshot: "gated" only once it gave
+    // a result, a seal or a refusal (its attempt count moves before it launches).
+    let lead = if run.sealed.is_some() || matches!(run.status, Status::GateRefused(_)) {
         "Gated by"
     } else {
         "Gate selected for this run:"
