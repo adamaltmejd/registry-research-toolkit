@@ -1,0 +1,211 @@
+name: Steward check
+
+# Reusable: a steward repository checks a toolkit catalog candidate before any release
+# carries it (crates/DESIGN.md, "Catalog candidates"). The toolkit's candidate.yml
+# dispatches the steward's `check.yml` with its run id and the candidate artifact's id;
+# `check.yml` calls this at `@main`, the one `steward-*.yml` reference that does not
+# follow the pin, since it checks the toolkit to come:
+#
+#   run-name: Toolkit check ${{ inputs.toolkit_run }}.${{ inputs.attempt }}
+#   on:
+#     workflow_dispatch:
+#       inputs:
+#         toolkit_run: { required: true, type: string }
+#         attempt: { required: true, type: string }
+#         artifact: { required: true, type: string }
+#   jobs:
+#     check:
+#       uses: adamaltmejd/registry-research-toolkit/.github/workflows/steward-check.yml@main
+#       with: { steward: swecov, toolkit_run: "${{ inputs.toolkit_run }}", artifact: "${{ inputs.artifact }}" }
+#       secrets: { TOOLKIT_ARTIFACTS_TOKEN: "${{ secrets.TOOLKIT_ARTIFACTS_TOKEN }}" }
+#
+# The run name is how candidate.yml finds the run; it reads only its conclusion. The check
+# takes the steward's `next-toolkit` branch, merged with its default branch, when that
+# branch exists (a change the next toolkit needs), else the default branch; then does
+# what the bump would (steward-bump.yml: re-lock against the candidate's catalog, refresh
+# the pins) and what the release build would (steward-build.yml: holdings, pair verify,
+# pair conformance), with the candidate's `reg-build`, `reg-meta` and conformance tests.
+# The re-lock is committed in the runner only: nothing is pushed, published or deployed.
+# The tools' own output can name physical tables and columns: it goes to runner-only
+# files, and the log gets fixed step results and counts.
+#
+# A pass on `next-toolkit` leaves the artifact `toolkit-check-<candidate artifact
+# id>-<next-toolkit commit>`, empty: steward-bump.yml lands `next-toolkit` only with the
+# release that carries that very artifact after a passed check.
+#
+# TOOLKIT_ARTIFACTS_TOKEN reads the candidate's artifact: a fine-grained token with
+# Actions read on the toolkit repository alone. GITHUB_TOKEN cannot read another
+# repository's artifacts, even a public one's.
+
+on:
+  workflow_call:
+    inputs:
+      steward:
+        description: The steward id (`owner` in its config).
+        required: true
+        type: string
+      toolkit_run:
+        description: The toolkit's candidate.yml run id.
+        required: true
+        type: string
+      artifact:
+        description: The id of that run's `catalog-candidate` artifact.
+        required: true
+        type: string
+      config:
+        description: The steward config, relative to the repository root.
+        default: steward.toml
+        type: string
+      curation:
+        description: The steward's curation directory, relative to the repository root.
+        default: curation
+        type: string
+    secrets:
+      TOOLKIT_ARTIFACTS_TOKEN:
+        required: true
+
+env:
+  TOOLKIT: adamaltmejd/registry-research-toolkit
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    env:
+      STEWARD: ${{ inputs.steward }}
+      RUN: ${{ inputs.toolkit_run }}
+      ARTIFACT: ${{ inputs.artifact }}
+      CONFIG: ${{ inputs.config }}
+      CURATION: ${{ inputs.curation }}
+    steps:
+      # Full history and every branch: whether `next-toolkit` exists is read from this
+      # fetch, so a failed lookup fails here instead of passing for the default branch.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0
+          persist-credentials: false
+      # The run must be the toolkit's own candidate.yml (a main push or a same-repository
+      # PR), and the artifact that run's `catalog-candidate`, unexpired, whose zip matches
+      # GitHub's digest; every file must match SHA256SUMS and `identity` the run's commit.
+      - name: Download and check the candidate
+        id: candidate
+        env:
+          GH_TOKEN: ${{ secrets.TOOLKIT_ARTIFACTS_TOKEN }}
+        run: |
+          set -euo pipefail
+          [[ "$STEWARD" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]] || { echo "::error::steward '$STEWARD' is not a slug"; exit 1; }
+          [[ "$RUN" =~ ^[0-9]+$ ]] || { echo "::error::toolkit_run '$RUN' is not a run id"; exit 1; }
+          [[ "$ARTIFACT" =~ ^[0-9]+$ ]] || { echo "::error::artifact '$ARTIFACT' is not an id"; exit 1; }
+          [ -n "$GH_TOKEN" ] || { echo "::error::the TOOLKIT_ARTIFACTS_TOKEN secret is not set"; exit 1; }
+          run=$(gh api "repos/$TOOLKIT/actions/runs/$RUN")
+          jq -e --arg repo "$TOOLKIT" '.path == ".github/workflows/candidate.yml"
+            and .repository.full_name == $repo and .head_repository.full_name == $repo' \
+            <<< "$run" > /dev/null || { echo "::error::run $RUN is not $TOOLKIT's candidate.yml"; exit 1; }
+          sha=$(jq -r .head_sha <<< "$run")
+          meta=$(gh api "repos/$TOOLKIT/actions/artifacts/$ARTIFACT")
+          jq -e --argjson run "$RUN" '.name == "catalog-candidate" and (.expired | not)
+            and .workflow_run.id == $run' <<< "$meta" > /dev/null ||
+            { echo "::error::artifact $ARTIFACT is not run $RUN's catalog-candidate"; exit 1; }
+          dir="$RUNNER_TEMP/toolkit"
+          mkdir -p "$dir"
+          gh api "repos/$TOOLKIT/actions/artifacts/$ARTIFACT/zip" > "$RUNNER_TEMP/candidate.zip"
+          [ "$(jq -r .digest <<< "$meta")" = "sha256:$(sha256sum "$RUNNER_TEMP/candidate.zip" | cut -d' ' -f1)" ] ||
+            { echo "::error::artifact $ARTIFACT does not match its digest"; exit 1; }
+          unzip -q "$RUNNER_TEMP/candidate.zip" -d "$dir"
+          (cd "$dir" && sha256sum -c --quiet SHA256SUMS)
+          [ "$(sed -n 's/^commit //p' "$dir/identity")" = "$sha" ] ||
+            { echo "::error::the candidate's identity does not name $sha"; exit 1; }
+          zstd -q -d --rm "$dir/reg_meta.db.zst" -o "$dir/reg_meta.db"
+          chmod 755 "$dir/reg-build" "$dir/reg-meta" "$dir/reg-conformance-release"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          {
+            echo "Toolkit candidate: $sha ($(jq -r .event <<< "$run"), run $RUN, artifact $ARTIFACT)"
+            sed -n 's/^\(catalog_sha256\|generation\) /\1: /p' "$dir/identity"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Take next-toolkit merged with the default branch, if it exists
+        id: branch
+        env:
+          DEFAULT: ${{ github.event.repository.default_branch }}
+        run: |
+          set -euo pipefail
+          if ! next=$(git rev-parse --verify --quiet refs/remotes/origin/next-toolkit); then
+            echo "Steward: $DEFAULT at $(git rev-parse HEAD)" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          echo "next=$next" >> "$GITHUB_OUTPUT"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -q --detach "$next"
+          git merge -q --no-edit "origin/$DEFAULT" > /dev/null 2>&1 ||
+            { echo "::error::next-toolkit does not merge with $DEFAULT: merge it there"; exit 1; }
+          echo "Steward: next-toolkit $next merged with $DEFAULT" | tee -a "$GITHUB_STEP_SUMMARY"
+      # As steward-bump.yml, then committed here so the holdings build gets its clean pin.
+      - name: Re-lock against the candidate and refresh the pins
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/toolkit"
+          private="$RUNNER_TEMP/private"
+          mkdir -p "$private"
+          status=0
+          "$dir/reg-build" lock --base "$dir/reg_meta.db" --inputs "$GITHUB_WORKSPACE" \
+            --curation "$GITHUB_WORKSPACE/$CURATION" > "$private/lock.log" 2>&1 || status=$?
+          [ "$status" = 0 ] || { echo "::error::re-lock failed (exit $status); the log stays in the runner"; exit 1; }
+          "$dir/reg-build" pin --steward-repo "$GITHUB_WORKSPACE" --config "$CONFIG" \
+            > "$private/pin.log" 2>&1 || status=$?
+          [ "$status" = 0 ] || { echo "::error::pin refresh failed (exit $status); the log stays in the runner"; exit 1; }
+          grep -E '^reg-build: pin: [0-9]+ pin\(s\) rewritten$' "$private/pin.log" || true
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Re-lock: no change" | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Re-lock: $(git diff --cached --name-only | wc -l) files changed" | tee -a "$GITHUB_STEP_SUMMARY"
+            git commit -q -m "re-lock against the toolkit candidate (run $RUN)"
+          fi
+      - name: Compile and verify the holdings
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/toolkit"
+          out="$RUNNER_TEMP/out"
+          mkdir -p "$out"
+          status=0
+          "$dir/reg-build" holdings --base "$dir/reg_meta.db" \
+            --steward "$STEWARD" --steward-repo "$GITHUB_WORKSPACE" --config "$CONFIG" \
+            --out "$out/reg_meta_$STEWARD.db" > "$RUNNER_TEMP/private/holdings.log" 2>&1 || status=$?
+          [ "$status" = 0 ] || { echo "::error::the holdings build failed (exit $status); the log stays in the runner"; exit 1; }
+          counts=$(grep -E '^holdings: tables=[0-9]+ columns=[0-9]+ mapped=[0-9]+ unmatched=[0-9]+$' \
+            "$RUNNER_TEMP/private/holdings.log" | tail -n 1)
+          echo "Holdings: ${counts:-built}" | tee -a "$GITHUB_STEP_SUMMARY"
+      # The served directory holds the pair and nothing else, as steward-build.yml's.
+      - name: Pair conformance
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/toolkit"
+          pair="$RUNNER_TEMP/pair"
+          mkdir -p "$pair"
+          mv "$RUNNER_TEMP/out/reg_meta_$STEWARD.db" "$pair/"
+          mv "$dir/reg_meta.db" "$pair/reg_meta.db"
+          status=0
+          REG_META_BIN="$dir/reg-meta" REG_ARTIFACT_DIR="$pair" REG_CATALOG="$STEWARD" \
+            REG_CONFORMANCE_TMPDIR="$RUNNER_TEMP/conformance" \
+            "$dir/reg-conformance-release" > "$RUNNER_TEMP/private/conformance.log" 2>&1 || status=$?
+          grep -E '^test result: (ok|FAILED)\. [0-9]+ passed; [0-9]+ failed;' "$RUNNER_TEMP/private/conformance.log" |
+            sed 's/; finished in .*//' | tee -a "$GITHUB_STEP_SUMMARY" || true
+          [ "$status" = 0 ] || { echo "::error::pair conformance failed (exit $status); the log stays in the runner"; exit 1; }
+      # A pass on next-toolkit, named by the checked artifact id and the branch tip, for
+      # steward-bump.yml.
+      - name: Record the next-toolkit pass
+        if: steps.branch.outputs.next
+        run: mkdir -p "$RUNNER_TEMP/pass" && touch "$RUNNER_TEMP/pass/passed"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.branch.outputs.next
+        with:
+          name: toolkit-check-${{ inputs.artifact }}-${{ steps.branch.outputs.next }}
+          path: ${{ runner.temp }}/pass/
+          if-no-files-found: error
+          retention-days: 30
+          overwrite: true
