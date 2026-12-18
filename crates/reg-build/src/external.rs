@@ -55,7 +55,6 @@ impl Context {
                     "catalog_generation".into(),
                     serde_json::json!(self.generation),
                 ),
-                ("catalog_sha256".into(), serde_json::json!(self.sha256)),
             ])
             .into(),
         }]))

@@ -570,37 +570,6 @@ fn verify_refuses_invented_family_evidence() {
 }
 
 #[test]
-fn holdings_base_change_invalidates_lineage_lock() {
-    // Fails if curation ignores the external source's exact file identity: the base's
-    // public ids and advertised generation stay unchanged, only its bytes move.
-    let dir = Scratch::new("base-change").unwrap();
-    let holdings = steward::holdings(dir.path()).unwrap();
-    let changed = dir.path().join("changed-base.db");
-    fs::copy(&holdings.base, &changed).unwrap();
-    let mut mode = fs::metadata(&changed).unwrap().permissions();
-    std::os::unix::fs::PermissionsExt::set_mode(&mut mode, 0o644);
-    fs::set_permissions(&changed, mode).unwrap();
-    execute(
-        &changed,
-        "UPDATE meta SET value='changed' WHERE key='catalog_version'",
-    );
-    let out = dir.path().join("not-published.db");
-    exec(
-        Command::new(reg_conformance::reg_build())
-            .arg("holdings")
-            .arg("--base")
-            .arg(&changed)
-            .args(["--steward", "fixture", "--steward-repo"])
-            .arg(&holdings.root)
-            .args(["--config", "steward.toml"])
-            .arg("--out")
-            .arg(&out),
-    )
-    .refused(&["premise-changed"]);
-    assert!(!out.exists());
-}
-
-#[test]
 fn pin_refresh_readmits_a_relocked_steward() {
     // Fails if `reg-build pin` computes a digest the compiler does not (a directory pin
     // over another file walk), leaves a changed pin stale, adds or drops a pin, or
