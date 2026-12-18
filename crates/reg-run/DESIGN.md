@@ -890,19 +890,31 @@ asks for a touch.
   failures while the laptop has a network; with none (no default route) `connect` says
   so and tries again at a network event or after 5 s, uncounted: such a try reaches no
   login, so it asks for no touch, and a laptop that reaches its server with no default
-  route still connects. A refused login or host key stops it, as before. A key that did
-  not sign (ssh's `signing failed for`, `agent refused operation`: a security key nobody
-  touched) does not: `connect` says "waiting for your security key", raises a
-  notification, and tries again only on an event: Enter in its terminal, a wake or a
-  network change (maintainer 2026-12-17: events only, never a timer, so a laptop left on
-  one network is not asked all night). A login after the first is never on a timer
-  unless it follows a failure with a network. The OpenSSH wording is not checked against
-  a real security key's timeout; the first laptop run that shows another pins it.
+  route still connects. The first failure once the network is back is not counted
+  either (5 s; the network may still be settling). A refused login or host key stops it,
+  as before. A key that did not sign does not: `connect` says "waiting for your security
+  key", raises a notification, and tries again only on an event: Enter in its terminal, a
+  wake or a network change (maintainer 2026-12-17: events only, never a timer, so a
+  laptop left on one network is not asked all night). A login after the first is never
+  on a timer unless it follows a failure with a network. "Did not sign" is read from
+  `-v`, not from ssh's wording, which differs by platform and key: the server accepted a
+  key (`Server accepts key:`) and the attempt ended with no login after it
+  (`Authenticated to`), whatever ssh said (through a jump host it said "Connection timed
+  out during banner exchange", Mac trial 2026-12-18; after ssh's other keys,
+  `Permission denied`), unless the host key was refused.
+- **A connect timeout that never cuts a touch** (Mac trial 2026-12-18). ssh's
+  `ConnectTimeout` also bounds the banner exchange, and through a `ProxyJump` that
+  exchange waits on the jump host's login, so it cut the jump host's touch at 10 s
+  and counted it as a network failure. The master runs without it; reg-run gives up an
+  attempt whose ssh printed nothing for 10 s while no key is signing, and one whose key
+  has not signed within a minute (a security key usually gives up sooner on its own).
 - **One status line** (H4). Each state is printed once, when it changes:
   `connecting to <server>…`, `connected to <server>: <address>` (the remote command and
   the agent route only the first time), `reconnecting to <server>: <why>` (ssh's
   reason, or "the network changed, and the connection to <server> stopped answering"),
-  `reconnecting to <server> in <n> s: <why>`, `offline: waiting for a network (<why>)`,
+  `reconnecting to <server> in <n> s: <why>`, `offline: waiting for a network` (ssh's
+  reason left out: with no network it is noise, also when a connection closes),
+  `the network is back: connecting to <server> again in 5 s`,
   `waiting for your security key: <why>`, and on a stop `stopped: <why>` with the
   command that starts it again. A master that ended silently says "the connection to
   <server> stopped answering (no reply for 15 s)", not "ssh said nothing". Each time ssh

@@ -448,22 +448,39 @@ enum Next {
     Now(String),
     /// A pause: the laptop has a network and the server did not answer.
     After(Duration, String),
-    /// A network: a failure while the laptop has none (ssh's reason), which does
-    /// not count.
-    Network(String),
+    /// A network: a failure while the laptop has none, which does not count. ssh's
+    /// reason is not said: with no network it is noise.
+    Network,
+    /// A short pause after the first failure once the network is back (it may still
+    /// be settling), which does not count either.
+    Back,
     /// A human at the laptop: the key did not sign, and asking again on a timer would
     /// ask all night. Enter, a wake or a network change tries again.
     Key(String),
 }
 
 impl Next {
+    /// After the connection closed: tried again at once, said with ssh's reason,
+    /// unless the laptop has no network, where the reason is noise.
+    fn closed(server: &str, why: &str) -> Next {
+        Next::Now(if Route::now().online() {
+            format!("reconnecting to {server}: {why}")
+        } else {
+            OFFLINE.to_owned()
+        })
+    }
+
     fn line(&self, server: &str) -> String {
         match self {
             Next::Now(line) => line.clone(),
             Next::After(wait, why) => {
                 format!("reconnecting to {server} in {} s: {why}", wait.as_secs())
             }
-            Next::Network(why) => format!("offline: waiting for a network ({why})"),
+            Next::Network => OFFLINE.to_owned(),
+            Next::Back => format!(
+                "the network is back: connecting to {server} again in {} s",
+                RECONNECT.as_secs()
+            ),
             Next::Key(why) => format!(
                 "waiting for your security key: {why}; press Enter here to connect to {server} again, then touch the key"
             ),
@@ -471,11 +488,16 @@ impl Next {
     }
 }
 
+/// The status line while the laptop has no network.
+const OFFLINE: &str = "offline: waiting for a network";
+
 /// Failed connections in a row while the laptop has a network, and the pause before
 /// the next.
 struct Backoff {
     failures: u32,
     wait: Duration,
+    /// Whether the last failure was while the laptop had no network.
+    offline: bool,
 }
 
 impl Backoff {
@@ -483,17 +505,20 @@ impl Backoff {
         Backoff {
             failures: 0,
             wait: RECONNECT,
+            offline: false,
         }
     }
 
     /// What to wait for after `failure`, or the reason to stop. Only a failure with
-    /// a network counts.
+    /// a network counts, and not the first once the network is back.
     fn fail(&mut self, server: &str, failure: Failure, online: bool) -> Result<Next, String> {
         let restart = format!("run `reg-run connect {server}` again when it is fixed");
+        let was_offline = std::mem::replace(&mut self.offline, !online);
         let reason = match failure {
             Failure::Refused(reason) => return Err(format!("stopped: {reason}\n{restart}")),
             Failure::Key(reason) => return Ok(Next::Key(reason)),
-            Failure::Other(reason) if !online => return Ok(Next::Network(reason)),
+            Failure::Other(_) if !online => return Ok(Next::Network),
+            Failure::Other(_) if was_offline => return Ok(Next::Back),
             Failure::Other(reason) => reason,
         };
         self.failures += 1;
@@ -630,7 +655,7 @@ impl Sensor {
             // A laptop that reaches its server with no default route never looks
             // online, so it still tries on a short timer: a try with no network never
             // reaches a login, so it asks for no key touch.
-            Next::Network(_) => Some(Instant::now() + RECONNECT),
+            Next::Network | Next::Back => Some(Instant::now() + RECONNECT),
             Next::Key(_) => None,
         };
         // The attempt before this wait (up to ssh's connect timeout and more) is no
@@ -641,7 +666,7 @@ impl Sensor {
             let event = self.look();
             let done = match next {
                 Next::Key(_) => event.is_some(),
-                Next::Network(_) if self.route.online() => true,
+                Next::Network if self.route.online() => true,
                 _ => event.is_some() || end.is_some_and(|end| Instant::now() >= end),
             };
             if done {
@@ -660,8 +685,7 @@ fn probe(url: &str, token: &str) -> bool {
     (0..2).any(|_| !matches!(client.get("/runs"), Err(ClientError::Unreachable(_))))
 }
 
-/// The status line: each state is said once, on one line, when it changes; being
-/// offline is one state whatever ssh said.
+/// The status line: each state is said once, on one line, when it changes.
 #[derive(Default)]
 struct Status(Option<String>);
 
@@ -676,12 +700,8 @@ impl Status {
             .filter(|l| !l.is_empty())
             .collect::<Vec<_>>()
             .join("; ");
-        let state = match next {
-            Next::Network(_) => "offline".to_owned(),
-            _ => line.clone(),
-        };
         // A key state is said again: its retry failed once more.
-        if !matches!(next, Next::Key(_)) && self.0.as_deref() == Some(state.as_str()) {
+        if !matches!(next, Next::Key(_)) && self.0.as_deref() == Some(line.as_str()) {
             return;
         }
         if matches!(next, Next::Key(_)) {
@@ -689,7 +709,7 @@ impl Status {
         } else {
             eprintln!("reg-run: {line}");
         }
-        self.0 = Some(state);
+        self.0 = Some(line);
     }
 }
 
@@ -1018,7 +1038,7 @@ pub fn connect(
         let closed = watch.hold(&mut c, &mut sensor, &stopped)?;
         drop(c);
         let Some(why) = closed else { break };
-        next = Next::Now(format!("reconnecting to {server}: {why}"));
+        next = Next::closed(server, &why);
     }
     Ok(())
 }

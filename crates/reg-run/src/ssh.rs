@@ -15,10 +15,9 @@ use std::io::{BufRead as _, BufReader, Read as _};
 use std::os::unix::process::CommandExt as _;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
-use std::sync::atomic::{AtomicUsize, Ordering as AtomicOrdering};
 use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 /// How often a wait looks at the stop flag and the master.
 const SLICE: Duration = Duration::from_millis(100);
@@ -33,6 +32,15 @@ const MAX_SOCKET_PATH: usize = 80;
 const ALIVE: u64 = 5;
 const ALIVE_MISSED: u64 = 3;
 pub const DEAD: u64 = ALIVE * ALIVE_MISSED;
+/// A master that says nothing for this long while it connects, and is not waiting
+/// for its key to sign, is given up: reg-run's own connect timeout. ssh's
+/// `ConnectTimeout` is not set: it also bounds the banner exchange, which through a
+/// `ProxyJump` waits on the jump host's login, so it cut that touch (trial,
+/// 2026-12-18).
+const STALL: Duration = Duration::from_secs(10);
+/// How long a key may take to sign (a touch, an agent's confirmation) before the
+/// attempt is given up as unsigned; a security key usually gives up sooner itself.
+const SIGN_WAIT: Duration = Duration::from_mins(1);
 
 /// An ssh child, stopped and reaped when it goes out of scope: on a signal, an
 /// error or a panic.
@@ -58,16 +66,21 @@ pub enum Failure {
 }
 
 /// What OpenSSH prints when the key did not sign: `sign_and_send_pubkey: signing
-/// failed for <key> [from agent]: <why>`, and the agent's own refusal.
-/// simplify: matched on OpenSSH's wording, unchecked against a real security key's
-/// timeout; pin it on the first laptop run that shows another.
+/// failed for <key> [from agent]: <why>`, and the agent's own refusal. A touch asked
+/// for and no login after it is read as unsigned whatever ssh says
+/// ([`Failure::from_ssh`]), so this wording is only the reason quoted.
 const KEY_UNSIGNED: [&str; 2] = ["signing failed for", "agent refused operation"];
 
-/// The master runs with `-v`, which ssh also passes to a `ProxyJump`'s ssh, for the one
-/// line that shows a security key's touch is awaited: the server accepted a `-SK` key
-/// (`debug1: Server accepts key: <path> ED25519-SK SHA256:…`), so ssh now asks the key
-/// to sign. ssh's own prompt goes to a terminal only, never to a pipe.
-const TOUCH_ASKED: &str = "debug1: Server accepts key:";
+/// `-v`'s line for a finished login, the master's or a `ProxyJump`'s ssh's
+/// (`Authenticated to <host> ([<address>]:<port>) using "publickey".`): the key
+/// accepted before it has signed.
+const LOGGED_IN: &str = "Authenticated to ";
+
+/// The master runs with `-v`, which ssh also passes to a `ProxyJump`'s ssh, for the
+/// line that shows the server accepted a key, so ssh now asks it to sign
+/// (`debug1: Server accepts key: <path> ED25519-SK SHA256:…`); a `-SK` key waits for
+/// a touch. ssh's own prompt goes to a terminal only, never to a pipe.
+const KEY_ACCEPTED: &str = "debug1: Server accepts key:";
 
 /// `-v`'s lines that are not why a connection failed: kept out of the reason.
 const VERBOSE: [&str; 5] = [
@@ -98,9 +111,27 @@ impl Failure {
     }
 
     /// Classifies ssh's last lines; `up` when the master had connected, so its
-    /// silent end is the keepalive's.
-    fn from_ssh(server: &str, lines: &str, up: bool) -> Failure {
+    /// silent end is the keepalive's; `signing` when the server accepted a key and
+    /// no login followed.
+    fn from_ssh(server: &str, lines: &str, up: bool, signing: bool) -> Failure {
         let said = lines.trim();
+        let host_key_refused = HOST_KEY.iter().any(|w| said.contains(w));
+        // The server accepted the key, so no login after it means the key did not
+        // sign: whatever ssh said next (a jump host's banner exchange cut, `Permission
+        // denied` once ssh tried its other keys) is not a refusal.
+        if signing && !up && !host_key_refused {
+            let unsigned = said
+                .lines()
+                .filter(|l| KEY_UNSIGNED.iter().any(|w| l.contains(w)))
+                .collect::<Vec<_>>()
+                .join("\n");
+            let why = if unsigned.is_empty() {
+                "the key did not sign: was the security key touched?"
+            } else {
+                &unsigned
+            };
+            return Failure::Key(format!("{server}'s login needs your key: {why}"));
+        }
         if said.is_empty() {
             return Failure::Other(if up {
                 format!("the connection to {server} stopped answering (no reply for {DEAD} s)")
@@ -140,51 +171,80 @@ impl Failure {
 /// The last [`KEEP_LINES`] of a pipe, read as they come, so the child never blocks
 /// on a full pipe.
 struct Tail {
-    lines: Arc<Mutex<Vec<String>>>,
-    /// The security-key touches ssh has asked for so far.
-    touches: Arc<AtomicUsize>,
+    heard: Arc<Mutex<Heard>>,
     reader: Option<JoinHandle<()>>,
 }
 
+/// What a [`Tail`] has heard so far.
+struct Heard {
+    lines: Vec<String>,
+    /// The security-key touches ssh has asked for.
+    touches: usize,
+    /// Whether the server accepted a key and no login followed yet: ssh waits for
+    /// it to sign, perhaps for a touch.
+    signing: bool,
+    /// When ssh last printed a line, any line: one that says nothing for a while is
+    /// stuck, or waits for a touch.
+    last: Instant,
+}
+
+impl Heard {
+    fn hear(&mut self, line: String, verbose: bool) {
+        self.last = Instant::now();
+        // `-v`'s lines name no reason: they show a key accepted (a touch asked for,
+        // for a `-SK` key) and a login.
+        if verbose && line.starts_with(KEY_ACCEPTED) {
+            self.signing = true;
+            if line.contains("-SK") {
+                self.touches += 1;
+            }
+        }
+        if verbose && line.contains(LOGGED_IN) {
+            self.signing = false;
+        }
+        if line.trim().is_empty() || (verbose && VERBOSE.iter().any(|v| line.starts_with(v))) {
+            return;
+        }
+        self.lines.push(line);
+        let excess = self.lines.len().saturating_sub(KEEP_LINES);
+        self.lines.drain(..excess);
+    }
+}
+
 impl Tail {
-    /// `verbose`: the pipe is a `-v` ssh's, whose debug lines are counted, not kept.
+    /// `verbose`: the pipe is a `-v` ssh's, whose debug lines are read, not kept.
     fn of(pipe: impl std::io::Read + Send + 'static, verbose: bool) -> Tail {
-        let lines: Arc<Mutex<Vec<String>>> = Arc::default();
-        let touches: Arc<AtomicUsize> = Arc::default();
-        let (kept, asked) = (lines.clone(), touches.clone());
+        let heard = Arc::new(Mutex::new(Heard {
+            lines: Vec::new(),
+            touches: 0,
+            signing: false,
+            last: Instant::now(),
+        }));
+        let shared = heard.clone();
         let reader = std::thread::spawn(move || {
             for line in BufReader::new(pipe).lines().map_while(Result::ok) {
-                // `-v`'s lines name no reason: one only counts the touches asked for.
-                if verbose && line.starts_with(TOUCH_ASKED) && line.contains("-SK") {
-                    asked.fetch_add(1, AtomicOrdering::Relaxed);
-                }
-                if line.trim().is_empty()
-                    || (verbose && VERBOSE.iter().any(|v| line.starts_with(v)))
-                {
-                    continue;
-                }
-                let mut kept = kept
+                shared
                     .lock()
-                    .unwrap_or_else(std::sync::PoisonError::into_inner);
-                kept.push(line);
-                let excess = kept.len().saturating_sub(KEEP_LINES);
-                kept.drain(..excess);
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .hear(line, verbose);
             }
         });
         Tail {
-            lines,
-            touches,
+            heard,
             reader: Some(reader),
         }
+    }
+
+    fn heard(&self) -> std::sync::MutexGuard<'_, Heard> {
+        self.heard
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
     }
 
     /// Forgets the lines so far: what ssh said while it logged in is not why it
     /// closes later.
     fn clear(&self) {
-        self.lines
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .clear();
+        self.heard().lines.clear();
     }
 
     /// The lines, once the pipe is closed (the child has exited): none is lost.
@@ -192,10 +252,14 @@ impl Tail {
         if let Some(reader) = self.reader.take() {
             let _ = reader.join();
         }
-        self.lines
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .join("\n")
+        self.heard().lines.join("\n")
+    }
+
+    /// Why ssh ended, once it has: its lines classified ([`Failure::from_ssh`]).
+    fn failure(&mut self, server: &str, up: bool) -> Failure {
+        let lines = self.finish();
+        let signing = self.heard().signing;
+        Failure::from_ssh(server, &lines, up, signing)
     }
 }
 
@@ -316,8 +380,6 @@ impl Connection {
                 "-o",
                 "BatchMode=yes",
                 "-o",
-                "ConnectTimeout=10",
-                "-o",
                 &format!("ServerAliveInterval={ALIVE}"),
                 "-o",
                 &format!("ServerAliveCountMax={ALIVE_MISSED}"),
@@ -350,12 +412,33 @@ impl Connection {
                 return Err(Failure::Other("stopped".into()));
             }
             connection.check()?;
-            if let Some((_, tail)) = &connection.master {
-                let asked = tail.touches.load(AtomicOrdering::Relaxed);
+            if let Some((master, tail)) = &mut connection.master {
+                let (asked, signing, quiet) = {
+                    let heard = tail.heard();
+                    (heard.touches, heard.signing, heard.last.elapsed())
+                };
                 for _ in told..asked {
                     touch();
                 }
                 told = asked;
+                // A key yet to sign (a touch awaited) is never cut by the connect
+                // timeout, only by its own.
+                let limit = if signing { SIGN_WAIT } else { STALL };
+                if quiet > limit {
+                    let _ = master.0.kill();
+                    let _ = master.0.wait();
+                    return Err(if signing {
+                        Failure::Key(format!(
+                            "{server}'s login needs your key: it did not sign within {} s",
+                            SIGN_WAIT.as_secs()
+                        ))
+                    } else {
+                        Failure::Other(format!(
+                            "ssh {server}: no answer for {} s while connecting",
+                            STALL.as_secs()
+                        ))
+                    });
+                }
             }
             if alive_at(&connection.socket, server) {
                 connection.up = true;
@@ -376,7 +459,7 @@ impl Connection {
         match &mut self.master {
             Some((master, tail)) => match master.0.try_wait() {
                 Ok(None) => Ok(()),
-                _ => Err(Failure::from_ssh(&self.server, &tail.finish(), self.up)),
+                _ => Err(tail.failure(&self.server, self.up)),
             },
             None if alive_at(&self.socket, &self.server) => Ok(()),
             None => Err(Failure::Other(format!(
@@ -560,4 +643,32 @@ pub fn lock(server: &str) -> Result<File, String> {
         ));
     }
     Ok(file)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Failure, Tail};
+
+    /// ssh's stderr, as `-v` prints it, to the failure `connect` acts on.
+    fn failure(stderr: &str) -> Failure {
+        let mut tail = Tail::of(std::io::Cursor::new(stderr.to_owned()), true);
+        tail.failure("srv", false)
+    }
+
+    /// A touch asked for through a jump host and not given ends in whatever ssh says
+    /// next (here the `Permission denied` of the keys it tried after): that is a key
+    /// to touch, not a refused login that stops `connect`. Fails if the refusal
+    /// wording is read before the touch, or a jump host's login clears the target's.
+    #[test]
+    fn an_untouched_key_is_not_a_refused_login() {
+        let jump = "debug1: Server accepts key: id ED25519-SK SHA256:a\n\
+                    Authenticated to jump ([192.0.2.1]:22) using \"publickey\".\n\
+                    debug1: Server accepts key: id ED25519-SK SHA256:a\n";
+        let untouched = format!("{jump}user@srv: Permission denied (publickey).\n");
+        assert!(matches!(failure(&untouched), Failure::Key(_)));
+        // The same refusal with no touch awaited stops `connect`.
+        let refused = "Authenticated to jump ([192.0.2.1]:22) using \"publickey\".\n\
+                       user@srv: Permission denied (publickey).\n";
+        assert!(matches!(failure(refused), Failure::Refused(_)));
+    }
 }
