@@ -392,3 +392,13 @@ pub fn scratch_dir(prefix: &str) -> io::Result<PathBuf> {
     fs::create_dir(&dir)?;
     Ok(dir)
 }
+
+/// `bytes` random bytes from the system's source, as lowercase hex.
+///
+/// # Errors
+/// When the source cannot be read.
+pub fn random_hex(bytes: usize) -> io::Result<String> {
+    let mut buf = vec![0u8; bytes];
+    io::Read::read_exact(&mut fs::File::open("/dev/urandom")?, &mut buf)?;
+    Ok(reg_core::hex(&buf))
+}

@@ -29,15 +29,10 @@ fn release_is_the_reviewed_bytes_only_after_approval() {
     let export = server.run_dir(id).join("gate-1/export");
     let receipt = reg_core::sha256_hex(fs::read(export.join("receipt.json")).unwrap());
     let approve = |receipt: &str| {
-        let auth = format!("Authorization: Bearer {}", server.token);
-        let form = format!("receipt={receipt}");
-        let ctype = "Content-Type: application/x-www-form-urlencoded";
         server
-            .request(
-                "POST",
+            .decide(
                 &format!("/runs/{id}/approve"),
-                &[&auth, ctype],
-                &form,
+                &format!("receipt={receipt}"),
             )
             .0
     };
@@ -46,7 +41,7 @@ fn release_is_the_reviewed_bytes_only_after_approval() {
         409,
         "a stale receipt was approved"
     );
-    assert_eq!(approve(&receipt), 204);
+    assert_eq!(approve(&receipt), 303);
     let (code, headers, package) = server.agent_get(&release);
     assert_eq!(code, 200);
     assert!(
@@ -125,14 +120,12 @@ fn approval_needs_the_gate_that_gated_the_run() {
         fs::read(server.run_dir(one).join("gate-1/export/receipt.json")).unwrap(),
     );
     let auth = format!("Authorization: Bearer {}", server.token);
-    let ctype = "Content-Type: application/x-www-form-urlencoded";
     let approve = || {
-        server.request(
-            "POST",
+        let (code, page) = server.decide(
             &format!("/runs/{one}/approve"),
-            &[&auth, ctype],
             &format!("receipt={receipt}"),
-        )
+        );
+        (code, page.contains("<code>gate_changed</code>"))
     };
     let review = |id: u64| {
         server
@@ -153,7 +146,7 @@ fn approval_needs_the_gate_that_gated_the_run() {
             std::thread::sleep(Duration::from_millis(50));
         }
     };
-    let refused = (409, r#"{"error":"gate_changed"}"#.to_owned());
+    let refused = (409, true);
     let pinned = fs::read_to_string(&file).unwrap();
     let version = format!("\"version\": \"{}\"", gate().version);
     let sha = format!(
@@ -169,7 +162,7 @@ fn approval_needs_the_gate_that_gated_the_run() {
     pin(&other_binary, &|page| page.contains(&other));
     assert_eq!(approve(), refused);
     pin(&pinned, &|page| !page.contains("gate_changed"));
-    assert_eq!(approve().0, 204);
+    assert_eq!(approve().0, 303);
     // The same binary under another version: the approved run's review still
     // renders its sealed export (the fixture's `nested_sample` flag on its row).
     pin(&next_version, &|page| page.contains("0.0.0-next"));
@@ -237,12 +230,10 @@ fn the_review_page_shows_flags_suppressions_and_the_baseline() {
         );
     }
     assert!(shown.contains("the review is in full"), "{shown}");
-    let form = "Content-Type: application/x-www-form-urlencoded";
     let approve = format!("receipt={}", receipt(first));
-    let path = format!("/runs/{first}/approve");
     assert_eq!(
-        server.request("POST", &path, &[&auth, form], &approve).0,
-        204
+        server.decide(&format!("/runs/{first}/approve"), &approve).0,
+        303
     );
     // The second export, on a branch of its own.
     candidate("suppress-cell-too-small", &dir.join("fixture-suppressed"));
@@ -278,10 +269,11 @@ fn the_review_page_shows_flags_suppressions_and_the_baseline() {
     // With the branch's export approved, the newest approval, a third run on main
     // still compares with main's own.
     let approve = format!("receipt={}", receipt(second));
-    let path = format!("/runs/{second}/approve");
     assert_eq!(
-        server.request("POST", &path, &[&auth, form], &approve).0,
-        204
+        server
+            .decide(&format!("/runs/{second}/approve"), &approve)
+            .0,
+        303
     );
     let third = server.submit("p", "main").1["id"].as_u64().unwrap();
     assert_eq!(server.settle(third).last().unwrap(), "awaiting_review");

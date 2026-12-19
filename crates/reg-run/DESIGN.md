@@ -2,10 +2,10 @@
 
 Being built in the order of "Scope and order", item 1. Built so far: the process
 backend, `reg-run local`, and `reg-run serve` on the human socket (git, submission, the
-queue, the gate and sealing), with `token` and `log`, the agent socket with start
-approval, `submit`, the review, approval and release, the agent API and `wait`,
-`keys new-epoch`, `connect` and `packages`. "Settled while building" records what the
-build decided.
+queue, the gate and sealing), with `log`, the agent socket with start approval,
+`submit`, the review, approval and release, the agent API and `wait`, `keys new-epoch`,
+`connect`, its laptop sessions (`session`, `open`) and `packages`. "Settled while
+building" records what the build decided.
 
 `reg-run` (working name) runs a toolkit project's pipeline on a private research server:
 a server reached over ssh that holds register data and has little or no internet. It
@@ -472,9 +472,10 @@ State writes are durable: a record is written to a temporary file, flushed, rena
 its folder flushed, and the sealed export, its receipt and a built environment are on
 disk before anything records them, so a power loss leaves the old state or the new. A
 folder flush that fails after its change is visible ends the process at once (exit 3),
-with no further save or answer; a restart reads the state on disk. A damaged token (anything but 64 lowercase hex characters, an empty file after a power
-loss say) stops the runner with the file named; removing it makes a new one at the next
-start.
+with no further save or answer; a restart reads the state on disk. A damaged `sessions.json` (not
+the JSON the runner writes, an empty file after a power loss say) stops the runner with
+the file named; removing it ends every laptop session, and each laptop runs `connect`
+again.
 
 ## Status codes
 
@@ -895,41 +896,43 @@ Later: a small local model also checks a note for personal data, beside
 **Their own socket.** Identity is the connecting user (the socket's peer credentials),
 which through ssh is the ssh account. Logins come with a multi-user server.
 
-**A token on every request** to the human socket: UI, approvals, git and CLI.
+**A laptop session's credential on every request** to the human socket: UI, decisions,
+git and CLI ("Sessions" below; maintainer ruling 2026-12-18). There is no runner token.
 
-- Made at the runner's first start and kept in its state folder, mode 0600. On the
-  server only `reg-run token` prints it. The runner's startup prints the two socket
-  paths and names that command: under systemd its output goes to the journal, which
-  keeps it, and on a shared server the `adm` group reads the journal (maintainer,
-  2026-12-12). On the laptop `connect` never prints the token: it names the token
-  file, and `connect` opens the UI logged in (`--no-open` does not, trial round 4),
-  through a 0600 page in that folder
-  that forwards the browser to the login link, so the token is in no command line
-  and no output (a printed link was pasted into chats, trial 2026-12-14).
-- In the browser the token becomes a `SameSite=Strict`, `HttpOnly` cookie with a
-  30-day `Max-Age`: the token does not change between connects, so a login survives
-  reconnects and a browser restart, and after a token rotation the old cookie gets the
-  log-in page. `/login` answers 200 with a page that sets the cookie and then
-  navigates to `/`, not a redirect: a redirect that follows `connect`'s `file://` page
-  is still cross-site, so the browser withheld the Strict cookie from the first `/` and
-  the page showed logged out (reproduced in Chromium 156; Safari not checked). The
-  cookie's name carries the Host's port, since cookies ignore ports and two runners
-  relayed to different ports of 127.0.0.1 would otherwise overwrite each other's
-  login. Host is checked on every request, and Origin on every browser request (git and
-  the CLI send none; they carry the token in an `Authorization` header instead).
 - The CLI reaches the socket through the same local TCP port as the browser and the
-  human git remote, with the token as `Authorization: Bearer`.
-- The human git remote carries it as the password of `Authorization: Basic` (user
-  `reg-run`), from git's credential helper `reg-run credential <server>`, which
-  `reg-run remote` sets as the remote URL's only helper (an empty helper first clears
-  any other, so no keychain stores the token). The socket takes `Basic` on `/git/*`
-  only, and answers a refused git request with `WWW-Authenticate: Basic` so git asks
-  the helper; a page or a human action never accepts it, since a browser may cache a
-  `Basic` credential (maintainer, 2026-12-15). The comparison is the token check's.
-- On the laptop, `reg-run connect` fetches the token over its tunnel (the `token`
-  stream) and keeps it in a laptop file, mode 0600, outside any folder the agent box mounts; the
-  laptop commands and the human git remote read it from there. The box never holds it:
-  its only route is the agent socket, which takes no token.
+  human git remote, with the session's **human token** as `Authorization: Bearer`.
+- The human git remote carries the session's **git token** as the password of
+  `Authorization: Basic` (user `reg-run`), from git's credential helper `reg-run
+  credential <server>`, which `reg-run remote` sets as the remote URL's only helper (an
+  empty helper first clears any other, so no keychain stores it), and which prints the
+  git token only. `/git/*` takes that and nothing else, and answers anything else `401`
+  with `WWW-Authenticate: Basic` so git asks the helper. The git token reaches no page,
+  log or decision (`403 git_only`), and a page never takes `Basic` either, since a
+  browser may cache a `Basic` credential (maintainer, 2026-12-15).
+- The browser holds a **browser session** of the laptop session (below), as a
+  `SameSite=Strict`, `HttpOnly` cookie on `http://reg-run.localhost:<port>`.
+- **Decisions** (start approval and its rejection, approve, reject, the note) take a
+  browser session with its exact Origin only; the human token and the git token are
+  `403 browser_session_required`. An accident guard, not a wall: whoever holds the human
+  token can log a browser in. Cancel grants nothing, it only stops work: a browser
+  session or the human token (and, per #2955, an agent for its own run).
+- **401 and 403 stay apart.** `401 unauthorized` means no live session and stops
+  `connect`; a live credential outside its scope is `403` with a fixed code, which does
+  not.
+- Host is checked on every request; Origin on every request that sends one, and a
+  browser's write must send its own. A write that sends `Sec-Fetch-Site` must say
+  `same-origin` (port-sensitive, unlike SameSite: another local port's page is
+  `same-site`). The CLI and git send neither header.
+- **Headers on every answer:** `Content-Security-Policy: default-src 'self'; style-src
+  'self' 'unsafe-inline'; script-src 'none'; frame-ancestors 'none'` (the pages use an
+  inline `<style>` and style attributes, among them the review's flag highlighting),
+  `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff` and `Cache-Control:
+  no-store` (nothing from a revoked session stays in the disk cache). A raw log is
+  `text/plain` with `default-src 'none'`; the login answer allows its one script by
+  hash.
+- The runner's startup prints the human and agent socket paths, never a credential:
+  under systemd its output goes to the journal, which keeps it, and on a shared server
+  the `adm` group reads the journal (maintainer, 2026-12-12).
 
 **The run page,** `/runs/<id>` on the human socket (a browser's request, by its
 `Accept`; the CLI gets the status there): the run's job, project, commit, branch and
@@ -940,9 +943,9 @@ of each log (one that cannot be read says so in its place) with the command that
 prints it on the server (`reg-run log <id>`, or `reg-run log -f <id>`
 while the run is queued, running or awaiting its start). The run list links each run
 to it, and `reg-run submit` prints its address beside the id (trial feedback,
-2026-12-15). A page opened in a browser without the token's cookie says how to log in
-(the login link, the token file `connect` keeps, `reg-run token` on the server)
-instead of the bare `unauthorized` that git and the CLI get.
+2026-12-15). A page opened in a browser that is not logged in says how to log in
+(`reg-run open <server>` while `connect` runs, and the `reg-run.localhost` address when
+opened at another) instead of the bare `unauthorized` that git and the CLI get.
 
 **Server config:**
  TOML on the server, owned by the runner's account, in its config
@@ -953,12 +956,113 @@ gate files, budgets, reviewers, the hint and start-approval
 settings, the retention window and the package repository's hosts. The gate binary's
 pin is not in it ("The gate pin").
 
+### Sessions
+
+One **laptop session** per `connect` run (maintainer ruling 2026-12-18; the plan is
+`.local/plan-reg-run-auth/PLAN.md` in the main checkout, sections 2 to 4).
+
+- **Minted over ssh.** `connect` takes its per-server lock, opens the tunnel and sends
+  `session new <laptop id> connect` on it, once per run: so at the human's login and
+  touch. A reconnect never mints; it keeps the run's tokens. The answer is the session
+  id (not a secret; `connect` keeps it in memory) and two 256-bit tokens, human and
+  git. A second `connect` to the same server on the laptop refuses at the lock, before
+  it mints, so it never ends the live session.
+- **`serve` alone owns sessions**, in `<state>/sessions.json` (0600, written by temp
+  file and rename): per session its id, laptop id, kind (`connect` or `packages`),
+  creation time, its tokens' SHA-256 and its browser sessions' SHA-256, never a token,
+  so a runner restart (`update`) logs no browser out. No account (one account per
+  runner) and no "last used" (it would rewrite the file per request for a field no
+  decision reads). `reg-run tunnel` and `reg-run session` ask it over a third Unix
+  socket, `control`, in the same 0700 folder, which nothing forwards (the tunnel's
+  streams name only `human` and `agent`): one writer, and a revocation takes effect at
+  once. Not over the human socket: the tunnel relays it, so its peer account says
+  nothing about where a request came from. The protocol is one line each way: `new
+  <laptop> <kind>`, `end <id>`, `list`, `revoke-all`. The tunnel passes on `new` and
+  `end` only.
+- **The laptop id** is a random 128-bit value in `<folder>/laptop-id`, made at the
+  first session. Not a secret: it only selects which sessions a new one ends, and only
+  an ssh login can send it. A config folder synced to a second laptop makes the two log
+  each other out at each `connect`: visible, not unsafe. Do not sync the folder.
+- **A new session ends this laptop's older ones of its kind** in the same request, so
+  a crashed `connect` leaves a session that the next `connect` on that laptop ends. No
+  expiry timer and no weekly cap. A `connect` never ends a `packages` session, nor the
+  reverse.
+- **Backstop: 30 days from creation**, for a session nobody ended (a laptop that never
+  runs `connect` again); a `connect` still running then is refused like a revoked one.
+  `simplify:` fixed in code; a server setting if someone asks.
+- **Clean exit.** `connect` sends `session end <id>` on its tunnel (idempotent, best
+  effort), then deletes `<folder>/<server>.token` and the login page, still holding its
+  lock. Over ssh, not HTTP: ending needs no token. If the tunnel is down at the stop,
+  the files still go and the next `connect` ends the session.
+- **A refused session stops `connect`.** Its 30 s poll carries the human token, so a
+  connected laptop sees a revocation within 30 s (and at once after a reconnect).
+  `401` says the session ended and to run `connect` again, deletes the token file and
+  the login page, and never mints: a revocation works against a laptop that is still
+  connected. The agent port relays in that window, which grants nothing a revoked
+  session had (the agent route approves nothing).
+- **On the laptop** the tokens live in `<folder>/<server>.token` (0600, written by
+  temp file and rename; JSON `{"human", "git"}`) while `connect` runs, and nowhere
+  else.
+- **`packages`** uses `connect`'s session when `connect` answers. Its install needs a
+  tunnel of its own, so it mints a session of kind `packages` on it (both tokens: a git
+  source's pinned commit is pushed with the git token), keeps it in memory, ends it at
+  exit, and a new `packages` run ends this laptop's older `packages` sessions.
+- **Revocation from anywhere:** `reg-run session list` (id, kind, laptop id, created)
+  and `reg-run session revoke --all` on the server, over ssh from any machine. Lost
+  laptop: `revoke --all`; end that account's other ssh sessions (OpenSSH 9.8 and later
+  name them `sshd-session`; keep your own); have the institution revoke the laptop's ssh
+  key, which is the real credential. No per-id revoke: one human revokes everything
+  when a laptop is lost, and a new `connect` covers the rest.
+- **Browser login: a one-time code.** `connect` at its first answer, and `reg-run open
+  <server>` (a second browser, a `connect --no-open`, a browser that lost its cookie;
+  it needs `connect` running), ask `POST /login/code` with the human token for a
+  single-use code (256 bits, 60 s; at most 16 unused per session, in memory only). The
+  laptop writes `<folder>/<server>.login.html` (0600, overwritten each time, removed at
+  `connect`'s exit; inert once its code is used or expired), a form that **POSTs** the
+  code to `/login`, submitted by a line of script, with a Log in button without
+  script, and opens it (`open --no-open` prints its path instead). No token in any URL
+  or history (the old `/login?token=` link sat in browser history, which syncs).
+- **`/login`** burns the code and sets a new browser session id (256 bits; never a
+  token, never a value a page chose) as the cookie, `Max-Age` the laptop session's
+  backstop life left. It answers 200 with a page that replaces itself with `/`
+  (`location.replace`, so Back does not post again; a `<noscript>` refresh without
+  script), not a redirect: a redirect that follows the cross-site `file://` POST is
+  still cross-site, so the browser would withhold the Strict cookie from the first `/`
+  (reproduced in Chromium 156 with the old GET login). A used or expired code answers
+  an error page and leaves an existing cookie alone. `/login` takes Origin `null` (a
+  `file://` page) or its own, and skips the `Sec-Fetch-Site` check (a `file://` POST is
+  cross-site): the single-use code guards it. A laptop session holds any number of
+  browser sessions, which all end with it. A cookie that outlives its session gets the
+  logged-out page, which names `reg-run open <server>`.
+- **The browser's name, `reg-run.localhost`** (`serve::BROWSER_HOST`). Cookies ignore
+  the port (RFC 6265 §8.5), so a cookie on `127.0.0.1` went to every local server on
+  `127.0.0.1` (a Shiny app, Jupyter), which could log and replay it. A host-only cookie
+  on `reg-run.localhost` goes to no `127.0.0.1` server, and `*.localhost` is loopback
+  in the browsers. `/login` and the cookie work on that name only; `127.0.0.1` stays
+  for the CLI and git. The cookie's name keeps the port (`reg_run_session_<port>`), so
+  two runners on one laptop never overwrite each other. **Unverified in Safari:** the
+  Mac check before merge decides. If Safari does not resolve it or keep its cookie,
+  set `BROWSER_HOST` to `"127.0.0.1"` (one constant; the laptop's pages and printed
+  addresses follow it) and the port-wide cookie stays a stated gap, bounded by the
+  session's life.
+- **Cookie lifetime.** As long as the session. Every use of the cookie needs a live
+  forward, which needs `connect`, which needs the human's ssh login. Someone at an
+  unlocked laptop with `connect` running also has the token file, so a short cookie
+  does not protect a shared or stolen laptop; an idle limit of hours brings back
+  "logged out again" (#2939) for no protection. CSRF: SameSite, the Origin check and
+  `Sec-Fetch-Site`.
+- **No fresh login before an approval:** it proves nothing a session does not.
+  Step-up approval (a key touch out of the browser) comes later, opt-in per server.
+- **What a browser extension reaches.** An extension with access to all sites, or an
+  in-browser AI agent, reads the pages and can approve while the user browses, inside
+  any cookie's life. The docs advise a browser profile for the runner with no such
+  extension and no AI agent mode.
+
 ### The config folder
 
-One rule, `config::dir`, for every path reg-run keeps (the laptop's token, addresses,
-login page and locks; the server's default config, `server.toml` in it; the path
-`update` reads over ssh; the logged-out page's text, which names `reg-run config-dir`),
-on every OS (maintainer, 2026-12-18):
+One rule, `config::dir`, for every path reg-run keeps (the laptop's session tokens while
+`connect` runs, its laptop id, addresses, login page and locks; the server's default
+config, `server.toml` in it; the path `update` reads over ssh), on every OS (maintainer, 2026-12-18):
 
 - `$XDG_CONFIG_HOME/reg-run` when `XDG_CONFIG_HOME` is set, non-empty and absolute (the
   XDG spec says to ignore a relative value), macOS included;
@@ -969,7 +1073,7 @@ on every OS (maintainer, 2026-12-18):
 
 `reg-run config-dir` prints the absolute folder, and on a second line its real path
 when a symlinked ancestor makes that differ (the deepest existing ancestor canonical,
-the rest joined): a `~/.config` linked into a dotfiles repository puts the token in that
+the rest joined): a `~/.config` linked into a dotfiles repository puts the tokens in that
 repository too, where an agent could browse it by accident. The project-setup skill
 writes a deny pair for each line; the human runs the command in the shell that runs
 `connect`, since the agent's environment may differ. The folder is normalized by its
@@ -981,14 +1085,15 @@ else is refused, with the fix, rather than leaving a rule that misses (Codex and
 Support`: it is what comparable CLIs do (`gh`, git's `~/.config/git`), and a space in
 the path makes deny patterns and copied shell lines fragile. One folder, not split by
 XDG kind (config, state, runtime): one deny rule, one 0700 check, one place to explain.
-`simplify:` one folder; split if a platform cleans `~/.config`. The token is a file,
-not the Keychain (maintainer, 2026-12-18).
+`simplify:` one folder; split if a platform cleans `~/.config`. The tokens are a file,
+not the Keychain (maintainer, 2026-12-18): with sessions nothing valid is at rest once
+`connect` stops cleanly.
 
 **The server checks the runner's config.** The runner (a `systemd --user` unit), an ssh
-command (`token`, `gate`, `update`'s) and an interactive shell can see different
+command (`session`, `gate`, `update`'s) and an interactive shell can see different
 environments: an `XDG_CONFIG_HOME` exported after `.bashrc`'s interactive guard reaches
-a typed `reg-run gate pin` but not `serve`. So every server command but `serve` (`token`,
-`log`, `keys`, `gate` today; the commands the sessions and the tunnel add follow)
+a typed `reg-run gate pin` but not `serve`. So every server command but `serve` (`session`,
+`tunnel`, `log`, `keys`, `gate`)
 whose config comes from the environment (no `--config`) compares
 it with the config of each `reg-run serve` the account runs, read from `/proc`
 (`runners.rs`): its `--config` from `cmdline`, else `REG_RUN_CONFIG`, `XDG_CONFIG_HOME`
@@ -1008,12 +1113,13 @@ runner of the account runs, from the same scan.
 | Command                              | Where         | What                                                                                     |
 | ------------------------------------ | ------------- | ---------------------------------------------------------------------------------------- |
 | `reg-run serve`                      | server        | the runner                                                                               |
-| `reg-run token`                      | server (ssh)  | print the human socket's token and the UI's login path                                   |
+| `reg-run session list`, `session revoke --all` | server (ssh, from any machine) | the laptop sessions, or end them all ("Sessions") |
 | `reg-run tunnel`                     | server (ssh, internal) | what `connect` and `packages` run over ssh: the tunnel's streams on stdin and stdout ("The tunnel") |
 | `reg-run log [-f] <run>`             | server (ssh)  | a run's raw logs, for a human; `-f` follows them while the run is in flight           |
 | `reg-run keys new-epoch <project>`   | server (ssh)  | start the next key epoch                                                                 |
 | `reg-run gate [pin <binary>]`        | server (ssh)  | print the gate pin, or pin `binary` ("The gate pin")                                     |
-| `reg-run connect <server>`           | laptop        | own the tunnel to the server and the two local listeners; notify when a run needs a human |
+| `reg-run connect <server>`           | laptop        | own the tunnel to the server and the two local listeners; hold one laptop session; notify when a run needs a human |
+| `reg-run open <server> [--no-open]`  | laptop        | while `connect` runs: a one-time login page for a browser ("Sessions")                  |
 | `reg-run packages <server> <project> <ref>` | laptop | the package install ("Package installs")                                                |
 | `reg-run remote <server> <project>`  | laptop        | the human git remote, with its credential helper                                         |
 | `reg-run update <server> [--rollback]` | laptop      | move the server's reg-run and gate to the latest release, or back ("Updating the server") |
@@ -1024,8 +1130,9 @@ runner of the account runs, from the same scan.
 | `reg-run config-dir`                 | laptop, server | print reg-run's folder ("The config folder")                                          |
 
 `submit` is a thin client added here so the skill text has a command, not a `curl` line.
-The page address it prints is the human socket's: on the laptop, `connect`'s address;
-with `$REG_RUN_URL`, `connect`'s default port, since the box has no route to the page. A `$REG_RUN_URL` with a user, password,
+The page address it prints is the human socket's at the browser's name,
+`reg-run.localhost`: on the laptop at `connect`'s port; with `$REG_RUN_URL`, at
+`connect`'s default port, since the box has no route to the page. A `$REG_RUN_URL` with a user, password,
 query or fragment is refused.
 `supervise`, `credential` (git's) and the git hook are internal subcommands.
 
@@ -1074,7 +1181,7 @@ asks for a touch.
   reconnect and need `connect` running. The relay is
   the transport's one seam: another transport (a WireGuard class tunnel where a server
   allows one) changes only what is behind it. The listeners are loopback-only (a
-  `--port` or `--agent` elsewhere is refused) and the token stays where it was.
+  `--port` or `--agent` elsewhere is refused) and the session stays where it was.
 - **One rule for unattended reconnects** (H3). A connection that closed is opened again
   at once. Backoff (5 s doubling to 5 minutes, stop after 10 in a row) counts only
   failures while the laptop has a network; with none (no default route) `connect` says
@@ -1193,13 +1300,12 @@ to a shell on the server that needs no human.
   (relayed to that runner socket, resolved from the server's own config, so the
   laptop never names a path; the runner's peer check still sees the account; the two
   directions end on their own, so a runner's early refusal reaches the laptop while
-  an upload is still being written), `token` (the human socket's token, also
-  `connect`'s refetch on a 401, with no new login; a server that cannot read it
-  answers `refused: <why>`, and an answer cut short, the connection lost, is a
-  reconnect, not a refusal), `ping`, and `listen` (`packages`' proxy, below). One
-  stream per request: there is no
-  long-lived control stream; `connect` is up once the preamble and the `token` answer
-  are read.
+  an upload is still being written), `session new <laptop> <kind>` and `session end
+  <id>` (a laptop session's start and end, passed to the runner's control socket, which
+  answers the session or `refused: <why>`; an answer cut short, the connection lost, is
+  a reconnect, not a refusal; "Sessions"), `ping`, and `listen` (`packages`' proxy,
+  below). One stream per request: there is no long-lived control stream; `connect` is
+  up once the preamble is read and, at its first login, its session minted.
 - **Ping and orphan.** The laptop pings every 15 s. `reg-run tunnel` ends at stdin EOF,
   and, only while `packages`' listener is open, after 45 s with no stream, so a tunnel
   orphaned by a dead path on a server whose sshd has no `ClientAliveInterval` closes
@@ -1219,12 +1325,12 @@ to a shell on the server that needs no human.
   the preamble, any end is a reconnect, also when the remote printed the preamble and
   ended before `connect` looked again: the preamble is read before the exit is judged.
 - **One `connect` per server.** A second `connect` to the same server is refused while
-  the first runs (a lock on `<server>.lock`). The laptop folder holds the token, the
-  address files and that lock; no socket and no connection. It must be the user's own
+  the first runs (a lock on `<server>.lock`). The laptop folder holds the session's
+  tokens, the address files and that lock; no socket and no connection. It must be the user's own
   and closed to others (mode 0700). Once the runner first answers through the tunnel
   (a login made), `connect` writes the address files and takes a second lock,
   `<server>.ready`, for its whole run. Other commands (`packages`' previews and push,
-  git's credential helper) send the token to the address file's port only while that
+  git's credential helper) send a token to the address file's port only while that
   lock is held, read twice around the lock check, with no default port: an address
   file from an earlier `connect` may name a port another program holds now. A command
   that borrows `connect` checks again before each request with the token (after
@@ -1390,8 +1496,10 @@ mismatch (rulings R2 and "always latest", installer plan round 8).
   release bumped the protocol to 4 for both the tunnel and the output folder's new
   `finished` status and `$REG_EXPORT` rename (`STATUS_VERSION` 4 with it). A new
   laptop against an old server gets exit 2 (no `tunnel` command), which says to run
-  `reg-run update <server>`. An old laptop's `connect` still runs `reg-run token`,
-  whose `protocol:` and `version:` lines name the newer server, so it refuses with its own mismatch text: update reg-run here.
+  `reg-run update <server>`. The laptop sessions bumped it to 5 (the `token` stream,
+  the runner token and its `/login?token=` went): a laptop and a server on either side
+  of it refuse at the preamble. A laptop from before the tunnel runs `reg-run token`,
+  which the server no longer has: update reg-run there.
 - **Headers both ways.** Every `reg-run` request carries `Reg-Run-Protocol` and
   `Reg-Run-Version`; every answer, a refusal included, carries the server's. The agent
   socket requires the request header on every route but `/git/*`, so a client from
@@ -1401,7 +1509,7 @@ mismatch (rulings R2 and "always latest", installer plan round 8).
 - **The client** treats an answer that names another protocol, or none, as fatal, and
   so the closed `version_mismatch` refusal even under matching headers (a relay
   dropped the request's header): `submit`, `packages` and `wait` stop at once (`wait`'s
-  last note request too), and `connect`'s probes and token refresh stop it; only
+  last note request too), and `connect`'s probes stop it; only
   transport errors are retried. `submit` makes a read-only request
   first, so a runner of another protocol never records a run the client then refuses
   to read. The message names both releases and which side to update.
@@ -1667,8 +1775,8 @@ for it, so it stays toolchain-blind. A source whose URL the config does not name
 `packages` with what the server's admin adds. A missing commit is pushed, after a y/N,
 from the clone `--git-source <package>=<path>` names, or a git clone beside the project
 named after the package, the repository or the URL's last part, as
-`refs/pins/<commit>` (which keeps it reachable for the sync's fetch), with the token as
-a per-command header; with no clone, `packages` stops with that command. The new
+`refs/pins/<commit>` (which keeps it reachable for the sync's fetch), with the session's git token as
+a per-command `Basic` header; with no clone, `packages` stops with that command. The new
 answer field and route bumped `RUNNER_PROTOCOL` to 3.
 
 ## Hosting on the trial server (no sudo)
@@ -1745,7 +1853,7 @@ thousands of runs).
 
 1. **Built for the trial,** in parallel with the gate change: the core, the process
    backend, the git endpoint, the agent API, the plain HTML review, `connect`, `wait`,
-   `local`, `submit`, `log`, `token`, `keys new-epoch` and `packages`. The gate change
+   `local`, `submit`, `log`, `keys new-epoch` and `packages`. The gate change
    must land first or with it: gate 0.9.0 applying the disclosure control, `aggregates`
    version 3 and `aggregates-min10`, review flags, the `review` renderer, gate binaries
    for every platform the runner ships for, and server mode deleted (the gate's note).
@@ -1819,8 +1927,8 @@ Settled with `reg-run serve` (human socket, queue, gate, sealing):
 - The queue: a run held back by its project's running run does not hold back other
   projects. A run that does not fit the budget holds back every later run.
 - Server commands take `--config FILE`, else `$REG_RUN_CONFIG`, else `server.toml` in
-  the config folder ("The config folder"). The browser signs in at `/login?token=`, which sets
-  the cookie.
+  the config folder ("The config folder"). The browser logs in with a one-time code
+  ("Sessions").
 - One runner per state folder: `serve` holds an exclusive lock on `<state>/lock`.
   A second runner on the same state would schedule from its own copy of the runs.
 - A run's record names each step before the step's supervisor starts. A restart
@@ -1912,8 +2020,8 @@ Settled with the agent socket and start approval:
   On the laptop, with it unset, both use the agent address `connect` keeps
   (`<server>.agent-url` in the config folder, no token) for the one server `connect` has
   run for, or `--server <host>` when there are several, so a human and an agent in a
-  terminal behave the same (maintainer, 2026-12-18; #2938). The human token (`.token`)
-  is for the web app, the human git remote (`remote`, `credential`) and `packages`
+  terminal behave the same (maintainer, 2026-12-18; #2938). The session's tokens (`.token`)
+  are for the web app, the human git remote (`remote`, `credential`) and `packages`
   (`/projects/<p>/environment`) alone; only `packages` opens reg-run's own connection when
   `connect` is not running. A 401 or 403 (the human address) stops `wait` at once, saying
   so. It prints one line when it starts retrying.
@@ -1987,29 +2095,25 @@ Settled with `keys new-epoch` and `connect`:
   (`REG_NEW_EPOCH=1`) and removes it once the job has started; a run with
   `export = false` neither reads nor removes it. Every exporting run records the first
   line of `epoch` beside `$REG_KEYS` after its job as `key_epoch`.
-- `reg-run token` prints the token, the UI's login path (`UI: /login?token=…`) and the
-  server's `protocol:` and `version:`, for a human on the server and for an older
-  laptop's `connect`, which reads them to say which side to update; `connect` gets the
-  token from its tunnel's `token` stream.
+- `reg-run session list` and `reg-run session revoke --all` ask the running runner over
+  its control socket ("Sessions"); with no runner they say so. `revoke --all` says how
+  many it ended.
 - `reg-run connect <server>` relays `127.0.0.1:7650` to the human socket and
   `127.0.0.1:7651` to the agent socket (`--port <number>` and `--agent <address>`
-  change them), both over its own tunnel. It keeps the token in `<server>.token` in the
-  config folder (0600, folder 0700) and the address in
-  `<server>.url` beside it, which the laptop commands and `reg-run remote` read. It
-  refuses addresses already taken, says it is connected only once the runner answers through the tunnel:
-  the UI's address, opened logged in (else the token file's path), the `reg-run remote`
-  command while the working folder has no remote named after the server, and the agent
-  route (trial round 4: four lines became two or three), and opens the connection again
+  change them), both over its own tunnel. It mints its session at the first login and
+  keeps its tokens in `<server>.token` in the config folder (0600, folder 0700) and the
+  address in `<server>.url` beside it, which the laptop commands and `reg-run remote`
+  read. It refuses addresses already taken, says it is connected only once the runner
+  answers through the tunnel: the UI's address (`http://reg-run.localhost:<port>`),
+  opened logged in (else `reg-run open <server>` named), the `reg-run remote` command
+  while the working folder has no remote named after the server, and the agent route
+  (trial round 4: four lines became two or three), and opens the connection again
   after it closes ("A connection that stays up": at once, then backoff only while the
   laptop has a network; a stop on a refused login or host key, a wait for a human on a
-  key that did not sign). Every 30 seconds it reads the human socket's
-  `GET /runs` (the runs that need a human) and notifies once per run and status. A
-  401 there means the server's token was replaced (its file removed, the runner
-  restarted): `connect` fetches it again over the tunnel (no new login), at most once per 30 seconds,
-  replaces its token file whole (so `packages` never reads it missing
-  or part-written) and says so. Why a fetch failed, or that the server refuses the
-  token it holds (a just-installed one included), is said when the reason changes.
-  A token file it cannot write stops `connect`, its tunnel with it.
+  key that did not sign). Every 30 seconds it reads the human socket's `GET /runs` (the
+  runs that need a human) and notifies once per run and status. A 401 there stops it:
+  the session ended ("Sessions"). A token file it cannot write stops `connect`, its
+  tunnel with it.
 - `connect` stops promptly on SIGINT, SIGTERM or SIGHUP (a launchd stop or a logout
   signals `connect` alone, not the terminal's group): no wait of it is longer than
   a few seconds, and it stops its ssh children whenever it exits, on a signal, an
@@ -2032,7 +2136,7 @@ Settled with `keys new-epoch` and `connect`:
   files; after the sync the path must be a real folder. The sync's output goes to
   `<state>/envs/<key>.log`.
 - `reg-run packages <server> <project> <ref>` (the server name is the laptop's ssh
-  host, as for `connect`, over whose port and token it runs the preview, then a tunnel
+  host, as for `connect`, over whose port and session it runs the preview, then a tunnel
   of its own, "Package installs"). It shows the lockfile's change
   since the project's last built environment (as `name version` lines) and asks; it then
   takes the queue's hold (`POST /hold`, which answers with the hold's id once nothing
@@ -2110,6 +2214,12 @@ Open until answered on a real server; the design does not assume an answer.
 - Claude Code's matching of a `//` path and a glob in `.claude/settings.local.json`
   for a config folder other than the default (project-setup step 8): from its
   documentation, not run.
+- The browser login (the maintainer's Mac check): Chromium and Safari
+  storing a `SameSite=Strict` cookie set on the answer to a cross-site POST from
+  `file://` and sending it on the next same-site navigation; Safari's Origin on that
+  POST (`null` is what `/login` takes); a `file://` page's script running in Safari's
+  defaults; Safari resolving `reg-run.localhost` and keeping its cookie
+  (`BROWSER_HOST`).
 
 ## Docs this changes
 
@@ -2177,9 +2287,15 @@ real gate.
   same bytes, which is the release's determinism check.
 - **The tunnel:** one case runs `reg-run connect` with a stand-in for ssh that prints
   startup text with no line end and runs `reg-run tunnel` against the suite's runner;
-  each port must reach its own socket (the human port asks for the token, the agent
+  each port must reach its own socket (the human port asks for a session, the agent
   port answers the protocol header). The suite's runners run under another program
   name, since `connect` refuses beside a `reg-run serve`.
+- **Sessions:** the guard, each credential beside the routes it is refused on (a
+  decision refused to the human token and passed to the browser session, the git token
+  refused on a page and taken by git through the helper, a login code used twice), and
+  a new session ending the laptop's older one but not another laptop's, then
+  `session revoke --all` ending both. The harness mints on the control socket and logs
+  in by code, as `connect` does.
 
 Git, socket and subprocess tests exceed the 10 s `crates/` budget, so they are their own
 suite with their own tier row. The crate is a workspace member, so `cargo test

@@ -130,14 +130,21 @@ impl Client {
 
     /// Pushes `commit` from the local clone at `clone` to the runner's repository
     /// `repo` (a git dependency's, served on the human socket alone), as
-    /// `refs/pins/<commit>`, which keeps it reachable for the sync's fetch. The token
-    /// goes as a per-command header through the environment (never the command
-    /// line), with no proxy, as for `reg-run remote`.
+    /// `refs/pins/<commit>`, which keeps it reachable for the sync's fetch. The git
+    /// token goes as a per-command `Basic` header through the environment (never the
+    /// command line), with no proxy, as for `reg-run remote`.
     ///
     /// # Errors
     /// When git cannot start or the push fails; git's own output is on stderr.
-    pub fn push_commit(&self, clone: &Path, repo: &str, commit: &str) -> Result<(), String> {
-        let token = self.token.as_deref().ok_or("no token for the runner")?;
+    pub fn push_commit(
+        &self,
+        clone: &Path,
+        repo: &str,
+        commit: &str,
+        git_token: &str,
+    ) -> Result<(), String> {
+        let basic =
+            crate::upstream::base64(format!("{}:{git_token}", crate::serve::GIT_USER).as_bytes());
         let status = std::process::Command::new("git")
             .arg("-C")
             .arg(clone)
@@ -152,7 +159,7 @@ impl Client {
             .env("GIT_CONFIG_KEY_0", "http.extraHeader")
             .env(
                 "GIT_CONFIG_VALUE_0",
-                format!("Authorization: Bearer {token}"),
+                format!("Authorization: Basic {basic}"),
             )
             .env("GIT_CONFIG_KEY_1", "http.proxy")
             .env("GIT_CONFIG_VALUE_1", "")
@@ -390,11 +397,16 @@ pub fn cancel(id: u64, server: Option<&str>) -> Result<(), String> {
     }
 }
 
-/// A run's page: at the human address `connect` keeps when known, else [`Client::page`].
+/// A run's page: at the port `connect` keeps when known, else [`Client::page`].
 fn page(client: &Client, base: Option<&str>, id: u64) -> String {
-    base.map_or_else(
+    base.and_then(|b| b.rsplit_once(':')).map_or_else(
         || client.page(id),
-        |b| format!("{b}/runs/{id} (open while `reg-run connect` runs)"),
+        |(_, port)| {
+            format!(
+                "http://{}:{port}/runs/{id} (open while `reg-run connect` runs)",
+                crate::serve::BROWSER_HOST
+            )
+        },
     )
 }
 
@@ -403,18 +415,20 @@ impl Client {
     /// token (the laptop); else at `reg-run connect`'s default port, since the
     /// agent socket serves no page. Either opens while `reg-run connect` runs.
     fn page(&self, id: u64) -> String {
-        let uri = self.url.parse::<ureq::http::Uri>().ok();
-        let host = uri
-            .as_ref()
-            .and_then(|u| u.host().map(|h| (h, u.port_u16())));
-        if let (Some(_), Some((host, port))) = (&self.token, host) {
-            let port = port.map_or_default(|p| format!(":{p}"));
-            format!("http://{host}{port}/runs/{id} (open while `reg-run connect` runs)")
-        } else {
-            format!(
-                "http://127.0.0.1:{}/runs/{id} (on the laptop, open while `reg-run connect` runs)",
+        let host = crate::serve::BROWSER_HOST;
+        let port = self
+            .url
+            .parse::<ureq::http::Uri>()
+            .ok()
+            .and_then(|u| u.port_u16());
+        match (&self.token, port) {
+            (Some(_), Some(port)) => {
+                format!("http://{host}:{port}/runs/{id} (open while `reg-run connect` runs)")
+            }
+            _ => format!(
+                "http://{host}:{}/runs/{id} (on the laptop, open while `reg-run connect` runs)",
                 crate::connect::HUMAN_PORT
-            )
+            ),
         }
     }
 }
@@ -438,11 +452,11 @@ fn laptop_server(named: Option<&str>) -> Result<String, String> {
 }
 
 /// `reg-run credential <server> get`, git's credential helper for the human git
-/// remote (`reg-run remote`): the token `connect` keeps, as the password of the
-/// user name the runner expects, and only for the address of a `connect` that has
+/// remote (`reg-run remote`): the git token of the session `connect` keeps, as the
+/// password of the user name the runner expects, and only for the address of a `connect` that has
 /// logged in and still runs (`connect::ready_url`: plain `http` to loopback at its
 /// port), as the CLI sends it only there. Any other operation (`store`, `erase`)
-/// does nothing: the token stays only in its file.
+/// does nothing: the token stays only in its file, gone when `connect` stops.
 ///
 /// # Errors
 /// When no `connect` to the server runs, or no token is kept for it.
@@ -465,9 +479,13 @@ pub fn credential(server: &str, operation: &str) -> Result<(), String> {
         // Not the runner: git goes on without this helper's answer.
         return Ok(());
     }
-    let token = crate::connect::kept_token(server)?
-        .ok_or_else(|| format!("no token for {server}: run reg-run connect {server}"))?;
-    println!("username={}\npassword={token}", crate::serve::GIT_USER);
+    let tokens = crate::connect::kept_tokens(server)?
+        .ok_or_else(|| format!("no session for {server}: run reg-run connect {server}"))?;
+    println!(
+        "username={}\npassword={}",
+        crate::serve::GIT_USER,
+        tokens.git
+    );
     Ok(())
 }
 

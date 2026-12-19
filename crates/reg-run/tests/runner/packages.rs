@@ -54,7 +54,7 @@ fn a_run_needs_its_environment_built() {
         (code, answer["error"].as_str()),
         (404, Some("commit_not_found"))
     );
-    let header = format!("http.extraHeader=Authorization: Bearer {}", server.token);
+    let header = server.git_header();
     let url = format!("{}/git/dep.git", server.git_url);
     git(&dep, &["-c", &header, "push", "-q", &url, "main"]);
     assert_eq!(server.api("GET", &has, "").0, 204);
@@ -174,7 +174,7 @@ hosts = ["packages.invalid"]
     server.push(&dir, "main");
     let main_env = build("main");
     let id = server.submit("p", "main").1["id"].as_u64().unwrap();
-    server.api("POST", &format!("/runs/{id}/start"), "");
+    server.decide(&format!("/runs/{id}/start"), "");
     server.settle(id);
     let branch = |name: &str, lock: &str| {
         git(&dir, &["checkout", "-q", "-B", name, "main"]);
@@ -186,7 +186,7 @@ hosts = ["packages.invalid"]
     // A branch that ran, then went: its cache and environment are no one's.
     let gone_env = branch("agent/x", "b\n");
     let id = server.submit("p", "agent/x").1["id"].as_u64().unwrap();
-    server.api("POST", &format!("/runs/{id}/start"), "");
+    server.decide(&format!("/runs/{id}/start"), "");
     server.settle(id);
     // An agent's run waiting for a human, its branch gone too.
     let waiting_env = branch("agent/w", "c\n");

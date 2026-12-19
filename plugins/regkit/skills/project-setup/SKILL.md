@@ -152,11 +152,15 @@ results/   approved exports: MONA by date, committed; runner by run, ignored but
    pointers, not explanations: keep it that short. If the project already has an
    instructions file (`AGENTS.md` or `CLAUDE.md`), add to it; do not replace it or
    write a second one.
-8. **The runner token stays with the human** (a runner project only). `reg-run connect`
-   keeps the runner token in reg-run's folder: it opens the human socket, the approvals
-   and the human git remote. An agent never reads or sends it; `submit`, `wait` and git
-   use the agent address with no token. The folder holds the token, the address files
-   and `connect`'s locks, not a connection to the server. `connect` needs a login ssh
+8. **The runner session stays with the human** (a runner project only). Each `reg-run
+   connect` run holds one session with the server, minted at its ssh login and ended
+   when it stops; while it runs, its tokens sit in reg-run's folder: one opens the
+   human socket (the pages and logs, and a browser's login), the other the human git
+   remote. An agent never reads or sends them; `submit`, `wait` and git use the agent
+   address with no token. Approvals take a logged-in browser only. The folder holds
+   those tokens (while `connect` runs), the laptop's id, the address files and
+   `connect`'s locks, not a connection to the server; tell the human not to sync it to
+   another machine. `connect` needs a login ssh
    completes without typing; tell the human that one needing no human at all (a plain
    key in the ssh agent, a key file without a passphrase) gives any of their processes
    a shell on the server, so a data server is better reached with a login that asks on
@@ -193,12 +197,21 @@ results/   approved exports: MONA by date, committed; runner by run, ignored but
 
    The `Read` rule also covers Grep, Glob and the file commands Claude Code can parse.
    The `Bash` pattern matches the command text only, so it stops an accident (reaching
-   for the token after a 401), not a deliberate one: a path built another way (`cd` into
+   for a token after a 401), not a deliberate one: a path built another way (`cd` into
    the folder, a variable) evades it. The `Read` rule and this skill's rule are the main guard; both were
    checked to hold in bypass mode. Codex has no per-project
    equivalent: its path read-deny (`deny_read`) is set in the human's own
    `requirements.toml`, not in the project, so say so to a Codex user and tell them not
    to give the agent that folder.
+
+   Tell the human, too, to approve in a browser profile of its own for the runner, with
+   no extension that reads all sites and no AI agent mode: such an extension reads the
+   review pages and could approve while the human browses. `connect` opens that browser
+   logged in; `reg-run open <server>` logs in another one (`--no-open` prints the
+   login page to open there). An agent outside a sandbox runs as the human and reaches
+   what the human does while `connect` runs (the folder, both local ports, the
+   browser): these rules stop accidents, not a determined agent; the sandbox is the
+   boundary.
 
 ### A project whose product is row-level files
 

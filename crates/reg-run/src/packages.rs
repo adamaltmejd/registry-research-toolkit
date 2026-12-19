@@ -282,8 +282,8 @@ fn git_sources_on_server(
         ))? {
             return Ok(false);
         }
-        // After the y/N: the token goes only to the `connect` the preview used.
-        session.client()?.push_commit(&clone, &repo, commit)?;
+        // After the y/N: the git token goes only to the runner the preview used.
+        session.push_commit(&clone, &repo, commit)?;
         if !has(&repo, commit)? {
             return Err(format!(
                 "{package}: the push ended, yet the server's repository {repo} still lacks commit {commit}"

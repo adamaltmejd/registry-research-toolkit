@@ -16,7 +16,13 @@ pub struct Server {
     pub root: PathBuf,
     pub config: PathBuf,
     child: Option<Child>,
+    /// A laptop session's human token (the CLI's bearer) and git token, minted on
+    /// the control socket as `reg-run tunnel` asks for one.
     pub token: String,
+    pub git: String,
+    /// A browser session of that laptop session, as `POST /login` set it: the
+    /// `Cookie` header line.
+    pub cookie: String,
     /// A loopback TCP address forwarded to the human socket, for git.
     pub git_url: String,
     /// The same for the agent socket: the agent route's address.
@@ -115,18 +121,16 @@ start_approval = {start_approval}
             config,
             child: None,
             token: String::new(),
+            git: String::new(),
+            cookie: String::new(),
             git_url: String::new(),
             agent_url: String::new(),
         };
         server.run();
-        let out = Command::new(env!("CARGO_BIN_EXE_reg-run"))
-            .args(["token", "--config"])
-            .arg(&server.config)
-            .output()
-            .unwrap();
-        let stdout = String::from_utf8(out.stdout).unwrap();
-        let token = stdout.lines().next().unwrap().to_owned();
-        server.token = token;
+        let minted = server.mint(LAPTOP);
+        server.token = minted["human"].as_str().unwrap().to_owned();
+        server.git = minted["git"].as_str().unwrap().to_owned();
+        server.cookie = server.log_in(&server.token).expect("a browser session");
         server.git_url = forward(server.socket());
         server.agent_url = forward(server.root.join("state/sockets/agent.sock"));
         server
@@ -253,7 +257,7 @@ start_approval = {start_approval}
 
     /// [`Server::push`] to project `project`'s repository.
     pub fn push_to(&self, dir: &Path, project: &str, refspec: &str) {
-        let header = format!("http.extraHeader=Authorization: Bearer {}", self.token);
+        let header = self.git_header();
         git(
             dir,
             &[
@@ -312,6 +316,107 @@ impl Drop for Server {
             .status();
         let _ = fs::remove_dir_all(&self.root);
     }
+}
+
+/// The laptop id the harness's sessions are minted for.
+pub const LAPTOP: &str = "0123456789abcdef0123456789abcdef";
+
+impl Server {
+    /// One request on the runner's control socket, as `reg-run tunnel` and `reg-run
+    /// session` send it: the answer line.
+    pub fn control(&self, line: &str) -> String {
+        let mut stream = UnixStream::connect(self.root.join("state/sockets/control.sock")).unwrap();
+        stream.write_all(format!("{line}\n").as_bytes()).unwrap();
+        let mut answer = String::new();
+        stream.read_to_string(&mut answer).unwrap();
+        answer.trim_end().to_owned()
+    }
+
+    /// A new `connect` session for `laptop`: its id and two tokens.
+    pub fn mint(&self, laptop: &str) -> serde_json::Value {
+        serde_json::from_str(&self.control(&format!("new {laptop} connect"))).unwrap()
+    }
+
+    /// A browser logged in as `connect`'s login page does it: a code for the human
+    /// token `human`, POSTed from a `file://` page (Origin `null`). The `Cookie` line
+    /// it set, or `None` when refused.
+    pub fn log_in(&self, human: &str) -> Option<String> {
+        let auth = format!("Authorization: Bearer {human}");
+        let (_, code) = self.request("POST", "/login/code", &[&auth], "");
+        let code: serde_json::Value = serde_json::from_str(&code).ok()?;
+        self.login_with(code["code"].as_str()?)
+    }
+
+    /// `POST /login` with `code` from a `file://` page: the `Cookie` line it set.
+    pub fn login_with(&self, code: &str) -> Option<String> {
+        let host = browser_host();
+        let (status, head, _) = exchange_full(
+            UnixStream::connect(self.socket()).unwrap(),
+            "POST",
+            "/login",
+            &[
+                &host,
+                "Origin: null",
+                "Content-Type: application/x-www-form-urlencoded",
+            ],
+            &format!("code={code}"),
+        );
+        if status != 200 {
+            return None;
+        }
+        let set = head.lines().find_map(|l| {
+            l.strip_prefix("set-cookie: ")
+                .or_else(|| l.strip_prefix("Set-Cookie: "))
+        })?;
+        Some(format!("Cookie: {}", set.split(';').next()?))
+    }
+
+    /// A browser's decision on the human socket: a form POSTed with the browser
+    /// session's cookie and its own Origin. A decision done is `303` to the run list.
+    pub fn decide(&self, path: &str, form: &str) -> (u16, String) {
+        let host = browser_host();
+        let origin = format!("Origin: http://{}", reg_run::serve::BROWSER_HOST);
+        self.request(
+            "POST",
+            path,
+            &[
+                &host,
+                &self.cookie,
+                &origin,
+                "Content-Type: application/x-www-form-urlencoded",
+            ],
+            form,
+        )
+    }
+
+    /// git's `-c` setting that sends the git token as `reg-run credential` gives it.
+    pub fn git_header(&self) -> String {
+        format!("http.extraHeader=Authorization: Basic {}", basic(&self.git))
+    }
+}
+
+/// `Basic` of `reg-run:<token>`, encoded outside the code under test.
+pub fn basic(token: &str) -> String {
+    let mut encode = Command::new("base64")
+        .args(["-w", "0"])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    encode
+        .stdin
+        .take()
+        .unwrap()
+        .write_all(format!("reg-run:{token}").as_bytes())
+        .unwrap();
+    let out = encode.wait_with_output().unwrap();
+    assert!(out.status.success());
+    String::from_utf8(out.stdout).unwrap()
+}
+
+/// The `Host` line of a browser on the human port (port 80: no forward).
+pub fn browser_host() -> String {
+    format!("Host: {}", reg_run::serve::BROWSER_HOST)
 }
 
 /// A loopback TCP port forwarded to `socket`, as `reg-run connect` gives git.
@@ -404,14 +509,32 @@ pub fn tcp_request(
 }
 
 fn exchange(
-    mut stream: impl std::io::Read + std::io::Write,
+    stream: impl std::io::Read + std::io::Write,
     method: &str,
     path: &str,
     headers: &[&str],
     body: &str,
 ) -> (u16, String) {
+    let (code, _, body) = exchange_full(stream, method, path, headers, body);
+    (code, body)
+}
+
+/// [`exchange`], with the answer's header block too. `Host: localhost` unless
+/// `headers` name a Host.
+fn exchange_full(
+    mut stream: impl std::io::Read + std::io::Write,
+    method: &str,
+    path: &str,
+    headers: &[&str],
+    body: &str,
+) -> (u16, String, String) {
+    let host = if headers.iter().any(|h| h.starts_with("Host:")) {
+        ""
+    } else {
+        "Host: localhost\r\n"
+    };
     let mut head = format!(
-        "{method} {path} HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\nContent-Length: {}\r\n",
+        "{method} {path} HTTP/1.1\r\n{host}Connection: close\r\nContent-Length: {}\r\n",
         body.len()
     );
     for h in headers {
@@ -424,8 +547,8 @@ fn exchange(
     let mut response = String::new();
     stream.read_to_string(&mut response).unwrap();
     let code = response[9..12].parse().unwrap();
-    let body = response.split_once("\r\n\r\n").map_or("", |(_, b)| b);
-    (code, body.to_owned())
+    let (head, body) = response.split_once("\r\n\r\n").unwrap_or((&response, ""));
+    (code, head.to_owned(), body.to_owned())
 }
 
 /// The protocol header every `reg-run` request carries.

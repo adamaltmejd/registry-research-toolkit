@@ -97,7 +97,7 @@ fn an_agent_run_waits_for_a_human() {
     assert_eq!(code, 200);
     assert!(page.contains("<li><code>secret.txt</code></li>"), "{page}");
     assert!(page.contains("<li><code>private</code></li>"), "{page}");
-    assert_eq!(server.api("POST", &format!("/runs/{id}/start"), "").0, 204);
+    assert_eq!(server.decide(&format!("/runs/{id}/start"), "").0, 303);
     assert_eq!(
         server.settle(id),
         [
@@ -141,10 +141,8 @@ fn a_rejected_start_never_runs() {
     );
     assert_eq!(server.status(id), "awaiting_start_approval");
     assert_eq!(
-        server
-            .api("POST", &format!("/runs/{id}/start/reject"), "")
-            .0,
-        204
+        server.decide(&format!("/runs/{id}/start/reject"), "").0,
+        303
     );
     assert_eq!(
         server.settle(id),
@@ -168,7 +166,7 @@ fn a_rejected_start_never_runs() {
 fn laptop_commands_use_the_agent_address_and_explain_a_final_run() {
     let server = Server::start();
     let dir = pushed(&server, &Job::default());
-    let header = format!("http.extraHeader=Authorization: Bearer {}", server.token);
+    let header = server.git_header();
     let q = format!("{}/git/q.git", server.git_url);
     git(&dir, &["-c", &header, "push", "-q", &q, "main"]);
     let home = server.root.join("home");

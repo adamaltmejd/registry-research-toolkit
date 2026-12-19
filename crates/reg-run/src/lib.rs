@@ -22,6 +22,7 @@ pub mod protocol;
 pub mod repo;
 pub mod runners;
 pub mod serve;
+pub mod sessions;
 pub mod signal;
 pub mod ssh;
 pub mod status;

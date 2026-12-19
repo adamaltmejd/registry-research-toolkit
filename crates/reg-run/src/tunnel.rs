@@ -6,11 +6,12 @@
 //! `reg-run tunnel` first writes one line, [`PREAMBLE`] with the runner protocol and
 //! its release, after whatever the account's startup files print. Then the laptop opens
 //! streams, each naming what it wants on its first line: `human` or `agent` (relayed to
-//! that socket of the runner, resolved from the server's own config), `token` (the
-//! human socket's token), `ping`, or `listen` (`packages`' proxy, on the server's
-//! `127.0.0.1:7652` for as long as the stream is open; each connection there is a
-//! stream from the server to the laptop). The server connects to its own sockets and
-//! that one port only: no command, no path from the laptop.
+//! that socket of the runner, resolved from the server's own config), `session new
+//! <laptop> <kind>` and `session end <id>` (a laptop session's start and end, asked of
+//! the runner's control socket, `crate::sessions`), `ping`, or `listen` (`packages`'
+//! proxy, on the server's `127.0.0.1:7652` for as long as the stream is open; each
+//! connection there is a stream from the server to the laptop). The server connects to
+//! its own sockets and that one port only: no command, no path from the laptop.
 //!
 //! On the laptop a [`Mux`] owns one tokio runtime: the listeners `connect` keeps
 //! (`crate::hold`) relay into whichever [`Tunnel`] is up. The laptop pings every
@@ -368,13 +369,24 @@ async fn answer(mut channel: Channel, server: Arc<Server>) {
     let _ = match name.as_str() {
         "human" => relay(channel, server.socket(Socket::Human)).await,
         "agent" => relay(channel, server.socket(Socket::Agent)).await,
-        "token" => match server.store.token() {
-            Ok(token) => say(&mut channel, &token).await,
-            Err(e) => say(&mut channel, &format!("{REFUSED}the token: {e}")).await,
-        },
         "ping" => say(&mut channel, "pong").await,
         "listen" => listen(channel, &server).await,
-        _ => Ok(()),
+        // A session's start and end only: `list` and `revoke-all` are a human's over
+        // ssh (`reg-run session`).
+        session => match session.strip_prefix("session ") {
+            Some(request) if request.starts_with("new ") || request.starts_with("end ") => {
+                let control = crate::sessions::control_socket(&server.store.root);
+                let request = request.to_owned();
+                let answer = tokio::task::spawn_blocking(move || {
+                    crate::sessions::request(&control, &request)
+                })
+                .await
+                .unwrap_or_else(|e| Err(e.to_string()));
+                let answer = answer.unwrap_or_else(|e| format!("{REFUSED}{e}"));
+                say(&mut channel, &answer).await
+            }
+            _ => Ok(()),
+        },
     };
 }
 
@@ -579,29 +591,50 @@ impl Tunnel {
             .map_err(|_| io::Error::new(io::ErrorKind::TimedOut, "no answer"))?
     }
 
-    /// The human socket's token.
+    /// A new session for this laptop (`crate::sessions`), ending its older ones of
+    /// `kind`: once per `connect` or `packages` run, never on a reconnect.
     ///
     /// # Errors
     /// When the server gave none: [`Failure::Refused`] when it answered, whole, with
-    /// anything but a token; an answer cut short (the stream closed with the
+    /// anything but a session; an answer cut short (the stream closed with the
     /// connection, which yamux reads as its end) is the connection's failure.
-    pub fn token(&self, timeout: Duration) -> Result<String, Failure> {
+    pub fn mint(
+        &self,
+        laptop: &str,
+        kind: crate::sessions::Kind,
+        timeout: Duration,
+    ) -> Result<crate::sessions::Minted, Failure> {
         let server = &self.server;
         let answer = self
-            .request("token", timeout)
-            .map_err(|e| Failure::Other(format!("the token from {server}: {e}")))?;
+            .request(&format!("session new {laptop} {}", kind.as_str()), timeout)
+            .map_err(|e| Failure::Other(format!("a session from {server}: {e}")))?;
         let Some(answer) = answer.strip_suffix('\n') else {
             return Err(Failure::Other(format!(
-                "the token from {server}: the connection closed before the answer"
+                "a session from {server}: the connection closed before the answer"
             )));
         };
-        if reg_core::is_sha256_hex(answer) {
-            return Ok(answer.to_owned());
+        if let Ok(minted) = serde_json::from_str(answer) {
+            return Ok(minted);
         }
         let why = answer.strip_prefix(REFUSED).unwrap_or(answer);
         Err(Failure::Refused(format!(
-            "reg-run tunnel on {server} gave no token ({why}): is the runner set up there (`reg-run serve`)?"
+            "reg-run tunnel on {server} gave no session ({why}): is the runner running there (`reg-run serve`)?"
         )))
+    }
+
+    /// Ends session `id` on the server, within `timeout`. Ending one already gone is
+    /// no error.
+    ///
+    /// # Errors
+    /// When the server did not say it ended.
+    pub fn end(&self, id: &str, timeout: Duration) -> Result<(), String> {
+        let answer = self
+            .request(&format!("session end {id}"), timeout)
+            .map_err(|e| e.to_string())?;
+        match answer.trim_end() {
+            "ended" => Ok(()),
+            other => Err(other.strip_prefix(REFUSED).unwrap_or(other).to_owned()),
+        }
     }
 
     /// Whether the server answers a ping within `timeout`.
