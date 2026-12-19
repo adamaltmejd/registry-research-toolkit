@@ -128,8 +128,11 @@ start_approval = {start_approval}
         };
         server.run();
         let minted = server.mint(LAPTOP);
-        server.token = minted["human"].as_str().unwrap().to_owned();
-        server.git = minted["git"].as_str().unwrap().to_owned();
+        minted["human"]
+            .as_str()
+            .unwrap()
+            .clone_into(&mut server.token);
+        minted["git"].as_str().unwrap().clone_into(&mut server.git);
         server.cookie = server.log_in(&server.token).expect("a browser session");
         server.git_url = forward(server.socket());
         server.agent_url = forward(server.root.join("state/sockets/agent.sock"));
@@ -338,7 +341,7 @@ impl Server {
     }
 
     /// A browser logged in as `connect`'s login page does it: a code for the human
-    /// token `human`, POSTed from a `file://` page (Origin `null`). The `Cookie` line
+    /// token `human`, `POST`ed from a `file://` page (Origin `null`). The `Cookie` line
     /// it set, or `None` when refused.
     pub fn log_in(&self, human: &str) -> Option<String> {
         let auth = format!("Authorization: Bearer {human}");
@@ -371,7 +374,7 @@ impl Server {
         Some(format!("Cookie: {}", set.split(';').next()?))
     }
 
-    /// A browser's decision on the human socket: a form POSTed with the browser
+    /// A browser's decision on the human socket: a form `POST`ed with the browser
     /// session's cookie and its own Origin. A decision done is `303` to the run list.
     pub fn decide(&self, path: &str, form: &str) -> (u16, String) {
         let host = browser_host();
