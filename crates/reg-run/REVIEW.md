@@ -13,7 +13,9 @@ also check, and mark a failure "release blocker":
   schema and policy, never the commit's; a run releases only the sealed bytes a human
   approved, checked against the approved receipt SHA-256.
 - **Start approval and review stay human-only**, on the human socket with its token;
-  nothing on the agent socket can approve, start, cancel or write a note.
+  nothing on the agent socket can approve, start or write a note. The agent socket's
+  cancel reaches only a run the same account submitted there, and only before
+  `awaiting_review`.
 - **Retention never removes** what a run that is queued, awaiting start approval or
   running needs, nor what is kept forever (run records, receipts, approvals, approved
   packages, the key store). An awaiting-review run expires only after the retention

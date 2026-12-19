@@ -450,7 +450,8 @@ macOS and would still need a wrapper.
    (`pipeline_invalid`).
 5. **Job.** `running`. Ends `code_error`, `finished` (a job with `export = false` exited
    0: nothing to gate, steps 6 and 7 do not apply), `timeout`, `out_of_memory` (container only) or
-   `cancelled` (a human, at any point before here too).
+   `cancelled` (a human, or the agent that submitted the run, at any point before here
+   too; "Cancel").
 6. **Gate.** After the job and all its processes have exited ("The gate").
    `gate_refused:<setup|inventory|structure|disclosure|backstop>`, or sealed and
    `awaiting_review`.
@@ -493,8 +494,9 @@ a mismatch names its source and which side is behind, with both versions, 4 sinc
 
 `awaiting_start_approval` and `awaiting_review` need a human. `queued` and `running` are
 in progress. Every other code is final. `cancelled` is listed before data as the brief
-lists it, though a human may also cancel a running job. Only `awaiting_review` expires;
-a queued or awaiting-start-approval run waits until a human acts.
+lists it, though a running job may be cancelled too (by a human, or by the agent that
+submitted it). Only `awaiting_review` expires; a queued or awaiting-start-approval run
+waits until a human acts.
 
 ## The gate
 
@@ -1888,9 +1890,10 @@ hosts = ["p3m.dev", "rspm-sync.rstudio.com"]  # and every host it redirects to
 
 Settled with the agent socket and start approval:
 
-- The agent socket serves `POST /runs`, `GET /runs/<id>` and git. It has no page,
-  approval or cancel. It refuses any request that carries an Origin or a Host that
-  is not loopback, so the agent route must present a loopback address.
+- The agent socket serves `POST /runs`, `GET /runs/<id>`, `POST /runs/<id>/cancel` (its
+  own run, before `awaiting_review`; "Cancel") and git. It has no page or approval.
+  It refuses any request that carries an Origin or a Host that is not loopback, so
+  the agent route must present a loopback address.
 - `start_approval` is set per project in the server config and is on unless the
   config turns it off. Turn it off when nobody reads the code before a start: an
   approval nobody reads guards nothing. What stays without it is the gate, the human
