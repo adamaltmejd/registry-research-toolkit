@@ -37,6 +37,7 @@ use std::process::ExitCode;
 
 use reg_export_gate::{
     Baseline, Code, Refusal, STOCK, Source, View, check_config, export_gate, render, source_hash,
+    stale_pin_note,
 };
 
 /// Fixed text: an argument is never echoed, since the pipeline chose it.
@@ -367,6 +368,18 @@ fn main() -> ExitCode {
         Err(refusal) => {
             if !matches!(command, Command::Check { .. }) {
                 print_findings(&refusal);
+            }
+            if matches!(refusal.code, Code::Setup) {
+                let pins = match &command {
+                    Command::Check { schema, policy, .. } => {
+                        Some((schema.as_deref(), policy.as_deref()))
+                    }
+                    Command::Config { schema, policy } => Some((Some(&**schema), Some(&**policy))),
+                    Command::Review { .. } => None,
+                };
+                if let Some(note) = pins.and_then(|(s, p)| stale_pin_note(s, p)) {
+                    let _ = writeln!(std::io::stderr(), "{note}");
+                }
             }
             let _ = writeln!(out, "refused: {}", refusal.code.as_str());
             ExitCode::from(refusal.code.exit_code())

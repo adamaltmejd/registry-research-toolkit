@@ -342,7 +342,7 @@ binary takes the same one.
 this one, naming the gate version it matches in `EXPORT_GATE_VERSION`. Where it cannot
 match is in `reg_export_gate/DESIGN.md`, "The R file". A corpus change lands with the
 Rust change, and R follows in the same change wherever a MONA project needs the
-behavior; both are at 0.14.0. R reads a rounded rendering back through jsonlite (C
+behavior; both are at 0.15.0. R reads a rounded rendering back through jsonlite (C
 `strtod`), since `as.numeric` is not correctly rounded at extreme exponents, and reads
 p-table bounds through the same parser, so both gates compare the same doubles. Integer
 truth rules compare in `i128` here; R has no `i128`, so it widens to Arrow's

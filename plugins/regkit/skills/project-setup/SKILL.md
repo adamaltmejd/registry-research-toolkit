@@ -98,7 +98,10 @@ results/   approved exports: MONA by date, committed; runner by run, ignored but
    them from the network, and never edit one. On MONA, check each file's SHA-256 against
    `PINS` in `run.R`; on a runner server, the schema's and the policy's against `[gate]`
    in `runner.toml`. If one differs, stop and report it: never edit a pin to match. The
-   gate's version is the plugin's, not the catalog release's. A project's
+   gate's version is the plugin's, not the catalog release's. A gate reads only the schema
+   version these pins have: when a plugin update changes it, an older project is refused
+   until it moves ([export-gate.md](../research/references/export-gate.md), "Schema
+   migrations"). A project's
    `regkit_version` records the release its order was written against; the local tools
    are always the latest release ([references/local-tools.md](references/local-tools.md)).
 5. **R tooling.** None of it goes to MONA; on a runner server the lockfile is what the

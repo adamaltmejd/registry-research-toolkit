@@ -21,6 +21,13 @@ pub use schema::{
     Bound, CellKey, Column, ColumnType, File, Policy, PtableRow, Role, STOCK, Schema, SchemaRef,
 };
 pub use source::{Source, source_hash};
+
+/// The line beside a `setup` refusal when the project pins another version of
+/// the stock schema than this gate reads, for the caller to show.
+#[must_use]
+pub fn stale_pin_note(schema: Option<&Path>, policy: Option<&Path>) -> Option<String> {
+    schema::stale_pin_note(schema, policy)
+}
 pub use structure::{Caps, MAX_DECODED_BYTES, MAX_RECORD_BYTES};
 
 /// The receipt's reserved name: never a data file, never in staging.

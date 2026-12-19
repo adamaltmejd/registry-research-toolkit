@@ -778,6 +778,29 @@ pub(crate) fn edited_shipped_policy(policy: &Policy) -> Option<String> {
     })
 }
 
+/// For a setup refusal: the stock schema's version this gate reads and the one
+/// the project pins, when the pinned schema (or the schema the pinned policy
+/// names) is the stock schema's name at another version. The refusal's code is
+/// unchanged; this is the line beside it.
+pub(crate) fn stale_pin_note(schema: Option<&Path>, policy: Option<&Path>) -> Option<String> {
+    let (_, stock) = STOCK.iter().find(|(f, _)| f.ends_with(".schema.json"))?;
+    let stock: Value = serde_json::from_slice(stock).ok()?;
+    let (name, reads) = (stock["name"].as_str()?, stock["version"].as_i64()?);
+    let schema_pin = read_json(schema).map(|(_, d)| d);
+    let policy_pin = read_json(policy).map(|(_, d)| d["schema"].clone());
+    let pinned = [schema_pin.as_ref(), policy_pin.as_ref()]
+        .into_iter()
+        .flatten()
+        .filter(|d| d["name"] == name)
+        .filter_map(|d| d["version"].as_i64())
+        .find(|v| *v != reads)?;
+    Some(format!(
+        "this gate reads {name} schema version {reads}; the project pins version {pinned}: \
+         move the project to the plugin's current pinned files, see \"Schema migrations\" in \
+         the regkit plugin's research skill, references/export-gate.md"
+    ))
+}
+
 pub(crate) fn load_policy(path: Option<&Path>, schema: &Schema) -> Result<Policy, Refusal> {
     let file = where_of(path);
     let file = file.as_deref();
