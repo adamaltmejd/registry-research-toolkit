@@ -4,8 +4,8 @@
 //!
 //! The address is `$REG_RUN_URL` (the box's agent route, or an agent on the laptop), with no
 //! token; unset on the laptop, the agent address `reg-run connect` keeps. `$REG_RUN_TOKEN_FILE`
-//! beside `$REG_RUN_URL` names `connect`'s token file, for the human token; the box never
-//! holds one.
+//! beside `$REG_RUN_URL` names `connect`'s token file, for the human token, sent only
+//! while that `connect` runs at `$REG_RUN_URL`; the box never holds one.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -64,16 +64,7 @@ impl Client {
             .filter(|u| !u.is_empty())
             .ok_or("REG_RUN_URL is not set: the runner's address, such as http://127.0.0.1:7651")?;
         let token = match std::env::var_os("REG_RUN_TOKEN_FILE").filter(|f| !f.is_empty()) {
-            Some(file) => Some(
-                std::fs::read(&file)
-                    .map_err(|e| e.to_string())
-                    .and_then(|b| {
-                        serde_json::from_slice::<crate::connect::Tokens>(&b)
-                            .map_err(|e| e.to_string())
-                    })
-                    .map_err(|e| format!("REG_RUN_TOKEN_FILE: {e}"))?
-                    .human,
-            ),
+            Some(file) => Some(crate::connect::human_token_for(Path::new(&file), &url)?),
             None => None,
         };
         Client::new(&url, token)

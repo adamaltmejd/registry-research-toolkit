@@ -67,13 +67,27 @@ fn renamed(path: &Path, bytes: &[u8], mode: u32) -> io::Result<()> {
 /// # Errors
 /// When `path` exists, or the file cannot be written or flushed.
 pub fn write_new(path: &Path, bytes: &[u8], mode: u32) -> io::Result<()> {
+    linked(path, bytes, mode)?;
+    sync_dir(parent(path));
+    Ok(())
+}
+
+/// [`write_new`] for a laptop command: a folder that cannot be flushed an error to
+/// report, not [`fatal`].
+///
+/// # Errors
+/// When `path` exists, or the file cannot be written or flushed.
+pub fn write_new_laptop(path: &Path, bytes: &[u8], mode: u32) -> io::Result<()> {
+    linked(path, bytes, mode)?;
+    fs::File::open(parent(path)).and_then(|f| f.sync_all())
+}
+
+fn linked(path: &Path, bytes: &[u8], mode: u32) -> io::Result<()> {
     let tmp = staged(path, bytes, mode)?;
     // A link, unlike a rename, never replaces what is at `path`.
     let linked = fs::hard_link(&tmp, path);
     let _ = fs::remove_file(&tmp);
-    linked?;
-    sync_dir(parent(path));
-    Ok(())
+    linked
 }
 
 /// `bytes` in a new, flushed temporary file beside `path`, made with `mode`, under

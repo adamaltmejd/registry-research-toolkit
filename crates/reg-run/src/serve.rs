@@ -416,18 +416,27 @@ fn cookie_name(host: &str) -> String {
     format!("reg_run_session_{port}")
 }
 
-/// The Host a forward gives: loopback or [`BROWSER_HOST`], any port (a number, as
-/// `cookie_name` uses it).
+/// The Host a forward gives: loopback, or on the human socket ([`human_host`]) also
+/// [`BROWSER_HOST`]; any port (a number, as `cookie_name` uses it).
 fn host_ok(headers: &HeaderMap) -> Option<String> {
+    host_named(headers, &["localhost", "127.0.0.1", "[::1]"])
+}
+
+/// [`host_ok`] for the human socket: [`BROWSER_HOST`] too, where the browser logs in.
+fn human_host(headers: &HeaderMap) -> Option<String> {
+    host_named(headers, &["localhost", "127.0.0.1", "[::1]", BROWSER_HOST])
+}
+
+fn host_named(headers: &HeaderMap, names: &[&str]) -> Option<String> {
     let host = headers.get(header::HOST)?.to_str().ok()?;
     let name = match host.rsplit_once(':') {
         Some((n, port)) => port.parse::<u16>().ok().map(|_| n)?,
         None => host,
     };
-    matches!(name, "localhost" | "127.0.0.1" | "[::1]" | BROWSER_HOST).then(|| host.to_owned())
+    names.contains(&name).then(|| host.to_owned())
 }
 
-/// Whether `host` (as [`host_ok`] gives it) is the browser's name.
+/// Whether `host` (as [`human_host`] gives it) is the browser's name.
 fn browser_host(host: &str) -> bool {
     host.rsplit_once(':').map_or(host, |(n, _)| n) == BROWSER_HOST
 }
@@ -464,7 +473,7 @@ fn one_header<'a>(headers: &'a HeaderMap, name: &str) -> Result<Option<&'a str>,
 
 async fn human_guard(State(app): State<App>, mut req: Request, next: Next) -> Response {
     let headers = req.headers();
-    let Some(host) = host_ok(headers) else {
+    let Some(host) = human_host(headers) else {
         return refuse(StatusCode::BAD_REQUEST, "bad_host");
     };
     // The CLI names its protocol; a browser and git send none.
@@ -559,7 +568,7 @@ struct Login {
 /// `Sec-Fetch-Site` (a `file://` POST is cross-site). A used or expired code leaves
 /// an existing cookie alone.
 async fn login(State(app): State<App>, headers: HeaderMap, Form(form): Form<Login>) -> Response {
-    let Some(host) = host_ok(&headers).filter(|h| browser_host(h)) else {
+    let Some(host) = human_host(&headers).filter(|h| browser_host(h)) else {
         return refuse(StatusCode::BAD_REQUEST, "bad_host");
     };
     let Ok(origin) = one_header(&headers, header::ORIGIN.as_str()) else {

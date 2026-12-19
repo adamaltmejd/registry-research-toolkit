@@ -1000,14 +1000,23 @@ One **laptop session** per `connect` run (maintainer ruling 2026-12-18; the plan
   lock. Over ssh, not HTTP: ending needs no token. If the tunnel is down at the stop,
   the files still go and the next `connect` ends the session.
 - **A refused session stops `connect`.** Its 30 s poll carries the human token, so a
-  connected laptop sees a revocation within 30 s (and at once after a reconnect).
+  connected laptop sees a revocation within 30 s (and at once after a reconnect: the
+  first `401`, from the reconnect's first look or a login code's request, stops it).
   `401` says the session ended and to run `connect` again, deletes the token file and
   the login page, and never mints: a revocation works against a laptop that is still
   connected. The agent port relays in that window, which grants nothing a revoked
   session had (the agent route approves nothing).
 - **On the laptop** the tokens live in `<folder>/<server>.token` (0600, written by
-  temp file and rename; JSON `{"human", "git"}`) while `connect` runs, and nowhere
-  else.
+  temp file and rename; JSON `{"session", "human", "git"}`, each checked as it is
+  read) while `connect` runs, and nowhere else. A laptop command hands a token only to
+  the listener that file belongs to: it reads the file before and after the address
+  and the ready lock, and `packages` checks the address and the session id again
+  before each request it sends through `connect`, so a `connect` restarted meanwhile,
+  on another port or the same one, gets nothing. `$REG_RUN_TOKEN_FILE` must name that
+  file and `$REG_RUN_URL` that `connect`'s address.
+- **Mint answers.** The tunnel shows only a `refused:` answer's words; any other answer
+  it cannot read (it may hold the tokens) is a fixed error, and the session it names
+  is ended.
 - **`packages`** uses `connect`'s session when `connect` answers. Its install needs a
   tunnel of its own, so it mints a session of kind `packages` on it (both tokens: a git
   source's pinned commit is pushed with the git token), keeps it in memory, ends it at
@@ -1044,7 +1053,10 @@ One **laptop session** per `connect` run (maintainer ruling 2026-12-18; the plan
   `127.0.0.1` (a Shiny app, Jupyter), which could log and replay it. A host-only cookie
   on `reg-run.localhost` goes to no `127.0.0.1` server, and `*.localhost` is loopback
   in the browsers. `/login` and the cookie work on that name only; `127.0.0.1` stays
-  for the CLI and git. The cookie's name keeps the port (`reg_run_session_<port>`), so
+  for the CLI and git. The name is the human socket's only: the agent socket answers
+  `400 bad_host` to it. Since the name may resolve to `::1` first, `connect` holds its
+  human port on `::1` as well as `127.0.0.1` (where the laptop has IPv6) and refuses
+  to start when either is taken. The cookie's name keeps the port (`reg_run_session_<port>`), so
   two runners on one laptop never overwrite each other. **Unverified in Safari:** the
   Mac check before merge decides. If Safari does not resolve it or keep its cookie,
   set `BROWSER_HOST` to `"127.0.0.1"` (one constant; the laptop's pages and printed
@@ -2023,7 +2035,8 @@ Settled with the agent socket and start approval:
   would show only the attribute change. When git cannot give the diff or the list,
   there is no page and so no start.
 - `reg-run submit` and `reg-run wait` read the runner's address from `$REG_RUN_URL` (the
-  box, or an agent on the laptop; `$REG_RUN_TOKEN_FILE` beside it names `connect`'s token file, whose human token it sends).
+  box, or an agent on the laptop; `$REG_RUN_TOKEN_FILE` beside it names `connect`'s token file, whose human token it
+  sends only while that `connect` listens at `$REG_RUN_URL`).
   On the laptop, with it unset, both use the agent address `connect` keeps
   (`<server>.agent-url` in the config folder, no token) for the one server `connect` has
   run for, or `--server <host>` when there are several, so a human and an agent in a
@@ -2110,7 +2123,7 @@ Settled with `keys new-epoch` and `connect`:
   change them), both over its own tunnel. It mints its session at the first login and
   keeps its tokens in `<server>.token` in the config folder (0600, folder 0700) and the
   address in `<server>.url` beside it, which the laptop commands and `reg-run remote`
-  read. It refuses addresses already taken, says it is connected only once the runner
+  read. It refuses addresses already taken (the human port on `127.0.0.1` and `::1`), says it is connected only once the runner
   answers through the tunnel: the UI's address (`http://reg-run.localhost:<port>`),
   opened logged in (else `reg-run open <server>` named), the `reg-run remote` command
   while the working folder has no remote named after the server, and the agent route

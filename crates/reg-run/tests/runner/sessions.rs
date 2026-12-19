@@ -57,7 +57,8 @@ fn each_credential_reaches_its_own_routes_only() {
     let laptop = home.join(".config/reg-run");
     fs::create_dir_all(&laptop).unwrap();
     fs::set_permissions(&laptop, fs::Permissions::from_mode(0o700)).unwrap();
-    let tokens = serde_json::json!({ "human": server.token, "git": server.git });
+    let tokens =
+        serde_json::json!({ "session": server.session, "human": server.token, "git": server.git });
     fs::write(laptop.join("srv.token"), tokens.to_string()).unwrap();
     fs::write(laptop.join("srv.url"), &server.git_url).unwrap();
     // `connect`'s ready lock, held for the case as a running `connect` holds it: the

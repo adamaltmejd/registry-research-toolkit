@@ -16,8 +16,9 @@ pub struct Server {
     pub root: PathBuf,
     pub config: PathBuf,
     child: Option<Child>,
-    /// A laptop session's human token (the CLI's bearer) and git token, minted on
-    /// the control socket as `reg-run tunnel` asks for one.
+    /// A laptop session's id, human token (the CLI's bearer) and git token, minted
+    /// on the control socket as `reg-run tunnel` asks for one.
+    pub session: String,
     pub token: String,
     pub git: String,
     /// A browser session of that laptop session, as `POST /login` set it: the
@@ -120,6 +121,7 @@ start_approval = {start_approval}
             root,
             config,
             child: None,
+            session: String::new(),
             token: String::new(),
             git: String::new(),
             cookie: String::new(),
@@ -128,6 +130,10 @@ start_approval = {start_approval}
         };
         server.run();
         let minted = server.mint(LAPTOP);
+        minted["id"]
+            .as_str()
+            .unwrap()
+            .clone_into(&mut server.session);
         minted["human"]
             .as_str()
             .unwrap()

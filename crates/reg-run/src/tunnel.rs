@@ -597,7 +597,9 @@ impl Tunnel {
     /// # Errors
     /// When the server gave none: [`Failure::Refused`] when it answered, whole, with
     /// anything but a session; an answer cut short (the stream closed with the
-    /// connection, which yamux reads as its end) is the connection's failure.
+    /// connection, which yamux reads as its end) is the connection's failure. Only a
+    /// refusal's own words are shown: any other answer may hold the tokens, so it
+    /// gets a fixed error, and the session it names, if its id reads as one, is ended.
     pub fn mint(
         &self,
         laptop: &str,
@@ -613,12 +615,25 @@ impl Tunnel {
                 "a session from {server}: the connection closed before the answer"
             )));
         };
+        if let Some(why) = answer.strip_prefix(REFUSED) {
+            return Err(Failure::Refused(format!(
+                "reg-run tunnel on {server} gave no session ({why}): is the runner running there (`reg-run serve`)?"
+            )));
+        }
         if let Ok(minted) = serde_json::from_str(answer) {
             return Ok(minted);
         }
-        let why = answer.strip_prefix(REFUSED).unwrap_or(answer);
+        let saved = serde_json::from_str::<serde_json::Value>(answer)
+            .ok()
+            .and_then(|v| v["id"].as_str().map(str::to_owned))
+            .filter(|id| crate::sessions::is_id(id));
+        let ended = match saved {
+            Some(id) if self.end(&id, timeout).is_ok() => "; the session it made is ended",
+            Some(_) => "; the session it made could not be ended: the next one ends it",
+            None => "",
+        };
         Err(Failure::Refused(format!(
-            "reg-run tunnel on {server} gave no session ({why}): is the runner running there (`reg-run serve`)?"
+            "reg-run tunnel on {server} gave a session answer this reg-run cannot read{ended}: update reg-run here and there"
         )))
     }
 
@@ -633,7 +648,10 @@ impl Tunnel {
             .map_err(|e| e.to_string())?;
         match answer.trim_end() {
             "ended" => Ok(()),
-            other => Err(other.strip_prefix(REFUSED).unwrap_or(other).to_owned()),
+            other => Err(other
+                .strip_prefix(REFUSED)
+                .unwrap_or("an answer this reg-run cannot read")
+                .to_owned()),
         }
     }
 

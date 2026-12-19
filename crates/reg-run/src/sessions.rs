@@ -15,7 +15,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize};
 
 use crate::fsx;
 use crate::store::now;
@@ -79,9 +79,11 @@ impl Record {
             Some("a bad id")
         } else if !is_id(&self.laptop) {
             Some("a bad laptop id")
-        } else if !is_hex(&self.human_sha256, 64) || !is_hex(&self.git_sha256, 64) {
+        } else if !reg_core::is_sha256_hex(&self.human_sha256)
+            || !reg_core::is_sha256_hex(&self.git_sha256)
+        {
             Some("a bad token digest")
-        } else if !self.browsers.iter().all(|b| is_hex(b, 64)) {
+        } else if !self.browsers.iter().all(|b| reg_core::is_sha256_hex(b)) {
             Some("a bad browser digest")
         } else if self.created > now() {
             Some("a creation time in the future")
@@ -124,13 +126,44 @@ struct Saved {
     sessions: Vec<Record>,
 }
 
-/// A new session's answer: its id (not a secret) and its two tokens.
-#[derive(Debug, Serialize, Deserialize)]
+/// A new session's answer: its id (not a secret) and its two tokens, each refused as
+/// it is read when malformed.
+#[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Minted {
+    #[serde(deserialize_with = "read_id")]
     pub id: String,
+    #[serde(deserialize_with = "read_token")]
     pub human: String,
+    #[serde(deserialize_with = "read_token")]
     pub git: String,
+}
+
+/// A session id as serde reads it: refused unless [`is_id`].
+///
+/// # Errors
+/// When it is not one.
+pub fn read_id<'de, D: Deserializer<'de>>(d: D) -> Result<String, D::Error> {
+    let id = String::deserialize(d)?;
+    if is_id(&id) {
+        Ok(id)
+    } else {
+        Err(serde::de::Error::custom("not a session id"))
+    }
+}
+
+/// A token as serde reads it: refused unless 256 bits as lowercase hex, the form
+/// [`Sessions::mint`] makes. The value is never in the error.
+///
+/// # Errors
+/// When it is not one.
+pub fn read_token<'de, D: Deserializer<'de>>(d: D) -> Result<String, D::Error> {
+    let token = String::deserialize(d)?;
+    if reg_core::is_sha256_hex(&token) {
+        Ok(token)
+    } else {
+        Err(serde::de::Error::custom("not a session token"))
+    }
 }
 
 struct Code {
@@ -166,14 +199,10 @@ fn same(a: &str, b: &str) -> bool {
             == 0
 }
 
-fn is_hex(text: &str, len: usize) -> bool {
-    text.len() == len && text.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
-}
-
 /// Whether `text` is a laptop id or a session id: 128 bits as lowercase hex.
 #[must_use]
 pub fn is_id(text: &str) -> bool {
-    is_hex(text, 32)
+    reg_core::is_lower_hex(text, 32)
 }
 
 impl Sessions {
@@ -274,13 +303,13 @@ impl Sessions {
         self.save(&mut inner, records)
     }
 
-    /// Ends every session: how many there were.
+    /// Ends every session: how many had time left.
     ///
     /// # Errors
     /// When the sessions cannot be written.
     pub fn revoke_all(&self) -> io::Result<usize> {
         let mut inner = self.lock();
-        let ended = inner.records.len();
+        let ended = inner.records.iter().filter(|r| left(r.created) > 0).count();
         self.save(&mut inner, Vec::new())?;
         Ok(ended)
     }
@@ -395,7 +424,7 @@ impl Sessions {
     #[must_use]
     pub fn answer(&self, line: &str) -> String {
         let words: Vec<&str> = line.split(' ').collect();
-        let failed = |e: io::Error| format!("{REFUSED}{e}");
+        let failed = |e: io::Error| format!("{REFUSED}{}: {e}", self.path.display());
         match words[..] {
             ["new", laptop, kind] if is_id(laptop) => match Kind::parse(kind) {
                 Some(kind) => self
