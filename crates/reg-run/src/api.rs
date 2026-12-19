@@ -100,15 +100,15 @@ pub struct Releases {
 #[derive(Debug, Serialize, ToSchema)]
 pub struct Refusal {
     /// `bad_request`, `bad_host`, `bad_origin`, `unknown_project`, `unknown_run`,
-    /// `over_budget`, `not_approved`, `package_mismatch`, `runner_error` or
-    /// `version_mismatch`.
+    /// `over_budget`, `not_your_run`, `not_cancellable`, `not_approved`,
+    /// `package_mismatch`, `runner_error` or `version_mismatch`.
     pub error: String,
 }
 
 #[derive(OpenApi)]
 #[openapi(
     info(title = "reg-run agent API", version = "1"),
-    paths(submit, run_status, release, note, releases),
+    paths(submit, run_status, cancel, release, note, releases),
     components(schemas(
         Submission, Submitted, RunStatus, Finding, FileSize, Mismatch, Note, Releases, Release,
         Refusal, Status
@@ -156,6 +156,27 @@ fn submit() {}
 )]
 #[allow(dead_code)]
 fn run_status() {}
+
+/// Cancels a run this account submitted on the agent socket, while it is queued,
+/// awaiting start approval or running: a running job's process is stopped. Cancel
+/// grants nothing; from `awaiting_review` on a run is past cancelling.
+#[utoipa::path(
+    post,
+    path = "/runs/{id}/cancel",
+    params(
+        ("id" = u64, Path, description = "The run"),
+        ("Reg-Run-Protocol" = u32, Header, description = "The client's runner protocol; required"),
+    ),
+    responses(
+        (status = 204, description = "Cancelled, or for a running run, its stop requested"),
+        (status = 403, body = Refusal, description = "`not_your_run`"),
+        (status = 404, body = Refusal, description = "`unknown_run`"),
+        (status = 409, body = Refusal, description = "`not_cancellable` or `version_mismatch`"),
+        (status = 500, body = Refusal, description = "`runner_error`"),
+    )
+)]
+#[allow(dead_code)]
+fn cancel() {}
 
 /// The approved package: an uncompressed tar of the gate's files then its
 /// `receipt.json`, the same bytes on every fetch, with the approved receipt's

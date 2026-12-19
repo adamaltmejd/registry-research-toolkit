@@ -198,3 +198,37 @@ fn laptop_commands_use_the_agent_address_and_explain_a_final_run() {
     assert_eq!(out.status.code(), Some(10), "{out:?}");
     assert!(stdout.contains("mismatch: On this server"), "{stdout}");
 }
+
+/// `reg-run cancel` on the agent route: an agent cancels its own run before it
+/// runs, but not once it awaits review (a human's is refused
+/// `not_your_run` in `agent_api.json`). Fails if an agent's cancel reaches a run past the gate's end,
+/// where it would discard output a human is to review, or stops cancelling its own.
+#[test]
+fn an_agent_cancels_its_own_run_only_before_review() {
+    let server = Server::start_full(30, "", true);
+    let dir = server.root.join("project");
+    project(&dir, &Job::default());
+    assert!(agent_push(&server, &dir, "HEAD:refs/heads/agent/try"));
+    let (mine, reviewed) = (submit(&server, "agent/try"), submit(&server, "agent/try"));
+    let cancel = |id: u64| {
+        let out = Command::new(env!("CARGO_BIN_EXE_reg-run"))
+            .args(["cancel", &id.to_string()])
+            .env("REG_RUN_URL", &server.agent_url)
+            .env_remove("REG_RUN_TOKEN_FILE")
+            .output()
+            .unwrap();
+        (out.status.code(), String::from_utf8(out.stderr).unwrap())
+    };
+    assert_eq!(cancel(mine), (Some(0), String::new()));
+    assert_eq!(server.status(mine), "cancelled");
+    assert_eq!(
+        server.api("POST", &format!("/runs/{reviewed}/start"), "").0,
+        204
+    );
+    assert_eq!(server.settle(reviewed).last().unwrap(), "awaiting_review");
+    assert_eq!(
+        cancel(reviewed),
+        (Some(1), "reg-run: refused: not_cancellable\n".to_owned())
+    );
+    assert_eq!(server.status(reviewed), "awaiting_review");
+}

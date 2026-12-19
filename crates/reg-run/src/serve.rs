@@ -229,12 +229,13 @@ fn human_router(app: App) -> Router {
         .with_state(app)
 }
 
-/// The agent API (`crate::api`): submit, a run's status, an approved release, a
-/// note, the release index, git. No page, approval or cancel.
+/// The agent API (`crate::api`): submit, a run's status, cancelling its own run, an
+/// approved release, a note, the release index, git. No page or approval.
 fn agent_router(app: App) -> Router {
     Router::new()
         .route("/runs", post(submit))
         .route("/runs/{id}", get(run_status))
+        .route("/runs/{id}/cancel", post(cancel))
         .route("/runs/{id}/release", get(release))
         .route("/runs/{id}/note", get(note))
         .route("/projects/{project}/releases", get(releases))
@@ -810,8 +811,22 @@ async fn set_note(
     decided(result, &headers)
 }
 
-async fn cancel(State(app): State<App>, headers: HeaderMap, UrlPath(id): UrlPath<u64>) -> Response {
-    decided(app.engine.cancel(id), &headers)
+/// A cancel: on the human socket of any run; on the agent socket only of a run
+/// submitted there by the same account.
+async fn cancel(
+    State(app): State<App>,
+    ConnectInfo(peer): ConnectInfo<Peer>,
+    headers: HeaderMap,
+    id: Result<UrlPath<String>, PathRejection>,
+) -> Response {
+    let Some(id) = run_id(id) else {
+        return refuse(StatusCode::NOT_FOUND, "unknown_run");
+    };
+    let only = (app.role == Role::Agent).then(|| Submitter {
+        role: Role::Agent,
+        user: account(&peer),
+    });
+    decided(app.engine.cancel(id, only.as_ref()), &headers)
 }
 
 /// A human decision's answer: [`done`], or its fixed refusal.
@@ -819,6 +834,7 @@ fn decided(result: Result<(), &'static str>, headers: &HeaderMap) -> Response {
     match result {
         Ok(()) => done(headers),
         Err("unknown_run") => refuse(StatusCode::NOT_FOUND, "unknown_run"),
+        Err("not_your_run") => refuse(StatusCode::FORBIDDEN, "not_your_run"),
         Err("runner_error") => refuse(StatusCode::INTERNAL_SERVER_ERROR, "runner_error"),
         // A browser's form gets a page to go back from; the CLI the fixed code.
         Err(code) if headers.contains_key(header::ORIGIN) => (

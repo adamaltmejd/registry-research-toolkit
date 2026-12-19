@@ -46,7 +46,7 @@ prints a human's note on it, if any.
 
 The agent route's address is `$REG_RUN_URL`; the project's repository on the runner is
 `$REG_RUN_URL/git/<project>.git`. In the box the route sets it. An agent running directly
-on the researcher's laptop leaves `REG_RUN_URL` unset for `reg-run submit` and `wait`,
+on the researcher's laptop leaves `REG_RUN_URL` unset for `reg-run submit`, `wait` and `cancel`,
 which then use the address `reg-run connect <server>` keeps for the agent socket (the
 researcher keeps `connect` running; `--server <host>` names one of several). For git set
 `REG_RUN_URL` to that address, `http://127.0.0.1:7651` by default (`--agent <address>`
@@ -68,6 +68,7 @@ there. An agent pushes only to `agent/*` branches; `main` is a human's.
 | `git push runner HEAD:agent/<name>`       | the code to the runner                                       |
 | `reg-run submit <project> agent/<name> pipeline` | a run; prints its id (exit 10 and why on stderr when it is already final) |
 | `reg-run wait <id>`                       | waits; installs an approved package in `results/<id>/`       |
+| `reg-run cancel <id>`                     | stops a run you submitted, while it is queued, awaiting its start or running |
 
 `reg-run wait` exits 0 when the package is installed or the run is `finished`, 10 for a final status with no
 release (the status and a human's note, if any, are printed), 11 when the run awaits
@@ -77,9 +78,9 @@ when the runner's answer is not valid (nothing shown or installed: tell the rese
 `wait` waits through `awaiting_start_approval`, printing a line on stderr with the
 run page at first and again every 5 minutes: when the server approves starts, tell the researcher to approve it before
 you call `wait`.
-The agent route needs the runner protocol's headers, which `submit` and `wait` send: a
+The agent route needs the runner protocol's headers, which `submit`, `wait` and `cancel` send: a
 plain `curl` to `$REG_RUN_URL` is refused `version_mismatch`. Use the commands.
-`submit` and `wait` stop at once with `version_mismatch` when the box's `reg-run` and the
+`submit`, `wait` and `cancel` stop at once with `version_mismatch` when the box's `reg-run` and the
 server's speak different runner protocols (different releases with the same protocol
 work); the message says which side to update. Tell the researcher: the server is
 updated with `reg-run update <server>` (see "A human's commands on the laptop"), the box
@@ -123,7 +124,7 @@ key, a Secure Enclave / Touch ID agent (Secretive, 1Password's SSH agent) set to
 every use, or `ssh-add -c`; and set no `ControlPersist` or `ForwardAgent` for it.
 `reg-run packages <server> <project> <ref>` shows its preview through `connect` when it
 runs, then opens its own session for the install (one login after the yes); without
-`connect` it opens that session first (`submit` and `wait` need `connect` running).
+`connect` it opens that session first (`submit`, `wait` and `cancel` need `connect` running).
 Once per project folder, `reg-run remote <server> <project>` adds the human's git
 remote, named after the server, whose credential comes from reg-run. A push to it needs
 `connect` running: without it git says `Failed to connect to 127.0.0.1 port 7650`.

@@ -26,6 +26,9 @@
 //!   answer for ten minutes, 13 the package failed verification, 14 the status
 //!   answer is not the contract (each printed), 2 when it cannot start or cannot
 //!   record an installed run.
+//! - `cancel <run> [--server HOST]`: cancels a run this agent submitted (the address as
+//!   `submit` finds it) while it is queued, awaiting its start or running. Exit
+//!   status: 0 cancelled (a running one stops shortly), 1 refused or unreachable (printed).
 //! - `connect <server> [--port NUMBER] [--agent ADDRESS] [--no-open]`: on the laptop,
 //!   reg-run's tunnel to the server and its listeners (the human socket on
 //!   127.0.0.1:NUMBER, 7650 by default; the agent socket on ADDRESS, 127.0.0.1:7651),
@@ -100,6 +103,7 @@ const COMMANDS: &[(&str, &str)] = &[
         "reg-run submit <project> <ref> <job> [--server <host>]",
     ),
     ("wait", "reg-run wait <run> [--server <host>]"),
+    ("cancel", "reg-run cancel <run> [--server <host>]"),
 ];
 
 fn usage_text(command: Option<&str>) -> String {
@@ -225,17 +229,27 @@ fn main() -> ExitCode {
         ("supervise", [dir]) if args.len() == 2 => {
             done(reg_run::backend::run_supervisor(Path::new(dir)).map_err(|e| e.to_string()))
         }
-        ("submit", [project, branch, job, server @ ..]) if !has_config => match server {
-            [] => submit(project, branch, job, None),
-            ["--server", host] => submit(project, branch, job, Some(host)),
-            _ => usage(),
+        ("submit", [project, branch, job, flags @ ..]) if !has_config => {
+            with_server(flags, |server| submit(project, branch, job, server))
+        }
+        ("wait", [run, flags @ ..]) if !has_config => match run.parse() {
+            Ok(id) => with_server(flags, |server| wait(id, server)),
+            Err(_) => usage(),
         },
-        ("wait", [run, server @ ..]) if !has_config => match (run.parse(), server) {
-            (Ok(id), []) => wait(id, None),
-            (Ok(id), ["--server", host]) => wait(id, Some(host)),
-            _ => usage(),
+        ("cancel", [run, flags @ ..]) if !has_config => match run.parse() {
+            Ok(id) => with_server(flags, |server| done(reg_run::client::cancel(id, server))),
+            Err(_) => usage(),
         },
         ("hook", ["pre-receive"]) if args.len() == 2 => reg_run::repo::pre_receive(),
+        _ => usage(),
+    }
+}
+
+/// An agent command with its optional `--server <host>`; any other flags are a usage error.
+fn with_server(flags: &[&str], command: impl FnOnce(Option<&str>) -> ExitCode) -> ExitCode {
+    match flags {
+        [] => command(None),
+        ["--server", host] => command(Some(host)),
         _ => usage(),
     }
 }

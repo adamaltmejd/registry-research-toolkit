@@ -374,6 +374,22 @@ pub fn submit(
     Ok(Placed { id, page, ended })
 }
 
+/// `reg-run cancel <run> [--server <host>]`: an agent's cancel of a run it
+/// submitted; a running one stops shortly after.
+///
+/// # Errors
+/// The runner's refusal code, or the transport failure, for stderr.
+pub fn cancel(id: u64, server: Option<&str>) -> Result<(), String> {
+    let (client, _) = agent_client(server)?;
+    match client.post(&format!("/runs/{id}/cancel"), &Value::Null)? {
+        (204, _) => Ok(()),
+        (_, reply) => Err(format!(
+            "refused: {}",
+            reply["error"].as_str().unwrap_or("runner_error")
+        )),
+    }
+}
+
 /// A run's page: at the human address `connect` keeps when known, else [`Client::page`].
 fn page(client: &Client, base: Option<&str>, id: u64) -> String {
     base.map_or_else(

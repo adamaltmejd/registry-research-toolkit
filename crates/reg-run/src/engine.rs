@@ -455,13 +455,18 @@ impl Engine {
     }
 
     /// Cancels a run that has not reached the gate's end: a queued or
-    /// approval-waiting one at once, a running one by stopping its step.
+    /// approval-waiting one at once, a running one by stopping its step. With
+    /// `only`, an agent's cancel: only of a run `only` submitted.
     ///
     /// # Errors
-    /// A fixed code: no such run, past cancelling, or not recorded.
-    pub fn cancel(&self, id: u64) -> Result<(), &'static str> {
+    /// A fixed code: no such run, not the agent's run, past cancelling, or not
+    /// recorded.
+    pub fn cancel(&self, id: u64, only: Option<&Submitter>) -> Result<(), &'static str> {
         let mut stop = None;
         self.change(id, |run| {
+            if only.is_some_and(|s| *s != run.submitter) {
+                return Err("not_your_run");
+            }
             match run.status {
                 Status::Queued | Status::AwaitingStartApproval => run.set(Status::Cancelled),
                 Status::Running => {
