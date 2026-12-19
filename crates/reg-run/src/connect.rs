@@ -271,14 +271,15 @@ pub(crate) fn ready_url(server: &str) -> Result<Option<String>, String> {
     }
 }
 
-/// The human token for `$REG_RUN_URL` and `$REG_RUN_TOKEN_FILE`: the file must be a
-/// running `connect`'s token file and `url` its live address ([`ready`]), so a shell
-/// that still holds an old address never sends the new token there.
+/// The client for `$REG_RUN_URL` and `$REG_RUN_TOKEN_FILE`: the file must be a running
+/// `connect`'s token file and `url` its live address ([`ready`]), and the client is
+/// bound to that `connect` ([`Client::bound`]), so a shell that still holds an old
+/// address never sends the new token there, nor a later request to a replacement.
 ///
 /// # Errors
 /// When the file is not a token file `connect` keeps, that `connect` is not running,
 /// or `url` is not its address.
-pub(crate) fn human_token_for(file: &Path, url: &str) -> Result<String, String> {
+pub(crate) fn human_client(file: &Path, url: &str) -> Result<Client, String> {
     let kept = |server: &str| {
         token_file(server)
             .ok()
@@ -303,7 +304,24 @@ pub(crate) fn human_token_for(file: &Path, url: &str) -> Result<String, String> 
             "REG_RUN_URL is not the address reg-run connect {server} listens at ({live}): nothing was sent"
         ));
     }
-    Ok(tokens.human)
+    Ok(Client::new(url, Some(tokens.human))?.bound(server, &tokens.session))
+}
+
+/// Whether `connect` to `server` still runs at `url` with session `session`
+/// ([`ready`]): checked by a [`Client::bound`] before each request it sends a token
+/// in, so a `connect` stopped meanwhile, or another in its place on another port or
+/// the same one, gets nothing.
+///
+/// # Errors
+/// When it does not, or the files cannot be read.
+pub(crate) fn still_live(server: &str, url: &str, session: &str) -> Result<(), String> {
+    if ready(server)?.is_some_and(|(u, t)| u == url && t.session == session) {
+        Ok(())
+    } else {
+        Err(format!(
+            "reg-run connect {server} stopped or moved while this ran: nothing was sent; run the command again"
+        ))
+    }
 }
 
 /// The servers `connect` has kept an address for, by name.
@@ -343,8 +361,8 @@ pub(crate) fn ready(server: &str) -> Result<Option<(String, Tokens)>, String> {
     let (Some(bytes), true) = (&before, read()? == before) else {
         return Ok(None);
     };
-    let tokens =
-        serde_json::from_slice(bytes).map_err(|e| format!("the token file for {server}: {e}"))?;
+    let tokens = crate::sessions::read_json(bytes)
+        .map_err(|e| format!("the token file for {server}: {e}"))?;
     Ok(Some((url, tokens)))
 }
 
@@ -372,7 +390,32 @@ fn pause(time: Duration, stopped: &dyn Fn() -> bool) {
 /// # Errors
 /// When another `connect` to `server` holds it, or the file cannot be opened.
 pub(crate) fn lock(server: &str) -> Result<fs::File, String> {
-    let path = laptop_dir(server)?.join(format!("{server}.lock"));
+    held(
+        server,
+        "lock",
+        &format!("another reg-run connect to {server} is running: stop it first"),
+    )
+}
+
+/// `packages`' lock on `server`, `<server>.packages-lock`, taken before it mints its
+/// own session and held until that session is ended: a new `packages` session ends
+/// the laptop's older one, so only a crashed command's is ever replaced.
+///
+/// # Errors
+/// When another `packages` to `server` holds it, or the file cannot be opened.
+fn packages_lock(server: &str) -> Result<fs::File, String> {
+    held(
+        server,
+        "packages-lock",
+        &format!(
+            "another reg-run packages to {server} is installing on this laptop: run this one once it ends"
+        ),
+    )
+}
+
+/// The lock file `<server>.<name>`, held: `busy` when another process holds it.
+fn held(server: &str, name: &str, busy: &str) -> Result<fs::File, String> {
+    let path = laptop_dir(server)?.join(format!("{server}.{name}"));
     let file = fs::File::options()
         .create(true)
         .truncate(false)
@@ -381,9 +424,7 @@ pub(crate) fn lock(server: &str) -> Result<fs::File, String> {
         .map_err(|e| format!("{}: {e}", path.display()))?;
     match file.try_lock() {
         Ok(()) => Ok(file),
-        Err(fs::TryLockError::WouldBlock) => Err(format!(
-            "another reg-run connect to {server} is running: stop it first"
-        )),
+        Err(fs::TryLockError::WouldBlock) => Err(busy.to_owned()),
         Err(fs::TryLockError::Error(e)) => Err(format!("{}: {e}", path.display())),
     }
 }
@@ -920,7 +961,7 @@ fn answers(server: &str, client: &Client, stopped: &dyn Fn() -> bool) -> Result<
         match client.get("/runs") {
             Ok((401, _)) => return Err(session_ended(server)),
             Ok(_) => return Ok(true),
-            Err(ClientError::VersionMismatch(e)) => return Err(e),
+            Err(ClientError::VersionMismatch(e) | ClientError::Moved(e)) => return Err(e),
             Err(ClientError::Unreachable(_)) => {}
         }
         pause(Duration::from_millis(300), stopped);
@@ -1244,6 +1285,8 @@ struct Own {
     tunnel: Tunnel,
     session: String,
     mux: Mux,
+    /// [`packages_lock`], released once the session is ended.
+    _lock: fs::File,
 }
 
 impl Drop for Own {
@@ -1252,15 +1295,13 @@ impl Drop for Own {
     }
 }
 
-/// The runner for a laptop command: its client, the git token, and the tunnel it
-/// opened when it did not use `connect`'s listener (closed when this drops).
+/// The runner for a laptop command: its client (bound to `connect`'s listener when it
+/// borrows that, [`Client::bound`]), the git token, and the tunnel it opened when it
+/// did not use `connect`'s listener (closed when this drops).
 pub struct Session {
     client: Client,
     git: String,
     own: Option<Own>,
-    /// `connect`'s listener this session borrows, by server, address and session id:
-    /// checked again before each request ([`Session::client`]).
-    borrowed: Option<(String, String, String)>,
 }
 
 impl Session {
@@ -1270,31 +1311,21 @@ impl Session {
         self.own.as_ref().map(|own| &own.tunnel)
     }
 
-    /// The client, for one request. A borrowed listener is looked at again first: a
-    /// `connect` stopped meanwhile (at a y/N, say), or another in its place, on another
-    /// port or the same one, gets no token.
-    ///
-    /// # Errors
-    /// When the `connect` this session borrows no longer runs at its address with its
-    /// session.
-    pub fn client(&self) -> Result<&Client, String> {
-        if let Some((server, url, session)) = &self.borrowed
-            && !ready(server)?.is_some_and(|(u, t)| &u == url && &t.session == session)
-        {
-            return Err(format!(
-                "reg-run connect {server} stopped or moved while this ran: nothing was sent; run the command again"
-            ));
-        }
-        Ok(&self.client)
+    /// The client. One that borrows `connect`'s listener looks at it again before each
+    /// request: a `connect` stopped meanwhile (at a y/N, say), or another in its place,
+    /// gets no token.
+    #[must_use]
+    pub fn client(&self) -> &Client {
+        &self.client
     }
 
     /// Pushes `commit` from the clone at `clone` to the runner's repository `repo`
     /// with the session's git token ([`Client::push_commit`]).
     ///
     /// # Errors
-    /// As [`Client::push_commit`], or when the borrowed `connect` stopped.
+    /// As [`Client::push_commit`].
     pub fn push_commit(&self, clone: &Path, repo: &str, commit: &str) -> Result<(), String> {
-        self.client()?.push_commit(clone, repo, commit, &self.git)
+        self.client.push_commit(clone, repo, commit, &self.git)
     }
 }
 
@@ -1318,10 +1349,10 @@ pub fn session(
         }
         if matches!(answer, Ok((200, _))) {
             return Ok(Session {
-                client: Client::with_timeout(&url, Some(tokens.human), timeout)?,
+                client: Client::with_timeout(&url, Some(tokens.human), timeout)?
+                    .bound(server, &tokens.session),
                 git: tokens.git,
                 own: None,
-                borrowed: Some((server.to_owned(), url, tokens.session)),
             });
         }
     }
@@ -1341,6 +1372,7 @@ pub fn own_session(
     timeout: Duration,
     stopped: &dyn Fn() -> bool,
 ) -> Result<Session, String> {
+    let lock = packages_lock(server)?;
     eprintln!("reg-run: connecting to {server}…");
     let laptop = laptop_id()?;
     let mux = Mux::new()?;
@@ -1355,6 +1387,7 @@ pub fn own_session(
         tunnel,
         session: minted.id,
         mux,
+        _lock: lock,
     };
     let bound = hold_open(&own.mux, "127.0.0.1:0", "", Socket::Human)?;
     own.tunnel.relay(&own.mux);
@@ -1372,6 +1405,5 @@ pub fn own_session(
         client: Client::with_timeout(&url, Some(minted.human), timeout)?,
         git: minted.git,
         own: Some(own),
-        borrowed: None,
     })
 }

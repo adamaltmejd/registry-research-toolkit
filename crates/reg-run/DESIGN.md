@@ -473,7 +473,8 @@ its folder flushed, and the sealed export, its receipt and a built environment a
 disk before anything records them, so a power loss leaves the old state or the new. A
 folder flush that fails after its change is visible ends the process at once (exit 3),
 with no further save or answer; a restart reads the state on disk. A damaged `sessions.json` (not
-the JSON the runner writes, an empty file after a power loss say, or a record with a
+the JSON the runner writes, an empty file after a power loss say, a record that is not
+a JSON object, or a record with a
 bad id, a missing or bad digest or a creation time in the future) stops the runner
 with the file named; removing it ends every laptop session, and each laptop runs `connect`
 again.
@@ -1010,17 +1011,25 @@ One **laptop session** per `connect` run (maintainer ruling 2026-12-18; the plan
   temp file and rename; JSON `{"session", "human", "git"}`, each checked as it is
   read) while `connect` runs, and nowhere else. A laptop command hands a token only to
   the listener that file belongs to: it reads the file before and after the address
-  and the ready lock, and `packages` checks the address and the session id again
-  before each request it sends through `connect`, so a `connect` restarted meanwhile,
-  on another port or the same one, gets nothing. `$REG_RUN_TOKEN_FILE` must name that
-  file and `$REG_RUN_URL` that `connect`'s address.
+  and the ready lock, and a client that sends it through `connect` (`packages`, and
+  `$REG_RUN_URL` with `$REG_RUN_TOKEN_FILE`) checks the address and the session id again
+  before every request, retries and downloads included, so a `connect` restarted
+  meanwhile, on another port or the same one, gets nothing. `$REG_RUN_TOKEN_FILE` must
+  name that file and `$REG_RUN_URL` that `connect`'s address.
+- **Records are JSON objects.** `sessions.json`, the token file, the mint answer and the
+  `list` answer are read only as objects (serde alone would also read a record from a
+  positional array, so `[[]]` would load as no sessions); a field given twice is
+  refused.
 - **Mint answers.** The tunnel shows only a `refused:` answer's words; any other answer
   it cannot read (it may hold the tokens) is a fixed error, and the session it names
   is ended.
 - **`packages`** uses `connect`'s session when `connect` answers. Its install needs a
   tunnel of its own, so it mints a session of kind `packages` on it (both tokens: a git
   source's pinned commit is pushed with the git token), keeps it in memory, ends it at
-  exit, and a new `packages` run ends this laptop's older `packages` sessions.
+  exit, and a new `packages` session ends this laptop's older `packages` sessions. It
+  mints under a per-server lock (`<server>.packages-lock`), held until its session is
+  ended, so a second `packages` refuses while one installs and only a crashed one's
+  session is replaced.
 - **Revocation from anywhere:** `reg-run session list` (id, kind, laptop id, created)
   and `reg-run session revoke --all` on the server, over ssh from any machine. Lost
   laptop: `revoke --all`; end that account's other ssh sessions (OpenSSH 9.8 and later

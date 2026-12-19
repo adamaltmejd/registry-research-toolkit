@@ -15,6 +15,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
+use serde::de::DeserializeOwned;
 use serde::{Deserialize, Deserializer, Serialize};
 
 use crate::fsx;
@@ -139,6 +140,28 @@ pub struct Minted {
     pub git: String,
 }
 
+/// `bytes` as `T`, every record a JSON object. Serde reads a record from a positional
+/// array too (`[[]]` as a file of no sessions), so the top level must be an object and
+/// no array may hold an array: no record here holds one. A field given twice stays
+/// refused, as serde refuses it.
+///
+/// # Errors
+/// When `bytes` is not such JSON, or not a `T`.
+pub fn read_json<T: DeserializeOwned>(bytes: &[u8]) -> Result<T, String> {
+    fn holds_array(value: &serde_json::Value) -> bool {
+        match value {
+            serde_json::Value::Array(items) => items.iter().any(|i| i.is_array() || holds_array(i)),
+            serde_json::Value::Object(fields) => fields.values().any(holds_array),
+            _ => false,
+        }
+    }
+    let value: serde_json::Value = serde_json::from_slice(bytes).map_err(|e| e.to_string())?;
+    if !value.is_object() || holds_array(&value) {
+        return Err("a record that is not a JSON object".into());
+    }
+    serde_json::from_slice(bytes).map_err(|e| e.to_string())
+}
+
 /// A session id as serde reads it: refused unless [`is_id`].
 ///
 /// # Errors
@@ -219,7 +242,7 @@ impl Sessions {
             )
         };
         let saved: Saved = match std::fs::read(path) {
-            Ok(bytes) => serde_json::from_slice(&bytes).map_err(|e| damaged(&e))?,
+            Ok(bytes) => read_json(&bytes).map_err(|e| damaged(&e))?,
             Err(e) if e.kind() == io::ErrorKind::NotFound => Saved::default(),
             Err(e) => return Err(format!("{}: {e}", path.display())),
         };
@@ -499,7 +522,7 @@ pub fn command(state: &Path, revoke: bool) -> Result<(), String> {
     if let Some(why) = answer.strip_prefix(REFUSED) {
         return Err(why.to_owned());
     }
-    let listed: List = serde_json::from_str(&answer)
+    let listed: List = read_json(answer.as_bytes())
         .map_err(|e| format!("the runner's session list is not one this reg-run reads: {e}"))?;
     for r in listed.sessions {
         println!(

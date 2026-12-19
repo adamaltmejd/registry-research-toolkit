@@ -30,12 +30,17 @@ pub enum ClientError {
     Unreachable(String),
     /// The runner speaks another protocol (`crate::protocol`): retrying cannot help.
     VersionMismatch(String),
+    /// The `connect` a bound client sends its token through stopped or was replaced
+    /// ([`Client::bound`]): nothing was sent, and retrying cannot help.
+    Moved(String),
 }
 
 impl std::fmt::Display for ClientError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            ClientError::Unreachable(t) | ClientError::VersionMismatch(t) => f.write_str(t),
+            ClientError::Unreachable(t)
+            | ClientError::VersionMismatch(t)
+            | ClientError::Moved(t) => f.write_str(t),
         }
     }
 }
@@ -51,6 +56,9 @@ pub struct Client {
     agent: ureq::Agent,
     url: String,
     token: Option<String>,
+    /// The `connect` (server and session id) this client's token belongs to: looked at
+    /// before each request ([`Client::bound`]).
+    bound: Option<(String, String)>,
 }
 
 impl Client {
@@ -63,11 +71,10 @@ impl Client {
             .ok()
             .filter(|u| !u.is_empty())
             .ok_or("REG_RUN_URL is not set: the runner's address, such as http://127.0.0.1:7651")?;
-        let token = match std::env::var_os("REG_RUN_TOKEN_FILE").filter(|f| !f.is_empty()) {
-            Some(file) => Some(crate::connect::human_token_for(Path::new(&file), &url)?),
-            None => None,
-        };
-        Client::new(&url, token)
+        match std::env::var_os("REG_RUN_TOKEN_FILE").filter(|f| !f.is_empty()) {
+            Some(file) => crate::connect::human_client(Path::new(&file), &url),
+            None => Client::new(&url, None),
+        }
     }
 
     /// A client of the runner at `url`, sending `token` if given.
@@ -121,7 +128,28 @@ impl Client {
             agent,
             url: url.trim_end_matches('/').to_owned(),
             token,
+            bound: None,
         })
+    }
+
+    /// This client, sending its token only while `connect` to `server` still runs at
+    /// its address with session `session` (`connect::still_live`, looked at before
+    /// every request): a `connect` stopped meanwhile, or another in its place on
+    /// another port or the same one, gets nothing.
+    #[must_use]
+    pub fn bound(mut self, server: &str, session: &str) -> Client {
+        self.bound = Some((server.to_owned(), session.to_owned()));
+        self
+    }
+
+    /// [`ClientError::Moved`] when the `connect` this client is bound to is gone.
+    fn live(&self) -> Result<(), ClientError> {
+        match &self.bound {
+            Some((server, session)) => {
+                crate::connect::still_live(server, &self.url, session).map_err(ClientError::Moved)
+            }
+            None => Ok(()),
+        }
     }
 
     /// Pushes `commit` from the local clone at `clone` to the runner's repository
@@ -139,6 +167,7 @@ impl Client {
         commit: &str,
         git_token: &str,
     ) -> Result<(), String> {
+        self.live()?;
         let basic =
             crate::upstream::base64(format!("{}:{git_token}", crate::serve::GIT_USER).as_bytes());
         let status = std::process::Command::new("git")
@@ -177,6 +206,7 @@ impl Client {
     /// # Errors
     /// When the runner cannot be reached.
     pub fn post(&self, path: &str, body: &Value) -> Result<(u16, Value), ClientError> {
+        self.live()?;
         let request = self
             .with_headers(self.agent.post(format!("{}{path}", self.url)))
             .header("content-type", "application/json");
@@ -188,6 +218,7 @@ impl Client {
     /// # Errors
     /// When the runner cannot be reached.
     pub fn get(&self, path: &str) -> Result<(u16, Value), ClientError> {
+        self.live()?;
         self.answer(self.request(path).call())
     }
 
@@ -201,6 +232,7 @@ impl Client {
         &self,
         id: u64,
     ) -> Result<(u16, Option<ManifestEntry>, Vec<u8>), ClientError> {
+        self.live()?;
         let mut response = self.checked(self.request(&format!("/runs/{id}/release")).call())?;
         let unreachable = |e: ureq::Error| self.unreachable(&e);
         let header = |name: &str| {
@@ -237,6 +269,7 @@ impl Client {
     /// # Errors
     /// When the runner cannot be reached.
     pub fn delete(&self, path: &str) -> Result<u16, ClientError> {
+        self.live()?;
         let request = self.with_headers(self.agent.delete(format!("{}{path}", self.url)));
         let mut response = self.checked(request.call())?;
         let status = response.status().as_u16();
@@ -697,7 +730,7 @@ pub fn wait(id: u64, server: Option<&str>) -> Result<Waited, String> {
                 ));
             }
             // Retrying cannot help: stops at once, never after ten minutes.
-            Err(ClientError::VersionMismatch(e)) => return Err(e),
+            Err(ClientError::VersionMismatch(e) | ClientError::Moved(e)) => return Err(e),
             _ => None,
         };
         let Some(status) = status else {
@@ -735,7 +768,7 @@ pub fn wait(id: u64, server: Option<&str>) -> Result<Waited, String> {
                     ));
                 }
                 Ok((500, ..)) => return Ok(Waited::BadPackage("package_mismatch".into())),
-                Err(ClientError::VersionMismatch(e)) => return Err(e),
+                Err(ClientError::VersionMismatch(e) | ClientError::Moved(e)) => return Err(e),
                 _ if since.elapsed() > NO_ANSWER => return Ok(Waited::NoAnswer),
                 _ => {
                     std::thread::sleep(RETRY);
@@ -759,7 +792,7 @@ pub fn wait(id: u64, server: Option<&str>) -> Result<Waited, String> {
         if status.is_final() {
             // The note is optional: only a mismatch stops here.
             let note = match client.get(&format!("/runs/{id}/note")) {
-                Err(ClientError::VersionMismatch(e)) => return Err(e),
+                Err(ClientError::VersionMismatch(e) | ClientError::Moved(e)) => return Err(e),
                 answer => answer
                     .ok()
                     .and_then(|(_, body)| body["note"].as_str().map(str::to_owned)),

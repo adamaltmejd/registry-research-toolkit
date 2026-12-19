@@ -620,7 +620,7 @@ impl Tunnel {
                 "reg-run tunnel on {server} gave no session ({why}): is the runner running there (`reg-run serve`)?"
             )));
         }
-        if let Ok(minted) = serde_json::from_str(answer) {
+        if let Ok(minted) = crate::sessions::read_json(answer.as_bytes()) {
             return Ok(minted);
         }
         let saved = serde_json::from_str::<serde_json::Value>(answer)

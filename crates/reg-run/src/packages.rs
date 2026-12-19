@@ -58,7 +58,7 @@ pub fn packages(
     // closes, and once the install has begun, the server's sync and the hold go too.
     let stop = signal::flag_on(&[SignalKind::interrupt(), SignalKind::terminate()]);
     let session = session(server, SYNC, &|| stop.load(Ordering::Relaxed))?;
-    let client = session.client()?.clone();
+    let client = session.client().clone();
     let path = format!(
         "/projects/{project}/environment?ref={}",
         fsx::percent_encode(branch)
@@ -135,7 +135,8 @@ pub fn packages(
         )),
         (Some(id), false) => match session
             .client()
-            .and_then(|c| c.delete(&format!("/hold/{id}")).map_err(String::from))
+            .delete(&format!("/hold/{id}"))
+            .map_err(String::from)
         {
             Ok(204) => Ok(()),
             Ok(code) => Err(format!(
@@ -232,7 +233,7 @@ fn git_sources_on_server(
     ask: &dyn Fn(&str) -> Result<bool, String>,
 ) -> Result<bool, String> {
     let has = |repo: &str, commit: &str| -> Result<bool, String> {
-        match session.client()?.get(&format!(
+        match session.client().get(&format!(
             "/git-dependencies/{repo}/commits/{}",
             fsx::percent_encode(commit)
         ))? {
@@ -439,7 +440,7 @@ fn install(
     // the hold it takes is known and released.
     loop {
         let body = serde_json::json!({ "hold": held.hold });
-        let (status, answer) = session.client()?.post("/hold", &body)?;
+        let (status, answer) = session.client().post("/hold", &body)?;
         if status != 200 {
             return Err(refusal(&answer));
         }
@@ -470,7 +471,7 @@ fn install(
         "proxy": format!("http://127.0.0.1:{REMOTE_PORT}"),
     });
     let (tx, rx) = mpsc::channel();
-    let client = session.client()?.clone();
+    let client = session.client().clone();
     let path = format!("/projects/{project}/environment");
     std::thread::spawn(move || {
         let _ = tx.send(client.post(&path, &body).map_err(String::from));
