@@ -20,6 +20,7 @@
     { "request": "POST /runs/1/approve", "status": 404, "answer": null },
     { "request": "GET /runs/1/review", "status": 404, "answer": null },
     { "request": "GET /runs/1/log", "status": 404, "answer": null },
+    { "request": "POST /runs/1/cancel", "status": 403, "answer": { "error": "not_your_run" } },
     { "human": "POST /runs/1/approve", "form": "receipt={receipt}" },
     { "human": "POST /runs/2/reject", "form": "note=Drop+person+199001011234.&confirm=on&identifier_ok=false", "status": 409, "answer": { "error": "note_identifier_shape" } },
     { "human": "POST /runs/2/reject", "form": "note=Read+the+cohort+from+the+2019+file.&confirm=on" },

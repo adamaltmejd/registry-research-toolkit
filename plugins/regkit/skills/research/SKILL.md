@@ -276,8 +276,10 @@ commands, the status codes and what each asks of the agent.
    installed in `results/<id>/` and recorded in `results/manifest.json` (exit 0). A job
    with `export = false` succeeds with `finished` (exit 0), with no package to install.
 
-What the agent may do: push to `agent/*`, submit, wait, read status codes and humans'
-notes, fetch and install approved packages, and read the project's approved releases.
+What the agent may do: push to `agent/*`, submit, wait, cancel its own run before it
+awaits review (`reg-run cancel <id>`, for a run started by mistake), read status codes
+and humans' notes, fetch and install approved packages, and read the project's approved
+releases.
 What it must never do: ask for a run's log, error text, screenshots or unapproved
 output, point a browser at the review UI, or use ssh or any other route to the server.
 

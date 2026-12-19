@@ -68,6 +68,7 @@ there. An agent pushes only to `agent/*` branches; `main` is a human's.
 | `git push runner HEAD:agent/<name>`       | the code to the runner                                       |
 | `reg-run submit <project> agent/<name> pipeline` | a run; prints its id (exit 10 and why on stderr when it is already final) |
 | `reg-run wait <id>`                       | waits; installs an approved package in `results/<id>/`       |
+| `reg-run cancel <id>`                     | stops a run you submitted, while it is queued, awaiting its start or running |
 
 `reg-run wait` exits 0 when the package is installed or the run is `finished`, 10 for a final status with no
 release (the status and a human's note, if any, are printed), 11 when the run awaits

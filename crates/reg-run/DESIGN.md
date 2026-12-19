@@ -856,12 +856,21 @@ it. Per-agent tokens come with a server several people's agents share.
 | git under `/git/<project>.git/`        | fetch; push to `refs/heads/agent/*` only                                                           |
 | `POST /runs {project, ref, job}`       | the run id and the resolved commit (null if the ref did not resolve)                               |
 | `GET /runs/<id>?wait=<≤60>`            | one status code, a refusal's gate findings (with file sizes beside a `too_large`), or a gate-file mismatch; held up to `wait` seconds and answered as soon as it changes |
+| `POST /runs/<id>/cancel`               | cancel a run this account submitted on the agent socket while it is queued, awaiting start approval or running (204); `not_your_run` for any other run, `not_cancellable` from `awaiting_review` on |
 | `GET /runs/<id>/release`               | the package archive, only once `approved`; the approved receipt SHA-256, job and commit in headers |
 | `GET /runs/<id>/note`                  | the human's note on a failed or rejected run, if there is one                                      |
 | `GET /projects/<p>/releases`           | approved releases of the project: run, job, commit, receipt SHA-256, in approval order             |
 
 Before approval `/release` serves no package: a fixed refusal. Errors are fixed codes,
 never text from a run.
+
+**Cancel** only stops work and grants nothing, so it does not touch start approval,
+which only a human gives (#2955). An agent cancels only a run submitted on the agent
+socket by the same account (the socket's peer, as the run's `submitter` records it), and
+only before `awaiting_review`: from there the output is the reviewer's. It is the human
+cancel, the same engine call: a running job's process group is stopped and the run ends
+`cancelled`. A human cancels any run, in the web app or with the token on the human
+socket (`$REG_RUN_URL` and `$REG_RUN_TOKEN_FILE` for `reg-run cancel`).
 
 **It never serves** logs, timings, counts, messages, unapproved files, or step names
 unless hints are enabled. The release index leaves out approval times for that reason.
@@ -1008,6 +1017,7 @@ runner of the account runs, from the same scan.
 | `reg-run update <server> [--rollback]` | laptop      | move the server's reg-run and gate to the latest release, or back ("Updating the server") |
 | `reg-run submit <project> <ref> <job>` | box, laptop | `POST /runs`; print the run id, its page on stderr, and a run final at submission (exit 10) |
 | `reg-run wait <run> [--server <host>]` | box, laptop agent | wait for a run; install an approved package; on the laptop at the agent address `connect` keeps (`<server>.agent-url`), no token |
+| `reg-run cancel <run> [--server <host>]` | box, laptop agent | cancel a run the agent submitted, before it awaits review; the address as `wait` finds it |
 | `reg-run local <job>`                | box, laptop   | a mock run with the server's contract                                                    |
 | `reg-run config-dir`                 | laptop, server | print reg-run's folder ("The config folder")                                          |
 
@@ -1371,7 +1381,7 @@ mismatch (rulings R2 and "always latest", installer plan round 8).
 - **`RUNNER_PROTOCOL`** (`protocol.rs`) is one number for everything the laptop's or
   box's `reg-run` and the server's must agree on: the human and agent APIs, the release
   package, `reg-run tunnel`'s preamble and streams, and `packages`. It is bumped on
-  any change the other side would misread.
+  any change the other side would misread. The agent route's cancel bumped it to 5.
 - **The tunnel's preamble** (`reg-run-tunnel <protocol> <release>`) carries the
   server's protocol and release. `connect` and `packages`' own tunnel check it before
   any relay and stop at once: no git, UI or agent route over a mismatched runner. One

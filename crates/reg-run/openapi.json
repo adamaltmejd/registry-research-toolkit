@@ -230,6 +230,82 @@
         }
       }
     },
+    "/runs/{id}/cancel": {
+      "post": {
+        "tags": [],
+        "summary": "Cancels a run this account submitted on the agent socket, while it is queued,\nawaiting start approval or running: a running job's process is stopped. Cancel\ngrants nothing; from `awaiting_review` on a run is past cancelling.",
+        "operationId": "cancel",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The run",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "Reg-Run-Protocol",
+            "in": "header",
+            "description": "The client's runner protocol; required",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Cancelled, or for a running run, its stop requested"
+          },
+          "403": {
+            "description": "`not_your_run`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`unknown_run`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`not_cancellable` or `version_mismatch`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`runner_error`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/runs/{id}/note": {
       "get": {
         "tags": [],
@@ -547,7 +623,7 @@
         "properties": {
           "error": {
             "type": "string",
-            "description": "`bad_request`, `bad_host`, `bad_origin`, `unknown_project`, `unknown_run`,\n`over_budget`, `not_approved`, `package_mismatch`, `runner_error` or\n`version_mismatch`."
+            "description": "`bad_request`, `bad_host`, `bad_origin`, `unknown_project`, `unknown_run`,\n`over_budget`, `not_your_run`, `not_cancellable`, `not_approved`,\n`package_mismatch`, `runner_error` or `version_mismatch`."
           }
         }
       },
