@@ -415,7 +415,7 @@ jobs:
         with:
           bun-version: "1.4.5"
       - run: rustup toolchain install
-      - uses: taiki-e/install-action@b1bff72f9b577aab3eca17ec2d85fb5926c2c457 # v2.90.19
+      - uses: taiki-e/install-action@6b1983e84476c97f6b18dcdbcd440e2c7b9cb579 # v2.91.0
         with:
           tool: wasm-bindgen@0.2.130
       # The SPA's regkit build, the worker's assets directory (reg_webapp/frontend/dist,
@@ -453,7 +453,7 @@ jobs:
           [ "$count" = 1 ] || { echo "::error::CLOUDFLARE_API_TOKEN cannot see zone regkit.se: add regkit.se to the token's Zone Resources" >&2; exit 1; }
       - uses: superfly/flyctl-actions/setup-flyctl@ed8efb33836e8b2096c7fd3ba1c8afe303ebbff1 # 1.6
         with:
-          version: "0.5.31"
+          version: "0.5.32"
       # Two gates guard a bad image on Fly as well: the container entrypoint probes
       # `context`, `search`, docs search and `/mcp` before `reg-meta serve` takes traffic (a
       # bad image exits non-zero), and fly.toml's /healthz HTTP check must
