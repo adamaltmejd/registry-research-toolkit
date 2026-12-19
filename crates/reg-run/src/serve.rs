@@ -1,12 +1,14 @@
 //! `reg-run serve` (DESIGN.md, "Humans" and "Code in"): the runner's HTTP on a Unix
 //! socket, the engine on its own thread, and the config reloaded on `SIGHUP`.
 //!
-//! The human socket takes the token on every request, in an `Authorization: Bearer`
-//! header (git and the CLI) or a `SameSite=Strict` cookie (the browser, set by
-//! `/login?token=`); on `/git/*` only, also as the password of `Authorization: Basic`
-//! (git's credential helper, `reg-run credential`). A browser may cache a Basic
-//! credential, so it never authorizes a page or a human action. Host is checked on
-//! every request, and Origin on every browser request. Identity is the socket's peer.
+//! The human socket takes a laptop session's credential on every request
+//! (`crate::sessions`): its human token as `Authorization: Bearer` (the CLI), a
+//! browser session's `SameSite=Strict` cookie (set by `POST /login` for a one-time
+//! code), or on `/git/*` only, its git token as the password of `Authorization: Basic`
+//! (git's credential helper, `reg-run credential`). The git token reaches nothing
+//! else, and a decision (start approval, approve, reject, note) takes a browser
+//! session only. Host is checked on every request, and Origin on every browser
+//! request. Identity is the socket's peer.
 
 use std::collections::HashMap;
 use std::fmt::Write as _;
@@ -18,7 +20,11 @@ use axum::Router;
 use axum::body::{Body, Bytes};
 use axum::extract::connect_info::Connected;
 use axum::extract::rejection::PathRejection;
-use axum::extract::{ConnectInfo, DefaultBodyLimit, Form, Path as UrlPath, Query, Request, State};
+use axum::extract::{
+    ConnectInfo, DefaultBodyLimit, Extension, Form, FromRequestParts, Path as UrlPath, Query,
+    Request, State,
+};
+use axum::http::request::Parts;
 use axum::http::{HeaderMap, Method, StatusCode, header};
 use axum::middleware::{self, Next};
 use axum::response::{Html, IntoResponse, Redirect, Response};
@@ -30,8 +36,10 @@ use tokio::net::UnixListener;
 use crate::api::{MAX_WAIT, Note, Releases, RunStatus, Submission, Submitted};
 use crate::config::{Config, GateBinary};
 use crate::engine::{Engine, HoldRefused, Refused, SyncFailed, View};
+use crate::fsx;
 use crate::protocol::{PROTOCOL_HEADER, RUNNER_PROTOCOL, VERSION, VERSION_HEADER};
 use crate::repo::ROLE_VAR;
+use crate::sessions::{REFUSED, Sessions, control_socket};
 use crate::status::{STATUS_VERSION, Status};
 use crate::store::{Role, Run, Submitter};
 
@@ -40,11 +48,22 @@ const MAX_SOCKET_PATH: usize = 103;
 /// A git request or response, in memory. `simplify:` buffered, not streamed;
 /// stream them if a project's repository nears this size.
 const MAX_GIT_BYTES: usize = 256 << 20;
-/// The login cookie lasts this long: the token does not change, so a login survives
-/// reconnects and a browser restart.
-const COOKIE_MAX_AGE: u64 = 30 * 24 * 3600;
-/// The user name `reg-run credential` gives git; its password is the token.
+/// The user name `reg-run credential` gives git; its password is the git token.
 pub const GIT_USER: &str = "reg-run";
+/// The name a browser reaches the human port by, the only one `/login` and the
+/// cookie work on; the CLI and git use `127.0.0.1`. A `*.localhost` name is loopback
+/// in the browsers, and its host-only cookie never goes to a server on `127.0.0.1`'s
+/// other ports (cookies ignore the port). `simplify:` set to `"127.0.0.1"` if a
+/// browser the toolkit supports does not keep a cookie for it (the Mac check).
+pub const BROWSER_HOST: &str = "reg-run.localhost";
+/// The headers on every answer of the human socket (DESIGN.md, "Humans"): no script
+/// and no framing, the pages' inline style kept, nothing sniffed or cached.
+const PAGE_POLICY: &str = "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'none'; frame-ancestors 'none'";
+/// A raw log: nothing in it may run.
+const LOG_POLICY: &str = "default-src 'none'; frame-ancestors 'none'";
+/// The login answer's one script: it replaces itself with the run list, so Back
+/// does not post the code again.
+const LOGIN_SCRIPT: &str = "location.replace(\"/\")";
 /// How often a held status request looks again.
 const POLL: Duration = Duration::from_millis(200);
 /// How long a hold request waits for the running runs to end.
@@ -72,8 +91,35 @@ pub fn agent_socket(state: &Path) -> PathBuf {
 #[derive(Clone)]
 struct App {
     engine: Arc<Engine>,
-    token: Arc<str>,
+    sessions: Arc<Sessions>,
     role: Role,
+}
+
+/// What let a request on the human socket in ([`human_guard`]).
+#[derive(Clone)]
+enum Credential {
+    /// A laptop session's human token: the session's id.
+    Cli(String),
+    Browser,
+}
+
+/// A decision's extractor: only a browser session makes one (an accident guard: a
+/// holder of the human token can still log a browser in). The human token is
+/// `403 browser_session_required`.
+struct FromBrowser;
+
+impl<S: Send + Sync> FromRequestParts<S> for FromBrowser {
+    type Rejection = Response;
+
+    fn from_request_parts(
+        parts: &mut Parts,
+        _: &S,
+    ) -> impl Future<Output = Result<Self, Response>> + Send {
+        std::future::ready(match parts.extensions.get::<Credential>() {
+            Some(Credential::Browser) => Ok(FromBrowser),
+            _ => Err(refuse(StatusCode::FORBIDDEN, "browser_session_required")),
+        })
+    }
 }
 
 /// The connecting account, from the socket's peer credentials.
@@ -118,28 +164,38 @@ pub fn serve(config_path: &Path) -> Result<(), String> {
     let exe = std::env::current_exe().map_err(|e| format!("the runner's path: {e}"))?;
     let engine =
         Arc::new(Engine::new(config, exe).map_err(|e| format!("starting the runner: {e}"))?);
-    let token: Arc<str> = engine
-        .store
-        .token()
-        .map_err(|e| format!("the token: {e}"))?
-        .into();
+    let sessions = Arc::new(Sessions::open(&engine.store.root.join("sessions.json"))?);
     let runtime = tokio::runtime::Runtime::new().map_err(|e| e.to_string())?;
     runtime.block_on(async move {
         let human_path = human_socket(&engine.store.root);
         let agent_path = agent_socket(&engine.store.root);
-        let human = bind(&human_path)?;
+        let control_path = control_socket(&engine.store.root);
+        // The control socket mints credentials: its folder must be the runner's alone.
+        let folder = control_path.parent().unwrap_or(Path::new("."));
+        let shown = folder.display();
+        if !fsx::private_dir(folder).map_err(|e| format!("{shown}: {e}"))? {
+            return Err(format!(
+                "{shown} must be a folder of the runner's account that no other account can enter: `chmod 700 {shown}`"
+            ));
+        }
+        // The human socket last: its presence says the runner is up.
+        let control = bind(&control_path)?;
         let agent = bind(&agent_path)?;
-        // Never the token: under systemd this output goes to the journal, which keeps it.
+        let human = bind(&human_path)?;
+        // Never a token: under systemd this output goes to the journal, which keeps it.
         println!("reg-run: human socket {}", human_path.display());
         println!("reg-run: agent socket {}", agent_path.display());
-        println!("reg-run: `reg-run token` prints the login link");
+        println!(
+            "reg-run: `reg-run connect <server>` on a laptop logs a browser in; `reg-run session list` lists the sessions"
+        );
         warn_without_linger();
         let ticking = engine.clone();
         std::thread::spawn(move || ticking.run_forever());
         tokio::spawn(reload_on_hangup(engine.clone(), config_path.to_owned()));
+        tokio::spawn(answer_control(control, sessions.clone()));
         let app = |role| App {
             engine: engine.clone(),
-            token: token.clone(),
+            sessions: sessions.clone(),
             role,
         };
         let agents = axum::serve(
@@ -181,6 +237,46 @@ fn warn_without_linger() {
     }
 }
 
+/// The control socket (`crate::sessions`): one request line per connection, one
+/// answer line. Only the runner's account reaches the socket's folder, nothing
+/// forwards it, and a peer of any other account is refused all the same.
+async fn answer_control(control: UnixListener, sessions: Arc<Sessions>) {
+    use tokio::io::{AsyncBufReadExt as _, AsyncReadExt as _, AsyncWriteExt as _};
+    let me = nix::unistd::geteuid().as_raw();
+    loop {
+        let Ok((mut stream, _)) = control.accept().await else {
+            continue;
+        };
+        if stream.peer_cred().map(|c| c.uid()).ok() != Some(me) {
+            let _ = stream
+                .write_all(format!("{REFUSED}not the runner's account\n").as_bytes())
+                .await;
+            continue;
+        }
+        let sessions = sessions.clone();
+        tokio::spawn(async move {
+            let (read, mut write) = stream.into_split();
+            let mut line = String::new();
+            let mut read = tokio::io::BufReader::new(read).take(256);
+            let reading = read.read_line(&mut line);
+            if !matches!(
+                tokio::time::timeout(Duration::from_secs(10), reading).await,
+                Ok(Ok(_))
+            ) {
+                return;
+            }
+            let Some(line) = line.strip_suffix('\n') else {
+                return;
+            };
+            let line = line.to_owned();
+            let answer = tokio::task::spawn_blocking(move || sessions.answer(&line))
+                .await
+                .unwrap_or_else(|_| format!("{REFUSED}runner_error"));
+            let _ = write.write_all(format!("{answer}\n").as_bytes()).await;
+        });
+    }
+}
+
 async fn reload_on_hangup(engine: Arc<Engine>, path: PathBuf) {
     use tokio::signal::unix::{SignalKind, signal};
     let Ok(mut hangup) = signal(SignalKind::hangup()) else {
@@ -219,14 +315,37 @@ fn human_router(app: App) -> Router {
         )
         .route("/hold", post(hold))
         .route("/hold/{id}", delete(release_hold))
+        .route("/login/code", post(login_code))
         .route(
             "/git/{*path}",
             any(git).layer(DefaultBodyLimit::max(MAX_GIT_BYTES)),
         )
         .route_layer(middleware::from_fn_with_state(app.clone(), human_guard))
-        .route("/login", get(login))
+        .route("/login", post(login))
+        .layer(middleware::map_response(page_headers))
         .layer(middleware::map_response(stamp))
         .with_state(app)
+}
+
+/// [`PAGE_POLICY`] and its companions on every human answer, where the handler set
+/// none of its own.
+async fn page_headers(mut response: Response) -> Response {
+    let headers = response.headers_mut();
+    for (name, value) in [
+        (header::CONTENT_SECURITY_POLICY, PAGE_POLICY),
+        (header::X_FRAME_OPTIONS, "DENY"),
+        (header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
+    ] {
+        if !headers.contains_key(&name) {
+            headers.insert(name, header::HeaderValue::from_static(value));
+        }
+    }
+    // Always, over git's own `no-cache`: no human answer is kept.
+    headers.insert(
+        header::CACHE_CONTROL,
+        header::HeaderValue::from_static("no-store"),
+    );
+    response
 }
 
 /// The agent API (`crate::api`): submit, a run's status, cancelling its own run, an
@@ -289,115 +408,216 @@ fn refuse(status: StatusCode, code: &'static str) -> Response {
     (status, axum::Json(serde_json::json!({ "error": code }))).into_response()
 }
 
-/// The login cookie's name for this Host. Cookies ignore the port, so servers forwarded
-/// to different ports of 127.0.0.1 each keep their own, not one overwriting the other.
+/// The browser session cookie's name for this Host. Cookies ignore the port, so
+/// runners relayed to different ports each keep their own, not one overwriting the
+/// other.
 fn cookie_name(host: &str) -> String {
     let port = host.rsplit_once(':').map_or("80", |(_, p)| p);
-    format!("reg_run_token_{port}")
+    format!("reg_run_session_{port}")
 }
 
-/// The Host a forward gives: loopback, any port (a number, as `cookie_name` uses it).
+/// The Host a forward gives: loopback, or on the human socket ([`human_host`]) also
+/// [`BROWSER_HOST`]; any port (a number, as `cookie_name` uses it).
 fn host_ok(headers: &HeaderMap) -> Option<String> {
+    host_named(headers, &["localhost", "127.0.0.1", "[::1]"])
+}
+
+/// [`host_ok`] for the human socket: [`BROWSER_HOST`] too, where the browser logs in.
+fn human_host(headers: &HeaderMap) -> Option<String> {
+    host_named(headers, &["localhost", "127.0.0.1", "[::1]", BROWSER_HOST])
+}
+
+fn host_named(headers: &HeaderMap, names: &[&str]) -> Option<String> {
     let host = headers.get(header::HOST)?.to_str().ok()?;
     let name = match host.rsplit_once(':') {
         Some((n, port)) => port.parse::<u16>().ok().map(|_| n)?,
         None => host,
     };
-    matches!(name, "localhost" | "127.0.0.1" | "[::1]").then(|| host.to_owned())
+    names.contains(&name).then(|| host.to_owned())
 }
 
-fn equal(a: &str, b: &str) -> bool {
-    // Equal-length digests compared byte by byte to the end: no early exit.
-    let (a, b) = (reg_core::sha256_hex(a), reg_core::sha256_hex(b));
-    a.len() == b.len()
-        && a.bytes()
-            .zip(b.bytes())
-            .fold(0u8, |diff, (x, y)| diff | (x ^ y))
-            == 0
+/// Whether `host` (as [`human_host`] gives it) is the browser's name.
+fn browser_host(host: &str) -> bool {
+    host.rsplit_once(':').map_or(host, |(n, _)| n) == BROWSER_HOST
 }
 
-async fn human_guard(State(app): State<App>, req: Request, next: Next) -> Response {
+/// The answer that makes git ask its credential helper.
+fn ask_git() -> Response {
+    let mut response = refuse(StatusCode::UNAUTHORIZED, "unauthorized");
+    response.headers_mut().insert(
+        header::WWW_AUTHENTICATE,
+        header::HeaderValue::from_static("Basic realm=\"reg-run\""),
+    );
+    response
+}
+
+/// The human socket's guard: Host, the protocol, Origin and `Sec-Fetch-Site` on every
+/// request; then the credential, by route. `/git/*` takes the git token as `Basic`
+/// and nothing else. Elsewhere the human token as `Bearer` or a browser session's
+/// cookie on [`BROWSER_HOST`]; the git token is `403 git_only` (a browser may cache a
+/// `Basic` credential, so it never reaches a page). No live credential is `401`,
+/// which stops `connect`; a live one outside its scope is `403`, which does not.
+/// Header `name`'s one value, `None` when absent; `Err` when sent twice or not
+/// readable text, which a guard refuses rather than reads as absent.
+fn one_header<'a>(headers: &'a HeaderMap, name: &str) -> Result<Option<&'a str>, ()> {
+    let mut values = headers.get_all(name).iter();
+    let first = values
+        .next()
+        .map(|v| v.to_str().map_err(|_| ()))
+        .transpose()?;
+    if values.next().is_some() {
+        return Err(());
+    }
+    Ok(first)
+}
+
+async fn human_guard(State(app): State<App>, mut req: Request, next: Next) -> Response {
     let headers = req.headers();
-    let Some(host) = host_ok(headers) else {
+    let Some(host) = human_host(headers) else {
         return refuse(StatusCode::BAD_REQUEST, "bad_host");
     };
     // The CLI names its protocol; a browser and git send none.
     if !same_protocol(headers, false) {
         return refuse(StatusCode::CONFLICT, "version_mismatch");
     }
-    let bearer = headers
-        .get(header::AUTHORIZATION)
-        .and_then(|v| v.to_str().ok())
-        .and_then(|v| v.strip_prefix("Bearer "));
-    let cookie_prefix = format!("{}=", cookie_name(&host));
-    let cookie = headers
-        .get_all(header::COOKIE)
-        .iter()
-        .filter_map(|v| v.to_str().ok())
-        .flat_map(|v| v.split(';'))
-        .find_map(|c| c.trim().strip_prefix(&cookie_prefix).map(str::to_owned));
-    let origin = headers.get(header::ORIGIN).and_then(|v| v.to_str().ok());
+    let (Ok(origin), Ok(site)) = (
+        one_header(headers, header::ORIGIN.as_str()),
+        one_header(headers, "sec-fetch-site"),
+    ) else {
+        return refuse(StatusCode::FORBIDDEN, "bad_origin");
+    };
     if origin.is_some_and(|o| o != format!("http://{host}")) {
         return refuse(StatusCode::FORBIDDEN, "bad_origin");
     }
-    // Only git: a browser-cached Basic credential never reaches a page or an action.
-    let git = req.uri().path().starts_with("/git/");
-    let basic = headers
-        .get(header::AUTHORIZATION)
-        .and_then(|v| v.to_str().ok())
-        .and_then(|v| v.strip_prefix("Basic "))
-        .filter(|_| git);
-    match (bearer, cookie) {
-        (Some(t), _) if equal(t, &app.token) => {}
-        _ if basic.is_some_and(|b| {
-            equal(
-                b,
-                &crate::upstream::base64(format!("{GIT_USER}:{}", app.token).as_bytes()),
-            )
-        }) => {}
-        // A browser's write carries its Origin.
-        (None, Some(t)) if equal(&t, &app.token) => {
-            if origin.is_none() && !matches!(*req.method(), Method::GET | Method::HEAD) {
-                return refuse(StatusCode::FORBIDDEN, "bad_origin");
-            }
-        }
-        // git asks its credential helper only when told the scheme.
-        _ if git => {
-            let mut response = refuse(StatusCode::UNAUTHORIZED, "unauthorized");
-            response.headers_mut().insert(
-                header::WWW_AUTHENTICATE,
-                header::HeaderValue::from_static("Basic realm=\"reg-run\""),
-            );
-            return response;
-        }
-        _ => return unauthorized(req.headers()),
+    // Port-sensitive, unlike SameSite: another local port's page is `same-site`.
+    let write = !matches!(*req.method(), Method::GET | Method::HEAD);
+    if write && site.is_some_and(|s| s != "same-origin") {
+        return refuse(StatusCode::FORBIDDEN, "bad_origin");
     }
+    let authorization = headers
+        .get(header::AUTHORIZATION)
+        .and_then(|v| v.to_str().ok());
+    let basic = authorization
+        .and_then(|v| v.strip_prefix("Basic "))
+        .and_then(crate::upstream::unbase64)
+        .and_then(|b| String::from_utf8(b).ok())
+        .and_then(|b| Some(b.strip_prefix(GIT_USER)?.strip_prefix(':')?.to_owned()));
+    let git_token = basic.as_deref().is_some_and(|t| app.sessions.git(t));
+    if req.uri().path().starts_with("/git/") {
+        return if git_token {
+            next.run(req).await
+        } else {
+            ask_git()
+        };
+    }
+    let credential = if let Some(token) = authorization.and_then(|v| v.strip_prefix("Bearer ")) {
+        match app.sessions.human(token) {
+            Some(session) => Credential::Cli(session),
+            None if app.sessions.git(token) => return refuse(StatusCode::FORBIDDEN, "git_only"),
+            None => return unauthorized(headers, &host),
+        }
+    } else if git_token {
+        return refuse(StatusCode::FORBIDDEN, "git_only");
+    } else {
+        let prefix = format!("{}=", cookie_name(&host));
+        let cookie = headers
+            .get_all(header::COOKIE)
+            .iter()
+            .filter_map(|v| v.to_str().ok())
+            .flat_map(|v| v.split(';'))
+            .find_map(|c| c.trim().strip_prefix(&prefix).map(str::to_owned));
+        match cookie {
+            Some(id) if browser_host(&host) && app.sessions.browser(&id).is_some() => {
+                // A browser's write carries its Origin.
+                if write && origin.is_none() {
+                    return refuse(StatusCode::FORBIDDEN, "bad_origin");
+                }
+                Credential::Browser
+            }
+            _ => return unauthorized(headers, &host),
+        }
+    };
+    req.extensions_mut().insert(credential);
     next.run(req).await
+}
+
+/// `POST /login/code` with the human token: a one-time login code for a browser
+/// (`connect`'s login page, `reg-run open`), good for a minute.
+async fn login_code(
+    State(app): State<App>,
+    Extension(credential): Extension<Credential>,
+) -> Response {
+    let Credential::Cli(session) = credential else {
+        return refuse(StatusCode::FORBIDDEN, "human_token_required");
+    };
+    match tokio::task::spawn_blocking(move || app.sessions.code(&session)).await {
+        Ok(Ok(Some(code))) => axum::Json(serde_json::json!({ "code": code })).into_response(),
+        Ok(Ok(None)) => refuse(StatusCode::TOO_MANY_REQUESTS, "too_many_codes"),
+        _ => refuse(StatusCode::INTERNAL_SERVER_ERROR, "runner_error"),
+    }
 }
 
 #[derive(Deserialize)]
 struct Login {
-    token: String,
+    code: String,
 }
 
-async fn login(State(app): State<App>, headers: HeaderMap, Query(q): Query<Login>) -> Response {
-    let Some(host) = host_ok(&headers) else {
+/// `POST /login`, a login page's form: the code burnt, a new browser session as the
+/// cookie, never a value the page chose. Only on [`BROWSER_HOST`], from the page's
+/// `file://` (Origin `null`) or this origin; the code guards it, so it skips
+/// `Sec-Fetch-Site` (a `file://` POST is cross-site). A used or expired code leaves
+/// an existing cookie alone.
+async fn login(State(app): State<App>, headers: HeaderMap, Form(form): Form<Login>) -> Response {
+    let Some(host) = human_host(&headers).filter(|h| browser_host(h)) else {
         return refuse(StatusCode::BAD_REQUEST, "bad_host");
     };
-    if !equal(&q.token, &app.token) {
-        return unauthorized(&headers);
+    let Ok(origin) = one_header(&headers, header::ORIGIN.as_str()) else {
+        return refuse(StatusCode::FORBIDDEN, "bad_origin");
+    };
+    if !origin.is_some_and(|o| o == "null" || o == format!("http://{host}")) {
+        return refuse(StatusCode::FORBIDDEN, "bad_origin");
     }
+    let logged_in = tokio::task::spawn_blocking(move || app.sessions.login(&form.code)).await;
+    let (browser, max_age) = match logged_in {
+        Ok(Ok(Some(new))) => new,
+        Ok(Err(e)) => {
+            eprintln!("reg-run: a browser login: sessions.json: {e}");
+            return refuse(StatusCode::INTERNAL_SERVER_ERROR, "runner_error");
+        }
+        Err(_) => {
+            eprintln!("reg-run: a browser login stopped");
+            return refuse(StatusCode::INTERNAL_SERVER_ERROR, "runner_error");
+        }
+        Ok(Ok(None)) => return (
+            StatusCode::UNAUTHORIZED,
+            Html(
+                "<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><title>Not logged in</title></head>\n\
+                 <body><h1>This login link is used up</h1>\n<p>A login page logs in one browser, \
+                 within a minute. On the laptop, <code>reg-run open &lt;server&gt;</code> makes a \
+                 new one while <code>reg-run connect</code> runs.</p>\n</body></html>\n",
+            ),
+        )
+            .into_response(),
+    };
     let cookie = format!(
-        "{}={}; HttpOnly; SameSite=Strict; Path=/; Max-Age={COOKIE_MAX_AGE}",
-        cookie_name(&host),
-        q.token
+        "{}={browser}; HttpOnly; SameSite=Strict; Path=/; Max-Age={max_age}",
+        cookie_name(&host)
     );
-    // Not a redirect: one that follows a cross-site start (`connect`'s file:// page)
-    // is still cross-site, and the browser withholds the Strict cookie from it. This
-    // page's own navigation is same-site.
+    let digest = reg_core::unhex(&reg_core::sha256_hex(LOGIN_SCRIPT)).unwrap_or_default();
+    let policy = format!(
+        "default-src 'none'; script-src 'sha256-{}'; frame-ancestors 'none'",
+        crate::upstream::base64(&digest)
+    );
+    // Not a redirect: one that follows the cross-site `file://` POST is still
+    // cross-site, and the browser withholds the Strict cookie from it. This page's
+    // own navigation is same-site.
     (
-        [(header::SET_COOKIE, cookie), (header::CACHE_CONTROL, "no-store".to_owned())],
-        Html("<!doctype html><meta http-equiv=\"refresh\" content=\"0; url=/\"><title>reg-run</title><a href=\"/\">Continue</a>\n"),
+        [(header::SET_COOKIE, cookie), (header::CONTENT_SECURITY_POLICY, policy)],
+        Html(format!(
+            "<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><title>reg-run</title>\n\
+             <noscript><meta http-equiv=\"refresh\" content=\"0; url=/\"></noscript></head>\n\
+             <body><script>{LOGIN_SCRIPT}</script><a href=\"/\">Continue</a></body></html>\n"
+        )),
     )
         .into_response()
 }
@@ -569,7 +789,7 @@ fn note_fields() -> &'static str {
 const PAGE_LOG_BYTES: u64 = 32 << 10;
 
 /// A Unix time as UTC, `YYYY-MM-DD HH:MM:SS`.
-fn utc(secs: u64) -> String {
+pub(crate) fn utc(secs: u64) -> String {
     let secs = i64::try_from(secs).unwrap_or(i64::MAX);
     let (day, s) = (secs.div_euclid(86_400), secs.rem_euclid(86_400));
     format!(
@@ -777,31 +997,38 @@ fn gate_section(run: &Run) -> String {
     findings
 }
 
-/// The answer to a request without the token: for a browser, a page that says how
+/// The answer to a request without a live credential: for a browser, a page that says how
 /// to log in; for git and the CLI, the fixed code.
-fn unauthorized(headers: &HeaderMap) -> Response {
+fn unauthorized(headers: &HeaderMap, host: &str) -> Response {
     if !wants_html(headers) {
         return refuse(StatusCode::UNAUTHORIZED, "unauthorized");
     }
+    let port = host.rsplit_once(':').map_or("80", |(_, p)| p);
+    let address = if browser_host(host) {
+        String::new()
+    } else {
+        format!(
+            " Browsers log in at <code>http://{BROWSER_HOST}:{}/</code>, not at this address.",
+            escape(port)
+        )
+    };
     (
         StatusCode::UNAUTHORIZED,
-        [(header::CACHE_CONTROL, "no-store")],
-        Html(
+        Html(format!(
             "<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><title>Log in</title></head>\n\
-             <body><h1>This browser has no runner token</h1>\n\
-             <p>The runner's pages need its token, which this browser has not been given (or \
-             the runner made a new one). Log in once with the link \
-             <code>/login?token=&lt;token&gt;</code> on this address, then reload this page.</p>\n\
-             <p>The token is in the file <code>reg-run connect</code> keeps on the laptop, \
-             <code>&lt;server&gt;.token</code> in the folder <code>reg-run config-dir</code> \
-             prints there; on the server, \
-             <code>reg-run token</code> prints it.</p>\n</body></html>\n",
-        ),
+             <body><h1>This browser is not logged in</h1>\n\
+             <p>On the laptop, while <code>reg-run connect &lt;server&gt;</code> runs, \
+             <code>reg-run open &lt;server&gt;</code> logs a browser in. A login ends when \
+             <code>connect</code> stops, when the laptop starts a new <code>connect</code>, or \
+             when <code>reg-run session revoke --all</code> runs on the server.{address}</p>\n\
+             </body></html>\n",
+        )),
     )
         .into_response()
 }
 
 async fn set_note(
+    _: FromBrowser,
     State(app): State<App>,
     headers: HeaderMap,
     UrlPath(id): UrlPath<u64>,
@@ -899,6 +1126,7 @@ fn done(headers: &HeaderMap) -> Response {
 }
 
 async fn approve_start(
+    _: FromBrowser,
     State(app): State<App>,
     headers: HeaderMap,
     UrlPath(id): UrlPath<u64>,
@@ -907,6 +1135,7 @@ async fn approve_start(
 }
 
 async fn reject_start(
+    _: FromBrowser,
     State(app): State<App>,
     headers: HeaderMap,
     UrlPath(id): UrlPath<u64>,
@@ -992,6 +1221,7 @@ struct Approve {
 }
 
 async fn approve(
+    _: FromBrowser,
     State(app): State<App>,
     ConnectInfo(peer): ConnectInfo<Peer>,
     headers: HeaderMap,
@@ -1007,6 +1237,7 @@ async fn approve(
 }
 
 async fn reject(
+    _: FromBrowser,
     State(app): State<App>,
     ConnectInfo(peer): ConnectInfo<Peer>,
     headers: HeaderMap,
@@ -1056,6 +1287,7 @@ async fn logs(State(app): State<App>, UrlPath(id): UrlPath<u64>) -> Response {
             [
                 (header::CONTENT_TYPE, "text/plain; charset=utf-8"),
                 (header::CACHE_CONTROL, "no-store"),
+                (header::CONTENT_SECURITY_POLICY, LOG_POLICY),
             ],
             text,
         )

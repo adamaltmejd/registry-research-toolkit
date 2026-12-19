@@ -40,19 +40,18 @@ fn agent_api_matches_its_goldens() {
         text.replace("{commit}", &commit)
             .replace("{receipt}", &receipt)
     };
-    let auth = format!("Authorization: Bearer {}", server.token);
-    let form = "Content-Type: application/x-www-form-urlencoded";
     let json = "Content-Type: application/json";
     for step in golden["steps"].as_array().unwrap() {
         if let Some(human) = step["human"].as_str() {
             let (method, path) = human.split_once(' ').unwrap();
             let body = fill(step["form"].as_str().unwrap());
-            let (code, answer) = server.request(method, path, &[&auth, form], &body);
-            let want = step["status"].as_u64().unwrap_or(204);
+            assert_eq!(method, "POST", "{human}");
+            let (code, answer) = server.decide(path, &body);
+            let want = step["status"].as_u64().unwrap_or(303);
             assert_eq!(u64::from(code), want, "{human}: {answer}");
-            if let Some(error) = step["answer"].get("error") {
+            if let Some(error) = step["answer"]["error"].as_str() {
                 assert!(
-                    answer.contains(&format!("\"error\":{error}")),
+                    answer.contains(&format!("<code>{error}</code>")),
                     "{human}: {answer}"
                 );
             }
@@ -112,17 +111,13 @@ fn wait_installs_the_approved_package() {
     let server = Server::start();
     let (one, two, _, receipt) = two_runs(&server);
     assert_eq!(wait(&server, one).0, Some(11));
-    let auth = format!("Authorization: Bearer {}", server.token);
-    let form = "Content-Type: application/x-www-form-urlencoded";
     let approve = format!("receipt={receipt}");
-    let path = format!("/runs/{one}/approve");
     assert_eq!(
-        server.request("POST", &path, &[&auth, form], &approve).0,
-        204
+        server.decide(&format!("/runs/{one}/approve"), &approve).0,
+        303
     );
     let note = "note=Use+the+2019+cohort.&confirm=on";
-    let path = format!("/runs/{two}/reject");
-    assert_eq!(server.request("POST", &path, &[&auth, form], note).0, 204);
+    assert_eq!(server.decide(&format!("/runs/{two}/reject"), note).0, 303);
     assert_eq!(wait(&server, one).0, Some(0));
     let export = server.run_dir(one).join("gate-1/export");
     let installed = server.root.join(format!("project/results/{one}"));
@@ -171,7 +166,7 @@ fn wait_installs_the_approved_package() {
 /// named like a personal identity number, is located by its position alone. The
 /// agent socket answers the status with them even to a browser's `Accept`, and
 /// `reg-run wait` prints them; the human socket shows them on the run page, and
-/// tells a browser without the token how to log in. Fails if the findings stop
+/// tells a browser not logged in how to log in. Fails if the findings stop
 /// reaching the agent or the human, if any undeclared name reaches either, or if
 /// the agent socket serves the page.
 #[test]
@@ -218,8 +213,5 @@ cp fixture/counts.parquet "$REG_EXPORT"/199001011234.parquet"#,
     assert!(!page.contains("199001011234"), "{page}");
     let (code, login) = server.request("GET", &path, &[html], "");
     assert_eq!(code, 401);
-    assert!(
-        login.contains("This browser has no runner token"),
-        "{login}"
-    );
+    assert!(login.contains("This browser is not logged in"), "{login}");
 }

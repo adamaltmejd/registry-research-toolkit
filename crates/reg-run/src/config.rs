@@ -18,8 +18,8 @@ use crate::fsx;
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Config {
-    /// The runner's state folder: repositories, runs, caches, keys, the token
-    /// and the sockets. Fixed for the life of the process.
+    /// The runner's state folder: repositories, runs, caches, keys, the laptop
+    /// sessions and the sockets. Fixed for the life of the process.
     pub state: PathBuf,
     /// The jobs' `PATH`.
     pub path: String,

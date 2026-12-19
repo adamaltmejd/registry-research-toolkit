@@ -123,7 +123,7 @@ pub fn running() -> Vec<Runner> {
 /// A server command's check before it reads `config`: when this account runs a
 /// runner, the config must be one a runner reads, compared absolute and canonical. An
 /// ssh command, a systemd unit and an interactive shell can see different
-/// environments, and a `gate pin` or `token` from another config than the runner's
+/// environments, and a `gate pin` or `session revoke` from another config than the runner's
 /// would act on a state the runner never reads. No runner: no check.
 ///
 /// # Errors

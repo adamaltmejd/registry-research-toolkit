@@ -5,8 +5,8 @@
 //!
 //! ```text
 //! <state>/lock                  held by the one runner on this state
-//! <state>/token                 the human socket's token, 0600
-//! <state>/sockets/              the sockets, 0700
+//! <state>/sessions.json         the laptop sessions (`crate::sessions`), 0600
+//! <state>/sockets/              the sockets (human, agent, control), 0700
 //! <state>/repos/<project>.git   one bare repository per project
 //! <state>/hooks/                the repositories' hooks (`core.hooksPath`)
 //! <state>/runs/<id>/run.json    a run's record, beside its folders
@@ -18,14 +18,14 @@
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::fs;
-use std::io::{self, Read as _};
+use std::io;
 use std::os::unix::fs::OpenOptionsExt as _;
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
 
-use crate::fsx::{make_dirs, write_atomic, write_new};
+use crate::fsx::{make_dirs, write_atomic};
 use crate::status::Status;
 
 const RECORD: &str = "run.json";
@@ -284,40 +284,6 @@ impl Store {
             .join("keys")
             .join(project)
             .join("keys/cell_keys.csv")
-    }
-
-    /// The human socket's token, made at the first start: 32 random bytes as
-    /// hex, in a file only the runner's account reads. A file that holds anything
-    /// else (empty after a power loss, say) is refused, never replaced: the token
-    /// guards every human request.
-    ///
-    /// # Errors
-    /// When it cannot be read or made, or is damaged.
-    pub fn token(&self) -> io::Result<String> {
-        let path = self.root.join("token");
-        let token = match fs::read(&path) {
-            Ok(token) => token,
-            Err(e) if e.kind() != io::ErrorKind::NotFound => return Err(e),
-            Err(_) => {
-                let mut bytes = [0u8; 32];
-                fs::File::open("/dev/urandom")?.read_exact(&mut bytes)?;
-                let token = reg_core::hex(&bytes);
-                match write_new(&path, token.as_bytes(), 0o600) {
-                    Ok(()) => token.into_bytes(),
-                    // Another process made it first.
-                    Err(e) if e.kind() == io::ErrorKind::AlreadyExists => fs::read(&path)?,
-                    Err(e) => return Err(e),
-                }
-            }
-        };
-        // Exactly the bytes the runner writes: no newline, nothing else.
-        match String::from_utf8(token) {
-            Ok(token) if reg_core::is_sha256_hex(&token) => Ok(token),
-            _ => Err(io::Error::other(format!(
-                "{} is damaged (not 64 lowercase hex characters): remove it and start reg-run serve to make a new token",
-                path.display()
-            ))),
-        }
     }
 
     /// One run's record, as last written.

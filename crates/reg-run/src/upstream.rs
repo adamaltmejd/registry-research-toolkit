@@ -199,10 +199,11 @@ pub fn connect(upstream: Option<&Upstream>, host: &str) -> Result<TcpStream, Str
     }
 }
 
-/// Standard base64 with padding: a proxy's and git's `Basic` credentials, and
-/// `update`'s uploads.
+const ALPHABET: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+
+/// Standard base64 with padding: a proxy's and git's `Basic` credentials, the login
+/// script's hash, and `update`'s uploads.
 pub(crate) fn base64(bytes: &[u8]) -> String {
-    const ALPHABET: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
     let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);
     for chunk in bytes.chunks(3) {
         let n = chunk
@@ -218,4 +219,27 @@ pub(crate) fn base64(bytes: &[u8]) -> String {
         }
     }
     out
+}
+
+/// [`base64`] read back; `None` for anything it would not write.
+pub(crate) fn unbase64(text: &str) -> Option<Vec<u8>> {
+    if !text.len().is_multiple_of(4) {
+        return None;
+    }
+    let body = text
+        .strip_suffix("==")
+        .or_else(|| text.strip_suffix('='))
+        .unwrap_or(text);
+    let mut out = Vec::with_capacity(body.len() * 3 / 4);
+    let (mut n, mut bits) = (0u32, 0);
+    for c in body.bytes() {
+        let value = ALPHABET.iter().position(|&a| a == c)?;
+        n = (n << 6) | u32::try_from(value).ok()?;
+        bits += 6;
+        if bits >= 8 {
+            bits -= 8;
+            out.push(u8::try_from((n >> bits) & 0xff).ok()?);
+        }
+    }
+    Some(out)
 }

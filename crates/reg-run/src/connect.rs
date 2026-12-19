@@ -1,10 +1,11 @@
 //! `reg-run connect <server>` (DESIGN.md, "Commands"), on the laptop: it keeps a
 //! tunnel to the server (`crate::tunnel`, one plain ssh session carrying `reg-run
 //! tunnel`) under its own loopback listeners (`crate::hold`), opens it again after a
-//! dropped connection or sleep, keeps the human token and the runner's address in
-//! laptop files, and raises a notification when a run needs a human. [`session`] gives
-//! the laptop's one-off commands the runner, through `connect`'s listener or a tunnel
-//! of their own.
+//! dropped connection or sleep, holds one laptop session for its whole run
+//! (`crate::sessions`: minted at the start, ended at a clean exit), keeps its tokens
+//! and the runner's address in laptop files, logs the browser in with a one-time code,
+//! and raises a notification when a run needs a human. [`session`] gives the laptop's
+//! one-off commands the runner, through `connect`'s listener or a tunnel of their own.
 //!
 //! The ssh host is the laptop's own (`~/.ssh/config`), never one from a file the
 //! box's shells load. The human socket is relayed to one loopback TCP port for the
@@ -15,7 +16,7 @@ use std::collections::BTreeSet;
 use std::fs;
 use std::io::IsTerminal as _;
 use std::net::{IpAddr, UdpSocket};
-use std::os::unix::fs::{DirBuilderExt as _, MetadataExt as _};
+use std::os::unix::fs::DirBuilderExt as _;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::atomic::Ordering;
@@ -25,12 +26,14 @@ use std::time::{Duration, Instant, SystemTime};
 use tokio::signal::unix::SignalKind;
 
 use crate::client::{Client, ClientError};
+use crate::serve::BROWSER_HOST;
+use crate::sessions::{Kind, Minted};
 use crate::ssh::Failure;
 use crate::tunnel::{Mux, Socket, Tunnel};
 use crate::{fsx, hold, signal};
 
-/// How often the runs that need a human are looked at, and the token fetched again
-/// at most.
+/// How often the runs that need a human are looked at: also how soon a connected
+/// laptop sees its session revoked.
 const POLL: Duration = Duration::from_secs(30);
 /// The first pause before connecting again while the laptop has a network and the
 /// server does not answer; it doubles on each failure in a row up to
@@ -87,8 +90,7 @@ pub(crate) fn laptop_dir(server: &str) -> Result<PathBuf, String> {
         .mode(0o700)
         .create(&dir)
         .map_err(|e| format!("{shown}: {e}"))?;
-    let meta = fs::symlink_metadata(&dir).map_err(|e| format!("{shown}: {e}"))?;
-    if !meta.is_dir() || meta.uid() != nix::unistd::geteuid().as_raw() || meta.mode() & 0o077 != 0 {
+    if !fsx::private_dir(&dir).map_err(|e| format!("{shown}: {e}"))? {
         return Err(format!(
             "{shown} must be a folder of your own that only you can read: `chmod 700 {shown}`"
         ));
@@ -96,9 +98,60 @@ pub(crate) fn laptop_dir(server: &str) -> Result<PathBuf, String> {
     Ok(dir)
 }
 
-/// The laptop file that keeps a server's token: mode 0600.
+/// The laptop file that keeps a running `connect`'s session tokens ([`Tokens`]): mode
+/// 0600, deleted when `connect` stops.
 pub(crate) fn token_file(server: &str) -> Result<PathBuf, String> {
     Ok(laptop_dir(server)?.join(format!("{server}.token")))
+}
+
+/// The login page `connect` and `open` write for a browser: mode 0600, inert once its
+/// code is used or a minute old, deleted when `connect` stops.
+fn login_file(server: &str) -> Result<PathBuf, String> {
+    Ok(laptop_dir(server)?.join(format!("{server}.login.html")))
+}
+
+/// A laptop session's id and two tokens, as the token file keeps them: each refused as
+/// it is read when malformed.
+#[derive(Clone, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct Tokens {
+    /// The session's id: which session a borrowed listener must still hold.
+    #[serde(deserialize_with = "crate::sessions::read_id")]
+    pub session: String,
+    /// The CLI's bearer, and what asks for a browser's login codes.
+    #[serde(deserialize_with = "crate::sessions::read_token")]
+    pub human: String,
+    /// git's password on `/git/*`, and nothing else.
+    #[serde(deserialize_with = "crate::sessions::read_token")]
+    pub git: String,
+}
+
+/// This laptop's id (`<folder>/laptop-id`, made at its first session): which sessions
+/// a new one ends. Not a secret: only an ssh login can send it.
+fn laptop_id() -> Result<String, String> {
+    let path = folder()?.join("laptop-id");
+    let shown = path.display();
+    match fs::read_to_string(&path) {
+        Ok(id) if crate::sessions::is_id(id.trim()) => return Ok(id.trim().to_owned()),
+        Ok(_) => return Err(format!("{shown} is damaged: remove it")),
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => {
+            return Err(format!("{shown}: {e}"));
+        }
+        Err(_) => {}
+    }
+    let id = fsx::random_hex(16).map_err(|e| format!("a laptop id: {e}"))?;
+    match fsx::write_new_laptop(&path, id.as_bytes(), 0o600) {
+        Ok(()) => Ok(id),
+        // Another command made it first.
+        Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => laptop_id(),
+        Err(e) => Err(format!("{shown}: {e}")),
+    }
+}
+
+/// The address a browser opens the human port at: [`BROWSER_HOST`], whose cookie no
+/// server on another port of `127.0.0.1` receives.
+fn browser_url(port: u16) -> String {
+    format!("http://{BROWSER_HOST}:{port}")
 }
 
 /// The laptop file that keeps the runner's address `connect` forwards to.
@@ -218,6 +271,59 @@ pub(crate) fn ready_url(server: &str) -> Result<Option<String>, String> {
     }
 }
 
+/// The client for `$REG_RUN_URL` and `$REG_RUN_TOKEN_FILE`: the file must be a running
+/// `connect`'s token file and `url` its live address ([`ready`]), and the client is
+/// bound to that `connect` ([`Client::bound`]), so a shell that still holds an old
+/// address never sends the new token there, nor a later request to a replacement.
+///
+/// # Errors
+/// When the file is not a token file `connect` keeps, that `connect` is not running,
+/// or `url` is not its address.
+pub(crate) fn human_client(file: &Path, url: &str) -> Result<Client, String> {
+    let kept = |server: &str| {
+        token_file(server)
+            .ok()
+            .and_then(|f| fs::canonicalize(f).ok())
+            .is_some_and(|f| fs::canonicalize(file).is_ok_and(|g| g == f))
+    };
+    let server = file
+        .file_name()
+        .and_then(|n| n.to_str())
+        .and_then(|n| n.strip_suffix(".token"))
+        .filter(|server| kept(server))
+        .ok_or_else(|| {
+            format!(
+                "REG_RUN_TOKEN_FILE: {} is not a token file a running reg-run connect keeps",
+                file.display()
+            )
+        })?;
+    let (live, tokens) = ready(server)?
+        .ok_or_else(|| format!("reg-run connect {server} is not running here: start it"))?;
+    if url.trim_end_matches('/') != live {
+        return Err(format!(
+            "REG_RUN_URL is not the address reg-run connect {server} listens at ({live}): nothing was sent"
+        ));
+    }
+    Ok(Client::new(url, Some(tokens.human))?.bound(server, &tokens.session))
+}
+
+/// Whether `connect` to `server` still runs at `url` with session `session`
+/// ([`ready`]): checked by a [`Client::bound`] before each request it sends a token
+/// in, so a `connect` stopped meanwhile, or another in its place on another port or
+/// the same one, gets nothing.
+///
+/// # Errors
+/// When it does not, or the files cannot be read.
+pub(crate) fn still_live(server: &str, url: &str, session: &str) -> Result<(), String> {
+    if ready(server)?.is_some_and(|(u, t)| u == url && t.session == session) {
+        Ok(())
+    } else {
+        Err(format!(
+            "reg-run connect {server} stopped or moved while this ran: nothing was sent; run the command again"
+        ))
+    }
+}
+
 /// The servers `connect` has kept an address for, by name.
 pub(crate) fn known_servers() -> Result<Vec<String>, String> {
     let dir = folder()?;
@@ -233,13 +339,31 @@ pub(crate) fn known_servers() -> Result<Vec<String>, String> {
     Ok(names)
 }
 
-/// The token kept for `server`, if there is one.
-pub(crate) fn kept_token(server: &str) -> Result<Option<String>, String> {
-    match fs::read_to_string(token_file(server)?) {
-        Ok(t) => Ok(Some(t.trim().to_owned())),
+/// [`ready_url`] and the session tokens of the same `connect`: the token file read
+/// before and after the address's look, and the same both times. A `connect` writes
+/// its tokens before its address and lock, so a listener that changed meanwhile
+/// changes one or the other, and no token goes to another run's listener.
+///
+/// # Errors
+/// As [`ready_url`], or when the token file cannot be read or is damaged.
+pub(crate) fn ready(server: &str) -> Result<Option<(String, Tokens)>, String> {
+    let path = token_file(server)?;
+    let read = || match fs::read(&path) {
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
-        Err(e) => Err(format!("the token file for {server}: {e}")),
-    }
+        other => other
+            .map(Some)
+            .map_err(|e| format!("the token file for {server}: {e}")),
+    };
+    let before = read()?;
+    let Some(url) = ready_url(server)? else {
+        return Ok(None);
+    };
+    let (Some(bytes), true) = (&before, read()? == before) else {
+        return Ok(None);
+    };
+    let tokens = crate::sessions::read_json(bytes)
+        .map_err(|e| format!("the token file for {server}: {e}"))?;
+    Ok(Some((url, tokens)))
 }
 
 /// Replaces a laptop file whole, so a reader never finds it missing or part-written.
@@ -266,7 +390,32 @@ fn pause(time: Duration, stopped: &dyn Fn() -> bool) {
 /// # Errors
 /// When another `connect` to `server` holds it, or the file cannot be opened.
 pub(crate) fn lock(server: &str) -> Result<fs::File, String> {
-    let path = laptop_dir(server)?.join(format!("{server}.lock"));
+    held(
+        server,
+        "lock",
+        &format!("another reg-run connect to {server} is running: stop it first"),
+    )
+}
+
+/// `packages`' lock on `server`, `<server>.packages-lock`, taken before it mints its
+/// own session and held until that session is ended: a new `packages` session ends
+/// the laptop's older one, so only a crashed command's is ever replaced.
+///
+/// # Errors
+/// When another `packages` to `server` holds it, or the file cannot be opened.
+fn packages_lock(server: &str) -> Result<fs::File, String> {
+    held(
+        server,
+        "packages-lock",
+        &format!(
+            "another reg-run packages to {server} is installing on this laptop: run this one once it ends"
+        ),
+    )
+}
+
+/// The lock file `<server>.<name>`, held: `busy` when another process holds it.
+fn held(server: &str, name: &str, busy: &str) -> Result<fs::File, String> {
+    let path = laptop_dir(server)?.join(format!("{server}.{name}"));
     let file = fs::File::options()
         .create(true)
         .truncate(false)
@@ -275,9 +424,7 @@ pub(crate) fn lock(server: &str) -> Result<fs::File, String> {
         .map_err(|e| format!("{}: {e}", path.display()))?;
     match file.try_lock() {
         Ok(()) => Ok(file),
-        Err(fs::TryLockError::WouldBlock) => Err(format!(
-            "another reg-run connect to {server} is running: stop it first"
-        )),
+        Err(fs::TryLockError::WouldBlock) => Err(busy.to_owned()),
         Err(fs::TryLockError::Error(e)) => Err(format!("{}: {e}", path.display())),
     }
 }
@@ -347,6 +494,29 @@ fn hold_open(
     })
 }
 
+/// The human port on `::1` too, where the laptop has IPv6: the browser's
+/// `reg-run.localhost` may resolve there first, and the login code must reach this
+/// relay, not whatever else listens at that port. Held, like the `127.0.0.1` one, from
+/// before the session is minted to the end, so the ready lock vouches for both.
+///
+/// # Errors
+/// When the port is taken there.
+fn hold_v6(mux: &Mux, port: u16) -> Result<(), String> {
+    match hold::listen(mux, &format!("[::1]:{port}"), Socket::Human) {
+        Ok(_) => Ok(()),
+        // No IPv6 here: nothing can listen there either.
+        Err(e)
+            if e.kind() == std::io::ErrorKind::AddrNotAvailable
+                || e.raw_os_error() == Some(nix::errno::Errno::EAFNOSUPPORT as i32) =>
+        {
+            Ok(())
+        }
+        Err(e) => Err(format!(
+            "[::1]:{port} is taken on this laptop ({e}): stop what listens there, or choose another with --port <number>"
+        )),
+    }
+}
+
 /// Said each time ssh waits for the key to sign, and raised: after a network change
 /// nobody may be watching, and the key waits only so long.
 fn ask_touch(server: &str) {
@@ -370,31 +540,57 @@ fn notify_runs(body: &serde_json::Value, told: &mut BTreeSet<(u64, String)>) {
     }
 }
 
-/// Opens the UI logged in, through a page in the laptop's private folder that
-/// sends the browser to the login link: the token is never in a process's
-/// arguments or the opener's output. Whether the opener ran; why not is printed.
-fn open_browser(server: &str, url: &str, token: &str) -> bool {
+/// Writes the login page for a browser: a form that POSTs a one-time code (from the
+/// runner, for the human token `client` sends) to `/login` at `base`, sent by a line
+/// of script, with a Log in button without script. No token in any URL or history,
+/// and nothing in a process's arguments or the opener's output.
+///
+/// `None` when the runner refused the session (`401`): it has ended.
+///
+/// # Errors
+/// When no code came or the page cannot be written.
+fn login_page(server: &str, client: &Client, base: &str) -> Result<Option<PathBuf>, String> {
+    let code = match client.post("/login/code", &serde_json::Value::Null)? {
+        (401, _) => return Ok(None),
+        (200, body) => body["code"]
+            .as_str()
+            .filter(|c| reg_core::is_sha256_hex(c))
+            .map(str::to_owned),
+        (_, body) => {
+            return Err(format!(
+                "{server} gave no login code: {}",
+                body["error"].as_str().unwrap_or("runner_error")
+            ));
+        }
+    }
+    .ok_or_else(|| format!("{server} gave no login code"))?;
+    let page = login_file(server)?;
+    let html = format!(
+        "<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><title>reg-run: log in to {server}</title></head>\n\
+         <body><form method=\"post\" action=\"{base}/login\"><input type=\"hidden\" name=\"code\" value=\"{code}\">\
+         <button>Log in to {server}</button></form>\n<script>document.forms[0].submit()</script></body></html>\n"
+    );
+    keep(&page, &html)?;
+    Ok(Some(page))
+}
+
+/// Why `connect` stops when the runner refuses its session (`401`): ended on the server,
+/// and a new session would undo a revocation.
+fn session_ended(server: &str) -> String {
+    format!(
+        "stopped: {server} ended this laptop's session (revoked, replaced by a newer reg-run connect on this laptop, or 30 days old); run `reg-run connect {server}` again"
+    )
+}
+
+/// Opens `page` in the default browser. Whether the opener ran; why not is printed.
+fn open_browser(page: &Path) -> bool {
     let opener = if cfg!(target_os = "macos") {
         "open"
     } else {
         "xdg-open"
     };
-    let page = match laptop_dir(server).map(|d| d.join(format!("{server}.login.html"))) {
-        Ok(page) => page,
-        Err(e) => {
-            eprintln!("reg-run: the browser was not opened: {e}");
-            return false;
-        }
-    };
-    let html = format!(
-        "<!doctype html><meta http-equiv=\"refresh\" content=\"0; url={url}/login?token={token}\"><title>reg-run</title>\n"
-    );
-    if let Err(e) = keep(&page, &html) {
-        eprintln!("reg-run: the browser was not opened: {e}");
-        return false;
-    }
     match Command::new(opener)
-        .arg(&page)
+        .arg(page)
         .stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null())
@@ -407,10 +603,43 @@ fn open_browser(server: &str, url: &str, token: &str) -> bool {
     false
 }
 
+/// `reg-run open <server> [--no-open]`, on the laptop while `connect` runs: a new
+/// login page, opened in the default browser, or with `--no-open` only its path
+/// printed, for another browser or a browser that lost its cookie.
+///
+/// # Errors
+/// When no `connect` to `server` runs, or no code came.
+pub fn open(server: &str, launch: bool) -> Result<(), String> {
+    let Some((url, tokens)) = ready(server)? else {
+        return Err(format!(
+            "reg-run connect {server} is not running here: start it; it logs the browser in"
+        ));
+    };
+    let port = url.rsplit_once(':').map_or("", |(_, p)| p);
+    let base = format!("http://{BROWSER_HOST}:{port}");
+    let page = login_page(
+        server,
+        &Client::with_timeout(&url, Some(tokens.human), REQUEST)?,
+        &base,
+    )?
+    .ok_or_else(|| {
+        format!("{server} ended this laptop's session: reg-run connect {server} stops shortly")
+    })?;
+    if launch && open_browser(&page) {
+        println!("reg-run: opened the login to {server} in your browser");
+    } else {
+        println!(
+            "reg-run: open {} in the browser to log in, within a minute; it logs one browser in",
+            page.display()
+        );
+    }
+    Ok(())
+}
+
 /// The addresses, once the forwards answer: the UI and `login`, how its browser is
 /// logged in; on the `first` connection, the remote command while the working
-/// folder has no remote named after the server, and the agent route. The token
-/// stays in its file.
+/// folder has no remote named after the server, and the agent route. The tokens
+/// stay in their file.
 fn announce(server: &str, url: &str, login: &str, agent: &str, first: bool) {
     println!("reg-run: connected to {server}: {url}{login}");
     if !first {
@@ -433,14 +662,6 @@ fn has_remote(server: &str) -> bool {
         .stderr(std::process::Stdio::null())
         .status()
         .is_ok_and(|s| s.success())
-}
-
-/// Prints why the token could not be renewed, when the reason is new.
-fn report(said: &mut Option<String>, reason: String) {
-    if said.as_deref() != Some(reason.as_str()) {
-        eprintln!("reg-run: {reason}");
-        *said = Some(reason);
-    }
 }
 
 /// `connect` is the laptop's: on the server it would ssh to itself. Refused where
@@ -731,14 +952,16 @@ impl Status {
     }
 }
 
-/// Waits until `client` answers, for up to [`SETTLE`]; a runner of another
-/// protocol is an error at once, never retried.
-fn answers(client: &Client, stopped: &dyn Fn() -> bool) -> Result<bool, String> {
+/// Waits until `client` answers the runner on `server`, for up to [`SETTLE`]; a runner
+/// of another protocol, or one that refuses the session (`401`), is an error at once,
+/// never retried.
+fn answers(server: &str, client: &Client, stopped: &dyn Fn() -> bool) -> Result<bool, String> {
     let end = Instant::now() + SETTLE;
     while Instant::now() < end && !stopped() {
         match client.get("/runs") {
+            Ok((401, _)) => return Err(session_ended(server)),
             Ok(_) => return Ok(true),
-            Err(ClientError::VersionMismatch(e)) => return Err(e),
+            Err(ClientError::VersionMismatch(e) | ClientError::Moved(e)) => return Err(e),
             Err(ClientError::Unreachable(_)) => {}
         }
         pause(Duration::from_millis(300), stopped);
@@ -746,88 +969,36 @@ fn answers(client: &Client, stopped: &dyn Fn() -> bool) -> Result<bool, String> 
     Ok(false)
 }
 
-/// The UI's browser, as `connect` knows it.
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum Browser {
-    /// To be opened logged in at the first answer (not `--no-open`).
-    ToOpen,
-    /// Opened logged in with the current token.
-    Opened,
-    /// Not opened, or logged in with a token since replaced.
-    LoggedOut,
-}
-
-/// What `connect` keeps between its looks at the runner: the token and its client,
-/// what was said, and the runs already notified.
+/// What `connect` keeps between its looks at the runner: its session's client, what
+/// was said, and the runs already notified.
 struct Watch<'a> {
     server: &'a str,
     url: String,
-    file: PathBuf,
+    /// The address the browser is logged in at ([`browser_url`]).
+    browser: String,
     agent: &'a str,
-    browser: Browser,
+    /// Whether to open the browser logged in at the first answer (not `--no-open`).
+    open: bool,
     told: BTreeSet<(u64, String)>,
-    token: String,
-    client: Option<Client>,
+    client: Client,
     announced: bool,
     /// Whether the remote command and the agent route were said.
     introduced: bool,
-    said: Option<String>,
-    /// A token installed and not yet answered for.
-    validating: bool,
-    last_fetch: Instant,
     next: Instant,
 }
 
-impl<'a> Watch<'a> {
-    /// Before the first connection: no token yet; the browser opened at the first
-    /// answer when `open`.
-    fn new(server: &'a str, url: String, agent: &'a str, open: bool) -> Result<Self, String> {
-        Ok(Watch {
-            server,
-            url,
-            file: token_file(server)?,
-            agent,
-            browser: if open {
-                Browser::ToOpen
-            } else {
-                Browser::LoggedOut
-            },
-            told: BTreeSet::new(),
-            token: String::new(),
-            client: None,
-            announced: false,
-            introduced: false,
-            said: None,
-            validating: false,
-            last_fetch: Instant::now(),
-            next: Instant::now(),
-        })
-    }
-}
-
 impl Watch<'_> {
-    /// A new connection with `token`: looked at at once, and announced once it answers.
-    fn start(&mut self, token: String) -> Result<(), String> {
-        self.client = Some(Client::with_timeout(
-            &self.url,
-            Some(token.clone()),
-            REQUEST,
-        )?);
-        // A browser logged in with another token is logged out.
-        if token != self.token && self.browser == Browser::Opened {
-            self.browser = Browser::LoggedOut;
-        }
-        self.token = token;
+    /// A new connection: looked at at once, and announced once it answers.
+    fn start(&mut self) {
         self.announced = false;
-        self.said = None;
-        self.validating = false;
-        self.last_fetch = Instant::now();
         self.next = Instant::now();
-        Ok(())
     }
 
     /// Keeps the tunnel until stopped (`None`) or until it closes or stops answering:
     /// why.
+    ///
+    /// # Errors
+    /// When the runner refuses the session (`401`) or speaks another protocol.
     fn hold(
         &mut self,
         tunnel: &mut Tunnel,
@@ -856,51 +1027,60 @@ impl Watch<'_> {
                     self.server
                 ))));
             }
-            self.poll(tunnel, stopped)?;
+            self.poll()?;
             pause(TICK, stopped);
         }
         Ok(None)
     }
 
-    fn client(&self) -> Result<&Client, String> {
-        self.client.as_ref().ok_or_else(|| "no client".to_owned())
-    }
-
     /// One look at the runs, when it is due.
-    fn poll(&mut self, tunnel: &Tunnel, stopped: &dyn Fn() -> bool) -> Result<(), String> {
+    ///
+    /// # Errors
+    /// When the runner refuses the session: revoked (`reg-run session revoke --all`, a
+    /// newer `connect` on this laptop), past its backstop, or the runner's state reset.
+    /// A new session would undo a revocation, so `connect` stops.
+    fn poll(&mut self) -> Result<(), String> {
         // One clock per poll: a slow request never skips the next fetch.
         let now = Instant::now();
         if now < self.next {
             return Ok(());
         }
         self.next = now + POLL;
-        match self.client()?.get("/runs") {
+        match self.client.get("/runs") {
             Ok((200, body)) => {
-                self.said = None;
-                self.validating = false;
                 if !self.announced {
                     self.announced = true;
-                    let (browser, login) = match self.browser {
-                        Browser::ToOpen if open_browser(self.server, &self.url, &self.token) => {
-                            (Browser::Opened, " (opened in your browser)".to_owned())
+                    let login = if std::mem::take(&mut self.open) {
+                        match login_page(self.server, &self.client, &self.browser) {
+                            Ok(None) => return Err(session_ended(self.server)),
+                            Ok(Some(page)) if open_browser(&page) => {
+                                " (opened in your browser)".to_owned()
+                            }
+                            Ok(Some(page)) => {
+                                format!("; to log a browser in, open {}", page.display())
+                            }
+                            Err(e) => {
+                                eprintln!("reg-run: the browser was not opened: {e}");
+                                String::new()
+                            }
                         }
-                        Browser::Opened => (Browser::Opened, String::new()),
-                        _ => (
-                            Browser::LoggedOut,
-                            format!(
-                                "; log in at {}/login?token= followed by the token in {}",
-                                self.url,
-                                self.file.display()
-                            ),
-                        ),
+                    } else if self.introduced {
+                        String::new()
+                    } else {
+                        format!("; `reg-run open {}` logs a browser in", self.server)
                     };
-                    self.browser = browser;
-                    announce(self.server, &self.url, &login, self.agent, !self.introduced);
+                    announce(
+                        self.server,
+                        &self.browser,
+                        &login,
+                        self.agent,
+                        !self.introduced,
+                    );
                     self.introduced = true;
                 }
                 notify_runs(&body, &mut self.told);
             }
-            Ok((401, _)) => self.refused(tunnel, now, stopped)?,
+            Ok((401, _)) => return Err(session_ended(self.server)),
             // The server's runner was replaced by one of another protocol.
             Err(ClientError::VersionMismatch(e)) => {
                 return Err(format!(
@@ -912,64 +1092,14 @@ impl Watch<'_> {
         }
         Ok(())
     }
-
-    /// The runner refused the token: the server's token was replaced (its file
-    /// removed, the runner restarted), so it is fetched again over the tunnel, at most
-    /// once per poll.
-    fn refused(
-        &mut self,
-        tunnel: &Tunnel,
-        now: Instant,
-        stopped: &dyn Fn() -> bool,
-    ) -> Result<(), String> {
-        let server = self.server;
-        let shown = self.file.display().to_string();
-        // A just-installed token refused is said first, whatever the fetch timer says.
-        let installed = std::mem::take(&mut self.validating);
-        if installed {
-            report(
-                &mut self.said,
-                format!("{server} refuses the new token in {shown}"),
-            );
-        }
-        if now.duration_since(self.last_fetch) < POLL {
-            if !installed {
-                report(
-                    &mut self.said,
-                    format!("{server} refuses the token in {shown}"),
-                );
-            }
-            return Ok(());
-        }
-        self.last_fetch = now;
-        let fetched = tunnel.token(REQUEST);
-        if stopped() {
-            return Ok(());
-        }
-        match fetched {
-            Ok(fresh) if fresh != self.token => {
-                keep(&self.file, &fresh)?;
-                self.start(fresh)?;
-                self.validating = true;
-                println!("reg-run: {server} has a new token; {shown} now holds it");
-            }
-            // The same token, its refusal already said above.
-            Ok(_) if installed => {}
-            Ok(_) => report(
-                &mut self.said,
-                format!("{server} refuses the token its reg-run gives"),
-            ),
-            // The server's reg-run answered something unusable: retrying cannot help.
-            Err(Failure::Refused(e)) => return Err(e),
-            Err(e) => report(&mut self.said, e.text().to_owned()),
-        }
-        Ok(())
-    }
 }
 
 /// Runs until stopped by SIGINT, SIGTERM or SIGHUP, or until the tunnel fails in a
-/// way retrying cannot fix: a refused login, a taken address, or [`ATTEMPTS`]
-/// failures in a row while the laptop has a network.
+/// way retrying cannot fix: a refused login, a taken address, a refused session, or
+/// [`ATTEMPTS`] failures in a row while the laptop has a network. On a clean stop it
+/// ends its session on the server; on any stop it deletes the token file and the
+/// login page, still holding its lock. A session it could not end (the tunnel was
+/// down) ends at this laptop's next `connect`.
 ///
 /// # Errors
 /// Why it stopped, and how to start it again.
@@ -981,8 +1111,24 @@ pub fn connect(
     config: &Path,
 ) -> Result<(), String> {
     refuse_on_server(config)?;
-    // Held until `connect` returns, across every reconnect.
+    // Held until `connect` returns, across every reconnect; taken before the session
+    // is minted, so a second `connect` refuses without ending the live session.
     let _lock = lock(server)?;
+    let files = [token_file(server)?, login_file(server)?];
+    let ran = run(server, port, agent, open);
+    for file in &files {
+        match fs::remove_file(file) {
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => {
+                eprintln!("reg-run: {}: {e}: remove it by hand", file.display());
+            }
+            _ => {}
+        }
+    }
+    ran
+}
+
+/// [`connect`] under its lock.
+fn run(server: &str, port: u16, agent: &str, open: bool) -> Result<(), String> {
     let stop = signal::flag_on(&[
         SignalKind::interrupt(),
         SignalKind::terminate(),
@@ -997,10 +1143,13 @@ pub fn connect(
         "--port <number>",
         Socket::Human,
     )?;
+    hold_v6(&mux, port)?;
     hold_open(&mux, agent, "--agent <address>", Socket::Agent)?;
+    let laptop = laptop_id()?;
+    // Minted at the first login, kept for the whole run: a reconnect never mints.
+    let mut session: Option<(String, Watch)> = None;
     // Taken at the first runner that answers, and held to the end ([`ready_url`]).
     let mut ready = None;
-    let mut watch = Watch::new(server, url.clone(), agent, open)?;
     let mut sensor = Sensor::new();
     let mut status = Status::default();
     let mut backoff = Backoff::new();
@@ -1024,59 +1173,135 @@ pub fn connect(
         // Logged in: a failure from here on is the server's, whatever the route says,
         // and not the network's return.
         backoff.offline = false;
-        let token = match tunnel.token(REQUEST) {
-            _ if stopped() => break,
-            Ok(token) => token,
-            Err(failure) => {
-                next = backoff.fail(server, failure, true)?;
-                continue;
-            }
+        if session.is_none() {
+            let minted = match tunnel.mint(&laptop, Kind::Connect, REQUEST) {
+                Ok(minted) => minted,
+                Err(failure) => {
+                    next = backoff.fail(server, failure, true)?;
+                    continue;
+                }
+            };
+            let client = kept(server, &url, &tunnel, &minted)?;
+            let watch = Watch {
+                server,
+                url: url.clone(),
+                browser: browser_url(port),
+                agent,
+                open,
+                told: BTreeSet::new(),
+                client,
+                announced: false,
+                introduced: false,
+                next: Instant::now(),
+            };
+            session = Some((minted.id, watch));
+        }
+        let Some((id, watch)) = session.as_mut() else {
+            break;
         };
         tunnel.relay(&mux);
-        keep(&watch.file, &token)?;
-        watch.start(token)?;
-        if !answers(watch.client()?, &stopped)? && !stopped() {
+        watch.start();
+        if !answers(server, &watch.client, &stopped)? && !stopped() {
             drop(tunnel);
             let failure = Failure::Other(format!(
-                "the runner on {server} does not answer at {url}: is `reg-run serve` running there?"
+                "the runner on {server} does not answer at {}: is `reg-run serve` running there?",
+                watch.url
             ));
             next = backoff.fail(server, failure, true)?;
             continue;
         }
         if stopped() {
+            end((server, Kind::Connect), &tunnel, id);
             break;
         }
         // Published only now that this connect relays to a runner that answers: the
         // addresses first, then the lock that vouches for them.
         if ready.is_none() {
-            keep_addresses(server, &url, agent)?;
-            ready = Some(ready_lock(server)?);
+            ready = Some(or_end(
+                keep_addresses(server, &url, agent).and_then(|()| ready_lock(server)),
+                (server, Kind::Connect),
+                &tunnel,
+                id,
+            )?);
         }
         backoff.reset();
         // Said by `announce` at the first answer: the next state change is said anew.
         status = Status::default();
         let closed = watch.hold(&mut tunnel, &mut sensor, &stopped)?;
+        let Some(why) = closed else {
+            end((server, Kind::Connect), &tunnel, id);
+            break;
+        };
         drop(tunnel);
-        let Some(why) = closed else { break };
         next = Next::closed(server, &why);
     }
     Ok(())
 }
 
-/// A tunnel a one-off command opened, on its own runtime (the tunnel ends first).
-struct Own {
-    tunnel: Tunnel,
-    _mux: Mux,
+/// Ends session `id` of `kind` on `server` over `tunnel`; a failure is said, and the
+/// laptop's next session of that kind ends it.
+fn end((server, kind): (&str, Kind), tunnel: &Tunnel, id: &str) {
+    if let Err(e) = tunnel.end(id, REQUEST) {
+        eprintln!(
+            "reg-run: the session on {server} was not ended ({e}): the next reg-run {} here ends it",
+            kind.as_str()
+        );
+    }
 }
 
-/// The runner for a laptop command: its client, and the tunnel it opened when it did
-/// not use `connect`'s listener (closed when this drops).
+/// `result`, with session `id` ended first when it failed: a laptop file or lock
+/// that could not be made leaves no session behind.
+fn or_end<T>(
+    result: Result<T, String>,
+    session: (&str, Kind),
+    tunnel: &Tunnel,
+    id: &str,
+) -> Result<T, String> {
+    if result.is_err() {
+        end(session, tunnel, id);
+    }
+    result
+}
+
+/// `connect`'s new session `minted` kept in the token file (0600), and a client at
+/// `url` with its human token; the session ended when either fails.
+fn kept(server: &str, url: &str, tunnel: &Tunnel, minted: &Minted) -> Result<Client, String> {
+    let tokens = Tokens {
+        session: minted.id.clone(),
+        human: minted.human.clone(),
+        git: minted.git.clone(),
+    };
+    let made = serde_json::to_string(&tokens)
+        .map_err(|e| e.to_string())
+        .and_then(|json| keep(&token_file(server)?, &json))
+        .and_then(|()| Client::with_timeout(url, Some(tokens.human), REQUEST));
+    or_end(made, (server, Kind::Connect), tunnel, &minted.id)
+}
+
+/// A tunnel a one-off command opened, on its own runtime (the tunnel ends first), and
+/// the session it minted, ended when this drops.
+struct Own {
+    server: String,
+    tunnel: Tunnel,
+    session: String,
+    mux: Mux,
+    /// [`packages_lock`], released once the session is ended.
+    _lock: fs::File,
+}
+
+impl Drop for Own {
+    fn drop(&mut self) {
+        end((&self.server, Kind::Packages), &self.tunnel, &self.session);
+    }
+}
+
+/// The runner for a laptop command: its client (bound to `connect`'s listener when it
+/// borrows that, [`Client::bound`]), the git token, and the tunnel it opened when it
+/// did not use `connect`'s listener (closed when this drops).
 pub struct Session {
     client: Client,
+    git: String,
     own: Option<Own>,
-    /// `connect`'s listener this session borrows, by server and address: checked
-    /// again before each request ([`Session::client`]).
-    borrowed: Option<(String, String)>,
 }
 
 impl Session {
@@ -1086,28 +1311,28 @@ impl Session {
         self.own.as_ref().map(|own| &own.tunnel)
     }
 
-    /// The client, for one request. A borrowed listener is looked at again first: a
-    /// `connect` stopped meanwhile (at a y/N, say), or another in its place, gets no
-    /// token.
+    /// The client. One that borrows `connect`'s listener looks at it again before each
+    /// request: a `connect` stopped meanwhile (at a y/N, say), or another in its place,
+    /// gets no token.
+    #[must_use]
+    pub fn client(&self) -> &Client {
+        &self.client
+    }
+
+    /// Pushes `commit` from the clone at `clone` to the runner's repository `repo`
+    /// with the session's git token ([`Client::push_commit`]).
     ///
     /// # Errors
-    /// When the `connect` this session borrows no longer runs at its address.
-    pub fn client(&self) -> Result<&Client, String> {
-        if let Some((server, url)) = &self.borrowed
-            && ready_url(server)?.as_ref() != Some(url)
-        {
-            return Err(format!(
-                "reg-run connect {server} stopped or moved while this ran: nothing was sent; run the command again"
-            ));
-        }
-        Ok(&self.client)
+    /// As [`Client::push_commit`].
+    pub fn push_commit(&self, clone: &Path, repo: &str, commit: &str) -> Result<(), String> {
+        self.client.push_commit(clone, repo, commit, &self.git)
     }
 }
 
 /// The runner on `server` for a one-off laptop command (`packages`): `connect`'s
-/// listener when a `connect` that has logged in runs ([`ready_url`]) and the runner
-/// answers there, else [`own_session`]. `timeout` is each later request's; the look
-/// at `connect`'s listener takes [`REQUEST`] at most.
+/// listener and session when a `connect` that has logged in runs ([`ready_url`]) and
+/// the runner answers there, else [`own_session`]. `timeout` is each later
+/// request's; the look at `connect`'s listener takes [`REQUEST`] at most.
 ///
 /// # Errors
 /// Why the runner cannot be reached, or `stopped`.
@@ -1116,29 +1341,29 @@ pub fn session(
     timeout: Duration,
     stopped: &dyn Fn() -> bool,
 ) -> Result<Session, String> {
-    if let Some(url) = ready_url(server)?
-        && let Some(token) = kept_token(server)?
-    {
-        let probe = Client::with_timeout(&url, Some(token.clone()), REQUEST)?;
+    if let Some((url, tokens)) = ready(server)? {
+        let probe = Client::with_timeout(&url, Some(tokens.human.clone()), REQUEST)?;
         let answer = probe.get("/runs");
         if let Err(ClientError::VersionMismatch(e)) = answer {
             return Err(e);
         }
         if matches!(answer, Ok((200, _))) {
             return Ok(Session {
-                client: Client::with_timeout(&url, Some(token), timeout)?,
+                client: Client::with_timeout(&url, Some(tokens.human), timeout)?
+                    .bound(server, &tokens.session),
+                git: tokens.git,
                 own: None,
-                borrowed: Some((server.to_owned(), url)),
             });
         }
     }
     own_session(server, timeout, stopped)
 }
 
-/// A tunnel of the command's own (one login), with the human socket on a free
-/// loopback port of its own, for as long as the command runs: a `connect` that
-/// reconnects meanwhile does not touch it. Once `stopped`, it gives up, its tunnel
-/// closed.
+/// A tunnel of the command's own (one login) and a session of kind `packages`, ending
+/// this laptop's older `packages` sessions and never a `connect`'s, with the human
+/// socket on a free loopback port of its own, for as long as the command runs: a
+/// `connect` that reconnects meanwhile does not touch it. The tokens stay in memory.
+/// Once `stopped`, it gives up, its tunnel closed.
 ///
 /// # Errors
 /// Why the runner cannot be reached, or `stopped`.
@@ -1147,17 +1372,28 @@ pub fn own_session(
     timeout: Duration,
     stopped: &dyn Fn() -> bool,
 ) -> Result<Session, String> {
+    let lock = packages_lock(server)?;
     eprintln!("reg-run: connecting to {server}…");
+    let laptop = laptop_id()?;
     let mux = Mux::new()?;
-    let mut tunnel = Tunnel::open(server, &mux, &crate::ssh::say_touch, stopped)
+    let tunnel = Tunnel::open(server, &mux, &crate::ssh::say_touch, stopped)
         .map_err(|f| f.text().to_owned())?;
-    let token = tunnel.token(REQUEST).map_err(|f| f.text().to_owned())?;
-    keep(&token_file(server)?, &token)?;
-    let bound = hold_open(&mux, "127.0.0.1:0", "", Socket::Human)?;
-    tunnel.relay(&mux);
+    let minted = tunnel
+        .mint(&laptop, Kind::Packages, REQUEST)
+        .map_err(|f| f.text().to_owned())?;
+    // Ends the session from here on, whatever fails.
+    let mut own = Own {
+        server: server.to_owned(),
+        tunnel,
+        session: minted.id,
+        mux,
+        _lock: lock,
+    };
+    let bound = hold_open(&own.mux, "127.0.0.1:0", "", Socket::Human)?;
+    own.tunnel.relay(&own.mux);
     let url = format!("http://127.0.0.1:{}", bound.port());
-    let probe = Client::with_timeout(&url, Some(token.clone()), REQUEST)?;
-    if !answers(&probe, stopped)? {
+    let probe = Client::with_timeout(&url, Some(minted.human.clone()), REQUEST)?;
+    if !answers(server, &probe, stopped)? {
         if stopped() {
             return Err("stopped".into());
         }
@@ -1166,8 +1402,8 @@ pub fn own_session(
         ));
     }
     Ok(Session {
-        client: Client::with_timeout(&url, Some(token), timeout)?,
-        own: Some(Own { tunnel, _mux: mux }),
-        borrowed: None,
+        client: Client::with_timeout(&url, Some(minted.human), timeout)?,
+        git: minted.git,
+        own: Some(own),
     })
 }

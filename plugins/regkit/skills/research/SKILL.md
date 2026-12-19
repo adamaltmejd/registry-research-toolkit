@@ -42,9 +42,9 @@ before writing the analysis.
   used.
 - A mock run shows that the code runs. It is never a result.
 - reg-run's folder (`reg-run config-dir` prints it; `~/.config/reg-run/` by default)
-  is the human's alone: it holds the runner token. Never read, list or use anything in
-  it, even to get past a 401: `submit`, `wait` and git use the agent address with no
-  token. Ask the human instead.
+  is the human's alone: while `reg-run connect` runs it holds the session's tokens.
+  Never read, list or use anything in it, even to get past a 401: `submit`, `wait` and
+  git use the agent address with no token. Ask the human instead.
 
 ## A question
 
