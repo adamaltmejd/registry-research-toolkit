@@ -219,10 +219,7 @@ fn an_agent_cancels_its_own_run_only_before_review() {
     };
     assert_eq!(cancel(mine), (Some(0), String::new()));
     assert_eq!(server.status(mine), "cancelled");
-    assert_eq!(
-        server.api("POST", &format!("/runs/{reviewed}/start"), "").0,
-        204
-    );
+    assert_eq!(server.decide(&format!("/runs/{reviewed}/start"), "").0, 303);
     assert_eq!(server.settle(reviewed).last().unwrap(), "awaiting_review");
     assert_eq!(
         cancel(reviewed),

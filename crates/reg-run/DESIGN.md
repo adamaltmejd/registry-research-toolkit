@@ -872,7 +872,7 @@ which only a human gives (#2955). An agent cancels only a run submitted on the a
 socket by the same account (the socket's peer, as the run's `submitter` records it), and
 only before `awaiting_review`: from there the output is the reviewer's. It is the human
 cancel, the same engine call: a running job's process group is stopped and the run ends
-`cancelled`. A human cancels any run, in the web app or with the token on the human
+`cancelled`. A human cancels any run, in the web app or with the human token on the human
 socket (`$REG_RUN_URL` and `$REG_RUN_TOKEN_FILE` for `reg-run cancel`).
 
 **It never serves** logs, timings, counts, messages, unapproved files, or step names
@@ -1489,7 +1489,9 @@ mismatch (rulings R2 and "always latest", installer plan round 8).
 - **`RUNNER_PROTOCOL`** (`protocol.rs`) is one number for everything the laptop's or
   box's `reg-run` and the server's must agree on: the human and agent APIs, the release
   package, `reg-run tunnel`'s preamble and streams, and `packages`. It is bumped on
-  any change the other side would misread. The agent route's cancel bumped it to 5.
+  any change the other side would misread. The agent route's cancel bumped it to 5;
+  laptop sessions (the tunnel's `session` stream in place of `token`, the human API's
+  browser-only decisions) ship in the same release under 5.
 - **The tunnel's preamble** (`reg-run-tunnel <protocol> <release>`) carries the
   server's protocol and release. `connect` and `packages`' own tunnel check it before
   any relay and stop at once: no git, UI or agent route over a mismatched runner. One
@@ -2016,7 +2018,7 @@ Settled with the agent socket and start approval:
   would show only the attribute change. When git cannot give the diff or the list,
   there is no page and so no start.
 - `reg-run submit` and `reg-run wait` read the runner's address from `$REG_RUN_URL` (the
-  box, or an agent on the laptop; `$REG_RUN_TOKEN_FILE` beside it names a token file).
+  box, or an agent on the laptop; `$REG_RUN_TOKEN_FILE` beside it names `connect`'s token file, whose human token it sends).
   On the laptop, with it unset, both use the agent address `connect` keeps
   (`<server>.agent-url` in the config folder, no token) for the one server `connect` has
   run for, or `--server <host>` when there are several, so a human and an agent in a
