@@ -324,7 +324,9 @@ statistic needs a new real run; a change of presentation does not.
 The gate's files ship with this plugin. A plugin update that changes them is a
 deliberate re-pin in each project: [export-gate.md](references/export-gate.md),
 "What changed", says per version which files to replace unchanged, which project
-functions change and what the first review after it shows.
+functions change and what the first review after it shows. A gate reads one version of the
+schema and drops the old one: a project pinned to a dropped version is refused at setup,
+with a line naming both versions, and moves by "Schema migrations" in the same file.
 
 ## Toolkit problems
 

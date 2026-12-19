@@ -451,6 +451,46 @@ copies of the schema and policy, which must match `[gate]` in `runner.toml`. It 
 the export by its receipt and shows the human the rendered review before anything is
 released; the project never calls the gate there ([runner.md](runner.md)).
 
+## Schema migrations
+
+A gate reads one version of the `aggregates` schema, the one in this plugin's `pinned/`
+folder: a gate that adds a version drops the old one, and release notes and the plugin
+update say so. A project pinned to the dropped version is refused at setup (`schema_invalid`
+or `policy_schema_mismatch`, by what differs), and the gate (Rust and R) and `reg-run local`
+print a line beside the refusal naming the version the gate reads and the one the project
+pins. Move the project with the entry below for each version it skipped, oldest first,
+together with its "What changed" entry (the files to replace, the review that follows).
+Outputs a gate wrote under the old version stay valid as record; the new gate does not
+verify their receipts.
+
+### `aggregates` version 4 → 5 (plugin 0.30.8, gate 0.13.0)
+
+Checked column by column against the version 4 and version 5 schemas.
+
+- **Control means are rows of their own.** `control_mean` and `control_n_true` are removed
+  from `coefficients.parquet`. A comparison group's mean is an intercept-only model's
+  `(Intercept)` row with that group as its one cell; a weighted share of a 0/1 outcome is
+  the same, with the ones and zeros as cells. An unweighted share stays two counts
+  (ones, zeros). Its standard error is suppressed.
+- **Mean shares.** `coefficients.parquet` gains `top_1_share` and `top_2_share`
+  (check-only doubles, null for an estimate that is not a mean), as `statistics.parquet`
+  has them.
+- **Cluster counts are keyed counts.** `clusters` changes from a staged statistic to a
+  count the gate writes, in `coefficients.parquet` and `models.parquet`. Stage
+  `clusters_true` (the model's number of clusters) and `clusters_key` (their cell key)
+  beside it, both check-only integers. The gate floors `clusters` on the clusters and the
+  persons and publishes it only where the published count is at least 2D below the
+  published `n_persons`. In the code: `clusters =` and `cluster_unit =` to
+  `term_counts()` or `model_counts()`.
+- **`fit_params_true`** is a new check-only integer column in `models.parquet`: the
+  fewest parameters of any fit the row rests on. A model row's is its own `params_true`;
+  a test's is the smallest `params_true` of the models it spans.
+- **`group_4` and `group_5`** are new string keys beside `group_3` in every file that has
+  `group_1` to `group_3` (null where a table has fewer).
+- **Nothing else** is added, removed or retyped in the schema. **Policy version 6** adds
+  `exact_units`; the stock policy lists none. The receipt's
+  suppressions gain `cell`.
+
 ## What changed
 
 Each version of the gate or the template that a project re-pins to, newest first: which

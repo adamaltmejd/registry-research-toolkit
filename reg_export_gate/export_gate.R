@@ -43,7 +43,7 @@
 #
 # Fixed toolkit code: copy it unchanged. Its version is in every receipt.
 
-EXPORT_GATE_VERSION <- "0.14.0"
+EXPORT_GATE_VERSION <- "0.15.0"
 
 export_gate <- local({
   RECEIPT <- "receipt.json"
@@ -225,6 +225,49 @@ export_gate <- local({
       warning = function(w) NULL
     )
   }
+
+  # The stock schema this gate reads (`reg_export_gate/schemas/`; the Rust gate
+  # takes it from its compiled-in copy): keep it equal to the schema file's version.
+  STOCK_SCHEMA <- list(name = "aggregates", version = 5L)
+
+  # The line beside a setup refusal when the project pins another version of
+  # the stock schema than this gate reads, or NULL.
+  stale_pin_note <- function(schema, policy) {
+    # Never aborts or replaces the refusal it sits beside: a failed read is no note.
+    tryCatch(
+      {
+        policy_doc <- read_json_file(policy)$doc
+        docs <- list(
+          read_json_file(schema)$doc,
+          if (is_object(policy_doc)) policy_doc$schema
+        )
+        for (d in docs) {
+          if (
+            is_object(d) &&
+              identical(d$name, STOCK_SCHEMA$name) &&
+              is_int(d$version, -.Machine$integer.max) &&
+              d$version != STOCK_SCHEMA$version
+          ) {
+            return(paste0(
+              "this gate reads ",
+              STOCK_SCHEMA$name,
+              " schema version ",
+              STOCK_SCHEMA$version,
+              "; the project pins version ",
+              d$version,
+              ": move the project to the plugin's current pinned files, see ",
+              "\"Schema migrations\" in the regkit plugin's research skill, ",
+              "references/export-gate.md"
+            ))
+          }
+        }
+        NULL
+      },
+      error = function(e) NULL,
+      warning = function(w) NULL
+    )
+  }
+
 
   # ---- Setup: schema and policy ---------------------------------------------
 
@@ -2532,6 +2575,10 @@ export_gate <- local({
         if (!is.na(f$column)) paste0(" column=", f$column),
         if (!is.na(f$position)) paste0(" position=", f$position)
       )
+    }
+    if (identical(stopped$code, "setup")) {
+      note <- stale_pin_note(schema, policy)
+      if (!is.null(note)) say("  ", note)
     }
     stop(structure(
       class = c("export_gate_refusal", "error", "condition"),

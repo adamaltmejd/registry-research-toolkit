@@ -227,7 +227,9 @@ control"):
   separate release asset carries them.
 
 `check` prints one line on stdout, `pass` or `refused: <code>`, and nothing else, so its
-caller learns only the category; findings go to the report. `review` prints the render
+caller learns only the category; findings go to the report. On a `setup` refusal it also
+prints one line on stderr when the project pins another version of the stock schema than
+the gate reads (both versions, no value). `review` prints the render
 on a pass and `check-config` prints `pass`; on a refusal, each prints `refused: <code>`
 on stdout and the findings on stderr, one per line (rule, then file, column, position:
 never a value). `check-config` refuses only `setup`. Arguments are parsed by hand,
@@ -342,7 +344,7 @@ binary takes the same one.
 this one, naming the gate version it matches in `EXPORT_GATE_VERSION`. Where it cannot
 match is in `reg_export_gate/DESIGN.md`, "The R file". A corpus change lands with the
 Rust change, and R follows in the same change wherever a MONA project needs the
-behavior; both are at 0.14.0. R reads a rounded rendering back through jsonlite (C
+behavior; both are at 0.15.0. R reads a rounded rendering back through jsonlite (C
 `strtod`), since `as.numeric` is not correctly rounded at extreme exponents, and reads
 p-table bounds through the same parser, so both gates compare the same doubles. Integer
 truth rules compare in `i128` here; R has no `i128`, so it widens to Arrow's
