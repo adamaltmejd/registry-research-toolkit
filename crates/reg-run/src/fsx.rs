@@ -21,6 +21,28 @@ pub fn write_atomic(path: &Path, bytes: &[u8]) -> io::Result<()> {
     Ok(())
 }
 
+/// [`write_atomic`] for a file only its owner reads: made 0600.
+///
+/// # Errors
+/// When the file cannot be written, flushed or renamed.
+pub fn write_atomic_private(path: &Path, bytes: &[u8]) -> io::Result<()> {
+    renamed(path, bytes, 0o600)?;
+    sync_dir(parent(path));
+    Ok(())
+}
+
+/// Whether `path` is a folder (not a link to one) of this account that no other
+/// account can enter.
+///
+/// # Errors
+/// When its metadata cannot be read.
+pub fn private_dir(path: &Path) -> io::Result<bool> {
+    use std::os::unix::fs::MetadataExt as _;
+    let meta = fs::symlink_metadata(path)?;
+    let shared = meta.mode() & 0o077 != 0;
+    Ok(meta.is_dir() && meta.uid() == nix::unistd::geteuid().as_raw() && !shared)
+}
+
 /// [`write_atomic`] for a laptop command: the file made 0600, and a folder that
 /// cannot be flushed an error to report, not [`fatal`], since the command must stop
 /// what it started.

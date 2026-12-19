@@ -16,7 +16,7 @@ use std::collections::BTreeSet;
 use std::fs;
 use std::io::IsTerminal as _;
 use std::net::{IpAddr, UdpSocket};
-use std::os::unix::fs::{DirBuilderExt as _, MetadataExt as _};
+use std::os::unix::fs::DirBuilderExt as _;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::atomic::Ordering;
@@ -27,7 +27,7 @@ use tokio::signal::unix::SignalKind;
 
 use crate::client::{Client, ClientError};
 use crate::serve::BROWSER_HOST;
-use crate::sessions::Kind;
+use crate::sessions::{Kind, Minted};
 use crate::ssh::Failure;
 use crate::tunnel::{Mux, Socket, Tunnel};
 use crate::{fsx, hold, signal};
@@ -90,8 +90,7 @@ pub(crate) fn laptop_dir(server: &str) -> Result<PathBuf, String> {
         .mode(0o700)
         .create(&dir)
         .map_err(|e| format!("{shown}: {e}"))?;
-    let meta = fs::symlink_metadata(&dir).map_err(|e| format!("{shown}: {e}"))?;
-    if !meta.is_dir() || meta.uid() != nix::unistd::geteuid().as_raw() || meta.mode() & 0o077 != 0 {
+    if !fsx::private_dir(&dir).map_err(|e| format!("{shown}: {e}"))? {
         return Err(format!(
             "{shown} must be a folder of your own that only you can read: `chmod 700 {shown}`"
         ));
@@ -281,15 +280,31 @@ pub(crate) fn known_servers() -> Result<Vec<String>, String> {
     Ok(names)
 }
 
-/// The session tokens a running `connect` keeps for `server`, if there are any.
-pub(crate) fn kept_tokens(server: &str) -> Result<Option<Tokens>, String> {
-    match fs::read(token_file(server)?) {
-        Ok(bytes) => serde_json::from_slice(&bytes)
+/// [`ready_url`] and the session tokens of the same `connect`: the token file read
+/// before and after the address's look, and the same both times. A `connect` writes
+/// its tokens before its address and lock, so a listener that changed meanwhile
+/// changes one or the other, and no token goes to another run's listener.
+///
+/// # Errors
+/// As [`ready_url`], or when the token file cannot be read or is damaged.
+pub(crate) fn ready(server: &str) -> Result<Option<(String, Tokens)>, String> {
+    let path = token_file(server)?;
+    let read = || match fs::read(&path) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        other => other
             .map(Some)
             .map_err(|e| format!("the token file for {server}: {e}")),
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
-        Err(e) => Err(format!("the token file for {server}: {e}")),
-    }
+    };
+    let before = read()?;
+    let Some(url) = ready_url(server)? else {
+        return Ok(None);
+    };
+    let (Some(bytes), true) = (&before, read()? == before) else {
+        return Ok(None);
+    };
+    let tokens =
+        serde_json::from_slice(bytes).map_err(|e| format!("the token file for {server}: {e}"))?;
+    Ok(Some((url, tokens)))
 }
 
 /// Replaces a laptop file whole, so a reader never finds it missing or part-written.
@@ -479,7 +494,7 @@ fn open_browser(page: &Path) -> bool {
 /// # Errors
 /// When no `connect` to `server` runs, or no code came.
 pub fn open(server: &str, launch: bool) -> Result<(), String> {
-    let (Some(url), Some(tokens)) = (ready_url(server)?, kept_tokens(server)?) else {
+    let Some((url, tokens)) = ready(server)? else {
         return Err(format!(
             "reg-run connect {server} is not running here: start it; it logs the browser in"
         ));
@@ -1046,12 +1061,7 @@ fn run(server: &str, port: u16, agent: &str, open: bool) -> Result<(), String> {
                     continue;
                 }
             };
-            let tokens = Tokens {
-                human: minted.human,
-                git: minted.git,
-            };
-            let json = serde_json::to_string(&tokens).map_err(|e| e.to_string())?;
-            keep(&token_file(server)?, &json)?;
+            let client = kept(server, &url, &tunnel, &minted)?;
             let watch = Watch {
                 server,
                 url: url.clone(),
@@ -1059,7 +1069,7 @@ fn run(server: &str, port: u16, agent: &str, open: bool) -> Result<(), String> {
                 agent,
                 open,
                 told: BTreeSet::new(),
-                client: Client::with_timeout(&url, Some(tokens.human), REQUEST)?,
+                client,
                 announced: false,
                 introduced: false,
                 next: Instant::now(),
@@ -1081,21 +1091,25 @@ fn run(server: &str, port: u16, agent: &str, open: bool) -> Result<(), String> {
             continue;
         }
         if stopped() {
-            end(server, &tunnel, id);
+            end((server, Kind::Connect), &tunnel, id);
             break;
         }
         // Published only now that this connect relays to a runner that answers: the
         // addresses first, then the lock that vouches for them.
         if ready.is_none() {
-            keep_addresses(server, &url, agent)?;
-            ready = Some(ready_lock(server)?);
+            ready = Some(or_end(
+                keep_addresses(server, &url, agent).and_then(|()| ready_lock(server)),
+                (server, Kind::Connect),
+                &tunnel,
+                id,
+            )?);
         }
         backoff.reset();
         // Said by `announce` at the first answer: the next state change is said anew.
         status = Status::default();
         let closed = watch.hold(&mut tunnel, &mut sensor, &stopped)?;
         let Some(why) = closed else {
-            end(server, &tunnel, id);
+            end((server, Kind::Connect), &tunnel, id);
             break;
         };
         drop(tunnel);
@@ -1104,28 +1118,57 @@ fn run(server: &str, port: u16, agent: &str, open: bool) -> Result<(), String> {
     Ok(())
 }
 
-/// Ends session `id` over `tunnel`, at a clean stop; a failure is said, and the
-/// laptop's next `connect` ends it.
-fn end(server: &str, tunnel: &Tunnel, id: &str) {
+/// Ends session `id` of `kind` on `server` over `tunnel`; a failure is said, and the
+/// laptop's next session of that kind ends it.
+fn end((server, kind): (&str, Kind), tunnel: &Tunnel, id: &str) {
     if let Err(e) = tunnel.end(id, REQUEST) {
         eprintln!(
-            "reg-run: the session on {server} was not ended ({e}): the next reg-run connect here ends it"
+            "reg-run: the session on {server} was not ended ({e}): the next reg-run {} here ends it",
+            kind.as_str()
         );
     }
+}
+
+/// `result`, with session `id` ended first when it failed: a laptop file or lock
+/// that could not be made leaves no session behind.
+fn or_end<T>(
+    result: Result<T, String>,
+    session: (&str, Kind),
+    tunnel: &Tunnel,
+    id: &str,
+) -> Result<T, String> {
+    if result.is_err() {
+        end(session, tunnel, id);
+    }
+    result
+}
+
+/// `connect`'s new session `minted` kept in the token file (0600), and a client at
+/// `url` with its human token; the session ended when either fails.
+fn kept(server: &str, url: &str, tunnel: &Tunnel, minted: &Minted) -> Result<Client, String> {
+    let tokens = Tokens {
+        human: minted.human.clone(),
+        git: minted.git.clone(),
+    };
+    let made = serde_json::to_string(&tokens)
+        .map_err(|e| e.to_string())
+        .and_then(|json| keep(&token_file(server)?, &json))
+        .and_then(|()| Client::with_timeout(url, Some(tokens.human), REQUEST));
+    or_end(made, (server, Kind::Connect), tunnel, &minted.id)
 }
 
 /// A tunnel a one-off command opened, on its own runtime (the tunnel ends first), and
 /// the session it minted, ended when this drops.
 struct Own {
+    server: String,
     tunnel: Tunnel,
     session: String,
-    _mux: Mux,
+    mux: Mux,
 }
 
 impl Drop for Own {
     fn drop(&mut self) {
-        // Best effort: the laptop's next `packages` ends a session left behind.
-        let _ = self.tunnel.end(&self.session, REQUEST);
+        end((&self.server, Kind::Packages), &self.tunnel, &self.session);
     }
 }
 
@@ -1186,9 +1229,7 @@ pub fn session(
     timeout: Duration,
     stopped: &dyn Fn() -> bool,
 ) -> Result<Session, String> {
-    if let Some(url) = ready_url(server)?
-        && let Some(tokens) = kept_tokens(server)?
-    {
+    if let Some((url, tokens)) = ready(server)? {
         let probe = Client::with_timeout(&url, Some(tokens.human.clone()), REQUEST)?;
         let answer = probe.get("/runs");
         if let Err(ClientError::VersionMismatch(e)) = answer {
@@ -1222,18 +1263,20 @@ pub fn own_session(
     eprintln!("reg-run: connecting to {server}…");
     let laptop = laptop_id()?;
     let mux = Mux::new()?;
-    let mut tunnel = Tunnel::open(server, &mux, &crate::ssh::say_touch, stopped)
+    let tunnel = Tunnel::open(server, &mux, &crate::ssh::say_touch, stopped)
         .map_err(|f| f.text().to_owned())?;
     let minted = tunnel
         .mint(&laptop, Kind::Packages, REQUEST)
         .map_err(|f| f.text().to_owned())?;
-    let bound = hold_open(&mux, "127.0.0.1:0", "", Socket::Human)?;
-    tunnel.relay(&mux);
-    let own = Own {
+    // Ends the session from here on, whatever fails.
+    let mut own = Own {
+        server: server.to_owned(),
         tunnel,
         session: minted.id,
-        _mux: mux,
+        mux,
     };
+    let bound = hold_open(&own.mux, "127.0.0.1:0", "", Socket::Human)?;
+    own.tunnel.relay(&own.mux);
     let url = format!("http://127.0.0.1:{}", bound.port());
     let probe = Client::with_timeout(&url, Some(minted.human.clone()), REQUEST)?;
     if !answers(&probe, stopped)? {

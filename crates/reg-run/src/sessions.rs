@@ -13,11 +13,12 @@
 use std::io::{self, BufRead as _, Write as _};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
-use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant};
 
 use serde::{Deserialize, Serialize};
 
 use crate::fsx;
+use crate::store::now;
 
 /// A session nobody ended ends this long after it was made.
 pub const BACKSTOP: Duration = Duration::from_hours(30 * 24);
@@ -56,21 +57,65 @@ impl Kind {
     }
 }
 
-/// A session as `sessions.json` keeps it and `session list` shows it.
-#[derive(Clone, Debug, Serialize, Deserialize)]
+/// A session as `sessions.json` keeps it.
+#[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct Record {
+struct Record {
+    id: String,
+    laptop: String,
+    kind: Kind,
+    /// Unix seconds.
+    created: u64,
+    human_sha256: String,
+    git_sha256: String,
+    /// The browser sessions' SHA-256.
+    browsers: Vec<String>,
+}
+
+impl Record {
+    /// What is wrong with a kept record, if anything.
+    fn damage(&self) -> Option<&'static str> {
+        if !is_id(&self.id) {
+            Some("a bad id")
+        } else if !is_id(&self.laptop) {
+            Some("a bad laptop id")
+        } else if !is_hex(&self.human_sha256, 64) || !is_hex(&self.git_sha256, 64) {
+            Some("a bad token digest")
+        } else if !self.browsers.iter().all(|b| is_hex(b, 64)) {
+            Some("a bad browser digest")
+        } else if self.created > now() {
+            Some("a creation time in the future")
+        } else {
+            None
+        }
+    }
+
+    fn listed(&self) -> Listed {
+        Listed {
+            id: self.id.clone(),
+            laptop: self.laptop.clone(),
+            kind: self.kind,
+            created: self.created,
+        }
+    }
+}
+
+/// A session as `session list` shows it: no digest.
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Listed {
     pub id: String,
     pub laptop: String,
     pub kind: Kind,
     /// Unix seconds.
     pub created: u64,
-    #[serde(default, skip_serializing_if = "String::is_empty")]
-    human_sha256: String,
-    #[serde(default, skip_serializing_if = "String::is_empty")]
-    git_sha256: String,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    browsers: Vec<String>,
+}
+
+/// The control socket's answer to `list`.
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct List {
+    sessions: Vec<Listed>,
 }
 
 #[derive(Default, Serialize, Deserialize)]
@@ -105,15 +150,20 @@ pub struct Sessions {
     inner: Mutex<Inner>,
 }
 
-fn now() -> u64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map_or(0, |d| d.as_secs())
-}
-
 /// Seconds a session made at `created` has left before the backstop; 0 once past it.
 fn left(created: u64) -> u64 {
-    (created + BACKSTOP.as_secs()).saturating_sub(now())
+    created
+        .saturating_add(BACKSTOP.as_secs())
+        .saturating_sub(now())
+}
+
+/// Whether two digests are equal, compared to the end with no early exit.
+fn same(a: &str, b: &str) -> bool {
+    a.len() == b.len()
+        && a.bytes()
+            .zip(b.bytes())
+            .fold(0u8, |diff, (x, y)| diff | (x ^ y))
+            == 0
 }
 
 fn is_hex(text: &str, len: usize) -> bool {
@@ -133,16 +183,22 @@ impl Sessions {
     /// When it cannot be read or is damaged: refused, never replaced, since replacing
     /// it would leave every session a laptop holds alive in no record.
     pub fn open(path: &Path) -> Result<Sessions, String> {
+        let damaged = |why: &dyn std::fmt::Display| {
+            format!(
+                "{} is damaged ({why}): remove it and start reg-run serve again; each laptop then runs reg-run connect again",
+                path.display()
+            )
+        };
         let saved: Saved = match std::fs::read(path) {
-            Ok(bytes) => serde_json::from_slice(&bytes).map_err(|e| {
-                format!(
-                    "{} is damaged ({e}): remove it and start reg-run serve again; each laptop then runs reg-run connect again",
-                    path.display()
-                )
-            })?,
+            Ok(bytes) => serde_json::from_slice(&bytes).map_err(|e| damaged(&e))?,
             Err(e) if e.kind() == io::ErrorKind::NotFound => Saved::default(),
             Err(e) => return Err(format!("{}: {e}", path.display())),
         };
+        for (n, record) in saved.sessions.iter().enumerate() {
+            if let Some(why) = record.damage() {
+                return Err(damaged(&format_args!("session {}: {why}", n + 1)));
+            }
+        }
         Ok(Sessions {
             path: path.to_owned(),
             inner: Mutex::new(Inner {
@@ -159,12 +215,14 @@ impl Sessions {
     }
 
     /// Writes `records` (those past the backstop dropped) and keeps them: on a failed
-    /// write nothing changes in memory either.
+    /// write nothing changes in memory either. A folder that cannot be flushed once the
+    /// file is renamed ends the runner ([`fsx::fatal`]), so it never serves a session
+    /// the disk no longer holds.
     fn save(&self, inner: &mut Inner, mut records: Vec<Record>) -> io::Result<()> {
         records.retain(|r| left(r.created) > 0);
         let saved = Saved { sessions: records };
         let bytes = serde_json::to_vec_pretty(&saved).map_err(io::Error::other)?;
-        fsx::write_private(&self.path, &bytes)?;
+        fsx::write_atomic_private(&self.path, &bytes)?;
         let live: Vec<&str> = saved.sessions.iter().map(|r| r.id.as_str()).collect();
         inner.codes.retain(|c| live.contains(&c.session.as_str()));
         inner.records = saved.sessions;
@@ -229,44 +287,40 @@ impl Sessions {
 
     /// The live sessions, oldest first, without their hashes.
     #[must_use]
-    pub fn list(&self) -> Vec<Record> {
+    pub fn list(&self) -> Vec<Listed> {
         self.lock()
             .records
             .iter()
             .filter(|r| left(r.created) > 0)
-            .map(|r| Record {
-                id: r.id.clone(),
-                laptop: r.laptop.clone(),
-                kind: r.kind,
-                created: r.created,
-                human_sha256: String::new(),
-                git_sha256: String::new(),
-                browsers: Vec::new(),
-            })
+            .map(Record::listed)
             .collect()
     }
 
-    /// The live session `pick` finds, by a hash it holds.
+    /// The live session `pick` finds, by a digest it holds. Every record is compared,
+    /// a match or not, so the time taken says nothing of where one was.
     fn find(&self, pick: impl Fn(&Record) -> bool) -> Option<Record> {
-        self.lock()
-            .records
-            .iter()
-            .find(|r| left(r.created) > 0 && pick(r))
-            .cloned()
+        let inner = self.lock();
+        let mut found = None;
+        for r in &inner.records {
+            if pick(r) && found.is_none() {
+                found = Some(r);
+            }
+        }
+        found.filter(|r| left(r.created) > 0).cloned()
     }
 
     /// The live session whose human token is `token`: its id.
     #[must_use]
     pub fn human(&self, token: &str) -> Option<String> {
         let sha = reg_core::sha256_hex(token);
-        self.find(|r| r.human_sha256 == sha).map(|r| r.id)
+        self.find(|r| same(&r.human_sha256, &sha)).map(|r| r.id)
     }
 
     /// Whether `token` is a live session's git token.
     #[must_use]
     pub fn git(&self, token: &str) -> bool {
         let sha = reg_core::sha256_hex(token);
-        self.find(|r| r.git_sha256 == sha).is_some()
+        self.find(|r| same(&r.git_sha256, &sha)).is_some()
     }
 
     /// Whether `id` is a live browser session: the seconds its laptop session has
@@ -274,7 +328,7 @@ impl Sessions {
     #[must_use]
     pub fn browser(&self, id: &str) -> Option<u64> {
         let sha = reg_core::sha256_hex(id);
-        self.find(|r| r.browsers.contains(&sha))
+        self.find(|r| r.browsers.iter().fold(false, |hit, b| hit | same(b, &sha)))
             .map(|r| left(r.created))
     }
 
@@ -310,7 +364,13 @@ impl Sessions {
         let browser = fsx::random_hex(32)?;
         let mut inner = self.lock();
         let now = Instant::now();
-        let Some(at) = inner.codes.iter().position(|c| c.sha256 == sha) else {
+        let mut at = None;
+        for (i, c) in inner.codes.iter().enumerate() {
+            if same(&c.sha256, &sha) && at.is_none() {
+                at = Some(i);
+            }
+        }
+        let Some(at) = at else {
             return Ok(None);
         };
         let burnt = inner.codes.swap_remove(at);
@@ -344,7 +404,10 @@ impl Sessions {
                 None => format!("{REFUSED}no session kind {kind:?}"),
             },
             ["end", id] if is_id(id) => self.end(id).map_or_else(failed, |()| "ended".into()),
-            ["list"] => serde_json::json!({ "sessions": self.list() }).to_string(),
+            ["list"] => serde_json::json!(List {
+                sessions: self.list()
+            })
+            .to_string(),
             ["revoke-all"] => self
                 .revoke_all()
                 .map_or_else(failed, |n| format!("revoked {n}")),
@@ -404,16 +467,18 @@ pub fn command(state: &Path, revoke: bool) -> Result<(), String> {
         return Ok(());
     }
     let answer = request(&socket, "list")?;
-    let listed: serde_json::Value =
-        serde_json::from_str(&answer).map_err(|_| answer.trim_start_matches(REFUSED).to_owned())?;
-    for r in listed["sessions"].as_array().into_iter().flatten() {
-        let created = r["created"].as_u64().unwrap_or(0);
+    if let Some(why) = answer.strip_prefix(REFUSED) {
+        return Err(why.to_owned());
+    }
+    let listed: List = serde_json::from_str(&answer)
+        .map_err(|e| format!("the runner's session list is not one this reg-run reads: {e}"))?;
+    for r in listed.sessions {
         println!(
             "{} {} laptop {} created {} UTC",
-            r["id"].as_str().unwrap_or_default(),
-            r["kind"].as_str().unwrap_or_default(),
-            r["laptop"].as_str().unwrap_or_default(),
-            crate::serve::utc(created),
+            r.id,
+            r.kind.as_str(),
+            r.laptop,
+            crate::serve::utc(r.created),
         );
     }
     Ok(())

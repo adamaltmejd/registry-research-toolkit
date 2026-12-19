@@ -206,9 +206,10 @@ results/   approved exports: MONA by date, committed; runner by run, ignored but
 
    Tell the human, too, to approve in a browser profile of its own for the runner, with
    no extension that reads all sites and no AI agent mode: such an extension reads the
-   review pages and could approve while the human browses. `connect` opens that browser
-   logged in; `reg-run open <server>` logs in another one (`--no-open` prints the
-   login page to open there). An agent outside a sandbox runs as the human and reaches
+   review pages and could approve while the human browses. `connect` opens the default
+   browser, so for that profile run `reg-run connect <server> --no-open`, then
+   `reg-run open <server> --no-open`, and open the login page it prints in that profile,
+   within a minute. An agent outside a sandbox runs as the human and reaches
    what the human does while `connect` runs (the folder, both local ports, the
    browser): these rules stop accidents, not a determined agent; the sandbox is the
    boundary.

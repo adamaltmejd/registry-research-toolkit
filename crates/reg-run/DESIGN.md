@@ -473,8 +473,9 @@ its folder flushed, and the sealed export, its receipt and a built environment a
 disk before anything records them, so a power loss leaves the old state or the new. A
 folder flush that fails after its change is visible ends the process at once (exit 3),
 with no further save or answer; a restart reads the state on disk. A damaged `sessions.json` (not
-the JSON the runner writes, an empty file after a power loss say) stops the runner with
-the file named; removing it ends every laptop session, and each laptop runs `connect`
+the JSON the runner writes, an empty file after a power loss say, or a record with a
+bad id, a missing or bad digest or a creation time in the future) stops the runner
+with the file named; removing it ends every laptop session, and each laptop runs `connect`
 again.
 
 ## Status codes
@@ -912,22 +913,24 @@ git and CLI ("Sessions" below; maintainer ruling 2026-12-18). There is no runner
 - The browser holds a **browser session** of the laptop session (below), as a
   `SameSite=Strict`, `HttpOnly` cookie on `http://reg-run.localhost:<port>`.
 - **Decisions** (start approval and its rejection, approve, reject, the note) take a
-  browser session with its exact Origin only; the human token and the git token are
-  `403 browser_session_required`. An accident guard, not a wall: whoever holds the human
+  browser session with its exact Origin only; the human token is
+  `403 browser_session_required` and the git token `403 git_only`. An accident guard, not a wall: whoever holds the human
   token can log a browser in. Cancel grants nothing, it only stops work: a browser
   session or the human token (and, per #2955, an agent for its own run).
 - **401 and 403 stay apart.** `401 unauthorized` means no live session and stops
   `connect`; a live credential outside its scope is `403` with a fixed code, which does
   not.
 - Host is checked on every request; Origin on every request that sends one, and a
-  browser's write must send its own. A write that sends `Sec-Fetch-Site` must say
+  browser's write must send its own. An `Origin` or `Sec-Fetch-Site` sent twice, or not
+  as text, is `403 bad_origin`. A write that sends `Sec-Fetch-Site` must say
   `same-origin` (port-sensitive, unlike SameSite: another local port's page is
   `same-site`). The CLI and git send neither header.
 - **Headers on every answer:** `Content-Security-Policy: default-src 'self'; style-src
   'self' 'unsafe-inline'; script-src 'none'; frame-ancestors 'none'` (the pages use an
   inline `<style>` and style attributes, among them the review's flag highlighting),
   `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff` and `Cache-Control:
-  no-store` (nothing from a revoked session stays in the disk cache). A raw log is
+  no-store` (nothing from a revoked session stays in the disk cache; set over git's
+  own `no-cache` too). A raw log is
   `text/plain` with `default-src 'none'`; the login answer allows its one script by
   hash.
 - The runner's startup prints the human and agent socket paths, never a credential:
@@ -978,7 +981,9 @@ One **laptop session** per `connect` run (maintainer ruling 2026-12-18; the plan
   once. Not over the human socket: the tunnel relays it, so its peer account says
   nothing about where a request came from. The protocol is one line each way: `new
   <laptop> <kind>`, `end <id>`, `list`, `revoke-all`. The tunnel passes on `new` and
-  `end` only.
+  `end` only. The runner starts only when that folder is its account's and no other
+  account can enter it, and refuses a control peer of any other account. Token
+  digests are compared to the end, with no early exit.
 - **The laptop id** is a random 128-bit value in `<folder>/laptop-id`, made at the
   first session. Not a secret: it only selects which sessions a new one ends, and only
   an ssh login can send it. A config folder synced to a second laptop makes the two log

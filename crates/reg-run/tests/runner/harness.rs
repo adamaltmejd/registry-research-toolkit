@@ -347,11 +347,12 @@ impl Server {
         let auth = format!("Authorization: Bearer {human}");
         let (_, code) = self.request("POST", "/login/code", &[&auth], "");
         let code: serde_json::Value = serde_json::from_str(&code).ok()?;
-        self.login_with(code["code"].as_str()?)
+        self.login_with(code["code"].as_str()?).1
     }
 
-    /// `POST /login` with `code` from a `file://` page: the `Cookie` line it set.
-    pub fn login_with(&self, code: &str) -> Option<String> {
+    /// `POST /login` with `code` from a `file://` page: its status, and the `Cookie`
+    /// line it set.
+    pub fn login_with(&self, code: &str) -> (u16, Option<String>) {
         let host = browser_host();
         let (status, head, _) = exchange_full(
             UnixStream::connect(self.socket()).unwrap(),
@@ -364,14 +365,14 @@ impl Server {
             ],
             &format!("code={code}"),
         );
-        if status != 200 {
-            return None;
-        }
-        let set = head.lines().find_map(|l| {
-            l.strip_prefix("set-cookie: ")
-                .or_else(|| l.strip_prefix("Set-Cookie: "))
-        })?;
-        Some(format!("Cookie: {}", set.split(';').next()?))
+        let cookie = head
+            .lines()
+            .find_map(|l| {
+                l.strip_prefix("set-cookie: ")
+                    .or_else(|| l.strip_prefix("Set-Cookie: "))
+            })
+            .and_then(|set| Some(format!("Cookie: {}", set.split(';').next()?)));
+        (status, cookie)
     }
 
     /// A browser's decision on the human socket: a form `POST`ed with the browser
@@ -401,7 +402,6 @@ impl Server {
 /// `Basic` of `reg-run:<token>`, encoded outside the code under test.
 pub fn basic(token: &str) -> String {
     let mut encode = Command::new("base64")
-        .args(["-w", "0"])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .spawn()
@@ -414,7 +414,7 @@ pub fn basic(token: &str) -> String {
         .unwrap();
     let out = encode.wait_with_output().unwrap();
     assert!(out.status.success());
-    String::from_utf8(out.stdout).unwrap()
+    String::from_utf8(out.stdout).unwrap().replace('\n', "")
 }
 
 /// The `Host` line of a browser on the human port (port 80: no forward).

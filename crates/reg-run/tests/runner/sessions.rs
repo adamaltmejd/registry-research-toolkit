@@ -90,8 +90,12 @@ fn each_credential_reaches_its_own_routes_only() {
     let (_, code) = server.request("POST", "/login/code", &[&auth], "");
     let code: serde_json::Value = serde_json::from_str(&code).unwrap();
     let code = code["code"].as_str().unwrap();
-    assert!(server.login_with(code).is_some());
-    assert_eq!(server.login_with(code), None, "a code logged in twice");
+    assert!(matches!(server.login_with(code), (200, Some(_))));
+    assert_eq!(
+        server.login_with(code),
+        (401, None),
+        "a code logged in twice"
+    );
 }
 
 /// A new session for a laptop ends that laptop's older one, its browser sessions

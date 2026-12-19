@@ -459,7 +459,7 @@ fn laptop_server(named: Option<&str>) -> Result<String, String> {
 /// `reg-run credential <server> get`, git's credential helper for the human git
 /// remote (`reg-run remote`): the git token of the session `connect` keeps, as the
 /// password of the user name the runner expects, and only for the address of a `connect` that has
-/// logged in and still runs (`connect::ready_url`: plain `http` to loopback at its
+/// logged in and still runs (`connect::ready`: plain `http` to loopback at its
 /// port), as the CLI sends it only there. Any other operation (`store`, `erase`)
 /// does nothing: the token stays only in its file, gone when `connect` stops.
 ///
@@ -476,7 +476,7 @@ pub fn credential(server: &str, operation: &str) -> Result<(), String> {
             .lines()
             .find_map(|l| l.strip_prefix(key)?.strip_prefix('='))
     };
-    let base = crate::connect::ready_url(server)?.ok_or_else(|| {
+    let (base, tokens) = crate::connect::ready(server)?.ok_or_else(|| {
         format!("reg-run connect {server} is not running here: start it, then push again")
     })?;
     let host = base.strip_prefix("http://").unwrap_or_default();
@@ -484,8 +484,6 @@ pub fn credential(server: &str, operation: &str) -> Result<(), String> {
         // Not the runner: git goes on without this helper's answer.
         return Ok(());
     }
-    let tokens = crate::connect::kept_tokens(server)?
-        .ok_or_else(|| format!("no session for {server}: run reg-run connect {server}"))?;
     println!(
         "username={}\npassword={}",
         crate::serve::GIT_USER,

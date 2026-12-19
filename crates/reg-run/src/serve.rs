@@ -36,6 +36,7 @@ use tokio::net::UnixListener;
 use crate::api::{MAX_WAIT, Note, Releases, RunStatus, Submission, Submitted};
 use crate::config::{Config, GateBinary};
 use crate::engine::{Engine, HoldRefused, Refused, SyncFailed, View};
+use crate::fsx;
 use crate::protocol::{PROTOCOL_HEADER, RUNNER_PROTOCOL, VERSION, VERSION_HEADER};
 use crate::repo::ROLE_VAR;
 use crate::sessions::{REFUSED, Sessions, control_socket};
@@ -169,6 +170,14 @@ pub fn serve(config_path: &Path) -> Result<(), String> {
         let human_path = human_socket(&engine.store.root);
         let agent_path = agent_socket(&engine.store.root);
         let control_path = control_socket(&engine.store.root);
+        // The control socket mints credentials: its folder must be the runner's alone.
+        let folder = control_path.parent().unwrap_or(Path::new("."));
+        let shown = folder.display();
+        if !fsx::private_dir(folder).map_err(|e| format!("{shown}: {e}"))? {
+            return Err(format!(
+                "{shown} must be a folder of the runner's account that no other account can enter: `chmod 700 {shown}`"
+            ));
+        }
         // The human socket last: its presence says the runner is up.
         let control = bind(&control_path)?;
         let agent = bind(&agent_path)?;
@@ -229,14 +238,21 @@ fn warn_without_linger() {
 }
 
 /// The control socket (`crate::sessions`): one request line per connection, one
-/// answer line. Only the runner's account reaches the socket's folder, and nothing
-/// forwards it.
+/// answer line. Only the runner's account reaches the socket's folder, nothing
+/// forwards it, and a peer of any other account is refused all the same.
 async fn answer_control(control: UnixListener, sessions: Arc<Sessions>) {
     use tokio::io::{AsyncBufReadExt as _, AsyncReadExt as _, AsyncWriteExt as _};
+    let me = nix::unistd::geteuid().as_raw();
     loop {
-        let Ok((stream, _)) = control.accept().await else {
+        let Ok((mut stream, _)) = control.accept().await else {
             continue;
         };
+        if stream.peer_cred().map(|c| c.uid()).ok() != Some(me) {
+            let _ = stream
+                .write_all(format!("{REFUSED}not the runner's account\n").as_bytes())
+                .await;
+            continue;
+        }
         let sessions = sessions.clone();
         tokio::spawn(async move {
             let (read, mut write) = stream.into_split();
@@ -319,12 +335,16 @@ async fn page_headers(mut response: Response) -> Response {
         (header::CONTENT_SECURITY_POLICY, PAGE_POLICY),
         (header::X_FRAME_OPTIONS, "DENY"),
         (header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
-        (header::CACHE_CONTROL, "no-store"),
     ] {
         if !headers.contains_key(&name) {
             headers.insert(name, header::HeaderValue::from_static(value));
         }
     }
+    // Always, over git's own `no-cache`: no human answer is kept.
+    headers.insert(
+        header::CACHE_CONTROL,
+        header::HeaderValue::from_static("no-store"),
+    );
     response
 }
 
@@ -428,6 +448,20 @@ fn ask_git() -> Response {
 /// cookie on [`BROWSER_HOST`]; the git token is `403 git_only` (a browser may cache a
 /// `Basic` credential, so it never reaches a page). No live credential is `401`,
 /// which stops `connect`; a live one outside its scope is `403`, which does not.
+/// Header `name`'s one value, `None` when absent; `Err` when sent twice or not
+/// readable text, which a guard refuses rather than reads as absent.
+fn one_header<'a>(headers: &'a HeaderMap, name: &str) -> Result<Option<&'a str>, ()> {
+    let mut values = headers.get_all(name).iter();
+    let first = values
+        .next()
+        .map(|v| v.to_str().map_err(|_| ()))
+        .transpose()?;
+    if values.next().is_some() {
+        return Err(());
+    }
+    Ok(first)
+}
+
 async fn human_guard(State(app): State<App>, mut req: Request, next: Next) -> Response {
     let headers = req.headers();
     let Some(host) = host_ok(headers) else {
@@ -437,13 +471,17 @@ async fn human_guard(State(app): State<App>, mut req: Request, next: Next) -> Re
     if !same_protocol(headers, false) {
         return refuse(StatusCode::CONFLICT, "version_mismatch");
     }
-    let origin = headers.get(header::ORIGIN).and_then(|v| v.to_str().ok());
+    let (Ok(origin), Ok(site)) = (
+        one_header(headers, header::ORIGIN.as_str()),
+        one_header(headers, "sec-fetch-site"),
+    ) else {
+        return refuse(StatusCode::FORBIDDEN, "bad_origin");
+    };
     if origin.is_some_and(|o| o != format!("http://{host}")) {
         return refuse(StatusCode::FORBIDDEN, "bad_origin");
     }
     // Port-sensitive, unlike SameSite: another local port's page is `same-site`.
     let write = !matches!(*req.method(), Method::GET | Method::HEAD);
-    let site = headers.get("sec-fetch-site").and_then(|v| v.to_str().ok());
     if write && site.is_some_and(|s| s != "same-origin") {
         return refuse(StatusCode::FORBIDDEN, "bad_origin");
     }
@@ -524,13 +562,24 @@ async fn login(State(app): State<App>, headers: HeaderMap, Form(form): Form<Logi
     let Some(host) = host_ok(&headers).filter(|h| browser_host(h)) else {
         return refuse(StatusCode::BAD_REQUEST, "bad_host");
     };
-    let origin = headers.get(header::ORIGIN).and_then(|v| v.to_str().ok());
+    let Ok(origin) = one_header(&headers, header::ORIGIN.as_str()) else {
+        return refuse(StatusCode::FORBIDDEN, "bad_origin");
+    };
     if !origin.is_some_and(|o| o == "null" || o == format!("http://{host}")) {
         return refuse(StatusCode::FORBIDDEN, "bad_origin");
     }
     let logged_in = tokio::task::spawn_blocking(move || app.sessions.login(&form.code)).await;
-    let Ok(Ok(Some((browser, max_age)))) = logged_in else {
-        return (
+    let (browser, max_age) = match logged_in {
+        Ok(Ok(Some(new))) => new,
+        Ok(Err(e)) => {
+            eprintln!("reg-run: a browser login: sessions.json: {e}");
+            return refuse(StatusCode::INTERNAL_SERVER_ERROR, "runner_error");
+        }
+        Err(_) => {
+            eprintln!("reg-run: a browser login stopped");
+            return refuse(StatusCode::INTERNAL_SERVER_ERROR, "runner_error");
+        }
+        Ok(Ok(None)) => return (
             StatusCode::UNAUTHORIZED,
             Html(
                 "<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><title>Not logged in</title></head>\n\
@@ -539,7 +588,7 @@ async fn login(State(app): State<App>, headers: HeaderMap, Form(form): Form<Logi
                  new one while <code>reg-run connect</code> runs.</p>\n</body></html>\n",
             ),
         )
-            .into_response();
+            .into_response(),
     };
     let cookie = format!(
         "{}={browser}; HttpOnly; SameSite=Strict; Path=/; Max-Age={max_age}",
