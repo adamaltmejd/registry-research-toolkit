@@ -233,33 +233,39 @@ export_gate <- local({
   # The line beside a setup refusal when the project pins another version of
   # the stock schema than this gate reads, or NULL.
   stale_pin_note <- function(schema, policy) {
-    docs <- list(
-      read_json_file(schema)$doc,
-      read_json_file(policy)$doc$schema
+    # Never aborts or replaces the refusal it sits beside: a failed read is no note.
+    tryCatch(
+      {
+        policy_doc <- read_json_file(policy)$doc
+        docs <- list(
+          read_json_file(schema)$doc,
+          if (is_object(policy_doc)) policy_doc$schema
+        )
+        for (d in docs) {
+          if (
+            is_object(d) &&
+              identical(d$name, STOCK_SCHEMA$name) &&
+              is_int(d$version, -.Machine$integer.max) &&
+              d$version != STOCK_SCHEMA$version
+          ) {
+            return(paste0(
+              "this gate reads ",
+              STOCK_SCHEMA$name,
+              " schema version ",
+              STOCK_SCHEMA$version,
+              "; the project pins version ",
+              d$version,
+              ": move the project to the plugin's current pinned files, see ",
+              "\"Schema migrations\" in the regkit plugin's research skill, ",
+              "references/export-gate.md"
+            ))
+          }
+        }
+        NULL
+      },
+      error = function(e) NULL,
+      warning = function(w) NULL
     )
-    for (d in docs) {
-      v <- if (is_object(d)) d$version
-      if (
-        is_object(d) &&
-          identical(d$name, STOCK_SCHEMA$name) &&
-          is.numeric(v) &&
-          length(v) == 1L &&
-          !identical(as.integer(v), STOCK_SCHEMA$version)
-      ) {
-        return(paste0(
-          "this gate reads ",
-          STOCK_SCHEMA$name,
-          " schema version ",
-          STOCK_SCHEMA$version,
-          "; the project pins version ",
-          as.integer(v),
-          ": move the project to the plugin's current pinned files, see ",
-          "\"Schema migrations\" in the regkit plugin's research skill, ",
-          "references/export-gate.md"
-        ))
-      }
-    }
-    NULL
   }
 
 

@@ -286,6 +286,25 @@ fn gate_version_moves_with_the_gate() {
             ));
         }
     }
+    // The R gate's own copy of the stock schema version, for its stale-pin note.
+    let stock: serde_json::Value = serde_json::from_str(&read(
+        &root,
+        None,
+        &format!("{GATE_SCHEMAS}/aggregates.schema.json"),
+    ))
+    .expect("the stock schema parses");
+    let declared = format!(
+        "STOCK_SCHEMA <- list(name = \"aggregates\", version = {}L)",
+        stock["version"]
+    );
+    if !read(&root, None, GATE_R)
+        .lines()
+        .any(|l| l.trim() == declared)
+    {
+        errors.push(format!(
+            "{GATE_R}: STOCK_SCHEMA must be `{declared}`, the stock schema's version"
+        ));
+    }
     assert!(errors.is_empty(), "{}", errors.join("\n"));
 }
 
