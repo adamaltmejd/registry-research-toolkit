@@ -43,7 +43,7 @@
 #
 # Fixed toolkit code: copy it unchanged. Its version is in every receipt.
 
-EXPORT_GATE_VERSION <- "0.14.0"
+EXPORT_GATE_VERSION <- "0.15.0"
 
 export_gate <- local({
   RECEIPT <- "receipt.json"
@@ -188,6 +188,7 @@ export_gate <- local({
   is_array <- function(x) is.list(x) && is.null(names(x)) && length(x) > 0L
   closed <- function(x, required, optional = character()) {
     is_object(x) &&
+      !anyDuplicated(names(x)) &&
       all(required %in% names(x)) &&
       all(names(x) %in% c(required, optional))
   }
@@ -225,6 +226,49 @@ export_gate <- local({
       warning = function(w) NULL
     )
   }
+
+  # The stock schema this gate reads (`reg_export_gate/schemas/`; the Rust gate
+  # takes it from its compiled-in copy): keep it equal to the schema file's version.
+  STOCK_SCHEMA <- list(name = "aggregates", version = 5L)
+
+  # The line beside a setup refusal when the project pins another version of
+  # the stock schema than this gate reads, or NULL.
+  stale_pin_note <- function(schema, policy) {
+    # Never aborts or replaces the refusal it sits beside: a failed read is no note.
+    tryCatch(
+      {
+        policy_doc <- read_json_file(policy)$doc
+        docs <- list(
+          read_json_file(schema)$doc,
+          if (is_object(policy_doc)) policy_doc$schema
+        )
+        for (d in docs) {
+          if (
+            is_object(d) &&
+              identical(d$name, STOCK_SCHEMA$name) &&
+              is_int(d$version, -.Machine$integer.max) &&
+              d$version != STOCK_SCHEMA$version
+          ) {
+            return(paste0(
+              "this gate reads ",
+              STOCK_SCHEMA$name,
+              " schema version ",
+              STOCK_SCHEMA$version,
+              "; the project pins version ",
+              d$version,
+              ": move the project to the plugin's current pinned files, see ",
+              "\"Schema migrations\" in the regkit plugin's research skill, ",
+              "references/export-gate.md"
+            ))
+          }
+        }
+        NULL
+      },
+      error = function(e) NULL,
+      warning = function(w) NULL
+    )
+  }
+
 
   # ---- Setup: schema and policy ---------------------------------------------
 
@@ -621,7 +665,8 @@ export_gate <- local({
         "version",
         "schema",
         "min_cell_count",
-        "cell_key"
+        "cell_key",
+        "r_squared_min_rank"
       ),
       c(
         "description",
@@ -655,7 +700,8 @@ export_gate <- local({
       # only an absent one takes the default (jsonlite reads a null as NULL).
       (!"max_file_bytes" %in% names(p) ||
         (is_count(p$max_file_bytes) && p$max_file_bytes <= CEILING_CAPS$bytes)) &&
-      (!"max_rows" %in% names(p) || (is_count(p$max_rows) && p$max_rows <= CEILING_CAPS$rows))
+      (!"max_rows" %in% names(p) || (is_count(p$max_rows) && p$max_rows <= CEILING_CAPS$rows)) &&
+      is_count(p$r_squared_min_rank)
     cell_key <- if (ok) cell_key_of(p$cell_key, p$min_cell_count)
     if (is.null(cell_key)) {
       refuse("setup", list(finding("policy_invalid", where)))
@@ -743,6 +789,7 @@ export_gate <- local({
         bytes = if (is.null(p$max_file_bytes)) DEFAULT_CAPS$bytes else p$max_file_bytes,
         rows = if (is.null(p$max_rows)) DEFAULT_CAPS$rows else p$max_rows
       ),
+      r_squared_min_rank = p$r_squared_min_rank,
       sha256 = read$sha256
     )
   }
@@ -1605,6 +1652,23 @@ export_gate <- local({
           suppress(s, lone, "intercept_only")
         }
       }
+    }
+    # r_squared on a low-rank fit (published rank below r_squared_min_rank, or
+    # null) is suppressed (few_parameters): on a 2-parameter OLS fit, R^2 beside
+    # the slope and classical SE gives N = 2 + t^2(1 - R^2)/R^2 (#2915). Reads
+    # only the published rank (never params_true, which counts realized
+    # fixed-effect levels), so the suppression reveals nothing not already
+    # published.
+    if (!is.null(model_column(cand, "r_squared", type = "double"))) {
+      rank <- model_column(cand, "rank", type = "integer")
+      low <- if (is.null(rank)) {
+        rep(TRUE, n)
+      } else {
+        is_null(rank) |
+          !is.na(rules[["rank"]]) |
+          (below_int(rank, policy$r_squared_min_rank) %in% TRUE)
+      }
+      suppress("r_squared", low, "few_parameters")
     }
     digits <- policy$statistic_significant_digits
     out <- lapply(pub, function(col) {
@@ -2532,6 +2596,10 @@ export_gate <- local({
         if (!is.na(f$column)) paste0(" column=", f$column),
         if (!is.na(f$position)) paste0(" position=", f$position)
       )
+    }
+    if (identical(stopped$code, "setup")) {
+      note <- stale_pin_note(schema, policy)
+      if (!is.null(note)) say("  ", note)
     }
     stop(structure(
       class = c("export_gate_refusal", "error", "condition"),
