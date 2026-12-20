@@ -21,7 +21,9 @@ drives it lives in `plugins/regkit`.
 - `mock_rules.json` (`rules.rs`): what the catalog cannot say, written by the agent and
   reviewed by the researcher. Per project source: the unit (person or firm), the
   population (age bounds, whether departed units stay), rows per unit and year with a
-  stated reason, and column rules (a unit attribute such as birth year or sex, its code
+  stated reason, an optional delimited text `layout` (file name pattern, extension,
+  separator, header, encoding, line ending, quoting, missing text, decimal mark, date
+  format), and column rules (a unit attribute such as birth year or sex, its code
   map, a missing rate, a share of zeros, the delivery's own codes, or a project CSV
   lookup file supplying them). Also file renames.
 - `mock_spec.json` (`spec.rs`): everything `generate` reads, compiled. Committed in the
@@ -62,8 +64,9 @@ What `compile` and `generate` hold to; each rule names its one place in the code
    one table-year, and its columns' period is that year within the order. simplify: one
    code list per column, not per year; give codes years if a pipeline checks codes by
    year.
-4. **Rules** (`apply_rules`): a file's sources agree on unit, population and rows; a
-   column's sources agree on its column rule; a rule naming no column is refused.
+4. **Rules** (`apply_rules`): a file's sources agree on unit, population, rows and text
+   layout; a column's sources agree on its column rule; a rule naming no column is
+   refused.
 5. **Generate refuses before it writes** (`generate`): it runs compile's checks on the
    spec (`check_spec`, so a hand-edited spec gets compile's refusals) and refuses a type
    or storage the runner does not write in the spec's format (`Kind::of`) and a year
@@ -240,10 +243,26 @@ their one home.
 Their unit, population, rows and column rules stay in `mock_rules.json` by source name,
 as for every source.
 
-**Rules.** A file delivering several sources needs their unit, population and rows to
-agree, and the sources sharing a column must state the same rule for it. A column rule
-that names no column is refused, since a misspelt name would otherwise do nothing. Every
-refusal is returned at once, located, with a stable code.
+**Rules.** A file delivering several sources needs their unit, population, rows and
+text layout to agree (`file_sources_disagree`, `layout_disagrees`), and the sources
+sharing a column must state the same rule for it. A column rule that names no column is
+refused, since a misspelt name would otherwise do nothing. Every refusal is returned at
+once, located, with a stable code.
+
+A source's optional `layout` (`rules.rs`, #2960) describes a delimited text delivery:
+`file` (a flat file-name pattern, `{year}` required for a yearly source and refused for
+a timeless one, `layout_file_pattern`, checked by `safe_file_name` and refused together
+with a `rename` of the same file, `layout_rename_both`), `extension` (`csv`, `txt`,
+`tsv`, `dat`; default `csv`), `separator` (`,`, `;`, `\t`, `|`; default `,`), `header`
+(default `true`), `encoding` (`utf-8` or `windows-1252`; default `utf-8`), `line_end`
+(`lf` or `crlf`; default `lf`), `quote` (`needed` or `none`; default `needed`),
+`missing` (`""`, `NA`, `.`; default `""`), `decimal` (`.` or `,`; default `.`, refused
+with `,` separator as `layout_decimal_separator`) and `date` (`iso` or `yyyymmdd`;
+default `iso`, date columns only — datetimes stay ISO). `compile` expands `layout.file`
+and writes the formatting options to `SpecFile.text`, so `generate` reads no pattern. A
+`layout` in the delivery layout (a steward's manifest) is refused
+(`layout_on_runner_files`): a steward's project mocks the runner's layout only. A file
+with `text` is written as delimited text whatever `extract_format` says.
 
 A column rule's `codes_from: { file, column, label? }` reads codes in file order from a
 project UTF-8 CSV file with a header, replacing the catalog's codes and writing them
@@ -269,13 +288,15 @@ an event table's) may be a file's one `person_key`.
 ## Generate
 
 `reg-mock generate --spec --out DIR [--seed N] [--persons N] [--allow-large]`
-writes one file per spec file, `<name>.<dta|parquet|csv>`, and `mock_manifest.json`
+writes one file per spec file, `<name>.<dta|parquet|csv>` (or `<name>.<extension>` for
+a file carrying a delimited text layout `text`), and `mock_manifest.json`
 (files, row counts, seed, persons, the mock marker). `--seed` defaults to 1 and
 `--persons` to 10 000. More than 1 000 000 persons needs `--allow-large`.
 
 **Size guard** (`size.rs`, #2651). Before generating rows, `generate` counts each file's
 eligible units per year in the simulated population, multiplies by `rows_per_unit`, and
-prices a row by its columns' kinds in the format (CSV text widths, Parquet about half the
+prices a row by its columns' kinds in the file's effective format (CSV text widths for
+CSV and delimited text layouts without per-encoding adjustments, Parquet about half the
 fixed widths, `.dta` fixed widths). It prints the total and the five largest files on
 stdout (stderr holds only a refusal) and refuses a total above 2 GiB (`size_too_large`) unless `--allow-large`, the one
 flag for both limits. The bytes are a rough estimate, off in either direction (it is a guard, not a
@@ -353,9 +374,17 @@ per format"), so a pipeline reads mock and real files alike:
   | text                                 | str, NULL as "" | string                  |
   | bit, boolean                         | long (0/1)      | bool                    |
 
-CSV quotes a field only when it must and ends lines with LF. Every file states that it
-is mock data where the format has a place for it (the `.dta` dataset label, a Parquet
-key-value entry) and in `mock_manifest.json`, never in a file or column name.
+The CSV writer (`write::csv`) takes the file's `TextLayout` (defaulting to comma,
+header, UTF-8, LF, quotes only when needed, empty missing, `.` decimal, ISO date,
+byte-identical to the runner's CSV). Under `quote: needed`, a text value equal to
+`missing` (`""`, `NA`, or `.`) is quoted so it stays distinct from NULL. Under
+`windows-1252` (`encoding_rs`), any character the encoding cannot hold is refused as
+`code_invalid`; under `quote: none`, any text value equal to `missing` or holding the
+separator, a quote or a line break is refused as `code_invalid`. `write_all` validates
+every text file's headers and cells before opening any destination so a layout refusal
+leaves no partial output. Every file states that it is mock data where the format has a
+place for it (the `.dta` dataset label, a Parquet key-value entry) and in
+`mock_manifest.json`, never in a file or column name.
 
 **Determinism.** The same spec, seed and `--persons` give byte-identical files: the
 generator is xoshiro256\*\* written out (`rng.rs`, not `rand`, whose output may change

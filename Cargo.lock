@@ -1584,6 +1584,7 @@ dependencies = [
  "arrow-schema",
  "csv",
  "dta",
+ "encoding_rs",
  "parquet",
  "reg-core",
  "serde",

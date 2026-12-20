@@ -244,11 +244,12 @@ fn tables(
     municipalities.dedup();
     let mut tables = Vec::new();
     for file in &spec.files {
+        let format = file.effective_format(spec.format);
         let kinds = file
             .columns
             .iter()
             .map(|c| {
-                Kind::of(c, spec.format).map_err(|sql| {
+                Kind::of(c, format).map_err(|sql| {
                     Refusal::new(
                         "storage_unsupported",
                         format!("{}/{}", file.name, c.name),
@@ -287,10 +288,11 @@ fn rows(
         .iter()
         .map(|c| Rng::new(seed, &format!("column/{}/{}", file.name, c.name)))
         .collect();
+    let format = file.effective_format(spec.format);
     let pools: Vec<Pool<'_>> = file
         .columns
         .iter()
-        .map(|c| Pool::of(file, c, spec.format))
+        .map(|c| Pool::of(file, c, format))
         .collect();
     // The runner keeps only the rows its code filter admits; so does the mock.
     let filtered = file.code_filter.as_ref().and_then(|f| {

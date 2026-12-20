@@ -8,7 +8,10 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
-use crate::spec::{Attribute, Code, Population, Unit};
+use crate::spec::{
+    Attribute, Code, DateFormat, DecimalMark, LineEnd, MissingText, Population, Quote, Separator,
+    TextEncoding, TextExtension, TextLayout, Unit,
+};
 
 /// The rules `version` this crate reads.
 pub const RULES_VERSION: u32 = 2;
@@ -39,6 +42,59 @@ pub struct SourceRules {
     /// By the column's name in the file.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub columns: BTreeMap<String, ColumnRules>,
+    /// Delimited text layout for this source's files, overriding `extract_format`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub layout: Option<FileLayout>,
+}
+
+fn default_true() -> bool {
+    true
+}
+
+/// A source's delimited text layout in `mock_rules.json` (`crates/reg-mock/DESIGN.md`).
+/// Closed: unknown fields are refused.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FileLayout {
+    /// File name pattern without extension: `{year}` is required for a yearly source
+    /// and refused for a timeless one (`layout_file_pattern`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub file: Option<String>,
+    #[serde(default)]
+    pub extension: TextExtension,
+    #[serde(default)]
+    pub separator: Separator,
+    #[serde(default = "default_true")]
+    pub header: bool,
+    #[serde(default)]
+    pub encoding: TextEncoding,
+    #[serde(default)]
+    pub line_end: LineEnd,
+    #[serde(default)]
+    pub quote: Quote,
+    #[serde(default)]
+    pub missing: MissingText,
+    #[serde(default)]
+    pub decimal: DecimalMark,
+    #[serde(default)]
+    pub date: DateFormat,
+}
+
+impl FileLayout {
+    #[must_use]
+    pub fn text_layout(&self) -> TextLayout {
+        TextLayout {
+            extension: self.extension,
+            separator: self.separator,
+            header: self.header,
+            encoding: self.encoding,
+            line_end: self.line_end,
+            quote: self.quote,
+            missing: self.missing,
+            decimal: self.decimal,
+            date: self.date,
+        }
+    }
 }
 
 /// Rows per eligible unit and year, with the reason the agent chose it, so a reviewer

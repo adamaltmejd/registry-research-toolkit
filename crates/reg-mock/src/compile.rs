@@ -17,8 +17,8 @@ use crate::generate::{Kind, Zero};
 use crate::input::{Envelope, LogicalOrder, Segment, SegmentPage, ValuesPage};
 use crate::rules::{CodesFrom, ColumnRules, DEFAULT_NULL_RATE, RULES_VERSION, Rules};
 use crate::spec::{
-    Attribute, Code, Layout, Population, SPEC_VERSION, Spec, SpecColumn, SpecFile, SpecProject,
-    Unit,
+    Attribute, Code, DecimalMark, Layout, Population, SPEC_VERSION, Separator, Spec, SpecColumn,
+    SpecFile, SpecProject, Unit,
 };
 use crate::{Refusal, Warning};
 
@@ -469,25 +469,22 @@ pub fn compile(
     };
     let mut built = built;
     ctx.manual_files(layout, &mut built, &mut refusals);
-    let mut files = apply_rules(built, rules, rules_dir, format, &mut refusals);
-    // Each rename applies once, to a compiled name; check_files then refuses a final
-    // name two files share.
-    for from in rules.rename.keys() {
-        if !files.iter().any(|f| &f.name == from) {
-            refusals.push(Refusal::new(
-                "rename_unknown_file",
-                format!("/rename/{from}"),
-                "no compiled file has this name",
-            ));
+    if layout == Layout::Delivery {
+        for (source, source_rules) in &rules.sources {
+            if source_rules.layout.is_some() {
+                refusals.push(Refusal::new(
+                    "layout_on_runner_files",
+                    format!("/sources/{source}/layout"),
+                    "a steward's delivery layout uses the extract runner's files as \
+                     materialized: remove `layout` from the rules",
+                ));
+            }
         }
     }
-    for file in &mut files {
-        if let Some(to) = rules.rename.get(&file.name) {
-            file.name.clone_from(to);
-        }
-    }
+    let applied = apply_rules(built, layout, rules, rules_dir, format, &mut refusals);
+    let files = apply_renames(applied, &rules.rename, &mut refusals);
     let null_rate = rules.null_rate.unwrap_or(DEFAULT_NULL_RATE);
-    check_files(&files, null_rate, format, &mut refusals);
+    check_files(&files, layout, null_rate, format, &mut refusals);
     if !refusals.is_empty() {
         return Err(refusals);
     }
@@ -1465,6 +1462,7 @@ impl Built {
                 years,
                 columns: Vec::new(),
                 code_filter: None,
+                text: None,
             },
             column_sources: Vec::new(),
             manual: Vec::new(),
@@ -1603,17 +1601,147 @@ fn resolve_code_rules(
     resolved
 }
 
-/// Each file takes its unit, population and rows from its sources' rules, which must
-/// agree when a file delivers several sources; each column its own source's column
-/// rules. A column rule that matches no column is refused: a misspelt name would
+struct AppliedFile {
+    file: SpecFile,
+    orig_name: String,
+    has_layout_file: bool,
+}
+
+/// Expand `layout.file` for a file: `{year}` is required in a yearly file's pattern and
+/// refused in a timeless file's pattern, and no other `{…}` placeholder is allowed.
+fn expand_file_pattern(pattern: &str, years: &[i32]) -> Result<String, &'static str> {
+    match years {
+        [] => {
+            if pattern.contains("{year}") {
+                return Err("a timeless source's layout.file pattern must not contain `{year}`");
+            }
+            if pattern.contains(['{', '}']) {
+                return Err("layout.file supports only the `{year}` placeholder");
+            }
+            Ok(pattern.to_owned())
+        }
+        [year] => {
+            if !pattern.contains("{year}") {
+                return Err("a yearly source's layout.file pattern must contain `{year}`");
+            }
+            let expanded = pattern.replace("{year}", &year.to_string());
+            if expanded.contains(['{', '}']) {
+                return Err("layout.file supports only the `{year}` placeholder");
+            }
+            Ok(expanded)
+        }
+        _ => Err("a multi-year file cannot use a `{year}` layout.file pattern"),
+    }
+}
+
+/// Apply `rules.rename` to compiled files. A file that also sets `layout.file` is
+/// refused (`layout_rename_both`); `check_files` then refuses a final name two files
+/// share.
+fn apply_renames(
+    mut applied: Vec<AppliedFile>,
+    rename: &BTreeMap<String, String>,
+    refusals: &mut Vec<Refusal>,
+) -> Vec<SpecFile> {
+    let mut matched = BTreeSet::new();
+    for entry in &mut applied {
+        if let Some(to) = rename.get(&entry.orig_name) {
+            matched.insert(entry.orig_name.clone());
+            if entry.has_layout_file {
+                refusals.push(Refusal::new(
+                    "layout_rename_both",
+                    format!("/rename/{}", entry.orig_name),
+                    "this file sets both layout.file and rename: drop one",
+                ));
+            } else {
+                entry.file.name.clone_from(to);
+            }
+        }
+    }
+    for from in rename.keys() {
+        if matched.contains(from) {
+            continue;
+        }
+        if applied
+            .iter()
+            .any(|entry| entry.has_layout_file && entry.file.name == *from)
+        {
+            refusals.push(Refusal::new(
+                "layout_rename_both",
+                format!("/rename/{from}"),
+                "this file sets both layout.file and rename: drop one",
+            ));
+        } else {
+            refusals.push(Refusal::new(
+                "rename_unknown_file",
+                format!("/rename/{from}"),
+                "no compiled file has this name",
+            ));
+        }
+    }
+    applied.into_iter().map(|entry| entry.file).collect()
+}
+
+/// Apply the sources' shared `layout` to a standard-layout file, returning whether
+/// `layout.file` was set.
+fn apply_file_layout(
+    file: &mut SpecFile,
+    spec_layout: Layout,
+    orig_name: &str,
+    stated: &[&crate::rules::SourceRules],
+    refusals: &mut Vec<Refusal>,
+) -> bool {
+    if spec_layout != Layout::Standard {
+        return false;
+    }
+    let Some(&first) = stated.first() else {
+        return false;
+    };
+    if stated
+        .iter()
+        .skip(1)
+        .any(|other| other.layout != first.layout)
+    {
+        refusals.push(Refusal::new(
+            "layout_disagrees",
+            orig_name.to_owned(),
+            "the sources this file delivers state different layouts: state the same layout for \
+             each",
+        ));
+    }
+    let Some(layout) = &first.layout else {
+        return false;
+    };
+    file.text = Some(layout.text_layout());
+    for column in &mut file.columns {
+        column.stata_name = None;
+        column.label = None;
+    }
+    let Some(pattern) = &layout.file else {
+        return false;
+    };
+    match expand_file_pattern(pattern, &file.years) {
+        Ok(expanded) => file.name = expanded,
+        Err(message) => refusals.push(Refusal::new(
+            "layout_file_pattern",
+            orig_name.to_owned(),
+            message,
+        )),
+    }
+    true
+}
+
+/// Each file takes its unit, population, rows and text layout from its sources' rules,
+/// which must agree when a file delivers several sources; each column its own source's
+/// column rules. A column rule that matches no column is refused: a misspelt name would
 /// otherwise silently do nothing.
 fn apply_rules(
     built: Vec<Built>,
+    spec_layout: Layout,
     rules: &Rules,
     rules_dir: &Path,
     format: ExtractFormat,
     refusals: &mut Vec<Refusal>,
-) -> Vec<SpecFile> {
+) -> Vec<AppliedFile> {
     let lookup_codes = resolve_code_rules(&built, rules, rules_dir, refusals);
     let mut used = BTreeSet::new();
     let mut files = Vec::new();
@@ -1624,16 +1752,20 @@ fn apply_rules(
         lopnr: _,
     } in built
     {
+        let orig_name = file.name.clone();
         let sources: BTreeSet<&String> = column_sources.iter().flatten().collect();
-        let mut stated = sources.iter().filter_map(|s| rules.sources.get(*s));
-        if let Some(first) = stated.next() {
+        let stated: Vec<&crate::rules::SourceRules> = sources
+            .iter()
+            .filter_map(|s| rules.sources.get(*s))
+            .collect();
+        if let Some(&first) = stated.first() {
             let key = |r: &crate::rules::SourceRules| {
                 (r.unit, r.population.clone(), r.rows_per_unit.mean.to_bits())
             };
-            if stated.any(|other| key(other) != key(first)) {
+            if stated.iter().skip(1).any(|other| key(other) != key(first)) {
                 refusals.push(Refusal::new(
                     "file_sources_disagree",
-                    file.name.clone(),
+                    orig_name.clone(),
                     "the sources this file delivers state different units, populations or \
                      rows_per_unit: state the same for each",
                 ));
@@ -1642,6 +1774,8 @@ fn apply_rules(
             file.population = first.population.clone();
             file.rows_per_unit = first.rows_per_unit.mean;
         }
+        let has_layout_file =
+            apply_file_layout(&mut file, spec_layout, &orig_name, &stated, refusals);
         for (column, sources) in file.columns.iter_mut().zip(&column_sources) {
             let entered = manual.contains(&column.name);
             let mut loaded_codes: Option<&Vec<Code>> = None;
@@ -1683,12 +1817,17 @@ fn apply_rules(
                 column.codes.clone_from(codes);
             }
         }
+        let file_format = file.effective_format(format);
         if let Some(filter) = &file.code_filter
             && let Some(column) = file.columns.iter_mut().find(|c| c.name == filter.column)
         {
-            admit(column, filter, format);
+            admit(column, filter, file_format);
         }
-        files.push(file);
+        files.push(AppliedFile {
+            file,
+            orig_name,
+            has_layout_file,
+        });
     }
     for (source, source_rules) in &rules.sources {
         for name in source_rules.columns.keys() {
@@ -1919,7 +2058,13 @@ fn read_codes_csv(from: &CodesFrom, rules_dir: &Path) -> Result<Vec<Code>, (&'st
 #[must_use]
 pub fn check_spec(spec: &Spec) -> Vec<Refusal> {
     let mut refusals = Vec::new();
-    check_files(&spec.files, spec.null_rate, spec.format, &mut refusals);
+    check_files(
+        &spec.files,
+        spec.layout,
+        spec.null_rate,
+        spec.format,
+        &mut refusals,
+    );
     refusals
 }
 
@@ -2045,6 +2190,7 @@ pub fn key_warnings(spec: &Spec) -> Vec<Warning> {
 /// only on an amount.
 fn check_files(
     files: &[SpecFile],
+    spec_layout: Layout,
     null_rate: f64,
     format: ExtractFormat,
     refusals: &mut Vec<Refusal>,
@@ -2059,6 +2205,24 @@ fn check_files(
     }
     let mut seen = BTreeSet::new();
     for file in files {
+        if let Some(text) = &file.text {
+            if spec_layout == Layout::Delivery {
+                refusals.push(Refusal::new(
+                    "layout_on_runner_files",
+                    file.name.clone(),
+                    "a steward's delivery layout uses the extract runner's files as \
+                     materialized: remove `text` from the spec",
+                ));
+            }
+            if text.decimal == DecimalMark::Comma && text.separator == Separator::Comma {
+                refusals.push(Refusal::new(
+                    "layout_decimal_separator",
+                    file.name.clone(),
+                    "a comma decimal mark cannot be used with a comma separator: choose \
+                     another separator or decimal mark",
+                ));
+            }
+        }
         if let Err(reason) = manifest::safe_file_name(&file.name) {
             refusals.push(Refusal::new("file_name_invalid", file.name.clone(), reason));
         }
@@ -2101,6 +2265,7 @@ fn check_files(
                 ),
             ));
         }
+        let file_format = file.effective_format(format);
         for column in &file.columns {
             if column.attribute.is_none() && !column.map.is_empty() {
                 refusals.push(Refusal::new(
@@ -2120,9 +2285,9 @@ fn check_files(
                     "a rate is between 0 and 1",
                 ));
             }
-            check_draws(file, column, format, refusals);
+            check_draws(file, column, file_format, refusals);
             if let Some(separator) = &column.packed {
-                check_packed(file, column, separator, format, refusals);
+                check_packed(file, column, separator, file_format, refusals);
             }
             if !column.spell.is_empty() {
                 check_spell(file, column, refusals);
