@@ -1,5 +1,6 @@
-# Data summary: which files a delivery holds, their columns, types and row counts.
-# It writes no observed value. Submit it as it is on the server that holds the data
+# Data summary: which files a delivery holds, their columns, types, row counts, and for
+# delimited text files their separator and encoding (layout facts, never observed values).
+# Submit it as it is on the server that holds the data
 # (on MONA: upload it, submit it to the batch runner); it takes no arguments and writes
 # data_summary.csv to the working directory. Review that file, then send it out.
 
@@ -34,7 +35,9 @@ columns <- function(path, type) {
     list(
       names = schema$names,
       rows = reader$num_rows,
-      types = vapply(schema$fields, function(f) f$type$ToString(), "")
+      types = vapply(schema$fields, function(f) f$type$ToString(), ""),
+      separator = NA_character_,
+      encoding = NA_character_
     )
   } else if (type %in% c("dta", "sas7bdat")) {
     need("haven")
@@ -43,21 +46,26 @@ columns <- function(path, type) {
     list(
       names = names(head),
       rows = nrow(read(path, col_select = 1)),
-      types = vapply(head, function(x) class(x)[1], "")
+      types = vapply(head, function(x) class(x)[1], ""),
+      separator = NA_character_,
+      encoding = NA_character_
     )
   } else {
     # Delimited text: types are guessed from the first 1000 rows; rows are lines - 1.
-    first <- readLines(path, n = 1, warn = FALSE)
+    sample <- readLines(path, n = 1000, warn = FALSE)
+    first <- if (length(sample)) sample[1] else ""
     sep <- if (grepl("\t", first, fixed = TRUE, useBytes = TRUE)) {
       "\t"
     } else if (grepl(";", first, fixed = TRUE, useBytes = TRUE)) {
       ";"
+    } else if (grepl("|", first, fixed = TRUE, useBytes = TRUE)) {
+      "|"
     } else {
       ","
     }
-    # The header's encoding, never the session's: MONA's R runs in code page 1252,
-    # not UTF-8. A header that is not valid UTF-8 is read as Latin-1.
-    utf8 <- validUTF8(first)
+    # The file's encoding, never the session's: MONA's R runs in code page 1252,
+    # not UTF-8. Lines that are not valid UTF-8 are read as Latin-1 / Windows-1252.
+    utf8 <- all(validUTF8(sample))
     head <- utils::read.table(
       path,
       sep = sep,
@@ -82,7 +90,9 @@ columns <- function(path, type) {
     list(
       names = names(head),
       rows = sum(!is.na(fields)) - 1,
-      types = vapply(head, function(x) class(x)[1], "")
+      types = vapply(head, function(x) class(x)[1], ""),
+      separator = if (sep == "\t") "tab" else sep,
+      encoding = if (utf8) "utf-8" else "windows-1252"
     )
   }
 }
@@ -107,7 +117,9 @@ summary <- do.call(
       numeric_precision = NA,
       numeric_scale = NA,
       ordinal_position = seq_along(cols$names),
-      row_count = cols$rows
+      row_count = cols$rows,
+      separator = cols$separator,
+      encoding = cols$encoding
     )
   })
 )
@@ -123,7 +135,9 @@ other <- data.frame(
   numeric_precision = blank(NA),
   numeric_scale = blank(NA),
   ordinal_position = blank(NA_integer_),
-  row_count = blank(NA_real_)
+  row_count = blank(NA_real_),
+  separator = blank(NA_character_),
+  encoding = blank(NA_character_)
 )
 # As UTF-8 bytes: write.csv goes through the native encoding, which on MONA is code
 # page 1252 and has no Polish l-stroke. Text quoted, numbers bare, NA empty.

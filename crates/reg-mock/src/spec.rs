@@ -64,6 +64,220 @@ pub struct SpecFile {
     /// generated row whose value in the filter's column it does not admit is dropped.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub code_filter: Option<reg_core::manifest::CodeFilter>,
+    /// Delimited text layout, when the source's rules state one: the file is written as
+    /// text in this layout whatever [`Spec::format`] says.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub text: Option<TextLayout>,
+}
+
+impl SpecFile {
+    /// The format this file is written in: text ([`ExtractFormat::Csv`]) when it carries
+    /// a delimited text layout, else the spec's default format.
+    #[must_use]
+    pub fn effective_format(&self, default: ExtractFormat) -> ExtractFormat {
+        if self.text.is_some() {
+            ExtractFormat::Csv
+        } else {
+            default
+        }
+    }
+
+    /// The extension this file is written with.
+    #[must_use]
+    pub fn extension(&self, default: ExtractFormat) -> &'static str {
+        self.text
+            .as_ref()
+            .map_or_else(|| default.as_str(), |t| t.extension.as_str())
+    }
+}
+
+fn default_true() -> bool {
+    true
+}
+
+/// Delimited text layout options for a file written as text (`crates/reg-mock/DESIGN.md`).
+/// Closed: unknown fields are refused. The defaults match the extract runner's CSV.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TextLayout {
+    #[serde(default)]
+    pub extension: TextExtension,
+    #[serde(default)]
+    pub separator: Separator,
+    #[serde(default = "default_true")]
+    pub header: bool,
+    #[serde(default)]
+    pub encoding: TextEncoding,
+    #[serde(default)]
+    pub line_end: LineEnd,
+    #[serde(default)]
+    pub quote: Quote,
+    #[serde(default)]
+    pub missing: MissingText,
+    #[serde(default)]
+    pub decimal: DecimalMark,
+    #[serde(default)]
+    pub date: DateFormat,
+}
+
+impl Default for TextLayout {
+    fn default() -> Self {
+        Self {
+            extension: TextExtension::default(),
+            separator: Separator::default(),
+            header: true,
+            encoding: TextEncoding::default(),
+            line_end: LineEnd::default(),
+            quote: Quote::default(),
+            missing: MissingText::default(),
+            decimal: DecimalMark::default(),
+            date: DateFormat::default(),
+        }
+    }
+}
+
+/// File extension for a delimited text file.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum TextExtension {
+    #[default]
+    Csv,
+    Txt,
+    Tsv,
+    Dat,
+}
+
+impl TextExtension {
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Csv => "csv",
+            Self::Txt => "txt",
+            Self::Tsv => "tsv",
+            Self::Dat => "dat",
+        }
+    }
+}
+
+/// Field delimiter for a delimited text file.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Separator {
+    #[default]
+    #[serde(rename = ",")]
+    Comma,
+    #[serde(rename = ";")]
+    Semicolon,
+    #[serde(rename = "\t")]
+    Tab,
+    #[serde(rename = "|")]
+    Pipe,
+}
+
+impl Separator {
+    #[must_use]
+    pub const fn as_char(self) -> char {
+        match self {
+            Self::Comma => ',',
+            Self::Semicolon => ';',
+            Self::Tab => '\t',
+            Self::Pipe => '|',
+        }
+    }
+
+    #[must_use]
+    pub const fn as_byte(self) -> u8 {
+        self.as_char() as u8
+    }
+}
+
+/// Character encoding for a delimited text file.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum TextEncoding {
+    #[default]
+    #[serde(rename = "utf-8")]
+    Utf8,
+    #[serde(rename = "windows-1252")]
+    Windows1252,
+}
+
+/// Line ending for a delimited text file.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum LineEnd {
+    #[default]
+    Lf,
+    Crlf,
+}
+
+impl LineEnd {
+    #[must_use]
+    pub const fn as_bytes(self) -> &'static [u8] {
+        match self {
+            Self::Lf => b"\n",
+            Self::Crlf => b"\r\n",
+        }
+    }
+}
+
+/// Quoting rule for text fields in a delimited text file.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Quote {
+    #[default]
+    Needed,
+    None,
+}
+
+/// Text written for a missing (NULL) cell in a delimited text file.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum MissingText {
+    #[default]
+    #[serde(rename = "")]
+    Empty,
+    #[serde(rename = "NA")]
+    Na,
+    #[serde(rename = ".")]
+    Dot,
+}
+
+impl MissingText {
+    #[must_use]
+    pub const fn as_bytes(self) -> &'static [u8] {
+        match self {
+            Self::Empty => b"",
+            Self::Na => b"NA",
+            Self::Dot => b".",
+        }
+    }
+}
+
+/// Decimal mark for real and decimal columns in a delimited text file.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum DecimalMark {
+    #[default]
+    #[serde(rename = ".")]
+    Dot,
+    #[serde(rename = ",")]
+    Comma,
+}
+
+impl DecimalMark {
+    #[must_use]
+    pub const fn as_char(self) -> char {
+        match self {
+            Self::Dot => '.',
+            Self::Comma => ',',
+        }
+    }
+}
+
+/// Date format for `date` columns in a delimited text file (datetimes stay ISO).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum DateFormat {
+    #[default]
+    Iso,
+    Yyyymmdd,
 }
 
 /// What one row describes.

@@ -101,9 +101,11 @@ pub fn estimate(spec: &Spec, population: &Population, last: i32) -> Estimate {
             // A float cast saturates, so a huge rate is a huge estimate, not a wrap.
             #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
             let rows = (units * file.rows_per_unit).round() as u64;
-            let row_bytes: u64 = file.columns.iter().fold(0, |n, c| {
-                u64::saturating_add(n, column_bytes(c, spec.format))
-            });
+            let format = file.effective_format(spec.format);
+            let row_bytes: u64 = file
+                .columns
+                .iter()
+                .fold(0, |n, c| u64::saturating_add(n, column_bytes(c, format)));
             FileSize {
                 name: file.name.clone(),
                 rows,

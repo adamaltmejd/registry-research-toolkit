@@ -9,6 +9,7 @@ arrow-array = "60.1.0"
 arrow-schema = "60.1.0"
 csv = "1.4.0"
 dta = "0.6.0"
+encoding_rs = "0.8.44"
 parquet = { version = "60.1.0", default-features = false, features = ["arrow", "snap"] }
 reg-core = { path = "../reg-core" }
 serde = { version = "1.0.229", features = ["derive"] }

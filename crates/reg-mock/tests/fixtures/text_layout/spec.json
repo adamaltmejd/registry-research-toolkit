@@ -1,0 +1,45 @@
+{
+  "version": 2,
+  "format": "parquet",
+  "layout": "standard",
+  "project": { "name": "Text layout fixture", "hash": "fixture" },
+  "catalog_generation": "fixture",
+  "null_rate": 0.25,
+  "files": [
+    {
+      "name": "lisa_2020",
+      "source": "lisa",
+      "unit": "person",
+      "population": { "age_min": 16 },
+      "rows_per_unit": 1.0,
+      "years": [2020],
+      "text": {
+        "extension": "txt",
+        "separator": "\t",
+        "header": true,
+        "encoding": "windows-1252",
+        "line_end": "crlf",
+        "quote": "needed",
+        "missing": "NA",
+        "decimal": ",",
+        "date": "yyyymmdd"
+      },
+      "columns": [
+        { "name": "LopNr", "type": "identifier", "attribute": "person_key", "identifier": true },
+        {
+          "name": "Ort",
+          "type": "text",
+          "codes": [
+            { "code": "Malmö", "sentinel": false },
+            { "code": "Göteborg", "sentinel": false },
+            { "code": "Åre\tNorr", "sentinel": false }
+          ]
+        },
+        { "name": "Inkomst", "type": "decimal", "storage": { "type": "decimal", "precision": 10, "scale": 2 } },
+        { "name": "Andel", "type": "decimal", "storage": { "type": "real" } },
+        { "name": "FodelseDatum", "type": "date", "storage": { "type": "date" }, "attribute": "birth_date" },
+        { "name": "Registrerad", "type": "datetime", "storage": { "type": "datetime2" } }
+      ]
+    }
+  ]
+}

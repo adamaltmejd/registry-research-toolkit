@@ -140,7 +140,42 @@ choice so the researcher can judge it:
   0.1% ones. Compile refuses it on an identifier, an attribute or another type, and on a
   coded column without a code 0.
 - Optional: `null_rate` for the whole spec (default 0.02), `rename` from a compiled file
-  name to the delivery's.
+  name to the delivery's, and per-source `layout` for a delimited text delivery (such as
+  tab-separated `.txt` or semicolon-separated Windows-1252 files from SCB or
+  Socialstyrelsen). A source with `layout` is written as delimited text whatever
+  `project_data.json`'s `extract_format` says:
+
+  ```json
+  "layout": {
+    "file": "lisa_{year}",
+    "extension": "txt",
+    "separator": "\t",
+    "header": true,
+    "encoding": "windows-1252",
+    "line_end": "crlf",
+    "quote": "needed",
+    "missing": "",
+    "decimal": ",",
+    "date": "yyyymmdd"
+  }
+  ```
+
+  Every field is optional and defaults to the runner's CSV (`extension`: `csv`|`txt`|`tsv`|`dat`,
+  default `csv`; `separator`: `,`|`;`|`\t`|`|`, default `,`; `header`: default `true`;
+  `encoding`: `utf-8`|`windows-1252`, default `utf-8`; `line_end`: `lf`|`crlf`, default
+  `lf`; `quote`: `needed`|`none`, default `needed`; `missing`: `""`|`NA`|`.`, default
+  `""`; `decimal`: `.`|`,`, default `.`; `date`: `iso`|`yyyymmdd` for date columns
+  only—datetimes stay ISO—default `iso`). Take these values from the delivery's
+  documentation or from `.regkit/data_summary.csv` (which reports `separator` and
+  `encoding` for each text file). `file` is a flat name pattern without folders:
+  `{year}` is required for a yearly source and refused for a timeless one
+  (`layout_file_pattern`), and `layout.file` cannot be combined with `rename` on the
+  same file (`layout_rename_both`). Compile also refuses `,` decimal with `,` separator
+  (`layout_decimal_separator`), sources sharing a file with different layouts
+  (`layout_disagrees`), and `layout` on a steward's delivery layout
+  (`layout_on_runner_files`). Generate refuses a character `windows-1252` cannot encode
+  or a value holding the separator, a quote or a line break under `quote: none`
+  (`code_invalid`).
 - Columns and sources entered by hand (`manual` in `project_data.json`) need no answers:
   compile reads their name, type and codes from the project. A manual column joins its
   source's files (from a materialize answer, the files the order file puts it in, under
@@ -188,8 +223,9 @@ It also warns (`person_keys`) of a file with more than one `person_key` column: 
 rules so only the row's own id is one.
 
 Delete `.regkit/mock-data/` before generating again: `generate` leaves
-files from an earlier spec in place. Each file states it is mock data (the `.dta` label, Parquet
-metadata) and `mock_manifest.json` lists the files and row counts.
+files from an earlier spec in place. Each file states it is mock data where the format
+supports metadata (the `.dta` label, Parquet metadata) and `mock_manifest.json` lists
+every written file (with its extension) and row count.
 
 ## Limits
 

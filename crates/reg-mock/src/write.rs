@@ -4,7 +4,6 @@
 //! label, Parquet key-value metadata); CSV has no place for it, so `mock_manifest.json`
 //! beside the files says it for all.
 
-use std::fmt::Write as _;
 use std::io::{Seek, Write};
 use std::sync::Arc;
 
@@ -37,7 +36,7 @@ use reg_core::project::ExtractFormat;
 
 use crate::Refusal;
 use crate::generate::{Cell, Kind, Table};
-use crate::spec::{Spec, SpecColumn};
+use crate::spec::{DateFormat, DecimalMark, Quote, Spec, SpecColumn, TextEncoding, TextLayout};
 
 /// The marker every mock file carries.
 pub const MARKER: &str = "Synthetic mock data from reg-mock: not real records";
@@ -49,7 +48,8 @@ const STATA_EPOCH_DAYS: i64 = 3653;
 /// never draw.
 const MAX_STR: usize = 2045;
 
-/// Write every table into `dir` in the spec's format, then `mock_manifest.json`.
+/// Write every table into `dir` in its format (the file's text layout when it states
+/// one, else the spec's format), then `mock_manifest.json`.
 ///
 /// # Panics
 ///
@@ -67,7 +67,6 @@ pub fn write_all(
 ) -> Result<(), Refusal> {
     std::fs::create_dir_all(dir)
         .map_err(|e| Refusal::new("io", dir.display().to_string(), e.to_string()))?;
-    let extension = spec.format.as_str();
     let mut written = Vec::new();
     let mut names = std::collections::BTreeSet::new();
     for (file, (name, table)) in spec.files.iter().zip(tables) {
@@ -81,19 +80,34 @@ pub fn write_all(
                 "two files would share this name (case ignored)",
             ));
         }
+        let extension = file.extension(spec.format);
         let path = dir.join(format!("{name}.{extension}"));
         let at = path.display().to_string();
         let mut out = std::io::BufWriter::new(
             std::fs::File::create(&path)
                 .map_err(|e| Refusal::new("io", at.clone(), e.to_string()))?,
         );
-        match spec.format {
-            ExtractFormat::Csv => csv(&mut out, &file.columns, table),
-            ExtractFormat::Parquet => parquet(&mut out, &file.columns, table),
-            ExtractFormat::Dta => dta(&mut out, &file.columns, table),
+        let result = match &file.text {
+            Some(layout) => csv(&mut out, name, &file.columns, table, layout),
+            None => match spec.format {
+                ExtractFormat::Csv => {
+                    csv(&mut out, name, &file.columns, table, &TextLayout::default())
+                }
+                ExtractFormat::Parquet => parquet(&mut out, &file.columns, table)
+                    .map_err(|message| Refusal::new("write_failed", at.clone(), message)),
+                ExtractFormat::Dta => dta(&mut out, &file.columns, table)
+                    .map_err(|message| Refusal::new("write_failed", at.clone(), message)),
+            },
         }
-        .and_then(|()| out.flush().map_err(|e| e.to_string()))
-        .map_err(|message| Refusal::new("write_failed", at, message))?;
+        .and_then(|()| {
+            out.flush()
+                .map_err(|e| Refusal::new("write_failed", at.clone(), e.to_string()))
+        });
+        if let Err(refusal) = result {
+            drop(out);
+            let _ = std::fs::remove_file(&path);
+            return Err(refusal);
+        }
         written.push(
             serde_json::json!({"file": format!("{name}.{extension}"), "rows": table.rows.len()}),
         );
@@ -112,51 +126,154 @@ pub fn write_all(
         .map_err(|e| Refusal::new("io", path.display().to_string(), e.to_string()))
 }
 
+/// Write a delimited text table in `layout`. With [`TextLayout::default`], the bytes
+/// match the extract runner's CSV.
+///
 /// # Errors
 ///
-/// An I/O error, or a value the format cannot hold (as the runner refuses it).
-pub fn csv(out: &mut impl Write, columns: &[SpecColumn], table: &Table) -> Result<(), String> {
-    let mut text = String::new();
-    let header: Vec<String> = columns.iter().map(|c| csv_field(&c.name)).collect();
-    text.push_str(&header.join(","));
-    text.push('\n');
-    for row in &table.rows {
-        for (i, (cell, kind)) in row.iter().zip(&table.kinds).enumerate() {
+/// `code_invalid` when a character cannot be encoded in `layout.encoding` or a text
+/// value needs quoting under `quote: none`; `write_failed` on an I/O error.
+pub fn csv(
+    out: &mut impl Write,
+    file_name: &str,
+    columns: &[SpecColumn],
+    table: &Table,
+    layout: &TextLayout,
+) -> Result<(), Refusal> {
+    let sep = layout.separator.as_byte();
+    let line_end = layout.line_end.as_bytes();
+    let missing = layout.missing.as_bytes();
+    let io_err = |e: std::io::Error| Refusal::new("write_failed", file_name, e.to_string());
+    let mut line = Vec::new();
+    if layout.header {
+        for (i, column) in columns.iter().enumerate() {
             if i > 0 {
-                text.push(',');
+                line.push(sep);
+            }
+            let field = format_field(&column.name, layout).map_err(|message| {
+                Refusal::new(
+                    "code_invalid",
+                    format!("{file_name}/{}", column.name),
+                    message,
+                )
+            })?;
+            push_encoded(&mut line, &field, layout.encoding).map_err(|message| {
+                Refusal::new(
+                    "code_invalid",
+                    format!("{file_name}/{}", column.name),
+                    message,
+                )
+            })?;
+        }
+        line.extend_from_slice(line_end);
+        out.write_all(&line).map_err(io_err)?;
+    }
+    for row in &table.rows {
+        line.clear();
+        for (i, ((cell, kind), column)) in row.iter().zip(&table.kinds).zip(columns).enumerate() {
+            if i > 0 {
+                line.push(sep);
             }
             match cell {
-                Cell::Null => {}
-                Cell::Int(n) => write!(text, "{n}").expect("a String"),
-                Cell::Real(x) => text.push_str(&real(*x)),
-                Cell::Decimal(v) => text.push_str(&decimal(*v, *kind)),
-                Cell::Text(s) => text.push_str(&csv_field(s)),
-                Cell::Date(day) => text.push_str(&reg_core::issue::iso_day(*day)),
-                Cell::DateTime(ms) => text.push_str(&date_time(*ms)),
-                Cell::Bool(b) => text.push(if *b { '1' } else { '0' }),
+                Cell::Null => line.extend_from_slice(missing),
+                Cell::Int(n) => write!(line, "{n}").expect("a Vec<u8>"),
+                Cell::Real(x) => line.extend_from_slice(real_with(*x, layout.decimal).as_bytes()),
+                Cell::Decimal(v) => {
+                    line.extend_from_slice(decimal_with(*v, *kind, layout.decimal).as_bytes());
+                }
+                Cell::Text(s) => {
+                    let field = format_field(s, layout).map_err(|message| {
+                        Refusal::new(
+                            "code_invalid",
+                            format!("{file_name}/{}", column.name),
+                            message,
+                        )
+                    })?;
+                    push_encoded(&mut line, &field, layout.encoding).map_err(|message| {
+                        Refusal::new(
+                            "code_invalid",
+                            format!("{file_name}/{}", column.name),
+                            message,
+                        )
+                    })?;
+                }
+                Cell::Date(day) => {
+                    line.extend_from_slice(format_date(*day, layout.date).as_bytes());
+                }
+                Cell::DateTime(ms) => line.extend_from_slice(date_time(*ms).as_bytes()),
+                Cell::Bool(b) => line.push(if *b { b'1' } else { b'0' }),
             }
         }
-        text.push('\n');
+        line.extend_from_slice(line_end);
+        out.write_all(&line).map_err(io_err)?;
     }
-    out.write_all(text.as_bytes()).map_err(|e| e.to_string())
+    Ok(())
 }
 
-/// Quoted only when it must be: empty (unlike NULL), or holding a quote, comma, line
-/// break or edge whitespace.
-fn csv_field(s: &str) -> String {
-    let must = s.is_empty()
-        || s.contains(['"', ',', '\n', '\r'])
-        || s.starts_with(char::is_whitespace)
-        || s.ends_with(char::is_whitespace);
-    if must {
-        format!("\"{}\"", s.replace('"', "\"\""))
-    } else {
-        s.to_owned()
+/// Format a text field according to `layout.quote` and `layout.separator`.
+/// Under `Quote::Needed`: quoted only when empty (unlike NULL), or holding a quote,
+/// the separator, a line break or edge whitespace. Under `Quote::None`: refused when
+/// holding the separator, a quote or a line break.
+fn format_field(s: &str, layout: &TextLayout) -> Result<String, &'static str> {
+    let sep = layout.separator.as_char();
+    match layout.quote {
+        Quote::Needed => {
+            let must = s.is_empty()
+                || s.contains(['"', sep, '\n', '\r'])
+                || s.starts_with(char::is_whitespace)
+                || s.ends_with(char::is_whitespace);
+            if must {
+                Ok(format!("\"{}\"", s.replace('"', "\"\"")))
+            } else {
+                Ok(s.to_owned())
+            }
+        }
+        Quote::None => {
+            if s.contains(['"', sep, '\n', '\r']) {
+                return Err(
+                    "a text value contains the separator, a quote or a line break and cannot \
+                     be written with quote: none: set quote to needed or fix the codes/rules",
+                );
+            }
+            Ok(s.to_owned())
+        }
+    }
+}
+
+fn push_encoded(out: &mut Vec<u8>, text: &str, encoding: TextEncoding) -> Result<(), &'static str> {
+    match encoding {
+        TextEncoding::Utf8 => {
+            out.extend_from_slice(text.as_bytes());
+            Ok(())
+        }
+        TextEncoding::Windows1252 => {
+            let (bytes, _, had_unmappable) = encoding_rs::WINDOWS_1252.encode(text);
+            if had_unmappable {
+                return Err(
+                    "a text value contains a character that windows-1252 cannot encode: \
+                     change encoding to utf-8 or fix the codes/rules",
+                );
+            }
+            out.extend_from_slice(&bytes);
+            Ok(())
+        }
+    }
+}
+
+fn format_date(day: i64, format: DateFormat) -> String {
+    let iso = reg_core::issue::iso_day(day);
+    match format {
+        DateFormat::Iso => iso,
+        DateFormat::Yyyymmdd => iso.replace('-', ""),
     }
 }
 
 /// A decimal's exact digits at its column's scale.
 fn decimal(units: i128, kind: Kind) -> String {
+    decimal_with(units, kind, DecimalMark::Dot)
+}
+
+fn decimal_with(units: i128, kind: Kind, mark: DecimalMark) -> String {
     let Kind::Decimal(_, scale) = kind else {
         return units.to_string();
     };
@@ -167,7 +284,15 @@ fn decimal(units: i128, kind: Kind) -> String {
     if scale == 0 {
         format!("{sign}{whole}")
     } else {
-        format!("{sign}{whole}.{fraction}")
+        format!("{sign}{whole}{}{fraction}", mark.as_char())
+    }
+}
+
+fn real_with(x: f64, mark: DecimalMark) -> String {
+    let text = real(x);
+    match mark {
+        DecimalMark::Dot => text,
+        DecimalMark::Comma => text.replace('.', ","),
     }
 }
 

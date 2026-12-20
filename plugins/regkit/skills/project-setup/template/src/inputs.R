@@ -50,9 +50,10 @@ read_source <- function(name, files = source_files(name)) {
 }
 
 # Every file SOURCES names exists; other files in the folder are never read. A mock
-# file is listed in the mock_manifest.json reg-mock wrote beside it and carries its
-# "reg_mock" metadata; a real file does not carry it. The run is mock unless the
-# runner says real (REG_MODE=real; run.R sets it when DATA_DIR exists).
+# file is listed in the mock_manifest.json reg-mock wrote beside it, and a Parquet file
+# carries its "reg_mock" metadata (a real Parquet file does not; text inputs have no
+# file metadata). The run is mock unless the runner says real (REG_MODE=real; run.R
+# sets it when DATA_DIR exists).
 check_inputs <- function() {
   dir <- Sys.getenv("REG_DATA")
   mock <- !identical(Sys.getenv("REG_MODE"), "real")
@@ -77,6 +78,10 @@ check_inputs <- function() {
     }
   }
   for (file in files) {
+    # Text inputs carry no file metadata (in mock mode mock_manifest.json lists them).
+    if (tolower(tools::file_ext(file)) %in% c("csv", "txt", "tsv", "dat")) {
+      next
+    }
     # No columns are read: only the file's metadata.
     meta <- arrow::read_parquet(
       file.path(dir, file),
