@@ -98,9 +98,11 @@ with a comment saying why.
   suppresses every model statistic but the estimate on any row with `params_true` 1
   (`intercept_only`). More generally, never publish a set of figures for one sample from
   which the standard error of its mean, or its N, can be solved: not a group's SD beside
-  a standard error of its mean from any model on that group alone, and not its mean,
-  SD and a second moment (a mean of squares) together beside a count (SD² less the
-  variance from the mean of squares is SD²/N). Withhold one of them; the reviewer checks.
+  a standard error of its mean from any model on that group alone, not a mean of a
+  nonlinear function of a variable (X², log X) beside its mean and SD (and use one SD
+  convention only: never sample SD beside population SD or mean squared deviation), and
+  not the R² of a dummy-only model beside its group means and SDs. Withhold one of them;
+  the reviewer checks.
 
   ```r
   ctl <- est[est$treat == 0, ]

@@ -1586,7 +1586,10 @@ async fn page_review(
                 ""
             };
             let mut html = format!(
-                "<p>{baseline}</p>\n{restarted}<p><a href=\"?flagged=1\">Flagged rows only</a> · \
+                "<p>{baseline}</p>\n\
+                 <p>Review check: watch for figures that pin a group's exact N, especially across \
+                 repeated exports and partitions (a Total row beside all group means).</p>\n\
+                 {restarted}<p><a href=\"?flagged=1\">Flagged rows only</a> · \
                  <a href=\"?\">All rows</a></p>\n"
             );
             let files = review["files"].as_array().map_or(0, Vec::len);

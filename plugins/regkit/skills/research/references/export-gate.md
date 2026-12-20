@@ -152,7 +152,9 @@ the staging writer. It writes, for each table:
    (a control mean) is an intercept-only model's `(Intercept)` row on the comparison
    group, that group its one cell ([regression.md](regression.md)).
 3. **Statistics as computed.** Means, quantiles, estimates and standard errors
-   unrounded and unsuppressed: the gate does both. A statistic is null only where it
+   unrounded and unsuppressed: the gate does both. Quantiles on an integer scale use
+   `type = 1` (no interpolation, e.g. `quantile(x, probs, type = 1)`), since interpolated
+   fractional quantiles narrow N. A statistic is null only where it
    does not apply. A non-finite one (0/0, a mean over an empty subset, which the mock
    data may never produce) is such a null: the template's `release_tables()` nulls
    every NaN and infinity, since the gate refuses a NaN (`disclosure`, `nan_value`). A
@@ -176,10 +178,12 @@ the staging writer. It writes, for each table:
    possible values give the true cluster count back. No standard error on a descriptive
    mean (a control mean), and no set of figures for one sample from which the standard
    error of its mean or its N can be solved: never a group's SD beside a standard error
-   of its mean (SE = SD/√N gives N back), nor its mean, SD and a mean of squares
-   together beside a count: the gate suppresses every model statistic but the
-   estimate of an intercept-only fit (`params_true` 1, `intercept_only`), and the
-   reviewer checks the rest. Never a t-reference
+   of its mean (SE = SD/√N gives N back), never a mean of a nonlinear function of a
+   variable (X², log X) beside its mean and SD, use one SD convention only (never sample
+   SD beside a population SD or mean squared deviation), and never the R² of a
+   dummy-only model beside its group means and SDs. The gate suppresses every model
+   statistic but the estimate of an intercept-only fit (`params_true` 1,
+   `intercept_only`), and the reviewer checks the rest. Never a t-reference
    figure with degrees of freedom from N: it would carry the exact N. A first-stage F is
    a `coefficients.parquet` row under its endogenous variable, using exactly the
    variance behind the published `std_error`.
@@ -366,7 +370,9 @@ project to it is a deliberate re-pin, with `run.R` uploaded again.
 
 "Unchanged" means equal to an export already sent out, not approved again: a changed
 statistic beside its approved value can reveal the few persons who moved it, which the
-reviewer judges. The agent sees nothing of the review.
+reviewer judges. Watch for figures that pin a group's exact N, especially across
+repeated exports and partitions (a Total row beside all group means). The agent sees
+nothing of the review.
 
 ## Column types
 

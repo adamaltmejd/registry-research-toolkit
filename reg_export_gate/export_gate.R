@@ -63,6 +63,9 @@ export_gate <- local({
   # A receipt or review lists row numbers, so it may grow past the files' cap;
   # the Rust gate's MAX_RECORD_BYTES.
   MAX_RECORD_BYTES <- 64 * 1024 * 1024
+  # Default minimum published `rank` required to publish `r_squared`
+  # (local analysis beside [O] p. 68; #2915).
+  DEFAULT_R_SQUARED_MIN_RANK <- 3L
   # Schema type -> the Arrow types a Parquet column of that type may have.
   TYPES <- list(
     integer = c("int32", "int64"),
@@ -673,7 +676,8 @@ export_gate <- local({
         "review_flags",
         "exact_units",
         "max_file_bytes",
-        "max_rows"
+        "max_rows",
+        "r_squared_min_rank"
       )
     ) &&
       is_string(p$name) &&
@@ -698,7 +702,8 @@ export_gate <- local({
       # only an absent one takes the default (jsonlite reads a null as NULL).
       (!"max_file_bytes" %in% names(p) ||
         (is_count(p$max_file_bytes) && p$max_file_bytes <= CEILING_CAPS$bytes)) &&
-      (!"max_rows" %in% names(p) || (is_count(p$max_rows) && p$max_rows <= CEILING_CAPS$rows))
+      (!"max_rows" %in% names(p) || (is_count(p$max_rows) && p$max_rows <= CEILING_CAPS$rows)) &&
+      (!"r_squared_min_rank" %in% names(p) || is_count(p$r_squared_min_rank))
     cell_key <- if (ok) cell_key_of(p$cell_key, p$min_cell_count)
     if (is.null(cell_key)) {
       refuse("setup", list(finding("policy_invalid", where)))
@@ -786,6 +791,11 @@ export_gate <- local({
         bytes = if (is.null(p$max_file_bytes)) DEFAULT_CAPS$bytes else p$max_file_bytes,
         rows = if (is.null(p$max_rows)) DEFAULT_CAPS$rows else p$max_rows
       ),
+      r_squared_min_rank = if (is.null(p$r_squared_min_rank)) {
+        DEFAULT_R_SQUARED_MIN_RANK
+      } else {
+        p$r_squared_min_rank
+      },
       sha256 = read$sha256
     )
   }
@@ -1648,6 +1658,23 @@ export_gate <- local({
           suppress(s, lone, "intercept_only")
         }
       }
+    }
+    # r_squared on a low-rank fit (published rank below r_squared_min_rank, or
+    # null) is suppressed (few_parameters): on a 2-parameter OLS fit, R^2 beside
+    # the slope and classical SE gives N = 2 + t^2(1 - R^2)/R^2 (#2915). Reads
+    # only the published rank (never params_true, which counts realized
+    # fixed-effect levels), so the suppression reveals nothing not already
+    # published.
+    if (!is.null(model_column(cand, "r_squared", type = "double"))) {
+      rank <- model_column(cand, "rank", type = "integer")
+      low <- if (is.null(rank)) {
+        rep(TRUE, n)
+      } else {
+        is_null(rank) |
+          !is.na(rules[["rank"]]) |
+          (below_int(rank, policy$r_squared_min_rank) %in% TRUE)
+      }
+      suppress("r_squared", low, "few_parameters")
     }
     digits <- policy$statistic_significant_digits
     out <- lapply(pub, function(col) {

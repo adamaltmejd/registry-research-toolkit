@@ -20,6 +20,10 @@ pub(crate) const CELL: &str = "cell";
 /// persons.
 pub(crate) const DOMINANCE: &str = "dominance";
 pub(crate) const BALANCED_PANEL: &str = "balanced_panel";
+/// Default minimum published `rank` for publishing `r_squared`: on a 2-parameter
+/// OLS fit, R² beside the slope and classical SE gives N = 2 + t²(1 − R²)/R²
+/// (local analysis beside [O] p. 68).
+pub(crate) const DEFAULT_R_SQUARED_MIN_RANK: i32 = 3;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, serde::Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -333,6 +337,10 @@ pub struct Policy {
     /// The most rows a data file may hold; absent, [`Caps::DEFAULT`]'s.
     #[serde(default)]
     pub max_rows: Option<u32>,
+    /// Minimum published `rank` required to publish `r_squared`; absent,
+    /// [`DEFAULT_R_SQUARED_MIN_RANK`] (3).
+    #[serde(default)]
+    pub r_squared_min_rank: Option<i32>,
     /// SHA-256 of the file as read, for the receipt.
     #[serde(skip)]
     pub sha256: String,
@@ -345,6 +353,13 @@ impl Policy {
             bytes: self.max_file_bytes.map_or(Caps::DEFAULT.bytes, u64::from),
             rows: self.max_rows.map_or(Caps::DEFAULT.rows, u64::from),
         }
+    }
+
+    /// The minimum published `rank` required to publish `r_squared`: the
+    /// policy's, else [`DEFAULT_R_SQUARED_MIN_RANK`] (3).
+    pub(crate) fn r_squared_min_rank(&self) -> i32 {
+        self.r_squared_min_rank
+            .unwrap_or(DEFAULT_R_SQUARED_MIN_RANK)
     }
 
     /// Whether `code` is one of the policy's review flags.
@@ -837,8 +852,9 @@ pub(crate) fn load_policy(path: Option<&Path>, schema: &Schema) -> Result<Policy
             .is_none_or(|units| distinct(units) && units.iter().all(|u| is_column_name(u)))
         && policy.dominance.as_ref().is_none_or(|rules| policy.valid_dominance(rules))
         && policy.within_ceiling()
-        // Only an absent cap takes the default: serde reads a null as absent.
-        && ["max_file_bytes", "max_rows"]
+        && policy.r_squared_min_rank.is_none_or(|r| r >= 1)
+        // Only an absent field takes the default: serde reads a null as absent.
+        && ["max_file_bytes", "max_rows", "r_squared_min_rank"]
             .iter()
             .all(|key| doc.get(key).is_none_or(|v| !v.is_null()));
     if !ok {
