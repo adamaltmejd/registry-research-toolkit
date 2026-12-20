@@ -9,7 +9,7 @@ pinned copy of its bytes and never a variant. The R file imitates the Rust gate
 (`crates/reg-export-gate`, the `reg-export-gate` binary a runner server and
 `reg-run local` run), which is the reference and can be ahead of it.
 
-**Pinned version: export gate 0.14.0, cell key 0.7.0.** The files ship with this plugin,
+**Pinned version: export gate 0.15.0, cell key 0.7.0.** The files ship with this plugin,
 in the `project-setup` skill's `pinned/` folder, and a project copies them from there,
 byte for byte: never from the network. The gate's version is the plugin's, independent
 of the catalog release a project orders from (`regkit_version` in
@@ -19,14 +19,14 @@ update and is a deliberate re-pin ("What changed"), never picked up silently.
 
 | File                           | SHA-256                                                            |
 | ------------------------------ | ------------------------------------------------------------------ |
-| `export_gate.R` (0.14.0)       | `bb2cc543133f54849af36f2240d44093c029cb06e0abd0a02b33d90187c3951a` |
+| `export_gate.R` (0.15.0)       | `963442bf26e03167678a8f0e680bff58d896c267ab7a5b4c6a2314a12a80e99f` |
 | `aggregates.schema.json` (5)   | `2edecdb1f9685a2fbc48477cf070ded17e43bdbf56717761d1b415ce63aafc24` |
-| `aggregates-min10.policy.json` (6) | `67097a41906841eb17a48a5bef16f7255f1927b7e462f07836ba7adedfc8c797` |
+| `aggregates-min10.policy.json` (7) | `eb2a371e450129505e29c5983add8a39c005fead4d5685a7a551d8ff90471735` |
 | `cell_key.R` (0.7.0)           | `9a107425471989e8b7d7ad4a5f76cd045684751e42745d6ffa09bd07540435c9` |
 
 A schema or policy that uses a field a gate predates is refused as `setup`
 (`schema_invalid`, `policy_invalid`), so on MONA use only pairs the R version accepts:
-0.14.0 accepts everything the shipped schema and policy use.
+0.15.0 accepts everything the shipped schema and policy use.
 
 ## What the project holds
 
@@ -70,6 +70,8 @@ every disclosure parameter is configurable per project. The default policy
   statistic, R²): beside the group's published SD each would give N back;
 - model statistics suppressed where the published estimation rows less the parameters,
   `n_obs` − `params_true`, are below 15 (the floor plus the noise's largest step);
+- `r_squared` suppressed (`few_parameters`) on a model row whose published `rank` is
+  below 3 (`r_squared_min_rank`, i.e. `rank` ≤ 2) or null;
 - the cell key method on every count (D 5, V 6.5, js 4), applied by the gate from the
   true count and the cell key. Every published N is perturbed, model output and cluster
   counts included;
@@ -503,6 +505,29 @@ Each version of the gate or the template that a project re-pins to, newest first
 files to replace unchanged, what changes in the project's own code, and what the first
 review after it shows. Copy replaced files from the `project-setup` skill's `pinned/`
 and `template/`, never by hand.
+
+### Plugin 0.32.11: export gate 0.15.0, policy version 7
+
+- **Replace unchanged:** `export_gate.R` (MONA), `aggregates-min10.policy.json`
+  (version 7), and on MONA `run.R` for its `PINS` (upload it again, carrying the
+  project's `DATA_DIR` and `PACKAGES` into it first). On a runner server the human runs
+  `reg-run gate pin` for gate 0.15.0, and `[gate]` in `runner.toml` moves to policy
+  version 7 and its new hash. The schema (version 5) and `cell_key.R` (0.7.0) are
+  unchanged.
+- **What changed:** on a model row, `r_squared` is suppressed (`few_parameters`) when
+  the published `rank` is below the required `r_squared_min_rank` (3 in the shipped
+  policy, i.e. `rank` ≤ 2) or null, because on a 2-parameter OLS fit R² beside the
+  slope and its standard error solves for exact N. The rule reads only the published
+  `rank` (which excludes absorbed fixed-effect levels), so a fit with absorbed fixed
+  effects and one or two non-absorbed slopes also loses `r_squared`. Policy
+  `aggregates-min10` moves to version 7 to set `r_squared_min_rank: 3`; gate 0.15.0
+  requires the field and refuses omission or duplication as `policy_invalid`, and
+  gate 0.14.0 refuses policy version 7 as `policy_invalid`.
+- **The project's code:** nothing changes unless the project uses a custom policy file,
+  which must add `r_squared_min_rank`.
+- **The first review:** model rows with published `rank` ≤ 2 or null `rank` now have
+  null `r_squared` (recorded as `few_parameters` in `receipt.json`); everything else
+  is unchanged.
 
 ### Plugin 0.32.6: export gate 0.14.0
 

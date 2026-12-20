@@ -1,4 +1,4 @@
-# The reporting helper: the figures an export under gate 0.14.0 does not publish, derived
+# The reporting helper: the figures an export under gate 0.15.0 does not publish, derived
 # locally from an approved, imported export (reg_export_gate/DESIGN.md, "Publish a
 # minimal set"). Reporting, not research design: it reads only the export's files.
 #
