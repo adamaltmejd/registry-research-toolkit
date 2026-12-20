@@ -394,28 +394,6 @@ impl Store {
         Ok(text)
     }
 
-    /// The end of each of a run's logs, at most `max` bytes of whole lines each
-    /// ([`crate::fsx::tail`]), for its page: each under a heading. A log that
-    /// cannot be read says so in its place; the others are still shown.
-    ///
-    /// # Errors
-    /// When there is no such run.
-    pub fn log_tail(&self, id: u64, max: u64) -> io::Result<String> {
-        let mut text = String::new();
-        for (name, path) in self.log_files(id)? {
-            let _ = writeln!(text, "== {name}");
-            match fs::File::open(path).and_then(|mut f| crate::fsx::tail(&mut f, usize::MAX, max)) {
-                Ok(tail) if tail.is_empty() => {}
-                Ok(tail) => {
-                    text.push_str(&tail);
-                    text.push('\n');
-                }
-                Err(_) => text.push_str("(this log could not be read)\n"),
-            }
-        }
-        Ok(text)
-    }
-
     /// Where `reg-run keys new-epoch` arms the project's next real run: beside its
     /// key store, never in it.
     fn epoch_request(&self, project: &str) -> PathBuf {

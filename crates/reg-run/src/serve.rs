@@ -785,9 +785,6 @@ fn note_fields() -> &'static str {
      personal identity number is not one</label></p>\n"
 }
 
-/// The most of each log the run page shows; `reg-run log` has all of it.
-const PAGE_LOG_BYTES: u64 = 32 << 10;
-
 /// A Unix time as UTC, `YYYY-MM-DD HH:MM:SS`.
 pub(crate) fn utc(secs: u64) -> String {
     let secs = i64::try_from(secs).unwrap_or(i64::MAX);
@@ -818,15 +815,15 @@ async fn run(
     query: Query<HashMap<String, String>>,
 ) -> Response {
     if wants_html(&headers) {
-        page_run(state, id).await
+        page_run(state, id)
     } else {
         run_status(state, id, query).await
     }
 }
 
 /// The run page (DESIGN.md, "Humans"): the run, its status history, what to do
-/// next, a refusal's gate findings, the tail of its logs, and the note to the agent.
-async fn page_run(State(app): State<App>, id: Result<UrlPath<String>, PathRejection>) -> Response {
+/// next, a refusal's gate findings, a link to its logs, and the note to the agent.
+fn page_run(State(app): State<App>, id: Result<UrlPath<String>, PathRejection>) -> Response {
     let Some(run) = run_id(id).and_then(|id| app.engine.run(id)) else {
         return refuse(StatusCode::NOT_FOUND, "unknown_run");
     };
@@ -838,7 +835,6 @@ async fn page_run(State(app): State<App>, id: Result<UrlPath<String>, PathReject
     if run.sealed.is_some() {
         let _ = write!(links, " · <a href=\"/runs/{id}/review\">Review</a>");
     }
-    let _ = write!(links, " · <a href=\"/runs/{id}/log\">Whole log</a>");
     let mut history = String::new();
     for change in &run.history {
         let _ = writeln!(
@@ -863,12 +859,20 @@ async fn page_run(State(app): State<App>, id: Result<UrlPath<String>, PathReject
     if run.status == Status::AwaitingReview && !crate::engine::gated_by(&run, live) {
         findings.push_str(&gate_changed(&run, live));
     }
-    let engine = app.engine.clone();
-    let log = tokio::task::spawn_blocking(move || engine.store.log_tail(id, PAGE_LOG_BYTES))
-        .await
-        .ok()
-        .and_then(Result::ok)
-        .unwrap_or_else(|| "The logs could not be read.\n".to_owned());
+    let logs = match app.engine.store.log_files(id) {
+        Ok(files) if files.is_empty() => "<p>No log yet, or retention removed it.</p>".to_owned(),
+        Ok(files) => {
+            let names: Vec<_> = files
+                .iter()
+                .map(|(n, _)| format!("<code>{}</code>", escape(n)))
+                .collect();
+            format!(
+                "<p><a href=\"/runs/{id}/log\">The logs</a> ({}), as plain text.</p>\n",
+                names.join(", ")
+            )
+        }
+        Err(_) => "<p>The logs could not be read.</p>\n".to_owned(),
+    };
     let note = if run.status.is_final() && run.status != Status::Approved {
         let current = run.note.as_deref().map_or_else(
             || "<p>No note yet.</p>".to_owned(),
@@ -889,8 +893,8 @@ async fn page_run(State(app): State<App>, id: Result<UrlPath<String>, PathReject
          submitted by {user} ({role}).</p>\n\
          <table>\n<tr><th>Status</th><th>Since</th></tr>\n{history}</table>\n\
          {findings}{note}\
-         <h2>Log</h2>\n<p>For a human only, never the agent. On the server {log_command}; \
-         below, the end of each log.</p>\n<pre>{log}</pre>\n</body></html>\n",
+         <h2>Log</h2>\n<p>A log can hold values, so it is for a human only, never the agent. \
+         On the server {log_command}.</p>\n{logs}</body></html>\n",
         job = escape(&run.job),
         project = escape(&run.project),
         status = run.status,
@@ -898,7 +902,6 @@ async fn page_run(State(app): State<App>, id: Result<UrlPath<String>, PathReject
         branch = escape(&run.branch),
         user = escape(&run.submitter.user),
         role = run.submitter.role.as_str(),
-        log = escape(&log),
     );
     ([(header::CACHE_CONTROL, "no-store")], Html(page)).into_response()
 }
