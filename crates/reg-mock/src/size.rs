@@ -9,7 +9,7 @@ use std::fmt::Write as _;
 use crate::Warning;
 use crate::generate::Kind;
 use crate::population::Population;
-use crate::spec::{Attribute, Spec, SpecColumn, SpecFile, Unit};
+use crate::spec::{Attribute, Spec, SpecColumn, SpecKeyPool, SpecPoolAttribute, Unit};
 use crate::write::{DtaStorage, dta_storage};
 use reg_core::project::ExtractFormat;
 
@@ -32,6 +32,8 @@ pub struct FileSize {
 #[derive(Debug, Clone, PartialEq)]
 pub struct Estimate {
     pub files: Vec<FileSize>,
+    /// Estimated in-memory bytes for materialized key pools (instances and indices).
+    pub pool_bytes: u64,
 }
 
 impl Estimate {
@@ -39,7 +41,7 @@ impl Estimate {
     pub fn total_bytes(&self) -> u64 {
         self.files
             .iter()
-            .fold(0, |n, f| u64::saturating_add(n, f.bytes))
+            .fold(self.pool_bytes, |n, f| u64::saturating_add(n, f.bytes))
     }
 
     #[must_use]
@@ -60,6 +62,9 @@ impl Estimate {
             human(self.total_bytes()),
             self.files.len()
         );
+        if self.pool_bytes > 0 {
+            let _ = write!(text, "\n  key pools: {}", human(self.pool_bytes));
+        }
         for f in largest.iter().take(5) {
             let _ = write!(text, "\n  {}: {} rows, {}", f.name, f.rows, human(f.bytes));
         }
@@ -67,13 +72,53 @@ impl Estimate {
     }
 }
 
-/// The years a file holds a row in: its own, or one for a timeless file.
-fn file_years(file: &SpecFile, last: i32) -> Vec<i32> {
-    if file.years.is_empty() {
-        vec![last]
-    } else {
-        file.years.clone()
+/// Expected in-memory bytes for used key pools (per-year unit index slices plus
+/// materialized instances and their attribute slots). Unused pools are skipped.
+fn pool_memory_bytes(spec: &Spec, population: &Population, last: i32) -> u64 {
+    let used = crate::spec::used_pool_years(spec, last);
+    let mut total: u64 = 0;
+    for (pool_name, years) in used {
+        let pool = &spec.keys[pool_name];
+        let unit_count = match pool.unit {
+            Unit::Person => population.persons.len() as u64,
+            Unit::Firm => population.firms.len() as u64,
+        };
+        let index_bytes = (years.len() as u64)
+            .saturating_mul(unit_count)
+            .saturating_mul(std::mem::size_of::<std::ops::Range<usize>>() as u64);
+        let resident_units: u64 = match pool.unit {
+            Unit::Person => years
+                .iter()
+                .map(|&year| {
+                    population
+                        .persons
+                        .iter()
+                        .filter(|p| p.resident(year))
+                        .count() as u64
+                })
+                .fold(0, u64::saturating_add),
+            Unit::Firm => (years.len() as u64).saturating_mul(unit_count),
+        };
+        #[allow(clippy::cast_precision_loss)]
+        let expected = (resident_units as f64) * pool.mean;
+        #[allow(
+            clippy::cast_possible_truncation,
+            clippy::cast_sign_loss,
+            clippy::cast_precision_loss
+        )]
+        let instances = if !expected.is_finite() || expected >= (u64::MAX as f64) {
+            u64::MAX
+        } else {
+            expected.round() as u64
+        };
+        // PoolInstance header (id + Vec) plus one 16-byte PoolValue slot per attribute.
+        let instance_bytes =
+            32u64.saturating_add((pool.attributes.len() as u64).saturating_mul(16));
+        total = total
+            .saturating_add(index_bytes)
+            .saturating_add(instances.saturating_mul(instance_bytes));
     }
+    total
 }
 
 /// Expected rows and bytes per file for `persons` simulated into `population`.
@@ -84,28 +129,35 @@ pub fn estimate(spec: &Spec, population: &Population, last: i32) -> Estimate {
         .files
         .iter()
         .map(|file| {
-            let units: u64 = file_years(file, last)
+            let units: u64 = crate::spec::file_years(file, last)
                 .iter()
                 .map(|&year| match file.unit {
                     Unit::Person => population
                         .persons
                         .iter()
-                        .filter(|p| crate::generate::eligible(file, p, year))
+                        .filter(|p| {
+                            crate::generate::eligible(file, p, year)
+                                && (file.per_key.is_none() || p.resident(year))
+                        })
                         .count() as u64,
                     Unit::Firm => population.firms.len() as u64,
                 })
                 .fold(0, u64::saturating_add);
+            let pool_mean = file
+                .per_key
+                .as_deref()
+                .and_then(|name| spec.keys.get(name))
+                .map_or(1.0, |p| p.mean);
             #[allow(clippy::cast_precision_loss)]
             let units = units as f64;
             // The mean is the rate itself at or below 1, else 1 plus a Poisson of rate - 1.
             // A float cast saturates, so a huge rate is a huge estimate, not a wrap.
             #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
-            let rows = (units * file.rows_per_unit).round() as u64;
+            let rows = (units * pool_mean * file.rows_per_unit).round() as u64;
             let format = file.effective_format(spec.format);
-            let row_bytes: u64 = file
-                .columns
-                .iter()
-                .fold(0, |n, c| u64::saturating_add(n, column_bytes(c, format)));
+            let row_bytes: u64 = file.columns.iter().fold(0, |n, c| {
+                u64::saturating_add(n, column_bytes(c, &spec.keys, format))
+            });
             FileSize {
                 name: file.name.clone(),
                 rows,
@@ -113,16 +165,34 @@ pub fn estimate(spec: &Spec, population: &Population, last: i32) -> Estimate {
             }
         })
         .collect();
-    Estimate { files }
+    let pool_bytes = pool_memory_bytes(spec, population, last);
+    Estimate { files, pool_bytes }
 }
 
 /// A column's bytes in one row of the format.
-fn column_bytes(column: &SpecColumn, format: ExtractFormat) -> u64 {
+fn column_bytes(
+    column: &SpecColumn,
+    keys: &BTreeMap<String, SpecKeyPool>,
+    format: ExtractFormat,
+) -> u64 {
     let Ok(kind) = Kind::of(column, format) else {
         return 0;
     };
     let text = || {
-        let longest = column.codes.iter().map(|c| c.code.len()).max();
+        let longest = if let Some((pool_name, attr_name)) = column
+            .key_attribute
+            .as_deref()
+            .and_then(crate::compile::parse_key_attribute)
+            && let Some(SpecPoolAttribute::Code { codes }) = keys
+                .get(pool_name)
+                .and_then(|pool| pool.attributes.get(attr_name))
+        {
+            crate::spec::drawable_codes(codes)
+                .map(|c| column.map.get(c).map_or(c, String::as_str).len())
+                .max()
+        } else {
+            column.codes.iter().map(|c| c.code.len()).max()
+        };
         let width = column
             .storage
             .as_ref()
@@ -199,7 +269,12 @@ pub fn row_warnings(spec: &Spec) -> Vec<Warning> {
     let mut sources: BTreeMap<&str, Source> = BTreeMap::new();
     for file in spec.files.iter().filter(|f| f.unit == Unit::Person) {
         let source = sources.entry(file.source.as_str()).or_default();
-        source.rows_per_unit = source.rows_per_unit.max(file.rows_per_unit);
+        let pool_mean = file
+            .per_key
+            .as_deref()
+            .and_then(|name| spec.keys.get(name))
+            .map_or(1.0, |p| p.mean);
+        source.rows_per_unit = source.rows_per_unit.max(pool_mean * file.rows_per_unit);
         // A timeless file counts as one year.
         if file.years.is_empty() {
             source.years.insert(None);

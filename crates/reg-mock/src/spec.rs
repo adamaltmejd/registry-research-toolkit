@@ -23,7 +23,36 @@ pub struct Spec {
     /// The share of values written missing (NULL, or a sentinel code where the column
     /// has one) unless a column states its own.
     pub null_rate: f64,
+    /// Key pools (simulated event entities below the unit) drawn once per unit and year
+    /// and referenced from any file.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub keys: BTreeMap<String, SpecKeyPool>,
     pub files: Vec<SpecFile>,
+}
+
+/// A compiled key pool (simulated event entity below the unit): drawn once per unit and
+/// year on its own random stream, with attributes drawn once per instance.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SpecKeyPool {
+    pub unit: Unit,
+    pub mean: f64,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub attributes: BTreeMap<String, SpecPoolAttribute>,
+}
+
+/// One compiled attribute of a [`SpecKeyPool`], drawn once per instance.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
+pub enum SpecPoolAttribute {
+    /// A day within the instance's year, optionally on or after another date attribute
+    /// of the same pool.
+    Date {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        after: Option<String>,
+    },
+    /// A code drawn from `codes`.
+    Code { codes: Vec<Code> },
 }
 
 /// `delivery`: the steward's order file named the files and columns, so they are the
@@ -54,8 +83,12 @@ pub struct SpecFile {
     pub unit: Unit,
     #[serde(default)]
     pub population: Population,
-    /// The expected rows per eligible unit and year.
+    /// The expected rows per eligible unit and year (or per instance of `per_key`).
     pub rows_per_unit: f64,
+    /// The key pool this file's rows hang off, when `rows_per_unit` is per pool instance
+    /// rather than per unit and year.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub per_key: Option<String>,
     /// The years the file holds, ascending; empty for a timeless table.
     #[serde(default)]
     pub years: Vec<i32>,
@@ -334,6 +367,13 @@ pub struct SpecColumn {
     /// The unit attribute the value comes from, instead of a draw.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub attribute: Option<Attribute>,
+    /// The key pool whose instance id this column writes.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub key: Option<String>,
+    /// A key pool's attribute (`<pool>.<attribute>`) whose instance value this column
+    /// writes.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub key_attribute: Option<String>,
     /// The attribute's values as this column codes them (`female` → `2`).
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub map: BTreeMap<String, String>,
@@ -353,6 +393,13 @@ pub struct SpecColumn {
     /// The catalog flags the column an identifier.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub identifier: bool,
+    /// The steward's order file flags this column an SCB löpnummer (`manifest::Column::lopnr`).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub lopnr: bool,
+    /// This column is entered by hand and its `codes` are project-owned (`manual.codes`
+    /// in `project_data.json`), so pool references must stay within them.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub project_codes: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub null_rate: Option<f64>,
     /// The probability that a row of an amount is forced to 0 (one most units lack), as
@@ -379,6 +426,57 @@ pub struct Code {
     /// A missing-value code (`okänd`, `uppgift saknas`), drawn as a missing value.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub sentinel: bool,
+}
+
+/// Codes drawn as non-missing values: non-sentinel codes, or all codes when the list
+/// documents sentinels only (never invent values outside the list).
+pub(crate) fn drawable_codes(codes: &[Code]) -> impl Iterator<Item = &str> {
+    let all_sentinel = codes.iter().all(|c| c.sentinel);
+    codes
+        .iter()
+        .filter(move |c| !c.sentinel || all_sentinel)
+        .map(|c| c.code.as_str())
+}
+
+/// The years the population must cover: every file's and column's years, or 2024 when
+/// every file is timeless.
+pub(crate) fn window(files: &[SpecFile]) -> (i32, i32) {
+    let years = files.iter().flat_map(|f| {
+        f.years
+            .iter()
+            .chain(f.columns.iter().flat_map(|c| &c.years))
+    });
+    let (min, max) = years.fold((i32::MAX, i32::MIN), |(lo, hi), &y| (lo.min(y), hi.max(y)));
+    if min > max { (2024, 2024) } else { (min, max) }
+}
+
+/// The years a file emits rows in: its own, or `last` for a timeless file.
+pub(crate) fn file_years(file: &SpecFile, last: i32) -> Vec<i32> {
+    if file.years.is_empty() {
+        vec![last]
+    } else {
+        file.years.clone()
+    }
+}
+
+/// The emitted years each used key pool is referenced in, sorted ascending. Pools no
+/// file uses via `per_key` are absent.
+pub(crate) fn used_pool_years(spec: &Spec, last: i32) -> BTreeMap<&str, Vec<i32>> {
+    let mut by_pool: BTreeMap<&str, std::collections::BTreeSet<i32>> = BTreeMap::new();
+    for file in &spec.files {
+        if let Some(pool_name) = file.per_key.as_deref()
+            && spec.keys.contains_key(pool_name)
+        {
+            by_pool
+                .entry(pool_name)
+                .or_default()
+                .extend(file_years(file, last));
+        }
+    }
+    by_pool
+        .into_iter()
+        .map(|(name, years)| (name, years.into_iter().collect()))
+        .collect()
 }
 
 /// A value a column takes from the unit rather than from a draw, so that a person's

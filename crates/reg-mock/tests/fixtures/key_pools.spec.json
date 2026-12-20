@@ -1,0 +1,72 @@
+{
+  "version": 2,
+  "format": "csv",
+  "layout": "standard",
+  "project": { "name": "Key pools", "hash": "fixture" },
+  "catalog_generation": "fixture",
+  "null_rate": 0.02,
+  "keys": {
+    "stays": {
+      "unit": "person",
+      "mean": 0.25,
+      "attributes": {
+        "admission_date": { "type": "date" },
+        "discharge_date": { "type": "date", "after": "admission_date" },
+        "ward": {
+          "type": "code",
+          "codes": [
+            { "code": "101", "label": "Medicin" },
+            { "code": "201", "label": "Kirurgi" },
+            { "code": "301", "label": "Ortopedi" }
+          ]
+        }
+      }
+    }
+  },
+  "files": [
+    {
+      "name": "visits",
+      "source": "par_sluten",
+      "unit": "person",
+      "rows_per_unit": 1.0,
+      "per_key": "stays",
+      "years": [2019, 2020],
+      "columns": [
+        { "name": "LopNr", "type": "identifier", "attribute": "person_key", "identifier": true },
+        { "name": "FallId", "type": "identifier", "key": "stays", "identifier": true },
+        { "name": "InDatum", "type": "date", "key_attribute": "stays.admission_date" },
+        { "name": "UtDatum", "type": "date", "key_attribute": "stays.discharge_date" },
+        { "name": "MVO", "type": "text", "key_attribute": "stays.ward" }
+      ]
+    },
+    {
+      "name": "diagnoses",
+      "source": "par_sluten",
+      "unit": "person",
+      "rows_per_unit": 0.6,
+      "per_key": "stays",
+      "years": [2019, 2020],
+      "columns": [
+        { "name": "LopNr", "type": "identifier", "attribute": "person_key", "identifier": true },
+        { "name": "FallId", "type": "identifier", "key": "stays", "identifier": true },
+        { "name": "InDatum", "type": "date", "key_attribute": "stays.admission_date" },
+        { "name": "MVO", "type": "text", "key_attribute": "stays.ward" }
+      ]
+    },
+    {
+      "name": "lab_events",
+      "source": "lab",
+      "unit": "person",
+      "rows_per_unit": 1.5,
+      "per_key": "stays",
+      "years": [2019, 2020],
+      "columns": [
+        { "name": "LopNr", "type": "identifier", "attribute": "person_key", "identifier": true },
+        { "name": "StayId", "type": "identifier", "key": "stays", "identifier": true },
+        { "name": "AdmDate", "type": "date", "key_attribute": "stays.admission_date" },
+        { "name": "DisDate", "type": "date", "key_attribute": "stays.discharge_date" },
+        { "name": "Ward", "type": "text", "key_attribute": "stays.ward" }
+      ]
+    }
+  ]
+}

@@ -19,13 +19,15 @@ drives it lives in `plugins/regkit`.
 ## Two contracts, one crate
 
 - `mock_rules.json` (`rules.rs`): what the catalog cannot say, written by the agent and
-  reviewed by the researcher. Per project source: the unit (person or firm), the
-  population (age bounds, whether departed units stay), rows per unit and year with a
-  stated reason, an optional delimited text `layout` (file name pattern, extension,
-  separator, header, encoding, line ending, quoting, missing text, decimal mark, date
-  format), and column rules (a unit attribute such as birth year or sex, its code
-  map, a missing rate, a share of zeros, the delivery's own codes, or a project CSV
-  lookup file supplying them). Also file renames.
+  reviewed by the researcher. Project-wide `keys` (key pools: simulated event entities
+  below the unit, with per-instance attributes) and, per project source: the unit (person
+  or firm), the population (age bounds, whether departed units stay), rows per unit and
+  year (or per instance of a key pool via `per_key`) with a stated reason, an optional
+  delimited text `layout` (file name pattern, extension, separator, header, encoding, line
+  ending, quoting, missing text, decimal mark, date format), and column rules (a unit
+  attribute such as birth year or sex, a key pool id `key` or pool attribute
+  `key_attribute`, its code map, a missing rate, a share of zeros, the delivery's own
+  codes, or a project CSV lookup file supplying them). Also file renames.
 - `mock_spec.json` (`spec.rs`): everything `generate` reads, compiled. Committed in the
   project so a reviewer sees exactly what is generated.
 
@@ -79,9 +81,12 @@ What `compile` and `generate` hold to; each rule names its one place in the code
    yes/no code, more decimals than the scale, an integer or text outside its storage. A
    drawn value stays within its storage. A value the format cannot hold is refused, as
    the runner refuses it. `real` is float32 in Parquet, as the runner writes it.
-7. **Units are one population** (`population.rs`, `attribute_cell`): every unit
-   attribute comes from the unit, or from the unit's own stream over the spec's sorted
-   municipality codes, never a column's, so files join and agree.
+7. **Units and key pools are drawn once** (`population.rs`, `draw_pools`,
+   `attribute_cell`): every unit attribute comes from the one simulated population, or
+   from the unit's own stream over the spec's sorted municipality codes, and every key
+   pool (a simulated event entity below the unit) and its attributes are drawn once per
+   unit and year on their own streams keyed by pool and attribute name, never a column's,
+   so files across sources join and agree.
 8. **Same inputs, same bytes** (`rng.rs`, `write.rs`).
 
 ## Fetch
@@ -279,11 +284,42 @@ to any coded column (code filters, `zero_rate`, storage fit, packed columns), an
 determinism follows from file order then the column's existing stream. Lookup files stay
 in the project; nothing is sent anywhere.
 
+Project-wide key pools (`rules.keys`, #2961) model simulated event entities below the
+unit (such as a hospital stay or prescription): each pool has a `unit`, a `mean`
+instances per resident unit and year, a `reason`, and optional `attributes` (`date`,
+optionally `after` another date attribute of the same pool; or `code`, from inline
+`codes`, `codes_from`, or the catalog/project codes of referencing columns). A source
+hangs its rows off a pool with `rows_per_unit.per_key`, and any column in its files may
+reference the pool's id (`"key": "<pool>"`) or one of its attributes
+(`"key_attribute": "<pool>.<attribute>"`) across sources and registers. `compile` copies
+the resolved pools and their attributes (including loaded `codes_from` and gathered
+catalog codes) into `Spec.keys`, and records `lopnr` and `project_codes` flags on
+`SpecColumn` so `check_spec` enforces identifier and project-owned code guards on saved
+specs too, while `generate` reads no rules or lookup file. Refused:
+unknown pool (`key_unknown`), unknown or malformed pool attribute
+(`key_attribute_unknown`), `key` or `key_attribute` in a file whose `per_key` does not
+name that pool (`key_without_rows`), pool unit differing from the file's (`key_unit`),
+pool key in Parquet `real` storage (`key_inexact`), pool key that does not cover every
+emitted file year (`key_years_incomplete`), pool attribute incompatible with the
+column's type or output precision (`key_attribute_type`), non-empty `map` on a date pool
+attribute (`key_attribute_map`), empty or `.`/`/`-containing pool/attribute name
+(`key_name_invalid`), invalid/non-date/cyclic `after` (`key_attribute_after_invalid`), a
+`code` attribute with no codes (`key_attribute_no_codes`), identifier or held löpnummer
+referencing a `code` pool attribute (`identifier_codes`, before any lookup CSV is read),
+a manual column with project-declared codes taking pool codes or codes outside its
+project list (`codes_in_project`), and conflicting value sources on one column
+(`key_column_conflict`, or `identifier_codes` for `codes`/`codes_from` on a `key`
+column).
+
 `compile` warns (`person_keys`, stdout, exit 0) of a file with more than one
 `person_key` column, each the row's own id: a parent's id takes `mother_key` or
 `father_key` (#2816). A warning on the count, not a refusal of a column: an ordered row
 key stays `ordered` in an order file, and a person id that is no row key (a carried key,
-an event table's) may be a file's one `person_key`.
+an event table's) may be a file's one `person_key`. It also warns (`key_unmarked`,
+stdout, exit 0) of an unmarked column named like another file's `person_key` or
+`firm_key` column (case ignored, across units: when a firm file appears to carry a person
+key, the warning advises checking the source's unit), since an unmarked id draws a random
+value and will not join (#2961).
 
 ## Generate
 
@@ -294,7 +330,9 @@ a file carrying a delimited text layout `text`), and `mock_manifest.json`
 `--persons` to 10 000. More than 1 000 000 persons needs `--allow-large`.
 
 **Size guard** (`size.rs`, #2651). Before generating rows, `generate` counts each file's
-eligible units per year in the simulated population, multiplies by `rows_per_unit`, and
+eligible units per year in the simulated population (resident units when `per_key` is
+set), multiplies by `rows_per_unit` (and by the pool's `mean` for `per_key` files), adds
+estimated in-memory pool storage (indices and instances for used pools only), and
 prices a row by its columns' kinds in the file's effective format (CSV text widths for
 CSV and delimited text layouts without per-encoding adjustments, Parquet about half the
 fixed widths, `.dta` fixed widths). It prints the total and the five largest files on
@@ -304,7 +342,8 @@ measurement; it does not model mapped text widths, decimal scale, missing values
 dictionary encoding or age windows across years), the rows exact in expectation. A table with no year
 column holds a row set per year over its whole period, so a yearly rate multiplies across
 decades; `compile` warns (`rows_per_person`, stdout `{"warnings": [...]}`, exit 0) when a
-person source's rows per person across its distinct years, summed over its files and capped by its age bounds, exceed 50.
+person source's rows per person across its distinct years (multiplying by the pool's
+`mean` for `per_key` sources), summed over its files and capped by its age bounds, exceed 50.
 
 **Population** (`population.rs`). One simulated population serves every file, so keys
 join across files. Its structure comes from SCB's public demography 1968–2024
@@ -315,7 +354,9 @@ immigrants and removes deaths and emigrants at the observed rates. Years outside
 1968–2024 use the nearest year's figures. Firms are one per 20 persons, and each person
 has one employer for life (a `simplify:`). Keys are synthetic and disjoint: persons from
 900 000 001, firms from 800 000 001, any other identifier from 700 000 001 (random, so
-it joins nothing; a rule marks a person or firm id as `person_key` or `firm_key`).
+it joins nothing; a rule marks a person or firm id as `person_key` or `firm_key`), and
+key pools from 100 000 001 (disjoint from persons, firms, random ids and other pools,
+skipping 700M–999M if ever reached).
 
 **Parents** (#2816). A person born in the window or resident at its start has a mother
 and a father: a woman and a man of the population 15–45 years older at the birth and alive
@@ -327,11 +368,32 @@ write their keys; a key written as Parquet float32 (`real` storage), exact only 
 2^24, is refused (`key_inexact`). A stream of their own, drawn last, so no other draw
 changes.
 
+**Key pools** (`draw_pools`, #2961). A key pool is a simulated event entity below the
+unit, such as a hospital stay or prescription. Only pools referenced by at least one
+file's `per_key` are materialized, over the emitted years of those files. For each year
+and each resident unit of the pool's kind, the pool draws an instance count from its
+`mean` on its own stream (`key/<pool>`, with checked counts and allocation returning
+`size_too_large` on overflow), assigns each instance a synthetic key from
+`100 000 001`, and draws each declared attribute once per instance on its own stream
+(`key/<pool>/<attribute>`): `date` attributes uniformly within the instance's year (or
+on or after a referenced `after` date attribute through 31 December), and `code`
+attributes uniformly from the attribute's drawable codes. A spec with no used pools draws
+no pool streams, keeping existing outputs byte-identical. simplify: one year per pool
+instance (a stay crossing New Year is two); give pools multi-year spans if a pipeline
+joins one event across years.
+
 **Rows.** A person file holds, each year, the persons its population rules admit (age
-bounds, resident that year unless departed units stay). Each unit has one row with
-probability `rows_per_unit` when the mean is at most 1, else 1 plus a Poisson draw for
-the rest. A column draws its unit attribute when the rules name one, else one of its
-codes, else a value of its type (amounts lognormal, text short and random). `zero_rate` is the
+bounds, resident that year unless departed units stay). Without `per_key`, each unit has
+one row with probability `rows_per_unit` when the mean is at most 1, else 1 plus a
+Poisson draw for the rest. With `per_key`, the file hangs its rows off the named pool:
+each eligible unit's pool instances in that year each draw `rows_per_unit` rows (same
+share-or-Poisson rule), so a child file's keys appear in its parent at 100% on the child
+side (for units both files admit), parent keys without children occur at the rate the
+means give, and every file referencing a `key_attribute` sees the same instance value
+across sources. Pool keys and pool attributes are resolved from the instance before
+per-cell missingness so referencing columns always agree even at the default missing
+rate. Otherwise a column draws its unit attribute when the rules name one, else one of
+its codes, else a value of its type (amounts lognormal, text short and random). `zero_rate` is the
 probability that a row of an integer or decimal amount is forced to 0 (days of
 unemployment), drawn first; the missing rate applies to the other rows, and their
 ordinary draw may also be 0. On a coded column the 0 is its first non-sentinel code that
