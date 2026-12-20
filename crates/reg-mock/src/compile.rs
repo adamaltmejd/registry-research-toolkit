@@ -495,11 +495,10 @@ pub fn compile(
         &mut codes_cache,
         &mut refusals,
     );
-    let (files, file_meta) = apply_renames(applied, &rules.rename, &mut refusals);
+    let files = apply_renames(applied, &rules.rename, &mut refusals);
     let (keys, key_checks) = compile_keys(
         &rules.keys,
         &files,
-        &file_meta,
         rules_dir,
         &mut codes_cache,
         &mut refusals,
@@ -508,7 +507,6 @@ pub fn compile(
     check_files(
         &keys,
         &files,
-        &file_meta,
         layout,
         null_rate,
         format,
@@ -782,11 +780,9 @@ impl Context<'_> {
                         spec_column.years.clear();
                     }
                 }
+                spec_column.lopnr = column.lopnr;
                 if manual {
                     built.manual.push(column.name.clone());
-                }
-                if column.lopnr {
-                    built.lopnr.push(column.name.clone());
                 }
                 built.push_with(spec_column, &refs);
             }
@@ -1006,6 +1002,8 @@ impl Context<'_> {
             spell: Vec::new(),
             years: Vec::new(),
             identifier: primary.identifier.unwrap_or(false),
+            lopnr,
+            project_codes: false,
             null_rate: None,
             zero_rate: None,
             packed: None,
@@ -1287,6 +1285,7 @@ impl Context<'_> {
         let stata_name = (self.format == ExtractFormat::Dta)
             .then(|| manifest::stata_name(name))
             .flatten();
+        let project_codes = !codes.is_empty();
         let column = SpecColumn {
             name: name.to_owned(),
             label: stata_name.as_ref().map(|_| name.to_owned()),
@@ -1304,6 +1303,8 @@ impl Context<'_> {
             years: Vec::new(),
             // No segment states it: the stated type does.
             identifier: dtype == ColumnType::Identifier,
+            lopnr: false,
+            project_codes,
             null_rate: None,
             zero_rate: None,
             packed: None,
@@ -1462,6 +1463,8 @@ fn year_column(
         spell: filter.map_or_else(Vec::new, spell_ranges),
         years: Vec::new(),
         identifier: false,
+        lopnr: false,
+        project_codes: false,
         null_rate: Some(0.0),
         zero_rate: None,
         packed: None,
@@ -1483,8 +1486,6 @@ struct Built {
     column_sources: Vec<Vec<String>>,
     /// The names of the columns entered by hand.
     manual: Vec<String>,
-    /// The names of held SCB löpnummer columns (`manifest::Column::lopnr`).
-    lopnr: Vec<String>,
 }
 
 impl Built {
@@ -1504,7 +1505,6 @@ impl Built {
             },
             column_sources: Vec::new(),
             manual: Vec::new(),
-            lopnr: Vec::new(),
         }
     }
 
@@ -1554,10 +1554,8 @@ fn resolve_code_rules(
     for file in built {
         for (column, sources) in file.file.columns.iter().zip(&file.column_sources) {
             let entered = file.manual.contains(&column.name);
-            let project_codes = entered && !column.codes.is_empty();
-            let column_is_id = column.identifier
-                || column.dtype == ColumnType::Identifier
-                || file.lopnr.contains(&column.name);
+            let column_is_id =
+                column.identifier || column.dtype == ColumnType::Identifier || column.lopnr;
             for source in sources {
                 let Some(column_rules) = rules
                     .sources
@@ -1573,7 +1571,7 @@ fn resolve_code_rules(
                 if entered && column_rules.codes.is_some() {
                     manual_inline.insert(key.clone());
                 }
-                if project_codes && column_rules.codes_from.is_some() {
+                if column.project_codes && column_rules.codes_from.is_some() {
                     manual_lookup.insert(key.clone());
                 }
                 let key_attr = column_rules.key.is_some()
@@ -1662,14 +1660,6 @@ fn resolve_code_rules(
     resolved
 }
 
-/// Per-file compile-only metadata carried from `Built` into key compilation and checks
-/// (empty when `check_spec` validates a standalone spec file).
-#[derive(Default)]
-struct FileMeta {
-    manual: Vec<String>,
-    lopnr: Vec<String>,
-}
-
 /// Compile-time findings passed from `compile_keys` into `check_files`.
 #[derive(Default)]
 struct KeyCheckContext {
@@ -1685,7 +1675,6 @@ struct AppliedFile {
     file: SpecFile,
     orig_name: String,
     has_layout_file: bool,
-    meta: FileMeta,
 }
 
 /// Expand `layout.file` for a file: `{year}` is required in a yearly file's pattern and
@@ -1722,7 +1711,7 @@ fn apply_renames(
     mut applied: Vec<AppliedFile>,
     rename: &BTreeMap<String, String>,
     refusals: &mut Vec<Refusal>,
-) -> (Vec<SpecFile>, Vec<FileMeta>) {
+) -> Vec<SpecFile> {
     let mut matched = BTreeSet::new();
     for entry in &mut applied {
         if let Some(to) = rename.get(&entry.orig_name) {
@@ -1759,13 +1748,7 @@ fn apply_renames(
             ));
         }
     }
-    let mut files = Vec::with_capacity(applied.len());
-    let mut meta = Vec::with_capacity(applied.len());
-    for entry in applied {
-        files.push(entry.file);
-        meta.push(entry.meta);
-    }
-    (files, meta)
+    applied.into_iter().map(|entry| entry.file).collect()
 }
 
 /// Apply the sources' shared `layout` to a standard-layout file, returning whether
@@ -1838,7 +1821,6 @@ fn apply_rules(
         mut file,
         column_sources,
         manual,
-        lopnr,
     } in built
     {
         let orig_name = file.name.clone();
@@ -1930,7 +1912,6 @@ fn apply_rules(
             file,
             orig_name,
             has_layout_file,
-            meta: FileMeta { manual, lopnr },
         });
     }
     for (source, source_rules) in &rules.sources {
@@ -2158,9 +2139,6 @@ fn read_codes_csv(from: &CodesFrom, rules_dir: &Path) -> Result<Vec<Code>, (&'st
     Ok(codes)
 }
 
-/// Compile `rules.keys` into [`Spec::keys`], loading any `codes_from` CSVs and gathering
-/// catalog/project codes from referencing columns for `code` attributes that state neither
-/// `codes` nor `codes_from`. Returns the compiled pools and the `(pool, attr)` pairs whose
 /// Compile `rules.keys` into [`Spec::keys`], blocking pool `codes_from` loads before
 /// reading any CSV whenever an identifier/löpnummer column or a manual column with
 /// project-declared codes references a pool-supplied code attribute, and gathering
@@ -2170,7 +2148,6 @@ fn read_codes_csv(from: &CodesFrom, rules_dir: &Path) -> Result<Vec<Code>, (&'st
 fn compile_keys(
     rules_keys: &BTreeMap<String, KeyPoolRules>,
     files: &[SpecFile],
-    file_meta: &[FileMeta],
     rules_dir: &Path,
     cache: &mut CodesCache,
     refusals: &mut Vec<Refusal>,
@@ -2178,7 +2155,6 @@ fn compile_keys(
     let mut ctx = KeyCheckContext::default();
     let mut blocked_csv: BTreeSet<(String, String)> = BTreeSet::new();
     for (file_idx, file) in files.iter().enumerate() {
-        let meta = file_meta.get(file_idx);
         for column in &file.columns {
             let Some((pool_name, attr_name)) = column
                 .key_attribute
@@ -2193,15 +2169,13 @@ fn compile_keys(
             else {
                 continue;
             };
-            let is_lopnr = meta.is_some_and(|m| m.lopnr.contains(&column.name));
-            let is_id = column.identifier || column.dtype == ColumnType::Identifier || is_lopnr;
-            let is_manual = meta.is_some_and(|m| m.manual.contains(&column.name));
+            let is_id = column.identifier || column.dtype == ColumnType::Identifier || column.lopnr;
             let key = (pool_name.to_owned(), attr_name.to_owned());
             if is_id {
                 blocked_csv.insert(key.clone());
                 ctx.skip_empty_codes.insert(key.clone());
             }
-            if is_manual && !column.codes.is_empty() && (codes.is_some() || codes_from.is_some()) {
+            if column.project_codes && (codes.is_some() || codes_from.is_some()) {
                 ctx.manual_pool_override
                     .insert((file_idx, column.name.clone()));
                 if codes_from.is_some() {
@@ -2407,7 +2381,6 @@ pub fn check_spec(spec: &Spec) -> Vec<Refusal> {
     check_files(
         &spec.keys,
         &spec.files,
-        &[],
         spec.layout,
         spec.null_rate,
         spec.format,
@@ -2703,11 +2676,10 @@ fn resolve_pool_ref<'a>(
 /// per unit above 0, an age range not reversed, a value map only on an attribute, a
 /// code filter on a column of its file, a packed column's type and codes; `zero_rate`
 /// only on an amount; key pools and references valid.
-#[allow(clippy::too_many_arguments, clippy::too_many_lines)]
+#[allow(clippy::too_many_lines)]
 fn check_files(
     keys: &BTreeMap<String, SpecKeyPool>,
     files: &[SpecFile],
-    file_meta: &[FileMeta],
     spec_layout: Layout,
     null_rate: f64,
     format: ExtractFormat,
@@ -2726,7 +2698,6 @@ fn check_files(
     let (_, last) = crate::spec::window(files);
     let mut seen = BTreeSet::new();
     for (file_idx, file) in files.iter().enumerate() {
-        let meta = file_meta.get(file_idx);
         if let Some(text) = &file.text {
             if spec_layout == Layout::Delivery {
                 refusals.push(Refusal::new(
@@ -2865,12 +2836,9 @@ fn check_files(
                                 format!("key pool {pool_name:?} has no attribute {attr_name:?}"),
                             )),
                             Some(attr) => {
-                                let is_lopnr = meta.is_some_and(|m| m.lopnr.contains(&column.name));
                                 let is_id = column.identifier
                                     || column.dtype == ColumnType::Identifier
-                                    || is_lopnr;
-                                let is_manual =
-                                    meta.is_some_and(|m| m.manual.contains(&column.name));
+                                    || column.lopnr;
                                 let mut blocked = false;
                                 match attr {
                                     SpecPoolAttribute::Date { .. } if !column.map.is_empty() => {
@@ -2892,7 +2860,10 @@ fn check_files(
                                             ));
                                             blocked = true;
                                         }
-                                        if is_manual && !column.codes.is_empty() {
+                                        if column.project_codes {
+                                            let overridden = key_checks
+                                                .manual_pool_override
+                                                .contains(&(file_idx, column.name.clone()));
                                             let allowed: BTreeSet<&str> = column
                                                 .codes
                                                 .iter()
@@ -2904,18 +2875,25 @@ fn check_files(
                                                         column.map.get(c).map_or(c, String::as_str);
                                                     !allowed.contains(v)
                                                 });
-                                            if key_checks
-                                                .manual_pool_override
-                                                .contains(&(file_idx, column.name.clone()))
-                                                || outside
-                                            {
+                                            if overridden || outside {
+                                                let message = if overridden {
+                                                    "this column is entered by hand and already \
+                                                     states codes in project_data.json \
+                                                     (manual.codes): omit `codes` and \
+                                                     `codes_from` on the pool attribute so it \
+                                                     draws from the project's list, or remove \
+                                                     manual.codes"
+                                                } else {
+                                                    "this column is entered by hand and already \
+                                                     states codes in project_data.json \
+                                                     (manual.codes): map the pool attribute's \
+                                                     values into manual.codes, or remove \
+                                                     manual.codes"
+                                                };
                                                 refusals.push(Refusal::new(
                                                     "codes_in_project",
                                                     at.clone(),
-                                                    "this column is entered by hand and already \
-                                                     states codes in project_data.json \
-                                                     (manual.codes): remove manual.codes, or keep \
-                                                     the pool attribute's codes within them",
+                                                    message,
                                                 ));
                                                 blocked = true;
                                             }

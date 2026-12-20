@@ -9,7 +9,7 @@ use std::fmt::Write as _;
 use crate::Warning;
 use crate::generate::Kind;
 use crate::population::Population;
-use crate::spec::{Attribute, Spec, SpecColumn, Unit};
+use crate::spec::{Attribute, Spec, SpecColumn, SpecKeyPool, SpecPoolAttribute, Unit};
 use crate::write::{DtaStorage, dta_storage};
 use reg_core::project::ExtractFormat;
 
@@ -155,10 +155,9 @@ pub fn estimate(spec: &Spec, population: &Population, last: i32) -> Estimate {
             #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
             let rows = (units * pool_mean * file.rows_per_unit).round() as u64;
             let format = file.effective_format(spec.format);
-            let row_bytes: u64 = file
-                .columns
-                .iter()
-                .fold(0, |n, c| u64::saturating_add(n, column_bytes(c, format)));
+            let row_bytes: u64 = file.columns.iter().fold(0, |n, c| {
+                u64::saturating_add(n, column_bytes(c, &spec.keys, format))
+            });
             FileSize {
                 name: file.name.clone(),
                 rows,
@@ -171,12 +170,29 @@ pub fn estimate(spec: &Spec, population: &Population, last: i32) -> Estimate {
 }
 
 /// A column's bytes in one row of the format.
-fn column_bytes(column: &SpecColumn, format: ExtractFormat) -> u64 {
+fn column_bytes(
+    column: &SpecColumn,
+    keys: &BTreeMap<String, SpecKeyPool>,
+    format: ExtractFormat,
+) -> u64 {
     let Ok(kind) = Kind::of(column, format) else {
         return 0;
     };
     let text = || {
-        let longest = column.codes.iter().map(|c| c.code.len()).max();
+        let longest = if let Some((pool_name, attr_name)) = column
+            .key_attribute
+            .as_deref()
+            .and_then(crate::compile::parse_key_attribute)
+            && let Some(SpecPoolAttribute::Code { codes }) = keys
+                .get(pool_name)
+                .and_then(|pool| pool.attributes.get(attr_name))
+        {
+            crate::spec::drawable_codes(codes)
+                .map(|c| column.map.get(c).map_or(c, String::as_str).len())
+                .max()
+        } else {
+            column.codes.iter().map(|c| c.code.len()).max()
+        };
         let width = column
             .storage
             .as_ref()

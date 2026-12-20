@@ -293,7 +293,9 @@ hangs its rows off a pool with `rows_per_unit.per_key`, and any column in its fi
 reference the pool's id (`"key": "<pool>"`) or one of its attributes
 (`"key_attribute": "<pool>.<attribute>"`) across sources and registers. `compile` copies
 the resolved pools and their attributes (including loaded `codes_from` and gathered
-catalog codes) into `Spec.keys`, so `generate` reads no rules or lookup file. Refused:
+catalog codes) into `Spec.keys`, and records `lopnr` and `project_codes` flags on
+`SpecColumn` so `check_spec` enforces identifier and project-owned code guards on saved
+specs too, while `generate` reads no rules or lookup file. Refused:
 unknown pool (`key_unknown`), unknown or malformed pool attribute
 (`key_attribute_unknown`), `key` or `key_attribute` in a file whose `per_key` does not
 name that pool (`key_without_rows`), pool unit differing from the file's (`key_unit`),

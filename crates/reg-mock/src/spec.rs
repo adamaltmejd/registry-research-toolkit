@@ -393,6 +393,13 @@ pub struct SpecColumn {
     /// The catalog flags the column an identifier.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub identifier: bool,
+    /// The steward's order file flags this column an SCB löpnummer (`manifest::Column::lopnr`).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub lopnr: bool,
+    /// This column is entered by hand and its `codes` are project-owned (`manual.codes`
+    /// in `project_data.json`), so pool references must stay within them.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub project_codes: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub null_rate: Option<f64>,
     /// The probability that a row of an amount is forced to 0 (one most units lack), as

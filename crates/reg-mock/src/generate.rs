@@ -906,6 +906,10 @@ pub(crate) fn holds_exact(column: &SpecColumn, format: ExtractFormat, code: &str
     let Ok(kind) = Kind::of(column, format) else {
         return false;
     };
+    // simplify: precision checks assume plain integer spellings up to 2^53 and do not
+    // catch rounding of decimal/exponent spellings past 2^53 or CSV's 15-significant-digit
+    // formatting of fractional floats; compare parsed decimal values against formatted
+    // output if a delivery ever uses such codes.
     let trimmed = code.trim();
     match kind {
         Kind::Float32 if format == ExtractFormat::Parquet => {
