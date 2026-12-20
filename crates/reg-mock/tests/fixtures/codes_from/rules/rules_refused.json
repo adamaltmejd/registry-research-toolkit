@@ -1,0 +1,42 @@
+{
+  "version": 2,
+  "sources": {
+    "lisa": {
+      "unit": "person",
+      "rows_per_unit": { "mean": 1, "reason": "yearly snapshot" },
+      "columns": {
+        "Sun2000Inr": {
+          "codes": [{ "code": "1" }],
+          "codes_from": { "file": "lookup/sjukhus.csv", "column": "kod" }
+        },
+        "PersonNr": {
+          "codes_from": { "file": "lookup/never_read.csv", "column": "kod" }
+        },
+        "Avdelning": {
+          "codes_from": { "file": "lookup/sjukhus.csv", "column": "kod" }
+        },
+        "OutsideUp": {
+          "codes_from": { "file": "lookup/../lookup/sjukhus.csv", "column": "kod" }
+        },
+        "OutsideAbs": {
+          "codes_from": { "file": "__ABS_IN_FOLDER_CSV__", "column": "kod" }
+        },
+        "OutsideSymlink": {
+          "codes_from": { "file": "lookup/escaped.csv", "column": "kod" }
+        },
+        "Dup": {
+          "codes_from": { "file": "lookup/dup.csv", "column": "kod" }
+        },
+        "Empty": {
+          "codes_from": { "file": "lookup/empty.csv", "column": "kod" }
+        },
+        "MissingCol": {
+          "codes_from": { "file": "lookup/sjukhus.csv", "column": "saknas" }
+        },
+        "BadQuote": {
+          "codes_from": { "file": "lookup/bad_quote.csv", "column": "kod", "label": "namn" }
+        }
+      }
+    }
+  }
+}

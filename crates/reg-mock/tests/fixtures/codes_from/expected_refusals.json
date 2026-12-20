@@ -1,0 +1,12 @@
+[
+  { "code": "codes_both", "at": "/sources/lisa/columns/Sun2000Inr" },
+  { "code": "codes_file_invalid", "at": "/sources/lisa/columns/BadQuote" },
+  { "code": "codes_file_invalid", "at": "/sources/lisa/columns/Dup" },
+  { "code": "codes_file_invalid", "at": "/sources/lisa/columns/Empty" },
+  { "code": "codes_file_invalid", "at": "/sources/lisa/columns/MissingCol" },
+  { "code": "codes_file_outside", "at": "/sources/lisa/columns/OutsideAbs" },
+  { "code": "codes_file_outside", "at": "/sources/lisa/columns/OutsideSymlink" },
+  { "code": "codes_file_outside", "at": "/sources/lisa/columns/OutsideUp" },
+  { "code": "codes_in_project", "at": "/sources/lisa/columns/Avdelning" },
+  { "code": "identifier_codes", "at": "/sources/lisa/columns/PersonNr" }
+]

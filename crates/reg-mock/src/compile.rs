@@ -1,8 +1,8 @@
-//! `compile`: project + saved catalog answers + rules → [`Spec`]. Pure; the directory
-//! read is [`load_answers`].
+//! `compile`: project + saved catalog answers + rules → [`Spec`]. Pure apart from
+//! [`load_answers`] and any project CSV lookup files referenced by `codes_from`.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::Path;
+use std::path::{Component, Path};
 
 use reg_core::days;
 use reg_core::issue::Period;
@@ -15,7 +15,7 @@ use serde_json::Value;
 
 use crate::generate::{Kind, Zero};
 use crate::input::{Envelope, LogicalOrder, Segment, SegmentPage, ValuesPage};
-use crate::rules::{ColumnRules, DEFAULT_NULL_RATE, RULES_VERSION, Rules};
+use crate::rules::{CodesFrom, ColumnRules, DEFAULT_NULL_RATE, RULES_VERSION, Rules};
 use crate::spec::{
     Attribute, Code, Layout, Population, SPEC_VERSION, Spec, SpecColumn, SpecFile, SpecProject,
     Unit,
@@ -407,15 +407,21 @@ fn years(period: &Period) -> Result<Option<Vec<i32>>, ()> {
     Ok(Some((first..=last).collect()))
 }
 
-/// Compile the spec.
+/// Compile the spec. `rules_dir` is the directory containing `mock_rules.json`, which
+/// `codes_from.file` paths are resolved relative to and confined inside.
 ///
 /// # Errors
 ///
 /// Every located refusal at once: an invalid project or rules file, a source or column
 /// the rules name that the order lacks (or the reverse for sources), a column whose type
-/// is unknown or unsupported, a missing segment or value set page, a file name the
-/// runner would refuse or that two files share.
-pub fn compile(project: &Value, rules: &Rules, answers: &Answers) -> Result<Spec, Vec<Refusal>> {
+/// is unknown or unsupported, a missing segment or value set page, an outside or invalid
+/// lookup file, a file name the runner would refuse or that two files share.
+pub fn compile(
+    project: &Value,
+    rules: &Rules,
+    rules_dir: &Path,
+    answers: &Answers,
+) -> Result<Spec, Vec<Refusal>> {
     let mut refusals = Vec::new();
     let project = match reg_core::project::check(project) {
         Ok(project) => project,
@@ -463,7 +469,7 @@ pub fn compile(project: &Value, rules: &Rules, answers: &Answers) -> Result<Spec
     };
     let mut built = built;
     ctx.manual_files(layout, &mut built, &mut refusals);
-    let mut files = apply_rules(built, rules, format, &mut refusals);
+    let mut files = apply_rules(built, rules, rules_dir, format, &mut refusals);
     // Each rename applies once, to a compiled name; check_files then refuses a final
     // name two files share.
     for from in rules.rename.keys() {
@@ -750,6 +756,9 @@ impl Context<'_> {
                 }
                 if manual {
                     built.manual.push(column.name.clone());
+                }
+                if column.lopnr {
+                    built.lopnr.push(column.name.clone());
                 }
                 built.push_with(spec_column, &refs);
             }
@@ -1440,6 +1449,8 @@ struct Built {
     column_sources: Vec<Vec<String>>,
     /// The names of the columns entered by hand.
     manual: Vec<String>,
+    /// The names of held SCB löpnummer columns (`manifest::Column::lopnr`).
+    lopnr: Vec<String>,
 }
 
 impl Built {
@@ -1457,6 +1468,7 @@ impl Built {
             },
             column_sources: Vec::new(),
             manual: Vec::new(),
+            lopnr: Vec::new(),
         }
     }
 
@@ -1482,6 +1494,115 @@ impl Built {
     }
 }
 
+type RuleKey = (String, String);
+
+/// Scan every matched `(source, column)` across all files before loading any lookup CSV,
+/// so a conflict in a later yearly file (e.g. a column becoming an identifier or held
+/// löpnummer) still refuses `codes_from` and suppresses loading in every file, with each
+/// refusal reported once independently of rule-usage tracking. Returns the loaded lookup
+/// codes for every unblocked `(source, column)` rule that specifies `codes_from`.
+fn resolve_code_rules(
+    built: &[Built],
+    rules: &Rules,
+    rules_dir: &Path,
+    refusals: &mut Vec<Refusal>,
+) -> BTreeMap<RuleKey, Vec<Code>> {
+    let mut both = BTreeSet::new();
+    let mut manual_inline = BTreeSet::new();
+    let mut manual_lookup = BTreeSet::new();
+    let mut identifier = BTreeSet::new();
+    let mut lookups: BTreeMap<RuleKey, &CodesFrom> = BTreeMap::new();
+    for file in built {
+        for (column, sources) in file.file.columns.iter().zip(&file.column_sources) {
+            let entered = file.manual.contains(&column.name);
+            let project_codes = entered && !column.codes.is_empty();
+            let column_is_id = column.identifier
+                || column.dtype == ColumnType::Identifier
+                || file.lopnr.contains(&column.name);
+            for source in sources {
+                let Some(column_rules) = rules
+                    .sources
+                    .get(source)
+                    .and_then(|s| s.columns.get(&column.name))
+                else {
+                    continue;
+                };
+                let key = (source.clone(), column.name.clone());
+                if column_rules.codes.is_some() && column_rules.codes_from.is_some() {
+                    both.insert(key.clone());
+                }
+                if entered && column_rules.codes.is_some() {
+                    manual_inline.insert(key.clone());
+                }
+                if project_codes && column_rules.codes_from.is_some() {
+                    manual_lookup.insert(key.clone());
+                }
+                let key_attr = matches!(
+                    column_rules.attribute,
+                    Some(
+                        Attribute::PersonKey
+                            | Attribute::MotherKey
+                            | Attribute::FatherKey
+                            | Attribute::FirmKey
+                    )
+                );
+                if (column_is_id || key_attr) && column_rules.codes_from.is_some() {
+                    identifier.insert(key.clone());
+                }
+                if let Some(from) = &column_rules.codes_from {
+                    lookups.entry(key).or_insert(from);
+                }
+            }
+        }
+    }
+    let at = |(source, name): &RuleKey| format!("/sources/{source}/columns/{name}");
+    for key in &both {
+        refusals.push(Refusal::new(
+            "codes_both",
+            at(key),
+            "state either `codes` or `codes_from` on a column, not both",
+        ));
+    }
+    // A column entered by hand takes inline codes from the project only, and `codes_from`
+    // only when the project states no codes for it, so each fact has one home.
+    for key in manual_inline.union(&manual_lookup) {
+        refusals.push(Refusal::new(
+            "codes_in_project",
+            at(key),
+            if manual_inline.contains(key) {
+                "this column is entered by hand: state its codes in \
+                 project_data.json (manual.codes), not in the rules"
+            } else {
+                "this column is entered by hand and already states codes in \
+                 project_data.json (manual.codes): remove manual.codes or \
+                 drop codes_from"
+            },
+        ));
+    }
+    for key in &identifier {
+        refusals.push(Refusal::new(
+            "identifier_codes",
+            at(key),
+            "an identifier or key column takes no codes_from: drawing ids \
+             from a lookup file would make unrelated units share an id",
+        ));
+    }
+    let mut cache = CodesCache::new();
+    let mut resolved = BTreeMap::new();
+    for (key, from) in lookups {
+        if both.contains(&key) || manual_lookup.contains(&key) || identifier.contains(&key) {
+            continue;
+        }
+        match load_codes_from(from, rules_dir, &mut cache) {
+            Ok(codes) => {
+                resolved.insert(key, codes.clone());
+            }
+            Err((code, message)) => refusals.push(Refusal::new(code, at(&key), message.clone())),
+        }
+    }
+    resolved
+}
+
 /// Each file takes its unit, population and rows from its sources' rules, which must
 /// agree when a file delivers several sources; each column its own source's column
 /// rules. A column rule that matches no column is refused: a misspelt name would
@@ -1489,15 +1610,18 @@ impl Built {
 fn apply_rules(
     built: Vec<Built>,
     rules: &Rules,
+    rules_dir: &Path,
     format: ExtractFormat,
     refusals: &mut Vec<Refusal>,
 ) -> Vec<SpecFile> {
+    let lookup_codes = resolve_code_rules(&built, rules, rules_dir, refusals);
     let mut used = BTreeSet::new();
     let mut files = Vec::new();
     for Built {
         mut file,
         column_sources,
         manual,
+        lopnr: _,
     } in built
     {
         let sources: BTreeSet<&String> = column_sources.iter().flatten().collect();
@@ -1520,23 +1644,16 @@ fn apply_rules(
         }
         for (column, sources) in file.columns.iter_mut().zip(&column_sources) {
             let entered = manual.contains(&column.name);
+            let mut loaded_codes: Option<&Vec<Code>> = None;
             let stated: Vec<&ColumnRules> = sources
                 .iter()
                 .filter_map(|source| {
                     let column_rules = rules.sources.get(source)?.columns.get(&column.name)?;
-                    let first = used.insert((source.clone(), column.name.clone()));
-                    // A column entered by hand takes its codes from the project only, so
-                    // each fact has one home. Checked under the name the rule matches: in
-                    // the delivery layout, the file's spelling, not the stated one; once per
-                    // rule entry, however many files the source spans.
-                    if first && entered && column_rules.codes.is_some() {
-                        refusals.push(Refusal::new(
-                            "codes_in_project",
-                            format!("/sources/{source}/columns/{}", column.name),
-                            "this column is entered by hand: state its codes in \
-                             project_data.json (manual.codes), not in the rules",
-                        ));
+                    let key = (source.clone(), column.name.clone());
+                    if loaded_codes.is_none() {
+                        loaded_codes = lookup_codes.get(&key);
                     }
+                    used.insert(key);
                     Some(column_rules)
                 })
                 .collect();
@@ -1557,7 +1674,12 @@ fn apply_rules(
             column.map.clone_from(&column_rules.map);
             column.null_rate = column_rules.null_rate;
             column.zero_rate = column_rules.zero_rate;
-            if let (false, Some(codes)) = (entered, &column_rules.codes) {
+            if !entered
+                && column_rules.codes_from.is_none()
+                && let Some(codes) = &column_rules.codes
+            {
+                column.codes.clone_from(codes);
+            } else if let Some(codes) = loaded_codes {
                 column.codes.clone_from(codes);
             }
         }
@@ -1580,6 +1702,217 @@ fn apply_rules(
         }
     }
     files
+}
+
+type CodesCache = BTreeMap<CodesFrom, Result<Vec<Code>, (&'static str, String)>>;
+
+fn load_codes_from<'a>(
+    from: &CodesFrom,
+    rules_dir: &Path,
+    cache: &'a mut CodesCache,
+) -> &'a Result<Vec<Code>, (&'static str, String)> {
+    cache
+        .entry(from.clone())
+        .or_insert_with(|| read_codes_csv(from, rules_dir))
+}
+
+fn is_outside_path(file: &str) -> bool {
+    let bytes = file.as_bytes();
+    let drive = bytes.len() >= 2 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':';
+    if file.starts_with(['/', '\\']) || drive || Path::new(file).is_absolute() {
+        return true;
+    }
+    if file.split(['/', '\\']).any(|part| part == "..") {
+        return true;
+    }
+    Path::new(file).components().any(|c| {
+        matches!(
+            c,
+            Component::ParentDir | Component::RootDir | Component::Prefix(_)
+        )
+    })
+}
+
+/// Resolve a `codes_from.file` path relative to `rules_dir`, refusing any path outside
+/// `rules_dir` (absolute paths, `..`, or symlink escapes), and read its bytes.
+fn read_codes_file(file: &str, rules_dir: &Path) -> Result<Vec<u8>, (&'static str, String)> {
+    if is_outside_path(file) {
+        return Err((
+            "codes_file_outside",
+            format!(
+                "lookup file {file:?} must be a relative path inside the rules folder (no \
+                 absolute path or `..`)"
+            ),
+        ));
+    }
+    let rel = Path::new(file);
+    if !rel.components().any(|c| matches!(c, Component::Normal(_))) {
+        return Err((
+            "codes_file_invalid",
+            format!("lookup file {file:?} must name a CSV file"),
+        ));
+    }
+    let joined = rules_dir.join(rel);
+    let base = std::fs::canonicalize(rules_dir)
+        .map_err(|e| ("io", format!("{}: {e}", rules_dir.display())))?;
+    let canonical =
+        std::fs::canonicalize(&joined).map_err(|e| ("io", format!("{}: {e}", joined.display())))?;
+    if !canonical.starts_with(&base) {
+        return Err((
+            "codes_file_outside",
+            format!("lookup file {file:?} resolves outside the rules folder"),
+        ));
+    }
+    if !canonical.is_file() {
+        return Err((
+            "codes_file_invalid",
+            format!("lookup file {file:?} is not a regular file"),
+        ));
+    }
+    std::fs::read(&canonical).map_err(|e| ("io", format!("{}: {e}", joined.display())))
+}
+
+/// Whether `text` ends inside a quoted CSV field or has stray text after a closing
+/// quote before the field separator, which `csv::Reader` silently absorbs.
+fn has_unterminated_quote(text: &str) -> bool {
+    enum State {
+        Start,
+        Unquoted,
+        Quoted,
+        AfterQuote,
+    }
+    let mut state = State::Start;
+    for b in text.bytes() {
+        state = match (state, b) {
+            (State::Start | State::AfterQuote, b'"') => State::Quoted,
+            (State::Start | State::Unquoted | State::AfterQuote, b',' | b'\n' | b'\r') => {
+                State::Start
+            }
+            (State::Start | State::Unquoted, _) => State::Unquoted,
+            (State::Quoted, b'"') => State::AfterQuote,
+            (State::Quoted, _) => State::Quoted,
+            (State::AfterQuote, _) => return true,
+        };
+    }
+    matches!(state, State::Quoted)
+}
+
+fn find_csv_column(
+    headers: &csv::StringRecord,
+    name: &str,
+    role: &str,
+    file: &str,
+) -> Result<usize, (&'static str, String)> {
+    let mut matches = headers
+        .iter()
+        .enumerate()
+        .filter(|(_, h)| *h == name)
+        .map(|(i, _)| i);
+    let Some(idx) = matches.next() else {
+        return Err((
+            "codes_file_invalid",
+            format!("{role} column {name:?} not found in {file:?}"),
+        ));
+    };
+    if matches.next().is_some() {
+        return Err((
+            "codes_file_invalid",
+            format!("{role} column {name:?} appears more than once in {file:?}"),
+        ));
+    }
+    Ok(idx)
+}
+
+/// Read codes in file order from a UTF-8 CSV lookup file relative to `rules_dir`,
+/// confined inside `rules_dir`.
+fn read_codes_csv(from: &CodesFrom, rules_dir: &Path) -> Result<Vec<Code>, (&'static str, String)> {
+    let bytes = read_codes_file(&from.file, rules_dir)?;
+    if from.column.is_empty() || from.label.as_deref() == Some("") {
+        return Err((
+            "codes_file_invalid",
+            "codes_from column name must not be empty".to_owned(),
+        ));
+    }
+    let text = std::str::from_utf8(&bytes).map_err(|e| {
+        (
+            "codes_file_invalid",
+            format!("lookup file {:?} is not valid UTF-8: {e}", from.file),
+        )
+    })?;
+    let text = text.strip_prefix('\u{feff}').unwrap_or(text);
+    if has_unterminated_quote(text) {
+        return Err((
+            "codes_file_invalid",
+            format!("lookup file {:?} has malformed CSV quoting", from.file),
+        ));
+    }
+    let mut reader = csv::Reader::from_reader(text.as_bytes());
+    let headers = reader.headers().map_err(|e| {
+        (
+            "codes_file_invalid",
+            format!(
+                "lookup file {:?} has an unreadable CSV header: {e}",
+                from.file
+            ),
+        )
+    })?;
+    let code_idx = find_csv_column(headers, &from.column, "code", &from.file)?;
+    let label_idx = match &from.label {
+        Some(name) => Some(find_csv_column(headers, name, "label", &from.file)?),
+        None => None,
+    };
+    let mut codes = Vec::new();
+    let mut seen = BTreeSet::new();
+    for (i, record) in reader.records().enumerate() {
+        let row = i + 2;
+        let record = record.map_err(|e| {
+            (
+                "codes_file_invalid",
+                format!("lookup file {:?} row {row}: {e}", from.file),
+            )
+        })?;
+        let code = record.get(code_idx).unwrap_or("");
+        if code.trim().is_empty() {
+            return Err((
+                "codes_file_invalid",
+                format!("lookup file {:?} row {row} has a blank code", from.file),
+            ));
+        }
+        if code.contains(['\n', '\r', '"']) {
+            return Err((
+                "codes_file_invalid",
+                format!(
+                    "lookup file {:?} row {row} has a code containing a line break or quote",
+                    from.file
+                ),
+            ));
+        }
+        if !seen.insert(code.to_owned()) {
+            return Err((
+                "codes_file_invalid",
+                format!(
+                    "lookup file {:?} row {row} repeats code {code:?}",
+                    from.file
+                ),
+            ));
+        }
+        let label = label_idx
+            .and_then(|idx| record.get(idx))
+            .filter(|s| !s.trim().is_empty())
+            .map(str::to_owned);
+        codes.push(Code {
+            code: code.to_owned(),
+            label,
+            sentinel: false,
+        });
+    }
+    if codes.is_empty() {
+        return Err((
+            "codes_file_invalid",
+            format!("lookup file {:?} has no codes", from.file),
+        ));
+    }
+    Ok(codes)
 }
 
 /// The checks compile makes on its output, for a spec read back from a file.
@@ -1615,8 +1948,8 @@ fn check_packed(
             format!(
                 "the code {:?} contains the column's separator {separator:?}, so it would \
                  be read as several codes: correct the code list where it is declared (the \
-                 rules' `codes`, or `manual.codes` in project_data.json for a column \
-                 entered by hand)",
+                 rules' `codes` or `codes_from`, or `manual.codes` in project_data.json \
+                 for a column entered by hand)",
                 code.code
             ),
         ));
@@ -1648,8 +1981,9 @@ fn check_draws(
             at(),
             "zero_rate draws the code 0, and this column's codes hold none that is not a \
              missing-value code, fits its storage and passes the file's code filter: drop \
-             zero_rate, or add a code 0 to the column's codes (the rules' `codes`, or \
-             `manual.codes` in project_data.json for a column entered by hand)",
+             zero_rate, or add a code 0 to the column's codes (the rules' `codes` or \
+             `codes_from`, or `manual.codes` in project_data.json for a column entered by \
+             hand)",
         ));
     }
     let key = matches!(

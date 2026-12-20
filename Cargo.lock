@@ -1582,6 +1582,7 @@ version = "0.0.0"
 dependencies = [
  "arrow-array",
  "arrow-schema",
+ "csv",
  "dta",
  "parquet",
  "reg-core",

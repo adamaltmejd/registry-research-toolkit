@@ -65,4 +65,20 @@ pub struct ColumnRules {
     /// its codes in the project instead (`codes_in_project`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub codes: Option<Vec<Code>>,
+    /// A project CSV lookup file supplying the column's codes, replacing the catalog's;
+    /// mutually exclusive with `codes` (`codes_both`). On a manual column, allowed only
+    /// when the project states no codes for it (`codes_in_project`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub codes_from: Option<CodesFrom>,
+}
+
+/// A project CSV lookup file supplying a column's codes (UTF-8, with a header).
+/// `file` is relative to `mock_rules.json` and must stay inside its folder.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CodesFrom {
+    pub file: String,
+    pub column: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub label: Option<String>,
 }

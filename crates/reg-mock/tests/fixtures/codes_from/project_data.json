@@ -1,0 +1,64 @@
+{
+  "schema_version": "9.0.0",
+  "regkit_version": "0.70.0",
+  "catalog": "global",
+  "name": "Codes from lookup fixture",
+  "extract_format": "csv",
+  "sources": [
+    {
+      "name": "lisa",
+      "table": "scb/lisa/individer",
+      "period": 2020,
+      "bindings": [
+        {
+          "variable": "scb/lisa/sun2000inr",
+          "display_name": "Sun2000Inr"
+        },
+        {
+          "display_name": "PersonNr",
+          "manual": { "column": "PersonNr", "type": "identifier" }
+        },
+        {
+          "display_name": "Sjukhus",
+          "manual": { "column": "Sjukhus", "type": "text" }
+        },
+        {
+          "display_name": "Avdelning",
+          "manual": {
+            "column": "Avdelning",
+            "type": "text",
+            "codes": [{ "code": "A1", "label": "Medicin" }]
+          }
+        },
+        {
+          "display_name": "OutsideUp",
+          "manual": { "column": "OutsideUp", "type": "text" }
+        },
+        {
+          "display_name": "OutsideAbs",
+          "manual": { "column": "OutsideAbs", "type": "text" }
+        },
+        {
+          "display_name": "OutsideSymlink",
+          "manual": { "column": "OutsideSymlink", "type": "text" }
+        },
+        {
+          "display_name": "Dup",
+          "manual": { "column": "Dup", "type": "text" }
+        },
+        {
+          "display_name": "Empty",
+          "manual": { "column": "Empty", "type": "text" }
+        },
+        {
+          "display_name": "MissingCol",
+          "manual": { "column": "MissingCol", "type": "text" }
+        },
+        {
+          "display_name": "BadQuote",
+          "manual": { "column": "BadQuote", "type": "text" }
+        }
+      ]
+    }
+  ]
+}
