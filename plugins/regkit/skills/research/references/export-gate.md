@@ -9,7 +9,7 @@ pinned copy of its bytes and never a variant. The R file imitates the Rust gate
 (`crates/reg-export-gate`, the `reg-export-gate` binary a runner server and
 `reg-run local` run), which is the reference and can be ahead of it.
 
-**Pinned version: export gate 0.13.0, cell key 0.7.0.** The files ship with this plugin,
+**Pinned version: export gate 0.14.0, cell key 0.7.0.** The files ship with this plugin,
 in the `project-setup` skill's `pinned/` folder, and a project copies them from there,
 byte for byte: never from the network. The gate's version is the plugin's, independent
 of the catalog release a project orders from (`regkit_version` in
@@ -19,14 +19,14 @@ update and is a deliberate re-pin ("What changed"), never picked up silently.
 
 | File                           | SHA-256                                                            |
 | ------------------------------ | ------------------------------------------------------------------ |
-| `export_gate.R` (0.13.0)       | `37b25935d1211272619ca6b4d7041b6668fe7a808b6f0ec64a7118e7eca00c64` |
+| `export_gate.R` (0.14.0)       | `bb2cc543133f54849af36f2240d44093c029cb06e0abd0a02b33d90187c3951a` |
 | `aggregates.schema.json` (5)   | `2edecdb1f9685a2fbc48477cf070ded17e43bdbf56717761d1b415ce63aafc24` |
 | `aggregates-min10.policy.json` (6) | `67097a41906841eb17a48a5bef16f7255f1927b7e462f07836ba7adedfc8c797` |
 | `cell_key.R` (0.7.0)           | `9a107425471989e8b7d7ad4a5f76cd045684751e42745d6ffa09bd07540435c9` |
 
 A schema or policy that uses a field a gate predates is refused as `setup`
 (`schema_invalid`, `policy_invalid`), so on MONA use only pairs the R version accepts:
-0.13.0 accepts everything the shipped schema and policy use.
+0.14.0 accepts everything the shipped schema and policy use.
 
 ## What the project holds
 
@@ -497,6 +497,20 @@ Each version of the gate or the template that a project re-pins to, newest first
 files to replace unchanged, what changes in the project's own code, and what the first
 review after it shows. Copy replaced files from the `project-setup` skill's `pinned/`
 and `template/`, never by hand.
+
+### Plugin 0.32.6: export gate 0.14.0
+
+- **Replace unchanged:** `export_gate.R` (MONA) and `run.R` for its `PINS` (upload it
+  again, carrying the project's `DATA_DIR` and `PACKAGES` into it first). The schema
+  (version 5), policy (version 6) and `cell_key.R` (0.7.0) are unchanged, so `[gate]` in
+  `runner.toml` stays as it is.
+- **What changed:** the Rust gate (`reg-export-gate`) adds `stock --out DIR` to emit the
+  compiled-in stock schema and policy so `reg-run gate pin` installs them beside the
+  binary; `export_gate.R` moves its `EXPORT_GATE_VERSION` to 0.14.0 with no change to
+  the check itself.
+- **The project's code:** nothing changes.
+- **The first review:** nothing new from this change: receipts differ only in the gate
+  version they name, and the same staging gives the same export.
 
 ### Plugin 0.32: staging is `$REG_EXPORT`; `$REG_OUTPUT` is the output folder
 

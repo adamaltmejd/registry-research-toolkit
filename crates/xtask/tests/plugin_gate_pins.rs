@@ -5,9 +5,10 @@
 //! research skill's `references/export-gate.md`; `[gate]` also by the file's own `name`
 //! and `version`. Regression caught: a file in `pinned/` replaced (a gate re-pin, a
 //! `cell_key.R` change) while one of those pins still names the old bytes or version,
-//! so every new project stops on its first run. The pinned files move
-//! only with a release (release skill), so this checks the plugin against itself, not
-//! against the working tree's `reg_export_gate/`.
+//! so every new project stops on its first run. The pinned files move only after a
+//! release publishes, from its tag (release skill, "After publish: re-pin the plugin"),
+//! so this checks the plugin against itself, not against the working tree's
+//! `reg_export_gate/`.
 
 use std::collections::BTreeMap;
 use std::fs;

@@ -3,7 +3,8 @@ name: release
 description: >-
   Register Research Toolkit release workflow. Use when the user explicitly asks to
   release the toolkit: dispatch `release.yml`, read a red release run, review the
-  catalog diff after publish, deploy an older release by hand, or recover a release.
+  catalog diff and re-pin the plugin after publish, deploy an older release by hand, or
+  recover a release.
   Usage: /release
 ---
 
@@ -100,6 +101,31 @@ The notes are the merged PR titles since the previous release plus the 8a, verif
 diff lines. Add a line by hand when the release changes a reusable steward workflow's
 inputs (`steward-build.yml`, `steward-deploy.yml`, `steward-bump.yml`) or
 `HOLDINGS_SCHEMA_VERSION`. Notes stay editable; assets do not.
+
+## After publish: re-pin the plugin
+
+This step runs after `vX.Y.Z` publishes, reading from the tag `vX.Y.Z` rather than
+`main`: pinned files never name an unreleased gate, so a new project always matches a
+server's gate.
+
+Compare the tag's `EXPORT_GATE_VERSION` (`git show vX.Y.Z:reg_export_gate/export_gate.R`)
+with the plugin's pinned copy (`plugins/regkit/skills/project-setup/pinned/export_gate.R`).
+When they differ, open a PR on a branch from `main` that re-pins the plugin to `vX.Y.Z`:
+
+1. Copy `export_gate.R` and the stock schema and policy byte for byte from the tag
+   (`git show vX.Y.Z:reg_export_gate/export_gate.R` and
+   `vX.Y.Z:reg_export_gate/schemas/*`) into
+   `plugins/regkit/skills/project-setup/pinned/`. Leave `cell_key.R` alone unless it
+   moved too.
+2. Update every pin and version mention checked by `crates/xtask/tests/plugin_gate_pins.rs`
+   and the plugin docs: `PINS` in `template/run.R`, `[gate]` in `template/runner.toml`
+   (when the schema or policy changed), the table, pinned-version line and a "What
+   changed" entry (plus a schema migration entry if the schema version moved) in
+   `research/references/export-gate.md`, `template/AGENTS.md`, and any other plugin text
+   naming the pinned gate version.
+3. Bump `version` in both `plugins/regkit/.claude-plugin/plugin.json` and
+   `plugins/regkit/.codex-plugin/plugin.json` by one patch (or minor if the schema or
+   template changed materially), verify with `cargo test -p xtask`, and merge the PR.
 
 ## A red steward check
 
