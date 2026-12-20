@@ -165,7 +165,9 @@ results/   approved exports: MONA by date, committed; runner by run, ignored but
    key in the ssh agent, a key file without a passphrase) gives any of their processes
    a shell on the server, so a data server is better reached with a login that asks on
    each use: a security key, a Secure Enclave / Touch ID agent key set to ask every
-   time, or `ssh-add -c`. The folder is what `reg-run config-dir` prints:
+   time, or `ssh-add -c`. An `sk-ecdsa` key held in the macOS Secure Enclave needs
+   `SecurityKeyProvider /usr/lib/ssh-keychain.dylib` and `IdentityAgent none` in that
+   host's `~/.ssh/config` block. The folder is what `reg-run config-dir` prints:
    `$XDG_CONFIG_HOME/reg-run` when that is set to an absolute folder, else
    `~/.config/reg-run`. Write `.claude/settings.json` (merge into an existing one) so
    Claude Code refuses the default folder, for every collaborator on it:
