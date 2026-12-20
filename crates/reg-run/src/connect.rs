@@ -390,37 +390,36 @@ fn pause(time: Duration, stopped: &dyn Fn() -> bool) {
 /// # Errors
 /// When another `connect` to `server` holds it, or the file cannot be opened.
 pub(crate) fn lock(server: &str) -> Result<fs::File, String> {
-    held(
-        server,
-        "lock",
+    lock_file(
+        &laptop_dir(server)?.join(format!("{server}.lock")),
         &format!("another reg-run connect to {server} is running: stop it first"),
     )
 }
 
-/// `packages`' lock on `server`, `<server>.packages-lock`, taken before it mints its
-/// own session and held until that session is ended: a new `packages` session ends
-/// the laptop's older one, so only a crashed command's is ever replaced.
+/// `packages`' lock on the runner (`<runner id>.packages-lock`), taken after reading
+/// the runner's stable id over the tunnel and before minting, and held until that
+/// session is ended: minting replaces sessions by laptop id and kind, so keying on
+/// the runner stops a second `packages` under another ssh name for the same runner
+/// from revoking the first one's session while its hold is open.
 ///
 /// # Errors
-/// When another `packages` to `server` holds it, or the file cannot be opened.
-fn packages_lock(server: &str) -> Result<fs::File, String> {
-    held(
-        server,
-        "packages-lock",
+/// When another `packages` to this runner holds it, or the file cannot be opened.
+fn packages_lock(dir: &Path, server: &str, runner: &str) -> Result<fs::File, String> {
+    lock_file(
+        &dir.join(format!("{runner}.packages-lock")),
         &format!(
             "another reg-run packages to {server} is installing on this laptop: run this one once it ends"
         ),
     )
 }
 
-/// The lock file `<server>.<name>`, held: `busy` when another process holds it.
-fn held(server: &str, name: &str, busy: &str) -> Result<fs::File, String> {
-    let path = laptop_dir(server)?.join(format!("{server}.{name}"));
+/// The lock file at `path`, held: `busy` when another process holds it.
+fn lock_file(path: &Path, busy: &str) -> Result<fs::File, String> {
     let file = fs::File::options()
         .create(true)
         .truncate(false)
         .write(true)
-        .open(&path)
+        .open(path)
         .map_err(|e| format!("{}: {e}", path.display()))?;
     match file.try_lock() {
         Ok(()) => Ok(file),
@@ -1372,12 +1371,14 @@ pub fn own_session(
     timeout: Duration,
     stopped: &dyn Fn() -> bool,
 ) -> Result<Session, String> {
-    let lock = packages_lock(server)?;
+    let dir = laptop_dir(server)?;
     eprintln!("reg-run: connecting to {server}…");
     let laptop = laptop_id()?;
     let mux = Mux::new()?;
     let tunnel = Tunnel::open(server, &mux, &crate::ssh::say_touch, stopped)
         .map_err(|f| f.text().to_owned())?;
+    let runner = tunnel.runner_id(REQUEST).map_err(|f| f.text().to_owned())?;
+    let lock = packages_lock(&dir, server, &runner)?;
     let minted = tunnel
         .mint(&laptop, Kind::Packages, REQUEST)
         .map_err(|f| f.text().to_owned())?;

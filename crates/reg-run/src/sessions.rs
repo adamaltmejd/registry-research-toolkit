@@ -33,7 +33,7 @@ pub const REFUSED: &str = "refused: ";
 
 /// What made a session: a new one of a kind ends the laptop's older ones of that
 /// kind, so a `packages` run never ends a `connect`'s session, nor the reverse.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Kind {
     Connect,
@@ -58,6 +58,28 @@ impl Kind {
     }
 }
 
+impl<'de> Deserialize<'de> for Kind {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let text = String::deserialize(d)?;
+        Kind::parse(&text)
+            .ok_or_else(|| serde::de::Error::custom(format!("unknown session kind {text:?}")))
+    }
+}
+
+/// What is wrong with a session's id, laptop id or creation time, if anything:
+/// shared between stored records (`sessions.json`) and listed ones (`session list`).
+fn meta_damage(id: &str, laptop: &str, created: u64) -> Option<&'static str> {
+    if !is_id(id) {
+        Some("a bad id")
+    } else if !is_id(laptop) {
+        Some("a bad laptop id")
+    } else if created > now() {
+        Some("a creation time in the future")
+    } else {
+        None
+    }
+}
+
 /// A session as `sessions.json` keeps it.
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -76,18 +98,14 @@ struct Record {
 impl Record {
     /// What is wrong with a kept record, if anything.
     fn damage(&self) -> Option<&'static str> {
-        if !is_id(&self.id) {
-            Some("a bad id")
-        } else if !is_id(&self.laptop) {
-            Some("a bad laptop id")
+        if let Some(why) = meta_damage(&self.id, &self.laptop, self.created) {
+            Some(why)
         } else if !reg_core::is_sha256_hex(&self.human_sha256)
             || !reg_core::is_sha256_hex(&self.git_sha256)
         {
             Some("a bad token digest")
         } else if !self.browsers.iter().all(|b| reg_core::is_sha256_hex(b)) {
             Some("a bad browser digest")
-        } else if self.created > now() {
-            Some("a creation time in the future")
         } else {
             None
         }
@@ -112,6 +130,12 @@ pub struct Listed {
     pub kind: Kind,
     /// Unix seconds.
     pub created: u64,
+}
+
+impl Listed {
+    fn damage(&self) -> Option<&'static str> {
+        meta_damage(&self.id, &self.laptop, self.created)
+    }
 }
 
 /// The control socket's answer to `list`.
@@ -200,9 +224,11 @@ struct Inner {
     codes: Vec<Code>,
 }
 
-/// The runner's sessions, kept in `<state>/sessions.json`.
+/// The runner's sessions, kept in `<state>/sessions.json`, and its stable id
+/// (`<state>/runner-id`), which `packages` keys its laptop lock on.
 pub struct Sessions {
     path: PathBuf,
+    runner_id: String,
     inner: Mutex<Inner>,
 }
 
@@ -228,20 +254,42 @@ pub fn is_id(text: &str) -> bool {
     reg_core::is_lower_hex(text, 32)
 }
 
+/// The runner's stable id at `path`, made once (128 bits as lowercase hex, mode
+/// 0600) so two ssh names for the same runner share one `packages` lock.
+fn load_runner_id(path: &Path) -> Result<String, String> {
+    let shown = path.display();
+    match std::fs::read_to_string(path) {
+        Ok(id) if is_id(id.trim()) => return Ok(id.trim().to_owned()),
+        Ok(_) => {
+            return Err(format!(
+                "{shown} is damaged: remove it and start reg-run serve again"
+            ));
+        }
+        Err(e) if e.kind() != io::ErrorKind::NotFound => return Err(format!("{shown}: {e}")),
+        Err(_) => {}
+    }
+    let id = fsx::random_hex(16).map_err(|e| format!("a runner id: {e}"))?;
+    fsx::write_new(path, id.as_bytes(), 0o600).map_err(|e| format!("{shown}: {e}"))?;
+    Ok(id)
+}
+
 impl Sessions {
-    /// The sessions kept at `path`; none when it does not exist.
+    /// The sessions kept in `state` (`sessions.json`, none when it does not exist)
+    /// and the runner's stable id (`runner-id`, made once if absent).
     ///
     /// # Errors
-    /// When it cannot be read or is damaged: refused, never replaced, since replacing
-    /// it would leave every session a laptop holds alive in no record.
-    pub fn open(path: &Path) -> Result<Sessions, String> {
+    /// When either file cannot be read or is damaged: refused, never replaced, since
+    /// replacing `sessions.json` would leave every session a laptop holds alive in no
+    /// record.
+    pub fn open(state: &Path) -> Result<Sessions, String> {
+        let path = state.join("sessions.json");
         let damaged = |why: &dyn std::fmt::Display| {
             format!(
                 "{} is damaged ({why}): remove it and start reg-run serve again; each laptop then runs reg-run connect again",
                 path.display()
             )
         };
-        let saved: Saved = match std::fs::read(path) {
+        let saved: Saved = match std::fs::read(&path) {
             Ok(bytes) => read_json(&bytes).map_err(|e| damaged(&e))?,
             Err(e) if e.kind() == io::ErrorKind::NotFound => Saved::default(),
             Err(e) => return Err(format!("{}: {e}", path.display())),
@@ -251,8 +299,10 @@ impl Sessions {
                 return Err(damaged(&format_args!("session {}: {why}", n + 1)));
             }
         }
+        let runner_id = load_runner_id(&state.join("runner-id"))?;
         Ok(Sessions {
-            path: path.to_owned(),
+            path,
+            runner_id,
             inner: Mutex::new(Inner {
                 records: saved.sessions,
                 codes: Vec::new(),
@@ -442,13 +492,14 @@ impl Sessions {
         Ok(Some((browser, max_age)))
     }
 
-    /// One control request's answer (the module's protocol): `new <laptop> <kind>`,
-    /// `end <id>`, `list`, `revoke-all`.
+    /// One control request's answer (the module's protocol): `id`, `new <laptop>
+    /// <kind>`, `end <id>`, `list`, `revoke-all`.
     #[must_use]
     pub fn answer(&self, line: &str) -> String {
         let words: Vec<&str> = line.split(' ').collect();
         let failed = |e: io::Error| format!("{REFUSED}{}: {e}", self.path.display());
         match words[..] {
+            ["id"] => self.runner_id.clone(),
             ["new", laptop, kind] if is_id(laptop) => match Kind::parse(kind) {
                 Some(kind) => self
                     .mint(laptop, kind)
@@ -510,9 +561,13 @@ pub fn command(state: &Path, revoke: bool) -> Result<(), String> {
     let socket = control_socket(state);
     if revoke {
         let answer = request(&socket, "revoke-all")?;
+        if let Some(why) = answer.strip_prefix(REFUSED) {
+            return Err(why.to_owned());
+        }
         let n = answer
             .strip_prefix("revoked ")
-            .ok_or_else(|| answer.trim_start_matches(REFUSED).to_owned())?;
+            .and_then(|count| count.parse::<u64>().ok().filter(|n| n.to_string() == count))
+            .ok_or_else(|| "the runner's revoke answer is not one this reg-run reads".to_owned())?;
         println!(
             "revoked {n} session(s): each connect stops within 30 s and every browser is logged out"
         );
@@ -524,6 +579,14 @@ pub fn command(state: &Path, revoke: bool) -> Result<(), String> {
     }
     let listed: List = read_json(answer.as_bytes())
         .map_err(|e| format!("the runner's session list is not one this reg-run reads: {e}"))?;
+    for (n, r) in listed.sessions.iter().enumerate() {
+        if let Some(why) = r.damage() {
+            return Err(format!(
+                "the runner's session list is not one this reg-run reads: session {}: {why}",
+                n + 1
+            ));
+        }
+    }
     for r in listed.sessions {
         println!(
             "{} {} laptop {} created {} UTC",

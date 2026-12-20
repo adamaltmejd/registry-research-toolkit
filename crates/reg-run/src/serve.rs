@@ -164,7 +164,7 @@ pub fn serve(config_path: &Path) -> Result<(), String> {
     let exe = std::env::current_exe().map_err(|e| format!("the runner's path: {e}"))?;
     let engine =
         Arc::new(Engine::new(config, exe).map_err(|e| format!("starting the runner: {e}"))?);
-    let sessions = Arc::new(Sessions::open(&engine.store.root.join("sessions.json"))?);
+    let sessions = Arc::new(Sessions::open(&engine.store.root)?);
     let runtime = tokio::runtime::Runtime::new().map_err(|e| e.to_string())?;
     runtime.block_on(async move {
         let human_path = human_socket(&engine.store.root);
