@@ -1,15 +1,15 @@
 //! Project lookup codes (`codes_from`, #2961 part 2) at the `reg-mock compile` CLI
 //! boundary (`ARCHITECTURE.md`, "Boundaries and oracles"): allowed twin beside its
 //! refusal twin, checked against fixture data oracles (`expected_ok.json` and
-//! `expected_refusals.json`). A regression that drops path containment (`..`, absolute
-//! paths, or escaping symlinks), reorders or drops lookup codes, breaks valid multi-line
-//! labels, ignores the optional label column, accepts malformed quoting or
-//! empty/duplicate/missing-column CSVs, lets `codes` and `codes_from` coexist, lets
-//! `codes_from` replace a manual column's `manual.codes`, or allows `codes_from` on an
-//! identifier fails here.
+//! `expected_refusals.json`). A regression that drops any path check (`..` staying
+//! inside, an absolute path inside the rules folder, or an escaping symlink), reorders
+//! or drops lookup codes, breaks valid multi-line labels, ignores the optional label
+//! column, accepts malformed quoting or empty/duplicate/missing-column CSVs, lets
+//! `codes` and `codes_from` coexist, lets `codes_from` replace a manual column's
+//! `manual.codes`, or allows `codes_from` on an identifier fails here.
 
 use std::collections::BTreeMap;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
 use reg_mock::spec::{Code, Spec};
@@ -22,14 +22,14 @@ struct LocatedRefusal {
     at: String,
 }
 
-fn run_compile(fixture: &Path, rules: &str, out: &Path) -> Output {
+fn run_compile(fixture: &Path, rules: &Path, out: &Path) -> Output {
     Command::new(env!("CARGO_BIN_EXE_reg-mock"))
         .args([
             "compile",
             "--project",
             fixture.join("project_data.json").to_str().unwrap(),
             "--rules",
-            fixture.join(rules).to_str().unwrap(),
+            rules.to_str().unwrap(),
             "--answers",
             fixture.join("answers").to_str().unwrap(),
             "--out",
@@ -37,6 +37,41 @@ fn run_compile(fixture: &Path, rules: &str, out: &Path) -> Output {
         ])
         .output()
         .expect("runs reg-mock compile")
+}
+
+/// Stage the refusal rules in `out_dir` with `OutsideAbs` pointing to the canonical
+/// absolute path of the in-folder `lookup/sjukhus.csv`, so removing the absolute-path
+/// lexical check fails the test rather than falling through to canonicalize containment.
+fn stage_refused_rules(fixture: &Path, out_dir: &Path) -> PathBuf {
+    let staged_lookup = out_dir.join("rules/lookup");
+    std::fs::create_dir_all(&staged_lookup).expect("staged lookup dir");
+    std::fs::copy(fixture.join("outside.csv"), out_dir.join("outside.csv")).expect("outside.csv");
+    for entry in std::fs::read_dir(fixture.join("rules/lookup")).expect("lookup dir") {
+        let entry = entry.expect("lookup entry");
+        let src = entry.path();
+        let dst = staged_lookup.join(entry.file_name());
+        let meta = std::fs::symlink_metadata(&src).expect("metadata");
+        if meta.file_type().is_symlink() {
+            let target = std::fs::read_link(&src).expect("read_link");
+            #[cfg(unix)]
+            std::os::unix::fs::symlink(&target, &dst).expect("symlink");
+            #[cfg(not(unix))]
+            std::fs::copy(&src, &dst).expect("copy symlink target");
+        } else {
+            std::fs::copy(&src, &dst).expect("copy lookup csv");
+        }
+    }
+    let abs_in_folder = staged_lookup
+        .join("sjukhus.csv")
+        .canonicalize()
+        .expect("canonical sjukhus.csv");
+    let template = std::fs::read_to_string(fixture.join("rules/rules_refused.json"))
+        .expect("rules_refused.json");
+    let abs_json = serde_json::to_string(abs_in_folder.to_str().unwrap()).expect("json path");
+    let rendered = template.replace("\"__ABS_IN_FOLDER_CSV__\"", &abs_json);
+    let rules_path = out_dir.join("rules/rules_refused.json");
+    std::fs::write(&rules_path, rendered).expect("write staged rules");
+    rules_path
 }
 
 #[test]
@@ -47,7 +82,7 @@ fn codes_from_compiles_allowed_lookup_and_refuses_violations() {
     std::fs::create_dir_all(&out_dir).expect("tmp dir");
 
     let spec_path = out_dir.join("spec.json");
-    let ok = run_compile(&fixture, "rules/rules_ok.json", &spec_path);
+    let ok = run_compile(&fixture, &fixture.join("rules/rules_ok.json"), &spec_path);
     assert!(
         ok.status.success(),
         "allowed twin refused: {}",
@@ -68,8 +103,9 @@ fn codes_from_compiles_allowed_lookup_and_refuses_violations() {
         assert_eq!(column.codes, expected_codes, "column {name}");
     }
 
+    let refused_rules = stage_refused_rules(&fixture, &out_dir);
     let bad_path = out_dir.join("bad.json");
-    let refused = run_compile(&fixture, "rules/rules_refused.json", &bad_path);
+    let refused = run_compile(&fixture, &refused_rules, &bad_path);
     assert_eq!(refused.status.code(), Some(2));
     assert!(!bad_path.exists());
     let body: Value = serde_json::from_slice(&refused.stderr).expect("refusal JSON");

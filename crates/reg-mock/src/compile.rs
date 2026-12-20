@@ -757,6 +757,9 @@ impl Context<'_> {
                 if manual {
                     built.manual.push(column.name.clone());
                 }
+                if column.lopnr {
+                    built.lopnr.push(column.name.clone());
+                }
                 built.push_with(spec_column, &refs);
             }
             files.push(built);
@@ -972,7 +975,7 @@ impl Context<'_> {
             encoding: None,
             spell: Vec::new(),
             years: Vec::new(),
-            identifier: lopnr || primary.identifier.unwrap_or(false),
+            identifier: primary.identifier.unwrap_or(false),
             null_rate: None,
             zero_rate: None,
             packed: None,
@@ -1446,6 +1449,8 @@ struct Built {
     column_sources: Vec<Vec<String>>,
     /// The names of the columns entered by hand.
     manual: Vec<String>,
+    /// The names of held SCB löpnummer columns (`manifest::Column::lopnr`).
+    lopnr: Vec<String>,
 }
 
 impl Built {
@@ -1463,6 +1468,7 @@ impl Built {
             },
             column_sources: Vec::new(),
             manual: Vec::new(),
+            lopnr: Vec::new(),
         }
     }
 
@@ -1488,11 +1494,119 @@ impl Built {
     }
 }
 
+type RuleKey = (String, String);
+
+/// Scan every matched `(source, column)` across all files before loading any lookup CSV,
+/// so a conflict in a later yearly file (e.g. a column becoming an identifier or held
+/// löpnummer) still refuses `codes_from` and suppresses loading in every file, with each
+/// refusal reported once independently of rule-usage tracking. Returns the loaded lookup
+/// codes for every unblocked `(source, column)` rule that specifies `codes_from`.
+fn resolve_code_rules(
+    built: &[Built],
+    rules: &Rules,
+    rules_dir: &Path,
+    refusals: &mut Vec<Refusal>,
+) -> BTreeMap<RuleKey, Vec<Code>> {
+    let mut both = BTreeSet::new();
+    let mut manual_inline = BTreeSet::new();
+    let mut manual_lookup = BTreeSet::new();
+    let mut identifier = BTreeSet::new();
+    let mut lookups: BTreeMap<RuleKey, &CodesFrom> = BTreeMap::new();
+    for file in built {
+        for (column, sources) in file.file.columns.iter().zip(&file.column_sources) {
+            let entered = file.manual.contains(&column.name);
+            let project_codes = entered && !column.codes.is_empty();
+            let column_is_id = column.identifier
+                || column.dtype == ColumnType::Identifier
+                || file.lopnr.contains(&column.name);
+            for source in sources {
+                let Some(column_rules) = rules
+                    .sources
+                    .get(source)
+                    .and_then(|s| s.columns.get(&column.name))
+                else {
+                    continue;
+                };
+                let key = (source.clone(), column.name.clone());
+                if column_rules.codes.is_some() && column_rules.codes_from.is_some() {
+                    both.insert(key.clone());
+                }
+                if entered && column_rules.codes.is_some() {
+                    manual_inline.insert(key.clone());
+                }
+                if project_codes && column_rules.codes_from.is_some() {
+                    manual_lookup.insert(key.clone());
+                }
+                let key_attr = matches!(
+                    column_rules.attribute,
+                    Some(
+                        Attribute::PersonKey
+                            | Attribute::MotherKey
+                            | Attribute::FatherKey
+                            | Attribute::FirmKey
+                    )
+                );
+                if (column_is_id || key_attr) && column_rules.codes_from.is_some() {
+                    identifier.insert(key.clone());
+                }
+                if let Some(from) = &column_rules.codes_from {
+                    lookups.entry(key).or_insert(from);
+                }
+            }
+        }
+    }
+    let at = |(source, name): &RuleKey| format!("/sources/{source}/columns/{name}");
+    for key in &both {
+        refusals.push(Refusal::new(
+            "codes_both",
+            at(key),
+            "state either `codes` or `codes_from` on a column, not both",
+        ));
+    }
+    // A column entered by hand takes inline codes from the project only, and `codes_from`
+    // only when the project states no codes for it, so each fact has one home.
+    for key in manual_inline.union(&manual_lookup) {
+        refusals.push(Refusal::new(
+            "codes_in_project",
+            at(key),
+            if manual_inline.contains(key) {
+                "this column is entered by hand: state its codes in \
+                 project_data.json (manual.codes), not in the rules"
+            } else {
+                "this column is entered by hand and already states codes in \
+                 project_data.json (manual.codes): remove manual.codes or \
+                 drop codes_from"
+            },
+        ));
+    }
+    for key in &identifier {
+        refusals.push(Refusal::new(
+            "identifier_codes",
+            at(key),
+            "an identifier or key column takes no codes_from: drawing ids \
+             from a lookup file would make unrelated units share an id",
+        ));
+    }
+    let mut cache = CodesCache::new();
+    let mut resolved = BTreeMap::new();
+    for (key, from) in lookups {
+        if both.contains(&key) || manual_lookup.contains(&key) || identifier.contains(&key) {
+            continue;
+        }
+        match load_codes_from(from, rules_dir, &mut cache) {
+            Ok(codes) => {
+                resolved.insert(key, codes.clone());
+            }
+            Err((code, message)) => refusals.push(Refusal::new(code, at(&key), message.clone())),
+        }
+    }
+    resolved
+}
+
 /// Each file takes its unit, population and rows from its sources' rules, which must
 /// agree when a file delivers several sources; each column its own source's column
 /// rules. A column rule that matches no column is refused: a misspelt name would
 /// otherwise silently do nothing.
-#[allow(clippy::too_many_lines)]
 fn apply_rules(
     built: Vec<Built>,
     rules: &Rules,
@@ -1500,13 +1614,14 @@ fn apply_rules(
     format: ExtractFormat,
     refusals: &mut Vec<Refusal>,
 ) -> Vec<SpecFile> {
+    let lookup_codes = resolve_code_rules(&built, rules, rules_dir, refusals);
     let mut used = BTreeSet::new();
-    let mut cache = CodesCache::new();
     let mut files = Vec::new();
     for Built {
         mut file,
         column_sources,
         manual,
+        lopnr: _,
     } in built
     {
         let sources: BTreeSet<&String> = column_sources.iter().flatten().collect();
@@ -1529,81 +1644,16 @@ fn apply_rules(
         }
         for (column, sources) in file.columns.iter_mut().zip(&column_sources) {
             let entered = manual.contains(&column.name);
-            let project_codes = entered && !column.codes.is_empty();
-            let mut loaded_codes: Option<Vec<Code>> = None;
+            let mut loaded_codes: Option<&Vec<Code>> = None;
             let stated: Vec<&ColumnRules> = sources
                 .iter()
                 .filter_map(|source| {
                     let column_rules = rules.sources.get(source)?.columns.get(&column.name)?;
-                    let first = used.insert((source.clone(), column.name.clone()));
-                    let at = || format!("/sources/{source}/columns/{}", column.name);
-                    let both = column_rules.codes.is_some() && column_rules.codes_from.is_some();
-                    if first && both {
-                        refusals.push(Refusal::new(
-                            "codes_both",
-                            at(),
-                            "state either `codes` or `codes_from` on a column, not both",
-                        ));
+                    let key = (source.clone(), column.name.clone());
+                    if loaded_codes.is_none() {
+                        loaded_codes = lookup_codes.get(&key);
                     }
-                    // A column entered by hand takes inline codes from the project only,
-                    // and `codes_from` only when the project states no codes for it, so
-                    // each fact has one home. Checked under the name the rule matches: in
-                    // the delivery layout, the file's spelling, not the stated one; once
-                    // per rule entry, however many files the source spans.
-                    let blocked_manual = entered && column_rules.codes.is_some()
-                        || project_codes && column_rules.codes_from.is_some();
-                    if first && blocked_manual {
-                        refusals.push(Refusal::new(
-                            "codes_in_project",
-                            at(),
-                            if column_rules.codes.is_some() {
-                                "this column is entered by hand: state its codes in \
-                                 project_data.json (manual.codes), not in the rules"
-                            } else {
-                                "this column is entered by hand and already states codes in \
-                                 project_data.json (manual.codes): remove manual.codes or \
-                                 drop codes_from"
-                            },
-                        ));
-                    }
-                    let is_identifier = column.identifier
-                        || column.dtype == ColumnType::Identifier
-                        || matches!(
-                            column_rules.attribute,
-                            Some(
-                                Attribute::PersonKey
-                                    | Attribute::MotherKey
-                                    | Attribute::FatherKey
-                                    | Attribute::FirmKey
-                            )
-                        );
-                    let blocked_identifier = is_identifier && column_rules.codes_from.is_some();
-                    if first && blocked_identifier {
-                        refusals.push(Refusal::new(
-                            "identifier_codes",
-                            at(),
-                            "an identifier or key column takes no codes_from: drawing ids \
-                             from a lookup file would make unrelated units share an id",
-                        ));
-                    }
-                    if !both
-                        && !blocked_manual
-                        && !blocked_identifier
-                        && let Some(from) = &column_rules.codes_from
-                    {
-                        match load_codes_from(from, rules_dir, &mut cache) {
-                            Ok(codes) => {
-                                if loaded_codes.is_none() {
-                                    loaded_codes = Some(codes.clone());
-                                }
-                            }
-                            Err((code, message)) => {
-                                if first {
-                                    refusals.push(Refusal::new(code, at(), message.clone()));
-                                }
-                            }
-                        }
-                    }
+                    used.insert(key);
                     Some(column_rules)
                 })
                 .collect();
@@ -1630,7 +1680,7 @@ fn apply_rules(
             {
                 column.codes.clone_from(codes);
             } else if let Some(codes) = loaded_codes {
-                column.codes = codes;
+                column.codes.clone_from(codes);
             }
         }
         if let Some(filter) = &file.code_filter

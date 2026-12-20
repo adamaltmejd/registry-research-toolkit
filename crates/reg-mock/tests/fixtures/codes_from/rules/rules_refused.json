@@ -16,10 +16,10 @@
           "codes_from": { "file": "lookup/sjukhus.csv", "column": "kod" }
         },
         "OutsideUp": {
-          "codes_from": { "file": "../outside.csv", "column": "kod" }
+          "codes_from": { "file": "lookup/../lookup/sjukhus.csv", "column": "kod" }
         },
         "OutsideAbs": {
-          "codes_from": { "file": "/etc/hosts", "column": "kod" }
+          "codes_from": { "file": "__ABS_IN_FOLDER_CSV__", "column": "kod" }
         },
         "OutsideSymlink": {
           "codes_from": { "file": "lookup/escaped.csv", "column": "kod" }

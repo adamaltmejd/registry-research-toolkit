@@ -254,7 +254,7 @@ inside its folder: no absolute path, no `..` and no symlink escape
 malformed quoting (such as an unterminated quoted field), invalid UTF-8/CSV or a missing
 or duplicate header column is refused (`codes_file_invalid`); valid multi-line labels are
 allowed. `codes` and `codes_from` on the same column are refused (`codes_both`), and
-`codes_from` on an identifier, löpnummer or key column is refused before the CSV is read
+`codes_from` on an identifier, held löpnummer or key column is refused before the CSV is read
 (`identifier_codes`). Everything else applies as
 to any coded column (code filters, `zero_rate`, storage fit, packed columns), and
 determinism follows from file order then the column's existing stream. Lookup files stay
