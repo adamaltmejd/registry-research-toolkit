@@ -51,10 +51,11 @@ read_source <- function(name, files = source_files(name)) {
 
 # Every file SOURCES names exists; other files in the folder are never read. A mock
 # file is listed in the mock_manifest.json reg-mock wrote beside it, and a Parquet file
-# carries its "reg_mock" metadata (a real Parquet file does not; text inputs have no
-# file metadata, so in real mode a text input listed in a sibling mock_manifest.json is
-# refused). The run is mock unless the runner says real (REG_MODE=real; run.R sets it
-# when DATA_DIR exists).
+# (detected by its PAR1 header, whatever its extension) carries its "reg_mock" metadata
+# (a real Parquet file does not; non-Parquet text inputs have no file metadata, so in
+# real mode a sibling mock_manifest.json must be valid and must not list any input).
+# The run is mock unless the runner says real (REG_MODE=real; run.R sets it when
+# DATA_DIR exists).
 check_inputs <- function() {
   dir <- Sys.getenv("REG_DATA")
   mock <- !identical(Sys.getenv("REG_MODE"), "real")
@@ -64,47 +65,60 @@ check_inputs <- function() {
   if (length(absent)) {
     stop("not in the input folder: ", paste(absent, collapse = ", "))
   }
-  text_ext <- c("csv", "txt", "tsv", "dat")
-  if (mock) {
-    # One manifest per folder reg-mock wrote (raw/, processed/, ...).
-    for (folder in unique(dirname(files))) {
-      listed <- vapply(
-        jsonlite::read_json(file.path(dir, folder, "mock_manifest.json"))$files,
-        function(f) f$file,
-        ""
-      )
-      here <- basename(files[dirname(files) == folder])
+  read_manifest <- function(manifest) {
+    doc <- tryCatch(
+      jsonlite::read_json(manifest),
+      error = function(e) stop("invalid mock_manifest.json: ", manifest)
+    )
+    entries <- if (is.list(doc)) doc$files else NULL
+    if (!is.list(entries) || !is.null(names(entries)) || !length(entries)) {
+      stop("invalid mock_manifest.json: `files` must be a non-empty list")
+    }
+    names_out <- character(length(entries))
+    for (i in seq_along(entries)) {
+      entry <- entries[[i]]
+      name <- if (is.list(entry)) entry$file else NULL
+      if (!is.character(name) || length(name) != 1L || is.na(name) || !nzchar(name)) {
+        stop("invalid mock_manifest.json: every `files` entry must have a string `file`")
+      }
+      names_out[[i]] <- tolower(name)
+    }
+    names_out
+  }
+  is_parquet <- function(path) {
+    con <- file(path, open = "rb")
+    on.exit(close(con), add = TRUE)
+    identical(readBin(con, what = "raw", n = 4L), charToRaw("PAR1"))
+  }
+  for (folder in unique(dirname(files))) {
+    manifest <- file.path(dir, folder, "mock_manifest.json")
+    here <- tolower(basename(files[dirname(files) == folder]))
+    if (mock) {
+      if (!file.exists(manifest)) {
+        stop("missing mock_manifest.json in input folder")
+      }
+      listed <- read_manifest(manifest)
       if (!all(here %in% listed)) {
         stop("a mock input file is not in its folder's mock_manifest.json")
       }
-    }
-  } else {
-    # Real mode: refuse any text input listed in a sibling mock_manifest.json.
-    text_files <- files[tolower(tools::file_ext(files)) %in% text_ext]
-    for (folder in unique(dirname(text_files))) {
-      manifest <- file.path(dir, folder, "mock_manifest.json")
-      if (!file.exists(manifest)) {
-        next
-      }
-      listed <- vapply(
-        jsonlite::read_json(manifest)$files,
-        function(f) f$file,
-        ""
-      )
-      here <- basename(text_files[dirname(text_files) == folder])
+    } else if (file.exists(manifest)) {
+      listed <- read_manifest(manifest)
       if (any(here %in% listed)) {
-        stop("a real-mode text input is listed in its folder's mock_manifest.json")
+        stop("a real-mode input is listed in its folder's mock_manifest.json")
       }
     }
   }
+  text_ext <- c("csv", "txt", "tsv", "dat")
   for (file in files) {
-    # Text inputs carry no file metadata (provenance is checked against mock_manifest.json above).
-    if (tolower(tools::file_ext(file)) %in% text_ext) {
+    path <- file.path(dir, file)
+    # Content, not extension, decides the Parquet check: any file starting with PAR1
+    # must carry (mock) or lack (real) the reg_mock metadata whatever its extension.
+    if (!is_parquet(path) && tolower(tools::file_ext(file)) %in% text_ext) {
       next
     }
     # No columns are read: only the file's metadata.
     meta <- arrow::read_parquet(
-      file.path(dir, file),
+      path,
       col_select = character(),
       as_data_frame = FALSE
     )$metadata

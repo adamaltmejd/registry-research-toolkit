@@ -166,10 +166,7 @@ choice so the researcher can judge it:
   `lf`; `quote`: `needed`|`none`, default `needed`; `missing`: `""`|`NA`|`.`, default
   `""`; `decimal`: `.`|`,`, default `.`; `date`: `iso`|`yyyymmdd` for date columns
   only—datetimes stay ISO—default `iso`). Take these values from the delivery's
-  documentation or from `.regkit/data_summary.csv` (which reports `separator` and
-  `encoding` for `.csv`, `.txt`, `.tsv` and delimited `.dat` files, or `undetermined`
-  when a separator or binary encoding cannot be confirmed, and uses `V1`, `V2`, … rather
-  than row values when a header is not confirmed). `file` is a flat name pattern without
+  documentation. `file` is a flat name pattern without
   folders: `{year}` is required for a yearly source and refused for a timeless one
   (`layout_file_pattern`), and `layout.file` cannot be combined with `rename` on the
   same file (`layout_rename_both`). Compile also refuses `,` decimal with `,` separator
