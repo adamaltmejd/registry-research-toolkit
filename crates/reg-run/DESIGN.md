@@ -1152,7 +1152,7 @@ runner of the account runs, from the same scan.
 | `reg-run log [-f] <run>`             | server (ssh)  | a run's raw logs, for a human; `-f` follows them while the run is in flight           |
 | `reg-run keys new-epoch <project>`   | server (ssh)  | start the next key epoch                                                                 |
 | `reg-run gate [pin <binary>]`        | server (ssh)  | print the gate pin, or pin `binary` ("The gate pin")                                     |
-| `reg-run connect <server>`           | laptop        | own the tunnel to the server and the two local listeners; hold one laptop session; notify when a run needs a human |
+| `reg-run connect <server>`           | laptop        | own the tunnel to the server and the two local listeners; hold one laptop session; say so in the terminal and ring its bell when a run needs a human |
 | `reg-run open <server> [--no-open]`  | laptop        | while `connect` runs: a one-time login page for a browser ("Sessions")                  |
 | `reg-run packages <server> <project> <ref>` | laptop | the package install ("Package installs")                                                |
 | `reg-run remote <server> <project>`  | laptop        | the human git remote, with its credential helper                                         |
@@ -1174,8 +1174,10 @@ query or fragment is refused.
 from a file the box's shells load. It relays one local TCP port to the human socket for
 the browser, the CLI and the human git remote, and the address the agent route
 forwards into the box to the agent socket, both over its tunnel ("The tunnel"). It
-restores the tunnel after sleep, and raises a macOS
-notification when a run needs a human (the box is Linux and cannot).
+restores the tunnel after sleep, and when a run needs a human it says so in the
+terminal and rings its bell when stdout is a terminal (osascript notifications open
+Script Editor on click, and no native macOS notification works without an `.app`
+bundle).
 
 **A connection that stays up** (trial item U2, maintainer 2026-12-17; the measurements
 and options are in the private-server notes, `connection-plan.md`). Before, a network
@@ -1223,7 +1225,7 @@ asks for a touch.
   login, so it asks for no touch, and a laptop that reaches its server with no default
   route still connects. The first failure once the network is back is not counted
   either (5 s; the network may still be settling). A refused login or host key stops it,
-  as before. A key that did not sign does not: `connect` says "waiting for your key", raises a notification, and tries again only on an event: Enter in its terminal, a
+  as before. A key that did not sign does not: `connect` says "waiting for your key" in the terminal (and rings its bell), and tries again only on an event: Enter in its terminal, a
   wake or a network change (maintainer 2026-12-17: events only, never a timer, so a
   laptop left on one network is not asked all night). A login after the first is never
   on a timer unless it follows a failure with a network. A key did not sign when ssh
@@ -1272,7 +1274,7 @@ asks for a touch.
   <server> stopped answering (no reply for 15 s)", not "ssh said nothing". Each time ssh
   waits for a key to sign (a `-SK` key at once, an agent's key after 2 s of silence, so a
   plain agent key raises nothing), `connect` says "confirm the login to <server> on your
-  laptop" and raises a notification (`packages` and `update` say it too). ssh
+  laptop" and rings its bell (`packages` and `update` say it too). ssh
   prompts only on a terminal, so every ssh of reg-run's runs with `-v` (which ssh passes on to a
   `ProxyJump`'s ssh) for the line that shows it: the server accepted a key
   (`Server accepts key: …`); `-v`'s other lines are kept out of the reason.
@@ -2150,7 +2152,8 @@ Settled with `keys new-epoch` and `connect`:
   after it closes ("A connection that stays up": at once, then backoff only while the
   laptop has a network; a stop on a refused login or host key, a wait for a human on a
   key that did not sign). Every 30 seconds it reads the human socket's `GET /runs` (the
-  runs that need a human) and notifies once per run and status. A 401 there stops it:
+  runs that need a human) and says so in the terminal (and rings its bell) once per
+  run and status. A 401 there stops it:
   the session ended ("Sessions"). A token file it cannot write stops `connect`, its
   tunnel with it.
 - `connect` stops promptly on SIGINT, SIGTERM or SIGHUP (a launchd stop or a logout
@@ -2238,8 +2241,8 @@ Open until answered on a real server; the design does not assume an answer.
 4. **Interactive sessions for co-authors.** Out of v1; nothing here provides them.
 5. **Policy for agent-started runs, phone review and push notifications on a future
    server.** It belongs to whoever governs that server's data. It decides the defaults
-   of start approval beyond the trial and whether review stays laptop-only; v1
-   notifications come only from `connect`.
+   of start approval beyond the trial and whether review stays laptop-only; in v1
+   `connect` only says so in the terminal and rings its bell.
 
 ### Not checked
 

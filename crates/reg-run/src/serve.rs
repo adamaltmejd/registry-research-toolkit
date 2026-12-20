@@ -693,8 +693,7 @@ async fn run_status(
     .into_response()
 }
 
-/// The runs that wait for a human, for `reg-run connect`'s notifications (the
-/// human socket only).
+/// The runs that wait for a human, for `reg-run connect` (the human socket only).
 async fn needs_human(State(app): State<App>) -> Response {
     let runs: Vec<serde_json::Value> = app
         .engine

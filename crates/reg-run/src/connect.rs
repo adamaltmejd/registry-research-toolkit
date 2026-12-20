@@ -4,8 +4,9 @@
 //! dropped connection or sleep, holds one laptop session for its whole run
 //! (`crate::sessions`: minted at the start, ended at a clean exit), keeps its tokens
 //! and the runner's address in laptop files, logs the browser in with a one-time code,
-//! and raises a notification when a run needs a human. [`session`] gives the laptop's
-//! one-off commands the runner, through `connect`'s listener or a tunnel of their own.
+//! and says so in the terminal and rings its bell when a run needs a human.
+//! [`session`] gives the laptop's one-off commands the runner, through `connect`'s
+//! listener or a tunnel of their own.
 //!
 //! The ssh host is the laptop's own (`~/.ssh/config`), never one from a file the
 //! box's shells load. The human socket is relayed to one loopback TCP port for the
@@ -461,15 +462,13 @@ fn connect_ready(server: &str) -> Result<bool, String> {
     }
 }
 
-/// A notification for a human: macOS's own where there is one, else a line.
+/// Calls the human: prints the line on stdout, and rings the terminal bell when
+/// stdout is a terminal.
 fn notify(text: &str) {
-    println!("reg-run: {text}");
-    if cfg!(target_os = "macos") {
-        let script = format!(
-            "display notification \"{}\" with title \"reg-run\"",
-            text.replace(['"', '\\'], "")
-        );
-        let _ = Command::new("osascript").args(["-e", &script]).status();
+    if std::io::stdout().is_terminal() {
+        println!("reg-run: {text}\x07");
+    } else {
+        println!("reg-run: {text}");
     }
 }
 
@@ -516,15 +515,16 @@ fn hold_v6(mux: &Mux, port: u16) -> Result<(), String> {
     }
 }
 
-/// Said each time ssh waits for the key to sign, and raised: after a network change
-/// nobody may be watching, and the key waits only so long.
+/// Said each time ssh waits for the key to sign, with the terminal bell: after a
+/// network change nobody may be watching, and the key waits only so long.
 fn ask_touch(server: &str) {
     notify(&format!(
         "confirm the login to {server} on your laptop: ssh is waiting for your key"
     ));
 }
 
-/// A notification for each run that needs a human, once per run and status.
+/// Says in the terminal (and rings its bell) which runs need a human, once per run
+/// and status.
 fn notify_runs(body: &serde_json::Value, told: &mut BTreeSet<(u64, String)>) {
     for run in body["runs"].as_array().into_iter().flatten() {
         let key = (run["id"].as_u64().unwrap_or(0), run["status"].to_string());
@@ -928,8 +928,8 @@ fn probe(tunnel: &Tunnel) -> bool {
 struct Status(Option<String>);
 
 impl Status {
-    /// Says what `next` waits for, with a notification for a key, unless that was the
-    /// last said.
+    /// Says what `next` waits for, with the terminal bell for a key, unless that was
+    /// the last said.
     fn say(&mut self, next: &Next, server: &str) {
         let line = next.line(server);
         let line = line

@@ -35,9 +35,9 @@
 //!   reg-run's tunnel to the server and its listeners (the human socket on
 //!   127.0.0.1:NUMBER, 7650 by default; the agent socket on ADDRESS, 127.0.0.1:7651),
 //!   one laptop session for the run (its tokens and the address kept in the config
-//!   folder, the session ended and the token file deleted at its stop), and a
-//!   notification when a run needs a human; it opens the UI logged in unless
-//!   `--no-open`.
+//!   folder, the session ended and the token file deleted at its stop); when a run
+//!   needs a human it says so in the terminal and rings its bell, and it opens the UI
+//!   logged in unless `--no-open`.
 //! - `open <server> [--no-open]`: on the laptop while `connect` runs: a new one-time
 //!   login page for a browser, opened, or with `--no-open` its path printed.
 //! - `packages <server> <project> <ref> [--git-source <package>=<path>]...`: on the
