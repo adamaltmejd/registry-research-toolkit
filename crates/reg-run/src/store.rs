@@ -5,6 +5,7 @@
 //!
 //! ```text
 //! <state>/lock                  held by the one runner on this state
+//! <state>/runner-id             this runner's stable id (`crate::sessions`), 0600
 //! <state>/sessions.json         the laptop sessions (`crate::sessions`), 0600
 //! <state>/sockets/              the sockets (human, agent, control), 0700
 //! <state>/repos/<project>.git   one bare repository per project

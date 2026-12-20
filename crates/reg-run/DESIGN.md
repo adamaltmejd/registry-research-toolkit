@@ -986,9 +986,10 @@ One **laptop session** per `connect` run (maintainer ruling 2026-12-18; the plan
   socket, `control`, in the same 0700 folder, which nothing forwards (the tunnel's
   streams name only `human` and `agent`): one writer, and a revocation takes effect at
   once. Not over the human socket: the tunnel relays it, so its peer account says
-  nothing about where a request came from. The protocol is one line each way: `new
-  <laptop> <kind>`, `end <id>`, `list`, `revoke-all`. The tunnel passes on `new` and
-  `end` only. The runner starts only when that folder is its account's and no other
+  nothing about where a request came from. The protocol is one line each way: `id`
+  (the runner's stable 128-bit id, kept in `<state>/runner-id`, 0600, made once), `new
+  <laptop> <kind>`, `end <id>`, `list`, `revoke-all`. The tunnel passes on `id`, `new`
+  and `end` only. The runner starts only when that folder is its account's and no other
   account can enter it, and refuses a control peer of any other account. Token
   digests are compared to the end, with no early exit.
 - **The laptop id** is a random 128-bit value in `<folder>/laptop-id`, made at the
@@ -1033,9 +1034,10 @@ One **laptop session** per `connect` run (maintainer ruling 2026-12-18; the plan
   tunnel of its own, so it mints a session of kind `packages` on it (both tokens: a git
   source's pinned commit is pushed with the git token), keeps it in memory, ends it at
   exit, and a new `packages` session ends this laptop's older `packages` sessions. It
-  mints under a per-server lock (`<server>.packages-lock`), held until its session is
-  ended, so a second `packages` refuses while one installs and only a crashed one's
-  session is replaced.
+  reads the runner's stable id over the tunnel (`session id`) and takes its lock on it
+  (`<runner id>.packages-lock`) before minting, held until its session is ended, so a
+  second `packages` (even under another ssh name for the same runner) refuses while one
+  installs and only a crashed one's session is replaced.
 - **Revocation from anywhere:** `reg-run session list` (id, kind, laptop id, created)
   and `reg-run session revoke --all` on the server, over ssh from any machine. Lost
   laptop: `revoke --all`; end that account's other ssh sessions (OpenSSH 9.8 and later
@@ -1332,10 +1334,11 @@ to a shell on the server that needs no human.
   (relayed to that runner socket, resolved from the server's own config, so the
   laptop never names a path; the runner's peer check still sees the account; the two
   directions end on their own, so a runner's early refusal reaches the laptop while
-  an upload is still being written), `session new <laptop> <kind>` and `session end
-  <id>` (a laptop session's start and end, passed to the runner's control socket, which
-  answers the session or `refused: <why>`; an answer cut short, the connection lost, is
-  a reconnect, not a refusal; "Sessions"), `ping`, and `listen` (`packages`' proxy,
+  an upload is still being written), `session id`, `session new <laptop> <kind>` and
+  `session end <id>` (the runner's stable id and a laptop session's start and end,
+  passed to the runner's control socket, which answers the id, the session or `refused:
+  <why>`; an answer cut short, the connection lost, is a reconnect, not a refusal;
+  "Sessions"), `ping`, and `listen` (`packages`' proxy,
   below). One stream per request: there is no long-lived control stream; `connect` is
   up once the preamble is read and, at its first login, its session minted.
 - **Ping and orphan.** The laptop pings every 15 s. `reg-run tunnel` ends at stdin EOF,
@@ -1523,7 +1526,8 @@ mismatch (rulings R2 and "always latest", installer plan round 8).
   package, `reg-run tunnel`'s preamble and streams, and `packages`. It is bumped on
   any change the other side would misread. The agent route's cancel bumped it to 5;
   laptop sessions (the tunnel's `session` stream in place of `token`, the human API's
-  browser-only decisions) ship in the same release under 5.
+  browser-only decisions) shipped in the same release under 5. Reading the runner's
+  stable id (`session id`) for `packages`' lock bumped it to 6.
 - **The tunnel's preamble** (`reg-run-tunnel <protocol> <release>`) carries the
   server's protocol and release. `connect` and `packages`' own tunnel check it before
   any relay and stop at once: no git, UI or agent route over a mismatched runner. One

@@ -6,9 +6,10 @@
 //! `reg-run tunnel` first writes one line, [`PREAMBLE`] with the runner protocol and
 //! its release, after whatever the account's startup files print. Then the laptop opens
 //! streams, each naming what it wants on its first line: `human` or `agent` (relayed to
-//! that socket of the runner, resolved from the server's own config), `session new
-//! <laptop> <kind>` and `session end <id>` (a laptop session's start and end, asked of
-//! the runner's control socket, `crate::sessions`), `ping`, or `listen` (`packages`'
+//! that socket of the runner, resolved from the server's own config), `session id`,
+//! `session new <laptop> <kind>` and `session end <id>` (the runner's stable id and a
+//! laptop session's start and end, asked of the runner's control socket,
+//! `crate::sessions`), `ping`, or `listen` (`packages`'
 //! proxy, on the server's `127.0.0.1:7652` for as long as the stream is open; each
 //! connection there is a stream from the server to the laptop). The server connects to
 //! its own sockets and that one port only: no command, no path from the laptop.
@@ -371,10 +372,14 @@ async fn answer(mut channel: Channel, server: Arc<Server>) {
         "agent" => relay(channel, server.socket(Socket::Agent)).await,
         "ping" => say(&mut channel, "pong").await,
         "listen" => listen(channel, &server).await,
-        // A session's start and end only: `list` and `revoke-all` are a human's over
-        // ssh (`reg-run session`).
+        // The runner id and a session's start and end only: `list` and `revoke-all` are
+        // a human's over ssh (`reg-run session`).
         session => match session.strip_prefix("session ") {
-            Some(request) if request.starts_with("new ") || request.starts_with("end ") => {
+            Some(request)
+                if request == "id"
+                    || request.starts_with("new ")
+                    || request.starts_with("end ") =>
+            {
                 let control = crate::sessions::control_socket(&server.store.root);
                 let request = request.to_owned();
                 let answer = tokio::task::spawn_blocking(move || {
@@ -589,6 +594,36 @@ impl Tunnel {
         self.handle
             .block_on(async { tokio::time::timeout(timeout, self.opener.request(name)).await })
             .map_err(|_| io::Error::new(io::ErrorKind::TimedOut, "no answer"))?
+    }
+
+    /// The runner's stable id (`crate::sessions`), read before minting so `packages`
+    /// keys its laptop lock on the runner rather than the ssh host name.
+    ///
+    /// # Errors
+    /// When the server gave none: [`Failure::Refused`] when it answered, whole, with
+    /// anything but a runner id; an answer cut short is the connection's failure.
+    pub fn runner_id(&self, timeout: Duration) -> Result<String, Failure> {
+        let server = &self.server;
+        let answer = self
+            .request("session id", timeout)
+            .map_err(|e| Failure::Other(format!("the runner id from {server}: {e}")))?;
+        let Some(answer) = answer.strip_suffix('\n') else {
+            return Err(Failure::Other(format!(
+                "the runner id from {server}: the connection closed before the answer"
+            )));
+        };
+        if let Some(why) = answer.strip_prefix(REFUSED) {
+            return Err(Failure::Refused(format!(
+                "reg-run tunnel on {server} gave no runner id ({why}): is the runner running there (`reg-run serve`)?"
+            )));
+        }
+        if crate::sessions::is_id(answer) {
+            Ok(answer.to_owned())
+        } else {
+            Err(Failure::Refused(format!(
+                "reg-run tunnel on {server} gave a runner id this reg-run cannot read: update reg-run here and there"
+            )))
+        }
     }
 
     /// A new session for this laptop (`crate::sessions`), ending its older ones of
