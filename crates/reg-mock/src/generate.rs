@@ -583,7 +583,11 @@ fn cell<'a>(
         return Ok((value.ok_or_else(|| not_numeric(at()))?, code));
     }
     if !keyed && rng.chance(null_rate) {
-        if pool.sentinels.is_empty() {
+        // A spell's end is missing as NULL, an open spell the runner keeps: a missing
+        // code (`19000101`) reads as a day before the request and drops the row.
+        // simplify: no end column's missing codes; draw those the runner keeps if a
+        // pipeline handles them.
+        if pool.sentinels.is_empty() || column.attribute == Some(Attribute::YearEnd) {
             return Ok((Cell::Null, None));
         }
         let code = pool.sentinels[pick(rng, pool.sentinels.len())];
@@ -803,16 +807,17 @@ fn attribute_cell(
 }
 
 /// The spell range a row of `year` is drawn against, as (from, to) day numbers: the
-/// first that does not end before the year, else the last. A start on or before its
-/// `to` and an end on or after both its `from` and the year's last day overlap it, so the
-/// runner keeps the spell. `None` for a file that is not a spell table's.
-fn spell_range(ranges: &[Range], year: i32) -> Option<(Option<i64>, Option<i64>)> {
+/// first that does not end before the year. A start in the year on or before its `to`
+/// and an end on or after both its `from` and the year's last day overlap it, so the
+/// runner keeps the spell. `None` for a file that is not a spell table's, and for a year
+/// after every range, in which no kept spell starts: compile holds no such year, and
+/// `check_spec` refuses one (`spell_year`), as it refuses a bound that is no day.
+pub(crate) fn spell_range(ranges: &[Range], year: i32) -> Option<(Option<i64>, Option<i64>)> {
     let day = |iso: &Option<String>| iso.as_deref().and_then(reg_core::iso_day_number);
     let first = last_day(year - 1) + 1;
     let range = ranges
         .iter()
-        .find(|r| day(&r.to).is_none_or(|to| to >= first))
-        .or(ranges.last())?;
+        .find(|r| day(&r.to).is_none_or(|to| to >= first))?;
     Some((day(&range.from), day(&range.to)))
 }
 

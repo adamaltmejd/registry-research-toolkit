@@ -649,6 +649,11 @@ impl Context<'_> {
                     )),
                 }
             }
+            // A spell table's rows start in their year (its start column), so a year after
+            // every range, which a row key's period can bring, holds no kept spell.
+            let spell = file.row_filter.as_ref().map_or_else(Vec::new, spell_ranges);
+            years
+                .retain(|&y| spell.is_empty() || crate::generate::spell_range(&spell, y).is_some());
             built.file.years = years.into_iter().collect();
             // Each file year, not their span: a gap year's value sets are not extracted.
             let file_years: Vec<Period> =
@@ -1785,7 +1790,49 @@ fn check_files(
             if let Some(separator) = &column.packed {
                 check_packed(file, column, separator, format, refusals);
             }
+            if !column.spell.is_empty() {
+                check_spell(file, column, refusals);
+            }
         }
+    }
+}
+
+/// A spell column's ranges bound valid days, `from` on or before `to`
+/// (`spell_range_invalid`): a bound read as open would widen the range. Every file year
+/// has a range a spell starting in it can overlap (`spell_year`).
+fn check_spell(file: &SpecFile, column: &SpecColumn, refusals: &mut Vec<Refusal>) {
+    let at = || format!("{}/{}", file.name, column.name);
+    let day = |bound: &Option<String>| bound.as_deref().map(reg_core::iso_day_number);
+    for range in &column.spell {
+        let (from, to) = (day(&range.from), day(&range.to));
+        let valid = from.is_none_or(|d| d.is_some()) && to.is_none_or(|d| d.is_some());
+        if !valid || matches!((from, to), (Some(Some(f)), Some(Some(t))) if f > t) {
+            refusals.push(Refusal::new(
+                "spell_range_invalid",
+                at(),
+                format!(
+                    "the spell range {} to {} is not two ISO days, the first on or before \
+                     the second: save the materialize answer again and compile",
+                    range.from.as_deref().unwrap_or("(open)"),
+                    range.to.as_deref().unwrap_or("(open)"),
+                ),
+            ));
+            return;
+        }
+    }
+    if let Some(year) = file
+        .years
+        .iter()
+        .find(|&&y| crate::generate::spell_range(&column.spell, y).is_none())
+    {
+        refusals.push(Refusal::new(
+            "spell_year",
+            at(),
+            format!(
+                "the file holds {year}, after every spell range: no spell starting then \
+                 overlaps the request, so the runner delivers none; compile again"
+            ),
+        ));
     }
 }
 
