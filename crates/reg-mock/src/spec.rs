@@ -242,12 +242,17 @@ pub enum MissingText {
 
 impl MissingText {
     #[must_use]
-    pub const fn as_bytes(self) -> &'static [u8] {
+    pub const fn as_str(self) -> &'static str {
         match self {
-            Self::Empty => b"",
-            Self::Na => b"NA",
-            Self::Dot => b".",
+            Self::Empty => "",
+            Self::Na => "NA",
+            Self::Dot => ".",
         }
+    }
+
+    #[must_use]
+    pub const fn as_bytes(self) -> &'static [u8] {
+        self.as_str().as_bytes()
     }
 }
 

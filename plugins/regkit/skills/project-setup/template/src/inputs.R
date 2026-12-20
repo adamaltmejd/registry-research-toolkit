@@ -52,8 +52,9 @@ read_source <- function(name, files = source_files(name)) {
 # Every file SOURCES names exists; other files in the folder are never read. A mock
 # file is listed in the mock_manifest.json reg-mock wrote beside it, and a Parquet file
 # carries its "reg_mock" metadata (a real Parquet file does not; text inputs have no
-# file metadata). The run is mock unless the runner says real (REG_MODE=real; run.R
-# sets it when DATA_DIR exists).
+# file metadata, so in real mode a text input listed in a sibling mock_manifest.json is
+# refused). The run is mock unless the runner says real (REG_MODE=real; run.R sets it
+# when DATA_DIR exists).
 check_inputs <- function() {
   dir <- Sys.getenv("REG_DATA")
   mock <- !identical(Sys.getenv("REG_MODE"), "real")
@@ -63,6 +64,7 @@ check_inputs <- function() {
   if (length(absent)) {
     stop("not in the input folder: ", paste(absent, collapse = ", "))
   }
+  text_ext <- c("csv", "txt", "tsv", "dat")
   if (mock) {
     # One manifest per folder reg-mock wrote (raw/, processed/, ...).
     for (folder in unique(dirname(files))) {
@@ -76,10 +78,28 @@ check_inputs <- function() {
         stop("a mock input file is not in its folder's mock_manifest.json")
       }
     }
+  } else {
+    # Real mode: refuse any text input listed in a sibling mock_manifest.json.
+    text_files <- files[tolower(tools::file_ext(files)) %in% text_ext]
+    for (folder in unique(dirname(text_files))) {
+      manifest <- file.path(dir, folder, "mock_manifest.json")
+      if (!file.exists(manifest)) {
+        next
+      }
+      listed <- vapply(
+        jsonlite::read_json(manifest)$files,
+        function(f) f$file,
+        ""
+      )
+      here <- basename(text_files[dirname(text_files) == folder])
+      if (any(here %in% listed)) {
+        stop("a real-mode text input is listed in its folder's mock_manifest.json")
+      }
+    }
   }
   for (file in files) {
-    # Text inputs carry no file metadata (in mock mode mock_manifest.json lists them).
-    if (tolower(tools::file_ext(file)) %in% c("csv", "txt", "tsv", "dat")) {
+    # Text inputs carry no file metadata (provenance is checked against mock_manifest.json above).
+    if (tolower(tools::file_ext(file)) %in% text_ext) {
       next
     }
     # No columns are read: only the file's metadata.

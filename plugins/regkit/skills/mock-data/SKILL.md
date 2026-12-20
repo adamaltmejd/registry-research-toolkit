@@ -167,14 +167,18 @@ choice so the researcher can judge it:
   `""`; `decimal`: `.`|`,`, default `.`; `date`: `iso`|`yyyymmdd` for date columns
   only—datetimes stay ISO—default `iso`). Take these values from the delivery's
   documentation or from `.regkit/data_summary.csv` (which reports `separator` and
-  `encoding` for each text file). `file` is a flat name pattern without folders:
-  `{year}` is required for a yearly source and refused for a timeless one
+  `encoding` for `.csv`, `.txt`, `.tsv` and delimited `.dat` files, or `undetermined`
+  when a separator or binary encoding cannot be confirmed, and uses `V1`, `V2`, … rather
+  than row values when a header is not confirmed). `file` is a flat name pattern without
+  folders: `{year}` is required for a yearly source and refused for a timeless one
   (`layout_file_pattern`), and `layout.file` cannot be combined with `rename` on the
   same file (`layout_rename_both`). Compile also refuses `,` decimal with `,` separator
   (`layout_decimal_separator`), sources sharing a file with different layouts
   (`layout_disagrees`), and `layout` on a steward's delivery layout
-  (`layout_on_runner_files`). Generate refuses a character `windows-1252` cannot encode
-  or a value holding the separator, a quote or a line break under `quote: none`
+  (`layout_on_runner_files`). Under `quote: needed`, a text value equal to `missing` is
+  quoted so it stays distinct from NULL. Generate validates every text file before
+  writing and refuses a character `windows-1252` cannot encode, or under `quote: none` a
+  value equal to `missing` or holding the separator, a quote or a line break
   (`code_invalid`).
 - Columns and sources entered by hand (`manual` in `project_data.json`) need no answers:
   compile reads their name, type and codes from the project. A manual column joins its

@@ -65,10 +65,10 @@ pub fn write_all(
     seed: u64,
     persons: u64,
 ) -> Result<(), Refusal> {
-    std::fs::create_dir_all(dir)
-        .map_err(|e| Refusal::new("io", dir.display().to_string(), e.to_string()))?;
-    let mut written = Vec::new();
+    let default_layout = TextLayout::default();
     let mut names = std::collections::BTreeSet::new();
+    // Validate every file name and text layout before creating or truncating any output,
+    // so a layout refusal in a later file leaves no earlier or partial file behind.
     for (file, (name, table)) in spec.files.iter().zip(tables) {
         // A spec is a file anyone can edit: never write outside `dir`, nor one file twice.
         reg_core::manifest::safe_file_name(name)
@@ -80,6 +80,18 @@ pub fn write_all(
                 "two files would share this name (case ignored)",
             ));
         }
+        let text_layout = file
+            .text
+            .as_ref()
+            .or((spec.format == ExtractFormat::Csv).then_some(&default_layout));
+        if let Some(layout) = text_layout {
+            validate_csv(name, &file.columns, table, layout)?;
+        }
+    }
+    std::fs::create_dir_all(dir)
+        .map_err(|e| Refusal::new("io", dir.display().to_string(), e.to_string()))?;
+    let mut written = Vec::new();
+    for (file, (name, table)) in spec.files.iter().zip(tables) {
         let extension = file.extension(spec.format);
         let path = dir.join(format!("{name}.{extension}"));
         let at = path.display().to_string();
@@ -90,9 +102,7 @@ pub fn write_all(
         let result = match &file.text {
             Some(layout) => csv(&mut out, name, &file.columns, table, layout),
             None => match spec.format {
-                ExtractFormat::Csv => {
-                    csv(&mut out, name, &file.columns, table, &TextLayout::default())
-                }
+                ExtractFormat::Csv => csv(&mut out, name, &file.columns, table, &default_layout),
                 ExtractFormat::Parquet => parquet(&mut out, &file.columns, table)
                     .map_err(|message| Refusal::new("write_failed", at.clone(), message)),
                 ExtractFormat::Dta => dta(&mut out, &file.columns, table)
@@ -103,9 +113,15 @@ pub fn write_all(
             out.flush()
                 .map_err(|e| Refusal::new("write_failed", at.clone(), e.to_string()))
         });
-        if let Err(refusal) = result {
+        if let Err(mut refusal) = result {
             drop(out);
-            let _ = std::fs::remove_file(&path);
+            if let Err(cleanup) = std::fs::remove_file(&path) {
+                refusal.message = format!(
+                    "{}; also failed to remove partial file {}: {cleanup}",
+                    refusal.message,
+                    path.display()
+                );
+            }
             return Err(refusal);
         }
         written.push(
@@ -126,13 +142,69 @@ pub fn write_all(
         .map_err(|e| Refusal::new("io", path.display().to_string(), e.to_string()))
 }
 
+/// Validate every header and text cell against `layout` (quoting, missing-marker
+/// collisions, encoding) without writing anything.
+fn validate_csv(
+    file_name: &str,
+    columns: &[SpecColumn],
+    table: &Table,
+    layout: &TextLayout,
+) -> Result<(), Refusal> {
+    if layout.encoding == TextEncoding::Utf8 && layout.quote == Quote::Needed {
+        return Ok(());
+    }
+    let mut scratch = Vec::new();
+    if layout.header {
+        for column in columns {
+            scratch.clear();
+            let field = format_field(&column.name, layout, false).map_err(|message| {
+                Refusal::new(
+                    "code_invalid",
+                    format!("{file_name}/{}", column.name),
+                    message,
+                )
+            })?;
+            push_encoded(&mut scratch, &field, layout.encoding).map_err(|message| {
+                Refusal::new(
+                    "code_invalid",
+                    format!("{file_name}/{}", column.name),
+                    message,
+                )
+            })?;
+        }
+    }
+    for row in &table.rows {
+        for (cell, column) in row.iter().zip(columns) {
+            if let Cell::Text(s) = cell {
+                scratch.clear();
+                let field = format_field(s, layout, true).map_err(|message| {
+                    Refusal::new(
+                        "code_invalid",
+                        format!("{file_name}/{}", column.name),
+                        message,
+                    )
+                })?;
+                push_encoded(&mut scratch, &field, layout.encoding).map_err(|message| {
+                    Refusal::new(
+                        "code_invalid",
+                        format!("{file_name}/{}", column.name),
+                        message,
+                    )
+                })?;
+            }
+        }
+    }
+    Ok(())
+}
+
 /// Write a delimited text table in `layout`. With [`TextLayout::default`], the bytes
 /// match the extract runner's CSV.
 ///
 /// # Errors
 ///
-/// `code_invalid` when a character cannot be encoded in `layout.encoding` or a text
-/// value needs quoting under `quote: none`; `write_failed` on an I/O error.
+/// `code_invalid` when a character cannot be encoded in `layout.encoding`, a text value
+/// needs quoting under `quote: none`, or a text value collides with `layout.missing`
+/// under `quote: none`; `write_failed` on an I/O error.
 pub fn csv(
     out: &mut impl Write,
     file_name: &str,
@@ -150,7 +222,7 @@ pub fn csv(
             if i > 0 {
                 line.push(sep);
             }
-            let field = format_field(&column.name, layout).map_err(|message| {
+            let field = format_field(&column.name, layout, false).map_err(|message| {
                 Refusal::new(
                     "code_invalid",
                     format!("{file_name}/{}", column.name),
@@ -182,7 +254,7 @@ pub fn csv(
                     line.extend_from_slice(decimal_with(*v, *kind, layout.decimal).as_bytes());
                 }
                 Cell::Text(s) => {
-                    let field = format_field(s, layout).map_err(|message| {
+                    let field = format_field(s, layout, true).map_err(|message| {
                         Refusal::new(
                             "code_invalid",
                             format!("{file_name}/{}", column.name),
@@ -210,15 +282,18 @@ pub fn csv(
     Ok(())
 }
 
-/// Format a text field according to `layout.quote` and `layout.separator`.
-/// Under `Quote::Needed`: quoted only when empty (unlike NULL), or holding a quote,
-/// the separator, a line break or edge whitespace. Under `Quote::None`: refused when
-/// holding the separator, a quote or a line break.
-fn format_field(s: &str, layout: &TextLayout) -> Result<String, &'static str> {
+/// Format a text field according to `layout.quote`, `layout.separator` and (for data
+/// cells) `layout.missing`. Under `Quote::Needed`: quoted when empty, equal to the
+/// missing marker (data cells), or holding a quote, the separator, a line break or edge
+/// whitespace. Under `Quote::None`: refused when equal to the missing marker (data
+/// cells) or holding the separator, a quote or a line break.
+fn format_field(s: &str, layout: &TextLayout, is_data: bool) -> Result<String, &'static str> {
     let sep = layout.separator.as_char();
+    let collides_missing = is_data && s == layout.missing.as_str();
     match layout.quote {
         Quote::Needed => {
             let must = s.is_empty()
+                || collides_missing
                 || s.contains(['"', sep, '\n', '\r'])
                 || s.starts_with(char::is_whitespace)
                 || s.ends_with(char::is_whitespace);
@@ -229,6 +304,13 @@ fn format_field(s: &str, layout: &TextLayout) -> Result<String, &'static str> {
             }
         }
         Quote::None => {
+            if collides_missing {
+                return Err(
+                    "a text value equals the missing marker and cannot be written unambiguously \
+                     with quote: none: set quote to needed, choose another missing marker, or \
+                     fix the codes/rules",
+                );
+            }
             if s.contains(['"', sep, '\n', '\r']) {
                 return Err(
                     "a text value contains the separator, a quote or a line break and cannot \

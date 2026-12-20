@@ -376,12 +376,15 @@ per format"), so a pipeline reads mock and real files alike:
 
 The CSV writer (`write::csv`) takes the file's `TextLayout` (defaulting to comma,
 header, UTF-8, LF, quotes only when needed, empty missing, `.` decimal, ISO date,
-byte-identical to the runner's CSV). Under `windows-1252` (`encoding_rs`), any character
-the encoding cannot hold is refused as `code_invalid`; under `quote: none`, any value
-holding the separator, a quote or a line break is refused as `code_invalid`. Every file
-states that it is mock data where the format has a place for it (the `.dta` dataset
-label, a Parquet key-value entry) and in `mock_manifest.json`, never in a file or column
-name.
+byte-identical to the runner's CSV). Under `quote: needed`, a text value equal to
+`missing` (`""`, `NA`, or `.`) is quoted so it stays distinct from NULL. Under
+`windows-1252` (`encoding_rs`), any character the encoding cannot hold is refused as
+`code_invalid`; under `quote: none`, any text value equal to `missing` or holding the
+separator, a quote or a line break is refused as `code_invalid`. `write_all` validates
+every text file's headers and cells before opening any destination so a layout refusal
+leaves no partial output. Every file states that it is mock data where the format has a
+place for it (the `.dta` dataset label, a Parquet key-value entry) and in
+`mock_manifest.json`, never in a file or column name.
 
 **Determinism.** The same spec, seed and `--persons` give byte-identical files: the
 generator is xoshiro256\*\* written out (`rng.rs`, not `rand`, whose output may change
