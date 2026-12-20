@@ -4,7 +4,9 @@
 //!   the status the server would give. Exit status: 0 when the run would await
 //!   review or end `finished`, 10 for any other status (printed), 2 when it cannot start.
 //! - `serve [--config FILE]`: the runner, on the server.
-//! - `token [--config FILE]`: the human socket's token and the UI's login path.
+//! - `session [--config FILE] list` and `session [--config FILE] revoke --all`: on
+//!   the server, over ssh from any machine: the laptop sessions, and ending them all
+//!   (DESIGN.md, "Sessions").
 //! - `tunnel [--config FILE]`: on the server, run by `connect` and `packages` over ssh
 //!   (internal): the tunnel's streams on stdin and stdout (`reg_run::tunnel`).
 //! - `log [--config FILE] [-f] <run>`: a run's raw logs, for a human on the server;
@@ -32,8 +34,12 @@
 //! - `connect <server> [--port NUMBER] [--agent ADDRESS] [--no-open]`: on the laptop,
 //!   reg-run's tunnel to the server and its listeners (the human socket on
 //!   127.0.0.1:NUMBER, 7650 by default; the agent socket on ADDRESS, 127.0.0.1:7651),
-//!   the token and the address kept in the config folder, and a notification when
-//!   a run needs a human; it opens the UI logged in unless `--no-open`.
+//!   one laptop session for the run (its tokens and the address kept in the config
+//!   folder, the session ended and the token file deleted at its stop), and a
+//!   notification when a run needs a human; it opens the UI logged in unless
+//!   `--no-open`.
+//! - `open <server> [--no-open]`: on the laptop while `connect` runs: a new one-time
+//!   login page for a browser, opened, or with `--no-open` its path printed.
 //! - `packages <server> <project> <ref> [--git-source <package>=<path>]...`: on the
 //!   laptop: installs the environment of the commit's lockfile on the server, after
 //!   pushing a git source's pinned commit the server lacks from a local clone (exit 0
@@ -55,7 +61,7 @@
 //! config folder. A server command but `serve` whose config is not a running
 //! runner's is refused (DESIGN.md, "The config folder"). Usage errors exit 2; a
 //! server command that fails exits 1 with the reason on stderr. Any server-side
-//! process (`serve`, a supervisor, `token`, `keys`) exits 3 at once when a state
+//! process (`serve`, a supervisor, `keys`) exits 3 at once when a state
 //! change is visible but cannot be flushed to disk (`fsx::fatal`).
 
 use std::path::{Path, PathBuf};
@@ -69,7 +75,11 @@ use reg_run::store::Store;
 const COMMANDS: &[(&str, &str)] = &[
     ("local", "reg-run local <job>"),
     ("serve", "reg-run serve [--config FILE]"),
-    ("token", "reg-run token [--config FILE]"),
+    (
+        "session",
+        "reg-run session [--config FILE] list\n  reg-run session [--config FILE] revoke --all\n    on the server (over ssh from any machine): the laptop sessions; revoke ends them all, \
+         every connect and browser logged out",
+    ),
     (
         "tunnel",
         "reg-run tunnel [--config FILE]\n    internal: what reg-run connect and packages run over ssh",
@@ -79,6 +89,11 @@ const COMMANDS: &[(&str, &str)] = &[
     (
         "connect",
         "reg-run connect <server> [--port <number>] [--agent <address>] [--no-open]",
+    ),
+    (
+        "open",
+        "reg-run open <server> [--no-open]\n    while reg-run connect runs: logs a browser in (a second browser, or one that lost its \
+         login); --no-open prints the login page instead",
     ),
     (
         "packages",
@@ -94,7 +109,7 @@ const COMMANDS: &[(&str, &str)] = &[
     ("update", "reg-run update <server> [--rollback]"),
     (
         "config-dir",
-        "reg-run config-dir\n    prints reg-run's folder (the laptop's token and connection, the server's config), \
+        "reg-run config-dir\n    prints reg-run's folder (the laptop's session tokens and connection, the server's config), \
          then its real path when a symlink leads there",
     ),
     ("log", "reg-run log [--config FILE] [-f] <run>"),
@@ -181,32 +196,22 @@ fn main() -> ExitCode {
         ("local", [job]) if args.len() == 2 => local(job),
         ("config-dir", []) if args.len() == 1 => done(config_dir()),
         ("serve", []) => done(config_path().and_then(|p| reg_run::serve::serve(&p))),
-        ("token", []) => done(server_config().and_then(|p| token(&p))),
+        ("session", ["list"] | ["revoke", "--all"]) => {
+            done(server_config().and_then(|p| session(&p, rest.len() == 2)))
+        }
+        ("open", [server, flag @ ..]) if !has_config && matches!(flag, [] | ["--no-open"]) => {
+            done(reg_run::connect::open(server, flag.is_empty()))
+        }
         ("tunnel", []) => done(server_config().and_then(|p| reg_run::tunnel::serve(&p))),
         ("keys", ["new-epoch", project]) => {
             done(server_config().and_then(|p| new_epoch(&p, project)))
         }
         ("gate", []) => done(server_config().and_then(|p| show_pin(&p))),
         ("gate", ["pin", binary]) => done(server_config().and_then(|p| pin(&p, Path::new(binary)))),
-        ("packages", [server, project, branch, flags @ ..]) => {
-            let Some(clones) = git_source_flags(flags) else {
-                return usage();
-            };
-            match reg_run::packages::packages(server, project, branch, &clones) {
-                Ok(Some(key)) => {
-                    println!("environment {key} is built");
-                    ExitCode::SUCCESS
-                }
-                Ok(None) => {
-                    println!("not installed");
-                    ExitCode::from(1)
-                }
-                Err(e) => {
-                    eprintln!("reg-run: {e}");
-                    ExitCode::from(1)
-                }
-            }
-        }
+        ("packages", [server, project, branch, flags @ ..]) => match git_source_flags(flags) {
+            Some(clones) => packages(server, project, branch, &clones),
+            None => usage(),
+        },
         ("connect", [server, flags @ ..]) => match connect_flags(flags) {
             Some((port, agent, open)) => {
                 done(config_path().and_then(|p| connect(server, port, agent, open, &p)))
@@ -251,6 +256,29 @@ fn with_server(flags: &[&str], command: impl FnOnce(Option<&str>) -> ExitCode) -
         [] => command(None),
         ["--server", host] => command(Some(host)),
         _ => usage(),
+    }
+}
+
+/// `packages`, its outcome as the exit status.
+fn packages(
+    server: &str,
+    project: &str,
+    branch: &str,
+    clones: &std::collections::BTreeMap<String, PathBuf>,
+) -> ExitCode {
+    match reg_run::packages::packages(server, project, branch, clones) {
+        Ok(Some(key)) => {
+            println!("environment {key} is built");
+            ExitCode::SUCCESS
+        }
+        Ok(None) => {
+            println!("not installed");
+            ExitCode::from(1)
+        }
+        Err(e) => {
+            eprintln!("reg-run: {e}");
+            ExitCode::from(1)
+        }
     }
 }
 
@@ -336,16 +364,10 @@ fn store(config_path: &Path) -> Result<Store, String> {
     Store::open(&config.state).map_err(|e| format!("{}: {e}", config.state.display()))
 }
 
-fn token(config_path: &Path) -> Result<(), String> {
-    let store = store(config_path)?;
-    let token = store.token().map_err(|e| format!("the token: {e}"))?;
-    println!("{token}");
-    println!("UI: /login?token={token}");
-    // The server's protocol and release: an older laptop's `connect` reads them
-    // and names the side to update.
-    println!("protocol: {}", reg_run::protocol::RUNNER_PROTOCOL);
-    println!("version: {}", reg_run::protocol::VERSION);
-    Ok(())
+/// `session list` or `session revoke --all`, on the server.
+fn session(config_path: &Path, revoke: bool) -> Result<(), String> {
+    let config = Config::load_unpinned(config_path)?;
+    reg_run::sessions::command(&config.state, revoke)
 }
 
 /// A run's logs: `validate`'s stderr, the job's output and each gate run's.

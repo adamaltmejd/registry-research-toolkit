@@ -21,6 +21,28 @@ pub fn write_atomic(path: &Path, bytes: &[u8]) -> io::Result<()> {
     Ok(())
 }
 
+/// [`write_atomic`] for a file only its owner reads: made 0600.
+///
+/// # Errors
+/// When the file cannot be written, flushed or renamed.
+pub fn write_atomic_private(path: &Path, bytes: &[u8]) -> io::Result<()> {
+    renamed(path, bytes, 0o600)?;
+    sync_dir(parent(path));
+    Ok(())
+}
+
+/// Whether `path` is a folder (not a link to one) of this account that no other
+/// account can enter.
+///
+/// # Errors
+/// When its metadata cannot be read.
+pub fn private_dir(path: &Path) -> io::Result<bool> {
+    use std::os::unix::fs::MetadataExt as _;
+    let meta = fs::symlink_metadata(path)?;
+    let shared = meta.mode() & 0o077 != 0;
+    Ok(meta.is_dir() && meta.uid() == nix::unistd::geteuid().as_raw() && !shared)
+}
+
 /// [`write_atomic`] for a laptop command: the file made 0600, and a folder that
 /// cannot be flushed an error to report, not [`fatal`], since the command must stop
 /// what it started.
@@ -45,13 +67,27 @@ fn renamed(path: &Path, bytes: &[u8], mode: u32) -> io::Result<()> {
 /// # Errors
 /// When `path` exists, or the file cannot be written or flushed.
 pub fn write_new(path: &Path, bytes: &[u8], mode: u32) -> io::Result<()> {
+    linked(path, bytes, mode)?;
+    sync_dir(parent(path));
+    Ok(())
+}
+
+/// [`write_new`] for a laptop command: a folder that cannot be flushed an error to
+/// report, not [`fatal`].
+///
+/// # Errors
+/// When `path` exists, or the file cannot be written or flushed.
+pub fn write_new_laptop(path: &Path, bytes: &[u8], mode: u32) -> io::Result<()> {
+    linked(path, bytes, mode)?;
+    fs::File::open(parent(path)).and_then(|f| f.sync_all())
+}
+
+fn linked(path: &Path, bytes: &[u8], mode: u32) -> io::Result<()> {
     let tmp = staged(path, bytes, mode)?;
     // A link, unlike a rename, never replaces what is at `path`.
     let linked = fs::hard_link(&tmp, path);
     let _ = fs::remove_file(&tmp);
-    linked?;
-    sync_dir(parent(path));
-    Ok(())
+    linked
 }
 
 /// `bytes` in a new, flushed temporary file beside `path`, made with `mode`, under
@@ -391,4 +427,14 @@ pub fn scratch_dir(prefix: &str) -> io::Result<PathBuf> {
     let dir = std::env::temp_dir().join(format!("{prefix}-{}-{nanos}", std::process::id()));
     fs::create_dir(&dir)?;
     Ok(dir)
+}
+
+/// `bytes` random bytes from the system's source, as lowercase hex.
+///
+/// # Errors
+/// When the source cannot be read.
+pub fn random_hex(bytes: usize) -> io::Result<String> {
+    let mut buf = vec![0u8; bytes];
+    io::Read::read_exact(&mut fs::File::open("/dev/urandom")?, &mut buf)?;
+    Ok(reg_core::hex(&buf))
 }

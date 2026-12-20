@@ -4,7 +4,8 @@
 //!
 //! The address is `$REG_RUN_URL` (the box's agent route, or an agent on the laptop), with no
 //! token; unset on the laptop, the agent address `reg-run connect` keeps. `$REG_RUN_TOKEN_FILE`
-//! beside `$REG_RUN_URL` still names a token file; the box never holds one.
+//! beside `$REG_RUN_URL` names `connect`'s token file, for the human token, sent only
+//! while that `connect` runs at `$REG_RUN_URL`; the box never holds one.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -29,12 +30,17 @@ pub enum ClientError {
     Unreachable(String),
     /// The runner speaks another protocol (`crate::protocol`): retrying cannot help.
     VersionMismatch(String),
+    /// The `connect` a bound client sends its token through stopped or was replaced
+    /// ([`Client::bound`]): nothing was sent, and retrying cannot help.
+    Moved(String),
 }
 
 impl std::fmt::Display for ClientError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            ClientError::Unreachable(t) | ClientError::VersionMismatch(t) => f.write_str(t),
+            ClientError::Unreachable(t)
+            | ClientError::VersionMismatch(t)
+            | ClientError::Moved(t) => f.write_str(t),
         }
     }
 }
@@ -50,6 +56,9 @@ pub struct Client {
     agent: ureq::Agent,
     url: String,
     token: Option<String>,
+    /// The `connect` (server and session id) this client's token belongs to: looked at
+    /// before each request ([`Client::bound`]).
+    bound: Option<(String, String)>,
 }
 
 impl Client {
@@ -62,16 +71,10 @@ impl Client {
             .ok()
             .filter(|u| !u.is_empty())
             .ok_or("REG_RUN_URL is not set: the runner's address, such as http://127.0.0.1:7651")?;
-        let token = match std::env::var_os("REG_RUN_TOKEN_FILE").filter(|f| !f.is_empty()) {
-            Some(file) => Some(
-                std::fs::read_to_string(&file)
-                    .map_err(|e| format!("REG_RUN_TOKEN_FILE: {e}"))?
-                    .trim()
-                    .to_owned(),
-            ),
-            None => None,
-        };
-        Client::new(&url, token)
+        match std::env::var_os("REG_RUN_TOKEN_FILE").filter(|f| !f.is_empty()) {
+            Some(file) => crate::connect::human_client(Path::new(&file), &url),
+            None => Client::new(&url, None),
+        }
     }
 
     /// A client of the runner at `url`, sending `token` if given.
@@ -125,19 +128,48 @@ impl Client {
             agent,
             url: url.trim_end_matches('/').to_owned(),
             token,
+            bound: None,
         })
+    }
+
+    /// This client, sending its token only while `connect` to `server` still runs at
+    /// its address with session `session` (`connect::still_live`, looked at before
+    /// every request): a `connect` stopped meanwhile, or another in its place on
+    /// another port or the same one, gets nothing.
+    #[must_use]
+    pub fn bound(mut self, server: &str, session: &str) -> Client {
+        self.bound = Some((server.to_owned(), session.to_owned()));
+        self
+    }
+
+    /// [`ClientError::Moved`] when the `connect` this client is bound to is gone.
+    fn live(&self) -> Result<(), ClientError> {
+        match &self.bound {
+            Some((server, session)) => {
+                crate::connect::still_live(server, &self.url, session).map_err(ClientError::Moved)
+            }
+            None => Ok(()),
+        }
     }
 
     /// Pushes `commit` from the local clone at `clone` to the runner's repository
     /// `repo` (a git dependency's, served on the human socket alone), as
-    /// `refs/pins/<commit>`, which keeps it reachable for the sync's fetch. The token
-    /// goes as a per-command header through the environment (never the command
-    /// line), with no proxy, as for `reg-run remote`.
+    /// `refs/pins/<commit>`, which keeps it reachable for the sync's fetch. The git
+    /// token goes as a per-command `Basic` header through the environment (never the
+    /// command line), with no proxy, as for `reg-run remote`.
     ///
     /// # Errors
     /// When git cannot start or the push fails; git's own output is on stderr.
-    pub fn push_commit(&self, clone: &Path, repo: &str, commit: &str) -> Result<(), String> {
-        let token = self.token.as_deref().ok_or("no token for the runner")?;
+    pub fn push_commit(
+        &self,
+        clone: &Path,
+        repo: &str,
+        commit: &str,
+        git_token: &str,
+    ) -> Result<(), String> {
+        self.live()?;
+        let basic =
+            crate::upstream::base64(format!("{}:{git_token}", crate::serve::GIT_USER).as_bytes());
         let status = std::process::Command::new("git")
             .arg("-C")
             .arg(clone)
@@ -152,7 +184,7 @@ impl Client {
             .env("GIT_CONFIG_KEY_0", "http.extraHeader")
             .env(
                 "GIT_CONFIG_VALUE_0",
-                format!("Authorization: Bearer {token}"),
+                format!("Authorization: Basic {basic}"),
             )
             .env("GIT_CONFIG_KEY_1", "http.proxy")
             .env("GIT_CONFIG_VALUE_1", "")
@@ -174,6 +206,7 @@ impl Client {
     /// # Errors
     /// When the runner cannot be reached.
     pub fn post(&self, path: &str, body: &Value) -> Result<(u16, Value), ClientError> {
+        self.live()?;
         let request = self
             .with_headers(self.agent.post(format!("{}{path}", self.url)))
             .header("content-type", "application/json");
@@ -185,6 +218,7 @@ impl Client {
     /// # Errors
     /// When the runner cannot be reached.
     pub fn get(&self, path: &str) -> Result<(u16, Value), ClientError> {
+        self.live()?;
         self.answer(self.request(path).call())
     }
 
@@ -198,6 +232,7 @@ impl Client {
         &self,
         id: u64,
     ) -> Result<(u16, Option<ManifestEntry>, Vec<u8>), ClientError> {
+        self.live()?;
         let mut response = self.checked(self.request(&format!("/runs/{id}/release")).call())?;
         let unreachable = |e: ureq::Error| self.unreachable(&e);
         let header = |name: &str| {
@@ -234,6 +269,7 @@ impl Client {
     /// # Errors
     /// When the runner cannot be reached.
     pub fn delete(&self, path: &str) -> Result<u16, ClientError> {
+        self.live()?;
         let request = self.with_headers(self.agent.delete(format!("{}{path}", self.url)));
         let mut response = self.checked(request.call())?;
         let status = response.status().as_u16();
@@ -390,11 +426,16 @@ pub fn cancel(id: u64, server: Option<&str>) -> Result<(), String> {
     }
 }
 
-/// A run's page: at the human address `connect` keeps when known, else [`Client::page`].
+/// A run's page: at the port `connect` keeps when known, else [`Client::page`].
 fn page(client: &Client, base: Option<&str>, id: u64) -> String {
-    base.map_or_else(
+    base.and_then(|b| b.rsplit_once(':')).map_or_else(
         || client.page(id),
-        |b| format!("{b}/runs/{id} (open while `reg-run connect` runs)"),
+        |(_, port)| {
+            format!(
+                "http://{}:{port}/runs/{id} (open while `reg-run connect` runs)",
+                crate::serve::BROWSER_HOST
+            )
+        },
     )
 }
 
@@ -403,18 +444,20 @@ impl Client {
     /// token (the laptop); else at `reg-run connect`'s default port, since the
     /// agent socket serves no page. Either opens while `reg-run connect` runs.
     fn page(&self, id: u64) -> String {
-        let uri = self.url.parse::<ureq::http::Uri>().ok();
-        let host = uri
-            .as_ref()
-            .and_then(|u| u.host().map(|h| (h, u.port_u16())));
-        if let (Some(_), Some((host, port))) = (&self.token, host) {
-            let port = port.map_or_default(|p| format!(":{p}"));
-            format!("http://{host}{port}/runs/{id} (open while `reg-run connect` runs)")
-        } else {
-            format!(
-                "http://127.0.0.1:{}/runs/{id} (on the laptop, open while `reg-run connect` runs)",
+        let host = crate::serve::BROWSER_HOST;
+        let port = self
+            .url
+            .parse::<ureq::http::Uri>()
+            .ok()
+            .and_then(|u| u.port_u16());
+        match (&self.token, port) {
+            (Some(_), Some(port)) => {
+                format!("http://{host}:{port}/runs/{id} (open while `reg-run connect` runs)")
+            }
+            _ => format!(
+                "http://{host}:{}/runs/{id} (on the laptop, open while `reg-run connect` runs)",
                 crate::connect::HUMAN_PORT
-            )
+            ),
         }
     }
 }
@@ -438,11 +481,11 @@ fn laptop_server(named: Option<&str>) -> Result<String, String> {
 }
 
 /// `reg-run credential <server> get`, git's credential helper for the human git
-/// remote (`reg-run remote`): the token `connect` keeps, as the password of the
-/// user name the runner expects, and only for the address of a `connect` that has
-/// logged in and still runs (`connect::ready_url`: plain `http` to loopback at its
+/// remote (`reg-run remote`): the git token of the session `connect` keeps, as the
+/// password of the user name the runner expects, and only for the address of a `connect` that has
+/// logged in and still runs (`connect::ready`: plain `http` to loopback at its
 /// port), as the CLI sends it only there. Any other operation (`store`, `erase`)
-/// does nothing: the token stays only in its file.
+/// does nothing: the token stays only in its file, gone when `connect` stops.
 ///
 /// # Errors
 /// When no `connect` to the server runs, or no token is kept for it.
@@ -457,7 +500,7 @@ pub fn credential(server: &str, operation: &str) -> Result<(), String> {
             .lines()
             .find_map(|l| l.strip_prefix(key)?.strip_prefix('='))
     };
-    let base = crate::connect::ready_url(server)?.ok_or_else(|| {
+    let (base, tokens) = crate::connect::ready(server)?.ok_or_else(|| {
         format!("reg-run connect {server} is not running here: start it, then push again")
     })?;
     let host = base.strip_prefix("http://").unwrap_or_default();
@@ -465,9 +508,11 @@ pub fn credential(server: &str, operation: &str) -> Result<(), String> {
         // Not the runner: git goes on without this helper's answer.
         return Ok(());
     }
-    let token = crate::connect::kept_token(server)?
-        .ok_or_else(|| format!("no token for {server}: run reg-run connect {server}"))?;
-    println!("username={}\npassword={token}", crate::serve::GIT_USER);
+    println!(
+        "username={}\npassword={}",
+        crate::serve::GIT_USER,
+        tokens.git
+    );
     Ok(())
 }
 
@@ -685,7 +730,7 @@ pub fn wait(id: u64, server: Option<&str>) -> Result<Waited, String> {
                 ));
             }
             // Retrying cannot help: stops at once, never after ten minutes.
-            Err(ClientError::VersionMismatch(e)) => return Err(e),
+            Err(ClientError::VersionMismatch(e) | ClientError::Moved(e)) => return Err(e),
             _ => None,
         };
         let Some(status) = status else {
@@ -723,7 +768,7 @@ pub fn wait(id: u64, server: Option<&str>) -> Result<Waited, String> {
                     ));
                 }
                 Ok((500, ..)) => return Ok(Waited::BadPackage("package_mismatch".into())),
-                Err(ClientError::VersionMismatch(e)) => return Err(e),
+                Err(ClientError::VersionMismatch(e) | ClientError::Moved(e)) => return Err(e),
                 _ if since.elapsed() > NO_ANSWER => return Ok(Waited::NoAnswer),
                 _ => {
                     std::thread::sleep(RETRY);
@@ -747,7 +792,7 @@ pub fn wait(id: u64, server: Option<&str>) -> Result<Waited, String> {
         if status.is_final() {
             // The note is optional: only a mismatch stops here.
             let note = match client.get(&format!("/runs/{id}/note")) {
-                Err(ClientError::VersionMismatch(e)) => return Err(e),
+                Err(ClientError::VersionMismatch(e) | ClientError::Moved(e)) => return Err(e),
                 answer => answer
                     .ok()
                     .and_then(|(_, body)| body["note"].as_str().map(str::to_owned)),

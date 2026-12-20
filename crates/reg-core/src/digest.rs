@@ -43,5 +43,11 @@ pub fn unhex(text: &str) -> Option<Vec<u8>> {
 /// digits.
 #[must_use]
 pub fn is_sha256_hex(text: &str) -> bool {
-    text.len() == 64 && text.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
+    is_lower_hex(text, 64)
+}
+
+/// Whether `text` is `digits` lowercase hex digits, as [`hex`] spells bytes.
+#[must_use]
+pub fn is_lower_hex(text: &str, digits: usize) -> bool {
+    text.len() == digits && text.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
 }

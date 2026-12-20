@@ -1,7 +1,7 @@
 //! The runner protocol (DESIGN.md, "Versions"): one number for everything a laptop or
 //! box `reg-run` and the server's must agree on: the human and agent APIs, the release
-//! package, `reg-run token`'s lines and `packages`. A mismatch is refused, never
-//! retried; `reg-run update` is exempt.
+//! package, `reg-run tunnel`'s preamble and streams, and `packages`. A mismatch is
+//! refused, never retried; `reg-run update` is exempt.
 
 /// Bumped on any change the other side's `reg-run` would misread.
 pub const RUNNER_PROTOCOL: u32 = 5;

@@ -18,5 +18,6 @@ mod local;
 mod packages;
 mod release;
 mod serve;
+mod sessions;
 mod support;
 mod tunnel;
