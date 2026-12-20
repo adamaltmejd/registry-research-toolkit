@@ -22,7 +22,8 @@ drives it lives in `plugins/regkit`.
   reviewed by the researcher. Per project source: the unit (person or firm), the
   population (age bounds, whether departed units stay), rows per unit and year with a
   stated reason, and column rules (a unit attribute such as birth year or sex, its code
-  map, a missing rate, a share of zeros, the delivery's own codes). Also file renames.
+  map, a missing rate, a share of zeros, the delivery's own codes, or a project CSV
+  lookup file supplying them). Also file renames.
 - `mock_spec.json` (`spec.rs`): everything `generate` reads, compiled. Committed in the
   project so a reviewer sees exactly what is generated.
 
@@ -229,8 +230,10 @@ their one home.
 - Refused: a manual column named like another column of its file, case ignored
   (`column_name_collision`; a manual `LopNr` beside the row key is the likely case), two
   sources stating one manual column of a shared file differently
-  (`column_types_disagree`), and a rule's `codes` on a manual column
-  (`codes_in_project`), which would silently replace the project's. A rule names a
+  (`column_types_disagree`), a rule's `codes` on a manual column (`codes_in_project`),
+  which would silently replace the project's, and a rule's `codes_from` on a manual
+  column whose project already states `manual.codes` (`codes_in_project`; without
+  project codes, `codes_from` is allowed). A rule names a
   column by the compiled file's name for it, so in the delivery layout that is the held
   spelling (`BirthDay`), and the refusal is checked there.
 
@@ -241,6 +244,18 @@ as for every source.
 agree, and the sources sharing a column must state the same rule for it. A column rule
 that names no column is refused, since a misspelt name would otherwise do nothing. Every
 refusal is returned at once, located, with a stable code.
+
+A column rule's `codes_from: { file, column, label? }` reads codes in file order from a
+project UTF-8 CSV file with a header, replacing the catalog's codes and writing them
+into the spec column's `codes`, so `generate` reads no project file and the reviewed
+spec shows what is drawn (#2961). `file` is relative to `mock_rules.json` and must stay
+inside its folder: no absolute path, no `..` and no symlink escape
+(`codes_file_outside`). An empty list, a blank or duplicate code, invalid UTF-8/CSV or a
+missing or duplicate header column is refused (`codes_file_invalid`). `codes` and
+`codes_from` on the same column are refused (`codes_both`). Everything else applies as
+to any coded column (code filters, `zero_rate`, storage fit, packed columns), and
+determinism follows from file order then the column's existing stream. Lookup files stay
+in the project; nothing is sent anywhere.
 
 `compile` warns (`person_keys`, stdout, exit 0) of a file with more than one
 `person_key` column, each the row's own id: a parent's id takes `mother_key` or

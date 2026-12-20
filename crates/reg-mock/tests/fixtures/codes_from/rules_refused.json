@@ -1,0 +1,33 @@
+{
+  "version": 2,
+  "sources": {
+    "lisa": {
+      "unit": "person",
+      "rows_per_unit": { "mean": 1, "reason": "yearly snapshot" },
+      "columns": {
+        "Sun2000Inr": {
+          "codes": [{ "code": "1" }],
+          "codes_from": { "file": "lookup/sjukhus.csv", "column": "kod" }
+        },
+        "Avdelning": {
+          "codes_from": { "file": "lookup/sjukhus.csv", "column": "kod" }
+        },
+        "OutsideUp": {
+          "codes_from": { "file": "../outside.csv", "column": "kod" }
+        },
+        "OutsideAbs": {
+          "codes_from": { "file": "/etc/hosts", "column": "kod" }
+        },
+        "Dup": {
+          "codes_from": { "file": "lookup/dup.csv", "column": "kod" }
+        },
+        "Empty": {
+          "codes_from": { "file": "lookup/empty.csv", "column": "kod" }
+        },
+        "MissingCol": {
+          "codes_from": { "file": "lookup/sjukhus.csv", "column": "saknas" }
+        }
+      }
+    }
+  }
+}

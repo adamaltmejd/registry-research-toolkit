@@ -123,6 +123,10 @@ fn run_compile(mut args: impl Iterator<Item = String>) -> ! {
         usage("compile: --project, --rules, --answers and --out are required");
     };
     let project = read_json(&project);
+    let rules_dir = rules
+        .parent()
+        .filter(|p| !p.as_os_str().is_empty())
+        .unwrap_or_else(|| Path::new("."));
     let rules: Rules = reg_mock::from_json(&read_json(&rules)).unwrap_or_else(|e| {
         refuse(&[Refusal::new(
             "rules_invalid",
@@ -131,7 +135,7 @@ fn run_compile(mut args: impl Iterator<Item = String>) -> ! {
         )])
     });
     let answers = load_answers(&answers).unwrap_or_else(|r| refuse(&[r]));
-    let spec = compile(&project, &rules, &answers).unwrap_or_else(|r| refuse(&r));
+    let spec = compile(&project, &rules, rules_dir, &answers).unwrap_or_else(|r| refuse(&r));
     let mut warnings = key_warnings(&spec);
     warnings.extend(reg_mock::size::row_warnings(&spec));
     if !warnings.is_empty() {

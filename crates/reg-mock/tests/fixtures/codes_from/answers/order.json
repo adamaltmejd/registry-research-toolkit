@@ -1,0 +1,18 @@
+{
+  "data": {
+    "project": { "project_hash": "edb83d3c9eb172936954f8082c9d690391184896989ad633d89e40bd8ab846ac" },
+    "entries": [
+      {
+        "source": "lisa",
+        "binding": 0,
+        "table": "scb/lisa/individer",
+        "release": null,
+        "variable": "scb/lisa/sun2000inr",
+        "period": { "start": "2020-01-01", "end": "2021-01-01" },
+        "spelling": "Sun2000Inr"
+      }
+    ],
+    "row_keys": []
+  },
+  "meta": { "generation": "g1" }
+}

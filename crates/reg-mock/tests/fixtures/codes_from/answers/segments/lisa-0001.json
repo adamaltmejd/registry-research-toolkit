@@ -1,0 +1,15 @@
+{
+  "data": {
+    "items": [
+      {
+        "variable": "scb/lisa/sun2000inr",
+        "table": "scb/lisa/individer",
+        "period": { "start": "2020-01-01", "end": "2021-01-01" },
+        "type": "text",
+        "value_set": { "hash": "v1" }
+      }
+    ],
+    "next_cursor": null
+  },
+  "meta": { "generation": "g1" }
+}

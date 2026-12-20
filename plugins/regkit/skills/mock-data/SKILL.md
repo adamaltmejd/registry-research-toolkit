@@ -119,7 +119,15 @@ choice so the researcher can judge it:
   (`person_key`, `mother_key`, `father_key`, `firm_key`, `sex`, `birth_year`,
   `birth_date`, `age`, `county`, `municipality`, `death_date`, `year`), `map` from an
   attribute's value to the delivered code (`male`/`female` for sex), `null_rate`,
-  `zero_rate`, or `codes` replacing the catalog's. Mark the row's own person or firm id
+  `zero_rate`, `codes` replacing the catalog's, or `codes_from` reading them from a
+  project CSV lookup file (`{ "file": "lookup/sjukhus.csv", "column": "kod", "label":
+  "namn" }`, `label` optional; mutually exclusive with `codes`, refused as
+  `codes_both`). `codes_from.file` is a UTF-8 CSV with a header, relative to
+  `mock_rules.json` and inside its folder (so under `.regkit/mock/`; no absolute path or
+  `..`, refused as `codes_file_outside`). Codes keep file order; an empty list, blank or
+  duplicate code, or missing column is refused (`codes_file_invalid`). `compile` copies
+  the codes into `mock_spec.json`, so `generate` reads no lookup file and nothing leaves
+  the project. Mark the row's own person or firm id
   `person_key` or `firm_key` in every file it should join across; a parent's id
   (Flergenerationsregistret's mother and father columns) `mother_key` or `father_key`,
   which hold a woman and a man of the population 15–45 years older; any other
@@ -138,6 +146,8 @@ choice so the researcher can judge it:
   the delivery's). Give a manual source its `unit`, `population` and `rows_per_unit`
   under `sources` like any other, and key its columns by their `manual.column`. A rule's
   `codes` on a manual column is refused (`codes_in_project`): edit the project's.
+  `codes_from` on a manual column is allowed only when `project_data.json` states no
+  `manual.codes` for it (otherwise `codes_in_project`).
 
 ```bash
 reg-mock compile --project project_data.json --rules .regkit/mock/mock_rules.json \

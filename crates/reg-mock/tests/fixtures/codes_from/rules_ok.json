@@ -1,0 +1,17 @@
+{
+  "version": 2,
+  "sources": {
+    "lisa": {
+      "unit": "person",
+      "rows_per_unit": { "mean": 1, "reason": "yearly snapshot" },
+      "columns": {
+        "Sun2000Inr": {
+          "codes_from": { "file": "lookup/sjukhus.csv", "column": "kod", "label": "namn" }
+        },
+        "Sjukhus": {
+          "codes_from": { "file": "lookup/sjukhus.csv", "column": "kod" }
+        }
+      }
+    }
+  }
+}

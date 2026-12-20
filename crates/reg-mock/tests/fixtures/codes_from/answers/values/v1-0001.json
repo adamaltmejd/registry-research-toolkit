@@ -1,0 +1,8 @@
+{
+  "data": {
+    "items": [{ "code": "999", "label": "Catalog default", "sentinel": false }],
+    "value_set": { "hash": "v1", "n_items": 1 },
+    "next_cursor": null
+  },
+  "meta": { "generation": "g1" }
+}
