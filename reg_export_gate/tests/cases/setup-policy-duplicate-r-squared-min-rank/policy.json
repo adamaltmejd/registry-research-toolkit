@@ -1,0 +1,25 @@
+{
+  "format": "reg-export-gate/policy",
+  "format_version": 1,
+  "name": "minimal-dup-r2-min-rank",
+  "version": 1,
+  "description": "A policy repeating r_squared_min_rank (2 then 3): refused by both gates.",
+  "schema": {
+    "name": "minimal",
+    "version": 1
+  },
+  "min_cell_count": 10,
+  "statistic_significant_digits": 4,
+  "cell_key": {
+    "key_bits": 26,
+    "d": 1,
+    "v": 6.5,
+    "js": 0,
+    "ptable": [
+      [0, 0, 0, 1],
+      [1, -1, 0, 1]
+    ]
+  },
+  "r_squared_min_rank": 2,
+  "r_squared_min_rank": 3
+}

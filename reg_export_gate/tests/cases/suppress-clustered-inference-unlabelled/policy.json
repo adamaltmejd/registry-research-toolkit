@@ -446,5 +446,6 @@
   },
   "review_flags": [
     "balanced_panel"
-  ]
+  ],
+  "r_squared_min_rank": 3
 }

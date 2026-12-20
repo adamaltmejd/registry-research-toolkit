@@ -20,8 +20,9 @@
 //! (`residual_df_too_small`) and the cluster count on its own floor and against
 //! its persons (`cluster_count_too_small`, one reason for both), and a clustered
 //! model's supplied inference, but for a normal interval (`clustered_inference`),
-//! and an intercept-only fit's inference class, every model statistic but its
-//! estimate (`intercept_only`).
+//! an intercept-only fit's inference class, every model statistic but its
+//! estimate (`intercept_only`), and `r_squared` on a low-rank or unranked fit
+//! (`few_parameters`).
 //! A cell the pipeline left null is not the gate's and is not recorded. The
 //! receipt names a `cell_too_small` suppression's support cell where that is
 //! unambiguous.
@@ -411,6 +412,31 @@ impl Pass<'_> {
         }
     }
 
+    /// `r_squared` on a low-rank fit (published `rank` below
+    /// `r_squared_min_rank`, or null) is suppressed (`few_parameters`): on a
+    /// 2-parameter OLS fit, R² beside the slope and classical standard error
+    /// gives N = 2 + t²(1 − R²)/R² (#2915). Reads only the published `rank`
+    /// (never `params_true`, which counts realized fixed-effect levels), so the
+    /// suppression reveals nothing not already published.
+    fn few_parameters(&mut self, min_rank: i32) {
+        let cand = self.cand;
+        let m = Model::of(cand);
+        if m.doubles(model::R_SQUARED).is_none() {
+            return;
+        }
+        let rank = m.integers(model::RANK);
+        let min_rank = i64::from(min_rank);
+        for row in 0..cand.rows() {
+            let published_rank = rank
+                .as_ref()
+                .and_then(|r| r[row])
+                .filter(|_| !self.suppressed(model::RANK, row));
+            if published_rank.is_none_or(|r| r < min_rank) {
+                self.suppress(model::R_SQUARED, row, "few_parameters");
+            }
+        }
+    }
+
     /// Each row's review flags: the pipeline's code, then the gate's, in a
     /// fixed order, each once. The gate flags a published magnitude the
     /// policy's dominance rule reaches, and a published count that divides
@@ -575,6 +601,7 @@ fn publish(cand: &Candidate, policy: &Policy) -> Published {
     pass.residual_df(policy.cell_key.d);
     pass.clusters(policy.cell_key.d);
     pass.intercept_only();
+    pass.few_parameters(policy.r_squared_min_rank);
     let mut columns = Vec::with_capacity(spec.columns.len());
     let mut suppressed = Vec::new();
     for col in &spec.columns {

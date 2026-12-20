@@ -254,7 +254,7 @@ gate fails closed; the format version stays 1 across additions.
   "format": "reg-export-gate/policy",
   "format_version": 1,
   "name": "aggregates-min10",
-  "version": 6,
+  "version": 7,
   "description": "optional",
   "schema": { "name": "aggregates", "version": 5 },
   "min_cell_count": 10,
@@ -268,6 +268,7 @@ gate fails closed; the format version stays 1 across additions.
     "discrete_outcome", "dominance", "balanced_panel"],
   "max_file_bytes": 8388608,
   "max_rows": 100000,
+  "r_squared_min_rank": 3,
   "exact_units": ["cutoff"]
 }
 ```
@@ -311,6 +312,15 @@ jsonlite, which gives those as doubles).
   data file may hold, as staged and as the gate writes it, and the most rows a staged
   file may hold ("File caps"). Absent, 8 MiB (8,388,608) and 100,000. Above the
   ceiling, 64 MiB (67,108,864) and 1,000,000, either is `policy_invalid`.
+- `r_squared_min_rank`, required (from policy version 7), a positive integer: the least
+  published `rank` on which a model row may publish `r_squared`; a row whose published
+  `rank` is below it (at most 2 at the shipped value 3) or null loses `r_squared`
+  (`few_parameters`). Omitting it, repeating it, or setting a non-positive or non-integer
+  value is `policy_invalid` in both gates (no implicit default, so a policy without the
+  field cannot pass a gate that enforces G2 while also passing an older gate that lacks
+  it). The shipped policy sets 3, cited default: local analysis beside [O] p. 68 (#2915),
+  where on a 2-parameter classical OLS fit R² beside the slope and its standard error
+  solves for N (N = 2 + t²(1 − R²)/R²).
 - `exact_units`, optional (from policy version 6): the units the project declares
   public, distinct column-name strings matched against a count row's `unit` ("`aggregates`
   version 5", "Public units counted exactly"). The shipped policy lists none;
@@ -324,14 +334,18 @@ jsonlite, which gives those as doubles).
   on the column).
 
 A gate that predates a field refuses a policy naming it (`policy_invalid`), so an older
-gate fails closed; a policy without `cell_key`, as any written for gate 0.8.0 or older,
-is `policy_invalid`.
+gate fails closed; a policy without `cell_key` (as any written for gate 0.8.0 or older)
+or without `r_squared_min_rank` (as any written for gate 0.14.0 or older) is
+`policy_invalid`. Duplicate keys in any schema or policy object are refused as
+`schema_invalid` or `policy_invalid` in both gates.
 
 ### The shipped files
 
 `schemas/aggregates.schema.json` (version 5) and `schemas/aggregates-min10.policy.json`
-(`aggregates-min10`, version 6: version 5's rules with the default file caps written
-out and no public unit), the toolkit's default for a real project's aggregate
+(`aggregates-min10`, version 7: version 6's rules tightened with
+`r_squared_min_rank: 3`, keeping the name under the tightening rule below; version 6
+was version 5's rules with the default file caps written out and no public unit), the
+toolkit's default for a real project's aggregate
 results (maintainer, 2026-11-17, 2026-12-09), in long form so one schema fits any
 project, and the only shipped pair. A project may replace it with its own. A file the
 project does not use is written with zero rows. Its files, and what each field may
@@ -630,7 +644,8 @@ cell.
   but a normal interval (`clustered_inference`, "Clustered inference"), and an
   intercept-only fit's inference class, every model statistic but the estimate
   (`intercept_only`, R8 in
-  "`aggregates` version 5"). A count resting
+  "`aggregates` version 5"), and `r_squared` on a low-rank or unranked model row
+  (`few_parameters`, "Exact statistics that solve for N (#2915)"). A count resting
   on persons is floored on them too (`count_units_too_small`). The gate nulls the
   figure, which is primary suppression, and everything that rests on it: a count's
   statistics, and, for a term, its inference columns. Then it passes. Each cell is
@@ -1821,9 +1836,13 @@ re-pins.
   gives the standard error back does the same. On a row whose `params_true` is 1 or less
   the gate suppresses the whole *inference class* (`intercept_only`) and keeps the
   estimate, the mean. It reads `params_true`, the degrees-of-freedom rule's parameters,
-  which the researcher knows, so the suppression says nothing new. A model with
+  which is fixed by specification except on a fit whose parameters come only from
+  realized fixed-effect levels (accepted residual risk: "Exact statistics that solve for
+  N (#2915)"). A model with
   covariates keeps its intercept's inference: there it is not one group's SD over its
-  N. The rule runs last, so a cell an earlier rule reached keeps that reason. Setup
+  N. The rule runs after the value-dependent and cluster rules and before
+  `few_parameters` (which runs last, on `r_squared` alone), so a cell an earlier rule
+  reached keeps that reason and a 1-parameter fit's `r_squared` keeps `intercept_only`. Setup
   refuses (`schema_invalid`) a statistic of the class that is not a `double`, or in a
   file without the parameter count (`rank` naming its parameters, beside an `n_obs`
   count), so no file holds a figure the rule cannot reach (review round 4, OPS: fail
@@ -1969,9 +1988,74 @@ file without the parameter count refused; `suppress-clustered-inference-unlabell
 which has it, is the twin), `setup-wald-parameters-not-fit` (`wald_chi2` naming
 `obs_true` in place of `fit_params_true` refused; the shipped schema is the twin),
 `setup-parameters-shared` (`rank` naming a schools truth the estimate also rests on as
-its `unit_support` refused: one column, one role) and
+its `unit_support` refused: one column, one role),
 `setup-exact-units-person-truth` (an exact `n_units` whose truth is the file's
-person truth refused).
+person truth refused) and
+`suppress-r-squared-low-rank` (`rank` 2 with absorbed fixed effects, `params_true` 10,
+loses `r_squared` as `few_parameters`, pinning that the rule reads published `rank`,
+its twin at `rank` 3 keeps `r_squared`, and a null `rank` loses it),
+`setup-policy-without-r-squared-min-rank` (a policy omitting `r_squared_min_rank`
+refused as `policy_invalid`), and `setup-policy-duplicate-r-squared-min-rank` (a policy
+repeating `r_squared_min_rank` as 2 then 3 refused as `policy_invalid` in both gates).
+
+### Exact statistics that solve for N (#2915)
+
+Exact statistics published beside a perturbed count can narrow or pin the true N even
+at 4 significant digits (maintainer ruling, 2026-12-20). Under the threat model
+(accidents, not hostile readers; maintainer ruling 2026-12-15), the toolkit adds one
+gate rule on a public design fact, three template and research-skill defaults, one
+reviewer reminder, and leaves the rest to the reviewer as accepted residual risk, with
+no separate audit command.
+
+- **Low-rank R² (`few_parameters`, gate rule G2).** On a model row, `r_squared` is
+  suppressed when the published `rank` is below the required `r_squared_min_rank` (3 in
+  the shipped policy, i.e. `rank` ≤ 2) or null, running last (after `intercept_only`) so
+  a 1-parameter fit keeps `intercept_only`. On a 2-parameter classical OLS fit, R² beside
+  the slope and its
+  standard error gives N = 2 + t²(1 − R²)/R² (local analysis beside [O] p. 68). The rule
+  reads only the published `rank` (never `params_true`, which counts realized
+  fixed-effect levels after collinear columns drop), so neither outcome reveals anything
+  not already published. Cost: `rank` excludes absorbed fixed-effect levels, so a model
+  with absorbed fixed effects and one or two non-absorbed slopes also loses `r_squared`.
+  Ships in policy `aggregates-min10` version 7 (`r_squared_min_rank: 3`, tightening
+  version 6 under the same name) and gate 0.15.0 (both Rust and R; both require the field
+  and refuse omission or duplication as `policy_invalid`, and an older closed gate such
+  as 0.14.0 refuses policy 7 as `policy_invalid`).
+- **Template and research-skill defaults (not gate rules):** no mean of a nonlinear
+  function of a variable (X², log X) beside its mean and SD, and one SD convention only
+  (F1: S1, S7); no R² of a dummy-only model beside its group means and SDs (F6: S6;
+  [O] p. 67); quantiles on an integer scale use `type = 1`, no interpolation (F7: S8;
+  [O] p. 35). No total beside a mean or count (F2: S2) is already the rule.
+- **Accepted residual risk (left to the reviewer).** Each combination below is checked
+  by the reviewer ("watch for figures that pin a group's exact N, especially across
+  repeated exports and partitions (a Total row beside all group means)") rather than
+  blocked by the gate, under the accidents threat model and because blocking it in the
+  gate would damage ordinary research outputs or require cross-row, cross-file or
+  cross-export links the schema does not carry:
+  - **F3 (S3, S11, S12 — discrete outcomes: shares, discrete means/SDs, unweighted share
+    differences):** left to the reviewer (`discrete_outcome` flag on small groups;
+    unweighted 0/1 shares already publish as counts) because the gate cannot tell a
+    discrete scale from a continuous one and banning means or SDs of integer variables
+    would block ordinary descriptive tables.
+  - **F4 (S4b, S4c, S5, S5p — dummy-only intercept or difference SEs and stand-alone
+    tests beside group SDs):** left to the reviewer (`intercept_only` covers
+    single-parameter fits) because suppressing inference on 2-parameter models in the
+    gate would strip every simple difference-in-means and bivariate regression SE
+    (2026-12-17 covariate boundary).
+  - **F5's nested parts (S9b, S9c — R² beside an overall classical test of all slopes,
+    or two nested classical OLS fits on the same rows beside the added term's t):** left
+    to the reviewer (`few_parameters` covers S9 at `rank` ≤ 2) because the schema does
+    not link a test row or reduced fit to its full model, and dropping R² from all
+    models would cost standard model summaries.
+  - **F8 / S13 (group means beside their pooled mean, e.g. a Total row beside all group
+    means):** left to the reviewer because the schema carries no partition link across
+    rows, and banning a Total row of means would break ordinary summary tables.
+  - **G1's `intercept_only` residual risk:** `intercept_only` reads `params_true` and
+    `fit_params_true`, so on a fit whose parameters come only from realized fixed-effect
+    levels, the `intercept_only` reason can distinguish one observed level from two;
+    kept because the standard error it removes is a direct pin (S4a). Nested samples and
+    repeated exports (S10, S14) remain reviewer checks ("Nested samples and linked
+    releases stay a noise argument").
 
 ## The export is a rewrite
 
@@ -2042,7 +2126,7 @@ The code is the category; the rule locates the finding. Both are stable.
 
 The value-dependent rules (`count_units_too_small`, `statistic_support_too_small`,
 `cell_too_small`, `residual_df_too_small`, `cluster_count_too_small`), and
-`clustered_inference` and `intercept_only`, suppress and pass; they are never refusals.
+`clustered_inference`, `intercept_only` and `few_parameters`, suppress and pass; they are never refusals.
 They are rule names in the receipt's record of suppressions.
 
 `schema_version` and `policy_version` mean a `format_version` this gate does not read.

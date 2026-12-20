@@ -3,6 +3,14 @@
 # the published counts (cell key method), suppresses what rests on fewer than 10 true
 # persons and rounds (the policy in src/). Nothing here perturbs, suppresses or rounds.
 #
+# Fixed staging defaults (not gate rules; #2915):
+# - Never stage a mean of a nonlinear function of a variable (X^2, log(X)) beside its
+#   mean and SD, and use one SD convention only (R's sample sd(), never beside a
+#   population SD or mean squared deviation).
+# - Never stage r_squared of a dummy-only model beside its group means and SDs.
+# - Quantiles on an integer scale use type = 1 (no interpolation:
+#   quantile(x, probs, type = 1)).
+#
 # The key file is written by one step, `cell_keys` (prepare_keys()), before any table:
 # the table steps only read it, so parallel workers never write it at once.
 
@@ -388,7 +396,8 @@ term_counts <- function(
 # rests on: a model row's own fit, or every fit a test spans; `fit_params_true` is the
 # fewest parameters of any of them (an lm or glm fit's rank, fixest_params() for a
 # fixest fit), so a test that spans an intercept-only fit loses its Wald statistic as
-# that fit's inference does. Add `rank` and the statistics to the row.
+# that fit's inference does. Add `rank` and the statistics to the row; leave
+# `r_squared` null for a dummy-only model published beside its group means and SDs.
 model_counts <- function(
   ids,
   cells,

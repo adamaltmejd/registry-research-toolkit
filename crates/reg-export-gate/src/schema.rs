@@ -333,6 +333,9 @@ pub struct Policy {
     /// The most rows a data file may hold; absent, [`Caps::DEFAULT`]'s.
     #[serde(default)]
     pub max_rows: Option<u32>,
+    /// Minimum published `rank` required to publish `r_squared` (required,
+    /// positive integer; stock policy sets 3).
+    pub r_squared_min_rank: i32,
     /// SHA-256 of the file as read, for the receipt.
     #[serde(skip)]
     pub sha256: String,
@@ -837,6 +840,7 @@ pub(crate) fn load_policy(path: Option<&Path>, schema: &Schema) -> Result<Policy
             .is_none_or(|units| distinct(units) && units.iter().all(|u| is_column_name(u)))
         && policy.dominance.as_ref().is_none_or(|rules| policy.valid_dominance(rules))
         && policy.within_ceiling()
+        && policy.r_squared_min_rank >= 1
         // Only an absent cap takes the default: serde reads a null as absent.
         && ["max_file_bytes", "max_rows"]
             .iter()

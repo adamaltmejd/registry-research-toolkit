@@ -9,5 +9,6 @@
     "version": 1
   },
   "min_cell_count": 10,
-  "statistic_significant_digits": 4
+  "statistic_significant_digits": 4,
+  "r_squared_min_rank": 3
 }

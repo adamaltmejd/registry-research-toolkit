@@ -188,6 +188,7 @@ export_gate <- local({
   is_array <- function(x) is.list(x) && is.null(names(x)) && length(x) > 0L
   closed <- function(x, required, optional = character()) {
     is_object(x) &&
+      !anyDuplicated(names(x)) &&
       all(required %in% names(x)) &&
       all(names(x) %in% c(required, optional))
   }
@@ -664,7 +665,8 @@ export_gate <- local({
         "version",
         "schema",
         "min_cell_count",
-        "cell_key"
+        "cell_key",
+        "r_squared_min_rank"
       ),
       c(
         "description",
@@ -698,7 +700,8 @@ export_gate <- local({
       # only an absent one takes the default (jsonlite reads a null as NULL).
       (!"max_file_bytes" %in% names(p) ||
         (is_count(p$max_file_bytes) && p$max_file_bytes <= CEILING_CAPS$bytes)) &&
-      (!"max_rows" %in% names(p) || (is_count(p$max_rows) && p$max_rows <= CEILING_CAPS$rows))
+      (!"max_rows" %in% names(p) || (is_count(p$max_rows) && p$max_rows <= CEILING_CAPS$rows)) &&
+      is_count(p$r_squared_min_rank)
     cell_key <- if (ok) cell_key_of(p$cell_key, p$min_cell_count)
     if (is.null(cell_key)) {
       refuse("setup", list(finding("policy_invalid", where)))
@@ -786,6 +789,7 @@ export_gate <- local({
         bytes = if (is.null(p$max_file_bytes)) DEFAULT_CAPS$bytes else p$max_file_bytes,
         rows = if (is.null(p$max_rows)) DEFAULT_CAPS$rows else p$max_rows
       ),
+      r_squared_min_rank = p$r_squared_min_rank,
       sha256 = read$sha256
     )
   }
@@ -1648,6 +1652,23 @@ export_gate <- local({
           suppress(s, lone, "intercept_only")
         }
       }
+    }
+    # r_squared on a low-rank fit (published rank below r_squared_min_rank, or
+    # null) is suppressed (few_parameters): on a 2-parameter OLS fit, R^2 beside
+    # the slope and classical SE gives N = 2 + t^2(1 - R^2)/R^2 (#2915). Reads
+    # only the published rank (never params_true, which counts realized
+    # fixed-effect levels), so the suppression reveals nothing not already
+    # published.
+    if (!is.null(model_column(cand, "r_squared", type = "double"))) {
+      rank <- model_column(cand, "rank", type = "integer")
+      low <- if (is.null(rank)) {
+        rep(TRUE, n)
+      } else {
+        is_null(rank) |
+          !is.na(rules[["rank"]]) |
+          (below_int(rank, policy$r_squared_min_rank) %in% TRUE)
+      }
+      suppress("r_squared", low, "few_parameters")
     }
     digits <- policy$statistic_significant_digits
     out <- lapply(pub, function(col) {

@@ -10,6 +10,7 @@
   },
   "min_cell_count": 11,
   "statistic_significant_digits": 4,
+  "r_squared_min_rank": 3,
   "cell_key": {
     "key_bits": 26,
     "d": 5,
