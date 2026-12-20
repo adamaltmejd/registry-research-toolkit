@@ -3,6 +3,8 @@
 //! drawn from the column's documented codes, else from its type. Writing is
 //! [`crate::write`].
 
+use std::collections::BTreeMap;
+
 use reg_core::manifest::{Encoding, Range};
 use reg_core::project::{ColumnType, ExtractFormat};
 
@@ -10,7 +12,11 @@ use crate::Refusal;
 use crate::population::{Demography, Exit, Population, day_in, last_day, year_of};
 use crate::rng::Rng;
 use crate::size::{self, Estimate};
-use crate::spec::{Attribute, Spec, SpecColumn, SpecFile, Unit};
+use crate::spec::{Attribute, Spec, SpecColumn, SpecFile, SpecPoolAttribute, Unit};
+
+/// The first synthetic key pool id: disjoint from persons (900M), firms (800M), and
+/// random identifiers (700M), and fits in `int32` and Stata `long`.
+const POOL_KEY_BASE: i64 = 100_000_000;
 
 /// The default population size, and the size no run passes without `--allow-large`
 /// (maintainer, 2026-11-05).
@@ -128,6 +134,7 @@ pub struct Plan<'a> {
     spec: &'a Spec,
     seed: u64,
     population: Population,
+    first: i32,
     last: i32,
     pub estimate: Estimate,
 }
@@ -206,6 +213,7 @@ pub fn plan(spec: &Spec, seed: u64, persons: u64, allow_large: bool) -> Result<P
         spec,
         seed,
         population,
+        first,
         last,
         estimate,
     })
@@ -219,7 +227,164 @@ impl Plan<'_> {
     /// `code_invalid` when a code does not fit its column's type; `storage_unsupported`
     /// for a type or storage the runner does not write in the format.
     pub fn generate(self) -> Result<Vec<(String, Table)>, Refusal> {
-        tables(self.spec, self.seed, &self.population, self.last)
+        tables(
+            self.spec,
+            self.seed,
+            &self.population,
+            self.first,
+            self.last,
+        )
+    }
+}
+
+#[derive(Clone, Copy)]
+enum PoolValue<'a> {
+    Date(i64),
+    Code(&'a str),
+}
+
+struct PoolInstance<'a> {
+    id: i64,
+    values: Vec<PoolValue<'a>>,
+}
+
+struct DrawnPool<'a> {
+    attr_index: BTreeMap<&'a str, usize>,
+    instances: Vec<PoolInstance<'a>>,
+    /// `year` → `unit_idx` → slice range into `instances`.
+    by_year: BTreeMap<i32, Vec<std::ops::Range<usize>>>,
+}
+
+impl<'a> DrawnPool<'a> {
+    fn instances(&self, year: i32, unit_idx: usize) -> &[PoolInstance<'a>] {
+        let Some(units) = self.by_year.get(&year) else {
+            return &[];
+        };
+        let Some(range) = units.get(unit_idx) else {
+            return &[];
+        };
+        &self.instances[range.clone()]
+    }
+}
+
+/// Draw all key pools and their per-instance attributes once, each on its own stream
+/// keyed by the pool's name (and each attribute on its own stream), so every file across
+/// sources sees the same instances and attribute values. A spec with no pools touches no
+/// streams and returns an empty map.
+fn draw_pools<'a>(
+    spec: &'a Spec,
+    population: &Population,
+    first: i32,
+    last: i32,
+    seed: u64,
+) -> BTreeMap<&'a str, DrawnPool<'a>> {
+    enum AttrPlan<'a> {
+        Date { after: Option<usize> },
+        Code { codes: Vec<&'a str> },
+    }
+    if spec.keys.is_empty() {
+        return BTreeMap::new();
+    }
+    let mut next_id = POOL_KEY_BASE;
+    let mut take_id = || {
+        next_id += 1;
+        // Stay disjoint from random ids (700M), firms (800M) and persons (900M).
+        if next_id == 700_000_000 {
+            next_id = 1_000_000_001;
+        }
+        next_id
+    };
+    let mut pools = BTreeMap::new();
+    for (pool_name, pool_spec) in &spec.keys {
+        let mut count_rng = Rng::new(seed, &format!("key/{pool_name}"));
+        let (order, _) = crate::compile::pool_attribute_order(&pool_spec.attributes);
+        let attr_index: BTreeMap<&'a str, usize> = order
+            .iter()
+            .enumerate()
+            .map(|(slot, &name)| (name, slot))
+            .collect();
+        let plans: Vec<AttrPlan<'a>> = order
+            .iter()
+            .map(|&name| match &pool_spec.attributes[name] {
+                SpecPoolAttribute::Date { after } => AttrPlan::Date {
+                    after: after.as_deref().map(|base| attr_index[base]),
+                },
+                SpecPoolAttribute::Code { codes } => {
+                    let all_sentinel = codes.iter().all(|c| c.sentinel);
+                    let drawn = codes
+                        .iter()
+                        .filter(|c| !c.sentinel || all_sentinel)
+                        .map(|c| c.code.as_str())
+                        .collect();
+                    AttrPlan::Code { codes: drawn }
+                }
+            })
+            .collect();
+        let mut attr_rngs: Vec<Rng> = order
+            .iter()
+            .map(|&name| Rng::new(seed, &format!("key/{pool_name}/{name}")))
+            .collect();
+        let unit_count = match pool_spec.unit {
+            Unit::Person => population.persons.len(),
+            Unit::Firm => population.firms.len(),
+        };
+        let mut instances = Vec::new();
+        let mut by_year = BTreeMap::new();
+        // simplify: one year per pool instance (a stay crossing New Year is two); give
+        // pools multi-year spans if a pipeline joins one event across years.
+        for year in first..=last {
+            let mut ranges = vec![0..0; unit_count];
+            let end = last_day(year);
+            for (unit_idx, slot_range) in ranges.iter_mut().enumerate() {
+                if pool_spec.unit == Unit::Person && !population.persons[unit_idx].resident(year) {
+                    continue;
+                }
+                let n = draw_count(&mut count_rng, pool_spec.mean);
+                let start = instances.len();
+                for _ in 0..n {
+                    let id = take_id();
+                    let mut values = Vec::with_capacity(plans.len());
+                    for (plan, rng) in plans.iter().zip(&mut attr_rngs) {
+                        let val = match plan {
+                            AttrPlan::Date { after: None } => PoolValue::Date(day_in(year, rng)),
+                            AttrPlan::Date { after: Some(base) } => {
+                                let PoolValue::Date(base_day) = values[*base] else {
+                                    unreachable!("validated date dependency")
+                                };
+                                let span = u64::try_from(end - base_day + 1).expect("positive");
+                                let day = base_day + i64::try_from(rng.below(span)).expect("fits");
+                                PoolValue::Date(day)
+                            }
+                            AttrPlan::Code { codes } => {
+                                PoolValue::Code(codes[pick(rng, codes.len())])
+                            }
+                        };
+                        values.push(val);
+                    }
+                    instances.push(PoolInstance { id, values });
+                }
+                *slot_range = start..instances.len();
+            }
+            by_year.insert(year, ranges);
+        }
+        pools.insert(
+            pool_name.as_str(),
+            DrawnPool {
+                attr_index,
+                instances,
+                by_year,
+            },
+        );
+    }
+    pools
+}
+
+/// At most one below a mean of 1 (a share); one plus Poisson above it.
+fn draw_count(rng: &mut Rng, mean: f64) -> u64 {
+    if mean <= 1.0 {
+        u64::from(rng.chance(mean))
+    } else {
+        1 + rng.poisson(mean - 1.0)
     }
 }
 
@@ -227,6 +392,7 @@ fn tables(
     spec: &Spec,
     seed: u64,
     population: &Population,
+    first: i32,
     last: i32,
 ) -> Result<Vec<(String, Table)>, Refusal> {
     // Every municipality code the spec holds: a unit's municipality is drawn from them
@@ -242,6 +408,7 @@ fn tables(
         .collect();
     municipalities.sort_unstable();
     municipalities.dedup();
+    let key_pools = draw_pools(spec, population, first, last, seed);
     let mut tables = Vec::new();
     for file in &spec.files {
         let format = file.effective_format(spec.format);
@@ -258,27 +425,42 @@ fn tables(
                 })
             })
             .collect::<Result<Vec<_>, _>>()?;
-        let rows = rows(spec, file, &kinds, population, &municipalities, seed, last)?;
+        let rows = rows(
+            spec,
+            file,
+            &kinds,
+            population,
+            &municipalities,
+            &key_pools,
+            seed,
+            last,
+        )?;
         tables.push((file.name.clone(), Table { kinds, rows }));
     }
     Ok(tables)
 }
 
-/// One unit's row in one year.
+/// One unit's row in one year, with the key pool instance it hangs off when `per_key` is
+/// set.
+#[derive(Clone, Copy)]
 struct Unit_<'a> {
+    idx: usize,
     seed: u64,
     municipalities: &'a [&'a str],
     year: i32,
     person: Option<&'a crate::population::Person>,
     firm: Option<&'a crate::population::Firm>,
+    instance: Option<(&'a DrawnPool<'a>, &'a PoolInstance<'a>)>,
 }
 
+#[allow(clippy::too_many_arguments, clippy::too_many_lines)]
 fn rows(
     spec: &Spec,
     file: &SpecFile,
     kinds: &[Kind],
     population: &Population,
     municipalities: &[&str],
+    key_pools: &BTreeMap<&str, DrawnPool<'_>>,
     seed: u64,
     last: i32,
 ) -> Result<Vec<Vec<Cell>>, Refusal> {
@@ -301,66 +483,85 @@ fn rows(
             .position(|c| c.name == f.column)
             .map(|i| (f, i, crate::compile::integer_filtered(&file.columns[i])))
     });
+    let key_pool = file.per_key.as_deref().and_then(|name| key_pools.get(name));
     let years = if file.years.is_empty() {
         vec![last]
     } else {
         file.years.clone()
     };
     let mut rows = Vec::new();
+    let emit_row =
+        |unit: &Unit_<'_>, columns: &mut [Rng], rows: &mut Vec<Vec<Cell>>| -> Result<(), Refusal> {
+            let mut row = Vec::with_capacity(kinds.len());
+            let mut keep = true;
+            for (((column, kind), pool), crng) in
+                file.columns.iter().zip(kinds).zip(&pools).zip(columns)
+            {
+                let rate = column.null_rate.unwrap_or(spec.null_rate);
+                let (value, code) = cell(file, column, *kind, pool, unit, rate, crng)?;
+                if !fits(column, &value) {
+                    return Err(not_numeric(format!("{}/{}", file.name, column.name)));
+                }
+                if let Some((filter, i, integer)) = filtered
+                    && i == row.len()
+                {
+                    keep = admitted(filter, integer, column.packed.as_deref(), code, &value);
+                }
+                row.push(value);
+            }
+            if keep {
+                rows.push(row);
+            }
+            Ok(())
+        };
     for &year in &years {
         let units: Vec<Unit_<'_>> = match file.unit {
             Unit::Person => population
                 .persons
                 .iter()
-                .filter(|p| eligible(file, p, year))
-                .map(|p| Unit_ {
+                .enumerate()
+                .filter(|(_, p)| eligible(file, p, year))
+                .map(|(idx, p)| Unit_ {
+                    idx,
                     seed,
                     municipalities,
                     year,
                     person: Some(p),
                     firm: Some(&population.firms[firm_of(p.key, population.firms.len())]),
+                    instance: None,
                 })
                 .collect(),
             Unit::Firm => population
                 .firms
                 .iter()
-                .map(|f| Unit_ {
+                .enumerate()
+                .map(|(idx, f)| Unit_ {
+                    idx,
                     seed,
                     municipalities,
                     year,
                     person: None,
                     firm: Some(f),
+                    instance: None,
                 })
                 .collect(),
         };
         for unit in &units {
-            // At most one row a year below a mean of 1 (a register holding some of the
-            // eligible); one and more above it (events such as diagnoses).
-            let n = if file.rows_per_unit <= 1.0 {
-                u64::from(rng.chance(file.rows_per_unit))
-            } else {
-                1 + rng.poisson(file.rows_per_unit - 1.0)
-            };
-            for _ in 0..n {
-                let mut row = Vec::with_capacity(kinds.len());
-                let mut keep = true;
-                for (((column, kind), pool), crng) in
-                    file.columns.iter().zip(kinds).zip(&pools).zip(&mut columns)
-                {
-                    let rate = column.null_rate.unwrap_or(spec.null_rate);
-                    let (value, code) = cell(file, column, *kind, pool, unit, rate, crng)?;
-                    if !fits(column, &value) {
-                        return Err(not_numeric(format!("{}/{}", file.name, column.name)));
+            if let Some(drawn_pool) = key_pool {
+                for instance in drawn_pool.instances(year, unit.idx) {
+                    let n = draw_count(&mut rng, file.rows_per_unit);
+                    let row_unit = Unit_ {
+                        instance: Some((drawn_pool, instance)),
+                        ..*unit
+                    };
+                    for _ in 0..n {
+                        emit_row(&row_unit, &mut columns, &mut rows)?;
                     }
-                    if let Some((filter, i, integer)) = filtered
-                        && i == row.len()
-                    {
-                        keep = admitted(filter, integer, column.packed.as_deref(), code, &value);
-                    }
-                    row.push(value);
                 }
-                if keep {
-                    rows.push(row);
+            } else {
+                let n = draw_count(&mut rng, file.rows_per_unit);
+                for _ in 0..n {
+                    emit_row(unit, &mut columns, &mut rows)?;
                 }
             }
         }
@@ -556,7 +757,7 @@ fn cell<'a>(
     column: &'a SpecColumn,
     kind: Kind,
     pool: &Pool<'a>,
-    unit: &Unit_<'_>,
+    unit: &Unit_<'a>,
     null_rate: f64,
     rng: &mut Rng,
 ) -> Result<(Cell, Option<&'a str>), Refusal> {
@@ -565,6 +766,7 @@ fn cell<'a>(
         return Ok((Cell::Null, None));
     }
     let keyed = column.identifier
+        || column.key.is_some()
         || matches!(
             column.attribute,
             Some(
@@ -602,6 +804,30 @@ fn cell<'a>(
         let value =
             attribute_cell(column, kind, attribute, unit, rng).ok_or_else(|| not_numeric(at()))?;
         return Ok((value, None));
+    }
+    if column.key.is_some() {
+        let (_, instance) = unit.instance.ok_or_else(|| not_numeric(at()))?;
+        return Ok((
+            from_int(instance.id, kind).ok_or_else(|| not_numeric(at()))?,
+            None,
+        ));
+    }
+    if let Some(reference) = &column.key_attribute {
+        let (_, attr_name) =
+            crate::compile::parse_key_attribute(reference).ok_or_else(|| not_numeric(at()))?;
+        let (drawn_pool, instance) = unit.instance.ok_or_else(|| not_numeric(at()))?;
+        let &slot = drawn_pool
+            .attr_index
+            .get(attr_name)
+            .ok_or_else(|| not_numeric(at()))?;
+        let (value, code) = match instance.values[slot] {
+            PoolValue::Date(day) => (date_cell(day, kind), None),
+            PoolValue::Code(raw) => {
+                let mapped = column.map.get(raw).map_or(raw, String::as_str);
+                (from_text(mapped, kind), Some(mapped))
+            }
+        };
+        return Ok((value.ok_or_else(|| not_numeric(at()))?, code));
     }
     if let Some(separator) = &column.packed {
         let value = packed_value(column, separator, pool, rng).ok_or_else(|| not_numeric(at()))?;
@@ -701,6 +927,16 @@ fn pick(rng: &mut Rng, n: usize) -> usize {
     usize::try_from(rng.below(n as u64)).expect("below n")
 }
 
+/// A calendar day (days since 1970-01-01) written in `kind`: native date/datetime, else
+/// `YYYYMMDD` parsed as `kind`.
+fn date_cell(day: i64, kind: Kind) -> Option<Cell> {
+    match kind {
+        Kind::Date => Some(Cell::Date(day)),
+        Kind::DateTime => Some(Cell::DateTime(day * 86_400_000)),
+        _ => from_text(&reg_core::issue::iso_day(day).replace('-', ""), kind),
+    }
+}
+
 /// The unit's value for an attribute, in the column's kind and code map.
 fn attribute_cell(
     column: &SpecColumn,
@@ -717,11 +953,7 @@ fn attribute_cell(
             .map_or(value, String::as_str)
             .to_owned()
     };
-    let date = |day: i64| match kind {
-        Kind::Date => Some(Cell::Date(day)),
-        Kind::DateTime => Some(Cell::DateTime(day * 86_400_000)),
-        _ => from_text(&reg_core::issue::iso_day(day).replace('-', ""), kind),
-    };
+    let date = |day: i64| date_cell(day, kind);
     Some(match attribute {
         Attribute::PersonKey => from_int(person?.key, kind)?,
         Attribute::MotherKey => match person?.mother {

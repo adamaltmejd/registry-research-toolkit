@@ -23,7 +23,36 @@ pub struct Spec {
     /// The share of values written missing (NULL, or a sentinel code where the column
     /// has one) unless a column states its own.
     pub null_rate: f64,
+    /// Key pools (simulated event entities below the unit) drawn once per unit and year
+    /// and referenced from any file.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub keys: BTreeMap<String, SpecKeyPool>,
     pub files: Vec<SpecFile>,
+}
+
+/// A compiled key pool (simulated event entity below the unit): drawn once per unit and
+/// year on its own random stream, with attributes drawn once per instance.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SpecKeyPool {
+    pub unit: Unit,
+    pub mean: f64,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub attributes: BTreeMap<String, SpecPoolAttribute>,
+}
+
+/// One compiled attribute of a [`SpecKeyPool`], drawn once per instance.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
+pub enum SpecPoolAttribute {
+    /// A day within the instance's year, optionally on or after another date attribute
+    /// of the same pool.
+    Date {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        after: Option<String>,
+    },
+    /// A code drawn from `codes`.
+    Code { codes: Vec<Code> },
 }
 
 /// `delivery`: the steward's order file named the files and columns, so they are the
@@ -54,8 +83,12 @@ pub struct SpecFile {
     pub unit: Unit,
     #[serde(default)]
     pub population: Population,
-    /// The expected rows per eligible unit and year.
+    /// The expected rows per eligible unit and year (or per instance of `per_key`).
     pub rows_per_unit: f64,
+    /// The key pool this file's rows hang off, when `rows_per_unit` is per pool instance
+    /// rather than per unit and year.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub per_key: Option<String>,
     /// The years the file holds, ascending; empty for a timeless table.
     #[serde(default)]
     pub years: Vec<i32>,
@@ -334,6 +367,13 @@ pub struct SpecColumn {
     /// The unit attribute the value comes from, instead of a draw.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub attribute: Option<Attribute>,
+    /// The key pool whose instance id this column writes.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub key: Option<String>,
+    /// A key pool's attribute (`<pool>.<attribute>`) whose instance value this column
+    /// writes.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub key_attribute: Option<String>,
     /// The attribute's values as this column codes them (`female` → `2`).
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub map: BTreeMap<String, String>,

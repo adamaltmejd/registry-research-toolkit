@@ -90,17 +90,25 @@ pub fn estimate(spec: &Spec, population: &Population, last: i32) -> Estimate {
                     Unit::Person => population
                         .persons
                         .iter()
-                        .filter(|p| crate::generate::eligible(file, p, year))
+                        .filter(|p| {
+                            crate::generate::eligible(file, p, year)
+                                && (file.per_key.is_none() || p.resident(year))
+                        })
                         .count() as u64,
                     Unit::Firm => population.firms.len() as u64,
                 })
                 .fold(0, u64::saturating_add);
+            let pool_mean = file
+                .per_key
+                .as_deref()
+                .and_then(|name| spec.keys.get(name))
+                .map_or(1.0, |p| p.mean);
             #[allow(clippy::cast_precision_loss)]
             let units = units as f64;
             // The mean is the rate itself at or below 1, else 1 plus a Poisson of rate - 1.
             // A float cast saturates, so a huge rate is a huge estimate, not a wrap.
             #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
-            let rows = (units * file.rows_per_unit).round() as u64;
+            let rows = (units * pool_mean * file.rows_per_unit).round() as u64;
             let format = file.effective_format(spec.format);
             let row_bytes: u64 = file
                 .columns
@@ -199,7 +207,12 @@ pub fn row_warnings(spec: &Spec) -> Vec<Warning> {
     let mut sources: BTreeMap<&str, Source> = BTreeMap::new();
     for file in spec.files.iter().filter(|f| f.unit == Unit::Person) {
         let source = sources.entry(file.source.as_str()).or_default();
-        source.rows_per_unit = source.rows_per_unit.max(file.rows_per_unit);
+        let pool_mean = file
+            .per_key
+            .as_deref()
+            .and_then(|name| spec.keys.get(name))
+            .map_or(1.0, |p| p.mean);
+        source.rows_per_unit = source.rows_per_unit.max(pool_mean * file.rows_per_unit);
         // A timeless file counts as one year.
         if file.years.is_empty() {
             source.years.insert(None);

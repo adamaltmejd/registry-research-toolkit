@@ -25,11 +25,48 @@ pub struct Rules {
     pub version: u32,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub null_rate: Option<f64>,
+    /// Named key pools (simulated event entities below the unit), project-wide.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub keys: BTreeMap<String, KeyPoolRules>,
     /// One entry per project source, by its name.
     pub sources: BTreeMap<String, SourceRules>,
     /// A file name the compiled spec would use → the name the delivery uses.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub rename: BTreeMap<String, String>,
+}
+
+/// A simulated event entity below the unit (such as a hospital stay or prescription):
+/// each unit gets instances per year drawn from `mean`, with `attributes` drawn once per
+/// instance and referenced from any file across sources.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct KeyPoolRules {
+    pub unit: Unit,
+    pub mean: f64,
+    pub reason: String,
+    /// Attributes drawn once per instance, referenced as `"<pool>.<attribute>"`.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub attributes: BTreeMap<String, PoolAttributeRules>,
+}
+
+/// One attribute of a [`KeyPoolRules`] instance.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
+pub enum PoolAttributeRules {
+    /// A day within the instance's year, optionally on or after another date attribute
+    /// of the same pool.
+    Date {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        after: Option<String>,
+    },
+    /// A code drawn from inline `codes`, a project CSV lookup file (`codes_from`), or
+    /// (when neither is set) the catalog/project codes of the columns referencing it.
+    Code {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        codes: Option<Vec<Code>>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        codes_from: Option<CodesFrom>,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -97,11 +134,16 @@ impl FileLayout {
     }
 }
 
-/// Rows per eligible unit and year, with the reason the agent chose it, so a reviewer
-/// can judge it (one for a yearly snapshot, more for events such as diagnoses).
+/// Rows per eligible unit and year (or per instance of `per_key`), with the reason the
+/// agent chose it, so a reviewer can judge it (one for a yearly snapshot, more for events
+/// such as diagnoses).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RowsPerUnit {
+    /// Hang this source's rows off a key pool: `mean` rows per pool instance instead of
+    /// per unit and year.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub per_key: Option<String>,
     pub mean: f64,
     pub reason: String,
 }
@@ -111,6 +153,13 @@ pub struct RowsPerUnit {
 pub struct ColumnRules {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub attribute: Option<Attribute>,
+    /// The key pool whose instance id this column writes.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub key: Option<String>,
+    /// A key pool's attribute (`<pool>.<attribute>`) whose instance value this column
+    /// writes.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub key_attribute: Option<String>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub map: BTreeMap<String, String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]

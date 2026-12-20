@@ -112,13 +112,51 @@ choice so the researcher can judge it:
 
 - `unit`: `person` or `firm`. `population`: `age_min`, `age_max`, and `include_departed`
   for registers that keep the dead and emigrated (cause of death).
-- `rows_per_unit.mean`: below 1, the share of eligible units with a row; above 1, the
-  mean count (events).
+- `rows_per_unit`: `mean` (below 1, the share with a row; above 1, the mean count) and
+  `reason`. Set `per_key` to a pool name from `keys` to draw `mean` rows per pool
+  instance instead of per unit and year.
+- Project-wide `keys` (key pools) model simulated event entities below the unit (such as
+  a hospital stay or prescription) that join tables across sources and registers:
+
+  ```json
+  "keys": {
+    "stays": {
+      "unit": "person",
+      "mean": 0.12,
+      "reason": "about one inpatient stay per eight persons a year",
+      "attributes": {
+        "admission_date": { "type": "date" },
+        "discharge_date": { "type": "date", "after": "admission_date" },
+        "ward": { "type": "code", "codes": [{ "code": "101" }, { "code": "201" }] }
+      }
+    }
+  }
+  ```
+
+  Each pool draws instances once per resident unit and year, and draws each attribute once
+  per instance (`date` within the instance's year, optionally `after` another date
+  attribute of the same pool; or `code`, from inline `codes`, `codes_from`, or—when
+  neither is set—the catalog or project codes of the columns referencing it). A source
+  whose rows belong to the entity sets `"rows_per_unit": { "per_key": "stays", "mean": 1,
+  "reason": "..." }`, and any column in any source's file references the instance id with
+  `"key": "stays"` (never missing; synthetic ids from 100M, disjoint from persons, firms,
+  random ids and other pools) or an attribute with `"key_attribute":
+  "stays.admission_date"`. So the same stay shows the same id and admission date in the
+  visits file, a diagnosis file, and another register's file. Pool instances are scoped to
+  one year (a stay crossing New Year is two). Compile refuses an unknown pool
+  (`key_unknown`), an unknown or malformed attribute (`key_attribute_unknown`), a `key` or
+  `key_attribute` without matching `per_key` (`key_without_rows`), a unit mismatch
+  (`key_unit`), a pool key in Parquet `real` storage (`key_inexact`), an attribute whose
+  type or codes do not fit the column's storage (`key_attribute_type`), an empty or dotted
+  pool/attribute name (`key_name_invalid`), an invalid or cyclic `after`
+  (`key_attribute_after_invalid`), a `code` attribute with no codes
+  (`key_attribute_no_codes`), and conflicting column rules (`key_column_conflict`).
 - `columns`, by the column's name in the saved order answer (`order.json` or
   `manifest.json`), never the shorter `stata_name` a `.dta` file shows: `attribute`
   (`person_key`, `mother_key`, `father_key`, `firm_key`, `sex`, `birth_year`,
-  `birth_date`, `age`, `county`, `municipality`, `death_date`, `year`), `map` from an
-  attribute's value to the delivered code (`male`/`female` for sex), `null_rate`,
+  `birth_date`, `age`, `county`, `municipality`, `death_date`, `year`), `key` (pool id),
+  `key_attribute` (`<pool>.<attribute>`), `map` from an
+  attribute's or `key_attribute`'s value to the delivered code (`male`/`female` for sex), `null_rate`,
   `zero_rate`, `codes` replacing the catalog's, or `codes_from` reading them from a
   project CSV lookup file (`{ "file": "lookup/sjukhus.csv", "column": "kod", "label":
   "namn" }`, `label` optional; mutually exclusive with `codes`, refused as
@@ -221,7 +259,9 @@ answers (`answers_stale`): edit the project, run `fetch` again, then `compile`. 
 rules needs only `compile` again. `compile` warns (`rows_per_person` on stdout, exit 0) for a source whose
 expected rows per person across its years exceed 50; show the researcher that warning.
 It also warns (`person_keys`) of a file with more than one `person_key` column: fix the
-rules so only the row's own id is one.
+rules so only the row's own id is one; and (`key_unmarked`) of an unmarked column named
+like another file's `person_key` or `firm_key` (case ignored), which otherwise draws a
+random value and will not join.
 
 Delete `.regkit/mock-data/` before generating again: `generate` leaves
 files from an earlier spec in place. Each file states it is mock data where the format
