@@ -164,7 +164,15 @@ A spell table's end column (the row filter's `end_column`), when the file delive
 is the later of the last day of the row's year and the `from` of the range the row is
 drawn against (`Attribute::YearEnd`), and the start is drawn no later than that range's
 `to` (the spec column's `spell`), so every mock spell, in any of the file's years, ends
-on or after its start and passes the runner's overlap filter.
+on or after its start and passes the runner's overlap filter. The range is the first that
+does not end before the row's year, so the start stays in that year; a year after every
+range (a row key's period can bring one) holds no kept spell and is left out of the
+file, and a spec holding one is refused (`spell_year`), as is a range bound that is no
+ISO day or a `from` after its `to` (`spell_range_invalid`). A missing end is NULL, an
+open spell, never a missing-value code, which the runner could read as a day before the
+request. Without a row filter (an order covering the whole delivery) the order file names
+neither the end column nor the encoding, so the mock draws both columns independently
+(#2670).
 A column is drawn from its held placement's segment row. A file holds its columns'
 requested years; a column is missing in the years its placement does not hold (its
 segment rows), as the runner reads every column over the file's years, and takes the
