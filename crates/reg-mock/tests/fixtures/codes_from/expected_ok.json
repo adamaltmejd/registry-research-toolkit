@@ -1,0 +1,10 @@
+{
+  "Sun2000Inr": [
+    { "code": "200", "label": "Sahlgrenska\nNord" },
+    { "code": "010", "label": "Karolinska" }
+  ],
+  "Sjukhus": [
+    { "code": "200" },
+    { "code": "010" }
+  ]
+}

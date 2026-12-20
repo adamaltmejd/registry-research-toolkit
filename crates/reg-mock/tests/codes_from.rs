@@ -1,15 +1,26 @@
 //! Project lookup codes (`codes_from`, #2961 part 2) at the `reg-mock compile` CLI
-//! boundary: allowed twin beside its refusal twin. A regression that drops path
-//! containment (`..` or absolute paths), reorders or drops lookup codes, ignores the
-//! optional label column, accepts empty/duplicate/missing-column CSVs, lets `codes` and
-//! `codes_from` coexist, or lets `codes_from` replace a manual column's `manual.codes`
-//! in `project_data.json` fails here.
+//! boundary (`ARCHITECTURE.md`, "Boundaries and oracles"): allowed twin beside its
+//! refusal twin, checked against fixture data oracles (`expected_ok.json` and
+//! `expected_refusals.json`). A regression that drops path containment (`..`, absolute
+//! paths, or escaping symlinks), reorders or drops lookup codes, breaks valid multi-line
+//! labels, ignores the optional label column, accepts malformed quoting or
+//! empty/duplicate/missing-column CSVs, lets `codes` and `codes_from` coexist, lets
+//! `codes_from` replace a manual column's `manual.codes`, or allows `codes_from` on an
+//! identifier fails here.
 
+use std::collections::BTreeMap;
 use std::path::Path;
 use std::process::{Command, Output};
 
 use reg_mock::spec::{Code, Spec};
+use serde::Deserialize;
 use serde_json::Value;
+
+#[derive(Debug, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
+struct LocatedRefusal {
+    code: String,
+    at: String,
+}
 
 fn run_compile(fixture: &Path, rules: &str, out: &Path) -> Output {
     Command::new(env!("CARGO_BIN_EXE_reg-mock"))
@@ -36,7 +47,7 @@ fn codes_from_compiles_allowed_lookup_and_refuses_violations() {
     std::fs::create_dir_all(&out_dir).expect("tmp dir");
 
     let spec_path = out_dir.join("spec.json");
-    let ok = run_compile(&fixture, "rules_ok.json", &spec_path);
+    let ok = run_compile(&fixture, "rules/rules_ok.json", &spec_path);
     assert!(
         ok.status.success(),
         "allowed twin refused: {}",
@@ -44,62 +55,38 @@ fn codes_from_compiles_allowed_lookup_and_refuses_violations() {
     );
     let spec: Spec = serde_json::from_slice(&std::fs::read(&spec_path).expect("spec written"))
         .expect("valid spec");
-    assert_eq!(spec.files.len(), 1);
-    let cols = &spec.files[0].columns;
-    let codes_of = |name: &str| {
-        cols.iter()
+    let expected_ok: BTreeMap<String, Vec<Code>> = serde_json::from_slice(
+        &std::fs::read(fixture.join("expected_ok.json")).expect("expected_ok"),
+    )
+    .expect("valid expected_ok");
+    for (name, expected_codes) in expected_ok {
+        let column = spec.files[0]
+            .columns
+            .iter()
             .find(|c| c.name == name)
-            .unwrap_or_else(|| panic!("missing column {name}"))
-            .codes
-            .clone()
-    };
-    let code = |c: &str, label: Option<&str>| Code {
-        code: c.into(),
-        label: label.map(str::to_owned),
-        sentinel: false,
-    };
-    // Catalog column: replaces catalog codes, keeps file order (200 before 010) and labels.
-    assert_eq!(
-        codes_of("Sun2000Inr"),
-        vec![
-            code("200", Some("Sahlgrenska")),
-            code("010", Some("Karolinska")),
-        ]
-    );
-    // Manual column without project codes: allowed, keeps file order without labels.
-    assert_eq!(
-        codes_of("Sjukhus"),
-        vec![code("200", None), code("010", None)]
-    );
-    // Manual column with project codes: stays untouched when rules omit codes_from.
-    assert_eq!(codes_of("Avdelning"), vec![code("A1", Some("Medicin"))]);
+            .unwrap_or_else(|| panic!("missing column {name}"));
+        assert_eq!(column.codes, expected_codes, "column {name}");
+    }
 
     let bad_path = out_dir.join("bad.json");
-    let refused = run_compile(&fixture, "rules_refused.json", &bad_path);
+    let refused = run_compile(&fixture, "rules/rules_refused.json", &bad_path);
     assert_eq!(refused.status.code(), Some(2));
     assert!(!bad_path.exists());
     let body: Value = serde_json::from_slice(&refused.stderr).expect("refusal JSON");
-    let mut got: Vec<(&str, &str)> = body["refusals"]
+    let mut got: Vec<LocatedRefusal> = body["refusals"]
         .as_array()
         .expect("refusals array")
         .iter()
-        .map(|r| {
-            (
-                r["code"].as_str().expect("code"),
-                r["at"].as_str().expect("at"),
-            )
+        .map(|r| LocatedRefusal {
+            code: r["code"].as_str().expect("code").to_owned(),
+            at: r["at"].as_str().expect("at").to_owned(),
         })
         .collect();
-    got.sort_unstable();
-    let mut expected = vec![
-        ("codes_both", "/sources/lisa/columns/Sun2000Inr"),
-        ("codes_in_project", "/sources/lisa/columns/Avdelning"),
-        ("codes_file_outside", "/sources/lisa/columns/OutsideUp"),
-        ("codes_file_outside", "/sources/lisa/columns/OutsideAbs"),
-        ("codes_file_invalid", "/sources/lisa/columns/Dup"),
-        ("codes_file_invalid", "/sources/lisa/columns/Empty"),
-        ("codes_file_invalid", "/sources/lisa/columns/MissingCol"),
-    ];
-    expected.sort_unstable();
+    got.sort();
+    let mut expected: Vec<LocatedRefusal> = serde_json::from_slice(
+        &std::fs::read(fixture.join("expected_refusals.json")).expect("expected_refusals"),
+    )
+    .expect("valid expected_refusals");
+    expected.sort();
     assert_eq!(got, expected);
 }

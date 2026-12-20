@@ -972,7 +972,7 @@ impl Context<'_> {
             encoding: None,
             spell: Vec::new(),
             years: Vec::new(),
-            identifier: primary.identifier.unwrap_or(false),
+            identifier: lopnr || primary.identifier.unwrap_or(false),
             null_rate: None,
             zero_rate: None,
             packed: None,
@@ -1566,8 +1566,29 @@ fn apply_rules(
                             },
                         ));
                     }
+                    let is_identifier = column.identifier
+                        || column.dtype == ColumnType::Identifier
+                        || matches!(
+                            column_rules.attribute,
+                            Some(
+                                Attribute::PersonKey
+                                    | Attribute::MotherKey
+                                    | Attribute::FatherKey
+                                    | Attribute::FirmKey
+                            )
+                        );
+                    let blocked_identifier = is_identifier && column_rules.codes_from.is_some();
+                    if first && blocked_identifier {
+                        refusals.push(Refusal::new(
+                            "identifier_codes",
+                            at(),
+                            "an identifier or key column takes no codes_from: drawing ids \
+                             from a lookup file would make unrelated units share an id",
+                        ));
+                    }
                     if !both
                         && !blocked_manual
+                        && !blocked_identifier
                         && let Some(from) = &column_rules.codes_from
                     {
                         match load_codes_from(from, rules_dir, &mut cache) {
@@ -1701,6 +1722,57 @@ fn read_codes_file(file: &str, rules_dir: &Path) -> Result<Vec<u8>, (&'static st
     std::fs::read(&canonical).map_err(|e| ("io", format!("{}: {e}", joined.display())))
 }
 
+/// Whether `text` ends inside a quoted CSV field or has stray text after a closing
+/// quote before the field separator, which `csv::Reader` silently absorbs.
+fn has_unterminated_quote(text: &str) -> bool {
+    enum State {
+        Start,
+        Unquoted,
+        Quoted,
+        AfterQuote,
+    }
+    let mut state = State::Start;
+    for b in text.bytes() {
+        state = match (state, b) {
+            (State::Start | State::AfterQuote, b'"') => State::Quoted,
+            (State::Start | State::Unquoted | State::AfterQuote, b',' | b'\n' | b'\r') => {
+                State::Start
+            }
+            (State::Start | State::Unquoted, _) => State::Unquoted,
+            (State::Quoted, b'"') => State::AfterQuote,
+            (State::Quoted, _) => State::Quoted,
+            (State::AfterQuote, _) => return true,
+        };
+    }
+    matches!(state, State::Quoted)
+}
+
+fn find_csv_column(
+    headers: &csv::StringRecord,
+    name: &str,
+    role: &str,
+    file: &str,
+) -> Result<usize, (&'static str, String)> {
+    let mut matches = headers
+        .iter()
+        .enumerate()
+        .filter(|(_, h)| *h == name)
+        .map(|(i, _)| i);
+    let Some(idx) = matches.next() else {
+        return Err((
+            "codes_file_invalid",
+            format!("{role} column {name:?} not found in {file:?}"),
+        ));
+    };
+    if matches.next().is_some() {
+        return Err((
+            "codes_file_invalid",
+            format!("{role} column {name:?} appears more than once in {file:?}"),
+        ));
+    }
+    Ok(idx)
+}
+
 /// Read codes in file order from a UTF-8 CSV lookup file relative to `rules_dir`,
 /// confined inside `rules_dir`.
 fn read_codes_csv(from: &CodesFrom, rules_dir: &Path) -> Result<Vec<Code>, (&'static str, String)> {
@@ -1718,6 +1790,12 @@ fn read_codes_csv(from: &CodesFrom, rules_dir: &Path) -> Result<Vec<Code>, (&'st
         )
     })?;
     let text = text.strip_prefix('\u{feff}').unwrap_or(text);
+    if has_unterminated_quote(text) {
+        return Err((
+            "codes_file_invalid",
+            format!("lookup file {:?} has malformed CSV quoting", from.file),
+        ));
+    }
     let mut reader = csv::Reader::from_reader(text.as_bytes());
     let headers = reader.headers().map_err(|e| {
         (
@@ -1728,32 +1806,9 @@ fn read_codes_csv(from: &CodesFrom, rules_dir: &Path) -> Result<Vec<Code>, (&'st
             ),
         )
     })?;
-    let find_col = |name: &str, role: &str| -> Result<usize, (&'static str, String)> {
-        let mut matches = headers
-            .iter()
-            .enumerate()
-            .filter(|(_, h)| *h == name)
-            .map(|(i, _)| i);
-        let Some(idx) = matches.next() else {
-            return Err((
-                "codes_file_invalid",
-                format!("{role} column {name:?} not found in {:?}", from.file),
-            ));
-        };
-        if matches.next().is_some() {
-            return Err((
-                "codes_file_invalid",
-                format!(
-                    "{role} column {name:?} appears more than once in {:?}",
-                    from.file
-                ),
-            ));
-        }
-        Ok(idx)
-    };
-    let code_idx = find_col(&from.column, "code")?;
+    let code_idx = find_csv_column(headers, &from.column, "code", &from.file)?;
     let label_idx = match &from.label {
-        Some(name) => Some(find_col(name, "label")?),
+        Some(name) => Some(find_csv_column(headers, name, "label", &from.file)?),
         None => None,
     };
     let mut codes = Vec::new();
@@ -1771,6 +1826,15 @@ fn read_codes_csv(from: &CodesFrom, rules_dir: &Path) -> Result<Vec<Code>, (&'st
             return Err((
                 "codes_file_invalid",
                 format!("lookup file {:?} row {row} has a blank code", from.file),
+            ));
+        }
+        if code.contains(['\n', '\r', '"']) {
+            return Err((
+                "codes_file_invalid",
+                format!(
+                    "lookup file {:?} row {row} has a code containing a line break or quote",
+                    from.file
+                ),
             ));
         }
         if !seen.insert(code.to_owned()) {

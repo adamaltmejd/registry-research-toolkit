@@ -124,8 +124,10 @@ choice so the researcher can judge it:
   "namn" }`, `label` optional; mutually exclusive with `codes`, refused as
   `codes_both`). `codes_from.file` is a UTF-8 CSV with a header, relative to
   `mock_rules.json` and inside its folder (so under `.regkit/mock/`; no absolute path or
-  `..`, refused as `codes_file_outside`). Codes keep file order; an empty list, blank or
-  duplicate code, or missing column is refused (`codes_file_invalid`). `compile` copies
+  `..`, refused as `codes_file_outside`). Codes keep file order; an empty list, blank,
+  duplicate or malformed/quoted code, unterminated quoting, or missing column is refused
+  (`codes_file_invalid`), and `codes_from` on an identifier or key column is refused
+  (`identifier_codes`). `compile` copies
   the codes into `mock_spec.json`, so `generate` reads no lookup file and nothing leaves
   the project. Mark the row's own person or firm id
   `person_key` or `firm_key` in every file it should join across; a parent's id

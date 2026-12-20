@@ -265,6 +265,7 @@ This is the complete list of boundaries a test may assert at.
   | `project_data.json` → validation result  | `crates/reg-core/tests/project/corpus/` run by the Rust consumers                                                    |
   | Project + artifact → logical order       | the order cases in `conformance/cases/order/`: project + fixture → expected logical order or `order_blocked`         |
   | Catalog MCP → saved mock answers         | `crates/reg-mock/tests/fixtures/fetch_catalog.json`: a stub catalog's calls and documents → the saved answer files   |
+  | Project + answers + rules + lookup → mock spec or refusals | `crates/reg-mock/tests/fixtures/codes_from/`: project, answers, rules and lookup CSVs → expected spec codes or located refusals |
   | Mock spec → mock files                   | `crates/reg-mock/tests/fixtures/*.spec.json` → repeated `generate` bytes                                             |
   | Candidate output → export gate result    | `reg_export_gate/tests/cases/`: schema, policy, candidate, baseline → pass, receipt, review, or refusal and findings   |
   | Curation TOML → load or located failure  | committed TOML must load; malformed cases name the locator                                                           |

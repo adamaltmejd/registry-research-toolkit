@@ -250,9 +250,12 @@ project UTF-8 CSV file with a header, replacing the catalog's codes and writing 
 into the spec column's `codes`, so `generate` reads no project file and the reviewed
 spec shows what is drawn (#2961). `file` is relative to `mock_rules.json` and must stay
 inside its folder: no absolute path, no `..` and no symlink escape
-(`codes_file_outside`). An empty list, a blank or duplicate code, invalid UTF-8/CSV or a
-missing or duplicate header column is refused (`codes_file_invalid`). `codes` and
-`codes_from` on the same column are refused (`codes_both`). Everything else applies as
+(`codes_file_outside`). An empty list, a blank, line-breaking, quoted or duplicate code,
+malformed quoting (such as an unterminated quoted field), invalid UTF-8/CSV or a missing
+or duplicate header column is refused (`codes_file_invalid`); valid multi-line labels are
+allowed. `codes` and `codes_from` on the same column are refused (`codes_both`), and
+`codes_from` on an identifier, löpnummer or key column is refused before the CSV is read
+(`identifier_codes`). Everything else applies as
 to any coded column (code filters, `zero_rate`, storage fit, packed columns), and
 determinism follows from file order then the column's existing stream. Lookup files stay
 in the project; nothing is sent anywhere.

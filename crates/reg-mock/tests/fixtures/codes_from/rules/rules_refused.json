@@ -9,6 +9,9 @@
           "codes": [{ "code": "1" }],
           "codes_from": { "file": "lookup/sjukhus.csv", "column": "kod" }
         },
+        "PersonNr": {
+          "codes_from": { "file": "lookup/never_read.csv", "column": "kod" }
+        },
         "Avdelning": {
           "codes_from": { "file": "lookup/sjukhus.csv", "column": "kod" }
         },
@@ -18,6 +21,9 @@
         "OutsideAbs": {
           "codes_from": { "file": "/etc/hosts", "column": "kod" }
         },
+        "OutsideSymlink": {
+          "codes_from": { "file": "lookup/escaped.csv", "column": "kod" }
+        },
         "Dup": {
           "codes_from": { "file": "lookup/dup.csv", "column": "kod" }
         },
@@ -26,6 +32,9 @@
         },
         "MissingCol": {
           "codes_from": { "file": "lookup/sjukhus.csv", "column": "saknas" }
+        },
+        "BadQuote": {
+          "codes_from": { "file": "lookup/bad_quote.csv", "column": "kod", "label": "namn" }
         }
       }
     }

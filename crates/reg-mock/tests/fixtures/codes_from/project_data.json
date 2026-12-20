@@ -15,6 +15,10 @@
           "display_name": "Sun2000Inr"
         },
         {
+          "display_name": "PersonNr",
+          "manual": { "column": "PersonNr", "type": "identifier" }
+        },
+        {
           "display_name": "Sjukhus",
           "manual": { "column": "Sjukhus", "type": "text" }
         },
@@ -35,6 +39,10 @@
           "manual": { "column": "OutsideAbs", "type": "text" }
         },
         {
+          "display_name": "OutsideSymlink",
+          "manual": { "column": "OutsideSymlink", "type": "text" }
+        },
+        {
           "display_name": "Dup",
           "manual": { "column": "Dup", "type": "text" }
         },
@@ -45,6 +53,10 @@
         {
           "display_name": "MissingCol",
           "manual": { "column": "MissingCol", "type": "text" }
+        },
+        {
+          "display_name": "BadQuote",
+          "manual": { "column": "BadQuote", "type": "text" }
         }
       ]
     }
