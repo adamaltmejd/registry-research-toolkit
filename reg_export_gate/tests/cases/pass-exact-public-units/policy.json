@@ -98,5 +98,6 @@
   ],
   "exact_units": ["cutoff"],
   "max_file_bytes": 8388608,
-  "max_rows": 100000
+  "max_rows": 100000,
+  "r_squared_min_rank": 3
 }

@@ -601,7 +601,7 @@ fn publish(cand: &Candidate, policy: &Policy) -> Published {
     pass.residual_df(policy.cell_key.d);
     pass.clusters(policy.cell_key.d);
     pass.intercept_only();
-    pass.few_parameters(policy.r_squared_min_rank());
+    pass.few_parameters(policy.r_squared_min_rank);
     let mut columns = Vec::with_capacity(spec.columns.len());
     let mut suppressed = Vec::new();
     for col in &spec.columns {

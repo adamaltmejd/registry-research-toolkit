@@ -312,12 +312,15 @@ jsonlite, which gives those as doubles).
   data file may hold, as staged and as the gate writes it, and the most rows a staged
   file may hold ("File caps"). Absent, 8 MiB (8,388,608) and 100,000. Above the
   ceiling, 64 MiB (67,108,864) and 1,000,000, either is `policy_invalid`.
-- `r_squared_min_rank`, optional (from policy version 7), a positive integer: the least
+- `r_squared_min_rank`, required (from policy version 7), a positive integer: the least
   published `rank` on which a model row may publish `r_squared`; a row whose published
-  `rank` is below it (at most 2 at the default 3) or null loses `r_squared`
-  (`few_parameters`). Absent, 3; an explicit `null` is `policy_invalid`. Cited default:
-  local analysis beside [O] p. 68 (#2915): on a 2-parameter classical OLS fit, R² beside
-  the slope and its standard error solves for N (N = 2 + t²(1 − R²)/R²).
+  `rank` is below it (at most 2 at the shipped value 3) or null loses `r_squared`
+  (`few_parameters`). Omitting it, repeating it, or setting a non-positive or non-integer
+  value is `policy_invalid` in both gates (no implicit default, so a policy without the
+  field cannot pass a gate that enforces G2 while also passing an older gate that lacks
+  it). The shipped policy sets 3, cited default: local analysis beside [O] p. 68 (#2915),
+  where on a 2-parameter classical OLS fit R² beside the slope and its standard error
+  solves for N (N = 2 + t²(1 − R²)/R²).
 - `exact_units`, optional (from policy version 6): the units the project declares
   public, distinct column-name strings matched against a count row's `unit` ("`aggregates`
   version 5", "Public units counted exactly"). The shipped policy lists none;
@@ -331,8 +334,10 @@ jsonlite, which gives those as doubles).
   on the column).
 
 A gate that predates a field refuses a policy naming it (`policy_invalid`), so an older
-gate fails closed; a policy without `cell_key`, as any written for gate 0.8.0 or older,
-is `policy_invalid`.
+gate fails closed; a policy without `cell_key` (as any written for gate 0.8.0 or older)
+or without `r_squared_min_rank` (as any written for gate 0.14.0 or older) is
+`policy_invalid`. Duplicate keys in any schema or policy object are refused as
+`schema_invalid` or `policy_invalid` in both gates.
 
 ### The shipped files
 
@@ -1831,9 +1836,13 @@ re-pins.
   gives the standard error back does the same. On a row whose `params_true` is 1 or less
   the gate suppresses the whole *inference class* (`intercept_only`) and keeps the
   estimate, the mean. It reads `params_true`, the degrees-of-freedom rule's parameters,
-  which the researcher knows, so the suppression says nothing new. A model with
+  which is fixed by specification except on a fit whose parameters come only from
+  realized fixed-effect levels (accepted residual risk: "Exact statistics that solve for
+  N (#2915)"). A model with
   covariates keeps its intercept's inference: there it is not one group's SD over its
-  N. The rule runs last, so a cell an earlier rule reached keeps that reason. Setup
+  N. The rule runs after the value-dependent and cluster rules and before
+  `few_parameters` (which runs last, on `r_squared` alone), so a cell an earlier rule
+  reached keeps that reason and a 1-parameter fit's `r_squared` keeps `intercept_only`. Setup
   refuses (`schema_invalid`) a statistic of the class that is not a `double`, or in a
   file without the parameter count (`rank` naming its parameters, beside an `n_obs`
   count), so no file holds a figure the rule cannot reach (review round 4, OPS: fail
@@ -1984,7 +1993,10 @@ its `unit_support` refused: one column, one role),
 person truth refused) and
 `suppress-r-squared-low-rank` (`rank` 2 with absorbed fixed effects, `params_true` 10,
 loses `r_squared` as `few_parameters`, pinning that the rule reads published `rank`,
-its twin at `rank` 3 keeps `r_squared`, and a null `rank` loses it).
+its twin at `rank` 3 keeps `r_squared`, and a null `rank` loses it),
+`setup-policy-without-r-squared-min-rank` (a policy omitting `r_squared_min_rank`
+refused as `policy_invalid`), and `setup-policy-duplicate-r-squared-min-rank` (a policy
+repeating `r_squared_min_rank` as 2 then 3 refused as `policy_invalid` in both gates).
 
 ### Exact statistics that solve for N (#2915)
 
@@ -1996,17 +2008,19 @@ reviewer reminder, and leaves the rest to the reviewer as accepted residual risk
 no separate audit command.
 
 - **Low-rank R² (`few_parameters`, gate rule G2).** On a model row, `r_squared` is
-  suppressed when the published `rank` is below `r_squared_min_rank` (default 3, i.e.
-  `rank` ≤ 2) or null, after `intercept_only` so a 1-parameter fit keeps
-  `intercept_only`. On a 2-parameter classical OLS fit, R² beside the slope and its
+  suppressed when the published `rank` is below the required `r_squared_min_rank` (3 in
+  the shipped policy, i.e. `rank` ≤ 2) or null, running last (after `intercept_only`) so
+  a 1-parameter fit keeps `intercept_only`. On a 2-parameter classical OLS fit, R² beside
+  the slope and its
   standard error gives N = 2 + t²(1 − R²)/R² (local analysis beside [O] p. 68). The rule
   reads only the published `rank` (never `params_true`, which counts realized
   fixed-effect levels after collinear columns drop), so neither outcome reveals anything
   not already published. Cost: `rank` excludes absorbed fixed-effect levels, so a model
   with absorbed fixed effects and one or two non-absorbed slopes also loses `r_squared`.
   Ships in policy `aggregates-min10` version 7 (`r_squared_min_rank: 3`, tightening
-  version 6 under the same name) and gate 0.15.0 (both Rust and R; an older closed gate
-  refuses policy 7 as `policy_invalid`).
+  version 6 under the same name) and gate 0.15.0 (both Rust and R; both require the field
+  and refuse omission or duplication as `policy_invalid`, and an older closed gate such
+  as 0.14.0 refuses policy 7 as `policy_invalid`).
 - **Template and research-skill defaults (not gate rules):** no mean of a nonlinear
   function of a variable (X², log X) beside its mean and SD, and one SD convention only
   (F1: S1, S7); no R² of a dummy-only model beside its group means and SDs (F6: S6;

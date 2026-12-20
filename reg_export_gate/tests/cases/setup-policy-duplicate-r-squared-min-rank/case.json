@@ -1,0 +1,34 @@
+{
+  "gate_min": "0.15.0",
+  "description": "A policy stating `r_squared_min_rank` twice (2 then 3) refuses as `policy_invalid` in both gates: R must reject duplicate keys rather than taking the first occurrence and weakening the threshold.",
+  "schema": "../pass-minimal/schema.json",
+  "policy": "policy.json",
+  "candidate": {
+    "persons_by_year_group.parquet": {
+      "columns": [
+        { "name": "year", "type": "int32", "values": [2019] },
+        { "name": "group", "type": "string", "values": ["Stockholm"] },
+        { "name": "n_true", "type": "int64", "values": [10] },
+        { "name": "n_key", "type": "int32", "values": [33554432] }
+      ]
+    },
+    "summary_by_year.parquet": {
+      "columns": [
+        { "name": "year", "type": "int32", "values": [2019] },
+        { "name": "n_true", "type": "int32", "values": [125] },
+        { "name": "n_key", "type": "int32", "values": [33554432] },
+        { "name": "mean_value", "type": "double", "values": [312.5] }
+      ]
+    }
+  },
+  "expect": {
+    "result": "refused",
+    "code": "setup",
+    "findings": [
+      {
+        "file": "policy.json",
+        "rule": "policy_invalid"
+      }
+    ]
+  }
+}

@@ -63,9 +63,6 @@ export_gate <- local({
   # A receipt or review lists row numbers, so it may grow past the files' cap;
   # the Rust gate's MAX_RECORD_BYTES.
   MAX_RECORD_BYTES <- 64 * 1024 * 1024
-  # Default minimum published `rank` required to publish `r_squared`
-  # (local analysis beside [O] p. 68; #2915).
-  DEFAULT_R_SQUARED_MIN_RANK <- 3L
   # Schema type -> the Arrow types a Parquet column of that type may have.
   TYPES <- list(
     integer = c("int32", "int64"),
@@ -191,6 +188,7 @@ export_gate <- local({
   is_array <- function(x) is.list(x) && is.null(names(x)) && length(x) > 0L
   closed <- function(x, required, optional = character()) {
     is_object(x) &&
+      !anyDuplicated(names(x)) &&
       all(required %in% names(x)) &&
       all(names(x) %in% c(required, optional))
   }
@@ -667,7 +665,8 @@ export_gate <- local({
         "version",
         "schema",
         "min_cell_count",
-        "cell_key"
+        "cell_key",
+        "r_squared_min_rank"
       ),
       c(
         "description",
@@ -676,8 +675,7 @@ export_gate <- local({
         "review_flags",
         "exact_units",
         "max_file_bytes",
-        "max_rows",
-        "r_squared_min_rank"
+        "max_rows"
       )
     ) &&
       is_string(p$name) &&
@@ -703,7 +701,7 @@ export_gate <- local({
       (!"max_file_bytes" %in% names(p) ||
         (is_count(p$max_file_bytes) && p$max_file_bytes <= CEILING_CAPS$bytes)) &&
       (!"max_rows" %in% names(p) || (is_count(p$max_rows) && p$max_rows <= CEILING_CAPS$rows)) &&
-      (!"r_squared_min_rank" %in% names(p) || is_count(p$r_squared_min_rank))
+      is_count(p$r_squared_min_rank)
     cell_key <- if (ok) cell_key_of(p$cell_key, p$min_cell_count)
     if (is.null(cell_key)) {
       refuse("setup", list(finding("policy_invalid", where)))
@@ -791,11 +789,7 @@ export_gate <- local({
         bytes = if (is.null(p$max_file_bytes)) DEFAULT_CAPS$bytes else p$max_file_bytes,
         rows = if (is.null(p$max_rows)) DEFAULT_CAPS$rows else p$max_rows
       ),
-      r_squared_min_rank = if (is.null(p$r_squared_min_rank)) {
-        DEFAULT_R_SQUARED_MIN_RANK
-      } else {
-        p$r_squared_min_rank
-      },
+      r_squared_min_rank = p$r_squared_min_rank,
       sha256 = read$sha256
     )
   }

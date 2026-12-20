@@ -445,5 +445,6 @@
     ]
   },
   "max_file_bytes": 16777216,
-  "max_rows": 100001
+  "max_rows": 100001,
+  "r_squared_min_rank": 3
 }
