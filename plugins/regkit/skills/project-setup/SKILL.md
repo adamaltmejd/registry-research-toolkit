@@ -266,8 +266,9 @@ Do the same steps around the code that is there, in dialogue with the user:
 
 An existing `targets` project moving to a runner server need not move at all:
 [references/porting-targets.md](references/porting-targets.md) says how `runner.toml`
-points at its `_targets.R`, its `_targets.yaml` projects, shared caches, submodules and
-mock inputs for another project's output.
+points at its `_targets.R`, its `_targets.yaml` projects, shared caches and
+mock inputs for another project's output. Submodules do not move: the runner leaves them
+out, so the reference says to vendor them.
 
 Never delete a file the user has not agreed to delete.
 

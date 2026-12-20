@@ -45,6 +45,11 @@ pub fn run(job: &str) -> Result<Status, String> {
             "no mock data in {MOCK_DATA}/: make it first (the mock-data skill, reg-mock)"
         ));
     }
+    if root.join(".gitmodules").is_file() {
+        eprintln!(
+            "reg-run: the project has a .gitmodules file. The runner does not fetch submodules, so their code and data are missing on the server: vendor the code into the project, or use a package from the runner's own repository (reg-run packages)"
+        );
+    }
     let runner = match fs::read_to_string(root.join(RUNNER_TOML))
         .map_err(|e| e.to_string())
         .and_then(|text| RunnerToml::parse(&text))

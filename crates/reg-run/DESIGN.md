@@ -147,7 +147,9 @@ and records both. Cache, baseline and start approval bind to that record.
   folder and made read-only. `git archive` honours `export-ignore` (and
   `export-subst`) attributes in the commit's `.gitattributes`, so a file so marked is in
   the diff a human approves but not in what runs. The start-approval page lists such
-  paths.
+  paths. The archive leaves submodules out, so `reg-run local` warns (stderr, not an
+  error) when the project has a `.gitmodules`: vendor the code, or use a package from
+  the runner's own repository.
 
 ## Projects declare environment and jobs
 
