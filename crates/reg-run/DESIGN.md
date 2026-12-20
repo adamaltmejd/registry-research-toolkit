@@ -941,11 +941,12 @@ git and CLI ("Sessions" below; maintainer ruling 2026-12-18). There is no runner
 **The run page,** `/runs/<id>` on the human socket (a browser's request, by its
 `Accept`; the CLI gets the status there): the run's job, project, commit, branch and
 submitter, each status it has had with its time (UTC), links to the start's diff, the
-review and the whole log, a refusal's gate findings, the note to the agent as one
-section (on a final run that is not approved), and the last 32 KiB of whole lines
-of each log (one that cannot be read says so in its place) with the command that
-prints it on the server (`reg-run log <id>`, or `reg-run log -f <id>`
-while the run is queued, running or awaiting its start). The run list links each run
+review, a refusal's gate findings, the note to the agent as one section (on a final
+run that is not approved), and a link to the logs (the raw-log route, plain text) with
+one line saying a log can hold values and the command that prints it on the server
+(`reg-run log <id>`, or `reg-run log -f <id>` while the run is queued, running or
+awaiting its start). The page inlines no log text, so a browser extension reading
+the page does not get log content with it (auth plan gap 6). The run list links each run
 to it, and `reg-run submit` prints its address beside the id (trial feedback,
 2026-12-15). A page opened in a browser that is not logged in says how to log in
 (`reg-run open <server>` while `connect` runs, and the `reg-run.localhost` address when
