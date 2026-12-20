@@ -70,14 +70,14 @@ check_inputs <- function() {
       jsonlite::read_json(manifest),
       error = function(e) stop("invalid mock_manifest.json: ", manifest)
     )
-    entries <- if (is.list(doc)) doc$files else NULL
+    entries <- if (is.list(doc)) doc[["files"]] else NULL
     if (!is.list(entries) || !is.null(names(entries)) || !length(entries)) {
       stop("invalid mock_manifest.json: `files` must be a non-empty list")
     }
     names_out <- character(length(entries))
     for (i in seq_along(entries)) {
       entry <- entries[[i]]
-      name <- if (is.list(entry)) entry$file else NULL
+      name <- if (is.list(entry)) entry[["file"]] else NULL
       if (!is.character(name) || length(name) != 1L || is.na(name) || !nzchar(name)) {
         stop("invalid mock_manifest.json: every `files` entry must have a string `file`")
       }
