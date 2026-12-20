@@ -4,7 +4,7 @@
   "layout": "standard",
   "project": { "name": "Key pools", "hash": "fixture" },
   "catalog_generation": "fixture",
-  "null_rate": 0.0,
+  "null_rate": 0.02,
   "keys": {
     "stays": {
       "unit": "person",

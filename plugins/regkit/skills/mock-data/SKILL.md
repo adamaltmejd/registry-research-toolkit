@@ -146,17 +146,23 @@ choice so the researcher can judge it:
   one year (a stay crossing New Year is two). Compile refuses an unknown pool
   (`key_unknown`), an unknown or malformed attribute (`key_attribute_unknown`), a `key` or
   `key_attribute` without matching `per_key` (`key_without_rows`), a unit mismatch
-  (`key_unit`), a pool key in Parquet `real` storage (`key_inexact`), an attribute whose
-  type or codes do not fit the column's storage (`key_attribute_type`), an empty or dotted
+  (`key_unit`), a pool key in Parquet `real` storage (`key_inexact`), a pool key that
+  does not cover every emitted file year (`key_years_incomplete`), an attribute whose
+  type or codes do not fit the column's storage precision (`key_attribute_type`), a `map`
+  on a date pool attribute (`key_attribute_map`), an empty or `.`/`/`-containing
   pool/attribute name (`key_name_invalid`), an invalid or cyclic `after`
   (`key_attribute_after_invalid`), a `code` attribute with no codes
-  (`key_attribute_no_codes`), and conflicting column rules (`key_column_conflict`).
+  (`key_attribute_no_codes`), an identifier or held löpnummer referencing a `code` pool
+  attribute (`identifier_codes`), a manual column with project-declared codes taking pool
+  codes outside them (`codes_in_project`), and conflicting column rules
+  (`key_column_conflict`).
 - `columns`, by the column's name in the saved order answer (`order.json` or
   `manifest.json`), never the shorter `stata_name` a `.dta` file shows: `attribute`
   (`person_key`, `mother_key`, `father_key`, `firm_key`, `sex`, `birth_year`,
   `birth_date`, `age`, `county`, `municipality`, `death_date`, `year`), `key` (pool id),
-  `key_attribute` (`<pool>.<attribute>`), `map` from an
-  attribute's or `key_attribute`'s value to the delivered code (`male`/`female` for sex), `null_rate`,
+  `key_attribute` (`<pool>.<attribute>`), `map` from a unit attribute's or a `code`
+  `key_attribute`'s value to the delivered code (`male`/`female` for sex; refused on a
+  `date` `key_attribute` as `key_attribute_map`), `null_rate`,
   `zero_rate`, `codes` replacing the catalog's, or `codes_from` reading them from a
   project CSV lookup file (`{ "file": "lookup/sjukhus.csv", "column": "kod", "label":
   "namn" }`, `label` optional; mutually exclusive with `codes`, refused as

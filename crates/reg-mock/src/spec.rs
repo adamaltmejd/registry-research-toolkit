@@ -421,6 +421,57 @@ pub struct Code {
     pub sentinel: bool,
 }
 
+/// Codes drawn as non-missing values: non-sentinel codes, or all codes when the list
+/// documents sentinels only (never invent values outside the list).
+pub(crate) fn drawable_codes(codes: &[Code]) -> impl Iterator<Item = &str> {
+    let all_sentinel = codes.iter().all(|c| c.sentinel);
+    codes
+        .iter()
+        .filter(move |c| !c.sentinel || all_sentinel)
+        .map(|c| c.code.as_str())
+}
+
+/// The years the population must cover: every file's and column's years, or 2024 when
+/// every file is timeless.
+pub(crate) fn window(files: &[SpecFile]) -> (i32, i32) {
+    let years = files.iter().flat_map(|f| {
+        f.years
+            .iter()
+            .chain(f.columns.iter().flat_map(|c| &c.years))
+    });
+    let (min, max) = years.fold((i32::MAX, i32::MIN), |(lo, hi), &y| (lo.min(y), hi.max(y)));
+    if min > max { (2024, 2024) } else { (min, max) }
+}
+
+/// The years a file emits rows in: its own, or `last` for a timeless file.
+pub(crate) fn file_years(file: &SpecFile, last: i32) -> Vec<i32> {
+    if file.years.is_empty() {
+        vec![last]
+    } else {
+        file.years.clone()
+    }
+}
+
+/// The emitted years each used key pool is referenced in, sorted ascending. Pools no
+/// file uses via `per_key` are absent.
+pub(crate) fn used_pool_years(spec: &Spec, last: i32) -> BTreeMap<&str, Vec<i32>> {
+    let mut by_pool: BTreeMap<&str, std::collections::BTreeSet<i32>> = BTreeMap::new();
+    for file in &spec.files {
+        if let Some(pool_name) = file.per_key.as_deref()
+            && spec.keys.contains_key(pool_name)
+        {
+            by_pool
+                .entry(pool_name)
+                .or_default()
+                .extend(file_years(file, last));
+        }
+    }
+    by_pool
+        .into_iter()
+        .map(|(name, years)| (name, years.into_iter().collect()))
+        .collect()
+}
+
 /// A value a column takes from the unit rather than from a draw, so that a person's
 /// age, sex and keys agree across every file.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

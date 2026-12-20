@@ -297,12 +297,17 @@ catalog codes) into `Spec.keys`, so `generate` reads no rules or lookup file. Re
 unknown pool (`key_unknown`), unknown or malformed pool attribute
 (`key_attribute_unknown`), `key` or `key_attribute` in a file whose `per_key` does not
 name that pool (`key_without_rows`), pool unit differing from the file's (`key_unit`),
-pool key in Parquet `real` storage (`key_inexact`), pool attribute incompatible with the
-column's type or storage (`key_attribute_type`), empty or dotted pool/attribute name
+pool key in Parquet `real` storage (`key_inexact`), pool key that does not cover every
+emitted file year (`key_years_incomplete`), pool attribute incompatible with the
+column's type or output precision (`key_attribute_type`), non-empty `map` on a date pool
+attribute (`key_attribute_map`), empty or `.`/`/`-containing pool/attribute name
 (`key_name_invalid`), invalid/non-date/cyclic `after` (`key_attribute_after_invalid`), a
-`code` attribute with no codes (`key_attribute_no_codes`), and conflicting value sources
-on one column (`key_column_conflict`, or `identifier_codes` for `codes`/`codes_from` on a
-`key` column).
+`code` attribute with no codes (`key_attribute_no_codes`), identifier or held löpnummer
+referencing a `code` pool attribute (`identifier_codes`, before any lookup CSV is read),
+a manual column with project-declared codes taking pool codes or codes outside its
+project list (`codes_in_project`), and conflicting value sources on one column
+(`key_column_conflict`, or `identifier_codes` for `codes`/`codes_from` on a `key`
+column).
 
 `compile` warns (`person_keys`, stdout, exit 0) of a file with more than one
 `person_key` column, each the row's own id: a parent's id takes `mother_key` or
@@ -310,8 +315,9 @@ on one column (`key_column_conflict`, or `identifier_codes` for `codes`/`codes_f
 key stays `ordered` in an order file, and a person id that is no row key (a carried key,
 an event table's) may be a file's one `person_key`. It also warns (`key_unmarked`,
 stdout, exit 0) of an unmarked column named like another file's `person_key` or
-`firm_key` column (case ignored), since an unmarked id draws a random value and will not
-join (#2961).
+`firm_key` column (case ignored, across units: when a firm file appears to carry a person
+key, the warning advises checking the source's unit), since an unmarked id draws a random
+value and will not join (#2961).
 
 ## Generate
 
@@ -323,7 +329,8 @@ a file carrying a delimited text layout `text`), and `mock_manifest.json`
 
 **Size guard** (`size.rs`, #2651). Before generating rows, `generate` counts each file's
 eligible units per year in the simulated population (resident units when `per_key` is
-set), multiplies by `rows_per_unit` (and by the pool's `mean` for `per_key` files), and
+set), multiplies by `rows_per_unit` (and by the pool's `mean` for `per_key` files), adds
+estimated in-memory pool storage (indices and instances for used pools only), and
 prices a row by its columns' kinds in the file's effective format (CSV text widths for
 CSV and delimited text layouts without per-encoding adjustments, Parquet about half the
 fixed widths, `.dta` fixed widths). It prints the total and the five largest files on
@@ -360,13 +367,15 @@ write their keys; a key written as Parquet float32 (`real` storage), exact only 
 changes.
 
 **Key pools** (`draw_pools`, #2961). A key pool is a simulated event entity below the
-unit, such as a hospital stay or prescription. For each year in the spec's window and
-each resident unit of the pool's kind, the pool draws an instance count from its `mean`
-on its own stream (`key/<pool>`), assigns each instance a synthetic key from
+unit, such as a hospital stay or prescription. Only pools referenced by at least one
+file's `per_key` are materialized, over the emitted years of those files. For each year
+and each resident unit of the pool's kind, the pool draws an instance count from its
+`mean` on its own stream (`key/<pool>`, with checked counts and allocation returning
+`size_too_large` on overflow), assigns each instance a synthetic key from
 `100 000 001`, and draws each declared attribute once per instance on its own stream
 (`key/<pool>/<attribute>`): `date` attributes uniformly within the instance's year (or
 on or after a referenced `after` date attribute through 31 December), and `code`
-attributes uniformly from the attribute's non-sentinel codes. A spec with no pools draws
+attributes uniformly from the attribute's drawable codes. A spec with no used pools draws
 no pool streams, keeping existing outputs byte-identical. simplify: one year per pool
 instance (a stay crossing New Year is two); give pools multi-year spans if a pipeline
 joins one event across years.
@@ -379,9 +388,10 @@ each eligible unit's pool instances in that year each draw `rows_per_unit` rows 
 share-or-Poisson rule), so a child file's keys appear in its parent at 100% on the child
 side (for units both files admit), parent keys without children occur at the rate the
 means give, and every file referencing a `key_attribute` sees the same instance value
-across sources. A column draws its unit attribute, pool key (never missing) or pool
-attribute when the rules name one, else one of its codes, else a value of its type
-(amounts lognormal, text short and random). `zero_rate` is the
+across sources. Pool keys and pool attributes are resolved from the instance before
+per-cell missingness so referencing columns always agree even at the default missing
+rate. Otherwise a column draws its unit attribute when the rules name one, else one of
+its codes, else a value of its type (amounts lognormal, text short and random). `zero_rate` is the
 probability that a row of an integer or decimal amount is forced to 0 (days of
 unemployment), drawn first; the missing rate applies to the other rows, and their
 ordinary draw may also be 0. On a coded column the 0 is its first non-sentinel code that

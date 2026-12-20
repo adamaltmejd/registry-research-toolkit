@@ -495,10 +495,11 @@ pub fn compile(
         &mut codes_cache,
         &mut refusals,
     );
-    let files = apply_renames(applied, &rules.rename, &mut refusals);
-    let (keys, failed_code_attrs) = compile_keys(
+    let (files, file_meta) = apply_renames(applied, &rules.rename, &mut refusals);
+    let (keys, key_checks) = compile_keys(
         &rules.keys,
         &files,
+        &file_meta,
         rules_dir,
         &mut codes_cache,
         &mut refusals,
@@ -507,10 +508,11 @@ pub fn compile(
     check_files(
         &keys,
         &files,
+        &file_meta,
         layout,
         null_rate,
         format,
-        &failed_code_attrs,
+        &key_checks,
         &mut refusals,
     );
     if !refusals.is_empty() {
@@ -1660,10 +1662,30 @@ fn resolve_code_rules(
     resolved
 }
 
+/// Per-file compile-only metadata carried from `Built` into key compilation and checks
+/// (empty when `check_spec` validates a standalone spec file).
+#[derive(Default)]
+struct FileMeta {
+    manual: Vec<String>,
+    lopnr: Vec<String>,
+}
+
+/// Compile-time findings passed from `compile_keys` into `check_files`.
+#[derive(Default)]
+struct KeyCheckContext {
+    /// `(pool, attr)` pairs whose code loading was refused or suppressed before CSV read,
+    /// so `check_keys` does not emit a duplicate `key_attribute_no_codes`.
+    skip_empty_codes: BTreeSet<(String, String)>,
+    /// `(file_idx, column_name)` manual columns declaring `manual.codes` that reference a
+    /// pool `code` attribute declaring its own `codes` or `codes_from`.
+    manual_pool_override: BTreeSet<(usize, String)>,
+}
+
 struct AppliedFile {
     file: SpecFile,
     orig_name: String,
     has_layout_file: bool,
+    meta: FileMeta,
 }
 
 /// Expand `layout.file` for a file: `{year}` is required in a yearly file's pattern and
@@ -1700,7 +1722,7 @@ fn apply_renames(
     mut applied: Vec<AppliedFile>,
     rename: &BTreeMap<String, String>,
     refusals: &mut Vec<Refusal>,
-) -> Vec<SpecFile> {
+) -> (Vec<SpecFile>, Vec<FileMeta>) {
     let mut matched = BTreeSet::new();
     for entry in &mut applied {
         if let Some(to) = rename.get(&entry.orig_name) {
@@ -1737,7 +1759,13 @@ fn apply_renames(
             ));
         }
     }
-    applied.into_iter().map(|entry| entry.file).collect()
+    let mut files = Vec::with_capacity(applied.len());
+    let mut meta = Vec::with_capacity(applied.len());
+    for entry in applied {
+        files.push(entry.file);
+        meta.push(entry.meta);
+    }
+    (files, meta)
 }
 
 /// Apply the sources' shared `layout` to a standard-layout file, returning whether
@@ -1810,7 +1838,7 @@ fn apply_rules(
         mut file,
         column_sources,
         manual,
-        lopnr: _,
+        lopnr,
     } in built
     {
         let orig_name = file.name.clone();
@@ -1902,6 +1930,7 @@ fn apply_rules(
             file,
             orig_name,
             has_layout_file,
+            meta: FileMeta { manual, lopnr },
         });
     }
     for (source, source_rules) in &rules.sources {
@@ -2132,21 +2161,62 @@ fn read_codes_csv(from: &CodesFrom, rules_dir: &Path) -> Result<Vec<Code>, (&'st
 /// Compile `rules.keys` into [`Spec::keys`], loading any `codes_from` CSVs and gathering
 /// catalog/project codes from referencing columns for `code` attributes that state neither
 /// `codes` nor `codes_from`. Returns the compiled pools and the `(pool, attr)` pairs whose
-/// code loading already produced a refusal (so `check_keys` does not emit a duplicate
-/// `key_attribute_no_codes`).
+/// Compile `rules.keys` into [`Spec::keys`], blocking pool `codes_from` loads before
+/// reading any CSV whenever an identifier/löpnummer column or a manual column with
+/// project-declared codes references a pool-supplied code attribute, and gathering
+/// catalog/project codes from referencing columns for `code` attributes that state
+/// neither `codes` nor `codes_from`.
+#[allow(clippy::too_many_lines)]
 fn compile_keys(
     rules_keys: &BTreeMap<String, KeyPoolRules>,
     files: &[SpecFile],
+    file_meta: &[FileMeta],
     rules_dir: &Path,
     cache: &mut CodesCache,
     refusals: &mut Vec<Refusal>,
-) -> (BTreeMap<String, SpecKeyPool>, BTreeSet<(String, String)>) {
+) -> (BTreeMap<String, SpecKeyPool>, KeyCheckContext) {
+    let mut ctx = KeyCheckContext::default();
+    let mut blocked_csv: BTreeSet<(String, String)> = BTreeSet::new();
+    for (file_idx, file) in files.iter().enumerate() {
+        let meta = file_meta.get(file_idx);
+        for column in &file.columns {
+            let Some((pool_name, attr_name)) = column
+                .key_attribute
+                .as_deref()
+                .and_then(parse_key_attribute)
+            else {
+                continue;
+            };
+            let Some(PoolAttributeRules::Code { codes, codes_from }) = rules_keys
+                .get(pool_name)
+                .and_then(|p| p.attributes.get(attr_name))
+            else {
+                continue;
+            };
+            let is_lopnr = meta.is_some_and(|m| m.lopnr.contains(&column.name));
+            let is_id = column.identifier || column.dtype == ColumnType::Identifier || is_lopnr;
+            let is_manual = meta.is_some_and(|m| m.manual.contains(&column.name));
+            let key = (pool_name.to_owned(), attr_name.to_owned());
+            if is_id {
+                blocked_csv.insert(key.clone());
+                ctx.skip_empty_codes.insert(key.clone());
+            }
+            if is_manual && !column.codes.is_empty() && (codes.is_some() || codes_from.is_some()) {
+                ctx.manual_pool_override
+                    .insert((file_idx, column.name.clone()));
+                if codes_from.is_some() {
+                    blocked_csv.insert(key.clone());
+                    ctx.skip_empty_codes.insert(key);
+                }
+            }
+        }
+    }
     let mut keys = BTreeMap::new();
-    let mut failed_code_attrs = BTreeSet::new();
     for (pool_name, pool_rules) in rules_keys {
         let mut attributes = BTreeMap::new();
         for (attr_name, attr_rules) in &pool_rules.attributes {
             let at = format!("/keys/{pool_name}/attributes/{attr_name}");
+            let key = (pool_name.clone(), attr_name.clone());
             let compiled = match attr_rules {
                 PoolAttributeRules::Date { after } => SpecPoolAttribute::Date {
                     after: after.clone(),
@@ -2158,21 +2228,25 @@ fn compile_keys(
                             at,
                             "state either `codes` or `codes_from` on a pool attribute, not both",
                         ));
-                        failed_code_attrs.insert((pool_name.clone(), attr_name.clone()));
+                        ctx.skip_empty_codes.insert(key);
                         SpecPoolAttribute::Code { codes: Vec::new() }
                     } else if let Some(inline) = codes {
                         SpecPoolAttribute::Code {
                             codes: inline.clone(),
                         }
                     } else if let Some(from) = codes_from {
-                        match load_codes_from(from, rules_dir, cache) {
-                            Ok(loaded) => SpecPoolAttribute::Code {
-                                codes: loaded.clone(),
-                            },
-                            Err((code, message)) => {
-                                refusals.push(Refusal::new(code, at, message.clone()));
-                                failed_code_attrs.insert((pool_name.clone(), attr_name.clone()));
-                                SpecPoolAttribute::Code { codes: Vec::new() }
+                        if blocked_csv.contains(&key) {
+                            SpecPoolAttribute::Code { codes: Vec::new() }
+                        } else {
+                            match load_codes_from(from, rules_dir, cache) {
+                                Ok(loaded) => SpecPoolAttribute::Code {
+                                    codes: loaded.clone(),
+                                },
+                                Err((code, message)) => {
+                                    refusals.push(Refusal::new(code, at, message.clone()));
+                                    ctx.skip_empty_codes.insert(key);
+                                    SpecPoolAttribute::Code { codes: Vec::new() }
+                                }
                             }
                         }
                     } else {
@@ -2205,7 +2279,7 @@ fn compile_keys(
             },
         );
     }
-    (keys, failed_code_attrs)
+    (keys, ctx)
 }
 
 /// Split `<pool>.<attribute>` into its pool and attribute names. Both must be non-empty
@@ -2219,80 +2293,83 @@ pub(crate) fn parse_key_attribute(reference: &str) -> Option<(&str, &str)> {
 }
 
 /// Topological draw order of a pool's attributes (respecting `Date { after }`), plus
-/// `(attr_name, reason)` for every invalid, non-date or cyclic `after` reference.
+/// `(attr_name, reason)` for every invalid edge (at its own attribute) and every real
+/// cycle (reported once at the cycle's smallest attribute name). Each attribute has at
+/// most one predecessor.
 pub(crate) fn pool_attribute_order(
     attributes: &BTreeMap<String, SpecPoolAttribute>,
 ) -> (Vec<&str>, Vec<(&str, String)>) {
-    let mut in_degree: BTreeMap<&str, usize> = BTreeMap::new();
-    let mut dependents: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
+    #[derive(Clone, Copy, PartialEq, Eq)]
+    enum State {
+        Unvisited,
+        Visiting,
+        Done,
+    }
+    let mut state: BTreeMap<&str, State> = attributes
+        .keys()
+        .map(|k| (k.as_str(), State::Unvisited))
+        .collect();
+    let mut order = Vec::with_capacity(attributes.len());
     let mut errors: Vec<(&str, String)> = Vec::new();
-    let mut bad: BTreeSet<&str> = BTreeSet::new();
-    for (name, attr) in attributes {
-        let name = name.as_str();
-        if let SpecPoolAttribute::Date { after: Some(base) } = attr {
-            if base == name {
+    for start in attributes.keys().map(String::as_str) {
+        if state[start] != State::Unvisited {
+            continue;
+        }
+        let mut path: Vec<&str> = Vec::new();
+        let mut cur = start;
+        loop {
+            state.insert(cur, State::Visiting);
+            path.push(cur);
+            let SpecPoolAttribute::Date { after: Some(base) } = &attributes[cur] else {
+                break;
+            };
+            let base = base.as_str();
+            if base == cur {
                 errors.push((
-                    name,
-                    format!("date attribute {name:?} cannot come after itself"),
+                    cur,
+                    format!("date attribute {cur:?} cannot come after itself"),
                 ));
-                bad.insert(name);
-                continue;
+                break;
             }
-            match attributes.get(base.as_str()) {
+            match attributes.get(base) {
                 None => {
                     errors.push((
-                        name,
+                        cur,
                         format!("`after` names {base:?}, which is not an attribute of this pool"),
                     ));
-                    bad.insert(name);
+                    break;
                 }
                 Some(SpecPoolAttribute::Code { .. }) => {
                     errors.push((
-                        name,
+                        cur,
                         format!("`after` names {base:?}, which is a code attribute, not a date"),
                     ));
-                    bad.insert(name);
+                    break;
                 }
-                Some(SpecPoolAttribute::Date { .. }) => {
-                    dependents.entry(base.as_str()).or_default().push(name);
-                    in_degree.insert(name, 1);
-                }
-            }
-        } else {
-            in_degree.insert(name, 0);
-        }
-    }
-    let mut ready: BTreeSet<&str> = in_degree
-        .iter()
-        .filter(|&(_, &deg)| deg == 0)
-        .map(|(&name, _)| name)
-        .collect();
-    let mut order = Vec::with_capacity(attributes.len());
-    while let Some(name) = ready.pop_first() {
-        order.push(name);
-        if let Some(children) = dependents.get(name) {
-            for &child in children {
-                if let Some(deg) = in_degree.get_mut(child) {
-                    *deg -= 1;
-                    if *deg == 0 {
-                        ready.insert(child);
+                Some(SpecPoolAttribute::Date { .. }) => match state[base] {
+                    State::Unvisited => cur = base,
+                    State::Done => break,
+                    State::Visiting => {
+                        let pos = path.iter().position(|&n| n == base).expect("in path");
+                        let anchor = *path[pos..].iter().min().expect("non-empty cycle");
+                        errors.push((
+                            anchor,
+                            "date attribute `after` references form a cycle".to_owned(),
+                        ));
+                        break;
                     }
-                }
+                },
             }
         }
-    }
-    for name in attributes.keys().map(String::as_str) {
-        if !bad.contains(name) && !order.contains(&name) {
-            errors.push((
-                name,
-                "date attribute `after` references form a cycle".to_owned(),
-            ));
+        while let Some(node) = path.pop() {
+            state.insert(node, State::Done);
+            order.push(node);
         }
     }
     (order, errors)
 }
 
-/// Whether `attr`'s drawn values fit `column` in `format`.
+/// Whether `attr`'s drawn values fit `column` in `format` without loss of precision.
 fn pool_attribute_fits(
     column: &SpecColumn,
     attr: &SpecPoolAttribute,
@@ -2305,7 +2382,7 @@ fn pool_attribute_fits(
         SpecPoolAttribute::Date { .. } => match kind {
             Kind::Date | Kind::DateTime => true,
             Kind::Int32 | Kind::Int64 | Kind::Text => {
-                crate::generate::holds(column, format, "20201231")
+                crate::generate::holds_exact(column, format, "20201231")
             }
             Kind::Decimal(precision, scale) => scale == 0 && precision >= 8,
             Kind::Float32 | Kind::Float64 | Kind::Bool => false,
@@ -2314,17 +2391,10 @@ fn pool_attribute_fits(
             if codes.is_empty() {
                 return true;
             }
-            let all_sentinel = codes.iter().all(|c| c.sentinel);
-            codes
-                .iter()
-                .filter(|c| !c.sentinel || all_sentinel)
-                .all(|c| {
-                    let value = column
-                        .map
-                        .get(&c.code)
-                        .map_or(c.code.as_str(), String::as_str);
-                    crate::generate::holds(column, format, value)
-                })
+            crate::spec::drawable_codes(codes).all(|code| {
+                let value = column.map.get(code).map_or(code, String::as_str);
+                crate::generate::holds_exact(column, format, value)
+            })
         }
     }
 }
@@ -2333,14 +2403,15 @@ fn pool_attribute_fits(
 #[must_use]
 pub fn check_spec(spec: &Spec) -> Vec<Refusal> {
     let mut refusals = Vec::new();
-    let skip_empty = BTreeSet::new();
+    let key_checks = KeyCheckContext::default();
     check_files(
         &spec.keys,
         &spec.files,
+        &[],
         spec.layout,
         spec.null_rate,
         spec.format,
-        &skip_empty,
+        &key_checks,
         &mut refusals,
     );
     refusals
@@ -2497,27 +2568,34 @@ pub fn key_warnings(spec: &Spec) -> Vec<Warning> {
                 continue;
             }
             let folded = reg_core::fold_identity(&column.name);
-            let person_match = (file.unit == Unit::Person)
-                .then(|| {
-                    person_key_files
-                        .get(&folded)
-                        .and_then(|v| v.iter().find(|&&(other, _)| other != i))
-                })
-                .flatten();
+            let person_match = person_key_files
+                .get(&folded)
+                .and_then(|v| v.iter().find(|&&(other, _)| other != i));
             let firm_match = firm_key_files
                 .get(&folded)
                 .and_then(|v| v.iter().find(|&&(other, _)| other != i));
             if let Some(&(_, other_file)) = person_match {
-                warnings.push(Warning {
-                    code: "key_unmarked",
-                    at: format!("{}/{}", file.name, column.name),
-                    message: format!(
+                let message = if file.unit == Unit::Person {
+                    format!(
                         "{} has the same name as a person_key column in {other_file} but is \
                          unmarked, so it draws a random value and will not join: set \
                          \"attribute\": \"person_key\" (or mother_key/father_key) in the rules \
                          if it is a person id",
                         column.name
-                    ),
+                    )
+                } else {
+                    format!(
+                        "{} has the same name as a person_key column in {other_file} but is \
+                         unmarked, and this file's unit is firm: check the source's unit in \
+                         the rules, and mark it \"attribute\": \"person_key\" if this source \
+                         should be a person source",
+                        column.name
+                    )
+                };
+                warnings.push(Warning {
+                    code: "key_unmarked",
+                    at: format!("{}/{}", file.name, column.name),
+                    message,
                 });
             } else if let Some(&(_, other_file)) = firm_match {
                 warnings.push(Warning {
@@ -2536,20 +2614,20 @@ pub fn key_warnings(spec: &Spec) -> Vec<Warning> {
     warnings
 }
 
-/// Validate key pool definitions (`keys`): non-empty names without `.`, positive means,
-/// non-empty code lists on `code` attributes, and valid acyclic `after` references on
-/// `date` attributes.
+/// Validate key pool definitions (`keys`): non-empty names without `.` or `/`, positive
+/// means, non-empty code lists on `code` attributes, and valid acyclic `after` references
+/// on `date` attributes.
 fn check_keys(
     keys: &BTreeMap<String, SpecKeyPool>,
     skip_empty_codes: &BTreeSet<(String, String)>,
     refusals: &mut Vec<Refusal>,
 ) {
     for (pool_name, pool) in keys {
-        if pool_name.is_empty() || pool_name.contains('.') {
+        if pool_name.is_empty() || pool_name.contains(['.', '/']) {
             refusals.push(Refusal::new(
                 "key_name_invalid",
                 format!("/keys/{pool_name}"),
-                "a key pool name must be non-empty and contain no `.`",
+                "a key pool name must be non-empty and contain no `.` or `/`",
             ));
         }
         if pool.mean <= 0.0 || !pool.mean.is_finite() {
@@ -2561,11 +2639,11 @@ fn check_keys(
         }
         for (attr_name, attr) in &pool.attributes {
             let at = format!("/keys/{pool_name}/attributes/{attr_name}");
-            if attr_name.is_empty() || attr_name.contains('.') {
+            if attr_name.is_empty() || attr_name.contains(['.', '/']) {
                 refusals.push(Refusal::new(
                     "key_name_invalid",
                     at.clone(),
-                    "a key pool attribute name must be non-empty and contain no `.`",
+                    "a key pool attribute name must be non-empty and contain no `.` or `/`",
                 ));
             }
             if let SpecPoolAttribute::Code { codes } = attr
@@ -2592,18 +2670,48 @@ fn check_keys(
     }
 }
 
+/// Resolve a column's pool reference once, checking `key_unknown` and `key_without_rows`.
+fn resolve_pool_ref<'a>(
+    file: &SpecFile,
+    keys: &'a BTreeMap<String, SpecKeyPool>,
+    pool_name: &str,
+    at: &str,
+    refusals: &mut Vec<Refusal>,
+) -> Option<&'a SpecKeyPool> {
+    let Some(pool) = keys.get(pool_name) else {
+        refusals.push(Refusal::new(
+            "key_unknown",
+            at,
+            format!("column references key pool {pool_name:?}, which is not defined under `keys`"),
+        ));
+        return None;
+    };
+    if file.per_key.as_deref() != Some(pool_name) {
+        refusals.push(Refusal::new(
+            "key_without_rows",
+            at,
+            format!(
+                "column references key pool {pool_name:?}, so the source's rows_per_unit \
+                 must set \"per_key\": {pool_name:?}"
+            ),
+        ));
+    }
+    Some(pool)
+}
+
 /// File names the runner would accept, unique ignoring case; rates in `[0, 1]`, rows
 /// per unit above 0, an age range not reversed, a value map only on an attribute, a
 /// code filter on a column of its file, a packed column's type and codes; `zero_rate`
 /// only on an amount; key pools and references valid.
-#[allow(clippy::too_many_lines)]
+#[allow(clippy::too_many_arguments, clippy::too_many_lines)]
 fn check_files(
     keys: &BTreeMap<String, SpecKeyPool>,
     files: &[SpecFile],
+    file_meta: &[FileMeta],
     spec_layout: Layout,
     null_rate: f64,
     format: ExtractFormat,
-    skip_empty_codes: &BTreeSet<(String, String)>,
+    key_checks: &KeyCheckContext,
     refusals: &mut Vec<Refusal>,
 ) {
     let rate_ok = |rate: f64| (0.0..=1.0).contains(&rate);
@@ -2614,9 +2722,11 @@ fn check_files(
             "a rate is between 0 and 1",
         ));
     }
-    check_keys(keys, skip_empty_codes, refusals);
+    check_keys(keys, &key_checks.skip_empty_codes, refusals);
+    let (_, last) = crate::spec::window(files);
     let mut seen = BTreeSet::new();
-    for file in files {
+    for (file_idx, file) in files.iter().enumerate() {
+        let meta = file_meta.get(file_idx);
         if let Some(text) = &file.text {
             if spec_layout == Layout::Delivery {
                 refusals.push(Refusal::new(
@@ -2698,6 +2808,7 @@ fn check_files(
                 ),
             ));
         }
+        let emitted_years = crate::spec::file_years(file, last);
         let file_format = file.effective_format(format);
         for column in &file.columns {
             let at = format!("{}/{}", file.name, column.name);
@@ -2708,7 +2819,7 @@ fn check_files(
                 refusals.push(Refusal::new(
                     "map_without_attribute",
                     at.clone(),
-                    "a value map applies to a unit or key pool attribute: state the \
+                    "a value map applies to a unit or code pool attribute: state the \
                      column's attribute or key_attribute",
                 ));
             }
@@ -2731,68 +2842,97 @@ fn check_files(
                 ));
             }
             if let Some(pool_name) = &column.key {
-                if !keys.contains_key(pool_name) {
+                let _ = resolve_pool_ref(file, keys, pool_name, &at, refusals);
+                if !column.years.is_empty()
+                    && emitted_years.iter().any(|y| !column.years.contains(y))
+                {
                     refusals.push(Refusal::new(
-                        "key_unknown",
+                        "key_years_incomplete",
                         at.clone(),
-                        format!(
-                            "column references key pool {pool_name:?}, which is not defined \
-                             under `keys`"
-                        ),
-                    ));
-                } else if file.per_key.as_deref() != Some(pool_name.as_str()) {
-                    refusals.push(Refusal::new(
-                        "key_without_rows",
-                        at.clone(),
-                        format!(
-                            "column references key pool {pool_name:?}, so the source's \
-                             rows_per_unit must set \"per_key\": {pool_name:?}"
-                        ),
+                        "a key pool column must cover every year this file emits: narrow the \
+                         source's period to the years the column is held, or drop the pool \
+                         key reference",
                     ));
                 }
             }
             if let Some(reference) = &column.key_attribute {
                 if let Some((pool_name, attr_name)) = parse_key_attribute(reference) {
-                    match keys.get(pool_name) {
-                        None => refusals.push(Refusal::new(
-                            "key_unknown",
-                            at.clone(),
-                            format!(
-                                "column references key pool {pool_name:?}, which is not \
-                                 defined under `keys`"
-                            ),
-                        )),
-                        Some(pool) => {
-                            if file.per_key.as_deref() != Some(pool_name) {
-                                refusals.push(Refusal::new(
-                                    "key_without_rows",
-                                    at.clone(),
-                                    format!(
-                                        "column references key pool {pool_name:?}, so the \
-                                         source's rows_per_unit must set \"per_key\": \
-                                         {pool_name:?}"
-                                    ),
-                                ));
-                            }
-                            match pool.attributes.get(attr_name) {
-                                None => refusals.push(Refusal::new(
-                                    "key_attribute_unknown",
-                                    at.clone(),
-                                    format!(
-                                        "key pool {pool_name:?} has no attribute {attr_name:?}"
-                                    ),
-                                )),
-                                Some(attr) if !pool_attribute_fits(column, attr, file_format) => {
+                    if let Some(pool) = resolve_pool_ref(file, keys, pool_name, &at, refusals) {
+                        match pool.attributes.get(attr_name) {
+                            None => refusals.push(Refusal::new(
+                                "key_attribute_unknown",
+                                at.clone(),
+                                format!("key pool {pool_name:?} has no attribute {attr_name:?}"),
+                            )),
+                            Some(attr) => {
+                                let is_lopnr = meta.is_some_and(|m| m.lopnr.contains(&column.name));
+                                let is_id = column.identifier
+                                    || column.dtype == ColumnType::Identifier
+                                    || is_lopnr;
+                                let is_manual =
+                                    meta.is_some_and(|m| m.manual.contains(&column.name));
+                                let mut blocked = false;
+                                match attr {
+                                    SpecPoolAttribute::Date { .. } if !column.map.is_empty() => {
+                                        refusals.push(Refusal::new(
+                                            "key_attribute_map",
+                                            at.clone(),
+                                            "a value map applies to a code pool attribute, not a \
+                                             date pool attribute: remove `map`",
+                                        ));
+                                    }
+                                    SpecPoolAttribute::Code { codes } => {
+                                        if is_id {
+                                            refusals.push(Refusal::new(
+                                                "identifier_codes",
+                                                at.clone(),
+                                                "an identifier or key column cannot reference a \
+                                                 code pool attribute: drawing ids from a code \
+                                                 list would make unrelated units share an id",
+                                            ));
+                                            blocked = true;
+                                        }
+                                        if is_manual && !column.codes.is_empty() {
+                                            let allowed: BTreeSet<&str> = column
+                                                .codes
+                                                .iter()
+                                                .map(|c| c.code.as_str())
+                                                .collect();
+                                            let outside =
+                                                crate::spec::drawable_codes(codes).any(|c| {
+                                                    let v =
+                                                        column.map.get(c).map_or(c, String::as_str);
+                                                    !allowed.contains(v)
+                                                });
+                                            if key_checks
+                                                .manual_pool_override
+                                                .contains(&(file_idx, column.name.clone()))
+                                                || outside
+                                            {
+                                                refusals.push(Refusal::new(
+                                                    "codes_in_project",
+                                                    at.clone(),
+                                                    "this column is entered by hand and already \
+                                                     states codes in project_data.json \
+                                                     (manual.codes): remove manual.codes, or keep \
+                                                     the pool attribute's codes within them",
+                                                ));
+                                                blocked = true;
+                                            }
+                                        }
+                                    }
+                                    SpecPoolAttribute::Date { .. } => {}
+                                }
+                                if !blocked && !pool_attribute_fits(column, attr, file_format) {
                                     refusals.push(Refusal::new(
                                         "key_attribute_type",
                                         at.clone(),
                                         format!(
-                                            "key pool attribute {reference:?} does not fit \
-                                             this column's type or storage"
+                                            "key pool attribute {reference:?} does not fit this \
+                                             column's type or storage precision"
                                         ),
                                     ));
                                 }
-                                Some(_) => {}
                             }
                         }
                     }
