@@ -282,22 +282,38 @@ fn belongs(record: &Record, provider: &str, register: &str) -> bool {
     }
 }
 
-/// Application reads local coordinates and explicitly named code lists. Other
-/// shared facts remain in the frame without being copied for each statement.
-fn application_record(record: &Record, provider: &str, register: &str, hash: Option<&str>) -> bool {
-    match record {
-        Record::ValueSet(set) => hash == Some(set.hash.as_str()),
-        Record::Link(_) | Record::Notice(_) | Record::Doc(_) => false,
-        _ => belongs(record, provider, register),
+/// Each register's own records (those with its `coordinates`), in record order. Grouped in
+/// one pass, not by scanning every record once per register (#2920).
+type Registers<'a> = BTreeMap<(&'a String, &'a String), Vec<&'a Record>>;
+
+fn by_register(records: &[Record]) -> Registers<'_> {
+    let mut registers = Registers::new();
+    for record in records {
+        if let Some((provider, register, _)) = coordinates(record) {
+            registers
+                .entry((provider, register))
+                .or_default()
+                .push(record);
+        }
     }
+    registers
 }
 
-/// A structural stage's records, indexed by `application_record`'s keys: a statement's
-/// register coordinates and its code list. Replacing a statement's records leaves
-/// tombstones and appends, so `into_records` keeps the order of a `retain` then `extend`
-/// over the whole record list, without scanning it per statement (#2196). A tombstone
-/// costs a whole `Record` slot, so `replace` compacts once tombstones outnumber live
-/// records: a large register with many statements otherwise grows the list by gigabytes.
+/// A copy of one register's records: the resolvers read a slice.
+fn register_source(registers: &Registers, provider: &String, register: &String) -> Vec<Record> {
+    registers
+        .get(&(provider, register))
+        .map_or_else(Vec::new, |own| own.iter().copied().cloned().collect())
+}
+
+/// A structural stage's records, indexed by what application reads: a statement's
+/// register coordinates and its explicitly named code list. Other shared facts remain in
+/// the frame without being copied for each statement. Replacing a statement's records
+/// leaves tombstones and appends, so `into_records` keeps the order of a `retain` then
+/// `extend` over the whole record list, without scanning it per statement (#2196). A
+/// tombstone costs a whole `Record` slot, so `replace` compacts once tombstones outnumber
+/// live records: a large register with many statements otherwise grows the list by
+/// gigabytes.
 #[derive(Default)]
 struct Slots {
     records: Vec<Option<Record>>,
@@ -337,7 +353,7 @@ impl Slots {
             .or_default()
     }
 
-    /// Positions of `application_record(_, provider, register, hash)`, in record order.
+    /// Positions of the register's own records and the named code list, in record order.
     fn positions(&self, provider: &str, register: &str, hash: Option<&str>) -> Vec<usize> {
         let empty = Vec::new();
         let own = self
@@ -464,6 +480,7 @@ fn references(
     cache: &mut ReferenceCache,
     root: &Path,
     records: &[Record],
+    registers: &Registers,
     statements: &[&LocatedStatement],
     classifications: &[reg_resolve::curation::apply::Classification],
     variables: &BTreeMap<reg_resolve::OccurrenceKey, String>,
@@ -543,13 +560,7 @@ fn references(
             if ledger.public_name(source) != register {
                 continue;
             }
-            let own = || {
-                records
-                    .iter()
-                    .filter(|r| application_record(r, &provider, source, None))
-                    .cloned()
-                    .collect::<Vec<_>>()
-            };
+            let own = || register_source(registers, &provider, source);
             matches.push(cache.premises.premise(
                 (&provider, source),
                 variable.as_deref(),
@@ -1633,6 +1644,7 @@ fn run_selected(
             );
         }
         // Borrowed from `records`, which the group loop below only reads.
+        let registers = by_register(&records);
         let mut locators = BTreeMap::<_, Vec<_>>::new();
         if fields_stage {
             for (i, record) in records.iter().enumerate() {
@@ -1662,11 +1674,7 @@ fn run_selected(
             if group.is_empty() {
                 continue;
             }
-            let source = records
-                .iter()
-                .filter(|r| application_record(r, provider, register, None))
-                .cloned()
-                .collect::<Vec<_>>();
+            let source = register_source(&registers, provider, register);
             if matches!(stage, Phase::Fields | Phase::Sentinels)
                 && group
                     .iter()
@@ -1694,6 +1702,7 @@ fn run_selected(
                 &mut reference_cache,
                 root,
                 &records,
+                &registers,
                 &group,
                 &result.classifications,
                 &result.variables,
@@ -1802,7 +1811,7 @@ fn run_selected(
             }
         }
         // The evaluation indexes end with the group loop; the applications below can peak.
-        drop((locators, shared, reference_cache));
+        drop((registers, locators, shared, reference_cache));
         accepted.sort_by_cached_key(|(s, ..)| {
             use reg_frame::statement::{AssertFact, Statement};
             let dependency = match &s.statement {
@@ -1841,6 +1850,7 @@ fn run_selected(
         // Identity assignments share the phase snapshot and never rewrite facts.
         let mut assignments = BTreeMap::new();
         if stage == Phase::Variables {
+            let registers = by_register(&records);
             for (provider, register) in groups.keys() {
                 let group = accepted
                     .iter()
@@ -1849,11 +1859,7 @@ fn run_selected(
                 if group.is_empty() {
                     continue;
                 }
-                let source = records
-                    .iter()
-                    .filter(|r| application_record(r, provider, register, None))
-                    .cloned()
-                    .collect::<Vec<_>>();
+                let source = register_source(&registers, provider, register);
                 let phase = reg_resolve::curation::apply::AssignmentPhase::new(&source);
                 for (statement, premise, _, _) in group {
                     assignments.insert(
@@ -2052,6 +2058,7 @@ fn run_selected(
             }
         }
         if stage == Phase::Variables {
+            let registers = by_register(&records);
             for ((provider, register), (_, ledger, _)) in &locks {
                 let assignments = evaluated
                     .iter()
@@ -2064,11 +2071,7 @@ fn run_selected(
                 if assignments.is_empty() {
                     continue;
                 }
-                let source = records
-                    .iter()
-                    .filter(|r| application_record(r, provider, register, None))
-                    .cloned()
-                    .collect::<Vec<_>>();
+                let source = register_source(&registers, provider, register);
                 if let Err(error) =
                     reg_resolve::curation::validate_assignments(&source, ledger, &result.variables)
                 {
@@ -2454,15 +2457,8 @@ pub(super) fn resolve_catalog(
             _ => None,
         })
         .collect();
-    let mut groups = BTreeMap::<_, Vec<_>>::new();
-    for record in records {
-        let Some((provider, register, _)) = coordinates(record) else {
-            continue;
-        };
-        groups.entry((provider, register)).or_default().push(record);
-    }
     // One register's copy at a time, not a second copy of every record.
-    groups
+    by_register(records)
         .into_iter()
         .map(|((provider, register), source)| {
             let source = source.into_iter().cloned().collect::<Vec<_>>();
