@@ -46,8 +46,8 @@ pub struct Folders {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct FolderOverlap {
     /// Closed detail code matching [`crate::status::WaitReason`]:
-    /// `"output_in_data"`, `"output_linked_from_data"`, `"data_reads_output"`,
-    /// `"both_write_output"`, or `"unknown_folders"`.
+    /// `"output_overlaps_data"`, `"output_linked_from_data"`,
+    /// `"data_overlaps_output"`, `"both_write_output"`, or `"unknown_folders"`.
     pub detail: &'static str,
     /// The overlapping configured folder path (plain form), when known.
     pub folder: Option<String>,
@@ -142,9 +142,10 @@ impl Folders {
 
     /// Why a queued run on `queued` cannot run beside a run on `blocking`, or `None`
     /// when their folders do not overlap. Single source of truth for [`Folders::conflict`].
-    /// Reports known path relationships first and uses `unknown_folders` when a
-    /// conflict exists only because one side's data folder lies inside an output
-    /// folder and was not listed.
+    /// Reports known path relationships first (using direction-neutral overlap codes
+    /// since [`overlaps`] is symmetric) and uses `unknown_folders` when a conflict
+    /// exists only because one side's data folder lies inside an output folder and was
+    /// not listed.
     #[must_use]
     pub fn conflict_detail(&self, queued: &Key, blocking: &Key) -> Option<FolderOverlap> {
         let (Some(q), Some(b)) = (self.by.get(queued), self.by.get(blocking)) else {
@@ -158,7 +159,7 @@ impl Folders {
             if let Some((idx, _)) = q.reads.iter().enumerate().find(|(_, f)| overlaps(bw, f)) {
                 return Some(FolderOverlap {
                     detail: if idx == 0 {
-                        "output_in_data"
+                        "output_overlaps_data"
                     } else {
                         "output_linked_from_data"
                     },
@@ -176,7 +177,7 @@ impl Folders {
             && b.reads.iter().any(|f| overlaps(qw, f))
         {
             return Some(FolderOverlap {
-                detail: "data_reads_output",
+                detail: "data_overlaps_output",
                 folder: path_str(qw),
             });
         }

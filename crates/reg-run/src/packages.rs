@@ -292,7 +292,7 @@ fn refusal(answer: &Value) -> String {
     if let (Some(holder), Some(left)) = (answer["holder"].as_str(), answer["seconds_left"].as_u64())
     {
         return format!(
-            "refused: held: {holder}'s package install holds the server's queue; its hold ends when that install finishes or is stopped, at the latest in {} min",
+            "refused: held: {holder}'s package install occupies the server's install slot; it is freed when that install finishes or is stopped, at the latest in {} min",
             left.div_ceil(60)
         );
     }

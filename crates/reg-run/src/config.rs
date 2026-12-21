@@ -828,11 +828,15 @@ pub fn path(flag: Option<PathBuf>) -> Result<PathBuf, String> {
     )
 }
 
+/// Maximum byte length of a configured plain path (enforced identically at config
+/// load and in `WaitReason::well_formed`).
+pub const MAX_PATH_BYTES: usize = 4096;
+
 /// Refuses `path`, the config's `field`, unless it is absolute, UTF-8 with no
-/// control characters, and written in plain form: no `.` or `..`, no doubled or
-/// trailing `/`, so [`overlaps`] can compare it as written and status answers never
-/// emit control characters to a terminal. The server also refuses a link in any part
-/// of it (`folders`).
+/// control characters, at most [`MAX_PATH_BYTES`] bytes, and written in plain form:
+/// no `.` or `..`, no doubled or trailing `/`, so [`overlaps`] can compare it as
+/// written and status answers never emit a path `wait` rejects. The server also
+/// refuses a link in any part of it (`folders`).
 ///
 /// # Errors
 /// Naming `field`, with the plain spelling when the text alone gives it (no `..`,
@@ -847,6 +851,9 @@ pub fn plain_form(field: &str, path: &Path) -> Result<(), String> {
                 path.display()
             )
         })?;
+    if text.len() > MAX_PATH_BYTES {
+        return Err(format!("{field} is longer than {MAX_PATH_BYTES} bytes"));
+    }
     // For an absolute path, `components` drops every `.` and doubled or trailing `/`.
     let spelled: PathBuf = path.components().collect();
     let up = path.components().any(|c| c == Component::ParentDir);

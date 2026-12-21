@@ -12,6 +12,18 @@ use std::time::{Duration, Instant};
 
 use crate::support::{Job, gate, git, project, scratch};
 
+/// Coordinates tests with the host-wide package listener port (7652): normal
+/// runners hold a shared read lock so they run in parallel, while a case that
+/// actually opens the package listener holds the exclusive write lock so no other
+/// runner's `tunnel_open()` probe sees it.
+static PACKAGE_PORT: std::sync::RwLock<()> = std::sync::RwLock::new(());
+
+#[allow(dead_code)] // Held for its `Drop` lock release.
+enum PortGuard {
+    Shared(std::sync::RwLockReadGuard<'static, ()>),
+    Exclusive(std::sync::RwLockWriteGuard<'static, ()>),
+}
+
 pub struct Server {
     pub root: PathBuf,
     pub config: PathBuf,
@@ -28,6 +40,8 @@ pub struct Server {
     pub git_url: String,
     /// The same for the agent socket: the agent route's address.
     pub agent_url: String,
+    /// Dropped after `Server::drop` kills and reaps `child`.
+    _port: PortGuard,
 }
 
 impl Server {
@@ -47,6 +61,36 @@ impl Server {
     /// [`Server::start_with`], with `extra` TOML at the end of the config and start
     /// approval `start_approval`: off in the other starts, so a run starts at once.
     pub fn start_full(retention_days: u32, extra: &str, start_approval: bool) -> Server {
+        let port = PortGuard::Shared(
+            PACKAGE_PORT
+                .read()
+                .unwrap_or_else(std::sync::PoisonError::into_inner),
+        );
+        Server::start_inner(retention_days, extra, start_approval, port)
+    }
+
+    /// [`Server::start_full`], holding the exclusive package-port lock so a case can
+    /// open `reg-run packages`' loopback listener (port 7652) without other runners'
+    /// `tunnel_open()` probes seeing it.
+    pub fn start_exclusive_package_port(
+        retention_days: u32,
+        extra: &str,
+        start_approval: bool,
+    ) -> Server {
+        let port = PortGuard::Exclusive(
+            PACKAGE_PORT
+                .write()
+                .unwrap_or_else(std::sync::PoisonError::into_inner),
+        );
+        Server::start_inner(retention_days, extra, start_approval, port)
+    }
+
+    fn start_inner(
+        retention_days: u32,
+        extra: &str,
+        start_approval: bool,
+        port: PortGuard,
+    ) -> Server {
         let gate = gate();
         let root = scratch();
         let files = root.join("files");
@@ -127,6 +171,7 @@ start_approval = {start_approval}
             cookie: String::new(),
             git_url: String::new(),
             agent_url: String::new(),
+            _port: port,
         };
         server.run();
         let minted = server.mint(LAPTOP);

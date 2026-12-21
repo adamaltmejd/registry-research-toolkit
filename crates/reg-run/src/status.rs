@@ -192,8 +192,8 @@ pub struct WaitReason {
     pub run_status: Option<Status>,
     /// Closed detail code:
     /// - `same_project`: `cache_and_key_store`, `key_store`, `cache`, or `earlier_run`
-    /// - `folder_overlap`: `output_in_data`, `output_linked_from_data`,
-    ///   `data_reads_output`, `both_write_output`, or `unknown_folders`
+    /// - `folder_overlap`: `output_overlaps_data`, `output_linked_from_data`,
+    ///   `data_overlaps_output`, `both_write_output`, or `unknown_folders`
     /// - `queue_ahead`: `cpu`, `memory`, or `cpu_and_memory`
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub detail: Option<String>,
@@ -323,9 +323,8 @@ impl WaitReason {
             && self.memory_total.is_none();
         let valid_run = self.run.is_some_and(|id| id > 0)
             && self.project.as_deref().is_some_and(reg_core::is_slug);
-        let valid_folder = |path: &str| {
-            path.len() <= 4096 && crate::config::plain_form("folder", Path::new(path)).is_ok()
-        };
+        let valid_folder =
+            |path: &str| crate::config::plain_form("folder", Path::new(path)).is_ok();
         match self.kind.as_str() {
             "package_hold" | "env_building" => no_run && no_budget,
             "same_project" => {
@@ -342,9 +341,9 @@ impl WaitReason {
                 let folder_ok = match self.detail.as_deref() {
                     Some("unknown_folders") => self.folder.is_none(),
                     Some(
-                        "output_in_data"
+                        "output_overlaps_data"
                         | "output_linked_from_data"
-                        | "data_reads_output"
+                        | "data_overlaps_output"
                         | "both_write_output",
                     ) => self.folder.as_deref().is_some_and(valid_folder),
                     _ => false,
@@ -420,19 +419,21 @@ impl WaitReason {
             "folder_overlap" => {
                 let folder = self.folder.as_deref().unwrap_or_default();
                 let why = match self.detail.as_deref() {
-                    Some("output_in_data") => {
-                        format!("its output folder ({folder}) is in this run's data folder")
+                    Some("output_overlaps_data") => {
+                        format!("its output folder ({folder}) overlaps this run's data folder")
                     }
                     Some("output_linked_from_data") => {
                         format!(
                             "its output folder ({folder}) is linked from this run's data folder"
                         )
                     }
-                    Some("data_reads_output") => {
-                        format!("this run's output folder ({folder}) is read by its data folder")
+                    Some("data_overlaps_output") => {
+                        format!("this run's output folder ({folder}) overlaps what it reads")
                     }
-                    Some("both_write_output") => format!("both write output folder {folder}"),
-                    _ => "its folders are unknown".to_owned(),
+                    Some("both_write_output") => {
+                        format!("both write overlapping output folders ({folder})")
+                    }
+                    _ => "overlapping folders could not be ruled out".to_owned(),
                 };
                 format!("waiting for {}: {why}", who())
             }

@@ -466,13 +466,11 @@ reviewers = []
     assert!(!root.join("state").exists(), "the state folder was made");
 }
 
-/// Polls `GET /runs/{id}?wait=2` until the scheduler pass records a `wait_reason`.
+/// Polls `GET /runs/{id}` (unheld) until the scheduler pass records a `wait_reason`.
 fn wait_for_reason(server: &Server, id: u64) -> serde_json::Value {
     let deadline = Instant::now() + Duration::from_secs(5);
     loop {
-        let (code, answer) = server.agent_request("GET", &format!("/runs/{id}?wait=2"), &[], "");
-        assert_eq!(code, 200);
-        let parsed: serde_json::Value = serde_json::from_str(&answer).unwrap();
+        let parsed = agent_status(server, id);
         if parsed.get("wait_reason").is_some() {
             return parsed;
         }
@@ -481,6 +479,15 @@ fn wait_for_reason(server: &Server, id: u64) -> serde_json::Value {
             "run {id} never reported wait_reason: {parsed}"
         );
         std::thread::sleep(Duration::from_millis(20));
+    }
+}
+
+/// Writes its marker file on drop so an assertion failure releases the stand-in job.
+struct ReleaseOnDrop(std::path::PathBuf);
+
+impl Drop for ReleaseOnDrop {
+    fn drop(&mut self) {
+        let _ = fs::write(&self.0, "");
     }
 }
 
@@ -498,6 +505,8 @@ fn queued_runs_report_why_they_wait() {
     let output = server.root.join("output");
     let data_w = files.join("w-data");
     let data_big = files.join("big-data");
+    let producer_release = scratch().join("producer.release");
+    let producer_guard = ReleaseOnDrop(producer_release.clone());
     fs::create_dir_all(&output).unwrap();
     fs::create_dir_all(&data_w).unwrap();
     fs::create_dir_all(&data_big).unwrap();
@@ -527,15 +536,16 @@ fn queued_runs_report_why_they_wait() {
             ..Job::default()
         },
     );
-    // Producer w takes 3 of the server's 4 CPUs and sleeps while we inspect the queue.
+    // Producer w takes 3 of the server's 4 CPUs and stays alive until released.
     let mut toml = format!(
         "output = true\n{}",
         fs::read_to_string(dir.join("runner.toml")).unwrap()
     );
     writeln!(
         toml,
-        "\n[jobs.build]\nrun = 'sleep 4'\nexport = false\ncpus = 3\nmemory = \"1G\"\ntimeout = \"1m\"\n\
-         \n[jobs.heavy]\nrun = 'true'\nexport = false\ncpus = 2\nmemory = \"1G\"\ntimeout = \"1m\"\n"
+        "\n[jobs.build]\nrun = 'i=0; while [ ! -f \"{}\" ] && [ \"$i\" -lt 400 ]; do sleep 0.05; i=$((i+1)); done'\nexport = false\ncpus = 3\nmemory = \"1G\"\ntimeout = \"1m\"\n\
+         \n[jobs.heavy]\nrun = 'true'\nexport = false\ncpus = 2\nmemory = \"1G\"\ntimeout = \"1m\"\n",
+        producer_release.display(),
     )
     .unwrap();
     fs::write(dir.join("runner.toml"), toml).unwrap();
@@ -635,9 +645,10 @@ fn queued_runs_report_why_they_wait() {
         })
     );
 
-    // Cancel the extra runs so producer finishes quickly, and verify wait settles.
+    // Cancel the extra runs, release the producer, and verify wait settles.
     let _ = server.api("POST", &format!("/runs/{same_w}/cancel"), "");
     let _ = server.api("POST", &format!("/runs/{budget_run}/cancel"), "");
+    drop(producer_guard);
     let out = wait.wait_with_output().unwrap();
     assert_eq!(out.status.code(), Some(11), "{out:?}");
     assert_eq!(server.settle(producer).last().unwrap(), "finished");

@@ -147,8 +147,8 @@ pub struct Engine {
     runs: Mutex<BTreeMap<u64, Run>>,
     /// Supervisors this process started, reaped as they end.
     children: Mutex<Vec<Child>>,
-    /// Until when the queue is held for a package install: nothing starts while
-    /// the package tunnel is open.
+    /// Active package install slot: holds the queue when `queue` is true (wait or
+    /// idle mode), or tracks a continue-mode install beside live runs.
     hold: Mutex<Option<Hold>>,
     /// Why each queued run did not start on the most recent scheduler pass
     /// ([`Engine::tick`]), updated under the runs lock. Absent for runs that are
@@ -1497,9 +1497,10 @@ impl Engine {
     /// key is no longer the commit's under the running config. The sync command
     /// runs in a fresh snapshot, with `proxy` as its only way out and each git
     /// dependency read from the runner's own repository, only under the install's
-    /// own hold with nothing running. The hold stays until the laptop releases it
-    /// (or [`AFTER_SYNC`] passes), so nothing starts while its tunnel is open; a
-    /// release while the sync runs (the laptop stopped) stops it, `sync_cancelled`. The
+    /// own slot (and with nothing running when the slot holds the queue). The slot
+    /// stays until the laptop releases it (or [`AFTER_SYNC`] passes), so on a
+    /// queue-holding install nothing starts while its tunnel is open; a release
+    /// while the sync runs (the laptop stopped) stops it, `sync_cancelled`. The
     /// environment is made read-only, its library checked, and it takes its place by
     /// a rename, its record written last.
     ///
@@ -2563,8 +2564,7 @@ impl AheadEntry {
 }
 
 /// The first entry in `ahead` that serializes `run` (same project, or overlapping
-/// folders), as a [`WaitReason`]. Shared by [`Engine::tick`] and
-/// [`Engine::wait_reasons_locked`].
+/// folders), as a [`WaitReason`], used by [`Engine::tick`].
 fn blocker(run: &Run, key: &Key, ahead: &[AheadEntry], folders: &Folders) -> Option<WaitReason> {
     let run_cache = run.cache.as_deref().unwrap_or(&run.job);
     for other in ahead {
@@ -2609,8 +2609,8 @@ fn blocker(run: &Run, key: &Key, ahead: &[AheadEntry], folders: &Folders) -> Opt
     None
 }
 
-/// Whether `run` exceeds the remaining CPU and/or memory budget. Shared by
-/// [`Engine::tick`] and [`Engine::wait_reasons_locked`].
+/// Whether `run` exceeds the remaining CPU and/or memory budget, used by
+/// [`Engine::tick`].
 fn budget_reason(
     run: &Run,
     cpus: u32,
