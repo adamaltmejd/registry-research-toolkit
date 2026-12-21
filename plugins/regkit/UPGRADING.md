@@ -21,6 +21,7 @@ the tools accept in a project's own files. No tool converts them: edit them as b
 | a `.regmeta/` folder                                                          | 0.107.0                      |
 | `"schema_version"` below `10.0.0`, or `"version": 2` in `mock_rules.json`     | 0.118.0                      |
 | pins in `run.R` or `[gate]` unlike [export-gate.md][gate]'s "Pinned version"  | 0.111.0 to 0.117.0           |
+| `CELL_KEY_VERSION` below `0.8.0` in `src/cell_key.R`                          | After 0.119.0: cell key 0.8.0 |
 | `REG_OUTPUT` as the staging folder in its code                                | 0.116.0                      |
 | `runner.toml` (check on each machine)                                         | After 0.119.0                |
 | `"weights"` in `mock_rules.json`                                              | After 0.119.0                |
@@ -179,3 +180,19 @@ each collaborator does steps 3 to 5 and 7 on their own.
 6. In `AGENTS.md`, delete any claim that `submit` and `wait` find the address themselves,
    or that `.claude/settings.json` sets it.
 7. The user restarts the agent.
+
+## After 0.119.0: cell key 0.8.0
+
+"What changed", "Plugin 0.38.0". `src/cell_key.R` sums keys exactly in cells of more than
+2^27 rows, and a `describe_data.R` generated from now on stops on an older copy. The gate,
+schema and policy stay, and so do the project's keys: never start a new key epoch for this.
+
+1. Copy `cell_key.R` from the `project-setup` skill's `pinned/` over `src/cell_key.R`.
+   `[gate]` in `runner.toml` does not name it.
+2. MONA only: set the `cell_key.R` hash in `PINS` in `run.R` to the one in
+   [export-gate.md][gate]'s table, and tell the researcher to upload `run.R` and every file in
+   `src/`.
+3. Add `.regkit/staging-describe/` and `.regkit/tmp-describe/` to `.gitignore`.
+4. Run on mock data (`reg-run local pipeline`, or `Rscript run.R`).
+5. If the project has a `describe_data.R`, generate it again with `reg-mock describe`
+   ([project-data](skills/project-data/SKILL.md), "Delivered data").

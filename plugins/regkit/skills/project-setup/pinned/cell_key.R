@@ -2,7 +2,8 @@
 # cell key, which the toolkit's export gate (0.10.0 and later) turns into the
 # published count with the cell key method. A project copies this file
 # unchanged and records its SHA-256, like export_gate.R. Base R plus the openssl
-# package, for the record keys.
+# package, for the record keys; the two *_db functions also need DBI and a DuckDB
+# connection.
 #
 # CELL_KEY_VERSION names this file's method; a project pins it.
 #
@@ -18,14 +19,18 @@
 # differencing two tables does not recover a unit.
 #
 # Record keys are integers in [0, 2^26), stored in the key file by unit and id:
-# a school's key is the same in every table. Integer keys make the sum exact
-# (below 2^53 for up to 2^27 rows per cell), so row order cannot change it.
+# a school's key is the same in every table. The sum is exact at any row count, so
+# row order cannot change it: ck_key_sum() sums the high and the low 13 bits of each
+# key apart (each sum stays far below 2^53), ck_key_sum_db() sums 128-bit integers.
 #
 # Functions:
 #   ck_keys_create(ids, path, new_epoch = FALSE)  write the key file
 #   ck_keys_extend(ids, path)                     add keys for new units
 #   ck_keys_read(path)                            the key file, read and checked
 #   ck_key_sum(data, by, id, keys, unit, rows)    true counts and cell keys by cell
+#   ck_key_table_db(con, keys, table, unit)       the record keys as a DuckDB table
+#   ck_key_sum_db(rows, by, keys, query)          the same counts and keys, counted in
+#                                                 DuckDB: one row per cell reaches R
 #
 # `ids` is a vector of person ids, or a list of id vectors named by unit
 # (list(person = ..., school = ...)).
@@ -35,9 +40,10 @@
 # (attribute "key_epoch"); the pipeline writes it to the project's run record on
 # the server, never to the export.
 
-CELL_KEY_VERSION <- "0.7.0"
+CELL_KEY_VERSION <- "0.8.0"
 
 CK_MODULUS <- 2^26
+CK_HALF <- 2^13
 
 ck_stop <- function(code, message) {
   stop(structure(
@@ -448,8 +454,13 @@ ck_key_sum <- function(data, by, id, keys, unit = "person", rows = FALSE) {
   first <- !duplicated(cell)
   out <- counted[first, by, drop = FALSE]
   out <- out[order(cell[first]), , drop = FALSE]
-  # Exact: integer keys below 2^26, sums below 2^53.
-  key_sum <- rowsum(as.double(record_key), cell, reorder = TRUE)[, 1] %% CK_MODULUS
+  # Whole keys would pass 2^53, where doubles stop being exact, at about 2^27 rows in a
+  # cell. Each half is below 2^13, so its sum is exact for any data frame (at most
+  # 2^31 - 1 rows).
+  half_sum <- function(half) rowsum(as.double(half), cell, reorder = TRUE)[, 1]
+  high <- half_sum(record_key %/% CK_HALF)
+  low <- half_sum(record_key %% CK_HALF)
+  key_sum <- ((high %% CK_HALF) * CK_HALF + low) %% CK_MODULUS
   out$n_true <- as.integer(tabulate(cell))
   out$n_key <- as.integer(key_sum)
   # Rows in `by` order, not input order, so a rerun on reordered data is identical.
@@ -458,5 +469,119 @@ ck_key_sum <- function(data, by, id, keys, unit = "person", rows = FALSE) {
   }
   rownames(out) <- NULL
   attr(out, "key_epoch") <- k$key_epoch[[1]]
+  out
+}
+
+# ---- The same sums in DuckDB, for rows too many to fetch -------------------------
+
+ck_quote_name <- function(name) {
+  paste0("\"", gsub("\"", "\"\"", name, fixed = TRUE), "\"", recycle0 = TRUE)
+}
+
+#' The record keys of one unit as a temporary DuckDB table, for ck_key_sum_db().
+#'
+#' `con` is the DuckDB connection; `keys` as in ck_key_sum(). The table is checked
+#' here, once: every id present and on one row (a doubled id would join each of its
+#' rows twice and inflate a count), every key in range. The result carries that check,
+#' and ck_key_sum_db() takes nothing else.
+ck_key_table_db <- function(con, keys, table = "ck_record_keys", unit = "person") {
+  k <- if (inherits(keys, "cell_keys")) keys else ck_keys_read(keys)
+  mine <- k$unit == unit
+  frame <- data.frame(id = k$id[mine], key = as.integer(k$key[mine]))
+  # A short stand-in for the id: the grouping then holds an integer, not text.
+  frame$no <- seq_len(nrow(frame))
+  # A driver error can quote an id, so none is passed on.
+  found <- tryCatch(
+    {
+      DBI::dbWriteTable(con, table, frame, temporary = TRUE, overwrite = TRUE)
+      DBI::dbGetQuery(con, paste0(
+        "SELECT COUNT(*) AS n, COUNT(DISTINCT id) AS ids, ",
+        "COUNT(*) FILTER (WHERE key >= 0 AND key < ", sprintf("%.0f", CK_MODULUS), ") AS keyed ",
+        "FROM ", ck_quote_name(table)
+      ))
+    },
+    error = function(e) {
+      ck_stop("cell_key_table_failed", "could not load the record keys into DuckDB")
+    }
+  )
+  if (!all(c(found$n, found$ids, found$keyed) == nrow(frame))) {
+    ck_stop(
+      "cell_key_bad_key_file",
+      "the record keys are not one valid key per id"
+    )
+  }
+  structure(
+    list(con = con, table = table, unit = unit, key_epoch = k$key_epoch[[1]]),
+    class = "cell_key_table"
+  )
+}
+
+#' True counts and cell keys by `by`, counted in DuckDB.
+#'
+#' `rows` is a SELECT giving one row per row to count: `unit_id`, the id as text
+#' written as ck_id_text() writes it, and the `by` columns. `keys` is
+#' ck_key_table_db()'s result. `query` runs one statement and returns its data frame:
+#' give one that hides driver messages where they could reach a log, since they can
+#' quote a value.
+#'
+#' Returns one row per non-empty cell, in `by` order (text by its bytes, a missing
+#' value last): the `by` columns, `n_true` and `n_key` as ck_key_sum() gives them for
+#' distinct ids, and `rows_true` and `rows_key` as it does with `rows = TRUE`. An id
+#' without a record key stops, as there: the join never drops a row. Attribute
+#' "key_epoch" as there.
+ck_key_sum_db <- function(
+  rows,
+  by,
+  keys,
+  query = function(sql) DBI::dbGetQuery(keys$con, sql)
+) {
+  if (!inherits(keys, "cell_key_table")) {
+    ck_stop("cell_key_bad_keys", "keys must be the table ck_key_table_db() returned")
+  }
+  modulus <- sprintf("%.0f", CK_MODULUS)
+  cells <- ck_quote_name(by)
+  list_of <- function(x) paste0(x, ", ", recycle0 = TRUE, collapse = "")
+  found <- query(paste0(
+    "WITH ck_rows AS (", rows, "), ",
+    # One row per unit and cell, with the unit's rows there.
+    "ck_units AS (SELECT ", list_of(paste0("r.", cells, recycle0 = TRUE)),
+    "k.no AS ck_no, ANY_VALUE(k.key) AS ck_key, ",
+    "COUNT(*) AS ck_n, COUNT(*) - COUNT(r.unit_id) AS ck_null ",
+    "FROM ck_rows r LEFT JOIN ", ck_quote_name(keys$table), " k ",
+    "ON CAST(r.unit_id AS VARCHAR) = k.id GROUP BY ALL) ",
+    "SELECT ", list_of(cells),
+    "CAST(COUNT(*) AS DOUBLE) AS n_true, ",
+    "CAST(SUM(ck_key) % ", modulus, " AS DOUBLE) AS n_key, ",
+    "CAST(SUM(ck_n) AS DOUBLE) AS rows_true, ",
+    "CAST(SUM(CAST(ck_n AS HUGEINT) * ck_key) % ", modulus, " AS DOUBLE) AS rows_key, ",
+    "CAST(SUM(ck_null) AS DOUBLE) AS ck_null, ",
+    "CAST(COUNT(*) - COUNT(ck_no) AS DOUBLE) AS ck_missing ",
+    "FROM ck_units",
+    if (length(by)) {
+      paste0(
+        " GROUP BY ", paste(cells, collapse = ", "),
+        " ORDER BY ", paste(cells, "ASC NULLS LAST", collapse = ", ")
+      )
+    }
+  ))
+  # No rows and no `by` is one row of zeros in SQL, and no cell here.
+  found <- found[found$n_true > 0, , drop = FALSE]
+  if (any(found$ck_null > 0)) {
+    ck_stop("cell_key_bad_id", "an id is missing")
+  }
+  if (any(found$ck_missing > 0)) {
+    ck_stop(
+      "cell_key_missing_ids",
+      paste(keys$unit, "ids have no record key; add them with ck_keys_extend()")
+    )
+  }
+  if (any(found$rows_true > .Machine$integer.max)) {
+    ck_stop("cell_key_count_too_large", "a cell holds more than 2^31 - 1 rows")
+  }
+  counts <- c("n_true", "n_key", "rows_true", "rows_key")
+  out <- found[c(by, counts)]
+  out[counts] <- lapply(out[counts], as.integer)
+  rownames(out) <- NULL
+  attr(out, "key_epoch") <- keys$key_epoch
   out
 }

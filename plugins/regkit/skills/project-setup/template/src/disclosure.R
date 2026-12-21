@@ -123,7 +123,8 @@ read_keys <- function(cell_keys) {
 # True person counts and cell keys by `by`, from person-level rows and the step's keys
 # (read_keys()): every published count comes from here, as `n_true` and `n_key`, both
 # check-only; the gate writes `n_persons` from them. A cell's count is never computed
-# any other way.
+# any other way, but for rows too many to load: cell_key.R's ck_key_sum_db() gives the same
+# counts and keys from a DuckDB query.
 #
 # A count of a second unit beside the persons (a household, a school; a statistic of a
 # household-level variable needs one): `unit` names it (the schema's `unit` column), and
