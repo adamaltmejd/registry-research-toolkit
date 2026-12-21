@@ -221,22 +221,32 @@ hosts = ["packages.invalid"]
 /// Continuing a package install beside live runs (`mode = "now"`): while a run is
 /// running, `GET /hold` and `POST /hold` (`mode = "if_idle"`) list it without holding
 /// the queue; taking the install slot with `mode = "now"` leaves the queue running so
-/// an unrelated project starts beside the live run and open sync, while a run whose
-/// environment this sync is building queues and waits for the sync instead of ending
-/// `env_missing`, then runs and passes once built. Fails if `if_idle` takes a hold
-/// when busy, if `now` holds back unrelated runs or refuses to sync while a run is
-/// live (`not_idle`), or if the run needing the syncing environment ends `env_missing`.
+/// an unrelated project makes progress and finishes BEFORE the controllable stand-in
+/// sync is released, while a run whose environment this sync is building queues and
+/// waits (`env_building`) instead of ending `env_missing`, then runs and passes once
+/// the sync is released. Fails if `if_idle` takes a hold when busy, if `now` pauses
+/// unrelated runs until the sync ends or refuses to sync while a run is live
+/// (`not_idle`), or if the dependent run ends `env_missing` or starts early.
 #[test]
 fn packages_continue_runs_beside_live_runs_without_env_missing_race() {
+    let sync_gate = scratch();
+    let sync_started = sync_gate.join("sync.started");
+    let sync_release = sync_gate.join("sync.release");
+    let live_release = sync_gate.join("live.release");
     let data_b = scratch().join("data-b");
     let data_c = scratch().join("data-c");
     fs::create_dir_all(&data_b).unwrap();
     fs::create_dir_all(&data_c).unwrap();
+    let sync_cmd = format!(
+        "touch '{}'; while [ ! -f '{}' ]; do sleep 0.05; done; mkdir lib && touch lib/ready",
+        sync_started.display(),
+        sync_release.display(),
+    );
     let extra = format!(
         r#"
 [projects.p.environment]
 toolchain = "test 1"
-sync = ["sh", "-c", "sleep 2; mkdir lib && touch lib/ready"]
+sync = ["sh", "-c", "{sync_cmd}"]
 library_var = "TEST_LIB"
 hosts = ["packages.invalid"]
 
@@ -254,8 +264,6 @@ start_approval = false
         data_c.display(),
     );
     let server = Server::start_full(30, &extra, false);
-    // Project p needs the environment being built; b runs a long non-exporting job;
-    // c runs a quick non-exporting job that must start during the continue-mode sync.
     let dir_p = server.root.join("project-p");
     project(
         &dir_p,
@@ -270,8 +278,9 @@ start_approval = false
     let dir_b = server.root.join("project-b");
     project(&dir_b, &Job::default());
     let toml_b = format!(
-        "{}\n[jobs.hold]\nrun = 'sleep 5'\nexport = false\ncpus = 1\nmemory = \"1G\"\ntimeout = \"1m\"\n",
-        fs::read_to_string(dir_b.join("runner.toml")).unwrap()
+        "{}\n[jobs.hold]\nrun = 'while [ ! -f \"{}\" ]; do sleep 0.05; done'\nexport = false\ncpus = 1\nmemory = \"1G\"\ntimeout = \"1m\"\n",
+        fs::read_to_string(dir_b.join("runner.toml")).unwrap(),
+        live_release.display(),
     );
     fs::write(dir_b.join("runner.toml"), toml_b).unwrap();
     git(&dir_b, &["commit", "-q", "-am", "hold job"]);
@@ -339,19 +348,38 @@ start_approval = false
 
     let (sync_answer, quick_id, waiting_p) = std::thread::scope(|s| {
         let syncing = s.spawn(|| server.api("POST", "/projects/p/environment", &sync_body));
-        let envs = server.root.join("state/envs");
-        let sync_deadline = Instant::now() + Duration::from_secs(10);
-        while !fs::read_dir(&envs)
-            .unwrap()
-            .any(|e| e.unwrap().file_name().to_string_lossy().contains(".tmp-"))
-        {
-            assert!(Instant::now() < sync_deadline, "sync never started");
+        let start_deadline = Instant::now() + Duration::from_secs(10);
+        while !sync_started.exists() {
+            assert!(
+                Instant::now() < start_deadline,
+                "stand-in sync never started"
+            );
             std::thread::sleep(Duration::from_millis(20));
         }
-        // Submit p while its environment is still syncing: must queue, not end env_missing.
+        // Submit p while its environment is blocked mid-sync: must queue with
+        // `env_building`, never ending `env_missing`.
         let waiting_p = server.submit("p", "main").1["id"].as_u64().unwrap();
-        assert_eq!(server.status(waiting_p), "queued");
-        // Submit unrelated project c while sync and live run are both active: must finish.
+        let wait_deadline = Instant::now() + Duration::from_secs(5);
+        loop {
+            let (code, body) =
+                server.agent_request("GET", &format!("/runs/{waiting_p}?wait=2"), &[], "");
+            assert_eq!(code, 200);
+            let answer: serde_json::Value = serde_json::from_str(&body).unwrap();
+            assert_eq!(
+                answer["status"], "queued",
+                "dependent run did not stay queued: {answer}"
+            );
+            if answer["wait_reason"]["kind"] == "env_building" {
+                break;
+            }
+            assert!(
+                Instant::now() < wait_deadline,
+                "dependent run never reported env_building: {answer}"
+            );
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        // Submit unrelated project c BEFORE releasing the sync: it must complete
+        // within a tight 5s window while the sync and live run are still blocked.
         let quick_id = server
             .api(
                 "POST",
@@ -361,7 +389,19 @@ start_approval = false
             .1["id"]
             .as_u64()
             .unwrap();
-        assert_eq!(server.settle(quick_id), ["queued", "running", "finished"]);
+        let quick_deadline = Instant::now() + Duration::from_secs(5);
+        while server.status(quick_id) != "finished" {
+            assert!(
+                Instant::now() < quick_deadline,
+                "unrelated run did not finish while sync was blocked (status={})",
+                server.status(quick_id)
+            );
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        // Dependent run is still waiting because the sync has not been released yet.
+        assert_eq!(server.status(waiting_p), "queued");
+        // Release the sync now.
+        fs::write(&sync_release, "").unwrap();
         (syncing.join().unwrap(), quick_id, waiting_p)
     });
     assert_eq!(sync_answer.0, 200, "{sync_answer:?}");
@@ -371,5 +411,6 @@ start_approval = false
         ["queued", "running", "awaiting_review"]
     );
     assert_eq!(server.status(quick_id), "finished");
+    fs::write(&live_release, "").unwrap();
     assert_eq!(server.settle(live), ["queued", "running", "finished"]);
 }

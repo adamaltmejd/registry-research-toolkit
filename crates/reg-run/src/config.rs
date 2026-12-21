@@ -828,18 +828,29 @@ pub fn path(flag: Option<PathBuf>) -> Result<PathBuf, String> {
     )
 }
 
-/// Refuses `path`, the config's `field`, unless it is absolute and written in plain
-/// form: no `.` or `..`, no doubled or trailing `/`, so [`overlaps`] can compare it as
-/// written. The server also refuses a link in any part of it (`folders`).
+/// Refuses `path`, the config's `field`, unless it is absolute, UTF-8 with no
+/// control characters, and written in plain form: no `.` or `..`, no doubled or
+/// trailing `/`, so [`overlaps`] can compare it as written and status answers never
+/// emit control characters to a terminal. The server also refuses a link in any part
+/// of it (`folders`).
 ///
 /// # Errors
 /// Naming `field`, with the plain spelling when the text alone gives it (no `..`,
 /// which a link could make mean another folder).
 pub fn plain_form(field: &str, path: &Path) -> Result<(), String> {
+    let text = path
+        .to_str()
+        .filter(|s| !s.chars().any(char::is_control))
+        .ok_or_else(|| {
+            format!(
+                "{field} ({}) must be a UTF-8 path with no control characters",
+                path.display()
+            )
+        })?;
     // For an absolute path, `components` drops every `.` and doubled or trailing `/`.
     let spelled: PathBuf = path.components().collect();
     let up = path.components().any(|c| c == Component::ParentDir);
-    if path.is_absolute() && !up && spelled.as_os_str() == path.as_os_str() {
+    if path.is_absolute() && !up && spelled.as_os_str() == text {
         return Ok(());
     }
     let instead = if path.is_absolute() && !up {

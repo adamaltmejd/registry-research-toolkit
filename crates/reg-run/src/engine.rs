@@ -102,7 +102,8 @@ pub enum HoldMode {
 
 /// One running run, as `packages` lists it when asking whether to install beside
 /// live runs.
-#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize)]
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct RunningRun {
     pub id: u64,
     pub project: String,
@@ -149,6 +150,10 @@ pub struct Engine {
     /// Until when the queue is held for a package install: nothing starts while
     /// the package tunnel is open.
     hold: Mutex<Option<Hold>>,
+    /// Why each queued run did not start on the most recent scheduler pass
+    /// ([`Engine::tick`]), updated under the runs lock. Absent for runs that are
+    /// not queued or have not yet been observed blocked by a tick.
+    wait_reasons: Mutex<BTreeMap<u64, WaitReason>>,
     /// When caches and environments were last cleaned ([`CLEAN_EVERY`]).
     cleaned: Mutex<Option<Instant>>,
     /// Held while the gate renders a review: one render at a time, so several tabs
@@ -263,6 +268,7 @@ impl Engine {
             runs: Mutex::new(runs),
             children: Mutex::new(Vec::new()),
             hold: Mutex::new(None),
+            wait_reasons: Mutex::new(BTreeMap::new()),
             cleaned: Mutex::new(None),
             rendering: Mutex::new(()),
             _owner: owner,
@@ -338,53 +344,45 @@ impl Engine {
         locked(&self.runs).get(&id).map(|r| r.status)
     }
 
-    /// Run `id`'s status and, when `queued`, why the scheduler has not started it.
+    /// Run `id`'s status and, when `queued`, why the most recent scheduler pass
+    /// ([`Engine::tick`]) did not start it (`None` until a tick observes a blocker).
     #[must_use]
     pub fn status_with_wait(&self, id: u64) -> Option<(Status, Option<WaitReason>)> {
         let runs = locked(&self.runs);
         let status = runs.get(&id)?.status;
         let reason = if status == Status::Queued {
-            let config = self.config();
-            let folders = locked(&self.folders).clone();
-            self.wait_reasons_locked(&runs, &config, &folders)
-                .remove(&id)
+            locked(&self.wait_reasons).get(&id).cloned()
         } else {
             None
         };
         Some((status, reason))
     }
 
-    /// Run `id` and, when `queued`, why the scheduler has not started it, read from
-    /// one snapshot of the run list.
+    /// Run `id` and, when `queued`, why the most recent scheduler pass did not start
+    /// it, read from one snapshot of the run list.
     #[must_use]
     pub fn run_with_wait(&self, id: u64) -> Option<(Run, Option<WaitReason>)> {
         let runs = locked(&self.runs);
         let run = runs.get(&id)?.clone();
         let reason = if run.status == Status::Queued {
-            let config = self.config();
-            let folders = locked(&self.folders).clone();
-            self.wait_reasons_locked(&runs, &config, &folders)
-                .remove(&id)
+            locked(&self.wait_reasons).get(&id).cloned()
         } else {
             None
         };
         Some((run, reason))
     }
 
-    /// Every run (in id order) with its live wait reason when `queued`.
+    /// Every run (in id order) with the wait reason recorded by the most recent
+    /// scheduler pass when `queued`.
     #[must_use]
     pub fn runs_with_wait(&self) -> Vec<(Run, Option<WaitReason>)> {
         let runs = locked(&self.runs);
-        let mut reasons = if runs.values().any(|r| r.status == Status::Queued) {
-            let config = self.config();
-            let folders = locked(&self.folders).clone();
-            self.wait_reasons_locked(&runs, &config, &folders)
-        } else {
-            BTreeMap::new()
-        };
+        let reasons = locked(&self.wait_reasons);
         runs.values()
             .map(|r| {
-                let reason = reasons.remove(&r.id);
+                let reason = (r.status == Status::Queued)
+                    .then(|| reasons.get(&r.id).cloned())
+                    .flatten();
                 (r.clone(), reason)
             })
             .collect()
@@ -1188,11 +1186,14 @@ impl Engine {
     ) -> bool {
         match env_key(config, project, runner, repo, commit) {
             Ok(None) => true,
+            // Check the in-progress build BEFORE the published record on disk:
+            // `build_env` renames the environment into place before `end_sync`
+            // clears `building`, so this order closes the race where a sync
+            // finishes between the two checks.
             Ok(Some((key, _))) => {
-                self.store.env_ready(&key)
-                    || self
-                        .building_env()
-                        .is_some_and(|(p, k)| p == project && k == key)
+                self.building_env()
+                    .is_some_and(|(p, k)| p == project && k == key)
+                    || self.store.env_ready(&key)
             }
             Err(()) => false,
         }
@@ -1713,59 +1714,9 @@ impl Engine {
         // Probed only when a run waits to start.
         let held = runs.values().any(|r| r.status == Status::Queued) && self.held();
         let building = self.building_env();
-        for run in runs
-            .values_mut()
-            .filter(|r| r.status == Status::Queued && !held)
-        {
-            // A project the config no longer has, after a restart or a start approved
-            // after the reload that removed it (the reload ends the queued ones): the
-            // run ends, as its start would, holding nothing back.
-            let Some(server) = config.projects.get(&run.project) else {
-                Self::finish(run, Status::GateConfigMismatch);
-                self.save(run);
-                continue;
-            };
-            let key = (server.data.clone(), server.output.clone());
-            // A run whose environment an active sync is building waits for that sync
-            // (no `env_missing` race) while unrelated projects keep starting.
-            let building_mine = building
-                .as_ref()
-                .is_some_and(|b| self.env_building_for(&config, run, b));
-            if building_mine || blocker(run, &key, &ahead, &folders).is_some() {
-                ahead.push(AheadEntry::from_queued(run, key));
-                continue;
-            }
-            if budget_reason(run, cpus, memory, &config.budget).is_some() {
-                break;
-            }
-            self.start(run, &config);
-            if run.status == Status::Running {
-                cpus += run.cpus;
-                memory += run.memory;
-                ahead.push(AheadEntry::from_running(run));
-            }
-            self.save(run);
-        }
-    }
-
-    /// Why each queued run in `runs` cannot start right now, using the exact same
-    /// predicates as [`Engine::tick`] (no new scheduling logic). Runs eligible to
-    /// start on the next tick are absent from the returned map.
-    fn wait_reasons_locked(
-        &self,
-        runs: &BTreeMap<u64, Run>,
-        config: &Config,
-        folders: &Folders,
-    ) -> BTreeMap<u64, WaitReason> {
-        let mut reasons = BTreeMap::new();
-        let running = || runs.values().filter(|r| r.status == Status::Running);
-        let mut cpus: u32 = running().map(|r| r.cpus).sum();
-        let mut memory: u64 = running().map(|r| r.memory).sum();
-        let mut ahead: Vec<AheadEntry> = running().map(AheadEntry::from_running).collect();
-        let held = self.held();
-        let building = self.building_env();
+        let mut reasons: BTreeMap<u64, WaitReason> = BTreeMap::new();
         let mut budget_blocked: Option<(u64, String, &'static str)> = None;
-        for run in runs.values().filter(|r| r.status == Status::Queued) {
+        for run in runs.values_mut().filter(|r| r.status == Status::Queued) {
             if held {
                 reasons.insert(run.id, WaitReason::package_hold());
                 continue;
@@ -1777,19 +1728,26 @@ impl Engine {
                 );
                 continue;
             }
+            // A project the config no longer has, after a restart or a start approved
+            // after the reload that removed it (the reload ends the queued ones): the
+            // run ends, as its start would, holding nothing back.
             let Some(server) = config.projects.get(&run.project) else {
+                Self::finish(run, Status::GateConfigMismatch);
+                self.save(run);
                 continue;
             };
             let key = (server.data.clone(), server.output.clone());
+            // A run whose environment an active sync is building waits for that sync
+            // (no `env_missing` race) while unrelated projects keep starting.
             if building
                 .as_ref()
-                .is_some_and(|b| self.env_building_for(config, run, b))
+                .is_some_and(|b| self.env_building_for(&config, run, b))
             {
                 reasons.insert(run.id, WaitReason::env_building());
                 ahead.push(AheadEntry::from_queued(run, key));
                 continue;
             }
-            if let Some(reason) = blocker(run, &key, &ahead, folders) {
+            if let Some(reason) = blocker(run, &key, &ahead, &folders) {
                 reasons.insert(run.id, reason);
                 ahead.push(AheadEntry::from_queued(run, key));
                 continue;
@@ -1799,13 +1757,15 @@ impl Engine {
                 reasons.insert(run.id, reason);
                 continue;
             }
-            // Eligible to start on the next tick: reserve its slot in the read-only
-            // mirror so runs behind it see the same state `tick` will.
-            cpus += run.cpus;
-            memory += run.memory;
-            ahead.push(AheadEntry::from_queued(run, key));
+            self.start(run, &config);
+            if run.status == Status::Running {
+                cpus += run.cpus;
+                memory += run.memory;
+                ahead.push(AheadEntry::from_running(run));
+            }
+            self.save(run);
         }
-        reasons
+        *locked(&self.wait_reasons) = reasons;
     }
 
     fn step_dir(&self, run: &Run) -> Option<PathBuf> {
@@ -2613,7 +2573,7 @@ fn blocker(run: &Run, key: &Key, ahead: &[AheadEntry], folders: &Folders) -> Opt
                 "earlier_run"
             } else {
                 let same_cache = other.branch == run.branch && other.cache == run_cache;
-                let key_store = run.export || other.export;
+                let key_store = run.export && other.export;
                 match (same_cache, key_store) {
                     (true, true) => "cache_and_key_store",
                     (false, true) => "key_store",

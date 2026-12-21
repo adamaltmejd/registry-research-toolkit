@@ -27,6 +27,7 @@ use tokio::signal::unix::SignalKind;
 use serde_json::Value;
 
 use crate::connect::{Session, own_session, session};
+use crate::engine::RunningRun;
 use crate::upstream::{self, Upstream};
 use crate::{fsx, signal};
 
@@ -174,6 +175,44 @@ enum OnRunning {
     Stop,
 }
 
+/// Closed answer to `GET /hold`.
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct HoldStatusAnswer {
+    running: Vec<RunningRun>,
+}
+
+/// Closed answer to `POST /hold` when a slot was acquired or renewed.
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct HeldAnswer {
+    hold: u64,
+    idle: bool,
+    running: Vec<RunningRun>,
+}
+
+/// Closed answer to `POST /hold` in `if_idle` mode when runs are running and no slot
+/// was taken.
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct BusyAnswer {
+    idle: bool,
+    running: Vec<RunningRun>,
+}
+
+fn valid_running(running: &[RunningRun]) -> bool {
+    running
+        .iter()
+        .all(|r| r.id > 0 && reg_core::is_slug(&r.project) && !r.state.is_empty())
+}
+
+fn decode_object<T: serde::de::DeserializeOwned>(value: Value, what: &str) -> Result<T, String> {
+    if !value.is_object() {
+        return Err(format!("the runner's {what} answer is not valid"));
+    }
+    serde_json::from_value(value).map_err(|_| format!("the runner's {what} answer is not valid"))
+}
+
 /// Checks for running runs over `connect`'s session before opening `packages`' own
 /// tunnel, so choosing stop costs no extra ssh login.
 fn check_running(
@@ -190,16 +229,21 @@ fn check_running(
     if status != 200 {
         return Err(refusal(&answer));
     }
-    match answer["running"].as_array().filter(|r| !r.is_empty()) {
-        Some(running) => ask_on_running(running, server, stop).map(Some),
-        None => Ok(None),
+    let parsed: HoldStatusAnswer = decode_object(answer, "/hold")?;
+    if !valid_running(&parsed.running) {
+        return Err("the runner's /hold answer is not valid".into());
+    }
+    if parsed.running.is_empty() {
+        Ok(None)
+    } else {
+        ask_on_running(&parsed.running, server, stop).map(Some)
     }
 }
 
 /// Lists the running runs, states the risk of installing beside them, and asks
 /// continue now / wait / stop. Without a terminal, waits (today's behaviour).
 fn ask_on_running(
-    running: &[Value],
+    running: &[RunningRun],
     server: &str,
     stop: &Arc<AtomicBool>,
 ) -> Result<OnRunning, String> {
@@ -208,10 +252,7 @@ fn ask_on_running(
     }
     println!("Runs currently running on {server}:");
     for run in running {
-        let id = run["id"].as_u64().unwrap_or(0);
-        let project = run["project"].as_str().unwrap_or("unknown");
-        let state = run["state"].as_str().unwrap_or("running");
-        println!("  run {id} ({project}): {state}");
+        println!("  run {} ({}): {}", run.id, run.project, run.state);
     }
     println!("Installing now opens a route from the server to the package hosts while they run.");
     loop {
@@ -504,6 +545,94 @@ fn package_lines(lock: &Lock, info: &Value) -> Result<Vec<String>, String> {
 /// reach (the proxy's first such failure, after its retry).
 type Failed = Arc<Mutex<Option<String>>>;
 
+/// Acquires the server's install slot according to `pre_choice` (and the user's
+/// answer when `if_idle` finds live runs). Returns `Ok(None)` if the user chose
+/// stop.
+fn acquire_slot(
+    session: &Session,
+    server: &str,
+    project: &str,
+    key: Option<&str>,
+    pre_choice: Option<OnRunning>,
+    held: &mut Held,
+    stop: &Arc<AtomicBool>,
+) -> Result<Option<u64>, String> {
+    let stopped = || stop.load(Ordering::Relaxed);
+    let stopped_text = || "stopped".to_owned();
+    let mut mode = match pre_choice {
+        Some(OnRunning::Continue) => "now",
+        Some(OnRunning::Stop) => return Ok(None),
+        None if std::io::stdin().is_terminal() => "if_idle",
+        Some(OnRunning::Wait) | None => "wait",
+    };
+    // Each request answers within a minute; a Ctrl-C is acted on at its answer, so
+    // the hold it takes is known and released.
+    loop {
+        let mut body = serde_json::json!({ "hold": held.hold, "mode": mode });
+        if let Some(key) = key {
+            body["project"] = Value::String(project.to_owned());
+            body["key"] = Value::String(key.to_owned());
+        }
+        let (status, answer) = session.client().post("/hold", &body)?;
+        if status != 200 {
+            return Err(refusal(&answer));
+        }
+        match mode {
+            "now" => {
+                let parsed: HeldAnswer = decode_object(answer, "/hold")?;
+                if !valid_running(&parsed.running) {
+                    return Err("the runner's /hold answer is not valid".into());
+                }
+                held.hold = Some(parsed.hold);
+                if stopped() {
+                    return Err(stopped_text());
+                }
+                return Ok(Some(parsed.hold));
+            }
+            "wait" => {
+                let parsed: HeldAnswer = decode_object(answer, "/hold")?;
+                if !valid_running(&parsed.running) {
+                    return Err("the runner's /hold answer is not valid".into());
+                }
+                held.hold = Some(parsed.hold);
+                if stopped() {
+                    return Err(stopped_text());
+                }
+                if parsed.idle {
+                    return Ok(Some(parsed.hold));
+                }
+                println!("waiting for the running runs to end");
+            }
+            "if_idle" => {
+                if answer.is_object() && answer.get("hold").is_some() {
+                    let parsed: HeldAnswer = decode_object(answer, "/hold")?;
+                    if !parsed.idle || !valid_running(&parsed.running) {
+                        return Err("the runner's /hold answer is not valid".into());
+                    }
+                    held.hold = Some(parsed.hold);
+                    if stopped() {
+                        return Err(stopped_text());
+                    }
+                    return Ok(Some(parsed.hold));
+                }
+                let parsed: BusyAnswer = decode_object(answer, "/hold")?;
+                if parsed.idle || parsed.running.is_empty() || !valid_running(&parsed.running) {
+                    return Err("the runner's /hold answer is not valid".into());
+                }
+                if stopped() {
+                    return Err(stopped_text());
+                }
+                match ask_on_running(&parsed.running, server, stop)? {
+                    OnRunning::Continue => mode = "now",
+                    OnRunning::Wait => mode = "wait",
+                    OnRunning::Stop => return Ok(None),
+                }
+            }
+            _ => unreachable!("hold mode is closed"),
+        }
+    }
+}
+
 #[allow(clippy::too_many_arguments)]
 fn install(
     session: &Session,
@@ -518,46 +647,18 @@ fn install(
 ) -> Result<Option<String>, String> {
     let stopped = || stop.load(Ordering::Relaxed);
     let stopped_text = || "stopped".to_owned();
-    let mut mode = match pre_choice {
-        Some(OnRunning::Continue) => "now",
-        Some(OnRunning::Stop) => return Ok(None),
-        None if std::io::stdin().is_terminal() => "if_idle",
-        Some(OnRunning::Wait) | None => "wait",
+    let Some(hold_id) = acquire_slot(
+        session,
+        server,
+        project,
+        info["key"].as_str(),
+        pre_choice,
+        held,
+        stop,
+    )?
+    else {
+        return Ok(None);
     };
-    let key = info["key"].as_str();
-    // Each request answers within a minute; a Ctrl-C is acted on at its answer, so
-    // the hold it takes is known and released.
-    loop {
-        let mut body = serde_json::json!({ "hold": held.hold, "mode": mode });
-        if let Some(key) = key {
-            body["project"] = Value::String(project.to_owned());
-            body["key"] = Value::String(key.to_owned());
-        }
-        let (status, answer) = session.client().post("/hold", &body)?;
-        if status != 200 {
-            return Err(refusal(&answer));
-        }
-        if let Some(id) = answer["hold"].as_u64() {
-            held.hold = Some(id);
-        }
-        if stopped() {
-            return Err(stopped_text());
-        }
-        if mode == "now" || answer["idle"] == true {
-            break;
-        }
-        if mode == "if_idle" {
-            let empty = Vec::new();
-            let running = answer["running"].as_array().unwrap_or(&empty);
-            match ask_on_running(running, server, stop)? {
-                OnRunning::Continue => mode = "now",
-                OnRunning::Wait => mode = "wait",
-                OnRunning::Stop => return Ok(None),
-            }
-            continue;
-        }
-        println!("waiting for the running runs to end");
-    }
     let listener = TcpListener::bind("127.0.0.1:0").map_err(|e| e.to_string())?;
     let local = listener.local_addr().map_err(|e| e.to_string())?;
     let failed: Failed = Arc::default();
@@ -570,7 +671,7 @@ fn install(
     held.listening = true;
     // The commit and key the human reviewed: the server refuses a stale preview.
     let body = serde_json::json!({
-        "hold": held.hold,
+        "hold": hold_id,
         "commit": info["commit"],
         "key": info["key"],
         "proxy": format!("http://127.0.0.1:{REMOTE_PORT}"),

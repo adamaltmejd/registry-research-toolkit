@@ -324,9 +324,7 @@ impl WaitReason {
         let valid_run = self.run.is_some_and(|id| id > 0)
             && self.project.as_deref().is_some_and(reg_core::is_slug);
         let valid_folder = |path: &str| {
-            path.len() <= 4096
-                && !path.chars().any(char::is_control)
-                && crate::config::plain_form("folder", Path::new(path)).is_ok()
+            path.len() <= 4096 && crate::config::plain_form("folder", Path::new(path)).is_ok()
         };
         match self.kind.as_str() {
             "package_hold" | "env_building" => no_run && no_budget,

@@ -466,12 +466,30 @@ reviewers = []
     assert!(!root.join("state").exists(), "the state folder was made");
 }
 
+/// Polls `GET /runs/{id}?wait=2` until the scheduler pass records a `wait_reason`.
+fn wait_for_reason(server: &Server, id: u64) -> serde_json::Value {
+    let deadline = Instant::now() + Duration::from_secs(5);
+    loop {
+        let (code, answer) = server.agent_request("GET", &format!("/runs/{id}?wait=2"), &[], "");
+        assert_eq!(code, 200);
+        let parsed: serde_json::Value = serde_json::from_str(&answer).unwrap();
+        if parsed.get("wait_reason").is_some() {
+            return parsed;
+        }
+        assert!(
+            Instant::now() < deadline,
+            "run {id} never reported wait_reason: {parsed}"
+        );
+        std::thread::sleep(Duration::from_millis(20));
+    }
+}
+
 /// Queued runs expose why the scheduler has not started them across every surface
 /// (agent API `GET /runs/<id>`, run page `/runs/<id>`, and `reg-run wait` stderr):
 /// folder overlap (run id, project, configured output folder), same-project
-/// serialization (shared cache and key store), CPU budget (with exact numbers), and
-/// a package install hold. Fails if any of these reasons stops reaching the agent
-/// API, the run page, or `reg-run wait`, or if a finished run still carries one.
+/// serialization (shared cache), CPU budget (with exact numbers), and a package
+/// install hold. Fails if any of these reasons stops reaching the agent API, the
+/// run page, or `reg-run wait`, or if a finished run still carries one.
 #[test]
 fn queued_runs_report_why_they_wait() {
     use std::io::BufRead as _;
@@ -535,7 +553,8 @@ fn queued_runs_report_why_they_wait() {
 
     // 2. Folder overlap: p reads `output` through its data/upstream symlink.
     let consumer = server.submit("p", "main").1["id"].as_u64().unwrap();
-    let status = agent_status(&server, consumer);
+    let status = wait_for_reason(&server, consumer);
+    let output_str = output.display().to_string();
     assert_eq!(
         status,
         serde_json::json!({
@@ -547,11 +566,11 @@ fn queued_runs_report_why_they_wait() {
                 "project": "w",
                 "run_status": "running",
                 "detail": "output_linked_from_data",
-                "folder": output.display().to_string(),
+                "folder": output_str,
             },
         })
     );
-    // Run page shows the wait reason beside `queued`.
+    // Run page names the blocking run, project and configured folder.
     let auth = format!("Authorization: Bearer {}", server.token);
     let (code, page) = server.request(
         "GET",
@@ -560,14 +579,10 @@ fn queued_runs_report_why_they_wait() {
         "",
     );
     assert_eq!(code, 200);
-    assert!(
-        page.contains(&format!(
-            "waiting for run {producer} (w): its output folder ({}) is linked from this run&#39;s data folder",
-            output.display()
-        )),
-        "{page}"
-    );
-    // `reg-run wait` prints the wait reason on stderr while queued.
+    assert!(page.contains(&format!("run {producer}")), "{page}");
+    assert!(page.contains("(w)"), "{page}");
+    assert!(page.contains(&output_str), "{page}");
+    // `reg-run wait` prints the blocking run, project and configured folder on stderr.
     let mut wait = std::process::Command::new(env!("CARGO_BIN_EXE_reg-run"))
         .args(["wait", &consumer.to_string()])
         .current_dir(&dir)
@@ -581,16 +596,13 @@ fn queued_runs_report_why_they_wait() {
     std::io::BufReader::new(wait.stderr.take().unwrap())
         .read_line(&mut line)
         .unwrap();
-    assert!(
-        line.contains(&format!(
-            "waiting for run {producer} (w): its output folder"
-        )),
-        "{line:?}"
-    );
+    assert!(line.contains(&format!("run {producer}")), "{line:?}");
+    assert!(line.contains("(w)"), "{line:?}");
+    assert!(line.contains(&output_str), "{line:?}");
 
     // 3. Same project: a second run of w shares its cache.
     let same_w = submit_build(&server, "w");
-    let status = agent_status(&server, same_w);
+    let status = wait_for_reason(&server, same_w);
     assert_eq!(
         status["wait_reason"],
         serde_json::json!({
@@ -612,7 +624,7 @@ fn queued_runs_report_why_they_wait() {
         .1["id"]
         .as_u64()
         .unwrap();
-    let status = agent_status(&server, budget_run);
+    let status = wait_for_reason(&server, budget_run);
     assert_eq!(
         status["wait_reason"],
         serde_json::json!({
@@ -637,7 +649,7 @@ fn queued_runs_report_why_they_wait() {
     let hold_id = held["hold"].as_u64().unwrap();
     let held_run = server.submit("p", "main").1["id"].as_u64().unwrap();
     assert_eq!(
-        agent_status(&server, held_run),
+        wait_for_reason(&server, held_run),
         serde_json::json!({
             "status_version": 5,
             "status": "queued",

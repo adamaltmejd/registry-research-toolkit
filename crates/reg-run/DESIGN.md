@@ -363,12 +363,13 @@ folder.
   writable and kept across runs, when the commit's `runner.toml` also declares
   `output = true` (top level, off by default): a branch from before output folders,
   whose staging code empties `$REG_OUTPUT` before writing (the old meaning), never gets
-  it (review round 1, 2026-12-18). The runner never reads, lists, cleans or serves it,
-  and the agent API never names it. Only the server config sets the path, so an agent
-  cannot.
+  it (review round 1, 2026-12-18). The runner never reads, lists, cleans or serves it;
+  the agent API never names it except as a configured folder path inside a queued run's
+  `wait_reason` when two runs overlap on folders (maintainer, 2026-12-21: folder paths
+  are config, not data). Only the server config sets the path, so an agent cannot.
 - Checks. The server config's own paths are plain: `state`, every `data` and `output`,
   and a schema or policy given by path name their folders and files directly, with no
-  link in any part, no `.` or `..` and no doubled or trailing `/` (a part that does not
+  control characters, no link in any part, no `.` or `..` and no doubled or trailing `/` (a part that does not
   exist yet is fine); anything else is refused, naming the field and, where it can, the
   path to write instead (review round 2). So every overlap is a comparison of the paths
   as written. `Config::validate` (pure, also run by `update` on the laptop) checks the
@@ -1817,8 +1818,9 @@ process could open a server listener relayed to an endpoint of its choosing whil
 job runs: a path for row data around the gate. The guarded form is a socket and a
 server check to save one login on a rare command.
 
-Install scripts can still reach the package hosts, with no data read and no job running;
-that is accepted. The listener's port is on the server's loopback, which other
+Install scripts can still reach the package hosts, with no data read (and no job running
+on a queue-holding install; on a continue-mode install, live jobs keep running under the
+accepted risk above); that is accepted. The listener's port is on the server's loopback, which other
 users of the machine could use for as long as the sync runs; it reaches only the
 package hosts. The stronger option, building the environment on a machine with no data
 and copying it over, is the container backend's plan.
