@@ -23,6 +23,9 @@ MAX_DUCKDB_THREADS <- 8L
 # Rows grouped by person at once. DuckDB spills, but still runs out of memory on some 250
 # million rows of mostly distinct pairs under 6 GiB.
 MAX_GROUPED_ROWS <- 1e8
+# A source's disk need: rows written to learn the size of its parts, and GiB for the spill.
+SAMPLE_ROWS <- 1e6
+SPILL_GIB <- 10
 TEXT_EXTS <- c("csv", "txt", "tsv", "dat")
 KNOWN_EXTS <- c("parquet", "dta", "sas7bdat", TEXT_EXTS)
 
@@ -683,7 +686,7 @@ read_run_r_literals <- function(path) {
         is.symbol(e[[2L]])
     ) {
       nm <- as.character(e[[2L]])
-      if (nm %in% c("DATA_DIR", "SCHEMA", "POLICY")) {
+      if (nm %in% c("DATA_DIR", "SCHEMA", "POLICY", "TEMP_DIR")) {
         val <- e[[3L]]
         if (!is.character(val) || length(val) != 1L) {
           stop(nm, " in run.R must be a single string literal")
@@ -801,9 +804,14 @@ QUERY_ERROR_TYPES <- c("OUT_OF_MEMORY", "CONVERSION", "OUT_OF_RANGE", "INVALID_I
 query_failure <- function(code, ctx, e) {
   type <- intersect(e$error_type, QUERY_ERROR_TYPES)
   type <- if (length(type)) tolower(type[[1L]]) else "other"
+  describe_failure(paste0(code, ": ", ctx, " type=", type, mock_detail(e)))
+}
+
+# The error that costs one source its figures and lets the rest go on (run_describe()).
+describe_failure <- function(message) {
   structure(
     class = c("describe_query_failed", "error", "condition"),
-    list(message = paste0(code, ": ", ctx, " type=", type, mock_detail(e)), call = NULL)
+    list(message = message, call = NULL)
   )
 }
 
@@ -825,7 +833,7 @@ db_exec_safe <- function(con, sql, ctx) {
   )
 }
 
-# Run floating-point reductions (AVG, STDDEV_SAMP, per-person SUM) single-threaded
+# Run floating-point reductions (AVG, STDDEV_SAMP) single-threaded
 # with insertion order preserved so parallel thread scheduling cannot perturb results.
 # Both settings are restored (configure_duckdb()).
 with_single_thread <- function(con, expr, ctx) {
@@ -844,6 +852,21 @@ with_single_thread <- function(con, expr, ctx) {
   force(expr)
 }
 
+duckdb_connect <- function() {
+  drv <- if ("shared_home" %in% names(formals(duckdb::duckdb))) {
+    duckdb::duckdb(dbdir = ":memory:", shared_home = FALSE)
+  } else {
+    duckdb::duckdb(dbdir = ":memory:")
+  }
+  DBI::dbConnect(drv)
+}
+
+# A size as DuckDB's settings give it, "12.4 GiB", in GiB.
+duckdb_gib <- function(size) {
+  size <- strsplit(size, " ", fixed = TRUE)[[1L]]
+  as.numeric(size[[1L]]) * c(KiB = 2^-20, MiB = 2^-10, GiB = 1, TiB = 2^10)[[size[[2L]]]]
+}
+
 # Bound what DuckDB takes of the machine and where it spills. `temp_dir` holds row data
 # while the run lasts, so it lies where the project's own files do. Unordered insertion
 # keeps large scans within the limit: every fetched result states its own order.
@@ -857,10 +880,8 @@ configure_duckdb <- function(con, temp_dir) {
   if (is.na(cpus) || cpus < 1L) {
     cpus <- min(as.integer(set$threads), MAX_DUCKDB_THREADS)
   }
-  # The default limit is 80% of the memory DuckDB detects, written as "12.4 GiB".
-  size <- strsplit(set$memory, " ", fixed = TRUE)[[1L]]
-  gib <- as.numeric(size[[1L]]) * c(KiB = 2^-20, MiB = 2^-10, GiB = 1, TiB = 2^10)[[size[[2L]]]]
-  limit <- floor(min(MAX_DUCKDB_GIB, gib / 0.8 / 2) * 1024)
+  # The default limit is 80% of the memory DuckDB detects.
+  limit <- floor(min(MAX_DUCKDB_GIB, duckdb_gib(set$memory) / 0.8 / 2) * 1024)
   dir.create(temp_dir, recursive = TRUE, showWarnings = FALSE, mode = "0700")
   for (setting in c(
     paste0("threads = ", cpus),
@@ -1651,38 +1672,80 @@ source_quantiles <- function(con, pcts, n, discrete, where, ctx) {
   }, 0)
 }
 
-# disclosure.R's dominance_shares() for one cell, with each person's sum taken in DuckDB:
-# the largest and the two largest persons' shares of the total. `rows_sql` as in
-# count_cells(), with the value as `val`. A split source's rows come in no fixed order, so
-# the last digits of a floating sum can vary: twelve are kept.
-source_dominance <- function(con, rows_sql, ctx) {
-  sums <- with_single_thread(
+# disclosure.R's dominance_shares() for one cell, summed in DuckDB: the largest and the two
+# largest persons' shares of the total. `rows_sql` as in count_cells(), with the value as
+# `val`, none negative and `max_v` the largest. The values are summed as whole multiples of a
+# power of two, 2^60 or more of them in `max_v`: a sum of doubles would depend on the order of
+# the rows, and so on the threads and on how the source is split.
+source_dominance <- function(con, rows_sql, max_v, ctx) {
+  if (max_v == 0) {
+    return(c(0, 0))
+  }
+  scale <- 2^min(61 - ceiling(log2(max_v)), 1000)
+  db_exec_safe(
     con,
-    do.call(rbind, lapply(rows_sql, function(part) {
-      db_query_safe(
-        con,
-        paste0(
-          "SELECT SUM(v) AS total, MAX(v, 2)[1] AS top_1, MAX(v, 2)[2] AS top_2 FROM ",
-          "(SELECT unit_id, SUM(val) AS v FROM (", part, ") WHERE val IS NOT NULL GROUP BY unit_id)"
-        ),
-        ctx
-      )
-    })),
+    "CREATE OR REPLACE TEMP TABLE _person_sums (total HUGEINT, top_1 HUGEINT, top_2 HUGEINT)",
     ctx
   )
-  total <- sum(sums$total, na.rm = TRUE)
-  top <- sort(c(sums$top_1, sums$top_2), decreasing = TRUE)
-  share <- function(v) if (total == 0) 0 else signif(min(max(v / total, 0), 1), 12)
-  c(share(top[[1L]]), share(sum(utils::head(top, 2L))))
+  for (part in rows_sql) {
+    db_exec_safe(
+      con,
+      paste0(
+        "INSERT INTO _person_sums SELECT SUM(v), MAX(v, 2)[1], MAX(v, 2)[2] FROM ",
+        "(SELECT unit_id, SUM(CAST(val * ", sprintf("%.17g", scale), "::DOUBLE AS BIGINT)) AS v FROM (",
+        part, ") WHERE val IS NOT NULL GROUP BY unit_id)"
+      ),
+      ctx
+    )
+  }
+  sums <- db_query_safe(
+    con,
+    paste0(
+      "SELECT CAST(MAX(v) AS DOUBLE) AS top_1, CAST(LIST_SUM(MAX(v, 2)) AS DOUBLE) AS top_2, ",
+      "(SELECT CAST(SUM(total) AS DOUBLE) FROM _person_sums) AS total ",
+      "FROM (SELECT UNNEST([top_1, top_2]) AS v FROM _person_sums)"
+    ),
+    ctx
+  )
+  c(sums$top_1, sums$top_2) / sums$total
+}
+
+# Free disk space in `dir` in GiB, or NA where it cannot be read. R has no function for it.
+# DuckDB does: its spill limit is 90% of the free space, worked out at its first spill.
+free_gib <- function(dir) {
+  probe <- file.path(dir, "probe")
+  con <- NULL
+  on.exit({
+    if (!is.null(con)) DBI::dbDisconnect(con, shutdown = TRUE)
+    unlink(probe, recursive = TRUE)
+  })
+  tryCatch(
+    {
+      con <- duckdb_connect()
+      for (sql in c(
+        "SET threads = 1",
+        "SET memory_limit = '20MiB'",
+        paste0("SET temp_directory = ", sql_str(probe)),
+        "CREATE TEMP TABLE spilled AS SELECT hash(i) AS h FROM range(5000000) r(i)"
+      )) {
+        DBI::dbExecute(con, sql)
+      }
+      limit <- DBI::dbGetQuery(con, "SELECT current_setting('max_temp_directory_size') AS size")
+      duckdb_gib(limit$size) / 0.9
+    },
+    error = function(e) NA_real_
+  )
 }
 
 # Split a source's files by person into `n_parts` for the queries that group by person:
-# each file's `columns` are written once to `dir`, by a hash of the person's id, so every
-# person's rows lie in one part. Returns the entries with `tables`, one view per part.
-split_source <- function(con, src_name, entries, columns, n_parts, dir) {
-  for (i in seq_along(entries)) {
+# each file's `columns` are written once under `temp$dir`, by a hash of the person's id, so
+# every person's rows lie in one part; rows without an id are in no count and are left out.
+# Returns the entries with `tables`, one view per part.
+split_source <- function(con, src_name, entries, columns, n_parts, temp) {
+  dir <- file.path(temp$dir, "split")
+  dir.create(dir, showWarnings = FALSE, mode = "0700")
+  select <- function(i) {
     e <- entries[[i]]
-    ctx <- paste0("file=", e$rec$rel, " source=", src_name, " table=split")
     # Parquet has no 128-bit integer: DuckDB would write one as a double.
     kept <- vapply(columns[[i]], function(col) {
       if (e$rec$duck_types[[col]] %in% c("HUGEINT", "UHUGEINT")) {
@@ -1691,15 +1754,58 @@ split_source <- function(con, src_name, entries, columns, n_parts, dir) {
         q_id(col)
       }
     }, "")
-    out <- file.path(dir, e$rec$tbl)
+    paste0(
+      "SELECT ", paste(kept, collapse = ", "), ", hash(", e$uk_sql$expr, ") % ", n_parts,
+      " AS _describe_part FROM ", e$rec$tbl, " WHERE ", e$uk_sql$where
+    )
+  }
+  ctx <- function(i) paste0("file=", entries[[i]]$rec$rel, " source=", src_name, " table=split")
+
+  # The size of the parts, from the first rows of each file written the same way.
+  need <- sum(vapply(seq_along(entries), function(i) {
+    sample <- file.path(dir, "sample.parquet")
     db_exec_safe(
       con,
       paste0(
-        "COPY (SELECT ", paste(kept, collapse = ", "), ", hash(", e$uk_sql$expr, ") % ", n_parts,
-        " AS _describe_part FROM ", e$rec$tbl, " WHERE ", e$uk_sql$where, ") TO ", sql_str(out),
-        " (FORMAT parquet, PARTITION_BY (_describe_part))"
+        "COPY (", select(i), " LIMIT ", sprintf("%.0f", SAMPLE_ROWS), ") TO ", sql_str(sample),
+        " (FORMAT parquet)"
       ),
-      ctx
+      ctx(i)
+    )
+    size <- file.size(sample) * max(1, entries[[i]]$rows / SAMPLE_ROWS)
+    unlink(sample)
+    size
+  }, 0)) / 2^30
+  need <- ceiling(need * 1.25 + SPILL_GIB)
+  free <- free_gib(dir)
+  ask <- paste0(
+    "source=", src_name, " needs about ", need, " GiB of free disk for temporary files in ",
+    temp$dir
+  )
+  say(ask)
+  if (!is.na(free) && free < need) {
+    stop(describe_failure(
+      paste0("disk_space: ", ask, ", which has ", floor(free), " GiB: ", temp$advice)
+    ))
+  }
+
+  for (i in seq_along(entries)) {
+    e <- entries[[i]]
+    out <- file.path(dir, e$rec$tbl)
+    tryCatch(
+      db_exec_safe(
+        con,
+        paste0(
+          "COPY (", select(i), ") TO ", sql_str(out),
+          " (FORMAT parquet, PARTITION_BY (_describe_part))"
+        ),
+        ctx(i)
+      ),
+      describe_query_failed = function(e) {
+        stop(describe_failure(
+          paste0(conditionMessage(e), " (", ask, "; if the disk is full, ", temp$advice, ")")
+        ))
+      }
     )
     entries[[i]]$tables <- vapply(seq_len(n_parts), function(part) {
       folder <- file.path(out, paste0("_describe_part=", part - 1L))
@@ -1714,13 +1820,16 @@ split_source <- function(con, src_name, entries, columns, n_parts, dir) {
             paste0(e$rec$tbl, " WHERE false")
           }
         ),
-        ctx
+        ctx(i)
       )
       view
     }, "")
   }
   entries
 }
+
+# How many groups `rows` (a count per file) are taken in.
+groups_for <- function(rows) max(1, ceiling(sum(rows) / MAX_GROUPED_ROWS))
 
 # Every count and statistic of one source from its readable person files (`entries`):
 # a list of data frames by part ("files", "counts", "statistics", "quantiles"). A query
@@ -1733,7 +1842,7 @@ describe_source <- function(
   file_protected_cols,
   keys_table,
   min_cell_count,
-  split_dir
+  temp
 ) {
   parts <- list(files = list(), counts = list(), statistics = list(), quantiles = list())
   add <- function(part, df) {
@@ -1793,21 +1902,14 @@ describe_source <- function(
       }, logical(1L)))
   }
 
-  # The rows of each file, and the source split by person where they are too many to group
-  # at once: a query then reads as many parts together as fit.
+  # The source split by person where its rows are too many to group at once: a query then
+  # reads as many parts together as fit.
   for (i in seq_along(entries)) {
-    entries[[i]]$rows <- db_query_safe(
-      con,
-      paste0("SELECT CAST(COUNT(*) AS DOUBLE) AS n FROM ", entries[[i]]$rec$tbl),
-      paste0("file=", entries[[i]]$rec$rel, " source=", src_name, " table=rows")
-    )$n
     entries[[i]]$tables <- entries[[i]]$rec$tbl
   }
-  groups_for <- function(rows) max(1, ceiling(sum(rows) / MAX_GROUPED_ROWS))
   n_parts <- groups_for(vapply(entries, function(e) e$rows, 0))
   if (n_parts > 1) {
-    on.exit(unlink(split_dir, recursive = TRUE), add = TRUE)
-    dir.create(split_dir, showWarnings = FALSE, mode = "0700")
+    on.exit(unlink(file.path(temp$dir, "split"), recursive = TRUE), add = TRUE)
     used <- lapply(entries, function(e) {
       cols <- unlist(lapply(col_names_src, function(col_name) {
         occ <- gather_occ(list(e), col_name)
@@ -1820,7 +1922,7 @@ describe_source <- function(
       }))
       unique(c(e$uk_actual, cols))
     })
-    entries <- split_source(con, src_name, entries, used, n_parts, split_dir)
+    entries <- split_source(con, src_name, entries, used, n_parts, temp)
   }
 
   # The rows of every occurrence, as count_cells() takes them: `select(o)` gives the columns
@@ -2142,13 +2244,14 @@ describe_source <- function(
 
         cells <- value_cells("val IS NOT NULL", "statistics_units")
         if (nrow(cells)) {
-          # Mean, SD and per-person dominance sums run single-threaded for repeatability.
+          # Mean and SD run single-threaded over the delivered rows for repeatability.
           agg <- with_single_thread(
             con,
             db_query_safe(
               con,
               paste0(
-                "SELECT AVG(val) AS mean_v, STDDEV_SAMP(val) AS sd_v, MIN(val) AS min_v ",
+                "SELECT AVG(val) AS mean_v, STDDEV_SAMP(val) AS sd_v, MIN(val) AS min_v, ",
+                "MAX(val) AS max_v ",
                 "FROM _src_col WHERE val IS NOT NULL"
               ),
               paste0(col_ctx, " table=statistics")
@@ -2156,7 +2259,7 @@ describe_source <- function(
             paste0(col_ctx, " table=statistics")
           )
           shares <- if (identical(stat_class, "number") && agg$min_v >= 0) {
-            source_dominance(con, value_rows, paste0(col_ctx, " table=dominance"))
+            source_dominance(con, value_rows, agg$max_v, paste0(col_ctx, " table=dominance"))
           } else {
             c(NA_real_, NA_real_)
           }
@@ -2234,6 +2337,30 @@ describe_source <- function(
   parts
 }
 
+path_within <- function(path, folder) {
+  same_path <- function(x) {
+    x <- normalizePath(x, winslash = "/", mustWork = FALSE)
+    if (.Platform$OS.type == "windows") tolower(x) else x
+  }
+  path <- same_path(path)
+  folder <- same_path(folder)
+  path == folder || startsWith(path, paste0(folder, "/"))
+}
+
+# run.R's optional TEMP_DIR: the project's own folder in it, so that clearing a killed
+# run's files never touches another project's. The files hold rows, so the place is
+# refused where people look for delivered or reviewed files (`not_in`).
+other_temp_dir <- function(folder, not_in) {
+  if (!dir.exists(folder)) {
+    stop("TEMP_DIR in run.R does not exist")
+  }
+  if (any(vapply(not_in, function(x) path_within(folder, x), NA))) {
+    stop("TEMP_DIR in run.R must not lie in DATA_DIR or output/")
+  }
+  own <- substr(sha256_bytes(charToRaw(normalizePath(getwd(), winslash = "/"))), 1L, 12L)
+  file.path(folder, paste0("regkit-describe-", own))
+}
+
 # ---- Main runner ----------------------------------------------------------------
 
 run_describe <- function() {
@@ -2282,16 +2409,8 @@ run_describe <- function() {
       )
     }
     mock <- !delivered
-    if (!mock) {
-      same_path <- function(x) {
-        x <- normalizePath(x, winslash = "/", mustWork = FALSE)
-        if (.Platform$OS.type == "windows") tolower(x) else x
-      }
-      del_norm <- same_path(cfg$DATA_DIR)
-      own_norm <- same_path(file.path(getwd(), "data"))
-      if (del_norm == own_norm || startsWith(del_norm, paste0(own_norm, "/"))) {
-        stop("DATA_DIR is the project's data/ folder or a folder in it")
-      }
+    if (!mock && path_within(cfg$DATA_DIR, file.path(getwd(), "data"))) {
+      stop("DATA_DIR is the project's data/ folder or a folder in it")
     }
     data_dir <- if (mock) mock_data else cfg$DATA_DIR
     state <- if (mock) file.path(".regkit", "mock-run") else ".regkit"
@@ -2304,12 +2423,21 @@ run_describe <- function() {
     dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
     clear_dir_pair(c(export_dir, review_dir))
     temp_dir <- file.path(state, "tmp-describe")
+    temp_advice <- "free some, or set TEMP_DIR <- \"<folder on a larger disk>\" in run.R"
   } else {
     # The project is a read-only snapshot on a runner: the run's own TMPDIR.
     temp_dir <- file.path(tempdir(), "duckdb-describe")
+    temp_advice <- "free some on the disk that holds the server's runs"
   }
-  # A killed run leaves its spill files behind.
+  # A killed run leaves its spill files behind, which hold rows.
   unlink(temp_dir, recursive = TRUE)
+  if (mona_mode && !is.null(cfg$TEMP_DIR)) {
+    temp_dir <- other_temp_dir(cfg$TEMP_DIR, c(cfg$DATA_DIR, "output"))
+    unlink(temp_dir, recursive = TRUE)
+  }
+  if (dir.exists(temp_dir)) {
+    stop("could not remove the last run's temporary files in ", temp_dir)
+  }
 
   required_pkgs <- c("DBI", "duckdb", "data.table", "haven", "arrow", "jsonlite", "openssl")
   missing_pkgs <- required_pkgs[
@@ -2457,12 +2585,7 @@ run_describe <- function() {
   )
   run_input$mock <- mock
 
-  drv <- if ("shared_home" %in% names(formals(duckdb::duckdb))) {
-    duckdb::duckdb(dbdir = ":memory:", shared_home = FALSE)
-  } else {
-    duckdb::duckdb(dbdir = ":memory:")
-  }
-  con <- DBI::dbConnect(drv)
+  con <- duckdb_connect()
   on.exit(
     # The spill folder holds row data: it goes even if the disconnect fails.
     tryCatch(
@@ -2904,22 +3027,31 @@ run_describe <- function() {
   if (length(sources)) {
     db_exec_safe(con, "CREATE TEMP TABLE _unit_ids (unit_id VARCHAR)", "table=unit_ids")
     # File by file, only the persons not seen yet: a distinct over a source's billion rows at
-    # once does not fit the memory limit, even spilling. A source that fails here may leave
-    # persons behind, who get a key that nothing uses.
-    # simplify: one file is read whole, split it by a hash of the id if a delivery ever puts
-    # several hundred million rows in one.
+    # once does not fit the memory limit, even spilling. A very large file is read a hash
+    # share of the ids at a time. A source that fails here may leave persons behind, who get
+    # a key that nothing uses.
     for (src_name in names(sources)) {
       tryCatch(
-        for (e in sources[[src_name]]) {
-          db_exec_safe(
-            con,
-            paste0(
-              "INSERT INTO _unit_ids SELECT DISTINCT r.unit_id FROM (SELECT ",
-              e$uk_sql$expr, " AS unit_id FROM ", e$rec$tbl, " WHERE ", e$uk_sql$where,
-              ") r ANTI JOIN _unit_ids seen ON r.unit_id = seen.unit_id"
-            ),
-            paste0("file=", e$rec$rel, " source=", src_name, " table=unit_ids")
-          )
+        for (i in seq_along(sources[[src_name]])) {
+          e <- sources[[src_name]][[i]]
+          ctx <- paste0("file=", e$rec$rel, " source=", src_name, " table=unit_ids")
+          rows <- db_query_safe(
+            con, paste0("SELECT CAST(COUNT(*) AS DOUBLE) AS n FROM ", e$rec$tbl), ctx
+          )$n
+          sources[[src_name]][[i]]$rows <- rows
+          n_shares <- groups_for(rows)
+          for (share in seq_len(n_shares) - 1) {
+            db_exec_safe(
+              con,
+              paste0(
+                "INSERT INTO _unit_ids SELECT DISTINCT r.unit_id FROM (SELECT ",
+                e$uk_sql$expr, " AS unit_id FROM ", e$rec$tbl, " WHERE ", e$uk_sql$where,
+                if (n_shares > 1) paste0(" AND hash(", e$uk_sql$expr, ") % ", n_shares, " = ", share),
+                ") r ANTI JOIN _unit_ids seen ON r.unit_id = seen.unit_id"
+              ),
+              ctx
+            )
+          }
         },
         describe_query_failed = function(e) failed[[src_name]] <<- e
       )
@@ -2977,7 +3109,7 @@ run_describe <- function() {
         }
         describe_source(
           con, src_name, sources[[src_name]], file_protected_cols, keys_table, min_cell_count,
-          file.path(temp_dir, "split")
+          list(dir = temp_dir, advice = temp_advice)
         )
       },
       describe_query_failed = function(e) {

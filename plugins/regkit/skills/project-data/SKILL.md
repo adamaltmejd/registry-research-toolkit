@@ -294,6 +294,15 @@ export gate (`aggregates` schema 5, one policy, same key store as research runs)
      `output/describe/export`, and writes review copies in `output/describe/review`. The
      user reviews the export and sends the approved package out through MONA's own
      export.
+   - **Disk, before the run:** a source of more than 100 million rows is first copied to
+     temporary Parquet files. It needs free disk of about 1.25 times the size of its used
+     columns as Parquet, plus 10 GiB. 1.5 billion rows with six columns took @@. With
+     too little, that source gets `query_failed` and the log says how much it needs. On
+     MONA the files lie in the project's `.regkit/tmp-describe/`. To use a larger disk, set
+     `TEMP_DIR <- "<existing folder>"` in `run.R`, below `DATA_DIR`, and upload `run.R`
+     again. The folder must be one that only the project's members can read, since the
+     files hold rows. They are deleted when the run ends, and after a killed run at the
+     next start.
 3. **Read the approved package and propose edits.** `reg-mock` never reads the package
    directly. Read the approved `counts.parquet`, `quantiles.parquet` and
    `statistics.parquet`:
