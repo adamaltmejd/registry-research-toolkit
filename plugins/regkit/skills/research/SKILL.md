@@ -204,7 +204,8 @@ A run is a mock run unless the server says otherwise, so every local run is one.
   read-only copy of the working tree's tracked and untracked files that `.gitignore`
   does not ignore, committed or not (`export-ignore` applies only on the server, and
   `git push` sends only commits), with `.regkit/mock-data/` as
-  `REG_DATA`, fresh staging and cache folders, the mock keys in `.regkit/keys/`, then
+  `REG_DATA`, fresh staging and cache folders (`--keep-cache` keeps the cache between
+  mock runs, [runner.md](references/runner.md)), the mock keys in `.regkit/keys/`, then
   the gate (`reg-export-gate` on the path, with the project's pinned schema and policy).
   Both tools run at the latest release (`project-setup` skill, `references/local-tools.md`).
   Its last line is the status the server would give: `awaiting_review` is a pass.

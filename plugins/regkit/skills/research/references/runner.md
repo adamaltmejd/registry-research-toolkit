@@ -96,6 +96,12 @@ with `brew upgrade regkit`, or the plugin's installer without Homebrew.
 last line; a pin that differs is `gate_config_mismatch`) and 2 when it cannot start
 (no `.regkit/mock-data/`).
 
+Each mock run starts with an empty `REG_CACHE`. `reg-run local <job> --keep-cache`
+instead keeps it in `.regkit/mock-cache/` for the next `--keep-cache` run, one per cache
+name as on the server: run it twice to check that the second run skips finished targets.
+It holds mock results only, stays out of Git by itself and no server run reads it. Delete
+the folder to start over, and do not run two such jobs on one cache at once.
+
 `reg-run local` runs `validate` and the job in the server's environment: only `PATH`
 and the locale of yours, and a scratch `HOME`, so your R user library, `R_LIBS` and
 `~/.Rprofile` are out of reach. Two warnings on stderr need acting on before a push:

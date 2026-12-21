@@ -30,14 +30,18 @@ const GATE: &str = "reg-export-gate";
 const MOCK_DATA: &str = ".regkit/mock-data";
 const MOCK_KEYS: &str = ".regkit/keys/cell_keys.csv";
 const MOCK_OUTPUT: &str = ".regkit/output";
+/// Under the project root: the caches `--keep-cache` keeps, one per cache name.
+const MOCK_CACHE: &str = ".regkit/mock-cache";
 
 /// Runs `job` of the project around the working directory and gives the status the
-/// server would give. A run that cannot start at all (not in a git repository, no
-/// mock data, an exporting job with no gate on `PATH`) is an error, not a status.
+/// server would give. With `keep_cache`, `REG_CACHE` is the job's kept mock cache
+/// instead of an empty folder. A run that cannot start at all (not in a git
+/// repository, no mock data, an exporting job with no gate on `PATH`) is an error,
+/// not a status.
 ///
 /// # Errors
 /// What to fix before a mock run can start.
-pub fn run(job: &str) -> Result<Status, String> {
+pub fn run(job: &str, keep_cache: bool) -> Result<Status, String> {
     let root = toplevel()?;
     let source = head(&root)?;
     if !root.join(MOCK_DATA).is_dir() {
@@ -89,6 +93,7 @@ pub fn run(job: &str) -> Result<Status, String> {
         scratch: &scratch,
         gate: gated.as_ref().map(|g| g.binary.as_path()),
         output: runner.output,
+        kept_cache: keep_cache.then(|| spec.cache_name(job)),
         source: &source,
         library: runner.environment.as_ref().map(|e| e.library.as_str()),
         lockfile: runner.environment.as_ref().map(|e| e.lockfile.as_str()),
@@ -218,6 +223,8 @@ struct Files<'a> {
     gate: Option<&'a Path>,
     /// Whether the project declares an output folder (`runner.toml`'s `output`).
     output: bool,
+    /// The name of the cache to keep between runs; without one the run's is empty.
+    kept_cache: Option<&'a str>,
     /// The commit `HEAD` names, the gate's source.
     source: &'a str,
     /// The project's library path (`runner.toml`'s `[environment] library`).
@@ -231,15 +238,16 @@ struct Files<'a> {
 /// nothing and succeeds.
 fn steps(f: &Files<'_>, job: &Job, cancel: &Arc<AtomicBool>) -> io::Result<Status> {
     let source = f.scratch.join("source");
-    let (tmp, staging, cache, home) = (
+    let (tmp, staging, home) = (
         f.scratch.join("tmp"),
         f.scratch.join("staging"),
-        f.scratch.join("cache"),
         f.scratch.join("home"),
     );
-    for dir in [&tmp, &cache, &home] {
+    for dir in [&tmp, &home] {
         fs::create_dir(dir)?;
     }
+    // Made before the snapshot, which must not copy a kept one.
+    let cache = cache_folder(f)?;
     if f.output {
         fs::create_dir_all(f.root.join(MOCK_OUTPUT))?;
     }
@@ -330,6 +338,25 @@ fn steps(f: &Files<'_>, job: &Job, cancel: &Arc<AtomicBool>) -> io::Result<Statu
     let status = gate::status_for(supervise(&check, &cancelled, &mut |_| {})?);
     warn_near_caps(&gate_dir);
     Ok(status)
+}
+
+/// The run's `REG_CACHE`: an empty folder in the scratch folder, or with
+/// `--keep-cache` the kept one in the project, made if missing. A server run's cache
+/// is in the runner's state folder, never in the project; the kept folder also
+/// ignores itself, whatever the project's `.gitignore` says, so no commit carries
+/// mock results there. `simplify:` no lock, so two runs at once on one kept cache
+/// can damage it (delete it); lock it if that happens.
+fn cache_folder(f: &Files<'_>) -> io::Result<PathBuf> {
+    let Some(name) = f.kept_cache else {
+        let empty = f.scratch.join("cache");
+        fs::create_dir(&empty)?;
+        return Ok(empty);
+    };
+    let all = f.root.join(MOCK_CACHE);
+    let cache = all.join(name);
+    fs::create_dir_all(&cache)?;
+    fs::write(all.join(".gitignore"), "*\n")?;
+    Ok(cache)
 }
 
 /// Mock data can hold a tenth of the real data's combinations, so a mock file past

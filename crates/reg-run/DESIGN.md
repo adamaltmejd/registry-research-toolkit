@@ -1171,7 +1171,7 @@ runner of the account runs, from the same scan.
 | `reg-run submit <project> <ref> <job>` | box, laptop | `POST /runs`; print the run id, its page on stderr, and a run final at submission (exit 10) |
 | `reg-run wait <run>`                | box, laptop agent | wait for a run at `$REG_RUN_URL`; install an approved package |
 | `reg-run cancel <run>`              | box, laptop agent | cancel a run the agent submitted, before it awaits review, at `$REG_RUN_URL` |
-| `reg-run local <job>`                | box, laptop   | a mock run with the server's contract                                                    |
+| `reg-run local <job> [--keep-cache]` | box, laptop   | a mock run with the server's contract                                                    |
 | `reg-run config-dir`                 | laptop, server | print reg-run's folder ("The config folder")                                          |
 
 `submit` is a thin client added here so the skill text has a command, not a `curl` line.
@@ -1481,13 +1481,24 @@ rename; the lock and the temporary file live in that folder, which a project's
   (`simplify:`, a copy each run costs too much); a copy that already holds something
   at that path (a committed library) is refused, as on the server;
 - `validate` with no data if the job has one, then the job with
-  `REG_DATA=.regkit/mock-data`, no `REG_MODE` (unset is mock), a temporary cache folder,
+  `REG_DATA=.regkit/mock-data`, no `REG_MODE` (unset is mock), an empty temporary cache
+  folder (a kept one with `--keep-cache`, below),
   `REG_OUTPUT=.regkit/output/` where `runner.toml` declares `output = true` (made if
   missing, kept between runs, git-ignored) and, for
   an exporting job, a temporary staging folder and the mock keys in `.regkit/keys/`; a
   job with `export = false` gets no staging or keys, needs no `reg-export-gate` on
   `PATH` (the lookup comes after reading `runner.toml`), skips the checks and the gate
   below, and ends `finished`;
+- with `--keep-cache`, `REG_CACHE` is `.regkit/mock-cache/<cache name>/` (the job's
+  `cache`, else its own name, as on the server), made if missing and left after the run,
+  so a mock run can test that a second run skips finished targets. The default stays
+  empty. The kept cache holds mock results and serves only mock runs: every
+  `reg-run local` run is mock, a server run's cache is in the runner's state folder, and
+  `run.R` keeps its stores in `.regkit/targets/`. `.regkit/mock-cache/` holds its own
+  `.gitignore` (`*`), so the cache stays out of the snapshot and of commits even where
+  the project's `.gitignore` does not cover it. Unlike the server's it is not kept per
+  branch, and nothing locks it: two runs at once on one cache can damage it
+  (`simplify:`). Deleting the folder starts over;
 - before anything runs, `reg-export-gate check-config` on the pinned schema and policy
   (below), so a stale gate stops in seconds, not after the job: a refusal (exit 10)
   shows the gate's findings and is `gate_config_mismatch`; a gate older than the
