@@ -41,11 +41,11 @@ const FORM_PER_DAY: u32 = 50;
 /// them off.
 pub const ENV: &str = "REG_META_FEEDBACK";
 
-const DESCRIPTION: &str = "Send the toolkit's maintainer a short note about the toolkit: a \
-missing variable, a wrong value set, a confusing answer or a skill step that did not work. \
-Ask your user first. Show them the exact text and send only after they agree. Never \
-include data from a register or a project, or anything about a person. A person reads \
-every note; there is no reply, so a user who wants one files a GitHub issue.";
+const DESCRIPTION: &str = "Send a short note about the toolkit: a missing variable, a wrong \
+value set, a confusing answer or a skill step that did not work. Ask your user first. Show \
+them the exact text and send only after they agree. Never include data from a register or \
+a project, or anything about a person. There is no reply, so a user who wants one files a \
+GitHub issue.";
 
 /// One accepted note, unscrubbed: [`Usage::feedback`] scrubs it on its way out.
 pub struct Note {

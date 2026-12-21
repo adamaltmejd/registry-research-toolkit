@@ -333,8 +333,8 @@ Everything else a release changes in a project's files, and the re-pin steps, ar
 ## Toolkit problems
 
 A catalog answer that looks wrong, a missing variable or a step of this skill that did not
-work: offer the user a note to the maintainer, as the `catalog-search` skill's "Feedback"
-section says.
+work: offer the user a note about it, as the `catalog-search` skill's "Feedback" section
+says.
 
 ## References
 

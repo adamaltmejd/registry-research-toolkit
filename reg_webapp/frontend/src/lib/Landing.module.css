@@ -21,6 +21,10 @@
   font-family: var(--font-mono);
   font-size: var(--text-mono);
 }
+/* A name or command in prose does not break at its hyphen. */
+.page p code {
+  white-space: nowrap;
+}
 
 .hero {
   display: flex;
@@ -54,7 +58,8 @@
   scroll-margin-top: calc(var(--top-bar-height, 0px) + var(--space-4));
 }
 .pane h2,
-.pane h3 {
+.pane h3,
+.how h2 {
   margin: 0;
   font-size: var(--text-h2);
   font-weight: var(--heading-weight);
@@ -74,14 +79,37 @@
   font-size: var(--text-sm);
 }
 
+/* "How it works" sits on the paper, set off from the data holders above, so
+   the first part never reads as one more of them. */
+.how {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
 /* The three parts: panes joined by arrows, a row where three fit. */
 .parts {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   justify-items: stretch;
 }
-.part p {
+.part p,
+.checks {
   font-size: 0.9375rem;
+}
+/* What the export gate checks, one rule a line. */
+.checks {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding-left: 1.25em;
+  text-wrap: pretty;
+}
+.part .footnote {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
 }
 /* The part's one link sits at the pane's foot, so the three line up. */
 .page .more {
@@ -236,9 +264,23 @@
   border-radius: var(--radius-sm);
   box-shadow: var(--focus-ring);
 }
-.panel > p {
+.panel > p,
+.tools > p {
   font-size: var(--text-sm);
   color: var(--text-muted);
+}
+.tools > p {
+  max-width: 60ch;
+}
+
+/* The local tools, under the install pane's section rule. */
+.tools {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border);
 }
 /* The commands' box scrolls sideways rather than wrap a command, and takes
    focus so a keyboard can scroll it. */
@@ -252,7 +294,7 @@
   outline: none;
   box-shadow: var(--focus-ring);
 }
-.panel pre {
+.commands pre {
   width: max-content;
   margin: 0;
   padding: var(--space-3);
@@ -262,7 +304,7 @@
   user-select: all;
   -webkit-user-select: all;
 }
-.panel pre code {
+.commands pre code {
   display: block;
   font-size: inherit;
 }

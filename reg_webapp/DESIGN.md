@@ -446,16 +446,19 @@ makes the regkit build; a steward build leaves it unset and shares everything el
 The flag does four things, all on regkit.se only:
 
 - **The start page** (`src/lib/Landing.tsx`) at `/`: the toolkit's name and lead, the
-  catalog's data holders, the toolkit's three parts (the catalog, the researcher's
-  computer, the data server, drawn as three panes with arrows), and the install panes.
-  The holders are read from the catalog, so the page lists what the build serves.
-  Install is a set of tabs, one per agent: the plugin commands for Claude Code and
-  Codex in their terminal form (`claude plugin …`, where the plugin README gives the
-  in-session `/plugin …` commands), and the MCP server URL for any other agent (the
-  catalog only, no skills). The agent installs the binaries, so the page does not
-  describe them, and it says nothing about data stewards. The page is short and links
-  to GitHub for detail, so the copy has little to drift. The plain-language rule
-  applies (no invented concepts).
+  catalog's data holders, "How it works" (the catalog, the researcher's computer and
+  the data server, drawn as three panes with arrows), and the Install pane. The holders
+  are read from the catalog, so the page lists what the build serves. Install is a set
+  of tabs, one per agent: the plugin commands for Claude Code and Codex in their
+  terminal form (`claude plugin …`, where the plugin README gives the in-session
+  `/plugin …` commands), and the MCP server URL for any other agent (the catalog only,
+  no skills). Under the tabs, "Tools" gives the two ways to install the local binaries
+  by hand (#2928), for where the agent cannot; the commands are copies of the plugin
+  README's "Local tools", so a change there changes them here. The gate's default rules
+  stated on the page follow the stock policy
+  (`reg_export_gate/schemas/aggregates-min10.policy.json`). The page says nothing about
+  data stewards. It is short and links to GitHub for detail, so the copy has little to
+  drift. The plain-language rule applies (no invented concepts).
 - **The wordmark** (`src/lib/Wordmark.tsx`) as the top bar's brand, and the footer
   (`src/lib/SiteFooter.tsx`) with the work-in-progress notice and the maintainer line.
   "Report a problem" is in one place per page (maintainer rulings 2026-12-17): the row
