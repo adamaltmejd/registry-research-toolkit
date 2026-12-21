@@ -852,6 +852,15 @@ with_single_thread <- function(con, expr, ctx) {
   force(expr)
 }
 
+# Remove temporary files, which hold rows. unlink() says nothing of a file it could not
+# remove (one still open, on Windows): `report` is told, stop() or say().
+clear_temp <- function(dir, report) {
+  unlink(dir, recursive = TRUE)
+  if (dir.exists(dir)) {
+    report("could not remove the temporary files, which hold rows; delete them by hand: ", dir)
+  }
+}
+
 duckdb_connect <- function() {
   drv <- if ("shared_home" %in% names(formals(duckdb::duckdb))) {
     duckdb::duckdb(dbdir = ":memory:", shared_home = FALSE)
@@ -1909,7 +1918,7 @@ describe_source <- function(
   }
   n_parts <- groups_for(vapply(entries, function(e) e$rows, 0))
   if (n_parts > 1) {
-    on.exit(unlink(file.path(temp$dir, "split"), recursive = TRUE), add = TRUE)
+    on.exit(clear_temp(file.path(temp$dir, "split"), say), add = TRUE)
     used <- lapply(entries, function(e) {
       cols <- unlist(lapply(col_names_src, function(col_name) {
         occ <- gather_occ(list(e), col_name)
@@ -2429,14 +2438,12 @@ run_describe <- function() {
     temp_dir <- file.path(tempdir(), "duckdb-describe")
     temp_advice <- "free some on the disk that holds the server's runs"
   }
-  # A killed run leaves its spill files behind, which hold rows.
-  unlink(temp_dir, recursive = TRUE)
+  # A killed run leaves its temporary files behind. On a runner this folder is new in every
+  # run, and the runner removes a killed job's.
+  clear_temp(temp_dir, stop)
   if (mona_mode && !is.null(cfg$TEMP_DIR)) {
     temp_dir <- other_temp_dir(cfg$TEMP_DIR, c(cfg$DATA_DIR, "output"))
-    unlink(temp_dir, recursive = TRUE)
-  }
-  if (dir.exists(temp_dir)) {
-    stop("could not remove the last run's temporary files in ", temp_dir)
+    clear_temp(temp_dir, stop)
   }
 
   required_pkgs <- c("DBI", "duckdb", "data.table", "haven", "arrow", "jsonlite", "openssl")
@@ -2590,7 +2597,7 @@ run_describe <- function() {
     # The spill folder holds row data: it goes even if the disconnect fails.
     tryCatch(
       DBI::dbDisconnect(con, shutdown = TRUE),
-      finally = unlink(temp_dir, recursive = TRUE)
+      finally = clear_temp(temp_dir, say)
     ),
     add = TRUE
   )

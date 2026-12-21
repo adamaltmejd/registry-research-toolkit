@@ -619,9 +619,11 @@ carries `reg_mona_runner/facts.R` verbatim between marker lines (checked by xtas
   places: MONA is shared and its size unknown, and a runner job's `memory` is a budget
   figure that nothing enforces. The spill folder holds row data, so it lies in the
   project (`.regkit/tmp-describe`; under a runner the run's own `TMPDIR`, as the project
-  is a read-only snapshot) and is removed at the end and before the next run. Insertion
-  order is not preserved, so every fetched result states its order; the single-threaded
-  floating sums turn it back on.
+  is a read-only snapshot) and is removed at the end. A killed run's folder goes at the
+  start of the next run on MONA; on a runner `reg-run` removes a job's `TMPDIR` when the
+  job ends, however it ends. A folder that cannot be removed stops the start of a run and
+  is named in the log at its end. Insertion order is not preserved, so every fetched
+  result states its order; the single-threaded floating sums turn it back on.
 - **Large sources.** Spilling is not enough for a grouping of mostly distinct pairs
   (person and code): DuckDB ran out of memory on 250 million rows under 6 GiB. A source
   of more than 100 million rows (`MAX_GROUPED_ROWS`) is therefore written once to Parquet
@@ -636,7 +638,7 @@ carries `reg_mona_runner/facts.R` verbatim between marker lines (checked by xtas
 - **Disk.** The parts take about the size of the source's used columns as Parquet. The need
   is estimated from the first million rows of each file, with a quarter added and 10 GiB for the
   spill, and logged in whole GiB. Too little free space costs the source its figures
-  (`query_failed`), before anything is written. R cannot read free space, so DuckDB's own
+  (`query_failed`), before the parts are written. R cannot read free space, so DuckDB's own
   spill limit gives it; where that fails, a failed write names the need. On MONA an
   optional `TEMP_DIR` in `run.R` moves the folder to another disk, into a subfolder named
   by a hash of the project's path so that clearing it touches no other project.
