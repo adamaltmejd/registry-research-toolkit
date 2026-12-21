@@ -19,11 +19,10 @@ use reg_catalog::{Code, Error};
 use sha2::{Digest, Sha256};
 
 /// Requests per client address to `/mcp` and the POST routes together: a token bucket
-/// of this many tokens, refilled one per second. Sized for agent tool calls; the SPA's
-/// debounced validation and its order downloads stay well inside it. `serve
-/// --write-limit` raises it for verification runs, which replay many projects from one
-/// address.
-pub const DEFAULT_PER_MINUTE: u64 = 60;
+/// of this many tokens, refilled one per second. Sized so that a first `reg-mock fetch`
+/// of a mid-size project (about 120 calls) is not slowed. `serve --write-limit` raises
+/// it for verification runs, which replay many projects from one address.
+pub const DEFAULT_BURST: u64 = 200;
 /// Reports per client address through the web form (`feedback.rs`): a bucket of this
 /// many tokens, refilled one per [`FORM_REFILL`], so one sender cannot use up the form's
 /// day (maintainer, 2026-12-17).
@@ -84,7 +83,7 @@ impl Limits {
             server,
             capacity,
             Duration::from_secs(1),
-            "write requests a minute",
+            "write requests in a burst",
         )
     }
 

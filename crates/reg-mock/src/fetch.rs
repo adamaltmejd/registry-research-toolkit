@@ -44,7 +44,7 @@ impl Mode {
 /// `segments` takes up to this many variables, and every listing up to this many items
 /// a page.
 const BATCH: usize = 200;
-/// The hosted rate limit answers 429 with `Retry-After` (60 calls, then one a second),
+/// The hosted rate limit answers 429 with `Retry-After` (200 calls, then one a second),
 /// so a call rarely waits more than once.
 const ATTEMPTS: u32 = 30;
 const MAX_ANSWER_BYTES: u64 = 256 * 1024 * 1024;

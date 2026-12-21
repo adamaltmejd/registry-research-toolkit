@@ -63,16 +63,17 @@ reg-mock fetch --catalog <catalog-mcp-url> --project project_data.json \
 `fetch` sends the project to the catalog's MCP tools and saves the order answer, every
 segment page for each column, and every page of each value set, unchanged, with the
 project it sent (`fetched_project.json`). It replaces the answers saved before only once
-all have arrived, and waits out the hosted rate limit, so a large project takes about a
-second per call beyond the first 60. Value sets saved from the same catalog release are
-kept, not asked again, so fetching into the same `--out` is faster than the first fetch.
-A refusal is JSON on stderr, exit 2, as for compile; `catalog_refused` items carry the catalog's
-own findings, errors first, each with its level and code; only the errors block, and the
-warnings and notes listed with them say what else the order would change. One at
-`/catalog`, whose message names two catalogs, means `--catalog`
-is the wrong server: fetch again from the URL of the catalog the project's `catalog`
-names, without editing the project (for the global catalog, with `--mode order`). Fix
-any other finding in the project (`project-data` skill) and fetch again.
+all have arrived, and waits out the hosted rate limit, so a very large project takes about
+a second per call once the limit's burst is used up. Value sets saved from the same
+catalog release are kept, not asked again, so fetching into the same `--out` is faster
+than the first fetch. A refusal is JSON on stderr, exit 2, as for compile;
+`catalog_refused` items carry the catalog's own findings, errors first, each with its
+level and code; only the errors block, and the warnings and notes listed with them say
+what else the order would change. One at `/catalog`, whose message names two catalogs,
+means `--catalog` is the wrong server: fetch again from the URL of the catalog the
+project's `catalog` names, without editing the project (for the global catalog, with
+`--mode order`). Fix any other finding in the project (`project-data` skill) and fetch
+again.
 
 With `--mode materialize`, `--order-file` also writes the order file itself, the file the
 steward's extract runner reads. The saved `manifest.json` is the catalog's answer around
