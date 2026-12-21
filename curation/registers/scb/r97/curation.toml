@@ -32556,3 +32556,9 @@ kind = "set"
 subject = "individregister: ASMA15 where key = 'v5571'"
 fields = { "variable" = "underlag-fastighetsskatt-smahus-1-5-procent" }
 evidence = "SCB's December 2026 export documents ASMA15 for 1998–2001 under v5571 (Underlag för fastighetsskatt med 1,5 % avseende småhus) and for 1995 under v39244 with the same meaning; the column stays one variable, as in the March 2026 export."
+
+[[statement]]
+kind = "set"
+subject = "var:blopnr"
+fields.identifier = true
+evidence = "Identifier: the serial number of a housing allowance decision. A serial number or id of a person, firm, case, spell or household is an identifier, flag-more only (audit for #2984 finding 2). Provider definition: \"Beslutets löpnummer i bostadsbidragssystemet.\""

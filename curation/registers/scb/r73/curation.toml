@@ -2296,3 +2296,9 @@ kind = "set"
 subject = "set:total-produktionskostnad"
 fields = { "description" = "Projektets försäljnings- eller slutpris inklusive mervärdesskatt. De härledda variablerna brutto och netto beräknas som summan av markkostnad och byggnadskostnad, netto med avdrag för bidrag." }
 evidence = "Maintainer ruling 2026-11-17 (#2513, relayed by the Operator): one curated set-level description covers a set; a member gets a short addition only where it really differs; set members get no generated default description.\n\nGemensam definition; brutto och netto är härledda summor.\ncatalog:variable_text:47931:13514:20089\ncatalog:variable_text:47946:13514:20089\ncatalog:variable_text:47947:13514:20089"
+
+[[statement]]
+kind = "set"
+subject = "var:kostnadsid"
+fields.identifier = true
+evidence = "Identifier: SCB's case number for a cost project. A serial number or id of a person, firm, case, spell or household is an identifier, flag-more only (audit for #2984 finding 2). Provider definition: \"Kostnadsprojektidentitet (SCB:s ärendenummer).\""

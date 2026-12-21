@@ -444,3 +444,21 @@ kind = "set"
 subject = "var:namn"
 fields.identifier = true
 evidence = "Identifier: Namn is a person's name; a variable naming a unit is an identifier (maintainer ruling 2026-11-27, #2677: flag every unit-naming variable, flag-more only). Provider definition: \"Patientens namn enligt folkbokföring. Efternamn och förnamn.\""
+
+[[statement]]
+kind = "set"
+subject = "var:lopnr"
+fields.identifier = true
+evidence = "Identifier: the serial number of a tumour. A serial number or id of a person, firm, case, spell or household is an identifier, flag-more only (audit for #2984 finding 2). Provider definition: \"Tumörens unika löpnummer\""
+
+[[statement]]
+kind = "set"
+subject = "var:preparatnummer"
+fields.identifier = true
+evidence = "Identifier: the number of a histopathology specimen. A serial number or id of a person, firm, case, spell or household is an identifier, flag-more only (audit for #2984 finding 2). Provider definition: \"Det histopatologiska preparatets nummer. Serie, löpnummer och det år undersökningen gjordes.\""
+
+[[statement]]
+kind = "set"
+subject = "var:journalnummer"
+fields.identifier = true
+evidence = "Identifier: the medical record number. A serial number or id of a person, firm, case, spell or household is an identifier, flag-more only (audit for #2984 finding 2). Provider definition: \"Journalnummer som hämtades från den A-blankett som låg till grund för sjukhus och diagnoskodning.\""

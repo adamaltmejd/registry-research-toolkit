@@ -1,0 +1,6 @@
+
+[[statement]]
+kind = "set"
+subject = "t: X @2010"
+fields.coded = false
+evidence = "Stated beside the code list instead of in it."

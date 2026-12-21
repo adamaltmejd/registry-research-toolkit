@@ -477,6 +477,9 @@ every order (`row_keys`), `show` lists them and `schema` lines flag them.
   occurrence's `stmt:` source key and no ledger anchor (maintainer, 2026-11-04).
   Publication hashes also include provider and register, preserving separate authoring
   locations for identical statements in different registers.
+- A curated code list clears a source `coded = false` on the occurrences it is attached
+  to, for any reader, unless the same statement sets `coded` (see "SCB value sets"). Its
+  premise therefore records `coded`.
 - The typed model and address grammar live in `reg-frame`; the TOML loader lives in
   `reg-readers`. Matching, conflicts, premise validation, application and provenance
   belong to `reg-resolve`; `reg-build` owns lock IO and located diagnostics. The emitter
@@ -1079,6 +1082,9 @@ anything derived from all of them lives no longer than its phase.**
   population whose rows disagree gets each as an alternative; resolve reports either as
   F6. A row's "no codes" beside another row's set is not an alternative (the set
   stands), and a set named by a row without a population is left out with a warning.
+  A curated code list (`set value_set`, or an asserted list) replaces that placeholder:
+  the occurrence is coded again, unless the same statement sets `coded` (a second
+  statement setting it is a `curation-overlap`).
 - **SCB flags.** `UnikaRegisterVariabler` states a column's flags by register,
   variant, variable and column name (register names are one-to-one with `RegisterId`);
   they apply to every occurrence of that column, whatever its release (its version range

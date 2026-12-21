@@ -687,3 +687,21 @@ kind = "set"
 subject = "var:rs9weight"
 fields = { "label" = "Designweight (school year 9)" }
 evidence = "Maintainer ruling 2026-11-16 (relayed by the Operator): variables of one register that share a label get a context-complete label; UGU variables stay separate, with the grade or wave in the label. Repeated per school year in the background table; RS9WEIGHT is school year 9 (the codebook names the year in the labels of this table that state one, e.g. \"... at school year 3\" for RS3 columns).\nCodebook for UGU 1967 (https://www.gu.se/utvardering-genom-uppfoljning/kodbocker; inputs release gu-ugu-codebooks-2026-11-06)\ncatalog/source/transcriptions/gu/ugu-1967.csv"
+
+[[statement]]
+kind = "set"
+subject = "var:rs6clnr"
+fields.identifier = true
+evidence = "Identifier: a class number. A variable naming a unit is an identifier; school and class are named (maintainer ruling 2026-11-27, #2677: flag every unit-naming variable, flag-more only). Provider label: \"Classnumber in the materia\""
+
+[[statement]]
+kind = "set"
+subject = "var:rs6sch"
+fields.identifier = true
+evidence = "Identifier: a school number. A variable naming a unit is an identifier; school and class are named (maintainer ruling 2026-11-27, #2677: flag every unit-naming variable, flag-more only). Provider label: \"School number in the materia\""
+
+[[statement]]
+kind = "set"
+subject = "var:rs6area"
+fields.identifier = true
+evidence = "Identifier: a school district, a unit of schools. A variable naming a unit is an identifier; school and class are named (maintainer ruling 2026-11-27, #2677: flag every unit-naming variable, flag-more only). Provider label: \"School mangagement area at school year 6\""

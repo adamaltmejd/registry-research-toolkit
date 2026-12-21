@@ -3357,3 +3357,9 @@ kind = "set"
 subject = "industriproduktionsindex: SubsetId where key = 'v50051'"
 fields = { "variable" = "variabeldelmangd-benamning-pin-subsetid" }
 evidence = "SCB's December 2026 export files SubsetId under a source key (VarID) another column of the register also carries, which would merge the two variables. SubsetId stays its own variable, as in the March 2026 export; whether the two are one variable is a curation decision (#2709), not a consequence of SCB's key."
+
+[[statement]]
+kind = "set"
+subject = "var:scbid-pin"
+fields.identifier = true
+evidence = "Identifier: the code of a frame object, stable across sample years. A serial number or id of a person, firm, case, spell or household is an identifier, flag-more only (audit for #2984 finding 2). Provider definition: \"Identifierande kod för ramobjekt, samma kod används i alla urvalsår.\""

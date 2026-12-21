@@ -1,0 +1,17 @@
+[[statement]]
+kind = "assert"
+subject = "t: Y @2010"
+fact = { entity = "value-set", items = [{ code = "0", label = "Nej" }, { code = "1", label = "Ja" }] }
+evidence = "The code list the source's placeholder stands for."
+
+[[statement]]
+kind = "set"
+subject = "t: X @2010"
+fields.value_set = "d0147ad31f6a6ba14d5917717ee1042fe38e516206b7287afa94246adece0e5b"
+evidence = "The code list the source's placeholder stands for."
+
+[[statement]]
+kind = "set"
+subject = "t: Z @2010"
+fields = { value_set = "d0147ad31f6a6ba14d5917717ee1042fe38e516206b7287afa94246adece0e5b", coded = false }
+evidence = "The list explains the values; the column is not coded by it."

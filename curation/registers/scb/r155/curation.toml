@@ -1006,3 +1006,21 @@ kind = "set"
 subject = "var:regnr"
 fields.identifier = true
 evidence = "Identifier: Fordon, registreringsnummer is the vehicle's registration number; a variable naming a unit is an identifier (maintainer ruling 2026-11-27, #2677: flag every unit-naming variable, flag-more only). Provider definition: \"Fordonets registreringsnummer\""
+
+[[statement]]
+kind = "set"
+subject = "var:olycks-id"
+fields.identifier = true
+evidence = "Identifier: the number of a traffic accident. A serial number or id of a person, firm, case, spell or household is an identifier, flag-more only (audit for #2984 finding 2). Provider definition: \"ID-nummer för olyckan\""
+
+[[statement]]
+kind = "set"
+subject = "var:personrad"
+fields.identifier = true
+evidence = "Identifier: the number of a killed or injured person, or driver, in an accident. A serial number or id of a person, firm, case, spell or household is an identifier, flag-more only (audit for #2984 finding 2). Provider definition: \"Unikt nummer för död/skadad person inblandad i olyckan, dessutom alla inblandade förare av motorfordon (inkl. moped)\""
+
+[[statement]]
+kind = "set"
+subject = "var:polisens-diarienummer"
+fields.identifier = true
+evidence = "Identifier: the police case number. A serial number or id of a person, firm, case, spell or household is an identifier, flag-more only (audit for #2984 finding 2). Provider definition: \"Polisens diarienummer\""

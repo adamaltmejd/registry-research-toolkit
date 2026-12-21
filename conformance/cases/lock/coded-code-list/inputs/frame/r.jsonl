@@ -1,0 +1,9 @@
+{"kind":"register","provider":"demo","register":"r","name":"R"}
+{"kind":"table","provider":"demo","register":"r","table":"t","name":"T"}
+{"kind":"value_set","items":[{"code":"0","label":"Nej"},{"code":"1","label":"Ja"}],"names":["janej"]}
+{"kind":"occurrence","provider":"demo","register":"r","table":"t","column":"X","source_key":"v1","label":"X","from":"2010-01-01","to":"2010-12-31","coded":false}
+{"kind":"occurrence","provider":"demo","register":"r","table":"t","column":"X","source_key":"v1","label":"X","from":"2011-01-01","to":"2011-12-31","coded":false}
+{"kind":"occurrence","provider":"demo","register":"r","table":"t","column":"Y","source_key":"v2","label":"Y","from":"2010-01-01","to":"2010-12-31","coded":false}
+{"kind":"occurrence","provider":"demo","register":"r","table":"t","column":"Y","source_key":"v2","label":"Y","from":"2011-01-01","to":"2011-12-31","coded":false}
+{"kind":"occurrence","provider":"demo","register":"r","table":"t","column":"Z","source_key":"v3","label":"Z","from":"2010-01-01","to":"2010-12-31","coded":false}
+{"kind":"occurrence","provider":"demo","register":"r","table":"t","column":"Z","source_key":"v3","label":"Z","from":"2011-01-01","to":"2011-12-31","coded":false}

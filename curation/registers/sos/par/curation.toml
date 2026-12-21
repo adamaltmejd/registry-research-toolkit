@@ -1999,3 +1999,9 @@ kind = "assert"
 subject = "table:par-sv-lakemedel"
 fact = { entity = "table", fields = { description = "Läkemedelstillförsel vid slutenvårdstillfällen från 2025, i flerfilsform med flera rader per vårdtillfälle: ATC-kod för läkemedelstillförseln, datum då den påbörjades och sekvensnummer. Kopplas till vårdtillfället via löpnummer (IDNR) i tabellen Sluten vård." } }
 evidence = "Socialstyrelsens metadata för PAR (catalog/source/Socialstyrelsen/Metadata_Patientregistret (PAR)_webb.xlsx): variablerna i tabellen, till exempel sekvensnummer \"i flerfil\" och löpnumret IDNR som kopplar flerfilen till vårdkontakten. Kolumner: LT_ATC, LTDATUM, SEKVENSNR_LT, IDNR."
+
+[[statement]]
+kind = "set"
+subject = "var:reservnummer"
+fields.identifier = true
+evidence = "Identifier: a temporary person id. A serial number or id of a person, firm, case, spell or household is an identifier, flag-more only (audit for #2984 finding 2). Provider definition: \"Tillfälligt person-id som huvudsakligen används för att kunna koppla samman patient och dennes vårddokumentation när personnummer eller samordningsnummer saknas eller är okänt.\""

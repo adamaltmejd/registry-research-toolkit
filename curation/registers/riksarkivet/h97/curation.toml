@@ -1007,3 +1007,9 @@ kind = "set"
 subject = "var:amneskod-aemn-kod-pg"
 fields = { "description" = "Kod för ämne i programgymnasiet. I Nya kurser i programgymnasiet (2002–2005) täcker kodtabellen Ämnen i programgymnasiet (14FX) långt ifrån alla koder som används." }
 evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording. #2513: the merge left wordings no default folds.\n\nAnmärkningen om den främmande nyckeln står bara för AEMN_KOD i Nya kurser i programgymnasiet (14GX), 2002–2005.\ncatalog:variable_text:8866:8401:11688\ncatalog:variable_text:8866:11688:13149"
+
+[[statement]]
+kind = "set"
+subject = "var:anmalningsnummer"
+fields.identifier = true
+evidence = "Identifier: the application number. A serial number or id of a person, firm, case, spell or household is an identifier, flag-more only (audit for #2984 finding 2). Provider definition: \"Anmälningsnummer. Se tabell Anmälan (02XX).\""

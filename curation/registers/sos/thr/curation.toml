@@ -402,3 +402,9 @@ kind = "set"
 subject = "var:orgnr"
 fields.identifier = true
 evidence = "Identifier: Vårdgivarens organisationsnummer holds the care provider's organisation number; a variable naming a unit is an identifier (maintainer ruling 2026-11-27, #2677: flag every unit-naming variable, flag-more only). Provider definition: \"Mottagningens organisationsnummer 10-siffrig kod\""
+
+[[statement]]
+kind = "set"
+subject = "var:arendeid"
+fields.identifier = true
+evidence = "Identifier: the number of a case. A serial number or id of a person, firm, case, spell or household is an identifier, flag-more only (audit for #2984 finding 2). Provider definition: \"Ärende ID\n10-siffrig kod\""

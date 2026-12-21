@@ -4075,3 +4075,27 @@ kind = "set"
 subject = "var:tilltalsnamn"
 fields.identifier = true
 evidence = "Identifier: Tilltalsnamn is part of a person's name (maintainer ruling 2026-11-28, #2677: partial person names (förnamn, efternamn, tilltalsnamn alone) are identifiers; flag-more only). Provider definition: \"Tilltalsnamn på folkbokförda personer\""
+
+[[statement]]
+kind = "set"
+subject = "var:aktnummer"
+fields.identifier = true
+evidence = "Identifier: the identity of a land registration entry. A serial number or id of a person, firm, case, spell or household is an identifier, flag-more only (audit for #2984 finding 2). Provider definition: \"Unik verksamhetsmässig identitet på inskrivningar.\""
+
+[[statement]]
+kind = "set"
+subject = "var:nyttbeslutaktnr"
+fields.identifier = true
+evidence = "Identifier: the identity of a new land registration decision. A serial number or id of a person, firm, case, spell or household is an identifier, flag-more only (audit for #2984 finding 2). Provider definition: \"Unik verksamhetsmässig identitet på nytt beslut.\""
+
+[[statement]]
+kind = "set"
+subject = "var:dagboksnummer"
+fields.identifier = true
+evidence = "Identifier: the identity of a land registration decision. A serial number or id of a person, firm, case, spell or household is an identifier, flag-more only (audit for #2984 finding 2). Provider operational definition: \"Verksamhetsmässig identitet på beslut. Består av inskrivningsår (utan sekel), aktnummer och eventuell littera. Är unik inom en fastighet.\""
+
+[[statement]]
+kind = "set"
+subject = "var:nyttbeslutdbnr"
+fields.identifier = true
+evidence = "Identifier: the identity of a new land registration decision. A serial number or id of a person, firm, case, spell or household is an identifier, flag-more only (audit for #2984 finding 2). Provider definition: \"Verksamhetsmässig identitet på nytt beslut.\""
