@@ -2345,7 +2345,8 @@ describe_source <- function(
 
 path_within <- function(path, folder) {
   same_path <- function(x) {
-    x <- normalizePath(x, winslash = "/", mustWork = FALSE)
+    # A Windows drive root and a folder that does not exist keep a trailing slash.
+    x <- sub("/+$", "", normalizePath(x, winslash = "/", mustWork = FALSE))
     if (.Platform$OS.type == "windows") tolower(x) else x
   }
   path <- same_path(path)
@@ -2438,11 +2439,6 @@ run_describe <- function() {
   # A killed run leaves its temporary files behind. On a runner this folder is new in every
   # run, and the runner removes a killed job's.
   clear_temp(temp_dir, stop)
-  # A folder on the server: the same run.R makes the local mock run.
-  if (mona_mode && !mock && !is.null(cfg$TEMP_DIR)) {
-    temp_dir <- other_temp_dir(cfg$TEMP_DIR, c(cfg$DATA_DIR, "output"))
-    clear_temp(temp_dir, stop)
-  }
 
   required_pkgs <- c("DBI", "duckdb", "data.table", "haven", "arrow", "jsonlite", "openssl")
   missing_pkgs <- required_pkgs[
@@ -2460,6 +2456,13 @@ run_describe <- function() {
     if (length(missing_pkgs)) {
       stop("could not install: ", paste(missing_pkgs, collapse = ", "))
     }
+  }
+
+  # A folder on the server: the same run.R makes the local mock run. After the packages,
+  # since the folder's name takes openssl.
+  if (mona_mode && !mock && !is.null(cfg$TEMP_DIR)) {
+    temp_dir <- other_temp_dir(cfg$TEMP_DIR, c(cfg$DATA_DIR, "output"))
+    clear_temp(temp_dir, stop)
   }
 
   duckdb_ver <- utils::packageVersion("duckdb")
