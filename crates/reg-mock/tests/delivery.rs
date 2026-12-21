@@ -8,7 +8,9 @@
 //! is bound with `stored.name`, fails to write files into `delivery.path` with a
 //! per-folder `mock_manifest.json`, lets renames collapse distinct columns
 //! (`column_name_collision`), accepts incompatible period encodings
-//! (`period_encoding_incompatible`), allows a source without `unit` (`unit_missing`),
+//! (`period_encoding_incompatible`), unordered pool-backed period endpoints
+//! (`period_order_invalid`), or inexact `birth_date`/`death_date` storage
+//! (`date_storage_incompatible`), allows a source without `unit` (`unit_missing`),
 //! drops any other refusal (`unit_key_unknown`, `delivery_file_unknown`,
 //! `delivery_period_column_unknown`, `key_column_conflict`), or drops the saved-spec
 //! runner-file guard (`layout_on_runner_files`, `path_on_runner_files`) while still

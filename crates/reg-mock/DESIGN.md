@@ -280,17 +280,22 @@ supplements the manifest, replacing #2670 item 2's manifest v10. `SpecFile.manua
 preserves file origin so `check_spec` refuses `text` (`layout_on_runner_files`) and `path`
 (`path_on_runner_files`) on runner files while allowing them on manual files in the same
 steward project. Shared-file layouts are compared after resolving defaults, period
-encodings are checked against effective storage and format (`period_encoding_incompatible`),
-same-stem files in different folders include the relative folder in their random stream
-labels (leaving root-file streams unchanged), and output paths are checked for
-case-insensitive folder spelling and file/folder/manifest collisions before any write
-(`file_path_conflict`). Refused: `unit_missing`, `unit_key_unknown`, `delivery_disagrees`,
-`layout_disagrees`, `delivery_period_disagrees`, `column_names_disagree`,
-`column_name_collision`, `period_encoding_incompatible`, `delivery_file_pattern`,
-`delivery_file_unknown`, `delivery_period_column_unknown`, `delivery_path_invalid`,
-`delivery_in_manifest`, `layout_on_runner_files`, `path_on_runner_files`,
-`layout_decimal_separator`, `file_path_conflict`, and `key_column_conflict` when a rule
-attribute disagrees with `unit_key` or `delivery.period`.
+encodings and date attributes (`birth_date`, `death_date`, and unfiltered period columns
+backed by a key-pool date attribute) are checked against effective storage and format
+(`period_encoding_incompatible`, `date_storage_incompatible`, `period_order_invalid`),
+an unfiltered period column that already draws from a compatible key-pool date attribute
+keeps that pool attribute as its sole draw so shared event dates stay aligned across
+files, same-stem files in different folders include the relative folder in their random
+stream labels (with a length-delimited nested column prefix, leaving root-file streams
+unchanged), and output paths are checked for case-insensitive folder spelling and
+file/folder/manifest collisions before any write (`file_path_conflict`). Refused:
+`unit_missing`, `unit_key_unknown`, `delivery_disagrees`, `layout_disagrees`,
+`delivery_period_disagrees`, `column_names_disagree`, `column_name_collision`,
+`period_encoding_incompatible`, `period_order_invalid`, `date_storage_incompatible`,
+`delivery_file_pattern`, `delivery_file_unknown`, `delivery_period_column_unknown`,
+`delivery_path_invalid`, `delivery_in_manifest`, `layout_on_runner_files`,
+`path_on_runner_files`, `layout_decimal_separator`, `file_path_conflict`, and
+`key_column_conflict` when a rule attribute disagrees with `unit_key` or `delivery.period`.
 
 A column rule's `codes_from: { file, column, label? }` reads codes in file order from a
 project UTF-8 CSV file with a header, replacing the catalog's codes and writing them

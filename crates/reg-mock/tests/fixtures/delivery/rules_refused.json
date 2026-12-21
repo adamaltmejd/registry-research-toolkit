@@ -1,5 +1,16 @@
 {
   "version": 3,
+  "keys": {
+    "stays": {
+      "unit": "person",
+      "mean": 0.5,
+      "reason": "test unordered period endpoints",
+      "attributes": {
+        "a": { "type": "date" },
+        "b": { "type": "date" }
+      }
+    }
+  },
   "sources": {
     "bad_names": {
       "rows_per_unit": { "mean": 1, "reason": "yearly snapshot" }
@@ -19,7 +30,15 @@
     "bad_period": {
       "rows_per_unit": { "mean": 1, "reason": "yearly snapshot" },
       "columns": {
-        "start_dt": { "map": { "20191231": "20191230" } }
+        "start_dt": { "map": { "20191231": "20191230" } },
+        "birth_dt": { "attribute": "birth_date" }
+      }
+    },
+    "bad_stay_order": {
+      "rows_per_unit": { "per_key": "stays", "mean": 1, "reason": "one row per stay" },
+      "columns": {
+        "in_dt": { "key_attribute": "stays.a" },
+        "out_dt": { "key_attribute": "stays.b" }
       }
     }
   }

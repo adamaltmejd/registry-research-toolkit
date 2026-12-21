@@ -1,6 +1,8 @@
 {
   "data": {
-    "project": { "project_hash": "bd29480424ddd117f5b87891170b20d5f777060db22187c47d01d2484bec7365" },
+    "project": {
+      "project_hash": "cc7a396b3a32957d67901a88dc66d5b03c14e61d7dedd3e63f5b685f66b428a3"
+    },
     "entries": [
       {
         "source": "bad_names",
@@ -8,7 +10,10 @@
         "table": "scb/lisa/individer",
         "release": null,
         "variable": "scb/lisa/personnr",
-        "period": { "start": "2019-01-01", "end": "2020-01-01" },
+        "period": {
+          "start": "2019-01-01",
+          "end": "2020-01-01"
+        },
         "spelling": "PersonNr"
       },
       {
@@ -17,7 +22,10 @@
         "table": "scb/lisa/individer",
         "release": null,
         "variable": "scb/lisa/personnr",
-        "period": { "start": "2020-01-01", "end": "2021-01-01" },
+        "period": {
+          "start": "2020-01-01",
+          "end": "2021-01-01"
+        },
         "spelling": "PersonNr"
       },
       {
@@ -26,11 +34,16 @@
         "table": "scb/lisa/individer",
         "release": null,
         "variable": "scb/lisa/start",
-        "period": { "start": "2020-01-01", "end": "2021-01-01" },
+        "period": {
+          "start": "2020-01-01",
+          "end": "2021-01-01"
+        },
         "spelling": "Start"
       }
     ],
     "row_keys": []
   },
-  "meta": { "generation": "g1" }
+  "meta": {
+    "generation": "g1"
+  }
 }

@@ -77,7 +77,28 @@
         {
           "manual": { "column": "stop_dt", "type": "date" },
           "stored": { "type": "date" }
+        },
+        {
+          "manual": { "column": "birth_dt", "type": "date" },
+          "stored": { "type": "float32" }
         }
+      ]
+    },
+    {
+      "name": "bad_stay_order",
+      "manual": { "provider": "SCB", "register": "Demo" },
+      "period": 2019,
+      "unit": "person",
+      "delivery": {
+        "period": {
+          "column": "in_dt",
+          "end_column": "out_dt",
+          "encoding": "date"
+        }
+      },
+      "bindings": [
+        { "manual": { "column": "in_dt", "type": "date" } },
+        { "manual": { "column": "out_dt", "type": "date" } }
       ]
     }
   ]

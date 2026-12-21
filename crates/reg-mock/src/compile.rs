@@ -2038,48 +2038,6 @@ fn apply_rules(
                 refusals,
             );
         }
-        // Apply `delivery.period` on unfiltered files, resolving it only among sources
-        // eligible to supply `delivery.period` (excluding sources whose other files carry
-        // a manifest `row_filter`, which are forbidden from stating `delivery.period`).
-        if !has_row_filter {
-            let period_sources: Vec<&Source> = project_sources
-                .iter()
-                .copied()
-                .filter(|s| !row_filtered_sources.contains(s.name()))
-                .collect();
-            if let Some(&first_src) = period_sources.first() {
-                let period = first_src.delivery().and_then(|d| d.period.as_ref());
-                if period_sources
-                    .iter()
-                    .skip(1)
-                    .any(|s| s.delivery().and_then(|d| d.period.as_ref()) != period)
-                {
-                    refusals.push(Refusal::new(
-                        "delivery_period_disagrees",
-                        orig_name.clone(),
-                        "the sources this file delivers state different delivery.period values: \
-                         state the same for each",
-                    ));
-                }
-                if let Some(period) = period {
-                    for column in &mut file.columns {
-                        if column.name == period.column {
-                            column.attribute = Some(Attribute::Year);
-                            column.encoding = Some(period.encoding);
-                            for s in &period_sources {
-                                matched_period_col.insert(s.name().to_owned());
-                            }
-                        } else if period.end_column.as_deref() == Some(column.name.as_str()) {
-                            column.attribute = Some(Attribute::YearEnd);
-                            column.encoding = Some(period.encoding);
-                            for s in &period_sources {
-                                matched_period_end.insert(s.name().to_owned());
-                            }
-                        }
-                    }
-                }
-            }
-        }
         // Apply `source.unit_key` from `project_data.json`.
         if let Some(&first_src) = project_sources.first() {
             let unit_key = first_src.unit_key();
@@ -2182,6 +2140,21 @@ fn apply_rules(
             } else if let Some(codes) = loaded_codes {
                 column.codes.clone_from(codes);
             }
+        }
+        // Apply `delivery.period` on unfiltered files after column rules so a compatible
+        // key-pool date attribute stays the sole draw (validating encoding and endpoint
+        // order against it) and Year/YearEnd is used only when no pool supplies the date.
+        if !has_row_filter {
+            apply_unfiltered_period(
+                &mut file,
+                &orig_name,
+                &project_sources,
+                &row_filtered_sources,
+                &rules.keys,
+                &mut matched_period_col,
+                &mut matched_period_end,
+                refusals,
+            );
         }
         let file_format = file.effective_format(format);
         if let Some(filter) = &file.code_filter
@@ -3311,13 +3284,162 @@ fn check_files(
                 ));
             }
             check_draws(file, column, file_format, runner_file, refusals);
-            check_period_encoding(file, column, &emitted_years, file_format, refusals);
+            check_date_precision(file, column, keys, &emitted_years, file_format, refusals);
             if let Some(separator) = &column.packed {
                 check_packed(file, column, separator, file_format, refusals);
             }
             if !column.spell.is_empty() {
                 check_spell(file, column, refusals);
             }
+        }
+    }
+}
+
+/// Whether `column` draws from a `Date` attribute in `rules_keys` (and has no other draw).
+fn pool_date_ref<'a>(
+    column: &'a SpecColumn,
+    rules_keys: &BTreeMap<String, KeyPoolRules>,
+) -> Option<(&'a str, &'a str)> {
+    if column.attribute.is_some() || column.key.is_some() {
+        return None;
+    }
+    let (pool_name, attr_name) = column
+        .key_attribute
+        .as_deref()
+        .and_then(parse_key_attribute)?;
+    matches!(
+        rules_keys
+            .get(pool_name)
+            .and_then(|p| p.attributes.get(attr_name)),
+        Some(PoolAttributeRules::Date { .. })
+    )
+    .then_some((pool_name, attr_name))
+}
+
+/// Whether date attribute `end_attr` in `pool` is guaranteed to be drawn on or after
+/// `start_attr` (either the same attribute, or transitively via `after` edges).
+fn pool_date_on_or_after(pool: &KeyPoolRules, end_attr: &str, start_attr: &str) -> bool {
+    let mut cur = end_attr;
+    let mut seen = BTreeSet::new();
+    while seen.insert(cur) {
+        if cur == start_attr {
+            return true;
+        }
+        match pool.attributes.get(cur) {
+            Some(PoolAttributeRules::Date { after: Some(prev) }) => cur = prev.as_str(),
+            _ => return false,
+        }
+    }
+    false
+}
+
+/// Resolve and apply `delivery.period` on an unfiltered file among sources eligible to
+/// supply it (excluding sources that have a manifest `row_filter` on another file). When
+/// a period column already draws from a compatible key-pool `Date` attribute, keep that
+/// pool attribute as its sole draw (recording `encoding` so `check_date_precision` checks
+/// it at both compile and generate) and verify endpoint ordering when `end_column` is set.
+#[allow(clippy::too_many_arguments)]
+fn apply_unfiltered_period(
+    file: &mut SpecFile,
+    orig_name: &str,
+    project_sources: &[&Source],
+    row_filtered_sources: &BTreeSet<String>,
+    rules_keys: &BTreeMap<String, KeyPoolRules>,
+    matched_period_col: &mut BTreeSet<String>,
+    matched_period_end: &mut BTreeSet<String>,
+    refusals: &mut Vec<Refusal>,
+) {
+    let period_sources: Vec<&Source> = project_sources
+        .iter()
+        .copied()
+        .filter(|s| !row_filtered_sources.contains(s.name()))
+        .collect();
+    let Some(&first_src) = period_sources.first() else {
+        return;
+    };
+    let period = first_src.delivery().and_then(|d| d.period.as_ref());
+    if period_sources
+        .iter()
+        .skip(1)
+        .any(|s| s.delivery().and_then(|d| d.period.as_ref()) != period)
+    {
+        refusals.push(Refusal::new(
+            "delivery_period_disagrees",
+            orig_name.to_owned(),
+            "the sources this file delivers state different delivery.period values: state the \
+             same for each",
+        ));
+    }
+    let Some(period) = period else {
+        return;
+    };
+    let file_at = file.display_stem();
+    let mut start_pool: Option<(String, String)> = None;
+    let mut end_pool: Option<(String, String, String)> = None;
+    let mut has_start = false;
+    for column in &mut file.columns {
+        let target = if column.name == period.column {
+            for s in &period_sources {
+                matched_period_col.insert(s.name().to_owned());
+            }
+            has_start = true;
+            Attribute::Year
+        } else if period.end_column.as_deref() == Some(column.name.as_str()) {
+            for s in &period_sources {
+                matched_period_end.insert(s.name().to_owned());
+            }
+            Attribute::YearEnd
+        } else {
+            continue;
+        };
+        if let Some((pool_name, attr_name)) = pool_date_ref(column, rules_keys) {
+            let pair = (pool_name.to_owned(), attr_name.to_owned());
+            if target == Attribute::Year {
+                start_pool = Some(pair);
+            } else {
+                end_pool = Some((pair.0, pair.1, column.name.clone()));
+            }
+            column.encoding = Some(period.encoding);
+            continue;
+        }
+        if let Some(existing) = column.attribute
+            && existing != target
+        {
+            refusals.push(Refusal::new(
+                "key_column_conflict",
+                format!("{file_at}/{}", column.name),
+                "delivery.period column also has another attribute (such as unit_key or a rule \
+                 attribute)",
+            ));
+        } else {
+            column.attribute = Some(target);
+            column.encoding = Some(period.encoding);
+        }
+    }
+    // Validate endpoint ordering when the end column draws from a key-pool date attribute:
+    // the start column must draw from an earlier or equal date attribute of the same pool
+    // (whereas `Attribute::YearEnd` always draws the last day of the year, >= any start in
+    // that year).
+    if has_start && let Some((end_pool_name, end_attr, end_col_name)) = end_pool {
+        let ordered = start_pool
+            .as_ref()
+            .is_some_and(|(start_pool_name, start_attr)| {
+                start_pool_name == &end_pool_name
+                    && rules_keys
+                        .get(&end_pool_name)
+                        .is_some_and(|pool| pool_date_on_or_after(pool, &end_attr, start_attr))
+            });
+        if !ordered {
+            refusals.push(Refusal::new(
+                "period_order_invalid",
+                format!("{file_at}/{end_col_name}"),
+                format!(
+                    "delivery.period end_column {end_col_name:?} draws from key pool attribute \
+                     \"{end_pool_name}.{end_attr}\", which is not ordered on or after the start \
+                     column's date: link it with `after` in the same pool, or remove the pool \
+                     attribute from end_column"
+                ),
+            ));
         }
     }
 }
@@ -3344,32 +3466,28 @@ fn period_key_reachable(key: &str, encoding: Option<Encoding>, years: &BTreeSet<
     }
 }
 
-/// Check that a `Year` or `YearEnd` column's encoding is compatible with its effective
-/// storage kind and output format (independently of `column.map`, e.g. `yyyymmdd` cannot
-/// survive Parquet `float32` and `year` cannot be written on `date` storage), and that
-/// any reachable mapped value is also held accurately.
-fn check_period_encoding(
-    file: &SpecFile,
+/// Whether `column` in `format` can hold every value of `encoding` across `years`
+/// accurately (independently of `column.map`). When `native_or_yyyymmdd` is true
+/// (`BirthDate`/`DeathDate`, which write native dates on date/datetime storage and
+/// `YYYYMMDD` on numeric/text storage), both native date storage and exact `YYYYMMDD`
+/// storage are accepted.
+fn date_storage_holds(
     column: &SpecColumn,
-    emitted_years: &[i32],
+    kind: Kind,
+    years: &[i32],
     format: ExtractFormat,
-    refusals: &mut Vec<Refusal>,
-) {
-    if !matches!(column.attribute, Some(Attribute::Year | Attribute::YearEnd)) {
-        return;
-    }
-    let Ok(kind) = Kind::of(column, format) else {
-        return;
-    };
-    let years = if column.years.is_empty() {
-        emitted_years
-    } else {
-        &column.years
-    };
+    encoding: Option<Encoding>,
+    native_or_yyyymmdd: bool,
+) -> bool {
     let holds = |raw: &str| crate::generate::holds_exact(column, format, raw);
-    // Check storage compatibility independently of `column.map`: a map covering a subset
-    // of days (such as Dec 31) cannot make an inexact storage hold all reachable dates.
-    let storage_ok = match column.encoding {
+    if native_or_yyyymmdd {
+        return match kind {
+            Kind::Date | Kind::DateTime => true,
+            Kind::Bool => false,
+            _ => years.iter().all(|&y| holds(&format!("{y:04}1231"))),
+        };
+    }
+    match encoding {
         Some(Encoding::Date) => match kind {
             Kind::Date | Kind::DateTime => true,
             Kind::Text => years.iter().all(|&y| holds(&format!("{y:04}1231"))),
@@ -3392,9 +3510,41 @@ fn check_period_encoding(
             Kind::Bool => false,
             _ => years.iter().all(|&y| holds(&y.to_string())),
         },
+    }
+}
+
+/// Shared date/period precision check at both `compile` and `check_spec`:
+/// - `Year` / `YearEnd`: checks encoding compatibility against storage independently of
+///   `column.map`, plus every reachable mapped value (`period_encoding_incompatible`).
+/// - `key_attribute` pointing to a `SpecPoolAttribute::Date` with `column.encoding`:
+///   refuses `year`/`yyyymm` (a date pool draws full calendar days) and checks storage
+///   against `encoding` (`period_encoding_incompatible`).
+/// - `BirthDate` / `DeathDate`: checks that native date or numeric/text storage holds
+///   `YYYYMMDD` accurately (`date_storage_incompatible`).
+fn check_date_precision(
+    file: &SpecFile,
+    column: &SpecColumn,
+    keys: &BTreeMap<String, SpecKeyPool>,
+    emitted_years: &[i32],
+    format: ExtractFormat,
+    refusals: &mut Vec<Refusal>,
+) {
+    let Ok(kind) = Kind::of(column, format) else {
+        return;
     };
-    let map_ok =
-        if !storage_ok || matches!(kind, Kind::Date | Kind::DateTime) || column.map.is_empty() {
+    let years = if column.years.is_empty() {
+        emitted_years
+    } else {
+        &column.years
+    };
+    let at = || format!("{}/{}", file.display_stem(), column.name);
+
+    if matches!(column.attribute, Some(Attribute::Year | Attribute::YearEnd)) {
+        let storage_ok = date_storage_holds(column, kind, years, format, column.encoding, false);
+        let map_ok = if !storage_ok
+            || matches!(kind, Kind::Date | Kind::DateTime)
+            || column.map.is_empty()
+        {
             true
         } else {
             let mut reachable: BTreeSet<i32> = years.iter().copied().collect();
@@ -3412,19 +3562,65 @@ fn check_period_encoding(
                 .map
                 .iter()
                 .filter(|(k, _)| period_key_reachable(k, column.encoding, &reachable))
-                .all(|(_, v)| holds(v))
+                .all(|(_, v)| crate::generate::holds_exact(column, format, v))
         };
-    if !storage_ok || !map_ok {
-        let encoding = column.encoding.map_or("year", Encoding::as_str);
-        refusals.push(Refusal::new(
-            "period_encoding_incompatible",
-            format!("{}/{}", file.display_stem(), column.name),
-            format!(
-                "period encoding `{encoding}` cannot be held accurately by this column's \
-                 storage type in `{}` format: fix delivery.period.encoding or stored.type",
-                format.as_str()
-            ),
-        ));
+        if !storage_ok || !map_ok {
+            let encoding = column.encoding.map_or("year", Encoding::as_str);
+            refusals.push(Refusal::new(
+                "period_encoding_incompatible",
+                at(),
+                format!(
+                    "period encoding `{encoding}` cannot be held accurately by this column's \
+                     storage type in `{}` format: fix delivery.period.encoding or stored.type",
+                    format.as_str()
+                ),
+            ));
+        }
+        return;
+    }
+
+    if matches!(
+        column.attribute,
+        Some(Attribute::BirthDate | Attribute::DeathDate)
+    ) {
+        if !date_storage_holds(column, kind, years, format, Some(Encoding::Yyyymmdd), true) {
+            refusals.push(Refusal::new(
+                "date_storage_incompatible",
+                at(),
+                format!(
+                    "date attribute cannot be held accurately as YYYYMMDD by this column's \
+                     storage type in `{}` format: change stored.type (e.g. `date`, `int32` or \
+                     `text`) or remove stored.type",
+                    format.as_str()
+                ),
+            ));
+        }
+        return;
+    }
+
+    if let (Some(encoding), Some(reference)) = (column.encoding, column.key_attribute.as_deref())
+        && let Some((pool_name, attr_name)) = parse_key_attribute(reference)
+        && matches!(
+            keys.get(pool_name)
+                .and_then(|p| p.attributes.get(attr_name)),
+            Some(SpecPoolAttribute::Date { .. })
+        )
+    {
+        let ok = matches!(encoding, Encoding::Date | Encoding::Yyyymmdd)
+            && date_storage_holds(column, kind, years, format, Some(encoding), false);
+        if !ok {
+            refusals.push(Refusal::new(
+                "period_encoding_incompatible",
+                at(),
+                format!(
+                    "period encoding `{}` cannot be produced or held accurately by key pool \
+                     date attribute {reference:?} in this column's storage and `{}` format: \
+                     fix delivery.period.encoding or stored.type",
+                    encoding.as_str(),
+                    format.as_str()
+                ),
+            ));
+        }
     }
 }
 
