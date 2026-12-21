@@ -102,8 +102,9 @@ guards against accidents:
 - a scrubbed environment: only the job variables below (`REG_DATA`, `REG_EXPORT`, `REG_OUTPUT`, `REG_CACHE`, `REG_KEYS`, `REG_MODE`, `REG_NEW_EPOCH`, `REG_CPUS`), a fixed `PATH` from the
   server config, the locale, the environment's library variable, and `REG_RUN_STEP`,
   the runner's mark for a lost step's cleanup (a reserved name);
-- `HOME` and `TMPDIR` in a scratch folder for the run; the working directory is the
-  read-only snapshot, where the job finds its code (its store is `$REG_CACHE`);
+- `HOME` and `TMPDIR` in a scratch folder for the run, the latter removed when the job
+  ends ("Retention"); the working directory is the read-only snapshot, where the job
+  finds its code (its store is `$REG_CACHE`);
 - the snapshot made read-only with `chmod`;
 - no socket path and no ssh agent in the job's environment.
 
@@ -1911,6 +1912,14 @@ answer field and route bumped `RUNNER_PROTOCOL` to 3.
   (an approved run keeps its sealed package and its sealed gate-time review, and a run
   with a refusal's findings its `pins/`, small, which the findings are checked against
   at each start). A run awaiting review past N days becomes `expired`.
+- **A run's `tmp`** (its `TMPDIR`) does not wait for N days: it goes once `validate` and
+  the job can no longer be running, however they ended, since what a killed job leaves
+  there may be row-level (`describe_data.R` writes Parquet there). Nothing after the job
+  reads it: the gate reads staging and the pins, and refuses a link in staging. The pass
+  works from the run records, so the first one after a restart or reboot covers jobs that
+  are no longer running (a lost step's `tmp` once its processes are stopped). Only `tmp`
+  goes, and a link in it is removed, never followed. A removal that fails is logged and
+  tried again, and the run's status is unchanged.
 - **Caches and environments** (maintainer, 2026-12-11), checked once a minute under the
   run list's lock, so no run starts or fixes its environment meanwhile: a branch's caches
   go once the branch is gone from the project's repository (never main's, nor one a
