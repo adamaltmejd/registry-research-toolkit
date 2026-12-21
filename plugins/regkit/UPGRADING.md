@@ -183,7 +183,7 @@ each collaborator does steps 3 to 5 and 7 on their own.
 
 ## After 0.119.0: cell key 0.8.0
 
-"What changed", "Plugin 0.38.0". `src/cell_key.R` sums keys exactly in cells of more than
+"What changed", "Plugin 0.39.0". `src/cell_key.R` sums keys exactly in cells of more than
 2^27 rows, and a `describe_data.R` generated from now on stops on an older copy. The gate,
 schema and policy stay, and so do the project's keys: never start a new key epoch for this.
 

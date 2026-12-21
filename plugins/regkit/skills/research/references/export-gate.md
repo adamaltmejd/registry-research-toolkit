@@ -506,7 +506,7 @@ files to replace unchanged, what changes in the project's own code, and what the
 review after it shows. Copy replaced files from the `project-setup` skill's `pinned/`
 and `template/`, never by hand.
 
-### Plugin 0.38.0: cell key 0.8.0
+### Plugin 0.39.0: cell key 0.8.0
 
 - **Replace unchanged:** `cell_key.R` (0.8.0), and on MONA `run.R` for its `PINS` (upload
   it again with all of `src/`, carrying the project's `DATA_DIR` and `PACKAGES` into it
