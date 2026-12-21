@@ -1,0 +1,52 @@
+{
+  "version": 3,
+  "sources": {
+    "lisa": {
+      "rows_per_unit": { "mean": 1, "reason": "yearly snapshot" },
+      "columns": {
+        "DatumInt": {
+          "null_rate": 0.0,
+          "quantiles": { "p10": 18280, "p25": 18350, "p50": 18440, "p75": 18530, "p90": 18610 }
+        },
+        "DatumOvrInt": {
+          "null_rate": 0.0,
+          "quantiles": { "p10": 18280, "p25": 18350, "p50": 18440, "p75": 18530, "p90": 18610 }
+        },
+        "AntalFloat": {
+          "null_rate": 0.0,
+          "quantiles": { "p10": 15, "p25": 38, "p50": 75, "p75": 113, "p90": 135 }
+        },
+        "AntalOvrDec": {
+          "null_rate": 0.0,
+          "quantiles": { "p10": 15, "p25": 38, "p50": 75, "p75": 113, "p90": 135 }
+        }
+      }
+    },
+    "pop": {
+      "rows_per_unit": { "mean": 1, "reason": "yearly snapshot" },
+      "columns": {
+        "KodOther": {
+          "null_rate": 0.0,
+          "weights": { "A": 0.6, "B": 0.2, "(other)": 0.2 }
+        },
+        "KodStrict": {
+          "null_rate": 0.0,
+          "weights": { "1": 75, "2": 25 }
+        },
+        "Belopp": {
+          "null_rate": 0.0,
+          "zero_rate": 0.25,
+          "quantiles": { "p10": 100.0, "p25": 200.0, "p50": 350.0, "p75": 600.0, "p90": 1000.0 }
+        },
+        "Dagar": {
+          "null_rate": 0.0,
+          "quantiles": { "p10": 10, "p25": 20, "p50": 30, "p75": 50, "p90": 80 }
+        },
+        "Datum": {
+          "null_rate": 0.0,
+          "quantiles": { "p10": 18280, "p25": 18350, "p50": 18440, "p75": 18530, "p90": 18610 }
+        }
+      }
+    }
+  }
+}

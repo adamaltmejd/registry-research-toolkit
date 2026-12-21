@@ -1,0 +1,44 @@
+{
+  "version": 2,
+  "format": "csv",
+  "layout": "standard",
+  "project": { "name": "Marginals spec guard fixture", "hash": "fixture" },
+  "catalog_generation": "g1",
+  "null_rate": 0.02,
+  "files": [
+    {
+      "name": "pop_2021",
+      "source": "pop",
+      "unit": "person",
+      "rows_per_unit": 1.0,
+      "years": [2021],
+      "columns": [
+        { "name": "LopNr", "type": "identifier", "attribute": "person_key", "identifier": true },
+        {
+          "name": "RowPart",
+          "type": "integer",
+          "protected": true,
+          "quantiles": { "p10": 1, "p25": 2, "p50": 3, "p75": 4, "p90": 5 }
+        },
+        {
+          "name": "SmallDate",
+          "type": "integer",
+          "storage": { "type": "smallint" },
+          "quantiles": { "p10": 18280, "p25": 18350, "p50": 18440, "p75": 18530, "p90": 18610 },
+          "quantile_scale": "date"
+        },
+        {
+          "name": "Kod",
+          "type": "text",
+          "codes": [{ "code": "1" }, { "code": "2" }],
+          "weights": { "1": 0.5, "9": 0.5 }
+        },
+        {
+          "name": "Belopp",
+          "type": "integer",
+          "quantiles": { "p10": 10, "p25": 30, "p50": 20, "p75": 40, "p90": 50 }
+        }
+      ]
+    }
+  ]
+}

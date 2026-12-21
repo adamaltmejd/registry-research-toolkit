@@ -3,7 +3,7 @@
 //! drawn from the column's documented codes, else from its type. Writing is
 //! [`crate::write`].
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use reg_core::manifest::{Encoding, Range};
 use reg_core::project::{ColumnType, ExtractFormat};
@@ -12,7 +12,10 @@ use crate::Refusal;
 use crate::population::{Demography, Exit, Population, day_in, last_day, year_of};
 use crate::rng::Rng;
 use crate::size::{self, Estimate};
-use crate::spec::{Attribute, Spec, SpecColumn, SpecFile, SpecPoolAttribute, Unit};
+use crate::spec::{
+    Attribute, OTHER_WEIGHT_KEY, QuantileScale, Quantiles, Spec, SpecColumn, SpecFile,
+    SpecPoolAttribute, Unit,
+};
 
 /// The first synthetic key pool id: disjoint from persons (900M), firms (800M), and
 /// random identifiers (700M), and fits in `int32` and Stata `long`.
@@ -520,7 +523,7 @@ fn rows(
                 file.columns.iter().zip(kinds).zip(&pools).zip(columns)
             {
                 let rate = column.null_rate.unwrap_or(spec.null_rate);
-                let (value, code) = cell(file, column, *kind, pool, unit, rate, crng)?;
+                let (value, code) = cell(file, column, *kind, format, pool, unit, rate, crng)?;
                 if !fits(column, &value) {
                     return Err(not_numeric(format!(
                         "{}/{}",
@@ -620,10 +623,13 @@ fn firm_of(person_key: i64, firms: usize) -> usize {
     usize::try_from(person_key.unsigned_abs() % firms as u64).expect("below firms")
 }
 
-/// A column's codes, split once per file: the codes drawn as values and the
-/// sentinels drawn as missing.
+/// A column's codes, split once per file: the codes drawn as values, optional cumulative
+/// weights (when `column.weights` is set), and the sentinels drawn as missing.
 struct Pool<'a> {
     codes: Vec<&'a str>,
+    /// Positive-weight `(code, cumulative_prob)` entries when `column.weights` is set;
+    /// empty for uniform draws (keeping the exact uniform RNG draw).
+    weighted: Vec<(&'a str, f64)>,
     sentinels: Vec<&'a str>,
     /// What a forced zero is drawn as ([`zero_code`]).
     zero: Zero<'a>,
@@ -681,7 +687,11 @@ fn exactly_zero(code: &str) -> bool {
 
 impl<'a> Pool<'a> {
     fn of(file: &SpecFile, column: &'a SpecColumn, format: ExtractFormat) -> Self {
-        let codes = crate::spec::drawable_codes(&column.codes).collect();
+        let codes: Vec<&'a str> = crate::spec::drawable_codes(&column.codes).collect();
+        let weighted = column.weights.as_ref().map_or_else(Vec::new, |weights| {
+            let weightable: Vec<&'a str> = crate::spec::non_sentinel_codes(&column.codes).collect();
+            build_weighted(&weightable, weights)
+        });
         let sentinels = column
             .codes
             .iter()
@@ -690,10 +700,67 @@ impl<'a> Pool<'a> {
             .collect();
         Self {
             codes,
+            weighted,
             sentinels,
             zero: zero_code(file, column, format),
         }
     }
+
+    fn pick_code(&self, rng: &mut Rng) -> &'a str {
+        if self.weighted.is_empty() {
+            return self.codes[pick(rng, self.codes.len())];
+        }
+        let u = rng.unit();
+        let idx = self
+            .weighted
+            .partition_point(|&(_, hi)| hi <= u)
+            .min(self.weighted.len() - 1);
+        self.weighted[idx].0
+    }
+}
+
+/// Build the normalized cumulative-probability table over distinct drawable codes in
+/// `codes` order. `"(other)"`'s share is spread evenly over drawable codes not named in
+/// `weights`; codes with zero effective weight are omitted so `u == 0.0` never picks them.
+fn build_weighted<'a>(codes: &[&'a str], weights: &BTreeMap<String, f64>) -> Vec<(&'a str, f64)> {
+    let mut seen = BTreeSet::new();
+    let unique: Vec<&'a str> = codes.iter().copied().filter(|&c| seen.insert(c)).collect();
+    let explicit = |code: &str| {
+        (code != OTHER_WEIGHT_KEY)
+            .then(|| weights.get(code).copied())
+            .flatten()
+    };
+    let unlisted = unique.iter().filter(|&&c| explicit(c).is_none()).count();
+    let other = weights.get(OTHER_WEIGHT_KEY).copied().unwrap_or(0.0);
+    #[allow(clippy::cast_precision_loss)]
+    let per_unlisted = if unlisted > 0 {
+        other / unlisted as f64
+    } else {
+        0.0
+    };
+    let entries: Vec<(&'a str, f64)> = unique
+        .into_iter()
+        .filter_map(|c| {
+            let w = explicit(c).unwrap_or(per_unlisted);
+            (w > 0.0 && w.is_finite()).then_some((c, w))
+        })
+        .collect();
+    let total: f64 = entries.iter().map(|&(_, w)| w).sum();
+    if !total.is_finite() || total <= 0.0 {
+        return Vec::new();
+    }
+    let mut acc = 0.0;
+    let mut out: Vec<(&'a str, f64)> = entries
+        .into_iter()
+        .map(|(c, w)| {
+            acc += w;
+            (c, acc / total)
+        })
+        .collect();
+    if let Some(last) = out.last_mut() {
+        last.1 = 1.0;
+    }
+    out
 }
 
 /// Whether a code filter keeps a row holding `value`. The runner filters the held
@@ -750,7 +817,7 @@ fn packed_value(
                 .map(|_| char::from(b'A' + u8::try_from(rng.below(26)).expect("below 26")))
                 .collect()
         } else {
-            pool.codes[pick(rng, pool.codes.len())].to_owned()
+            pool.pick_code(rng).to_owned()
         }
     };
     let chars = |s: &str| s.chars().count();
@@ -771,10 +838,12 @@ fn packed_value(
 }
 
 /// A cell and, when it was drawn as one of the column's codes, that code.
+#[allow(clippy::too_many_arguments)]
 fn cell<'a>(
     file: &SpecFile,
     column: &'a SpecColumn,
     kind: Kind,
+    format: ExtractFormat,
     pool: &Pool<'a>,
     unit: &Unit_<'a>,
     null_rate: f64,
@@ -858,7 +927,7 @@ fn cell<'a>(
         ));
     }
     if !pool.codes.is_empty() {
-        let code = pool.codes[pick(rng, pool.codes.len())];
+        let code = pool.pick_code(rng);
         return Ok((
             from_text(code, kind).ok_or_else(|| not_numeric(at()))?,
             Some(code),
@@ -868,6 +937,9 @@ fn cell<'a>(
         // A key of its own kind, not joinable to persons or firms.
         let key = 700_000_001 + i64::try_from(rng.below(10_000_000)).expect("fits");
         return Ok((from_int(key, kind).ok_or_else(|| not_numeric(at()))?, None));
+    }
+    if let Some(quantiles) = column.quantiles {
+        return Ok((draw_quantiles(column, kind, format, quantiles, rng), None));
     }
     // The held storage's width is the delivery's; the catalog's otherwise.
     let length = column
@@ -1249,6 +1321,194 @@ fn scaled(code: &str, scale: u8) -> Option<i128> {
     let padded = format!("{whole}{fraction:0<width$}", width = usize::from(scale));
     let value: i128 = padded.parse().ok()?;
     Some(if negative { -value } else { value })
+}
+
+/// Proleptic Gregorian calendar bounds `0001-01-01`..=`9999-12-31` as days since
+/// 1970-01-01: valid 4-digit ISO dates that also fit Parquet `Date32`/`Timestamp` and
+/// Stata `%td`/`%tc`.
+const MIN_DAY: f64 = -719_162.0;
+/// Lower bound `1000-01-01` for numeric `YYYYMMDD` date storage so every formatted
+/// integer keeps all 8 digits (`10000101`..=`99991231`).
+const MIN_NUMERIC_DATE_DAY: f64 = -354_285.0;
+const MAX_DAY: f64 = 2_932_896.0;
+
+/// Largest `f64` strictly below `2^63`, so `x as i64` cannot overflow.
+const MAX_I64_F64: f64 = 9_223_372_036_854_774_784.0;
+/// Stata's largest non-missing `long` (`write.rs`).
+const STATA_MAX_LONG: i64 = 2_147_483_620;
+/// Stata's largest exact integer in a `double` (`write.rs`).
+const STATA_MAX_INT64: i64 = (1i64 << 53) - 1;
+/// Stata's largest non-missing `double` (`write.rs`).
+const STATA_MAX_DOUBLE: f64 = 8.988_465_674_311_579e307;
+
+/// Valid `[min, max]` range for quantiles and drawn values of `column` in `format`, or
+/// `None` for non-numeric, non-date kinds.
+fn quantile_bounds(column: &SpecColumn, kind: Kind, format: ExtractFormat) -> Option<(f64, f64)> {
+    Some(match kind {
+        Kind::Int32 => {
+            let (lo, mut hi) =
+                int_range(column).unwrap_or((i64::from(i32::MIN), i64::from(i32::MAX)));
+            let lo = lo.max(i64::from(i32::MIN));
+            hi = hi.min(i64::from(i32::MAX));
+            if format == ExtractFormat::Dta {
+                hi = hi.min(STATA_MAX_LONG);
+            }
+            #[allow(clippy::cast_precision_loss)]
+            (lo as f64, hi as f64)
+        }
+        Kind::Int64 => {
+            if let Some((mut lo, mut hi)) = int_range(column) {
+                if format == ExtractFormat::Dta {
+                    lo = lo.max(-STATA_MAX_INT64);
+                    hi = hi.min(STATA_MAX_INT64);
+                }
+                #[allow(clippy::cast_precision_loss)]
+                (lo as f64, hi as f64)
+            } else if format == ExtractFormat::Dta {
+                #[allow(clippy::cast_precision_loss)]
+                ((-STATA_MAX_INT64) as f64, STATA_MAX_INT64 as f64)
+            } else {
+                #[allow(clippy::cast_precision_loss)]
+                (i64::MIN as f64, MAX_I64_F64)
+            }
+        }
+        Kind::Decimal(precision, scale) => {
+            let max_units = 10i128.pow(u32::from(precision)) - 1;
+            #[allow(clippy::cast_precision_loss)]
+            let max = (max_units as f64) / 10f64.powi(i32::from(scale));
+            (-max, max)
+        }
+        Kind::Float32 if format == ExtractFormat::Parquet => {
+            (-f64::from(f32::MAX), f64::from(f32::MAX))
+        }
+        Kind::Float64 | Kind::Float32 => {
+            if format == ExtractFormat::Dta {
+                (-STATA_MAX_DOUBLE, STATA_MAX_DOUBLE)
+            } else {
+                (-f64::MAX, f64::MAX)
+            }
+        }
+        Kind::Date | Kind::DateTime => (MIN_DAY, MAX_DAY),
+        Kind::Text | Kind::Bool => return None,
+    })
+}
+
+/// Whether a finite quantile value `v` fits inside `column`'s storage and output format
+/// range.
+pub(crate) fn quantile_in_bounds(
+    column: &SpecColumn,
+    kind: Kind,
+    format: ExtractFormat,
+    v: f64,
+) -> bool {
+    if !v.is_finite() {
+        return false;
+    }
+    if let Kind::Decimal(precision, scale) = kind
+        && precision > 15
+    {
+        return v.abs() < 10f64.powi(i32::from(precision) - i32::from(scale));
+    }
+    quantile_bounds(column, kind, format).is_some_and(|(lo, hi)| v >= lo && v <= hi)
+}
+
+/// Whether a finite day-number quantile `v` fits inside the valid calendar bounds for
+/// `kind` (`0001-01-01..=9999-12-31` for native dates and text, `1000-01-01..=9999-12-31`
+/// for 8-digit numeric `YYYYMMDD`).
+pub(crate) fn date_quantile_in_bounds(kind: Kind, v: f64) -> bool {
+    let min_day = if matches!(kind, Kind::Date | Kind::DateTime | Kind::Text) {
+        MIN_DAY
+    } else {
+        MIN_NUMERIC_DATE_DAY
+    };
+    v.is_finite() && v >= min_day && v <= MAX_DAY
+}
+
+/// Draw one value from `quantiles` (piecewise-linear with extended tails), rounding
+/// integer-scale and date columns to whole numbers, writing non-native date columns as
+/// `YYYYMMDD` via [`date_cell`], and clamping extended tails to the column's storage and
+/// output format bounds.
+fn draw_quantiles(
+    column: &SpecColumn,
+    kind: Kind,
+    format: ExtractFormat,
+    quantiles: Quantiles,
+    rng: &mut Rng,
+) -> Cell {
+    let scale = column
+        .quantile_scale
+        .or_else(|| crate::compile::default_quantile_scale(column, Some(kind)))
+        .expect("validated by check_quantiles");
+    if scale == QuantileScale::Date {
+        let min_day = if matches!(kind, Kind::Date | Kind::DateTime | Kind::Text) {
+            MIN_DAY
+        } else {
+            MIN_NUMERIC_DATE_DAY
+        };
+        #[allow(clippy::cast_possible_truncation)]
+        let day = quantiles.sample(rng.unit()).round().clamp(min_day, MAX_DAY) as i64;
+        return match kind {
+            Kind::Date => Cell::Date(day),
+            Kind::DateTime => {
+                let ms = i64::try_from(rng.below(86_400)).expect("fits") * 1000;
+                Cell::DateTime(day * 86_400_000 + ms)
+            }
+            _ => date_cell(day, kind).expect("validated YYYYMMDD date storage"),
+        };
+    }
+    let integer_scale = scale == QuantileScale::Integer
+        || matches!(kind, Kind::Int32 | Kind::Int64 | Kind::Decimal(_, 0));
+    let raw = quantiles.sample(rng.unit());
+    let val = if integer_scale { raw.round() } else { raw };
+    match kind {
+        Kind::Int32 | Kind::Int64 => {
+            let (lo, hi) = quantile_bounds(column, kind, format).expect("numeric bounds");
+            #[allow(clippy::cast_possible_truncation)]
+            Cell::Int(val.clamp(lo, hi) as i64)
+        }
+        Kind::Decimal(precision, scale) => {
+            let units = if integer_scale {
+                // Clamp integer-scale draws to the largest whole number the decimal
+                // storage holds (e.g. `decimal(4, 2)` clamps to 99.00, not 99.99).
+                let unit_scale = 10i128.pow(u32::from(scale));
+                let max_whole = 10i128.pow(u32::from(precision - scale)) - 1;
+                #[allow(clippy::cast_precision_loss)]
+                let max_whole_f = max_whole as f64;
+                let whole = if val >= max_whole_f {
+                    max_whole
+                } else if val <= -max_whole_f {
+                    -max_whole
+                } else {
+                    #[allow(clippy::cast_possible_truncation)]
+                    (val as i128).clamp(-max_whole, max_whole)
+                };
+                whole * unit_scale
+            } else {
+                let max_units = 10i128.pow(u32::from(precision)) - 1;
+                let scaled = (val * 10f64.powi(i32::from(scale))).round();
+                #[allow(clippy::cast_precision_loss)]
+                let max_f = max_units as f64;
+                if scaled >= max_f {
+                    max_units
+                } else if scaled <= -max_f {
+                    -max_units
+                } else {
+                    #[allow(clippy::cast_possible_truncation)]
+                    (scaled as i128).clamp(-max_units, max_units)
+                }
+            };
+            Cell::Decimal(units)
+        }
+        Kind::Float64 | Kind::Float32 => {
+            let (lo, hi) = quantile_bounds(column, kind, format).expect("float bounds");
+            let clamped = val.clamp(lo, hi);
+            // Avoid writing `-0` in CSV.
+            Cell::Real(if clamped == 0.0 { 0.0 } else { clamped })
+        }
+        Kind::Date | Kind::DateTime | Kind::Text | Kind::Bool => {
+            unreachable!("validated by check_quantiles")
+        }
+    }
 }
 
 /// A value from the type alone: an amount, a short text, a day or time in the year.

@@ -1,0 +1,81 @@
+{
+  "schema_version": "10.0.0",
+  "regkit_version": "0.117.0",
+  "catalog": "global",
+  "name": "Marginals fixture",
+  "extract_format": "csv",
+  "sources": [
+    {
+      "name": "lisa",
+      "table": "scb/lisa/individer",
+      "period": 2021,
+      "unit": "person",
+      "unit_key": "PersonNr",
+      "bindings": [
+        {
+          "variable": "scb/lisa/datum_int",
+          "stored": { "type": "int32" }
+        },
+        {
+          "variable": "scb/lisa/datum_ovr_int",
+          "type": "integer"
+        },
+        {
+          "variable": "scb/lisa/antal_float",
+          "stored": { "type": "float64" }
+        },
+        {
+          "variable": "scb/lisa/antal_ovr_dec",
+          "type": "decimal",
+          "stored": { "type": "float64" }
+        }
+      ]
+    },
+    {
+      "name": "pop",
+      "manual": { "provider": "scb", "register": "marginals" },
+      "period": 2021,
+      "unit": "person",
+      "unit_key": "LopNr",
+      "bindings": [
+        { "manual": { "column": "LopNr", "type": "identifier" } },
+        {
+          "manual": {
+            "column": "KodOther",
+            "type": "text",
+            "codes": [
+              { "code": "A" },
+              { "code": "B" },
+              { "code": "C" },
+              { "code": "D" },
+              { "code": "9", "sentinel": true }
+            ]
+          }
+        },
+        {
+          "manual": {
+            "column": "KodStrict",
+            "type": "text",
+            "codes": [
+              { "code": "1" },
+              { "code": "2" },
+              { "code": "3" }
+            ]
+          }
+        },
+        {
+          "manual": { "column": "Belopp", "type": "decimal" },
+          "stored": { "type": "float64" }
+        },
+        {
+          "manual": { "column": "Dagar", "type": "integer" },
+          "stored": { "type": "int32" }
+        },
+        {
+          "manual": { "column": "Datum", "type": "date" },
+          "stored": { "type": "date" }
+        }
+      ]
+    }
+  ]
+}

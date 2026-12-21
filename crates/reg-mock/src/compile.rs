@@ -9,7 +9,7 @@ use reg_core::issue::Period;
 use reg_core::manifest::{self, Encoding, Manifest, Storage, StorageFamily};
 use reg_core::project::{
     Binding, ColumnType, ExtractFormat, ManualBinding, ManualColumn, ManualStored, ProjectData,
-    Source, StoredColumn, StoredType,
+    Source, StatisticsClass, StoredColumn, StoredType,
 };
 use serde::de::DeserializeOwned;
 use serde_json::Value;
@@ -21,8 +21,9 @@ use crate::rules::{
     Rules,
 };
 use crate::spec::{
-    Attribute, Code, DecimalMark, Layout, Population, SPEC_VERSION, Separator, Spec, SpecColumn,
-    SpecFile, SpecKeyPool, SpecPoolAttribute, SpecProject, Unit,
+    Attribute, Code, DecimalMark, Layout, OTHER_WEIGHT_KEY, Population, QuantileScale,
+    SPEC_VERSION, Separator, Spec, SpecColumn, SpecFile, SpecKeyPool, SpecPoolAttribute,
+    SpecProject, Unit,
 };
 use crate::{Refusal, Warning};
 
@@ -1178,10 +1179,14 @@ impl<'a> Context<'a> {
                 spell: Vec::new(),
                 years: Vec::new(),
                 identifier: any_identifier_flag,
+                protected: false,
                 lopnr,
                 project_codes: false,
                 null_rate: None,
                 zero_rate: None,
+                weights: None,
+                quantiles: None,
+                quantile_scale: None,
                 packed: None,
             },
             meta,
@@ -1536,10 +1541,14 @@ impl<'a> Context<'a> {
             years: Vec::new(),
             // No segment states it: the stated type does.
             identifier: dtype == ColumnType::Identifier,
+            protected: false,
             lopnr: false,
             project_codes,
             null_rate: None,
             zero_rate: None,
+            weights: None,
+            quantiles: None,
+            quantile_scale: None,
             packed: None,
         };
         Some(column)
@@ -1696,10 +1705,14 @@ fn year_column(
         spell: filter.map_or_else(Vec::new, spell_ranges),
         years: Vec::new(),
         identifier: false,
+        protected: false,
         lopnr: false,
         project_codes: false,
         null_rate: Some(0.0),
         zero_rate: None,
+        weights: None,
+        quantiles: None,
+        quantile_scale: None,
         packed: None,
     })
 }
@@ -2126,6 +2139,27 @@ fn apply_rules(
         .filter(|b| b.has_row_filter)
         .flat_map(|b| b.column_sources.iter().flatten().cloned())
         .collect();
+    // Propagate key/identifier protection across every file of a source (matching
+    // `describe`), so a row-key component or carried key without an `identifier` flag
+    // stays protected in `compile` and in the saved spec.
+    let mut protected_in_source: BTreeSet<(String, String)> = BTreeSet::new();
+    for b in &built {
+        for ((col, srcs), meta) in b
+            .file
+            .columns
+            .iter()
+            .zip(&b.column_sources)
+            .zip(&b.column_meta)
+        {
+            if meta.protected || col.identifier || col.dtype == ColumnType::Identifier || col.lopnr
+            {
+                let folded = reg_core::fold_identity(&col.name);
+                for src in srcs {
+                    protected_in_source.insert((src.clone(), folded.clone()));
+                }
+            }
+        }
+    }
     let mut used = BTreeSet::new();
     let mut matched_unit_key: BTreeSet<String> = BTreeSet::new();
     let mut matched_delivery_files: BTreeSet<(String, String)> = BTreeSet::new();
@@ -2136,8 +2170,8 @@ fn apply_rules(
     for Built {
         mut file,
         column_sources,
-        column_refs: _,
-        column_meta: _,
+        column_refs,
+        column_meta,
         manual,
         runner_file,
         has_row_filter,
@@ -2239,7 +2273,26 @@ fn apply_rules(
             }
         }
         let file_at = file.display_stem();
-        for (column, sources) in file.columns.iter_mut().zip(&column_sources) {
+        let file_format = file.effective_format(format);
+        for (((column, sources), refs), meta) in file
+            .columns
+            .iter_mut()
+            .zip(&column_sources)
+            .zip(&column_refs)
+            .zip(&column_meta)
+        {
+            let folded_name = reg_core::fold_identity(&column.name);
+            let col_protected = meta.protected
+                || sources
+                    .iter()
+                    .any(|s| protected_in_source.contains(&(s.clone(), folded_name.clone())));
+            if col_protected
+                && !column.identifier
+                && column.dtype != ColumnType::Identifier
+                && !column.lopnr
+            {
+                column.protected = true;
+            }
             let entered = manual.contains(&column.name);
             let mut loaded_codes: Option<&Vec<Code>> = None;
             let stated: Vec<(&str, &ColumnRules)> = sources
@@ -2288,6 +2341,19 @@ fn apply_rules(
             column.map.clone_from(&column_rules.map);
             column.null_rate = column_rules.null_rate;
             column.zero_rate = column_rules.zero_rate;
+            column.weights.clone_from(&column_rules.weights);
+            column.quantiles = column_rules.quantiles;
+            if column_rules.quantiles.is_some() {
+                resolve_column_quantiles(
+                    project,
+                    column,
+                    refs,
+                    *meta,
+                    file_format,
+                    &file_at,
+                    refusals,
+                );
+            }
             if !entered
                 && column_rules.key.is_none()
                 && column_rules.key_attribute.is_none()
@@ -2873,8 +2939,11 @@ fn check_packed(
 }
 
 /// `zero_rate` only on an amount (`zero_rate_not_amount`) and, when positive, on a coded
-/// column only with a code 0 it may write (`zero_rate_no_zero`); no key written as
-/// Parquet float32 (`key_inexact`), which holds integers exactly only below 2^24.
+/// column only with a code 0 it may write (`zero_rate_no_zero`); `weights` only on a coded
+/// column naming only its drawable codes (or `"(other)"`) with positive finite total weight;
+/// `quantiles` only on an uncoded numeric or date column with monotone, in-range values; no
+/// key written as Parquet float32 (`key_inexact`), which holds integers exactly only below
+/// 2^24.
 fn check_draws(
     file: &SpecFile,
     column: &SpecColumn,
@@ -2903,6 +2972,8 @@ fn check_draws(
              hand)",
         ));
     }
+    check_weights(column, &at, refusals);
+    check_quantiles(column, format, &at, refusals);
     let key = column.key.is_some()
         || matches!(
             column.attribute,
@@ -2924,6 +2995,412 @@ fn check_draws(
              exact type (`int64`, `int32` or `text`) or remove `stored.type` in project_data.json"
         };
         refusals.push(Refusal::new("key_inexact", at(), message));
+    }
+}
+
+/// Whether a spec column is protected as an identifier, löpnummer, row-key component or
+/// carried key: never eligible for `weights` or `quantiles`.
+fn is_protected_column(column: &SpecColumn) -> bool {
+    column.protected || column.identifier || column.dtype == ColumnType::Identifier || column.lopnr
+}
+
+/// Optional `statistics` override on `(source_name, binding_idx)` in `project_data.json`.
+pub(crate) fn binding_statistics(
+    project: &ProjectData,
+    source_name: &str,
+    binding_idx: usize,
+) -> Option<StatisticsClass> {
+    let source = project.sources.iter().find(|s| s.name() == source_name)?;
+    match source {
+        Source::Catalog(c) => match c.bindings.get(binding_idx)? {
+            Binding::Catalog(b) => b.statistics,
+            Binding::Manual(b) => b.statistics,
+        },
+        Source::Manual(m) => m.bindings.get(binding_idx)?.statistics,
+    }
+}
+
+/// Default statistics class `describe_data.R` assigns to a column without an explicit
+/// `statistics` override: derived from catalog semantics and key/packed flags alone,
+/// never from a binding's `type` override or physical storage. Shared by `describe` and
+/// `compile`.
+pub(crate) fn default_statistics_class(
+    meta: BuiltColumnMeta,
+    is_protected: bool,
+    is_packed: bool,
+) -> Option<StatisticsClass> {
+    if is_protected || is_packed {
+        None
+    } else if meta.has_codes {
+        Some(StatisticsClass::Code)
+    } else {
+        match meta.catalog_type_class {
+            Some(CatalogSemanticClass::Number) => Some(StatisticsClass::Number),
+            Some(CatalogSemanticClass::Date) => Some(StatisticsClass::Date),
+            None => None,
+        }
+    }
+}
+
+/// Fallback quantile scale derived solely from `column.dtype` and `kind` (for manual
+/// columns and hand-edited specs without `quantile_scale`).
+pub(crate) fn default_quantile_scale(
+    column: &SpecColumn,
+    kind: Option<Kind>,
+) -> Option<QuantileScale> {
+    let int_storage = matches!(kind, Some(Kind::Int32 | Kind::Int64 | Kind::Decimal(_, 0)));
+    match column.dtype {
+        ColumnType::Date | ColumnType::Datetime => Some(QuantileScale::Date),
+        ColumnType::Integer => Some(QuantileScale::Integer),
+        ColumnType::Decimal => Some(if int_storage {
+            QuantileScale::Integer
+        } else {
+            QuantileScale::Continuous
+        }),
+        _ => None,
+    }
+}
+
+/// Whether `scale` can be written into `kind` (`None` means storage is unsupported and
+/// refused elsewhere).
+fn quantile_scale_fits_kind(scale: QuantileScale, kind: Option<Kind>) -> bool {
+    matches!(
+        (scale, kind),
+        (
+            QuantileScale::Integer | QuantileScale::Continuous,
+            Some(Kind::Int32 | Kind::Int64 | Kind::Decimal(..) | Kind::Float64 | Kind::Float32)
+                | None,
+        ) | (
+            QuantileScale::Date,
+            Some(
+                Kind::Date
+                    | Kind::DateTime
+                    | Kind::Int32
+                    | Kind::Int64
+                    | Kind::Float64
+                    | Kind::Float32
+                    | Kind::Decimal(..)
+                    | Kind::Text
+            ) | None,
+        )
+    )
+}
+
+/// Resolve `column.quantile_scale` from the same statistics class and integer flag
+/// `describe` uses ([`default_statistics_class`]), so a binding `type` override (such as
+/// `type: "integer"` on a catalog `YYYYMMDD` date or `type: "decimal"` on a catalog
+/// integer) cannot change how published quantiles are interpreted. Refuses a true
+/// conflict between the binding override and the catalog statistics class
+/// (`quantiles_statistics_conflict`) with guidance to set `statistics` explicitly.
+fn resolve_column_quantiles(
+    project: &ProjectData,
+    column: &mut SpecColumn,
+    refs: &[(String, Option<usize>)],
+    meta: BuiltColumnMeta,
+    format: ExtractFormat,
+    file_at: &str,
+    refusals: &mut Vec<Refusal>,
+) {
+    let uncoded_plain = !is_protected_column(column)
+        && column.attribute.is_none()
+        && column.key.is_none()
+        && column.key_attribute.is_none()
+        && column.packed.is_none()
+        && column.codes.is_empty();
+    if !uncoded_plain {
+        return;
+    }
+    let at = format!("{file_at}/{}", column.name);
+    let kind = Kind::of(column, format).ok();
+    let int_storage = matches!(kind, Some(Kind::Int32 | Kind::Int64 | Kind::Decimal(_, 0)));
+    let mut stat_overrides = Vec::new();
+    for (src_name, binding_idx) in refs {
+        let Some(b) = *binding_idx else { continue };
+        if let Some(stat) = binding_statistics(project, src_name, b)
+            && !stat_overrides.contains(&stat)
+        {
+            stat_overrides.push(stat);
+        }
+    }
+    if stat_overrides.len() > 1 {
+        refusals.push(Refusal::new(
+            "column_statistics_disagree",
+            at,
+            "the bindings delivering this column state different `statistics` overrides in \
+             project_data.json: give them the same",
+        ));
+        column.quantiles = None;
+        return;
+    }
+    let scale_for = |class: StatisticsClass| match class {
+        StatisticsClass::Date => Some(QuantileScale::Date),
+        StatisticsClass::Number => Some(if meta.semantic_integer || int_storage {
+            QuantileScale::Integer
+        } else {
+            QuantileScale::Continuous
+        }),
+        StatisticsClass::Code => None,
+    };
+    if let Some(&stat) = stat_overrides.first() {
+        if let Some(scale) = scale_for(stat) {
+            column.quantile_scale = Some(scale);
+        } else {
+            refusals.push(Refusal::new(
+                "quantiles_not_numeric",
+                at,
+                "quantiles cannot be used on a column whose `statistics` override is 'code'",
+            ));
+            column.quantiles = None;
+        }
+        return;
+    }
+    if let Some(class) = default_statistics_class(meta, false, false) {
+        if let Some(scale) = scale_for(class) {
+            if !quantile_scale_fits_kind(scale, kind) {
+                refusals.push(Refusal::new(
+                    "quantiles_statistics_conflict",
+                    at,
+                    format!(
+                        "this column's type override conflicts with its catalog statistics class \
+                         ('{}'): set `statistics` explicitly in project_data.json or remove the \
+                         type override",
+                        class.as_str()
+                    ),
+                ));
+                column.quantiles = None;
+                return;
+            }
+            column.quantile_scale = Some(scale);
+        }
+        return;
+    }
+    column.quantile_scale = default_quantile_scale(column, kind);
+}
+
+/// Validate per-column `weights`: coded column only (`weights_not_coded`), every listed
+/// code in the column's non-sentinel codes (`weights_code_unknown`,
+/// `weights_code_sentinel`), non-empty, finite non-negative weights, positive total, and
+/// `"(other)" > 0` only when at least one non-sentinel code is unlisted
+/// (`weights_invalid`).
+fn check_weights(column: &SpecColumn, at: &dyn Fn() -> String, refusals: &mut Vec<Refusal>) {
+    let Some(weights) = &column.weights else {
+        return;
+    };
+    let coded = !column.codes.is_empty()
+        && !is_protected_column(column)
+        && column.attribute.is_none()
+        && column.key.is_none()
+        && column.key_attribute.is_none();
+    if !coded {
+        refusals.push(Refusal::new(
+            "weights_not_coded",
+            at(),
+            "weights applies to a coded column that is neither an identifier, a key column, \
+             a unit attribute nor a key pool column",
+        ));
+        return;
+    }
+    if weights.is_empty() {
+        refusals.push(Refusal::new(
+            "weights_invalid",
+            at(),
+            "weights must name at least one code with positive weight",
+        ));
+        return;
+    }
+    let all_codes: BTreeSet<&str> = column.codes.iter().map(|c| c.code.as_str()).collect();
+    let non_sentinel: BTreeSet<&str> = crate::spec::non_sentinel_codes(&column.codes).collect();
+    let (mut unknown, mut sentinels, mut bad_value) = (Vec::new(), Vec::new(), false);
+    for (code, &w) in weights {
+        bad_value |= !w.is_finite() || w < 0.0;
+        if code != OTHER_WEIGHT_KEY {
+            if !all_codes.contains(code.as_str()) {
+                unknown.push(code.as_str());
+            } else if !non_sentinel.contains(code.as_str()) {
+                sentinels.push(code.as_str());
+            }
+        }
+    }
+    if !unknown.is_empty() {
+        let fix = if column.project_codes {
+            "add it to manual.codes in project_data.json first, or remove it from weights"
+        } else {
+            "add it to the rules' `codes` (or `manual.codes` in project_data.json for a manual \
+             column) first, or remove it from weights"
+        };
+        let msg = format!(
+            "weights names code(s) not in this column's codes ({}): {fix}",
+            unknown.join(", ")
+        );
+        refusals.push(Refusal::new("weights_code_unknown", at(), msg));
+    }
+    if !sentinels.is_empty() {
+        let msg = format!(
+            "weights names missing-value sentinel code(s) ({}): control missingness with \
+             `null_rate` instead of `weights`",
+            sentinels.join(", ")
+        );
+        refusals.push(Refusal::new("weights_code_sentinel", at(), msg));
+    }
+    if bad_value {
+        refusals.push(Refusal::new(
+            "weights_invalid",
+            at(),
+            "every weight must be a finite non-negative number",
+        ));
+        return;
+    }
+    if unknown.is_empty() && sentinels.is_empty() {
+        check_weights_totals(weights, &non_sentinel, at, refusals);
+    }
+}
+
+fn check_weights_totals(
+    weights: &BTreeMap<String, f64>,
+    non_sentinel: &BTreeSet<&str>,
+    at: &dyn Fn() -> String,
+    refusals: &mut Vec<Refusal>,
+) {
+    let explicit = |c: &str| {
+        (c != OTHER_WEIGHT_KEY)
+            .then(|| weights.get(c).copied())
+            .flatten()
+    };
+    let unlisted = non_sentinel
+        .iter()
+        .filter(|&&c| explicit(c).is_none())
+        .count();
+    let other = weights.get(OTHER_WEIGHT_KEY).copied().unwrap_or(0.0);
+    if other > 0.0 && unlisted == 0 {
+        refusals.push(Refusal::new(
+            "weights_invalid",
+            at(),
+            "`(other)` has positive weight, but this column has no unlisted non-sentinel codes: \
+             remove `(other)` or omit a non-sentinel code so `(other)` has codes to spread over",
+        ));
+        return;
+    }
+    let listed: f64 = non_sentinel.iter().filter_map(|&c| explicit(c)).sum();
+    let total = listed + if unlisted > 0 { other } else { 0.0 };
+    if !total.is_finite() || total <= 0.0 {
+        refusals.push(Refusal::new(
+            "weights_invalid",
+            at(),
+            "weights must assign positive finite total weight to at least one non-sentinel code",
+        ));
+    }
+}
+
+/// Validate per-column `quantiles`: uncoded numeric or date column (`quantiles_not_numeric`),
+/// finite (`quantiles_invalid`), non-decreasing (`quantiles_non_monotone`), and within the
+/// column's storage and output format bounds (`quantiles_invalid`).
+fn check_quantiles(
+    column: &SpecColumn,
+    format: ExtractFormat,
+    at: &dyn Fn() -> String,
+    refusals: &mut Vec<Refusal>,
+) {
+    let Some(q) = column.quantiles else {
+        if column.quantile_scale.is_some() {
+            refusals.push(Refusal::new(
+                "quantiles_invalid",
+                at(),
+                "quantile_scale requires quantiles on this column",
+            ));
+        }
+        return;
+    };
+    let uncoded_plain = !is_protected_column(column)
+        && column.attribute.is_none()
+        && column.key.is_none()
+        && column.key_attribute.is_none()
+        && column.packed.is_none()
+        && column.codes.is_empty();
+    let kind = Kind::of(column, format).ok();
+    let scale = column
+        .quantile_scale
+        .or_else(|| default_quantile_scale(column, kind));
+    let type_matches = scale.is_some_and(|s| quantile_scale_fits_kind(s, kind));
+    if !uncoded_plain || !type_matches {
+        refusals.push(Refusal::new(
+            "quantiles_not_numeric",
+            at(),
+            "quantiles applies to an uncoded numeric or date column (integer, decimal, date \
+             or datetime with compatible storage) that is neither an identifier, a key column, \
+             a unit attribute nor a key pool column",
+        ));
+        return;
+    }
+    let values = q.as_array();
+    if values.iter().any(|v| !v.is_finite()) {
+        refusals.push(Refusal::new(
+            "quantiles_invalid",
+            at(),
+            "every quantile (p10, p25, p50, p75, p90) must be a finite number",
+        ));
+        return;
+    }
+    if values.windows(2).any(|w| w[0] > w[1]) {
+        refusals.push(Refusal::new(
+            "quantiles_non_monotone",
+            at(),
+            "quantiles must be non-decreasing (p10 <= p25 <= p50 <= p75 <= p90)",
+        ));
+    }
+    if let Some(kind) = kind {
+        check_quantile_bounds(column, kind, format, scale, &values, at, refusals);
+    }
+}
+
+fn check_quantile_bounds(
+    column: &SpecColumn,
+    kind: Kind,
+    format: ExtractFormat,
+    scale: Option<QuantileScale>,
+    values: &[f64; 5],
+    at: &dyn Fn() -> String,
+    refusals: &mut Vec<Refusal>,
+) {
+    if scale == Some(QuantileScale::Date) {
+        if !matches!(kind, Kind::Date | Kind::DateTime)
+            && !crate::generate::holds_exact(column, format, "99991231")
+        {
+            refusals.push(Refusal::new(
+                "quantiles_invalid",
+                at(),
+                format!(
+                    "date quantiles write YYYYMMDD values, which this column's storage cannot \
+                     hold accurately in `{}` format",
+                    format.as_str()
+                ),
+            ));
+        } else if !values
+            .iter()
+            .all(|&v| crate::generate::date_quantile_in_bounds(kind, v))
+        {
+            let range = if matches!(kind, Kind::Date | Kind::DateTime | Kind::Text) {
+                "0001-01-01 to 9999-12-31"
+            } else {
+                "1000-01-01 to 9999-12-31"
+            };
+            refusals.push(Refusal::new(
+                "quantiles_invalid",
+                at(),
+                format!(
+                    "date quantiles must be calendar day numbers since 1970-01-01 ({range}), \
+                     not YYYYMMDD integers"
+                ),
+            ));
+        }
+    } else if !values
+        .iter()
+        .all(|&v| crate::generate::quantile_in_bounds(column, kind, format, v))
+    {
+        refusals.push(Refusal::new(
+            "quantiles_invalid",
+            at(),
+            "every quantile must fit within this column's storage and output format range",
+        ));
     }
 }
 

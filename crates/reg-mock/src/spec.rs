@@ -160,6 +160,7 @@ pub struct Population {
     pub include_departed: bool,
 }
 
+#[allow(clippy::struct_excessive_bools)]
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SpecColumn {
@@ -214,6 +215,10 @@ pub struct SpecColumn {
     /// The catalog flags the column an identifier.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub identifier: bool,
+    /// Protected key column (such as a row-key component or carried key) without an
+    /// `identifier` flag: refused for `weights` and `quantiles` in saved specs too.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub protected: bool,
     /// The steward's order file flags this column an SCB löpnummer (`manifest::Column::lopnr`).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub lopnr: bool,
@@ -228,6 +233,19 @@ pub struct SpecColumn {
     /// ordinary draw may also be 0.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub zero_rate: Option<f64>,
+    /// Relative code weights (`{code: share}`, optional `"(other)"` spread over unlisted
+    /// drawable codes): reweights the column's existing codes and adds none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub weights: Option<BTreeMap<String, f64>>,
+    /// The five published quantiles (`p10`, `p25`, `p50`, `p75`, `p90`) for an uncoded
+    /// numeric or date column (dates as day numbers since 1970-01-01).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub quantiles: Option<Quantiles>,
+    /// Semantic scale for `quantiles` (`integer`, `continuous`, or `date`), preserved
+    /// from the catalog/project so a catalog `integer` stored as `float64` draws integers
+    /// and a catalog `date` stored as `int32`/`text` writes `YYYYMMDD` via `date_cell`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub quantile_scale: Option<QuantileScale>,
     /// The separator of a packed column (the order file's `packed`): each value is one to
     /// three codes joined by it.
     #[serde(
@@ -236,6 +254,68 @@ pub struct SpecColumn {
         deserialize_with = "reg_core::manifest::packed"
     )]
     pub packed: Option<String>,
+}
+
+/// The special `weights` key whose share is spread evenly over drawable codes not
+/// otherwise listed in `weights`.
+pub const OTHER_WEIGHT_KEY: &str = "(other)";
+
+/// Semantic scale for [`SpecColumn::quantiles`], independent of physical storage.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum QuantileScale {
+    /// Whole numbers (catalog/manual `integer`, or integer/scale-0 storage).
+    Integer,
+    /// Continuous numeric values (decimal or floating storage).
+    Continuous,
+    /// Calendar day numbers since 1970-01-01, written natively or as `YYYYMMDD`.
+    Date,
+}
+
+/// The five published quantiles (`p10`, `p25`, `p50`, `p75`, `p90`) from `describe_data.R`
+/// (`quantiles.parquet`): numbers on numeric columns, day numbers since 1970-01-01 on
+/// date and datetime columns.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Quantiles {
+    pub p10: f64,
+    pub p25: f64,
+    pub p50: f64,
+    pub p75: f64,
+    pub p90: f64,
+}
+
+impl Quantiles {
+    /// The five quantiles in order `(p10, p25, p50, p75, p90)`.
+    #[must_use]
+    pub const fn as_array(self) -> [f64; 5] {
+        [self.p10, self.p25, self.p50, self.p75, self.p90]
+    }
+
+    /// Piecewise-linear inverse-CDF draw at `u` in `[0, 1)`, extending the outer
+    /// `[p10, p25]` and `[p75, p90]` slopes into the lower `[0, 0.10)` and upper
+    /// `(0.90, 1)` tails.
+    #[must_use]
+    pub fn sample(self, u: f64) -> f64 {
+        fn lerp(a: f64, b: f64, t: f64) -> f64 {
+            let d = b - a;
+            if d.is_finite() {
+                a + t * d
+            } else {
+                // Avoid `0.0 * inf = NaN` when endpoints span past `f64::MAX`.
+                a * (1.0 - t) + b * t
+            }
+        }
+        if u < 0.25 {
+            lerp(self.p10, self.p25, (u - 0.10) / 0.15)
+        } else if u < 0.50 {
+            lerp(self.p25, self.p50, (u - 0.25) / 0.25)
+        } else if u < 0.75 {
+            lerp(self.p50, self.p75, (u - 0.50) / 0.25)
+        } else {
+            lerp(self.p75, self.p90, (u - 0.75) / 0.15)
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -256,6 +336,15 @@ pub(crate) fn drawable_codes(codes: &[Code]) -> impl Iterator<Item = &str> {
     codes
         .iter()
         .filter(move |c| !c.sentinel || all_sentinel)
+        .map(|c| c.code.as_str())
+}
+
+/// Non-sentinel codes of a column: the only codes `weights` and `"(other)"` may weight.
+/// Unweighted draws keep [`drawable_codes`]'s all-sentinel fallback.
+pub(crate) fn non_sentinel_codes(codes: &[Code]) -> impl Iterator<Item = &str> {
+    codes
+        .iter()
+        .filter(|c| !c.sentinel)
         .map(|c| c.code.as_str())
 }
 

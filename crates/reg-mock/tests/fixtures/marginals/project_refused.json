@@ -1,0 +1,93 @@
+{
+  "schema_version": "10.0.0",
+  "regkit_version": "0.117.0",
+  "catalog": "global",
+  "name": "Marginals refused fixture",
+  "extract_format": "csv",
+  "sources": [
+    {
+      "name": "keys",
+      "table": "scb/keys/t",
+      "period": 2021,
+      "unit": "person",
+      "unit_key": "PersonNr",
+      "bindings": [
+        { "variable": "scb/keys/val" },
+        { "variable": "scb/keys/conflict_date", "type": "date" }
+      ]
+    },
+    {
+      "name": "pop",
+      "manual": { "provider": "scb", "register": "marginals_refused" },
+      "period": 2021,
+      "unit": "person",
+      "unit_key": "LopNr",
+      "bindings": [
+        { "manual": { "column": "LopNr", "type": "identifier" } },
+        { "manual": { "column": "UncodedText", "type": "text" } },
+        {
+          "manual": {
+            "column": "KodUnknown",
+            "type": "text",
+            "codes": [{ "code": "1" }, { "code": "2" }]
+          }
+        },
+        {
+          "manual": {
+            "column": "KodSentinel",
+            "type": "text",
+            "codes": [
+              { "code": "1" },
+              { "code": "2" },
+              { "code": "9", "sentinel": true }
+            ]
+          }
+        },
+        {
+          "manual": {
+            "column": "SentOnlyCode",
+            "type": "text",
+            "codes": [
+              { "code": "8", "sentinel": true },
+              { "code": "9", "sentinel": true }
+            ]
+          }
+        },
+        {
+          "manual": {
+            "column": "SentOnlyOther",
+            "type": "text",
+            "codes": [
+              { "code": "8", "sentinel": true },
+              { "code": "9", "sentinel": true }
+            ]
+          }
+        },
+        {
+          "manual": {
+            "column": "KodBadWeight",
+            "type": "text",
+            "codes": [{ "code": "1" }, { "code": "2" }]
+          }
+        },
+        {
+          "manual": {
+            "column": "KodOtherFull",
+            "type": "text",
+            "codes": [{ "code": "1" }, { "code": "2" }]
+          }
+        },
+        { "manual": { "column": "TextQuantiles", "type": "text" } },
+        {
+          "manual": {
+            "column": "CodedQuantiles",
+            "type": "integer",
+            "codes": [{ "code": "1" }, { "code": "2" }]
+          }
+        },
+        { "manual": { "column": "NonMonotone", "type": "integer" } },
+        { "manual": { "column": "BadDateDay", "type": "date" } }
+      ]
+    }
+  ]
+}

@@ -24,8 +24,9 @@ drives it lives in `plugins/regkit`.
   and, per project source: the population (age bounds, whether departed units stay), rows
   per unit and year (or per instance of a key pool via `per_key`) with a stated reason,
   and column rules (a unit attribute such as birth year or sex, a key pool id `key` or
-  pool attribute `key_attribute`, its code map, a missing rate, a share of zeros, the
-  delivery's own codes, or a project CSV lookup file supplying them). Delivery facts
+  pool attribute `key_attribute`, its code map, a missing rate, a share of zeros, code
+  `weights`, five published `quantiles`, the delivery's own codes, or a project CSV
+  lookup file supplying them). Delivery facts
   (`unit`, `unit_key`, delivered file names and subfolders `delivery.{path,file,files}`,
   delimited text `delivery.layout`, `delivery.period`, and per-binding `stored` names and
   types) live in `project_data.json` (schema 10.0.0), not in `mock_rules.json`; source
@@ -421,7 +422,27 @@ means give, and every file referencing a `key_attribute` sees the same instance 
 across sources. Pool keys and pool attributes are resolved from the instance before
 per-cell missingness so referencing columns always agree even at the default missing
 rate. Otherwise a column draws its unit attribute when the rules name one, else one of
-its codes, else a value of its type (amounts lognormal, text short and random). `zero_rate` is the
+its codes (uniformly by default, keeping the all-sentinel fallback; or weighted when
+`weights` is set: `{code: share}`, normalized by total weight over non-sentinel codes
+only, with `"(other)"` spread evenly over unlisted non-sentinel codes; `weights` adds no
+codes and is refused on uncoded/identifier/protected-key/attribute/key-pool columns as
+`weights_not_coded`, on codes missing from the column's codes as `weights_code_unknown`,
+on sentinels—including sentinel-only lists—as `weights_code_sentinel`, and when empty,
+negative, zero-total or giving `"(other)"` positive weight with no unlisted non-sentinel
+codes as `weights_invalid`), else a value of its type (from `quantiles` when set:
+piecewise-linear between `p10`, `p25`, `p50`, `p75`, `p90` with outer slopes extended
+into the tails; `compile` resolves semantic `quantile_scale` (`integer`, `continuous` or
+`date`) from the same statistics class and integer flag `describe` uses so a binding
+`type` override cannot change how published quantiles are read (a catalog `integer` on
+float or `decimal(p,s)` storage draws integers clamped to the largest whole number that
+fits, and a catalog `date` on `int32`/text storage writes `YYYYMMDD` via `date_cell`),
+refusing a true conflict between a binding `type` override and the catalog statistics
+class as `quantiles_statistics_conflict` (prompting an explicit `statistics` override),
+with tails clamped to storage and output format bounds; refused on non-numeric/non-date,
+coded, identifier, protected-key, attribute, packed or key-pool columns as
+`quantiles_not_numeric`, when non-monotone as `quantiles_non_monotone`, and when
+non-finite, outside storage/format bounds, or on date storage that cannot hold `YYYYMMDD`
+accurately as `quantiles_invalid`; otherwise amounts lognormal, text short and random). `zero_rate` is the
 probability that a row of an integer or decimal amount is forced to 0 (days of
 unemployment), drawn first; the missing rate applies to the other rows, and their
 ordinary draw may also be 0. On a coded column the 0 is its first non-sentinel code that

@@ -1,0 +1,40 @@
+{
+  "version": 3,
+  "sources": {
+    "keys": {
+      "rows_per_unit": { "mean": 1, "reason": "yearly snapshot" },
+      "columns": {
+        "RowPart": {
+          "quantiles": { "p10": 1, "p25": 2, "p50": 3, "p75": 4, "p90": 5 }
+        },
+        "ConflictDate": {
+          "quantiles": { "p10": 18280, "p25": 18350, "p50": 18440, "p75": 18530, "p90": 18610 }
+        }
+      }
+    },
+    "pop": {
+      "rows_per_unit": { "mean": 1, "reason": "yearly snapshot" },
+      "columns": {
+        "UncodedText": { "weights": { "A": 1.0 } },
+        "KodUnknown": { "weights": { "1": 0.5, "9": 0.5 } },
+        "KodSentinel": { "weights": { "1": 0.5, "9": 0.5 } },
+        "SentOnlyCode": { "weights": { "9": 1.0 } },
+        "SentOnlyOther": { "weights": { "(other)": 1.0 } },
+        "KodBadWeight": { "weights": { "1": -0.5, "2": 1.5 } },
+        "KodOtherFull": { "weights": { "1": 0.5, "2": 0.5, "(other)": 0.1 } },
+        "TextQuantiles": {
+          "quantiles": { "p10": 1, "p25": 2, "p50": 3, "p75": 4, "p90": 5 }
+        },
+        "CodedQuantiles": {
+          "quantiles": { "p10": 1, "p25": 1, "p50": 1.5, "p75": 2, "p90": 2 }
+        },
+        "NonMonotone": {
+          "quantiles": { "p10": 10, "p25": 20, "p50": 40, "p75": 30, "p90": 50 }
+        },
+        "BadDateDay": {
+          "quantiles": { "p10": 20200101, "p25": 20200301, "p50": 20200601, "p75": 20200901, "p90": 20201201 }
+        }
+      }
+    }
+  }
+}

@@ -5,13 +5,13 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use reg_core::manifest::Encoding;
-use reg_core::project::{Binding, ColumnType, ProjectData, Source, StatisticsClass, Unit};
+use reg_core::project::{ColumnType, Source, StatisticsClass, Unit};
 use serde::Serialize;
 use serde_json::Value;
 
 use crate::compile::{
-    Answers, Built, CatalogSemanticClass, Context, Order, apply_file_delivery, check_answers_hash,
-    check_file_uniqueness, check_project, check_steward_delivery,
+    Answers, Built, Context, Order, apply_file_delivery, binding_statistics, check_answers_hash,
+    check_file_uniqueness, check_project, check_steward_delivery, default_statistics_class,
 };
 use crate::spec::{Attribute, Layout, SpecProject};
 use crate::{Refusal, Warning};
@@ -430,16 +430,9 @@ pub fn describe(project: &Value, answers: &Answers) -> Result<DescribeOutput, Ve
                         }
                         DescribeStatistics::from(override_class)
                     }
-                } else if is_key || col.packed.is_some() {
-                    DescribeStatistics::None
-                } else if meta.has_codes {
-                    DescribeStatistics::Code
                 } else {
-                    match meta.catalog_type_class {
-                        Some(CatalogSemanticClass::Number) => DescribeStatistics::Number,
-                        Some(CatalogSemanticClass::Date) => DescribeStatistics::Date,
-                        None => DescribeStatistics::None,
-                    }
+                    default_statistics_class(meta, is_key, col.packed.is_some())
+                        .map_or(DescribeStatistics::None, DescribeStatistics::from)
                 };
 
                 columns.push(DescribeColumn {
@@ -541,21 +534,6 @@ pub fn describe(project: &Value, answers: &Answers) -> Result<DescribeOutput, Ve
         script,
         warnings,
     })
-}
-
-fn binding_statistics(
-    project: &ProjectData,
-    source_name: &str,
-    binding_idx: usize,
-) -> Option<StatisticsClass> {
-    let source = project.sources.iter().find(|s| s.name() == source_name)?;
-    match source {
-        Source::Catalog(c) => match c.bindings.get(binding_idx)? {
-            Binding::Catalog(b) => b.statistics,
-            Binding::Manual(b) => b.statistics,
-        },
-        Source::Manual(m) => m.bindings.get(binding_idx)?.statistics,
-    }
 }
 
 /// Render `describe_data.R` with `spec` baked in as an ASCII-only R string literal.
