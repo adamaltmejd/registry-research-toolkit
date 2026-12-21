@@ -153,7 +153,7 @@ needs, from the `project-setup` skill's `template/`:
 
 Runner projects only. `reg-run submit`, `wait` and `cancel` take the address from
 `REG_RUN_URL` alone. It belongs to a machine, so it is not in the committed settings, and
-each collaborator does steps 3 to 5 on their own.
+each collaborator does steps 3 to 5 and 7 on their own.
 
 1. Merge into `.claude/settings.json` the `permissions.deny` rules of
    [project-setup](skills/project-setup/SKILL.md), step 3, item 8, if the project lacks

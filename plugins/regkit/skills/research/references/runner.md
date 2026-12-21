@@ -51,9 +51,11 @@ address of `reg-run connect <server>`, `http://127.0.0.1:7651` unless `--agent <
 changes it (the researcher keeps `connect` running), and each collaborator sets it on their
 own machine, never in the committed `.claude/settings.json`. When `printenv REG_RUN_URL` is
 empty, merge `{"env": {"REG_RUN_URL": "http://127.0.0.1:7651"}}` into
-`.claude/settings.local.json`, which must be in `.gitignore`; keep an address already set.
-Never read reg-run's folder for it. The agent address needs no token. Never use the human address, `http://127.0.0.1:7650`, or a
-remote pointed at it: it asks for a password. Once per project folder:
+`.claude/settings.local.json`, which must be in `.gitignore`, and have the user restart the
+agent before `git remote add` or `reg-run submit`, `wait` or `cancel`. Keep an address
+already set, and never read reg-run's folder for it. The agent address needs no token.
+Never use the human address, `http://127.0.0.1:7650`, or a remote pointed at it: it asks
+for a password. Once per project folder:
 
 ```bash
 git remote add runner "$REG_RUN_URL/git/<project>.git"

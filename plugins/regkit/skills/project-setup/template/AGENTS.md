@@ -63,9 +63,10 @@ results/           approved exports: MONA by date; runner results/<run>/ (ignore
    a job with `export = false`).
 2. Commit, push to the runner: `git push runner HEAD:agent/<name>` (the remote is
    `$REG_RUN_URL/git/<project>.git`); `submit` and `wait` read `REG_RUN_URL` too. A
-   sandbox sets it. When `printenv REG_RUN_URL` is empty, set it on this machine, in
-   `.claude/settings.local.json`: `{"env": {"REG_RUN_URL": "http://127.0.0.1:7651"}}`
-   (`reg-run connect`'s agent address). Never port 7650.
+   sandbox sets it. When `printenv REG_RUN_URL` is empty, set it on this machine: merge
+   `{"env": {"REG_RUN_URL": "http://127.0.0.1:7651"}}` (`reg-run connect`'s agent address)
+   into `.claude/settings.local.json` and have the user restart the agent before these
+   commands. Never port 7650.
 3. `reg-run submit <project> agent/<name> pipeline` prints the run id;
    `reg-run wait <id>` waits. A human approves the start and later the release. On
    `approved` the package is in `results/<id>/` and the run in `results/manifest.json`

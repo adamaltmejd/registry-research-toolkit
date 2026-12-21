@@ -197,7 +197,8 @@ results/   approved exports: MONA by date, committed; runner by run, ignored but
    needs no token; a user who runs `connect --agent <address>` gets that address instead.
    Codex: when `printenv` is empty, tell its user to put `[shell_environment_policy]` with
    `set = { REG_RUN_URL = "http://127.0.0.1:7651" }` in their own Codex config
-   (`~/.codex/config.toml`).
+   (`~/.codex/config.toml`). The running session does not have a newly set variable: have
+   the user restart the agent before `git remote add` or `reg-run submit`, `wait` or `cancel`.
 
    Your own environment may differ from the shell the human runs `connect` in, so do
    not resolve the folder yourself: ask the human to run `reg-run config-dir` in that
