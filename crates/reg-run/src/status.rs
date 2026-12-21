@@ -1,9 +1,10 @@
 //! The run status codes (DESIGN.md, "Status codes"): a closed, versioned contract.
 
 use std::fmt;
+use std::path::Path;
 
 /// The status-code contract's version, in every agent API response.
-pub const STATUS_VERSION: u32 = 4;
+pub const STATUS_VERSION: u32 = 5;
 
 /// The gate's refusal category, from its exit status.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -167,4 +168,334 @@ impl Status {
     pub fn all() -> &'static [Status] {
         &ALL
     }
+}
+
+/// Why a queued run has not started yet (DESIGN.md, "Scheduler"): the reason the
+/// scheduler computes, with no data values (folder paths are config). Present only
+/// while `status` is `queued`.
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize, utoipa::ToSchema)]
+#[serde(deny_unknown_fields)]
+pub struct WaitReason {
+    /// `package_hold`, `env_building`, `same_project`, `folder_overlap`, `budget`,
+    /// or `queue_ahead`.
+    pub kind: String,
+    /// The blocking run's id: on `same_project`, `folder_overlap` and `queue_ahead`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub run: Option<u64>,
+    /// The blocking run's project: on `same_project`, `folder_overlap` and
+    /// `queue_ahead`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub project: Option<String>,
+    /// The blocking run's status (`running` or `queued`): on `same_project` and
+    /// `folder_overlap`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub run_status: Option<Status>,
+    /// Closed detail code:
+    /// - `same_project`: `cache_and_key_store`, `key_store`, `cache`, or `earlier_run`
+    /// - `folder_overlap`: `output_in_data`, `output_linked_from_data`,
+    ///   `data_reads_output`, `both_write_output`, or `unknown_folders`
+    /// - `queue_ahead`: `cpu`, `memory`, or `cpu_and_memory`
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub detail: Option<String>,
+    /// The overlapping configured folder path (plain absolute path): on
+    /// `folder_overlap` when known.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub folder: Option<String>,
+    /// CPU budget numbers (cores) when CPU budget blocks the run (`budget`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cpus_needed: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cpus_in_use: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cpus_total: Option<u32>,
+    /// Memory budget numbers (bytes) when memory budget blocks the run (`budget`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub memory_needed: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub memory_in_use: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub memory_total: Option<u64>,
+}
+
+impl WaitReason {
+    fn empty(kind: &str) -> WaitReason {
+        WaitReason {
+            kind: kind.to_owned(),
+            run: None,
+            project: None,
+            run_status: None,
+            detail: None,
+            folder: None,
+            cpus_needed: None,
+            cpus_in_use: None,
+            cpus_total: None,
+            memory_needed: None,
+            memory_in_use: None,
+            memory_total: None,
+        }
+    }
+
+    #[must_use]
+    pub fn package_hold() -> WaitReason {
+        WaitReason::empty("package_hold")
+    }
+
+    #[must_use]
+    pub fn env_building() -> WaitReason {
+        WaitReason::empty("env_building")
+    }
+
+    #[must_use]
+    pub fn same_project(run: u64, project: &str, run_status: Status, detail: &str) -> WaitReason {
+        WaitReason {
+            run: Some(run),
+            project: Some(project.to_owned()),
+            run_status: Some(run_status),
+            detail: Some(detail.to_owned()),
+            ..WaitReason::empty("same_project")
+        }
+    }
+
+    #[must_use]
+    pub fn folder_overlap(
+        run: u64,
+        project: &str,
+        run_status: Status,
+        detail: &str,
+        folder: Option<String>,
+    ) -> WaitReason {
+        WaitReason {
+            run: Some(run),
+            project: Some(project.to_owned()),
+            run_status: Some(run_status),
+            detail: Some(detail.to_owned()),
+            folder,
+            ..WaitReason::empty("folder_overlap")
+        }
+    }
+
+    #[must_use]
+    pub fn budget(cpu: Option<(u32, u32, u32)>, memory: Option<(u64, u64, u64)>) -> WaitReason {
+        WaitReason {
+            cpus_needed: cpu.map(|(n, _, _)| n),
+            cpus_in_use: cpu.map(|(_, u, _)| u),
+            cpus_total: cpu.map(|(_, _, t)| t),
+            memory_needed: memory.map(|(n, _, _)| n),
+            memory_in_use: memory.map(|(_, u, _)| u),
+            memory_total: memory.map(|(_, _, t)| t),
+            ..WaitReason::empty("budget")
+        }
+    }
+
+    #[must_use]
+    pub fn queue_ahead(run: u64, project: &str, detail: &str) -> WaitReason {
+        WaitReason {
+            run: Some(run),
+            project: Some(project.to_owned()),
+            detail: Some(detail.to_owned()),
+            ..WaitReason::empty("queue_ahead")
+        }
+    }
+
+    /// Which budget resource(s) a `budget` wait reason is waiting on.
+    #[must_use]
+    pub fn budget_detail(&self) -> &'static str {
+        match (self.cpus_needed.is_some(), self.memory_needed.is_some()) {
+            (true, true) => "cpu_and_memory",
+            (true, false) => "cpu",
+            _ => "memory",
+        }
+    }
+
+    /// Whether this wait reason has a valid closed contract shape.
+    #[must_use]
+    pub fn well_formed(&self) -> bool {
+        let no_run = self.run.is_none()
+            && self.project.is_none()
+            && self.run_status.is_none()
+            && self.detail.is_none()
+            && self.folder.is_none();
+        let no_budget = self.cpus_needed.is_none()
+            && self.cpus_in_use.is_none()
+            && self.cpus_total.is_none()
+            && self.memory_needed.is_none()
+            && self.memory_in_use.is_none()
+            && self.memory_total.is_none();
+        let valid_run = self.run.is_some_and(|id| id > 0)
+            && self.project.as_deref().is_some_and(reg_core::is_slug);
+        let valid_folder = |path: &str| {
+            path.len() <= 4096
+                && !path.chars().any(char::is_control)
+                && crate::config::plain_form("folder", Path::new(path)).is_ok()
+        };
+        match self.kind.as_str() {
+            "package_hold" | "env_building" => no_run && no_budget,
+            "same_project" => {
+                valid_run
+                    && matches!(self.run_status, Some(Status::Running | Status::Queued))
+                    && matches!(
+                        self.detail.as_deref(),
+                        Some("cache_and_key_store" | "key_store" | "cache" | "earlier_run")
+                    )
+                    && self.folder.is_none()
+                    && no_budget
+            }
+            "folder_overlap" => {
+                let folder_ok = match self.detail.as_deref() {
+                    Some("unknown_folders") => self.folder.is_none(),
+                    Some(
+                        "output_in_data"
+                        | "output_linked_from_data"
+                        | "data_reads_output"
+                        | "both_write_output",
+                    ) => self.folder.as_deref().is_some_and(valid_folder),
+                    _ => false,
+                };
+                valid_run
+                    && matches!(self.run_status, Some(Status::Running | Status::Queued))
+                    && folder_ok
+                    && no_budget
+            }
+            "budget" => {
+                let cpu = match (self.cpus_needed, self.cpus_in_use, self.cpus_total) {
+                    (None, None, None) => Some(false),
+                    (Some(need), Some(used), Some(total))
+                        if need > 0
+                            && total > 0
+                            && u64::from(used) + u64::from(need) > u64::from(total) =>
+                    {
+                        Some(true)
+                    }
+                    _ => None,
+                };
+                let mem = match (self.memory_needed, self.memory_in_use, self.memory_total) {
+                    (None, None, None) => Some(false),
+                    (Some(need), Some(used), Some(total))
+                        if need > 0
+                            && total > 0
+                            && u128::from(used) + u128::from(need) > u128::from(total) =>
+                    {
+                        Some(true)
+                    }
+                    _ => None,
+                };
+                no_run && matches!((cpu, mem), (Some(true), Some(_)) | (Some(_), Some(true)))
+            }
+            "queue_ahead" => {
+                valid_run
+                    && self.run_status.is_none()
+                    && matches!(
+                        self.detail.as_deref(),
+                        Some("cpu" | "memory" | "cpu_and_memory")
+                    )
+                    && self.folder.is_none()
+                    && no_budget
+            }
+            _ => false,
+        }
+    }
+
+    /// Plain text for the run page, the run list, and `reg-run wait`.
+    #[must_use]
+    pub fn describe(&self) -> String {
+        let who = || {
+            let id = self.run.unwrap_or(0);
+            let project = self.project.as_deref().unwrap_or("unknown");
+            if self.run_status == Some(Status::Queued) {
+                format!("queued run {id} ({project})")
+            } else {
+                format!("run {id} ({project})")
+            }
+        };
+        match self.kind.as_str() {
+            "package_hold" => "waiting for a package install hold".to_owned(),
+            "env_building" => "waiting for its environment to finish building".to_owned(),
+            "same_project" => {
+                let why = match self.detail.as_deref() {
+                    Some("cache_and_key_store") => "shares its cache and key store",
+                    Some("key_store") => "shares this project's key store",
+                    Some("cache") => "shares its cache",
+                    _ => "earlier run of the same project",
+                };
+                format!("waiting for {}: {why}", who())
+            }
+            "folder_overlap" => {
+                let folder = self.folder.as_deref().unwrap_or_default();
+                let why = match self.detail.as_deref() {
+                    Some("output_in_data") => {
+                        format!("its output folder ({folder}) is in this run's data folder")
+                    }
+                    Some("output_linked_from_data") => {
+                        format!(
+                            "its output folder ({folder}) is linked from this run's data folder"
+                        )
+                    }
+                    Some("data_reads_output") => {
+                        format!("this run's output folder ({folder}) is read by its data folder")
+                    }
+                    Some("both_write_output") => format!("both write output folder {folder}"),
+                    _ => "its folders are unknown".to_owned(),
+                };
+                format!("waiting for {}: {why}", who())
+            }
+            "budget" => {
+                let cpu = match (self.cpus_needed, self.cpus_in_use, self.cpus_total) {
+                    (Some(need), Some(used), Some(total)) => {
+                        Some(format!("{used} of {total} cores in use, needs {need}"))
+                    }
+                    _ => None,
+                };
+                let mem = match (self.memory_needed, self.memory_in_use, self.memory_total) {
+                    (Some(need), Some(used), Some(total)) => Some(format!(
+                        "{} of {} in use, needs {}",
+                        format_memory(used),
+                        format_memory(total),
+                        format_memory(need)
+                    )),
+                    _ => None,
+                };
+                match (cpu, mem) {
+                    (Some(c), Some(m)) => {
+                        format!("waiting for CPU and memory budget ({c}; {m})")
+                    }
+                    (Some(c), None) => format!("waiting for CPU budget ({c})"),
+                    (None, Some(m)) => format!("waiting for memory budget ({m})"),
+                    (None, None) => "waiting for CPU or memory budget".to_owned(),
+                }
+            }
+            "queue_ahead" => {
+                let id = self.run.unwrap_or(0);
+                let project = self.project.as_deref().unwrap_or("unknown");
+                let what = match self.detail.as_deref() {
+                    Some("cpu") => "CPU budget",
+                    Some("memory") => "memory budget",
+                    _ => "CPU and memory budget",
+                };
+                format!("waiting behind queued run {id} ({project}), which is waiting for {what}")
+            }
+            _ => "waiting in queue".to_owned(),
+        }
+    }
+}
+
+/// Formats bytes as `64G`, `512M`, etc., matching `runner.toml`'s units.
+fn format_memory(bytes: u64) -> String {
+    const UNITS: &[(char, u64)] = &[
+        ('T', 1 << 40),
+        ('G', 1 << 30),
+        ('M', 1 << 20),
+        ('K', 1 << 10),
+    ];
+    for &(unit, size) in UNITS {
+        if bytes >= size && bytes.is_multiple_of(size) {
+            return format!("{}{unit}", bytes / size);
+        }
+    }
+    for &(unit, size) in UNITS {
+        if bytes >= size {
+            let tenths = (u128::from(bytes) * 10 + u128::from(size) / 2) / u128::from(size);
+            return format!("{}.{}{unit}", tenths / 10, tenths % 10);
+        }
+    }
+    format!("{bytes}B")
 }

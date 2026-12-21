@@ -305,7 +305,7 @@ fn submission_checks() {
     assert_eq!(
         agent_status(&server, id),
         serde_json::json!({
-            "status_version": 4,
+            "status_version": 5,
             "status": "gate_config_mismatch",
             "mismatch": {
                 "file": "schema",
@@ -338,7 +338,7 @@ fn submission_checks() {
     assert_eq!(server.settle(id), ["gate_config_mismatch"]);
     assert_eq!(
         agent_status(&server, id),
-        serde_json::json!({ "status_version": 4, "status": "gate_config_mismatch" })
+        serde_json::json!({ "status_version": 5, "status": "gate_config_mismatch" })
     );
     git(&dir, &["reset", "-q", "--hard", "HEAD~1"]);
     // A job over the budget's 4 cpus, on a branch of its own.
@@ -395,7 +395,7 @@ fn a_project_behind_the_stock_policy_learns_both_versions() {
     assert_eq!(
         agent_status(&server, id),
         serde_json::json!({
-            "status_version": 4,
+            "status_version": 5,
             "status": "gate_config_mismatch",
             "mismatch": {
                 "file": "policy",
@@ -464,4 +464,186 @@ reviewers = []
         ),
     );
     assert!(!root.join("state").exists(), "the state folder was made");
+}
+
+/// Queued runs expose why the scheduler has not started them across every surface
+/// (agent API `GET /runs/<id>`, run page `/runs/<id>`, and `reg-run wait` stderr):
+/// folder overlap (run id, project, configured output folder), same-project
+/// serialization (shared cache and key store), CPU budget (with exact numbers), and
+/// a package install hold. Fails if any of these reasons stops reaching the agent
+/// API, the run page, or `reg-run wait`, or if a finished run still carries one.
+#[test]
+fn queued_runs_report_why_they_wait() {
+    use std::io::BufRead as _;
+    let server = Server::start();
+    let files = server.root.join("files");
+    let output = server.root.join("output");
+    let data_w = files.join("w-data");
+    let data_big = files.join("big-data");
+    fs::create_dir_all(&output).unwrap();
+    fs::create_dir_all(&data_w).unwrap();
+    fs::create_dir_all(&data_big).unwrap();
+    std::os::unix::fs::symlink("../../output/current", files.join("data/upstream")).unwrap();
+    let mut config = fs::read_to_string(&server.config).unwrap();
+    writeln!(
+        config,
+        "\n[projects.w]\ndata = \"{}\"\noutput = \"{}\"\nreviewers = []\nstart_approval = false\n\n\
+         [projects.big]\ndata = \"{}\"\nreviewers = []\nstart_approval = false\n",
+        data_w.display(),
+        output.display(),
+        data_big.display(),
+    )
+    .unwrap();
+    fs::write(&server.config, config).unwrap();
+    server.reload();
+    let deadline = Instant::now() + Duration::from_secs(10);
+    while server.api("GET", "/projects/big/releases", "").0 != 200 {
+        assert!(Instant::now() < deadline, "the reload did not take w/big");
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    let dir = server.root.join("project");
+    project(
+        &dir,
+        &Job {
+            run: r#"cp fixture/*.parquet "$REG_EXPORT"/"#,
+            ..Job::default()
+        },
+    );
+    // Producer w takes 3 of the server's 4 CPUs and sleeps while we inspect the queue.
+    let mut toml = format!(
+        "output = true\n{}",
+        fs::read_to_string(dir.join("runner.toml")).unwrap()
+    );
+    writeln!(
+        toml,
+        "\n[jobs.build]\nrun = 'sleep 4'\nexport = false\ncpus = 3\nmemory = \"1G\"\ntimeout = \"1m\"\n\
+         \n[jobs.heavy]\nrun = 'true'\nexport = false\ncpus = 2\nmemory = \"1G\"\ntimeout = \"1m\"\n"
+    )
+    .unwrap();
+    fs::write(dir.join("runner.toml"), toml).unwrap();
+    git(&dir, &["commit", "-q", "-am", "jobs"]);
+    server.push(&dir, "main");
+    server.push_to(&dir, "w", "main");
+    server.push_to(&dir, "big", "main");
+
+    // 1. Producer w starts (3 of 4 CPUs in use, writes `output`).
+    let producer = submit_build(&server, "w");
+    while server.status(producer) != "running" {
+        assert!(Instant::now() < deadline, "producer did not start");
+        std::thread::sleep(Duration::from_millis(20));
+    }
+
+    // 2. Folder overlap: p reads `output` through its data/upstream symlink.
+    let consumer = server.submit("p", "main").1["id"].as_u64().unwrap();
+    let status = agent_status(&server, consumer);
+    assert_eq!(
+        status,
+        serde_json::json!({
+            "status_version": 5,
+            "status": "queued",
+            "wait_reason": {
+                "kind": "folder_overlap",
+                "run": producer,
+                "project": "w",
+                "run_status": "running",
+                "detail": "output_linked_from_data",
+                "folder": output.display().to_string(),
+            },
+        })
+    );
+    // Run page shows the wait reason beside `queued`.
+    let auth = format!("Authorization: Bearer {}", server.token);
+    let (code, page) = server.request(
+        "GET",
+        &format!("/runs/{consumer}"),
+        &[&auth, "Accept: text/html"],
+        "",
+    );
+    assert_eq!(code, 200);
+    assert!(
+        page.contains(&format!(
+            "waiting for run {producer} (w): its output folder ({}) is linked from this run&#39;s data folder",
+            output.display()
+        )),
+        "{page}"
+    );
+    // `reg-run wait` prints the wait reason on stderr while queued.
+    let mut wait = std::process::Command::new(env!("CARGO_BIN_EXE_reg-run"))
+        .args(["wait", &consumer.to_string()])
+        .current_dir(&dir)
+        .env("REG_RUN_URL", &server.agent_url)
+        .env_remove("REG_RUN_TOKEN_FILE")
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut line = String::new();
+    std::io::BufReader::new(wait.stderr.take().unwrap())
+        .read_line(&mut line)
+        .unwrap();
+    assert!(
+        line.contains(&format!(
+            "waiting for run {producer} (w): its output folder"
+        )),
+        "{line:?}"
+    );
+
+    // 3. Same project: a second run of w shares its cache.
+    let same_w = submit_build(&server, "w");
+    let status = agent_status(&server, same_w);
+    assert_eq!(
+        status["wait_reason"],
+        serde_json::json!({
+            "kind": "same_project",
+            "run": producer,
+            "project": "w",
+            "run_status": "running",
+            "detail": "cache",
+        })
+    );
+
+    // 4. CPU budget: big needs 2 CPUs while 3 of 4 are in use.
+    let budget_run = server
+        .api(
+            "POST",
+            "/runs",
+            &serde_json::json!({ "project": "big", "ref": "main", "job": "heavy" }).to_string(),
+        )
+        .1["id"]
+        .as_u64()
+        .unwrap();
+    let status = agent_status(&server, budget_run);
+    assert_eq!(
+        status["wait_reason"],
+        serde_json::json!({
+            "kind": "budget",
+            "cpus_needed": 2,
+            "cpus_in_use": 3,
+            "cpus_total": 4,
+        })
+    );
+
+    // Cancel the extra runs so producer finishes quickly, and verify wait settles.
+    let _ = server.api("POST", &format!("/runs/{same_w}/cancel"), "");
+    let _ = server.api("POST", &format!("/runs/{budget_run}/cancel"), "");
+    let out = wait.wait_with_output().unwrap();
+    assert_eq!(out.status.code(), Some(11), "{out:?}");
+    assert_eq!(server.settle(producer).last().unwrap(), "finished");
+    // A non-queued run carries no `wait_reason`.
+    assert!(agent_status(&server, consumer).get("wait_reason").is_none());
+
+    // 5. Package hold: taking a wait-mode hold blocks a queued run with `package_hold`.
+    let (_, held) = server.api("POST", "/hold", "");
+    let hold_id = held["hold"].as_u64().unwrap();
+    let held_run = server.submit("p", "main").1["id"].as_u64().unwrap();
+    assert_eq!(
+        agent_status(&server, held_run),
+        serde_json::json!({
+            "status_version": 5,
+            "status": "queued",
+            "wait_reason": { "kind": "package_hold" },
+        })
+    );
+    assert_eq!(server.api("DELETE", &format!("/hold/{hold_id}"), "").0, 204);
+    assert_eq!(server.settle(held_run).last().unwrap(), "awaiting_review");
 }

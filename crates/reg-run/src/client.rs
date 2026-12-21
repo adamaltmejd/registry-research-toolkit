@@ -16,7 +16,7 @@ use serde_json::Value;
 use crate::gate::{FileSize, Finding};
 use crate::project::Mismatch;
 use crate::protocol::{PROTOCOL_HEADER, RUNNER_PROTOCOL, VERSION, VERSION_HEADER};
-use crate::status::Status;
+use crate::status::{Status, WaitReason};
 use crate::{fsx, gate, package};
 
 /// The largest package `wait` takes: above a package's files at the gate's
@@ -664,13 +664,14 @@ impl Waited {
 
 /// What a status answer gives beside the status, each only where [`status_answer`]
 /// allows it: a refusal's gate findings, the declared files' sizes beside a
-/// `too_large`, and on `gate_config_mismatch` the gate file that is not the pinned
-/// one. Never a value.
+/// `too_large`, on `gate_config_mismatch` the gate file that is not the pinned
+/// one, and on `queued` why the scheduler has not started it yet. Never a value.
 #[derive(Debug, Default)]
 pub struct Details {
     pub findings: Vec<Finding>,
     pub files: Vec<FileSize>,
     pub mismatch: Option<Box<Mismatch>>,
+    pub wait_reason: Option<Box<WaitReason>>,
 }
 
 /// How long `wait` goes on without an answer before it gives up.
@@ -704,7 +705,7 @@ pub fn wait(id: u64, server: Option<&str>) -> Result<Waited, String> {
     let mut hold = 0;
     // Since the first `approved` answer: downloads that keep failing stop too.
     let mut approved_at: Option<Instant> = None;
-    let mut told: Option<Instant> = None;
+    let mut told: Option<(String, Instant)> = None;
     let mut told_no_answer = false;
     loop {
         let mut details = Details::default();
@@ -750,40 +751,26 @@ pub fn wait(id: u64, server: Option<&str>) -> Result<Waited, String> {
         hold = HOLD;
         if status == Status::Approved {
             let since = *approved_at.get_or_insert_with(Instant::now);
-            match client.get_release(id) {
-                Ok((200, Some(entry), bytes)) if entry.valid() => {
-                    let path = match install(&results, id, &bytes, &entry.receipt_sha256) {
-                        Ok(path) => path,
-                        Err(e) => return Ok(Waited::BadPackage(e)),
-                    };
-                    // Recorded once installed; a rerun records an install a
-                    // failure here left out.
-                    record(&results, entry)
-                        .map_err(|e| format!("installed in {}, but {e}", path.display()))?;
-                    return Ok(Waited::Installed(path));
-                }
-                Ok((200, ..)) => {
-                    return Ok(Waited::BadPackage(
-                        "no approved receipt SHA-256, job or commit".into(),
-                    ));
-                }
-                Ok((500, ..)) => return Ok(Waited::BadPackage("package_mismatch".into())),
-                Err(ClientError::VersionMismatch(e) | ClientError::Moved(e)) => return Err(e),
-                _ if since.elapsed() > NO_ANSWER => return Ok(Waited::NoAnswer),
-                _ => {
-                    std::thread::sleep(RETRY);
-                    continue;
-                }
+            if let Some(waited) = fetch_approved(&client, &results, id, since)? {
+                return Ok(waited);
             }
+            std::thread::sleep(RETRY);
+            continue;
+        }
+        if status == Status::Queued {
+            if let Some(reason) = details.wait_reason.as_ref() {
+                remind(&mut told, reason.describe());
+            }
+            continue;
         }
         if status == Status::AwaitingStartApproval {
-            if told.is_none_or(|t| t.elapsed() >= START_REMINDER) {
-                eprintln!(
+            remind(
+                &mut told,
+                format!(
                     "waiting for a human to approve the start at {}",
                     page(&client, base.as_deref(), id)
-                );
-                told = Some(Instant::now());
-            }
+                ),
+            );
             continue;
         }
         if status.needs_human() {
@@ -802,6 +789,48 @@ pub fn wait(id: u64, server: Option<&str>) -> Result<Waited, String> {
             }
             return Ok(Waited::Final(status, details, note));
         }
+    }
+}
+
+/// Fetches, verifies, installs and records an approved release; `Ok(None)` means
+/// retry after [`RETRY`].
+fn fetch_approved(
+    client: &Client,
+    results: &Path,
+    id: u64,
+    since: Instant,
+) -> Result<Option<Waited>, String> {
+    match client.get_release(id) {
+        Ok((200, Some(entry), bytes)) if entry.valid() => {
+            let path = match install(results, id, &bytes, &entry.receipt_sha256) {
+                Ok(path) => path,
+                Err(e) => return Ok(Some(Waited::BadPackage(e))),
+            };
+            // Recorded once installed; a rerun records an install a failure here left out.
+            record(results, entry)
+                .map_err(|e| format!("installed in {}, but {e}", path.display()))?;
+            Ok(Some(Waited::Installed(path)))
+        }
+        Ok((200, ..)) => Ok(Some(Waited::BadPackage(
+            "no approved receipt SHA-256, job or commit".into(),
+        ))),
+        Ok((500, ..)) => Ok(Some(Waited::BadPackage("package_mismatch".into()))),
+        Err(ClientError::VersionMismatch(e) | ClientError::Moved(e)) => Err(e),
+        _ if since.elapsed() > NO_ANSWER => Ok(Some(Waited::NoAnswer)),
+        _ => Ok(None),
+    }
+}
+
+/// Prints `text` on stderr when first seen, whenever it changes, and again every
+/// [`START_REMINDER`] so a long wait never reads as a hang.
+fn remind(last: &mut Option<(String, Instant)>, text: String) {
+    let show = match last {
+        Some((prev, at)) => *prev != text || at.elapsed() >= START_REMINDER,
+        None => true,
+    };
+    if show {
+        eprintln!("{text}");
+        *last = Some((text, Instant::now()));
     }
 }
 
@@ -991,6 +1020,8 @@ struct StatusAnswer {
     files: Option<Vec<Value>>,
     #[serde(default)]
     mismatch: Option<Value>,
+    #[serde(default)]
+    wait_reason: Option<Value>,
 }
 
 /// Each entry a JSON object, read as `T`: serde would also read one from a
@@ -1047,12 +1078,23 @@ fn status_answer(body: Value) -> Result<(Status, Details), InvalidAnswer> {
             Some(Box::new(m))
         }
     };
+    let wait_reason = match answer.wait_reason {
+        None => None,
+        Some(w) => {
+            let [w]: [WaitReason; 1] = objects(vec![w])?.try_into().map_err(|_| InvalidAnswer)?;
+            if !(answer.status == Status::Queued && w.well_formed()) {
+                return Err(InvalidAnswer);
+            }
+            Some(Box::new(w))
+        }
+    };
     Ok((
         answer.status,
         Details {
             findings,
             files,
             mismatch,
+            wait_reason,
         },
     ))
 }

@@ -15,7 +15,7 @@ use utoipa::{OpenApi, PartialSchema, ToSchema};
 use crate::engine::Release;
 use crate::gate::{FileSize, Finding};
 use crate::project::Mismatch;
-use crate::status::Status;
+use crate::status::{Status, WaitReason};
 
 /// The longest `wait` a status request may hold, in seconds.
 pub const MAX_WAIT: u64 = 60;
@@ -70,7 +70,9 @@ pub struct Submitted {
 /// its `position`), never a value. Absent when the run was not refused or its
 /// report could not be relayed; at most 100. Beside a `too_large` finding, `files`:
 /// the report's sizes of the declared files. On `gate_config_mismatch`,
-/// `mismatch`: which gate file is not the pinned one, and both SHA-256s.
+/// `mismatch`: which gate file is not the pinned one, and both SHA-256s. On
+/// `queued`, `wait_reason`: why the scheduler has not started the run yet (config
+/// paths and budget numbers, never a value).
 #[derive(Debug, Serialize, ToSchema)]
 pub struct RunStatus {
     pub status_version: u32,
@@ -81,6 +83,8 @@ pub struct RunStatus {
     pub files: Option<Vec<FileSize>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub mismatch: Option<Mismatch>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub wait_reason: Option<WaitReason>,
 }
 
 /// A human's note on a failed or rejected run, if there is one. It never holds a
@@ -110,8 +114,8 @@ pub struct Refusal {
     info(title = "reg-run agent API", version = "1"),
     paths(submit, run_status, cancel, release, note, releases),
     components(schemas(
-        Submission, Submitted, RunStatus, Finding, FileSize, Mismatch, Note, Releases, Release,
-        Refusal, Status
+        Submission, Submitted, RunStatus, Finding, FileSize, Mismatch, WaitReason, Note, Releases,
+        Release, Refusal, Status
     ))
 )]
 pub struct AgentApi;

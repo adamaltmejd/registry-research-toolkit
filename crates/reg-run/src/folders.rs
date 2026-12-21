@@ -42,6 +42,17 @@ pub struct Folders {
     by: BTreeMap<Key, Footprint>,
 }
 
+/// Why two folder footprints overlap (DESIGN.md, "Scheduler").
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct FolderOverlap {
+    /// Closed detail code matching [`crate::status::WaitReason`]:
+    /// `"output_in_data"`, `"output_linked_from_data"`, `"data_reads_output"`,
+    /// `"both_write_output"`, or `"unknown_folders"`.
+    pub detail: &'static str,
+    /// The overlapping configured folder path (plain form), when known.
+    pub folder: Option<String>,
+}
+
 impl Folders {
     /// The footprints of `config`'s projects and of `running`, the folders of the runs
     /// still running (kept until they end, whatever the config now says), after the
@@ -126,15 +137,53 @@ impl Folders {
     /// other reads or writes. A footprint the scan does not hold shares with all.
     #[must_use]
     pub fn conflict(&self, a: &Key, b: &Key) -> bool {
-        let (Some(a), Some(b)) = (self.by.get(a), self.by.get(b)) else {
-            return true;
+        self.conflict_detail(a, b).is_some()
+    }
+
+    /// Why a queued run on `queued` cannot run beside a run on `blocking`, or `None`
+    /// when their folders do not overlap. Single source of truth for [`Folders::conflict`].
+    #[must_use]
+    pub fn conflict_detail(&self, queued: &Key, blocking: &Key) -> Option<FolderOverlap> {
+        let (Some(q), Some(b)) = (self.by.get(queued), self.by.get(blocking)) else {
+            return Some(FolderOverlap {
+                detail: "unknown_folders",
+                folder: None,
+            });
         };
-        let writes_into = |x: &Footprint, y: &Footprint| {
-            x.write.as_ref().is_some_and(|w| {
-                y.unlisted || y.reads.iter().chain(&y.write).any(|f| overlaps(w, f))
-            })
-        };
-        writes_into(a, b) || writes_into(b, a)
+        let path_str = |p: &Path| p.to_str().map(str::to_owned);
+        if let Some(bw) = &b.write {
+            if q.unlisted {
+                return Some(FolderOverlap {
+                    detail: "output_in_data",
+                    folder: path_str(bw),
+                });
+            }
+            if let Some((idx, _)) = q.reads.iter().enumerate().find(|(_, f)| overlaps(bw, f)) {
+                return Some(FolderOverlap {
+                    detail: if idx == 0 {
+                        "output_in_data"
+                    } else {
+                        "output_linked_from_data"
+                    },
+                    folder: path_str(bw),
+                });
+            }
+            if q.write.as_ref().is_some_and(|qw| overlaps(bw, qw)) {
+                return Some(FolderOverlap {
+                    detail: "both_write_output",
+                    folder: path_str(bw),
+                });
+            }
+        }
+        if let Some(qw) = &q.write
+            && (b.unlisted || b.reads.iter().any(|f| overlaps(qw, f)))
+        {
+            return Some(FolderOverlap {
+                detail: "data_reads_output",
+                folder: path_str(qw),
+            });
+        }
+        None
     }
 }
 

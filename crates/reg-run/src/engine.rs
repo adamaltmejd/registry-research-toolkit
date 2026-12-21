@@ -22,7 +22,7 @@ use crate::package::{self, RECEIPT, Receipt};
 use crate::packages::REMOTE_PORT;
 use crate::project::{Job, Mismatch, Pin, RUNNER_TOML, RunnerToml, pinned};
 use crate::repo;
-use crate::status::Status;
+use crate::status::{Status, WaitReason};
 use crate::store::{Approval, FileUsed, GateRecord, Run, Sealed, StepName, Store, Submitter, now};
 use crate::store::{ENV_RECORD, EnvRecord};
 
@@ -338,6 +338,58 @@ impl Engine {
         locked(&self.runs).get(&id).map(|r| r.status)
     }
 
+    /// Run `id`'s status and, when `queued`, why the scheduler has not started it.
+    #[must_use]
+    pub fn status_with_wait(&self, id: u64) -> Option<(Status, Option<WaitReason>)> {
+        let runs = locked(&self.runs);
+        let status = runs.get(&id)?.status;
+        let reason = if status == Status::Queued {
+            let config = self.config();
+            let folders = locked(&self.folders).clone();
+            self.wait_reasons_locked(&runs, &config, &folders)
+                .remove(&id)
+        } else {
+            None
+        };
+        Some((status, reason))
+    }
+
+    /// Run `id` and, when `queued`, why the scheduler has not started it, read from
+    /// one snapshot of the run list.
+    #[must_use]
+    pub fn run_with_wait(&self, id: u64) -> Option<(Run, Option<WaitReason>)> {
+        let runs = locked(&self.runs);
+        let run = runs.get(&id)?.clone();
+        let reason = if run.status == Status::Queued {
+            let config = self.config();
+            let folders = locked(&self.folders).clone();
+            self.wait_reasons_locked(&runs, &config, &folders)
+                .remove(&id)
+        } else {
+            None
+        };
+        Some((run, reason))
+    }
+
+    /// Every run (in id order) with its live wait reason when `queued`.
+    #[must_use]
+    pub fn runs_with_wait(&self) -> Vec<(Run, Option<WaitReason>)> {
+        let runs = locked(&self.runs);
+        let mut reasons = if runs.values().any(|r| r.status == Status::Queued) {
+            let config = self.config();
+            let folders = locked(&self.folders).clone();
+            self.wait_reasons_locked(&runs, &config, &folders)
+        } else {
+            BTreeMap::new()
+        };
+        runs.values()
+            .map(|r| {
+                let reason = reasons.remove(&r.id);
+                (r.clone(), reason)
+            })
+            .collect()
+    }
+
     fn save(&self, run: &Run) {
         if let Err(e) = self.store.save(run) {
             eprintln!("reg-run: run {}: the record: {e}", run.id);
@@ -425,6 +477,7 @@ impl Engine {
                     run.cpus = spec.cpus;
                     run.memory = spec.memory;
                     run.export = spec.export;
+                    run.cache = Some(spec.cache_name(job).to_owned());
                     if let Some(Err(mismatch)) =
                         spec.export.then(|| gate_files(&runner, server, &config))
                     {
@@ -1656,9 +1709,7 @@ impl Engine {
         let mut memory: u64 = running().map(|r| r.memory).sum();
         // What a queued run waits behind: each running run, by its recorded folders, and
         // each queued run ahead of it that waits, by the config's.
-        let mut ahead: Vec<(String, Option<Key>)> = running()
-            .map(|r| (r.project.clone(), run_folders(r)))
-            .collect();
+        let mut ahead: Vec<AheadEntry> = running().map(AheadEntry::from_running).collect();
         // Probed only when a run waits to start.
         let held = runs.values().any(|r| r.status == Status::Queued) && self.held();
         let building = self.building_env();
@@ -1680,27 +1731,81 @@ impl Engine {
             let building_mine = building
                 .as_ref()
                 .is_some_and(|b| self.env_building_for(&config, run, b));
-            let waits = building_mine
-                || ahead.iter().any(|(project, other)| {
-                    *project == run.project
-                        // A running run with no recorded folders shares with all.
-                        || other.as_ref().is_none_or(|b| folders.conflict(&key, b))
-                });
-            if waits {
-                ahead.push((run.project.clone(), Some(key)));
+            if building_mine || blocker(run, &key, &ahead, &folders).is_some() {
+                ahead.push(AheadEntry::from_queued(run, key));
                 continue;
             }
-            if cpus + run.cpus > config.budget.cpus || memory + run.memory > config.budget.memory {
+            if budget_reason(run, cpus, memory, &config.budget).is_some() {
                 break;
             }
             self.start(run, &config);
             if run.status == Status::Running {
                 cpus += run.cpus;
                 memory += run.memory;
-                ahead.push((run.project.clone(), run_folders(run)));
+                ahead.push(AheadEntry::from_running(run));
             }
             self.save(run);
         }
+    }
+
+    /// Why each queued run in `runs` cannot start right now, using the exact same
+    /// predicates as [`Engine::tick`] (no new scheduling logic). Runs eligible to
+    /// start on the next tick are absent from the returned map.
+    fn wait_reasons_locked(
+        &self,
+        runs: &BTreeMap<u64, Run>,
+        config: &Config,
+        folders: &Folders,
+    ) -> BTreeMap<u64, WaitReason> {
+        let mut reasons = BTreeMap::new();
+        let running = || runs.values().filter(|r| r.status == Status::Running);
+        let mut cpus: u32 = running().map(|r| r.cpus).sum();
+        let mut memory: u64 = running().map(|r| r.memory).sum();
+        let mut ahead: Vec<AheadEntry> = running().map(AheadEntry::from_running).collect();
+        let held = self.held();
+        let building = self.building_env();
+        let mut budget_blocked: Option<(u64, String, &'static str)> = None;
+        for run in runs.values().filter(|r| r.status == Status::Queued) {
+            if held {
+                reasons.insert(run.id, WaitReason::package_hold());
+                continue;
+            }
+            if let Some((head_id, ref head_project, head_detail)) = budget_blocked {
+                reasons.insert(
+                    run.id,
+                    WaitReason::queue_ahead(head_id, head_project, head_detail),
+                );
+                continue;
+            }
+            let Some(server) = config.projects.get(&run.project) else {
+                continue;
+            };
+            let key = (server.data.clone(), server.output.clone());
+            if building
+                .as_ref()
+                .is_some_and(|b| self.env_building_for(config, run, b))
+            {
+                reasons.insert(run.id, WaitReason::env_building());
+                ahead.push(AheadEntry::from_queued(run, key));
+                continue;
+            }
+            if let Some(reason) = blocker(run, &key, &ahead, folders) {
+                reasons.insert(run.id, reason);
+                ahead.push(AheadEntry::from_queued(run, key));
+                continue;
+            }
+            if let Some(reason) = budget_reason(run, cpus, memory, &config.budget) {
+                budget_blocked = Some((run.id, run.project.clone(), reason.budget_detail()));
+                reasons.insert(run.id, reason);
+                continue;
+            }
+            // Eligible to start on the next tick: reserve its slot in the read-only
+            // mirror so runs behind it see the same state `tick` will.
+            cpus += run.cpus;
+            memory += run.memory;
+            ahead.push(AheadEntry::from_queued(run, key));
+        }
+        reasons
     }
 
     fn step_dir(&self, run: &Run) -> Option<PathBuf> {
@@ -2457,6 +2562,110 @@ fn unresolved(line: &str) -> Option<String> {
     let (head, version) = head.rsplit_once(": version ")?;
     let lib = head.rsplit_once(": ").map_or(head, |(_, lib)| lib);
     Some(format!("{} version {version}", lib.trim()))
+}
+
+/// One run ahead of a queued run in the scheduler's pass (either running, or an
+/// earlier queued run that is waiting).
+struct AheadEntry {
+    id: u64,
+    project: String,
+    status: Status,
+    branch: String,
+    cache: String,
+    export: bool,
+    folders: Option<Key>,
+}
+
+impl AheadEntry {
+    fn from_running(run: &Run) -> AheadEntry {
+        AheadEntry {
+            id: run.id,
+            project: run.project.clone(),
+            status: Status::Running,
+            branch: run.branch.clone(),
+            cache: run.cache.clone().unwrap_or_else(|| run.job.clone()),
+            export: run.export,
+            folders: run_folders(run),
+        }
+    }
+
+    fn from_queued(run: &Run, key: Key) -> AheadEntry {
+        AheadEntry {
+            id: run.id,
+            project: run.project.clone(),
+            status: Status::Queued,
+            branch: run.branch.clone(),
+            cache: run.cache.clone().unwrap_or_else(|| run.job.clone()),
+            export: run.export,
+            folders: Some(key),
+        }
+    }
+}
+
+/// The first entry in `ahead` that serializes `run` (same project, or overlapping
+/// folders), as a [`WaitReason`]. Shared by [`Engine::tick`] and
+/// [`Engine::wait_reasons_locked`].
+fn blocker(run: &Run, key: &Key, ahead: &[AheadEntry], folders: &Folders) -> Option<WaitReason> {
+    let run_cache = run.cache.as_deref().unwrap_or(&run.job);
+    for other in ahead {
+        if other.project == run.project {
+            let detail = if other.status == Status::Queued {
+                "earlier_run"
+            } else {
+                let same_cache = other.branch == run.branch && other.cache == run_cache;
+                let key_store = run.export || other.export;
+                match (same_cache, key_store) {
+                    (true, true) => "cache_and_key_store",
+                    (false, true) => "key_store",
+                    (true, false) => "cache",
+                    (false, false) => "earlier_run",
+                }
+            };
+            return Some(WaitReason::same_project(
+                other.id,
+                &other.project,
+                other.status,
+                detail,
+            ));
+        }
+        let overlap = match &other.folders {
+            Some(b) => folders.conflict_detail(key, b),
+            // A running run with no recorded folders shares with all.
+            None => Some(crate::folders::FolderOverlap {
+                detail: "unknown_folders",
+                folder: None,
+            }),
+        };
+        if let Some(overlap) = overlap {
+            return Some(WaitReason::folder_overlap(
+                other.id,
+                &other.project,
+                other.status,
+                overlap.detail,
+                overlap.folder,
+            ));
+        }
+    }
+    None
+}
+
+/// Whether `run` exceeds the remaining CPU and/or memory budget. Shared by
+/// [`Engine::tick`] and [`Engine::wait_reasons_locked`].
+fn budget_reason(
+    run: &Run,
+    cpus: u32,
+    memory: u64,
+    budget: &crate::config::Budget,
+) -> Option<WaitReason> {
+    let cpu_over = cpus + run.cpus > budget.cpus;
+    let mem_over = memory + run.memory > budget.memory;
+    if !cpu_over && !mem_over {
+        return None;
+    }
+    Some(WaitReason::budget(
+        cpu_over.then_some((run.cpus, cpus, budget.cpus)),
+        mem_over.then_some((run.memory, memory, budget.memory)),
+    ))
 }
 
 /// The currently running runs, in id order, with each run's live state.
