@@ -477,6 +477,9 @@ every order (`row_keys`), `show` lists them and `schema` lines flag them.
   occurrence's `stmt:` source key and no ledger anchor (maintainer, 2026-11-04).
   Publication hashes also include provider and register, preserving separate authoring
   locations for identical statements in different registers.
+- A curated code list clears a source `coded = false` on the occurrences it is attached
+  to, for any reader, unless the same statement sets `coded` (see "SCB value sets"). Its
+  premise therefore records `coded`.
 - The typed model and address grammar live in `reg-frame`; the TOML loader lives in
   `reg-readers`. Matching, conflicts, premise validation, application and provenance
   belong to `reg-resolve`; `reg-build` owns lock IO and located diagnostics. The emitter

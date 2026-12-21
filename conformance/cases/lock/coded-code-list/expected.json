@@ -1,0 +1,15 @@
+{
+  "occurrences": [
+    ["demo/r/x", "X", "yes"],
+    ["demo/r/x", "X", "no"],
+    ["demo/r/y", "Y", "yes"],
+    ["demo/r/y", "Y", "no"],
+    ["demo/r/z", "Z", "no"],
+    ["demo/r/z", "Z", "no"]
+  ],
+  "premise_changed": [
+    "registers/demo/r/curation.toml:1: premise-changed:\n  subject occurrence frame/r.jsonl:line=6/coded: false -> null",
+    "registers/demo/r/curation.toml:7: premise-changed:\n  subject occurrence frame/r.jsonl:line=4/coded: false -> null"
+  ],
+  "refused": "registers/demo/r/curation.toml:7: curation-overlap:"
+}

@@ -691,6 +691,60 @@ fn steward_names_stay_out_of_the_global_catalog() {
 }
 
 #[test]
+fn code_list_makes_a_placeholder_column_coded() {
+    // Regression: a curated code list (`set value_set` on X, the assert on Y) leaves the
+    // source's `coded = false`, clears it on the unselected year, overrides the `coded`
+    // the same statement states (Z), lets a second statement's `coded` win silently, or
+    // drops `coded` from its premise, so a source that stops stating it still releases.
+    let case = cases().join("lock/coded-code-list");
+    let expected = read_json(&case.join("expected.json")).unwrap();
+    let dir = scratch("coded-code-list");
+    let curation = curation_copy(&case, dir.path());
+    let inputs = dir.path().join("inputs");
+    copy_tree(&case.join("inputs"), &inputs).unwrap();
+    curated("lock", &inputs, &curation, &[]).ok();
+    let catalog = dir.path().join("catalog.db");
+    let report = dir.path().join("report.json");
+    let release: [&OsStr; 7] = [
+        "--release".as_ref(),
+        "--catalog-version".as_ref(),
+        "1.0.0".as_ref(),
+        "--out".as_ref(),
+        catalog.as_os_str(),
+        "--report".as_ref(),
+        report.as_os_str(),
+    ];
+    curated("build", &inputs, &curation, &release).ok();
+    assert_eq!(
+        occurrences(&catalog, "o.coded", "v.pid, o.start"),
+        expected["occurrences"]
+    );
+
+    for column in ["X", "Y"] {
+        let selected =
+            format!("\"label\":\"{column}\",\"from\":\"2010-01-01\",\"to\":\"2010-12-31\"");
+        edit(
+            &inputs.join("frame/r.jsonl"),
+            &format!("{selected},\"coded\":false"),
+            &selected,
+            false,
+        )
+        .unwrap();
+    }
+    curated("build", &inputs, &curation, &release).refused(&["build refused"]);
+    let details = report_details(&report);
+    for want in expected["premise_changed"].as_array().unwrap() {
+        assert!(details.contains(want.as_str().unwrap()), "{details}");
+    }
+
+    let statements = curation.join("registers/demo/r/curation.toml");
+    let second = read(&case.join("refused.toml")).unwrap();
+    write(&statements, &(read(&statements).unwrap() + &second)).unwrap();
+    curated("lock", &case.join("inputs"), &curation, &[])
+        .refused(&[expected["refused"].as_str().unwrap()]);
+}
+
+#[test]
 fn unrelated_code_list_uses_keep_the_premise() {
     // Regression (#2471): the stored premise of a statement that reads a code list keeps
     // which inputs state that list and the names they give it, or a classification's

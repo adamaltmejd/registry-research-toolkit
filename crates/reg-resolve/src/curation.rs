@@ -742,6 +742,11 @@ fn dependency_fields(address: &Address, fields: &mut BTreeSet<String>) {
 /// Capture raw evidence behind a curated field, including defaults derived from
 /// source facts. Keep derived values out of the source premise.
 fn field_dependencies(fields: &mut BTreeSet<String>) {
+    // A code list clears a source `coded = false` (curation/apply.rs). Asked before the
+    // next step adds `value_set` for statements that state no list.
+    if fields.contains("value_set") {
+        fields.insert("coded".to_owned());
+    }
     if fields.contains("coded")
         || fields.contains("value_set")
         || fields.contains("classification")
