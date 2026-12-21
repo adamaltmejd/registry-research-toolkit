@@ -105,8 +105,7 @@ export function sourcePeriodToWire(period: unknown): string | null {
  * is null for the year-independent `"_default"`; `error` when the period's
  * structural check or its range order refuses it. */
 type SourcePeriodIntervals =
-  | { intervals: Interval[] | null }
-  | { error: string; message: string };
+  { intervals: Interval[] | null } | { error: string; message: string };
 
 export function sourcePeriodIntervals(period: unknown): SourcePeriodIntervals {
   requireReady();

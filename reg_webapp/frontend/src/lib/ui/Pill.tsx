@@ -5,13 +5,7 @@ import styles from "./Pill.module.css";
  * a column type's (identifier, every other type), and a steward's database's
  * (no hue). #2391, #2399, #2110. */
 export type PillTone =
-  | "reg"
-  | "table"
-  | "var"
-  | "column"
-  | "id"
-  | "type"
-  | "database";
+  "reg" | "table" | "var" | "column" | "id" | "type" | "database";
 
 /** A column pill's state: outlined, in the project, or outside the years to
  * add. */
