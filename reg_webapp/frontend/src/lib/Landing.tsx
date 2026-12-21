@@ -1,5 +1,15 @@
 import type { ReactNode } from "react";
-import { Tab, TabList, TabPanel, Tabs } from "react-aria-components";
+import {
+  Button,
+  Dialog,
+  DialogTrigger,
+  Heading,
+  Popover,
+  Tab,
+  TabList,
+  TabPanel,
+  Tabs,
+} from "react-aria-components";
 import { catalogHref } from "./catalog";
 import {
   CLASSIFICATIONS,
@@ -12,9 +22,8 @@ import { StatusRow } from "./ui/StatusRow";
 import { useCatalogRead } from "./use_store_read";
 
 /** regkit.se's start page (frontend/DESIGN.md → "Home"): the title, the data
- * holders, how the toolkit's three parts work together, what the export gate
- * checks and the install commands, on one centred grid. Static markup apart
- * from the data holders. */
+ * holders, how the toolkit's three parts work together and the install
+ * commands, on one centred grid. Static markup apart from the data holders. */
 export function Landing() {
   return (
     <article className={styles.page}>
@@ -26,7 +35,6 @@ export function Landing() {
       </header>
       <DataHolders />
       <Parts />
-      <GateChecks />
       <Install />
     </article>
   );
@@ -132,8 +140,8 @@ function Parts() {
             toolkit's runner runs it.
           </p>
           <p>
-            The export gate checks the results. Only what a person then approves
-            leaves the server.
+            The <ExportGate /> checks the results. Only what a person then
+            approves leaves the server.
           </p>
         </section>
       </div>
@@ -141,36 +149,49 @@ function Parts() {
   );
 }
 
-/** The gate's rules, under the three parts so the panes stay short. */
-function GateChecks() {
+/** "export gate" in the third part's prose: a button that opens the gate's
+ * rules in a popover, so the three panes stay short. */
+function ExportGate() {
   return (
-    <section
-      className={`${styles.pane} ${styles.gate}`}
-      aria-labelledby="gate-title"
-    >
-      <h2 id="gate-title">What the export gate checks</h2>
-      <p>The gate checks the results and writes what can be exported:</p>
-      <ul className={styles.checks}>
-        <li>Only tables and columns declared beforehand pass.</li>
-        <li>Nothing shaped like a personal identity number passes.</li>
-        <li>
-          By default, figures about fewer than 10 people are left out, counts
-          get a little noise and statistics are rounded.
-        </li>
-      </ul>
-      <p>If a check fails, nothing is exported.</p>
-      <p>
-        The gate follows the{" "}
-        <a href="https://securedatagroup.org/sdc-handbook/">
-          <cite>Handbook on Statistical Disclosure Control for Outputs</cite>
-        </a>
-        .
-      </p>
-    </section>
+    <DialogTrigger>
+      <Button className={styles.term}>export gate</Button>
+      <Popover
+        // The edge gap the popover's CSS width leaves (spacing.4).
+        containerPadding={16}
+        className={({ isEntering, isExiting }) =>
+          `${styles.popover} ${isEntering ? "motion-rise-in" : ""} ${isExiting ? "motion-rise-out" : ""}`
+        }
+        style={{ zIndex: "var(--z-popover)" }}
+      >
+        <Dialog className={styles.gate}>
+          <Heading slot="title">What the export gate checks</Heading>
+          <p>The gate checks the results and writes what can be exported:</p>
+          <ul>
+            <li>Only tables and columns declared beforehand pass.</li>
+            <li>Nothing shaped like a personal identity number passes.</li>
+            <li>
+              By default, figures about fewer than 10 people are left out,
+              counts get a little noise and statistics are rounded.
+            </li>
+          </ul>
+          <p>If a check fails, nothing is exported.</p>
+          <p>
+            The gate follows the{" "}
+            <a href="https://securedatagroup.org/sdc-handbook/">
+              <cite>
+                Handbook on Statistical Disclosure Control for Outputs
+              </cite>
+            </a>
+            .
+          </p>
+        </Dialog>
+      </Popover>
+    </DialogTrigger>
   );
 }
 
-/** The plugin, one tab per agent, then the local tools. */
+/** The agent plugin, one tab per agent, then the local tools (their details
+ * are in plugins/regkit/README.md → "Local tools"). */
 function Install() {
   return (
     <section
@@ -179,6 +200,16 @@ function Install() {
       aria-labelledby="install-title"
     >
       <h2 id="install-title">Install</h2>
+      <AgentPlugin />
+      <Tools />
+    </section>
+  );
+}
+
+function AgentPlugin() {
+  return (
+    <section className={styles.subsection} aria-labelledby="plugin-title">
+      <h3 id="plugin-title">Agent plugin</h3>
       <Tabs>
         <TabList aria-label="Agent" className={styles.tabList}>
           <Tab id="claude" className={styles.tab}>
@@ -211,63 +242,31 @@ function Install() {
           </Commands>
         </TabPanel>
         <TabPanel id="other" className={styles.panel}>
-          <p>Add the catalog as a remote MCP server:</p>
+          <p>
+            Add this URL as a remote MCP server for the catalog, without the
+            plugin's skills.
+          </p>
           <Commands label="MCP server URL">
             <code>https://regkit.se/mcp</code>
           </Commands>
-          <p>
-            This gives the agent the catalog only, without the plugin's skills
-            for projects, mock data and the export gate.
-          </p>
         </TabPanel>
       </Tabs>
-      <Tools />
     </section>
   );
 }
 
-/** The local tools, for where the agent cannot install them itself: Homebrew,
- * then the release's installer (the commands of plugins/regkit/README.md →
- * "Local tools"). */
 function Tools() {
   return (
-    <section className={styles.tools} aria-labelledby="tools-title">
+    <section className={styles.subsection} aria-labelledby="tools-title">
       <h3 id="tools-title">Tools</h3>
       <p>
-        <code>reg-mock</code> makes mock data, <code>reg-run</code> runs
-        projects on a private research server and <code>reg-export-gate</code>{" "}
-        is the export gate that <code>reg-run</code> uses. With the plugin, your
-        agent installs them or gives you the command. A sandboxed agent without
-        access to GitHub cannot install them, so install them before it starts.
+        Command-line tools that make mock data and run projects on a private
+        research server.
       </p>
-      <p>With Homebrew, on macOS (Apple silicon) and Linux:</p>
       <Commands label="Homebrew install command">
         <code>brew install adamaltmejd/tap/regkit</code>
       </Commands>
-      <p>
-        Update them with <code>brew upgrade regkit</code>.
-      </p>
-      <p>
-        Without Homebrew, this installs or updates them in{" "}
-        <code>~/.local/bin</code> and checks each file against the release's{" "}
-        <code>SHA256SUMS</code>:
-      </p>
-      <Commands label="Installer commands">
-        <code>f=$(mktemp) &amp;&amp;</code>
-        <code>
-          {
-            '  curl -fsSLo "$f" https://github.com/adamaltmejd/registry-research-toolkit/releases/latest/download/install.sh &&'
-          }
-        </code>
-        <code>{'  sh "$f"'}</code>
-      </Commands>
-      <p>
-        On Windows only <code>reg-mock</code> is available:{" "}
-        <a href="https://github.com/adamaltmejd/registry-research-toolkit#mock-data">
-          download it from GitHub
-        </a>
-        .
-      </p>
+      <p>On Windows, use WSL and install with Homebrew there.</p>
     </section>
   );
 }
