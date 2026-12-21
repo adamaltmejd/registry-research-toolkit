@@ -1,8 +1,10 @@
 //! The `reg-run` binary (DESIGN.md, "Commands").
 //!
-//! - `local <job>`: a mock run of the project around the working directory; prints
-//!   the status the server would give. Exit status: 0 when the run would await
-//!   review or end `finished`, 10 for any other status (printed), 2 when it cannot start.
+//! - `local <job> [--keep-cache]`: a mock run of the project around the working
+//!   directory, with an empty cache or, with `--keep-cache`, the one kept from earlier
+//!   such runs; prints the status the server would give. Exit status: 0 when the run
+//!   would await review or end `finished`, 10 for any other status (printed), 2 when
+//!   it cannot start.
 //! - `serve [--config FILE]`: the runner, on the server.
 //! - `session [--config FILE] list` and `session [--config FILE] revoke --all`: on
 //!   the server, over ssh from any machine: the laptop sessions, and ending them all
@@ -73,7 +75,11 @@ use reg_run::store::Store;
 
 /// Each subcommand's usage line; `-h`/`--help` and the usage errors print from here.
 const COMMANDS: &[(&str, &str)] = &[
-    ("local", "reg-run local <job>"),
+    (
+        "local",
+        "reg-run local <job> [--keep-cache]\n    --keep-cache keeps the job's cache in .regkit/mock-cache/ between mock runs, to test \
+         that a second run skips finished steps",
+    ),
     ("serve", "reg-run serve [--config FILE]"),
     (
         "session",
@@ -190,7 +196,8 @@ fn main() -> ExitCode {
             println!("reg-run {}", env!("REG_META_VERSION"));
             ExitCode::SUCCESS
         }
-        ("local", [job]) if args.len() == 2 => local(job),
+        ("local", [job]) if args.len() == 2 => local(job, false),
+        ("local", [job, "--keep-cache"]) if args.len() == 3 => local(job, true),
         ("config-dir", []) if args.len() == 1 => done(config_dir()),
         ("serve", []) => done(config_path().and_then(|p| reg_run::serve::serve(&p))),
         ("session", ["list"] | ["revoke", "--all"]) => {
@@ -326,8 +333,8 @@ fn connect_flags<'a>(mut flags: &[&'a str]) -> Option<(u16, &'a str, bool)> {
     }
 }
 
-fn local(job: &str) -> ExitCode {
-    match reg_run::local::run(job) {
+fn local(job: &str, keep_cache: bool) -> ExitCode {
+    match reg_run::local::run(job, keep_cache) {
         Ok(status) => {
             println!("{status}");
             ExitCode::from(

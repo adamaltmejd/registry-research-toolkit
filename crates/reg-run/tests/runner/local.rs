@@ -28,9 +28,9 @@ struct Case {
     expect: String,
 }
 
-/// `reg-run local main` in the project, with the gate found in `bin_dir`: its exit
-/// status, last stdout line and stderr.
-fn local(dir: &Path, bin_dir: &Path) -> (Option<i32>, String, String) {
+/// `reg-run local main <flags>` in the project, with the gate found in `bin_dir`: its
+/// exit status, last stdout line and stderr.
+fn local(dir: &Path, bin_dir: &Path, flags: &[&str]) -> (Option<i32>, String, String) {
     let bin_dir = bin_dir.to_owned();
     let path = std::env::join_paths(std::iter::once(bin_dir).chain(std::env::split_paths(
         &std::env::var_os("PATH").unwrap_or_default(),
@@ -38,6 +38,7 @@ fn local(dir: &Path, bin_dir: &Path) -> (Option<i32>, String, String) {
     .unwrap();
     let out = Command::new(env!("CARGO_BIN_EXE_reg-run"))
         .args(["local", "main"])
+        .args(flags)
         .current_dir(dir)
         .env("PATH", path)
         // A caller's own job variables never reaches a step: this run stays mock.
@@ -82,7 +83,7 @@ fn local_runs_give_the_server_status() {
                             lockfile: case.lockfile.as_deref(),
                         },
                     );
-                    let (code, status, stderr) = local(&dir, gate().bin.parent().unwrap());
+                    let (code, status, stderr) = local(&dir, gate().bin.parent().unwrap(), &[]);
                     let want_code = if case.expect == "awaiting_review" {
                         0
                     } else {
@@ -127,9 +128,41 @@ fn stale_gate_stops_before_the_job() {
     let stub = bin.join("reg-export-gate");
     fs::write(&stub, "#!/bin/sh\necho usage >&2\nexit 2\n").unwrap();
     fs::set_permissions(&stub, fs::Permissions::from_mode(0o755)).unwrap();
-    let (code, _, stderr) = local(&dir, &bin);
+    let (code, _, stderr) = local(&dir, &bin, &[]);
     assert_eq!(code, Some(2), "{stderr}");
     assert!(stderr.contains(&stub.display().to_string()), "{stderr}");
     assert!(!ran.exists(), "the job ran");
+    let _ = fs::remove_dir_all(&root);
+}
+
+/// Fails if `--keep-cache` does not hand the next such run the cache the last one
+/// left, if a run without it sees that cache, or if the kept cache can be committed
+/// (and so reach the server) where the project's `.gitignore` does not cover it.
+#[test]
+fn kept_cache_is_opt_in_and_never_committed() {
+    let root = scratch();
+    let dir = root.join("project");
+    project(
+        &dir,
+        &Job {
+            run: r#"test -e "$REG_CACHE/built" || { touch "$REG_CACHE/built"; exit 3; }
+cp fixture/*.parquet "$REG_EXPORT"/"#,
+            ..Job::default()
+        },
+    );
+    fs::write(dir.join(".gitignore"), "ignored.txt\n").unwrap();
+    let bin = gate().bin.parent().unwrap();
+    let status = |flags: &[&str]| local(&dir, bin, flags).1;
+    assert_eq!(status(&["--keep-cache"]), "code_error");
+    assert_eq!(status(&["--keep-cache"]), "awaiting_review");
+    assert_eq!(status(&[]), "code_error");
+    let committable = Command::new("git")
+        .args(["ls-files", "--others", "--exclude-standard"])
+        .arg(".regkit/mock-cache")
+        .current_dir(&dir)
+        .output()
+        .expect("git");
+    assert!(committable.status.success());
+    assert_eq!(String::from_utf8_lossy(&committable.stdout), "");
     let _ = fs::remove_dir_all(&root);
 }
