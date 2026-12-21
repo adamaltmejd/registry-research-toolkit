@@ -519,7 +519,10 @@ ck_key_table_db <- function(con, keys, table = "ck_record_keys", unit = "person"
 #' True counts and cell keys by `by`, counted in DuckDB.
 #'
 #' `rows` is a SELECT giving one row per row to count: `unit_id`, the id as text
-#' written as ck_id_text() writes it, and the `by` columns. `keys` is
+#' written as ck_id_text() writes it, and the `by` columns. It may be several such
+#' SELECTs, for rows too many to group at once: they are counted one at a time and their
+#' cells added, so **no id may have rows in two of them** (split by a hash of the id); one
+#' that did would count twice. `keys` is
 #' ck_key_table_db()'s result. `query` runs one statement and returns its data frame; a
 #' driver message can quote a value, so the default replaces it with
 #' `cell_key_query_failed`, and one given here must hide it too.
@@ -546,7 +549,7 @@ ck_key_sum_db <- function(
   modulus <- sprintf("%.0f", CK_MODULUS)
   cells <- ck_quote_name(by)
   list_of <- function(x) paste0(x, ", ", recycle0 = TRUE, collapse = "")
-  found <- query(paste0(
+  count_sql <- function(rows) paste0(
     "WITH ck_rows AS (", rows, "), ",
     # One row per unit and cell, with the unit's rows there.
     "ck_units AS (SELECT ", list_of(paste0("r.", cells, recycle0 = TRUE)),
@@ -568,7 +571,8 @@ ck_key_sum_db <- function(
         " ORDER BY ", paste(cells, "ASC NULLS LAST", collapse = ", ")
       )
     }
-  ))
+  )
+  found <- do.call(rbind, lapply(rows, function(part) query(count_sql(part))))
   # No rows and no `by` is one row of zeros in SQL, and no cell here.
   found <- found[found$n_true > 0, , drop = FALSE]
   if (any(found$ck_null > 0)) {
@@ -580,10 +584,21 @@ ck_key_sum_db <- function(
       paste(keys$unit, "ids have no record key; add them with ck_keys_extend()")
     )
   }
+  counts <- c("n_true", "n_key", "rows_true", "rows_key")
+  if (length(rows) > 1L && nrow(found) > 0) {
+    cell <- ck_cells(found, by)
+    total <- rowsum(as.matrix(found[counts]), cell, reorder = TRUE)
+    found <- found[!duplicated(cell), c(by, counts), drop = FALSE]
+    found[counts] <- as.data.frame(total)
+    keyed <- c("n_key", "rows_key")
+    found[keyed] <- found[keyed] %% CK_MODULUS
+    if (length(by)) {
+      found <- found[do.call(order, c(unname(as.list(found[by])), method = "radix")), , drop = FALSE]
+    }
+  }
   if (any(found$rows_true > .Machine$integer.max)) {
     ck_stop("cell_key_count_too_large", "a cell holds more than 2^31 - 1 rows")
   }
-  counts <- c("n_true", "n_key", "rows_true", "rows_key")
   out <- found[c(by, counts)]
   out[counts] <- lapply(out[counts], as.integer)
   rownames(out) <- NULL

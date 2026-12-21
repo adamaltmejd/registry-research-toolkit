@@ -20,6 +20,9 @@ MAX_CODES <- 1000L
 # job's memory is a budget line, not a limit): beyond it DuckDB spills to disk.
 MAX_DUCKDB_GIB <- 8
 MAX_DUCKDB_THREADS <- 8L
+# Rows grouped by person at once. DuckDB spills, but still runs out of memory on some 250
+# million rows of mostly distinct pairs under 6 GiB.
+MAX_GROUPED_ROWS <- 1e8
 TEXT_EXTS <- c("csv", "txt", "tsv", "dat")
 KNOWN_EXTS <- c("parquet", "dta", "sas7bdat", TEXT_EXTS)
 
@@ -1566,7 +1569,8 @@ estimate_rewrite_bytes <- function(tbl, file_spec) {
 # ---- One source's counts and statistics -----------------------------------------
 
 # The cells of `rows_sql` (unit_id and the `by` columns) from cell_key.R, counted in
-# DuckDB: one row per cell is fetched, in `by` order. No key table means no readable
+# DuckDB: one row per cell is fetched, in `by` order. `rows_sql` may be several SELECTs that
+# share no person (describe_source()'s pool()). No key table means no readable
 # source holds a person, so no cell.
 count_cells <- function(con, rows_sql, by, keys_table, ctx) {
   if (is.null(keys_table)) {
@@ -1647,23 +1651,75 @@ source_quantiles <- function(con, pcts, n, discrete, where, ctx) {
   }, 0)
 }
 
-# disclosure.R's dominance_shares() for _src_col as one cell, with each person's sum
-# taken in DuckDB: the largest and the two largest persons' shares of the total.
-source_dominance <- function(con, ctx) {
-  top <- with_single_thread(
+# disclosure.R's dominance_shares() for one cell, with each person's sum taken in DuckDB:
+# the largest and the two largest persons' shares of the total. `rows_sql` as in
+# count_cells(), with the value as `val`. A split source's rows come in no fixed order, so
+# the last digits of a floating sum can vary: twelve are kept.
+source_dominance <- function(con, rows_sql, ctx) {
+  sums <- with_single_thread(
     con,
-    db_query_safe(
-      con,
-      paste0(
-        "SELECT SUM(v) AS total, MAX(v) AS top_1, LIST_SUM(MAX(v, 2)) AS top_2 FROM ",
-        "(SELECT unit_id, SUM(val) AS v FROM _src_col WHERE val IS NOT NULL GROUP BY unit_id)"
-      ),
-      ctx
-    ),
+    do.call(rbind, lapply(rows_sql, function(part) {
+      db_query_safe(
+        con,
+        paste0(
+          "SELECT SUM(v) AS total, MAX(v, 2)[1] AS top_1, MAX(v, 2)[2] AS top_2 FROM ",
+          "(SELECT unit_id, SUM(val) AS v FROM (", part, ") WHERE val IS NOT NULL GROUP BY unit_id)"
+        ),
+        ctx
+      )
+    })),
     ctx
   )
-  share <- function(x) if (top$total == 0) 0 else min(max(x / top$total, 0), 1)
-  c(share(top$top_1), share(top$top_2))
+  total <- sum(sums$total, na.rm = TRUE)
+  top <- sort(c(sums$top_1, sums$top_2), decreasing = TRUE)
+  share <- function(v) if (total == 0) 0 else signif(min(max(v / total, 0), 1), 12)
+  c(share(top[[1L]]), share(sum(utils::head(top, 2L))))
+}
+
+# Split a source's files by person into `n_parts` for the queries that group by person:
+# each file's `columns` are written once to `dir`, by a hash of the person's id, so every
+# person's rows lie in one part. Returns the entries with `tables`, one view per part.
+split_source <- function(con, src_name, entries, columns, n_parts, dir) {
+  for (i in seq_along(entries)) {
+    e <- entries[[i]]
+    ctx <- paste0("file=", e$rec$rel, " source=", src_name, " table=split")
+    # Parquet has no 128-bit integer: DuckDB would write one as a double.
+    kept <- vapply(columns[[i]], function(col) {
+      if (e$rec$duck_types[[col]] %in% c("HUGEINT", "UHUGEINT")) {
+        paste0("CAST(", q_id(col), " AS DECIMAL(38, 0)) AS ", q_id(col))
+      } else {
+        q_id(col)
+      }
+    }, "")
+    out <- file.path(dir, e$rec$tbl)
+    db_exec_safe(
+      con,
+      paste0(
+        "COPY (SELECT ", paste(kept, collapse = ", "), ", hash(", e$uk_sql$expr, ") % ", n_parts,
+        " AS _describe_part FROM ", e$rec$tbl, " WHERE ", e$uk_sql$where, ") TO ", sql_str(out),
+        " (FORMAT parquet, PARTITION_BY (_describe_part))"
+      ),
+      ctx
+    )
+    entries[[i]]$tables <- vapply(seq_len(n_parts), function(part) {
+      folder <- file.path(out, paste0("_describe_part=", part - 1L))
+      view <- paste0(e$rec$tbl, "_part_", part)
+      db_exec_safe(
+        con,
+        paste0(
+          "CREATE OR REPLACE TEMP VIEW ", view, " AS SELECT * FROM ",
+          if (dir.exists(folder)) {
+            paste0("read_parquet(", sql_str(file.path(folder, "*.parquet")), ", hive_partitioning = false)")
+          } else {
+            paste0(e$rec$tbl, " WHERE false")
+          }
+        ),
+        ctx
+      )
+      view
+    }, "")
+  }
+  entries
 }
 
 # Every count and statistic of one source from its readable person files (`entries`):
@@ -1676,7 +1732,8 @@ describe_source <- function(
   entries,
   file_protected_cols,
   keys_table,
-  min_cell_count
+  min_cell_count,
+  split_dir
 ) {
   parts <- list(files = list(), counts = list(), statistics = list(), quantiles = list())
   add <- function(part, df) {
@@ -1736,14 +1793,70 @@ describe_source <- function(
       }, logical(1L)))
   }
 
+  # The rows of each file, and the source split by person where they are too many to group
+  # at once: a query then reads as many parts together as fit.
+  for (i in seq_along(entries)) {
+    entries[[i]]$rows <- db_query_safe(
+      con,
+      paste0("SELECT CAST(COUNT(*) AS DOUBLE) AS n FROM ", entries[[i]]$rec$tbl),
+      paste0("file=", entries[[i]]$rec$rel, " source=", src_name, " table=rows")
+    )$n
+    entries[[i]]$tables <- entries[[i]]$rec$tbl
+  }
+  groups_for <- function(rows) max(1, ceiling(sum(rows) / MAX_GROUPED_ROWS))
+  n_parts <- groups_for(vapply(entries, function(e) e$rows, 0))
+  if (n_parts > 1) {
+    on.exit(unlink(split_dir, recursive = TRUE), add = TRUE)
+    dir.create(split_dir, showWarnings = FALSE, mode = "0700")
+    used <- lapply(entries, function(e) {
+      cols <- unlist(lapply(col_names_src, function(col_name) {
+        occ <- gather_occ(list(e), col_name)
+        if (length(occ)) {
+          cs <- occ[[1L]]$cs
+          if (!identical(cs$statistics, "none") || isTRUE(cs$period) || is_col_protected(col_name, occ)) {
+            occ[[1L]]$actual
+          }
+        }
+      }))
+      unique(c(e$uk_actual, cols))
+    })
+    entries <- split_source(con, src_name, entries, used, n_parts, split_dir)
+  }
+
+  # The rows of every occurrence, as count_cells() takes them: `select(o)` gives the columns
+  # after unit_id and `where(o)` a further condition; an occurrence without a condition
+  # (NULL) is out. `whole` reads the delivered files themselves, in one SELECT and in their
+  # own order.
+  pool <- function(occ, select = function(o) NULL, where = function(o) "", whole = FALSE) {
+    conds <- lapply(occ, where)
+    occ <- occ[!vapply(conds, is.null, NA)]
+    conds <- Filter(Negate(is.null), conds)
+    if (!length(occ)) {
+      return(character())
+    }
+    one_select <- function(part) {
+      sql <- unlist(Map(function(o, cond) {
+        paste0(
+          "SELECT ", paste(c(paste0(o$e$uk_sql$expr, " AS unit_id"), select(o)), collapse = ", "),
+          " FROM ", if (whole) o$e$rec$tbl else o$e$tables[part], " WHERE ", o$e$uk_sql$where,
+          if (nzchar(cond)) paste0(" AND (", cond, ")")
+        )
+      }, occ, conds))
+      paste(sql, collapse = " UNION ALL ")
+    }
+    if (whole) {
+      return(one_select(NULL))
+    }
+    n_groups <- min(n_parts, groups_for(vapply(occ, function(o) o$e$rows, 0)))
+    group_of <- ceiling(seq_len(n_parts) * n_groups / n_parts)
+    unname(vapply(split(seq_len(n_parts), group_of), one_select, ""))
+  }
+
   # describe_files: each file's own persons and rows.
   for (entry in entries) {
     cells <- count_cells(
       con,
-      paste0(
-        "SELECT ", entry$uk_sql$expr, " AS unit_id FROM ",
-        entry$rec$tbl, " WHERE ", entry$uk_sql$where
-      ),
+      pool(list(list(e = entry))),
       character(),
       keys_table,
       paste0("file=", entry$rec$rel, " source=", src_name, " table=describe_files")
@@ -1756,23 +1869,6 @@ describe_source <- function(
       group_2 = src_name,
       group_3 = entry$rec$ext
     ))
-  }
-
-  # One SELECT over every occurrence: `select(o)` gives its columns after unit_id and
-  # `where(o)` its further condition; an occurrence without a condition (NULL) is out.
-  pool <- function(occ, select = function(o) NULL, where = function(o) "") {
-    sql <- unlist(lapply(occ, function(o) {
-      cond <- where(o)
-      if (is.null(cond)) {
-        return(NULL)
-      }
-      paste0(
-        "SELECT ", paste(c(paste0(o$e$uk_sql$expr, " AS unit_id"), select(o)), collapse = ", "),
-        " FROM ", o$e$rec$tbl, " WHERE ", o$e$uk_sql$where,
-        if (nzchar(cond)) paste0(" AND (", cond, ")")
-      )
-    }))
-    paste(sql, collapse = " UNION ALL ")
   }
 
   # --- Per-(source, file_year) tables: describe_present, describe_dates, describe_keys ---
@@ -1872,15 +1968,29 @@ describe_source <- function(
                 q_id(o$actual)
               )
             }
+            keyed <- pool(
+              occ,
+              select = function(o) paste0("CAST(", k_sql(o), " AS VARCHAR) AS k_val"),
+              where = function(o) paste0("(", k_sql(o), ") IS NOT NULL")
+            )
+            # The repeated values first, a hash share at a time: they cross persons.
+            db_exec_safe(
+              con, "CREATE OR REPLACE TEMP TABLE _repeated (k_val VARCHAR)", ctx("describe_keys")
+            )
+            n_shares <- groups_for(vapply(occ, function(o) o$e$rows, 0))
+            for (share in seq_len(n_shares) - 1) {
+              db_exec_safe(
+                con,
+                paste0(
+                  "INSERT INTO _repeated SELECT k_val FROM (",
+                  paste(keyed, collapse = " UNION ALL "), ") WHERE hash(k_val) % ",
+                  n_shares, " = ", share, " GROUP BY k_val HAVING COUNT(*) > 1"
+                ),
+                ctx("describe_keys shape=repeated")
+              )
+            }
             paste0(
-              "WITH k AS (",
-              pool(
-                occ,
-                select = function(o) paste0("CAST(", k_sql(o), " AS VARCHAR) AS k_val"),
-                where = function(o) paste0("(", k_sql(o), ") IS NOT NULL")
-              ),
-              "), dup AS (SELECT k_val FROM k GROUP BY k_val HAVING COUNT(*) > 1) ",
-              "SELECT k.unit_id FROM k INNER JOIN dup ON k.k_val = dup.k_val"
+              "SELECT k.unit_id FROM (", keyed, ") k SEMI JOIN _repeated d ON k.k_val = d.k_val"
             )
           } else {
             pool(occ, where = function(o) {
@@ -1894,7 +2004,7 @@ describe_source <- function(
               if (sh %in% names(preds) && !is.na(preds[[sh]])) sub_col(preds[[sh]], c_sql)
             })
           }
-          cells <- if (nzchar(rows_sql)) {
+          cells <- if (length(rows_sql)) {
             count_cells(
               con, rows_sql, character(), keys_table,
               ctx(paste0("describe_keys shape=", sh))
@@ -1944,12 +2054,24 @@ describe_source <- function(
         # The kept codes first, by true persons; then one count with every other code in
         # one group, so a person holding several of those is one person there.
         db_exec_safe(
+          con, "CREATE OR REPLACE TEMP TABLE _code_persons (code VARCHAR, persons BIGINT)", codes_ctx
+        )
+        for (part in codes_sql) {
+          db_exec_safe(
+            con,
+            paste0(
+              "INSERT INTO _code_persons SELECT code, COUNT(*) FROM ",
+              "(SELECT DISTINCT code, unit_id FROM (", part, ")) GROUP BY code"
+            ),
+            codes_ctx
+          )
+        }
+        db_exec_safe(
           con,
           paste0(
-            "CREATE OR REPLACE TEMP TABLE _kept_codes AS SELECT code FROM ",
-            "(SELECT DISTINCT code, unit_id FROM (", codes_sql, ")) WHERE code <> '(other)' ",
-            "GROUP BY code HAVING COUNT(*) >= ", min_cell_count,
-            " ORDER BY COUNT(*) DESC, code LIMIT ", MAX_CODES
+            "CREATE OR REPLACE TEMP TABLE _kept_codes AS SELECT code FROM _code_persons ",
+            "WHERE code <> '(other)' GROUP BY code HAVING SUM(persons) >= ", min_cell_count,
+            " ORDER BY SUM(persons) DESC, code LIMIT ", MAX_CODES
           ),
           codes_ctx
         )
@@ -1986,11 +2108,10 @@ describe_source <- function(
           }, logical(1L)))
         rflag <- if (is_discrete) "discrete_outcome" else NA_character_
 
-        db_exec_safe(
-          con,
-          paste0(
-            "CREATE OR REPLACE TEMP VIEW _src_col AS ",
-            pool(stat_occ, select = function(o) {
+        values_of <- function(whole) {
+          pool(
+            stat_occ,
+            select = function(o) {
               c_sql <- q_id(o$actual)
               v_sql <- if (identical(stat_class, "number")) {
                 number_val_sql(c_sql, o$dtype)
@@ -1998,15 +2119,21 @@ describe_source <- function(
                 paste0("CAST(", date_day_number_sql(c_sql, o$dtype, o$cs$period_encoding), " AS DOUBLE)")
               }
               paste0(v_sql, " AS val")
-            })
-          ),
+            },
+            whole = whole
+          )
+        }
+        db_exec_safe(
+          con,
+          paste0("CREATE OR REPLACE TEMP VIEW _src_col AS ", values_of(TRUE)),
           paste0(col_ctx, " view=_src_col")
         )
+        value_rows <- values_of(FALSE)
         # The persons and rows of the values a statistic rests on.
         value_cells <- function(where, table) {
           count_cells(
             con,
-            paste0("SELECT unit_id FROM _src_col WHERE ", where),
+            paste0("SELECT unit_id FROM (", value_rows, ") WHERE ", where),
             character(),
             keys_table,
             paste0(col_ctx, " table=", table)
@@ -2029,7 +2156,7 @@ describe_source <- function(
             paste0(col_ctx, " table=statistics")
           )
           shares <- if (identical(stat_class, "number") && agg$min_v >= 0) {
-            source_dominance(con, paste0(col_ctx, " table=dominance"))
+            source_dominance(con, value_rows, paste0(col_ctx, " table=dominance"))
           } else {
             c(NA_real_, NA_real_)
           }
@@ -2776,24 +2903,29 @@ run_describe <- function() {
   keys_table <- NULL
   if (length(sources)) {
     db_exec_safe(con, "CREATE TEMP TABLE _unit_ids (unit_id VARCHAR)", "table=unit_ids")
+    # File by file, only the persons not seen yet: a distinct over a source's billion rows at
+    # once does not fit the memory limit, even spilling. A source that fails here may leave
+    # persons behind, who get a key that nothing uses.
+    # simplify: one file is read whole, split it by a hash of the id if a delivery ever puts
+    # several hundred million rows in one.
     for (src_name in names(sources)) {
-      ids_sql <- vapply(sources[[src_name]], function(e) {
-        paste0("SELECT ", e$uk_sql$expr, " AS unit_id FROM ", e$rec$tbl, " WHERE ", e$uk_sql$where)
-      }, "")
       tryCatch(
-        db_exec_safe(
-          con,
-          paste0(
-            "INSERT INTO _unit_ids SELECT DISTINCT unit_id FROM (",
-            paste(ids_sql, collapse = " UNION ALL "), ")"
-          ),
-          paste0("source=", src_name, " table=unit_ids")
-        ),
+        for (e in sources[[src_name]]) {
+          db_exec_safe(
+            con,
+            paste0(
+              "INSERT INTO _unit_ids SELECT DISTINCT r.unit_id FROM (SELECT ",
+              e$uk_sql$expr, " AS unit_id FROM ", e$rec$tbl, " WHERE ", e$uk_sql$where,
+              ") r ANTI JOIN _unit_ids seen ON r.unit_id = seen.unit_id"
+            ),
+            paste0("file=", e$rec$rel, " source=", src_name, " table=unit_ids")
+          )
+        },
         describe_query_failed = function(e) failed[[src_name]] <<- e
       )
     }
     unit_ids <- db_query_safe(
-      con, "SELECT DISTINCT unit_id FROM _unit_ids ORDER BY unit_id", "table=unit_ids"
+      con, "SELECT unit_id FROM _unit_ids ORDER BY unit_id", "table=unit_ids"
     )$unit_id
     db_exec_safe(con, "DROP TABLE _unit_ids", "table=unit_ids")
     if (length(unit_ids)) {
@@ -2844,7 +2976,8 @@ run_describe <- function() {
           stop(failed[[src_name]])
         }
         describe_source(
-          con, src_name, sources[[src_name]], file_protected_cols, keys_table, min_cell_count
+          con, src_name, sources[[src_name]], file_protected_cols, keys_table, min_cell_count,
+          file.path(temp_dir, "split")
         )
       },
       describe_query_failed = function(e) {

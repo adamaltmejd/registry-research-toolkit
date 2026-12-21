@@ -622,6 +622,15 @@ carries `reg_mona_runner/facts.R` verbatim between marker lines (checked by xtas
   is a read-only snapshot) and is removed at the end and before the next run. Insertion
   order is not preserved, so every fetched result states its order; the single-threaded
   floating sums turn it back on.
+- **Large sources.** Spilling is not enough for a grouping of mostly distinct pairs
+  (person and code): DuckDB ran out of memory on 250 million rows under 6 GiB. A source
+  of more than 100 million rows (`MAX_GROUPED_ROWS`) is therefore written once to Parquet
+  in the spill folder, its used columns only, split by a hash of the person id, and
+  grouped one part at a time. No person has rows in two parts, so persons and keys add up
+  exactly and the counts do not depend on the split. That takes free disk of about the
+  size of the source as Parquet, beside the spill. Means, standard deviations and
+  quantiles need no grouping by person and read the delivered files. A dominance share is
+  kept to twelve digits, as its floating sums follow the order of the parts.
 - **A failed source.** A query that fails while a source is described costs that source
   its figures only: its rows are kept together until it is done, then added or dropped
   whole, and its `describe_files` rows say `query_failed` in `group_4`. The log names the

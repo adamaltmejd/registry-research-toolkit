@@ -52,6 +52,9 @@ test_that("both key sums give the counts and keys worked out by hand", {
     data.frame(helper$ck_key_sum_db("SELECT unit_id, grp FROM counted", "grp", table)),
     expected
   )
+  # The same rows as two SELECTs that share no person, whose cells are added.
+  split <- paste("SELECT unit_id, grp FROM counted WHERE unit_id", c("IN ('a', 'd')", "IN ('b', 'c')"))
+  expect_equal(data.frame(helper$ck_key_sum_db(split, "grp", table)), expected)
 
   unkeyed <- rbind(rows, data.frame(unit_id = "e", grp = "x"))
   code <- function(expr) tryCatch(expr, cell_key_refusal = function(e) e$code)

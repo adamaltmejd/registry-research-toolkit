@@ -23,7 +23,7 @@ PINS <- c(
   "export_gate.R" = "963442bf26e03167678a8f0e680bff58d896c267ab7a5b4c6a2314a12a80e99f",
   "aggregates.schema.json" = "2edecdb1f9685a2fbc48477cf070ded17e43bdbf56717761d1b415ce63aafc24",
   "aggregates-min10.policy.json" = "eb2a371e450129505e29c5983add8a39c005fead4d5685a7a551d8ff90471735",
-  "cell_key.R" = "ce8e3554a73a127105490f144d5d4a6425495e3b3b6de711c3a0d18216a18dbc"
+  "cell_key.R" = "8e32bc8befdb4e408c729a1946c629c205875340ffe7021b090c17b514bda306"
 )
 # Every package the run loads. Locally the same names are in rproject.toml (rv).
 PACKAGES <- c(
