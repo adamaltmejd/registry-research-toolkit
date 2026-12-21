@@ -99,7 +99,12 @@ columns, and source `unit`/`unit_key`) live in `project_data.json`, not in
       "columns": {
         "Kon": { "attribute": "sex", "map": { "male": "1", "female": "2" } },
         "FodelseAr": { "attribute": "birth_year" },
-        "Kommun": { "attribute": "municipality" }
+        "Kommun": { "attribute": "municipality" },
+        "Civil": { "weights": { "G": 0.42, "OG": 0.41, "(other)": 0.17 } },
+        "DispInk": {
+          "zero_rate": 0.04,
+          "quantiles": { "p10": 1200, "p25": 2100, "p50": 3200, "p75": 4600, "p90": 6400 }
+        }
       }
     },
     "par": {
@@ -166,7 +171,7 @@ columns, and source `unit`/`unit_key`) live in `project_data.json`, not in
   `key_attribute` (`<pool>.<attribute>`), `map` from a unit attribute's or a `code`
   `key_attribute`'s value to the delivered code (`male`/`female` for sex; refused on a
   `date` `key_attribute` as `key_attribute_map`), `null_rate`,
-  `zero_rate`, `codes` replacing the catalog's, or `codes_from` reading them from a
+  `zero_rate`, `weights`, `quantiles`, `codes` replacing the catalog's, or `codes_from` reading them from a
   project CSV lookup file (`{ "file": "lookup/sjukhus.csv", "column": "kod", "label":
   "namn" }`, `label` optional; mutually exclusive with `codes`, refused as
   `codes_both`). `codes_from.file` is a UTF-8 CSV with a header, relative to
@@ -186,6 +191,26 @@ columns, and source `unit`/`unit_key`) live in `project_data.json`, not in
   For `AterPNr` with codes 0 and 1, 0.998 leaves 0.2% drawn from both codes: about
   0.1% ones. Compile refuses it on an identifier, an attribute or another type, and on a
   coded column without a code 0.
+- `weights` (`{code: share}`, optional `"(other)"`) reweights a coded column's existing
+  drawable codes (from the catalog, `codes`, `codes_from` or `manual.codes`) and adds
+  none: `"(other)"`'s share is spread evenly over drawable codes not named in `weights`,
+  and omitted codes get weight 0 without `"(other)"`. Non-negative finite weights are
+  normalized by their sum. Compile refuses `weights` on an uncoded, identifier,
+  attribute or key column (`weights_not_coded`), on a code the column's codes lack
+  (`weights_code_unknown` — add the code to `codes` or `manual.codes` first), on a
+  missing-value sentinel (`weights_code_sentinel` — control missingness with
+  `null_rate`), and when empty, negative, summing to zero, or giving `"(other)"`
+  positive weight with no unlisted drawable codes (`weights_invalid`).
+- `quantiles` (`{"p10": ..., "p25": ..., "p50": ..., "p75": ..., "p90": ...}`) draws an
+  uncoded numeric (`integer`, `decimal`) or date (`date`, `datetime`, as day numbers
+  since `1970-01-01`) column piecewise-linearly between the five quantiles with the
+  outer slopes extended into the tails, rounding integer-scale and date columns to
+  integers and clamping tails to storage bounds. `zero_rate` and `null_rate` still draw
+  first, matching `describe_data.R`'s non-missing, non-zero quantiles. Compile refuses
+  `quantiles` on a non-numeric/non-date, coded, identifier, attribute, packed or key
+  column (`quantiles_not_numeric`), when non-monotone (`quantiles_non_monotone`), or
+  when non-finite or outside the column's storage/format range (`quantiles_invalid`,
+  including `YYYYMMDD` integers on a date column).
 - Optional: `null_rate` for the whole spec (default 0.02). Delivered file names,
   subfolder paths, delimited text layouts, period columns and stored column names/types
   are recorded on the source and bindings in `project_data.json` (`project-data` skill,
@@ -273,12 +298,30 @@ approved and brought back to the laptop:
 1. **Update `project_data.json`** first with any delivery facts (`delivery`, `stored`,
    `unit`, `unit_key`, `period`, manual items; `project-data` skill), then re-run
    `reg-mock fetch`.
-2. **Propose updates to `.regkit/mock/mock_rules.json`** from the approved package and
-   let the user accept them:
-   - `rows_per_unit` from `describe_files` (`n_units / n_persons` per source and year);
-   - `null_rate` and `zero_rate` from `describe_present` (`missing`, `zero`, `value`);
-   - code coverage and key/date realism from `describe_codes`, `describe_dates`,
-     `describe_coverage` and `describe_keys`.
+2. **Propose updates to `.regkit/mock/mock_rules.json`** from the approved package
+   (`counts.parquet` and `quantiles.parquet`) and apply them only once the user accepts:
+   - `rows_per_unit`: from `describe_files` in `counts.parquet` (`n_units / n_persons`
+     per source and year, averaging across years or noting variation in `reason`);
+   - `null_rate` and `zero_rate`: from `describe_present` in `counts.parquet`
+     (`group_3` = `missing`, `zero`, `value`, summed across years or representative year).
+     Because `reg-mock` draws `zero_rate` before `null_rate`, on a numeric column with
+     zero share $z$ and missing share $m$ propose `zero_rate` $= z$ and `null_rate` $=
+     m / (1 - z)$ (or `0` if $z = 1$); on code and date columns propose `null_rate` $= m$;
+   - `weights`: from `describe_codes` in `counts.parquet` (`group_3` = code or
+     `"(other)"`). Convert published `n_units` (or `n_persons` for one-row-per-person
+     tables) into `{code: share}`, keeping `"(other)"` when published so its share
+     spreads over the remaining drawable codes. Omit missing-value sentinel codes from
+     `weights` (they are controlled by `null_rate`). If the delivery contains a code the
+     column's catalog or project list lacks, propose adding it to `codes` (catalog
+     column) or `manual.codes` in `project_data.json` (manual column) first — `weights`
+     adds no codes and refuses unknown ones;
+   - `quantiles`: from `quantiles.parquet` (`table == "describe"`, `group_1` = source,
+     `variable` = column), copying `p10`, `p25`, `p50`, `p75`, `p90` directly (already
+     over non-missing, non-zero values for numbers, and day numbers since `1970-01-01`
+     for dates);
+   - Do **not** draw from `statistics.parquet` (`mean` and `sd`), and inspect
+     `describe_dates`, `describe_coverage` and `describe_keys` for period and key
+     realism.
 3. **Verify mock realism:** compile and regenerate `.regkit/mock-data/`, then run
    `reg-run local describe` (or `Rscript describe_data.R` locally in MONA mode) and
    compare the mock package's `quantiles.parquet`, `statistics.parquet` (mean and SD) and
@@ -290,10 +333,10 @@ approved and brought back to the laptop:
   independently, so no relation between columns (income by age, diagnosis by sex)
   survives beyond the population's age, sex, county, deaths and parents. Never read a result off
   a mock run.
-- A numeric column without bounds in the catalog is drawn without a real-world cap: a
-  score that is 0–320 in the data can reach thousands in the mock. A range assertion
-  that holds on real data can fail on mock data; assert such a bound only on columns
-  the mock is shaped to.
+- A numeric column without bounds in the catalog is drawn without a real-world cap
+  (unless shaped with `quantiles`): a score that is 0–320 in the data can reach
+  thousands in the mock. A range assertion that holds on real data can fail on mock
+  data; assert such a bound only on columns the mock is shaped to.
 - To make the mock closer for a specific test, add a post-step in the project that edits
   the generated files; keep it in the project's own code, not in the spec. It must keep
   each file's `reg_mock` metadata, which `arrow::write_parquet(df, ...)`

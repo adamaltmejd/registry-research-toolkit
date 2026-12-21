@@ -301,8 +301,8 @@ export gate (`aggregates` schema 5, one policy, same key store as research runs)
      shapes (`int64`, `not_whole`, `beyond_exact`, `leading_zeros`, `spaces`,
      `not_digits`, `repeated`).
    - `describe_codes`, `describe_present`, `quantiles.parquet`, `statistics.parquet`:
-     feed missing shares, zero shares and realism checks into `mock_rules.json`
-     (`mock-data` skill).
+     feed code weights, quantiles, missing shares, zero shares and realism checks into
+     `mock_rules.json` (`mock-data` skill).
 4. **Propose updates to `project_data.json`** (let the user review and accept them):
    record delivered subfolder `delivery.path`, file stem pattern `delivery.file` /
    per-year `delivery.files`, delimited text `delivery.layout`, `delivery.period`,

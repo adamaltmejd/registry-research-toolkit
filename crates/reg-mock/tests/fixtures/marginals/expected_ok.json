@@ -1,0 +1,36 @@
+{
+  "weights": {
+    "KodOther": {
+      "shares": { "A": 0.6, "B": 0.2, "C": 0.1, "D": 0.1 },
+      "forbidden": ["9"],
+      "tolerance": 0.03
+    },
+    "KodStrict": {
+      "shares": { "1": 0.75, "2": 0.25 },
+      "forbidden": ["3"],
+      "tolerance": 0.03
+    }
+  },
+  "quantiles": {
+    "Belopp": {
+      "zero_share": 0.25,
+      "zero_tolerance": 0.03,
+      "targets": [100.0, 200.0, 350.0, 600.0, 1000.0],
+      "tolerances": [20.0, 25.0, 35.0, 50.0, 75.0],
+      "integer": false,
+      "date": false
+    },
+    "Dagar": {
+      "targets": [10.0, 20.0, 30.0, 50.0, 80.0],
+      "tolerances": [2.0, 2.0, 3.0, 4.0, 6.0],
+      "integer": true,
+      "date": false
+    },
+    "Datum": {
+      "targets": [18280.0, 18350.0, 18440.0, 18530.0, 18610.0],
+      "tolerances": [15.0, 15.0, 15.0, 15.0, 15.0],
+      "integer": false,
+      "date": true
+    }
+  }
+}

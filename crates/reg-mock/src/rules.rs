@@ -9,7 +9,7 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
-use crate::spec::{Attribute, Code, Population, Unit};
+use crate::spec::{Attribute, Code, Population, Quantiles, Unit};
 
 /// The rules `version` this crate reads.
 pub const RULES_VERSION: u32 = 3;
@@ -107,6 +107,14 @@ pub struct ColumnRules {
     pub null_rate: Option<f64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub zero_rate: Option<f64>,
+    /// Relative code weights (`{code: share}`, optional `"(other)"` spread over unlisted
+    /// drawable codes): reweights the column's existing codes and adds none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub weights: Option<BTreeMap<String, f64>>,
+    /// The five published quantiles (`p10`, `p25`, `p50`, `p75`, `p90`) for an uncoded
+    /// numeric or date column (dates as day numbers since 1970-01-01).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub quantiles: Option<Quantiles>,
     /// The delivery's codes, replacing the catalog's; a column entered by hand states
     /// its codes in the project instead (`codes_in_project`).
     #[serde(default, skip_serializing_if = "Option::is_none")]

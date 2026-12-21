@@ -228,6 +228,14 @@ pub struct SpecColumn {
     /// ordinary draw may also be 0.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub zero_rate: Option<f64>,
+    /// Relative code weights (`{code: share}`, optional `"(other)"` spread over unlisted
+    /// drawable codes): reweights the column's existing codes and adds none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub weights: Option<BTreeMap<String, f64>>,
+    /// The five published quantiles (`p10`, `p25`, `p50`, `p75`, `p90`) for an uncoded
+    /// numeric or date column (dates as day numbers since 1970-01-01).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub quantiles: Option<Quantiles>,
     /// The separator of a packed column (the order file's `packed`): each value is one to
     /// three codes joined by it.
     #[serde(
@@ -236,6 +244,56 @@ pub struct SpecColumn {
         deserialize_with = "reg_core::manifest::packed"
     )]
     pub packed: Option<String>,
+}
+
+/// The special `weights` key whose share is spread evenly over drawable codes not
+/// otherwise listed in `weights`.
+pub const OTHER_WEIGHT_KEY: &str = "(other)";
+
+/// The five published quantiles (`p10`, `p25`, `p50`, `p75`, `p90`) from `describe_data.R`
+/// (`quantiles.parquet`): numbers on numeric columns, day numbers since 1970-01-01 on
+/// date and datetime columns.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Quantiles {
+    pub p10: f64,
+    pub p25: f64,
+    pub p50: f64,
+    pub p75: f64,
+    pub p90: f64,
+}
+
+impl Quantiles {
+    /// The five quantiles in order `(p10, p25, p50, p75, p90)`.
+    #[must_use]
+    pub const fn as_array(self) -> [f64; 5] {
+        [self.p10, self.p25, self.p50, self.p75, self.p90]
+    }
+
+    /// Piecewise-linear inverse-CDF draw at `u` in `[0, 1)`, extending the outer
+    /// `[p10, p25]` and `[p75, p90]` slopes into the lower `[0, 0.10)` and upper
+    /// `(0.90, 1)` tails.
+    #[must_use]
+    pub fn sample(self, u: f64) -> f64 {
+        fn lerp(a: f64, b: f64, t: f64) -> f64 {
+            let d = b - a;
+            if d.is_finite() {
+                a + t * d
+            } else {
+                // Avoid `0.0 * inf = NaN` when endpoints span past `f64::MAX`.
+                a * (1.0 - t) + b * t
+            }
+        }
+        if u < 0.25 {
+            lerp(self.p10, self.p25, (u - 0.10) / 0.15)
+        } else if u < 0.50 {
+            lerp(self.p25, self.p50, (u - 0.25) / 0.25)
+        } else if u < 0.75 {
+            lerp(self.p50, self.p75, (u - 0.50) / 0.25)
+        } else {
+            lerp(self.p75, self.p90, (u - 0.75) / 0.15)
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

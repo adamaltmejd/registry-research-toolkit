@@ -21,8 +21,8 @@ use crate::rules::{
     Rules,
 };
 use crate::spec::{
-    Attribute, Code, DecimalMark, Layout, Population, SPEC_VERSION, Separator, Spec, SpecColumn,
-    SpecFile, SpecKeyPool, SpecPoolAttribute, SpecProject, Unit,
+    Attribute, Code, DecimalMark, Layout, OTHER_WEIGHT_KEY, Population, SPEC_VERSION, Separator,
+    Spec, SpecColumn, SpecFile, SpecKeyPool, SpecPoolAttribute, SpecProject, Unit,
 };
 use crate::{Refusal, Warning};
 
@@ -1182,6 +1182,8 @@ impl<'a> Context<'a> {
                 project_codes: false,
                 null_rate: None,
                 zero_rate: None,
+                weights: None,
+                quantiles: None,
                 packed: None,
             },
             meta,
@@ -1540,6 +1542,8 @@ impl<'a> Context<'a> {
             project_codes,
             null_rate: None,
             zero_rate: None,
+            weights: None,
+            quantiles: None,
             packed: None,
         };
         Some(column)
@@ -1700,6 +1704,8 @@ fn year_column(
         project_codes: false,
         null_rate: Some(0.0),
         zero_rate: None,
+        weights: None,
+        quantiles: None,
         packed: None,
     })
 }
@@ -2288,6 +2294,8 @@ fn apply_rules(
             column.map.clone_from(&column_rules.map);
             column.null_rate = column_rules.null_rate;
             column.zero_rate = column_rules.zero_rate;
+            column.weights.clone_from(&column_rules.weights);
+            column.quantiles = column_rules.quantiles;
             if !entered
                 && column_rules.key.is_none()
                 && column_rules.key_attribute.is_none()
@@ -2873,8 +2881,11 @@ fn check_packed(
 }
 
 /// `zero_rate` only on an amount (`zero_rate_not_amount`) and, when positive, on a coded
-/// column only with a code 0 it may write (`zero_rate_no_zero`); no key written as
-/// Parquet float32 (`key_inexact`), which holds integers exactly only below 2^24.
+/// column only with a code 0 it may write (`zero_rate_no_zero`); `weights` only on a coded
+/// column naming only its drawable codes (or `"(other)"`) with positive finite total weight;
+/// `quantiles` only on an uncoded numeric or date column with monotone, in-range values; no
+/// key written as Parquet float32 (`key_inexact`), which holds integers exactly only below
+/// 2^24.
 fn check_draws(
     file: &SpecFile,
     column: &SpecColumn,
@@ -2903,6 +2914,8 @@ fn check_draws(
              hand)",
         ));
     }
+    check_weights(column, &at, refusals);
+    check_quantiles(column, format, &at, refusals);
     let key = column.key.is_some()
         || matches!(
             column.attribute,
@@ -2924,6 +2937,194 @@ fn check_draws(
              exact type (`int64`, `int32` or `text`) or remove `stored.type` in project_data.json"
         };
         refusals.push(Refusal::new("key_inexact", at(), message));
+    }
+}
+
+/// Validate per-column `weights`: coded column only (`weights_not_coded`), every listed
+/// code in the column's drawable codes (`weights_code_unknown`, `weights_code_sentinel`),
+/// non-empty, finite non-negative weights, positive total, and `"(other)" > 0` only when
+/// at least one drawable code is unlisted (`weights_invalid`).
+fn check_weights(column: &SpecColumn, at: &dyn Fn() -> String, refusals: &mut Vec<Refusal>) {
+    let Some(weights) = &column.weights else {
+        return;
+    };
+    let coded = !column.codes.is_empty()
+        && !column.identifier
+        && column.dtype != ColumnType::Identifier
+        && !column.lopnr
+        && column.attribute.is_none()
+        && column.key.is_none()
+        && column.key_attribute.is_none();
+    if !coded {
+        refusals.push(Refusal::new(
+            "weights_not_coded",
+            at(),
+            "weights applies to a coded column that is neither an identifier, a unit \
+             attribute nor a key pool column",
+        ));
+        return;
+    }
+    if weights.is_empty() {
+        refusals.push(Refusal::new(
+            "weights_invalid",
+            at(),
+            "weights must name at least one code with positive weight",
+        ));
+        return;
+    }
+    let all_codes: BTreeSet<&str> = column.codes.iter().map(|c| c.code.as_str()).collect();
+    let drawable: BTreeSet<&str> = crate::spec::drawable_codes(&column.codes).collect();
+    let (mut unknown, mut sentinels, mut bad_value) = (Vec::new(), Vec::new(), false);
+    for (code, &w) in weights {
+        bad_value |= !w.is_finite() || w < 0.0;
+        if code != OTHER_WEIGHT_KEY {
+            if !all_codes.contains(code.as_str()) {
+                unknown.push(code.as_str());
+            } else if !drawable.contains(code.as_str()) {
+                sentinels.push(code.as_str());
+            }
+        }
+    }
+    if !unknown.is_empty() {
+        let fix = if column.project_codes {
+            "add it to manual.codes in project_data.json first, or remove it from weights"
+        } else {
+            "add it to the rules' `codes` (or `manual.codes` in project_data.json for a manual \
+             column) first, or remove it from weights"
+        };
+        let msg = format!(
+            "weights names code(s) not in this column's codes ({}): {fix}",
+            unknown.join(", ")
+        );
+        refusals.push(Refusal::new("weights_code_unknown", at(), msg));
+    }
+    if !sentinels.is_empty() {
+        let msg = format!(
+            "weights names missing-value sentinel code(s) ({}): control missingness with \
+             `null_rate` instead of `weights`",
+            sentinels.join(", ")
+        );
+        refusals.push(Refusal::new("weights_code_sentinel", at(), msg));
+    }
+    if bad_value {
+        refusals.push(Refusal::new(
+            "weights_invalid",
+            at(),
+            "every weight must be a finite non-negative number",
+        ));
+        return;
+    }
+    if unknown.is_empty() && sentinels.is_empty() {
+        check_weights_totals(weights, &drawable, at, refusals);
+    }
+}
+
+fn check_weights_totals(
+    weights: &BTreeMap<String, f64>,
+    drawable: &BTreeSet<&str>,
+    at: &dyn Fn() -> String,
+    refusals: &mut Vec<Refusal>,
+) {
+    let explicit = |c: &str| {
+        (c != OTHER_WEIGHT_KEY)
+            .then(|| weights.get(c).copied())
+            .flatten()
+    };
+    let unlisted = drawable.iter().filter(|&&c| explicit(c).is_none()).count();
+    let other = weights.get(OTHER_WEIGHT_KEY).copied().unwrap_or(0.0);
+    if other > 0.0 && unlisted == 0 {
+        refusals.push(Refusal::new(
+            "weights_invalid",
+            at(),
+            "`(other)` has positive weight, but every drawable code of this column is already \
+             named in `weights`: remove `(other)` or omit a code so `(other)` has codes to \
+             spread over",
+        ));
+        return;
+    }
+    let listed: f64 = drawable.iter().filter_map(|&c| explicit(c)).sum();
+    let total = listed + if unlisted > 0 { other } else { 0.0 };
+    if !total.is_finite() || total <= 0.0 {
+        refusals.push(Refusal::new(
+            "weights_invalid",
+            at(),
+            "weights must assign positive finite total weight to at least one drawable code",
+        ));
+    }
+}
+
+/// Validate per-column `quantiles`: uncoded numeric or date column (`quantiles_not_numeric`),
+/// finite (`quantiles_invalid`), non-decreasing (`quantiles_non_monotone`), and within the
+/// column's storage and output format bounds (`quantiles_invalid`).
+fn check_quantiles(
+    column: &SpecColumn,
+    format: ExtractFormat,
+    at: &dyn Fn() -> String,
+    refusals: &mut Vec<Refusal>,
+) {
+    let Some(q) = column.quantiles else {
+        return;
+    };
+    let uncoded_plain = !column.identifier
+        && column.dtype != ColumnType::Identifier
+        && !column.lopnr
+        && column.attribute.is_none()
+        && column.key.is_none()
+        && column.key_attribute.is_none()
+        && column.packed.is_none()
+        && column.codes.is_empty();
+    let kind = Kind::of(column, format).ok();
+    let type_matches = matches!(
+        (column.dtype, kind),
+        (
+            ColumnType::Integer | ColumnType::Decimal,
+            Some(Kind::Int32 | Kind::Int64 | Kind::Decimal(..) | Kind::Float64 | Kind::Float32,),
+        ) | (
+            ColumnType::Date | ColumnType::Datetime,
+            Some(Kind::Date | Kind::DateTime)
+        ) | (
+            ColumnType::Integer | ColumnType::Decimal | ColumnType::Date | ColumnType::Datetime,
+            None,
+        )
+    );
+    if !uncoded_plain || !type_matches {
+        refusals.push(Refusal::new(
+            "quantiles_not_numeric",
+            at(),
+            "quantiles applies to an uncoded numeric or date column (integer, decimal, date \
+             or datetime with matching storage) that is neither an identifier, a unit \
+             attribute nor a key pool column",
+        ));
+        return;
+    }
+    let values = q.as_array();
+    if values.iter().any(|v| !v.is_finite()) {
+        refusals.push(Refusal::new(
+            "quantiles_invalid",
+            at(),
+            "every quantile (p10, p25, p50, p75, p90) must be a finite number",
+        ));
+        return;
+    }
+    if values.windows(2).any(|w| w[0] > w[1]) {
+        refusals.push(Refusal::new(
+            "quantiles_non_monotone",
+            at(),
+            "quantiles must be non-decreasing (p10 <= p25 <= p50 <= p75 <= p90)",
+        ));
+    }
+    if let Some(kind) = kind
+        && !values
+            .iter()
+            .all(|&v| crate::generate::quantile_in_bounds(column, kind, format, v))
+    {
+        let hint = if matches!(kind, Kind::Date | Kind::DateTime) {
+            "date quantiles must be calendar day numbers since 1970-01-01 (0001-01-01 to \
+             9999-12-31), not YYYYMMDD integers"
+        } else {
+            "every quantile must fit within this column's storage and output format range"
+        };
+        refusals.push(Refusal::new("quantiles_invalid", at(), hint));
     }
 }
 

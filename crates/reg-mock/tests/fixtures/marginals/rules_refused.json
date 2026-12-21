@@ -1,0 +1,27 @@
+{
+  "version": 3,
+  "sources": {
+    "pop": {
+      "rows_per_unit": { "mean": 1, "reason": "yearly snapshot" },
+      "columns": {
+        "UncodedText": { "weights": { "A": 1.0 } },
+        "KodUnknown": { "weights": { "1": 0.5, "9": 0.5 } },
+        "KodSentinel": { "weights": { "1": 0.5, "9": 0.5 } },
+        "KodBadWeight": { "weights": { "1": -0.5, "2": 1.5 } },
+        "KodOtherFull": { "weights": { "1": 0.5, "2": 0.5, "(other)": 0.1 } },
+        "TextQuantiles": {
+          "quantiles": { "p10": 1, "p25": 2, "p50": 3, "p75": 4, "p90": 5 }
+        },
+        "CodedQuantiles": {
+          "quantiles": { "p10": 1, "p25": 1, "p50": 1.5, "p75": 2, "p90": 2 }
+        },
+        "NonMonotone": {
+          "quantiles": { "p10": 10, "p25": 20, "p50": 40, "p75": 30, "p90": 50 }
+        },
+        "BadDateDay": {
+          "quantiles": { "p10": 20200101, "p25": 20200301, "p50": 20200601, "p75": 20200901, "p90": 20201201 }
+        }
+      }
+    }
+  }
+}
