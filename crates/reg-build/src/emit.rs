@@ -19,7 +19,7 @@ use crate::docs::Document;
 use crate::error::Result;
 use crate::link::{self, Entity};
 use rusqlite::Connection;
-use rusqlite::types::{ToSqlOutput, ValueRef};
+use rusqlite::types::ValueRef;
 use sha2::{Digest, Sha256};
 
 const SCHEMA: &str = include_str!("schema.sql");
@@ -1736,16 +1736,14 @@ fn stage(mut catalog: Catalog, scratch: &Path, staged: &Path) -> Result<()> {
         // One row's values at a time: a whole table of owned copies held the
         // largest tables twice (#2196).
         for row in table_rows {
-            let values = row.iter().map(|cell| {
-                ToSqlOutput::Borrowed(match cell {
-                    Cell::Null => ValueRef::Null,
-                    Cell::Int(i) => ValueRef::Integer(*i),
-                    Cell::Str(s) => ValueRef::Text(s.as_bytes()),
-                    Cell::Blob(b) => ValueRef::Blob(b),
-                    Cell::Text(s) => ValueRef::Integer(text_id[s.as_str()]),
-                    Cell::Fold(s) => ValueRef::Integer(fold_id[s.as_str()]),
-                    Cell::Spelling(s) => ValueRef::Integer(spelling_id[s.as_str()]),
-                })
+            let values = row.iter().map(|cell| match cell {
+                Cell::Null => ValueRef::Null,
+                Cell::Int(i) => ValueRef::Integer(*i),
+                Cell::Str(s) => ValueRef::Text(s.as_bytes()),
+                Cell::Blob(b) => ValueRef::Blob(b),
+                Cell::Text(s) => ValueRef::Integer(text_id[s.as_str()]),
+                Cell::Fold(s) => ValueRef::Integer(fold_id[s.as_str()]),
+                Cell::Spelling(s) => ValueRef::Integer(spelling_id[s.as_str()]),
             });
             insert
                 .execute(rusqlite::params_from_iter(values))
