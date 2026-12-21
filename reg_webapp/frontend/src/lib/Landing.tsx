@@ -12,8 +12,9 @@ import { StatusRow } from "./ui/StatusRow";
 import { useCatalogRead } from "./use_store_read";
 
 /** regkit.se's start page (frontend/DESIGN.md → "Home"): the title, the data
- * holders, how the toolkit's three parts work together and the install
- * commands, on one centred grid. Static markup apart from the data holders. */
+ * holders, how the toolkit's three parts work together, what the export gate
+ * checks and the install commands, on one centred grid. Static markup apart
+ * from the data holders. */
 export function Landing() {
   return (
     <article className={styles.page}>
@@ -25,6 +26,7 @@ export function Landing() {
       </header>
       <DataHolders />
       <Parts />
+      <GateChecks />
       <Install />
     </article>
   );
@@ -130,32 +132,40 @@ function Parts() {
             toolkit's runner runs it.
           </p>
           <p>
-            Then the export gate checks the results and writes what can be
-            exported:
-          </p>
-          <ul className={styles.checks}>
-            <li>Only tables and columns declared beforehand pass.</li>
-            <li>Nothing shaped like a personal identity number passes.</li>
-            <li>
-              By default, figures about fewer than 10 people are left out,
-              counts get a little noise and statistics are rounded.
-            </li>
-          </ul>
-          <p>
-            If a check fails, nothing is exported. Otherwise a person reviews
-            what the gate wrote, and only what they approve leaves the server.
-          </p>
-          <p className={`${styles.more} ${styles.footnote}`}>
-            The gate follows the{" "}
-            <a href="https://securedatagroup.org/sdc-handbook/">
-              <cite>
-                Handbook on Statistical Disclosure Control for Outputs
-              </cite>
-            </a>
-            .
+            The export gate checks the results. Only what a person then approves
+            leaves the server.
           </p>
         </section>
       </div>
+    </section>
+  );
+}
+
+/** The gate's rules, under the three parts so the panes stay short. */
+function GateChecks() {
+  return (
+    <section
+      className={`${styles.pane} ${styles.gate}`}
+      aria-labelledby="gate-title"
+    >
+      <h2 id="gate-title">What the export gate checks</h2>
+      <p>The gate checks the results and writes what can be exported:</p>
+      <ul className={styles.checks}>
+        <li>Only tables and columns declared beforehand pass.</li>
+        <li>Nothing shaped like a personal identity number passes.</li>
+        <li>
+          By default, figures about fewer than 10 people are left out, counts
+          get a little noise and statistics are rounded.
+        </li>
+      </ul>
+      <p>If a check fails, nothing is exported.</p>
+      <p>
+        The gate follows the{" "}
+        <a href="https://securedatagroup.org/sdc-handbook/">
+          <cite>Handbook on Statistical Disclosure Control for Outputs</cite>
+        </a>
+        .
+      </p>
     </section>
   );
 }

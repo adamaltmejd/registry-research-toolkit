@@ -447,8 +447,9 @@ The flag does four things, all on regkit.se only:
 
 - **The start page** (`src/lib/Landing.tsx`) at `/`: the toolkit's name and lead, the
   catalog's data holders, "How it works" (the catalog, the researcher's computer and
-  the data server, drawn as three panes with arrows), and the Install pane. The holders
-  are read from the catalog, so the page lists what the build serves. Install is a set
+  the data server, drawn as three panes with arrows), "What the export gate checks",
+  and the Install pane. The holders are read
+  from the catalog, so the page lists what the build serves. Install is a set
   of tabs, one per agent: the plugin commands for Claude Code and Codex in their
   terminal form (`claude plugin …`, where the plugin README gives the in-session
   `/plugin …` commands), and the MCP server URL for any other agent (the catalog only,

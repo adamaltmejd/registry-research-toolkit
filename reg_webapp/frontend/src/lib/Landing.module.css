@@ -102,6 +102,7 @@
   justify-items: stretch;
 }
 .part p,
+.gate p,
 .checks {
   max-width: 60ch;
   font-size: 0.9375rem;
@@ -114,10 +115,6 @@
   margin: 0;
   padding-left: var(--space-5);
   text-wrap: pretty;
-}
-.part .footnote {
-  color: var(--text-muted);
-  font-size: var(--text-sm);
 }
 /* The part's one link sits at the pane's foot, so the three line up. */
 .page .more {
