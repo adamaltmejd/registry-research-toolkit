@@ -1753,6 +1753,11 @@ free_gib <- function(dir) {
 split_source <- function(con, src_name, entries, columns, n_parts, temp) {
   dir <- file.path(temp$dir, "split")
   dir.create(dir, showWarnings = FALSE, mode = "0700")
+  # DuckDB renames a doubled column, and the parts' folders with it.
+  part_col <- "_describe_part"
+  while (part_col %in% tolower(unlist(columns))) {
+    part_col <- paste0(part_col, "_")
+  }
   select <- function(i) {
     e <- entries[[i]]
     # Parquet has no 128-bit integer: DuckDB would write one as a double.
@@ -1765,7 +1770,7 @@ split_source <- function(con, src_name, entries, columns, n_parts, temp) {
     }, "")
     paste0(
       "SELECT ", paste(kept, collapse = ", "), ", hash(", e$uk_sql$expr, ") % ", n_parts,
-      " AS _describe_part FROM ", e$rec$tbl, " WHERE ", e$uk_sql$where
+      " AS ", part_col, " FROM ", e$rec$tbl, " WHERE ", e$uk_sql$where
     )
   }
   ctx <- function(i) paste0("file=", entries[[i]]$rec$rel, " source=", src_name, " table=split")
@@ -1806,7 +1811,7 @@ split_source <- function(con, src_name, entries, columns, n_parts, temp) {
         con,
         paste0(
           "COPY (", select(i), ") TO ", sql_str(out),
-          " (FORMAT parquet, PARTITION_BY (_describe_part))"
+          " (FORMAT parquet, PARTITION_BY (", part_col, "))"
         ),
         ctx(i)
       ),
@@ -1817,7 +1822,7 @@ split_source <- function(con, src_name, entries, columns, n_parts, temp) {
       }
     )
     entries[[i]]$tables <- vapply(seq_len(n_parts), function(part) {
-      folder <- file.path(out, paste0("_describe_part=", part - 1L))
+      folder <- file.path(out, paste0(part_col, "=", part - 1L))
       view <- paste0(e$rec$tbl, "_part_", part)
       db_exec_safe(
         con,

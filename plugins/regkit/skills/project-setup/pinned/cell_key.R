@@ -546,6 +546,9 @@ ck_key_sum_db <- function(
   if (!inherits(keys, "cell_key_table")) {
     ck_stop("cell_key_bad_keys", "keys must be the table ck_key_table_db() returned")
   }
+  if (!is.character(rows) || length(rows) == 0) {
+    ck_stop("cell_key_bad_rows", "rows must be one or more SELECTs")
+  }
   modulus <- sprintf("%.0f", CK_MODULUS)
   cells <- ck_quote_name(by)
   list_of <- function(x) paste0(x, ", ", recycle0 = TRUE, collapse = "")
