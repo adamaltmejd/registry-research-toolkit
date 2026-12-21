@@ -321,7 +321,8 @@ export gate (`aggregates` schema 5, one policy, same key store as research runs)
    order file already gives), and any manual bindings or sources (step 5 above). Validate
    until `ok` is true. On a first delivery where files were unmatched (structure only),
    save the updated `project_data.json`, run `reg-mock describe` again (`reg-mock fetch`
-   first if manual items or bindings changed), and run a second roundtrip to obtain statistics for the matched files.
+   first if anything else than `delivery`, `stored`, `unit`, `unit_key` and
+   `statistics` changed, such as a source's `period`, its bindings or a manual item), and run a second roundtrip to obtain statistics for the matched files.
 5. **Update mock data and inputs** (`mock-data` skill): propose
    `mock_rules.json` updates from the package, compile and generate. Check `SOURCES` in
    `src/inputs.R` against `describe_files` and `describe_columns`.

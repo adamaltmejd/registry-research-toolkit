@@ -311,8 +311,9 @@ reg-mock describe --project project_data.json \
 approved and brought back to the laptop:
 
 1. **Update `project_data.json`** first with any delivery facts (`delivery`, `stored`,
-   `unit`, `unit_key`, `period`, manual items; `project-data` skill). Re-run
-   `reg-mock fetch` only if manual items or bindings changed.
+   `unit`, `unit_key`, manual items; `project-data` skill). Re-run `reg-mock fetch` if
+   anything else than `delivery`, `stored`, `unit`, `unit_key` and `statistics` changed,
+   such as a source's `period`, its bindings or a manual item.
 2. **Propose updates to `.regkit/mock/mock_rules.json`** from the approved package
    (`counts.parquet` and `quantiles.parquet`) and apply them only once the user accepts.
    Skip any rate or rule whose required published counts or quantiles are suppressed

@@ -8,13 +8,14 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use reg_core::manifest::Manifest;
+use serde::Deserialize;
 use serde::de::DeserializeOwned;
 use serde_json::{Map, Value, json};
 use ureq::http::Uri;
 
 use crate::Refusal;
 use crate::compile::{FETCHED_PROJECT, load_answers};
-use crate::input::{Envelope, LogicalOrder, SegmentPage};
+use crate::input::{Envelope, LogicalOrder, SegmentPage, ValuesPage};
 
 /// Which order answer to save: the logical order (any catalog) as `order.json`, or a
 /// steward's order file, with the delivery's own names, as `manifest.json`.
@@ -731,24 +732,32 @@ fn replace_answers(out: &Path, saved: Vec<(PathBuf, Value)>) -> Result<(), Vec<R
     Ok(())
 }
 
-/// Every page of a value set as an earlier fetch saved it in `out`, when all of them came
-/// from the catalog that answered the order: the same `meta`, so the same generation and
-/// holdings. Each page asked again costs a call under the rate limit.
+/// Every page of a value set as an earlier fetch saved it in `out`, when they still are its
+/// whole answer: each a values page of `hash` with the order answer's `meta` (so the same
+/// generation and holdings), `next_cursor` leading to a last `null`, and together
+/// `n_items` distinct codes. Anything else is asked again. Each page asked again costs a
+/// call under the rate limit.
 fn saved_values(out: &Path, hash: &str, meta: &Value) -> Option<Vec<(PathBuf, Value)>> {
     let mut pages = Vec::new();
+    let (mut codes, mut count) = (BTreeSet::new(), 0);
     for number in 1.. {
         let path = PathBuf::from(format!("values/{hash}-{number:04}.json"));
         let page: Value = serde_json::from_slice(&std::fs::read(out.join(&path)).ok()?).ok()?;
-        if page["meta"] != *meta {
+        // Present, not only absent-as-`None`: a document without it is no page.
+        let last = page["data"].get("next_cursor")?.is_null();
+        let data = ValuesPage::deserialize(&page["data"]).ok()?;
+        if page["meta"] != *meta || data.value_set.hash != hash {
             return None;
         }
-        let last = page["data"]["next_cursor"].is_null();
+        count += data.items.len();
+        codes.extend(data.items.into_iter().map(|item| item.code));
         pages.push((path, page));
         if last {
-            break;
+            let whole = data.value_set.n_items == Some(count) && codes.len() == count;
+            return whole.then_some(pages);
         }
     }
-    Some(pages)
+    None
 }
 
 fn args<const N: usize>(pairs: [(&str, Value); N]) -> Map<String, Value> {

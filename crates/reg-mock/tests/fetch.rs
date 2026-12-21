@@ -3,8 +3,8 @@
 //! page, and replace the answers saved before with exactly the layout `compile` reads
 //! (DESIGN.md, "Compile"), then not ask again for a value set it holds from the same
 //! catalog. A regression that gives up on a 429, saves only a first page, names pages
-//! otherwise, leaves a stale page behind, asks for held values again or keeps another
-//! generation's fails here.
+//! otherwise, leaves a stale page behind, asks for held values again, or keeps a held page
+//! of another generation or one that is not its set's whole answer fails here.
 
 use std::collections::BTreeMap;
 use std::io::{BufRead, BufReader, Read, Write};
@@ -138,13 +138,14 @@ fn fetch_saves_every_page_after_a_rate_limit() {
         .cloned()
         .collect();
     assert_eq!(fetch(without_values), expected);
-    // A held page of another generation is asked for again.
+    // A held page of another generation, or of another set, is asked for again.
     let held = out.join("values/v1-0002.json");
-    let older = std::fs::read_to_string(&held)
-        .expect("a page")
-        .replace("\"g1\"", "\"g0\"");
-    std::fs::write(&held, older).expect("an older page");
-    assert_eq!(fetch(answers), expected);
+    for (from, to) in [("\"g1\"", "\"g0\""), ("\"v1\"", "\"v2\"")] {
+        let text = std::fs::read_to_string(&held).expect("a page");
+        assert!(text.contains(from), "{from}");
+        std::fs::write(&held, text.replace(from, to)).expect("a page changed");
+        assert_eq!(fetch(answers.clone()), expected, "{from}");
+    }
 }
 
 /// Answers `calls` calls: the login redirect, or an echo of the credential headers for a

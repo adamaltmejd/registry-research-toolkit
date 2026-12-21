@@ -124,9 +124,10 @@ the fetch with the server's `catalog_mismatch`; fetch has no check of its own.
   which fetch waits out, up to 30 times a call. A successful fetch ends by stating its
   calls, the time it waited on the limit and its total time.
 - **Kept value sets**: `values` calls are about half of a large project's fetch (64 of
-  121 for a steward order of 24 sources, 2026-12-21), so a value set whose saved pages
-  all carry the order answer's whole `meta` (catalog generation and steward holdings
-  included) is not asked again. The hash alone is not enough: it covers codes, labels and
+  121 for a steward order of 24 sources, 2026-12-21), so a value set is not asked again
+  when its saved pages are still its whole answer: that hash's values pages, the cursor
+  chain ending in `null`, `n_items` distinct codes, and the order answer's whole `meta`
+  (catalog generation and steward holdings included). The hash alone is not enough: it covers codes, labels and
   parents, not the sentinel flags. #2448 would fold the calls into one.
 - **The project sent** is saved as `fetched_project.json`, so `compile` can tell which
   project edits leave the answers current (below).
