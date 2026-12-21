@@ -262,6 +262,56 @@ fn cancel_stops_a_running_job() {
     assert_eq!(server.settle(id).last().unwrap(), "cancelled");
 }
 
+/// Fails if the `tmp` of a job that died while the runner was down outlives the
+/// runner's next start, or if removing it follows a link out of it.
+#[test]
+fn a_lost_jobs_tmp_is_removed_at_start() {
+    let mut server = Server::start();
+    pushed(
+        &server,
+        &Job {
+            run: r#"echo row > "$TMPDIR/part"; echo row > "$REG_CACHE/kept"
+                ln -s "$REG_CACHE" "$TMPDIR/out"; echo ready; sleep 60"#,
+            ..Job::default()
+        },
+    );
+    let id = server.submit("p", "main").1["id"].as_u64().unwrap();
+    let job = server.run_dir(id).join("job");
+    let deadline = Instant::now() + Duration::from_secs(10);
+    // The job can speak before the runner and its supervisor have recorded it.
+    while !job.join("supervisor.json").exists()
+        || !job.join("job.json").exists()
+        || fs::read_to_string(job.join("log")).map_or(true, |log| log != "ready\n")
+    {
+        assert!(Instant::now() < deadline);
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    let tmp = server.run_dir(id).join("tmp");
+    let cache = fs::read_link(tmp.join("out")).unwrap();
+    server.kill();
+    // The supervisor first, so it records no end; then the job's process group.
+    let pid = |file: &str| {
+        let proc: serde_json::Value =
+            serde_json::from_slice(&fs::read(job.join(file)).unwrap()).unwrap();
+        proc["pid"].as_u64().unwrap()
+    };
+    for target in [
+        pid("supervisor.json").to_string(),
+        format!("-{}", pid("job.json")),
+    ] {
+        let kill = std::process::Command::new("kill")
+            .args(["-KILL", "--", &target])
+            .status();
+        assert!(kill.unwrap().success());
+    }
+    assert!(tmp.join("part").exists());
+    server.run();
+    assert_eq!(server.settle(id).last().unwrap(), "interrupted");
+    assert!(!tmp.exists());
+    assert!(job.join("log").exists());
+    assert!(cache.join("kept").exists());
+}
+
 /// Submission's refusals and its statuses before any code runs: an unknown
 /// project or a job over the whole budget is an HTTP refusal and no run; an
 /// unknown branch is `ref_not_found` with no commit; a server schema that is

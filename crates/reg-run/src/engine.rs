@@ -905,6 +905,19 @@ impl Engine {
         Ok((package, release))
     }
 
+    /// Removes each run's `tmp` once its `validate` and job can no longer be
+    /// running (DESIGN.md, "Retention"): what they leave there may be row-level.
+    /// From the records alone, so the first pass after a restart covers jobs that
+    /// ended or were lost meanwhile, and a removal that fails is tried again.
+    fn clear_tmp(&self, runs: &BTreeMap<u64, Run>) {
+        let over = |r: &&Run| r.status != Status::Running || r.step == Some(StepName::Gate);
+        for run in runs.values().filter(|r| !r.swept).filter(over) {
+            if let Err(e) = fsx::remove(&self.store.run_dir(run.id).join("tmp")) {
+                eprintln!("reg-run: run {}: removing its tmp: {e}", run.id);
+            }
+        }
+    }
+
     /// Retention (DESIGN.md): a run that has sat `retention_days` since its last
     /// change loses its working folders; an export still awaiting review then
     /// expires. An approved run keeps its sealed package and gate-time review; the
@@ -1706,6 +1719,7 @@ impl Engine {
                 self.save(run);
             }
         }
+        self.clear_tmp(&runs);
         self.sweep(&mut runs, &config);
         self.clean(&runs, &config);
         let running = || runs.values().filter(|r| r.status == Status::Running);
