@@ -2,6 +2,7 @@
 //! (DESIGN.md, "Fetch"). The crate's only network use: it sends the project document
 //! and reads metadata answers. `compile` and `generate` stay offline.
 
+use std::cell::Cell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -276,6 +277,8 @@ pub struct Catalog {
     agent: ureq::Agent,
     url: String,
     credential: Option<Credential>,
+    calls: Cell<u32>,
+    waited: Cell<Duration>,
 }
 
 impl Catalog {
@@ -313,7 +316,19 @@ impl Catalog {
             agent,
             url: url.to_owned(),
             credential,
+            calls: Cell::new(0),
+            waited: Cell::new(Duration::ZERO),
         }
+    }
+
+    /// The tool calls made so far, a retried one once.
+    pub fn calls(&self) -> u32 {
+        self.calls.get()
+    }
+
+    /// The time slept so far because the rate limit refused a call (429).
+    pub fn rate_limit_wait(&self) -> Duration {
+        self.waited.get()
     }
 
     /// One `tools/call`: its `structuredContent`, the document the HTTP API returns.
@@ -352,6 +367,7 @@ impl Catalog {
         .to_string();
         let network = |e: ureq::Error| vec![Refusal::new("network", &self.url, e.to_string())];
         let mut attempt = 1;
+        self.calls.set(self.calls.get() + 1);
         let (status, text, evidence) = loop {
             let mut request = self
                 .agent
@@ -370,7 +386,11 @@ impl Catalog {
                     .get("retry-after")
                     .and_then(|v| v.to_str().ok()?.trim().parse().ok())
                     .unwrap_or(1u64);
-                std::thread::sleep(Duration::from_secs(wait.min(60)));
+                let wait = Duration::from_secs(wait.min(60));
+                std::thread::sleep(wait);
+                if status == 429 {
+                    self.waited.set(self.waited.get() + wait);
+                }
                 attempt += 1;
                 continue;
             }

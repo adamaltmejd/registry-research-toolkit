@@ -121,7 +121,8 @@ the fetch with the server's `catalog_mismatch`; fetch has no check of its own.
   variable, whose table may hold no segment of it; then `values` for each value set
   those segments name. Every listing is followed to its last page, 200 items a page.
   The hosted rate limit (60 calls, then one a second) answers 429 with `Retry-After`,
-  which fetch waits out, up to 30 times a call.
+  which fetch waits out, up to 30 times a call. A successful fetch ends by stating its
+  calls, the time it waited on the limit and its total time.
 - **Kept value sets**: `values` calls are about half of a large project's fetch (64 of
   121 for a steward order of 24 sources, 2026-12-21), so a value set whose saved pages
   all carry the order answer's whole `meta` (catalog generation and steward holdings
