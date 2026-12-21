@@ -327,6 +327,8 @@ deliberate re-pin in each project: [export-gate.md](references/export-gate.md),
 functions change and what the first review after it shows. A gate reads one version of the
 schema and drops the old one: a project pinned to a dropped version is refused at setup,
 with a line naming both versions, and moves by "Schema migrations" in the same file.
+Everything else a release changes in a project's files, and the re-pin steps, are in
+[UPGRADING.md](../../UPGRADING.md).
 
 ## Toolkit problems
 

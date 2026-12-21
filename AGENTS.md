@@ -66,6 +66,9 @@ state.
 - Do not write migration code, shims, deprecation wrappers, or backwards-compatibility
   layers. If something needs to change, change it directly.
 - Do not preserve old code "just in case." Dead code gets deleted.
+- A change that breaks a user project's files (`project_data.json`, mock rules,
+  `runner.toml`, `run.R`, pinned gate files, project settings) adds its entry to
+  `plugins/regkit/UPGRADING.md` in the same PR.
 
 # Coding principles
 

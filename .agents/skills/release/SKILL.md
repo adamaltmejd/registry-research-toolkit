@@ -20,6 +20,15 @@ previous release (`crates/xtask/tests/release_versions.rs`, `plugin_gate_pins`).
 release publishes on its own; nothing waits for a reader. The workflow header has the
 job graph; `scripts/release-build.sh` has steps 8a–8e.
 
+## Upgrade notes
+
+`plugins/regkit/UPGRADING.md` says what an existing project must change, per release. A
+breaking change to a project's files needs its entry in the same PR, at the end, headed
+"After X.Y.Z" (the newest release tag when it is written, so nothing is renamed at
+release). Link the gate's "What changed" in `research/references/export-gate.md` rather
+than repeating it. Before dispatch, check the merged PRs since the previous release for a
+breaking change without an entry.
+
 ## Dispatch
 
 Release when a change should reach users. Not while a multi-PR change is half merged:

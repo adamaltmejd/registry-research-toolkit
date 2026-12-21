@@ -101,7 +101,7 @@ results/   approved exports: MONA by date, committed; runner by run, ignored but
    gate's version is the plugin's, not the catalog release's. A gate reads only the schema
    version these pins have: when a plugin update changes it, an older project is refused
    until it moves ([export-gate.md](../research/references/export-gate.md), "Schema
-   migrations"). A project's
+   migrations"; [UPGRADING.md](../../UPGRADING.md) for the steps). A project's
    `regkit_version` records the release its order was written against; the local tools
    are always the latest release ([references/local-tools.md](references/local-tools.md)).
 5. **R tooling.** None of it goes to MONA; on a runner server the lockfile is what the
