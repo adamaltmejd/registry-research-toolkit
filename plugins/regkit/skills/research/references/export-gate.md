@@ -22,7 +22,7 @@ update and is a deliberate re-pin ("What changed"), never picked up silently.
 | `export_gate.R` (0.15.0)       | `963442bf26e03167678a8f0e680bff58d896c267ab7a5b4c6a2314a12a80e99f` |
 | `aggregates.schema.json` (5)   | `2edecdb1f9685a2fbc48477cf070ded17e43bdbf56717761d1b415ce63aafc24` |
 | `aggregates-min10.policy.json` (7) | `eb2a371e450129505e29c5983add8a39c005fead4d5685a7a551d8ff90471735` |
-| `cell_key.R` (0.8.0)           | `4cd5a473059a28fef8fe07e360f28f19ca580a17342bf10228e27bc99ebfb828` |
+| `cell_key.R` (0.8.0)           | `ce8e3554a73a127105490f144d5d4a6425495e3b3b6de711c3a0d18216a18dbc` |
 
 A schema or policy that uses a field a gate predates is refused as `setup`
 (`schema_invalid`, `policy_invalid`), so on MONA use only pairs the R version accepts:

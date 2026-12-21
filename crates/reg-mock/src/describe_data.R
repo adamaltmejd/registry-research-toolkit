@@ -1572,7 +1572,11 @@ count_cells <- function(con, rows_sql, by, keys_table, ctx) {
   if (is.null(keys_table)) {
     return(data.frame())
   }
-  ck_key_sum_db(rows_sql, by, keys_table, function(sql) db_query_safe(con, sql, ctx))
+  withCallingHandlers(
+    ck_key_sum_db(rows_sql, by, keys_table, function(sql) db_query_safe(con, sql, ctx)),
+    # A refusal stops the run and names no column itself.
+    cell_key_refusal = function(e) say("count refused:", ctx, e$code)
+  )
 }
 
 # count_row() with the four check-only figures of count_cells()'s cells, or zeros
@@ -1638,7 +1642,8 @@ source_quantiles <- function(con, pcts, n, discrete, where, ctx) {
   vapply(ranks, function(r) {
     low <- found[[match(r$low, wanted)]]
     high <- found[[match(r$high, wanted)]]
-    low * (1 - r$weight) + high * r$weight
+    # Exact where both are equal.
+    low + (high - low) * r$weight
   }, 0)
 }
 
@@ -2332,10 +2337,11 @@ run_describe <- function() {
   }
   con <- DBI::dbConnect(drv)
   on.exit(
-    {
-      DBI::dbDisconnect(con, shutdown = TRUE)
-      unlink(temp_dir, recursive = TRUE)
-    },
+    # The spill folder holds row data: it goes even if the disconnect fails.
+    tryCatch(
+      DBI::dbDisconnect(con, shutdown = TRUE),
+      finally = unlink(temp_dir, recursive = TRUE)
+    ),
     add = TRUE
   )
   configure_duckdb(con, temp_dir)
@@ -2842,7 +2848,12 @@ run_describe <- function() {
         )
       },
       describe_query_failed = function(e) {
-        say("source:", src_name, "status: query_failed", conditionMessage(e))
+        # One query reads all of a source's files, so the log names them all.
+        files <- vapply(sources[[src_name]], function(entry) entry$rec$rel, "")
+        say(
+          "source:", src_name, "status: query_failed", conditionMessage(e),
+          "files:", paste(files, collapse = ", ")
+        )
         failed[[src_name]] <<- e
         list(files = lapply(sources[[src_name]], file_structure_row, status = "query_failed"))
       }

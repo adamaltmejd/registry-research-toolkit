@@ -304,7 +304,7 @@ export gate (`aggregates` schema 5, one policy, same key store as research runs)
      reports no header line or column names. A `describe_files` row with `group_4` =
      `query_failed` is a source whose data could not be read through: it has its files and
      columns but no figures, and the other sources are complete. The run's log names the
-     file or column and the kind of error, never a value. Ask the user about any file or
+     source's files, the column and the kind of error, never a value. Ask the user about any file or
      column the catalog does not explain; never guess.
    - `describe_dates`, `describe_coverage`, `describe_keys`: check period columns and
      their encodings (`date`, `year`, `yyyymm`, `yyyymmdd`), year coverage, and key

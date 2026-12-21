@@ -520,9 +520,9 @@ ck_key_table_db <- function(con, keys, table = "ck_record_keys", unit = "person"
 #'
 #' `rows` is a SELECT giving one row per row to count: `unit_id`, the id as text
 #' written as ck_id_text() writes it, and the `by` columns. `keys` is
-#' ck_key_table_db()'s result. `query` runs one statement and returns its data frame:
-#' give one that hides driver messages where they could reach a log, since they can
-#' quote a value.
+#' ck_key_table_db()'s result. `query` runs one statement and returns its data frame; a
+#' driver message can quote a value, so the default replaces it with
+#' `cell_key_query_failed`, and one given here must hide it too.
 #'
 #' Returns one row per non-empty cell, in `by` order (text by its bytes, a missing
 #' value last): the `by` columns, `n_true` and `n_key` as ck_key_sum() gives them for
@@ -533,7 +533,12 @@ ck_key_sum_db <- function(
   rows,
   by,
   keys,
-  query = function(sql) DBI::dbGetQuery(keys$con, sql)
+  query = function(sql) {
+    tryCatch(
+      DBI::dbGetQuery(keys$con, sql),
+      error = function(e) ck_stop("cell_key_query_failed", "a count failed in DuckDB")
+    )
+  }
 ) {
   if (!inherits(keys, "cell_key_table")) {
     ck_stop("cell_key_bad_keys", "keys must be the table ck_key_table_db() returned")
