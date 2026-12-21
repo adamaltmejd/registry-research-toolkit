@@ -12,7 +12,7 @@ use serde_json::{Map, Value, json};
 use ureq::http::Uri;
 
 use crate::Refusal;
-use crate::compile::load_answers;
+use crate::compile::{FETCHED_PROJECT, load_answers};
 use crate::input::{Envelope, LogicalOrder, SegmentPage};
 
 /// Which order answer to save: the logical order (any catalog) as `order.json`, or a
@@ -323,7 +323,7 @@ impl Catalog {
     /// # Errors
     ///
     /// `network` for a failed request; `catalog_unreadable` for a reply that is not a
-    /// tool result; `catalog_refused`, one per error finding, for the catalog's error.
+    /// tool result; `catalog_refused` for the catalog's error, then one per finding.
     pub fn call(&self, tool: &str, arguments: &Value) -> Result<Value, Vec<Refusal>> {
         self.call_unredacted(tool, arguments)
             .map_err(|r| self.redacted(r))
@@ -528,11 +528,19 @@ fn catalog_refusals(at: &str, document: &Value) -> Vec<Refusal> {
     refusals
 }
 
+/// What a fetch saved: the answers, and how many of them it kept from the fetch before.
+pub struct Fetched {
+    pub answers: usize,
+    pub kept: usize,
+}
+
 /// Save every answer `compile` reads into `out`: the order answer, every page of
 /// `segments` per table (its variables in batches) and per variable without a binding
 /// (a row key may be another register's), and every page of each value set those
-/// segments use. Pages are named `<answer>-0001.json`, ... Replaces the answers saved
-/// before only once all are fetched, then checks them as `compile` will.
+/// segments use, and the project they were asked for. Pages are named
+/// `<answer>-0001.json`, ... A value set saved by a fetch from the same catalog is not
+/// asked again. Replaces the answers saved before only once all are fetched, then checks
+/// them as `compile` will.
 ///
 /// # Errors
 ///
@@ -551,7 +559,7 @@ pub fn fetch(
     mode: Mode,
     out: &Path,
     order_file: Option<&Path>,
-) -> Result<usize, Vec<Refusal>> {
+) -> Result<Fetched, Vec<Refusal>> {
     // A steward's logical order gives the delivery's spellings in the standard layout's
     // year files, which match no extract (#2726): its mock is the runner's layout only.
     // A `catalog` that is no steward id (missing, not a slug) is left to the catalog's own
@@ -578,7 +586,7 @@ fn fetch_answers(
     mode: Mode,
     out: &Path,
     order_file: Option<&Path>,
-) -> Result<usize, Vec<Refusal>> {
+) -> Result<Fetched, Vec<Refusal>> {
     let mut saved: Vec<(PathBuf, Value)> = Vec::new();
     let order = catalog.call(
         "order",
@@ -590,6 +598,7 @@ fn fetch_answers(
     };
     // The order file the runner reads is the answer's `data`, unwrapped.
     let bare = order_file.map(|path| (path, format!("{:#}\n", order["data"])));
+    let meta = order["meta"].clone();
     saved.push((PathBuf::from(mode.file()), order));
 
     let mut calls: Vec<(&str, Map<String, Value>)> = Vec::new();
@@ -616,7 +625,13 @@ fn fetch_answers(
             );
         }
     }
+    let mut kept = 0;
     for hash in hashes {
+        if let Some(pages) = saved_values(out, &hash, &meta) {
+            kept += pages.len();
+            saved.extend(pages);
+            continue;
+        }
         let arguments = args([("value_set", json!(hash))]);
         pages(
             catalog,
@@ -627,17 +642,10 @@ fn fetch_answers(
         )?;
     }
 
-    let io = |path: &Path, e: std::io::Error| {
-        vec![Refusal::new(
-            "io",
-            path.display().to_string(),
-            e.to_string(),
-        )]
-    };
     // The order file is no answer: inside `out` it could replace one (the saved
     // `manifest.json`), or be read as a stray answer later. Refused before any write.
     if let Some((path, _)) = &bare {
-        std::fs::create_dir_all(out).map_err(|e| io(out, e))?;
+        std::fs::create_dir_all(out).map_err(|e| io(out, &e))?;
         let dir = match path.parent() {
             Some(p) if !p.as_os_str().is_empty() => p,
             _ => Path::new("."),
@@ -653,7 +661,34 @@ fn fetch_answers(
             )]);
         }
     }
-    for stale in ["order.json", "manifest.json", "segments", "values"] {
+    let answers = saved.len();
+    saved.push((PathBuf::from(FETCHED_PROJECT), project.clone()));
+    replace_answers(out, saved)?;
+    load_answers(out).map_err(|r| vec![r])?;
+    if let Some((path, text)) = bare {
+        std::fs::write(path, text).map_err(|e| io(path, &e))?;
+    }
+    Ok(Fetched { answers, kept })
+}
+
+fn io(path: &Path, e: &std::io::Error) -> Vec<Refusal> {
+    vec![Refusal::new(
+        "io",
+        path.display().to_string(),
+        e.to_string(),
+    )]
+}
+
+/// Write `saved` into `out` in place of the answers and project saved there before.
+fn replace_answers(out: &Path, saved: Vec<(PathBuf, Value)>) -> Result<(), Vec<Refusal>> {
+    let stale = [
+        "order.json",
+        "manifest.json",
+        "segments",
+        "values",
+        FETCHED_PROJECT,
+    ];
+    for stale in stale {
         let path = out.join(stale);
         let removed = if path.is_dir() {
             std::fs::remove_dir_all(&path)
@@ -661,24 +696,39 @@ fn fetch_answers(
             std::fs::remove_file(&path)
         };
         match removed {
-            Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(io(&path, e)),
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(io(&path, &e)),
             _ => {}
         }
     }
     for dir in ["segments", "values"] {
-        std::fs::create_dir_all(out.join(dir)).map_err(|e| io(&out.join(dir), e))?;
+        std::fs::create_dir_all(out.join(dir)).map_err(|e| io(&out.join(dir), &e))?;
     }
-    let count = saved.len();
     for (path, document) in saved {
         let path = out.join(path);
         let text = format!("{document:#}\n");
-        std::fs::write(&path, text).map_err(|e| io(&path, e))?;
+        std::fs::write(&path, text).map_err(|e| io(&path, &e))?;
     }
-    load_answers(out).map_err(|r| vec![r])?;
-    if let Some((path, text)) = bare {
-        std::fs::write(path, text).map_err(|e| io(path, e))?;
+    Ok(())
+}
+
+/// Every page of a value set as an earlier fetch saved it in `out`, when all of them came
+/// from the catalog that answered the order: the same `meta`, so the same generation and
+/// holdings. Each page asked again costs a call under the rate limit.
+fn saved_values(out: &Path, hash: &str, meta: &Value) -> Option<Vec<(PathBuf, Value)>> {
+    let mut pages = Vec::new();
+    for number in 1.. {
+        let path = PathBuf::from(format!("values/{hash}-{number:04}.json"));
+        let page: Value = serde_json::from_slice(&std::fs::read(out.join(&path)).ok()?).ok()?;
+        if page["meta"] != *meta {
+            return None;
+        }
+        let last = page["data"]["next_cursor"].is_null();
+        pages.push((path, page));
+        if last {
+            break;
+        }
     }
-    Ok(count)
+    Some(pages)
 }
 
 fn args<const N: usize>(pairs: [(&str, Value); N]) -> Map<String, Value> {

@@ -45,7 +45,7 @@ the fields it uses and ignores the rest.
 What `compile` and `generate` hold to; each rule names its one place in the code.
 
 1. **Answers are whole and current** (`load_answers`, `compile`): one catalog
-   generation, the order answer's `project_hash` equal to the project's, every page of
+   generation, the order answer for this project (`check_answers_hash`), every page of
    every answer (numbered `-0001`, ..., the last with `next_cursor: null`), each value
    set's codes once and `n_items` of them, ISO periods. Anything else is refused.
 2. **A physical column is resolved once** (`Context::resolve`). Its references (the
@@ -54,7 +54,10 @@ What `compile` and `generate` hold to; each rule names its one place in the code
    variable spelled in two cases (`reg_core::fold_identity`; the catalog's spelling can
    change mid-year, #2993) is one column, named by the binding's `stored.name`, else by
    the spelling that reaches latest into the file's year; two variables whose names
-   differ only by case are refused (`column_name_collision`). Then:
+   differ only by case are refused (`column_name_collision`). A variable renamed
+   within a year (`KlBet`, then `Klass`, 1997) is also one column when its binding
+   states `stored.name`; without one it stays two, warned (`column_renamed`), since
+   the catalog cannot say which name the delivery used. Then:
    - *type*: the project's `type` for any of its variables, matched by variable (its own
      source first), so a row key or a carried copy without a binding takes it too; two
      different `type`s are refused (`column_types_disagree`). Else the held storage's
@@ -118,8 +121,14 @@ the fetch with the server's `catalog_mismatch`; fetch has no check of its own.
   variable, whose table may hold no segment of it; then `values` for each value set
   those segments name. Every listing is followed to its last page, 200 items a page.
   The hosted rate limit (60 calls, then one a second) answers 429 with `Retry-After`,
-  which fetch waits out, up to 30 times a call. #2448 would fold the values calls
-  into one.
+  which fetch waits out, up to 30 times a call.
+- **Kept value sets**: `values` calls are about half of a large project's fetch (64 of
+  121 for a steward order of 24 sources, 2026-12-21), so a value set whose saved pages
+  all carry the order answer's whole `meta` (catalog generation and steward holdings
+  included) is not asked again. The hash alone is not enough: it covers codes, labels and
+  parents, not the sentinel flags. #2448 would fold the calls into one.
+- **The project sent** is saved as `fetched_project.json`, so `compile` can tell which
+  project edits leave the answers current (below).
 - **Steward sign-in** (#2569): a steward behind Cloudflare Access takes a service token,
   `CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET`; a steward behind a password takes
   `STEWARD_PASSWORD`. `STEWARD_HOST` names the steward's host. They are environment
@@ -150,12 +159,12 @@ the fetch with the server's `catalog_mismatch`; fetch has no check of its own.
   (`order_file_in_answers`): it could replace `manifest.json`. A steward's site makes the same file ("Generate order",
   `reg_webapp/DESIGN.md`).
 - **All or nothing**: the earlier answers (`order.json`, `manifest.json`, `segments/`,
-  `values/`) are replaced only once every answer has arrived, and the saved set is then
+  `values/`, `fetched_project.json`) are replaced only once every answer has arrived, and the saved set is then
   read as compile reads it, so a catalog redeployed during the fetch is refused there
   (`mixed_generations`), not at compile.
 - **Refusals**: `order_on_steward` (above); the catalog's error as `catalog_refused`, its code and message first,
-  then one per error-level item of its `issues` (`project_invalid`) or `findings`
-  (`order_blocked`), at its project path; `network` for a failed request;
+  then one per item of its `issues` (`project_invalid`) or `findings`
+  (`order_blocked`), errors first, each with its level and code, at its project path; `network` for a failed request;
   `catalog_unreadable` for a reply that is not a tool result (a wrong URL, a proxy's
   page); `access_required` for a sign-in refusal (above); `access_credentials` for a half-set,
   doubled, malformed or unsendable credential.
@@ -169,9 +178,17 @@ the table as `ref` and its variables as `variable`, and with the variable as `re
 its table has none, for a row key from another register) and `values/` (`values` by `value_set`, each answer's
 pages named `<answer>-0001.json`, `-0002.json`, ..., as `fetch` writes them).
 A page left out (numbering with a gap, or a last page whose `next_cursor` is not null),
-answers from different catalog generations, an order answer for another version of the
-project (its `project_hash`), and a value set whose saved pages do not hold each of its
+answers from different catalog generations, an order answer for another project
+(`answers_stale`), and a value set whose saved pages do not hold each of its
 `n_items` codes once are refused.
+
+**Current answers.** The order answer carries the `project_hash` of the project it was
+asked for. It is current when that is this project's hash, or when `fetched_project.json`
+has that hash and differs from this project only in what the catalog never reads: a
+source's `unit`, `unit_key` and `delivery`, and a binding's `stored` and `statistics`
+(`answer_basis`). So recording a delivered file or column name needs no fetch. Any other
+edit does. The order file of `--order-file` keeps the hash of the project it was made
+from, which the runner only requires to be there: fetch again before handing it over.
 
 **Layout.** With a manifest, files and columns are the runner's: the order file's names,
 `stata_name` aliases and labels, and the period column, a row key placing no variable,
@@ -540,7 +557,7 @@ carries `reg_mona_runner/facts.R` verbatim between marker lines (checked by xtas
   `statistics_override` warning on stdout naming the column and stating that its values
   will appear as labels in the export.
 - **Name guard (maintainer 2026-12-21).** A column whose delivered or catalog name (or
-  variable slug) holds `lopnr` or `personnr` gets structure only, whatever its flag,
+  variable slug) holds `lopnr`, `löpnr` or `personnr` gets structure only, whatever its flag,
   type or `statistics` override. When nothing else marked it, `describe` warns
   `identifier_flag_missing`, so the source gets fixed. Only in `describe` and only in
   this direction: catalog typing keeps exact names.

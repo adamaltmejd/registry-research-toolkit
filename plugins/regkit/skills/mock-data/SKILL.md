@@ -61,10 +61,12 @@ reg-mock fetch --catalog <catalog-mcp-url> --project project_data.json \
 ```
 
 `fetch` sends the project to the catalog's MCP tools and saves the order answer, every
-segment page for each column, and every page of each value set, unchanged. It replaces
-the answers saved before only once all have arrived, and waits out the hosted rate
-limit, so a large project takes about a second per call beyond the first 60. A refusal
-is JSON on stderr, exit 2, as for compile; `catalog_refused` items carry the catalog's
+segment page for each column, and every page of each value set, unchanged, with the
+project it sent (`fetched_project.json`). It replaces the answers saved before only once
+all have arrived, and waits out the hosted rate limit, so a large project takes about a
+second per call beyond the first 60. Value sets saved from the same catalog release are
+kept, not asked again, so fetching into the same `--out` is faster than the first fetch.
+A refusal is JSON on stderr, exit 2, as for compile; `catalog_refused` items carry the catalog's
 own findings, errors first, each with its level and code; only the errors block, and the
 warnings and notes listed with them say what else the order would change. One at
 `/catalog`, whose message names two catalogs, means `--catalog`
@@ -75,12 +77,15 @@ any other finding in the project (`project-data` skill) and fetch again.
 With `--mode materialize`, `--order-file` also writes the order file itself, the file the
 steward's extract runner reads. The saved `manifest.json` is the catalog's answer around
 it (with `meta`), which `compile` reads and the runner refuses: hand over the order file,
-never `manifest.json` (`project-data` skill, step 9).
+never `manifest.json` (`project-data` skill, step 9). The order file carries the hash of
+the project it was made from: run `fetch` with `--order-file` again before you hand it
+over if `project_data.json` has changed.
 
 Commit `.regkit/mock/answers/`: compile reads only these files, so the mock never depends on
-the network again. Save again whenever the project changes; compile refuses answers saved
-for another version of it (`answers_stale`), and an order file of another version than the
-runner reads (`manifest_version`).
+the network again. Edits to delivery facts (`unit`, `unit_key`, `delivery`, a binding's
+`stored`) and to `statistics` need no new fetch. After any other project edit, fetch again:
+compile refuses answers saved for another project (`answers_stale`), and an order file of
+another version than the runner reads (`manifest_version`).
 
 ## 2. Write the rules and compile
 
@@ -249,6 +254,11 @@ reg-mock compile --project project_data.json --rules .regkit/mock/mock_rules.jso
   --answers .regkit/mock/answers --out .regkit/mock/mock_spec.json
 ```
 
+A column renamed within a year gets one mock column per name, and `compile` warns
+(`column_renamed`, stdout). Ask the researcher which name the delivery uses, or read it
+from the described package, and state it as the binding's `stored.name`: the two become
+one column. Leave them if the delivery really holds both.
+
 A refusal is JSON on stderr, exit 2: every problem at once, each with a `code`, where
 (`at`) and what to do. Fix the rules or save the answers again; never edit
 `mock_spec.json` by hand. Show the researcher the rules and the compiled spec's files
@@ -301,8 +311,8 @@ reg-mock describe --project project_data.json \
 approved and brought back to the laptop:
 
 1. **Update `project_data.json`** first with any delivery facts (`delivery`, `stored`,
-   `unit`, `unit_key`, `period`, manual items; `project-data` skill), then re-run
-   `reg-mock fetch`.
+   `unit`, `unit_key`, `period`, manual items; `project-data` skill). Re-run
+   `reg-mock fetch` only if manual items or bindings changed.
 2. **Propose updates to `.regkit/mock/mock_rules.json`** from the approved package
    (`counts.parquet` and `quantiles.parquet`) and apply them only once the user accepts.
    Skip any rate or rule whose required published counts or quantiles are suppressed

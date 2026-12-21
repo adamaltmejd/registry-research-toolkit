@@ -1,8 +1,10 @@
 //! `reg-mock fetch` against a stub catalog on a local port (the network is the process
 //! boundary). It must wait out the rate limit's 429, follow `next_cursor` to the last
 //! page, and replace the answers saved before with exactly the layout `compile` reads
-//! (DESIGN.md, "Compile"). A regression that gives up on a 429, saves only a first page,
-//! names pages otherwise or leaves a stale page behind fails here.
+//! (DESIGN.md, "Compile"), then not ask again for a value set it holds from the same
+//! catalog. A regression that gives up on a 429, saves only a first page, names pages
+//! otherwise, leaves a stale page behind, asks for held values again or keeps another
+//! generation's fails here.
 
 use std::collections::BTreeMap;
 use std::io::{BufRead, BufReader, Read, Write};
@@ -83,7 +85,10 @@ fn fetch_saves_every_page_after_a_rate_limit() {
             call["document"].clone(),
         ));
     }
-    let url = serve(answers);
+    expected.insert(
+        "fetched_project.json".to_owned(),
+        fixture["project"].clone(),
+    );
 
     let out = Path::new(env!("CARGO_TARGET_TMPDIR")).join("reg-mock-fetch");
     let _ = std::fs::remove_dir_all(&out);
@@ -93,34 +98,53 @@ fn fetch_saves_every_page_after_a_rate_limit() {
     let project = out.with_extension("project.json");
     std::fs::write(&project, fixture["project"].to_string()).expect("the project");
 
-    let run = Command::new(env!("CARGO_BIN_EXE_reg-mock"))
-        .env("HOME", &out)
-        .env_remove("XDG_CONFIG_HOME")
-        .args(["fetch", "--catalog", &url, "--mode", "order", "--project"])
-        .arg(&project)
-        .arg("--out")
-        .arg(&out)
-        .output()
-        .expect("runs");
-    assert!(
-        run.status.success(),
-        "{}",
-        String::from_utf8_lossy(&run.stderr)
-    );
-
-    let mut saved = BTreeMap::new();
-    for dir in [out.clone(), out.join("segments"), out.join("values")] {
-        for entry in std::fs::read_dir(&dir).expect("written") {
-            let path = entry.expect("an entry").path();
-            if path.is_file() {
-                let name = path.strip_prefix(&out).expect("inside").to_string_lossy();
-                let document: Value =
-                    serde_json::from_slice(&std::fs::read(&path).expect("readable")).expect("JSON");
-                saved.insert(name.replace('\\', "/"), document);
+    let fetch = |answers: Vec<(Value, Value)>| {
+        let url = serve(answers);
+        let run = Command::new(env!("CARGO_BIN_EXE_reg-mock"))
+            .env("HOME", &out)
+            .env_remove("XDG_CONFIG_HOME")
+            .args(["fetch", "--catalog", &url, "--mode", "order", "--project"])
+            .arg(&project)
+            .arg("--out")
+            .arg(&out)
+            .output()
+            .expect("runs");
+        assert!(
+            run.status.success(),
+            "{}",
+            String::from_utf8_lossy(&run.stderr)
+        );
+        let mut saved = BTreeMap::new();
+        for dir in [out.clone(), out.join("segments"), out.join("values")] {
+            for entry in std::fs::read_dir(&dir).expect("written") {
+                let path = entry.expect("an entry").path();
+                if path.is_file() {
+                    let name = path.strip_prefix(&out).expect("inside").to_string_lossy();
+                    let document: Value =
+                        serde_json::from_slice(&std::fs::read(&path).expect("readable"))
+                            .expect("JSON");
+                    saved.insert(name.replace('\\', "/"), document);
+                }
             }
         }
-    }
-    assert_eq!(saved, expected);
+        saved
+    };
+
+    assert_eq!(fetch(answers.clone()), expected);
+    // The value pages are held: a catalog that would not answer for them is not asked.
+    let without_values = answers
+        .iter()
+        .filter(|(call, _)| call[0] != "values")
+        .cloned()
+        .collect();
+    assert_eq!(fetch(without_values), expected);
+    // A held page of another generation is asked for again.
+    let held = out.join("values/v1-0002.json");
+    let older = std::fs::read_to_string(&held)
+        .expect("a page")
+        .replace("\"g1\"", "\"g0\"");
+    std::fs::write(&held, older).expect("an older page");
+    assert_eq!(fetch(answers), expected);
 }
 
 /// Answers `calls` calls: the login redirect, or an echo of the credential headers for a

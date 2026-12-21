@@ -1,0 +1,12 @@
+{
+  "as_fetched": {
+    "columns": ["PersonNr", "KlBet", "Klass"],
+    "warnings": [
+      "column_renamed scb_grundskola_ak9_grundskolan_betyg_ak9_1997/scb/grundskola-ak9/klassbeteckning"
+    ]
+  },
+  "stored_name": {
+    "columns": ["PersonNr", "Klass"],
+    "warnings": []
+  }
+}

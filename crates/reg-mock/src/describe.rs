@@ -110,9 +110,9 @@ pub struct DescribeOutput {
 }
 
 /// Whether a column's name alone marks it as an identifier: a delivered or catalog name
-/// holding `lopnr` or `personnr`. `describe` then gives structure only, whatever the
-/// column's flag, type or `statistics` override (maintainer ruling 2026-12-21). Only
-/// here, and only in this direction: catalog typing keeps exact names.
+/// holding `lopnr`, `löpnr` or `personnr`. `describe` then gives structure only,
+/// whatever the column's flag, type or `statistics` override (maintainer ruling
+/// 2026-12-21). Only here, and only in this direction: catalog typing keeps exact names.
 fn named_as_identifier(name: &str, stata_name: Option<&str>, origin: &Origin) -> bool {
     let slugs = origin
         .variables
@@ -126,7 +126,7 @@ fn named_as_identifier(name: &str, stata_name: Option<&str>, origin: &Origin) ->
         .chain(slugs)
         .any(|n| {
             let n = reg_core::fold_identity(n);
-            n.contains("lopnr") || n.contains("personnr")
+            ["lopnr", "löpnr", "personnr"].iter().any(|m| n.contains(m))
         })
 }
 
@@ -152,8 +152,12 @@ pub fn describe(project: &Value, answers: &Answers) -> Result<DescribeOutput, Ve
         format,
         allow_unsupported_types: true,
     };
+    let mut warnings: Vec<Warning> = Vec::new();
     let (layout, mut built) = match &answers.order {
-        Order::Logical(order) => (Layout::Standard, ctx.standard_files(order, &mut refusals)),
+        Order::Logical(order) => (
+            Layout::Standard,
+            ctx.standard_files(order, &mut refusals, &mut warnings),
+        ),
         Order::Delivery(manifest) => (
             Layout::Delivery,
             ctx.delivery_files(manifest, &mut refusals),
@@ -181,7 +185,6 @@ pub fn describe(project: &Value, answers: &Answers) -> Result<DescribeOutput, Ve
     let mut seen_id_refusals: BTreeSet<(String, usize)> = BTreeSet::new();
     let mut seen_packed_refusals: BTreeSet<(String, usize)> = BTreeSet::new();
     let mut seen_period_refusals: BTreeSet<(String, String)> = BTreeSet::new();
-    let mut warnings: Vec<Warning> = Vec::new();
 
     // Pass 1: apply delivery facts, compute file sources, and run compile's file and
     // physical-column uniqueness checks (including Stata aliases) before rendering.
@@ -336,7 +339,7 @@ pub fn describe(project: &Value, answers: &Answers) -> Result<DescribeOutput, Ve
                         at: format!("/sources/{src_name}/{}", col.name),
                         message: format!(
                             "column {} of source {src_name} gets structure only because its \
-                             name holds lopnr or personnr, and nothing marks it as an \
+                             name holds lopnr, löpnr or personnr, and nothing marks it as an \
                              identifier: its identifier flag looks missing. Report it to the \
                              catalog maintainer (a column entered by hand: set manual.type to \
                              identifier)",

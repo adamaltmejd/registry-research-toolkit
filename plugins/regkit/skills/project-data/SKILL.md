@@ -274,7 +274,7 @@ export gate (`aggregates` schema 5, one policy, same key store as research runs)
    identifier, held löpnummer or `unit_key` (`identifier_statistics`), and otherwise
    prints a warning on stdout naming each overridden column and stating that its values
    will appear as labels in the export; show every warning to the user before running.
-   A column whose delivered or catalog name holds `lopnr` or `personnr` gets structure
+   A column whose delivered or catalog name holds `lopnr`, `löpnr` or `personnr` gets structure
    only, whatever its flag, type or override. When nothing else marked it, `describe`
    warns `identifier_flag_missing`: its identifier flag looks missing, so report it to the
    catalog (`feedback`). A year in which the catalog marks a column not coded is described
@@ -320,9 +320,9 @@ export gate (`aggregates` schema 5, one policy, same key store as research runs)
    `unit` and `unit_key`, per-binding `stored` names and types (omitting what a steward's
    order file already gives), and any manual bindings or sources (step 5 above). Validate
    until `ok` is true. On a first delivery where files were unmatched (structure only),
-   save the updated `project_data.json`, run `reg-mock fetch` and `reg-mock describe`
-   again, and run a second roundtrip to obtain statistics for the matched files.
-5. **Update mock data and inputs** (`mock-data` skill): fetch answers again, propose
+   save the updated `project_data.json`, run `reg-mock describe` again (`reg-mock fetch`
+   first if manual items or bindings changed), and run a second roundtrip to obtain statistics for the matched files.
+5. **Update mock data and inputs** (`mock-data` skill): propose
    `mock_rules.json` updates from the package, compile and generate. Check `SOURCES` in
    `src/inputs.R` against `describe_files` and `describe_columns`.
 

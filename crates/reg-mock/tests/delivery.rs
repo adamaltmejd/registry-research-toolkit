@@ -256,3 +256,75 @@ fn assert_spec_refusals(fixture: &Path, out_dir: &Path) {
     assert!(!bad_data.exists());
     assert_refusal_output(&refused, &fixture.join("expected_spec_refusals.json"));
 }
+
+/// A variable renamed within a year (`KlBet`, then `Klass`, 1997) gives two columns and a
+/// `column_renamed` warning, and one column once its binding states `stored.name`, from
+/// the same saved answers: `stored` is nothing the catalog reads (`fetched_project.json`).
+/// An edit it does read still makes them stale. A regression that keeps the two columns
+/// apart under one stored name, asks for a new fetch after a delivery fact, or accepts
+/// answers for another period fails here.
+#[test]
+fn a_renamed_column_joins_under_its_stored_name_without_a_new_fetch() {
+    let fixture = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/rename");
+    let out_dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("reg-mock-rename");
+    std::fs::create_dir_all(&out_dir).expect("tmp dir");
+    let read = |name: &str| -> Value {
+        serde_json::from_slice(&std::fs::read(fixture.join(name)).expect("fixture")).expect("JSON")
+    };
+    let expected = read("expected.json");
+    let run = |project: &Value| {
+        let (path, spec) = (out_dir.join("project.json"), out_dir.join("spec.json"));
+        std::fs::write(&path, project.to_string()).expect("the project");
+        let output = compile(
+            &path,
+            &fixture.join("rules.json"),
+            &fixture.join("answers"),
+            &spec,
+        );
+        (output, spec)
+    };
+
+    let mut project = read("project.json");
+    for case in ["as_fetched", "stored_name"] {
+        if case == "stored_name" {
+            project["sources"][0]["bindings"][1]["stored"] = serde_json::json!({"name": "Klass"});
+        }
+        let (output, spec) = run(&project);
+        assert!(
+            output.status.success(),
+            "{case}: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        let spec: Spec =
+            serde_json::from_slice(&std::fs::read(spec).expect("spec")).expect("a spec");
+        let columns: Vec<&str> = spec.files[0]
+            .columns
+            .iter()
+            .map(|c| c.name.as_str())
+            .collect();
+        let printed: Value = serde_json::from_slice(&output.stdout).unwrap_or_default();
+        let warnings: Vec<String> = printed["warnings"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .map(|w| {
+                format!(
+                    "{} {}",
+                    w["code"].as_str().unwrap(),
+                    w["at"].as_str().unwrap()
+                )
+            })
+            .collect();
+        assert_eq!(
+            serde_json::json!({"columns": columns, "warnings": warnings}),
+            expected[case],
+            "{case}"
+        );
+    }
+
+    project["sources"][0]["period"] = serde_json::json!(1997);
+    let (stale, _) = run(&project);
+    assert_eq!(stale.status.code(), Some(2));
+    let stderr = String::from_utf8_lossy(&stale.stderr);
+    assert!(stderr.contains("\"code\":\"answers_stale\""), "{stderr}");
+}
