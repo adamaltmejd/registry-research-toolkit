@@ -1,10 +1,12 @@
 //! `reg-run packages <server> <project> <ref>` (DESIGN.md, "Package installs"), on
 //! the laptop, by a human: the lockfile's change since the project's last built
-//! environment, an approval, the queue held until nothing runs, then the server's
-//! sync with a proxy on the laptop as its only way out. The preview runs over
-//! `connect`'s listener when `connect` runs; the install over a tunnel of the command's
-//! own (one login, after the yes), whose listener on the server's `127.0.0.1:7652`
-//! relays to the proxy. The queue is released at the end, also on a failure or Ctrl-C,
+//! environment, an approval, then the server's sync with a proxy on the laptop as its
+//! only way out. When nothing runs it holds the queue as before; when runs are
+//! running it lists them and asks to continue now (no queue hold), wait until they
+//! finish, or stop (non-interactive calls wait). The preview runs over `connect`'s
+//! listener when `connect` runs; the install over a tunnel of the command's own (one
+//! login, after the yes), whose listener on the server's `127.0.0.1:7652` relays to
+//! the proxy. The install slot is released at the end, also on a failure or Ctrl-C,
 //! which stops the server's sync; a package host the laptop cannot reach ends the
 //! sync with that reason.
 //!
@@ -108,6 +110,13 @@ pub fn packages(
     ))? {
         return Ok(None);
     }
+    // When preview ran over `connect` and stdin is a terminal, check for running
+    // runs before opening `packages`' own tunnel so choosing stop costs no extra
+    // ssh login.
+    let pre_choice = match check_running(&session, server, &stop)? {
+        Some(OnRunning::Stop) => return Ok(None),
+        choice => choice,
+    };
     // The install's listener needs a tunnel of the command's own: one login, also
     // while `connect` runs.
     let session = if session.tunnel().is_some() {
@@ -124,14 +133,14 @@ pub fn packages(
         .collect();
     let mut held = Held::default();
     let result = install(
-        &session, server, project, &info, hosts, upstream, &mut held, &stop,
+        &session, server, project, &info, hosts, upstream, pre_choice, &mut held, &stop,
     );
-    // Released whatever happened, once the listener is closed (nothing runs while it
-    // is open): a release while the sync runs stops it.
+    // Released whatever happened, once the listener is closed: a release while the
+    // sync runs stops it.
     let released = match (held.hold, held.listening) {
         (None, _) => Ok(()),
         (Some(_), true) => Err(format!(
-            "the package listener on {server} would not close, so the server's queue stays held: the listener closes as this command's tunnel ends; the hold then ends within 30 minutes"
+            "the package listener on {server} would not close: the listener closes as this command's tunnel ends; the install slot then ends within 30 minutes"
         )),
         (Some(id), false) => match session
             .client()
@@ -140,20 +149,92 @@ pub fn packages(
         {
             Ok(204) => Ok(()),
             Ok(code) => Err(format!(
-                "the server did not release the hold ({code}); it ends within 30 minutes"
+                "the server did not release the install slot ({code}); it ends within 30 minutes"
             )),
             Err(e) => Err(format!(
-                "the hold was not released ({e}); it ends within 30 minutes"
+                "the install slot was not released ({e}); it ends within 30 minutes"
             )),
         },
     };
     match (result, released) {
-        (Ok(key), Ok(())) => Ok(Some(key)),
+        (Ok(key), Ok(())) => Ok(key),
         (Err(e), Ok(())) if held.hold.is_some() => Err(format!(
             "{e}\nThe install on {server} is stopped and its hold released"
         )),
         (Ok(_), Err(e)) | (Err(e), Ok(())) => Err(e),
         (Err(e), Err(r)) => Err(format!("{e}\n{r}")),
+    }
+}
+
+/// What the human chose when runs are already running on the server.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum OnRunning {
+    Continue,
+    Wait,
+    Stop,
+}
+
+/// Checks for running runs over `connect`'s session before opening `packages`' own
+/// tunnel, so choosing stop costs no extra ssh login.
+fn check_running(
+    session: &Session,
+    server: &str,
+    stop: &Arc<AtomicBool>,
+) -> Result<Option<OnRunning>, String> {
+    if session.tunnel().is_some() || !std::io::stdin().is_terminal() {
+        return Ok(None);
+    }
+    let client = session.client().clone();
+    let (status, answer) =
+        signal::until_stopped(stop, move || client.get("/hold")).ok_or("stopped")??;
+    if status != 200 {
+        return Err(refusal(&answer));
+    }
+    match answer["running"].as_array().filter(|r| !r.is_empty()) {
+        Some(running) => ask_on_running(running, server, stop).map(Some),
+        None => Ok(None),
+    }
+}
+
+/// Lists the running runs, states the risk of installing beside them, and asks
+/// continue now / wait / stop. Without a terminal, waits (today's behaviour).
+fn ask_on_running(
+    running: &[Value],
+    server: &str,
+    stop: &Arc<AtomicBool>,
+) -> Result<OnRunning, String> {
+    if !std::io::stdin().is_terminal() {
+        return Ok(OnRunning::Wait);
+    }
+    println!("Runs currently running on {server}:");
+    for run in running {
+        let id = run["id"].as_u64().unwrap_or(0);
+        let project = run["project"].as_str().unwrap_or("unknown");
+        let state = run["state"].as_str().unwrap_or("running");
+        println!("  run {id} ({project}): {state}");
+    }
+    println!("Installing now opens a route from the server to the package hosts while they run.");
+    loop {
+        print!("Continue now, wait until they finish, or stop? [c/w/s] ");
+        std::io::stdout().flush().map_err(|e| e.to_string())?;
+        let Some(answered) = signal::until_stopped(stop, || {
+            let mut answer = String::new();
+            std::io::stdin().read_line(&mut answer).map(|n| (n, answer))
+        }) else {
+            println!();
+            return Ok(OnRunning::Stop);
+        };
+        let (read, answer) = answered.map_err(|e| e.to_string())?;
+        if read == 0 {
+            println!();
+            return Ok(OnRunning::Stop);
+        }
+        match answer.trim().to_ascii_lowercase().as_str() {
+            "c" | "continue" | "continue now" => return Ok(OnRunning::Continue),
+            "w" | "wait" => return Ok(OnRunning::Wait),
+            "s" | "stop" => return Ok(OnRunning::Stop),
+            _ => println!("Please answer c (continue now), w (wait), or s (stop)."),
+        }
     }
 }
 
@@ -431,25 +512,49 @@ fn install(
     info: &Value,
     hosts: Vec<String>,
     upstream: Option<Upstream>,
+    pre_choice: Option<OnRunning>,
     held: &mut Held,
     stop: &Arc<AtomicBool>,
-) -> Result<String, String> {
+) -> Result<Option<String>, String> {
     let stopped = || stop.load(Ordering::Relaxed);
     let stopped_text = || "stopped".to_owned();
+    let mut mode = match pre_choice {
+        Some(OnRunning::Continue) => "now",
+        Some(OnRunning::Stop) => return Ok(None),
+        None if std::io::stdin().is_terminal() => "if_idle",
+        Some(OnRunning::Wait) | None => "wait",
+    };
+    let key = info["key"].as_str();
     // Each request answers within a minute; a Ctrl-C is acted on at its answer, so
     // the hold it takes is known and released.
     loop {
-        let body = serde_json::json!({ "hold": held.hold });
+        let mut body = serde_json::json!({ "hold": held.hold, "mode": mode });
+        if let Some(key) = key {
+            body["project"] = Value::String(project.to_owned());
+            body["key"] = Value::String(key.to_owned());
+        }
         let (status, answer) = session.client().post("/hold", &body)?;
         if status != 200 {
             return Err(refusal(&answer));
         }
-        held.hold = answer["hold"].as_u64();
+        if let Some(id) = answer["hold"].as_u64() {
+            held.hold = Some(id);
+        }
         if stopped() {
             return Err(stopped_text());
         }
-        if answer["idle"] == true {
+        if mode == "now" || answer["idle"] == true {
             break;
+        }
+        if mode == "if_idle" {
+            let empty = Vec::new();
+            let running = answer["running"].as_array().unwrap_or(&empty);
+            match ask_on_running(running, server, stop)? {
+                OnRunning::Continue => mode = "now",
+                OnRunning::Wait => mode = "wait",
+                OnRunning::Stop => return Ok(None),
+            }
+            continue;
         }
         println!("waiting for the running runs to end");
     }
@@ -502,7 +607,7 @@ fn install(
     }
     let (status, answer) = answered?;
     match (status, answer["key"].as_str()) {
-        (200, Some(key)) => Ok(key.to_owned()),
+        (200, Some(key)) => Ok(Some(key.to_owned())),
         _ => Err(refusal(&answer)),
     }
 }

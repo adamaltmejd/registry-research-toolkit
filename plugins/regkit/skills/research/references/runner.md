@@ -125,6 +125,10 @@ every use, or `ssh-add -c`; and set no `ControlPersist` or `ForwardAgent` for it
 `reg-run packages <server> <project> <ref>` shows its preview through `connect` when it
 runs, then opens its own session for the install (one login after the yes); without
 `connect` it opens that session first (`submit`, `wait` and `cancel` need `connect` running).
+If no run is running, it holds the queue until the sync finishes; if runs are running, it
+lists them and asks whether to **continue now** (no queue hold: live runs keep running and
+queued runs start as usual, while a run needing the environment being built waits for the
+sync), **wait** until they finish, or **stop** (a non-interactive call waits).
 Once per project folder, `reg-run remote <server> <project>` adds the human's git
 remote, named after the server, whose credential comes from reg-run. A push to it needs
 `connect` running: without it git says `Failed to connect to 127.0.0.1 port 7650`.

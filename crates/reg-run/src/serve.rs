@@ -35,7 +35,7 @@ use tokio::net::UnixListener;
 
 use crate::api::{MAX_WAIT, Note, Releases, RunStatus, Submission, Submitted};
 use crate::config::{Config, GateBinary};
-use crate::engine::{Engine, HoldRefused, Refused, SyncFailed, View};
+use crate::engine::{Engine, HoldMode, HoldOutcome, HoldRefused, Refused, SyncFailed, View};
 use crate::fsx;
 use crate::protocol::{PROTOCOL_HEADER, RUNNER_PROTOCOL, VERSION, VERSION_HEADER};
 use crate::repo::ROLE_VAR;
@@ -313,7 +313,7 @@ fn human_router(app: App) -> Router {
             "/git-dependencies/{name}/commits/{commit}",
             get(dependency_commit),
         )
-        .route("/hold", post(hold))
+        .route("/hold", get(hold_status).post(hold))
         .route("/hold/{id}", delete(release_hold))
         .route("/login/code", post(login_code))
         .route(
@@ -1675,12 +1675,31 @@ async fn dependency_commit(
 struct HoldRequest {
     /// The install's own hold, to renew it; none to take one.
     hold: Option<u64>,
+    /// `wait` (default: hold the queue and wait until nothing runs), `if_idle` (hold
+    /// only when nothing runs; else list running runs without holding), or `now`
+    /// (install beside live runs with no queue hold).
+    #[serde(default)]
+    mode: HoldMode,
+    /// The project and environment key this install is about to build, so a run
+    /// needing it waits for the sync instead of ending `env_missing`.
+    #[serde(default)]
+    project: Option<String>,
+    #[serde(default)]
+    key: Option<String>,
 }
 
-/// Takes or renews a package install's hold on the queue and says whether
-/// nothing runs; held up to [`HOLD_WAIT`] for the running runs to end. Another
-/// install's hold is refused (`held`), naming its account and the seconds it lasts
-/// unrenewed.
+/// Read-only list of running runs for `reg-run packages` before it opens its own
+/// tunnel (human socket only).
+async fn hold_status(State(app): State<App>) -> Response {
+    axum::Json(serde_json::json!({ "running": app.engine.running_runs() })).into_response()
+}
+
+/// Takes or renews a package install's slot on the server (DESIGN.md, "Package
+/// installs"): in `wait` mode holds the queue up to [`HOLD_WAIT`] until nothing
+/// runs; in `if_idle` mode takes the queue hold only when nothing runs (else
+/// lists the running runs without holding); in `now` mode takes the slot with no
+/// queue hold. Another install's slot is refused (`held`), naming its account and
+/// the seconds it lasts unrenewed.
 async fn hold(
     State(app): State<App>,
     ConnectInfo(peer): ConnectInfo<Peer>,
@@ -1695,10 +1714,15 @@ async fn hold(
             Err(_) => return refuse(StatusCode::BAD_REQUEST, "bad_request"),
         }
     };
+    let building = match (request.project, request.key) {
+        (Some(project), Some(key)) => Some((project, key)),
+        (None, None) => None,
+        _ => return refuse(StatusCode::BAD_REQUEST, "bad_request"),
+    };
     let deadline = tokio::time::Instant::now() + HOLD_WAIT;
     let mut id = request.hold;
     loop {
-        match app.engine.hold(id, &holder) {
+        match app.engine.hold(id, &holder, request.mode, building.clone()) {
             Err(HoldRefused::Error(code)) => return refuse(StatusCode::CONFLICT, code),
             Err(HoldRefused::Held {
                 holder,
@@ -1709,10 +1733,26 @@ async fn hold(
                 });
                 return (StatusCode::CONFLICT, axum::Json(body)).into_response();
             }
-            Ok((held, idle)) => {
-                if idle || tokio::time::Instant::now() >= deadline {
-                    return axum::Json(serde_json::json!({ "hold": held, "idle": idle }))
-                        .into_response();
+            Ok(HoldOutcome::Busy { running }) => {
+                return axum::Json(serde_json::json!({
+                    "idle": false,
+                    "running": running,
+                }))
+                .into_response();
+            }
+            Ok(HoldOutcome::Held {
+                id: held,
+                idle,
+                running,
+            }) => {
+                if idle || request.mode != HoldMode::Wait || tokio::time::Instant::now() >= deadline
+                {
+                    return axum::Json(serde_json::json!({
+                        "hold": held,
+                        "idle": idle,
+                        "running": running,
+                    }))
+                    .into_response();
                 }
                 id = Some(held);
             }

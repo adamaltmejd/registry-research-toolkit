@@ -217,3 +217,159 @@ hosts = ["packages.invalid"]
         "the waiting run's environment went"
     );
 }
+
+/// Continuing a package install beside live runs (`mode = "now"`): while a run is
+/// running, `GET /hold` and `POST /hold` (`mode = "if_idle"`) list it without holding
+/// the queue; taking the install slot with `mode = "now"` leaves the queue running so
+/// an unrelated project starts beside the live run and open sync, while a run whose
+/// environment this sync is building queues and waits for the sync instead of ending
+/// `env_missing`, then runs and passes once built. Fails if `if_idle` takes a hold
+/// when busy, if `now` holds back unrelated runs or refuses to sync while a run is
+/// live (`not_idle`), or if the run needing the syncing environment ends `env_missing`.
+#[test]
+fn packages_continue_runs_beside_live_runs_without_env_missing_race() {
+    let data_b = scratch().join("data-b");
+    let data_c = scratch().join("data-c");
+    fs::create_dir_all(&data_b).unwrap();
+    fs::create_dir_all(&data_c).unwrap();
+    let extra = format!(
+        r#"
+[projects.p.environment]
+toolchain = "test 1"
+sync = ["sh", "-c", "sleep 2; mkdir lib && touch lib/ready"]
+library_var = "TEST_LIB"
+hosts = ["packages.invalid"]
+
+[projects.b]
+data = "{}"
+reviewers = []
+start_approval = false
+
+[projects.c]
+data = "{}"
+reviewers = []
+start_approval = false
+"#,
+        data_b.display(),
+        data_c.display(),
+    );
+    let server = Server::start_full(30, &extra, false);
+    // Project p needs the environment being built; b runs a long non-exporting job;
+    // c runs a quick non-exporting job that must start during the continue-mode sync.
+    let dir_p = server.root.join("project-p");
+    project(
+        &dir_p,
+        &Job {
+            run: r#"test -f "$TEST_LIB/ready" && test -f lib/ready || exit 3; cp fixture/*.parquet "$REG_EXPORT"/"#,
+            validate: "test -f lib/ready && echo main",
+            lockfile: Some("pkg 1.0\n"),
+            ..Job::default()
+        },
+    );
+    server.push(&dir_p, "main");
+    let dir_b = server.root.join("project-b");
+    project(&dir_b, &Job::default());
+    let toml_b = format!(
+        "{}\n[jobs.hold]\nrun = 'sleep 5'\nexport = false\ncpus = 1\nmemory = \"1G\"\ntimeout = \"1m\"\n",
+        fs::read_to_string(dir_b.join("runner.toml")).unwrap()
+    );
+    fs::write(dir_b.join("runner.toml"), toml_b).unwrap();
+    git(&dir_b, &["commit", "-q", "-am", "hold job"]);
+    server.push_to(&dir_b, "b", "main");
+    let dir_c = server.root.join("project-c");
+    project(&dir_c, &Job::default());
+    let toml_c = format!(
+        "{}\n[jobs.quick]\nrun = 'true'\nexport = false\ncpus = 1\nmemory = \"1G\"\ntimeout = \"1m\"\n",
+        fs::read_to_string(dir_c.join("runner.toml")).unwrap()
+    );
+    fs::write(dir_c.join("runner.toml"), toml_c).unwrap();
+    git(&dir_c, &["commit", "-q", "-am", "quick job"]);
+    server.push_to(&dir_c, "c", "main");
+
+    let live = server
+        .api(
+            "POST",
+            "/runs",
+            &serde_json::json!({ "project": "b", "ref": "main", "job": "hold" }).to_string(),
+        )
+        .1["id"]
+        .as_u64()
+        .unwrap();
+    let deadline = Instant::now() + Duration::from_secs(10);
+    while server.status(live) != "running" {
+        assert!(Instant::now() < deadline, "live run did not start");
+        std::thread::sleep(Duration::from_millis(20));
+    }
+
+    // Read-only check and `if_idle` both list the live run without holding.
+    let (code, status) = server.api("GET", "/hold", "");
+    assert_eq!(code, 200);
+    assert_eq!(status["running"][0]["id"], live);
+    assert_eq!(status["running"][0]["project"], "b");
+    assert!(
+        status["running"][0]["state"]
+            .as_str()
+            .is_some_and(|s| s.starts_with("running")),
+        "{status}"
+    );
+    let (code, busy) = server.api("POST", "/hold", r#"{"mode":"if_idle"}"#);
+    assert_eq!(code, 200);
+    assert_eq!(busy["idle"], false);
+    assert!(busy.get("hold").is_none(), "if_idle took a hold: {busy}");
+    assert_eq!(busy["running"][0]["id"], live);
+
+    // Human chooses continue (`mode = "now"`): no queue hold; sync runs beside live.
+    let (_, info) = server.api("GET", "/projects/p/environment?ref=main", "");
+    let hold_body = serde_json::json!({
+        "mode": "now",
+        "project": "p",
+        "key": info["key"],
+    })
+    .to_string();
+    let (code, slot) = server.api("POST", "/hold", &hold_body);
+    assert_eq!(code, 200, "{slot}");
+    let hold_id = slot["hold"].as_u64().unwrap();
+    let sync_body = serde_json::json!({
+        "hold": hold_id,
+        "commit": info["commit"],
+        "key": info["key"],
+        "proxy": "http://127.0.0.1:9",
+    })
+    .to_string();
+
+    let (sync_answer, quick_id, waiting_p) = std::thread::scope(|s| {
+        let syncing = s.spawn(|| server.api("POST", "/projects/p/environment", &sync_body));
+        let envs = server.root.join("state/envs");
+        let sync_deadline = Instant::now() + Duration::from_secs(10);
+        while !fs::read_dir(&envs)
+            .unwrap()
+            .any(|e| e.unwrap().file_name().to_string_lossy().contains(".tmp-"))
+        {
+            assert!(Instant::now() < sync_deadline, "sync never started");
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        // Submit p while its environment is still syncing: must queue, not end env_missing.
+        let waiting_p = server.submit("p", "main").1["id"].as_u64().unwrap();
+        assert_eq!(server.status(waiting_p), "queued");
+        // Submit unrelated project c while sync and live run are both active: must finish.
+        let quick_id = server
+            .api(
+                "POST",
+                "/runs",
+                &serde_json::json!({ "project": "c", "ref": "main", "job": "quick" }).to_string(),
+            )
+            .1["id"]
+            .as_u64()
+            .unwrap();
+        assert_eq!(server.settle(quick_id), ["queued", "running", "finished"]);
+        (syncing.join().unwrap(), quick_id, waiting_p)
+    });
+    assert_eq!(sync_answer.0, 200, "{sync_answer:?}");
+    assert_eq!(server.api("DELETE", &format!("/hold/{hold_id}"), "").0, 204);
+    assert_eq!(
+        server.settle(waiting_p),
+        ["queued", "running", "awaiting_review"]
+    );
+    assert_eq!(server.status(quick_id), "finished");
+    assert_eq!(server.settle(live), ["queued", "running", "finished"]);
+}
