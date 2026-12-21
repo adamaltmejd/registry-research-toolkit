@@ -113,7 +113,7 @@
 }
 
 /* "export gate" in a part's prose: a button inline in the sentence, with the
-   link's accent underline so it reads as one to press. */
+   link's accent bottom border so it reads as one to press. */
 .term {
   padding: 0;
   border: none;
@@ -323,11 +323,9 @@
 }
 .panel > p,
 .subsection > p {
+  max-width: 60ch;
   font-size: var(--text-sm);
   color: var(--text-muted);
-}
-.subsection > p {
-  max-width: 60ch;
 }
 
 /* Install's two parts, the plugin and the tools, a section rule between. */

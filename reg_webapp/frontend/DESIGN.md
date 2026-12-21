@@ -582,12 +582,12 @@ The shell is a top bar and two browse columns beside a detail pane, not a rail.
   and the wording are proposed by the implementer). Each pane stays a few lines, so no
   pane's height leaves the others mostly empty: the third says who runs the code, that
   the export gate checks the results and that a person approves what leaves. "export
-  gate" in that sentence is a button with the link's `accent` underline; it opens a
-  popover headed "What the export gate checks" with the gate's rules and the handbook
-  reference, at the panes' body size, not as small print (maintainer request, 2026-12-21,
-  follow-up to #2995; the underline is proposed by the implementer). It opens on a
-  press, never on hover. The Install pane holds two short sections with a `border` rule
-  between: "Agent plugin", one tab per agent ("Other agents" is the MCP URL and one
+  gate" in that sentence is a button with the link's 1.5 px `accent` bottom border; it
+  opens a popover headed "What the export gate checks" with the gate's rules and the
+  handbook reference, at the panes' body size, not as small print (maintainer request,
+  2026-12-21, follow-up to #2995; the border is proposed by the implementer). It opens
+  on a press, never on hover. The Install pane holds two short sections with a `border`
+  rule between: "Agent plugin", one tab per agent ("Other agents" is the MCP URL and one
   sentence), and "Tools", one sentence on what they are for, the Homebrew command and
   one line sending Windows users to WSL and Homebrew there. It names no native Windows
   build (maintainer, 2026-12-21: "we do not test it"). The page never tells a reader to
