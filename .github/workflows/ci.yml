@@ -65,6 +65,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       webapp: ${{ steps.filter.outputs.webapp }}
+      r: ${{ steps.filter.outputs.r }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -103,6 +104,23 @@ jobs:
               # reg-fixture from these sources.
               - 'crates/reg-conformance/**'
               - 'conformance/cases/holdings/**'
+            r:
+              - '**/*.R'
+              - 'reg_export_gate/**'
+              - 'reg_mona_runner/**'
+              - 'plugins/regkit/skills/project-setup/template/**'
+              - 'plugins/regkit/skills/project-setup/pinned/**'
+              - 'crates/reg-mock/**'
+              - 'crates/reg-export-gate/**'
+              - 'crates/reg-core/**'
+              - 'conformance/cases/materialize/**'
+              - 'Cargo.toml'
+              - 'Cargo.lock'
+              - 'rust-toolchain.toml'
+              - '.cargo/**'
+              - 'scripts/gate.sh'
+              - 'scripts/r/**'
+              - '.github/workflows/ci.yml'
 
   reg-webapp-frontend:
     runs-on: ubuntu-latest
@@ -177,3 +195,42 @@ jobs:
       # ships its native binaries: no browser download or apt step.
       - run: bash scripts/gate.sh flows
         working-directory: .
+
+  r:
+    runs-on: ubuntu-latest
+    # The R CI budget (ARCHITECTURE.md "Tiers").
+    timeout-minutes: 10
+    needs: changes
+    if: needs.changes.outputs.r == 'true'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: *no-locks
+          sparse-checkout-cone-mode: false
+      # Runtime shared libraries required by P3M noble binaries (`odbc` -> libodbc.so.2,
+      # `fs` -> libuv.so.1).
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libodbc2 libuv1-dev
+      # Pinned R matching scripts/gate.sh's R_VERSION (rv uses P3M directly, so disable
+      # setup-r's RSPM hook).
+      - uses: r-lib/actions/setup-r@1e03434f9fdf4224c0fdecbfa86c12cc9505979a # v2.14.1
+        with:
+          r-version: "4.6.2"
+          use-public-rspm: false
+      # Pinned rv binary matching scripts/gate.sh's RV_VERSION, verified by SHA-256.
+      - run: |
+          set -euo pipefail
+          tmp=$(mktemp -d)
+          curl -fsSL "https://github.com/A2-ai/rv/releases/download/v0.24.0/rv-v0.24.0-x86_64-unknown-linux-gnu.tar.gz" -o "$tmp/rv.tar.gz"
+          echo "2ac914bb56d5b30b93428d2c2603057997530adea4af1de0357da343f6080018  $tmp/rv.tar.gz" | sha256sum -c -
+          tar -xzf "$tmp/rv.tar.gz" -C "$tmp"
+          sudo install -m 0755 "$tmp/rv" /usr/local/bin/rv
+          rm -rf "$tmp"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/rv
+            scripts/r/rv/library
+          key: rv-${{ runner.os }}-${{ runner.arch }}-R4.6.2-${{ hashFiles('scripts/r/rv.lock') }}
+      - *rust-wasm
+      - *rust-cache
+      - run: bash scripts/gate.sh r
