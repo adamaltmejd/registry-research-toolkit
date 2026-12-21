@@ -38,10 +38,11 @@ tracker with `rex do cos_boot block_id="$REX_BLOCK"` (the pane now runs the agen
 ## Delegate
 
 `rex do ops_send msg="..."` sends OPS one instruction: start a task, steer a
-worker, review or merge a PR, run a release step, file an issue. Long instructions go in
-`/work/regkit/.local/briefs/<name>.md` and the message names the path. Pass on the
-maintainer's rulings with their date so OPS can cite them. Don't type a
-`[from COS]` prefix (the action adds it) or restate attribution.
+worker, review or merge a PR, run a release step, file an issue, or update standing
+harness/model defaults in `~/.config/rex/agents.json` (`cos`, `ops`, `implementer`,
+`reviewer`). Long instructions go in `/work/regkit/.local/briefs/<name>.md` and the
+message names the path. Pass on the maintainer's rulings with their date so OPS can cite
+them. Don't type a `[from COS]` prefix (the action adds it) or restate attribution.
 
 A `[rex-worker]` line in COS means OPS is stopped: wake-ups reach COS only then. Restore
 OPS with `rex do cos_boot block_id="$REX_BLOCK"` from COS's own Bash tool (from another
