@@ -106,7 +106,7 @@ fn parse_args(mut args: impl Iterator<Item = String>) -> Result<Args, Error> {
                 .ok()
                 .filter(|&limit| limit > 0)
                 .ok_or_else(|| Error::invalid_parameter("--write-limit"))?,
-            None => limit::DEFAULT_PER_MINUTE,
+            None => limit::DEFAULT_BURST,
         },
         db: db.ok_or_else(|| Error::invalid_parameter("--db"))?.into(),
         catalog: catalog.unwrap_or_else(|| "global".to_owned()),

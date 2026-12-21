@@ -269,10 +269,11 @@ downloads a draft `project_data.json`, with no Generate order (frontend/DESIGN.m
   `regkit.se` (the global catalog) and on each public steward host
   (`data.swecov.se`). Every worker forwards `/mcp`; the active Fly config passes
   `REG_META_PUBLIC_HOST`, which rmcp's allowed hosts admit beside the loopback names.
-  `/mcp` and the project POSTs share one rate limit per client address (60 a minute;
-  Cost protection, below). Behind Fly the peer is Fly's proxy, so the worker proves a
-  request came through the edge with a shared secret (`EDGE_TOKEN` on the worker,
-  `REG_META_EDGE_TOKEN` on the Fly app, sent as `x-edge-token`); only such a request is
+  `/mcp` and the project POSTs share one rate limit per client address (a burst of
+  200, then one a second; Cost protection, below). Behind Fly the peer is Fly's proxy,
+  so the worker proves a request came through the edge with a shared secret (`EDGE_TOKEN`
+  on the worker, `REG_META_EDGE_TOKEN` on the Fly app, sent as `x-edge-token`); only such
+  a request is
   keyed on its `CF-Connecting-IP`. With the secret set, the origin refuses every other
   request (Origin lock, below), so a forged `CF-Connecting-IP` buys nothing. A worker
   without the secret refuses every forward with a `no-store` 503, rather than put every
@@ -706,16 +707,18 @@ the password before anything else.
 ## Cost protection (`crates/reg-meta/src/limit.rs`)
 
 Every project POST and `/mcp` sit behind the same two origin-side guards; GET reads are
-not limited. Cloudflare fronts production with its own edge budgets; these catch direct
-origin hits that bypass the edge.
+not limited. In front of them, each zone's Cloudflare rate-limiting rule covers `/api/`,
+so a fast burst of HTTP POSTs is refused at the edge before the origin's bucket is empty
+(on regkit.se after about 100 requests, 2026-12-21). `/mcp` has only the origin's bucket.
 
 - **Rate limit** — one in-memory token bucket per client address, shared by `/mcp` and
-  the POSTs: 60 tokens, refilled one a second, then `rate_limited` (429,
-  `Retry-After: 1`). `serve --write-limit N` changes the 60, for verification runs (the
-  conformance suite and release admission) that replay many projects from one address; a
-  deployment keeps the default. The client is the edge's `CF-Connecting-IP` when the
-  edge token (`REG_META_EDGE_TOKEN`) is set (the origin lock has admitted only requests
-  that carry it), otherwise the peer, and an IPv6 address counts as its /64.
+  the POSTs: 200 tokens, refilled one a second, then `rate_limited` (429,
+  `Retry-After: 1`). The 200 lets a first `reg-mock fetch` of a mid-size project (about
+  120 calls) through unslowed. `serve --write-limit N` changes it, for verification runs
+  (the conformance suite and release admission) that replay many projects from one
+  address; a deployment keeps the default. The client is the edge's `CF-Connecting-IP`
+  when the edge token (`REG_META_EDGE_TOKEN`) is set (the origin lock has admitted only
+  requests that carry it), otherwise the peer, and an IPv6 address counts as its /64.
   **Address-only** by design: a session token would bucket per browser (helpful behind
   NAT) but adds a fingerprinting surface for anonymous public data. Buckets are per
   process (lost on restart, not shared across replicas), which suffices as the origin
