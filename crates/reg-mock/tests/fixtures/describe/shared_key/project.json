@@ -1,0 +1,24 @@
+{
+  "schema_version": "10.0.0",
+  "regkit_version": "0.117.0",
+  "catalog": "global",
+  "name": "Shared key fixture",
+  "extract_format": "parquet",
+  "sources": [
+    {
+      "name": "disp",
+      "table": "scb/lmed/disp",
+      "period": 2021,
+      "bindings": [
+        { "variable": "scb/lmed/edatum", "statistics": "date" },
+        { "variable": "scb/lmed/fallid", "statistics": "number" }
+      ]
+    },
+    {
+      "name": "vara",
+      "table": "scb/lmed/vara",
+      "period": 2021,
+      "bindings": [{ "variable": "scb/lmed/belopp" }]
+    }
+  ]
+}

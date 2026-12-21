@@ -491,8 +491,8 @@ fn access_evidence(
 }
 
 /// The catalog's error document as refusals: its code, message and remediation, then one
-/// per error-level item of its `issues` (`project_invalid`) or `findings`
-/// (`order_blocked`), located by the item's path.
+/// per item of its `issues` (`project_invalid`) or `findings` (`order_blocked`), errors
+/// first, each with its level and code and located by its path.
 fn catalog_refusals(at: &str, document: &Value) -> Vec<Refusal> {
     let error = &document["error"];
     let text = |v: &Value| v.as_str().unwrap_or_default().to_owned();
@@ -507,15 +507,24 @@ fn catalog_refusals(at: &str, document: &Value) -> Vec<Refusal> {
         ),
     )];
     let fields = &error["fields"];
-    let findings = ["issues", "findings"]
+    let mut findings: Vec<&Value> = ["issues", "findings"]
         .into_iter()
         .filter_map(|key| fields[key].as_array())
-        .flatten();
-    refusals.extend(
-        findings
-            .filter(|f| f["level"] == "error")
-            .map(|f| Refusal::new("catalog_refused", text(&f["path"]), text(&f["message"]))),
-    );
+        .flatten()
+        .collect();
+    findings.sort_by_key(|f| f["level"] != "error");
+    refusals.extend(findings.into_iter().map(|f| {
+        Refusal::new(
+            "catalog_refused",
+            text(&f["path"]),
+            format!(
+                "{} {}: {}",
+                text(&f["level"]),
+                text(&f["code"]),
+                text(&f["message"])
+            ),
+        )
+    }));
     refusals
 }
 

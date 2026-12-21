@@ -525,15 +525,38 @@ carries `reg_mona_runner/facts.R` verbatim between marker lines (checked by xtas
   carried independently of storage); catalog `date`/`datetime` columns get `date`;
   everything else (including manual columns without project codes, packed columns, and
   every identifier, row key, carried key, held löpnummer (`lopnr`) and `unit_key` column
-  across all segments and files) gets structure only (`none`). A binding's `statistics`
+  across all segments and files) gets structure only (`none`). A reference without a
+  binding is a source that needs the column as a key, and protects it, as a row or
+  carried key's `role` does in the order file. The one exception is an order-file column
+  the catalog types as a date in a role other than a key's: another source sharing the
+  file orders it (a period column two tables share), so it is described for each source.
+  A segment marked `coded = no`
+  gives no codes even with a value set (maintainer 2026-12-21: a survey weight's values
+  name what each weight stands for), so the column is classified by its type; this holds
+  in `compile` too. A binding's `statistics`
   override is refused as `identifier_statistics` on any protected column (and
   `packed_statistics` on a packed column), `delivery.period` bindings to protected
   columns are refused as `identifier_period`, and non-protected overrides emit a
   `statistics_override` warning on stdout naming the column and stating that its values
   will appear as labels in the export.
+- **Name guard (maintainer 2026-12-21).** A column whose delivered or catalog name (or
+  variable slug) holds `lopnr` or `personnr` gets structure only, whatever its flag,
+  type or `statistics` override. When nothing else marked it, `describe` warns
+  `identifier_flag_missing`, so the source gets fixed. Only in `describe` and only in
+  this direction: catalog typing keeps exact names.
+- **Dates.** A time-zone timestamp counts as its UTC day and year: DuckDB cannot cast it
+  without the ICU extension, which MONA cannot download (`facts.R` `date_value`). Day
+  numbers have five digits and the gate rounds statistics to four significant digits, so
+  date quantiles from 1997 on are to the nearest 10 days; good enough for mock data.
+- **Errors.** A query or read error can quote row values, so the script replaces it with
+  a code naming the file and column. Once `check_input_files` has accepted the data folder
+  as mock, the error's own text follows.
 - **Column matching.** A delivered column matches a spec column whatever its case, as in
   SQL Server (an exact match wins): a delivery may hold another of the catalog's
-  spellings than the file's year takes (#2993).
+  spellings than the file's year takes (#2993). A name the project or the rules state
+  (`unit_key`, `delivery.period`, a column rule) likewise names, besides the column
+  written so, one differing only in case that holds the same variables for that source,
+  since each year's file has its own spelling.
 - **Execution.** Lives at the project root beside `run.R` (MONA) or `runner.toml`
   (reg-run), never in `src/`. Verifies mock/real input markers via `src/inputs.R`
   (`check_input_files`) before any row scan (unreadable metadata fails closed in the

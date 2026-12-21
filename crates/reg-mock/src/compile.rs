@@ -17,8 +17,8 @@ use serde_json::Value;
 use crate::generate::{Kind, Zero};
 use crate::input::{Envelope, LogicalOrder, Segment, SegmentPage, ValuesPage};
 use crate::rules::{
-    CodesFrom, ColumnRules, DEFAULT_NULL_RATE, KeyPoolRules, PoolAttributeRules, RULES_VERSION,
-    Rules,
+    CodesFrom, ColumnRules, DEFAULT_NULL_RATE, KeyPoolRules, PoolAttributeRules, Rules,
+    check_version,
 };
 use crate::spec::{
     Attribute, Code, DecimalMark, Layout, OTHER_WEIGHT_KEY, Population, QuantileScale,
@@ -462,13 +462,7 @@ pub fn compile(
 ) -> Result<Spec, Vec<Refusal>> {
     let mut refusals = Vec::new();
     let project = check_project(project)?;
-    if rules.version != RULES_VERSION {
-        return Err(vec![Refusal::new(
-            "rules_version",
-            "mock_rules.json",
-            format!("rules version must be {RULES_VERSION}"),
-        )]);
-    }
+    check_version(rules.version.into()).map_err(|r| vec![r])?;
     check_rule_sources(&project, rules, &mut refusals);
     let hash = check_answers_hash(&project, answers).map_err(|r| vec![r])?;
     let format = project.extract_format;
@@ -607,6 +601,8 @@ struct Column<'a> {
     binding: Option<usize>,
     table: &'a str,
     variable: &'a str,
+    /// The catalog's column name.
+    spelling: &'a str,
     /// The release of a shared day, in the standard layout: a file of its own.
     release: Option<&'a str>,
     period: &'a Period,
@@ -634,6 +630,7 @@ impl<'a> Context<'a> {
             binding: Some(e.binding),
             table: &e.table,
             variable: &e.variable,
+            spelling: &e.spelling,
             release: e.release.as_deref(),
             period: &e.period,
             placement: None,
@@ -646,6 +643,7 @@ impl<'a> Context<'a> {
                 binding: None,
                 table: &k.table,
                 variable: &c.variable,
+                spelling: &c.spelling,
                 release: k.release.as_deref(),
                 period: &k.period,
                 placement: None,
@@ -800,6 +798,7 @@ impl<'a> Context<'a> {
                         binding: r.binding,
                         table: &r.table,
                         variable: r.variable.as_deref().unwrap_or(&r.spelling),
+                        spelling: &r.spelling,
                         // The order file names the files: a release's are its own.
                         release: None,
                         period: &r.period,
@@ -829,8 +828,7 @@ impl<'a> Context<'a> {
                                 protected: c.identifier
                                     || c.dtype == ColumnType::Identifier
                                     || column.lopnr
-                                    || role_key
-                                    || column.refs.iter().any(|r| r.binding.is_none()),
+                                    || role_key,
                                 catalog_type_class: None,
                                 semantic_integer: !column.lopnr && c.dtype == ColumnType::Integer,
                             };
@@ -1096,8 +1094,11 @@ impl<'a> Context<'a> {
         };
         let mut codes: Vec<Code> = Vec::new();
         let mut seen = BTreeSet::new();
+        // A value set on a `coded = no` segment names what some values stand for (a
+        // weight's), so the column is classified by its type there.
         let hashes: BTreeSet<&str> = segments
             .iter()
+            .filter(|s| s.coded.as_deref() != Some("no"))
             .filter_map(|s| s.value_set.as_ref().map(|v| v.hash.as_str()))
             .collect();
         let has_value_set = !hashes.is_empty();
@@ -1134,7 +1135,6 @@ impl<'a> Context<'a> {
             .any(|s| s.dtype.as_deref() == Some("identifier"))
             || overrides.contains(&ColumnType::Identifier)
             || dtype == ColumnType::Identifier;
-        let any_unbound_key_ref = refs.iter().any(|r| r.binding.is_none());
         let seg_types: Option<Vec<ColumnType>> = segments
             .iter()
             .map(|s| s.dtype.as_deref().and_then(ColumnType::parse))
@@ -1159,9 +1159,15 @@ impl<'a> Context<'a> {
             }
             _ => (None, false),
         };
+        // A reference without a binding is a source that needs the column as a key. In
+        // the order file's layout another source sharing the file can order that column
+        // as a value: a catalog date may then be described (a period column two tables
+        // share), and anything else stays protected.
+        let unbound_key = refs.iter().any(|r| r.binding.is_none())
+            && !(delivery_column && catalog_type_class == Some(CatalogSemanticClass::Date));
         let meta = BuiltColumnMeta {
             has_codes: has_value_set,
-            protected: any_identifier_flag || any_identifier_type || lopnr || any_unbound_key_ref,
+            protected: any_identifier_flag || any_identifier_type || lopnr || unbound_key,
             catalog_type_class,
             semantic_integer,
         };
@@ -1377,6 +1383,10 @@ impl<'a> Context<'a> {
                 file.column_refs
                     .push(vec![(source.to_owned(), Some(binding_idx))]);
                 file.column_meta.push(meta);
+                file.column_origins.push(Origin {
+                    variables: BTreeMap::from([(source.to_owned(), BTreeSet::from([key]))]),
+                    spellings: BTreeSet::new(),
+                });
                 file.manual.push(column.name.clone());
                 file.file.columns.push(column);
             }
@@ -1385,6 +1395,11 @@ impl<'a> Context<'a> {
                     if !file.column_sources[i].iter().any(|s| s == source) {
                         file.column_sources[i].push(source.to_owned());
                     }
+                    file.column_origins[i]
+                        .variables
+                        .entry(source.to_owned())
+                        .or_default()
+                        .insert(key);
                     file.column_refs[i].push((source.to_owned(), Some(binding_idx)));
                 } else {
                     refusals.push(Refusal::new(
@@ -1779,8 +1794,9 @@ pub(crate) struct BuiltColumnMeta {
     /// True when the column has a catalog value set or explicit project codes.
     pub(crate) has_codes: bool,
     /// True when any serving segment, binding override, manual type, or key provenance
-    /// (`order.row_keys`, manifest `row_key` with refs, `carried`, unbound key ref, `lopnr`)
-    /// marks this column as a key or identifier.
+    /// (`order.row_keys`, a manifest column's `row_key` or `carried` role, a reference
+    /// without a binding unless the order file's column is a catalog date, `lopnr`) marks
+    /// this column as a key or identifier.
     pub(crate) protected: bool,
     /// Semantic default statistics class from catalog types alone; `None` for manual,
     /// unsourced, text, unknown or disagreeing catalog types.
@@ -1788,6 +1804,95 @@ pub(crate) struct BuiltColumnMeta {
     /// Semantic integer scale (catalog `integer` across all serving segments, or manual
     /// `integer`), independent of physical storage.
     pub(crate) semantic_integer: bool,
+}
+
+/// What a column's references say it holds, beside its name in the file.
+#[derive(Debug, Clone, Default)]
+pub(crate) struct Origin {
+    /// The variables each source has in it; a column entered by hand is its own.
+    pub(crate) variables: BTreeMap<String, BTreeSet<String>>,
+    /// The catalog's names for it.
+    pub(crate) spellings: BTreeSet<String>,
+}
+
+/// Which column a name in the project or the rules means: the column written so, and
+/// also one differing only in case that holds the same variables for that source, since a
+/// variable's spelling can change between a delivery's years.
+pub(crate) struct ColumnNames(BTreeMap<(String, String), Vec<Written>>);
+
+/// One column as a file writes it, and the variables one source has in it.
+type Written = (String, BTreeSet<String>);
+
+impl ColumnNames {
+    pub(crate) fn new(built: &[Built]) -> Self {
+        let mut columns: BTreeMap<_, Vec<_>> = BTreeMap::new();
+        for b in built {
+            for ((column, sources), origin) in b
+                .file
+                .columns
+                .iter()
+                .zip(&b.column_sources)
+                .zip(&b.column_origins)
+            {
+                for source in sources {
+                    columns
+                        .entry((source.clone(), reg_core::fold_identity(&column.name)))
+                        .or_default()
+                        .push((
+                            column.name.clone(),
+                            origin.variables.get(source).cloned().unwrap_or_default(),
+                        ));
+                }
+            }
+        }
+        Self(columns)
+    }
+
+    /// Whether `stated`, as `source` writes it, names the column `name`. A `stated` that
+    /// no column is written as names those differing in case only if they all hold one
+    /// and the same variable.
+    pub(crate) fn is(&self, source: &str, stated: &str, name: &str, origin: &Origin) -> bool {
+        if stated == name {
+            return true;
+        }
+        let folded = reg_core::fold_identity(stated);
+        if folded != reg_core::fold_identity(name) {
+            return false;
+        }
+        let (Some(columns), Some(own)) = (
+            self.0.get(&(source.to_owned(), folded)),
+            origin.variables.get(source),
+        ) else {
+            return false;
+        };
+        let same = |(_, variables): &Written| variables == own;
+        if columns.iter().any(|(written, _)| written == stated) {
+            columns.iter().filter(|(w, _)| w == stated).any(same)
+        } else {
+            own.len() == 1 && columns.iter().all(same)
+        }
+    }
+
+    /// `source`'s rules for a column: the entry under its name, else every entry naming
+    /// it in another case.
+    fn rules<'r>(
+        &self,
+        rules: &'r Rules,
+        source: &str,
+        name: &str,
+        origin: &Origin,
+    ) -> Vec<(&'r String, &'r ColumnRules)> {
+        let Some(columns) = rules.sources.get(source).map(|s| &s.columns) else {
+            return Vec::new();
+        };
+        if let Some(entry) = columns.get_key_value(name) {
+            return vec![entry];
+        }
+        columns
+            .iter()
+            .filter(|(stated, _)| self.is(source, stated, name, origin))
+            .collect()
+    }
 }
 
 /// A file under construction, with each column's project source.
@@ -1799,6 +1904,7 @@ pub(crate) struct Built {
     pub(crate) column_refs: Vec<Vec<(String, Option<usize>)>>,
     /// Per-column semantic and key provenance metadata for `describe`.
     pub(crate) column_meta: Vec<BuiltColumnMeta>,
+    pub(crate) column_origins: Vec<Origin>,
     /// The names of the columns entered by hand.
     pub(crate) manual: Vec<String>,
     /// True for files materialized from a steward's order manifest.
@@ -1827,6 +1933,7 @@ impl Built {
             column_sources: Vec::new(),
             column_refs: Vec::new(),
             column_meta: Vec::new(),
+            column_origins: Vec::new(),
             manual: Vec::new(),
             runner_file: false,
             has_row_filter: false,
@@ -1849,6 +1956,17 @@ impl Built {
         self.column_sources.push(sources);
         self.column_refs.push(col_refs);
         self.column_meta.push(meta);
+        let mut variables: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+        for r in refs {
+            variables
+                .entry(r.source.to_owned())
+                .or_default()
+                .insert(reg_core::fold_identity(r.variable));
+        }
+        self.column_origins.push(Origin {
+            variables,
+            spellings: refs.iter().map(|r| r.spelling.to_owned()).collect(),
+        });
         self.file.columns.push(column);
     }
 
@@ -1857,6 +1975,7 @@ impl Built {
         self.column_sources.push(Vec::new());
         self.column_refs.push(Vec::new());
         self.column_meta.push(BuiltColumnMeta::default());
+        self.column_origins.push(Origin::default());
         self.file.columns.push(column);
     }
 }
@@ -1888,19 +2007,25 @@ fn resolve_code_rules(
         .iter()
         .filter_map(|s| Some((s.name(), s.unit_key()?)))
         .collect();
+    let names = ColumnNames::new(built);
     for file in built {
-        for (column, sources) in file.file.columns.iter().zip(&file.column_sources) {
+        for ((column, sources), origin) in file
+            .file
+            .columns
+            .iter()
+            .zip(&file.column_sources)
+            .zip(&file.column_origins)
+        {
             let entered = file.manual.contains(&column.name);
             let column_is_id =
                 column.identifier || column.dtype == ColumnType::Identifier || column.lopnr;
-            for source in sources {
-                let Some(column_rules) = rules
-                    .sources
-                    .get(source)
-                    .and_then(|s| s.columns.get(&column.name))
-                else {
-                    continue;
-                };
+            let stated = sources.iter().flat_map(|source| {
+                names
+                    .rules(rules, source, &column.name, origin)
+                    .into_iter()
+                    .map(move |(_, r)| (source, r))
+            });
+            for (source, column_rules) in stated {
                 let key = (source.clone(), column.name.clone());
                 if column_rules.codes.is_some() && column_rules.codes_from.is_some() {
                     both.insert(key.clone());
@@ -1911,7 +2036,9 @@ fn resolve_code_rules(
                 if column.project_codes && column_rules.codes_from.is_some() {
                     manual_lookup.insert(key.clone());
                 }
-                let is_unit_key = unit_keys.get(source.as_str()) == Some(&column.name.as_str());
+                let is_unit_key = unit_keys
+                    .get(source.as_str())
+                    .is_some_and(|key| names.is(source, key, &column.name, origin));
                 let key_attr = is_unit_key
                     || column_rules.key.is_some()
                     || matches!(
@@ -2172,6 +2299,7 @@ fn apply_rules(
     refusals: &mut Vec<Refusal>,
 ) -> Vec<SpecFile> {
     let lookup_codes = resolve_code_rules(&built, project, rules, rules_dir, codes_cache, refusals);
+    let names = ColumnNames::new(&built);
     let source_by_name: BTreeMap<&str, &Source> =
         project.sources.iter().map(|s| (s.name(), s)).collect();
     let units = resolve_source_units(project, refusals);
@@ -2213,6 +2341,7 @@ fn apply_rules(
         column_sources,
         column_refs,
         column_meta,
+        column_origins,
         manual,
         runner_file,
         has_row_filter,
@@ -2292,8 +2421,11 @@ fn apply_rules(
                     Unit::Person => Attribute::PersonKey,
                     Unit::Firm => Attribute::FirmKey,
                 };
-                for column in &mut file.columns {
-                    if column.name == key_col {
+                for (column, origin) in file.columns.iter_mut().zip(&column_origins) {
+                    if project_sources
+                        .iter()
+                        .any(|s| names.is(s.name(), key_col, &column.name, origin))
+                    {
                         if let Some(existing) = column.attribute
                             && existing != key_attr
                         {
@@ -2315,12 +2447,13 @@ fn apply_rules(
         }
         let file_at = file.display_stem();
         let file_format = file.effective_format(format);
-        for (((column, sources), refs), meta) in file
+        for ((((column, sources), refs), meta), origin) in file
             .columns
             .iter_mut()
             .zip(&column_sources)
             .zip(&column_refs)
             .zip(&column_meta)
+            .zip(&column_origins)
         {
             let folded_name = reg_core::fold_identity(&column.name);
             let col_protected = meta.protected
@@ -2338,14 +2471,15 @@ fn apply_rules(
             let mut loaded_codes: Option<&Vec<Code>> = None;
             let stated: Vec<(&str, &ColumnRules)> = sources
                 .iter()
-                .filter_map(|source| {
-                    let column_rules = rules.sources.get(source)?.columns.get(&column.name)?;
-                    let key = (source.clone(), column.name.clone());
-                    if loaded_codes.is_none() {
-                        loaded_codes = lookup_codes.get(&key);
+                .flat_map(|source| {
+                    let found = names.rules(rules, source, &column.name, origin);
+                    if !found.is_empty() && loaded_codes.is_none() {
+                        loaded_codes = lookup_codes.get(&(source.clone(), column.name.clone()));
                     }
-                    used.insert(key);
-                    Some((source.as_str(), column_rules))
+                    for (name, _) in &found {
+                        used.insert((source.clone(), (*name).clone()));
+                    }
+                    found.into_iter().map(move |(_, r)| (source.as_str(), r))
                 })
                 .collect();
             let Some(&(first_source, column_rules)) = stated.first() else {
@@ -2355,8 +2489,8 @@ fn apply_rules(
                 refusals.push(Refusal::new(
                     "column_rules_disagree",
                     format!("{file_at}/{}", column.name),
-                    "the sources sharing this column state different rules for it: state the \
-                     same for each",
+                    "the rules for this column differ (between the sources sharing it, or \
+                     between names differing only in case): state the same for each",
                 ));
             }
             if let Some(rule_attr) = column_rules.attribute {
@@ -2412,6 +2546,8 @@ fn apply_rules(
         if !has_row_filter {
             apply_unfiltered_period(
                 &mut file,
+                &column_origins,
+                &names,
                 &orig_name,
                 &project_sources,
                 &row_filtered_sources,
@@ -4040,6 +4176,8 @@ fn pool_date_on_or_after(pool: &KeyPoolRules, end_attr: &str, start_attr: &str) 
 #[allow(clippy::too_many_arguments)]
 fn apply_unfiltered_period(
     file: &mut SpecFile,
+    column_origins: &[Origin],
+    names: &ColumnNames,
     orig_name: &str,
     project_sources: &[&Source],
     row_filtered_sources: &BTreeSet<String>,
@@ -4076,14 +4214,19 @@ fn apply_unfiltered_period(
     let mut start_pool: Option<(String, String)> = None;
     let mut end_pool: Option<(String, String, String)> = None;
     let mut has_start = false;
-    for column in &mut file.columns {
-        let target = if column.name == period.column {
+    for (column, origin) in file.columns.iter_mut().zip(column_origins) {
+        let is_column = |stated: &str| {
+            period_sources
+                .iter()
+                .any(|s| names.is(s.name(), stated, &column.name, origin))
+        };
+        let target = if is_column(&period.column) {
             for s in &period_sources {
                 matched_period_col.insert(s.name().to_owned());
             }
             has_start = true;
             Attribute::Year
-        } else if period.end_column.as_deref() == Some(column.name.as_str()) {
+        } else if period.end_column.as_deref().is_some_and(is_column) {
             for s in &period_sources {
                 matched_period_end.insert(s.name().to_owned());
             }

@@ -438,16 +438,24 @@ fn structural(value: &Value) -> Result<ProjectData, Error> {
     })
 }
 
-/// `order_blocked` with every finding, named.
+/// `order_blocked` with every finding, named. The message counts the errors, which block,
+/// apart from the warnings and notes listed with them.
 ///
 /// # Errors
 ///
 /// [`refs::names`]'s.
 fn blocked(server: &Server, findings: Vec<Issue>) -> Result<Error, Error> {
+    let errors = findings
+        .iter()
+        .filter(|f| f.level == IssueLevel::Error)
+        .count();
     let findings = named_issues(server, findings)?;
     Ok(Error::new(
         Code::OrderBlocked,
-        format!("The order is blocked by {} findings.", findings.len()),
+        format!(
+            "The order is blocked by errors ({errors} of {} findings).",
+            findings.len()
+        ),
         vec![serde_json::to_value(findings).expect("findings serialize")],
     ))
 }

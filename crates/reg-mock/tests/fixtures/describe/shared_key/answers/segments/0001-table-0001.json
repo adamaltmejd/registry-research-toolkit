@@ -1,0 +1,14 @@
+{
+  "data": {
+    "items": [
+      { "variable": "scb/lmed/edatum", "table": "scb/lmed/disp", "period": { "start": "2021-01-01", "end": "2022-01-01" }, "type": "date", "identifier": false },
+      { "variable": "scb/lmed/fallid", "table": "scb/lmed/disp", "period": { "start": "2021-01-01", "end": "2022-01-01" }, "type": "integer", "identifier": false },
+      { "variable": "scb/lmed/belopp", "table": "scb/lmed/disp", "period": { "start": "2021-01-01", "end": "2022-01-01" }, "type": "integer", "identifier": false },
+      { "variable": "scb/lmed/edatum", "table": "scb/lmed/vara", "period": { "start": "2021-01-01", "end": "2022-01-01" }, "type": "date", "identifier": false },
+      { "variable": "scb/lmed/fallid", "table": "scb/lmed/vara", "period": { "start": "2021-01-01", "end": "2022-01-01" }, "type": "integer", "identifier": false },
+      { "variable": "scb/lmed/belopp", "table": "scb/lmed/vara", "period": { "start": "2021-01-01", "end": "2022-01-01" }, "type": "integer", "identifier": false }
+    ],
+    "next_cursor": null
+  },
+  "meta": { "generation": "g1" }
+}

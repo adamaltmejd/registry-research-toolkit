@@ -10,8 +10,9 @@ use serde::Serialize;
 use serde_json::Value;
 
 use crate::compile::{
-    Answers, Built, Context, Order, apply_file_delivery, binding_statistics, check_answers_hash,
-    check_file_uniqueness, check_project, check_steward_delivery, default_statistics_class,
+    Answers, Built, ColumnNames, Context, Order, Origin, apply_file_delivery, binding_statistics,
+    check_answers_hash, check_file_uniqueness, check_project, check_steward_delivery,
+    default_statistics_class,
 };
 use crate::spec::{Attribute, Layout, SpecProject};
 use crate::{Refusal, Warning};
@@ -108,6 +109,27 @@ pub struct DescribeOutput {
     pub warnings: Vec<Warning>,
 }
 
+/// Whether a column's name alone marks it as an identifier: a delivered or catalog name
+/// holding `lopnr` or `personnr`. `describe` then gives structure only, whatever the
+/// column's flag, type or `statistics` override (maintainer ruling 2026-12-21). Only
+/// here, and only in this direction: catalog typing keeps exact names.
+fn named_as_identifier(name: &str, stata_name: Option<&str>, origin: &Origin) -> bool {
+    let slugs = origin
+        .variables
+        .values()
+        .flatten()
+        .filter_map(|v| v.rsplit('/').next());
+    [Some(name), stata_name]
+        .into_iter()
+        .flatten()
+        .chain(origin.spellings.iter().map(String::as_str))
+        .chain(slugs)
+        .any(|n| {
+            let n = reg_core::fold_identity(n);
+            n.contains("lopnr") || n.contains("personnr")
+        })
+}
+
 /// Build the describe spec and render `describe_data.R` from `project_data.json` and the
 /// saved catalog answers.
 ///
@@ -155,6 +177,7 @@ pub fn describe(project: &Value, answers: &Answers) -> Result<DescribeOutput, Ve
     let mut matched_period_end: BTreeSet<String> = BTreeSet::new();
     let mut runner_sources: BTreeSet<String> = BTreeSet::new();
     let mut seen_override_warnings: BTreeSet<(String, String)> = BTreeSet::new();
+    let mut seen_name_guard: BTreeSet<(String, String)> = BTreeSet::new();
     let mut seen_id_refusals: BTreeSet<(String, usize)> = BTreeSet::new();
     let mut seen_packed_refusals: BTreeSet<(String, usize)> = BTreeSet::new();
     let mut seen_period_refusals: BTreeSet<(String, String)> = BTreeSet::new();
@@ -195,8 +218,10 @@ pub fn describe(project: &Value, answers: &Answers) -> Result<DescribeOutput, Ve
 
     // Pass 2: propagate key/identifier protection across every physical column, source
     // sharing a file, and file belonging to a source.
+    let names = ColumnNames::new(&built);
     let mut file_col_protected: Vec<Vec<bool>> = Vec::with_capacity(built.len());
     let mut protected_in_source: BTreeSet<(String, String)> = BTreeSet::new();
+    let mut named_in_source: BTreeSet<(String, String)> = BTreeSet::new();
     for (file_idx, b) in built.iter().enumerate() {
         let file_sources = &file_sources_list[file_idx];
         let mut col_prot = vec![false; b.file.columns.len()];
@@ -207,17 +232,25 @@ pub fn describe(project: &Value, answers: &Answers) -> Result<DescribeOutput, Ve
                 || col.lopnr
                 || col.dtype == ColumnType::Identifier;
             let col_srcs = &b.column_sources[idx];
+            let origin = &b.column_origins[idx];
             for src_name in file_sources {
                 if !col_srcs.iter().any(|s| s == src_name) {
                     continue;
                 }
                 if let Some(&src) = source_by_name.get(src_name.as_str())
-                    && src.unit_key() == Some(col.name.as_str())
+                    && src
+                        .unit_key()
+                        .is_some_and(|k| names.is(src_name, k, &col.name, origin))
                 {
                     is_prot = true;
                 }
             }
             col_prot[idx] = is_prot;
+            if named_as_identifier(&col.name, col.stata_name.as_deref(), origin) {
+                for src_name in col_srcs {
+                    named_in_source.insert((src_name.clone(), reg_core::fold_identity(&col.name)));
+                }
+            }
             if is_prot {
                 let folded = reg_core::fold_identity(&col.name);
                 let folded_stata = col.stata_name.as_deref().map(reg_core::fold_identity);
@@ -241,6 +274,7 @@ pub fn describe(project: &Value, answers: &Answers) -> Result<DescribeOutput, Ve
             column_sources,
             column_refs,
             column_meta,
+            column_origins,
             manual: _,
             runner_file: _,
             has_row_filter,
@@ -264,7 +298,9 @@ pub fn describe(project: &Value, answers: &Answers) -> Result<DescribeOutput, Ve
                 continue;
             };
             let unit = src.unit();
-            let unit_key = src.unit_key().map(str::to_owned);
+            let unit_key = src.unit_key();
+            // The file's own name for it: describe_data.R looks it up exactly.
+            let mut unit_key_column = None;
             let delivery_period = (!has_row_filter)
                 .then(|| src.delivery().and_then(|d| d.period.as_ref()))
                 .flatten();
@@ -276,18 +312,39 @@ pub fn describe(project: &Value, answers: &Answers) -> Result<DescribeOutput, Ve
                 if !unsourced_year && !col_srcs.iter().any(|s| s == src_name) {
                     continue;
                 }
-                let is_unit_key = unit_key.as_deref() == Some(col.name.as_str());
+                let origin = &column_origins[idx];
+                let is_column = |stated: &str| names.is(src_name, stated, &col.name, origin);
+                let is_unit_key = unit_key.is_some_and(is_column);
                 if is_unit_key {
                     matched_unit_key.insert(src_name.clone());
+                    unit_key_column = Some(col.name.clone());
                 }
                 let folded_name = reg_core::fold_identity(&col.name);
-                let is_key = file_col_protected[file_idx][idx]
+                let marked = file_col_protected[file_idx][idx]
                     || is_unit_key
-                    || protected_in_source.contains(&(src_name.clone(), folded_name))
+                    || protected_in_source.contains(&(src_name.clone(), folded_name.clone()))
                     || col.stata_name.as_deref().is_some_and(|sn| {
                         protected_in_source
                             .contains(&(src_name.clone(), reg_core::fold_identity(sn)))
                     });
+                let name_only = !marked
+                    && (named_as_identifier(&col.name, col.stata_name.as_deref(), origin)
+                        || named_in_source.contains(&(src_name.clone(), folded_name)));
+                if name_only && seen_name_guard.insert((src_name.clone(), col.name.clone())) {
+                    warnings.push(Warning {
+                        code: "identifier_flag_missing",
+                        at: format!("/sources/{src_name}/{}", col.name),
+                        message: format!(
+                            "column {} of source {src_name} gets structure only because its \
+                             name holds lopnr or personnr, and nothing marks it as an \
+                             identifier: its identifier flag looks missing. Report it to the \
+                             catalog maintainer (a column entered by hand: set manual.type to \
+                             identifier)",
+                            col.name
+                        ),
+                    });
+                }
+                let is_key = marked || name_only;
 
                 let mut is_period =
                     matches!(col.attribute, Some(Attribute::Year | Attribute::YearEnd));
@@ -309,7 +366,7 @@ pub fn describe(project: &Value, answers: &Answers) -> Result<DescribeOutput, Ve
                     period_encoding = None;
                 }
                 if let Some(dp) = delivery_period {
-                    if dp.column == col.name {
+                    if is_column(&dp.column) {
                         matched_period_col.insert(src_name.clone());
                         if is_key {
                             let at = format!("/sources/{src_name}/delivery/period/column");
@@ -328,7 +385,7 @@ pub fn describe(project: &Value, answers: &Answers) -> Result<DescribeOutput, Ve
                             is_period = true;
                             period_encoding = Some(dp.encoding);
                         }
-                    } else if dp.end_column.as_deref() == Some(col.name.as_str()) {
+                    } else if dp.end_column.as_deref().is_some_and(is_column) {
                         matched_period_end.insert(src_name.clone());
                         if is_key {
                             let at = format!("/sources/{src_name}/delivery/period/end_column");
@@ -382,7 +439,9 @@ pub fn describe(project: &Value, answers: &Answers) -> Result<DescribeOutput, Ve
                     ));
                 }
                 let meta = column_meta[idx];
-                let statistics = if let Some(&override_class) = distinct_overrides.first() {
+                let statistics = if name_only {
+                    DescribeStatistics::None
+                } else if let Some(&override_class) = distinct_overrides.first() {
                     if is_key {
                         for &(b, _) in &overrides {
                             if seen_id_refusals.insert((src_name.clone(), b)) {
@@ -449,7 +508,7 @@ pub fn describe(project: &Value, answers: &Answers) -> Result<DescribeOutput, Ve
             describe_sources.push(DescribeFileSource {
                 source: src_name.clone(),
                 unit,
-                unit_key,
+                unit_key: unit_key_column.or_else(|| unit_key.map(str::to_owned)),
                 columns,
             });
         }

@@ -20,6 +20,8 @@
 //!   or when it cannot write one), so a runner server can install the files its
 //!   gate reads.
 //! - `--version`: the gate's version, as its receipts name it.
+//! - `help`, `-h`, `--help` (alone, or `-h`/`--help` as a mode's first argument):
+//!   the usage on stdout, exit 0.
 //!
 //! `check` prints one line on stdout, `pass` or `refused: <code>`, and nothing
 //! else (findings go only to the report, since the pipeline reads its output).
@@ -265,6 +267,23 @@ fn run(command: &Command) -> Result<Option<Vec<u8>>, Refusal> {
     }
 }
 
+/// `help`, `-h` or `--help` alone, or as a mode's first argument. Nothing else is
+/// scanned for them.
+fn help() -> bool {
+    let args: Vec<OsString> = std::env::args_os().skip(1).take(2).collect();
+    let is_flag = |a: &OsString| a == "-h" || a == "--help";
+    match &args[..] {
+        [only] => is_flag(only) || only == "help",
+        [mode, flag] => {
+            ["check", "review", "check-config", "source-hash", "stock"]
+                .iter()
+                .any(|m| mode == m)
+                && is_flag(flag)
+        }
+        _ => false,
+    }
+}
+
 /// The usage text on stderr, exit 2.
 fn usage() -> ExitCode {
     let _ = std::io::stderr().write_all(USAGE.as_bytes());
@@ -331,6 +350,10 @@ fn main() -> ExitCode {
     // (which defers to this one): the default hook prints the message, and a
     // message can quote a value.
     std::panic::set_hook(Box::new(|_| {}));
+    if help() {
+        let _ = std::io::stdout().write_all(USAGE.as_bytes());
+        return ExitCode::SUCCESS;
+    }
     // The version a receipt names, which a server config pins.
     if std::env::args_os().skip(1).eq(["--version"]) {
         println!("reg-export-gate {}", env!("CARGO_PKG_VERSION"));

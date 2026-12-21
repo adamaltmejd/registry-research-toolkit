@@ -252,7 +252,8 @@ A batch is the committed `src/` and `data/` at one commit.
    ([mona.md](references/mona.md)).
 
 `run.R` is uploaded once. Tell the researcher when a batch needs it again (a changed
-data folder, package list, schema, policy or pin).
+data folder, package list, schema, policy or pin). After a re-pin they upload `run.R` and
+every file in `src/`: `run.R`'s `PINS` must match the files beside it.
 
 ## A batch on a runner server
 

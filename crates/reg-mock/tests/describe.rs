@@ -7,6 +7,7 @@
 //! `statistics_override` warning, stops refusing `statistics` on catalog identifiers, or
 //! lets a protected identifier, unoverridden free text, or sub-floor code leak into the
 //! gated export or review copies, or drops discrete quantiles / `discrete_outcome` flags.
+//! Also fails if a column named like a löpnummer but flagged nowhere gets statistics.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs::{self, File};
@@ -145,6 +146,8 @@ fn assert_gated_export(export_dir: &Path, review_dir: &Path) {
             q_p50.insert(var.value(i).to_owned(), p50.value(i));
         }
     }
+    // `AtgLopNr` is an integer nothing flags: only its name keeps it from statistics.
+    assert!(!q_p50.contains_key("AtgLopNr"));
     assert_eq!(q_p50.get("Inkomst"), Some(&15.0));
     assert!(q_p50.contains_key("StartDat"));
 
@@ -188,9 +191,13 @@ fn describe_emits_ascii_script_with_override_warning() {
 
     let stdout: Value = serde_json::from_slice(&res1.stdout).expect("warnings JSON on stdout");
     let warnings = stdout["warnings"].as_array().expect("warnings array");
-    assert_eq!(warnings.len(), 1);
-    assert_eq!(warnings[0]["code"], "statistics_override");
-    let msg = warnings[0]["message"].as_str().unwrap();
+    let by_code: BTreeMap<&str, &str> = warnings
+        .iter()
+        .map(|w| (w["code"].as_str().unwrap(), w["message"].as_str().unwrap()))
+        .collect();
+    assert_eq!(warnings.len(), 2);
+    assert!(by_code["identifier_flag_missing"].contains("AtgLopNr"));
+    let msg = by_code["statistics_override"];
     assert!(
         msg.contains("Fritext") && msg.contains("labels in the export"),
         "warning must name overridden column and warn about labels: {msg}"
@@ -288,6 +295,28 @@ fn describe_refuses_statistics_on_catalog_identifier_and_unknown_unit_key() {
     let mut expected: Vec<LocatedRefusal> =
         serde_json::from_slice(&fs::read(fixture("expected_refusals.json")).unwrap()).unwrap();
     expected.sort();
+    assert_eq!(got, expected);
+    let _ = fs::remove_dir_all(&dir);
+}
+
+/// Two sources share one order file: `disp` orders `EDATUM` and `FallId`, `vara` carries
+/// both as keys (a reference without a binding). Fails if such a key stops being
+/// protected, or if the shared date column is protected like any other.
+#[test]
+fn describe_keeps_a_shared_key_protected_unless_it_is_a_date() {
+    let dir = scratch("shared-key");
+    let res = run_describe(
+        &fixture("shared_key/project.json"),
+        &fixture("shared_key/answers"),
+        &dir.join("describe.R"),
+    );
+    assert_eq!(res.status.code(), Some(2));
+    let body: Value = serde_json::from_slice(&res.stderr).expect("refusals JSON on stderr");
+    let got: Vec<LocatedRefusal> =
+        serde_json::from_value(body["refusals"].clone()).expect("refusals list");
+    let expected: Vec<LocatedRefusal> =
+        serde_json::from_slice(&fs::read(fixture("shared_key/expected_refusals.json")).unwrap())
+            .unwrap();
     assert_eq!(got, expected);
     let _ = fs::remove_dir_all(&dir);
 }

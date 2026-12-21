@@ -1,6 +1,6 @@
 [package]
 name = "reg-export-gate"
-version = "0.15.2"
+version = "0.15.3"
 edition.workspace = true
 publish.workspace = true
 

@@ -1,6 +1,6 @@
 {
   "data": {
-    "project": { "project_hash": "ea8eecbd1fabe0df855f5fe3d685dc647eeb044f440a5df6df24d816154c79fc" },
+    "project": { "project_hash": "d3d3c6ed5bdb81acd2001077f648e4dc1df6cee1ac61ccf79b95cd0d9f1a9c0c" },
     "entries": [
       {
         "source": "lisa",
@@ -46,6 +46,15 @@
         "variable": "scb/lisa/kommentar",
         "period": { "start": "2021-01-01", "end": "2022-01-01" },
         "spelling": "Kommentar"
+      },
+      {
+        "source": "lisa",
+        "binding": 5,
+        "table": "scb/lisa/individer",
+        "release": null,
+        "variable": "scb/lisa/atglopnr",
+        "period": { "start": "2021-01-01", "end": "2022-01-01" },
+        "spelling": "AtgLopNr"
       }
     ],
     "row_keys": [
