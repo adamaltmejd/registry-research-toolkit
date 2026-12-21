@@ -160,57 +160,11 @@ fn url_file(server: &str) -> Result<PathBuf, String> {
     Ok(laptop_dir(server)?.join(format!("{server}.url")))
 }
 
-/// Keeps the human and agent addresses `connect` forwards, for the commands that read them.
-fn keep_addresses(server: &str, url: &str, agent: &str) -> Result<(), String> {
-    keep(&url_file(server)?, url)?;
-    keep(&agent_file(server)?, &format!("http://{agent}"))
-}
-
-/// The laptop file that keeps the agent address `connect` forwards: no token.
-fn agent_file(server: &str) -> Result<PathBuf, String> {
-    Ok(laptop_dir(server)?.join(format!("{server}.agent-url")))
-}
-
-/// The agent address `connect` keeps for `server`, the one an agent on the laptop uses
-/// (it needs no token; the human address does).
-///
-/// # Errors
-/// When `connect` has not run for `server`.
-pub(crate) fn agent_url(server: &str) -> Result<String, String> {
-    let path = agent_file(server)?;
-    let text = fs::read_to_string(&path).map_err(|e| {
-        format!(
-            "no agent address for {server} ({}: {e}): run reg-run connect {server}, or set REG_RUN_URL",
-            path.display()
-        )
-    })?;
-    let url = text.trim();
-    if !is_agent_url(url) {
-        return Err(format!(
-            "{} is not an address reg-run connect wrote: run reg-run connect {server} again",
-            path.display()
-        ));
-    }
-    Ok(url.to_owned())
-}
-
 /// Exactly `http://127.0.0.1:<port>`, as `connect` writes the human address.
 fn is_loopback_url(url: &str) -> bool {
     url.strip_prefix("http://127.0.0.1:")
         .and_then(|p| p.parse::<u16>().ok())
         .is_some_and(|port| port != 0 && url == format!("http://127.0.0.1:{port}"))
-}
-
-/// `http://<host>:<port>` for a loopback host `--agent` allows, as `connect` writes it.
-fn is_agent_url(url: &str) -> bool {
-    url.strip_prefix("http://")
-        .and_then(|rest| rest.rsplit_once(':'))
-        .is_some_and(|(host, port)| {
-            matches!(host, "127.0.0.1" | "[::1]" | "localhost")
-                && port
-                    .parse::<u16>()
-                    .is_ok_and(|p| p != 0 && port == p.to_string())
-        })
 }
 
 /// The runner's address for `server`: the one `connect` keeps, exactly the
@@ -325,21 +279,6 @@ pub(crate) fn still_live(server: &str, url: &str, session: &str) -> Result<(), S
     }
 }
 
-/// The servers `connect` has kept an address for, by name.
-pub(crate) fn known_servers() -> Result<Vec<String>, String> {
-    let dir = folder()?;
-    let mut names: Vec<String> = fs::read_dir(dir)
-        .into_iter()
-        .flatten()
-        .filter_map(|e| {
-            let name = e.ok()?.file_name().into_string().ok()?;
-            name.strip_suffix(".url").map(str::to_owned)
-        })
-        .collect();
-    names.sort();
-    Ok(names)
-}
-
 /// [`ready_url`] and the session tokens of the same `connect`: the token file read
 /// before and after the address's look, and the same both times. A `connect` writes
 /// its tokens before its address and lock, so a listener that changed meanwhile
@@ -430,7 +369,7 @@ fn lock_file(path: &Path, busy: &str) -> Result<fs::File, String> {
 }
 
 /// `connect`'s second lock, `<server>.ready`, taken once its listeners are bound and
-/// their addresses kept, and held for its whole run: while it is held, `<server>.url`
+/// its human address kept, and held for its whole run: while it is held, `<server>.url`
 /// names this `connect`'s own listener, so a laptop command may send the token there.
 /// [`lock`] alone does not say that: until then the address file may be an earlier
 /// `connect`'s, whose port another program may hold now.
@@ -1214,10 +1153,10 @@ fn run(server: &str, port: u16, agent: &str, open: bool) -> Result<(), String> {
             break;
         }
         // Published only now that this connect relays to a runner that answers: the
-        // addresses first, then the lock that vouches for them.
+        // address first, then the lock that vouches for it.
         if ready.is_none() {
             ready = Some(or_end(
-                keep_addresses(server, &url, agent).and_then(|()| ready_lock(server)),
+                keep(&url_file(server)?, &url).and_then(|()| ready_lock(server)),
                 (server, Kind::Connect),
                 &tunnel,
                 id,

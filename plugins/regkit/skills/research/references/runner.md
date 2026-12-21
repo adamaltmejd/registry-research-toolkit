@@ -45,12 +45,13 @@ prints a human's note on it, if any.
 ## Setting up the remote
 
 The agent route's address is `$REG_RUN_URL`; the project's repository on the runner is
-`$REG_RUN_URL/git/<project>.git`. In the box the route sets it. An agent running directly
-on the researcher's laptop leaves `REG_RUN_URL` unset for `reg-run submit`, `wait` and `cancel`,
-which then use the address `reg-run connect <server>` keeps for the agent socket (the
-researcher keeps `connect` running; `--server <host>` names one of several). For git set
-`REG_RUN_URL` to that address, `http://127.0.0.1:7651` by default (`--agent <address>`
-changes it). It needs no token. Never use the human address, `http://127.0.0.1:7650`, or a
+`$REG_RUN_URL/git/<project>.git`. `reg-run submit`, `wait` and `cancel` read the address
+from it alone. In the box the route sets it. On the researcher's laptop the project's
+`.claude/settings.json` sets it to `http://127.0.0.1:7651`, the agent address of
+`reg-run connect <server>` (the researcher keeps `connect` running; its `--agent <address>`
+changes it, and that collaborator sets their own in `.claude/settings.local.json`). Unset,
+the commands say so: set it, never read reg-run's folder for it. The agent address needs
+no token. Never use the human address, `http://127.0.0.1:7650`, or a
 remote pointed at it: it asks for a password. Once per project folder:
 
 ```bash

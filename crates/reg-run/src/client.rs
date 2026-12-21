@@ -2,8 +2,8 @@
 //! (`submit`, `wait`): plain HTTP to a local TCP address that a forward
 //! carries to the runner's socket.
 //!
-//! The address is `$REG_RUN_URL` (the box's agent route, or an agent on the laptop), with no
-//! token; unset on the laptop, the agent address `reg-run connect` keeps. `$REG_RUN_TOKEN_FILE`
+//! The address is `$REG_RUN_URL` (the box's agent route, or `reg-run connect`'s agent
+//! address on the laptop), with no token. `$REG_RUN_TOKEN_FILE`
 //! beside `$REG_RUN_URL` names `connect`'s token file, for the human token, sent only
 //! while that `connect` runs at `$REG_RUN_URL`; the box never holds one.
 
@@ -70,7 +70,7 @@ impl Client {
         let url = std::env::var("REG_RUN_URL")
             .ok()
             .filter(|u| !u.is_empty())
-            .ok_or("REG_RUN_URL is not set: the runner's address, such as http://127.0.0.1:7651")?;
+            .ok_or("REG_RUN_URL is not set: set it to the runner's agent address, http://127.0.0.1:7651 (or the --agent address of reg-run connect)")?;
         match std::env::var_os("REG_RUN_TOKEN_FILE").filter(|f| !f.is_empty()) {
             Some(file) => crate::connect::human_client(Path::new(&file), &url),
             None => Client::new(&url, None),
@@ -358,35 +358,14 @@ pub struct Placed {
     pub ended: Option<(Status, Details)>,
 }
 
-/// The runner an agent-facing command talks to, and the human page's base address
-/// when it is known: `$REG_RUN_URL` (the box, or an agent on the laptop), else on
-/// the laptop the agent address `connect` keeps, never the human address and its
-/// token. What still needs the human socket (`connect`'s token): the web app, the
-/// human git remote (`remote`, `credential`) and `packages`.
-fn agent_client(server: Option<&str>) -> Result<(Client, Option<String>), String> {
-    if server.is_none() && std::env::var("REG_RUN_URL").is_ok_and(|u| !u.is_empty()) {
-        return Ok((Client::from_env()?, None));
-    }
-    let server = laptop_server(server)?;
-    Ok((
-        Client::new(&crate::connect::agent_url(&server)?, None)?,
-        Some(crate::connect::url(&server)?),
-    ))
-}
-
-/// `reg-run submit <project> <ref> <job> [--server <host>]`: the run id and its
+/// `reg-run submit <project> <ref> <job>`: the run id and its
 /// page's address, and its status when it is already final; or the runner's
 /// refusal code.
 ///
 /// # Errors
 /// The refusal or the transport failure, for stderr.
-pub fn submit(
-    project: &str,
-    branch: &str,
-    job: &str,
-    server: Option<&str>,
-) -> Result<Placed, String> {
-    let (client, base) = agent_client(server)?;
+pub fn submit(project: &str, branch: &str, job: &str) -> Result<Placed, String> {
+    let client = Client::from_env()?;
     // A small read-only request first (run 0 is never a run: its `unknown_run`
     // answer is stamped): a runner of another protocol never records a run this
     // client would then refuse to read.
@@ -406,17 +385,17 @@ pub fn submit(
         .and_then(|(code, body)| (code == 200).then_some(body))
         .and_then(|body| status_answer(body).ok())
         .filter(|(status, _)| status.is_final());
-    let page = page(&client, base.as_deref(), id);
+    let page = client.page(id);
     Ok(Placed { id, page, ended })
 }
 
-/// `reg-run cancel <run> [--server <host>]`: an agent's cancel of a run it
+/// `reg-run cancel <run>`: an agent's cancel of a run it
 /// submitted; a running one stops shortly after.
 ///
 /// # Errors
 /// The runner's refusal code, or the transport failure, for stderr.
-pub fn cancel(id: u64, server: Option<&str>) -> Result<(), String> {
-    let (client, _) = agent_client(server)?;
+pub fn cancel(id: u64) -> Result<(), String> {
+    let client = Client::from_env()?;
     match client.post(&format!("/runs/{id}/cancel"), &Value::Null)? {
         (204, _) => Ok(()),
         (_, reply) => Err(format!(
@@ -424,19 +403,6 @@ pub fn cancel(id: u64, server: Option<&str>) -> Result<(), String> {
             reply["error"].as_str().unwrap_or("runner_error")
         )),
     }
-}
-
-/// A run's page: at the port `connect` keeps when known, else [`Client::page`].
-fn page(client: &Client, base: Option<&str>, id: u64) -> String {
-    base.and_then(|b| b.rsplit_once(':')).map_or_else(
-        || client.page(id),
-        |(_, port)| {
-            format!(
-                "http://{}:{port}/runs/{id} (open while `reg-run connect` runs)",
-                crate::serve::BROWSER_HOST
-            )
-        },
-    )
 }
 
 impl Client {
@@ -459,24 +425,6 @@ impl Client {
                 crate::connect::HUMAN_PORT
             ),
         }
-    }
-}
-
-/// The server a laptop command talks to: the one named, else the one server
-/// `reg-run connect` has run for on this machine.
-fn laptop_server(named: Option<&str>) -> Result<String, String> {
-    if let Some(server) = named {
-        return Ok(server.to_owned());
-    }
-    match crate::connect::known_servers()?.as_slice() {
-        [one] => Ok(one.clone()),
-        [] => Err(
-            "REG_RUN_URL is not set and reg-run connect has not run on this machine: in the box, set REG_RUN_URL; on the laptop, run reg-run connect <server>".into(),
-        ),
-        several => Err(format!(
-            "reg-run connect has run for several servers ({}): name one with --server",
-            several.join(", ")
-        )),
     }
 }
 
@@ -694,8 +642,8 @@ const RETRY: Duration = Duration::from_secs(5);
 /// When it cannot start: no `$REG_RUN_URL`, not in a git repository, no such run,
 /// a `results/manifest.json` that is not valid; or when an installed run cannot
 /// be recorded (a rerun records it).
-pub fn wait(id: u64, server: Option<&str>) -> Result<Waited, String> {
-    let (client, base) = agent_client(server)?;
+pub fn wait(id: u64) -> Result<Waited, String> {
+    let client = Client::from_env()?;
     let results = crate::local::toplevel()?.join("results");
     // A manifest that cannot take the run stops the wait before it starts.
     read_manifest(&results)?;
@@ -725,7 +673,7 @@ pub fn wait(id: u64, server: Option<&str>) -> Result<Waited, String> {
                 return Err(format!(
                     "the runner at {} answered {code}: that is the human address, which wants a \
                      token. Agents use the agent address (http://{}, or `reg-run connect`'s \
-                     --agent): on the laptop leave REG_RUN_URL unset, or set it to that address",
+                     --agent): set REG_RUN_URL to that address",
                     client.url,
                     crate::connect::AGENT_ADDRESS
                 ));
@@ -768,7 +716,7 @@ pub fn wait(id: u64, server: Option<&str>) -> Result<Waited, String> {
                 &mut told,
                 format!(
                     "waiting for a human to approve the start at {}",
-                    page(&client, base.as_deref(), id)
+                    client.page(id)
                 ),
             );
             continue;

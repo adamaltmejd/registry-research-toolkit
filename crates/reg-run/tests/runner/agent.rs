@@ -6,8 +6,6 @@ use std::path::Path;
 use std::process::Command;
 use std::time::Duration;
 
-use std::os::unix::fs::PermissionsExt;
-
 use crate::harness::{Server, pushed};
 use crate::support::{Job, git, project};
 
@@ -156,32 +154,23 @@ fn a_rejected_start_never_runs() {
     );
 }
 
-/// With `REG_RUN_URL` unset on the laptop, `submit` and `wait` use the agent
-/// address `connect` keeps (`<server>.agent-url`) with no token file anywhere, and
+/// `submit` and `wait` at the agent address (`REG_RUN_URL`) with no token file anywhere:
 /// a run already final at submission (project `q`: the server's schema is not the
 /// pinned one) exits 10 with the explanation, the same from `wait`. Fails if they
 /// go back to the human address and token, or `submit` stays silent and exits 0 on
 /// a run that can never go on.
 #[test]
-fn laptop_commands_use_the_agent_address_and_explain_a_final_run() {
+fn agent_commands_explain_a_final_run() {
     let server = Server::start();
     let dir = pushed(&server, &Job::default());
     let header = server.git_header();
     let q = format!("{}/git/q.git", server.git_url);
     git(&dir, &["-c", &header, "push", "-q", &q, "main"]);
-    let home = server.root.join("home");
-    let kept = home.join(".config/reg-run");
-    fs::create_dir_all(&kept).unwrap();
-    fs::set_permissions(&kept, fs::Permissions::from_mode(0o700)).unwrap();
-    fs::write(kept.join("srv.url"), "http://127.0.0.1:7650").unwrap();
-    fs::write(kept.join("srv.agent-url"), &server.agent_url).unwrap();
     let reg_run = |args: &[&str]| {
         Command::new(env!("CARGO_BIN_EXE_reg-run"))
             .args(args)
             .current_dir(&dir)
-            .env("HOME", &home)
-            .env_remove("XDG_CONFIG_HOME")
-            .env_remove("REG_RUN_URL")
+            .env("REG_RUN_URL", &server.agent_url)
             .env_remove("REG_RUN_TOKEN_FILE")
             .output()
             .unwrap()
