@@ -519,3 +519,57 @@ kind = "set"
 subject = "var:ts9nmgrn"
 fields = { "label" = "Grade in the national test in mathematics in grade 9 (numeric)" }
 evidence = "Maintainer ruling 2026-11-16 (relayed by the Operator): variables of one register that share a label get a context-complete label; UGU variables stay separate, with the grade or wave in the label. TS9NMGRN repeats TS9NMGR as a number (TS9NMGR is the text grade, TS9NMGRN decimal), same label.\nCodebook for UGU 1998 (https://www.gu.se/utvardering-genom-uppfoljning/kodbocker; inputs release gu-ugu-codebooks-2026-11-06)\ncatalog/source/transcriptions/gu/ugu-1998.csv"
+
+[[statement]]
+kind = "set"
+subject = "var:rs12schu"
+fields.identifier = true
+evidence = "Identifier: a school unit code. A variable naming a unit is an identifier; school and class are named (maintainer ruling 2026-11-27, #2677: flag every unit-naming variable, flag-more only). Provider label: \"Skolenhetskod at last year in upper secondary school\""
+
+[[statement]]
+kind = "set"
+subject = "var:rs3sch"
+fields.identifier = true
+evidence = "Identifier: a school id. A variable naming a unit is an identifier; school and class are named (maintainer ruling 2026-11-27, #2677: flag every unit-naming variable, flag-more only). Provider label: \"Schoolname idcode year 3\""
+
+[[statement]]
+kind = "set"
+subject = "var:rs4sch"
+fields.identifier = true
+evidence = "Identifier: a school id. A variable naming a unit is an identifier; school and class are named (maintainer ruling 2026-11-27, #2677: flag every unit-naming variable, flag-more only). Provider label: \"Schoolname idcode year 4\""
+
+[[statement]]
+kind = "set"
+subject = "var:rs5sch"
+fields.identifier = true
+evidence = "Identifier: a school id. A variable naming a unit is an identifier; school and class are named (maintainer ruling 2026-11-27, #2677: flag every unit-naming variable, flag-more only). Provider label: \"Schoolname idcode year 5\""
+
+[[statement]]
+kind = "set"
+subject = "var:rs6sch"
+fields.identifier = true
+evidence = "Identifier: a school id. A variable naming a unit is an identifier; school and class are named (maintainer ruling 2026-11-27, #2677: flag every unit-naming variable, flag-more only). Provider label: \"The name of school or school id\""
+
+[[statement]]
+kind = "set"
+subject = "var:rs7sch"
+fields.identifier = true
+evidence = "Identifier: a school id. A variable naming a unit is an identifier; school and class are named (maintainer ruling 2026-11-27, #2677: flag every unit-naming variable, flag-more only). Provider label: \"Schoolname idcode year 7\""
+
+[[statement]]
+kind = "set"
+subject = "var:rs8sch"
+fields.identifier = true
+evidence = "Identifier: a school id. A variable naming a unit is an identifier; school and class are named (maintainer ruling 2026-11-27, #2677: flag every unit-naming variable, flag-more only). Provider label: \"Schoolname idcode year 8\""
+
+[[statement]]
+kind = "set"
+subject = "var:rs9sch"
+fields.identifier = true
+evidence = "Identifier: a school id. A variable naming a unit is an identifier; school and class are named (maintainer ruling 2026-11-27, #2677: flag every unit-naming variable, flag-more only). Provider label: \"Schoolname idcode year 9\""
+
+[[statement]]
+kind = "set"
+subject = "var:rs9schu"
+fields.identifier = true
+evidence = "Identifier: a school unit code. A variable naming a unit is an identifier; school and class are named (maintainer ruling 2026-11-27, #2677: flag every unit-naming variable, flag-more only). Provider label: \"Skolenhetskod\""

@@ -9040,3 +9040,9 @@ kind = "set"
 subject = "var:skolans-namn"
 fields.identifier = true
 evidence = "Identifier: Skolans namn names the school, school unit or preschool; a variable naming a unit is an identifier (maintainer ruling 2026-11-27, #2677: flag every unit-naming variable, flag-more only). Provider definition: \"Namn på skolan.\""
+
+[[statement]]
+kind = "set"
+subject = "var:kommun-skolkod"
+fields.identifier = true
+evidence = "Identifier: a school code: SCB delivers SkolKod pseudonymised (SWECOV holds it as P1105_LopNr_SkolKod, int). A variable naming a unit is an identifier; school and class are named (maintainer ruling 2026-11-27, #2677: flag every unit-naming variable, flag-more only). Provider definition: \"Avser den kommun där skolan är belägen.\""
