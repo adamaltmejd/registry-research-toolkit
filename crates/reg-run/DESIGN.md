@@ -1374,9 +1374,9 @@ to a shell on the server that needs no human.
   ended before `connect` looked again: the preamble is read before the exit is judged.
 - **One `connect` per server.** A second `connect` to the same server is refused while
   the first runs (a lock on `<server>.lock`). The laptop folder holds the session's
-  tokens, the address files and that lock; no socket and no connection. It must be the user's own
+  tokens, the address file and that lock; no socket and no connection. It must be the user's own
   and closed to others (mode 0700). Once the runner first answers through the tunnel
-  (a login made), `connect` writes the address files and takes a second lock,
+  (a login made), `connect` writes the address file and takes a second lock,
   `<server>.ready`, for its whole run. Other commands (`packages`' previews and push,
   git's credential helper) send a token to the address file's port only while that
   lock is held, read twice around the lock check, with no default port: an address

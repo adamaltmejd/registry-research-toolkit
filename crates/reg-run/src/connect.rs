@@ -369,7 +369,7 @@ fn lock_file(path: &Path, busy: &str) -> Result<fs::File, String> {
 }
 
 /// `connect`'s second lock, `<server>.ready`, taken once its listeners are bound and
-/// their addresses kept, and held for its whole run: while it is held, `<server>.url`
+/// its human address kept, and held for its whole run: while it is held, `<server>.url`
 /// names this `connect`'s own listener, so a laptop command may send the token there.
 /// [`lock`] alone does not say that: until then the address file may be an earlier
 /// `connect`'s, whose port another program may hold now.

@@ -159,7 +159,7 @@ results/   approved exports: MONA by date, committed; runner by run, ignored but
    human socket (the pages and logs, and a browser's login), the other the human git
    remote. An agent never reads or sends them; `submit`, `wait` and git use the agent
    address with no token. Approvals take a logged-in browser only. The folder holds
-   those tokens (while `connect` runs), the laptop's id, the address files and
+   those tokens (while `connect` runs), the laptop's id, the address file and
    `connect`'s locks, not a connection to the server; tell the human not to sync it to
    another machine. `connect` needs a login ssh
    completes without typing; tell the human that one needing no human at all (a plain
@@ -189,7 +189,7 @@ results/   approved exports: MONA by date, committed; runner by run, ignored but
    ```
 
    `reg-run submit`, `wait`, `cancel` and git's `runner` remote take the runner's address
-   from `REG_RUN_URL` alone: never from reg-run's folder, which the rules below close to
+   from `REG_RUN_URL` alone: never from reg-run's folder, which the deny rules above close to
    the agent. A collaborator who runs `connect --agent <address>` sets `REG_RUN_URL` to
    that address in their own `.claude/settings.local.json` (`"env"`, merged the same way).
    Codex: tell its user to put
