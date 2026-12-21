@@ -1978,3 +1978,9 @@ kind = "set"
 subject = "var:namn"
 fields.identifier = true
 evidence = "Identifier: Namn names the buyer or seller of a property (tables Förvärvare av fastighet and Överlåtare av fastighet, beside Person-/organisationsnummer and Juridisk form) (maintainer ruling 2026-11-28, #2677: a generic Namn that names a unit (firm, workplace, establishment, person) is an identifier, checked per register; flag-more only). Provider definition: \"Övergripande begrepp för namnsättning av olika objekt\""
+
+[[statement]]
+kind = "set"
+subject = "var:oltnr"
+fields.identifier = true
+evidence = "Identifier: the unique number of a property transfer. A serial number or id of a person, firm, case, spell or household is an identifier, flag-more only (audit for #2984 finding 2). Provider definition: \"Överlåtelsens unika nummer\""

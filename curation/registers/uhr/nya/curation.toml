@@ -815,3 +815,27 @@ kind = "assert"
 subject = "table:sok-tuition-fee"
 fact = { entity = "table", fields = { description = "Uppgifter om studieavgift (avgiftens status) per sökande, anmälningsalternativ (utbildningstillfälle) och antagningsomgång, med högskola och om alternativet är sökt inom program. Uttag efter sista anmälningsdag (prefix sok_)." } }
 evidence = "UHR:s tabellbeskrivningar för övriga NyA-tabeller (catalog/source/transcriptions/uhr/tables.csv) anger när uttaget görs; tabellens kolumner står i catalog/source/transcriptions/uhr/nya.csv. UHR ger ingen tabelltext för tabellen och definierar inte avgiftskolumnerna. Kolumner: TUITION_FEE_STATE_ID/DESC, COURSEOFFERING_ID, EDUCATIONORG_ID, WITHIN_PROGRAM (\"Om anmälningsalternativet är sökt inom program\")."
+
+[[statement]]
+kind = "set"
+subject = "var:anmalningsnummer"
+fields.identifier = true
+evidence = "Identifier: the application number. A serial number or id of a person, firm, case, spell or household is an identifier, flag-more only (audit for #2984 finding 2). Provider definition: \"Anmälningsnummer (diarienummer).\""
+
+[[statement]]
+kind = "set"
+subject = "var:dokument-identitet"
+fields.identifier = true
+evidence = "Identifier: the identity of a document. A serial number or id of a person, firm, case, spell or household is an identifier, flag-more only (audit for #2984 finding 2). Provider definition: \"Identitet på document.\""
+
+[[statement]]
+kind = "set"
+subject = "var:utlandskt-gymnasiebetyg-identitet"
+fields.identifier = true
+evidence = "Identifier: the generated key of a foreign upper secondary certificate. A serial number or id of a person, firm, case, spell or household is an identifier, flag-more only (audit for #2984 finding 2). Provider definition: \"Auto-genererad nyckel för att varje utländskt gymnasiebetyg ska få en unik identitet.\""
+
+[[statement]]
+kind = "set"
+subject = "var:uppdaterad-av-handlaggare"
+fields.identifier = true
+evidence = "Identifier: the user id of a case officer, a person. A serial number or id of a person, firm, case, spell or household is an identifier, flag-more only (audit for #2984 finding 2). Provider definition: \"Uppdaterad av handläggare med aktuell användaridentitet.\""

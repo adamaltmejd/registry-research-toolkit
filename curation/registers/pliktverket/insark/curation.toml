@@ -1254,3 +1254,9 @@ kind = "assert"
 subject = "table:insark"
 fact = { entity = "table", fields = { description = "Mönstringsregister för forskning (1997–2010): resultat från mönstringen, med status, fysiska och medicinska mått (blodtryck, kondition, hörsel, syn), psykologisk och fysisk kapacitet samt befattning." } }
 evidence = "Registerbeskrivning (catalog/source/transcriptions/pliktverket/registers.csv: insark): \"Mönstringsregister för forskning (1997–2010): resultat från mönstringen — status, fysiska och medicinska mått (blodtryck, kondition, hörsel, syn), psykologisk och fysisk kapacitet samt befattning.\" Tabellen är registrets enda tabell, så beskrivningen återger registertexten."
+
+[[statement]]
+kind = "set"
+subject = "var:psykologens-signatur"
+fields.identifier = true
+evidence = "Identifier: the signature code of the assessing psychologist, a person. A serial number or id of a person, firm, case, spell or household is an identifier, flag-more only (audit for #2984 finding 2). Provider definition: \"Identifierar bedömaren, inte den mönstrande.\""

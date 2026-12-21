@@ -575,3 +575,9 @@ kind = "set"
 subject = "set:varuklassificering-kn"
 fields = { "description" = "Varans kod enligt Kombinerade nomenklaturen (KN), EU:s varuklassificering för statistik över utrikeshandeln och tullsatsen." }
 evidence = "Maintainer ruling 2026-11-17 (#2513, relayed by the Operator): one curated set-level description covers a set; a member gets a short addition only where it really differs; set members get no generated default description.\n\nAlla medlemmar är KN-kod.\ncatalog:variable_text:62081:7305:20089\ncatalog:variable_text:62082:17167:20819\ncatalog:variable_text:62085:12784:16071"
+
+[[statement]]
+kind = "set"
+subject = "var:tullid"
+fields.identifier = true
+evidence = "Identifier: the identity of a consignment. A serial number or id of a person, firm, case, spell or household is an identifier, flag-more only (audit for #2984 finding 2). Provider definition: \"Unik identitet för varje varusändning i Extrastat.\""

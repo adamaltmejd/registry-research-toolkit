@@ -1521,3 +1521,15 @@ kind = "set"
 subject = "lmed-vara: atc"
 fields = { classification = "class/atc/atc" }
 evidence = "catalog/source/Socialstyrelsen/Metadata Läkemedelsregistret (LMED)_webb.xlsx: Metadata_variabler row 62\nThe definition reads 'ATC-kod enligt Världshälsoorganisationen, WHO. Klassifikationskod för gruppering av läkemedel i fem nivåer'.\nApplicability comes only from occurrence set classification statements naming exact versions (crates/DESIGN.md, Value sets and classifications); #2556 binds Socialstyrelsen occurrences that lie wholly within one edition (COS 2026-12-07: whole occurrences only)."
+
+[[statement]]
+kind = "set"
+subject = "var:pseudo"
+fields.identifier = true
+evidence = "Identifier: a pseudonymous record id (the definition does not name the unit). A serial number or id of a person, firm, case, spell or household is an identifier, flag-more only (audit for #2984 finding 2). Provider definition: \"Alfanumeriskt annonymiserat ID, 32 tecken\""
+
+[[statement]]
+kind = "set"
+subject = "var:arbetspl"
+fields.identifier = true
+evidence = "Identifier: the code of the prescriber's workplace. A serial number or id of a person, firm, case, spell or household is an identifier, flag-more only (audit for #2984 finding 2). Provider definition: \"Kod för unik identifiering av förskrivarens organisatoriska tillhörighet vid förskrivningstillfället.\""

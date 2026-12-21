@@ -346,3 +346,9 @@ kind = "set"
 subject = "var:upplatelseform"
 fields = { "tags" = ["housing"] }
 evidence = "Upplåtelseform beskriver boendeform.\ncatalog:variable_text:6314:13514:20089"
+
+[[statement]]
+kind = "set"
+subject = "var:kostnadsid"
+fields.identifier = true
+evidence = "Identifier: SCB's case number for a cost project. A serial number or id of a person, firm, case, spell or household is an identifier, flag-more only (audit for #2984 finding 2). Provider definition: \"Kostnadsprojektidentitet (SCB:s ärendenummer).\""

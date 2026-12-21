@@ -1179,3 +1179,27 @@ kind = "set"
 subject = "set:agarkategori"
 fields = { "description" = "Anger om ägaren är en fysisk eller juridisk person samt en finare indelning för juridiska personer." }
 evidence = "Maintainer ruling 2026-11-17 (#2513, relayed by the Operator): one curated set-level description covers a set; a member gets a short addition only where it really differs; set members get no generated default description.\n\nAlla medlemmar har samma definition; indelningsvarianterna framgår av etiketterna.\ncatalog:variable_text:46773:10592:15340"
+
+[[statement]]
+kind = "set"
+subject = "var:bygglov-id"
+fields.identifier = true
+evidence = "Identifier: the identity of a building permit. A serial number or id of a person, firm, case, spell or household is an identifier, flag-more only (audit for #2984 finding 2). Provider definition: \"Bygglovets identitet\""
+
+[[statement]]
+kind = "set"
+subject = "var:ombyggnads-id"
+fields.identifier = true
+evidence = "Identifier: the serial number of a reconstruction case. A serial number or id of a person, firm, case, spell or household is an identifier, flag-more only (audit for #2984 finding 2). Provider definition: \"Löpnummer för identitet\""
+
+[[statement]]
+kind = "set"
+subject = "var:rivnings-id"
+fields.identifier = true
+evidence = "Identifier: the serial number of a demolition case. A serial number or id of a person, firm, case, spell or household is an identifier, flag-more only (audit for #2984 finding 2). Provider definition: \"Löpnummer för rivningsärenden\""
+
+[[statement]]
+kind = "set"
+subject = "var:projnr"
+fields.identifier = true
+evidence = "Identifier: Boverket's project number. A serial number or id of a person, firm, case, spell or household is an identifier, flag-more only (audit for #2984 finding 2). Provider definition: \"Boverkets projektnummer\""

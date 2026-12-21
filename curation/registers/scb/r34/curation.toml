@@ -26000,3 +26000,15 @@ kind = "assert"
 subject = "foretag: Org_Typ @2022 where key = 'v4963'"
 fact = { entity = "occurrence", fields = { spelling = "Org_Typ", definition = "Visar om ett företag har ett eller flera arbetsställen.", type = "integer", length = 1, identifier = false, sensitive = false } }
 evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nFöretag!A30:E30\nSCB's LISA variable list documents Org_Typ (Orgra) for 1990-2024 beside Org_TypBAS (BAS, 2022-2024, Företag!A31). SCB's export documents both under one VarId (v4963) in 2023-2024 and has only Org_TypBAS for 2022. Two spellings in one year are two columns (crates/DESIGN.md, Identity), so 2022 is added on the column's existing source key. Definition and type follow the export's 2021 and 2023 editions; the label is the variable's curated label. The list's Företag sheet has no sensitivity column; sensitivity follows SCB's export for the neighbouring years (not sensitive) (#2701)."
+
+[[statement]]
+kind = "set"
+subject = "individer: HushallsID @2019,2024 where key = 'v29832'"
+fields.identifier = true
+evidence = "Identifier: a household id. A serial number or id of a person, firm, case, spell or household is an identifier, flag-more only (audit for #2984 finding 2). Provider definition: \"Variabeln är unik för varje hushåll.\""
+
+[[statement]]
+kind = "set"
+subject = "foretag: PersonNr_OpV @2022,2024 where key = 'v49430'"
+fields.identifier = true
+evidence = "Identifier: a person's id in the firm table. A serial number or id of a person, firm, case, spell or household is an identifier, flag-more only (audit for #2984 finding 2). Provider definition: \"Den person som utifrån administrativa data bedöms vara operativ verksamhetsledare för respektive företag, myndighet och organisation.\""
