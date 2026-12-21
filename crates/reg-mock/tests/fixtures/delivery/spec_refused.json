@@ -1,0 +1,35 @@
+{
+  "version": 2,
+  "format": "parquet",
+  "layout": "delivery",
+  "project": { "name": "Delivery spec guard fixture", "hash": "fixture" },
+  "catalog_generation": "g1",
+  "null_rate": 0.02,
+  "files": [
+    {
+      "path": "sub",
+      "name": "persons",
+      "source": "p",
+      "unit": "person",
+      "rows_per_unit": 1.0,
+      "years": [2019],
+      "columns": [
+        { "name": "LopNr", "type": "identifier", "attribute": "person_key", "identifier": true }
+      ],
+      "text": { "extension": "txt" }
+    },
+    {
+      "path": "sub",
+      "name": "extra",
+      "source": "m",
+      "unit": "person",
+      "rows_per_unit": 1.0,
+      "years": [2019],
+      "columns": [
+        { "name": "LopNr", "type": "identifier", "attribute": "person_key", "identifier": true }
+      ],
+      "text": { "extension": "txt" },
+      "manual": true
+    }
+  ]
+}

@@ -465,11 +465,15 @@ fn rows(
     seed: u64,
     last: i32,
 ) -> Result<Vec<Vec<Cell>>, Refusal> {
-    let mut rng = Rng::new(seed, &format!("file/{}", file.name));
+    let file_label = match &file.path {
+        Some(rel) => format!("{rel}/{}", file.name),
+        None => file.name.clone(),
+    };
+    let mut rng = Rng::new(seed, &format!("file/{file_label}"));
     let mut columns: Vec<Rng> = file
         .columns
         .iter()
-        .map(|c| Rng::new(seed, &format!("column/{}/{}", file.name, c.name)))
+        .map(|c| Rng::new(seed, &format!("column/{file_label}/{}", c.name)))
         .collect();
     let format = file.effective_format(spec.format);
     let pools: Vec<Pool<'_>> = file

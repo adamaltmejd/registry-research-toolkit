@@ -32,6 +32,53 @@
       "bindings": [
         { "manual": { "column": "lopnr", "type": "identifier" } }
       ]
+    },
+    {
+      "name": "no_unit",
+      "manual": { "provider": "SCB", "register": "Demo" },
+      "period": 2019,
+      "bindings": [
+        { "manual": { "column": "lopnr", "type": "identifier" } }
+      ]
+    },
+    {
+      "name": "collide",
+      "table": "scb/lisa/individer",
+      "period": 2020,
+      "unit": "person",
+      "bindings": [
+        {
+          "variable": "scb/lisa/personnr",
+          "stored": { "name": "lopnr", "type": "int64" }
+        },
+        {
+          "variable": "scb/lisa/start",
+          "stored": { "name": "lopnr", "type": "int64" }
+        }
+      ]
+    },
+    {
+      "name": "bad_period",
+      "manual": { "provider": "SCB", "register": "Demo" },
+      "period": 2019,
+      "unit": "person",
+      "delivery": {
+        "period": {
+          "column": "start_dt",
+          "end_column": "stop_dt",
+          "encoding": "yyyymmdd"
+        }
+      },
+      "bindings": [
+        {
+          "manual": { "column": "start_dt", "type": "decimal" },
+          "stored": { "type": "float32" }
+        },
+        {
+          "manual": { "column": "stop_dt", "type": "date" },
+          "stored": { "type": "date" }
+        }
+      ]
     }
   ]
 }

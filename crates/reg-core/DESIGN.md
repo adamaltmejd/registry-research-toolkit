@@ -152,20 +152,31 @@ literal kind namespaces; malformed forms cannot resolve as another kind.
 - **The validation result** (`{ok, issues}`), shared by the structural layer, the
   semantic layer. Composition concatenates `issues`.
 
-## Logical selection, not physical delivery
+## Logical selection and delivery facts
 
-`project_data.json` records research intent, not storage. A `Source` groups bindings by
-the catalog's table and a requested period; `Source.name` is an internal handle for
-panels, never a filename in the order file (a manual source's mock files take its
-name, since it has no other id; [../reg-mock/DESIGN.md](../reg-mock/DESIGN.md)). The catalog's tables are logical (the same table over many
-years and deliveries), so a `table` names the grain the researcher thinks in, and the
-order check joins it to what is delivered ([../DESIGN.md](../DESIGN.md), "The logical
-order"). The selection stays independent of holdings, but the document names its
-catalog (`catalog`). 5.0.0 dropped the 4.x `steward` field when the order stopped at
-the catalog and had no holdings stage to read it; 7.0.0 restores the binding because
-holdings are back (a steward server's `validate` and `order` run the holdings stage)
-and because each catalog validates a document against its own content, so a document
-of global ids validates `ok` everywhere and nothing else says which catalog checks it.
+`project_data.json` keeps research selection logical: a `Source` groups bindings by the
+catalog's table and a requested period; `Source.name` is an internal handle for panels,
+never a filename in the order file (a manual source's mock files take its name when no
+`delivery.file`/`delivery.files` overrides it;
+[../reg-mock/DESIGN.md](../reg-mock/DESIGN.md)). The catalog's tables are logical (the
+same table over many years and deliveries), so a `table` names the grain the researcher
+thinks in, and the order check joins it to what is delivered
+([../DESIGN.md](../DESIGN.md), "The logical order"). Alongside that logical selection,
+schema 10.0.0 (#2597) gives delivered facts one home in `project_data.json` — optional
+`source.unit`, `source.unit_key`, `source.delivery` (`path`, `file`, `files`, `layout`,
+`period`), `binding.stored` (`name`, `type`) and `binding.statistics` — so mock generation
+and delivery description read them from one document rather than duplicating them in mock
+rules. On a steward's catalog, where the materialized order file already names every
+catalog source's files, format and stored columns, `CatalogSource::steward_delivery_conflicts`
+enumerates the conflicting fields once for both `reg-catalog` and `reg-mock`
+(`delivery_in_manifest`), while permitting `delivery.period` to supplement an unfiltered
+manifest (a whole-delivery order with no `row_filter`). The selection stays independent of
+holdings, but the document names its catalog (`catalog`). 5.0.0 dropped the 4.x `steward`
+field when the order stopped at the catalog and had no holdings stage to read it; 7.0.0
+restores the binding because holdings are back (a steward server's `validate` and `order`
+run the holdings stage) and because each catalog validates a document against its own
+content, so a document of global ids validates `ok` everywhere and nothing else says which
+catalog checks it.
 
 Every source carries an explicit period. Dated selections use finite periods. Bare
 `"_default"` selects a timeless table's data; whether the table is timeless is the

@@ -782,6 +782,15 @@ pub struct CatalogSource {
     pub bindings: Vec<Binding>,
 }
 
+/// One project field on a catalog source that conflicts with a steward's order manifest
+/// (`delivery_in_manifest`): its JSON pointer suffix under the source (e.g.
+/// `"delivery/path"`, `"delivery/period"`, `"bindings/0/stored"`) and its message.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StewardDeliveryConflict {
+    pub field_path: String,
+    pub message: &'static str,
+}
+
 impl CatalogSource {
     /// The catalog bindings with their positions in the source: a manual binding keeps
     /// its position and is skipped.
@@ -793,6 +802,63 @@ impl CatalogSource {
                 Binding::Catalog(c) => Some((b, c)),
                 Binding::Manual(_) => None,
             })
+    }
+
+    /// Enumerate every `delivery` and `stored` field on this catalog source that a
+    /// steward's order manifest already supplies (`delivery_in_manifest`).
+    /// `has_row_filter` is true when any materialized file of this source carries a
+    /// `row_filter`, in which case `delivery.period` also conflicts; without one,
+    /// `delivery.period` supplements the unfiltered manifest.
+    #[must_use]
+    pub fn steward_delivery_conflicts(&self, has_row_filter: bool) -> Vec<StewardDeliveryConflict> {
+        let mut conflicts = Vec::new();
+        if let Some(delivery) = &self.delivery {
+            if delivery.path.is_some() {
+                conflicts.push(StewardDeliveryConflict {
+                    field_path: "delivery/path".to_owned(),
+                    message: "the steward's order file names this source's files: remove \
+                              delivery.path",
+                });
+            }
+            if delivery.file.is_some() {
+                conflicts.push(StewardDeliveryConflict {
+                    field_path: "delivery/file".to_owned(),
+                    message: "the steward's order file names this source's files: remove \
+                              delivery.file",
+                });
+            }
+            if delivery.files.is_some() {
+                conflicts.push(StewardDeliveryConflict {
+                    field_path: "delivery/files".to_owned(),
+                    message: "the steward's order file names this source's files: remove \
+                              delivery.files",
+                });
+            }
+            if delivery.layout.is_some() {
+                conflicts.push(StewardDeliveryConflict {
+                    field_path: "delivery/layout".to_owned(),
+                    message: "the steward's extract runner writes files in extract_format: remove \
+                              delivery.layout",
+                });
+            }
+            if has_row_filter && delivery.period.is_some() {
+                conflicts.push(StewardDeliveryConflict {
+                    field_path: "delivery/period".to_owned(),
+                    message: "the steward's order file already states this source's period column \
+                              and encoding in row_filter: remove delivery.period",
+                });
+            }
+        }
+        for (b, binding) in self.bindings.iter().enumerate() {
+            if binding.has_stored() {
+                conflicts.push(StewardDeliveryConflict {
+                    field_path: format!("bindings/{b}/stored"),
+                    message: "the steward's order file already states this column's stored name \
+                              and storage type: remove stored",
+                });
+            }
+        }
+        conflicts
     }
 }
 

@@ -2,7 +2,6 @@
   "version": 3,
   "sources": {
     "bad_names": {
-      "unit": "firm",
       "rows_per_unit": { "mean": 1, "reason": "yearly snapshot" }
     },
     "conflict": {
@@ -10,6 +9,15 @@
       "columns": {
         "lopnr": { "attribute": "birth_year" }
       }
+    },
+    "no_unit": {
+      "rows_per_unit": { "mean": 1, "reason": "yearly snapshot" }
+    },
+    "collide": {
+      "rows_per_unit": { "mean": 1, "reason": "yearly snapshot" }
+    },
+    "bad_period": {
+      "rows_per_unit": { "mean": 1, "reason": "yearly snapshot" }
     }
   }
 }

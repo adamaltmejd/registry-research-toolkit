@@ -67,9 +67,6 @@ pub enum PoolAttributeRules {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SourceRules {
-    /// Optional when `project_data.json` states `source.unit`; must match if both are set.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub unit: Option<Unit>,
     #[serde(default)]
     pub population: Population,
     pub rows_per_unit: RowsPerUnit,

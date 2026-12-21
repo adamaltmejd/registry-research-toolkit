@@ -108,6 +108,11 @@ pub struct SpecFile {
     /// the file is written as text in this layout whatever [`Spec::format`] says.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub text: Option<TextLayout>,
+    /// True for a file coming from a manual source (`Source::Manual`), so a steward
+    /// delivery spec (`Layout::Delivery`) keeps runner-file guards (`path`, `text`) on
+    /// materialized files while allowing them on manual files in the same project.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub manual: bool,
 }
 
 impl SpecFile {

@@ -1,18 +1,25 @@
 //! Project delivery facts (`delivery`, `stored`, `unit`, `unit_key`, #2597) at the
-//! `reg-mock compile` + `generate` CLI boundary (`ARCHITECTURE.md`, "Boundaries and
-//! oracles"): allowed twin beside its refusal twin. A regression that stops reading
+//! `reg-mock compile` + `generate` CLI boundaries (`ARCHITECTURE.md`, "Boundaries and
+//! oracles"): allowed twin beside compile and saved-spec refusal twins, with every
+//! expectation in reviewed JSON fixtures (`expected_ok.json`, `expected_refusals.json`,
+//! `expected_spec_refusals.json`). A regression that stops reading
 //! `delivery.{path,file,files,layout,period}`, `stored.{name,type}`, `unit` or
 //! `unit_key` from `project_data.json`, duplicates an unbound row key when its variable
 //! is bound with `stored.name`, fails to write files into `delivery.path` with a
-//! per-folder `mock_manifest.json`, or drops any refusal (`unit_disagrees`,
-//! `unit_key_unknown`, `delivery_file_unknown`, `delivery_period_column_unknown`,
-//! `key_column_conflict`) fails here.
+//! per-folder `mock_manifest.json`, lets renames collapse distinct columns
+//! (`column_name_collision`), accepts incompatible period encodings
+//! (`period_encoding_incompatible`), allows a source without `unit` (`unit_missing`),
+//! drops any other refusal (`unit_key_unknown`, `delivery_file_unknown`,
+//! `delivery_period_column_unknown`, `key_column_conflict`), or drops the saved-spec
+//! runner-file guard (`layout_on_runner_files`, `path_on_runner_files`) while still
+//! allowing manual files in a delivery spec fails here.
 
-use std::path::Path;
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
 use reg_core::manifest::Encoding;
-use reg_mock::spec::{Attribute, Separator, Spec, TextEncoding, TextExtension, Unit};
+use reg_mock::spec::{Attribute, Separator, Spec, SpecFile, TextEncoding, TextExtension, Unit};
 use serde::Deserialize;
 use serde_json::Value;
 
@@ -20,6 +27,27 @@ use serde_json::Value;
 struct LocatedRefusal {
     code: String,
     at: String,
+}
+
+#[derive(Debug, Deserialize)]
+struct ExpectedFile {
+    unit: Unit,
+    text: Option<ExpectedText>,
+    columns: BTreeMap<String, ExpectedColumn>,
+}
+
+#[derive(Debug, PartialEq, Eq, Deserialize)]
+struct ExpectedText {
+    extension: TextExtension,
+    separator: Separator,
+    encoding: TextEncoding,
+}
+
+#[derive(Debug, Default, PartialEq, Eq, Deserialize)]
+struct ExpectedColumn {
+    attribute: Option<Attribute>,
+    encoding: Option<Encoding>,
+    storage: Option<String>,
 }
 
 fn compile(project: &Path, rules: &Path, answers: &Path, out: &Path) -> Output {
@@ -37,6 +65,31 @@ fn compile(project: &Path, rules: &Path, answers: &Path, out: &Path) -> Output {
         ])
         .output()
         .expect("runs reg-mock compile")
+}
+
+fn generate(spec: &Path, out: &Path) -> Output {
+    Command::new(env!("CARGO_BIN_EXE_reg-mock"))
+        .args([
+            "generate",
+            "--spec",
+            spec.to_str().unwrap(),
+            "--out",
+            out.to_str().unwrap(),
+            "--seed",
+            "1",
+            "--persons",
+            "20",
+        ])
+        .output()
+        .expect("runs reg-mock generate")
+}
+
+fn relative_file(spec: &Spec, file: &SpecFile) -> String {
+    let ext = file.extension(spec.format);
+    match &file.path {
+        Some(rel) => format!("{rel}/{}.{ext}", file.name),
+        None => format!("{}.{ext}", file.name),
+    }
 }
 
 #[test]
@@ -60,88 +113,112 @@ fn delivery_facts_compile_generate_and_refuse_violations() {
     );
     let spec: Spec = serde_json::from_slice(&std::fs::read(&spec_path).expect("spec written"))
         .expect("valid spec");
-    assert_eq!(spec.files.len(), 2);
-    assert_eq!(spec.files[0].path.as_deref(), Some("raw/scb"));
-    assert_eq!(spec.files[0].name, "lisa_2019");
-    assert_eq!(spec.files[1].path.as_deref(), Some("raw/scb"));
-    assert_eq!(spec.files[1].name, "LISA_2020_rev");
-    for file in &spec.files {
-        assert_eq!(file.unit, Unit::Person);
-        let text = file.text.as_ref().expect("delivery.layout applied");
-        assert_eq!(text.extension, TextExtension::Txt);
-        assert_eq!(text.separator, Separator::Tab);
-        assert_eq!(text.encoding, TextEncoding::Windows1252);
-        let names: Vec<&str> = file.columns.iter().map(|c| c.name.as_str()).collect();
-        // Bound `scb/lisa/personnr` merges with the unbound row key under `lopnr`.
-        assert_eq!(names, vec!["lopnr", "start_dt", "stop_dt", "tag"]);
-        assert_eq!(file.columns[0].attribute, Some(Attribute::PersonKey));
+    let expected_ok: BTreeMap<String, ExpectedFile> = serde_json::from_slice(
+        &std::fs::read(fixture.join("expected_ok.json")).expect("expected_ok"),
+    )
+    .expect("valid expected_ok");
+
+    let by_rel: BTreeMap<String, &SpecFile> = spec
+        .files
+        .iter()
+        .map(|f| (relative_file(&spec, f), f))
+        .collect();
+    assert_eq!(
+        by_rel.len(),
+        spec.files.len(),
+        "distinct relative filenames"
+    );
+    assert_eq!(
+        by_rel.keys().cloned().collect::<BTreeSet<_>>(),
+        expected_ok.keys().cloned().collect::<BTreeSet<_>>()
+    );
+    for (rel, exp) in &expected_ok {
+        let file = by_rel[rel];
+        assert_eq!(file.unit, exp.unit, "{rel}: unit");
+        let got_text = file.text.as_ref().map(|t| ExpectedText {
+            extension: t.extension,
+            separator: t.separator,
+            encoding: t.encoding,
+        });
+        assert_eq!(got_text, exp.text, "{rel}: text layout");
+        let got_cols: BTreeMap<String, ExpectedColumn> = file
+            .columns
+            .iter()
+            .map(|c| {
+                (
+                    c.name.clone(),
+                    ExpectedColumn {
+                        attribute: c.attribute,
+                        encoding: c.encoding,
+                        storage: c.storage.as_ref().and_then(|s| s.dtype.clone()),
+                    },
+                )
+            })
+            .collect();
         assert_eq!(
-            file.columns[0]
-                .storage
-                .as_ref()
-                .and_then(|s| s.dtype.as_deref()),
-            Some("bigint")
+            got_cols.len(),
+            file.columns.len(),
+            "{rel}: distinct columns"
         );
-        assert_eq!(file.columns[1].attribute, Some(Attribute::Year));
-        assert_eq!(file.columns[1].encoding, Some(Encoding::Yyyymmdd));
-        assert_eq!(file.columns[2].attribute, Some(Attribute::YearEnd));
-        assert_eq!(file.columns[2].encoding, Some(Encoding::Yyyymmdd));
-        assert_eq!(
-            file.columns[3]
-                .storage
-                .as_ref()
-                .and_then(|s| s.dtype.as_deref()),
-            Some("varchar")
-        );
+        assert_eq!(got_cols, exp.columns, "{rel}: columns");
     }
 
-    let data_dir = out_dir.join("data");
-    let generated = Command::new(env!("CARGO_BIN_EXE_reg-mock"))
-        .args([
-            "generate",
-            "--spec",
-            spec_path.to_str().unwrap(),
-            "--out",
-            data_dir.to_str().unwrap(),
-            "--seed",
-            "1",
-            "--persons",
-            "20",
-        ])
-        .output()
-        .expect("runs reg-mock generate");
+    assert_generated_files(&spec_path, &out_dir.join("data"), &expected_ok);
+    assert_refusals(&fixture, &out_dir);
+    assert_spec_refusals(&fixture, &out_dir);
+}
+
+fn assert_generated_files(
+    spec_path: &Path,
+    data_dir: &Path,
+    expected_ok: &BTreeMap<String, ExpectedFile>,
+) {
+    let generated = generate(spec_path, data_dir);
     assert!(
         generated.status.success(),
         "generate failed: {}",
         String::from_utf8_lossy(&generated.stderr)
     );
-    let sub = data_dir.join("raw/scb");
-    assert!(sub.join("lisa_2019.txt").is_file());
-    assert!(sub.join("LISA_2020_rev.txt").is_file());
-    let manifest: Value =
-        serde_json::from_slice(&std::fs::read(sub.join("mock_manifest.json")).expect("manifest"))
-            .expect("manifest JSON");
-    let listed: Vec<&str> = manifest["files"]
-        .as_array()
-        .expect("files array")
-        .iter()
-        .map(|f| f["file"].as_str().expect("file"))
-        .collect();
-    assert_eq!(listed, vec!["lisa_2019.txt", "LISA_2020_rev.txt"]);
-    assert_refusals(&fixture, &out_dir);
+    let mut expected_by_folder: BTreeMap<PathBuf, BTreeSet<String>> = BTreeMap::new();
+    for rel in expected_ok.keys() {
+        let path = data_dir.join(rel);
+        assert!(path.is_file(), "expected generated file {rel}");
+        let rel_path = Path::new(rel);
+        let folder = rel_path.parent().unwrap_or(Path::new("")).to_path_buf();
+        let file_name = rel_path
+            .file_name()
+            .expect("file name")
+            .to_str()
+            .expect("utf-8")
+            .to_owned();
+        expected_by_folder
+            .entry(folder)
+            .or_default()
+            .insert(file_name);
+    }
+    for (folder, expected_members) in expected_by_folder {
+        let manifest_path = data_dir.join(&folder).join("mock_manifest.json");
+        let manifest: Value =
+            serde_json::from_slice(&std::fs::read(&manifest_path).expect("manifest"))
+                .expect("manifest JSON");
+        let arr = manifest["files"].as_array().expect("files array");
+        let listed: BTreeSet<String> = arr
+            .iter()
+            .map(|f| f["file"].as_str().expect("file").to_owned())
+            .collect();
+        assert_eq!(listed.len(), arr.len(), "no duplicate manifest entries");
+        assert_eq!(
+            listed,
+            expected_members,
+            "manifest membership in {}",
+            folder.display()
+        );
+    }
 }
 
-fn assert_refusals(fixture: &Path, out_dir: &Path) {
-    let bad_path = out_dir.join("bad.json");
-    let refused = compile(
-        &fixture.join("project_refused.json"),
-        &fixture.join("rules_refused.json"),
-        &fixture.join("answers_refused"),
-        &bad_path,
-    );
-    assert_eq!(refused.status.code(), Some(2));
-    assert!(!bad_path.exists());
-    let body: Value = serde_json::from_slice(&refused.stderr).expect("refusal JSON");
+fn assert_refusal_output(output: &Output, expected_path: &Path) {
+    assert_eq!(output.status.code(), Some(2));
+    let body: Value = serde_json::from_slice(&output.stderr).expect("refusal JSON");
     let mut got: Vec<LocatedRefusal> = body["refusals"]
         .as_array()
         .expect("refusals array")
@@ -152,10 +229,28 @@ fn assert_refusals(fixture: &Path, out_dir: &Path) {
         })
         .collect();
     got.sort();
-    let mut expected: Vec<LocatedRefusal> = serde_json::from_slice(
-        &std::fs::read(fixture.join("expected_refusals.json")).expect("expected_refusals"),
-    )
-    .expect("valid expected_refusals");
+    let mut expected: Vec<LocatedRefusal> =
+        serde_json::from_slice(&std::fs::read(expected_path).expect("expected refusals"))
+            .expect("valid expected refusals");
     expected.sort();
     assert_eq!(got, expected);
+}
+
+fn assert_refusals(fixture: &Path, out_dir: &Path) {
+    let bad_path = out_dir.join("bad.json");
+    let refused = compile(
+        &fixture.join("project_refused.json"),
+        &fixture.join("rules_refused.json"),
+        &fixture.join("answers_refused"),
+        &bad_path,
+    );
+    assert!(!bad_path.exists());
+    assert_refusal_output(&refused, &fixture.join("expected_refusals.json"));
+}
+
+fn assert_spec_refusals(fixture: &Path, out_dir: &Path) {
+    let bad_data = out_dir.join("bad-data");
+    let refused = generate(&fixture.join("spec_refused.json"), &bad_data);
+    assert!(!bad_data.exists());
+    assert_refusal_output(&refused, &fixture.join("expected_spec_refusals.json"));
 }

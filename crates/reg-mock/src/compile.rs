@@ -6,7 +6,7 @@ use std::path::{Component, Path};
 
 use reg_core::days;
 use reg_core::issue::Period;
-use reg_core::manifest::{self, Manifest, Storage, StorageFamily};
+use reg_core::manifest::{self, Encoding, Manifest, Storage, StorageFamily};
 use reg_core::project::{
     Binding, ColumnType, ExtractFormat, ManualBinding, ManualColumn, ManualStored, ProjectData,
     Source, StoredColumn, StoredType,
@@ -475,7 +475,7 @@ pub fn compile(
     let mut built = built;
     ctx.manual_files(layout, &mut built, &mut refusals);
     if layout == Layout::Delivery {
-        check_steward_delivery(&project, &mut refusals);
+        check_steward_delivery(&project, &built, &mut refusals);
     }
     let mut codes_cache = CodesCache::new();
     let files = apply_rules(
@@ -495,7 +495,15 @@ pub fn compile(
         &mut refusals,
     );
     let null_rate = rules.null_rate.unwrap_or(DEFAULT_NULL_RATE);
-    check_files(&keys, &files, null_rate, format, &key_checks, &mut refusals);
+    check_files(
+        &keys,
+        &files,
+        layout,
+        null_rate,
+        format,
+        &key_checks,
+        &mut refusals,
+    );
     if !refusals.is_empty() {
         return Err(refusals);
     }
@@ -537,54 +545,25 @@ fn check_rule_sources(project: &ProjectData, rules: &Rules, refusals: &mut Vec<R
 }
 
 /// A steward's order file already names every catalog source's files, format and stored
-/// columns; refuse any `delivery` or `stored` fact the manifest also gives (`delivery.period`
-/// on a row-filtered file is checked per file in [`apply_rules`]).
-fn check_steward_delivery(project: &ProjectData, refusals: &mut Vec<Refusal>) {
+/// columns; refuse any `delivery` or `stored` fact the manifest also gives (including
+/// `delivery.period` when any materialized file of the source carries a `row_filter`).
+fn check_steward_delivery(project: &ProjectData, built: &[Built], refusals: &mut Vec<Refusal>) {
+    let row_filtered: BTreeSet<&str> = built
+        .iter()
+        .filter(|b| b.has_row_filter)
+        .flat_map(|b| b.column_sources.iter().flatten().map(String::as_str))
+        .collect();
     for source in &project.sources {
         let Some(catalog) = source.catalog() else {
             continue;
         };
-        let name = &catalog.name;
-        if let Some(delivery) = &catalog.delivery {
-            if delivery.path.is_some() {
-                refusals.push(Refusal::new(
-                    "delivery_in_manifest",
-                    format!("/sources/{name}/delivery/path"),
-                    "the steward's order file names this source's files: remove delivery.path",
-                ));
-            }
-            if delivery.file.is_some() {
-                refusals.push(Refusal::new(
-                    "delivery_in_manifest",
-                    format!("/sources/{name}/delivery/file"),
-                    "the steward's order file names this source's files: remove delivery.file",
-                ));
-            }
-            if delivery.files.is_some() {
-                refusals.push(Refusal::new(
-                    "delivery_in_manifest",
-                    format!("/sources/{name}/delivery/files"),
-                    "the steward's order file names this source's files: remove delivery.files",
-                ));
-            }
-            if delivery.layout.is_some() {
-                refusals.push(Refusal::new(
-                    "delivery_in_manifest",
-                    format!("/sources/{name}/delivery/layout"),
-                    "the steward's extract runner writes files in extract_format: remove \
-                     delivery.layout",
-                ));
-            }
-        }
-        for (b, binding) in catalog.bindings.iter().enumerate() {
-            if binding.has_stored() {
-                refusals.push(Refusal::new(
-                    "delivery_in_manifest",
-                    format!("/sources/{name}/bindings/{b}/stored"),
-                    "the steward's order file already states this column's stored name and \
-                     storage type: remove stored",
-                ));
-            }
+        let has_row_filter = row_filtered.contains(catalog.name.as_str());
+        for conflict in catalog.steward_delivery_conflicts(has_row_filter) {
+            refusals.push(Refusal::new(
+                "delivery_in_manifest",
+                format!("/sources/{}/{}", catalog.name, conflict.field_path),
+                conflict.message,
+            ));
         }
     }
 }
@@ -649,11 +628,11 @@ impl<'a> Context<'a> {
                 year_periods: Vec::new(),
             })
         });
-        for mut column in ordered.chain(keys) {
-            if let Some(stored_name) = self.binding_stored(&column).and_then(|s| s.name.as_deref())
-            {
-                column.name = stored_name;
-            }
+        // Group references by original physical column name first so distinct columns
+        // renamed to the same `stored.name` stay separate (and fail `column_name_collision`)
+        // while an unbound row key shares its stored facts with every bound reference to
+        // that physical column in the same file.
+        for column in ordered.chain(keys) {
             let Ok(years) = years(column.period) else {
                 refusals.push(open_period(column.source, column.variable));
                 continue;
@@ -682,11 +661,35 @@ impl<'a> Context<'a> {
             }
         }
         let mut built_files = Vec::new();
-        for ((table, year, release), columns) in files {
+        for ((table, year, release), groups) in files {
             let name = standard_file_name(table, year, release);
             let mut built = Built::new(name, year.into_iter().collect());
-            built.file.code_filter = self.code_filter(&built.file.name, &columns, refusals);
-            for (name, refs) in columns {
+            let mut resolved_columns: Vec<NamedRefs<'a>> = Vec::with_capacity(groups.len());
+            for (orig_name, refs) in groups {
+                let mut stored_names: Vec<&str> = Vec::new();
+                for stored_name in refs
+                    .iter()
+                    .filter_map(|r| self.binding_stored(r)?.name.as_deref())
+                {
+                    if !stored_names.contains(&stored_name) {
+                        stored_names.push(stored_name);
+                    }
+                }
+                if stored_names.len() > 1 {
+                    refusals.push(Refusal::new(
+                        "column_names_disagree",
+                        format!("{}/{orig_name}", built.file.name),
+                        "the references to this column state different `stored.name` values in \
+                         project_data.json: give them the same",
+                    ));
+                    continue;
+                }
+                let resolved_name = stored_names.first().copied().unwrap_or(orig_name);
+                resolved_columns.push((resolved_name, refs));
+            }
+            built.file.code_filter =
+                self.code_filter(&built.file.name, &resolved_columns, refusals);
+            for (name, refs) in resolved_columns {
                 if let Some(column) =
                     self.resolve(&built.file.name, name, &refs, None, false, false, refusals)
                 {
@@ -1204,6 +1207,7 @@ impl<'a> Context<'a> {
                             None => name.to_owned(),
                         };
                         let mut file = Built::new(file_name, year.into_iter().collect());
+                        file.file.manual = true;
                         for binding in &manual.bindings {
                             self.push_manual(&mut file, name, binding, refusals);
                         }
@@ -1616,6 +1620,7 @@ impl Built {
                 columns: Vec::new(),
                 code_filter: None,
                 text: None,
+                manual: false,
             },
             column_sources: Vec::new(),
             manual: Vec::new(),
@@ -1822,41 +1827,26 @@ fn expand_file_pattern(pattern: &str, years: &[i32]) -> Result<String, &'static 
     }
 }
 
-/// Resolve each source's effective `Unit` from `project_data.json` and `mock_rules.json`:
-/// `project_data.json` is the primary home; `mock_rules.json` may supply it when the
-/// project omits it; disagreement or omission in both is refused.
+/// Resolve each source's `Unit` from `project_data.json`; omitting `source.unit` is
+/// refused (`unit_missing`).
 fn resolve_source_units(
     project: &ProjectData,
-    rules: &Rules,
     refusals: &mut Vec<Refusal>,
 ) -> BTreeMap<String, Unit> {
     let mut resolved = BTreeMap::new();
     for source in &project.sources {
         let name = source.name();
-        let proj = source.unit();
-        let rule = rules.sources.get(name).and_then(|r| r.unit);
-        match (proj, rule) {
-            (Some(p), Some(r)) if p != r => {
-                refusals.push(Refusal::new(
-                    "unit_disagrees",
-                    format!("/sources/{name}/unit"),
-                    "source unit in mock_rules.json disagrees with project_data.json: remove \
-                     unit from mock_rules.json or make them match",
-                ));
-                resolved.insert(name.to_owned(), p);
-            }
-            (Some(u), _) | (None, Some(u)) => {
+        match source.unit() {
+            Some(u) => {
                 resolved.insert(name.to_owned(), u);
             }
-            (None, None) if rules.sources.contains_key(name) => {
+            None => {
                 refusals.push(Refusal::new(
                     "unit_missing",
                     format!("/sources/{name}/unit"),
-                    "state the source's unit ('person' or 'firm') in project_data.json (or \
-                     mock_rules.json)",
+                    "state the source's unit ('person' or 'firm') in project_data.json",
                 ));
             }
-            (None, None) => {}
         }
     }
     resolved
@@ -1889,12 +1879,16 @@ fn apply_file_delivery(
     }
     file.path = path.map(str::to_owned);
 
-    let layout = first.delivery().and_then(|d| d.layout.as_ref());
-    if project_sources
-        .iter()
-        .skip(1)
-        .any(|s| s.delivery().and_then(|d| d.layout.as_ref()) != layout)
-    {
+    let layout = first
+        .delivery()
+        .and_then(|d| d.layout.as_ref())
+        .map(reg_core::project::DeliveryLayout::resolve);
+    if project_sources.iter().skip(1).any(|s| {
+        s.delivery()
+            .and_then(|d| d.layout.as_ref())
+            .map(reg_core::project::DeliveryLayout::resolve)
+            != layout
+    }) {
         refusals.push(Refusal::new(
             "layout_disagrees",
             orig_name.to_owned(),
@@ -1903,7 +1897,7 @@ fn apply_file_delivery(
         ));
     }
     if let Some(layout) = layout {
-        file.text = Some(layout.resolve());
+        file.text = Some(layout);
         for column in &mut file.columns {
             column.stata_name = None;
             column.label = None;
@@ -1971,13 +1965,17 @@ fn apply_rules(
     let lookup_codes = resolve_code_rules(&built, project, rules, rules_dir, codes_cache, refusals);
     let source_by_name: BTreeMap<&str, &Source> =
         project.sources.iter().map(|s| (s.name(), s)).collect();
-    let units = resolve_source_units(project, rules, refusals);
+    let units = resolve_source_units(project, refusals);
+    let row_filtered_sources: BTreeSet<String> = built
+        .iter()
+        .filter(|b| b.has_row_filter)
+        .flat_map(|b| b.column_sources.iter().flatten().cloned())
+        .collect();
     let mut used = BTreeSet::new();
     let mut matched_unit_key: BTreeSet<String> = BTreeSet::new();
     let mut matched_delivery_files: BTreeSet<(String, String)> = BTreeSet::new();
     let mut matched_period_col: BTreeSet<String> = BTreeSet::new();
     let mut matched_period_end: BTreeSet<String> = BTreeSet::new();
-    let mut steward_period_refused: BTreeSet<String> = BTreeSet::new();
     let mut runner_sources: BTreeSet<String> = BTreeSet::new();
     let mut files = Vec::new();
     for Built {
@@ -2041,21 +2039,14 @@ fn apply_rules(
                 refusals,
             );
         }
-        // Apply `delivery.period` when the manifest did not already supply a `row_filter`.
-        if has_row_filter {
-            for source in &project_sources {
-                if source.delivery().and_then(|d| d.period.as_ref()).is_some()
-                    && steward_period_refused.insert(source.name().to_owned())
-                {
-                    refusals.push(Refusal::new(
-                        "delivery_in_manifest",
-                        format!("/sources/{}/delivery/period", source.name()),
-                        "the steward's order file already states this source's period column and \
-                         encoding in row_filter: remove delivery.period",
-                    ));
-                }
-            }
-        } else if let Some(&first_src) = project_sources.first() {
+        // Apply `delivery.period` when no materialized file of its sources already carries
+        // a `row_filter` (row-filtered sources' `delivery.period` is refused in
+        // `check_steward_delivery`).
+        let any_row_filtered = has_row_filter
+            || project_sources
+                .iter()
+                .any(|s| row_filtered_sources.contains(s.name()));
+        if !any_row_filtered && let Some(&first_src) = project_sources.first() {
             let period = first_src.delivery().and_then(|d| d.period.as_ref());
             if project_sources
                 .iter()
@@ -2218,7 +2209,7 @@ fn apply_rules(
                 }
             }
         }
-        if !steward_period_refused.contains(name)
+        if !row_filtered_sources.contains(name)
             && let Some(period) = source.delivery().and_then(|d| d.period.as_ref())
         {
             if !matched_period_col.contains(name) {
@@ -2704,6 +2695,7 @@ pub fn check_spec(spec: &Spec) -> Vec<Refusal> {
     check_files(
         &spec.keys,
         &spec.files,
+        spec.layout,
         spec.null_rate,
         spec.format,
         &key_checks,
@@ -3003,6 +2995,7 @@ fn resolve_pool_ref<'a>(
 fn check_files(
     keys: &BTreeMap<String, SpecKeyPool>,
     files: &[SpecFile],
+    spec_layout: Layout,
     null_rate: f64,
     format: ExtractFormat,
     key_checks: &KeyCheckContext,
@@ -3017,17 +3010,36 @@ fn check_files(
         ));
     }
     check_keys(keys, &key_checks.skip_empty_codes, refusals);
+    let output_entries: Vec<(Option<&str>, &str, &str)> = files
+        .iter()
+        .map(|file| {
+            (
+                file.path.as_deref(),
+                file.name.as_str(),
+                file.extension(format),
+            )
+        })
+        .collect();
+    crate::write::check_output_paths(&output_entries, refusals);
     let (_, last) = crate::spec::window(files);
-    let mut seen = BTreeSet::new();
     for (file_idx, file) in files.iter().enumerate() {
-        if let Some(rel) = &file.path
-            && let Err(reason) = manifest::safe_relative_path(rel)
-        {
-            refusals.push(Refusal::new(
-                "delivery_path_invalid",
-                file.name.clone(),
-                reason,
-            ));
+        if spec_layout == Layout::Delivery && !file.manual {
+            if file.text.is_some() {
+                refusals.push(Refusal::new(
+                    "layout_on_runner_files",
+                    file.name.clone(),
+                    "a steward's delivery layout uses the extract runner's files as \
+                     materialized: remove `text` from the spec",
+                ));
+            }
+            if file.path.is_some() {
+                refusals.push(Refusal::new(
+                    "path_on_runner_files",
+                    file.name.clone(),
+                    "a steward's delivery layout uses the extract runner's files as \
+                     materialized: remove `path` from the spec",
+                ));
+            }
         }
         if let Some(text) = &file.text
             && text.decimal == DecimalMark::Comma
@@ -3038,20 +3050,6 @@ fn check_files(
                 file.name.clone(),
                 "a comma decimal mark cannot be used with a comma separator: choose \
                  another separator or decimal mark",
-            ));
-        }
-        if let Err(reason) = manifest::safe_file_name(&file.name) {
-            refusals.push(Refusal::new("file_name_invalid", file.name.clone(), reason));
-        }
-        let path_key = (
-            file.path.as_deref().unwrap_or("").to_ascii_lowercase(),
-            file.name.to_ascii_lowercase(),
-        );
-        if !seen.insert(path_key) {
-            refusals.push(Refusal::new(
-                "file_name_collision",
-                file.name.clone(),
-                "two files would share this name (case ignored)",
             ));
         }
         let mut seen_cols = BTreeSet::new();
@@ -3275,6 +3273,7 @@ fn check_files(
                 ));
             }
             check_draws(file, column, file_format, refusals);
+            check_period_encoding(file, column, &emitted_years, file_format, refusals);
             if let Some(separator) = &column.packed {
                 check_packed(file, column, separator, file_format, refusals);
             }
@@ -3282,6 +3281,69 @@ fn check_files(
                 check_spell(file, column, refusals);
             }
         }
+    }
+}
+
+/// Check that a `Year` or `YearEnd` column's encoding is compatible with its effective
+/// storage kind and output format (e.g. `yyyymmdd` cannot survive Parquet `float32`, and
+/// `year` cannot be written on `date` storage).
+fn check_period_encoding(
+    file: &SpecFile,
+    column: &SpecColumn,
+    emitted_years: &[i32],
+    format: ExtractFormat,
+    refusals: &mut Vec<Refusal>,
+) {
+    if !matches!(column.attribute, Some(Attribute::Year | Attribute::YearEnd)) {
+        return;
+    }
+    let Ok(kind) = Kind::of(column, format) else {
+        return;
+    };
+    let years = if column.years.is_empty() {
+        emitted_years
+    } else {
+        &column.years
+    };
+    let holds = |raw: &str| {
+        let value = column.map.get(raw).map_or(raw, String::as_str);
+        crate::generate::holds_exact(column, format, value)
+    };
+    let ok = match column.encoding {
+        Some(Encoding::Date) => match kind {
+            Kind::Date | Kind::DateTime => true,
+            Kind::Text => years.iter().all(|&y| holds(&format!("{y:04}1231"))),
+            _ => false,
+        },
+        Some(Encoding::Year) => match kind {
+            Kind::Date | Kind::DateTime | Kind::Bool => false,
+            _ => years.iter().all(|&y| holds(&y.to_string())),
+        },
+        Some(Encoding::Yyyymm) => match kind {
+            Kind::Date | Kind::DateTime | Kind::Bool => false,
+            _ => years.iter().all(|&y| holds(&format!("{y:04}12"))),
+        },
+        Some(Encoding::Yyyymmdd) => match kind {
+            Kind::Date | Kind::DateTime | Kind::Bool => false,
+            _ => years.iter().all(|&y| holds(&format!("{y:04}1231"))),
+        },
+        None => match kind {
+            Kind::Date | Kind::DateTime => true,
+            Kind::Bool => false,
+            _ => years.iter().all(|&y| holds(&y.to_string())),
+        },
+    };
+    if !ok {
+        let encoding = column.encoding.map_or("year", Encoding::as_str);
+        refusals.push(Refusal::new(
+            "period_encoding_incompatible",
+            format!("{}/{}", file.name, column.name),
+            format!(
+                "period encoding `{encoding}` cannot be held accurately by this column's \
+                 storage type in `{}` format: fix delivery.period.encoding or stored.type",
+                format.as_str()
+            ),
+        ));
     }
 }
 

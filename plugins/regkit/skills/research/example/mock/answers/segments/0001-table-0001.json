@@ -68,6 +68,6 @@
     "api_version": "8.0.0",
     "catalog_version": "0.110.0",
     "generation": "5e7b00cc9c42bce692471b4a63beb29676cca3ad72dcce4dd1f6cdadc1e7986a",
-    "project_schema_version": "9.0.0"
+    "project_schema_version": "10.0.0"
   }
 }

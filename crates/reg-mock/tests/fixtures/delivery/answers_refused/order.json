@@ -1,6 +1,6 @@
 {
   "data": {
-    "project": { "project_hash": "4a4429b8e6477fbfa1bd30d25ad53c608b91c5f0a3d99ffea3c8dd50a914b5fd" },
+    "project": { "project_hash": "bd29480424ddd117f5b87891170b20d5f777060db22187c47d01d2484bec7365" },
     "entries": [
       {
         "source": "bad_names",
@@ -10,6 +10,24 @@
         "variable": "scb/lisa/personnr",
         "period": { "start": "2019-01-01", "end": "2020-01-01" },
         "spelling": "PersonNr"
+      },
+      {
+        "source": "collide",
+        "binding": 0,
+        "table": "scb/lisa/individer",
+        "release": null,
+        "variable": "scb/lisa/personnr",
+        "period": { "start": "2020-01-01", "end": "2021-01-01" },
+        "spelling": "PersonNr"
+      },
+      {
+        "source": "collide",
+        "binding": 1,
+        "table": "scb/lisa/individer",
+        "release": null,
+        "variable": "scb/lisa/start",
+        "period": { "start": "2020-01-01", "end": "2021-01-01" },
+        "spelling": "Start"
       }
     ],
     "row_keys": []

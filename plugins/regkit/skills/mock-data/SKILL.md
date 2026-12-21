@@ -109,12 +109,11 @@ columns, and source `unit`/`unit_key`) live in `project_data.json`, not in
 }
 ```
 
-- `unit`: `person` or `firm`. Prefer stating `unit` and `unit_key` on the source in
-  `project_data.json` (so `mock_rules.json` omits `unit` and needs no `person_key`/
-  `firm_key` column rule). When `project_data.json` omits `unit`, state it here; if both
-  state `unit` they must match (`unit_disagrees`), and omitting both is refused
-  (`unit_missing`). `population`: `age_min`, `age_max`, and `include_departed` for
-  registers that keep the dead and emigrated (cause of death).
+- `unit` and `unit_key` live on the source in `project_data.json` (`unit`: `"person"` or
+  `"firm"`, required at compile — omitting it is refused as `unit_missing`; `unit_key`
+  marks the file's `person_key`/`firm_key` column so `mock_rules.json` needs no
+  `person_key`/`firm_key` column rule). `population`: `age_min`, `age_max`, and
+  `include_departed` for registers that keep the dead and emigrated (cause of death).
 - `rows_per_unit`: `mean` (below 1, the share with a row; above 1, the mean count) and
   `reason`. Set `per_key` to a pool name from `keys` to draw `mean` rows per pool
   instance instead of per unit and year.
@@ -193,10 +192,13 @@ columns, and source `unit`/`unit_key`) live in `project_data.json`, not in
   "Recording delivery facts"); `mock_rules.json` version 3 has no `rename` or `layout`.
   Compile reads `delivery` and `stored` from `project_data.json` (refusing
   `delivery_in_manifest` on a steward's catalog sources where the order file already gives
-  them, `delivery_disagrees` / `layout_disagrees` / `delivery_period_disagrees` when
-  sources sharing a file differ, `delivery_file_unknown` / `delivery_period_column_unknown`
-  / `unit_key_unknown` for unmatched names, and `layout_decimal_separator` for `,` decimal
-  with `,` separator). Under `delivery.layout` with `quote: needed`, a text value equal
+  them, `delivery_disagrees` / `layout_disagrees` / `delivery_period_disagrees` /
+  `column_names_disagree` when sources sharing a file differ, `column_name_collision` when
+  distinct columns resolve to the same name, `period_encoding_incompatible` when the
+  column's storage and format cannot hold `delivery.period.encoding` accurately,
+  `delivery_file_unknown` / `delivery_period_column_unknown` / `unit_key_unknown` for
+  unmatched names, `file_path_conflict` for folder-case or file/folder/manifest
+  collisions, and `layout_decimal_separator` for `,` decimal with `,` separator). Under `delivery.layout` with `quote: needed`, a text value equal
   to `missing` is quoted so it stays distinct from NULL; `generate` validates every text
   file before writing and refuses a character `windows-1252` cannot encode, or under
   `quote: none` a value equal to `missing` or holding the separator, a quote or a line
@@ -206,8 +208,8 @@ columns, and source `unit`/`unit_key`) live in `project_data.json`, not in
   manual column joins its source's files (from a materialize answer, the files the order
   file puts it in, under the file's spelling of its name); a manual source gets files
   named `<source>_<year>` unless `delivery.file`/`delivery.files` renames them. Give a
-  manual source its `population` and `rows_per_unit` (and `unit` if not in
-  `project_data.json`) under `sources` like any other, and key its columns by their
+  manual source its `population` and `rows_per_unit` under `sources` like any other
+  (stating `unit` on the source in `project_data.json`), and key its columns by their
   `manual.column`. A rule's `codes` on a manual column is refused (`codes_in_project`):
   edit the project's. `codes_from` on a manual column is allowed only when
   `project_data.json` states no `manual.codes` for it (otherwise `codes_in_project`).
