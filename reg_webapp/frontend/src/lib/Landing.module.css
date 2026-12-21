@@ -171,7 +171,8 @@
   border-bottom-color: var(--text-muted);
 }
 
-@media (min-width: 52rem) {
+/* Below this a part pane is narrower than the MCP URL, which cannot wrap. */
+@media (min-width: 55rem) {
   .parts {
     grid-template-columns: minmax(0, 1fr) 6.5rem minmax(0, 1fr) 6.5rem minmax(
         0,
