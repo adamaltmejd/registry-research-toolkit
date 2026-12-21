@@ -1388,14 +1388,21 @@ count_row <- function(
   )
 }
 
-# Resolve a spec column to the actual column name in a file (matching exact name,
-# or stata_name for .dta files).
+# Resolve a spec column to the actual column name in a file (matching name, or
+# stata_name for .dta files). Column names are case-insensitive, as in SQL Server:
+# an exact match wins, else the one column differing only in case.
 resolve_file_col <- function(col_spec, file_cols, ext) {
-  if (col_spec$name %in% file_cols) {
-    return(col_spec$name)
+  names <- c(col_spec$name, if (identical(ext, "dta")) col_spec$stata_name)
+  for (name in names) {
+    if (name %in% file_cols) {
+      return(name)
+    }
   }
-  if (identical(ext, "dta") && !is.null(col_spec$stata_name) && col_spec$stata_name %in% file_cols) {
-    return(col_spec$stata_name)
+  for (name in names) {
+    hit <- file_cols[tolower(file_cols) == tolower(name)]
+    if (length(hit) == 1L) {
+      return(hit)
+    }
   }
   NULL
 }
@@ -1942,11 +1949,8 @@ run_describe <- function() {
         if (isTRUE(lay$header) && !is.null(sf)) {
           for (s in sf$sources) {
             for (cs in s$columns) {
-              if (
-                (isTRUE(cs$key) || isTRUE(cs$period) || identical(cs$statistics, "code")) &&
-                  cs$name %in% parsed_first
-              ) {
-                force_varchar <- c(force_varchar, cs$name)
+              if (isTRUE(cs$key) || isTRUE(cs$period) || identical(cs$statistics, "code")) {
+                force_varchar <- c(force_varchar, resolve_file_col(cs, parsed_first, "csv"))
               }
             }
           }
@@ -2089,8 +2093,8 @@ run_describe <- function() {
         uk_spec <- Find(function(c) identical(c$name, s$unit_key), s$columns)
         if (!is.null(uk_spec)) {
           uk_actual <- resolve_file_col(uk_spec, names(rec$duck_types), rec$ext)
-        } else if (s$unit_key %in% names(rec$duck_types)) {
-          uk_actual <- s$unit_key
+        } else {
+          uk_actual <- resolve_file_col(list(name = s$unit_key), names(rec$duck_types), rec$ext)
         }
         if (!is.null(uk_actual)) {
           uk_sql <- unit_key_sql(uk_actual, rec$duck_types[[uk_actual]])
