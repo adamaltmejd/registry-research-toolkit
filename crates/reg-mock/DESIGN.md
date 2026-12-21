@@ -508,9 +508,11 @@ carries `reg_mona_runner/facts.R` verbatim between marker lines (checked by xtas
   will appear as labels in the export.
 - **Execution.** Lives at the project root beside `run.R` (MONA) or `runner.toml`
   (reg-run), never in `src/`. Verifies mock/real input markers via `src/inputs.R`
-  (`check_input_files`) before any row scan. Uses one in-process DuckDB connection over
-  Parquet, delimited text (`data.table::fread` head detection with declared
-  `delivery.layout` `header`/`missing` honoured and explicit DuckDB `read_csv` options:
+  (`check_input_files`) before any row scan (unreadable metadata fails closed in the
+  pipeline and marks the file unreadable without scanning it in describe). Uses one
+  in-process DuckDB connection over Parquet, delimited text (`data.table::fread` head
+  detection with declared `delivery.layout` `header`/`missing`/`quote` honoured and
+  explicit DuckDB `read_csv` options:
   `skip = 0`, `sample_size = -1`, `allow_quoted_nulls = false`, key/period/code columns
   forced to `VARCHAR`, physical first-record header verification, full-column validation;
   any mismatch, warning or failure becomes `undetermined` with no header line, column

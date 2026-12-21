@@ -1018,7 +1018,7 @@ parse_csv_record <- function(line, sep, quote) {
   fields
 }
 
-detect_text_layout <- function(path, declared_missing = NULL) {
+detect_text_layout <- function(path, declared_missing = NULL, declared_quote = NULL) {
   enc <- detect_text_encoding(path)
   if (is.null(enc)) {
     return(NULL)
@@ -1029,10 +1029,7 @@ detect_text_layout <- function(path, declared_missing = NULL) {
   }
   fread_enc <- if (enc == "utf-8") "UTF-8" else "Latin-1"
   na_str <- if (!is.null(declared_missing)) declared_missing else ""
-  # Try standard double-quote first, then unquoted.
-  chosen_quote <- NULL
-  dt_auto <- NULL
-  for (q_char in c("\"", "")) {
+  probe_quote <- function(q_char) {
     dt <- fread_strict(
       file = path,
       nrows = 50L,
@@ -1047,10 +1044,38 @@ detect_text_layout <- function(path, declared_missing = NULL) {
       data.table = FALSE,
       showProgress = FALSE
     )
-    if (!is.null(dt) && ncol(dt) > 0L) {
-      chosen_quote <- q_char
-      dt_auto <- dt
-      break
+    if (!is.null(dt) && ncol(dt) > 0L) dt else NULL
+  }
+  chosen_quote <- NULL
+  dt_auto <- NULL
+  if (is.null(declared_quote)) {
+    # Try standard double-quote first, then unquoted.
+    for (q_char in c("\"", "")) {
+      dt <- probe_quote(q_char)
+      if (!is.null(dt)) {
+        chosen_quote <- q_char
+        dt_auto <- dt
+        break
+      }
+    }
+  } else if (identical(declared_quote, "\"")) {
+    # Declared quote = "needed": must parse with double quotes (stray unquoted
+    # quotes that only parse unquoted disagree with the declaration).
+    dt_q <- probe_quote("\"")
+    if (!is.null(dt_q)) {
+      chosen_quote <- "\""
+      dt_auto <- dt_q
+    }
+  } else if (identical(declared_quote, "")) {
+    # Declared quote = "none": must parse unquoted, and rows 1..50 must not
+    # carry active double-quote syntax that parses differently under quote = "\"".
+    dt_none <- probe_quote("")
+    if (!is.null(dt_none)) {
+      dt_q <- probe_quote("\"")
+      if (is.null(dt_q) || identical(dt_q, dt_none)) {
+        chosen_quote <- ""
+        dt_auto <- dt_none
+      }
     }
   }
   if (is.null(dt_auto)) {
@@ -1658,7 +1683,12 @@ run_describe <- function() {
   listed <- gsub("\\\\", "/", listed)
   listed <- listed[!dir.exists(file.path(data_dir, listed))]
   scan_files <- listed[tolower(tools::file_ext(listed)) %in% KNOWN_EXTS]
-  inputs_env$check_input_files(data_dir, scan_files, mock)
+  unreadable_files <- inputs_env$check_input_files(
+    data_dir,
+    scan_files,
+    mock,
+    allow_unreadable = TRUE
+  )
 
   drv <- if ("shared_home" %in% names(formals(duckdb::duckdb))) {
     duckdb::duckdb(dbdir = ":memory:", shared_home = FALSE)
@@ -1702,6 +1732,21 @@ run_describe <- function() {
     )
 
     if (!(ext %in% KNOWN_EXTS)) {
+      file_records[[fi]] <- rec
+      next
+    }
+
+    # A file whose mock/real marker could not be read is never scanned.
+    if (rel %in% names(unreadable_files)) {
+      say("file:", rel, "status:", unreadable_files[[rel]])
+      if (ext %in% TEXT_EXTS) {
+        add_counts(count_row(
+          table = "describe_layout",
+          group_1 = rel,
+          group_2 = c("separator", "encoding", "header", "decimal", "quote"),
+          group_3 = "undetermined"
+        ))
+      }
       file_records[[fi]] <- rec
       next
     }
@@ -1850,7 +1895,7 @@ run_describe <- function() {
         }
       }
     } else {
-      # Delimited text: fread detects layout on head, declared header/missing are
+      # Delimited text: fread detects layout on head, declared header/missing/quote are
       # honoured, and DuckDB read_csv validates every column across every row.
       declared_header <- if (!is.null(sf) && !is.null(sf$layout) && !is.null(sf$layout$header)) {
         isTRUE(sf$layout$header)
@@ -1862,7 +1907,27 @@ run_describe <- function() {
       } else {
         NULL
       }
-      lay <- detect_text_layout(full_path, declared_missing = declared_missing)
+      declared_quote <- if (!is.null(sf) && !is.null(sf$layout) && !is.null(sf$layout$quote)) {
+        q_decl <- as.character(sf$layout$quote)
+        if (identical(q_decl, "none")) {
+          ""
+        } else if (identical(q_decl, "needed")) {
+          "\""
+        } else {
+          NA_character_
+        }
+      } else {
+        NULL
+      }
+      lay <- if (identical(declared_quote, NA_character_)) {
+        NULL
+      } else {
+        detect_text_layout(
+          full_path,
+          declared_missing = declared_missing,
+          declared_quote = declared_quote
+        )
+      }
       if (!is.null(lay) && !is.null(declared_header) && !identical(isTRUE(lay$header), declared_header)) {
         lay <- NULL
       }
@@ -1945,7 +2010,6 @@ run_describe <- function() {
               TRUE
             },
             warning = function(w) {
-              invokeRestart("muffleWarning")
               stop("csv_warning")
             }
           ),
@@ -2527,7 +2591,7 @@ run_describe <- function() {
                 con,
                 db_query_safe(
                   con,
-                  "SELECT unit_id, SUM(val) AS val FROM _src_col WHERE val IS NOT NULL GROUP BY unit_id",
+                  "SELECT unit_id, SUM(val) AS val FROM _src_col WHERE val IS NOT NULL GROUP BY unit_id ORDER BY unit_id",
                   paste0(col_ctx, " table=dominance")
                 ),
                 paste0(col_ctx, " table=dominance")

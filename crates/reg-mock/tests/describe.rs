@@ -1,8 +1,8 @@
-//! `reg-mock describe` public boundary (#2984): allowed twin (deterministic ASCII output,
-//! `statistics_override` warning naming the column and stating its values will appear as
-//! labels, and end-to-end execution of the generated job through the pinned export gate
-//! and review renderer on a synthetic mock delivery) beside refusal twin
-//! (`identifier_statistics` on a catalog identifier, `unit_key_unknown`).
+//! `reg-mock describe` public boundary (#2984): allowed twin (deterministic ASCII output
+//! and `statistics_override` warning naming the column and stating its values will appear
+//! as labels) beside refusal twin (`identifier_statistics` on a catalog identifier,
+//! `unit_key_unknown`), plus an `#[ignore]` end-to-end R test executing the generated job
+//! through the pinned export gate and review renderer on a synthetic CSV delivery.
 //! Fails if `reg-mock describe` stops emitting byte-identical ASCII-only R, drops the
 //! `statistics_override` warning, stops refusing `statistics` on catalog identifiers, or
 //! lets a protected identifier, unoverridden free text, or sub-floor code leak into the
@@ -12,16 +12,11 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fs::{self, File};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
-use std::sync::Arc;
 
 use arrow_array::cast::AsArray;
 use arrow_array::types::{Float64Type, Int64Type};
-use arrow_array::{Array, Int32Array, RecordBatch, StringArray};
-use arrow_schema::{DataType, Field, Schema};
-use parquet::arrow::ArrowWriter;
+use arrow_array::{Array, RecordBatch, StringArray};
 use parquet::arrow::arrow_reader::ParquetRecordBatchReaderBuilder;
-use parquet::file::metadata::KeyValue;
-use parquet::file::properties::WriterProperties;
 use serde::Deserialize;
 use serde_json::Value;
 
@@ -61,72 +56,6 @@ fn scratch(tag: &str) -> PathBuf {
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     dir
-}
-
-/// True when `Rscript` and the packages `describe_data.R` requires are installed locally.
-fn r_runtime_available() -> bool {
-    Command::new("Rscript")
-        .args([
-            "-e",
-            "pkgs <- c('DBI','duckdb','data.table','haven','arrow','jsonlite','openssl'); \
-             quit(status = if (all(vapply(pkgs, requireNamespace, logical(1), quietly = TRUE))) 0L else 1L)",
-        ])
-        .status()
-        .is_ok_and(|s| s.success())
-}
-
-/// Write a 30-person synthetic mock `lisa_2021.parquet` matching `project_ok.json`
-/// (`PersonNr` identifier, `Kön` coded with a sub-floor rare code, `Inkomst` integer 1..30,
-/// `StartDat` yyyymmdd, `Fritext` overridden to code, `Kommentar` unoverridden free text).
-fn write_synthetic_lisa_parquet(path: &Path) {
-    let schema = Arc::new(Schema::new(vec![
-        Field::new("PersonNr", DataType::Utf8, false),
-        Field::new("K\u{00f6}n", DataType::Utf8, false),
-        Field::new("Inkomst", DataType::Int32, false),
-        Field::new("StartDat", DataType::Int32, false),
-        Field::new("Fritext", DataType::Utf8, false),
-        Field::new("Kommentar", DataType::Utf8, false),
-    ]));
-    let ids: Vec<String> = (1..=30).map(|i| format!("{}", 900_000_000 + i)).collect();
-    let sex: Vec<&str> = (1..=30)
-        .map(|i| {
-            if i <= 14 {
-                "1"
-            } else if i <= 28 {
-                "2"
-            } else {
-                "RARE9"
-            }
-        })
-        .collect();
-    let income: Vec<i32> = (1..=30).collect();
-    let start_dat: Vec<i32> = vec![20_210_615; 30];
-    let fritext: Vec<&str> = vec!["alpha"; 30];
-    let kommentar: Vec<&str> = vec!["SECRET_FREE_TEXT"; 30];
-
-    let batch = RecordBatch::try_new(
-        Arc::clone(&schema),
-        vec![
-            Arc::new(StringArray::from(ids)),
-            Arc::new(StringArray::from(sex)),
-            Arc::new(Int32Array::from(income)),
-            Arc::new(Int32Array::from(start_dat)),
-            Arc::new(StringArray::from(fritext)),
-            Arc::new(StringArray::from(kommentar)),
-        ],
-    )
-    .expect("synthetic batch");
-
-    let props = WriterProperties::builder()
-        .set_key_value_metadata(Some(vec![KeyValue::new(
-            "reg_mock".to_owned(),
-            "Synthetic mock data from reg-mock: not real records".to_owned(),
-        )]))
-        .build();
-    let file = File::create(path).expect("create parquet");
-    let mut writer = ArrowWriter::try_new(file, schema, Some(props)).expect("parquet writer");
-    writer.write(&batch).expect("write batch");
-    writer.close().expect("close parquet");
 }
 
 fn read_parquet_batches(path: &Path) -> Vec<RecordBatch> {
@@ -234,7 +163,7 @@ fn assert_gated_export(export_dir: &Path, review_dir: &Path) {
 }
 
 #[test]
-fn describe_emits_ascii_script_with_override_warning_and_gates_synthetic_delivery() {
+fn describe_emits_ascii_script_with_override_warning() {
     let dir = scratch("ok");
     let out1 = dir.join("describe_1.R");
     let out2 = dir.join("describe_2.R");
@@ -267,52 +196,71 @@ fn describe_emits_ascii_script_with_override_warning_and_gates_synthetic_deliver
         "warning must name overridden column and warn about labels: {msg}"
     );
 
-    if r_runtime_available() {
-        let proj = dir.join("project");
-        let src_dir = proj.join("src");
-        let mock_dir = proj.join(".regkit/mock-data");
-        fs::create_dir_all(&src_dir).unwrap();
-        fs::create_dir_all(&mock_dir).unwrap();
+    let _ = fs::remove_dir_all(&dir);
+}
 
-        let setup = repo_root().join("plugins/regkit/skills/project-setup");
-        fs::copy(setup.join("template/run.R"), proj.join("run.R")).unwrap();
-        for name in ["disclosure.R", "staging.R", "inputs.R", "review.R"] {
-            fs::copy(setup.join("template/src").join(name), src_dir.join(name)).unwrap();
-        }
-        for name in [
-            "export_gate.R",
-            "cell_key.R",
-            "aggregates.schema.json",
-            "aggregates-min10.policy.json",
-        ] {
-            fs::copy(setup.join("pinned").join(name), src_dir.join(name)).unwrap();
-        }
-        fs::copy(&out1, proj.join("describe_data.R")).unwrap();
+/// End-to-end disclosure boundary test on a synthetic CSV delivery (`lisa_2021.csv`),
+/// run by hand like the R testthat suites (`cargo test -p reg-mock --test describe -- --ignored`)
+/// because CI installs no R runtime.
+/// Fails if `describe_data.R` leaks protected identifiers, unoverridden free text, or
+/// sub-floor codes into the gated Parquet export or review copies, mis-sorts codes, or
+/// drops discrete quantiles / `discrete_outcome` review flags.
+#[test]
+#[ignore = "needs Rscript + DBI, duckdb, data.table, haven, arrow, jsonlite, openssl"]
+fn describe_gates_synthetic_csv_delivery() {
+    let dir = scratch("e2e");
+    let proj = dir.join("project");
+    let src_dir = proj.join("src");
+    let mock_dir = proj.join(".regkit/mock-data");
+    fs::create_dir_all(&src_dir).unwrap();
+    fs::create_dir_all(&mock_dir).unwrap();
 
-        write_synthetic_lisa_parquet(&mock_dir.join("lisa_2021.parquet"));
-        fs::write(
-            mock_dir.join("mock_manifest.json"),
-            r#"{"files":[{"file":"lisa_2021.parquet"}]}"#,
-        )
-        .unwrap();
+    let script = proj.join("describe_data.R");
+    let res = run_describe(&fixture("project_ok.json"), &fixture("answers_ok"), &script);
+    assert!(
+        res.status.success(),
+        "expected exit 0, got {:?}; stderr: {}",
+        res.status.code(),
+        String::from_utf8_lossy(&res.stderr)
+    );
 
-        let run = Command::new("Rscript")
-            .arg("describe_data.R")
-            .current_dir(&proj)
-            .output()
-            .expect("runs Rscript describe_data.R");
-        assert!(
-            run.status.success(),
-            "describe_data.R failed (exit {:?}); stdout:\n{}\nstderr:\n{}",
-            run.status.code(),
-            String::from_utf8_lossy(&run.stdout),
-            String::from_utf8_lossy(&run.stderr)
-        );
-        assert_gated_export(
-            &proj.join("output/mock/describe/export"),
-            &proj.join("output/mock/describe/review"),
-        );
+    let setup = repo_root().join("plugins/regkit/skills/project-setup");
+    fs::copy(setup.join("template/run.R"), proj.join("run.R")).unwrap();
+    for name in ["disclosure.R", "staging.R", "inputs.R", "review.R"] {
+        fs::copy(setup.join("template/src").join(name), src_dir.join(name)).unwrap();
     }
+    for name in [
+        "export_gate.R",
+        "cell_key.R",
+        "aggregates.schema.json",
+        "aggregates-min10.policy.json",
+    ] {
+        fs::copy(setup.join("pinned").join(name), src_dir.join(name)).unwrap();
+    }
+
+    fs::copy(fixture("lisa_2021.csv"), mock_dir.join("lisa_2021.csv")).unwrap();
+    fs::write(
+        mock_dir.join("mock_manifest.json"),
+        r#"{"files":[{"file":"lisa_2021.csv"}]}"#,
+    )
+    .unwrap();
+
+    let run = Command::new("Rscript")
+        .arg("describe_data.R")
+        .current_dir(&proj)
+        .output()
+        .expect("runs Rscript describe_data.R");
+    assert!(
+        run.status.success(),
+        "describe_data.R failed (exit {:?}); stdout:\n{}\nstderr:\n{}",
+        run.status.code(),
+        String::from_utf8_lossy(&run.stdout),
+        String::from_utf8_lossy(&run.stderr)
+    );
+    assert_gated_export(
+        &proj.join("output/mock/describe/export"),
+        &proj.join("output/mock/describe/review"),
+    );
 
     let _ = fs::remove_dir_all(&dir);
 }

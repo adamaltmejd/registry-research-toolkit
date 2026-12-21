@@ -3,7 +3,7 @@
   "regkit_version": "0.117.0",
   "catalog": "global",
   "name": "Describe fixture",
-  "extract_format": "parquet",
+  "extract_format": "csv",
   "sources": [
     {
       "name": "lisa",
