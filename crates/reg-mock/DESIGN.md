@@ -431,14 +431,18 @@ on sentinels—including sentinel-only lists—as `weights_code_sentinel`, and w
 negative, zero-total or giving `"(other)"` positive weight with no unlisted non-sentinel
 codes as `weights_invalid`), else a value of its type (from `quantiles` when set:
 piecewise-linear between `p10`, `p25`, `p50`, `p75`, `p90` with outer slopes extended
-into the tails; `compile` preserves semantic `quantile_scale`—`integer`, `continuous` or
-`date`—so catalog `integer` on float storage still draws integers and catalog `date` on
-`int32`/text storage writes `YYYYMMDD` via `date_cell`, with tails clamped to storage and
-output format bounds; refused on non-numeric/non-date, coded, identifier, protected-key,
-attribute, packed or key-pool columns as `quantiles_not_numeric`, when non-monotone as
-`quantiles_non_monotone`, and when non-finite, outside storage/format bounds, or on date
-storage that cannot hold `YYYYMMDD` accurately as `quantiles_invalid`; otherwise amounts
-lognormal, text short and random). `zero_rate` is the
+into the tails; `compile` resolves semantic `quantile_scale` (`integer`, `continuous` or
+`date`) from the same statistics class and integer flag `describe` uses so a binding
+`type` override cannot change how published quantiles are read (a catalog `integer` on
+float or `decimal(p,s)` storage draws integers clamped to the largest whole number that
+fits, and a catalog `date` on `int32`/text storage writes `YYYYMMDD` via `date_cell`),
+refusing a true conflict between a binding `type` override and the catalog statistics
+class as `quantiles_statistics_conflict` (prompting an explicit `statistics` override),
+with tails clamped to storage and output format bounds; refused on non-numeric/non-date,
+coded, identifier, protected-key, attribute, packed or key-pool columns as
+`quantiles_not_numeric`, when non-monotone as `quantiles_non_monotone`, and when
+non-finite, outside storage/format bounds, or on date storage that cannot hold `YYYYMMDD`
+accurately as `quantiles_invalid`; otherwise amounts lognormal, text short and random). `zero_rate` is the
 probability that a row of an integer or decimal amount is forced to 0 (days of
 unemployment), drawn first; the missing rate applies to the other rows, and their
 ordinary draw may also be 0. On a coded column the 0 is its first non-sentinel code that

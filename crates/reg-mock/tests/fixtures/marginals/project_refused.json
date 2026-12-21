@@ -12,7 +12,8 @@
       "unit": "person",
       "unit_key": "PersonNr",
       "bindings": [
-        { "variable": "scb/keys/val" }
+        { "variable": "scb/keys/val" },
+        { "variable": "scb/keys/conflict_date", "type": "date" }
       ]
     },
     {

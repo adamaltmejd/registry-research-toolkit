@@ -17,7 +17,16 @@
           "stored": { "type": "int32" }
         },
         {
+          "variable": "scb/lisa/datum_ovr_int",
+          "type": "integer"
+        },
+        {
           "variable": "scb/lisa/antal_float",
+          "stored": { "type": "float64" }
+        },
+        {
+          "variable": "scb/lisa/antal_ovr_dec",
+          "type": "decimal",
           "stored": { "type": "float64" }
         }
       ]

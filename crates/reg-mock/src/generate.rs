@@ -1467,17 +1467,35 @@ fn draw_quantiles(
             Cell::Int(val.clamp(lo, hi) as i64)
         }
         Kind::Decimal(precision, scale) => {
-            let max_units = 10i128.pow(u32::from(precision)) - 1;
-            let scaled = (val * 10f64.powi(i32::from(scale))).round();
-            #[allow(clippy::cast_precision_loss)]
-            let max_f = max_units as f64;
-            let units = if scaled >= max_f {
-                max_units
-            } else if scaled <= -max_f {
-                -max_units
+            let units = if integer_scale {
+                // Clamp integer-scale draws to the largest whole number the decimal
+                // storage holds (e.g. `decimal(4, 2)` clamps to 99.00, not 99.99).
+                let unit_scale = 10i128.pow(u32::from(scale));
+                let max_whole = 10i128.pow(u32::from(precision - scale)) - 1;
+                #[allow(clippy::cast_precision_loss)]
+                let max_whole_f = max_whole as f64;
+                let whole = if val >= max_whole_f {
+                    max_whole
+                } else if val <= -max_whole_f {
+                    -max_whole
+                } else {
+                    #[allow(clippy::cast_possible_truncation)]
+                    (val as i128).clamp(-max_whole, max_whole)
+                };
+                whole * unit_scale
             } else {
-                #[allow(clippy::cast_possible_truncation)]
-                (scaled as i128).clamp(-max_units, max_units)
+                let max_units = 10i128.pow(u32::from(precision)) - 1;
+                let scaled = (val * 10f64.powi(i32::from(scale))).round();
+                #[allow(clippy::cast_precision_loss)]
+                let max_f = max_units as f64;
+                if scaled >= max_f {
+                    max_units
+                } else if scaled <= -max_f {
+                    -max_units
+                } else {
+                    #[allow(clippy::cast_possible_truncation)]
+                    (scaled as i128).clamp(-max_units, max_units)
+                }
             };
             Cell::Decimal(units)
         }

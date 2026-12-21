@@ -104,70 +104,59 @@ fn project_hash(project_path: &Path) -> String {
     reg_core::project::project_hash(&project)
 }
 
+fn order_entry(source: &str, binding: usize, table: &str, var: &str, spelling: &str) -> Value {
+    json!({
+        "source": source,
+        "binding": binding,
+        "table": table,
+        "release": null,
+        "variable": var,
+        "period": { "start": "2021-01-01", "end": "2022-01-01" },
+        "spelling": spelling
+    })
+}
+
+fn segment_item(table: &str, var: &str, dtype: &str, identifier: bool) -> Value {
+    json!({
+        "variable": var,
+        "table": table,
+        "period": { "start": "2021-01-01", "end": "2022-01-01" },
+        "type": dtype,
+        "identifier": identifier
+    })
+}
+
 fn write_answers_ok(project_path: &Path, dir: &Path) {
     let hash = project_hash(project_path);
     std::fs::create_dir_all(dir.join("segments")).expect("segments dir");
+    let t = "scb/lisa/individer";
     let order = json!({
         "data": {
             "project": { "project_hash": hash },
             "entries": [
-                {
-                    "source": "lisa",
-                    "binding": 0,
-                    "table": "scb/lisa/individer",
-                    "release": null,
-                    "variable": "scb/lisa/datum_int",
-                    "period": { "start": "2021-01-01", "end": "2022-01-01" },
-                    "spelling": "DatumInt"
-                },
-                {
-                    "source": "lisa",
-                    "binding": 1,
-                    "table": "scb/lisa/individer",
-                    "release": null,
-                    "variable": "scb/lisa/antal_float",
-                    "period": { "start": "2021-01-01", "end": "2022-01-01" },
-                    "spelling": "AntalFloat"
-                }
+                order_entry("lisa", 0, t, "scb/lisa/datum_int", "DatumInt"),
+                order_entry("lisa", 1, t, "scb/lisa/datum_ovr_int", "DatumOvrInt"),
+                order_entry("lisa", 2, t, "scb/lisa/antal_float", "AntalFloat"),
+                order_entry("lisa", 3, t, "scb/lisa/antal_ovr_dec", "AntalOvrDec"),
             ],
-            "row_keys": [
-                {
-                    "source": "lisa",
-                    "table": "scb/lisa/individer",
-                    "release": null,
-                    "period": { "start": "2021-01-01", "end": "2022-01-01" },
-                    "columns": [
-                        { "variable": "scb/lisa/personnr", "spelling": "PersonNr" }
-                    ]
-                }
-            ]
+            "row_keys": [{
+                "source": "lisa",
+                "table": t,
+                "release": null,
+                "period": { "start": "2021-01-01", "end": "2022-01-01" },
+                "columns": [{ "variable": "scb/lisa/personnr", "spelling": "PersonNr" }]
+            }]
         },
         "meta": { "generation": "g1" }
     });
     let segments = json!({
         "data": {
             "items": [
-                {
-                    "variable": "scb/lisa/personnr",
-                    "table": "scb/lisa/individer",
-                    "period": { "start": "2021-01-01", "end": "2022-01-01" },
-                    "type": "text",
-                    "identifier": true
-                },
-                {
-                    "variable": "scb/lisa/datum_int",
-                    "table": "scb/lisa/individer",
-                    "period": { "start": "2021-01-01", "end": "2022-01-01" },
-                    "type": "date",
-                    "identifier": false
-                },
-                {
-                    "variable": "scb/lisa/antal_float",
-                    "table": "scb/lisa/individer",
-                    "period": { "start": "2021-01-01", "end": "2022-01-01" },
-                    "type": "integer",
-                    "identifier": false
-                }
+                segment_item(t, "scb/lisa/personnr", "text", true),
+                segment_item(t, "scb/lisa/datum_int", "date", false),
+                segment_item(t, "scb/lisa/datum_ovr_int", "date", false),
+                segment_item(t, "scb/lisa/antal_float", "integer", false),
+                segment_item(t, "scb/lisa/antal_ovr_dec", "integer", false),
             ],
             "next_cursor": null
         },
@@ -200,6 +189,15 @@ fn write_answers_refused(project_path: &Path, dir: &Path) {
                     "variable": "scb/keys/val",
                     "period": { "start": "2021-01-01", "end": "2022-01-01" },
                     "spelling": "Val"
+                },
+                {
+                    "source": "keys",
+                    "binding": 1,
+                    "table": "scb/keys/t",
+                    "release": null,
+                    "variable": "scb/keys/conflict_date",
+                    "period": { "start": "2021-01-01", "end": "2022-01-01" },
+                    "spelling": "ConflictDate"
                 }
             ],
             "row_keys": [
@@ -236,6 +234,13 @@ fn write_answers_refused(project_path: &Path, dir: &Path) {
                 },
                 {
                     "variable": "scb/keys/val",
+                    "table": "scb/keys/t",
+                    "period": { "start": "2021-01-01", "end": "2022-01-01" },
+                    "type": "integer",
+                    "identifier": false
+                },
+                {
+                    "variable": "scb/keys/conflict_date",
                     "table": "scb/keys/t",
                     "period": { "start": "2021-01-01", "end": "2022-01-01" },
                     "type": "integer",

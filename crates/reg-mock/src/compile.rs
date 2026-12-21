@@ -2344,8 +2344,15 @@ fn apply_rules(
             column.weights.clone_from(&column_rules.weights);
             column.quantiles = column_rules.quantiles;
             if column_rules.quantiles.is_some() {
-                column.quantile_scale =
-                    resolve_quantile_scale(project, column, refs, *meta, file_format);
+                resolve_column_quantiles(
+                    project,
+                    column,
+                    refs,
+                    *meta,
+                    file_format,
+                    &file_at,
+                    refusals,
+                );
             }
             if !entered
                 && column_rules.key.is_none()
@@ -3013,19 +3020,25 @@ pub(crate) fn binding_statistics(
     }
 }
 
-/// Optional semantic `type` override on a catalog binding in `project_data.json`.
-fn binding_type_override(
-    project: &ProjectData,
-    source_name: &str,
-    binding_idx: usize,
-) -> Option<ColumnType> {
-    let source = project.sources.iter().find(|s| s.name() == source_name)?;
-    match source {
-        Source::Catalog(c) => match c.bindings.get(binding_idx)? {
-            Binding::Catalog(b) => b.column_type,
-            Binding::Manual(_) => None,
-        },
-        Source::Manual(_) => None,
+/// Default statistics class `describe_data.R` assigns to a column without an explicit
+/// `statistics` override: derived from catalog semantics and key/packed flags alone,
+/// never from a binding's `type` override or physical storage. Shared by `describe` and
+/// `compile`.
+pub(crate) fn default_statistics_class(
+    meta: BuiltColumnMeta,
+    is_protected: bool,
+    is_packed: bool,
+) -> Option<StatisticsClass> {
+    if is_protected || is_packed {
+        None
+    } else if meta.has_codes {
+        Some(StatisticsClass::Code)
+    } else {
+        match meta.catalog_type_class {
+            Some(CatalogSemanticClass::Number) => Some(StatisticsClass::Number),
+            Some(CatalogSemanticClass::Date) => Some(StatisticsClass::Date),
+            None => None,
+        }
     }
 }
 
@@ -3048,20 +3061,59 @@ pub(crate) fn default_quantile_scale(
     }
 }
 
-/// Resolve the semantic scale of `quantiles` from binding overrides, catalog metadata,
-/// and physical storage so a catalog `date` stored as `int32`/`text` stays `Date`
-/// (`YYYYMMDD`) and a catalog `integer` stored as `float64` stays `Integer`.
-fn resolve_quantile_scale(
+/// Whether `scale` can be written into `kind` (`None` means storage is unsupported and
+/// refused elsewhere).
+fn quantile_scale_fits_kind(scale: QuantileScale, kind: Option<Kind>) -> bool {
+    matches!(
+        (scale, kind),
+        (
+            QuantileScale::Integer | QuantileScale::Continuous,
+            Some(Kind::Int32 | Kind::Int64 | Kind::Decimal(..) | Kind::Float64 | Kind::Float32)
+                | None,
+        ) | (
+            QuantileScale::Date,
+            Some(
+                Kind::Date
+                    | Kind::DateTime
+                    | Kind::Int32
+                    | Kind::Int64
+                    | Kind::Float64
+                    | Kind::Float32
+                    | Kind::Decimal(..)
+                    | Kind::Text
+            ) | None,
+        )
+    )
+}
+
+/// Resolve `column.quantile_scale` from the same statistics class and integer flag
+/// `describe` uses ([`default_statistics_class`]), so a binding `type` override (such as
+/// `type: "integer"` on a catalog `YYYYMMDD` date or `type: "decimal"` on a catalog
+/// integer) cannot change how published quantiles are interpreted. Refuses a true
+/// conflict between the binding override and the catalog statistics class
+/// (`quantiles_statistics_conflict`) with guidance to set `statistics` explicitly.
+fn resolve_column_quantiles(
     project: &ProjectData,
-    column: &SpecColumn,
+    column: &mut SpecColumn,
     refs: &[(String, Option<usize>)],
     meta: BuiltColumnMeta,
     format: ExtractFormat,
-) -> Option<QuantileScale> {
+    file_at: &str,
+    refusals: &mut Vec<Refusal>,
+) {
+    let uncoded_plain = !is_protected_column(column)
+        && column.attribute.is_none()
+        && column.key.is_none()
+        && column.key_attribute.is_none()
+        && column.packed.is_none()
+        && column.codes.is_empty();
+    if !uncoded_plain {
+        return;
+    }
+    let at = format!("{file_at}/{}", column.name);
     let kind = Kind::of(column, format).ok();
     let int_storage = matches!(kind, Some(Kind::Int32 | Kind::Int64 | Kind::Decimal(_, 0)));
     let mut stat_overrides = Vec::new();
-    let mut type_overrides = Vec::new();
     for (src_name, binding_idx) in refs {
         let Some(b) = *binding_idx else { continue };
         if let Some(stat) = binding_statistics(project, src_name, b)
@@ -3069,48 +3121,60 @@ fn resolve_quantile_scale(
         {
             stat_overrides.push(stat);
         }
-        if let Some(t) = binding_type_override(project, src_name, b)
-            && !type_overrides.contains(&t)
-        {
-            type_overrides.push(t);
+    }
+    if stat_overrides.len() > 1 {
+        refusals.push(Refusal::new(
+            "column_statistics_disagree",
+            at,
+            "the bindings delivering this column state different `statistics` overrides in \
+             project_data.json: give them the same",
+        ));
+        column.quantiles = None;
+        return;
+    }
+    let scale_for = |class: StatisticsClass| match class {
+        StatisticsClass::Date => Some(QuantileScale::Date),
+        StatisticsClass::Number => Some(if meta.semantic_integer || int_storage {
+            QuantileScale::Integer
+        } else {
+            QuantileScale::Continuous
+        }),
+        StatisticsClass::Code => None,
+    };
+    if let Some(&stat) = stat_overrides.first() {
+        if let Some(scale) = scale_for(stat) {
+            column.quantile_scale = Some(scale);
+        } else {
+            refusals.push(Refusal::new(
+                "quantiles_not_numeric",
+                at,
+                "quantiles cannot be used on a column whose `statistics` override is 'code'",
+            ));
+            column.quantiles = None;
         }
+        return;
     }
-    if stat_overrides.len() == 1 {
-        return match stat_overrides[0] {
-            StatisticsClass::Date => Some(QuantileScale::Date),
-            StatisticsClass::Number => Some(if meta.semantic_integer || int_storage {
-                QuantileScale::Integer
-            } else {
-                QuantileScale::Continuous
-            }),
-            StatisticsClass::Code => None,
-        };
-    }
-    if type_overrides.len() == 1 {
-        return match type_overrides[0] {
-            ColumnType::Date | ColumnType::Datetime => Some(QuantileScale::Date),
-            ColumnType::Integer => Some(QuantileScale::Integer),
-            ColumnType::Decimal => Some(if int_storage {
-                QuantileScale::Integer
-            } else {
-                QuantileScale::Continuous
-            }),
-            _ => None,
-        };
-    }
-    if let Some(class) = meta.catalog_type_class {
-        return Some(match class {
-            CatalogSemanticClass::Date => QuantileScale::Date,
-            CatalogSemanticClass::Number => {
-                if meta.semantic_integer || int_storage {
-                    QuantileScale::Integer
-                } else {
-                    QuantileScale::Continuous
-                }
+    if let Some(class) = default_statistics_class(meta, false, false) {
+        if let Some(scale) = scale_for(class) {
+            if !quantile_scale_fits_kind(scale, kind) {
+                refusals.push(Refusal::new(
+                    "quantiles_statistics_conflict",
+                    at,
+                    format!(
+                        "this column's type override conflicts with its catalog statistics class \
+                         ('{}'): set `statistics` explicitly in project_data.json or remove the \
+                         type override",
+                        class.as_str()
+                    ),
+                ));
+                column.quantiles = None;
+                return;
             }
-        });
+            column.quantile_scale = Some(scale);
+        }
+        return;
     }
-    default_quantile_scale(column, kind)
+    column.quantile_scale = default_quantile_scale(column, kind);
 }
 
 /// Validate per-column `weights`: coded column only (`weights_not_coded`), every listed
@@ -3256,26 +3320,7 @@ fn check_quantiles(
     let scale = column
         .quantile_scale
         .or_else(|| default_quantile_scale(column, kind));
-    let type_matches = matches!(
-        (scale, kind),
-        (
-            Some(QuantileScale::Integer | QuantileScale::Continuous),
-            Some(Kind::Int32 | Kind::Int64 | Kind::Decimal(..) | Kind::Float64 | Kind::Float32)
-                | None,
-        ) | (
-            Some(QuantileScale::Date),
-            Some(
-                Kind::Date
-                    | Kind::DateTime
-                    | Kind::Int32
-                    | Kind::Int64
-                    | Kind::Float64
-                    | Kind::Float32
-                    | Kind::Decimal(..)
-                    | Kind::Text
-            ) | None,
-        )
-    );
+    let type_matches = scale.is_some_and(|s| quantile_scale_fits_kind(s, kind));
     if !uncoded_plain || !type_matches {
         refusals.push(Refusal::new(
             "quantiles_not_numeric",

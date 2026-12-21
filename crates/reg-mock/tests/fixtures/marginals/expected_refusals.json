@@ -1,5 +1,6 @@
 [
   { "code": "quantiles_not_numeric", "at": "scb_keys_t_2021/RowPart" },
+  { "code": "quantiles_statistics_conflict", "at": "scb_keys_t_2021/ConflictDate" },
   { "code": "weights_not_coded", "at": "pop_2021/UncodedText" },
   { "code": "weights_code_unknown", "at": "pop_2021/KodUnknown" },
   { "code": "weights_code_sentinel", "at": "pop_2021/KodSentinel" },

@@ -41,7 +41,17 @@
           "tolerances": [15.0, 15.0, 15.0, 15.0, 15.0],
           "kind": "yyyymmdd_date"
         },
+        "DatumOvrInt": {
+          "targets": [18280.0, 18350.0, 18440.0, 18530.0, 18610.0],
+          "tolerances": [15.0, 15.0, 15.0, 15.0, 15.0],
+          "kind": "yyyymmdd_date"
+        },
         "AntalFloat": {
+          "targets": [15.0, 38.0, 75.0, 113.0, 135.0],
+          "tolerances": [5.0, 6.0, 8.0, 8.0, 8.0],
+          "kind": "integer"
+        },
+        "AntalOvrDec": {
           "targets": [15.0, 38.0, 75.0, 113.0, 135.0],
           "tolerances": [5.0, 6.0, 8.0, 8.0, 8.0],
           "kind": "integer"
