@@ -29,6 +29,5 @@ folder. In the commands below, `<plugin>` is that root.
   since its copies would shadow Homebrew's.
 
 An update of the plugin itself is the user's, from the plugin marketplace. On Windows,
-only `reg-mock` ships: the repository README's Mock data section has its download and
-checksum steps. On any other platform, build from a checkout
+use WSL and install with Homebrew there. On any other platform, build from a checkout
 (`cargo build --release -p <tool>`).

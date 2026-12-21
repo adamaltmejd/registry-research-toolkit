@@ -55,7 +55,9 @@ brew install adamaltmejd/tap/regkit
 ```
 
 and update them with `brew upgrade regkit`. An agent tells you these commands; it does
-not run them itself.
+not run them itself. A sandboxed agent without access to GitHub cannot install the
+tools, so install them before it starts. On Windows, use WSL and install with Homebrew
+there.
 
 Without Homebrew, the plugin's `scripts/install.sh` installs or updates them in
 `~/.local/bin` on the same platforms. It refuses when Homebrew's `regkit` is installed,
@@ -63,14 +65,7 @@ since its copies would shadow Homebrew's. It checks each file against the releas
 and its build attestation when `gh` is signed in. Checking attestations reaches the
 Sigstore TUF hosts (`tuf-repo-cdn.sigstore.dev`, `tuf-repo.github.com`) and GitHub's
 attestation storage, `tmaproduction.blob.core.windows.net`, so a network with an egress
-allowlist must allow all three. Without the plugin, fetch the installer from the latest
-release:
-
-```sh
-f=$(mktemp) &&
-  curl -fsSLo "$f" https://github.com/adamaltmejd/registry-research-toolkit/releases/latest/download/install.sh &&
-  sh "$f"
-```
+allowlist must allow all three.
 
 `--check` prints whether the tools are at the latest release instead (exit 1 if
 anything is behind), `--dir` installs elsewhere, and `--no-modify-path` leaves the
@@ -79,9 +74,12 @@ version and names any other copy of a tool that comes first on `PATH`. In Claude
 the plugin runs the check when a session starts and prints only what is behind or
 missing: it asks GitHub for the latest release
 at most once a day and checks the local files every time; `REG_NO_UPDATE_CHECK=1` turns
-it off. On Windows only `reg-mock` ships: the [repository
-README's Mock data section](https://github.com/adamaltmejd/registry-research-toolkit#mock-data) has its
-download steps.
+it off.
+
+Without Homebrew and without the plugin, download the binaries for your platform from the
+[latest release](https://github.com/adamaltmejd/registry-research-toolkit/releases/latest),
+check each against its line in the release's `SHA256SUMS`, make it executable and drop the
+version and platform from its name.
 
 ## Data stewards
 

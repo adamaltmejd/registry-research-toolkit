@@ -570,24 +570,29 @@ The shell is a top bar and two browse columns beside a detail pane, not a rail.
   regkit.se it is the toolkit's start page (`Landing`), on the paper (`bg`) with no
   columns, centred on the window at every width, in one order (maintainer rulings
   2026-12-17): the name and lead, the catalog's data holders (each a link, with its
-  register count, then Classifications), "How it works", the "What the export gate
-  checks" pane and the Install pane; the site footer follows it. "How it works" is a
-  visible `h2` on the paper, set apart from the data holders so on a phone the first
-  part does not read as one more of them (maintainer dogfooding, 2026-12-18, #2927). Its
-  `h1` size, above the three part headings, the `h3` size of "Tools" under "Install" and
-  the `spacing.4` added above it are proposed by the implementer. Under it the toolkit's
-  three parts are three panes joined by arrows, headed by what the reader does in each:
-  "Find data in the catalog" (its foot link "Browse the catalog" goes to the data
-  holders), "Write code on mock data" (foot link "Install") and "Run it where the data
-  is" (#2927; the headings and the wording are proposed by the implementer). Each pane
-  stays a few lines, so no pane's height leaves the others mostly empty: the third says
-  who runs the code, that the export gate checks the results and that a person approves
-  what leaves. The gate's rules are in their own full-width pane under the three, headed
-  "What the export gate checks", which ends with the handbook reference at the panes'
-  body size, not as small print (maintainer, 2026-12-21, relayed by OPS on PR #2995).
-  The Install pane holds one tab per agent, then under a `border` rule an `h3` "Tools":
-  when to install them by hand, Homebrew first and the release's installer second (#2928
-  comment, 2026-12-18), and where Windows users get `reg-mock`. Command blocks never
+  register count, then Classifications), "How it works" and the Install pane; the site
+  footer follows it. "How it works" is a visible `h2` on the paper, set apart from the
+  data holders so on a phone the first part does not read as one more of them
+  (maintainer dogfooding, 2026-12-18, #2927). Its `h1` size, above the three part
+  headings, the `h3` size of the two headings under "Install" and the `spacing.4` added
+  above it are proposed by the implementer. Under it the toolkit's three parts are three
+  panes joined by arrows, headed by what the reader does in each: "Find data in the
+  catalog" (its foot link "Browse the catalog" goes to the data holders), "Write code on
+  mock data" (foot link "Install") and "Run it where the data is" (#2927; the headings
+  and the wording are proposed by the implementer). Each pane stays a few lines, so no
+  pane's height leaves the others mostly empty: the third says who runs the code, that
+  the export gate checks the results and that a person approves what leaves. "export
+  gate" in that sentence is a button with the link's `accent` underline; it opens a
+  popover headed "What the export gate checks" with the gate's rules and the handbook
+  reference, at the panes' body size, not as small print (maintainer request, 2026-12-21,
+  follow-up to #2995; the underline is proposed by the implementer). It opens on a
+  press, never on hover. The Install pane holds two short sections with a `border` rule
+  between: "Agent plugin", one tab per agent ("Other agents" is the MCP URL and one
+  sentence), and "Tools", one sentence on what they are for, the Homebrew command and
+  one line sending Windows users to WSL and Homebrew there. It names no native Windows
+  build (maintainer, 2026-12-21: "we do not test it"). The page never tells a reader to
+  download and run a script; the rest about the tools is in `plugins/regkit/README.md`
+  (maintainer request, 2026-12-21, follow-up to #2995). Command blocks never
   wrap a line; each scrolls on its own and takes focus. A command or file name in prose
   does not break at a hyphen, and the three panes form a row only from 55rem, where a
   pane holds the MCP URL (new rules, proposed by the implementer). `/catalog` is no
