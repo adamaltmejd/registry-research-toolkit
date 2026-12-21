@@ -1,0 +1,62 @@
+{
+  "data": {
+    "version": 9,
+    "extract_format": "parquet",
+    "provenance": {
+      "mode": "steward_holdings",
+      "steward": "demo",
+      "catalog": { "release": "x", "schema": "x", "generation": "g1" },
+      "holdings": { "owner": "demo", "generation": "g1" },
+      "base_generation": "g1",
+      "project": {
+        "schema_version": "10.0.0",
+        "project_hash": "3865a059d205fd2c9a2c4659c5a2d668a1b301a75a141a1757a159779874d015",
+        "name": "Shared key fixture"
+      }
+    },
+    "files": [
+      {
+        "name": "lmed_2021",
+        "schema": "dbo",
+        "table": "lmed_2021",
+        "delivery": "2021",
+        "columns": [
+          {
+            "name": "EDATUM",
+            "storage": { "type": "date", "length": null, "precision": null, "scale": null },
+            "role": "ordered",
+            "refs": [
+              { "source": "disp", "binding": 0, "table": "scb/lmed/disp", "variable": "scb/lmed/edatum",
+                "period": { "start": "2021-01-01", "end": "2022-01-01" }, "spelling": "EDATUM" },
+              { "source": "vara", "binding": null, "table": "scb/lmed/vara", "variable": "scb/lmed/edatum",
+                "period": { "start": "2021-01-01", "end": "2022-01-01" }, "spelling": "EDATUM" }
+            ]
+          },
+          {
+            "name": "FallId",
+            "storage": { "type": "int", "length": null, "precision": null, "scale": null },
+            "role": "ordered",
+            "refs": [
+              { "source": "disp", "binding": 1, "table": "scb/lmed/disp", "variable": "scb/lmed/fallid",
+                "period": { "start": "2021-01-01", "end": "2022-01-01" }, "spelling": "FallId" },
+              { "source": "vara", "binding": null, "table": "scb/lmed/vara", "variable": "scb/lmed/fallid",
+                "period": { "start": "2021-01-01", "end": "2022-01-01" }, "spelling": "FallId" }
+            ]
+          },
+          {
+            "name": "Belopp",
+            "storage": { "type": "int", "length": null, "precision": null, "scale": null },
+            "role": "ordered",
+            "refs": [
+              { "source": "vara", "binding": 0, "table": "scb/lmed/vara", "variable": "scb/lmed/belopp",
+                "period": { "start": "2021-01-01", "end": "2022-01-01" }, "spelling": "Belopp" }
+            ]
+          }
+        ]
+      }
+    ],
+    "clips": [],
+    "findings": []
+  },
+  "meta": { "generation": "g1" }
+}

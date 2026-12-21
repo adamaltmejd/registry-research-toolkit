@@ -43,6 +43,13 @@
         "period": { "start": "2021-01-01", "end": "2022-01-01" },
         "type": "text",
         "identifier": false
+      },
+      {
+        "variable": "scb/lisa/atglopnr",
+        "table": "scb/lisa/individer",
+        "period": { "start": "2021-01-01", "end": "2022-01-01" },
+        "type": "integer",
+        "identifier": false
       }
     ],
     "next_cursor": null

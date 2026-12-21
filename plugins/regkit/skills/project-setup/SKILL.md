@@ -130,8 +130,8 @@ results/   approved exports: MONA by date, committed; runner by run, ignored but
      template, `reg-run local pipeline` on a runner's. Add no mode line to `.Rprofile`.
    - Formatting with [air](https://posit-dev.github.io/air/) and linting with
      [jarl](https://jarl.etiennebacher.com/): copy [template/air.toml](template/air.toml)
-     and [template/jarl.toml](template/jarl.toml). Both leave the pinned files and `rv/`
-     alone.
+     and [template/jarl.toml](template/jarl.toml). Both leave the pinned files,
+     `describe_data.R` and `rv/` alone.
 
    If `rv`, `air` or `jarl` is not installed, say which and give the user the install
    command to run; do not install them yourself. A runner project also needs `reg-run`

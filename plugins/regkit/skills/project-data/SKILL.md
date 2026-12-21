@@ -274,15 +274,22 @@ export gate (`aggregates` schema 5, one policy, same key store as research runs)
    identifier, held löpnummer or `unit_key` (`identifier_statistics`), and otherwise
    prints a warning on stdout naming each overridden column and stating that its values
    will appear as labels in the export; show every warning to the user before running.
+   A column whose delivered or catalog name holds `lopnr` or `personnr` gets structure
+   only, whatever its flag, type or override. When nothing else marked it, `describe`
+   warns `identifier_flag_missing`: its identifier flag looks missing, so report it to the
+   catalog (`feedback`). A year in which the catalog marks a column not coded is described
+   by the column's type, even where the catalog lists values for it.
 2. **Run it on the data server** (a local mock run first: `reg-run local describe` on a
    runner project, or `Rscript describe_data.R` locally on a MONA project with mock
-   data):
+   data). On mock data a failing read or query also prints the DuckDB or R error; on
+   delivered data only a code naming the file and column:
    - **A runner server (`reg-run`):** `describe_data.R` is the `[jobs.describe]` job in
      `runner.toml` (`run = "Rscript describe_data.R"`). Commit `describe_data.R`, submit
      `describe` as any job (`reg-run submit`), and wait for the human's review, approval
      and release.
    - **MONA:** the user uploads `describe_data.R` beside `run.R` (never in `src/`, which
-     `run.R` checks) and submits it to the batch runner. It checks `run.R`'s `PINS`,
+     `run.R` checks) and submits it to the batch runner. In a project re-pinned since the
+     last upload, they upload `run.R` and every file in `src/` too. It checks `run.R`'s `PINS`,
      takes the source hash of itself and `src/`, runs the pinned export gate into
      `output/describe/export`, and writes review copies in `output/describe/review`. The
      user reviews the export and sends the approved package out through MONA's own
@@ -303,6 +310,10 @@ export gate (`aggregates` schema 5, one policy, same key store as research runs)
    - `describe_codes`, `describe_present`, `quantiles.parquet`, `statistics.parquet`:
      feed code weights, quantiles, missing shares, zero shares and realism checks into
      `mock_rules.json` (`mock-data` skill).
+
+   The gate rounds statistics to four significant digits, and a date is a day number
+   since 1970-01-01, so a date quantile from 1997 on is to the nearest 10 days. A
+   time-zone timestamp counts as its UTC day.
 4. **Propose updates to `project_data.json`** (let the user review and accept them):
    record delivered subfolder `delivery.path`, file stem pattern `delivery.file` /
    per-year `delivery.files`, delimited text `delivery.layout`, `delivery.period`,

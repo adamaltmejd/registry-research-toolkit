@@ -65,7 +65,9 @@ segment page for each column, and every page of each value set, unchanged. It re
 the answers saved before only once all have arrived, and waits out the hosted rate
 limit, so a large project takes about a second per call beyond the first 60. A refusal
 is JSON on stderr, exit 2, as for compile; `catalog_refused` items carry the catalog's
-own findings. One at `/catalog`, whose message names two catalogs, means `--catalog`
+own findings, errors first, each with its level and code; only the errors block, and the
+warnings and notes listed with them say what else the order would change. One at
+`/catalog`, whose message names two catalogs, means `--catalog`
 is the wrong server: fetch again from the URL of the catalog the project's `catalog`
 names, without editing the project (for the global catalog, with `--mode order`). Fix
 any other finding in the project (`project-data` skill) and fetch again.
@@ -165,7 +167,8 @@ columns, and source `unit`/`unit_key`) live in `project_data.json`, not in
   (`key_column_conflict`).
 - `columns`, by the column's name in the compiled file (its `stored.name` when set in
   `project_data.json`, or the manifest column name on a steward, never the shorter
-  `stata_name` a `.dta` file shows): `attribute`
+  `stata_name` a `.dta` file shows; where a variable's spelling changes case between
+  years, one entry covers them all, and an entry written exactly wins): `attribute`
   (`person_key`, `mother_key`, `father_key`, `firm_key`, `sex`, `birth_year`,
   `birth_date`, `age`, `county`, `municipality`, `death_date`, `year`), `key` (pool id),
   `key_attribute` (`<pool>.<attribute>`), `map` from a unit attribute's or a `code`
@@ -336,7 +339,8 @@ approved and brought back to the laptop:
      `variable` = column), **only when all five** (`p10`, `p25`, `p50`, `p75`, `p90`)
      are published (non-null; the gate suppresses each quantile independently). When all
      five are present, copy them directly (already over non-missing, non-zero values for
-     numbers, and day numbers since `1970-01-01` for dates); if any is suppressed, skip
+     numbers, and day numbers since `1970-01-01` for dates, rounded to four significant
+     digits: to the nearest 10 days for dates from 1997 on); if any is suppressed, skip
      `quantiles` for that column;
    - Do **not** draw from `statistics.parquet` (`mean` and `sd`), and inspect
      `describe_dates`, `describe_coverage` and `describe_keys` for period and key

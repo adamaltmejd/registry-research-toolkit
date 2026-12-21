@@ -166,6 +166,9 @@ DIALECTS <- list(
       int_div = function(a, b) paste0(a, " / ", b),
       # Blank text reads as NULL before any cast (SQL Server casts '' to 1900-01-01 or 0).
       trim_blank = function(col) paste0("NULLIF(LTRIM(RTRIM(", col, ")), '')"),
+      # A date or time column as CAST and YEAR read it: datetimeoffset keeps its
+      # stored offset, so its day is the one as stored.
+      date_value = function(col, type) col,
       # Try-cast to calendar date, returning NULL on failure.
       try_date = function(x, text = FALSE) paste0("TRY_CAST(", x, " AS date)"),
       # Try-parse compact YYYYMMDD text (with optional day suffix) as calendar date.
@@ -303,6 +306,16 @@ DIALECTS <- list(
       int_div = function(a, b) paste0(a, " // ", b),
       # Blank text (ASCII spaces only, matching T-SQL LTRIM/RTRIM) reads as NULL.
       trim_blank = function(col) paste0("NULLIF(TRIM(", col, ", ' '), '')"),
+      # A time-zone timestamp as its UTC wall time. DuckDB needs the ICU extension,
+      # which MONA cannot download, to cast or take date parts of TIMESTAMP WITH TIME
+      # ZONE (TRY_CAST returns NULL without it), so its day and year are the UTC ones.
+      date_value = function(col, type) {
+        if (norm(type) %in% c("timestamp with time zone", "timestamptz")) {
+          paste0("make_timestamp(epoch_us(", col, "))")
+        } else {
+          col
+        }
+      },
       # Try-cast to calendar date, matching SQL Server's compact YYYYMMDD support
       # and 0001-01-01..9999-12-31 date range.
       try_date = function(x, text = FALSE) {
@@ -431,7 +444,7 @@ period_key <- function(encoding, data_type, dialect = "tsql") {
   d <- fact_dialect(dialect)
   cls <- storage_class(data_type, dialect = dialect)
   text <- !is.na(cls) && cls %in% c("padded_text", "text")
-  value <- if (text) d$trim_blank("@col") else "@col"
+  value <- if (text) d$trim_blank("@col") else d$date_value("@col", data_type)
   if (encoding == "date" && (!is.na(cls) && (cls == "date" || text))) {
     return(list(expr = d$try_date(value, text = text), type = "date"))
   }
@@ -494,7 +507,7 @@ year_expr <- function(encoding, type, long = FALSE, dialect = "tsql") {
   d <- fact_dialect(dialect)
   cls <- storage_class(type, dialect = dialect)
   if (identical(cls, "date")) {
-    return(d$year_of_date("@col"))
+    return(d$year_of_date(d$date_value("@col", type)))
   }
   key <- period_expr(encoding, type, long, dialect = dialect)
   switch(
@@ -758,12 +771,27 @@ sub_col <- function(expr, col_sql) gsub("@col", col_sql, expr, fixed = TRUE)
 
 # Protected DuckDB wrappers: driver errors can quote row values, so every
 # post-registration query replaces any error with a value-free code naming only
-# structural context (file, source, column, table).
+# structural context (file, source, column, table). On mock data, and only there,
+# the error's own text follows the code.
+#
+# run_input$mock is set from the `mock` that picked the data folder, and only once
+# check_input_files() has accepted the files there as mock.
+run_input <- new.env()
+run_input$mock <- FALSE
+
+mock_detail <- function(e) {
+  if (run_input$mock) paste0(": ", conditionMessage(e)) else ""
+}
+
+say_mock_error <- function(rel, e) {
+  if (run_input$mock) say("file:", rel, "error:", conditionMessage(e))
+}
+
 db_query_safe <- function(con, sql, ctx) {
   tryCatch(
     suppressWarnings(DBI::dbGetQuery(con, sql)),
     error = function(e) {
-      stop("duckdb_query_failed: ", ctx, call. = FALSE)
+      stop("duckdb_query_failed: ", ctx, mock_detail(e), call. = FALSE)
     }
   )
 }
@@ -772,7 +800,7 @@ db_exec_safe <- function(con, sql, ctx) {
   tryCatch(
     suppressWarnings(DBI::dbExecute(con, sql)),
     error = function(e) {
-      stop("duckdb_exec_failed: ", ctx, call. = FALSE)
+      stop("duckdb_exec_failed: ", ctx, mock_detail(e), call. = FALSE)
     }
   )
 }
@@ -1240,7 +1268,8 @@ date_encoding_sql <- function(col_sql, duck_type) {
 date_day_number_sql <- function(col_sql, duck_type, period_encoding = NULL) {
   cls <- storage_class(duck_type, dialect = "duckdb")
   if (identical(cls, "date")) {
-    return(paste0("DATEDIFF('day', DATE '1970-01-01', CAST(", col_sql, " AS DATE))"))
+    value <- fact_dialect("duckdb")$date_value(col_sql, duck_type)
+    return(paste0("DATEDIFF('day', DATE '1970-01-01', CAST(", value, " AS DATE))"))
   }
   d <- fact_dialect("duckdb")
   text <- !is.na(cls) && cls %in% c("padded_text", "text")
@@ -1696,6 +1725,7 @@ run_describe <- function() {
     mock,
     allow_unreadable = TRUE
   )
+  run_input$mock <- mock
 
   drv <- if ("shared_home" %in% names(formals(duckdb::duckdb))) {
     duckdb::duckdb(dbdir = ":memory:", shared_home = FALSE)
@@ -1783,6 +1813,7 @@ run_describe <- function() {
           TRUE
         }),
         error = function(e) {
+          say_mock_error(rel, e)
           tryCatch(
             suppressWarnings(DBI::dbExecute(con, paste0("DROP VIEW IF EXISTS ", tbl_name))),
             error = function(e2) NULL
@@ -1797,7 +1828,10 @@ run_describe <- function() {
       # SAS deliveries are structure-only in sprint 1 (no spec matching or value statistics).
       hdr <- tryCatch(
         suppressWarnings(haven::read_sas(full_path, n_max = 0L)),
-        error = function(e) NULL
+        error = function(e) {
+          say_mock_error(rel, e)
+          NULL
+        }
       )
       if (is.null(hdr)) {
         say("file:", rel, "status: haven_read_failed")
@@ -1817,7 +1851,10 @@ run_describe <- function() {
     } else if (ext == "dta") {
       hdr <- tryCatch(
         suppressWarnings(haven::read_dta(full_path, n_max = 0L)),
-        error = function(e) NULL
+        error = function(e) {
+          say_mock_error(rel, e)
+          NULL
+        }
       )
       if (is.null(hdr)) {
         say("file:", rel, "status: haven_read_failed")
@@ -1880,6 +1917,7 @@ run_describe <- function() {
               TRUE
             }),
             error = function(e) {
+              say_mock_error(rel, e)
               tryCatch(
                 suppressWarnings(duckdb::duckdb_unregister(con, tbl_name)),
                 error = function(e2) NULL
@@ -2014,10 +2052,11 @@ run_describe <- function() {
               TRUE
             },
             warning = function(w) {
-              stop("csv_warning")
+              stop("csv_warning: ", conditionMessage(w))
             }
           ),
           error = function(e) {
+            say_mock_error(rel, e)
             tryCatch(
               suppressWarnings(DBI::dbExecute(con, paste0("DROP VIEW IF EXISTS ", tbl_name))),
               error = function(e2) NULL
@@ -2777,6 +2816,7 @@ run_describe <- function() {
         TRUE
       },
       error = function(e) {
+        say_mock_error(review_dir, e)
         unlink(review_dir, recursive = TRUE)
         FALSE
       }

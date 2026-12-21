@@ -23,6 +23,7 @@ the tools accept in a project's own files. No tool converts them: edit them as b
 | pins in `run.R` or `[gate]` unlike [export-gate.md][gate]'s "Pinned version"  | 0.111.0 to 0.117.0           |
 | `REG_OUTPUT` as the staging folder in its code                                | 0.116.0                      |
 | `runner.toml` (check on each machine)                                         | After 0.119.0                |
+| `"weights"` in `mock_rules.json`                                              | After 0.119.0                |
 
 Apply the entries that match, oldest first. A heading names the first release that needs
 the change; "After X" means a change newer than release X. The gate's own notes are in
@@ -148,6 +149,14 @@ needs, from the `project-setup` skill's `template/`:
   in `run.R`;
 - on a runner server, `[jobs.describe]` in `runner.toml`, and a human runs
   `reg-run packages <server> <project> <ref>` for the new lockfile.
+
+## After 0.119.0: no `weights` on a column the catalog marks not coded
+
+`reg-mock compile` classifies a column by its type in any year the catalog marks it not
+coded, even where the catalog lists values for it (such as a survey weight). If compile
+refuses a rule with `weights_not_coded`, delete the column's `weights`. Where the column
+is numeric and uncoded in every ordered year, `quantiles` can take their place. Mock data
+no longer draws the listed values in those years.
 
 ## After 0.119.0: each machine sets the runner's address
 

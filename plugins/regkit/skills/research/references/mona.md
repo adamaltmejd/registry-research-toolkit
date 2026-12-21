@@ -56,7 +56,7 @@ Everything the project writes on MONA stays inside it.
 3. **A batch.** The agent finishes the batch locally: a mock run from a clean commit
    that ends in a gate pass and prints a source id. The researcher uploads every file
    in `src/`, empties the project's `src\` on MONA and moves the uploaded files from the
-   inbox into it (and `run.R` beside it, the first time; a new or changed file from
+   inbox into it (and `run.R` beside it, the first time and after a re-pin; a new or changed file from
    `data/` into `data\`, and a file removed from `data/` deleted from `data\`), then
    submits `run.R`. Emptying first matters: a run stops on a file in `src\` that
    `SRC_FILES` in `src/pipeline.R` does not list, a removed one included. The source id

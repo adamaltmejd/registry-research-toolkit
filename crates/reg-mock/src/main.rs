@@ -33,7 +33,7 @@ use reg_mock::Refusal;
 use reg_mock::compile::{compile, key_warnings, load_answers};
 use reg_mock::describe::describe;
 use reg_mock::fetch::{Catalog, Mode, fetch};
-use reg_mock::rules::Rules;
+use reg_mock::rules::{Rules, check_version};
 use reg_mock::spec::{SPEC_VERSION, Spec};
 use reg_mock::{generate, write};
 use serde_json::{Value, json};
@@ -43,7 +43,27 @@ const USAGE: &str = "reg-mock fetch --catalog URL --project FILE --mode order|ma
                      reg-mock generate --spec FILE --out DIR [--seed N] [--persons N] [--allow-large]\n       \
                      reg-mock describe --project FILE --answers DIR --out FILE";
 
+/// `help`, `-h` or `--help` alone, or as a subcommand's first argument, prints the usage
+/// on stdout. Later arguments are values and are not scanned.
+fn help() {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let args: Vec<&str> = args.iter().map(String::as_str).collect();
+    let text = match args[..] {
+        ["help" | "-h" | "--help"] => Some(USAGE),
+        [command, "-h" | "--help", ..] => USAGE
+            .lines()
+            .map(str::trim_start)
+            .find(|line| line.starts_with(&format!("reg-mock {command} "))),
+        _ => None,
+    };
+    if let Some(text) = text {
+        println!("usage: {text}");
+        std::process::exit(0);
+    }
+}
+
 fn main() {
+    help();
     let mut args = std::env::args().skip(1);
     match args.next().as_deref() {
         Some("fetch") => run_fetch(args),
@@ -131,7 +151,11 @@ fn run_compile(mut args: impl Iterator<Item = String>) -> ! {
         .parent()
         .filter(|p| !p.as_os_str().is_empty())
         .unwrap_or_else(|| Path::new("."));
-    let rules: Rules = reg_mock::from_json(&read_json(&rules)).unwrap_or_else(|e| {
+    let raw = read_json(&rules);
+    if let Some(version) = raw["version"].as_u64() {
+        check_version(version).unwrap_or_else(|r| refuse(&[r]));
+    }
+    let rules: Rules = reg_mock::from_json(&raw).unwrap_or_else(|e| {
         refuse(&[Refusal::new(
             "rules_invalid",
             rules.display().to_string(),

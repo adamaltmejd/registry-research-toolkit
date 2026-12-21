@@ -79,6 +79,9 @@ pub struct Segment {
     pub length: Option<i64>,
     #[serde(default)]
     pub value_set: Option<ValueSetRef>,
+    /// `yes` or `no`; a `no` segment's value set is no code list for its values.
+    #[serde(default)]
+    pub coded: Option<String>,
     #[serde(default)]
     pub identifier: Option<bool>,
     /// The held file and column of a steward catalog's row; absent elsewhere.

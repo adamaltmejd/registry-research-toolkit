@@ -145,7 +145,7 @@ check_input_files <- function(dir, files, mock, allow_unreadable = FALSE) {
     if (!isTRUE(allow_unreadable)) {
       stop(file, ": could not read the file's mock label", call. = FALSE)
     }
-    unreadable[[file]] <<- status
+    status
   }
   for (file in files) {
     path <- file.path(dir, file)
@@ -159,7 +159,7 @@ check_input_files <- function(dir, files, mock, allow_unreadable = FALSE) {
       } else {
         "undetermined"
       }
-      record_unreadable(file, status)
+      unreadable[[file]] <- record_unreadable(file, status)
       next
     }
     has_par1 <- length(magic) >= 4L && identical(magic[1:4], charToRaw("PAR1"))
@@ -171,7 +171,7 @@ check_input_files <- function(dir, files, mock, allow_unreadable = FALSE) {
       # No columns are read: only the file's metadata.
       res <- read_parquet_meta(path)
       if (!isTRUE(res$ok)) {
-        record_unreadable(file, "parquet_read_failed")
+        unreadable[[file]] <- record_unreadable(file, "parquet_read_failed")
         next
       }
       labelled <- "reg_mock" %in% names(res$meta)
@@ -179,7 +179,7 @@ check_input_files <- function(dir, files, mock, allow_unreadable = FALSE) {
     } else if (has_dta || ext == "dta") {
       res <- read_dta_header(path)
       if (!isTRUE(res$ok)) {
-        record_unreadable(file, "haven_read_failed")
+        unreadable[[file]] <- record_unreadable(file, "haven_read_failed")
         next
       }
       labelled <- identical(attr(res$hdr, "label"), MOCK_DTA_LABEL)
@@ -189,7 +189,7 @@ check_input_files <- function(dir, files, mock, allow_unreadable = FALSE) {
     } else {
       res <- read_parquet_meta(path)
       if (!isTRUE(res$ok)) {
-        record_unreadable(file, "parquet_read_failed")
+        unreadable[[file]] <- record_unreadable(file, "parquet_read_failed")
         next
       }
       labelled <- "reg_mock" %in% names(res$meta)

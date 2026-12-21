@@ -9,10 +9,32 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
+use crate::Refusal;
 use crate::spec::{Attribute, Code, Population, Quantiles, Unit};
 
 /// The rules `version` this crate reads.
 pub const RULES_VERSION: u32 = 3;
+
+/// Refuses rules of another version. The CLI reads the version before the closed-schema
+/// decode, which would report an older version's fields instead.
+///
+/// # Errors
+///
+/// `rules_version`.
+pub fn check_version(version: u64) -> Result<(), Refusal> {
+    if version == u64::from(RULES_VERSION) {
+        return Ok(());
+    }
+    Err(Refusal::new(
+        "rules_version",
+        "mock_rules.json",
+        format!(
+            "these are version {version} rules; this reg-mock reads {RULES_VERSION}: \
+             UPGRADING.md in the regkit plugin (plugins/regkit/UPGRADING.md) says what to \
+             change"
+        ),
+    ))
+}
 
 /// The default share of missing values.
 pub const DEFAULT_NULL_RATE: f64 = 0.02;

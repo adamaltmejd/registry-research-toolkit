@@ -60,7 +60,8 @@ fn version_issue(raw: &Value) -> Option<ValidationIssue> {
         message: format!(
             "project schema_version {} is not supported: this build reads \
              project_data.json schema {SCHEMA_VERSION} exactly. Re-author the project \
-             against the current schema; there is no migration path.",
+             against the current schema; UPGRADING.md in the regkit plugin \
+             (plugins/regkit/UPGRADING.md) says what to change. No tool converts it.",
             quote(version)
         ),
         successor_fqid: None,
