@@ -282,7 +282,10 @@ make_baseline <- function(gate_bin, root, case_dir, spec, schema, policy) {
     own(spec$policy, policy),
     SOURCE
   ))
-  stopifnot(identical(code, "pass"))
+  if (!identical(code, "pass")) {
+    got <- if (length(code) == 0L) "<empty>" else paste(code, collapse = ",")
+    stop(sprintf("baseline run refused (gate=%s, code=%s)", gate_bin, got))
+  }
   receipt <- unname(tools::sha256sum(file.path(folder, "receipt.json")))
   if (!is.null(spec$tamper)) {
     path <- file.path(folder, spec$tamper)
@@ -296,6 +299,8 @@ run_case <- function(name, gate_bin = "R") {
   case <- jsonlite::read_json(file.path(case_dir, "case.json"))
   root <- tempfile("gate-")
   dir.create(root)
+  ok <- FALSE
+  on.exit(if (!ok) unlink(root, recursive = TRUE), add = TRUE)
   staging <- file.path(root, "staging")
   output <- file.path(root, "output")
   materialize(staging, case$candidate)
@@ -313,7 +318,14 @@ run_case <- function(name, gate_bin = "R") {
   )
   report_path <- file.path(root, ".diagnostics", "export_gate_report.json")
   review_path <- file.path(root, ".diagnostics", "export_gate_review.json")
-  list(
+  if (!file.exists(report_path)) {
+    got <- if (length(code) == 0L) "<empty>" else paste(code, collapse = ",")
+    stop(sprintf(
+      "gate did not write report %s (gate=%s, code=%s)",
+      basename(report_path), gate_bin, got
+    ))
+  }
+  res <- list(
     root = root,
     case = case,
     code = code,
@@ -327,6 +339,8 @@ run_case <- function(name, gate_bin = "R") {
     report = jsonlite::read_json(report_path),
     report_text = readChar(report_path, file.size(report_path), useBytes = TRUE)
   )
+  ok <- TRUE
+  res
 }
 
 listing <- function(dir) {

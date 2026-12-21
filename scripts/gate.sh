@@ -228,13 +228,14 @@ r() {
 		fail "rv library path failed"
 		return 1
 	}
-	# Isolate R to the rv-synced library + base packages (never host site-library or
-	# ~/.Renviron / ~/.Rprofile) so child Rscript processes (reg_mona_runner,
-	# reg-mock's describe) load only locked packages.
+	# Isolate R to the rv-synced library + base packages (never host R_LIBS,
+	# site-library, R_PROFILE or ~/.Renviron / ~/.Rprofile) so child Rscript
+	# processes (reg_mona_runner, reg-mock's describe) load only locked packages.
 	local r_env=(
-		env -u REG_EXPORT_GATE
+		env -u REG_EXPORT_GATE -u R_LIBS
 		"R_ENVIRON=/dev/null"
 		"R_ENVIRON_USER=/dev/null"
+		"R_PROFILE=/dev/null"
 		"R_PROFILE_USER=/dev/null"
 		"R_LIBS_USER=$r_lib"
 		"R_LIBS_SITE=$r_lib"
