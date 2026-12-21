@@ -1,0 +1,18 @@
+{
+  "data": {
+    "project": { "project_hash": "4a4429b8e6477fbfa1bd30d25ad53c608b91c5f0a3d99ffea3c8dd50a914b5fd" },
+    "entries": [
+      {
+        "source": "bad_names",
+        "binding": 0,
+        "table": "scb/lisa/individer",
+        "release": null,
+        "variable": "scb/lisa/personnr",
+        "period": { "start": "2019-01-01", "end": "2020-01-01" },
+        "spelling": "PersonNr"
+      }
+    ],
+    "row_keys": []
+  },
+  "meta": { "generation": "g1" }
+}

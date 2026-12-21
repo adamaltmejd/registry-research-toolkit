@@ -9,13 +9,14 @@
 //! every shape the types would misread (serde reads a struct from a JSON array by
 //! position), and deserializes only an accepted document.
 
+use std::collections::BTreeMap;
 use std::fmt;
 
 use serde::de::{Deserializer, Error as _};
 use serde::{Deserialize, Serialize, Serializer};
 use serde_json::Value;
 
-use crate::manifest::StorageFamily;
+use crate::manifest::{Encoding, Storage, StorageFamily};
 use crate::structural::validate_source_period;
 use crate::{
     Interval, IssueLevel, Period, PeriodToken, ValidationIssue, ValidationResult, merge, quote,
@@ -23,7 +24,7 @@ use crate::{
 };
 
 /// The `project_data.json` contract this runtime reads, exactly.
-pub const SCHEMA_VERSION: &str = "9.0.0";
+pub const SCHEMA_VERSION: &str = "10.0.0";
 
 /// The project in `raw`, or the issues that reject it without a catalog: the single
 /// entry point the server's validate and order operations share.
@@ -69,11 +70,17 @@ fn version_issue(raw: &Value) -> Option<ValidationIssue> {
 /// A closed string enum: one list of `(variant, wire name)` pairs gives the serde
 /// encoding, the allowed values the validator reports and, with the `openapi`
 /// feature, the schema enum.
+pub(crate) trait StrEnum: Copy + 'static {
+    const ALL: &'static [Self];
+    fn as_str(self) -> &'static str;
+    fn parse(s: &str) -> Option<Self>;
+}
+
 macro_rules! str_enum {
-    ($(#[$meta:meta])* $name:ident { $($variant:ident = $wire:literal),+ $(,)? }) => {
+    ($(#[$meta:meta])* $name:ident { $($(#[$vmeta:meta])* $variant:ident = $wire:literal),+ $(,)? }) => {
         $(#[$meta])*
         #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-        pub enum $name { $($variant),+ }
+        pub enum $name { $($(#[$vmeta])* $variant),+ }
 
         impl $name {
             /// Every value, in declaration order.
@@ -89,6 +96,16 @@ macro_rules! str_enum {
             #[must_use]
             pub fn parse(s: &str) -> Option<Self> {
                 Self::ALL.iter().copied().find(|v| v.as_str() == s)
+            }
+        }
+
+        impl StrEnum for $name {
+            const ALL: &'static [Self] = Self::ALL;
+            fn as_str(self) -> &'static str {
+                self.as_str()
+            }
+            fn parse(s: &str) -> Option<Self> {
+                Self::parse(s)
             }
         }
 
@@ -160,6 +177,402 @@ str_enum!(
     /// The file format of an order's extract files.
     ExtractFormat { Dta = "dta", Parquet = "parquet", Csv = "csv" }
 );
+
+str_enum!(
+    /// What one row of a source describes.
+    Unit {
+        Person = "person",
+        Firm = "firm",
+    }
+);
+
+str_enum!(
+    /// Override for the statistics class `describe_data.R` computes on a column.
+    StatisticsClass {
+        Code = "code",
+        Number = "number",
+        Date = "date",
+    }
+);
+
+str_enum!(
+    /// The physical storage type of a delivered column (`stored.type`).
+    StoredType {
+        Int32 = "int32",
+        Int64 = "int64",
+        Float32 = "float32",
+        Float64 = "float64",
+        Decimal = "decimal",
+        Text = "text",
+        Boolean = "boolean",
+        Date = "date",
+        Datetime = "datetime",
+    }
+);
+
+impl StoredType {
+    /// The equivalent SQL storage descriptor for mock generation.
+    #[must_use]
+    pub fn to_storage(self) -> Storage {
+        match self {
+            Self::Int32 => Storage {
+                dtype: Some("int".to_owned()),
+                length: None,
+                precision: Some(10),
+                scale: Some(0),
+            },
+            Self::Int64 => Storage {
+                dtype: Some("bigint".to_owned()),
+                length: None,
+                precision: Some(19),
+                scale: Some(0),
+            },
+            Self::Float32 => Storage {
+                dtype: Some("real".to_owned()),
+                length: None,
+                precision: Some(24),
+                scale: None,
+            },
+            Self::Float64 => Storage {
+                dtype: Some("float".to_owned()),
+                length: None,
+                precision: Some(53),
+                scale: None,
+            },
+            Self::Decimal => Storage {
+                dtype: Some("decimal".to_owned()),
+                length: None,
+                precision: Some(18),
+                scale: Some(0),
+            },
+            Self::Text => Storage {
+                dtype: Some("varchar".to_owned()),
+                length: None,
+                precision: None,
+                scale: None,
+            },
+            Self::Boolean => Storage {
+                dtype: Some("bit".to_owned()),
+                length: None,
+                precision: None,
+                scale: None,
+            },
+            Self::Date => Storage {
+                dtype: Some("date".to_owned()),
+                length: None,
+                precision: None,
+                scale: None,
+            },
+            Self::Datetime => Storage {
+                dtype: Some("datetime2".to_owned()),
+                length: None,
+                precision: None,
+                scale: None,
+            },
+        }
+    }
+}
+
+str_enum!(
+    /// File extension for a delimited text delivery.
+    #[derive(Default)]
+    TextExtension {
+        #[default]
+        Csv = "csv",
+        Txt = "txt",
+        Tsv = "tsv",
+        Dat = "dat",
+    }
+);
+
+str_enum!(
+    /// Field delimiter for a delimited text delivery.
+    #[derive(Default)]
+    Separator {
+        #[default]
+        Comma = ",",
+        Semicolon = ";",
+        Tab = "\t",
+        Pipe = "|",
+    }
+);
+
+impl Separator {
+    #[must_use]
+    pub const fn as_char(self) -> char {
+        match self {
+            Self::Comma => ',',
+            Self::Semicolon => ';',
+            Self::Tab => '\t',
+            Self::Pipe => '|',
+        }
+    }
+
+    #[must_use]
+    pub const fn as_byte(self) -> u8 {
+        self.as_char() as u8
+    }
+}
+
+str_enum!(
+    /// Character encoding for a delimited text delivery.
+    #[derive(Default)]
+    TextEncoding {
+        #[default]
+        Utf8 = "utf-8",
+        Windows1252 = "windows-1252",
+    }
+);
+
+str_enum!(
+    /// Line ending for a delimited text delivery.
+    #[derive(Default)]
+    LineEnd {
+        #[default]
+        Lf = "lf",
+        Crlf = "crlf",
+    }
+);
+
+impl LineEnd {
+    #[must_use]
+    pub const fn as_bytes(self) -> &'static [u8] {
+        match self {
+            Self::Lf => b"\n",
+            Self::Crlf => b"\r\n",
+        }
+    }
+}
+
+str_enum!(
+    /// Quoting rule for text fields in a delimited text delivery.
+    #[derive(Default)]
+    Quote {
+        #[default]
+        Needed = "needed",
+        None = "none",
+    }
+);
+
+str_enum!(
+    /// Text written for a missing (NULL) cell in a delimited text delivery.
+    #[derive(Default)]
+    MissingText {
+        #[default]
+        Empty = "",
+        Na = "NA",
+        Dot = ".",
+    }
+);
+
+impl MissingText {
+    #[must_use]
+    pub fn as_bytes(self) -> &'static [u8] {
+        self.as_str().as_bytes()
+    }
+}
+
+str_enum!(
+    /// Decimal mark for real and decimal columns in a delimited text delivery.
+    #[derive(Default)]
+    DecimalMark {
+        #[default]
+        Dot = ".",
+        Comma = ",",
+    }
+);
+
+impl DecimalMark {
+    #[must_use]
+    pub const fn as_char(self) -> char {
+        match self {
+            Self::Dot => '.',
+            Self::Comma => ',',
+        }
+    }
+}
+
+str_enum!(
+    /// Date format for `date` columns in a delimited text delivery (datetimes stay ISO).
+    #[derive(Default)]
+    DateFormat {
+        #[default]
+        Iso = "iso",
+        Yyyymmdd = "yyyymmdd",
+    }
+);
+
+fn default_true() -> bool {
+    true
+}
+
+/// Resolved delimited text layout options (every field defaulted to the extract
+/// runner's CSV). Shared by `reg-mock`'s `mock_spec.json` and [`DeliveryLayout::resolve`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TextLayout {
+    #[serde(default)]
+    pub extension: TextExtension,
+    #[serde(default)]
+    pub separator: Separator,
+    #[serde(default = "default_true")]
+    pub header: bool,
+    #[serde(default)]
+    pub encoding: TextEncoding,
+    #[serde(default)]
+    pub line_end: LineEnd,
+    #[serde(default)]
+    pub quote: Quote,
+    #[serde(default)]
+    pub missing: MissingText,
+    #[serde(default)]
+    pub decimal: DecimalMark,
+    #[serde(default)]
+    pub date: DateFormat,
+}
+
+impl Default for TextLayout {
+    fn default() -> Self {
+        Self {
+            extension: TextExtension::default(),
+            separator: Separator::default(),
+            header: true,
+            encoding: TextEncoding::default(),
+            line_end: LineEnd::default(),
+            quote: Quote::default(),
+            missing: MissingText::default(),
+            decimal: DecimalMark::default(),
+            date: DateFormat::default(),
+        }
+    }
+}
+
+/// Delimited text layout as recorded in `project_data.json` (`delivery.layout`):
+/// every field is optional and defaults to the extract runner's CSV when resolved.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema), schema(as = ProjectDeliveryLayout))]
+#[serde(deny_unknown_fields)]
+pub struct DeliveryLayout {
+    #[serde(default)]
+    #[cfg_attr(feature = "openapi", schema(nullable = false))]
+    pub extension: Option<TextExtension>,
+    #[serde(default)]
+    #[cfg_attr(feature = "openapi", schema(nullable = false))]
+    pub separator: Option<Separator>,
+    #[serde(default)]
+    #[cfg_attr(feature = "openapi", schema(nullable = false))]
+    pub header: Option<bool>,
+    #[serde(default)]
+    #[cfg_attr(feature = "openapi", schema(nullable = false))]
+    pub encoding: Option<TextEncoding>,
+    #[serde(default)]
+    #[cfg_attr(feature = "openapi", schema(nullable = false))]
+    pub line_end: Option<LineEnd>,
+    #[serde(default)]
+    #[cfg_attr(feature = "openapi", schema(nullable = false))]
+    pub quote: Option<Quote>,
+    #[serde(default)]
+    #[cfg_attr(feature = "openapi", schema(nullable = false))]
+    pub missing: Option<MissingText>,
+    #[serde(default)]
+    #[cfg_attr(feature = "openapi", schema(nullable = false))]
+    pub decimal: Option<DecimalMark>,
+    #[serde(default)]
+    #[cfg_attr(feature = "openapi", schema(nullable = false))]
+    pub date: Option<DateFormat>,
+}
+
+impl DeliveryLayout {
+    /// Resolve absent fields to the extract runner's CSV defaults.
+    #[must_use]
+    pub fn resolve(&self) -> TextLayout {
+        TextLayout {
+            extension: self.extension.unwrap_or_default(),
+            separator: self.separator.unwrap_or_default(),
+            header: self.header.unwrap_or(true),
+            encoding: self.encoding.unwrap_or_default(),
+            line_end: self.line_end.unwrap_or_default(),
+            quote: self.quote.unwrap_or_default(),
+            missing: self.missing.unwrap_or_default(),
+            decimal: self.decimal.unwrap_or_default(),
+            date: self.date.unwrap_or_default(),
+        }
+    }
+}
+
+/// The period column, optional spell end column, and encoding of a delivered source
+/// (`delivery.period`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema), schema(as = ProjectDeliveryPeriod))]
+#[serde(deny_unknown_fields)]
+pub struct DeliveryPeriod {
+    /// The period column's stored name in the delivered file (for a spell table, the spell start).
+    pub column: String,
+    /// A spell table's end column's stored name, read in the same encoding.
+    #[serde(default)]
+    #[cfg_attr(feature = "openapi", schema(nullable = false))]
+    pub end_column: Option<String>,
+    /// How the period column (and end column, if any) encodes dates or years.
+    pub encoding: Encoding,
+}
+
+/// Delivery facts for a source (`source.delivery`): where its files sit inside the data
+/// folder, their delivered stems, delimited text layout, and period columns.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema), schema(as = ProjectDelivery))]
+#[serde(deny_unknown_fields)]
+pub struct Delivery {
+    /// Subfolder path relative to the data folder (e.g. `"raw"` or `"scb/lisa"`).
+    /// Absent: files sit directly in the data folder.
+    #[serde(default)]
+    #[cfg_attr(feature = "openapi", schema(nullable = false))]
+    pub path: Option<String>,
+    /// Delivered file name without extension; `{year}` is replaced by the file's year
+    /// for a dated source and forbidden for a timeless (`"_default"`) source.
+    #[serde(default)]
+    #[cfg_attr(feature = "openapi", schema(nullable = false))]
+    pub file: Option<String>,
+    /// Delivered file names (without extension) keyed by 4-digit year, overriding `file`
+    /// (or the standard name) for those years.
+    #[serde(default)]
+    #[cfg_attr(feature = "openapi", schema(nullable = false))]
+    pub files: Option<BTreeMap<String, String>>,
+    /// Delimited text layout for this source's files, overriding `extract_format`.
+    #[serde(default)]
+    #[cfg_attr(feature = "openapi", schema(nullable = false))]
+    pub layout: Option<DeliveryLayout>,
+    /// Period column, optional spell end column, and encoding.
+    #[serde(default)]
+    #[cfg_attr(feature = "openapi", schema(nullable = false))]
+    pub period: Option<DeliveryPeriod>,
+}
+
+/// Delivered storage facts for a catalog binding (`binding.stored`): the column name
+/// and/or physical storage type in the delivered file.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema), schema(as = ProjectStoredColumn))]
+#[serde(deny_unknown_fields)]
+pub struct StoredColumn {
+    /// The column name as the delivery spells it.
+    #[serde(default)]
+    #[cfg_attr(feature = "openapi", schema(nullable = false))]
+    pub name: Option<String>,
+    /// The column's physical storage type in the delivery.
+    #[serde(rename = "type", default)]
+    #[cfg_attr(feature = "openapi", schema(nullable = false))]
+    pub column_type: Option<StoredType>,
+}
+
+/// Delivered physical storage type for a manual binding (`binding.stored`; its delivered
+/// column name is already `manual.column`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema), schema(as = ProjectManualStored))]
+#[serde(deny_unknown_fields)]
+pub struct ManualStored {
+    /// The column's physical storage type in the delivery.
+    #[serde(rename = "type")]
+    pub column_type: StoredType,
+}
 
 /// The top-level `project_data.json` document.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -298,6 +711,30 @@ impl Source {
         }
     }
 
+    #[must_use]
+    pub fn unit(&self) -> Option<Unit> {
+        match self {
+            Self::Catalog(s) => s.unit,
+            Self::Manual(s) => s.unit,
+        }
+    }
+
+    #[must_use]
+    pub fn unit_key(&self) -> Option<&str> {
+        match self {
+            Self::Catalog(s) => s.unit_key.as_deref(),
+            Self::Manual(s) => s.unit_key.as_deref(),
+        }
+    }
+
+    #[must_use]
+    pub fn delivery(&self) -> Option<&Delivery> {
+        match self {
+            Self::Catalog(s) => s.delivery.as_ref(),
+            Self::Manual(s) => s.delivery.as_ref(),
+        }
+    }
+
     /// Every column entered by hand, with its binding's position in the source.
     pub fn manual_columns(&self) -> Box<dyn Iterator<Item = (usize, &ManualBinding)> + '_> {
         match self {
@@ -329,6 +766,18 @@ pub struct CatalogSource {
     #[serde(default)]
     #[cfg_attr(feature = "openapi", schema(nullable = false))]
     pub releases: Option<Vec<String>>,
+    /// What one row of this source describes (`person` or `firm`).
+    #[serde(default)]
+    #[cfg_attr(feature = "openapi", schema(nullable = false))]
+    pub unit: Option<Unit>,
+    /// The stored column name of the unit's key in the delivered file.
+    #[serde(default)]
+    #[cfg_attr(feature = "openapi", schema(nullable = false))]
+    pub unit_key: Option<String>,
+    /// Delivery facts (subfolder, delivered file names, text layout, period columns).
+    #[serde(default)]
+    #[cfg_attr(feature = "openapi", schema(nullable = false))]
+    pub delivery: Option<Delivery>,
     /// At least one catalog binding; the others may be entered by hand.
     pub bindings: Vec<Binding>,
 }
@@ -355,6 +804,18 @@ pub struct ManualSource {
     pub name: String,
     pub manual: ManualOrigin,
     pub period: SourcePeriod,
+    /// What one row of this source describes (`person` or `firm`).
+    #[serde(default)]
+    #[cfg_attr(feature = "openapi", schema(nullable = false))]
+    pub unit: Option<Unit>,
+    /// The stored column name of the unit's key in the delivered file.
+    #[serde(default)]
+    #[cfg_attr(feature = "openapi", schema(nullable = false))]
+    pub unit_key: Option<String>,
+    /// Delivery facts (subfolder, delivered file names, text layout, period columns).
+    #[serde(default)]
+    #[cfg_attr(feature = "openapi", schema(nullable = false))]
+    pub delivery: Option<Delivery>,
     pub bindings: Vec<ManualBinding>,
 }
 
@@ -374,6 +835,17 @@ pub struct ManualOrigin {
 pub enum Binding {
     Catalog(CatalogBinding),
     Manual(ManualBinding),
+}
+
+impl Binding {
+    /// Whether this binding records delivered storage facts (`stored`).
+    #[must_use]
+    pub fn has_stored(&self) -> bool {
+        match self {
+            Self::Catalog(b) => b.stored.is_some(),
+            Self::Manual(b) => b.stored.is_some(),
+        }
+    }
 }
 
 /// One catalog variable to extract.
@@ -406,6 +878,15 @@ pub struct CatalogBinding {
     #[serde(default)]
     #[cfg_attr(feature = "openapi", schema(nullable = false))]
     pub filter: Option<CodeFilter>,
+    /// Delivered column name and/or physical storage type.
+    #[serde(default)]
+    #[cfg_attr(feature = "openapi", schema(nullable = false))]
+    pub stored: Option<StoredColumn>,
+    /// Override for `describe_data.R`'s statistics class (`code`, `number`, or `date`);
+    /// refused beside `type = "identifier"`.
+    #[serde(default)]
+    #[cfg_attr(feature = "openapi", schema(nullable = false))]
+    pub statistics: Option<StatisticsClass>,
 }
 
 /// A binding's code filter: a row is kept when its value equals one of `codes` or
@@ -428,6 +909,15 @@ pub struct ManualBinding {
     pub manual: ManualColumn,
     #[serde(default)]
     pub display_name: Option<String>,
+    /// Delivered physical storage type (the delivered column name is `manual.column`).
+    #[serde(default)]
+    #[cfg_attr(feature = "openapi", schema(nullable = false))]
+    pub stored: Option<ManualStored>,
+    /// Override for `describe_data.R`'s statistics class (`code`, `number`, or `date`);
+    /// refused beside `manual.type = "identifier"`.
+    #[serde(default)]
+    #[cfg_attr(feature = "openapi", schema(nullable = false))]
+    pub statistics: Option<StatisticsClass>,
 }
 
 /// What the tools need of a manual column.

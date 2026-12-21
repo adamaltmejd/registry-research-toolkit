@@ -257,6 +257,19 @@ pub enum Encoding {
 }
 
 impl Encoding {
+    /// Every encoding, in declaration order.
+    pub const ALL: &[Self] = &[Self::Date, Self::Year, Self::Yyyymm, Self::Yyyymmdd];
+
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Date => "date",
+            Self::Year => "year",
+            Self::Yyyymm => "yyyymm",
+            Self::Yyyymmdd => "yyyymmdd",
+        }
+    }
+
     #[must_use]
     pub fn parse(s: &str) -> Option<Self> {
         Some(match s {
@@ -561,6 +574,29 @@ pub fn safe_file_name(name: &str) -> Result<(), &'static str> {
     }
     if matches!(stem.as_str(), "run_log" | "error_log") {
         return Err("the runner's log name");
+    }
+    Ok(())
+}
+
+/// Why a relative subfolder path inside a data folder cannot be used.
+///
+/// # Errors
+///
+/// The reason, when `path` is empty, starts or ends with `/`, contains `\` or an empty
+/// segment, or any `/`-separated segment fails [`safe_file_name`] (which also rejects
+/// `.`, `..`, Windows device names, and non-slug spellings).
+pub fn safe_relative_path(path: &str) -> Result<(), &'static str> {
+    if path.is_empty() {
+        return Err("empty path");
+    }
+    if path.starts_with('/') || path.ends_with('/') {
+        return Err("leading or trailing '/'");
+    }
+    if path.contains('\\') {
+        return Err("contains '\\'");
+    }
+    for segment in path.split('/') {
+        safe_file_name(segment)?;
     }
     Ok(())
 }

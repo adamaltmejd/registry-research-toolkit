@@ -16,6 +16,35 @@ literal kind namespaces; malformed forms cannot resolve as another kind.
 
 ## Scope
 
+- `project_data.json` schema `10.0.0` (2026-12-21, #2597): adds delivery facts to the
+  project document so `mock_rules.json` holds only mock choices:
+  - **`Source.unit`** (`person` or `firm`) and **`Source.unit_key`** (stored column name
+    of the unit key; requires `unit`, refused as `unit_key_without_unit`).
+  - **`Source.delivery`**: optional closed object (`delivery_empty` when `{}`) with
+    subfolder **`path`** (relative `/`-separated segments passing `safe_file_name`,
+    refused as `delivery_path_invalid`), **`file`** (stem pattern, `{year}` required for
+    dated sources and forbidden for timeless `"_default"`, `delivery_file_pattern`,
+    `file_name_invalid`), **`files`** (4-digit year map to flat file stems, forbidden on
+    timeless sources), **`layout`** (delimited text layout moved from `mock_rules.json`:
+    `extension`, `separator`, `header`, `encoding`, `line_end`, `quote`, `missing`,
+    `decimal`, `date`; `,` decimal with `,` separator refused as
+    `layout_decimal_separator`), and **`period`** (`{column, end_column?, encoding}`,
+    `end_column` distinct from `column` case-insensitively,
+    `delivery_period_same_column`).
+  - **`Binding.stored`**: on a catalog binding, optional `{name?, type?}` (`stored_empty`
+    when `{}`); on a manual binding, optional `{type}` (`manual.column` already gives the
+    stored name, so `name` is `unexpected_field`). `type` is a closed `StoredType`
+    (`int32`, `int64`, `float32`, `float64`, `decimal`, `text`, `boolean`, `date`,
+    `datetime`).
+  - **`Binding.statistics`**: optional `"code" | "number" | "date"` override for
+    `describe_data.R` on catalog and manual bindings; refused beside `type = "identifier"`
+    (`identifier_statistics`).
+  - On a steward catalog (`reg-catalog` `materialize.rs`), the order file already names
+    catalog sources' files, format and stored columns, so `delivery.{path,file,files,layout}`,
+    `binding.stored`, and `delivery.period` on any row-filtered source are refused as
+    `delivery_in_manifest`. `delivery.period` is permitted when no materialized file of
+    the source has a `row_filter` (whole-delivery orders, replacing #2670 item 2's
+    manifest v10); manual sources keep their `delivery` and `stored`.
 - **The `project_data.json` shape.** `ProjectData`, `Source`, `Binding`, `Panel`, the
   study `window` and the period types. A `Source` carries a `table` (a table's public
   id, `provider/register` or `provider/register/table`) and a required `period`; each
@@ -242,6 +271,15 @@ Issue codes are stable: tests pin them and new codes are additive.
   | `empty_members`                        | A panel has no members.                                                                                                                                                                                                                                                                                             |
   | `source_referenced_by_multiple_panels` | One source appears in two panels.                                                                                                                                                                                                                                                                                   |
   | `panel_member_unknown_source`          | A panel member's `source` names no source.                                                                                                                                                                                                                                                                          |
+  | `unit_key_without_unit`                | A source states `unit_key` without `unit`.                                                                                                                                                                                                                                                                          |
+  | `delivery_empty`                       | A source's `delivery` object has no fields.                                                                                                                                                                                                                                                                         |
+  | `delivery_path_invalid`                | A source's `delivery.path` is not a safe relative subfolder path.                                                                                                                                                                                                                                                   |
+  | `delivery_file_pattern`                | `delivery.file` has an unsupported placeholder, lacks `{year}` on a dated source, or uses `{year}`/`delivery.files` on a timeless source.                                                                                                                                                                           |
+  | `file_name_invalid`                    | A stem in `delivery.file` or `delivery.files` fails `safe_file_name`.                                                                                                                                                                                                                                               |
+  | `layout_decimal_separator`             | `delivery.layout` combines a `,` decimal mark with a `,` separator.                                                                                                                                                                                                                                                 |
+  | `delivery_period_same_column`          | `delivery.period.end_column` names the same column as `column` (case ignored).                                                                                                                                                                                                                                      |
+  | `stored_empty`                         | A catalog binding's `stored` object has neither `name` nor `type`.                                                                                                                                                                                                                                                  |
+  | `identifier_statistics`                | A binding sets `statistics` beside `type = "identifier"`.                                                                                                                                                                                                                                                           |
 
 **Codes other layers emit.** The order check adds the catalog rules of project document
 6.0.0 ([../DESIGN.md](../DESIGN.md), "The logical order"); the version decision adds

@@ -1,0 +1,80 @@
+{
+  "findings": [
+    {
+      "level": "info",
+      "code": "form_change",
+      "path": "/sources/1/bindings/0",
+      "message": "demo/held/value changes form. From 2019, the column name changes from Old to New.",
+      "source": "unfiltered",
+      "variable": "demo/held/value",
+      "variable_name": "Value",
+      "table": "demo/held",
+      "table_name": "Held reference metadata",
+      "period": {
+        "start": "2017-01-01",
+        "end": "2021-01-01"
+      }
+    },
+    {
+      "level": "info",
+      "code": "rows_spell_overlap",
+      "path": "/sources/0",
+      "message": "Spells that overlap your period are included, with the days they cover outside it.",
+      "source": "filtered"
+    },
+    {
+      "level": "error",
+      "code": "delivery_in_manifest",
+      "path": "/sources/0/bindings/0/stored",
+      "message": "the steward's order file already states this column's stored name and storage type: remove stored",
+      "source": "filtered",
+      "table": "demo/spells/benefit",
+      "table_name": "Benefit spells"
+    },
+    {
+      "level": "error",
+      "code": "delivery_in_manifest",
+      "path": "/sources/0/delivery/file",
+      "message": "the steward's order file names this source's files: remove delivery.file",
+      "source": "filtered",
+      "table": "demo/spells/benefit",
+      "table_name": "Benefit spells"
+    },
+    {
+      "level": "error",
+      "code": "delivery_in_manifest",
+      "path": "/sources/0/delivery/files",
+      "message": "the steward's order file names this source's files: remove delivery.files",
+      "source": "filtered",
+      "table": "demo/spells/benefit",
+      "table_name": "Benefit spells"
+    },
+    {
+      "level": "error",
+      "code": "delivery_in_manifest",
+      "path": "/sources/0/delivery/layout",
+      "message": "the steward's extract runner writes files in extract_format: remove delivery.layout",
+      "source": "filtered",
+      "table": "demo/spells/benefit",
+      "table_name": "Benefit spells"
+    },
+    {
+      "level": "error",
+      "code": "delivery_in_manifest",
+      "path": "/sources/0/delivery/path",
+      "message": "the steward's order file names this source's files: remove delivery.path",
+      "source": "filtered",
+      "table": "demo/spells/benefit",
+      "table_name": "Benefit spells"
+    },
+    {
+      "level": "error",
+      "code": "delivery_in_manifest",
+      "path": "/sources/0/delivery/period",
+      "message": "the steward's order file already states this source's period column and encoding in row_filter: remove delivery.period",
+      "source": "filtered",
+      "table": "demo/spells/benefit",
+      "table_name": "Benefit spells"
+    }
+  ]
+}

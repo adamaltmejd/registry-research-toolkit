@@ -1,7 +1,7 @@
 {
   "note": "Fails if two sources filtering one shared file by code on the same column do not get one code_filter with the union of their codes, sorted and once each, beside the period filter, with a code_filter_union finding for each source whose own codes are narrower; or if a variable with no documented code list stops passing its codes on unchecked (filter_codes_unchecked).",
   "project": {
-    "schema_version": "9.0.0",
+    "schema_version": "10.0.0",
     "extract_format": "parquet",
     "regkit_version": "0.92.6",
     "catalog": "fixture",

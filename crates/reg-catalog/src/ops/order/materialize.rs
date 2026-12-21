@@ -438,6 +438,7 @@ fn build(
         ));
     }
     files.sort_by(|a, b| (a.0, &a.1.name).cmp(&(b.0, &b.1.name)));
+    check_steward_delivery(project, &files, &mut findings);
     let mut physical: Vec<Issue> = findings;
     physical.sort_by(|a, b| (&a.path, a.key()).cmp(&(&b.path, b.key())));
     let mut all: Vec<Issue> = Vec::new();
@@ -461,6 +462,81 @@ fn build(
         clips,
         findings: all,
     }))
+}
+
+/// A steward's order file already names every catalog source's files, format and stored
+/// columns; refuse any `delivery` or `stored` fact the manifest also gives. `delivery.period`
+/// is permitted when no materialized file of the source carries a `row_filter` (an order
+/// covering the whole delivery, replacing #2670 item 2's manifest v10). Manual sources have
+/// no manifest files and keep their delivery facts.
+fn check_steward_delivery(
+    project: &ProjectData,
+    files: &[((usize, usize, usize), File)],
+    findings: &mut Vec<Issue>,
+) {
+    for (s, source) in project.sources.iter().enumerate() {
+        let Some(catalog) = source.catalog() else {
+            continue;
+        };
+        let err = |path: String, message: &str| Issue {
+            source: Some(catalog.name.clone()),
+            table: Some(catalog.table.clone()),
+            ..Issue::new(IssueLevel::Error, "delivery_in_manifest", path, message)
+        };
+        if let Some(delivery) = &catalog.delivery {
+            if delivery.path.is_some() {
+                findings.push(err(
+                    format!("/sources/{s}/delivery/path"),
+                    "the steward's order file names this source's files: remove delivery.path",
+                ));
+            }
+            if delivery.file.is_some() {
+                findings.push(err(
+                    format!("/sources/{s}/delivery/file"),
+                    "the steward's order file names this source's files: remove delivery.file",
+                ));
+            }
+            if delivery.files.is_some() {
+                findings.push(err(
+                    format!("/sources/{s}/delivery/files"),
+                    "the steward's order file names this source's files: remove delivery.files",
+                ));
+            }
+            if delivery.layout.is_some() {
+                findings.push(err(
+                    format!("/sources/{s}/delivery/layout"),
+                    "the steward's extract runner writes files in extract_format: remove \
+                     delivery.layout",
+                ));
+            }
+            if delivery.period.is_some() {
+                let has_row_filter = files.iter().any(|(_, file)| {
+                    file.row_filter.is_some()
+                        && file
+                            .columns
+                            .iter()
+                            .flat_map(|c| &c.refs)
+                            .any(|r| r.source == catalog.name)
+                });
+                if has_row_filter {
+                    findings.push(err(
+                        format!("/sources/{s}/delivery/period"),
+                        "the steward's order file already states this source's period column and \
+                         encoding in row_filter: remove delivery.period",
+                    ));
+                }
+            }
+        }
+        for (b, binding) in catalog.bindings.iter().enumerate() {
+            if binding.has_stored() {
+                findings.push(err(
+                    format!("/sources/{s}/bindings/{b}/stored"),
+                    "the steward's order file already states this column's stored name and \
+                     storage type: remove stored",
+                ));
+            }
+        }
+    }
 }
 
 /// A logical `variable_absent_from_files` in a year its binding's clip removes whole: the

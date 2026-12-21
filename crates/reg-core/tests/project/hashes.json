@@ -1,8 +1,8 @@
 {
-  "crates/reg-core/tests/project/corpus/minimal/input.json": "834eba65c71cd54f8867ca2ceef61d930830b3c56ae4a6186201051c90316c4f",
-  "crates/reg-core/tests/project/corpus/panel_happy_path/input.json": "be147504a3f6aae023ede881184c543a41c1009e7dc7138916017e14d6687fb3",
-  "crates/reg-core/tests/project/corpus/with_period_range/input.json": "42be668c7da30b095824583d39476f77c0d4528b9b73b3b612b575ce266a50ce",
-  "crates/reg-core/tests/project/corpus/every_documented_field_is_accepted/input.json": "bee55013c0d9c35712c209123f29fec48722e9a167f59172f998bc76fdce416c",
-  "crates/reg-core/tests/project/corpus/period_list_of_sorted_disjoint_segments_is_ok/input.json": "c73201028022439100ec1908900455f8a42c1dd860c13c50ccfff601c585a184",
-  "crates/reg-core/tests/project/corpus/accepts_manual_items/input.json": "ef6c58eeec7d4a7c7e46b60a40e9817a1aa1ebe526b3e755572074ca7196a398"
+  "crates/reg-core/tests/project/corpus/minimal/input.json": "f1d35e9d5bc6d4429915a010527cfe73ac74167aff65604c035fda7c8f5b9fec",
+  "crates/reg-core/tests/project/corpus/panel_happy_path/input.json": "d3bd01ce72a76eb6d06777c13e29711bef182b2766bc5dc9e3f62c1142575177",
+  "crates/reg-core/tests/project/corpus/with_period_range/input.json": "925b0baf6d73d11dd35d43b8bfdd79ff118e332197975ff1e42749c9f031d274",
+  "crates/reg-core/tests/project/corpus/every_documented_field_is_accepted/input.json": "5fe6067aeed54d07ef73f72df306be617f2165295e23652e2a8a52497d9d758d",
+  "crates/reg-core/tests/project/corpus/period_list_of_sorted_disjoint_segments_is_ok/input.json": "2481cf01a7c0466e0ea1b7dbd261161dfc53fcee77b47314fe4f05e70db63174",
+  "crates/reg-core/tests/project/corpus/accepts_manual_items/input.json": "5b5750e6aba0caf0f0fb859d0f6d3f75e6ad26a74985a009e9d6eb4bb29036bb"
 }

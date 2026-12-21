@@ -1,7 +1,7 @@
 {
   "note": "A column entered by hand that the steward maps to a catalog variable (Received_Id, Pool's row identifier demo/held/id), spelt in another case. Fails if it is extracted as a manual twin of the variable (a second column of one name in the file) instead of refused at its binding.",
   "project": {
-    "schema_version": "9.0.0",
+    "schema_version": "10.0.0",
     "regkit_version": "0.71.0",
     "catalog": "fixture",
     "name": "Manual orderable",

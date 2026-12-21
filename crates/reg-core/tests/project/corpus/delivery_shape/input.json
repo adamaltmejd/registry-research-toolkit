@@ -1,0 +1,73 @@
+{
+  "schema_version": "10.0.0",
+  "regkit_version": "1.0.0",
+  "catalog": "global",
+  "name": "delivery_shape",
+  "extract_format": "parquet",
+  "sources": [
+    {
+      "name": "bad_unit_and_empty_delivery",
+      "table": "scb/lisa/individer",
+      "period": 2019,
+      "unit_key": "LopNr",
+      "delivery": {},
+      "bindings": [
+        {
+          "variable": "scb/lisa/lopnr",
+          "type": "identifier",
+          "stored": {},
+          "statistics": "code"
+        }
+      ]
+    },
+    {
+      "name": "bad_delivery_fields",
+      "table": "scb/lisa/individer",
+      "period": 2019,
+      "unit": "household",
+      "delivery": {
+        "path": "../escape",
+        "file": "lisa_no_year",
+        "files": {
+          "2019-01": "bad/name"
+        },
+        "layout": {
+          "separator": ",",
+          "decimal": ",",
+          "extra": true
+        },
+        "period": {
+          "column": "Start",
+          "end_column": "start",
+          "encoding": "iso"
+        }
+      },
+      "bindings": [
+        {
+          "variable": "scb/lisa/kon",
+          "stored": { "type": "varchar" },
+          "statistics": "text"
+        },
+        {
+          "manual": { "column": "LopNr", "type": "identifier" },
+          "stored": { "name": "lopnr", "type": "int64" },
+          "statistics": "number"
+        }
+      ]
+    },
+    {
+      "name": "timeless_bad_delivery",
+      "manual": { "provider": "SCB", "register": "Demo" },
+      "period": "_default",
+      "delivery": {
+        "file": "demo_{year}",
+        "files": { "2019": "demo_2019" }
+      },
+      "bindings": [
+        {
+          "manual": { "column": "Id", "type": "identifier" }
+        }
+      ]
+    }
+  ]
+}

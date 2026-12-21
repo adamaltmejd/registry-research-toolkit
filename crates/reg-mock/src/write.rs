@@ -67,13 +67,21 @@ pub fn write_all(
 ) -> Result<(), Refusal> {
     let default_layout = TextLayout::default();
     let mut names = std::collections::BTreeSet::new();
-    // Validate every file name and text layout before creating or truncating any output,
-    // so a layout refusal in a later file leaves no earlier or partial file behind.
+    // Validate every file path, name and text layout before creating or truncating any
+    // output, so a layout refusal in a later file leaves no earlier or partial file behind.
     for (file, (name, table)) in spec.files.iter().zip(tables) {
         // A spec is a file anyone can edit: never write outside `dir`, nor one file twice.
+        if let Some(rel) = &file.path {
+            reg_core::manifest::safe_relative_path(rel)
+                .map_err(|reason| Refusal::new("delivery_path_invalid", name.clone(), reason))?;
+        }
         reg_core::manifest::safe_file_name(name)
             .map_err(|reason| Refusal::new("file_name_invalid", name.clone(), reason))?;
-        if !names.insert(name.to_ascii_lowercase()) {
+        let key = (
+            file.path.as_deref().unwrap_or("").to_ascii_lowercase(),
+            name.to_ascii_lowercase(),
+        );
+        if !names.insert(key) {
             return Err(Refusal::new(
                 "file_name_collision",
                 name.clone(),
@@ -90,10 +98,17 @@ pub fn write_all(
     }
     std::fs::create_dir_all(dir)
         .map_err(|e| Refusal::new("io", dir.display().to_string(), e.to_string()))?;
-    let mut written = Vec::new();
+    let mut by_folder: std::collections::BTreeMap<Option<&str>, Vec<serde_json::Value>> =
+        std::collections::BTreeMap::new();
     for (file, (name, table)) in spec.files.iter().zip(tables) {
+        let folder = match &file.path {
+            Some(rel) => dir.join(rel),
+            None => dir.to_path_buf(),
+        };
+        std::fs::create_dir_all(&folder)
+            .map_err(|e| Refusal::new("io", folder.display().to_string(), e.to_string()))?;
         let extension = file.extension(spec.format);
-        let path = dir.join(format!("{name}.{extension}"));
+        let path = folder.join(format!("{name}.{extension}"));
         let at = path.display().to_string();
         let mut out = std::io::BufWriter::new(
             std::fs::File::create(&path)
@@ -124,22 +139,32 @@ pub fn write_all(
             }
             return Err(refusal);
         }
-        written.push(
+        by_folder.entry(file.path.as_deref()).or_default().push(
             serde_json::json!({"file": format!("{name}.{extension}"), "rows": table.rows.len()}),
         );
     }
-    let manifest = serde_json::json!({
-        "note": MARKER,
-        "project": spec.project.name,
-        "seed": seed,
-        "persons": persons,
-        "files": written,
-    });
-    let mut text = serde_json::to_string_pretty(&manifest).expect("serializes");
-    text.push('\n');
-    let path = dir.join("mock_manifest.json");
-    std::fs::write(&path, text)
-        .map_err(|e| Refusal::new("io", path.display().to_string(), e.to_string()))
+    if by_folder.is_empty() {
+        by_folder.insert(None, Vec::new());
+    }
+    for (rel, written) in by_folder {
+        let folder = match rel {
+            Some(rel) => dir.join(rel),
+            None => dir.to_path_buf(),
+        };
+        let manifest = serde_json::json!({
+            "note": MARKER,
+            "project": spec.project.name,
+            "seed": seed,
+            "persons": persons,
+            "files": written,
+        });
+        let mut text = serde_json::to_string_pretty(&manifest).expect("serializes");
+        text.push('\n');
+        let path = folder.join("mock_manifest.json");
+        std::fs::write(&path, text)
+            .map_err(|e| Refusal::new("io", path.display().to_string(), e.to_string()))?;
+    }
+    Ok(())
 }
 
 /// Validate every header and text cell against `layout` (quoting, missing-marker

@@ -22,7 +22,7 @@ the `catalog-search` skill. `reg-mock`, used below, is a local tool at the lates
 ## Drafting a project
 
 1. Read `meta.project_schema_version` from a response of the catalog you order from.
-   This skill writes project schema `9.0.0` (the `regkit_version` field). If the server
+   This skill writes project schema `10.0.0`. If the server
    advertises another version, stop and draft nothing: tell the user the catalog (a
    steward's, usually) has to move to the current toolkit release first. Otherwise set
    the document's `schema_version` to it. Order from the catalog the data comes from: in a steward's
@@ -166,7 +166,7 @@ A minimal document on the global catalog (set `schema_version`, `regkit_version`
 
 ```json
 {
-  "schema_version": "9.0.0",
+  "schema_version": "10.0.0",
   "regkit_version": "X.Y.Z",
   "catalog": "global",
   "name": "example",
@@ -176,6 +176,8 @@ A minimal document on the global catalog (set `schema_version`, `regkit_version`
       "name": "deaths",
       "table": "scb/rtb/doda-kvartal",
       "period": {"from": 2015, "to": 2019},
+      "unit": "person",
+      "unit_key": "PersonNr",
       "bindings": [
         {"variable": "scb/rtb/alderslut"},
         {"variable": "scb/rtb/civilstand"}
@@ -185,6 +187,7 @@ A minimal document on the global catalog (set `schema_version`, `regkit_version`
       "name": "enlistment",
       "table": "riksarkivet/inskrivning",
       "period": [1990, 1995],
+      "unit": "person",
       "bindings": [
         {"variable": "riksarkivet/inskrivning/ar-for-inskrivning"},
         {"variable": "riksarkivet/inskrivning/forsvarsgren"}
@@ -193,6 +196,56 @@ A minimal document on the global catalog (set `schema_version`, `regkit_version`
   ]
 }
 ```
+
+## Recording delivery facts
+
+Once a delivery's files, column spellings, physical storage types or text layout are
+known, record them directly in `project_data.json` (not in `mock_rules.json`, which keeps
+only mock choices):
+
+- **Source unit and key:** `unit` (`"person"` or `"firm"`) and `unit_key` (the delivered
+  column name holding the unit's key, e.g. `"LopNr"` or `"lopnr"`; requires `unit`).
+  `reg-mock` reads both directly.
+- **Source `delivery`:** optional object with any of:
+  - `path`: relative subfolder inside the data folder (e.g. `"raw/scb"`), no leading `/`
+    or `..`. Absent means files sit directly in the data folder.
+  - `file`: delivered file stem without extension (`"lisa_{year}"` on a dated source,
+    where `{year}` is required; a literal stem without `{year}` on a timeless `"_default"`
+    source).
+  - `files`: per-year overrides (`{"2020": "LISA_2020_rev"}`, 4-digit year keys to flat
+    stems, dated sources only).
+  - `layout`: delimited text layout overriding `extract_format` for this source (e.g.
+    tab-separated `.txt` or semicolon-separated Windows-1252 files from SCB or
+    Socialstyrelsen). Every field is optional and defaults to the runner's CSV:
+    `extension` (`csv`|`txt`|`tsv`|`dat`, default `csv`), `separator` (`,`|`;`|`\t`|`|`,
+    default `,`), `header` (default `true`), `encoding` (`utf-8`|`windows-1252`, default
+    `utf-8`), `line_end` (`lf`|`crlf`, default `lf`), `quote` (`needed`|`none`, default
+    `needed`), `missing` (`""`|`NA`|`.`, default `""`), `decimal` (`.`|`,`, default `.`,
+    refused with `,` separator), `date` (`iso`|`yyyymmdd` for date columns only, default
+    `iso`).
+  - `period`: `{"column": "<name>", "end_column": "<name>", "encoding": "date"|"year"|"yyyymm"|"yyyymmdd"}`
+    for the delivered period column and optional spell end column (`end_column` omitted for
+    non-spell tables).
+- **Binding `stored`:**
+  - On a catalog binding: `{"name": "<delivered column name>", "type": "<stored_type>"}`
+    (either or both), where `type` is one of `int32`, `int64`, `float32`, `float64`,
+    `decimal`, `text`, `boolean`, `date`, `datetime`. Use this when a non-steward delivery
+    spells a column differently from the catalog (e.g. `"lopnr"` for `LopNr`) or stores it
+    in a specific physical type (e.g. `"int64"`).
+  - On a manual binding: `{"type": "<stored_type>"}` only (`manual.column` already gives
+    the delivered column name).
+- **Binding `statistics`:** optional `"code" | "number" | "date"` override on a catalog
+  or manual binding to set the statistics class when describing the delivery; refused
+  beside `type = "identifier"`.
+
+On a **steward's catalog**, the order file (`materialize_order`) already names every
+catalog source's files, format and stored columns. `validate`, `order` and
+`materialize_order` refuse `delivery.path`, `delivery.file`, `delivery.files`,
+`delivery.layout`, `binding.stored`, and `delivery.period` on any row-filtered catalog
+source (`delivery_in_manifest`). `delivery.period` is allowed on a steward catalog source
+whose order covers the whole delivery (no `row_filter`), and `unit`, `unit_key` and
+`statistics` are allowed on any source. Manual sources in a steward project have no
+manifest files and keep their `delivery` and `stored`.
 
 ## Delivered data
 
@@ -221,12 +274,17 @@ it out; the user saves it as `.regkit/data_summary.csv`. Go on from step 3.
    `resolve` and `search` on the file and column names, and `schema` or `segments` for
    its columns. On a steward's catalog `segments` lists the steward's own file names.
    Ask the user about a file or column the catalog does not explain; never guess.
-4. Write `project_data.json` as in "Drafting a project": one source per table and
-   period, one binding per column the project uses, a manual binding or source for what
-   the catalog lacks (step 5 there). Validate until `ok` is true.
-5. Update the mock data (`mock-data` skill): save the answers again, set the delivered
-   file names (`rename`) and columns in the rules, compile and generate. Then check
-   `SOURCES` in `src/inputs.R` against the summary's file and column names.
+4. Write `project_data.json` as in "Drafting a project" and "Recording delivery facts":
+   one source per table and period with its `unit`, `unit_key` and `delivery` (subfolder
+   `path`, delivered `file`/`files`, delimited text `layout`, and `period` columns where
+   known — omitting what a steward's order file already gives), one binding per column
+   the project uses with its `stored` column name and type where it differs from the
+   catalog, and a manual binding or source for what the catalog lacks (step 5 above).
+   Validate until `ok` is true.
+5. Update the mock data (`mock-data` skill): save the answers again, compile and generate
+   (mock rules hold only mock choices — population, rows per unit, column attributes and
+   rates). Then check `SOURCES` in `src/inputs.R` against the summary's file and column
+   names.
 
 Run the same five steps when an ordered delivery arrives: the summary shows where the
 delivery differs from the order. The script reads files only (Parquet, `.dta`,

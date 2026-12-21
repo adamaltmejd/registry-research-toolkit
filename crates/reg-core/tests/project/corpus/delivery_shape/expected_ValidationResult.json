@@ -1,0 +1,118 @@
+{
+  "issues": [
+    {
+      "level": "error",
+      "code": "unit_key_without_unit",
+      "path": "/sources/0/unit_key",
+      "message": "source 'unit_key' requires source 'unit'"
+    },
+    {
+      "level": "error",
+      "code": "delivery_empty",
+      "path": "/sources/0/delivery",
+      "message": "source 'delivery' needs at least one of 'path', 'file', 'files', 'layout' or 'period'"
+    },
+    {
+      "level": "error",
+      "code": "stored_empty",
+      "path": "/sources/0/bindings/0/stored",
+      "message": "binding 'stored' needs 'name' or 'type'"
+    },
+    {
+      "level": "error",
+      "code": "identifier_statistics",
+      "path": "/sources/0/bindings/0/statistics",
+      "message": "an identifier column takes no statistics override: its values must not be exported"
+    },
+    {
+      "level": "error",
+      "code": "invalid_enum_value",
+      "path": "/sources/1/unit",
+      "message": "source unit must be one of ['firm', 'person']; got 'household'"
+    },
+    {
+      "level": "error",
+      "code": "delivery_path_invalid",
+      "path": "/sources/1/delivery/path",
+      "message": "delivery 'path' '../escape' is invalid: not slug spelling"
+    },
+    {
+      "level": "error",
+      "code": "delivery_file_pattern",
+      "path": "/sources/1/delivery/file",
+      "message": "a dated source's delivery 'file' must contain '{year}'"
+    },
+    {
+      "level": "error",
+      "code": "invalid_period",
+      "path": "/sources/1/delivery/files/2019-01",
+      "message": "delivery 'files' key '2019-01' must be a 4-digit year from 1900 to 2099"
+    },
+    {
+      "level": "error",
+      "code": "file_name_invalid",
+      "path": "/sources/1/delivery/files/2019-01",
+      "message": "delivery file name 'bad/name' is invalid: not slug spelling"
+    },
+    {
+      "level": "error",
+      "code": "unexpected_field",
+      "path": "/sources/1/delivery/layout/extra",
+      "message": "unexpected key 'extra' on delivery 'layout'"
+    },
+    {
+      "level": "error",
+      "code": "layout_decimal_separator",
+      "path": "/sources/1/delivery/layout",
+      "message": "a comma decimal mark cannot be used with a comma separator"
+    },
+    {
+      "level": "error",
+      "code": "delivery_period_same_column",
+      "path": "/sources/1/delivery/period/end_column",
+      "message": "delivery period 'end_column' 'start' must differ from 'column' 'Start'"
+    },
+    {
+      "level": "error",
+      "code": "invalid_enum_value",
+      "path": "/sources/1/delivery/period/encoding",
+      "message": "delivery period encoding must be one of ['date', 'year', 'yyyymm', 'yyyymmdd']; got 'iso'"
+    },
+    {
+      "level": "error",
+      "code": "invalid_enum_value",
+      "path": "/sources/1/bindings/0/stored/type",
+      "message": "stored 'type' must be one of ['boolean', 'date', 'datetime', 'decimal', 'float32', 'float64', 'int32', 'int64', 'text']; got 'varchar'"
+    },
+    {
+      "level": "error",
+      "code": "invalid_enum_value",
+      "path": "/sources/1/bindings/0/statistics",
+      "message": "binding statistics must be one of ['code', 'date', 'number']; got 'text'"
+    },
+    {
+      "level": "error",
+      "code": "unexpected_field",
+      "path": "/sources/1/bindings/1/stored/name",
+      "message": "unexpected key 'name' on manual binding 'stored'"
+    },
+    {
+      "level": "error",
+      "code": "identifier_statistics",
+      "path": "/sources/1/bindings/1/statistics",
+      "message": "an identifier column takes no statistics override: its values must not be exported"
+    },
+    {
+      "level": "error",
+      "code": "delivery_file_pattern",
+      "path": "/sources/2/delivery/file",
+      "message": "a timeless source's delivery 'file' must not contain '{year}'"
+    },
+    {
+      "level": "error",
+      "code": "delivery_file_pattern",
+      "path": "/sources/2/delivery/files",
+      "message": "a timeless source uses delivery 'file', not delivery 'files'"
+    }
+  ]
+}

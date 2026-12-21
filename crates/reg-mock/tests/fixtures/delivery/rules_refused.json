@@ -1,0 +1,15 @@
+{
+  "version": 3,
+  "sources": {
+    "bad_names": {
+      "unit": "firm",
+      "rows_per_unit": { "mean": 1, "reason": "yearly snapshot" }
+    },
+    "conflict": {
+      "rows_per_unit": { "mean": 1, "reason": "yearly snapshot" },
+      "columns": {
+        "lopnr": { "attribute": "birth_year" }
+      }
+    }
+  }
+}

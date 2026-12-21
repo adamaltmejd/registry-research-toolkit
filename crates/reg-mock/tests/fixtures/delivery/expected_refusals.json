@@ -1,0 +1,8 @@
+[
+  { "code": "delivery_file_unknown", "at": "/sources/bad_names/delivery/files/2018" },
+  { "code": "delivery_period_column_unknown", "at": "/sources/bad_names/delivery/period/column" },
+  { "code": "delivery_period_column_unknown", "at": "/sources/bad_names/delivery/period/end_column" },
+  { "code": "key_column_conflict", "at": "/sources/conflict/columns/lopnr" },
+  { "code": "unit_disagrees", "at": "/sources/bad_names/unit" },
+  { "code": "unit_key_unknown", "at": "/sources/bad_names/unit_key" }
+]

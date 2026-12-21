@@ -1,0 +1,8 @@
+{
+  "version": 3,
+  "sources": {
+    "lisa": {
+      "rows_per_unit": { "mean": 1, "reason": "yearly snapshot" }
+    }
+  }
+}

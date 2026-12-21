@@ -82,36 +82,39 @@ runner reads (`manifest_version`).
 
 ## 2. Write the rules and compile
 
-The catalog cannot say who a table holds or how many rows a person has. Write that in
-`.regkit/mock/mock_rules.json`, one entry per project source, and give the reason for each
-choice so the researcher can judge it:
+The catalog cannot say who a table holds or how many rows a person has. Write those mock
+choices in `.regkit/mock/mock_rules.json` (version 3), one entry per project source, and
+give the reason for each choice so the researcher can judge it. Delivery facts (delivered
+file names and subfolders, delimited text layout, stored column names and types, period
+columns, and source `unit`/`unit_key`) live in `project_data.json`, not in
+`mock_rules.json`:
 
 ```json
 {
-  "version": 2,
+  "version": 3,
   "sources": {
     "lisa": {
-      "unit": "person",
       "population": { "age_min": 16 },
       "rows_per_unit": { "mean": 1, "reason": "yearly snapshot of residents 16+" },
       "columns": {
-        "LopNr": { "attribute": "person_key" },
         "Kon": { "attribute": "sex", "map": { "male": "1", "female": "2" } },
         "FodelseAr": { "attribute": "birth_year" },
         "Kommun": { "attribute": "municipality" }
       }
     },
     "par": {
-      "unit": "person",
-      "rows_per_unit": { "mean": 1.8, "reason": "about two outpatient visits a year" },
-      "columns": { "LopNr": { "attribute": "person_key" } }
+      "rows_per_unit": { "mean": 1.8, "reason": "about two outpatient visits a year" }
     }
   }
 }
 ```
 
-- `unit`: `person` or `firm`. `population`: `age_min`, `age_max`, and `include_departed`
-  for registers that keep the dead and emigrated (cause of death).
+- `unit`: `person` or `firm`. Prefer stating `unit` and `unit_key` on the source in
+  `project_data.json` (so `mock_rules.json` omits `unit` and needs no `person_key`/
+  `firm_key` column rule). When `project_data.json` omits `unit`, state it here; if both
+  state `unit` they must match (`unit_disagrees`), and omitting both is refused
+  (`unit_missing`). `population`: `age_min`, `age_max`, and `include_departed` for
+  registers that keep the dead and emigrated (cause of death).
 - `rows_per_unit`: `mean` (below 1, the share with a row; above 1, the mean count) and
   `reason`. Set `per_key` to a pool name from `keys` to draw `mean` rows per pool
   instance instead of per unit and year.
@@ -156,8 +159,9 @@ choice so the researcher can judge it:
   attribute (`identifier_codes`), a manual column with project-declared codes taking pool
   codes outside them (`codes_in_project`), and conflicting column rules
   (`key_column_conflict`).
-- `columns`, by the column's name in the saved order answer (`order.json` or
-  `manifest.json`), never the shorter `stata_name` a `.dta` file shows: `attribute`
+- `columns`, by the column's name in the compiled file (its `stored.name` when set in
+  `project_data.json`, or the manifest column name on a steward, never the shorter
+  `stata_name` a `.dta` file shows): `attribute`
   (`person_key`, `mother_key`, `father_key`, `firm_key`, `sex`, `birth_year`,
   `birth_date`, `age`, `county`, `municipality`, `death_date`, `year`), `key` (pool id),
   `key_attribute` (`<pool>.<attribute>`), `map` from a unit attribute's or a `code`
@@ -183,53 +187,30 @@ choice so the researcher can judge it:
   For `AterPNr` with codes 0 and 1, 0.998 leaves 0.2% drawn from both codes: about
   0.1% ones. Compile refuses it on an identifier, an attribute or another type, and on a
   coded column without a code 0.
-- Optional: `null_rate` for the whole spec (default 0.02), `rename` from a compiled file
-  name to the delivery's, and per-source `layout` for a delimited text delivery (such as
-  tab-separated `.txt` or semicolon-separated Windows-1252 files from SCB or
-  Socialstyrelsen). A source with `layout` is written as delimited text whatever
-  `project_data.json`'s `extract_format` says:
-
-  ```json
-  "layout": {
-    "file": "lisa_{year}",
-    "extension": "txt",
-    "separator": "\t",
-    "header": true,
-    "encoding": "windows-1252",
-    "line_end": "crlf",
-    "quote": "needed",
-    "missing": "",
-    "decimal": ",",
-    "date": "yyyymmdd"
-  }
-  ```
-
-  Every field is optional and defaults to the runner's CSV (`extension`: `csv`|`txt`|`tsv`|`dat`,
-  default `csv`; `separator`: `,`|`;`|`\t`|`|`, default `,`; `header`: default `true`;
-  `encoding`: `utf-8`|`windows-1252`, default `utf-8`; `line_end`: `lf`|`crlf`, default
-  `lf`; `quote`: `needed`|`none`, default `needed`; `missing`: `""`|`NA`|`.`, default
-  `""`; `decimal`: `.`|`,`, default `.`; `date`: `iso`|`yyyymmdd` for date columns
-  only—datetimes stay ISO—default `iso`). Take these values from the delivery's
-  documentation. `file` is a flat name pattern without
-  folders: `{year}` is required for a yearly source and refused for a timeless one
-  (`layout_file_pattern`), and `layout.file` cannot be combined with `rename` on the
-  same file (`layout_rename_both`). Compile also refuses `,` decimal with `,` separator
-  (`layout_decimal_separator`), sources sharing a file with different layouts
-  (`layout_disagrees`), and `layout` on a steward's delivery layout
-  (`layout_on_runner_files`). Under `quote: needed`, a text value equal to `missing` is
-  quoted so it stays distinct from NULL. Generate validates every text file before
-  writing and refuses a character `windows-1252` cannot encode, or under `quote: none` a
-  value equal to `missing` or holding the separator, a quote or a line break
-  (`code_invalid`).
+- Optional: `null_rate` for the whole spec (default 0.02). Delivered file names,
+  subfolder paths, delimited text layouts, period columns and stored column names/types
+  are recorded on the source and bindings in `project_data.json` (`project-data` skill,
+  "Recording delivery facts"); `mock_rules.json` version 3 has no `rename` or `layout`.
+  Compile reads `delivery` and `stored` from `project_data.json` (refusing
+  `delivery_in_manifest` on a steward's catalog sources where the order file already gives
+  them, `delivery_disagrees` / `layout_disagrees` / `delivery_period_disagrees` when
+  sources sharing a file differ, `delivery_file_unknown` / `delivery_period_column_unknown`
+  / `unit_key_unknown` for unmatched names, and `layout_decimal_separator` for `,` decimal
+  with `,` separator). Under `delivery.layout` with `quote: needed`, a text value equal
+  to `missing` is quoted so it stays distinct from NULL; `generate` validates every text
+  file before writing and refuses a character `windows-1252` cannot encode, or under
+  `quote: none` a value equal to `missing` or holding the separator, a quote or a line
+  break (`code_invalid`).
 - Columns and sources entered by hand (`manual` in `project_data.json`) need no answers:
-  compile reads their name, type and codes from the project. A manual column joins its
-  source's files (from a materialize answer, the files the order file puts it in, under
-  the file's spelling of its name); a manual source gets files named `<source>_<year>` (`rename` adopts
-  the delivery's). Give a manual source its `unit`, `population` and `rows_per_unit`
-  under `sources` like any other, and key its columns by their `manual.column`. A rule's
-  `codes` on a manual column is refused (`codes_in_project`): edit the project's.
-  `codes_from` on a manual column is allowed only when `project_data.json` states no
-  `manual.codes` for it (otherwise `codes_in_project`).
+  compile reads their name, type, optional `stored.type` and codes from the project. A
+  manual column joins its source's files (from a materialize answer, the files the order
+  file puts it in, under the file's spelling of its name); a manual source gets files
+  named `<source>_<year>` unless `delivery.file`/`delivery.files` renames them. Give a
+  manual source its `population` and `rows_per_unit` (and `unit` if not in
+  `project_data.json`) under `sources` like any other, and key its columns by their
+  `manual.column`. A rule's `codes` on a manual column is refused (`codes_in_project`):
+  edit the project's. `codes_from` on a manual column is allowed only when
+  `project_data.json` states no `manual.codes` for it (otherwise `codes_in_project`).
 
 ```bash
 reg-mock compile --project project_data.json --rules .regkit/mock/mock_rules.json \
@@ -249,9 +230,9 @@ reg-mock generate --spec .regkit/mock/mock_spec.json --out .regkit/mock-data \
 ```
 
 The mock folder mirrors the server's data folder, each file at the path it has there (the
-data summary shows it; else ask the server's human): where the delivered files
-sit in a subfolder of it (`raw/`), generate into the same subfolder
-(`--out .regkit/mock-data/raw`).
+data summary shows it; else ask the server's human): record any subfolder in
+`delivery.path` in `project_data.json`, and `generate --out .regkit/mock-data` creates
+those subfolders and writes `mock_manifest.json` in each folder automatically.
 
 The same spec, seed and size give the same bytes. More than 1 000 000 persons needs
 `--allow-large`.
