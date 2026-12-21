@@ -699,3 +699,9 @@ kind = "set"
 subject = "var:rs6sch"
 fields.identifier = true
 evidence = "Identifier: a school number. A variable naming a unit is an identifier; school and class are named (maintainer ruling 2026-11-27, #2677: flag every unit-naming variable, flag-more only). Provider label: \"School number in the materia\""
+
+[[statement]]
+kind = "set"
+subject = "var:rs6area"
+fields.identifier = true
+evidence = "Identifier: a school district, a unit of schools. A variable naming a unit is an identifier; school and class are named (maintainer ruling 2026-11-27, #2677: flag every unit-naming variable, flag-more only). Provider label: \"School mangagement area at school year 6\""
