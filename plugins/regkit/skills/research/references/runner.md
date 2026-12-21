@@ -46,13 +46,16 @@ prints a human's note on it, if any.
 
 The agent route's address is `$REG_RUN_URL`; the project's repository on the runner is
 `$REG_RUN_URL/git/<project>.git`. `reg-run submit`, `wait` and `cancel` read the address
-from it alone. In the box the route sets it. On the researcher's laptop the project's
-`.claude/settings.json` sets it to `http://127.0.0.1:7651`, the agent address of
-`reg-run connect <server>` (the researcher keeps `connect` running; its `--agent <address>`
-changes it, and that collaborator sets their own in `.claude/settings.local.json`). Unset,
-the commands say so: set it, never read reg-run's folder for it. The agent address needs
-no token. Never use the human address, `http://127.0.0.1:7650`, or a
-remote pointed at it: it asks for a password. Once per project folder:
+from it alone. In the box the route sets it. On a researcher's laptop it is the agent
+address of `reg-run connect <server>`, `http://127.0.0.1:7651` unless `--agent <address>`
+changes it (the researcher keeps `connect` running), and each collaborator sets it on their
+own machine, never in the committed `.claude/settings.json`. When `printenv REG_RUN_URL` is
+empty, merge `{"env": {"REG_RUN_URL": "http://127.0.0.1:7651"}}` into
+`.claude/settings.local.json`, which must be in `.gitignore`, and have the user restart the
+agent before `git remote add` or `reg-run submit`, `wait` or `cancel`. Keep an address
+already set, and never read reg-run's folder for it. The agent address needs no token.
+Never use the human address, `http://127.0.0.1:7650`, or a remote pointed at it: it asks
+for a password. Once per project folder:
 
 ```bash
 git remote add runner "$REG_RUN_URL/git/<project>.git"

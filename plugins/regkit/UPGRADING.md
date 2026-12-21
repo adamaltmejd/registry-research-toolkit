@@ -22,7 +22,7 @@ the tools accept in a project's own files. No tool converts them: edit them as b
 | `"schema_version"` below `10.0.0`, or `"version": 2` in `mock_rules.json`     | 0.118.0                      |
 | pins in `run.R` or `[gate]` unlike [export-gate.md][gate]'s "Pinned version"  | 0.111.0 to 0.117.0           |
 | `REG_OUTPUT` as the staging folder in its code                                | 0.116.0                      |
-| `runner.toml`, but no `env.REG_RUN_URL` in `.claude/settings.json`            | After 0.119.0                |
+| `runner.toml` (check on each machine)                                         | After 0.119.0                |
 
 Apply the entries that match, oldest first. A heading names the first release that needs
 the change; "After X" means a change newer than release X. The gate's own notes are in
@@ -149,20 +149,24 @@ needs, from the `project-setup` skill's `template/`:
 - on a runner server, `[jobs.describe]` in `runner.toml`, and a human runs
   `reg-run packages <server> <project> <ref>` for the new lockfile.
 
-## After 0.119.0: the runner's address is in the project settings
+## After 0.119.0: each machine sets the runner's address
 
 Runner projects only. `reg-run submit`, `wait` and `cancel` take the address from
-`REG_RUN_URL` alone.
+`REG_RUN_URL` alone. It belongs to a machine, so it is not in the committed settings, and
+each collaborator does steps 3 to 5 and 7 on their own.
 
-1. First run `printenv REG_RUN_URL`. An address already set by a sandbox's route is the
-   one to keep, and the project's setting would override it.
-2. Merge into `.claude/settings.json`:
-   `{"env": {"REG_RUN_URL": "http://127.0.0.1:7651"}}`, with the `permissions.deny`
-   rules of [project-setup](skills/project-setup/SKILL.md), step 3, item 8, if the
-   project lacks them.
-3. Where the address differs (step 1, or `reg-run connect --agent <address>`), set it in
-   `.claude/settings.local.json` (`"env"`), which overrides the committed file.
-4. In `AGENTS.md`, delete any claim that `submit` and `wait` find the address themselves.
+1. Merge into `.claude/settings.json` the `permissions.deny` rules of
+   [project-setup](skills/project-setup/SKILL.md), step 3, item 8, if the project lacks
+   them.
+2. If that file has `env.REG_RUN_URL`, move the line out: delete it there, and have the
+   user restart the agent. It overrides an address set by a sandbox's route, so step 3
+   answers only after this.
+3. Run `printenv REG_RUN_URL`. If it prints an address, keep it and skip steps 4 and 5.
+4. Claude Code: merge `{"env": {"REG_RUN_URL": "http://127.0.0.1:7651"}}` into
+   `.claude/settings.local.json`, and add that file to `.gitignore` if it is not there.
+   Use the `--agent` address if `reg-run connect` runs with one.
 5. Codex: the user adds `[shell_environment_policy]` with
    `set = { REG_RUN_URL = "http://127.0.0.1:7651" }` to `~/.codex/config.toml`.
-6. The user restarts the agent.
+6. In `AGENTS.md`, delete any claim that `submit` and `wait` find the address themselves,
+   or that `.claude/settings.json` sets it.
+7. The user restarts the agent.
