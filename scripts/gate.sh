@@ -31,9 +31,9 @@ FRONTEND=$ROOT/reg_webapp/frontend
 # The binaries `cargo build --workspace` writes; a per-worktree CARGO_TARGET_DIR moves them.
 BIN=${CARGO_TARGET_DIR:-$ROOT/target}/debug
 ALL="g0 rust flows frontend r"
-# Pinned R (CI installs this patch; local runs must match its minor, as rv pins in
-# scripts/r/rproject.toml) and rv binary version.
-R_VERSION=4.5.0
+# Pinned R (latest release; CI installs this patch, local runs must match its minor as
+# rv pins in scripts/r/rproject.toml) and rv binary version.
+R_VERSION=4.6.2
 RV_VERSION=0.24.0
 R_ENV=$ROOT/scripts/r
 # The builder's CI fixture (crates/reg-build/fixture), built twice and restamped by `rust`.

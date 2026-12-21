@@ -1,6 +1,6 @@
 [project]
 name = "regkit-r-ci"
-r_version = "4.5"
+r_version = "4.6"
 
 # Dated Posit Package Manager snapshot (>= 7 days old per repo policy) so
 # prebuilt binaries for every locked version stay available on x86_64 Linux
