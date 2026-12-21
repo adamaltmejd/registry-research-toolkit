@@ -1,7 +1,10 @@
 [
+  { "code": "quantiles_not_numeric", "at": "scb_keys_t_2021/RowPart" },
   { "code": "weights_not_coded", "at": "pop_2021/UncodedText" },
   { "code": "weights_code_unknown", "at": "pop_2021/KodUnknown" },
   { "code": "weights_code_sentinel", "at": "pop_2021/KodSentinel" },
+  { "code": "weights_code_sentinel", "at": "pop_2021/SentOnlyCode" },
+  { "code": "weights_invalid", "at": "pop_2021/SentOnlyOther" },
   { "code": "weights_invalid", "at": "pop_2021/KodBadWeight" },
   { "code": "weights_invalid", "at": "pop_2021/KodOtherFull" },
   { "code": "quantiles_not_numeric", "at": "pop_2021/TextQuantiles" },

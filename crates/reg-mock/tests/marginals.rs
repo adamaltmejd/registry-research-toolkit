@@ -2,20 +2,21 @@
 //! CLI boundaries (`ARCHITECTURE.md`, "Boundaries and oracles"): allowed twin beside
 //! compile, JSON read-boundary, and saved-spec refusal twins, with every expectation in
 //! reviewed JSON fixtures (`expected_ok.json`, `expected_refusals.json`,
-//! `expected_spec_refusals.json`). A regression that ignores `weights` or `(other)`
-//! spreading, draws unlisted codes when `(other)` is absent, fails to normalize weights,
-//! ignores `quantiles` or tail extension, draws non-integers on integer-scale columns or
-//! wrong calendar days on date columns, double-counts `zero_rate`, breaks determinism, or
-//! drops any refusal (`weights_not_coded`, `weights_code_unknown`,
-//! `weights_code_sentinel`, `weights_invalid`, `quantiles_not_numeric`,
-//! `quantiles_non_monotone`, `quantiles_invalid`, `rules_invalid`) fails here.
+//! `expected_bad_json_refusals.json`, `expected_spec_refusals.json`). A regression that
+//! ignores `weights` or `(other)` spreading, allows weights on sentinel-only lists,
+//! draws unlisted codes when `(other)` is absent, fails to normalize weights, ignores
+//! `quantiles` or tail extension, writes day numbers instead of `YYYYMMDD` for a catalog
+//! date stored as `int32`, writes fractional values for a catalog integer stored as
+//! `float64`, allows marginals on non-identifier row/carried keys in compile or saved
+//! specs, double-counts `zero_rate`, breaks determinism, or drops any refusal code or
+//! location fails here.
 
 use std::collections::BTreeMap;
 use std::path::Path;
 use std::process::{Command, Output};
 
 use serde::Deserialize;
-use serde_json::Value;
+use serde_json::{Value, json};
 
 #[derive(Debug, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
 struct LocatedRefusal {
@@ -25,7 +26,14 @@ struct LocatedRefusal {
 
 #[derive(Debug, Deserialize)]
 struct ExpectedOk {
+    files: BTreeMap<String, ExpectedFile>,
+}
+
+#[derive(Debug, Deserialize)]
+struct ExpectedFile {
+    #[serde(default)]
     weights: BTreeMap<String, ExpectedWeights>,
+    #[serde(default)]
     quantiles: BTreeMap<String, ExpectedQuantiles>,
 }
 
@@ -37,14 +45,22 @@ struct ExpectedWeights {
     tolerance: f64,
 }
 
+#[derive(Debug, Clone, Copy, Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum QuantileKind {
+    Float,
+    Integer,
+    IsoDate,
+    YyyymmddDate,
+}
+
 #[derive(Debug, Deserialize)]
 struct ExpectedQuantiles {
     zero_share: Option<f64>,
     zero_tolerance: Option<f64>,
     targets: [f64; 5],
     tolerances: [f64; 5],
-    integer: bool,
-    date: bool,
+    kind: QuantileKind,
 }
 
 fn compile(project: &Path, rules: &Path, answers: &Path, out: &Path) -> Output {
@@ -81,19 +97,79 @@ fn generate(spec: &Path, out: &Path, seed: u64, persons: u64) -> Output {
         .expect("runs reg-mock generate")
 }
 
-/// Write a minimal valid `order.json` matching `project_path`'s `project_hash` into `dir`
-/// (manual-only fixture needs no segments or values).
-fn write_manual_answers(project_path: &Path, dir: &Path) {
+fn project_hash(project_path: &Path) -> String {
     let raw: Value = serde_json::from_slice(&std::fs::read(project_path).expect("project"))
         .expect("valid project JSON");
     let project = reg_core::project::check(&raw).expect("valid project contract");
-    let hash = reg_core::project::project_hash(&project);
-    std::fs::create_dir_all(dir).expect("answers dir");
-    let order = serde_json::json!({
+    reg_core::project::project_hash(&project)
+}
+
+fn write_answers_ok(project_path: &Path, dir: &Path) {
+    let hash = project_hash(project_path);
+    std::fs::create_dir_all(dir.join("segments")).expect("segments dir");
+    let order = json!({
         "data": {
             "project": { "project_hash": hash },
-            "entries": [],
-            "row_keys": []
+            "entries": [
+                {
+                    "source": "lisa",
+                    "binding": 0,
+                    "table": "scb/lisa/individer",
+                    "release": null,
+                    "variable": "scb/lisa/datum_int",
+                    "period": { "start": "2021-01-01", "end": "2022-01-01" },
+                    "spelling": "DatumInt"
+                },
+                {
+                    "source": "lisa",
+                    "binding": 1,
+                    "table": "scb/lisa/individer",
+                    "release": null,
+                    "variable": "scb/lisa/antal_float",
+                    "period": { "start": "2021-01-01", "end": "2022-01-01" },
+                    "spelling": "AntalFloat"
+                }
+            ],
+            "row_keys": [
+                {
+                    "source": "lisa",
+                    "table": "scb/lisa/individer",
+                    "release": null,
+                    "period": { "start": "2021-01-01", "end": "2022-01-01" },
+                    "columns": [
+                        { "variable": "scb/lisa/personnr", "spelling": "PersonNr" }
+                    ]
+                }
+            ]
+        },
+        "meta": { "generation": "g1" }
+    });
+    let segments = json!({
+        "data": {
+            "items": [
+                {
+                    "variable": "scb/lisa/personnr",
+                    "table": "scb/lisa/individer",
+                    "period": { "start": "2021-01-01", "end": "2022-01-01" },
+                    "type": "text",
+                    "identifier": true
+                },
+                {
+                    "variable": "scb/lisa/datum_int",
+                    "table": "scb/lisa/individer",
+                    "period": { "start": "2021-01-01", "end": "2022-01-01" },
+                    "type": "date",
+                    "identifier": false
+                },
+                {
+                    "variable": "scb/lisa/antal_float",
+                    "table": "scb/lisa/individer",
+                    "period": { "start": "2021-01-01", "end": "2022-01-01" },
+                    "type": "integer",
+                    "identifier": false
+                }
+            ],
+            "next_cursor": null
         },
         "meta": { "generation": "g1" }
     });
@@ -101,7 +177,85 @@ fn write_manual_answers(project_path: &Path, dir: &Path) {
         dir.join("order.json"),
         serde_json::to_vec_pretty(&order).expect("json"),
     )
-    .expect("write order.json");
+    .expect("order.json");
+    std::fs::write(
+        dir.join("segments/0001-table-0001.json"),
+        serde_json::to_vec_pretty(&segments).expect("json"),
+    )
+    .expect("segments");
+}
+
+fn write_answers_refused(project_path: &Path, dir: &Path) {
+    let hash = project_hash(project_path);
+    std::fs::create_dir_all(dir.join("segments")).expect("segments dir");
+    let order = json!({
+        "data": {
+            "project": { "project_hash": hash },
+            "entries": [
+                {
+                    "source": "keys",
+                    "binding": 0,
+                    "table": "scb/keys/t",
+                    "release": null,
+                    "variable": "scb/keys/val",
+                    "period": { "start": "2021-01-01", "end": "2022-01-01" },
+                    "spelling": "Val"
+                }
+            ],
+            "row_keys": [
+                {
+                    "source": "keys",
+                    "table": "scb/keys/t",
+                    "release": null,
+                    "period": { "start": "2021-01-01", "end": "2022-01-01" },
+                    "columns": [
+                        { "variable": "scb/keys/personnr", "spelling": "PersonNr" },
+                        { "variable": "scb/keys/rowpart", "spelling": "RowPart" }
+                    ]
+                }
+            ]
+        },
+        "meta": { "generation": "g1" }
+    });
+    let segments = json!({
+        "data": {
+            "items": [
+                {
+                    "variable": "scb/keys/personnr",
+                    "table": "scb/keys/t",
+                    "period": { "start": "2021-01-01", "end": "2022-01-01" },
+                    "type": "text",
+                    "identifier": true
+                },
+                {
+                    "variable": "scb/keys/rowpart",
+                    "table": "scb/keys/t",
+                    "period": { "start": "2021-01-01", "end": "2022-01-01" },
+                    "type": "integer",
+                    "identifier": false
+                },
+                {
+                    "variable": "scb/keys/val",
+                    "table": "scb/keys/t",
+                    "period": { "start": "2021-01-01", "end": "2022-01-01" },
+                    "type": "integer",
+                    "identifier": false
+                }
+            ],
+            "next_cursor": null
+        },
+        "meta": { "generation": "g1" }
+    });
+    std::fs::write(
+        dir.join("order.json"),
+        serde_json::to_vec_pretty(&order).expect("json"),
+    )
+    .expect("order.json");
+    std::fs::write(
+        dir.join("segments/0001-table-0001.json"),
+        serde_json::to_vec_pretty(&segments).expect("json"),
+    )
+    .expect("segments");
 }
 
 #[test]
@@ -112,7 +266,7 @@ fn marginals_compile_generate_and_refuse_violations() {
     std::fs::create_dir_all(&out_dir).expect("tmp dir");
 
     let answers_ok = out_dir.join("answers_ok");
-    write_manual_answers(&fixture.join("project_ok.json"), &answers_ok);
+    write_answers_ok(&fixture.join("project_ok.json"), &answers_ok);
     let spec_path = out_dir.join("spec.json");
     let ok = compile(
         &fixture.join("project_ok.json"),
@@ -136,22 +290,27 @@ fn marginals_compile_generate_and_refuse_violations() {
             String::from_utf8_lossy(&generated.stderr)
         );
     }
-    let csv_1 = std::fs::read(data_1.join("pop_2021.csv")).expect("csv 1");
-    let csv_2 = std::fs::read(data_2.join("pop_2021.csv")).expect("csv 2");
-    assert_eq!(csv_1, csv_2, "same seed must produce identical bytes");
 
     let expected_ok: ExpectedOk = serde_json::from_slice(
         &std::fs::read(fixture.join("expected_ok.json")).expect("expected_ok"),
     )
     .expect("valid expected_ok");
-    assert_csv_marginals(std::str::from_utf8(&csv_1).expect("utf8"), &expected_ok);
+    for (file_name, exp_file) in &expected_ok.files {
+        let csv_1 = std::fs::read(data_1.join(file_name)).expect("csv 1");
+        let csv_2 = std::fs::read(data_2.join(file_name)).expect("csv 2");
+        assert_eq!(
+            csv_1, csv_2,
+            "{file_name}: same seed must produce identical bytes"
+        );
+        assert_csv_marginals(std::str::from_utf8(&csv_1).expect("utf8"), exp_file);
+    }
 
     assert_compile_refusals(&fixture, &out_dir);
     assert_bad_json_refusal(&fixture, &answers_ok, &out_dir);
     assert_spec_refusals(&fixture, &out_dir);
 }
 
-fn assert_csv_marginals(csv: &str, expected: &ExpectedOk) {
+fn assert_csv_marginals(csv: &str, expected: &ExpectedFile) {
     let mut lines = csv.lines();
     let header: Vec<&str> = lines.next().expect("header").split(',').collect();
     let rows: Vec<Vec<&str>> = lines.map(|l| l.split(',').collect()).collect();
@@ -195,6 +354,14 @@ fn assert_csv_weights(
     }
 }
 
+fn parse_yyyymmdd_day(raw: &str) -> Option<i64> {
+    if raw.len() != 8 || !raw.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    let iso = format!("{}-{}-{}", &raw[..4], &raw[4..6], &raw[6..]);
+    reg_core::iso_day_number(&iso)
+}
+
 fn assert_csv_quantiles(
     header: &[&str],
     rows: &[Vec<&str>],
@@ -211,25 +378,35 @@ fn assert_csv_quantiles(
         let mut zeros = 0usize;
         for row in rows {
             let raw = row[idx];
-            if exp.date {
-                let day = reg_core::iso_day_number(raw)
-                    .unwrap_or_else(|| panic!("{col}: invalid ISO date {raw:?}"));
-                #[allow(clippy::cast_precision_loss)]
-                values.push(day as f64);
-            } else if exp.integer {
-                let v: i64 = raw
-                    .parse()
-                    .unwrap_or_else(|_| panic!("{col}: non-integer value {raw:?}"));
-                #[allow(clippy::cast_precision_loss)]
-                values.push(v as f64);
-            } else {
-                let v: f64 = raw
-                    .parse()
-                    .unwrap_or_else(|_| panic!("{col}: non-numeric value {raw:?}"));
-                if exp.zero_share.is_some() && v == 0.0 {
-                    zeros += 1;
-                } else {
-                    values.push(v);
+            match exp.kind {
+                QuantileKind::IsoDate => {
+                    let day = reg_core::iso_day_number(raw)
+                        .unwrap_or_else(|| panic!("{col}: invalid ISO date {raw:?}"));
+                    #[allow(clippy::cast_precision_loss)]
+                    values.push(day as f64);
+                }
+                QuantileKind::YyyymmddDate => {
+                    let day = parse_yyyymmdd_day(raw)
+                        .unwrap_or_else(|| panic!("{col}: invalid YYYYMMDD date {raw:?}"));
+                    #[allow(clippy::cast_precision_loss)]
+                    values.push(day as f64);
+                }
+                QuantileKind::Integer => {
+                    let v: i64 = raw
+                        .parse()
+                        .unwrap_or_else(|_| panic!("{col}: non-integer value {raw:?}"));
+                    #[allow(clippy::cast_precision_loss)]
+                    values.push(v as f64);
+                }
+                QuantileKind::Float => {
+                    let v: f64 = raw
+                        .parse()
+                        .unwrap_or_else(|_| panic!("{col}: non-numeric value {raw:?}"));
+                    if exp.zero_share.is_some() && v == 0.0 {
+                        zeros += 1;
+                    } else {
+                        values.push(v);
+                    }
                 }
             }
         }
@@ -299,7 +476,7 @@ fn assert_refusal_output(output: &Output, expected_path: &Path) {
 
 fn assert_compile_refusals(fixture: &Path, out_dir: &Path) {
     let answers = out_dir.join("answers_refused");
-    write_manual_answers(&fixture.join("project_refused.json"), &answers);
+    write_answers_refused(&fixture.join("project_refused.json"), &answers);
     let bad_spec = out_dir.join("bad_spec.json");
     let refused = compile(
         &fixture.join("project_refused.json"),
@@ -313,22 +490,23 @@ fn assert_compile_refusals(fixture: &Path, out_dir: &Path) {
 
 fn assert_bad_json_refusal(fixture: &Path, answers_ok: &Path, out_dir: &Path) {
     let bad_spec = out_dir.join("bad_json_spec.json");
-    let refused = compile(
-        &fixture.join("project_ok.json"),
-        &fixture.join("rules_bad_json.json"),
-        answers_ok,
-        &bad_spec,
-    );
+    let refused = Command::new(env!("CARGO_BIN_EXE_reg-mock"))
+        .current_dir(fixture)
+        .args([
+            "compile",
+            "--project",
+            "project_ok.json",
+            "--rules",
+            "rules_bad_json.json",
+            "--answers",
+            answers_ok.to_str().unwrap(),
+            "--out",
+            bad_spec.to_str().unwrap(),
+        ])
+        .output()
+        .expect("runs reg-mock compile");
     assert!(!bad_spec.exists());
-    assert_eq!(refused.status.code(), Some(2));
-    let body: Value = serde_json::from_slice(&refused.stderr).expect("refusal JSON");
-    let codes: Vec<&str> = body["refusals"]
-        .as_array()
-        .expect("refusals array")
-        .iter()
-        .map(|r| r["code"].as_str().expect("code"))
-        .collect();
-    assert_eq!(codes, vec!["rules_invalid"]);
+    assert_refusal_output(&refused, &fixture.join("expected_bad_json_refusals.json"));
 }
 
 fn assert_spec_refusals(fixture: &Path, out_dir: &Path) {

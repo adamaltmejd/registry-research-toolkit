@@ -6,6 +6,23 @@
   "extract_format": "csv",
   "sources": [
     {
+      "name": "lisa",
+      "table": "scb/lisa/individer",
+      "period": 2021,
+      "unit": "person",
+      "unit_key": "PersonNr",
+      "bindings": [
+        {
+          "variable": "scb/lisa/datum_int",
+          "stored": { "type": "int32" }
+        },
+        {
+          "variable": "scb/lisa/antal_float",
+          "stored": { "type": "float64" }
+        }
+      ]
+    },
+    {
       "name": "pop",
       "manual": { "provider": "scb", "register": "marginals" },
       "period": 2021,

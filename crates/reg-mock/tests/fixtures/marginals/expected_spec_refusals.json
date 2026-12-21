@@ -1,4 +1,6 @@
 [
+  { "code": "quantiles_not_numeric", "at": "pop_2021/RowPart" },
+  { "code": "quantiles_invalid", "at": "pop_2021/SmallDate" },
   { "code": "weights_code_unknown", "at": "pop_2021/Kod" },
   { "code": "quantiles_non_monotone", "at": "pop_2021/Belopp" }
 ]

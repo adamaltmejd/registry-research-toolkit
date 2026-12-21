@@ -13,7 +13,8 @@ use crate::population::{Demography, Exit, Population, day_in, last_day, year_of}
 use crate::rng::Rng;
 use crate::size::{self, Estimate};
 use crate::spec::{
-    Attribute, OTHER_WEIGHT_KEY, Quantiles, Spec, SpecColumn, SpecFile, SpecPoolAttribute, Unit,
+    Attribute, OTHER_WEIGHT_KEY, QuantileScale, Quantiles, Spec, SpecColumn, SpecFile,
+    SpecPoolAttribute, Unit,
 };
 
 /// The first synthetic key pool id: disjoint from persons (900M), firms (800M), and
@@ -687,10 +688,10 @@ fn exactly_zero(code: &str) -> bool {
 impl<'a> Pool<'a> {
     fn of(file: &SpecFile, column: &'a SpecColumn, format: ExtractFormat) -> Self {
         let codes: Vec<&'a str> = crate::spec::drawable_codes(&column.codes).collect();
-        let weighted = column
-            .weights
-            .as_ref()
-            .map_or_else(Vec::new, |weights| build_weighted(&codes, weights));
+        let weighted = column.weights.as_ref().map_or_else(Vec::new, |weights| {
+            let weightable: Vec<&'a str> = crate::spec::non_sentinel_codes(&column.codes).collect();
+            build_weighted(&weightable, weights)
+        });
         let sentinels = column
             .codes
             .iter()
@@ -1326,6 +1327,9 @@ fn scaled(code: &str, scale: u8) -> Option<i128> {
 /// 1970-01-01: valid 4-digit ISO dates that also fit Parquet `Date32`/`Timestamp` and
 /// Stata `%td`/`%tc`.
 const MIN_DAY: f64 = -719_162.0;
+/// Lower bound `1000-01-01` for numeric `YYYYMMDD` date storage so every formatted
+/// integer keeps all 8 digits (`10000101`..=`99991231`).
+const MIN_NUMERIC_DATE_DAY: f64 = -354_285.0;
 const MAX_DAY: f64 = 2_932_896.0;
 
 /// Largest `f64` strictly below `2^63`, so `x as i64` cannot overflow.
@@ -1408,19 +1412,22 @@ pub(crate) fn quantile_in_bounds(
     quantile_bounds(column, kind, format).is_some_and(|(lo, hi)| v >= lo && v <= hi)
 }
 
-/// Whether `column` draws integer-scale values: catalog `integer`, integer storage,
-/// scale-0 decimal, or date/datetime day numbers.
-fn is_integer_scale(column: &SpecColumn, kind: Kind) -> bool {
-    column.dtype == ColumnType::Integer
-        || matches!(
-            kind,
-            Kind::Int32 | Kind::Int64 | Kind::Decimal(_, 0) | Kind::Date | Kind::DateTime
-        )
+/// Whether a finite day-number quantile `v` fits inside the valid calendar bounds for
+/// `kind` (`0001-01-01..=9999-12-31` for native dates and text, `1000-01-01..=9999-12-31`
+/// for 8-digit numeric `YYYYMMDD`).
+pub(crate) fn date_quantile_in_bounds(kind: Kind, v: f64) -> bool {
+    let min_day = if matches!(kind, Kind::Date | Kind::DateTime | Kind::Text) {
+        MIN_DAY
+    } else {
+        MIN_NUMERIC_DATE_DAY
+    };
+    v.is_finite() && v >= min_day && v <= MAX_DAY
 }
 
 /// Draw one value from `quantiles` (piecewise-linear with extended tails), rounding
-/// integer-scale and date columns to whole numbers and clamping extended tails to the
-/// column's storage and output format bounds.
+/// integer-scale and date columns to whole numbers, writing non-native date columns as
+/// `YYYYMMDD` via [`date_cell`], and clamping extended tails to the column's storage and
+/// output format bounds.
 fn draw_quantiles(
     column: &SpecColumn,
     kind: Kind,
@@ -1428,7 +1435,29 @@ fn draw_quantiles(
     quantiles: Quantiles,
     rng: &mut Rng,
 ) -> Cell {
-    let integer_scale = is_integer_scale(column, kind);
+    let scale = column
+        .quantile_scale
+        .or_else(|| crate::compile::default_quantile_scale(column, Some(kind)))
+        .expect("validated by check_quantiles");
+    if scale == QuantileScale::Date {
+        let min_day = if matches!(kind, Kind::Date | Kind::DateTime | Kind::Text) {
+            MIN_DAY
+        } else {
+            MIN_NUMERIC_DATE_DAY
+        };
+        #[allow(clippy::cast_possible_truncation)]
+        let day = quantiles.sample(rng.unit()).round().clamp(min_day, MAX_DAY) as i64;
+        return match kind {
+            Kind::Date => Cell::Date(day),
+            Kind::DateTime => {
+                let ms = i64::try_from(rng.below(86_400)).expect("fits") * 1000;
+                Cell::DateTime(day * 86_400_000 + ms)
+            }
+            _ => date_cell(day, kind).expect("validated YYYYMMDD date storage"),
+        };
+    }
+    let integer_scale = scale == QuantileScale::Integer
+        || matches!(kind, Kind::Int32 | Kind::Int64 | Kind::Decimal(_, 0));
     let raw = quantiles.sample(rng.unit());
     let val = if integer_scale { raw.round() } else { raw };
     match kind {
@@ -1458,18 +1487,9 @@ fn draw_quantiles(
             // Avoid writing `-0` in CSV.
             Cell::Real(if clamped == 0.0 { 0.0 } else { clamped })
         }
-        Kind::Date =>
-        {
-            #[allow(clippy::cast_possible_truncation)]
-            Cell::Date(val.clamp(MIN_DAY, MAX_DAY) as i64)
+        Kind::Date | Kind::DateTime | Kind::Text | Kind::Bool => {
+            unreachable!("validated by check_quantiles")
         }
-        Kind::DateTime => {
-            #[allow(clippy::cast_possible_truncation)]
-            let day = val.clamp(MIN_DAY, MAX_DAY) as i64;
-            let ms = i64::try_from(rng.below(86_400)).expect("fits") * 1000;
-            Cell::DateTime(day * 86_400_000 + ms)
-        }
-        Kind::Text | Kind::Bool => unreachable!("validated by check_quantiles"),
     }
 }
 

@@ -1,12 +1,22 @@
 {
   "version": 3,
   "sources": {
+    "keys": {
+      "rows_per_unit": { "mean": 1, "reason": "yearly snapshot" },
+      "columns": {
+        "RowPart": {
+          "quantiles": { "p10": 1, "p25": 2, "p50": 3, "p75": 4, "p90": 5 }
+        }
+      }
+    },
     "pop": {
       "rows_per_unit": { "mean": 1, "reason": "yearly snapshot" },
       "columns": {
         "UncodedText": { "weights": { "A": 1.0 } },
         "KodUnknown": { "weights": { "1": 0.5, "9": 0.5 } },
         "KodSentinel": { "weights": { "1": 0.5, "9": 0.5 } },
+        "SentOnlyCode": { "weights": { "9": 1.0 } },
+        "SentOnlyOther": { "weights": { "(other)": 1.0 } },
         "KodBadWeight": { "weights": { "1": -0.5, "2": 1.5 } },
         "KodOtherFull": { "weights": { "1": 0.5, "2": 0.5, "(other)": 0.1 } },
         "TextQuantiles": {

@@ -1,6 +1,19 @@
 {
   "version": 3,
   "sources": {
+    "lisa": {
+      "rows_per_unit": { "mean": 1, "reason": "yearly snapshot" },
+      "columns": {
+        "DatumInt": {
+          "null_rate": 0.0,
+          "quantiles": { "p10": 18280, "p25": 18350, "p50": 18440, "p75": 18530, "p90": 18610 }
+        },
+        "AntalFloat": {
+          "null_rate": 0.0,
+          "quantiles": { "p10": 15, "p25": 38, "p50": 75, "p75": 113, "p90": 135 }
+        }
+      }
+    },
     "pop": {
       "rows_per_unit": { "mean": 1, "reason": "yearly snapshot" },
       "columns": {

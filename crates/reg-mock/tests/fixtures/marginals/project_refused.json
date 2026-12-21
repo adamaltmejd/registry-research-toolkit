@@ -6,6 +6,16 @@
   "extract_format": "csv",
   "sources": [
     {
+      "name": "keys",
+      "table": "scb/keys/t",
+      "period": 2021,
+      "unit": "person",
+      "unit_key": "PersonNr",
+      "bindings": [
+        { "variable": "scb/keys/val" }
+      ]
+    },
+    {
       "name": "pop",
       "manual": { "provider": "scb", "register": "marginals_refused" },
       "period": 2021,
@@ -28,6 +38,26 @@
             "codes": [
               { "code": "1" },
               { "code": "2" },
+              { "code": "9", "sentinel": true }
+            ]
+          }
+        },
+        {
+          "manual": {
+            "column": "SentOnlyCode",
+            "type": "text",
+            "codes": [
+              { "code": "8", "sentinel": true },
+              { "code": "9", "sentinel": true }
+            ]
+          }
+        },
+        {
+          "manual": {
+            "column": "SentOnlyOther",
+            "type": "text",
+            "codes": [
+              { "code": "8", "sentinel": true },
               { "code": "9", "sentinel": true }
             ]
           }

@@ -422,19 +422,22 @@ means give, and every file referencing a `key_attribute` sees the same instance 
 across sources. Pool keys and pool attributes are resolved from the instance before
 per-cell missingness so referencing columns always agree even at the default missing
 rate. Otherwise a column draws its unit attribute when the rules name one, else one of
-its codes (uniformly by default, or weighted when `weights` is set: `{code: share}`,
-normalized by total weight, with `"(other)"` spread evenly over drawable codes not
-listed; `weights` adds no codes and is refused on uncoded/identifier/attribute/key
-columns as `weights_not_coded`, on codes missing from the column's codes as
-`weights_code_unknown`, on sentinels as `weights_code_sentinel`, and when empty,
-negative, zero-total or giving `"(other)"` positive weight with no unlisted codes as
-`weights_invalid`), else a value of its type (from `quantiles` when set: piecewise-linear
-between `p10`, `p25`, `p50`, `p75`, `p90` with outer slopes extended into the tails,
-rounded to integers on integer-scale and date/datetime columns with dates as day numbers
-since `1970-01-01`, tails clamped to storage and output format bounds; refused on
-non-numeric/non-date, coded, identifier, attribute, packed or key columns as
-`quantiles_not_numeric`, when non-monotone as `quantiles_non_monotone`, and when
-non-finite or outside storage/format bounds as `quantiles_invalid`; otherwise amounts
+its codes (uniformly by default, keeping the all-sentinel fallback; or weighted when
+`weights` is set: `{code: share}`, normalized by total weight over non-sentinel codes
+only, with `"(other)"` spread evenly over unlisted non-sentinel codes; `weights` adds no
+codes and is refused on uncoded/identifier/protected-key/attribute/key-pool columns as
+`weights_not_coded`, on codes missing from the column's codes as `weights_code_unknown`,
+on sentinels—including sentinel-only lists—as `weights_code_sentinel`, and when empty,
+negative, zero-total or giving `"(other)"` positive weight with no unlisted non-sentinel
+codes as `weights_invalid`), else a value of its type (from `quantiles` when set:
+piecewise-linear between `p10`, `p25`, `p50`, `p75`, `p90` with outer slopes extended
+into the tails; `compile` preserves semantic `quantile_scale`—`integer`, `continuous` or
+`date`—so catalog `integer` on float storage still draws integers and catalog `date` on
+`int32`/text storage writes `YYYYMMDD` via `date_cell`, with tails clamped to storage and
+output format bounds; refused on non-numeric/non-date, coded, identifier, protected-key,
+attribute, packed or key-pool columns as `quantiles_not_numeric`, when non-monotone as
+`quantiles_non_monotone`, and when non-finite, outside storage/format bounds, or on date
+storage that cannot hold `YYYYMMDD` accurately as `quantiles_invalid`; otherwise amounts
 lognormal, text short and random). `zero_rate` is the
 probability that a row of an integer or decimal amount is forced to 0 (days of
 unemployment), drawn first; the missing rate applies to the other rows, and their
