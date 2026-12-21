@@ -18,23 +18,23 @@
 //! - `gate [--config FILE]`: the pinned gate (DESIGN.md, "The gate pin"); `gate
 //!   [--config FILE] pin <binary>` pins `binary`, which the runner takes at its next
 //!   start or reload.
-//! - `submit <project> <ref> <job> [--server HOST]`: submits a run and prints its id,
-//!   and its page's address on stderr: at the runner `$REG_RUN_URL` names, else on the
-//!   laptop at the agent address `connect` keeps for the server (or HOST). A run already
+//! - `submit <project> <ref> <job>`: submits a run at the runner `$REG_RUN_URL` names (the
+//!   box's agent route, or on the laptop `connect`'s agent address, `http://127.0.0.1:7651`
+//!   by default) and prints its id, and its page's address on stderr. A run already
 //!   final prints why on stderr and exits 10.
-//! - `wait <run> [--server HOST]`: waits for a run (the address as `submit` finds it) and installs an approved package
+//! - `wait <run>`: waits for a run (at `$REG_RUN_URL`) and installs an approved package
 //!   into `results/<run>/`, recorded in `results/manifest.json`. Exit status: 0
 //!   installed or `finished`, 10 any other final status, 11 the run awaits review, 12 no
 //!   answer for ten minutes, 13 the package failed verification, 14 the status
 //!   answer is not the contract (each printed), 2 when it cannot start or cannot
 //!   record an installed run.
-//! - `cancel <run> [--server HOST]`: cancels a run this agent submitted (the address as
-//!   `submit` finds it) while it is queued, awaiting its start or running. Exit
+//! - `cancel <run>`: cancels a run this agent submitted (at `$REG_RUN_URL`)
+//!   while it is queued, awaiting its start or running. Exit
 //!   status: 0 cancelled (a running one stops shortly), 1 refused or unreachable (printed).
 //! - `connect <server> [--port NUMBER] [--agent ADDRESS] [--no-open]`: on the laptop,
 //!   reg-run's tunnel to the server and its listeners (the human socket on
 //!   127.0.0.1:NUMBER, 7650 by default; the agent socket on ADDRESS, 127.0.0.1:7651),
-//!   one laptop session for the run (its tokens and the address kept in the config
+//!   one laptop session for the run (its tokens and the human address kept in the config
 //!   folder, the session ended and the token file deleted at its stop); when a run
 //!   needs a human it says so in the terminal and rings its bell, and it opens the UI
 //!   logged in unless `--no-open`.
@@ -113,12 +113,9 @@ const COMMANDS: &[(&str, &str)] = &[
          then its real path when a symlink leads there",
     ),
     ("log", "reg-run log [--config FILE] [-f] <run>"),
-    (
-        "submit",
-        "reg-run submit <project> <ref> <job> [--server <host>]",
-    ),
-    ("wait", "reg-run wait <run> [--server <host>]"),
-    ("cancel", "reg-run cancel <run> [--server <host>]"),
+    ("submit", "reg-run submit <project> <ref> <job>"),
+    ("wait", "reg-run wait <run>"),
+    ("cancel", "reg-run cancel <run>"),
 ];
 
 fn usage_text(command: Option<&str>) -> String {
@@ -234,27 +231,16 @@ fn main() -> ExitCode {
         ("supervise", [dir]) if args.len() == 2 => {
             done(reg_run::backend::run_supervisor(Path::new(dir)).map_err(|e| e.to_string()))
         }
-        ("submit", [project, branch, job, flags @ ..]) if !has_config => {
-            with_server(flags, |server| submit(project, branch, job, server))
-        }
-        ("wait", [run, flags @ ..]) if !has_config => match run.parse() {
-            Ok(id) => with_server(flags, |server| wait(id, server)),
+        ("submit", [project, branch, job]) if !has_config => submit(project, branch, job),
+        ("wait", [run]) if !has_config => match run.parse() {
+            Ok(id) => wait(id),
             Err(_) => usage(),
         },
-        ("cancel", [run, flags @ ..]) if !has_config => match run.parse() {
-            Ok(id) => with_server(flags, |server| done(reg_run::client::cancel(id, server))),
+        ("cancel", [run]) if !has_config => match run.parse() {
+            Ok(id) => done(reg_run::client::cancel(id)),
             Err(_) => usage(),
         },
         ("hook", ["pre-receive"]) if args.len() == 2 => reg_run::repo::pre_receive(),
-        _ => usage(),
-    }
-}
-
-/// An agent command with its optional `--server <host>`; any other flags are a usage error.
-fn with_server(flags: &[&str], command: impl FnOnce(Option<&str>) -> ExitCode) -> ExitCode {
-    match flags {
-        [] => command(None),
-        ["--server", host] => command(Some(host)),
         _ => usage(),
     }
 }
@@ -416,8 +402,8 @@ fn follow(config_path: &Path, id: u64) -> Result<(), String> {
     }
 }
 
-fn submit(project: &str, branch: &str, job: &str, server: Option<&str>) -> ExitCode {
-    match reg_run::client::submit(project, branch, job, server) {
+fn submit(project: &str, branch: &str, job: &str) -> ExitCode {
+    match reg_run::client::submit(project, branch, job) {
         Ok(placed) => {
             println!("{}", placed.id);
             eprintln!("run page: {}", placed.page);
@@ -440,9 +426,9 @@ fn submit(project: &str, branch: &str, job: &str, server: Option<&str>) -> ExitC
     }
 }
 
-fn wait(id: u64, server: Option<&str>) -> ExitCode {
+fn wait(id: u64) -> ExitCode {
     use reg_run::client::Waited;
-    let waited = match reg_run::client::wait(id, server) {
+    let waited = match reg_run::client::wait(id) {
         Ok(waited) => waited,
         Err(e) => {
             eprintln!("reg-run: {e}");

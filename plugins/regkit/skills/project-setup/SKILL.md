@@ -173,10 +173,12 @@ results/   approved exports: MONA by date, committed; runner by run, ignored but
    `reg-run config-dir` prints:
    `$XDG_CONFIG_HOME/reg-run` when that is set to an absolute folder, else
    `~/.config/reg-run`. Write `.claude/settings.json` (merge into an existing one) so
-   Claude Code refuses the default folder, for every collaborator on it:
+   Claude Code refuses the default folder, and gives `reg-run submit`, `wait` and git the
+   agent address (`reg-run connect`'s, which needs no token), for every collaborator on it:
 
    ```json
    {
+     "env": { "REG_RUN_URL": "http://127.0.0.1:7651" },
      "permissions": {
        "deny": [
          "Read(~/.config/reg-run/**)",
@@ -185,6 +187,14 @@ results/   approved exports: MONA by date, committed; runner by run, ignored but
      }
    }
    ```
+
+   `reg-run submit`, `wait`, `cancel` and git's `runner` remote take the runner's address
+   from `REG_RUN_URL` alone: never from reg-run's folder, which the rules below close to
+   the agent. A collaborator who runs `connect --agent <address>` sets `REG_RUN_URL` to
+   that address in their own `.claude/settings.local.json` (`"env"`, merged the same way).
+   Codex: tell its user to put
+   `[shell_environment_policy]` with `set = { REG_RUN_URL = "http://127.0.0.1:7651" }` in
+   their own Codex config (`~/.codex/config.toml`).
 
    Your own environment may differ from the shell the human runs `connect` in, so do
    not resolve the folder yourself: ask the human to run `reg-run config-dir` in that

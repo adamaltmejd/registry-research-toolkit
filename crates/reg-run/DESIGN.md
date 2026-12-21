@@ -1169,15 +1169,15 @@ runner of the account runs, from the same scan.
 | `reg-run remote <server> <project>`  | laptop        | the human git remote, with its credential helper                                         |
 | `reg-run update <server> [--rollback]` | laptop      | move the server's reg-run and gate to the latest release, or back ("Updating the server") |
 | `reg-run submit <project> <ref> <job>` | box, laptop | `POST /runs`; print the run id, its page on stderr, and a run final at submission (exit 10) |
-| `reg-run wait <run> [--server <host>]` | box, laptop agent | wait for a run; install an approved package; on the laptop at the agent address `connect` keeps (`<server>.agent-url`), no token |
-| `reg-run cancel <run> [--server <host>]` | box, laptop agent | cancel a run the agent submitted, before it awaits review; the address as `wait` finds it |
+| `reg-run wait <run>`                | box, laptop agent | wait for a run at `$REG_RUN_URL`; install an approved package |
+| `reg-run cancel <run>`              | box, laptop agent | cancel a run the agent submitted, before it awaits review, at `$REG_RUN_URL` |
 | `reg-run local <job>`                | box, laptop   | a mock run with the server's contract                                                    |
 | `reg-run config-dir`                 | laptop, server | print reg-run's folder ("The config folder")                                          |
 
 `submit` is a thin client added here so the skill text has a command, not a `curl` line.
 The page address it prints is the human socket's at the browser's name,
-`reg-run.localhost`: on the laptop at `connect`'s port; with `$REG_RUN_URL`, at
-`connect`'s default port, since the box has no route to the page. A `$REG_RUN_URL` with a user, password,
+`reg-run.localhost`: at `connect`'s port when the client holds `connect`'s token (`$REG_RUN_TOKEN_FILE`);
+else at `connect`'s default port, since the box has no route to the page. A `$REG_RUN_URL` with a user, password,
 query or fragment is refused.
 `supervise`, `credential` (git's) and the git hook are internal subcommands.
 
@@ -2089,10 +2089,12 @@ Settled with the agent socket and start approval:
 - `reg-run submit` and `reg-run wait` read the runner's address from `$REG_RUN_URL` (the
   box, or an agent on the laptop; `$REG_RUN_TOKEN_FILE` beside it names `connect`'s token file, whose human token it
   sends only while that `connect` listens at `$REG_RUN_URL`).
-  On the laptop, with it unset, both use the agent address `connect` keeps
-  (`<server>.agent-url` in the config folder, no token) for the one server `connect` has
-  run for, or `--server <host>` when there are several, so a human and an agent in a
-  terminal behave the same (maintainer, 2026-12-18; #2938). The session's tokens (`.token`)
+  Unset, they fail saying what to set: on the laptop `connect`'s agent address,
+  `http://127.0.0.1:7651` by default (`--agent` changes it), which the project's
+  `.claude/settings.json` sets for the agent. No file in the config folder is read: it
+  holds the session's tokens, which the agent's deny rule keeps it out of, and the agent
+  address needs no token (maintainer, 2026-12-21; supersedes 2026-12-18, #2938). The
+  session's tokens (`.token`)
   are for the web app, the human git remote (`remote`, `credential`) and `packages`
   (`/projects/<p>/environment`) alone; only `packages` opens reg-run's own connection when
   `connect` is not running. A 401 or 403 (the human address) stops `wait` at once, saying
