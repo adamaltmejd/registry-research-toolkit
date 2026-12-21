@@ -93,7 +93,7 @@ DIALECTS <- list(
     text_bigint_expr <- function(col) {
       neg <- negative(col)
       u <- unsigned(col)
-      ds <- paste0("(", u, " COLLATE Latin1_General_BIN2 NOT LIKE N'%[^0-9]%' AND ", u, " <> N'')")
+      ds <- digit_string(col)
       sign <- paste0("(CASE WHEN ", neg, " THEN N'-' ELSE N'' END)")
       first_nz <- paste0("PATINDEX(N'%[^0]%', ", u, " COLLATE Latin1_General_BIN2)")
       stripped <- paste0(
@@ -110,34 +110,22 @@ DIALECTS <- list(
       )
     }
 
+    tsql_map <- function(types, class) stats::setNames(rep(class, length(types)), types)
+    padded_text <- c("char", "nchar")
+
     list(
       # Map from SQL Server INFORMATION_SCHEMA DATA_TYPE to STORAGE_CLASSES.
       types = c(
-        bit = "integer",
-        tinyint = "integer",
-        smallint = "integer",
-        int = "integer",
-        bigint = "integer",
-        decimal = "exact",
-        numeric = "exact",
-        money = "exact",
-        smallmoney = "exact",
-        float = "float",
-        real = "float",
-        char = "padded_text",
-        nchar = "padded_text",
-        varchar = "text",
-        nvarchar = "text",
-        text = "long_text",
-        ntext = "long_text",
-        date = "date",
-        datetime = "date",
-        datetime2 = "date",
-        smalldatetime = "date",
-        datetimeoffset = "date"
+        tsql_map(INTEGER_TYPES, "integer"),
+        tsql_map(EXACT_TYPES, "exact"),
+        tsql_map(FLOAT_TYPES, "float"),
+        tsql_map(padded_text, "padded_text"),
+        tsql_map(setdiff(TEXT_TYPES, padded_text), "text"),
+        tsql_map(setdiff(STRING_TYPES, TEXT_TYPES), "long_text"),
+        tsql_map(DATE_TYPES, "date")
       ),
       # Integer/exact storage types that period_key and date predicates do not read.
-      non_period_numbers = c("bit", "money", "smallmoney"),
+      non_period_numbers = setdiff(c(INTEGER_TYPES, EXACT_TYPES, FLOAT_TYPES), NUMBER_TYPES),
       lopnr_storage_ok = function(type, precision = NA_integer_) {
         type %in% LOPNR_TYPES && !(type == "float" && !is.na(precision) && precision <= 24)
       },
