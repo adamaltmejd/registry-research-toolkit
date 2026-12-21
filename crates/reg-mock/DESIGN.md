@@ -589,8 +589,8 @@ carries `reg_mona_runner/facts.R` verbatim between marker lines (checked by xtas
   names or statistics), `.dta` (`haven`, Stata `""` to missing, `duckdb_register`), and
   `.sas7bdat` (structure-only in sprint 1: header/column inventory via `haven::read_sas`
   with `n_max = 0`, no spec matching or value statistics). Reuses the project's
-  `src/cell_key.R`, `src/disclosure.R` (`prepare_keys`, `cell_counts`,
-  `dominance_shares`, `release_tables`), `src/inputs.R` (`check_input_files`) and
+  `src/cell_key.R` (`ck_key_table_db`, `ck_key_sum_db`), `src/disclosure.R`
+  (`prepare_keys`, `read_keys`, `release_tables`), `src/inputs.R` (`check_input_files`) and
   `src/staging.R` (`write_staging`) over the shared key store. Stages into `aggregates`
   v5 (`counts.parquet`, `quantiles.parquet`, `statistics.parquet`): structure rows carry
   null truths; data-derived dimensions (codes, coverage years) are floored at the
@@ -604,3 +604,27 @@ carries `reg_mona_runner/facts.R` verbatim between marker lines (checked by xtas
   unpinned helpers, calls `export_gate()` into `output/describe/export`, and passes the
   receipt-verified gate review to `src/review.R`. `reg-mock` never reads the exported
   package.
+- **Counting (#2984).** Every count is taken in DuckDB and one row per cell reaches R: a
+  register can hold more than a billion rows, and one R row each took 60 to 290 MB per
+  million. The SQL lives in the pinned `cell_key.R` beside `ck_key_sum()`, so the key
+  arithmetic is one hash-checked file; the join to the record keys is an outer one that
+  stops on an id without a key, and the key table is refused unless each id is on one
+  row. Codes are picked first (floor, 1,000 cap), then counted once with the rest as one
+  group, so a person with several unkept codes is one person in `(other)`. Quantiles come
+  from a count per distinct value, since DuckDB's own quantile functions hold every value
+  in memory and cannot spill. `.dta` files are read whole by `haven`, one at a time, and
+  moved into DuckDB. The distinct person ids alone are fetched, for the key file.
+- **Memory.** DuckDB gets the smaller of 8 GiB and half the memory it detects, and
+  `REG_CPUS` threads (at most 8 where that is unset), then spills. One rule for both
+  places: MONA is shared and its size unknown, and a runner job's `memory` is a budget
+  figure that nothing enforces. The spill folder holds row data, so it lies in the
+  project (`.regkit/tmp-describe`; under a runner the run's own `TMPDIR`, as the project
+  is a read-only snapshot) and is removed at the end and before the next run. Insertion
+  order is not preserved, so every fetched result states its order; the single-threaded
+  floating sums turn it back on.
+- **A failed source.** A query that fails while a source is described costs that source
+  its figures only: its rows are kept together until it is done, then added or dropped
+  whole, and its `describe_files` rows say `query_failed` in `group_4`. The log names the
+  source, column, table and DuckDB's error type from a fixed list. Only the failed-query
+  error class is caught: a missing record key, a bad key table or a disclosure rule stops
+  the run.
