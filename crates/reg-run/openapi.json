@@ -833,7 +833,7 @@
               "string",
               "null"
             ],
-            "description": "Closed detail code:\n- `same_project`: `cache_and_key_store`, `key_store`, `cache`, or `earlier_run`\n- `folder_overlap`: `output_overlaps_data`, `output_linked_from_data`,\n  `data_overlaps_output`, `both_write_output`, or `unknown_folders`\n- `queue_ahead`: `cpu`, `memory`, or `cpu_and_memory`"
+            "description": "Closed detail code:\n- `same_project`: `cache_and_key_store`, `key_store`, `cache`, or `earlier_run`\n- `folder_overlap`: `output_overlaps_data`, `output_linked_from_data`,\n  `data_overlaps_output`, `configured_output_overlap`, or `unknown_folders`\n- `queue_ahead`: `cpu`, `memory`, or `cpu_and_memory`"
           },
           "folder": {
             "type": [

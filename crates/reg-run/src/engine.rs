@@ -123,8 +123,9 @@ pub enum HoldOutcome {
     Busy { running: Vec<RunningRun> },
 }
 
-/// Why a hold was not given: `held` names the install that holds the queue and
-/// how long its hold lasts unrenewed.
+/// Why an install slot was not given: `held` names the install that occupies the
+/// server's install slot (which excludes other installs, and holds the queue only
+/// when taken as a queue hold) and how long its slot lasts unrenewed.
 #[derive(Debug)]
 pub enum HoldRefused {
     Held { holder: String, seconds_left: u64 },
@@ -1253,7 +1254,7 @@ impl Engine {
 
     /// Whether the queue is held: by a wait-mode package install, or (when no
     /// install is in memory, e.g. after a runner restart) by a package listener
-    /// already open ([`tunnel_open`]). A continue-mode install (`hold_queue == false`)
+    /// already open ([`tunnel_open`]). A continue-mode install (`queue == false`)
     /// does not hold the queue even while its listener is open.
     fn held(&self) -> bool {
         match locked(&self.hold)
@@ -1360,9 +1361,10 @@ impl Engine {
         Ok(HoldOutcome::Held { id, idle, running })
     }
 
-    /// Releases the hold `id` names; another install's is left alone. While a sync
-    /// runs under it, the sync is stopped and the hold goes once the sync has
-    /// stopped and cleaned up, so nothing starts beside a dying sync.
+    /// Releases the install slot `id` names; another install's is left alone. While a
+    /// sync runs under it, the sync is stopped and the slot goes once the sync has
+    /// stopped and cleaned up, excluding other installs until cleanup (and holding
+    /// the queue while stopping only when the slot was taken as a queue hold).
     pub fn release_hold(&self, id: u64) {
         let mut hold = locked(&self.hold);
         let syncing = match hold.as_mut() {
@@ -1377,8 +1379,8 @@ impl Engine {
         }
     }
 
-    /// Starts a sync under the hold `id` names, in one step: it still lasts, no
-    /// other sync runs under it, and when the hold is a queue hold (`hold_queue`),
+    /// Starts a sync under the slot `id` names, in one step: it still lasts, no
+    /// other sync runs under it, and when the slot is a queue hold (`queue`),
     /// nothing runs. Records `(project, key)` as building so a run needing it waits
     /// instead of ending `env_missing`. It then lasts the sync out.
     fn begin_sync(&self, id: u64, project: &str, key: &str) -> Result<(), &'static str> {

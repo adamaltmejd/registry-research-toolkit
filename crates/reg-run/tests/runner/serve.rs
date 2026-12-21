@@ -6,7 +6,7 @@ use std::fmt::Write as _;
 use std::fs;
 use std::time::{Duration, Instant};
 
-use crate::harness::{Server, pushed, refused_policy};
+use crate::harness::{ReleaseOnDrop, Server, pushed, refused_policy};
 use crate::support::{Job, gate, git, project, scratch};
 
 /// Fails if sealing keeps other bytes than the gate wrote, or files the receipt
@@ -479,15 +479,6 @@ fn wait_for_reason(server: &Server, id: u64) -> serde_json::Value {
             "run {id} never reported wait_reason: {parsed}"
         );
         std::thread::sleep(Duration::from_millis(20));
-    }
-}
-
-/// Writes its marker file on drop so an assertion failure releases the stand-in job.
-struct ReleaseOnDrop(std::path::PathBuf);
-
-impl Drop for ReleaseOnDrop {
-    fn drop(&mut self) {
-        let _ = fs::write(&self.0, "");
     }
 }
 

@@ -193,7 +193,7 @@ pub struct WaitReason {
     /// Closed detail code:
     /// - `same_project`: `cache_and_key_store`, `key_store`, `cache`, or `earlier_run`
     /// - `folder_overlap`: `output_overlaps_data`, `output_linked_from_data`,
-    ///   `data_overlaps_output`, `both_write_output`, or `unknown_folders`
+    ///   `data_overlaps_output`, `configured_output_overlap`, or `unknown_folders`
     /// - `queue_ahead`: `cpu`, `memory`, or `cpu_and_memory`
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub detail: Option<String>,
@@ -344,7 +344,7 @@ impl WaitReason {
                         "output_overlaps_data"
                         | "output_linked_from_data"
                         | "data_overlaps_output"
-                        | "both_write_output",
+                        | "configured_output_overlap",
                     ) => self.folder.as_deref().is_some_and(valid_folder),
                     _ => false,
                 };
@@ -430,8 +430,8 @@ impl WaitReason {
                     Some("data_overlaps_output") => {
                         format!("this run's output folder ({folder}) overlaps what it reads")
                     }
-                    Some("both_write_output") => {
-                        format!("both write overlapping output folders ({folder})")
+                    Some("configured_output_overlap") => {
+                        format!("configured output folders overlap ({folder})")
                     }
                     _ => "overlapping folders could not be ruled out".to_owned(),
                 };

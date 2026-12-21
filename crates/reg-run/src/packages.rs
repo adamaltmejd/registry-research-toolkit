@@ -279,7 +279,8 @@ fn ask_on_running(
     }
 }
 
-/// What an install holds on the server: the queue's hold, and whether the package
+/// What an install holds on the server: its install slot (which excludes other
+/// installs, and holds the queue only in wait/idle mode), and whether the package
 /// listener is open.
 #[derive(Default)]
 struct Held {

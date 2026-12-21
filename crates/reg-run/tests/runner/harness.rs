@@ -372,6 +372,16 @@ impl Drop for Server {
     }
 }
 
+/// Writes its marker file on drop so an assertion failure releases a
+/// marker-gated stand-in job or sync.
+pub struct ReleaseOnDrop(pub PathBuf);
+
+impl Drop for ReleaseOnDrop {
+    fn drop(&mut self) {
+        let _ = fs::write(&self.0, "");
+    }
+}
+
 /// The laptop id the harness's sessions are minted for.
 pub const LAPTOP: &str = "0123456789abcdef0123456789abcdef";
 

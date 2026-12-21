@@ -47,7 +47,7 @@ pub struct Folders {
 pub struct FolderOverlap {
     /// Closed detail code matching [`crate::status::WaitReason`]:
     /// `"output_overlaps_data"`, `"output_linked_from_data"`,
-    /// `"data_overlaps_output"`, `"both_write_output"`, or `"unknown_folders"`.
+    /// `"data_overlaps_output"`, `"configured_output_overlap"`, or `"unknown_folders"`.
     pub detail: &'static str,
     /// The overlapping configured folder path (plain form), when known.
     pub folder: Option<String>,
@@ -168,7 +168,7 @@ impl Folders {
             }
             if q.write.as_ref().is_some_and(|qw| overlaps(bw, qw)) {
                 return Some(FolderOverlap {
-                    detail: "both_write_output",
+                    detail: "configured_output_overlap",
                     folder: path_str(bw),
                 });
             }
