@@ -87,7 +87,7 @@ choices in `.regkit/mock/mock_rules.json` (version 3), one entry per project sou
 give the reason for each choice so the researcher can judge it. Delivery facts (delivered
 file names and subfolders, delimited text layout, stored column names and types, period
 columns, and source `unit`/`unit_key`) live in `project_data.json`, not in
-`mock_rules.json`:
+`mock_rules.json` (rules of an older version: [UPGRADING.md](../../UPGRADING.md)):
 
 ```json
 {

@@ -325,7 +325,8 @@ documentation.
 ## Questions about my project
 
 1. Read the user's `project_data.json`. Each server reads one `schema_version` exactly;
-   if `validate` returns `unsupported_schema_version`, say so and stop. Its `catalog`
+   if `validate` returns `unsupported_schema_version`, say so and stop; for an older
+   project, offer to move it by [UPGRADING.md](../../UPGRADING.md). Its `catalog`
    names the server to ask: `global` the plugin's `catalog`, a steward's id the project's
    `steward-catalog` server. `catalog_mismatch` means the call went to the other one:
    switch servers. Moving a project to another catalog is the user's decision, made by

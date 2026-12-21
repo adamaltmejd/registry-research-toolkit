@@ -21,6 +21,9 @@ below). Locally the project template uses [rv](https://github.com/A2-ai/rv) for
 packages, [air](https://posit-dev.github.io/air/) for formatting and
 [jarl](https://jarl.etiennebacher.com/) for linting.
 
+A release can change what a project's files must hold: [UPGRADING.md](UPGRADING.md)
+says what an existing project changes.
+
 ## Install
 
 ### Claude Code
