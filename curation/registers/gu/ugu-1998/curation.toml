@@ -578,7 +578,7 @@ evidence = "Identifier: a school unit code. A variable naming a unit is an ident
 kind = "set"
 subject = "var:rs7nsch1"
 fields.identifier = true
-evidence = "Identifier: a school name. A variable naming a unit is an identifier; school and class are named (maintainer ruling 2026-11-27, #2677: flag every unit-naming variable, flag-more only). Provider label: \"RS7NSCH1\" The label is the column name; ugu-1987 rs7nsch1 is \"School 1 new school name year 7\"."
+evidence = "Identifier: a school name. A variable naming a unit is an identifier; school and class are named (maintainer ruling 2026-11-27, #2677: flag every unit-naming variable, flag-more only). The provider gives this column no label or definition, only the column name. Read from the clearly labelled sibling column RS3NSCH of this register (\"Moved in year 3: New school name year 4\") and from ugu-1987 RS7NSCH1 (\"School 1 new school name year 7\")."
 
 [[statement]]
 kind = "set"
