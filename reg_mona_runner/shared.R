@@ -1,6 +1,7 @@
-# reg_mona_runner/shared.R: the helpers and rules extract.R and census.R share.
-# Each script is uploaded to MONA alone, so this file is copied into both between
-# the "shared.R: begin" and "shared.R: end" marker lines. Edit shared.R, never a
+# reg_mona_runner/shared.R: the steward runner helpers extract.R and census.R
+# share (configuration, Driver 18, console, packages, SQL batching). Each script
+# is uploaded to MONA alone, so this file is copied into both between the
+# "shared.R: begin" and "shared.R: end" marker lines. Edit shared.R, never a
 # copy: an xtask test (crates/xtask/tests/runner_shared.rs) fails when a copy
 # differs, and `REG_META_BLESS=1 cargo test -p xtask --test runner_shared`
 # rewrites the copies.
@@ -127,42 +128,6 @@ FETCH_ROWS <- 100000L
 # costs; a rerun scans the failed object again. It limits only waiting for a lock,
 # never a long scan that is running.
 LOCK_TIMEOUT_MS <- 600000L
-
-# ---- Storage types ---------------------------------------------------------------
-
-ENCODINGS <- c("date", "year", "yyyymm", "yyyymmdd")
-DATE_TYPES <- c(
-  "date",
-  "datetime",
-  "datetime2",
-  "smalldatetime",
-  "datetimeoffset"
-)
-NUMBER_TYPES <- c(
-  "tinyint",
-  "smallint",
-  "int",
-  "bigint",
-  "decimal",
-  "numeric",
-  "float",
-  "real"
-)
-TEXT_TYPES <- c("char", "varchar", "nchar", "nvarchar")
-INT_TYPES <- c("tinyint", "smallint", "int")
-STRING_TYPES <- c(TEXT_TYPES, "text", "ntext")
-
-# The SQL types an SCB lopnummer column (the order's `lopnr`) may be stored as,
-# which extract.R's lopnr_digits() reads as int64 (#2648): integers, decimals, a
-# double-precision float and text. lopnr_storage in
-# crates/reg-readers/src/holdings.rs admits the same, so a steward learns of any
-# other at build time. Single precision (real, float(1..24)) is refused: above
-# 2^24 it has already merged distinct keys.
-LOPNR_TYPES <- c(INT_TYPES, "bigint", "decimal", "numeric", "float", STRING_TYPES)
-
-lopnr_storage_ok <- function(type, precision) {
-  type %in% LOPNR_TYPES && !(type == "float" && !is.na(precision) && precision <= 24)
-}
 
 # ---- Console and packages ---------------------------------------------------------
 
@@ -369,61 +334,4 @@ sql_batch <- function(terms, declared = character(), params = list()) {
     ),
     params = params
   )
-}
-
-# ---- Period reading --------------------------------------------------------------
-
-# The period value of a column under `encoding`, as T-SQL text around `@col`
-# (the quoted column), and the type its bounds take; NULL when the encoding
-# cannot read that storage. year, yyyymm and yyyymmdd read the column as an
-# integer (TRY_CAST, so an unparseable value is NULL), and a yyyymmdd that is no
-# calendar day or a yyyymm that is no month is NULL too; date reads it as a day,
-# so a datetime keeps every time of its day. Blank text is NULL first: SQL
-# Server casts '' to 1900-01-01 or 0, which would pass a range or escape
-# extract.R's rows_without_period count. extract.R's filter and that count, and
-# census.R's date encodings and years, read this one value.
-period_key <- function(encoding, data_type) {
-  text <- data_type %in% TEXT_TYPES
-  value <- if (text) "NULLIF(LTRIM(RTRIM(@col)), '''')" else "@col"
-  if (encoding == "date" && data_type %in% c(DATE_TYPES, TEXT_TYPES)) {
-    return(list(expr = paste0("TRY_CAST(", value, " AS date)"), type = "date"))
-  }
-  if (encoding != "date" && data_type %in% c(NUMBER_TYPES, TEXT_TYPES)) {
-    n <- paste0("TRY_CAST(", value, " AS bigint)")
-    # A yyyymm or yyyymmdd checked as its digits: text as written (exactly six
-    # or eight digits, so '0201801' is no month and '099912' is one), a number
-    # by its range. Style 112 also reads 4 digits as a year and 6 as yymmdd, so
-    # the digit count comes before the calendar check.
-    digits <- function(width, low, high, day) {
-      if (text) {
-        paste0(
-          "LEN(", value, ") = ", width, " AND ", value,
-          " NOT LIKE ''%[^0-9]%'' AND TRY_CONVERT(date, ", value, day, ", 112) IS NOT NULL"
-        )
-      } else {
-        paste0(
-          n, " BETWEEN ", low, " AND ", high, " AND TRY_CONVERT(date, CAST(", n,
-          " AS varchar(20))", day, ", 112) IS NOT NULL"
-        )
-      }
-    }
-    valid <- c(
-      # A fractional number (20180101.5) is no period: bigint would truncate it.
-      # Compared in the column's own type, so a decimal is tested exactly.
-      if (!data_type %in% c(TEXT_TYPES, INT_TYPES, "bigint")) "@col = ROUND(@col, 0, 1)",
-      switch(
-        encoding,
-        year = NULL,
-        yyyymm = digits(6L, 100001L, 999912L, " + ''01''"),
-        yyyymmdd = digits(8L, 10000101L, 99991231L, "")
-      )
-    )
-    expr <- if (is.null(valid)) {
-      n
-    } else {
-      paste0("CASE WHEN ", paste(valid, collapse = " AND "), " THEN ", n, " END")
-    }
-    return(list(expr = expr, type = "bigint"))
-  }
-  NULL
 }

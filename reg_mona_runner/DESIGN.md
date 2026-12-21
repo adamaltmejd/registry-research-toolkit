@@ -52,15 +52,19 @@ with the orders. Run steps are in [README.md](README.md).
   `nvarchar(19)`, `text`), which hides real view metadata drift. Driver 18 connects
   on MONA with its defaults (encryption on, no `TrustServerCertificate`; probe
   2026-12-07). There is no legacy path before v1.
-- **One copy of what the scripts share** (#2680). `extract.R` and `census.R` are each
-  uploaded alone, so neither can source a helper file on MONA. Their shared helpers
-  (configuration, console, package install, SQL quoting) and the rules the census reads
-  from `extract.R` (the period reading `period_key`, the löpnummer storage rule) are
-  written once, in `shared.R`, and copied into both scripts between `shared.R: begin`
-  and `shared.R: end` marker lines. The xtask test `runner_shared` fails when a copy
-  differs, and `gate.sh regen` (`REG_META_BLESS=1`) rewrites the copies. The shipped
-  scripts stay one download each; a sourced common file would add a second upload and
-  the risk of a mismatched pair on MONA.
+- **One copy of what the scripts share** (#2680, #2984). `extract.R` and `census.R` are
+  each uploaded alone, so neither can source a helper file on MONA. Their shared steward
+  helpers (configuration, Driver 18, console, package install, SQL quoting and
+  `sql_batch`) live in `shared.R`, copied between `shared.R: begin` and `shared.R: end`
+  marker lines; their shared per-value SQL fact expressions (storage classes, dialect
+  type maps and named shims, `period_key`, `year_expr`, `key_expr`, key-shape and
+  date-encoding predicates, `null_predicate`, `lopnr_storage_ok`) live in `facts.R`,
+  copied between `facts.R: begin` and `facts.R: end` marker lines (`facts.R` emits plain
+  SQL; `extract.R` and `census.R` double quotes for dynamic SQL at their own calls). The
+  xtask test `runner_shared` checks every copy and fails when any differs, and
+  `gate.sh regen` (`REG_META_BLESS=1`) rewrites them. The shipped scripts stay one
+  download each; a sourced common file would add a second upload and the risk of a
+  mismatched pair on MONA.
 - **No dry run** (maintainer, 2026-10-21). A rerun of an unfinished order resumes it
   ("Resuming"), so a run is cheap to repeat. An order whose dated export folder
   already exists is refused before anything is touched: the coordinator moves or
@@ -525,9 +529,10 @@ columns, 2026-11-26) and the storage query a coordinator ran by hand.
 - **A separate script beside `extract.R`**, uploaded alone and sharing the steward's
   `extract-config.json`: its `base`, its `odbc` connection and a `census` object (COS
   ruling 2026-11-27), which `extract.R`'s closed config check accepts and ignores. The
-  helpers and the rules `extract.R` owns that the census reads (its period reading
-  `period_key`, its löpnummer storage rule) are not mirrored by hand: both scripts carry
-  `shared.R` ("Shape"). The int64 reading of text keys, which `extract.R` does in R
+  steward helpers (`shared.R`) and the per-value SQL fact expressions and storage rules
+  (`facts.R`: `period_key`, `year_expr`, `key_expr`, key-shape and date-encoding
+  predicates, `lopnr_storage_ok`) are not mirrored by hand: both scripts carry both
+  blocks ("Shape"). The int64 reading of text keys, which `extract.R` does in R
   (`lopnr_digits`), is restated in T-SQL here and named where it is. The same ASCII
   rule holds: names reach SQL Server as `NCHAR()` expressions through `QUOTENAME` and
   `sp_executesql`, never spliced into SQL.

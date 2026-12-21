@@ -68,3 +68,6 @@ from a name or a comment. A finding names the scenario that reaches the faulty c
   trigger.
 - **User-facing text** (UI, API messages, skills, steward pages) is plain language with no
   invented concepts.
+- **Census fact expressions (`reg_mona_runner/facts.R`).** A change to a T-SQL fact
+  expression bumps its census measure version (`VERSIONS` in `census.R`); a DuckDB-only
+  shim change does not.

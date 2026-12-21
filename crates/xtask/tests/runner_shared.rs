@@ -1,37 +1,53 @@
-//! `reg_mona_runner/shared.R` is the one authored copy of the helpers and rules
-//! `extract.R` and `census.R` share; each script carries it verbatim between its
-//! `shared.R: begin` and `shared.R: end` marker lines, since each is uploaded to MONA
-//! alone. Fails when a copy differs. Regenerate the copies with
+//! Each shared R block (`shared.R`, `facts.R`) has one authored source; every
+//! consumer script carries it verbatim between its `<name>: begin` and
+//! `<name>: end` marker lines, since each script is uploaded alone. Fails when
+//! any copy differs. Regenerate the copies with
 //! `REG_META_BLESS=1 cargo test -p xtask --test runner_shared`.
 
 use std::path::Path;
 
-const BEGIN: &str = "# ---- shared.R: begin ";
-const END: &str = "# ---- shared.R: end ";
+const BLOCKS: &[(&str, &[&str])] = &[
+    (
+        "reg_mona_runner/shared.R",
+        &["reg_mona_runner/extract.R", "reg_mona_runner/census.R"],
+    ),
+    (
+        "reg_mona_runner/facts.R",
+        &["reg_mona_runner/extract.R", "reg_mona_runner/census.R"],
+    ),
+];
 
 #[test]
-fn runner_scripts_carry_shared_r_verbatim() {
-    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../reg_mona_runner");
-    let shared = std::fs::read_to_string(dir.join("shared.R")).unwrap();
-    for script in ["extract.R", "census.R"] {
-        let path = dir.join(script);
-        let text = std::fs::read_to_string(&path).unwrap();
-        let begin = text
-            .find(BEGIN)
-            .and_then(|at| text[at..].find('\n').map(|n| at + n + 1));
-        let end = text.find(END);
-        let (Some(begin), Some(end)) = (begin, end) else {
-            panic!("{script} lacks the shared.R marker lines");
-        };
-        assert!(begin <= end, "{script}: shared.R markers out of order");
-        let rendered = format!("{}{shared}{}", &text[..begin], &text[end..]);
-        if std::env::var_os("REG_META_BLESS").is_some() {
-            std::fs::write(&path, &rendered).unwrap();
+fn runner_scripts_carry_shared_blocks_verbatim() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    for &(block, consumers) in BLOCKS {
+        let name = Path::new(block)
+            .file_name()
+            .and_then(|s| s.to_str())
+            .expect("block filename");
+        let begin_marker = format!("# ---- {name}: begin ");
+        let end_marker = format!("# ---- {name}: end ");
+        let source = std::fs::read_to_string(root.join(block)).unwrap();
+        for &consumer in consumers {
+            let path = root.join(consumer);
+            let text = std::fs::read_to_string(&path).unwrap();
+            let begin = text
+                .find(&begin_marker)
+                .and_then(|at| text[at..].find('\n').map(|n| at + n + 1));
+            let end = text.find(&end_marker);
+            let (Some(begin), Some(end)) = (begin, end) else {
+                panic!("{consumer} lacks the {name} marker lines");
+            };
+            assert!(begin <= end, "{consumer}: {name} markers out of order");
+            let rendered = format!("{}{source}{}", &text[..begin], &text[end..]);
+            if std::env::var_os("REG_META_BLESS").is_some() {
+                std::fs::write(&path, &rendered).unwrap();
+            }
+            let committed = std::fs::read_to_string(&path).unwrap();
+            assert!(
+                committed == rendered,
+                "{consumer} differs from {block} between its markers; regenerate with REG_META_BLESS=1 cargo test -p xtask --test runner_shared"
+            );
         }
-        let committed = std::fs::read_to_string(&path).unwrap();
-        assert!(
-            committed == rendered,
-            "{script} differs from reg_mona_runner/shared.R between its markers; regenerate with REG_META_BLESS=1 cargo test -p xtask --test runner_shared"
-        );
     }
 }
