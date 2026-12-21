@@ -28,9 +28,10 @@ options(echo = FALSE) # R CMD BATCH: keep the script out of the .Rout (non-inter
 # written is UTF-8 bytes, never native text.
 
 # ---- shared.R: begin ------------------------------------------------------------
-# reg_mona_runner/shared.R: the helpers and rules extract.R and census.R share.
-# Each script is uploaded to MONA alone, so this file is copied into both between
-# the "shared.R: begin" and "shared.R: end" marker lines. Edit shared.R, never a
+# reg_mona_runner/shared.R: the steward runner helpers extract.R and census.R
+# share (configuration, Driver 18, console, packages, SQL batching). Each script
+# is uploaded to MONA alone, so this file is copied into both between the
+# "shared.R: begin" and "shared.R: end" marker lines. Edit shared.R, never a
 # copy: an xtask test (crates/xtask/tests/runner_shared.rs) fails when a copy
 # differs, and `REG_META_BLESS=1 cargo test -p xtask --test runner_shared`
 # rewrites the copies.
@@ -157,42 +158,6 @@ FETCH_ROWS <- 100000L
 # costs; a rerun scans the failed object again. It limits only waiting for a lock,
 # never a long scan that is running.
 LOCK_TIMEOUT_MS <- 600000L
-
-# ---- Storage types ---------------------------------------------------------------
-
-ENCODINGS <- c("date", "year", "yyyymm", "yyyymmdd")
-DATE_TYPES <- c(
-  "date",
-  "datetime",
-  "datetime2",
-  "smalldatetime",
-  "datetimeoffset"
-)
-NUMBER_TYPES <- c(
-  "tinyint",
-  "smallint",
-  "int",
-  "bigint",
-  "decimal",
-  "numeric",
-  "float",
-  "real"
-)
-TEXT_TYPES <- c("char", "varchar", "nchar", "nvarchar")
-INT_TYPES <- c("tinyint", "smallint", "int")
-STRING_TYPES <- c(TEXT_TYPES, "text", "ntext")
-
-# The SQL types an SCB lopnummer column (the order's `lopnr`) may be stored as,
-# which extract.R's lopnr_digits() reads as int64 (#2648): integers, decimals, a
-# double-precision float and text. lopnr_storage in
-# crates/reg-readers/src/holdings.rs admits the same, so a steward learns of any
-# other at build time. Single precision (real, float(1..24)) is refused: above
-# 2^24 it has already merged distinct keys.
-LOPNR_TYPES <- c(INT_TYPES, "bigint", "decimal", "numeric", "float", STRING_TYPES)
-
-lopnr_storage_ok <- function(type, precision) {
-  type %in% LOPNR_TYPES && !(type == "float" && !is.na(precision) && precision <= 24)
-}
 
 # ---- Console and packages ---------------------------------------------------------
 
@@ -400,51 +365,299 @@ sql_batch <- function(terms, declared = character(), params = list()) {
     params = params
   )
 }
+# ---- shared.R: end --------------------------------------------------------------
 
-# ---- Period reading --------------------------------------------------------------
+# ---- facts.R: begin -------------------------------------------------------------
+# reg_mona_runner/facts.R: per-value SQL fact expressions, storage classes,
+# dialect type maps and named dialect shims shared across scripts (extract.R,
+# census.R, and later describe_data.R). Each script is uploaded alone, so this
+# file is copied into each consumer between the "facts.R: begin" and
+# "facts.R: end" marker lines. Edit facts.R, never a copy: an xtask test
+# (crates/xtask/tests/runner_shared.rs) fails when a copy differs, and
+# `REG_META_BLESS=1 cargo test -p xtask --test runner_shared` rewrites the
+# copies.
+#
+# Rule: a change to a T-SQL fact expression bumps its census measure version
+# (VERSIONS in reg_mona_runner/census.R); a DuckDB-only shim change does not.
+#
+# Every expression is plain SQL around `@col` (the column expression). Callers
+# that embed expressions inside T-SQL N'...' dynamic SQL double quotes at their
+# own call. This file is ASCII only (R on MONA runs in code page 1252).
 
-# The period value of a column under `encoding`, as T-SQL text around `@col`
-# (the quoted column), and the type its bounds take; NULL when the encoding
-# cannot read that storage. year, yyyymm and yyyymmdd read the column as an
-# integer (TRY_CAST, so an unparseable value is NULL), and a yyyymmdd that is no
-# calendar day or a yyyymm that is no month is NULL too; date reads it as a day,
-# so a datetime keeps every time of its day. Blank text is NULL first: SQL
-# Server casts '' to 1900-01-01 or 0, which would pass a range or escape
-# extract.R's rows_without_period count. extract.R's filter and that count, and
-# census.R's date encodings and years, read this one value.
-period_key <- function(encoding, data_type) {
-  text <- data_type %in% TEXT_TYPES
-  value <- if (text) "NULLIF(LTRIM(RTRIM(@col)), '''')" else "@col"
-  if (encoding == "date" && data_type %in% c(DATE_TYPES, TEXT_TYPES)) {
-    return(list(expr = paste0("TRY_CAST(", value, " AS date)"), type = "date"))
+# ---- Storage types and classes ---------------------------------------------------
+
+ENCODINGS <- c("date", "year", "yyyymm", "yyyymmdd")
+DATE_TYPES <- c(
+  "date",
+  "datetime",
+  "datetime2",
+  "smalldatetime",
+  "datetimeoffset"
+)
+NUMBER_TYPES <- c(
+  "tinyint",
+  "smallint",
+  "int",
+  "bigint",
+  "decimal",
+  "numeric",
+  "float",
+  "real"
+)
+TEXT_TYPES <- c("char", "varchar", "nchar", "nvarchar")
+INT_TYPES <- c("tinyint", "smallint", "int")
+STRING_TYPES <- c(TEXT_TYPES, "text", "ntext")
+INTEGER_TYPES <- c("bit", INT_TYPES, "bigint")
+EXACT_TYPES <- c("decimal", "numeric", "money", "smallmoney")
+FLOAT_TYPES <- c("float", "real")
+
+# The SQL types an SCB lopnummer column (the order's `lopnr`) may be stored as,
+# which extract.R's lopnr_digits() reads as int64 (#2648): integers, decimals, a
+# double-precision float and text. lopnr_storage in
+# crates/reg-readers/src/holdings.rs admits the same, so a steward learns of any
+# other at build time. Single precision (real, float(1..24)) is refused: above
+# 2^24 it has already merged distinct keys.
+LOPNR_TYPES <- c(INT_TYPES, "bigint", "decimal", "numeric", "float", STRING_TYPES)
+
+# The storage classes fact expressions dispatch on across dialects.
+STORAGE_CLASSES <- c(
+  "integer",
+  "exact",
+  "float",
+  "padded_text",
+  "text",
+  "long_text",
+  "date"
+)
+
+# ---- Dialect shims ---------------------------------------------------------------
+#
+# Named shims for what SQL dialects spell differently. The T-SQL behaviour is
+# the definition (it is what extract.R writes on MONA): blank '' reads as NULL
+# before any cast, trailing spaces count on unpadded text, and [0-9] is ASCII
+# digits only.
+
+DIALECTS <- list(
+  tsql = local({
+    # Text key helpers: checked as stored under Latin1_General_BIN2 so [0-9] is
+    # ASCII digits only and no collation reads a full-width hyphen as a minus.
+    # Follows extract.R's int64 rule (lopnr_digits).
+    negative <- function(col) {
+      paste0("LTRIM(RTRIM(", col, ")) COLLATE Latin1_General_BIN2 LIKE N'-%'")
+    }
+    unsigned <- function(col) {
+      paste0(
+        "(CASE WHEN ", negative(col), " THEN STUFF(LTRIM(RTRIM(", col, ")), 1, 1, N'')",
+        " ELSE LTRIM(RTRIM(", col, ")) END)"
+      )
+    }
+    digit_string <- function(col) {
+      u <- unsigned(col)
+      paste0("(", u, " COLLATE Latin1_General_BIN2 NOT LIKE N'%[^0-9]%' AND ", u, " <> N'')")
+    }
+    # The bigint a text value reads as (NULL when it does not convert). Leading
+    # zeros are stripped (all zeros as 0) only for signed digit strings so
+    # stripping cannot make a non-digit string convert (0-1 is no -1). TRY_CAST
+    # of a (max) value over 8000 bytes fails the query rather than returning
+    # NULL, so at most 40 characters are cast; no bigint has more than 19 digits.
+    text_bigint_expr <- function(col) {
+      neg <- negative(col)
+      u <- unsigned(col)
+      ds <- digit_string(col)
+      sign <- paste0("(CASE WHEN ", neg, " THEN N'-' ELSE N'' END)")
+      first_nz <- paste0("PATINDEX(N'%[^0]%', ", u, " COLLATE Latin1_General_BIN2)")
+      stripped <- paste0(
+        "(CASE WHEN ", first_nz, " = 0 THEN N'0' ELSE SUBSTRING(", u, ", ",
+        first_nz, ", 2147483647) END)"
+      )
+      cast_digits <- paste0(
+        "(CASE WHEN ", ds, " THEN ", stripped, " ELSE LTRIM(RTRIM(", col, ")) END)"
+      )
+      cast_sign <- paste0("(CASE WHEN ", ds, " THEN ", sign, " ELSE N'' END)")
+      paste0(
+        "(CASE WHEN LEN(", cast_digits, ") <= 40 THEN TRY_CAST(CAST(", cast_sign, " + LEFT(",
+        cast_digits, ", 40) AS nvarchar(41)) AS bigint) END)"
+      )
+    }
+
+    tsql_map <- function(types, class) stats::setNames(rep(class, length(types)), types)
+    padded_text <- c("char", "nchar")
+
+    list(
+      # Map from SQL Server INFORMATION_SCHEMA DATA_TYPE to STORAGE_CLASSES.
+      types = c(
+        tsql_map(INTEGER_TYPES, "integer"),
+        tsql_map(EXACT_TYPES, "exact"),
+        tsql_map(FLOAT_TYPES, "float"),
+        tsql_map(padded_text, "padded_text"),
+        tsql_map(setdiff(TEXT_TYPES, padded_text), "text"),
+        tsql_map(setdiff(STRING_TYPES, TEXT_TYPES), "long_text"),
+        tsql_map(DATE_TYPES, "date")
+      ),
+      # Integer/exact storage types that period_key and date predicates do not read.
+      non_period_numbers = setdiff(c(INTEGER_TYPES, EXACT_TYPES, FLOAT_TYPES), NUMBER_TYPES),
+      lopnr_storage_ok = function(type, precision = NA_integer_) {
+        type %in% LOPNR_TYPES && !(type == "float" && !is.na(precision) && precision <= 24)
+      },
+      # Threshold at or above which float storage may have merged distinct integers.
+      float_exact_limit = function(type) {
+        if (type == "real") "16777216E0" else "9007199254740992E0"
+      },
+      # Truncation toward zero in the column's own numeric type (exact on decimal).
+      trunc = function(x) paste0("ROUND(", x, ", 0, 1)"),
+      # Try-cast a value to 64-bit integer, returning NULL on failure.
+      try_bigint = function(x) paste0("TRY_CAST(", x, " AS bigint)"),
+      # Blank text reads as NULL before any cast (SQL Server casts '' to 1900-01-01 or 0).
+      trim_blank = function(col) paste0("NULLIF(LTRIM(RTRIM(", col, ")), '')"),
+      # Try-cast to calendar date, returning NULL on failure.
+      try_date = function(x) paste0("TRY_CAST(", x, " AS date)"),
+      # Try-parse compact YYYYMMDD text (with optional day suffix) as calendar date.
+      try_date_compact = function(x, day_suffix = "") {
+        paste0(
+          "TRY_CONVERT(date, ", x,
+          if (nzchar(day_suffix)) paste0(" + '", day_suffix, "'"),
+          ", 112)"
+        )
+      },
+      cast_int_text = function(x) paste0("CAST(", x, " AS varchar(20))"),
+      year_of_date = function(x) paste0("YEAR(", x, ")"),
+      # On a (max) text column, read at most 40 leading-trimmed characters:
+      # TRY_CAST and TRY_CONVERT of a (max) value over 8000 bytes fail the query.
+      long_period_guard = function(expr) {
+        gsub(
+          "@col",
+          "(CASE WHEN LEN(LTRIM(@col)) <= 40 THEN CAST(LEFT(LTRIM(@col), 40) AS nvarchar(40)) END)",
+          expr,
+          fixed = TRUE
+        )
+      },
+      # ASCII digits only: exact width on trimmed text (period_key), 4-digit year,
+      # and signed digit string for key shapes.
+      ascii_digits_len = function(x, width) {
+        paste0("LEN(", x, ") = ", width, " AND ", x, " NOT LIKE '%[^0-9]%'")
+      },
+      is_year4_text = function(col, negate = FALSE) {
+        paste0(
+          "LTRIM(RTRIM(", col, ")) COLLATE Latin1_General_BIN2 ",
+          if (negate) "NOT LIKE" else "LIKE",
+          " N'[0-9][0-9][0-9][0-9]'"
+        )
+      },
+      text_digit_string = digit_string,
+      text_not_digits = function(col) {
+        u <- unsigned(col)
+        paste0(u, " COLLATE Latin1_General_BIN2 LIKE N'%[^0-9]%' OR ", u, " = N''")
+      },
+      # Try-bigint of text under extract.R's lopnr_digits rule.
+      text_bigint = text_bigint_expr,
+      # Leading zero (or -0) that extract.R reads away.
+      has_leading_zero = function(col) {
+        paste0(
+          "(", col, " COLLATE Latin1_General_BIN2 LIKE N'0[0-9]%'",
+          " OR ", col, " COLLATE Latin1_General_BIN2 LIKE N'-0[0-9]%'",
+          " OR ", col, " COLLATE Latin1_General_BIN2 = N'-0')"
+        )
+      },
+      # Edge spaces: SQL Server ignores trailing spaces in = and LEN, so unpadded
+      # text counts them via DATALENGTH; padded char/nchar counts leading only.
+      has_edge_spaces = function(col, padded) {
+        if (padded) {
+          paste0(col, " LIKE N' %'")
+        } else {
+          paste0(col, " LIKE N' %' OR DATALENGTH(", col, ") > DATALENGTH(RTRIM(", col, "))")
+        }
+      },
+      no_edge_spaces = function(col, padded) {
+        paste0(
+          col, " NOT LIKE N' %'",
+          if (!padded) paste0(" AND DATALENGTH(", col, ") = DATALENGTH(RTRIM(", col, "))")
+        )
+      },
+      # Non-lopnr text key expression: compare as Unicode bytes so a binary
+      # collation on varchar does not collapse characters through a code page.
+      text_key_expr = function(col, type) {
+        if (type %in% c("char", "varchar", "text")) {
+          paste0("CAST(", col, " AS nvarchar(max)) COLLATE Latin1_General_BIN2")
+        } else {
+          paste0(col, " COLLATE Latin1_General_BIN2")
+        }
+      },
+      # Identifier quoting for plain SQL.
+      quote_ident = function(name) paste0("[", gsub("]", "]]", name, fixed = TRUE), "]")
+    )
+  })
+)
+
+fact_dialect <- function(dialect = "tsql") {
+  if (!is.character(dialect) || length(dialect) != 1L || !(dialect %in% names(DIALECTS))) {
+    stop("unknown SQL dialect: ", paste(dialect, collapse = ", "))
   }
-  if (encoding != "date" && data_type %in% c(NUMBER_TYPES, TEXT_TYPES)) {
-    n <- paste0("TRY_CAST(", value, " AS bigint)")
+  DIALECTS[[dialect]]
+}
+
+storage_class <- function(type, max_length = NA_integer_, dialect = "tsql") {
+  d <- fact_dialect(dialect)
+  cls <- unname(d$types[type])
+  if (is.na(cls)) {
+    return(NA_character_)
+  }
+  if (cls == "text" && !is.na(max_length) && max_length == -1L) {
+    return("long_text")
+  }
+  cls
+}
+
+lopnr_storage_ok <- function(type, precision = NA_integer_, dialect = "tsql") {
+  fact_dialect(dialect)$lopnr_storage_ok(type, precision)
+}
+
+# ---- Period and year expressions -------------------------------------------------
+
+# The period value of a column under `encoding`, as plain SQL around `@col`,
+# and the type its bounds take; NULL when the encoding cannot read that storage.
+# year, yyyymm and yyyymmdd read the column as an integer (TRY_CAST, so an
+# unparseable value is NULL), and a yyyymmdd that is no calendar day or a yyyymm
+# that is no month is NULL too; date reads it as a day, so a datetime keeps
+# every time of its day. Blank text is NULL first. extract.R's filter and
+# rows_without_period count, and census.R's date encodings and years, read this
+# one value.
+period_key <- function(encoding, data_type, dialect = "tsql") {
+  d <- fact_dialect(dialect)
+  cls <- storage_class(data_type, dialect = dialect)
+  text <- !is.na(cls) && cls %in% c("padded_text", "text")
+  value <- if (text) d$trim_blank("@col") else "@col"
+  if (encoding == "date" && (!is.na(cls) && (cls == "date" || text))) {
+    return(list(expr = d$try_date(value), type = "date"))
+  }
+  num <- !is.na(cls) && cls %in% c("integer", "exact", "float") &&
+    !(data_type %in% d$non_period_numbers)
+  if (encoding != "date" && (num || text)) {
+    n <- d$try_bigint(value)
     # A yyyymm or yyyymmdd checked as its digits: text as written (exactly six
     # or eight digits, so '0201801' is no month and '099912' is one), a number
     # by its range. Style 112 also reads 4 digits as a year and 6 as yymmdd, so
     # the digit count comes before the calendar check.
-    digits <- function(width, low, high, day) {
+    digits <- function(width, low, high, day_suffix) {
       if (text) {
         paste0(
-          "LEN(", value, ") = ", width, " AND ", value,
-          " NOT LIKE ''%[^0-9]%'' AND TRY_CONVERT(date, ", value, day, ", 112) IS NOT NULL"
+          d$ascii_digits_len(value, width), " AND ",
+          d$try_date_compact(value, day_suffix), " IS NOT NULL"
         )
       } else {
         paste0(
-          n, " BETWEEN ", low, " AND ", high, " AND TRY_CONVERT(date, CAST(", n,
-          " AS varchar(20))", day, ", 112) IS NOT NULL"
+          n, " BETWEEN ", low, " AND ", high, " AND ",
+          d$try_date_compact(d$cast_int_text(n), day_suffix), " IS NOT NULL"
         )
       }
     }
     valid <- c(
       # A fractional number (20180101.5) is no period: bigint would truncate it.
       # Compared in the column's own type, so a decimal is tested exactly.
-      if (!data_type %in% c(TEXT_TYPES, INT_TYPES, "bigint")) "@col = ROUND(@col, 0, 1)",
+      if (cls %in% c("exact", "float")) paste0("@col = ", d$trunc("@col")),
       switch(
         encoding,
         year = NULL,
-        yyyymm = digits(6L, 100001L, 999912L, " + ''01''"),
+        yyyymm = digits(6L, 100001L, 999912L, "01"),
         yyyymmdd = digits(8L, 10000101L, 99991231L, "")
       )
     )
@@ -457,7 +670,161 @@ period_key <- function(encoding, data_type) {
   }
   NULL
 }
-# ---- shared.R: end --------------------------------------------------------------
+
+# period_key's plain SQL expression, with the dialect's long-text guard when
+# `long` is TRUE (a (max) text column in SQL Server).
+period_expr <- function(encoding, type, long = FALSE, dialect = "tsql") {
+  d <- fact_dialect(dialect)
+  expr <- period_key(encoding, type, dialect = dialect)$expr
+  if (long) {
+    expr <- d$long_period_guard(expr)
+  }
+  expr
+}
+
+# The year of a column's values under `encoding` (date for date storage), as
+# plain SQL; NULL for a value that does not read.
+year_expr <- function(encoding, type, long = FALSE, dialect = "tsql") {
+  d <- fact_dialect(dialect)
+  cls <- storage_class(type, dialect = dialect)
+  if (identical(cls, "date")) {
+    return(d$year_of_date("@col"))
+  }
+  key <- period_expr(encoding, type, long, dialect = dialect)
+  switch(
+    encoding,
+    date = d$year_of_date(key),
+    # Any whole number reads as a year; only four digits are published as one,
+    # the complement of not_year4 (text as written: 02019 is no year label).
+    year = paste0(
+      "(CASE WHEN ",
+      if (!is.na(cls) && cls %in% c("padded_text", "text")) {
+        d$is_year4_text("@col")
+      } else {
+        paste0("(", key, ") BETWEEN 1000 AND 9999")
+      },
+      " THEN ", key, " END)"
+    ),
+    yyyymm = paste0("(", key, ") / 100"),
+    yyyymmdd = paste0("(", key, ") / 10000")
+  )
+}
+
+# ---- Key expressions and fact predicates -----------------------------------------
+
+# A text value that extract.R writes as a key: a digit string that converts,
+# with no leading space (and no trailing one, unless the type pads: `padded`).
+text_converts <- function(col, padded, d) {
+  paste0(
+    d$text_digit_string(col), " AND ", d$text_bigint(col), " IS NOT NULL AND ",
+    d$no_edge_spaces(col, padded)
+  )
+}
+
+# The value a key column groups by: an SCB lopnummer by extract.R's int64
+# reading (lopnr_digits; NULL where that reading refuses it), any other column as
+# stored, text byte for byte, as extract.R writes it.
+key_expr <- function(type, precision, lopnr, dialect = "tsql") {
+  d <- fact_dialect(dialect)
+  cls <- storage_class(type, dialect = dialect)
+  if (!lopnr) {
+    if (!is.na(cls) && cls %in% c("padded_text", "text", "long_text")) {
+      return(d$text_key_expr("@col", type))
+    }
+    return("@col")
+  }
+  if (!lopnr_storage_ok(type, precision, dialect = dialect)) {
+    return("CAST(NULL AS bigint)")
+  }
+  if (cls == "integer") {
+    return("CAST(@col AS bigint)")
+  }
+  if (cls == "exact") {
+    return(paste0("(CASE WHEN @col = ", d$trunc("@col"), " THEN ", d$try_bigint("@col"), " END)"))
+  }
+  if (cls == "float") {
+    return(paste0(
+      "(CASE WHEN @col = ", d$trunc("@col"), " AND ABS(@col) < ", d$float_exact_limit(type),
+      " THEN ", d$try_bigint("@col"), " END)"
+    ))
+  }
+  paste0(
+    "(CASE WHEN ", text_converts("@col", cls == "padded_text", d),
+    " THEN ", d$text_bigint("@col"), " END)"
+  )
+}
+
+# Plain SQL predicate for a missing value.
+null_predicate <- function(dialect = "tsql") {
+  fact_dialect(dialect)
+  "@col IS NULL"
+}
+
+# Plain SQL predicates for the int64 key shapes of a column stored as `type`,
+# named as census.csv names them. NA_character_ marks a measure the storage
+# alone decides is 0 on every row (no SQL needed).
+key_shape_predicates <- function(type, dialect = "tsql") {
+  d <- fact_dialect(dialect)
+  cls <- storage_class(type, dialect = dialect)
+  if (is.na(cls) || cls == "date") {
+    return(character())
+  }
+  if (cls == "integer") {
+    # TRY_CAST of an integer to bigint never fails.
+    return(c(not_bigint = NA_character_))
+  }
+  p <- character()
+  if (cls %in% c("exact", "float")) {
+    p["not_bigint"] <- paste0("@col IS NOT NULL AND ", d$try_bigint("@col"), " IS NULL")
+    p["not_whole"] <- paste0("@col <> ", d$trunc("@col"))
+  }
+  if (cls == "float") {
+    # At or beyond 2^53 (2^24 for real) distinct keys may have merged.
+    p["beyond_exact"] <- paste0("ABS(@col) >= ", d$float_exact_limit(type))
+  }
+  if (cls %in% c("padded_text", "text", "long_text")) {
+    padded <- cls == "padded_text"
+    p["not_bigint"] <- paste0("@col IS NOT NULL AND ", d$text_bigint("@col"), " IS NULL")
+    # A value that converts but changes representation: extract.R reads a
+    # leading zero or -0 away. A value it refuses (01X) is no change, only a
+    # failure.
+    p["leading_zeros"] <- paste0(
+      d$has_leading_zero("@col"), " AND ", text_converts("@col", padded, d)
+    )
+    # A char or nchar value is padded with trailing spaces by its type, which
+    # extract.R trims: only leading spaces count there.
+    p["spaces"] <- d$has_edge_spaces("@col", padded)
+    p["not_digits"] <- d$text_not_digits("@col")
+  }
+  p
+}
+
+# Per encoding of extract.R's period reading (period_key), the plain SQL
+# predicates for non-null values that do not read under it; and not_year4, the
+# shape a `year` proposal needs.
+date_predicates <- function(type, long = FALSE, dialect = "tsql") {
+  d <- fact_dialect(dialect)
+  cls <- storage_class(type, dialect = dialect)
+  text <- !is.na(cls) && cls %in% c("padded_text", "text")
+  num <- !is.na(cls) && cls %in% c("integer", "exact", "float") &&
+    !(type %in% d$non_period_numbers)
+  if (!(num || text)) {
+    return(character())
+  }
+  p <- character()
+  for (encoding in c("year", "yyyymm", "yyyymmdd", if (text) "date")) {
+    p[paste0("not_read:", encoding)] <- paste0(
+      "@col IS NOT NULL AND (", period_expr(encoding, type, long, dialect = dialect), ") IS NULL"
+    )
+  }
+  p["not_year4"] <- if (text) {
+    paste0("@col IS NOT NULL AND ", d$is_year4_text("@col", negate = TRUE))
+  } else {
+    paste0("@col IS NOT NULL AND NOT (@col = ", d$trunc("@col"), " AND @col >= 1000 AND @col <= 9999)")
+  }
+  p
+}
+# ---- facts.R: end ---------------------------------------------------------------
 
 # ---- Constants ------------------------------------------------------------------
 
@@ -488,10 +855,6 @@ VERSIONS <- c(
 
 # The candidate separators of a packed code column, by the name census.csv uses.
 SEPARATORS <- c(space = " ", comma = ",", semicolon = ";", pipe = "|", slash = "/", plus = "+")
-
-INTEGER_TYPES <- c("bit", INT_TYPES, "bigint")
-EXACT_TYPES <- c("decimal", "numeric", "money", "smallmoney")
-FLOAT_TYPES <- c("float", "real")
 
 OBJECT_TYPES <- c("VIEW", "BASE TABLE")
 
@@ -710,57 +1073,17 @@ text_bytes <- function(text) charToRaw(enc2utf8(text))
 #
 # Each measure is a T-SQL aggregate over one scan, `@col` standing for the
 # quoted column; written as plain T-SQL (`splice` doubles the quotes for the
-# dynamic SQL). A text value is checked as stored, under Latin1_General_BIN2,
-# so [0-9] is ASCII digits only and no collation reads a full-width hyphen as a
-# minus. The text key measures follow extract.R's int64 rule (lopnr_digits).
-
-# Whether a text value, spaces trimmed, starts with an ASCII minus.
-NEGATIVE <- "LTRIM(RTRIM(@col)) COLLATE Latin1_General_BIN2 LIKE N'-%'"
-# A text value, spaces trimmed, without one leading minus.
-UNSIGNED <- paste0(
-  "(CASE WHEN ", NEGATIVE, " THEN STUFF(LTRIM(RTRIM(@col)), 1, 1, N'')",
-  " ELSE LTRIM(RTRIM(@col)) END)"
-)
-# Whether that value is a signed digit string, the only text extract.R reads as
-# a key.
-DIGIT_STRING <- paste0(
-  "(", UNSIGNED, " COLLATE Latin1_General_BIN2 NOT LIKE N'%[^0-9]%' AND ", UNSIGNED, " <> N'')"
-)
-# The text TRY_CAST is given: for a signed digit string, its sign and its digits
-# without leading zeros, as lopnr_digits reads it (all zeros as 0); any other
-# value as it is, trimmed, so stripping zeros cannot make one convert (0-1 is no
-# -1). No concatenation: on an (n)varchar(n) at its full length it would
-# truncate.
-SIGN <- paste0("(CASE WHEN ", NEGATIVE, " THEN N'-' ELSE N'' END)")
-FIRST_NONZERO <- paste0("PATINDEX(N'%[^0]%', ", UNSIGNED, " COLLATE Latin1_General_BIN2)")
-STRIPPED <- paste0(
-  "(CASE WHEN ", FIRST_NONZERO, " = 0 THEN N'0' ELSE SUBSTRING(", UNSIGNED, ", ",
-  FIRST_NONZERO, ", 2147483647) END)"
-)
-CAST_DIGITS <- paste0(
-  "(CASE WHEN ", DIGIT_STRING, " THEN ", STRIPPED, " ELSE LTRIM(RTRIM(@col)) END)"
-)
-CAST_SIGN <- paste0("(CASE WHEN ", DIGIT_STRING, " THEN ", SIGN, " ELSE N'' END)")
-# The bigint a text value reads as (NULL when it does not convert). TRY_CAST of
-# a (max) value over 8000 bytes fails the query rather than returning NULL, so
-# at most 40 characters are cast; no bigint has more than 19 digits.
-TEXT_BIGINT <- paste0(
-  "(CASE WHEN LEN(", CAST_DIGITS, ") <= 40 THEN TRY_CAST(CAST(", CAST_SIGN, " + LEFT(",
-  CAST_DIGITS, ", 40) AS nvarchar(41)) AS bigint) END)"
-)
-# A value that extract.R writes as a key: a digit string that converts, with no
-# leading space (and no trailing one, unless the type pads: `padded`).
-CONVERTS <- function(padded) {
-  paste0(
-    DIGIT_STRING, " AND ", TEXT_BIGINT, " IS NOT NULL AND @col NOT LIKE N' %'",
-    if (!padded) " AND DATALENGTH(@col) = DATALENGTH(RTRIM(@col))"
-  )
-}
+# dynamic SQL). The per-value predicates, period/year expressions and key
+# expressions live in facts.R; census.R wraps them in COUNT_BIG aggregates and
+# adds separator_measures for [[packed]] columns.
 
 count_where <- function(condition) paste0("COUNT_BIG(CASE WHEN ", condition, " THEN 1 END)")
 
 # A measure the storage alone decides: 0 on every row, counted without SQL.
 ZERO <- "0"
+
+# Whether a column's declared length is (max).
+is_long <- function(max_length) !is.na(max_length) & max_length == -1L
 
 # The measures of a column stored as `type`, of declared `max_length` (-1: a (max)
 # type), named as census.csv names them. Only what the holdings build reads is
@@ -776,71 +1099,24 @@ measures_for <- function(type, max_length = NA_integer_, period = FALSE, id = FA
                          separator = NA_character_) {
   text <- type %in% STRING_TYPES
   padded <- type %in% c("char", "nchar")
-  m <- c(nulls = count_where("@col IS NULL"))
-  if (id && type %in% INTEGER_TYPES) {
-    # TRY_CAST of an integer to bigint never fails.
-    m["not_bigint"] <- ZERO
-  } else if (id && type %in% c(EXACT_TYPES, FLOAT_TYPES)) {
-    m["not_bigint"] <- count_where("@col IS NOT NULL AND TRY_CAST(@col AS bigint) IS NULL")
-    m["not_whole"] <- count_where("@col <> ROUND(@col, 0, 1)")
-  }
-  if (id && type %in% FLOAT_TYPES) {
-    # At or beyond 2^53 (2^24 for real) distinct keys may have merged.
-    m["beyond_exact"] <- count_where(
-      if (type == "real") "ABS(@col) >= 16777216E0" else "ABS(@col) >= 9007199254740992E0"
-    )
-  }
-  if (id && text) {
-    m["not_bigint"] <- count_where(paste0("@col IS NOT NULL AND ", TEXT_BIGINT, " IS NULL"))
-    # A value that converts but changes representation: extract.R reads a
-    # leading zero or -0 away. A value it refuses (01X) is no change, only a
-    # failure.
-    m["leading_zeros"] <- count_where(paste0(
-      "(@col COLLATE Latin1_General_BIN2 LIKE N'0[0-9]%'",
-      " OR @col COLLATE Latin1_General_BIN2 LIKE N'-0[0-9]%'",
-      " OR @col COLLATE Latin1_General_BIN2 = N'-0') AND ", CONVERTS(padded)
-    ))
-    # A char or nchar value is padded with trailing spaces by its type, which
-    # extract.R trims: only leading spaces count there.
-    m["spaces"] <- count_where(
-      if (padded) {
-        "@col LIKE N' %'"
-      } else {
-        "@col LIKE N' %' OR DATALENGTH(@col) > DATALENGTH(RTRIM(@col))"
-      }
-    )
-    m["not_digits"] <- count_where(paste0(
-      UNSIGNED, " COLLATE Latin1_General_BIN2 LIKE N'%[^0-9]%' OR ", UNSIGNED, " = N''"
-    ))
+  m <- c(nulls = count_where(null_predicate()))
+  if (id) {
+    preds <- key_shape_predicates(type)
+    for (nm in names(preds)) {
+      m[nm] <- if (is.na(preds[[nm]])) ZERO else count_where(preds[[nm]])
+    }
   }
   # A separator the census has no name for is not profiled: the build lists the
   # column as unprofiled.
   if (text && !is.na(separator) && separator %in% SEPARATORS) {
     m <- c(m, separator_measures(padded, names(SEPARATORS)[match(separator, SEPARATORS)]))
   }
-  if (period) c(m, date_measures(type, is_long(max_length))) else m
-}
-
-# Per encoding of extract.R's period reading (period_key), the non-null values
-# that do not read under it; and not_year4, the shape a `year` proposal needs.
-date_measures <- function(type, long) {
-  if (!type %in% c(NUMBER_TYPES, TEXT_TYPES)) {
-    return(character())
-  }
-  text <- type %in% TEXT_TYPES
-  m <- character()
-  for (encoding in c("year", "yyyymm", "yyyymmdd", if (text) "date")) {
-    m[paste0("not_read:", encoding)] <- count_where(
-      paste0("@col IS NOT NULL AND (", period_expr(encoding, type, long), ") IS NULL")
-    )
-  }
-  m["not_year4"] <- count_where(
-    if (text) {
-      "@col IS NOT NULL AND LTRIM(RTRIM(@col)) COLLATE Latin1_General_BIN2 NOT LIKE N'[0-9][0-9][0-9][0-9]'"
-    } else {
-      "@col IS NOT NULL AND NOT (@col = ROUND(@col, 0, 1) AND @col >= 1000 AND @col <= 9999)"
+  if (period) {
+    preds <- date_predicates(type, is_long(max_length))
+    if (length(preds)) {
+      m <- c(m, vapply(preds, count_where, ""))
     }
-  )
+  }
   m
 }
 
@@ -860,82 +1136,6 @@ separator_measures <- function(padded, name) {
     )),
     paste0("empty_token:", name)
   )
-}
-
-# period_key's expression as plain T-SQL (it is written for the inside of an
-# N'...' literal, its quotes doubled). On a (max) text column (`long`) it reads
-# at most 40 characters, a longer value as NULL (it reads under no encoding):
-# TRY_CAST and TRY_CONVERT of a (max) value over 8000 bytes fail the query.
-period_expr <- function(encoding, type, long = FALSE) {
-  expr <- gsub("''", "'", period_key(encoding, type)$expr, fixed = TRUE)
-  if (long) {
-    expr <- gsub(
-      "@col",
-      "(CASE WHEN LEN(LTRIM(@col)) <= 40 THEN CAST(LEFT(LTRIM(@col), 40) AS nvarchar(40)) END)",
-      expr,
-      fixed = TRUE
-    )
-  }
-  expr
-}
-
-# Whether a column's declared length is (max).
-is_long <- function(max_length) !is.na(max_length) & max_length == -1L
-
-# The year of a column's values under `encoding` (date for date storage), as
-# plain T-SQL; NULL for a value that does not read.
-year_expr <- function(encoding, type, long = FALSE) {
-  if (type %in% DATE_TYPES) {
-    return("YEAR(@col)")
-  }
-  key <- period_expr(encoding, type, long)
-  switch(
-    encoding,
-    date = paste0("YEAR(", key, ")"),
-    # Any whole number reads as a year; only four digits are published as one,
-    # the complement of not_year4 (text as written: 02019 is no year label).
-    year = paste0(
-      "(CASE WHEN ",
-      if (type %in% TEXT_TYPES) {
-        "LTRIM(RTRIM(@col)) COLLATE Latin1_General_BIN2 LIKE N'[0-9][0-9][0-9][0-9]'"
-      } else {
-        paste0("(", key, ") BETWEEN 1000 AND 9999")
-      },
-      " THEN ", key, " END)"
-    ),
-    yyyymm = paste0("(", key, ") / 100"),
-    yyyymmdd = paste0("(", key, ") / 10000")
-  )
-}
-
-# The value a key column groups by: an SCB lopnummer by extract.R's int64
-# reading (lopnr_digits; NULL where that reading refuses it), any other column as
-# stored, text byte for byte, as extract.R writes it. Text is compared as
-# Unicode, as extract.R reads it: a binary collation applied to varchar first
-# converts to its code page, which can merge characters a UTF-8 collation holds.
-key_expr <- function(type, precision, lopnr) {
-  if (!lopnr) {
-    if (type %in% c("char", "varchar", "text")) {
-      return("CAST(@col AS nvarchar(max)) COLLATE Latin1_General_BIN2")
-    }
-    return(if (type %in% STRING_TYPES) "@col COLLATE Latin1_General_BIN2" else "@col")
-  }
-  if (!lopnr_storage_ok(type, precision)) {
-    return("CAST(NULL AS bigint)")
-  }
-  if (type %in% c(INT_TYPES, "bigint")) {
-    return("CAST(@col AS bigint)")
-  }
-  if (type %in% c("decimal", "numeric")) {
-    return("(CASE WHEN @col = ROUND(@col, 0, 1) THEN TRY_CAST(@col AS bigint) END)")
-  }
-  if (type == "float") {
-    return(paste0(
-      "(CASE WHEN @col = ROUND(@col, 0, 1) AND ABS(@col) < 9007199254740992E0",
-      " THEN TRY_CAST(@col AS bigint) END)"
-    ))
-  }
-  paste0("(CASE WHEN ", CONVERTS(type %in% c("char", "nchar")), " THEN ", TEXT_BIGINT, " END)")
 }
 
 # ---- SQL --------------------------------------------------------------------------

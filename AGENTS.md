@@ -28,7 +28,7 @@ validation, and project authoring. `ARCHITECTURE.md` has the cross-package desig
   (R: DBI, odbc, jsonlite, haven, arrow); and `census.R`, the incremental census the
   coordinator runs there once per delivery: the storage export and rounded per-column
   counts (key shape, date encodings, years, separators, duplicate keys) the steward's
-  holdings build reads. Both carry `shared.R` between marker lines.
+  holdings build reads. Both carry `shared.R` and `facts.R` between marker lines.
 - `reg_export_gate` — the export gate: `export_gate.R`, the version-pinned check a MONA
   pipeline runs as its last step (inventory, structure, disclosure control, identifier
   backstop; the gate writes the published Parquet plus `receipt.json` only on a pass),
