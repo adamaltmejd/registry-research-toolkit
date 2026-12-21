@@ -1,0 +1,24 @@
+[project]
+name = "regkit-r-ci"
+r_version = "4.6"
+
+# Dated Posit Package Manager snapshot (>= 7 days old per repo policy) so
+# prebuilt binaries for every locked version stay available on x86_64 Linux
+# and macOS; `scripts/gate.sh r` syncs with `--locked`.
+repositories = [
+    { alias = "PPM", url = "https://p3m.dev/cran/2026-12-14" },
+]
+
+dependencies = [
+    "testthat",
+    "withr",
+    "arrow",
+    "bit64",
+    "jsonlite",
+    "DBI",
+    "odbc",
+    "duckdb",
+    "data.table",
+    "haven",
+    "openssl",
+]

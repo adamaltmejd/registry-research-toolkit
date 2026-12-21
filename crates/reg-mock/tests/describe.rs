@@ -200,8 +200,9 @@ fn describe_emits_ascii_script_with_override_warning() {
 }
 
 /// End-to-end disclosure boundary test on a synthetic CSV delivery (`lisa_2021.csv`),
-/// run by hand like the R testthat suites (`cargo test -p reg-mock --test describe -- --ignored`)
-/// because CI installs no R runtime.
+/// run by `scripts/gate.sh r` and CI's `r` job
+/// (`cargo test -p reg-mock --test describe -- --ignored`; kept `#[ignore]` so
+/// `cargo test --workspace` needs no R runtime).
 /// Fails if `describe_data.R` leaks protected identifiers, unoverridden free text, or
 /// sub-floor codes into the gated Parquet export or review copies, mis-sorts codes, or
 /// drops discrete quantiles / `discrete_outcome` review flags.

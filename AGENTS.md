@@ -195,8 +195,10 @@ The private inputs repository is checked out at `/work/inputs`, steward reposito
 no git hooks: CI is the gate, so run the relevant step before pushing.
 
 - `bash scripts/gate.sh all` — the full gate before a PR (`g0`, `rust`, `flows`,
-  `frontend`). The R packages are not gated: their testthat suites run only by hand
-  (`Rscript -e 'testthat::test_dir("<pkg>/tests/testthat")'`).
+  `frontend`, `r`).
+- `bash scripts/gate.sh r` — the R gate (pinned R and `rv`, locked by `scripts/r/rv.lock`):
+  the `reg_export_gate` and `reg_mona_runner` testthat suites, `reg-mock`'s `describe`
+  end-to-end test, and R/Rust export-gate parity over `reg_export_gate/tests/cases`.
 - `bash scripts/gate.sh lint` — shellcheck. The repo-policy lints (provider
   vocabulary, skill reads and aliases, test size, no Python, plugin version bump) and the plugin schema drift
   check are `crates/xtask` tests, run by `crates`.
@@ -211,7 +213,8 @@ no git hooks: CI is the gate, so run the relevant step before pushing.
 - Real-artifact conformance:
   `REG_ARTIFACT_DIR=<dir> [REG_CATALOG=<steward>] cargo test -p reg-conformance --test release`
   (release step 8d; a steward pair in `steward-build.yml`).
-- Local prerequisites: `cargo install cargo-machete --locked`, shellcheck and bun.
+- Local prerequisites: `cargo install cargo-machete --locked`, shellcheck, bun, and
+  for the `r` step R and `rv` at the versions `scripts/gate.sh` pins.
 - A new worktree needs no setup step: the gate and `dev.sh` install the SPA's packages
   on demand.
 - The LISA register markdown (`catalog/docs/markdown/lisa/*.md` in the private inputs

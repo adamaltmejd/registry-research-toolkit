@@ -127,9 +127,10 @@ one of three piles.
 Edit directly, in an isolated worktree. One commit per module, the message naming what
 was removed. Before each push, run the gate steps CI runs for the touched module
 (`bash scripts/gate.sh <step>`): `lint` always, `g0` for `scripts/` and `crates/` (it
-includes `crates`), `rust` for `conformance/` and the Rust server, and `frontend` plus
-`flows` for `reg_webapp/frontend` and `reg_webapp/dev`. The R packages are not gated:
-run their testthat suites by hand. For the edge worker, run
+includes `crates`), `rust` for `conformance/` and the Rust server, `frontend` plus
+`flows` for `reg_webapp/frontend` and `reg_webapp/dev`, and `r` for the R packages
+(or narrow by hand with `Rscript -e 'testthat::test_dir("<pkg>/tests/testthat")'`). For
+the edge worker, run
 `bunx wrangler@<pin> deploy --dry-run --config reg_webapp/edge/wrangler.jsonc`, with the
 wrangler pin `.github/workflows/container-build.yml` and `steward-deploy.yml` deploy
 with. A change that redesigns a module rather than deleting from it, or needs more than

@@ -164,9 +164,11 @@ or screenshot that block off MONA.
 
 ## Tests
 
-The automated suite (testthat, run by hand) covers only the refusals and validation that
-fire before the database, and the rounding of the census's published counts; it needs
-no database. Extraction and the census's SQL are verified by a manual run on MONA.
+The automated testthat suite — run by `bash scripts/gate.sh r` (or by hand with
+`Rscript -e 'testthat::test_dir("reg_mona_runner/tests/testthat")'`) — covers only the
+refusals and validation that fire before the database, and the rounding of the census's
+published counts; it needs no database. Extraction and the census's SQL are verified by
+a manual run on MONA.
 
 ## Census
 
