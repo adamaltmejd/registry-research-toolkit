@@ -1,0 +1,42 @@
+{
+  "schema_version": "10.0.0",
+  "regkit_version": "0.117.0",
+  "catalog": "global",
+  "name": "Describe fixture",
+  "extract_format": "csv",
+  "sources": [
+    {
+      "name": "lisa",
+      "table": "scb/lisa/individer",
+      "period": 2021,
+      "unit": "person",
+      "unit_key": "PersonNr",
+      "delivery": {
+        "file": "lisa_{year}",
+        "period": {
+          "column": "StartDat",
+          "encoding": "yyyymmdd"
+        }
+      },
+      "bindings": [
+        {
+          "variable": "scb/lisa/kon",
+          "stored": { "name": "K\u00f6n" }
+        },
+        {
+          "variable": "scb/lisa/inkomst"
+        },
+        {
+          "variable": "scb/lisa/startdat"
+        },
+        {
+          "variable": "scb/lisa/fritext",
+          "statistics": "code"
+        },
+        {
+          "variable": "scb/lisa/kommentar"
+        }
+      ]
+    }
+  ]
+}

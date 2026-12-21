@@ -1,0 +1,25 @@
+{
+  "schema_version": "10.0.0",
+  "regkit_version": "0.117.0",
+  "catalog": "global",
+  "name": "Describe refused fixture",
+  "extract_format": "parquet",
+  "sources": [
+    {
+      "name": "lisa",
+      "table": "scb/lisa/individer",
+      "period": 2021,
+      "unit": "person",
+      "unit_key": "MissingKey",
+      "bindings": [
+        {
+          "variable": "scb/lisa/personnr",
+          "statistics": "code"
+        },
+        {
+          "variable": "scb/lisa/inkomst"
+        }
+      ]
+    }
+  ]
+}

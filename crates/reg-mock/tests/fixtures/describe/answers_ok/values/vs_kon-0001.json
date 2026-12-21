@@ -1,0 +1,11 @@
+{
+  "data": {
+    "items": [
+      { "code": "1", "label": "Man", "sentinel": false },
+      { "code": "2", "label": "Kvinna", "sentinel": false }
+    ],
+    "value_set": { "hash": "vs_kon", "n_items": 2 },
+    "next_cursor": null
+  },
+  "meta": { "generation": "g1" }
+}

@@ -1,0 +1,51 @@
+{
+  "data": {
+    "items": [
+      {
+        "variable": "scb/lisa/personnr",
+        "table": "scb/lisa/individer",
+        "period": { "start": "2021-01-01", "end": "2022-01-01" },
+        "type": "text",
+        "identifier": true
+      },
+      {
+        "variable": "scb/lisa/kon",
+        "table": "scb/lisa/individer",
+        "period": { "start": "2021-01-01", "end": "2022-01-01" },
+        "type": "text",
+        "value_set": { "hash": "vs_kon" },
+        "identifier": false
+      },
+      {
+        "variable": "scb/lisa/inkomst",
+        "table": "scb/lisa/individer",
+        "period": { "start": "2021-01-01", "end": "2022-01-01" },
+        "type": "integer",
+        "identifier": false
+      },
+      {
+        "variable": "scb/lisa/startdat",
+        "table": "scb/lisa/individer",
+        "period": { "start": "2021-01-01", "end": "2022-01-01" },
+        "type": "date",
+        "identifier": false
+      },
+      {
+        "variable": "scb/lisa/fritext",
+        "table": "scb/lisa/individer",
+        "period": { "start": "2021-01-01", "end": "2022-01-01" },
+        "type": "text",
+        "identifier": false
+      },
+      {
+        "variable": "scb/lisa/kommentar",
+        "table": "scb/lisa/individer",
+        "period": { "start": "2021-01-01", "end": "2022-01-01" },
+        "type": "text",
+        "identifier": false
+      }
+    ],
+    "next_cursor": null
+  },
+  "meta": { "generation": "g1" }
+}

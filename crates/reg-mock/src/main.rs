@@ -5,6 +5,7 @@
 //! reg-mock fetch --catalog URL --project FILE --mode order|materialize --out DIR [--order-file FILE]
 //! reg-mock compile --project FILE --rules FILE --answers DIR --out FILE
 //! reg-mock generate --spec FILE --out DIR [--seed N] [--persons N] [--allow-large]
+//! reg-mock describe --project FILE --answers DIR --out FILE
 //! ```
 //!
 //! `fetch --mode materialize --order-file FILE` also writes the order file itself to
@@ -30,6 +31,7 @@ use std::path::{Path, PathBuf};
 
 use reg_mock::Refusal;
 use reg_mock::compile::{compile, key_warnings, load_answers};
+use reg_mock::describe::describe;
 use reg_mock::fetch::{Catalog, Mode, fetch};
 use reg_mock::rules::Rules;
 use reg_mock::spec::{SPEC_VERSION, Spec};
@@ -38,7 +40,8 @@ use serde_json::{Value, json};
 
 const USAGE: &str = "reg-mock fetch --catalog URL --project FILE --mode order|materialize --out DIR [--order-file FILE]\n       \
                      reg-mock compile --project FILE --rules FILE --answers DIR --out FILE\n       \
-                     reg-mock generate --spec FILE --out DIR [--seed N] [--persons N] [--allow-large]";
+                     reg-mock generate --spec FILE --out DIR [--seed N] [--persons N] [--allow-large]\n       \
+                     reg-mock describe --project FILE --answers DIR --out FILE";
 
 fn main() {
     let mut args = std::env::args().skip(1);
@@ -46,6 +49,7 @@ fn main() {
         Some("fetch") => run_fetch(args),
         Some("compile") => run_compile(args),
         Some("generate") => run_generate(args),
+        Some("describe") => run_describe(args),
         Some("--version") => {
             println!("reg-mock {}", env!("REG_META_VERSION"));
         }
@@ -213,5 +217,34 @@ fn run_generate(mut args: impl Iterator<Item = String>) -> ! {
     let tables = plan.generate().unwrap_or_else(|r| refuse(&[r]));
     write::write_all(&spec, &tables, Path::new(&out), seed, persons)
         .unwrap_or_else(|r| refuse(&[r]));
+    std::process::exit(0);
+}
+
+fn run_describe(mut args: impl Iterator<Item = String>) -> ! {
+    let (mut project, mut answers, mut out) = (None, None, None);
+    while let Some(flag) = args.next() {
+        let slot = match flag.as_str() {
+            "--project" => &mut project,
+            "--answers" => &mut answers,
+            "--out" => &mut out,
+            _ => usage(&format!("describe: unknown flag {flag}")),
+        };
+        *slot = Some(PathBuf::from(
+            args.next()
+                .unwrap_or_else(|| usage(&format!("{flag} needs a value"))),
+        ));
+    }
+    let (Some(project), Some(answers), Some(out)) = (project, answers, out) else {
+        usage("describe: --project, --answers and --out are required");
+    };
+    let project = read_json(&project);
+    let answers = load_answers(&answers).unwrap_or_else(|r| refuse(&[r]));
+    let output = describe(&project, &answers).unwrap_or_else(|r| refuse(&r));
+    if !output.warnings.is_empty() {
+        println!("{}", json!({ "warnings": output.warnings }));
+    }
+    std::fs::write(&out, output.script).unwrap_or_else(|e| {
+        refuse(&[Refusal::new("io", out.display().to_string(), e.to_string())])
+    });
     std::process::exit(0);
 }

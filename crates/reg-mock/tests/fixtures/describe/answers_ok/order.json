@@ -1,0 +1,64 @@
+{
+  "data": {
+    "project": { "project_hash": "ea8eecbd1fabe0df855f5fe3d685dc647eeb044f440a5df6df24d816154c79fc" },
+    "entries": [
+      {
+        "source": "lisa",
+        "binding": 0,
+        "table": "scb/lisa/individer",
+        "release": null,
+        "variable": "scb/lisa/kon",
+        "period": { "start": "2021-01-01", "end": "2022-01-01" },
+        "spelling": "Kon"
+      },
+      {
+        "source": "lisa",
+        "binding": 1,
+        "table": "scb/lisa/individer",
+        "release": null,
+        "variable": "scb/lisa/inkomst",
+        "period": { "start": "2021-01-01", "end": "2022-01-01" },
+        "spelling": "Inkomst"
+      },
+      {
+        "source": "lisa",
+        "binding": 2,
+        "table": "scb/lisa/individer",
+        "release": null,
+        "variable": "scb/lisa/startdat",
+        "period": { "start": "2021-01-01", "end": "2022-01-01" },
+        "spelling": "StartDat"
+      },
+      {
+        "source": "lisa",
+        "binding": 3,
+        "table": "scb/lisa/individer",
+        "release": null,
+        "variable": "scb/lisa/fritext",
+        "period": { "start": "2021-01-01", "end": "2022-01-01" },
+        "spelling": "Fritext"
+      },
+      {
+        "source": "lisa",
+        "binding": 4,
+        "table": "scb/lisa/individer",
+        "release": null,
+        "variable": "scb/lisa/kommentar",
+        "period": { "start": "2021-01-01", "end": "2022-01-01" },
+        "spelling": "Kommentar"
+      }
+    ],
+    "row_keys": [
+      {
+        "source": "lisa",
+        "table": "scb/lisa/individer",
+        "release": null,
+        "period": { "start": "2021-01-01", "end": "2022-01-01" },
+        "columns": [
+          { "variable": "scb/lisa/personnr", "spelling": "PersonNr" }
+        ]
+      }
+    ]
+  },
+  "meta": { "generation": "g1" }
+}

@@ -1,6 +1,6 @@
 # reg_mona_runner/facts.R: per-value SQL fact expressions, storage classes,
 # dialect type maps and named dialect shims shared across scripts (extract.R,
-# census.R, and later describe_data.R). Each script is uploaded alone, so this
+# census.R, and describe_data.R). Each script is uploaded alone, so this
 # file is copied into each consumer between the "facts.R: begin" and
 # "facts.R: end" marker lines. Edit facts.R, never a copy: an xtask test
 # (crates/xtask/tests/runner_shared.rs) fails when a copy differs, and
@@ -136,11 +136,13 @@ DIALECTS <- list(
       # Truncation toward zero in the column's own numeric type (exact on decimal).
       trunc = function(x) paste0("ROUND(", x, ", 0, 1)"),
       # Try-cast a value to 64-bit integer, returning NULL on failure.
-      try_bigint = function(x) paste0("TRY_CAST(", x, " AS bigint)"),
+      try_bigint = function(x, numeric = FALSE) paste0("TRY_CAST(", x, " AS bigint)"),
+      # Integer division toward zero (T-SQL `/` on bigint is integer division).
+      int_div = function(a, b) paste0(a, " / ", b),
       # Blank text reads as NULL before any cast (SQL Server casts '' to 1900-01-01 or 0).
       trim_blank = function(col) paste0("NULLIF(LTRIM(RTRIM(", col, ")), '')"),
       # Try-cast to calendar date, returning NULL on failure.
-      try_date = function(x) paste0("TRY_CAST(", x, " AS date)"),
+      try_date = function(x, text = FALSE) paste0("TRY_CAST(", x, " AS date)"),
       # Try-parse compact YYYYMMDD text (with optional day suffix) as calendar date.
       try_date_compact = function(x, day_suffix = "") {
         paste0(
@@ -215,6 +217,150 @@ DIALECTS <- list(
       # Identifier quoting for plain SQL.
       quote_ident = function(name) paste0("[", gsub("]", "]]", name, fixed = TRUE), "]")
     )
+  }),
+  duckdb = local({
+    duckdb_map <- function(types, class) stats::setNames(rep(class, length(types)), types)
+    int_types <- c(
+      "tinyint", "int1", "smallint", "int2", "short", "integer", "int", "int4", "signed",
+      "bigint", "int8", "long", "utinyint", "usmallint", "uinteger", "boolean", "bool"
+    )
+    exact_types <- c("decimal", "numeric", "hugeint", "ubigint", "uhugeint")
+    float_types <- c("float", "float4", "real", "double", "float8")
+    text_types <- c("varchar", "text", "string", "char", "bpchar")
+    date_types <- c(
+      "date", "timestamp", "timestamp_s", "timestamp_ms", "timestamp_ns",
+      "timestamp with time zone", "timestamptz"
+    )
+    lopnr_ok_types <- c(
+      setdiff(int_types, c("boolean", "bool")),
+      exact_types,
+      "double", "float8",
+      text_types
+    )
+    norm <- function(type) tolower(trimws(sub("\\(.*$", "", type)))
+
+    list(
+      normalize_type = norm,
+      types = c(
+        duckdb_map(int_types, "integer"),
+        duckdb_map(exact_types, "exact"),
+        duckdb_map(float_types, "float"),
+        duckdb_map(text_types, "text"),
+        duckdb_map(date_types, "date")
+      ),
+      non_period_numbers = c("boolean", "bool"),
+      lopnr_storage_ok = function(type, precision = NA_integer_) {
+        norm(type) %in% lopnr_ok_types
+      },
+      float_exact_limit = function(type) {
+        if (norm(type) %in% c("float", "float4", "real")) {
+          "16777216.0"
+        } else {
+          "9007199254740992.0"
+        }
+      },
+      # Truncation toward zero; exact on DECIMAL, matches T-SQL ROUND(x, 0, 1).
+      trunc = function(x) paste0("TRUNC(", x, ")"),
+      # Try-cast to 64-bit integer: numeric truncates first (DuckDB rounds on
+      # direct float/decimal -> BIGINT cast); text requires plain ASCII digits
+      # with an optional sign so DuckDB does not accept underscores.
+      try_bigint = function(x, numeric = FALSE) {
+        if (isTRUE(numeric)) {
+          paste0("TRY_CAST(TRUNC(", x, ") AS BIGINT)")
+        } else {
+          paste0(
+            "(CASE WHEN REGEXP_FULL_MATCH(", x, ", '[+-]?[0-9]+') THEN ",
+            "TRY_CAST(REGEXP_REPLACE(", x, ", '^\\+', '') AS BIGINT) END)"
+          )
+        }
+      },
+      # Integer division toward zero (DuckDB `/` is floating-point; `//` is integer).
+      int_div = function(a, b) paste0(a, " // ", b),
+      # Blank text (ASCII spaces only, matching T-SQL LTRIM/RTRIM) reads as NULL.
+      trim_blank = function(col) paste0("NULLIF(TRIM(", col, ", ' '), '')"),
+      # Try-cast to calendar date, matching SQL Server's compact YYYYMMDD support
+      # and 0001-01-01..9999-12-31 date range.
+      try_date = function(x, text = FALSE) {
+        raw <- if (isTRUE(text)) {
+          paste0(
+            "COALESCE(TRY_CAST(", x, " AS DATE), ",
+            "(CASE WHEN REGEXP_FULL_MATCH(", x, ", '[0-9]{8}') THEN ",
+            "CAST(TRY_STRPTIME(", x, ", '%Y%m%d') AS DATE) END))"
+          )
+        } else {
+          paste0("TRY_CAST(", x, " AS DATE)")
+        }
+        paste0(
+          "(CASE WHEN (", raw, ") BETWEEN DATE '0001-01-01' AND DATE '9999-12-31' ",
+          "THEN (", raw, ") END)"
+        )
+      },
+      # Try-parse compact YYYYMMDD text (with optional day suffix) as calendar date,
+      # restricted to SQL Server's 0001-01-01..9999-12-31 date range.
+      try_date_compact = function(x, day_suffix = "") {
+        s <- paste0(x, if (nzchar(day_suffix)) paste0(" || '", day_suffix, "'"))
+        dt <- paste0("CAST(TRY_STRPTIME(", s, ", '%Y%m%d') AS DATE)")
+        paste0(
+          "(CASE WHEN (", dt, ") BETWEEN DATE '0001-01-01' AND DATE '9999-12-31' ",
+          "THEN (", dt, ") END)"
+        )
+      },
+      cast_int_text = function(x) paste0("CAST(", x, " AS VARCHAR)"),
+      year_of_date = function(x) paste0("CAST(YEAR(", x, ") AS BIGINT)"),
+      # DuckDB VARCHAR has no 8000-byte TRY_CAST limit.
+      long_period_guard = function(expr) expr,
+      # ASCII digits only: RE2 [0-9] matches 0x30..0x39 only, full string match.
+      ascii_digits_len = function(x, width) {
+        paste0("REGEXP_FULL_MATCH(", x, ", '[0-9]{", width, "}')")
+      },
+      is_year4_text = function(col, negate = FALSE) {
+        paste0(
+          if (negate) "NOT ",
+          "REGEXP_FULL_MATCH(TRIM(", col, ", ' '), '[0-9]{4}')"
+        )
+      },
+      text_digit_string = function(col) {
+        paste0("REGEXP_FULL_MATCH(TRIM(", col, ", ' '), '-?[0-9]+')")
+      },
+      text_not_digits = function(col) {
+        paste0("NOT REGEXP_FULL_MATCH(TRIM(", col, ", ' '), '-?[0-9]+')")
+      },
+      # Try-bigint of text under extract.R's lopnr_digits rule: space-trimmed,
+      # optional sign + ASCII digits, leading zeros stripped (all zeros -> 0);
+      # empty/space-only text matches SQL Server TRY_CAST(N'' AS bigint) = 0
+      # (key_expr still refuses it via text_digit_string).
+      text_bigint = function(col) {
+        tr <- paste0("TRIM(", col, ", ' ')")
+        paste0(
+          "(CASE WHEN ", tr, " = '' THEN CAST(0 AS BIGINT) ",
+          "WHEN REGEXP_FULL_MATCH(", tr, ", '[+-]?[0-9]+') THEN ",
+          "TRY_CAST(REGEXP_REPLACE(REGEXP_REPLACE(", tr, ", '^\\+', ''), '^(-?)0+([0-9])', '\\1\\2') AS BIGINT) END)"
+        )
+      },
+      # Leading zero (or -0) that extract.R reads away.
+      has_leading_zero = function(col) {
+        paste0("(REGEXP_MATCHES(", col, ", '^-?0[0-9]') OR ", col, " = '-0')")
+      },
+      # Edge ASCII spaces: DuckDB VARCHAR preserves trailing spaces.
+      has_edge_spaces = function(col, padded) {
+        if (padded) {
+          paste0("STARTS_WITH(", col, ", ' ')")
+        } else {
+          paste0("(STARTS_WITH(", col, ", ' ') OR ENDS_WITH(", col, ", ' '))")
+        }
+      },
+      no_edge_spaces = function(col, padded) {
+        if (padded) {
+          paste0("NOT STARTS_WITH(", col, ", ' ')")
+        } else {
+          paste0("(NOT STARTS_WITH(", col, ", ' ') AND NOT ENDS_WITH(", col, ", ' '))")
+        }
+      },
+      # DuckDB VARCHAR compares byte-for-byte in UTF-8 binary collation.
+      text_key_expr = function(col, type) col,
+      # Standard SQL double-quoted identifier.
+      quote_ident = function(name) paste0("\"", gsub("\"", "\"\"", name, fixed = TRUE), "\"")
+    )
   })
 )
 
@@ -225,9 +371,13 @@ fact_dialect <- function(dialect = "tsql") {
   DIALECTS[[dialect]]
 }
 
+dialect_type <- function(type, d) {
+  if (is.function(d$normalize_type)) d$normalize_type(type) else type
+}
+
 storage_class <- function(type, max_length = NA_integer_, dialect = "tsql") {
   d <- fact_dialect(dialect)
-  cls <- unname(d$types[type])
+  cls <- unname(d$types[dialect_type(type, d)])
   if (is.na(cls)) {
     return(NA_character_)
   }
@@ -238,7 +388,8 @@ storage_class <- function(type, max_length = NA_integer_, dialect = "tsql") {
 }
 
 lopnr_storage_ok <- function(type, precision = NA_integer_, dialect = "tsql") {
-  fact_dialect(dialect)$lopnr_storage_ok(type, precision)
+  d <- fact_dialect(dialect)
+  d$lopnr_storage_ok(dialect_type(type, d), precision)
 }
 
 # ---- Period and year expressions -------------------------------------------------
@@ -257,12 +408,12 @@ period_key <- function(encoding, data_type, dialect = "tsql") {
   text <- !is.na(cls) && cls %in% c("padded_text", "text")
   value <- if (text) d$trim_blank("@col") else "@col"
   if (encoding == "date" && (!is.na(cls) && (cls == "date" || text))) {
-    return(list(expr = d$try_date(value), type = "date"))
+    return(list(expr = d$try_date(value, text = text), type = "date"))
   }
   num <- !is.na(cls) && cls %in% c("integer", "exact", "float") &&
-    !(data_type %in% d$non_period_numbers)
+    !(dialect_type(data_type, d) %in% d$non_period_numbers)
   if (encoding != "date" && (num || text)) {
-    n <- d$try_bigint(value)
+    n <- d$try_bigint(value, numeric = !text)
     # A yyyymm or yyyymmdd checked as its digits: text as written (exactly six
     # or eight digits, so '0201801' is no month and '099912' is one), a number
     # by its range. Style 112 also reads 4 digits as a year and 6 as yymmdd, so
@@ -335,8 +486,8 @@ year_expr <- function(encoding, type, long = FALSE, dialect = "tsql") {
       },
       " THEN ", key, " END)"
     ),
-    yyyymm = paste0("(", key, ") / 100"),
-    yyyymmdd = paste0("(", key, ") / 10000")
+    yyyymm = d$int_div(paste0("(", key, ")"), 100),
+    yyyymmdd = d$int_div(paste0("(", key, ")"), 10000)
   )
 }
 
@@ -370,12 +521,12 @@ key_expr <- function(type, precision, lopnr, dialect = "tsql") {
     return("CAST(@col AS bigint)")
   }
   if (cls == "exact") {
-    return(paste0("(CASE WHEN @col = ", d$trunc("@col"), " THEN ", d$try_bigint("@col"), " END)"))
+    return(paste0("(CASE WHEN @col = ", d$trunc("@col"), " THEN ", d$try_bigint("@col", numeric = TRUE), " END)"))
   }
   if (cls == "float") {
     return(paste0(
       "(CASE WHEN @col = ", d$trunc("@col"), " AND ABS(@col) < ", d$float_exact_limit(type),
-      " THEN ", d$try_bigint("@col"), " END)"
+      " THEN ", d$try_bigint("@col", numeric = TRUE), " END)"
     ))
   }
   paste0(
@@ -405,7 +556,7 @@ key_shape_predicates <- function(type, dialect = "tsql") {
   }
   p <- character()
   if (cls %in% c("exact", "float")) {
-    p["not_bigint"] <- paste0("@col IS NOT NULL AND ", d$try_bigint("@col"), " IS NULL")
+    p["not_bigint"] <- paste0("@col IS NOT NULL AND ", d$try_bigint("@col", numeric = TRUE), " IS NULL")
     p["not_whole"] <- paste0("@col <> ", d$trunc("@col"))
   }
   if (cls == "float") {
@@ -437,7 +588,7 @@ date_predicates <- function(type, long = FALSE, dialect = "tsql") {
   cls <- storage_class(type, dialect = dialect)
   text <- !is.na(cls) && cls %in% c("padded_text", "text")
   num <- !is.na(cls) && cls %in% c("integer", "exact", "float") &&
-    !(type %in% d$non_period_numbers)
+    !(dialect_type(type, d) %in% d$non_period_numbers)
   if (!(num || text)) {
     return(character())
   }

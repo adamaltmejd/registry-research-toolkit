@@ -2,8 +2,8 @@
 name: project-data
 description: Write and maintain a register project's project_data.json with the catalog
   MCP tools. It is the data order, and the record of what a project holds. Use to draft
-  or change an order, to describe data that is already delivered (from a data summary
-  made on the server), or to answer questions about a project file.
+  or change an order, to describe delivered data (through describe_data.R and the export
+  gate), or to answer questions about a project file.
 ---
 
 # Register projects
@@ -249,48 +249,78 @@ manifest files and keep their `delivery` and `stored`.
 
 ## Delivered data
 
-When the files are already on the server, start from a data summary: which files exist,
-their columns, types and row counts. It holds no observed value. File and column names
-are assumed not to be personal data.
+Run `describe_data.R` on **each delivery**: when the first delivery arrives, and again
+whenever a new or updated delivery arrives. Prompt the user to run it whenever they
+mention a new delivery or ask to reconcile `project_data.json` with what was delivered.
 
-The steps below are MONA's. A runner has no route for a summary: the agent never reaches
-the server, and the runner runs only the jobs in `runner.toml`. Give the user the script
-(step 1, without a `DATA_DIR`) for the server's human to run there, with `DATA_DIR` set to
-the data folder (what the jobs get as `REG_DATA`). They review `data_summary.csv` and send
-it out; the user saves it as `.regkit/data_summary.csv`. Go on from step 3.
+`describe_data.R` is an ordinary gated job in a `project-setup` project: `reg-mock
+describe` writes it at the project root (beside `run.R` or `runner.toml`, never in
+`src/`) with the project's spec baked in from `project_data.json` and the saved catalog
+answers (`.regkit/mock/answers/`). It does not need `mock_rules.json` or a compiled mock
+spec, so it works before any mock exists. Everything leaves through the project's pinned
+export gate (`aggregates` schema 5, one policy, same key store as research runs).
 
-1. Copy [scripts/data_summary.R](scripts/data_summary.R) to the project's
-   `.regkit/data_summary.R` and set `DATA_DIR` to the delivered files' absolute folder,
-   with forward slashes. Ask for the full path (on MONA
-   `//micro.intra/projekt/P<nnnn>$/P<nnnn>_Data/<subfolder>` by default, to confirm) and
-   never write a relative one: the script may run from another folder. The user must not
-   need to edit it.
-2. The user uploads it and submits it as it is (on MONA, to the batch runner). It writes
-   `data_summary.csv` to the folder it runs from. The user sends the file
-   out through the server's own export, which they review as any export, and saves it as
-   `.regkit/data_summary.csv`. It needs no export gate: it has names, types and counts
-   only, with folders written relative to the data folder.
-3. Match it to the catalog. Each file is a table and a year: find the table with
-   `resolve` and `search` on the file and column names, and `schema` or `segments` for
-   its columns. On a steward's catalog `segments` lists the steward's own file names.
-   Ask the user about a file or column the catalog does not explain; never guess.
-4. Write `project_data.json` as in "Drafting a project" and "Recording delivery facts":
-   one source per table and period with its `unit`, `unit_key` and `delivery` (subfolder
-   `path`, delivered `file`/`files`, delimited text `layout`, and `period` columns where
-   known — omitting what a steward's order file already gives), one binding per column
-   the project uses with its `stored` column name and type where it differs from the
-   catalog, and a manual binding or source for what the catalog lacks (step 5 above).
-   Validate until `ok` is true.
-5. Update the mock data (`mock-data` skill): save the answers again, compile and generate
-   (mock rules hold only mock choices — population, rows per unit, column attributes and
-   rates). Then check `SOURCES` in `src/inputs.R` against the summary's file and column
-   names.
+1. **Generate `describe_data.R`** (after `reg-mock fetch` has saved the current project's
+   answers into `.regkit/mock/answers/`):
 
-Run the same five steps when an ordered delivery arrives: the summary shows where the
-delivery differs from the order. The script reads files only (Parquet, `.dta`,
-`.sas7bdat`, delimited text); data delivered in SQL Server is not covered yet. Never ask
-the user to read or paste values, codes or distributions from the server: a column's
-codes come from the catalog or from documentation.
+   ```bash
+   reg-mock describe --project project_data.json \
+     --answers .regkit/mock/answers --out describe_data.R
+   ```
+
+   Only catalog-typed code, number and date columns get value statistics; identifiers,
+   löpnummer, key columns and free text get structure facts only. A binding's
+   `statistics` override (`"code"`, `"number"` or `"date"`) is refused on any catalog
+   identifier, held löpnummer or `unit_key` (`identifier_statistics`), and otherwise
+   prints a warning on stdout naming each overridden column and stating that its values
+   will appear as labels in the export; show every warning to the user before running.
+2. **Run it on the data server** (a local mock run first: `reg-run local describe` on a
+   runner project, or `Rscript describe_data.R` locally on a MONA project with mock
+   data):
+   - **A runner server (`reg-run`):** `describe_data.R` is the `[jobs.describe]` job in
+     `runner.toml` (`run = "Rscript describe_data.R"`). Commit `describe_data.R`, submit
+     `describe` as any job (`reg-run submit`), and wait for the human's review, approval
+     and release.
+   - **MONA:** the user uploads `describe_data.R` beside `run.R` (never in `src/`, which
+     `run.R` checks) and submits it to the batch runner. It checks `run.R`'s `PINS`,
+     takes the source hash of itself and `src/`, runs the pinned export gate into
+     `output/describe/export`, and writes review copies in `output/describe/review`. The
+     user reviews the export and sends the approved package out through MONA's own
+     export.
+3. **Read the approved package and propose edits.** `reg-mock` never reads the package
+   directly. Read the approved `counts.parquet`, `quantiles.parquet` and
+   `statistics.parquet`:
+   - `describe_files`, `describe_columns`, `describe_layout`, `describe_headers`: match
+     delivered files and columns to the catalog (`resolve`, `search`, `schema`,
+     `segments`). A file whose text layout could not be parsed cleanly reports
+     `undetermined` with no header line, column names or statistics; a headerless file
+     reports no header line or column names. Ask the user about any file or column the
+     catalog does not explain; never guess.
+   - `describe_dates`, `describe_coverage`, `describe_keys`: check period columns and
+     their encodings (`date`, `year`, `yyyymm`, `yyyymmdd`), year coverage, and key
+     shapes (`int64`, `not_whole`, `beyond_exact`, `leading_zeros`, `spaces`,
+     `not_digits`, `repeated`).
+   - `describe_codes`, `describe_present`, `quantiles.parquet`, `statistics.parquet`:
+     feed missing shares, zero shares and realism checks into `mock_rules.json`
+     (`mock-data` skill).
+4. **Propose updates to `project_data.json`** (let the user review and accept them):
+   record delivered subfolder `delivery.path`, file stem pattern `delivery.file` /
+   per-year `delivery.files`, delimited text `delivery.layout`, `delivery.period`,
+   `unit` and `unit_key`, per-binding `stored` names and types (omitting what a steward's
+   order file already gives), and any manual bindings or sources (step 5 above). Validate
+   until `ok` is true. On a first delivery where files were unmatched (structure only),
+   save the updated `project_data.json`, run `reg-mock fetch` and `reg-mock describe`
+   again, and run a second roundtrip to obtain statistics for the matched files.
+5. **Update mock data and inputs** (`mock-data` skill): fetch answers again, propose
+   `mock_rules.json` updates from the package, compile and generate. Check `SOURCES` in
+   `src/inputs.R` against `describe_files` and `describe_columns`.
+
+`describe_data.R` reads files only: Parquet, `.dta` and delimited text get full
+descriptions once matched, while `.sas7bdat` is structure-only in this sprint (file and
+column inventory only, no spec matching or value statistics). Data delivered in SQL
+Server is not covered yet. Never ask the user to read or paste row-level values, codes or
+distributions from the server: everything comes through the gated package, the catalog, or
+documentation.
 
 ## Questions about my project
 

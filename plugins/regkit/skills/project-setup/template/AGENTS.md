@@ -82,6 +82,6 @@ results/           approved exports: MONA by date; runner results/<run>/ (ignore
 ## Skills (plugin `regkit`)
 
 - `catalog-search`: what a register, variable or code means.
-- `project-data`: change `project_data.json`; the data summary.
+- `project-data`: change `project_data.json`; describe a delivery (`describe_data.R`).
 - `mock-data`: make or update the mock files.
 - `research`: questions, analyses, runs, batches, results.

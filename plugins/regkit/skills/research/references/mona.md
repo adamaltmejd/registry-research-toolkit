@@ -48,8 +48,9 @@ Everything the project writes on MONA stays inside it.
 1. **The data** (`project-data` skill). A project that waits for data drafts its order
    in `project_data.json` and sends it to whoever delivers: SCB, or a data steward
    following its own instructions. A project whose data is already delivered starts
-   from the data summary instead: the researcher runs the generated summary script on
-   MONA, reviews the CSV and exports it, and the agent matches it to the catalog.
+   from `describe_data.R` instead: the researcher runs `describe_data.R` beside `run.R` on
+   MONA through the export gate, reviews and exports the package, and the agent matches it
+   to the catalog.
 2. **Mock data** (`mock-data` skill). Files shaped like the delivery, in the project's
    `.regkit/mock-data/`. The pipeline is written and run on them first.
 3. **A batch.** The agent finishes the batch locally: a mock run from a clean commit

@@ -232,7 +232,7 @@ reg-mock generate --spec .regkit/mock/mock_spec.json --out .regkit/mock-data \
 ```
 
 The mock folder mirrors the server's data folder, each file at the path it has there (the
-data summary shows it; else ask the server's human): record any subfolder in
+approved `describe_data.R` package shows it; else ask the server's human): record any subfolder in
 `delivery.path` in `project_data.json`, and `generate --out .regkit/mock-data` creates
 those subfolders and writes `mock_manifest.json` in each folder automatically.
 
@@ -256,6 +256,33 @@ Delete `.regkit/mock-data/` before generating again: `generate` leaves
 files from an earlier spec in place. Each file states it is mock data where the format
 supports metadata (the `.dta` label, Parquet metadata) and `mock_manifest.json` lists
 every written file (with its extension) and row count.
+
+## 4. Calibrating from delivered data (`reg-mock describe`)
+
+On **each delivery** (when data first arrives, and again on every new delivery), prompt
+the user to run `describe_data.R` on the server (`project-data` skill, "Delivered data"):
+
+```bash
+reg-mock describe --project project_data.json \
+  --answers .regkit/mock/answers --out describe_data.R
+```
+
+`reg-mock` never reads the exported package directly. Once the gated describe package is
+approved and brought back to the laptop:
+
+1. **Update `project_data.json`** first with any delivery facts (`delivery`, `stored`,
+   `unit`, `unit_key`, `period`, manual items; `project-data` skill), then re-run
+   `reg-mock fetch`.
+2. **Propose updates to `.regkit/mock/mock_rules.json`** from the approved package and
+   let the user accept them:
+   - `rows_per_unit` from `describe_files` (`n_units / n_persons` per source and year);
+   - `null_rate` and `zero_rate` from `describe_present` (`missing`, `zero`, `value`);
+   - code coverage and key/date realism from `describe_codes`, `describe_dates`,
+     `describe_coverage` and `describe_keys`.
+3. **Verify mock realism:** compile and regenerate `.regkit/mock-data/`, then run
+   `reg-run local describe` (or `Rscript describe_data.R` locally in MONA mode) and
+   compare the mock package's `quantiles.parquet`, `statistics.parquet` (mean and SD) and
+   `counts.parquet` against the real approved package.
 
 ## Limits
 
