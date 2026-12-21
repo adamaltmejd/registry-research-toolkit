@@ -571,17 +571,18 @@ The shell is a top bar and two browse columns beside a detail pane, not a rail.
   columns, centred on the window at every width, in one order (maintainer rulings
   2026-12-17): the name and lead, the catalog's data holders (each a link, with its
   register count, then Classifications), "How it works", and the Install pane; the site
-  footer follows it. "How it works" is a visible `h2` on the paper, with `spacing.4`
-  more above it than between panes, so on a phone the first part does not read as one
-  more data holder (maintainer dogfooding, 2026-12-18, #2927). Under it the toolkit's
-  three parts are three panes joined by arrows, headed by what the reader does in each:
-  "Find data in the catalog" (its foot link "Browse the catalog" goes to the data
-  holders), "Write code on mock data" (foot link "Install") and "Run it where the data
-  is", which lists what the export gate checks and then says what leaves, with the
-  handbook reference at the foot in `body-sm` `text-muted` (#2927; the headings and the
-  wording are proposed by the implementer). The Install pane holds one tab per agent,
-  then under a `border` rule an `h3` "Tools": when to install them by hand, Homebrew
-  first and the release's installer second (maintainer comment on #2928, 2026-12-18),
+  footer follows it. "How it works" is a visible `h2` at the `h1` size on the paper, so
+  it ranks above the three part headings (and "Tools" takes the `h3` size, under
+  "Install"), with `spacing.4` more above it than between panes, so on a phone the first
+  part does not read as one more data holder (maintainer dogfooding, 2026-12-18, #2927).
+  Under it the toolkit's three parts are three panes joined by arrows, headed by what
+  the reader does in each: "Find data in the catalog" (its foot link "Browse the
+  catalog" goes to the data holders), "Write code on mock data" (foot link "Install")
+  and "Run it where the data is", which lists what the export gate checks and then says
+  what leaves, with the handbook reference at the foot in `body-sm` `text-muted` (#2927;
+  the headings and the wording are proposed by the implementer). The Install pane holds
+  one tab per agent, then under a `border` rule an `h3` "Tools": when to install them by
+  hand, Homebrew first and the release's installer second (#2928 comment, 2026-12-18),
   and where Windows users get `reg-mock`. Command blocks never wrap a line; each scrolls
   on its own and takes focus. A command or file name in prose does not break at a hyphen
   (new rule, proposed by the implementer). `/catalog` is no page: it redirects here in
@@ -1505,7 +1506,7 @@ grow new visual language meanwhile.
   longer link is refused), the page and the version, at the row's start, and Cancel with
   the `primary` "Send report" as one pair at its end. Sent, the form gives way to an
   `ok` `StatusRow` "Sent." and Close. No text in the dialog says who receives a report or
-  how (maintainer dogfooding, #2925). A failure is an
+  how (#2925). A failure is an
   `error` `StatusRow` in plain words, never a browser's or the server's own: "The report
   could not reach the server", "Too many reports have come in. Try again later", or, for
   a refused email, "A reply cannot go to that email address" with that field marked

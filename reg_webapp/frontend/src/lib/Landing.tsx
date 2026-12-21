@@ -129,7 +129,10 @@ function Parts() {
             A person runs the code on MONA. On a private research server, the
             toolkit's runner runs it.
           </p>
-          <p>The last step is the export gate, which checks the results:</p>
+          <p>
+            Then the export gate checks the results and writes what can be
+            exported:
+          </p>
           <ul className={styles.checks}>
             <li>Only tables and columns declared beforehand pass.</li>
             <li>Nothing shaped like a personal identity number passes.</li>
@@ -140,8 +143,7 @@ function Parts() {
           </ul>
           <p>
             If a check fails, nothing is exported. Otherwise a person reviews
-            the aggregate results the gate wrote, and only those leave the
-            server.
+            what the gate wrote, and only what they approve leaves the server.
           </p>
           <p className={`${styles.more} ${styles.footnote}`}>
             The gate follows the{" "}
@@ -224,9 +226,9 @@ function Tools() {
       <p>
         <code>reg-mock</code> makes mock data, <code>reg-run</code> runs
         projects on a private research server and <code>reg-export-gate</code>{" "}
-        is the export gate. With the plugin, your agent installs them or gives
-        you the command. A sandboxed agent without access to GitHub cannot, so
-        install them before it starts.
+        is the export gate that <code>reg-run</code> uses. With the plugin, your
+        agent installs them or gives you the command. A sandboxed agent without
+        access to GitHub cannot install them, so install them before it starts.
       </p>
       <p>With Homebrew, on macOS (Apple silicon) and Linux:</p>
       <Commands label="Homebrew install command">
@@ -236,8 +238,9 @@ function Tools() {
         Update them with <code>brew upgrade regkit</code>.
       </p>
       <p>
-        Without Homebrew, the installer does the same and checks each file
-        against the release's <code>SHA256SUMS</code>:
+        Without Homebrew, this installs or updates them in{" "}
+        <code>~/.local/bin</code> and checks each file against the release's{" "}
+        <code>SHA256SUMS</code>:
       </p>
       <Commands label="Installer commands">
         <code>f=$(mktemp) &amp;&amp;</code>

@@ -1,4 +1,4 @@
-/* regkit.se's start page (frontend/DESIGN.md → "Start page"): the detail pane's
+/* regkit.se's start page (frontend/DESIGN.md → "Home"): the detail pane's
    grid on the paper (`bg`), each section a `surface` pane with a `border`
    hairline and `radius`, no shadow. The site's reading size, 1rem, where catalog
    panes are 14px. */
@@ -87,6 +87,13 @@
   gap: var(--space-3);
   margin-top: var(--space-4);
 }
+/* The section's heading ranks above its parts', and "Tools" below Install's. */
+.how h2 {
+  font-size: var(--text-h1);
+}
+.pane .tools h3 {
+  font-size: var(--text-h3);
+}
 
 /* The three parts: panes joined by arrows, a row where three fit. */
 .parts {
@@ -96,6 +103,7 @@
 }
 .part p,
 .checks {
+  max-width: 60ch;
   font-size: 0.9375rem;
 }
 /* What the export gate checks, one rule a line. */
@@ -104,7 +112,7 @@
   flex-direction: column;
   gap: var(--space-1);
   margin: 0;
-  padding-left: 1.25em;
+  padding-left: var(--space-5);
   text-wrap: pretty;
 }
 .part .footnote {
