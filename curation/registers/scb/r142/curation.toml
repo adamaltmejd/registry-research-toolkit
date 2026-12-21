@@ -940,4 +940,4 @@ evidence = "Identifier: Namn, juridiska enheten names a firm or other organisati
 kind = "set"
 subject = "var:abonnr"
 fields.identifier = true
-evidence = "Identifier: the subscriber number of a firm's or workplace's metering point. A serial number or id of a person, firm, case, spell or household is an identifier, flag-more only (audit for #2984 finding 2). Provider definition: \"Det utvalda företagets eller arbetsställets abonnentnummer hos nätföretaget.\""
+evidence = "Identifier: the subscriber number of a firm's or workplace's metering point. A serial number or id of a person, firm, case, spell or household is an identifier, flag-more only (audit for #2984 finding 2). Provider definition: \"Det utvalda företagets/arbetsställets abonnentnummer hos nätföretaget.\""

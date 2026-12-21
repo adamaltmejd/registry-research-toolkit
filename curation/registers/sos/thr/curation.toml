@@ -407,4 +407,4 @@ evidence = "Identifier: Vårdgivarens organisationsnummer holds the care provide
 kind = "set"
 subject = "var:arendeid"
 fields.identifier = true
-evidence = "Identifier: the number of a case. A serial number or id of a person, firm, case, spell or household is an identifier, flag-more only (audit for #2984 finding 2). Provider definition: \"Ärende-ID, 10-siffrig kod.\""
+evidence = "Identifier: the number of a case. A serial number or id of a person, firm, case, spell or household is an identifier, flag-more only (audit for #2984 finding 2). Provider definition: \"Ärende ID\n10-siffrig kod\""

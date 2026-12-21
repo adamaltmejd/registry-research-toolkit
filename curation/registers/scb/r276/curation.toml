@@ -4092,7 +4092,7 @@ evidence = "Identifier: the identity of a new land registration decision. A seri
 kind = "set"
 subject = "var:dagboksnummer"
 fields.identifier = true
-evidence = "Identifier: the identity of a land registration decision. A serial number or id of a person, firm, case, spell or household is an identifier, flag-more only (audit for #2984 finding 2). Provider definition: \"Dagboksnummer: verksamhetsmässig identitet på ett beslut om inskrivning.\""
+evidence = "Identifier: the identity of a land registration decision. A serial number or id of a person, firm, case, spell or household is an identifier, flag-more only (audit for #2984 finding 2). Provider operational definition: \"Verksamhetsmässig identitet på beslut. Består av inskrivningsår (utan sekel), aktnummer och eventuell littera. Är unik inom en fastighet.\""
 
 [[statement]]
 kind = "set"

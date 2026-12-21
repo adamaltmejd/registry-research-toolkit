@@ -1234,7 +1234,7 @@ evidence = "Identifier: the number of a recovery's compensation part. A serial n
 kind = "set"
 subject = "var:veckodelens-id"
 fields.identifier = true
-evidence = "Identifier: the number of a recovery's week part. A serial number or id of a person, firm, case, spell or household is an identifier, flag-more only (audit for #2984 finding 2). Provider definition: \"Unikt nummer för återkravets veckodel, som systemet skapar för varje återkrav, person och vecka.\""
+evidence = "Identifier: the number of a recovery's week part. A serial number or id of a person, firm, case, spell or household is an identifier, flag-more only (audit for #2984 finding 2). Provider definitions: \"Återkravets veckodel För varje återkrav och vecka skapas ett unikt nummer.\" and \"Uppgiftens ID (veckodel) För varje nytt beslut om återkrav och person skapar systemet ett unikt nummer avseende veckodelen.\""
 
 [[statement]]
 kind = "set"

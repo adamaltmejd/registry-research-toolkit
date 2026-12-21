@@ -656,4 +656,4 @@ evidence = "SCB Registerinformation, beskrivningar av tabellens utgåvor, till e
 kind = "set"
 subject = "var:kundnr"
 fields.identifier = true
-evidence = "Identifier: the customer number of an agricultural holding. A serial number or id of a person, firm, case, spell or household is an identifier, flag-more only (audit for #2984 finding 2). Provider definition: \"Kundnummer Jordbruksföretag\""
+evidence = "Identifier: the customer number of an agricultural holding. A serial number or id of a person, firm, case, spell or household is an identifier, flag-more only (audit for #2984 finding 2). Provider label: \"Kundnummer Jordbruksföretag\""
