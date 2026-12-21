@@ -6,7 +6,7 @@
 use std::fs;
 use std::time::{Duration, Instant};
 
-use crate::harness::Server;
+use crate::harness::{ReleaseOnDrop, Server};
 use crate::support::{Job, git, project, scratch};
 
 /// The project's environment: a stand-in sync that reaches its git dependency
@@ -216,4 +216,390 @@ hosts = ["packages.invalid"]
         envs.join(&waiting_env).is_dir(),
         "the waiting run's environment went"
     );
+}
+
+/// Stops a spawned helper process on drop so an unwind never leaks it.
+struct ChildGuard(Option<std::process::Child>);
+
+impl Drop for ChildGuard {
+    fn drop(&mut self) {
+        if let Some(mut child) = self.0.take() {
+            let _ = child.kill();
+            let _ = child.wait();
+        }
+    }
+}
+
+/// Drains a child's output stream on a background thread so prompt waits are
+/// always bounded by a deadline and the PTY pipe never fills up.
+struct OutputReader {
+    state: std::sync::Arc<(std::sync::Mutex<(String, bool)>, std::sync::Condvar)>,
+    thread: Option<std::thread::JoinHandle<()>>,
+}
+
+impl OutputReader {
+    fn spawn(mut stream: impl std::io::Read + Send + 'static) -> OutputReader {
+        let state = std::sync::Arc::new((
+            std::sync::Mutex::new((String::new(), false)),
+            std::sync::Condvar::new(),
+        ));
+        let shared = std::sync::Arc::clone(&state);
+        let thread = std::thread::spawn(move || {
+            let mut chunk = [0u8; 256];
+            loop {
+                match stream.read(&mut chunk) {
+                    Ok(0) | Err(_) => break,
+                    Ok(n) => {
+                        let (lock, cvar) = &*shared;
+                        let mut guard = lock
+                            .lock()
+                            .unwrap_or_else(std::sync::PoisonError::into_inner);
+                        guard.0.push_str(&String::from_utf8_lossy(&chunk[..n]));
+                        cvar.notify_all();
+                    }
+                }
+            }
+            let (lock, cvar) = &*shared;
+            let mut guard = lock
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            guard.1 = true;
+            cvar.notify_all();
+        });
+        OutputReader {
+            state,
+            thread: Some(thread),
+        }
+    }
+
+    fn wait_for(&self, needle: &str, timeout: Duration) -> String {
+        let deadline = Instant::now() + timeout;
+        let (lock, cvar) = &*self.state;
+        let mut guard = lock
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        while !guard.0.contains(needle) && !guard.1 {
+            let Some(remaining) = deadline.checked_duration_since(Instant::now()) else {
+                break;
+            };
+            let (g, _) = cvar
+                .wait_timeout(guard, remaining)
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            guard = g;
+        }
+        assert!(
+            guard.0.contains(needle),
+            "{} waiting for {needle:?}; saw:\n{}",
+            if guard.1 {
+                "unexpected EOF"
+            } else {
+                "timed out"
+            },
+            guard.0
+        );
+        guard.0.clone()
+    }
+
+    fn snapshot(&self) -> String {
+        self.state
+            .0
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .0
+            .clone()
+    }
+
+    fn finish(mut self, timeout: Duration) -> String {
+        let deadline = Instant::now() + timeout;
+        let (lock, cvar) = &*self.state;
+        let mut guard = lock
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        while !guard.1 {
+            let Some(remaining) = deadline.checked_duration_since(Instant::now()) else {
+                break;
+            };
+            let (g, _) = cvar
+                .wait_timeout(guard, remaining)
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            guard = g;
+        }
+        let done = guard.1;
+        let text = guard.0.clone();
+        drop(guard);
+        if done && let Some(handle) = self.thread.take() {
+            let _ = handle.join();
+        }
+        text
+    }
+}
+
+/// Continuing a package install beside live runs through the real `reg-run packages`
+/// CLI and stand-in SSH tunnel (with the package listener on port 7652 actually open):
+/// while a live run is active, `GET /hold` and `POST /hold` (`mode = "if_idle"`) list
+/// it without holding; choosing `c` (continue now) at the interactive prompt opens
+/// port 7652 and starts the controllable stand-in sync with no queue hold, so an
+/// unrelated project finishes within 5 s BEFORE the sync is released (restoring an
+/// unconditional `|| tunnel_open()` hold in `Engine::held` fails this check), while a
+/// run whose environment this sync is building queues with `env_building` instead of
+/// ending `env_missing` and passes once the sync is released.
+#[test]
+fn packages_continue_runs_beside_live_runs_without_env_missing_race() {
+    use std::io::Write as _;
+    use std::os::unix::fs::PermissionsExt as _;
+    use std::process::{Command, Stdio};
+
+    let _seen = crate::harness::seen_runner();
+    let sync_gate = scratch();
+    let sync_started = sync_gate.join("sync.started");
+    let sync_release = sync_gate.join("sync.release");
+    let live_release = sync_gate.join("live.release");
+    let data_b = scratch().join("data-b");
+    let data_c = scratch().join("data-c");
+    fs::create_dir_all(&data_b).unwrap();
+    fs::create_dir_all(&data_c).unwrap();
+    // Bounded stand-in waits (max 20s) paired with drop guards so an assertion
+    // failure never hangs CI.
+    let sync_cmd = format!(
+        "touch '{}'; i=0; while [ ! -f '{}' ] && [ $i -lt 400 ]; do sleep 0.05; i=$((i+1)); done; mkdir lib && touch lib/ready",
+        sync_started.display(),
+        sync_release.display(),
+    );
+    let extra = format!(
+        r#"
+[projects.p.environment]
+toolchain = "test 1"
+sync = ["sh", "-c", "{sync_cmd}"]
+library_var = "TEST_LIB"
+hosts = ["packages.invalid"]
+
+[projects.b]
+data = "{}"
+reviewers = []
+start_approval = false
+
+[projects.c]
+data = "{}"
+reviewers = []
+start_approval = false
+"#,
+        data_b.display(),
+        data_c.display(),
+    );
+    let server = Server::start_exclusive_package_port(30, &extra, false);
+    let sync_guard = ReleaseOnDrop(sync_release.clone());
+    let live_guard = ReleaseOnDrop(live_release.clone());
+
+    let dir_p = server.root.join("project-p");
+    project(
+        &dir_p,
+        &Job {
+            run: r#"test -f "$TEST_LIB/ready" && test -f lib/ready || exit 3; cp fixture/*.parquet "$REG_EXPORT"/"#,
+            validate: "test -f lib/ready && echo main",
+            lockfile: Some("[[packages]]\nname = \"pkg\"\nversion = \"1.0.0\"\n"),
+            ..Job::default()
+        },
+    );
+    server.push(&dir_p, "main");
+    let dir_b = server.root.join("project-b");
+    project(&dir_b, &Job::default());
+    let toml_b = format!(
+        "{}\n[jobs.hold]\nrun = 'i=0; while [ ! -f \"{}\" ] && [ \"$i\" -lt 400 ]; do sleep 0.05; i=$((i+1)); done'\nexport = false\ncpus = 1\nmemory = \"1G\"\ntimeout = \"1m\"\n",
+        fs::read_to_string(dir_b.join("runner.toml")).unwrap(),
+        live_release.display(),
+    );
+    fs::write(dir_b.join("runner.toml"), toml_b).unwrap();
+    git(&dir_b, &["commit", "-q", "-am", "hold job"]);
+    server.push_to(&dir_b, "b", "main");
+    let dir_c = server.root.join("project-c");
+    project(&dir_c, &Job::default());
+    let toml_c = format!(
+        "{}\n[jobs.quick]\nrun = 'true'\nexport = false\ncpus = 1\nmemory = \"1G\"\ntimeout = \"1m\"\n",
+        fs::read_to_string(dir_c.join("runner.toml")).unwrap()
+    );
+    fs::write(dir_c.join("runner.toml"), toml_c).unwrap();
+    git(&dir_c, &["commit", "-q", "-am", "quick job"]);
+    server.push_to(&dir_c, "c", "main");
+
+    let live = server
+        .api(
+            "POST",
+            "/runs",
+            &serde_json::json!({ "project": "b", "ref": "main", "job": "hold" }).to_string(),
+        )
+        .1["id"]
+        .as_u64()
+        .unwrap();
+    let deadline = Instant::now() + Duration::from_secs(10);
+    while server.status(live) != "running" {
+        assert!(Instant::now() < deadline, "live run did not start");
+        std::thread::sleep(Duration::from_millis(20));
+    }
+
+    // Read-only check and `if_idle` both list the live run without holding.
+    let (code, status) = server.api("GET", "/hold", "");
+    assert_eq!(code, 200);
+    assert_eq!(status["running"][0]["id"], live);
+    assert_eq!(status["running"][0]["project"], "b");
+    assert!(
+        status["running"][0]["state"]
+            .as_str()
+            .is_some_and(|s| s.starts_with("running")),
+        "{status}"
+    );
+    let (code, busy) = server.api("POST", "/hold", r#"{"mode":"if_idle"}"#);
+    assert_eq!(code, 200);
+    assert_eq!(busy["idle"], false);
+    assert!(busy.get("hold").is_none(), "if_idle took a hold: {busy}");
+    assert_eq!(busy["running"][0]["id"], live);
+
+    // Stand-in `ssh` runs `reg-run tunnel` against this server's config, so
+    // `reg-run packages` opens the real loopback listener on port 7652.
+    let home = scratch();
+    let bin = home.join("bin");
+    fs::create_dir_all(&bin).unwrap();
+    std::os::unix::fs::symlink(env!("CARGO_BIN_EXE_reg-run"), bin.join("reg-run")).unwrap();
+    let ssh = bin.join("ssh");
+    fs::write(
+        &ssh,
+        format!(
+            "#!/bin/sh\nwhile [ \"$1\" != -- ]; do shift; done\nshift 2\nREG_RUN_CONFIG='{}' exec \"$@\"\n",
+            server.config.display()
+        ),
+    )
+    .unwrap();
+    fs::set_permissions(&ssh, fs::Permissions::from_mode(0o755)).unwrap();
+    let path_env = format!("{}:{}", bin.display(), std::env::var("PATH").unwrap());
+
+    // Run `reg-run packages` inside a PTY so it prompts on the live run.
+    let mut cmd = Command::new("script");
+    #[cfg(target_os = "macos")]
+    cmd.args([
+        "-q",
+        "/dev/null",
+        env!("CARGO_BIN_EXE_reg-run"),
+        "packages",
+        "srv",
+        "p",
+        "main",
+    ]);
+    #[cfg(not(target_os = "macos"))]
+    cmd.args([
+        "-qec",
+        &format!("'{}' packages srv p main", env!("CARGO_BIN_EXE_reg-run")),
+        "/dev/null",
+    ]);
+    let mut pkg = ChildGuard(Some(
+        cmd.env("HOME", &home)
+            .env_remove("REG_RUN_CONFIG")
+            .env_remove("XDG_CONFIG_HOME")
+            .env_remove("https_proxy")
+            .env_remove("HTTPS_PROXY")
+            .env_remove("no_proxy")
+            .env_remove("NO_PROXY")
+            .env("PATH", &path_env)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .spawn()
+            .unwrap(),
+    ));
+    let mut stdin = pkg.0.as_mut().unwrap().stdin.take().unwrap();
+    let output = OutputReader::spawn(pkg.0.as_mut().unwrap().stdout.take().unwrap());
+    output.wait_for("[y/N]", Duration::from_secs(10));
+    writeln!(stdin, "y").unwrap();
+    stdin.flush().unwrap();
+    let prompt_out = output.wait_for("[c/w/s]", Duration::from_secs(10));
+    assert!(prompt_out.contains(&format!("run {live}")), "{prompt_out}");
+    assert!(prompt_out.contains("(b)"), "{prompt_out}");
+    writeln!(stdin, "c").unwrap();
+    stdin.flush().unwrap();
+    drop(stdin);
+
+    let start_deadline = Instant::now() + Duration::from_secs(10);
+    while !sync_started.exists() {
+        assert!(
+            Instant::now() < start_deadline,
+            "stand-in sync never started"
+        );
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    // Port 7652 is genuinely open through the stand-in SSH tunnel while sync runs.
+    assert!(
+        std::net::TcpListener::bind(("127.0.0.1", reg_run::packages::REMOTE_PORT)).is_err(),
+        "package listener port {} is not open during sync",
+        reg_run::packages::REMOTE_PORT
+    );
+
+    // Dependent run p queues with `env_building` rather than ending `env_missing`.
+    let waiting_p = server.submit("p", "main").1["id"].as_u64().unwrap();
+    let wait_deadline = Instant::now() + Duration::from_secs(5);
+    loop {
+        let (code, body) = server.agent_request("GET", &format!("/runs/{waiting_p}"), &[], "");
+        assert_eq!(code, 200);
+        let answer: serde_json::Value = serde_json::from_str(&body).unwrap();
+        assert_eq!(
+            answer["status"], "queued",
+            "dependent run did not stay queued: {answer}"
+        );
+        if answer["wait_reason"]["kind"] == "env_building" {
+            break;
+        }
+        assert!(
+            Instant::now() < wait_deadline,
+            "dependent run never reported env_building: {answer}"
+        );
+        std::thread::sleep(Duration::from_millis(20));
+    }
+
+    // Unrelated project c must complete within 5s BEFORE the sync is released,
+    // even with port 7652 open.
+    let quick_id = server
+        .api(
+            "POST",
+            "/runs",
+            &serde_json::json!({ "project": "c", "ref": "main", "job": "quick" }).to_string(),
+        )
+        .1["id"]
+        .as_u64()
+        .unwrap();
+    let quick_deadline = Instant::now() + Duration::from_secs(5);
+    while server.status(quick_id) != "finished" {
+        assert!(
+            Instant::now() < quick_deadline,
+            "unrelated run did not finish while sync and port {} were open (status={})",
+            reg_run::packages::REMOTE_PORT,
+            server.status(quick_id)
+        );
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    assert_eq!(server.status(waiting_p), "queued");
+
+    // Release the sync: `packages` closes the listener, releases the slot, and exits 0.
+    drop(sync_guard);
+    let exit_deadline = Instant::now() + Duration::from_secs(10);
+    let pkg_status = loop {
+        if let Some(status) = pkg.0.as_mut().unwrap().try_wait().unwrap() {
+            pkg.0 = None;
+            break status;
+        }
+        assert!(
+            Instant::now() < exit_deadline,
+            "packages did not exit after sync release; output:\n{}",
+            output.snapshot()
+        );
+        std::thread::sleep(Duration::from_millis(20));
+    };
+    let tail = output.finish(Duration::from_secs(5));
+    assert!(
+        pkg_status.success(),
+        "packages failed ({pkg_status}): {tail}"
+    );
+    assert_eq!(
+        server.settle(waiting_p),
+        ["queued", "running", "awaiting_review"]
+    );
+    assert_eq!(server.status(quick_id), "finished");
+    drop(live_guard);
+    assert_eq!(server.settle(live), ["queued", "running", "finished"]);
 }

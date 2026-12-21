@@ -35,7 +35,7 @@ use tokio::net::UnixListener;
 
 use crate::api::{MAX_WAIT, Note, Releases, RunStatus, Submission, Submitted};
 use crate::config::{Config, GateBinary};
-use crate::engine::{Engine, HoldRefused, Refused, SyncFailed, View};
+use crate::engine::{Engine, HoldMode, HoldOutcome, HoldRefused, Refused, SyncFailed, View};
 use crate::fsx;
 use crate::protocol::{PROTOCOL_HEADER, RUNNER_PROTOCOL, VERSION, VERSION_HEADER};
 use crate::repo::ROLE_VAR;
@@ -313,7 +313,7 @@ fn human_router(app: App) -> Router {
             "/git-dependencies/{name}/commits/{commit}",
             get(dependency_commit),
         )
-        .route("/hold", post(hold))
+        .route("/hold", get(hold_status).post(hold))
         .route("/hold/{id}", delete(release_hold))
         .route("/login/code", post(login_code))
         .route(
@@ -670,17 +670,20 @@ async fn run_status(
         Some(Ok(wait)) if wait <= MAX_WAIT => wait,
         Some(_) => return refuse(StatusCode::BAD_REQUEST, "bad_request"),
     };
-    let Some(first) = app.engine.status(id) else {
+    let Some(first) = app.engine.status_with_wait(id) else {
         return refuse(StatusCode::NOT_FOUND, "unknown_run");
     };
     let deadline = tokio::time::Instant::now() + Duration::from_secs(wait);
-    let mut status = first;
-    while status == first && tokio::time::Instant::now() < deadline {
+    let mut current = first.clone();
+    while current == first && tokio::time::Instant::now() < deadline {
         tokio::time::sleep(POLL).await;
-        status = app.engine.status(id).unwrap_or(first);
+        current = app
+            .engine
+            .status_with_wait(id)
+            .unwrap_or_else(|| first.clone());
     }
-    // The status and its findings from one record.
-    let Some(run) = app.engine.run(id) else {
+    // The status, its findings and its wait reason from one snapshot.
+    let Some((run, wait_reason)) = app.engine.run_with_wait(id) else {
         return refuse(StatusCode::NOT_FOUND, "unknown_run");
     };
     axum::Json(RunStatus {
@@ -689,6 +692,7 @@ async fn run_status(
         files: run.findings.as_ref().and_then(|r| r.files.clone()),
         findings: run.findings.map(|r| r.findings),
         mismatch: run.mismatch,
+        wait_reason,
     })
     .into_response()
 }
@@ -823,7 +827,7 @@ async fn run(
 /// The run page (DESIGN.md, "Humans"): the run, its status history, what to do
 /// next, a refusal's gate findings, a link to its logs, and the note to the agent.
 fn page_run(State(app): State<App>, id: Result<UrlPath<String>, PathRejection>) -> Response {
-    let Some(run) = run_id(id).and_then(|id| app.engine.run(id)) else {
+    let Some((run, wait_reason)) = run_id(id).and_then(|id| app.engine.run_with_wait(id)) else {
         return refuse(StatusCode::NOT_FOUND, "unknown_run");
     };
     let id = run.id;
@@ -885,10 +889,13 @@ fn page_run(State(app): State<App>, id: Result<UrlPath<String>, PathRejection>) 
     } else {
         String::new()
     };
+    let wait_note = wait_reason
+        .as_ref()
+        .map_or_else(String::new, |w| format!(" ({})", escape(&w.describe())));
     let page = format!(
         "<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><title>Run {id}</title></head>\n\
          <body><p>{links}</p>\n<h1>Run {id}: {job} of {project}</h1>\n\
-         <p>Status: <strong>{status}</strong>. Commit <code>{commit}</code> of branch <code>{branch}</code>, \
+         <p>Status: <strong>{status}</strong>{wait_note}. Commit <code>{commit}</code> of branch <code>{branch}</code>, \
          submitted by {user} ({role}).</p>\n\
          <table>\n<tr><th>Status</th><th>Since</th></tr>\n{history}</table>\n\
          {findings}{note}\
@@ -1675,12 +1682,31 @@ async fn dependency_commit(
 struct HoldRequest {
     /// The install's own hold, to renew it; none to take one.
     hold: Option<u64>,
+    /// `wait` (default: hold the queue and wait until nothing runs), `if_idle` (hold
+    /// only when nothing runs; else list running runs without holding), or `now`
+    /// (install beside live runs with no queue hold).
+    #[serde(default)]
+    mode: HoldMode,
+    /// The project and environment key this install is about to build, so a run
+    /// needing it waits for the sync instead of ending `env_missing`.
+    #[serde(default)]
+    project: Option<String>,
+    #[serde(default)]
+    key: Option<String>,
 }
 
-/// Takes or renews a package install's hold on the queue and says whether
-/// nothing runs; held up to [`HOLD_WAIT`] for the running runs to end. Another
-/// install's hold is refused (`held`), naming its account and the seconds it lasts
-/// unrenewed.
+/// Read-only list of running runs for `reg-run packages` before it opens its own
+/// tunnel (human socket only).
+async fn hold_status(State(app): State<App>) -> Response {
+    axum::Json(serde_json::json!({ "running": app.engine.running_runs() })).into_response()
+}
+
+/// Takes or renews a package install's slot on the server (DESIGN.md, "Package
+/// installs"): in `wait` mode holds the queue up to [`HOLD_WAIT`] until nothing
+/// runs; in `if_idle` mode takes the queue hold only when nothing runs (else
+/// lists the running runs without holding); in `now` mode takes the slot with no
+/// queue hold. Another install's slot is refused (`held`), naming its account and
+/// the seconds it lasts unrenewed.
 async fn hold(
     State(app): State<App>,
     ConnectInfo(peer): ConnectInfo<Peer>,
@@ -1695,10 +1721,15 @@ async fn hold(
             Err(_) => return refuse(StatusCode::BAD_REQUEST, "bad_request"),
         }
     };
+    let building = match (request.project, request.key) {
+        (Some(project), Some(key)) => Some((project, key)),
+        (None, None) => None,
+        _ => return refuse(StatusCode::BAD_REQUEST, "bad_request"),
+    };
     let deadline = tokio::time::Instant::now() + HOLD_WAIT;
     let mut id = request.hold;
     loop {
-        match app.engine.hold(id, &holder) {
+        match app.engine.hold(id, &holder, request.mode, building.clone()) {
             Err(HoldRefused::Error(code)) => return refuse(StatusCode::CONFLICT, code),
             Err(HoldRefused::Held {
                 holder,
@@ -1709,10 +1740,26 @@ async fn hold(
                 });
                 return (StatusCode::CONFLICT, axum::Json(body)).into_response();
             }
-            Ok((held, idle)) => {
-                if idle || tokio::time::Instant::now() >= deadline {
-                    return axum::Json(serde_json::json!({ "hold": held, "idle": idle }))
-                        .into_response();
+            Ok(HoldOutcome::Busy { running }) => {
+                return axum::Json(serde_json::json!({
+                    "idle": false,
+                    "running": running,
+                }))
+                .into_response();
+            }
+            Ok(HoldOutcome::Held {
+                id: held,
+                idle,
+                running,
+            }) => {
+                if idle || request.mode != HoldMode::Wait || tokio::time::Instant::now() >= deadline
+                {
+                    return axum::Json(serde_json::json!({
+                        "hold": held,
+                        "idle": idle,
+                        "running": running,
+                    }))
+                    .into_response();
                 }
                 id = Some(held);
             }
@@ -1781,7 +1828,7 @@ fn escape(text: &str) -> String {
 /// The run list, newest first, with a cancel button where one applies.
 async fn page_runs(State(app): State<App>) -> Response {
     let mut rows = String::new();
-    for run in app.engine.runs().values().rev() {
+    for (run, wait_reason) in app.engine.runs_with_wait().into_iter().rev() {
         let commit = run.commit.as_deref().map_or("", |c| &c[..c.len().min(12)]);
         let mut action = String::new();
         if run.status == Status::AwaitingStartApproval {
@@ -1804,6 +1851,10 @@ async fn page_runs(State(app): State<App>) -> Response {
                 run.id
             );
         }
+        let status = match &wait_reason {
+            Some(w) => format!("{} ({})", run.status, escape(&w.describe())),
+            None => run.status.to_string(),
+        };
         let _ = writeln!(
             rows,
             "<tr><td><a href=\"/runs/{id}\">{id}</a></td><td>{}</td><td>{}</td><td>{}</td><td><code>{}</code></td><td>{}</td><td>{}</td><td>{}</td></tr>",
@@ -1811,7 +1862,7 @@ async fn page_runs(State(app): State<App>) -> Response {
             escape(&run.job),
             escape(&run.branch),
             escape(commit),
-            run.status,
+            status,
             escape(&run.submitter.user),
             action,
             id = run.id,

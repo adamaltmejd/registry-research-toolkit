@@ -77,7 +77,10 @@ for ten minutes, 13 when the package failed verification (nothing installed), an
 when the runner's answer is not valid (nothing shown or installed: tell the researcher).
 `wait` waits through `awaiting_start_approval`, printing a line on stderr with the
 run page at first and again every 5 minutes: when the server approves starts, tell the researcher to approve it before
-you call `wait`.
+you call `wait`. While a run is `queued`, `wait` (on stderr), the run page, and the agent
+API report why the scheduler has not started it yet (e.g. an earlier run of the same
+project, folder overlap with another run, CPU/memory budget, a package hold, or its
+environment still building).
 The agent route needs the runner protocol's headers, which `submit`, `wait` and `cancel` send: a
 plain `curl` to `$REG_RUN_URL` is refused `version_mismatch`. Use the commands.
 `submit`, `wait` and `cancel` stop at once with `version_mismatch` when the box's `reg-run` and the
@@ -125,6 +128,10 @@ every use, or `ssh-add -c`; and set no `ControlPersist` or `ForwardAgent` for it
 `reg-run packages <server> <project> <ref>` shows its preview through `connect` when it
 runs, then opens its own session for the install (one login after the yes); without
 `connect` it opens that session first (`submit`, `wait` and `cancel` need `connect` running).
+If no run is running, it holds the queue until the sync finishes; if runs are running, it
+lists them and asks whether to **continue now** (no queue hold: live runs keep running and
+queued runs start as usual, while a run needing the environment being built waits for the
+sync), **wait** until they finish, or **stop** (a non-interactive call waits).
 Once per project folder, `reg-run remote <server> <project>` adds the human's git
 remote, named after the server, whose credential comes from reg-run. A push to it needs
 `connect` running: without it git says `Failed to connect to 127.0.0.1 port 7650`.

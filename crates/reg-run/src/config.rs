@@ -828,18 +828,36 @@ pub fn path(flag: Option<PathBuf>) -> Result<PathBuf, String> {
     )
 }
 
-/// Refuses `path`, the config's `field`, unless it is absolute and written in plain
-/// form: no `.` or `..`, no doubled or trailing `/`, so [`overlaps`] can compare it as
-/// written. The server also refuses a link in any part of it (`folders`).
+/// Maximum byte length of a configured plain path (enforced identically at config
+/// load and in `WaitReason::well_formed`).
+pub const MAX_PATH_BYTES: usize = 4096;
+
+/// Refuses `path`, the config's `field`, unless it is absolute, UTF-8 with no
+/// control characters, at most [`MAX_PATH_BYTES`] bytes, and written in plain form:
+/// no `.` or `..`, no doubled or trailing `/`, so [`overlaps`] can compare it as
+/// written and status answers never emit a path `wait` rejects. The server also
+/// refuses a link in any part of it (`folders`).
 ///
 /// # Errors
 /// Naming `field`, with the plain spelling when the text alone gives it (no `..`,
 /// which a link could make mean another folder).
 pub fn plain_form(field: &str, path: &Path) -> Result<(), String> {
+    let text = path
+        .to_str()
+        .filter(|s| !s.chars().any(char::is_control))
+        .ok_or_else(|| {
+            format!(
+                "{field} ({}) must be a UTF-8 path with no control characters",
+                path.display()
+            )
+        })?;
+    if text.len() > MAX_PATH_BYTES {
+        return Err(format!("{field} is longer than {MAX_PATH_BYTES} bytes"));
+    }
     // For an absolute path, `components` drops every `.` and doubled or trailing `/`.
     let spelled: PathBuf = path.components().collect();
     let up = path.components().any(|c| c == Component::ParentDir);
-    if path.is_absolute() && !up && spelled.as_os_str() == path.as_os_str() {
+    if path.is_absolute() && !up && spelled.as_os_str() == text {
         return Ok(());
     }
     let instead = if path.is_absolute() && !up {

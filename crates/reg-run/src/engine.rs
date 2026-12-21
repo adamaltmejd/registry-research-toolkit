@@ -22,7 +22,7 @@ use crate::package::{self, RECEIPT, Receipt};
 use crate::packages::REMOTE_PORT;
 use crate::project::{Job, Mismatch, Pin, RUNNER_TOML, RunnerToml, pinned};
 use crate::repo;
-use crate::status::Status;
+use crate::status::{Status, WaitReason};
 use crate::store::{Approval, FileUsed, GateRecord, Run, Sealed, StepName, Store, Submitter, now};
 use crate::store::{ENV_RECORD, EnvRecord};
 
@@ -65,21 +65,67 @@ pub struct SyncFailed {
     pub log: Option<String>,
 }
 
-/// A package install's hold on the queue: its id, until when it lasts, and the
-/// account that took it (named when another install is refused).
+/// A package install's slot on the server: its id, until when it lasts, the
+/// account that took it (named when another install is refused), whether it holds
+/// the run queue (`true` in wait/drain mode, `false` when the human chose to
+/// install beside live runs), and the `(project, env_key)` it is building so a run
+/// needing that environment waits for the sync instead of ending `env_missing`.
 #[derive(Clone, Debug)]
 struct Hold {
     id: u64,
     until: Instant,
     holder: String,
+    /// Whether this slot holds the run queue (`true` in wait/drain mode, `false`
+    /// when the human chose to install beside live runs).
+    queue: bool,
+    /// `(project, env_key)` this install is building, if known.
+    building: Option<(String, String)>,
     /// A sync runs under it: a release only marks it cancelled, and the hold goes
     /// once the sync has stopped and cleaned up.
     syncing: bool,
     cancelled: bool,
 }
 
-/// Why a hold was not given: `held` names the install that holds the queue and
-/// how long its hold lasts unrenewed.
+/// How `POST /hold` treats live runs (DESIGN.md, "Package installs").
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum HoldMode {
+    /// Hold the queue and wait until nothing runs (default, and non-interactive).
+    #[default]
+    Wait,
+    /// Take the queue hold only when nothing runs; else list running runs without
+    /// holding the queue, so the human can choose continue / wait / stop.
+    IfIdle,
+    /// Install beside live runs with no queue hold.
+    Now,
+}
+
+/// One running run, as `packages` lists it when asking whether to install beside
+/// live runs.
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RunningRun {
+    pub id: u64,
+    pub project: String,
+    pub state: String,
+}
+
+/// The result of [`Engine::hold`].
+#[derive(Debug)]
+pub enum HoldOutcome {
+    /// The install owns `id` (holding the queue unless `mode` was `Now`).
+    Held {
+        id: u64,
+        idle: bool,
+        running: Vec<RunningRun>,
+    },
+    /// `HoldMode::IfIdle` found runs running; no hold was taken.
+    Busy { running: Vec<RunningRun> },
+}
+
+/// Why an install slot was not given: `held` names the install that occupies the
+/// server's install slot (which excludes other installs, and holds the queue only
+/// when taken as a queue hold) and how long its slot lasts unrenewed.
 #[derive(Debug)]
 pub enum HoldRefused {
     Held { holder: String, seconds_left: u64 },
@@ -102,9 +148,13 @@ pub struct Engine {
     runs: Mutex<BTreeMap<u64, Run>>,
     /// Supervisors this process started, reaped as they end.
     children: Mutex<Vec<Child>>,
-    /// Until when the queue is held for a package install: nothing starts while
-    /// the package tunnel is open.
+    /// Active package install slot: holds the queue when `queue` is true (wait or
+    /// idle mode), or tracks a continue-mode install beside live runs.
     hold: Mutex<Option<Hold>>,
+    /// Why each queued run did not start on the most recent scheduler pass
+    /// ([`Engine::tick`]), updated under the runs lock. Absent for runs that are
+    /// not queued or have not yet been observed blocked by a tick.
+    wait_reasons: Mutex<BTreeMap<u64, WaitReason>>,
     /// When caches and environments were last cleaned ([`CLEAN_EVERY`]).
     cleaned: Mutex<Option<Instant>>,
     /// Held while the gate renders a review: one render at a time, so several tabs
@@ -219,6 +269,7 @@ impl Engine {
             runs: Mutex::new(runs),
             children: Mutex::new(Vec::new()),
             hold: Mutex::new(None),
+            wait_reasons: Mutex::new(BTreeMap::new()),
             cleaned: Mutex::new(None),
             rendering: Mutex::new(()),
             _owner: owner,
@@ -292,6 +343,50 @@ impl Engine {
     #[must_use]
     pub fn status(&self, id: u64) -> Option<Status> {
         locked(&self.runs).get(&id).map(|r| r.status)
+    }
+
+    /// Run `id`'s status and, when `queued`, why the most recent scheduler pass
+    /// ([`Engine::tick`]) did not start it (`None` until a tick observes a blocker).
+    #[must_use]
+    pub fn status_with_wait(&self, id: u64) -> Option<(Status, Option<WaitReason>)> {
+        let runs = locked(&self.runs);
+        let status = runs.get(&id)?.status;
+        let reason = if status == Status::Queued {
+            locked(&self.wait_reasons).get(&id).cloned()
+        } else {
+            None
+        };
+        Some((status, reason))
+    }
+
+    /// Run `id` and, when `queued`, why the most recent scheduler pass did not start
+    /// it, read from one snapshot of the run list.
+    #[must_use]
+    pub fn run_with_wait(&self, id: u64) -> Option<(Run, Option<WaitReason>)> {
+        let runs = locked(&self.runs);
+        let run = runs.get(&id)?.clone();
+        let reason = if run.status == Status::Queued {
+            locked(&self.wait_reasons).get(&id).cloned()
+        } else {
+            None
+        };
+        Some((run, reason))
+    }
+
+    /// Every run (in id order) with the wait reason recorded by the most recent
+    /// scheduler pass when `queued`.
+    #[must_use]
+    pub fn runs_with_wait(&self) -> Vec<(Run, Option<WaitReason>)> {
+        let runs = locked(&self.runs);
+        let reasons = locked(&self.wait_reasons);
+        runs.values()
+            .map(|r| {
+                let reason = (r.status == Status::Queued)
+                    .then(|| reasons.get(&r.id).cloned())
+                    .flatten();
+                (r.clone(), reason)
+            })
+            .collect()
     }
 
     fn save(&self, run: &Run) {
@@ -381,6 +476,7 @@ impl Engine {
                     run.cpus = spec.cpus;
                     run.memory = spec.memory;
                     run.export = spec.export;
+                    run.cache = Some(spec.cache_name(job).to_owned());
                     if let Some(Err(mismatch)) =
                         spec.export.then(|| gate_files(&runner, server, &config))
                     {
@@ -388,7 +484,8 @@ impl Engine {
                         Status::GateConfigMismatch
                     } else if let Some(status) = checked {
                         status
-                    } else if !self.env_ready(&config, project, &runner, &repo, commit) {
+                    } else if !self.env_ready_or_building(&config, project, &runner, &repo, commit)
+                    {
                         Status::EnvMissing
                     } else if approve_first {
                         Status::AwaitingStartApproval
@@ -930,9 +1027,10 @@ impl Engine {
 
     /// Built environments nothing needs any more ([`Engine::clean`]).
     fn clean_envs(&self, runs: &BTreeMap<u64, Run>, config: &Config) {
-        // Not while a package install holds the queue: the environment it builds or
-        // finds ready must still be there when its run is submitted.
-        if self.held() {
+        // Not while a package install is active (holding the queue or syncing beside
+        // live runs): the environment it builds or finds ready must still be there
+        // when its run is submitted.
+        if self.install_active() {
             return;
         }
         // The environments still needed. A project whose need cannot be read (a
@@ -1076,6 +1174,60 @@ impl Engine {
         }
     }
 
+    /// Like [`Engine::env_ready`], also accepting an environment an active sync is
+    /// currently building so a run submitted mid-sync queues and waits for it
+    /// instead of ending `env_missing`.
+    fn env_ready_or_building(
+        &self,
+        config: &Config,
+        project: &str,
+        runner: &RunnerToml,
+        repo: &Path,
+        commit: &str,
+    ) -> bool {
+        match env_key(config, project, runner, repo, commit) {
+            Ok(None) => true,
+            // Check the in-progress build BEFORE the published record on disk:
+            // `build_env` renames the environment into place before `end_sync`
+            // clears `building`, so this order closes the race where a sync
+            // finishes between the two checks.
+            Ok(Some((key, _))) => {
+                self.building_env()
+                    .is_some_and(|(p, k)| p == project && k == key)
+                    || self.store.env_ready(&key)
+            }
+            Err(()) => false,
+        }
+    }
+
+    /// Whether `run`'s environment is the one `building` (`(project, env_key)`) is
+    /// currently syncing. Checked only while a sync is active for `run.project`.
+    fn env_building_for(&self, config: &Config, run: &Run, building: &(String, String)) -> bool {
+        if run.project != building.0 {
+            return false;
+        }
+        let Some(commit) = run.commit.as_deref() else {
+            return false;
+        };
+        let repo = self.store.repo(&run.project);
+        let Some(runner) = runner_toml(&repo, commit) else {
+            return false;
+        };
+        matches!(
+            env_key(config, &run.project, &runner, &repo, commit),
+            Ok(Some((key, _))) if key == building.1 && !self.store.env_ready(&key)
+        )
+    }
+
+    /// The `(project, env_key)` an active install is building, if any.
+    fn building_env(&self) -> Option<(String, String)> {
+        let now = Instant::now();
+        locked(&self.hold)
+            .as_ref()
+            .filter(|h| now < h.until && !h.cancelled)
+            .and_then(|h| h.building.clone())
+    }
+
     /// The built library a run uses, if its project has an environment: the
     /// variable that names it, its path under the environment, and the project's
     /// own path for it (`runner.toml`). Fixed when the run starts, so a reload
@@ -1100,13 +1252,34 @@ impl Engine {
         })
     }
 
-    /// Whether the queue is held: by a package install's hold, or by a package
-    /// tunnel already open ([`tunnel_open`]).
+    /// Whether the queue is held: by a wait-mode package install, or (when no
+    /// install is in memory, e.g. after a runner restart) by a package listener
+    /// already open ([`tunnel_open`]). A continue-mode install (`queue == false`)
+    /// does not hold the queue even while its listener is open.
     fn held(&self) -> bool {
+        match locked(&self.hold)
+            .as_ref()
+            .filter(|h| Instant::now() < h.until)
+        {
+            Some(h) => h.queue,
+            None => tunnel_open(),
+        }
+    }
+
+    /// Whether any package install is active (holding the queue, syncing beside
+    /// live runs, or an orphaned listener after a restart), for retention.
+    fn install_active(&self) -> bool {
         locked(&self.hold)
             .as_ref()
             .is_some_and(|h| Instant::now() < h.until)
             || tunnel_open()
+    }
+
+    /// Currently running runs, as `reg-run packages` lists them before asking
+    /// whether to install beside live runs.
+    #[must_use]
+    pub fn running_runs(&self) -> Vec<RunningRun> {
+        running_list(&locked(&self.runs))
     }
 
     /// Whether the sync under the hold `id` names is to stop: the hold was
@@ -1117,24 +1290,46 @@ impl Engine {
             .is_some_and(|h| h.id == id && !h.cancelled)
     }
 
-    /// Takes the queue's hold for a package install, for `holder`, or renews the
-    /// one `id` names ([`HOLD`] from now), and says whether nothing runs: the
-    /// install may begin once it does. The hold is exclusive: another install's is
-    /// refused while it lasts.
+    /// Takes the install slot for `holder`, or renews the one `id` names ([`HOLD`]
+    /// from now), according to `mode`:
+    /// - [`HoldMode::Wait`]: holds the queue and reports whether nothing runs.
+    /// - [`HoldMode::IfIdle`]: takes the queue hold only when nothing runs; when
+    ///   runs are running, returns [`HoldOutcome::Busy`] with those runs and holds
+    ///   nothing.
+    /// - [`HoldMode::Now`]: takes the install slot with no queue hold, so live runs
+    ///   keep running and queued runs start as usual.
+    ///
+    /// The slot is exclusive so two installs never share the listener port.
     ///
     /// # Errors
-    /// `held`, naming the install that holds the queue and how long its hold lasts.
-    pub fn hold(&self, id: Option<u64>, holder: &str) -> Result<(u64, bool), HoldRefused> {
+    /// `held`, naming the install that holds the server and how long its slot lasts.
+    pub fn hold(
+        &self,
+        id: Option<u64>,
+        holder: &str,
+        mode: HoldMode,
+        building: Option<(String, String)>,
+    ) -> Result<HoldOutcome, HoldRefused> {
+        // Same lock order as `tick` and `begin_sync`: runs first, then hold.
+        let runs = locked(&self.runs);
         let mut hold = locked(&self.hold);
         let now = Instant::now();
-        let id = match (hold.as_ref(), id) {
-            (Some(h), Some(id)) if h.id == id && now < h.until => id,
-            (Some(h), _) if now < h.until => {
-                return Err(HoldRefused::Held {
-                    holder: h.holder.clone(),
-                    seconds_left: h.until.duration_since(now).as_secs(),
-                });
-            }
+        let active = hold.as_ref().filter(|h| now < h.until);
+        if let Some(h) = active
+            && id != Some(h.id)
+        {
+            return Err(HoldRefused::Held {
+                holder: h.holder.clone(),
+                seconds_left: h.until.duration_since(now).as_secs(),
+            });
+        }
+        let running = running_list(&runs);
+        let idle = running.is_empty();
+        if mode == HoldMode::IfIdle && !idle && active.is_none() {
+            return Ok(HoldOutcome::Busy { running });
+        }
+        let id = match (active, id) {
+            (Some(h), Some(id)) if h.id == id => id,
             _ => {
                 let mut bytes = [0u8; 8];
                 fs::File::open("/dev/urandom")
@@ -1145,27 +1340,31 @@ impl Engine {
         };
         match hold.as_mut() {
             // A renewal never shortens a sync's longer hold.
-            Some(h) if h.id == id => h.until = h.until.max(now + HOLD),
+            Some(h) if h.id == id => {
+                h.until = h.until.max(now + HOLD);
+                if building.is_some() && !h.syncing {
+                    h.building = building;
+                }
+            }
             _ => {
                 *hold = Some(Hold {
                     id,
                     until: now + HOLD,
                     holder: holder.to_owned(),
+                    queue: mode != HoldMode::Now,
+                    building,
                     syncing: false,
                     cancelled: false,
                 });
             }
         }
-        drop(hold);
-        let idle = !locked(&self.runs)
-            .values()
-            .any(|r| r.status == Status::Running);
-        Ok((id, idle))
+        Ok(HoldOutcome::Held { id, idle, running })
     }
 
-    /// Releases the hold `id` names; another install's is left alone. While a sync
-    /// runs under it, the sync is stopped and the hold goes once the sync has
-    /// stopped and cleaned up, so nothing starts beside a dying sync.
+    /// Releases the install slot `id` names; another install's is left alone. While a
+    /// sync runs under it, the sync is stopped and the slot goes once the sync has
+    /// stopped and cleaned up, excluding other installs until cleanup (and holding
+    /// the queue while stopping only when the slot was taken as a queue hold).
     pub fn release_hold(&self, id: u64) {
         let mut hold = locked(&self.hold);
         let syncing = match hold.as_mut() {
@@ -1180,9 +1379,11 @@ impl Engine {
         }
     }
 
-    /// Starts a sync under the hold `id` names, in one step: it still lasts, no
-    /// other sync runs under it, and nothing runs. It then lasts the sync out.
-    fn begin_sync(&self, id: u64) -> Result<(), &'static str> {
+    /// Starts a sync under the slot `id` names, in one step: it still lasts, no
+    /// other sync runs under it, and when the slot is a queue hold (`queue`),
+    /// nothing runs. Records `(project, key)` as building so a run needing it waits
+    /// instead of ending `env_missing`. It then lasts the sync out.
+    fn begin_sync(&self, id: u64, project: &str, key: &str) -> Result<(), &'static str> {
         // The tick's order: runs, then the hold.
         let runs = locked(&self.runs);
         let mut hold = locked(&self.hold);
@@ -1196,21 +1397,25 @@ impl Engine {
         if h.syncing {
             return Err("held");
         }
-        if runs.values().any(|r| r.status == Status::Running) {
+        if h.queue && runs.values().any(|r| r.status == Status::Running) {
             return Err("not_idle");
         }
         h.syncing = true;
+        h.building = Some((project.to_owned(), key.to_owned()));
         h.until = now + SYNC_TIMEOUT + HOLD;
         Ok(())
     }
 
-    /// Ends the sync under the hold `id` names: a released hold goes now, else it
-    /// lasts [`AFTER_SYNC`] for the laptop to close its tunnel and release it.
+    /// Ends the sync under the hold `id` names: clears `building` (the built
+    /// environment is already renamed into place on success), a released hold goes
+    /// now, else it lasts [`AFTER_SYNC`] for the laptop to close its tunnel and
+    /// release it.
     fn end_sync(&self, id: u64) {
         let mut hold = locked(&self.hold);
         let cancelled = match hold.as_mut() {
             Some(h) if h.id == id => {
                 h.syncing = false;
+                h.building = None;
                 h.until = Instant::now() + AFTER_SYNC;
                 h.cancelled
             }
@@ -1294,9 +1499,10 @@ impl Engine {
     /// key is no longer the commit's under the running config. The sync command
     /// runs in a fresh snapshot, with `proxy` as its only way out and each git
     /// dependency read from the runner's own repository, only under the install's
-    /// own hold with nothing running. The hold stays until the laptop releases it
-    /// (or [`AFTER_SYNC`] passes), so nothing starts while its tunnel is open; a
-    /// release while the sync runs (the laptop stopped) stops it, `sync_cancelled`. The
+    /// own slot (and with nothing running when the slot holds the queue). The slot
+    /// stays until the laptop releases it (or [`AFTER_SYNC`] passes), so on a
+    /// queue-holding install nothing starts while its tunnel is open; a release
+    /// while the sync runs (the laptop stopped) stops it, `sync_cancelled`. The
     /// environment is made read-only, its library checked, and it takes its place by
     /// a rename, its record written last.
     ///
@@ -1311,8 +1517,8 @@ impl Engine {
         key: &str,
         proxy: &str,
     ) -> Result<String, SyncFailed> {
-        // Only under the install's own hold, taken before, with nothing running.
-        self.begin_sync(hold)?;
+        // Only under the install's own slot, taken before (and idle when holding the queue).
+        self.begin_sync(hold, project, key)?;
         // One config for the key and the build: a reload cannot slip between.
         let config = self.config();
         let result = self
@@ -1507,15 +1713,24 @@ impl Engine {
         let mut memory: u64 = running().map(|r| r.memory).sum();
         // What a queued run waits behind: each running run, by its recorded folders, and
         // each queued run ahead of it that waits, by the config's.
-        let mut ahead: Vec<(String, Option<Key>)> = running()
-            .map(|r| (r.project.clone(), run_folders(r)))
-            .collect();
+        let mut ahead: Vec<AheadEntry> = running().map(AheadEntry::from_running).collect();
         // Probed only when a run waits to start.
         let held = runs.values().any(|r| r.status == Status::Queued) && self.held();
-        for run in runs
-            .values_mut()
-            .filter(|r| r.status == Status::Queued && !held)
-        {
+        let building = self.building_env();
+        let mut reasons: BTreeMap<u64, WaitReason> = BTreeMap::new();
+        let mut budget_blocked: Option<(u64, String, &'static str)> = None;
+        for run in runs.values_mut().filter(|r| r.status == Status::Queued) {
+            if held {
+                reasons.insert(run.id, WaitReason::package_hold());
+                continue;
+            }
+            if let Some((head_id, ref head_project, head_detail)) = budget_blocked {
+                reasons.insert(
+                    run.id,
+                    WaitReason::queue_ahead(head_id, head_project, head_detail),
+                );
+                continue;
+            }
             // A project the config no longer has, after a restart or a start approved
             // after the reload that removed it (the reload ends the queued ones): the
             // run ends, as its start would, holding nothing back.
@@ -1525,26 +1740,35 @@ impl Engine {
                 continue;
             };
             let key = (server.data.clone(), server.output.clone());
-            let waits = ahead.iter().any(|(project, other)| {
-                *project == run.project
-                    // A running run with no recorded folders shares with all.
-                    || other.as_ref().is_none_or(|b| folders.conflict(&key, b))
-            });
-            if waits {
-                ahead.push((run.project.clone(), Some(key)));
+            // A run whose environment an active sync is building waits for that sync
+            // (no `env_missing` race) while unrelated projects keep starting.
+            if building
+                .as_ref()
+                .is_some_and(|b| self.env_building_for(&config, run, b))
+            {
+                reasons.insert(run.id, WaitReason::env_building());
+                ahead.push(AheadEntry::from_queued(run, key));
                 continue;
             }
-            if cpus + run.cpus > config.budget.cpus || memory + run.memory > config.budget.memory {
-                break;
+            if let Some(reason) = blocker(run, &key, &ahead, &folders) {
+                reasons.insert(run.id, reason);
+                ahead.push(AheadEntry::from_queued(run, key));
+                continue;
+            }
+            if let Some(reason) = budget_reason(run, cpus, memory, &config.budget) {
+                budget_blocked = Some((run.id, run.project.clone(), reason.budget_detail()));
+                reasons.insert(run.id, reason);
+                continue;
             }
             self.start(run, &config);
             if run.status == Status::Running {
                 cpus += run.cpus;
                 memory += run.memory;
-                ahead.push((run.project.clone(), run_folders(run)));
+                ahead.push(AheadEntry::from_running(run));
             }
             self.save(run);
         }
+        *locked(&self.wait_reasons) = reasons;
     }
 
     fn step_dir(&self, run: &Run) -> Option<PathBuf> {
@@ -2301,6 +2525,134 @@ fn unresolved(line: &str) -> Option<String> {
     let (head, version) = head.rsplit_once(": version ")?;
     let lib = head.rsplit_once(": ").map_or(head, |(_, lib)| lib);
     Some(format!("{} version {version}", lib.trim()))
+}
+
+/// One run ahead of a queued run in the scheduler's pass (either running, or an
+/// earlier queued run that is waiting).
+struct AheadEntry {
+    id: u64,
+    project: String,
+    status: Status,
+    branch: String,
+    cache: String,
+    export: bool,
+    folders: Option<Key>,
+}
+
+impl AheadEntry {
+    fn from_running(run: &Run) -> AheadEntry {
+        AheadEntry {
+            id: run.id,
+            project: run.project.clone(),
+            status: Status::Running,
+            branch: run.branch.clone(),
+            cache: run.cache.clone().unwrap_or_else(|| run.job.clone()),
+            export: run.export,
+            folders: run_folders(run),
+        }
+    }
+
+    fn from_queued(run: &Run, key: Key) -> AheadEntry {
+        AheadEntry {
+            id: run.id,
+            project: run.project.clone(),
+            status: Status::Queued,
+            branch: run.branch.clone(),
+            cache: run.cache.clone().unwrap_or_else(|| run.job.clone()),
+            export: run.export,
+            folders: Some(key),
+        }
+    }
+}
+
+/// The first entry in `ahead` that serializes `run` (same project, or overlapping
+/// folders), as a [`WaitReason`], used by [`Engine::tick`].
+fn blocker(run: &Run, key: &Key, ahead: &[AheadEntry], folders: &Folders) -> Option<WaitReason> {
+    let run_cache = run.cache.as_deref().unwrap_or(&run.job);
+    for other in ahead {
+        if other.project == run.project {
+            let detail = if other.status == Status::Queued {
+                "earlier_run"
+            } else {
+                let same_cache = other.branch == run.branch && other.cache == run_cache;
+                let key_store = run.export && other.export;
+                match (same_cache, key_store) {
+                    (true, true) => "cache_and_key_store",
+                    (false, true) => "key_store",
+                    (true, false) => "cache",
+                    (false, false) => "earlier_run",
+                }
+            };
+            return Some(WaitReason::same_project(
+                other.id,
+                &other.project,
+                other.status,
+                detail,
+            ));
+        }
+        let overlap = match &other.folders {
+            Some(b) => folders.conflict_detail(key, b),
+            // A running run with no recorded folders shares with all.
+            None => Some(crate::folders::FolderOverlap {
+                detail: "unknown_folders",
+                folder: None,
+            }),
+        };
+        if let Some(overlap) = overlap {
+            return Some(WaitReason::folder_overlap(
+                other.id,
+                &other.project,
+                other.status,
+                overlap.detail,
+                overlap.folder,
+            ));
+        }
+    }
+    None
+}
+
+/// Whether `run` exceeds the remaining CPU and/or memory budget, used by
+/// [`Engine::tick`].
+fn budget_reason(
+    run: &Run,
+    cpus: u32,
+    memory: u64,
+    budget: &crate::config::Budget,
+) -> Option<WaitReason> {
+    let cpu_over = cpus + run.cpus > budget.cpus;
+    let mem_over = memory + run.memory > budget.memory;
+    if !cpu_over && !mem_over {
+        return None;
+    }
+    Some(WaitReason::budget(
+        cpu_over.then_some((run.cpus, cpus, budget.cpus)),
+        mem_over.then_some((run.memory, memory, budget.memory)),
+    ))
+}
+
+/// The currently running runs, in id order, with each run's live state.
+fn running_list(runs: &BTreeMap<u64, Run>) -> Vec<RunningRun> {
+    runs.values()
+        .filter(|r| r.status == Status::Running)
+        .map(|r| {
+            let base = match r.step {
+                Some(StepName::Validate) => "running (validate)",
+                Some(StepName::Job) => "running (job)",
+                Some(StepName::Gate) => "running (gate)",
+                None => "running",
+            };
+            let state = if r.cancel_requested {
+                format!("{base}, cancelling")
+            } else {
+                base.to_owned()
+            };
+            RunningRun {
+                id: r.id,
+                project: r.project.clone(),
+                state,
+            }
+        })
+        .collect()
 }
 
 /// The run's pinned schema, if its bytes are still the ones its gate record names.

@@ -363,12 +363,13 @@ folder.
   writable and kept across runs, when the commit's `runner.toml` also declares
   `output = true` (top level, off by default): a branch from before output folders,
   whose staging code empties `$REG_OUTPUT` before writing (the old meaning), never gets
-  it (review round 1, 2026-12-18). The runner never reads, lists, cleans or serves it,
-  and the agent API never names it. Only the server config sets the path, so an agent
-  cannot.
+  it (review round 1, 2026-12-18). The runner never reads, lists, cleans or serves it;
+  the agent API never names it except as a configured folder path inside a queued run's
+  `wait_reason` when two runs overlap on folders (maintainer, 2026-12-21: folder paths
+  are config, not data). Only the server config sets the path, so an agent cannot.
 - Checks. The server config's own paths are plain: `state`, every `data` and `output`,
   and a schema or policy given by path name their folders and files directly, with no
-  link in any part, no `.` or `..` and no doubled or trailing `/` (a part that does not
+  control characters, no link in any part, no `.` or `..` and no doubled or trailing `/` (a part that does not
   exist yet is fine); anything else is refused, naming the field and, where it can, the
   path to write instead (review round 2). So every overlap is a comparison of the paths
   as written. `Config::validate` (pure, also run by `update` on the laptop) checks the
@@ -397,8 +398,10 @@ macOS and would still need a wrapper.
 
 - **Trial:** one first-in-first-out queue within a CPU and memory budget from the server
   config. A request bigger than the whole budget is refused at submission. Runs sharing a
-  cache or a key store are serialized, and nothing starts while the package tunnel is
-  open. So are runs whose folders overlap: one's output folder is, holds or lies inside
+  cache or a key store are serialized; nothing starts while a package install holds the
+  queue (an idle install, or a human choosing to wait), whereas a human choosing to
+  continue beside live runs leaves the queue running and only a run whose environment that
+  sync is building waits for it ("Package installs"). So are runs whose folders overlap: one's output folder is, holds or lies inside
   the other's output folder, its data folder, or what a link directly inside its data
   folder leads to (one level: the links passed and where it ends). Two data folders that overlap are no pair (both only read).
   A queued run waits while a run of its own project, or one it shares with, runs or
@@ -423,9 +426,17 @@ macOS and would still need a wrapper.
   I/O, a link loop) refuses the start or reload, naming it (a data folder that does not
   exist yet has no links). A data folder that
   lies inside an output folder is not listed, since the runner never lists an output;
-  it is paired with every project that has an output folder. The pairs are shown
-  nowhere an agent sees. The process backend enforces the timeout only; `cpus` and `memory` are budget
+  it is paired with every project that has an output folder. The process backend enforces the timeout only; `cpus` and `memory` are budget
   bookkeeping, since it has no hard limits.
+  - **Why a queued run waits** (maintainer ruling, 2026-12-21): for every `queued` run,
+    the runner exposes the exact reason the scheduler computed — folder overlap with run N
+    (project and configured folder path; paths are config, not data), an earlier run of
+    the same project (shared cache/key store or earlier queued run), CPU/memory budget
+    with numbers (or waiting FIFO behind a budget-blocked run ahead), a package install
+    hold, or its environment currently being built — on the run page, in the run list, in
+    `reg-run wait` (stderr, on change and every 5 minutes), and in the agent API's
+    `RunStatus.wait_reason` (a closed struct with no data values; `STATUS_VERSION` 5).
+    `GET /runs/<id>?wait=` wakes when either the status or `wait_reason` changes.
 - **Later, designed for, not built:** round-robin across users, per-user and per-project
   caps, priority, `over_quota`, backfill.
 
@@ -486,7 +497,7 @@ again.
 A closed, versioned contract (the version, `status_version`, is in every agent API
 response; 2 since a status answer may carry file sizes and a gate-file mismatch, 3 since
 a mismatch names its source and which side is behind, with both versions, 4 since
-`finished`).
+`finished`, 5 since a `queued` status may carry `wait_reason`).
 
 - **Decided before the code reads data:** `queued`, `awaiting_start_approval`,
   `running`, `ref_not_found`, `job_not_found`, `env_missing`, `gate_config_mismatch`,
@@ -647,7 +658,7 @@ cell key, and a small cell never refuses a run.
   fail; retention keeps a refused run's `pins/` for that. `reg-run wait` reads the
   status answer as the closed contract (its `status_version`, no other field, findings
   only on a refusal, each a JSON object of the shape above, file sizes only beside a
-  `too_large`, a mismatch only on `gate_config_mismatch`) and on any other answer
+  `too_large`, a mismatch only on `gate_config_mismatch`, `wait_reason` only on `queued`) and on any other answer
   stops at once, whatever the status, with a fixed line and exit 14, never the payload.
 
 **The check is now the guard.** In the gate's server mode `check` was advisory, because
@@ -865,7 +876,7 @@ it. Per-agent tokens come with a server several people's agents share.
 | -------------------------------------- | -------------------------------------------------------------------------------------------------- |
 | git under `/git/<project>.git/`        | fetch; push to `refs/heads/agent/*` only                                                           |
 | `POST /runs {project, ref, job}`       | the run id and the resolved commit (null if the ref did not resolve)                               |
-| `GET /runs/<id>?wait=<≤60>`            | one status code, a refusal's gate findings (with file sizes beside a `too_large`), or a gate-file mismatch; held up to `wait` seconds and answered as soon as it changes |
+| `GET /runs/<id>?wait=<≤60>`            | one status code, a queued run's `wait_reason`, a refusal's gate findings (with file sizes beside a `too_large`), or a gate-file mismatch; held up to `wait` seconds and answered as soon as it changes |
 | `POST /runs/<id>/cancel`               | cancel a run this account submitted on the agent socket while it is queued, awaiting start approval or running (204); `not_your_run` for any other run, `not_cancellable` from `awaiting_review` on |
 | `GET /runs/<id>/release`               | the package archive, only once `approved`; the approved receipt SHA-256, job and commit in headers |
 | `GET /runs/<id>/note`                  | the human's note on a failed or rejected run, if there is one                                      |
@@ -1529,7 +1540,9 @@ mismatch (rulings R2 and "always latest", installer plan round 8).
   any change the other side would misread. The agent route's cancel bumped it to 5;
   laptop sessions (the tunnel's `session` stream in place of `token`, the human API's
   browser-only decisions) shipped in the same release under 5. Reading the runner's
-  stable id (`session id`) for `packages`' lock bumped it to 6.
+  stable id (`session id`) for `packages`' lock bumped it to 6. `packages` asking instead
+  of always draining (`GET /hold`, `POST /hold` modes and running-run list) and queued
+  runs' `wait_reason` (`STATUS_VERSION` 5) shipped together under 7.
 - **The tunnel's preamble** (`reg-run-tunnel <protocol> <release>`) carries the
   server's protocol and release. `connect` and `packages`' own tunnel check it before
   any relay and stop at once: no git, UI or agent route over a mismatched runner. One
@@ -1763,18 +1776,35 @@ on the laptop:
    and each git source (package, URL, pinned commit), and asks for approval. Before
    that, a commit the runner's repository lacks is pushed from a local clone, after its
    own approval.
-2. It asks the runner to hold the queue and waits until nothing runs: **nothing runs
-   while the package listener is open.**
+2. If no run is running, it takes the queue hold as before and proceeds at once. If
+   runs are running, it lists them (id, project, state), states that installing now opens
+   a route from the server to the package hosts while they run, and asks: **continue
+   now**, **wait** until they finish (taking the queue hold until idle), or **stop**. A
+   non-interactive call (no TTY) waits. On **continue now**, no queue hold is taken: live
+   runs keep running and queued runs start as usual, while any run whose environment this
+   sync is building waits for it (at submission and in the queue, so there is no
+   `env_missing` race).
 3. It starts a proxy on the laptop that allows CONNECT only to the package repository's
    hosts (server config) on port 443. Its tunnel's `listen` stream makes `reg-run
    tunnel` listen on the server's `127.0.0.1:7652`, each connection there a stream to
    that proxy, and the runner runs one `rv sync --locked` for the commit's lockfile with
-   that proxy. No GitHub route: git dependencies come from the runner's own
-   repositories.
-4. It records the environment key and releases the queue, also if any step fails.
-   Closing the `listen` stream closes the listener and its connections, and the server
-   answers `closed`; the hold is released only after that answer (with none it is not
-   released, and the listener ends with the tunnel).
+   that proxy. Only `rv sync` gets the proxy, and the listener lives only for the sync.
+   No GitHub route: git dependencies come from the runner's own repositories.
+4. It records the environment key and releases its install slot (and queue hold, if one
+   was taken), also if any step fails. Closing the `listen` stream closes the listener
+   and its connections, and the server answers `closed`; the slot is released only after
+   that answer (with none it is not released, and the listener ends with the tunnel).
+
+**Accepted risk of installing beside live runs** (maintainer ruling, 2026-12-21).
+Environments are per key, read-only and kept, so an install cannot disturb a running
+job's environment; the only risk of continuing while runs are live is that the loopback
+listener on `127.0.0.1:7652` opens a route from the server to the configured package
+repository hosts while a job has access to row-level data. Under the accident threat
+model (2026-12-15) — where jobs are not hostile and only `rv sync` receives
+`HTTPS_PROXY`, the listener lives only for the sync, and the proxy allows `CONNECT` only
+to read-only package repository hosts (never upload-capable hosts) — the maintainer ruled
+that this risk is accepted when the human explicitly chooses to continue after seeing
+which runs are running.
 
 **Preview first, then a login of its own** (maintainer 2026-12-18). While `connect`
 runs, `packages` runs the read-only preview (and the git-source checks and push) over
@@ -1788,8 +1818,9 @@ process could open a server listener relayed to an endpoint of its choosing whil
 job runs: a path for row data around the gate. The guarded form is a socket and a
 server check to save one login on a rare command.
 
-Install scripts can still reach the package hosts, with no data read and no job running;
-that is accepted. The listener's port is on the server's loopback, which other
+Install scripts can still reach the package hosts, with no data read (and no job running
+on a queue-holding install; on a continue-mode install, live jobs keep running under the
+accepted risk above); that is accepted. The listener's port is on the server's loopback, which other
 users of the machine could use for as long as the sync runs; it reaches only the
 package hosts. The stronger option, building the environment on a machine with no data
 and copying it over, is the container backend's plan.
@@ -2181,10 +2212,16 @@ Settled with `keys new-epoch` and `connect`:
   host, as for `connect`, over whose port and session it runs the preview, then a tunnel
   of its own, "Package installs"). It shows the lockfile's change
   since the project's last built environment (as `name version` lines) and asks; it then
-  takes the queue's hold (`POST /hold`, which answers with the hold's id once nothing
-  runs or after 55 seconds, renewed by id until idle, expiring after 30 minutes
-  unrenewed; another install's hold is refused `held` with the account that holds it
-  and the seconds its hold lasts unrenewed, which `packages` prints). It starts the
+  takes the server's install slot (`POST /hold`, with `mode`: `if_idle` when interactive
+  so an idle server takes the queue hold at once and a busy one lists its running runs
+  without holding, `now` when the human chooses to continue beside live runs with no queue
+  hold, or `wait` when waiting or non-interactive, answering once idle or after 55
+  seconds, renewed by id until idle, expiring after 30 minutes unrenewed; another
+  install's slot is refused `held` with the account that holds it and the seconds it lasts
+  unrenewed, which `packages` prints; `GET /hold` lets `packages` check for live runs over
+  `connect` before opening its own tunnel so choosing stop costs no extra login). The slot
+  records the `(project, key)` being built so a run needing it waits instead of ending
+  `env_missing`. It starts the
   `CONNECT`-only proxy on the laptop behind the tunnel's listener on the server's
   `127.0.0.1:7652`, and the runner
   runs the sync (`POST /projects/<p>/environment`, naming the hold and the commit and
@@ -2212,13 +2249,14 @@ Settled with `keys new-epoch` and `connect`:
   its listener closed, releases it (`DELETE /hold/<id>`, also on a failure), or two
   minutes after the sync. A git dependency's repository
   is a human's: the agent socket does not serve it.
-- **A restart during an install.** The hold lives in the runner's memory, so a runner
-  restarted during an install (by `reg-run update`, a crash or a human) has none. The
-  package listener itself holds the queue: no run starts while its port (7652) listens
-  on the server's loopback (127.0.0.1 or 0.0.0.0), and the queue goes on once it
-  closes. On Linux the runner reads the IPv4 socket table, and an unreadable table counts
-  as open (logged once on entering that state); elsewhere it
-  probes the port by binding it (#2864 review, round 2).
+- **A restart during an install.** The install slot lives in the runner's memory, so a
+  runner restarted during an install (by `reg-run update`, a crash or a human) has none.
+  With no slot in memory, the package listener itself holds the queue: no run starts while
+  its port (7652) listens on the server's loopback (127.0.0.1 or 0.0.0.0), and the queue
+  goes on once it closes. When a continue-mode install is in memory (`hold_queue =
+  false`), its open listener does not hold the queue. On Linux the runner reads the IPv4
+  socket table, and an unreadable table counts as open (logged once on entering that
+  state); elsewhere it probes the port by binding it (#2864 review, round 2).
 
 ## Open questions
 
