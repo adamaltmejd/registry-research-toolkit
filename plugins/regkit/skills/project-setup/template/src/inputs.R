@@ -49,18 +49,17 @@ read_source <- function(name, files = source_files(name)) {
   do.call(rbind, frames)
 }
 
-# Every file SOURCES names exists; other files in the folder are never read. A mock
-# file is listed in the mock_manifest.json reg-mock wrote beside it, and a Parquet file
-# (detected by its PAR1 header, whatever its extension) carries its "reg_mock" metadata
-# (a real Parquet file does not; non-Parquet text inputs have no file metadata, so in
-# real mode a sibling mock_manifest.json must be valid and must not list any input).
-# The run is mock unless the runner says real (REG_MODE=real; run.R sets it when
-# DATA_DIR exists).
-check_inputs <- function() {
-  dir <- Sys.getenv("REG_DATA")
-  mock <- !identical(Sys.getenv("REG_MODE"), "real")
-  # Two sources can share one file.
-  files <- unique(unlist(lapply(SOURCES, function(s) unname(s$files))))
+# Every file in `files` exists under `dir` and matches `mock` (TRUE for mock runs,
+# FALSE for real runs). A mock file is listed in the mock_manifest.json reg-mock wrote
+# beside it, and a Parquet file (detected by its PAR1 header, whatever its extension)
+# carries its "reg_mock" metadata while a Stata .dta file (detected by <stata_dta> or
+# .dta extension) carries reg-mock's dataset label; a real file carries neither and is
+# not listed in any sibling mock_manifest.json. Shared by check_inputs() and
+# describe_data.R so input verification runs before any row scan.
+MOCK_DTA_LABEL <- "Synthetic mock data from reg-mock: not real records"
+
+check_input_files <- function(dir, files, mock) {
+  files <- unique(gsub("\\\\", "/", files))
   absent <- files[!file.exists(file.path(dir, files))]
   if (length(absent)) {
     stop("not in the input folder: ", paste(absent, collapse = ", "))
@@ -90,9 +89,15 @@ check_inputs <- function() {
     on.exit(close(con), add = TRUE)
     identical(readBin(con, what = "raw", n = 4L), charToRaw("PAR1"))
   }
-  for (folder in unique(dirname(files))) {
+  is_dta <- function(path) {
+    con <- file(path, open = "rb")
+    on.exit(close(con), add = TRUE)
+    identical(readBin(con, what = "raw", n = 11L), charToRaw("<stata_dta>"))
+  }
+  folders <- if (length(files)) unique(dirname(files)) else "."
+  for (folder in folders) {
     manifest <- file.path(dir, folder, "mock_manifest.json")
-    here <- tolower(basename(files[dirname(files) == folder]))
+    here <- if (length(files)) tolower(basename(files[dirname(files) == folder])) else character()
     if (mock) {
       if (!file.exists(manifest)) {
         stop("missing mock_manifest.json in input folder")
@@ -108,22 +113,48 @@ check_inputs <- function() {
       }
     }
   }
-  text_ext <- c("csv", "txt", "tsv", "dat")
+  unmarked_ext <- c("csv", "txt", "tsv", "dat", "sas7bdat")
   for (file in files) {
     path <- file.path(dir, file)
-    # Content, not extension, decides the Parquet check: any file starting with PAR1
-    # must carry (mock) or lack (real) the reg_mock metadata whatever its extension.
-    if (!is_parquet(path) && tolower(tools::file_ext(file)) %in% text_ext) {
+    ext <- tolower(tools::file_ext(file))
+    # Content, not extension, decides Parquet and Stata checks: any file starting
+    # with PAR1 or <stata_dta> must carry (mock) or lack (real) its mock marker
+    # whatever its extension.
+    if (is_parquet(path) || ext == "parquet") {
+      # No columns are read: only the file's metadata.
+      meta <- arrow::read_parquet(
+        path,
+        col_select = character(),
+        as_data_frame = FALSE
+      )$metadata
+      labelled <- "reg_mock" %in% names(meta)
+      if (labelled != mock) stop(file, ": the mock label does not match the mode")
+    } else if (is_dta(path) || ext == "dta") {
+      hdr <- suppressWarnings(haven::read_dta(path, n_max = 0L))
+      labelled <- identical(attr(hdr, "label"), MOCK_DTA_LABEL)
+      if (labelled != mock) stop(file, ": the mock label does not match the mode")
+    } else if (ext %in% unmarked_ext) {
       next
+    } else {
+      meta <- arrow::read_parquet(
+        path,
+        col_select = character(),
+        as_data_frame = FALSE
+      )$metadata
+      labelled <- "reg_mock" %in% names(meta)
+      if (labelled != mock) stop(file, ": the mock label does not match the mode")
     }
-    # No columns are read: only the file's metadata.
-    meta <- arrow::read_parquet(
-      path,
-      col_select = character(),
-      as_data_frame = FALSE
-    )$metadata
-    labelled <- "reg_mock" %in% names(meta)
-    if (labelled != mock) stop(file, ": the mock label does not match the mode")
   }
   invisible(TRUE)
+}
+
+# Every file SOURCES names exists; other files in the folder are never read.
+# The run is mock unless the runner says real (REG_MODE=real; run.R sets it when
+# DATA_DIR exists).
+check_inputs <- function() {
+  dir <- Sys.getenv("REG_DATA")
+  mock <- !identical(Sys.getenv("REG_MODE"), "real")
+  # Two sources can share one file.
+  files <- unique(unlist(lapply(SOURCES, function(s) unname(s$files))))
+  check_input_files(dir, files, mock)
 }

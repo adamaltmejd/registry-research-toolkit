@@ -411,6 +411,38 @@ fn years(period: &Period) -> Result<Option<Vec<i32>>, ()> {
     Ok(Some((first..=last).collect()))
 }
 
+/// Validate `project_data.json` structurally and return the parsed document.
+pub(crate) fn check_project(project: &Value) -> Result<ProjectData, Vec<Refusal>> {
+    reg_core::project::check(project).map_err(|result| {
+        result
+            .issues
+            .into_iter()
+            .map(|i| Refusal::new("project_invalid", i.path, i.message))
+            .collect()
+    })
+}
+
+/// Compute `project_hash` and verify the saved order answer matches this project version.
+pub(crate) fn check_answers_hash(
+    project: &ProjectData,
+    answers: &Answers,
+) -> Result<String, Refusal> {
+    let hash = reg_core::project::project_hash(project);
+    let answered = match &answers.order {
+        Order::Logical(order) => &order.project.project_hash,
+        Order::Delivery(manifest) => &manifest.provenance.project.project_hash,
+    };
+    if *answered != hash {
+        return Err(Refusal::new(
+            "answers_stale",
+            "order",
+            "the saved order answer is for another version of the project: save the \
+             answers again for this project_data.json",
+        ));
+    }
+    Ok(hash)
+}
+
 /// Compile the spec. `rules_dir` is the directory containing `mock_rules.json`, which
 /// `codes_from.file` paths are resolved relative to and confined inside.
 ///
@@ -428,16 +460,7 @@ pub fn compile(
     answers: &Answers,
 ) -> Result<Spec, Vec<Refusal>> {
     let mut refusals = Vec::new();
-    let project = match reg_core::project::check(project) {
-        Ok(project) => project,
-        Err(result) => {
-            return Err(result
-                .issues
-                .into_iter()
-                .map(|i| Refusal::new("project_invalid", i.path, i.message))
-                .collect());
-        }
-    };
+    let project = check_project(project)?;
     if rules.version != RULES_VERSION {
         return Err(vec![Refusal::new(
             "rules_version",
@@ -446,19 +469,7 @@ pub fn compile(
         )]);
     }
     check_rule_sources(&project, rules, &mut refusals);
-    let hash = reg_core::project::project_hash(&project);
-    let answered = match &answers.order {
-        Order::Logical(order) => &order.project.project_hash,
-        Order::Delivery(manifest) => &manifest.provenance.project.project_hash,
-    };
-    if *answered != hash {
-        return Err(vec![Refusal::new(
-            "answers_stale",
-            "order",
-            "the saved order answer is for another version of the project: save the \
-             answers again for this project_data.json",
-        )]);
-    }
+    let hash = check_answers_hash(&project, answers).map_err(|r| vec![r])?;
     let format = project.extract_format;
     let ctx = Context {
         project: &project,
@@ -702,10 +713,10 @@ impl<'a> Context<'a> {
             built.file.code_filter =
                 self.code_filter(&built.file.name, &resolved_columns, refusals);
             for (name, refs) in resolved_columns {
-                if let Some((column, has_value_set)) =
+                if let Some((column, meta)) =
                     self.resolve(&built.file.name, name, &refs, None, false, false, refusals)
                 {
-                    built.push_with(column, &refs, has_value_set);
+                    built.push_with(column, &refs, meta);
                 }
             }
             built_files.push(built);
@@ -802,11 +813,24 @@ impl<'a> Context<'a> {
                     scale: Some(0),
                 };
                 let manual = column.role == manifest::Role::Manual;
+                let role_key = matches!(
+                    column.role,
+                    manifest::Role::RowKey | manifest::Role::Carried
+                );
                 let resolved = if manual {
                     self.held_manual(&file.name, column, &bigint, refusals)
                         .map(|c| {
-                            let has_codes = !c.codes.is_empty();
-                            (c, has_codes)
+                            let meta = BuiltColumnMeta {
+                                has_codes: !c.codes.is_empty(),
+                                protected: c.identifier
+                                    || c.dtype == ColumnType::Identifier
+                                    || column.lopnr
+                                    || role_key
+                                    || column.refs.iter().any(|r| r.binding.is_none()),
+                                catalog_type_class: None,
+                                semantic_integer: !column.lopnr && c.dtype == ColumnType::Integer,
+                            };
+                            (c, meta)
                         })
                 } else {
                     self.resolve(
@@ -822,14 +846,20 @@ impl<'a> Context<'a> {
                         true,
                         refusals,
                     )
+                    .map(|(c, mut meta)| {
+                        meta.protected |= role_key;
+                        (c, meta)
+                    })
                 };
-                let Some((mut spec_column, has_value_set)) = resolved else {
+                let Some((mut spec_column, meta)) = resolved else {
                     continue;
                 };
                 spec_column.stata_name.clone_from(&column.stata_name);
-                if !self.allow_unsupported_types
-                    && !packed(column, &refs, self.format, &mut spec_column, refusals)
-                {
+                if self.allow_unsupported_types {
+                    if !column.lopnr {
+                        spec_column.packed.clone_from(&column.packed);
+                    }
+                } else if !packed(column, &refs, self.format, &mut spec_column, refusals) {
                     continue;
                 }
                 spec_column.label = column.stata_name.as_ref().map(|_| column.name.clone());
@@ -852,7 +882,7 @@ impl<'a> Context<'a> {
                 if manual {
                     built.manual.push(column.name.clone());
                 }
-                built.push_with(spec_column, &refs, has_value_set);
+                built.push_with(spec_column, &refs, meta);
             }
             files.push(built);
         }
@@ -967,7 +997,7 @@ impl<'a> Context<'a> {
         lopnr: bool,
         delivery_column: bool,
         refusals: &mut Vec<Refusal>,
-    ) -> Option<(SpecColumn, bool)> {
+    ) -> Option<(SpecColumn, BuiltColumnMeta)> {
         let at = format!("{file}/{name}");
         // None for an SCB löpnummer, whose `storage` the caller made bigint.
         let overrides = if lopnr {
@@ -1094,6 +1124,43 @@ impl<'a> Context<'a> {
         } else {
             held.then(|| storage.cloned()).flatten()
         };
+        let any_identifier_flag = segments.iter().any(|s| s.identifier == Some(true));
+        let any_identifier_type = segments
+            .iter()
+            .any(|s| s.dtype.as_deref() == Some("identifier"))
+            || overrides.contains(&ColumnType::Identifier)
+            || dtype == ColumnType::Identifier;
+        let any_unbound_key_ref = refs.iter().any(|r| r.binding.is_none());
+        let seg_types: Option<Vec<ColumnType>> = segments
+            .iter()
+            .map(|s| s.dtype.as_deref().and_then(ColumnType::parse))
+            .collect();
+        let (catalog_type_class, semantic_integer) = match seg_types {
+            Some(ref types) if !types.is_empty() => {
+                if types.iter().all(|&t| t == ColumnType::Integer) {
+                    (Some(CatalogSemanticClass::Number), true)
+                } else if types
+                    .iter()
+                    .all(|&t| matches!(t, ColumnType::Integer | ColumnType::Decimal))
+                {
+                    (Some(CatalogSemanticClass::Number), false)
+                } else if types
+                    .iter()
+                    .all(|&t| matches!(t, ColumnType::Date | ColumnType::Datetime))
+                {
+                    (Some(CatalogSemanticClass::Date), false)
+                } else {
+                    (None, false)
+                }
+            }
+            _ => (None, false),
+        };
+        let meta = BuiltColumnMeta {
+            has_codes: has_value_set,
+            protected: any_identifier_flag || any_identifier_type || lopnr || any_unbound_key_ref,
+            catalog_type_class,
+            semantic_integer,
+        };
         Some((
             SpecColumn {
                 name: name.to_owned(),
@@ -1110,14 +1177,14 @@ impl<'a> Context<'a> {
                 encoding: None,
                 spell: Vec::new(),
                 years: Vec::new(),
-                identifier: primary.identifier.unwrap_or(false),
+                identifier: any_identifier_flag,
                 lopnr,
                 project_codes: false,
                 null_rate: None,
                 zero_rate: None,
                 packed: None,
             },
-            has_value_set,
+            meta,
         ))
     }
 
@@ -1292,11 +1359,16 @@ impl<'a> Context<'a> {
                 if file.file.source.is_empty() {
                     source.clone_into(&mut file.file.source);
                 }
-                let has_codes = !column.codes.is_empty();
+                let meta = BuiltColumnMeta {
+                    has_codes: !column.codes.is_empty(),
+                    protected: column.identifier || column.dtype == ColumnType::Identifier,
+                    catalog_type_class: None,
+                    semantic_integer: column.dtype == ColumnType::Integer,
+                };
                 file.column_sources.push(vec![source.to_owned()]);
                 file.column_refs
                     .push(vec![(source.to_owned(), Some(binding_idx))]);
-                file.column_has_value_set.push(has_codes);
+                file.column_meta.push(meta);
                 file.manual.push(column.name.clone());
                 file.file.columns.push(column);
             }
@@ -1640,6 +1712,30 @@ fn open_period(source: &str, variable: &str) -> Refusal {
     )
 }
 
+/// Semantic default statistics class from catalog types alone, independent of storage.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum CatalogSemanticClass {
+    Number,
+    Date,
+}
+
+/// Catalog semantic and key-provenance metadata per physical column, for `describe`.
+#[derive(Debug, Clone, Copy, Default)]
+pub(crate) struct BuiltColumnMeta {
+    /// True when the column has a catalog value set or explicit project codes.
+    pub(crate) has_codes: bool,
+    /// True when any serving segment, binding override, manual type, or key provenance
+    /// (`order.row_keys`, manifest `row_key` with refs, `carried`, unbound key ref, `lopnr`)
+    /// marks this column as a key or identifier.
+    pub(crate) protected: bool,
+    /// Semantic default statistics class from catalog types alone; `None` for manual,
+    /// unsourced, text, unknown or disagreeing catalog types.
+    pub(crate) catalog_type_class: Option<CatalogSemanticClass>,
+    /// Semantic integer scale (catalog `integer` across all serving segments, or manual
+    /// `integer`), independent of physical storage.
+    pub(crate) semantic_integer: bool,
+}
+
 /// A file under construction, with each column's project source.
 pub(crate) struct Built {
     pub(crate) file: SpecFile,
@@ -1647,8 +1743,8 @@ pub(crate) struct Built {
     pub(crate) column_sources: Vec<Vec<String>>,
     /// Each column's `(source, binding_index)` references.
     pub(crate) column_refs: Vec<Vec<(String, Option<usize>)>>,
-    /// Whether each column has a catalog value set or project codes.
-    pub(crate) column_has_value_set: Vec<bool>,
+    /// Per-column semantic and key provenance metadata for `describe`.
+    pub(crate) column_meta: Vec<BuiltColumnMeta>,
     /// The names of the columns entered by hand.
     pub(crate) manual: Vec<String>,
     /// True for files materialized from a steward's order manifest.
@@ -1676,7 +1772,7 @@ impl Built {
             },
             column_sources: Vec::new(),
             column_refs: Vec::new(),
-            column_has_value_set: Vec::new(),
+            column_meta: Vec::new(),
             manual: Vec::new(),
             runner_file: false,
             has_row_filter: false,
@@ -1684,7 +1780,7 @@ impl Built {
     }
 
     /// A column with the sources of its references.
-    fn push_with(&mut self, column: SpecColumn, refs: &[Column<'_>], has_value_set: bool) {
+    fn push_with(&mut self, column: SpecColumn, refs: &[Column<'_>], meta: BuiltColumnMeta) {
         let mut sources: Vec<String> = Vec::new();
         let mut col_refs: Vec<(String, Option<usize>)> = Vec::with_capacity(refs.len());
         for r in refs {
@@ -1698,7 +1794,7 @@ impl Built {
         }
         self.column_sources.push(sources);
         self.column_refs.push(col_refs);
-        self.column_has_value_set.push(has_value_set);
+        self.column_meta.push(meta);
         self.file.columns.push(column);
     }
 
@@ -1706,7 +1802,7 @@ impl Built {
     fn push_unsourced(&mut self, column: SpecColumn) {
         self.column_sources.push(Vec::new());
         self.column_refs.push(Vec::new());
-        self.column_has_value_set.push(false);
+        self.column_meta.push(BuiltColumnMeta::default());
         self.file.columns.push(column);
     }
 }
@@ -2041,7 +2137,7 @@ fn apply_rules(
         mut file,
         column_sources,
         column_refs: _,
-        column_has_value_set: _,
+        column_meta: _,
         manual,
         runner_file,
         has_row_filter,
@@ -3044,29 +3140,14 @@ fn resolve_pool_ref<'a>(
     Some(pool)
 }
 
-/// File names the runner would accept, unique ignoring case; rates in `[0, 1]`, rows
-/// per unit above 0, an age range not reversed, a value map only on an attribute, a
-/// code filter on a column of its file, a packed column's type and codes; `zero_rate`
-/// only on an amount; key pools and references valid.
-#[allow(clippy::too_many_lines)]
-fn check_files(
-    keys: &BTreeMap<String, SpecKeyPool>,
+/// Check output paths, text layout decimal/separator compatibility, and per-file
+/// physical column uniqueness (case-folded, including `.dta` Stata aliases). Shared by
+/// `compile` and `describe`.
+pub(crate) fn check_file_uniqueness(
     files: &[SpecFile],
-    spec_layout: Layout,
-    null_rate: f64,
     format: ExtractFormat,
-    key_checks: &KeyCheckContext,
     refusals: &mut Vec<Refusal>,
 ) {
-    let rate_ok = |rate: f64| (0.0..=1.0).contains(&rate);
-    if !rate_ok(null_rate) {
-        refusals.push(Refusal::new(
-            "rate_invalid",
-            "/null_rate",
-            "a rate is between 0 and 1",
-        ));
-    }
-    check_keys(keys, &key_checks.skip_empty_codes, refusals);
     let output_entries: Vec<(Option<&str>, &str, &str)> = files
         .iter()
         .map(|file| {
@@ -3078,28 +3159,8 @@ fn check_files(
         })
         .collect();
     crate::write::check_output_paths(&output_entries, refusals);
-    let (_, last) = crate::spec::window(files);
-    for (file_idx, file) in files.iter().enumerate() {
+    for file in files {
         let file_at = file.display_stem();
-        let runner_file = spec_layout == Layout::Delivery && !file.manual;
-        if runner_file {
-            if file.text.is_some() {
-                refusals.push(Refusal::new(
-                    "layout_on_runner_files",
-                    file_at.clone(),
-                    "a steward's delivery layout uses the extract runner's files as \
-                     materialized: remove `text` from the spec",
-                ));
-            }
-            if file.path.is_some() {
-                refusals.push(Refusal::new(
-                    "path_on_runner_files",
-                    file_at.clone(),
-                    "a steward's delivery layout uses the extract runner's files as \
-                     materialized: remove `path` from the spec",
-                ));
-            }
-        }
         if let Some(text) = &file.text
             && text.decimal == DecimalMark::Comma
             && text.separator == Separator::Comma
@@ -3136,6 +3197,56 @@ fn check_files(
                 }
             }
         }
+    }
+}
+
+/// File names the runner would accept, unique ignoring case; rates in `[0, 1]`, rows
+/// per unit above 0, an age range not reversed, a value map only on an attribute, a
+/// code filter on a column of its file, a packed column's type and codes; `zero_rate`
+/// only on an amount; key pools and references valid.
+#[allow(clippy::too_many_lines)]
+fn check_files(
+    keys: &BTreeMap<String, SpecKeyPool>,
+    files: &[SpecFile],
+    spec_layout: Layout,
+    null_rate: f64,
+    format: ExtractFormat,
+    key_checks: &KeyCheckContext,
+    refusals: &mut Vec<Refusal>,
+) {
+    let rate_ok = |rate: f64| (0.0..=1.0).contains(&rate);
+    if !rate_ok(null_rate) {
+        refusals.push(Refusal::new(
+            "rate_invalid",
+            "/null_rate",
+            "a rate is between 0 and 1",
+        ));
+    }
+    check_keys(keys, &key_checks.skip_empty_codes, refusals);
+    check_file_uniqueness(files, format, refusals);
+    let (_, last) = crate::spec::window(files);
+    for (file_idx, file) in files.iter().enumerate() {
+        let file_at = file.display_stem();
+        let runner_file = spec_layout == Layout::Delivery && !file.manual;
+        if runner_file {
+            if file.text.is_some() {
+                refusals.push(Refusal::new(
+                    "layout_on_runner_files",
+                    file_at.clone(),
+                    "a steward's delivery layout uses the extract runner's files as \
+                     materialized: remove `text` from the spec",
+                ));
+            }
+            if file.path.is_some() {
+                refusals.push(Refusal::new(
+                    "path_on_runner_files",
+                    file_at.clone(),
+                    "a steward's delivery layout uses the extract runner's files as \
+                     materialized: remove `path` from the spec",
+                ));
+            }
+        }
+        let file_format = file.effective_format(format);
         // JSON holds no NaN.
         if file.rows_per_unit <= 0.0 {
             refusals.push(Refusal::new(

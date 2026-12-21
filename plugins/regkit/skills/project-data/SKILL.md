@@ -315,10 +315,12 @@ export gate (`aggregates` schema 5, one policy, same key store as research runs)
    `mock_rules.json` updates from the package, compile and generate. Check `SOURCES` in
    `src/inputs.R` against `describe_files` and `describe_columns`.
 
-`describe_data.R` reads files only (Parquet, `.dta`, `.sas7bdat`, delimited text); data
-delivered in SQL Server is not covered yet. Never ask the user to read or paste row-level
-values, codes or distributions from the server: everything comes through the gated
-package, the catalog, or documentation.
+`describe_data.R` reads files only: Parquet, `.dta` and delimited text get full
+descriptions once matched, while `.sas7bdat` is structure-only in this sprint (file and
+column inventory only, no spec matching or value statistics). Data delivered in SQL
+Server is not covered yet. Never ask the user to read or paste row-level values, codes or
+distributions from the server: everything comes through the gated package, the catalog, or
+documentation.
 
 ## Questions about my project
 

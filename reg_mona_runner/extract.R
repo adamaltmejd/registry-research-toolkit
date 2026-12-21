@@ -516,7 +516,7 @@ DIALECTS <- list(
       # Blank text reads as NULL before any cast (SQL Server casts '' to 1900-01-01 or 0).
       trim_blank = function(col) paste0("NULLIF(LTRIM(RTRIM(", col, ")), '')"),
       # Try-cast to calendar date, returning NULL on failure.
-      try_date = function(x) paste0("TRY_CAST(", x, " AS date)"),
+      try_date = function(x, text = FALSE) paste0("TRY_CAST(", x, " AS date)"),
       # Try-parse compact YYYYMMDD text (with optional day suffix) as calendar date.
       try_date_compact = function(x, day_suffix = "") {
         paste0(
@@ -652,14 +652,31 @@ DIALECTS <- list(
       int_div = function(a, b) paste0(a, " // ", b),
       # Blank text (ASCII spaces only, matching T-SQL LTRIM/RTRIM) reads as NULL.
       trim_blank = function(col) paste0("NULLIF(TRIM(", col, ", ' '), '')"),
-      # Try-cast to calendar date.
-      try_date = function(x) paste0("TRY_CAST(", x, " AS DATE)"),
-      # Try-parse compact YYYYMMDD text (with optional day suffix) as calendar date.
-      try_date_compact = function(x, day_suffix = "") {
+      # Try-cast to calendar date, matching SQL Server's compact YYYYMMDD support
+      # and 0001-01-01..9999-12-31 date range.
+      try_date = function(x, text = FALSE) {
+        raw <- if (isTRUE(text)) {
+          paste0(
+            "COALESCE(TRY_CAST(", x, " AS DATE), ",
+            "(CASE WHEN REGEXP_FULL_MATCH(", x, ", '[0-9]{8}') THEN ",
+            "CAST(TRY_STRPTIME(", x, ", '%Y%m%d') AS DATE) END))"
+          )
+        } else {
+          paste0("TRY_CAST(", x, " AS DATE)")
+        }
         paste0(
-          "TRY_STRPTIME(", x,
-          if (nzchar(day_suffix)) paste0(" || '", day_suffix, "'"),
-          ", '%Y%m%d')"
+          "(CASE WHEN (", raw, ") BETWEEN DATE '0001-01-01' AND DATE '9999-12-31' ",
+          "THEN (", raw, ") END)"
+        )
+      },
+      # Try-parse compact YYYYMMDD text (with optional day suffix) as calendar date,
+      # restricted to SQL Server's 0001-01-01..9999-12-31 date range.
+      try_date_compact = function(x, day_suffix = "") {
+        s <- paste0(x, if (nzchar(day_suffix)) paste0(" || '", day_suffix, "'"))
+        dt <- paste0("CAST(TRY_STRPTIME(", s, ", '%Y%m%d') AS DATE)")
+        paste0(
+          "(CASE WHEN (", dt, ") BETWEEN DATE '0001-01-01' AND DATE '9999-12-31' ",
+          "THEN (", dt, ") END)"
         )
       },
       cast_int_text = function(x) paste0("CAST(", x, " AS VARCHAR)"),
@@ -683,11 +700,14 @@ DIALECTS <- list(
         paste0("NOT REGEXP_FULL_MATCH(TRIM(", col, ", ' '), '-?[0-9]+')")
       },
       # Try-bigint of text under extract.R's lopnr_digits rule: space-trimmed,
-      # optional sign + ASCII digits, leading zeros stripped (all zeros -> 0).
+      # optional sign + ASCII digits, leading zeros stripped (all zeros -> 0);
+      # empty/space-only text matches SQL Server TRY_CAST(N'' AS bigint) = 0
+      # (key_expr still refuses it via text_digit_string).
       text_bigint = function(col) {
         tr <- paste0("TRIM(", col, ", ' ')")
         paste0(
-          "(CASE WHEN REGEXP_FULL_MATCH(", tr, ", '[+-]?[0-9]+') THEN ",
+          "(CASE WHEN ", tr, " = '' THEN CAST(0 AS BIGINT) ",
+          "WHEN REGEXP_FULL_MATCH(", tr, ", '[+-]?[0-9]+') THEN ",
           "TRY_CAST(REGEXP_REPLACE(REGEXP_REPLACE(", tr, ", '^\\+', ''), '^(-?)0+([0-9])', '\\1\\2') AS BIGINT) END)"
         )
       },
@@ -762,7 +782,7 @@ period_key <- function(encoding, data_type, dialect = "tsql") {
   text <- !is.na(cls) && cls %in% c("padded_text", "text")
   value <- if (text) d$trim_blank("@col") else "@col"
   if (encoding == "date" && (!is.na(cls) && (cls == "date" || text))) {
-    return(list(expr = d$try_date(value), type = "date"))
+    return(list(expr = d$try_date(value, text = text), type = "date"))
   }
   num <- !is.na(cls) && cls %in% c("integer", "exact", "float") &&
     !(dialect_type(data_type, d) %in% d$non_period_numbers)

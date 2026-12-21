@@ -167,7 +167,7 @@ DIALECTS <- list(
       # Blank text reads as NULL before any cast (SQL Server casts '' to 1900-01-01 or 0).
       trim_blank = function(col) paste0("NULLIF(LTRIM(RTRIM(", col, ")), '')"),
       # Try-cast to calendar date, returning NULL on failure.
-      try_date = function(x) paste0("TRY_CAST(", x, " AS date)"),
+      try_date = function(x, text = FALSE) paste0("TRY_CAST(", x, " AS date)"),
       # Try-parse compact YYYYMMDD text (with optional day suffix) as calendar date.
       try_date_compact = function(x, day_suffix = "") {
         paste0(
@@ -303,14 +303,31 @@ DIALECTS <- list(
       int_div = function(a, b) paste0(a, " // ", b),
       # Blank text (ASCII spaces only, matching T-SQL LTRIM/RTRIM) reads as NULL.
       trim_blank = function(col) paste0("NULLIF(TRIM(", col, ", ' '), '')"),
-      # Try-cast to calendar date.
-      try_date = function(x) paste0("TRY_CAST(", x, " AS DATE)"),
-      # Try-parse compact YYYYMMDD text (with optional day suffix) as calendar date.
-      try_date_compact = function(x, day_suffix = "") {
+      # Try-cast to calendar date, matching SQL Server's compact YYYYMMDD support
+      # and 0001-01-01..9999-12-31 date range.
+      try_date = function(x, text = FALSE) {
+        raw <- if (isTRUE(text)) {
+          paste0(
+            "COALESCE(TRY_CAST(", x, " AS DATE), ",
+            "(CASE WHEN REGEXP_FULL_MATCH(", x, ", '[0-9]{8}') THEN ",
+            "CAST(TRY_STRPTIME(", x, ", '%Y%m%d') AS DATE) END))"
+          )
+        } else {
+          paste0("TRY_CAST(", x, " AS DATE)")
+        }
         paste0(
-          "TRY_STRPTIME(", x,
-          if (nzchar(day_suffix)) paste0(" || '", day_suffix, "'"),
-          ", '%Y%m%d')"
+          "(CASE WHEN (", raw, ") BETWEEN DATE '0001-01-01' AND DATE '9999-12-31' ",
+          "THEN (", raw, ") END)"
+        )
+      },
+      # Try-parse compact YYYYMMDD text (with optional day suffix) as calendar date,
+      # restricted to SQL Server's 0001-01-01..9999-12-31 date range.
+      try_date_compact = function(x, day_suffix = "") {
+        s <- paste0(x, if (nzchar(day_suffix)) paste0(" || '", day_suffix, "'"))
+        dt <- paste0("CAST(TRY_STRPTIME(", s, ", '%Y%m%d') AS DATE)")
+        paste0(
+          "(CASE WHEN (", dt, ") BETWEEN DATE '0001-01-01' AND DATE '9999-12-31' ",
+          "THEN (", dt, ") END)"
         )
       },
       cast_int_text = function(x) paste0("CAST(", x, " AS VARCHAR)"),
@@ -334,11 +351,14 @@ DIALECTS <- list(
         paste0("NOT REGEXP_FULL_MATCH(TRIM(", col, ", ' '), '-?[0-9]+')")
       },
       # Try-bigint of text under extract.R's lopnr_digits rule: space-trimmed,
-      # optional sign + ASCII digits, leading zeros stripped (all zeros -> 0).
+      # optional sign + ASCII digits, leading zeros stripped (all zeros -> 0);
+      # empty/space-only text matches SQL Server TRY_CAST(N'' AS bigint) = 0
+      # (key_expr still refuses it via text_digit_string).
       text_bigint = function(col) {
         tr <- paste0("TRIM(", col, ", ' ')")
         paste0(
-          "(CASE WHEN REGEXP_FULL_MATCH(", tr, ", '[+-]?[0-9]+') THEN ",
+          "(CASE WHEN ", tr, " = '' THEN CAST(0 AS BIGINT) ",
+          "WHEN REGEXP_FULL_MATCH(", tr, ", '[+-]?[0-9]+') THEN ",
           "TRY_CAST(REGEXP_REPLACE(REGEXP_REPLACE(", tr, ", '^\\+', ''), '^(-?)0+([0-9])', '\\1\\2') AS BIGINT) END)"
         )
       },
@@ -413,7 +433,7 @@ period_key <- function(encoding, data_type, dialect = "tsql") {
   text <- !is.na(cls) && cls %in% c("padded_text", "text")
   value <- if (text) d$trim_blank("@col") else "@col"
   if (encoding == "date" && (!is.na(cls) && (cls == "date" || text))) {
-    return(list(expr = d$try_date(value), type = "date"))
+    return(list(expr = d$try_date(value, text = text), type = "date"))
   }
   num <- !is.na(cls) && cls %in% c("integer", "exact", "float") &&
     !(dialect_type(data_type, d) %in% d$non_period_numbers)
@@ -736,6 +756,45 @@ q_id <- function(name) fact_dialect("duckdb")$quote_ident(name)
 
 sub_col <- function(expr, col_sql) gsub("@col", col_sql, expr, fixed = TRUE)
 
+# Protected DuckDB wrappers: driver errors can quote row values, so every
+# post-registration query replaces any error with a value-free code naming only
+# structural context (file, source, column, table).
+db_query_safe <- function(con, sql, ctx) {
+  tryCatch(
+    suppressWarnings(DBI::dbGetQuery(con, sql)),
+    error = function(e) {
+      stop("duckdb_query_failed: ", ctx, call. = FALSE)
+    }
+  )
+}
+
+db_exec_safe <- function(con, sql, ctx) {
+  tryCatch(
+    suppressWarnings(DBI::dbExecute(con, sql)),
+    error = function(e) {
+      stop("duckdb_exec_failed: ", ctx, call. = FALSE)
+    }
+  )
+}
+
+# Run floating-point reductions (AVG, STDDEV_SAMP, per-person SUM) single-threaded
+# with insertion order preserved so parallel thread scheduling cannot perturb results.
+with_single_thread <- function(con, expr, ctx) {
+  orig_t <- as.integer(db_query_safe(con, "SELECT current_setting('threads') AS t", ctx)$t[[1L]])
+  db_exec_safe(con, "SET threads = 1", ctx)
+  db_exec_safe(con, "SET preserve_insertion_order = true", ctx)
+  on.exit(
+    if (!is.na(orig_t) && orig_t >= 1L) {
+      tryCatch(
+        suppressWarnings(DBI::dbExecute(con, paste0("SET threads = ", orig_t))),
+        error = function(e) NULL
+      )
+    },
+    add = TRUE
+  )
+  force(expr)
+}
+
 # Keyable unit-key filter and canonical string expression matching cell_key.R's
 # ck_id_text(): non-null, non-empty text, or integer, or finite whole double/decimal
 # strictly below 2^53. Unkeyable rows are excluded from every count (Behaviour 4).
@@ -818,10 +877,10 @@ detect_text_encoding <- function(path) {
   if (!length(raw_bytes)) {
     return(NULL)
   }
-  # If truncated mid-file, cut at the last newline so a split multi-byte UTF-8
-  # character at the buffer edge does not misclassify UTF-8 as latin-1.
+  # If truncated mid-file, cut at the last line break (LF or CR) so a split
+  # multi-byte UTF-8 character at the buffer edge does not misclassify UTF-8.
   if (sz > n) {
-    nl <- which(raw_bytes == as.raw(0x0a))
+    nl <- which(raw_bytes == as.raw(0x0a) | raw_bytes == as.raw(0x0d))
     if (length(nl)) {
       raw_bytes <- raw_bytes[seq_len(nl[length(nl)])]
     }
@@ -830,8 +889,20 @@ detect_text_encoding <- function(path) {
   if (validUTF8(txt)) "utf-8" else "latin-1"
 }
 
+# Read the exact physical first record up to the first LF or CR line break.
+# Returns NULL if the file is empty, starts with a blank line, contains NUL, or
+# has no line break within 65,536 bytes when the file is larger (end cannot be
+# established -> undetermined).
 read_first_line <- function(path, enc) {
-  raw_bytes <- readBin(path, "raw", n = as.integer(min(file.size(path), 65536)))
+  sz <- file.size(path)
+  if (is.na(sz) || sz == 0) {
+    return(NULL)
+  }
+  cap <- 65536L
+  raw_bytes <- readBin(path, "raw", n = as.integer(min(sz, cap)))
+  if (!length(raw_bytes) || any(raw_bytes == as.raw(0L))) {
+    return(NULL)
+  }
   bom <- length(raw_bytes) >= 3L &&
     raw_bytes[1L] == as.raw(0xef) &&
     raw_bytes[2L] == as.raw(0xbb) &&
@@ -839,25 +910,125 @@ read_first_line <- function(path, enc) {
   if (bom) {
     raw_bytes <- raw_bytes[-(1:3)]
   }
-  nl <- which(raw_bytes == as.raw(0x0a))
-  line_bytes <- if (length(nl)) raw_bytes[seq_len(nl[1L] - 1L)] else raw_bytes
-  if (length(line_bytes) && line_bytes[length(line_bytes)] == as.raw(0x0d)) {
-    line_bytes <- line_bytes[-length(line_bytes)]
+  if (!length(raw_bytes)) {
+    return(NULL)
+  }
+  brk <- which(raw_bytes == as.raw(0x0a) | raw_bytes == as.raw(0x0d))
+  if (length(brk)) {
+    if (brk[[1L]] == 1L) {
+      # Physical line 1 is empty (leading blank line).
+      return(NULL)
+    }
+    line_bytes <- raw_bytes[seq_len(brk[[1L]] - 1L)]
+  } else {
+    if (sz > cap) {
+      # Record end not found within buffer cap: cannot establish header boundary.
+      return(NULL)
+    }
+    line_bytes <- raw_bytes
   }
   txt <- rawToChar(line_bytes)
   if (enc == "latin-1") {
     txt <- iconv(txt, from = "latin1", to = "UTF-8")
   }
+  if (is.na(txt) || !validUTF8(txt)) {
+    return(NULL)
+  }
   Encoding(txt) <- "UTF-8"
+  if (!nzchar(trimws(txt, which = "both"))) {
+    return(NULL)
+  }
   txt
 }
 
-detect_text_layout <- function(path) {
+# Parse one physical delimited record according to (sep, quote) without invoking
+# external readers; returns NULL on malformed quoting or unclosed quotes.
+parse_csv_record <- function(line, sep, quote) {
+  if (!is.character(line) || length(line) != 1L || is.na(line) || !nzchar(line)) {
+    return(NULL)
+  }
+  chars <- strsplit(line, "", fixed = TRUE)[[1L]]
+  n <- length(chars)
+  if (!nzchar(quote)) {
+    fields <- character()
+    buf <- character()
+    for (i in seq_len(n)) {
+      if (identical(chars[[i]], sep)) {
+        fields <- c(fields, paste(buf, collapse = ""))
+        buf <- character()
+      } else {
+        buf <- c(buf, chars[[i]])
+      }
+    }
+    return(c(fields, paste(buf, collapse = "")))
+  }
+  fields <- character()
+  i <- 1L
+  repeat {
+    if (i > n) {
+      fields <- c(fields, "")
+      break
+    }
+    if (identical(chars[[i]], quote)) {
+      i <- i + 1L
+      buf <- character()
+      closed <- FALSE
+      while (i <= n) {
+        if (identical(chars[[i]], quote)) {
+          if (i < n && identical(chars[[i + 1L]], quote)) {
+            buf <- c(buf, quote)
+            i <- i + 2L
+          } else {
+            closed <- TRUE
+            i <- i + 1L
+            break
+          }
+        } else {
+          buf <- c(buf, chars[[i]])
+          i <- i + 1L
+        }
+      }
+      if (!closed) {
+        return(NULL)
+      }
+      fields <- c(fields, paste(buf, collapse = ""))
+      if (i > n) {
+        break
+      }
+      if (!identical(chars[[i]], sep)) {
+        return(NULL)
+      }
+      i <- i + 1L
+    } else {
+      buf <- character()
+      while (i <= n && !identical(chars[[i]], sep)) {
+        if (identical(chars[[i]], quote)) {
+          return(NULL)
+        }
+        buf <- c(buf, chars[[i]])
+        i <- i + 1L
+      }
+      fields <- c(fields, paste(buf, collapse = ""))
+      if (i > n) {
+        break
+      }
+      i <- i + 1L
+    }
+  }
+  fields
+}
+
+detect_text_layout <- function(path, declared_missing = NULL) {
   enc <- detect_text_encoding(path)
   if (is.null(enc)) {
     return(NULL)
   }
+  first_line <- read_first_line(path, enc)
+  if (is.null(first_line)) {
+    return(NULL)
+  }
   fread_enc <- if (enc == "utf-8") "UTF-8" else "Latin-1"
+  na_str <- if (!is.null(declared_missing)) declared_missing else ""
   # Try standard double-quote first, then unquoted.
   chosen_quote <- NULL
   dt_auto <- NULL
@@ -869,6 +1040,7 @@ detect_text_layout <- function(path) {
       sep = "auto",
       dec = ".",
       quote = q_char,
+      na.strings = na_str,
       encoding = fread_enc,
       fill = FALSE,
       blank.lines.skip = FALSE,
@@ -891,6 +1063,7 @@ detect_text_layout <- function(path) {
     sep = "auto",
     dec = ".",
     quote = chosen_quote,
+    na.strings = na_str,
     encoding = fread_enc,
     fill = FALSE,
     blank.lines.skip = FALSE,
@@ -904,6 +1077,7 @@ detect_text_layout <- function(path) {
     sep = "auto",
     dec = ".",
     quote = chosen_quote,
+    na.strings = na_str,
     encoding = fread_enc,
     fill = FALSE,
     blank.lines.skip = FALSE,
@@ -931,6 +1105,7 @@ detect_text_layout <- function(path) {
       sep = cand,
       dec = ".",
       quote = chosen_quote,
+      na.strings = na_str,
       encoding = fread_enc,
       fill = FALSE,
       blank.lines.skip = FALSE,
@@ -971,6 +1146,7 @@ detect_text_layout <- function(path) {
         sep = sep,
         dec = ",",
         quote = chosen_quote,
+        na.strings = na_str,
         encoding = fread_enc,
         fill = FALSE,
         blank.lines.skip = FALSE,
@@ -989,7 +1165,8 @@ detect_text_layout <- function(path) {
     header = header,
     decimal = dec,
     quote = chosen_quote,
-    names = if (header) names(dt_auto) else character()
+    names = if (header) names(dt_auto) else character(),
+    first_line = first_line
   )
 }
 
@@ -1200,106 +1377,124 @@ resolve_file_col <- function(col_spec, file_cols, ext) {
 
 # ---- Pre-gate cap diagnostics (value-free) --------------------------------------
 
-top_contributors <- function(df, limit = 5L) {
+top_contributors <- function(df, limit = 5L, by_bytes = FALSE) {
   if (is.null(df) || !nrow(df)) {
     return("none")
   }
-  key_parts <- c(
-    if ("table" %in% names(df)) ifelse(is.na(df$table), "", df$table) else "",
-    if ("group_1" %in% names(df)) ifelse(is.na(df$group_1), "", df$group_1) else "",
-    if ("group_2" %in% names(df)) ifelse(is.na(df$group_2), "", df$group_2) else ""
-  )
   n <- nrow(df)
-  k1 <- if ("table" %in% names(df)) ifelse(is.na(df$table), "", df$table) else rep("", n)
-  k2 <- if ("group_1" %in% names(df)) ifelse(is.na(df$group_1), "", df$group_1) else rep("", n)
-  k3 <- if ("group_2" %in% names(df)) ifelse(is.na(df$group_2), "", df$group_2) else rep("", n)
+  k1 <- if ("table" %in% names(df)) ifelse(is.na(df$table), "", as.character(df$table)) else rep("", n)
+  k2 <- if ("group_1" %in% names(df)) ifelse(is.na(df$group_1), "", as.character(df$group_1)) else rep("", n)
+  k3 <- if ("group_2" %in% names(df)) {
+    ifelse(is.na(df$group_2), "", as.character(df$group_2))
+  } else if ("variable" %in% names(df)) {
+    ifelse(is.na(df$variable), "", as.character(df$variable))
+  } else {
+    rep("", n)
+  }
   # Only name structure-known identifiers (table, source/file, column), never data codes.
   lbl <- ifelse(nzchar(k3), paste0(k1, "/", k2, "/", k3), paste0(k1, "/", k2))
   # For describe_headers, group_2 is a header line: keep only table/file.
   hdr_rows <- k1 == "describe_headers"
   lbl[hdr_rows] <- paste0("describe_headers/", k2[hdr_rows])
+  if (by_bytes) {
+    row_bytes <- rep(0, n)
+    for (col in df) {
+      if (is.character(col)) {
+        row_bytes <- row_bytes + ifelse(is.na(col), 0, nchar(col, type = "bytes") + 4)
+      } else {
+        row_bytes <- row_bytes + 8
+      }
+    }
+    sums <- tapply(row_bytes, lbl, sum)
+    counts <- table(lbl)
+    ord <- order(-as.numeric(sums), names(sums), method = "radix")
+    top_names <- utils::head(names(sums)[ord], limit)
+    return(paste0(top_names, " (", as.integer(counts[top_names]), " rows)", collapse = ", "))
+  }
   tab <- sort(table(lbl), decreasing = TRUE)
   top <- utils::head(tab, limit)
   paste0(names(top), " (", as.integer(top), " rows)", collapse = ", ")
+}
+
+# Measure the uncompressed Parquet size that export_gate() will write for a
+# schema file (matching export_gate.R's write_checked options) in memory.
+estimate_rewrite_bytes <- function(tbl, file_spec) {
+  n <- if (is.null(tbl)) 0L else nrow(tbl)
+  pub_cols <- Filter(function(c) !(c$role %in% c("check_only", "review_flag")), file_spec$columns)
+  arrays <- vector("list", length(pub_cols))
+  names(arrays) <- vapply(pub_cols, function(c) c$name, "")
+  for (i in seq_along(pub_cols)) {
+    col <- pub_cols[[i]]
+    raw_v <- if (!is.null(tbl) && col$name %in% names(tbl)) {
+      tbl[[col$name]]
+    } else if (col$role %in% c("count", "person_count")) {
+      rep(0L, n)
+    } else {
+      rep(NA, n)
+    }
+    arrays[[i]] <- switch(
+      col$type,
+      integer = arrow::Array$create(as.integer(raw_v), type = arrow::int64()),
+      double = arrow::Array$create(as.double(raw_v), type = arrow::float64()),
+      string = arrow::Array$create(as.character(raw_v), type = arrow::utf8()),
+      boolean = arrow::Array$create(as.logical(raw_v), type = arrow::boolean()),
+      date = arrow::Array$create(as.Date(raw_v), type = arrow::date32()),
+      arrow::Array$create(as.character(raw_v), type = arrow::utf8())
+    )
+  }
+  sink <- arrow::BufferOutputStream$create()
+  arrow::write_parquet(
+    do.call(arrow::Table$create, arrays),
+    sink,
+    chunk_size = 1048576L,
+    version = "2.4",
+    compression = "uncompressed",
+    use_dictionary = FALSE,
+    write_statistics = FALSE
+  )
+  buf <- sink$finish()
+  as.numeric(buf$size)
 }
 
 # ---- Main runner ----------------------------------------------------------------
 
 run_describe <- function() {
   setwd(project_dir())
-  spec <- jsonlite::fromJSON(DESCRIBE_SPEC_JSON, simplifyVector = FALSE)
-
-  required_pkgs <- c("DBI", "duckdb", "data.table", "haven", "arrow", "jsonlite", "openssl")
-  missing_pkgs <- required_pkgs[
-    !vapply(required_pkgs, requireNamespace, logical(1L), quietly = TRUE)
-  ]
-  if (length(missing_pkgs)) {
-    if (file.exists("rproject.toml") || nzchar(Sys.getenv("REG_EXPORT"))) {
-      stop("not installed: ", paste(missing_pkgs, collapse = ", "), ". Run: rv sync")
-    }
-    say("installing packages:", paste(missing_pkgs, collapse = ", "))
-    install.packages(missing_pkgs)
-    missing_pkgs <- missing_pkgs[
-      !vapply(missing_pkgs, requireNamespace, logical(1L), quietly = TRUE)
-    ]
-    if (length(missing_pkgs)) {
-      stop("could not install: ", paste(missing_pkgs, collapse = ", "))
-    }
-  }
-
-  duckdb_ver <- utils::packageVersion("duckdb")
-  if (duckdb_ver < package_version(MIN_DUCKDB_VERSION)) {
-    stop(
-      "duckdb ", as.character(duckdb_ver),
-      " is older than the required ", MIN_DUCKDB_VERSION
-    )
-  }
 
   is_regrun <- nzchar(Sys.getenv("REG_EXPORT"))
   mona_mode <- !is_regrun
   export_dir <- NULL
   review_dir <- NULL
+  out_dir <- NULL
   source_tree <- NULL
+  cfg <- NULL
+  mock <- FALSE
 
-  if (is_regrun) {
-    data_dir <- Sys.getenv("REG_DATA")
-    staging_dir <- Sys.getenv("REG_EXPORT")
-    keys_file <- Sys.getenv("REG_KEYS")
-    if (!nzchar(data_dir) || !dir.exists(data_dir)) {
-      stop("REG_DATA does not exist")
-    }
-    if (!nzchar(keys_file)) {
-      stop("REG_KEYS is not set")
-    }
-    if (!file.exists("runner.toml")) {
-      stop("runner.toml not found beside describe_data.R")
-    }
-    gate_cfg <- read_runner_gate("runner.toml")
-    schema_path <- file.path("src", paste0(gate_cfg$schema$name, ".schema.json"))
-    policy_path <- file.path("src", paste0(gate_cfg$policy$name, ".policy.json"))
-    if (!file.exists(schema_path) || file_hash_raw(schema_path) != gate_cfg$schema$sha256) {
-      stop(schema_path, " does not match runner.toml [gate] schema sha256")
-    }
-    if (!file.exists(policy_path) || file_hash_raw(policy_path) != gate_cfg$policy$sha256) {
-      stop(policy_path, " does not match runner.toml [gate] policy sha256")
-    }
-    source(file.path("src", "cell_key.R"))
-    source(file.path("src", "disclosure.R"))
-    source(file.path("src", "staging.R"))
-    say("==== DESCRIBE (reg-run) ====")
-  } else {
-    if (!file.exists("run.R")) {
-      stop("run.R not found beside describe_data.R (and REG_EXPORT is not set)")
-    }
-    cfg <- read_run_r_literals("run.R")
-    mock_data <- file.path(".regkit", "mock-data")
-    delivered <- nzchar(cfg$DATA_DIR) && dir.exists(cfg$DATA_DIR)
-    if (delivered || !dir.exists(mock_data)) {
-      real_out <- file.path("output", "describe", c("export", "review"))
-      unlink(real_out, recursive = TRUE)
-      if (any(file.exists(real_out))) {
+  # In MONA mode, establish mode and invalidate stale outputs BEFORE any fallible
+  # package, DuckDB, or JSON setup can stop the run (matching template/run.R).
+  if (mona_mode) {
+    clear_dir_pair <- function(dirs) {
+      unlink(dirs, recursive = TRUE)
+      if (any(file.exists(dirs))) {
         stop("could not remove previous describe output")
       }
+    }
+    real_out <- file.path("output", "describe", c("export", "review"))
+    mock_data <- file.path(".regkit", "mock-data")
+    if (!file.exists("run.R")) {
+      clear_dir_pair(real_out)
+      stop("run.R not found beside describe_data.R (and REG_EXPORT is not set)")
+    }
+    cfg <- tryCatch(
+      read_run_r_literals("run.R"),
+      error = function(e) {
+        clear_dir_pair(real_out)
+        stop(e)
+      }
+    )
+    delivered <- nzchar(cfg$DATA_DIR) && dir.exists(cfg$DATA_DIR)
+    if (delivered || !dir.exists(mock_data)) {
+      clear_dir_pair(real_out)
     }
     if (delivered == dir.exists(mock_data)) {
       stop(
@@ -1329,9 +1524,72 @@ run_describe <- function() {
     keys_file <- file.path(state, "keys", "cell_keys.csv")
     dir.create(dirname(keys_file), recursive = TRUE, showWarnings = FALSE)
     dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
-    unlink(c(export_dir, review_dir), recursive = TRUE)
-    if (any(file.exists(c(export_dir, review_dir)))) {
-      stop("could not remove previous describe output")
+    clear_dir_pair(c(export_dir, review_dir))
+  }
+
+  required_pkgs <- c("DBI", "duckdb", "data.table", "haven", "arrow", "jsonlite", "openssl")
+  missing_pkgs <- required_pkgs[
+    !vapply(required_pkgs, requireNamespace, logical(1L), quietly = TRUE)
+  ]
+  if (length(missing_pkgs)) {
+    if (file.exists("rproject.toml") || is_regrun) {
+      stop("not installed: ", paste(missing_pkgs, collapse = ", "), ". Run: rv sync")
+    }
+    say("installing packages:", paste(missing_pkgs, collapse = ", "))
+    install.packages(missing_pkgs)
+    missing_pkgs <- missing_pkgs[
+      !vapply(missing_pkgs, requireNamespace, logical(1L), quietly = TRUE)
+    ]
+    if (length(missing_pkgs)) {
+      stop("could not install: ", paste(missing_pkgs, collapse = ", "))
+    }
+  }
+
+  duckdb_ver <- utils::packageVersion("duckdb")
+  if (duckdb_ver < package_version(MIN_DUCKDB_VERSION)) {
+    stop(
+      "duckdb ", as.character(duckdb_ver),
+      " is older than the required ", MIN_DUCKDB_VERSION
+    )
+  }
+
+  spec <- jsonlite::fromJSON(DESCRIBE_SPEC_JSON, simplifyVector = FALSE)
+
+  if (is_regrun) {
+    mock <- !identical(Sys.getenv("REG_MODE"), "real")
+    data_dir <- Sys.getenv("REG_DATA")
+    staging_dir <- Sys.getenv("REG_EXPORT")
+    keys_file <- Sys.getenv("REG_KEYS")
+    if (!nzchar(data_dir) || !dir.exists(data_dir)) {
+      stop("REG_DATA does not exist")
+    }
+    if (!nzchar(keys_file)) {
+      stop("REG_KEYS is not set")
+    }
+    if (!file.exists("runner.toml")) {
+      stop("runner.toml not found beside describe_data.R")
+    }
+    gate_cfg <- read_runner_gate("runner.toml")
+    schema_path <- file.path("src", paste0(gate_cfg$schema$name, ".schema.json"))
+    policy_path <- file.path("src", paste0(gate_cfg$policy$name, ".policy.json"))
+    if (!file.exists(schema_path) || file_hash_raw(schema_path) != gate_cfg$schema$sha256) {
+      stop(schema_path, " does not match runner.toml [gate] schema sha256")
+    }
+    if (!file.exists(policy_path) || file_hash_raw(policy_path) != gate_cfg$policy$sha256) {
+      stop(policy_path, " does not match runner.toml [gate] policy sha256")
+    }
+    source(file.path("src", "cell_key.R"))
+    source(file.path("src", "disclosure.R"))
+    source(file.path("src", "staging.R"))
+    say("==== DESCRIBE (reg-run) ====")
+  } else {
+    if (anyDuplicated(names(cfg$PINS))) {
+      stop("PINS in run.R must not contain duplicate file names")
+    }
+    required_pins <- unique(c("export_gate.R", "cell_key.R", cfg$SCHEMA, cfg$POLICY))
+    missing_pins <- setdiff(required_pins, names(cfg$PINS))
+    if (length(missing_pins)) {
+      stop("PINS in run.R is missing required pin(s): ", paste(missing_pins, collapse = ", "))
     }
     for (nm in names(cfg$PINS)) {
       p <- file.path("src", nm)
@@ -1339,21 +1597,30 @@ run_describe <- function() {
         stop("src/", nm, " is not the pinned file")
       }
     }
-    if (!(cfg$SCHEMA %in% names(cfg$PINS)) || !(cfg$POLICY %in% names(cfg$PINS))) {
-      stop("SCHEMA and POLICY in run.R must be listed in PINS")
-    }
     schema_path <- file.path("src", cfg$SCHEMA)
     policy_path <- file.path("src", cfg$POLICY)
+    # Source only the pinned files before taking the source hash (matching run.R).
     source(file.path("src", "export_gate.R"))
     source(file.path("src", "cell_key.R"))
+    source_tree <- source_hash(".", c("describe_data.R", "src"))
     source(file.path("src", "disclosure.R"))
     source(file.path("src", "staging.R"))
-    source_tree <- source_hash(".", c("describe_data.R", "src"))
     Sys.setenv(
       REG_KEYS = file.path(getwd(), keys_file),
       REG_EXPORT = file.path(getwd(), staging_dir)
     )
     say(paste0("==== DESCRIBE (MONA, ", if (mock) "MOCK" else "REAL", ") ===="))
+  }
+
+  # Share the project template's mock/real input check before any row scan.
+  inputs_path <- file.path("src", "inputs.R")
+  if (!file.exists(inputs_path)) {
+    stop("src/inputs.R not found: describe_data.R requires a project-setup project")
+  }
+  inputs_env <- new.env()
+  sys.source(inputs_path, envir = inputs_env)
+  if (!is.function(inputs_env$check_input_files)) {
+    stop("src/inputs.R does not define check_input_files: update src/inputs.R from the project-setup template")
   }
 
   policy <- jsonlite::read_json(policy_path)
@@ -1386,10 +1653,12 @@ run_describe <- function() {
     NULL
   }
 
-  # Discover all regular files in data_dir.
+  # Discover all regular files in data_dir and verify mock/real markers before any scan.
   listed <- sort(list.files(data_dir, recursive = TRUE, full.names = FALSE), method = "radix")
   listed <- gsub("\\\\", "/", listed)
   listed <- listed[!dir.exists(file.path(data_dir, listed))]
+  scan_files <- listed[tolower(tools::file_ext(listed)) %in% KNOWN_EXTS]
+  inputs_env$check_input_files(data_dir, scan_files, mock)
 
   drv <- if ("shared_home" %in% names(formals(duckdb::duckdb))) {
     duckdb::duckdb(dbdir = ":memory:", shared_home = FALSE)
@@ -1400,7 +1669,7 @@ run_describe <- function() {
   on.exit(DBI::dbDisconnect(con, shutdown = TRUE), add = TRUE)
   cpus <- suppressWarnings(as.integer(Sys.getenv("REG_CPUS")))
   if (!is.na(cpus) && cpus >= 1L) {
-    DBI::dbExecute(con, paste0("SET threads = ", cpus))
+    db_exec_safe(con, paste0("SET threads = ", cpus), "set_threads")
   }
   registered_frames <- list()
 
@@ -1439,12 +1708,17 @@ run_describe <- function() {
 
     if (ext == "parquet") {
       ok <- tryCatch(
-        {
+        suppressWarnings({
           DBI::dbExecute(
             con,
             paste0("CREATE VIEW ", tbl_name, " AS SELECT * FROM read_parquet(", sql_str(full_path), ")")
           )
           desc <- DBI::dbGetQuery(con, paste0("DESCRIBE ", tbl_name))
+          if (nrow(desc) == 0L) {
+            stop("empty_schema")
+          }
+          col_checks <- paste0("COUNT(", vapply(desc$column_name, q_id, ""), ")", collapse = ", ")
+          DBI::dbGetQuery(con, paste0("SELECT ", col_checks, " FROM ", tbl_name))
           rec$duck_types <- stats::setNames(desc$column_type, desc$column_name)
           rec$readable <- TRUE
           add_counts(count_row(
@@ -1455,16 +1729,22 @@ run_describe <- function() {
             group_4 = as.character(seq_len(nrow(desc)))
           ))
           TRUE
-        },
-        error = function(e) FALSE
+        }),
+        error = function(e) {
+          tryCatch(
+            suppressWarnings(DBI::dbExecute(con, paste0("DROP VIEW IF EXISTS ", tbl_name))),
+            error = function(e2) NULL
+          )
+          FALSE
+        }
       )
       if (!ok) {
         say("file:", rel, "status: parquet_read_failed")
       }
-    } else if (ext %in% c("dta", "sas7bdat")) {
-      read_fn <- if (ext == "dta") haven::read_dta else haven::read_sas
+    } else if (ext == "sas7bdat") {
+      # SAS deliveries are structure-only in sprint 1 (no spec matching or value statistics).
       hdr <- tryCatch(
-        suppressWarnings(read_fn(full_path, n_max = 0L)),
+        suppressWarnings(haven::read_sas(full_path, n_max = 0L)),
         error = function(e) NULL
       )
       if (is.null(hdr)) {
@@ -1481,6 +1761,17 @@ run_describe <- function() {
             group_4 = as.character(seq_along(col_names))
           ))
         }
+      }
+    } else if (ext == "dta") {
+      hdr <- tryCatch(
+        suppressWarnings(haven::read_dta(full_path, n_max = 0L)),
+        error = function(e) NULL
+      )
+      if (is.null(hdr)) {
+        say("file:", rel, "status: haven_read_failed")
+      } else {
+        col_names <- names(hdr)
+        col_types <- vapply(hdr, function(x) class(x)[1L], "")
         # Only read data columns if matched to at least one person source with unit_key.
         needed <- character()
         if (!is.null(sf)) {
@@ -1497,16 +1788,20 @@ run_describe <- function() {
         }
         needed <- unique(needed)
         if (length(needed)) {
+          needed_idx <- unname(match(needed, col_names))
+          needed_idx <- needed_idx[!is.na(needed_idx)]
           ok <- tryCatch(
-            {
-              df <- suppressWarnings(read_fn(full_path, col_select = needed))
+            suppressWarnings({
+              # Pass evaluated integer indices via do.call so tidyselect cannot capture
+              # a column named after a local R variable.
+              df <- do.call(haven::read_dta, list(full_path, col_select = needed_idx))
               df <- as.data.frame(df, check.names = FALSE, stringsAsFactors = FALSE)
               for (cn in names(df)) {
                 v <- df[[cn]]
                 if (inherits(v, "haven_labelled")) {
                   v <- haven::zap_labels(v)
                 }
-                if (ext == "dta" && is.character(v)) {
+                if (is.character(v)) {
                   v[!is.na(v) & v == ""] <- NA_character_
                 }
                 df[[cn]] <- v
@@ -1514,26 +1809,78 @@ run_describe <- function() {
               registered_frames[[tbl_name]] <- df
               duckdb::duckdb_register(con, tbl_name, registered_frames[[tbl_name]])
               desc <- DBI::dbGetQuery(con, paste0("DESCRIBE ", tbl_name))
+              if (nrow(desc) == 0L) {
+                stop("empty_schema")
+              }
+              col_checks <- paste0("COUNT(", vapply(desc$column_name, q_id, ""), ")", collapse = ", ")
+              DBI::dbGetQuery(con, paste0("SELECT ", col_checks, " FROM ", tbl_name))
               rec$duck_types <- stats::setNames(desc$column_type, desc$column_name)
               rec$readable <- TRUE
+              if (length(col_names)) {
+                add_counts(count_row(
+                  table = "describe_columns",
+                  group_1 = rel,
+                  group_2 = col_names,
+                  group_3 = unname(col_types),
+                  group_4 = as.character(seq_along(col_names))
+                ))
+              }
               TRUE
-            },
-            error = function(e) FALSE
+            }),
+            error = function(e) {
+              tryCatch(
+                suppressWarnings(duckdb::duckdb_unregister(con, tbl_name)),
+                error = function(e2) NULL
+              )
+              registered_frames[[tbl_name]] <<- NULL
+              FALSE
+            }
           )
           if (!ok) {
             say("file:", rel, "status: haven_data_read_failed")
           }
+        } else if (length(col_names)) {
+          add_counts(count_row(
+            table = "describe_columns",
+            group_1 = rel,
+            group_2 = col_names,
+            group_3 = unname(col_types),
+            group_4 = as.character(seq_along(col_names))
+          ))
         }
       }
     } else {
-      # Delimited text: fread detects layout on head, DuckDB read_csv validates full file.
-      lay <- detect_text_layout(full_path)
+      # Delimited text: fread detects layout on head, declared header/missing are
+      # honoured, and DuckDB read_csv validates every column across every row.
+      declared_header <- if (!is.null(sf) && !is.null(sf$layout) && !is.null(sf$layout$header)) {
+        isTRUE(sf$layout$header)
+      } else {
+        NULL
+      }
+      declared_missing <- if (!is.null(sf) && !is.null(sf$layout) && !is.null(sf$layout$missing)) {
+        as.character(sf$layout$missing)
+      } else {
+        NULL
+      }
+      lay <- detect_text_layout(full_path, declared_missing = declared_missing)
+      if (!is.null(lay) && !is.null(declared_header) && !identical(isTRUE(lay$header), declared_header)) {
+        lay <- NULL
+      }
+      if (!is.null(lay)) {
+        parsed_first <- parse_csv_record(lay$first_line, lay$separator, lay$quote)
+        if (is.null(parsed_first)) {
+          lay <- NULL
+        }
+      }
       if (!is.null(lay)) {
         force_varchar <- character()
         if (isTRUE(lay$header) && !is.null(sf)) {
           for (s in sf$sources) {
             for (cs in s$columns) {
-              if ((isTRUE(cs$key) || isTRUE(cs$period)) && cs$name %in% lay$names) {
+              if (
+                (isTRUE(cs$key) || isTRUE(cs$period) || identical(cs$statistics, "code")) &&
+                  cs$name %in% parsed_first
+              ) {
                 force_varchar <- c(force_varchar, cs$name)
               }
             }
@@ -1548,6 +1895,7 @@ run_describe <- function() {
         }
         q_sql <- sql_str(lay$quote)
         sep_sql <- if (identical(lay$separator, "\t")) "'\t'" else sql_str(lay$separator)
+        nullstr_val <- if (!is.null(declared_missing)) declared_missing else ""
         csv_sql <- paste0(
           "CREATE VIEW ", tbl_name, " AS SELECT * FROM read_csv(",
           sql_str(full_path),
@@ -1557,6 +1905,10 @@ run_describe <- function() {
           ", escape = ", q_sql,
           ", decimal_separator = ", sql_str(lay$decimal),
           ", encoding = ", sql_str(lay$encoding),
+          ", nullstr = ", sql_str(nullstr_val),
+          ", allow_quoted_nulls = false",
+          ", skip = 0",
+          ", sample_size = -1",
           ", strict_mode = true",
           ", null_padding = false",
           ", ignore_errors = false",
@@ -1565,18 +1917,43 @@ run_describe <- function() {
           ")"
         )
         ok <- tryCatch(
-          {
-            DBI::dbExecute(con, csv_sql)
-            # Full scan check: rejects any row past the head that fails to parse cleanly.
-            DBI::dbGetQuery(con, paste0("SELECT COUNT(*) AS n FROM ", tbl_name))
-            desc <- DBI::dbGetQuery(con, paste0("DESCRIBE ", tbl_name))
-            rec$duck_types <- stats::setNames(desc$column_type, desc$column_name)
-            rec$readable <- TRUE
-            rec$has_header <- isTRUE(lay$header)
-            TRUE
-          },
+          withCallingHandlers(
+            {
+              DBI::dbExecute(con, csv_sql)
+              desc <- DBI::dbGetQuery(con, paste0("DESCRIBE ", tbl_name))
+              if (nrow(desc) == 0L) {
+                stop("empty_schema")
+              }
+              # Bind header to the exact physical first record selected by the reader.
+              if (isTRUE(lay$header)) {
+                if (
+                  !identical(parsed_first, as.character(desc$column_name)) ||
+                    length(parsed_first) != length(lay$names) ||
+                    !identical(trimws(parsed_first), trimws(as.character(lay$names)))
+                ) {
+                  stop("header_mismatch")
+                }
+              } else if (length(parsed_first) != nrow(desc)) {
+                stop("width_mismatch")
+              }
+              # Full-column scan: forces DuckDB to parse and validate every column on every row.
+              col_checks <- paste0("COUNT(", vapply(desc$column_name, q_id, ""), ")", collapse = ", ")
+              DBI::dbGetQuery(con, paste0("SELECT ", col_checks, " FROM ", tbl_name))
+              rec$duck_types <- stats::setNames(desc$column_type, desc$column_name)
+              rec$readable <- TRUE
+              rec$has_header <- isTRUE(lay$header)
+              TRUE
+            },
+            warning = function(w) {
+              invokeRestart("muffleWarning")
+              stop("csv_warning")
+            }
+          ),
           error = function(e) {
-            tryCatch(DBI::dbExecute(con, paste0("DROP VIEW IF EXISTS ", tbl_name)), error = function(e2) NULL)
+            tryCatch(
+              suppressWarnings(DBI::dbExecute(con, paste0("DROP VIEW IF EXISTS ", tbl_name))),
+              error = function(e2) NULL
+            )
             FALSE
           }
         )
@@ -1606,11 +1983,10 @@ run_describe <- function() {
           )
         ))
         if (isTRUE(lay$header)) {
-          hdr_line <- read_first_line(full_path, lay$encoding)
           add_counts(count_row(
             table = "describe_headers",
             group_1 = rel,
-            group_2 = hdr_line
+            group_2 = lay$first_line
           ))
           add_counts(count_row(
             table = "describe_columns",
@@ -1667,9 +2043,10 @@ run_describe <- function() {
           group_3 = rec$ext
         ))
       } else {
-        ids_df <- DBI::dbGetQuery(
+        ids_df <- db_query_safe(
           con,
-          paste0("SELECT DISTINCT ", uk_sql$expr, " AS unit_id FROM ", rec$tbl, " WHERE ", uk_sql$where)
+          paste0("SELECT DISTINCT ", uk_sql$expr, " AS unit_id FROM ", rec$tbl, " WHERE ", uk_sql$where),
+          paste0("file=", rec$rel, " source=", s$source, " column=", uk_actual)
         )
         if (nrow(ids_df) > 0L) {
           all_unit_ids <- c(all_unit_ids, as.character(ids_df$unit_id))
@@ -1688,7 +2065,16 @@ run_describe <- function() {
   all_unit_ids <- unique(all_unit_ids)
   keys <- NULL
   if (length(all_unit_ids) > 0L) {
-    ck <- prepare_keys(all_unit_ids)
+    # Silence disclosure.R's "cell keys: added N ids" message so describe logs carry
+    # no exact population-change count, while preserving failures and epoch messages.
+    ck <- withCallingHandlers(
+      prepare_keys(all_unit_ids),
+      message = function(m) {
+        if (grepl("^cell keys: added ", conditionMessage(m))) {
+          invokeRestart("muffleMessage")
+        }
+      }
+    )
     keys <- read_keys(ck)
   }
 
@@ -1702,12 +2088,13 @@ run_describe <- function() {
 
   # ---- describe_files for matched person sources ----------------------------------
   for (entry in person_source_entries) {
-    df <- DBI::dbGetQuery(
+    df <- db_query_safe(
       con,
       paste0(
         "SELECT ", entry$uk_sql$expr, " AS unit_id FROM ",
         entry$rec$tbl, " WHERE ", entry$uk_sql$where
-      )
+      ),
+      paste0("file=", entry$rec$rel, " source=", entry$src$source, " table=describe_files")
     )
     cc <- count_cells(df)
     if (is.null(cc) || nrow(cc) == 0L) {
@@ -1740,18 +2127,82 @@ run_describe <- function() {
   }
 
   # ---- Group matched person-source entries by source ------------------------------
+  # Precompute per-file physical columns marked protected by any source sharing a file.
+  file_protected_cols <- list()
+  for (rec in file_records) {
+    if (is.null(rec$spec)) next
+    prot <- character()
+    for (s in rec$spec$sources) {
+      if (!is.null(s$unit_key)) {
+        prot <- c(prot, tolower(s$unit_key))
+      }
+      for (cs in s$columns) {
+        if (isTRUE(cs$key) || isTRUE(cs$lopnr)) {
+          prot <- c(prot, tolower(cs$name))
+          if (!is.null(cs$stata_name)) {
+            prot <- c(prot, tolower(cs$stata_name))
+          }
+        }
+      }
+    }
+    file_protected_cols[[rec$rel]] <- unique(prot)
+  }
+
   source_names <- unique(vapply(person_source_entries, function(e) e$src$source, ""))
 
   for (src_name in source_names) {
     entries <- Filter(function(e) identical(e$src$source, src_name), person_source_entries)
-    # Collect distinct spec columns across all files of this source.
-    col_specs <- list()
+    # Collect every authorized column name and every column protected in any file of
+    # this source (or by any co-located source on the same physical file).
+    col_names_src <- character()
+    protected_cols <- character()
     for (e in entries) {
+      if (!is.null(e$src$unit_key)) {
+        protected_cols <- c(protected_cols, tolower(e$src$unit_key))
+      }
+      f_prot <- file_protected_cols[[e$rec$rel]]
       for (cs in e$src$columns) {
-        if (is.null(col_specs[[cs$name]])) {
-          col_specs[[cs$name]] <- cs
+        if (!(cs$name %in% col_names_src)) {
+          col_names_src <- c(col_names_src, cs$name)
+        }
+        cs_prot <- isTRUE(cs$key) || isTRUE(cs$lopnr) ||
+          tolower(cs$name) %in% f_prot ||
+          (!is.null(cs$stata_name) && tolower(cs$stata_name) %in% f_prot)
+        if (cs_prot) {
+          protected_cols <- c(protected_cols, tolower(cs$name))
+          if (!is.null(cs$stata_name)) {
+            protected_cols <- c(protected_cols, tolower(cs$stata_name))
+          }
         }
       }
+    }
+    protected_cols <- unique(protected_cols)
+
+    # Resolve occurrences strictly from each file's own authorized binding list.
+    gather_occ <- function(entry_list, col_name) {
+      occ <- list()
+      for (e in entry_list) {
+        cs_e <- Find(function(c) identical(c$name, col_name), e$src$columns)
+        if (is.null(cs_e)) next
+        actual <- resolve_file_col(cs_e, names(e$rec$duck_types), e$rec$ext)
+        if (!is.null(actual)) {
+          occ[[length(occ) + 1L]] <- list(
+            e = e,
+            cs = cs_e,
+            actual = actual,
+            dtype = e$rec$duck_types[[actual]]
+          )
+        }
+      }
+      occ
+    }
+
+    is_col_protected <- function(col_name, occ) {
+      tolower(col_name) %in% protected_cols ||
+        any(vapply(occ, function(o) {
+          isTRUE(o$cs$key) || isTRUE(o$cs$lopnr) ||
+            tolower(o$actual) %in% protected_cols
+        }, logical(1L)))
     }
 
     # --- Per-(source, file_year) tables: describe_present, describe_dates, describe_keys ---
@@ -1760,95 +2211,95 @@ run_describe <- function() {
       yr_val <- if (nzchar(yk)) as.integer(yk) else NA_integer_
       yr_entries <- Filter(function(e) identical(if (is.na(e$year)) "" else as.character(e$year), yk), entries)
 
-      for (cs in col_specs) {
-        # Gather per-file occurrences of this column in this (source, year).
-        occ <- list()
-        for (e in yr_entries) {
-          actual <- resolve_file_col(cs, names(e$rec$duck_types), e$rec$ext)
-          if (!is.null(actual)) {
-            occ[[length(occ) + 1L]] <- list(
-              e = e,
-              actual = actual,
-              dtype = e$rec$duck_types[[actual]]
-            )
-          }
-        }
+      for (col_name in col_names_src) {
+        occ <- gather_occ(yr_entries, col_name)
         if (!length(occ)) next
+        col_prot <- is_col_protected(col_name, occ)
 
-        # 1. describe_present (code, number, date)
-        if (cs$statistics %in% c("code", "number", "date")) {
-          parts <- lapply(occ, function(o) {
-            c_sql <- q_id(o$actual)
-            grp_sql <- if (identical(cs$statistics, "number")) {
-              val_sql <- number_val_sql(c_sql, o$dtype)
-              paste0(
-                "CASE WHEN ", c_sql, " IS NULL THEN 'missing' ",
-                "WHEN ", val_sql, " = 0 THEN 'zero' ELSE 'value' END"
-              )
-            } else {
-              paste0("CASE WHEN ", c_sql, " IS NULL THEN 'missing' ELSE 'value' END")
+        # 1. describe_present (authorized non-protected code, number, date occurrences)
+        if (!col_prot) {
+          pres_occ <- Filter(function(o) o$cs$statistics %in% c("code", "number", "date"), occ)
+          if (length(pres_occ)) {
+            pres_classes <- unique(vapply(pres_occ, function(o) o$cs$statistics, ""))
+            if (length(pres_classes) == 1L) {
+              parts <- lapply(pres_occ, function(o) {
+                c_sql <- q_id(o$actual)
+                grp_sql <- if (identical(o$cs$statistics, "number")) {
+                  val_sql <- number_val_sql(c_sql, o$dtype)
+                  paste0(
+                    "CASE WHEN (", val_sql, ") IS NULL THEN 'missing' ",
+                    "WHEN (", val_sql, ") = 0 THEN 'zero' ELSE 'value' END"
+                  )
+                } else {
+                  paste0("CASE WHEN ", c_sql, " IS NULL THEN 'missing' ELSE 'value' END")
+                }
+                db_query_safe(
+                  con,
+                  paste0(
+                    "SELECT ", o$e$uk_sql$expr, " AS unit_id, ", grp_sql,
+                    " AS grp FROM ", o$e$rec$tbl, " WHERE ", o$e$uk_sql$where
+                  ),
+                  paste0("file=", o$e$rec$rel, " source=", src_name, " column=", col_name, " table=describe_present")
+                )
+              })
+              df <- do.call(rbind, parts)
+              cc <- count_cells(df, "grp")
+              if (!is.null(cc) && nrow(cc) > 0L) {
+                add_counts(count_row(
+                  table = "describe_present",
+                  year = yr_val,
+                  group_1 = src_name,
+                  group_2 = col_name,
+                  group_3 = cc$grp,
+                  unit = cc$unit,
+                  n_true = cc$n_true,
+                  n_key = cc$n_key,
+                  units_true = cc$units_true,
+                  units_key = cc$units_key
+                ))
+              }
             }
-            DBI::dbGetQuery(
-              con,
-              paste0(
-                "SELECT ", o$e$uk_sql$expr, " AS unit_id, ", grp_sql,
-                " AS grp FROM ", o$e$rec$tbl, " WHERE ", o$e$uk_sql$where
-              )
-            )
-          })
-          df <- do.call(rbind, parts)
-          cc <- count_cells(df, "grp")
-          if (!is.null(cc) && nrow(cc) > 0L) {
-            add_counts(count_row(
-              table = "describe_present",
-              year = yr_val,
-              group_1 = src_name,
-              group_2 = cs$name,
-              group_3 = cc$grp,
-              unit = cc$unit,
-              n_true = cc$n_true,
-              n_key = cc$n_key,
-              units_true = cc$units_true,
-              units_key = cc$units_key
-            ))
           }
         }
 
-        # 2. describe_dates (date columns and period columns)
-        if (identical(cs$statistics, "date") || isTRUE(cs$period)) {
-          parts <- lapply(occ, function(o) {
-            c_sql <- q_id(o$actual)
-            enc_sql <- date_encoding_sql(c_sql, o$dtype)
-            DBI::dbGetQuery(
-              con,
-              paste0(
-                "SELECT ", o$e$uk_sql$expr, " AS unit_id, ", enc_sql,
-                " AS grp FROM ", o$e$rec$tbl,
-                " WHERE ", o$e$uk_sql$where, " AND ", c_sql, " IS NOT NULL"
+        # 2. describe_dates (authorized non-protected date and period occurrences)
+        if (!col_prot) {
+          date_occ <- Filter(function(o) identical(o$cs$statistics, "date") || isTRUE(o$cs$period), occ)
+          if (length(date_occ)) {
+            parts <- lapply(date_occ, function(o) {
+              c_sql <- q_id(o$actual)
+              enc_sql <- date_encoding_sql(c_sql, o$dtype)
+              db_query_safe(
+                con,
+                paste0(
+                  "SELECT ", o$e$uk_sql$expr, " AS unit_id, ", enc_sql,
+                  " AS grp FROM ", o$e$rec$tbl,
+                  " WHERE ", o$e$uk_sql$where, " AND ", c_sql, " IS NOT NULL"
+                ),
+                paste0("file=", o$e$rec$rel, " source=", src_name, " column=", col_name, " table=describe_dates")
               )
-            )
-          })
-          df <- do.call(rbind, parts)
-          cc <- count_cells(df, "grp")
-          if (!is.null(cc) && nrow(cc) > 0L) {
-            add_counts(count_row(
-              table = "describe_dates",
-              year = yr_val,
-              group_1 = src_name,
-              group_2 = cs$name,
-              group_3 = cc$grp,
-              unit = cc$unit,
-              n_true = cc$n_true,
-              n_key = cc$n_key,
-              units_true = cc$units_true,
-              units_key = cc$units_key
-            ))
+            })
+            df <- do.call(rbind, parts)
+            cc <- count_cells(df, "grp")
+            if (!is.null(cc) && nrow(cc) > 0L) {
+              add_counts(count_row(
+                table = "describe_dates",
+                year = yr_val,
+                group_1 = src_name,
+                group_2 = col_name,
+                group_3 = cc$grp,
+                unit = cc$unit,
+                n_true = cc$n_true,
+                n_key = cc$n_key,
+                units_true = cc$units_true,
+                units_key = cc$units_key
+              ))
+            }
           }
         }
 
         # 3. describe_keys (key/identifier columns)
-        if (isTRUE(cs$key)) {
-          # Shape predicates from facts.R
+        if (col_prot) {
           shape_names <- c("int64")
           for (o in occ) {
             preds <- key_shape_predicates(o$dtype, dialect = "duckdb")
@@ -1861,7 +2312,7 @@ run_describe <- function() {
               sub_q <- vapply(occ, function(o) {
                 c_sql <- q_id(o$actual)
                 k_sql <- sub_col(
-                  key_expr(o$dtype, NA_integer_, isTRUE(cs$lopnr), dialect = "duckdb"),
+                  key_expr(o$dtype, NA_integer_, isTRUE(o$cs$lopnr), dialect = "duckdb"),
                   c_sql
                 )
                 paste0(
@@ -1871,13 +2322,14 @@ run_describe <- function() {
                 )
               }, "")
               union_q <- paste(sub_q, collapse = " UNION ALL ")
-              df <- DBI::dbGetQuery(
+              df <- db_query_safe(
                 con,
                 paste0(
                   "WITH k AS (", union_q, "), ",
                   "dup AS (SELECT k_val FROM k GROUP BY k_val HAVING COUNT(*) > 1) ",
                   "SELECT k.unit_id FROM k INNER JOIN dup ON k.k_val = dup.k_val"
-                )
+                ),
+                paste0("source=", src_name, " column=", col_name, " table=describe_keys shape=repeated")
               )
             } else {
               parts <- lapply(occ, function(o) {
@@ -1895,12 +2347,13 @@ run_describe <- function() {
                   }
                   sub_col(preds[[sh]], c_sql)
                 }
-                DBI::dbGetQuery(
+                db_query_safe(
                   con,
                   paste0(
                     "SELECT ", o$e$uk_sql$expr, " AS unit_id FROM ", o$e$rec$tbl,
                     " WHERE ", o$e$uk_sql$where, " AND (", cond, ")"
-                  )
+                  ),
+                  paste0("file=", o$e$rec$rel, " source=", src_name, " column=", col_name, " table=describe_keys shape=", sh)
                 )
               })
               df <- do.call(rbind, parts)
@@ -1911,7 +2364,7 @@ run_describe <- function() {
                 table = "describe_keys",
                 year = yr_val,
                 group_1 = src_name,
-                group_2 = cs$name,
+                group_2 = col_name,
                 group_3 = sh,
                 unit = "row",
                 n_true = 0L,
@@ -1924,7 +2377,7 @@ run_describe <- function() {
                 table = "describe_keys",
                 year = yr_val,
                 group_1 = src_name,
-                group_2 = cs$name,
+                group_2 = col_name,
                 group_3 = sh,
                 unit = cc$unit,
                 n_true = cc$n_true,
@@ -1939,91 +2392,227 @@ run_describe <- function() {
     }
 
     # --- Pooled over the source's years: describe_codes, describe_coverage, quantiles, statistics ---
-    for (cs in col_specs) {
-      occ <- list()
-      for (e in entries) {
-        actual <- resolve_file_col(cs, names(e$rec$duck_types), e$rec$ext)
-        if (!is.null(actual)) {
-          occ[[length(occ) + 1L]] <- list(
-            e = e,
-            actual = actual,
-            dtype = e$rec$duck_types[[actual]]
-          )
-        }
-      }
+    for (col_name in col_names_src) {
+      occ <- gather_occ(entries, col_name)
       if (!length(occ)) next
+      if (is_col_protected(col_name, occ)) next
 
-      # 4. describe_codes (pooled, floored at min_cell_count, top 1000 + (other))
-      if (identical(cs$statistics, "code")) {
-        parts <- lapply(occ, function(o) {
-          c_sql <- q_id(o$actual)
-          DBI::dbGetQuery(
-            con,
-            paste0(
-              "SELECT ", o$e$uk_sql$expr, " AS unit_id, CAST(", c_sql,
-              " AS VARCHAR) AS code FROM ", o$e$rec$tbl,
-              " WHERE ", o$e$uk_sql$where, " AND ", c_sql, " IS NOT NULL"
+      non_none <- unique(vapply(
+        Filter(function(o) !identical(o$cs$statistics, "none"), occ),
+        function(o) o$cs$statistics,
+        ""
+      ))
+      if (length(non_none) > 1L) {
+        say("source:", src_name, "column:", col_name, "status: statistics_class_conflict")
+      } else if (length(non_none) == 1L) {
+        stat_class <- non_none[[1L]]
+        stat_occ <- Filter(function(o) identical(o$cs$statistics, stat_class), occ)
+
+        # 4. describe_codes (pooled, floored at min_cell_count, top 1000 sorted by code + (other))
+        if (identical(stat_class, "code")) {
+          parts <- lapply(stat_occ, function(o) {
+            c_sql <- q_id(o$actual)
+            db_query_safe(
+              con,
+              paste0(
+                "SELECT ", o$e$uk_sql$expr, " AS unit_id, CAST(", c_sql,
+                " AS VARCHAR) AS code FROM ", o$e$rec$tbl,
+                " WHERE ", o$e$uk_sql$where, " AND ", c_sql, " IS NOT NULL"
+              ),
+              paste0("file=", o$e$rec$rel, " source=", src_name, " column=", col_name, " table=describe_codes")
             )
-          )
-        })
-        df <- do.call(rbind, parts)
-        if (!is.null(df) && nrow(df) > 0L) {
-          cc <- count_cells(df, "code")
-          if (!is.null(cc) && nrow(cc) > 0L) {
-            elig <- cc[cc$n_true >= min_cell_count & cc$code != "(other)", , drop = FALSE]
-            if (nrow(elig) > 0L) {
-              ord <- order(-elig$n_true, elig$code, method = "radix")
-              top <- elig[utils::head(ord, MAX_CODES), , drop = FALSE]
-              add_counts(count_row(
-                table = "describe_codes",
-                year = NA_integer_,
-                group_1 = src_name,
-                group_2 = cs$name,
-                group_3 = top$code,
-                unit = top$unit,
-                n_true = top$n_true,
-                n_key = top$n_key,
-                units_true = top$units_true,
-                units_key = top$units_key
-              ))
-              kept_codes <- top$code
-            } else {
-              kept_codes <- character()
-            }
-            rest <- df[!(df$code %in% kept_codes), , drop = FALSE]
-            if (nrow(rest) > 0L) {
-              other <- count_cells(rest)
-              if (!is.null(other) && nrow(other) > 0L && other$n_true[[1L]] >= min_cell_count) {
+          })
+          df <- do.call(rbind, parts)
+          if (!is.null(df) && nrow(df) > 0L) {
+            cc <- count_cells(df, "code")
+            if (!is.null(cc) && nrow(cc) > 0L) {
+              elig <- cc[cc$n_true >= min_cell_count & cc$code != "(other)", , drop = FALSE]
+              if (nrow(elig) > 0L) {
+                ord <- order(-elig$n_true, elig$code, method = "radix")
+                top <- elig[utils::head(ord, MAX_CODES), , drop = FALSE]
+                # Sort staged codes by code alone, never by true count.
+                top <- top[order(top$code, method = "radix"), , drop = FALSE]
                 add_counts(count_row(
                   table = "describe_codes",
                   year = NA_integer_,
                   group_1 = src_name,
-                  group_2 = cs$name,
-                  group_3 = "(other)",
-                  unit = other$unit,
-                  n_true = other$n_true,
-                  n_key = other$n_key,
-                  units_true = other$units_true,
-                  units_key = other$units_key
+                  group_2 = col_name,
+                  group_3 = top$code,
+                  unit = top$unit,
+                  n_true = top$n_true,
+                  n_key = top$n_key,
+                  units_true = top$units_true,
+                  units_key = top$units_key
                 ))
+                kept_codes <- top$code
+              } else {
+                kept_codes <- character()
+              }
+              rest <- df[!(df$code %in% kept_codes), , drop = FALSE]
+              if (nrow(rest) > 0L) {
+                other <- count_cells(rest)
+                if (!is.null(other) && nrow(other) > 0L && other$n_true[[1L]] >= min_cell_count) {
+                  add_counts(count_row(
+                    table = "describe_codes",
+                    year = NA_integer_,
+                    group_1 = src_name,
+                    group_2 = col_name,
+                    group_3 = "(other)",
+                    unit = other$unit,
+                    n_true = other$n_true,
+                    n_key = other$n_key,
+                    units_true = other$units_true,
+                    units_key = other$units_key
+                  ))
+                }
               }
             }
           }
         }
+
+        # 6. quantiles.parquet and statistics.parquet (number and date columns)
+        if (stat_class %in% c("number", "date")) {
+          # One discrete-scale decision for both quantiles (type = 1) and review_flag
+          # across statistics.parquet and quantiles.parquet, dates included.
+          is_discrete <- identical(stat_class, "date") ||
+            all(vapply(stat_occ, function(o) {
+              isTRUE(o$cs$integer) || identical(storage_class(o$dtype, dialect = "duckdb"), "integer")
+            }, logical(1L)))
+          rflag <- if (is_discrete) "discrete_outcome" else NA_character_
+          q_fn <- if (is_discrete) "quantile_disc" else "quantile_cont"
+
+          sub_q <- vapply(stat_occ, function(o) {
+            c_sql <- q_id(o$actual)
+            v_sql <- if (identical(stat_class, "number")) {
+              number_val_sql(c_sql, o$dtype)
+            } else {
+              paste0("CAST(", date_day_number_sql(c_sql, o$dtype, o$cs$period_encoding), " AS DOUBLE)")
+            }
+            paste0(
+              "SELECT ", o$e$uk_sql$expr, " AS unit_id, ", v_sql, " AS val FROM ",
+              o$e$rec$tbl, " WHERE ", o$e$uk_sql$where
+            )
+          }, "")
+          col_ctx <- paste0("source=", src_name, " column=", col_name)
+          db_exec_safe(
+            con,
+            paste0("CREATE OR REPLACE TEMP VIEW _src_col AS ", paste(sub_q, collapse = " UNION ALL ")),
+            paste0(col_ctx, " view=_src_col")
+          )
+
+          # Mean, SD and per-person dominance sums run single-threaded for repeatability.
+          agg <- with_single_thread(
+            con,
+            db_query_safe(
+              con,
+              paste0(
+                "SELECT AVG(val) AS mean_v, STDDEV_SAMP(val) AS sd_v, MIN(val) AS min_v, ",
+                "COUNT(*) AS n_rows FROM _src_col WHERE val IS NOT NULL"
+              ),
+              paste0(col_ctx, " table=statistics")
+            ),
+            paste0(col_ctx, " table=statistics")
+          )
+          if (nrow(agg) == 1L && !is.na(agg$n_rows[[1L]]) && agg$n_rows[[1L]] > 0) {
+            u_df <- db_query_safe(
+              con,
+              "SELECT DISTINCT unit_id FROM _src_col WHERE val IS NOT NULL",
+              paste0(col_ctx, " table=statistics_units")
+            )
+            u_cc <- cell_counts(u_df, character(), keys, id = "unit_id")
+            top1 <- NA_real_
+            top2 <- NA_real_
+            if (identical(stat_class, "number") && !is.na(agg$min_v[[1L]]) && agg$min_v[[1L]] >= 0) {
+              dom_df <- with_single_thread(
+                con,
+                db_query_safe(
+                  con,
+                  "SELECT unit_id, SUM(val) AS val FROM _src_col WHERE val IS NOT NULL GROUP BY unit_id",
+                  paste0(col_ctx, " table=dominance")
+                ),
+                paste0(col_ctx, " table=dominance")
+              )
+              if (nrow(dom_df) > 0L) {
+                dom <- dominance_shares(dom_df, character(), "val", id = "unit_id")
+                top1 <- as.double(dom$top_1_share[[1L]])
+                top2 <- as.double(dom$top_2_share[[1L]])
+              }
+            }
+            stats_parts[[length(stats_parts) + 1L]] <- data.frame(
+              table = c("describe", "describe"),
+              year = c(NA_integer_, NA_integer_),
+              group_1 = c(src_name, src_name),
+              group_2 = c(col_name, col_name),
+              statistic = c("mean", "sd"),
+              n_true = c(u_cc$n_true[[1L]], u_cc$n_true[[1L]]),
+              n_key = c(u_cc$n_key[[1L]], u_cc$n_key[[1L]]),
+              top_1_share = c(top1, NA_real_),
+              top_2_share = c(top2, NA_real_),
+              review_flag = c(rflag, rflag),
+              value = c(as.double(agg$mean_v[[1L]]), as.double(agg$sd_v[[1L]])),
+              stringsAsFactors = FALSE
+            )
+          }
+
+          # Five quantiles: non-missing, non-zero for numbers; non-missing for dates.
+          q_where <- if (identical(stat_class, "number")) {
+            "val IS NOT NULL AND val <> 0"
+          } else {
+            "val IS NOT NULL"
+          }
+          q_res <- db_query_safe(
+            con,
+            paste0(
+              "SELECT ",
+              "CAST(", q_fn, "(val, 0.10) AS DOUBLE) AS p10, ",
+              "CAST(", q_fn, "(val, 0.25) AS DOUBLE) AS p25, ",
+              "CAST(", q_fn, "(val, 0.50) AS DOUBLE) AS p50, ",
+              "CAST(", q_fn, "(val, 0.75) AS DOUBLE) AS p75, ",
+              "CAST(", q_fn, "(val, 0.90) AS DOUBLE) AS p90, ",
+              "COUNT(*) AS n_rows FROM _src_col WHERE ", q_where
+            ),
+            paste0(col_ctx, " table=quantiles")
+          )
+          if (nrow(q_res) == 1L && !is.na(q_res$n_rows[[1L]]) && q_res$n_rows[[1L]] > 0) {
+            qu_df <- db_query_safe(
+              con,
+              paste0("SELECT DISTINCT unit_id FROM _src_col WHERE ", q_where),
+              paste0(col_ctx, " table=quantiles_units")
+            )
+            qu_cc <- cell_counts(qu_df, character(), keys, id = "unit_id")
+            quantiles_parts[[length(quantiles_parts) + 1L]] <- data.frame(
+              table = "describe",
+              year = NA_integer_,
+              group_1 = src_name,
+              variable = col_name,
+              n_true = qu_cc$n_true[[1L]],
+              n_key = qu_cc$n_key[[1L]],
+              review_flag = rflag,
+              p10 = as.double(q_res$p10[[1L]]),
+              p25 = as.double(q_res$p25[[1L]]),
+              p50 = as.double(q_res$p50[[1L]]),
+              p75 = as.double(q_res$p75[[1L]]),
+              p90 = as.double(q_res$p90[[1L]]),
+              stringsAsFactors = FALSE
+            )
+          }
+        }
       }
 
-      # 5. describe_coverage (period columns, floored at min_cell_count)
-      if (isTRUE(cs$period)) {
-        parts <- lapply(occ, function(o) {
+      # 5. describe_coverage (authorized non-protected period columns, floored at min_cell_count)
+      period_occ <- Filter(function(o) isTRUE(o$cs$period), occ)
+      if (length(period_occ)) {
+        parts <- lapply(period_occ, function(o) {
           c_sql <- q_id(o$actual)
-          y_sql <- coverage_year_sql(c_sql, o$dtype, cs$period_encoding)
-          DBI::dbGetQuery(
+          y_sql <- coverage_year_sql(c_sql, o$dtype, o$cs$period_encoding)
+          db_query_safe(
             con,
             paste0(
               "SELECT ", o$e$uk_sql$expr, " AS unit_id, CAST(", y_sql,
               " AS INTEGER) AS yr FROM ", o$e$rec$tbl,
               " WHERE ", o$e$uk_sql$where, " AND (", y_sql, ") IS NOT NULL"
-            )
+            ),
+            paste0("file=", o$e$rec$rel, " source=", src_name, " column=", col_name, " table=describe_coverage")
           )
         })
         df <- do.call(rbind, parts)
@@ -2036,7 +2625,7 @@ run_describe <- function() {
                 table = "describe_coverage",
                 year = as.integer(cc$yr),
                 group_1 = src_name,
-                group_2 = cs$name,
+                group_2 = col_name,
                 unit = cc$unit,
                 n_true = cc$n_true,
                 n_key = cc$n_key,
@@ -2047,118 +2636,10 @@ run_describe <- function() {
           }
         }
       }
-
-      # 6. quantiles.parquet and statistics.parquet (number and date columns)
-      if (cs$statistics %in% c("number", "date")) {
-        is_integer <- isTRUE(cs$integer) ||
-          all(vapply(occ, function(o) identical(storage_class(o$dtype, dialect = "duckdb"), "integer"), NA))
-        sub_q <- vapply(occ, function(o) {
-          c_sql <- q_id(o$actual)
-          v_sql <- if (identical(cs$statistics, "number")) {
-            number_val_sql(c_sql, o$dtype)
-          } else {
-            paste0("CAST(", date_day_number_sql(c_sql, o$dtype, cs$period_encoding), " AS DOUBLE)")
-          }
-          paste0(
-            "SELECT ", o$e$uk_sql$expr, " AS unit_id, ", v_sql, " AS val FROM ",
-            o$e$rec$tbl, " WHERE ", o$e$uk_sql$where
-          )
-        }, "")
-        DBI::dbExecute(
-          con,
-          paste0("CREATE OR REPLACE TEMP VIEW _src_col AS ", paste(sub_q, collapse = " UNION ALL "))
-        )
-
-        # Mean and SD (over all non-missing keyed rows)
-        agg <- DBI::dbGetQuery(
-          con,
-          paste0(
-            "SELECT AVG(val) AS mean_v, STDDEV_SAMP(val) AS sd_v, MIN(val) AS min_v, ",
-            "COUNT(*) AS n_rows FROM _src_col WHERE val IS NOT NULL"
-          )
-        )
-        if (nrow(agg) == 1L && !is.na(agg$n_rows[[1L]]) && agg$n_rows[[1L]] > 0) {
-          u_df <- DBI::dbGetQuery(con, "SELECT DISTINCT unit_id FROM _src_col WHERE val IS NOT NULL")
-          u_cc <- cell_counts(u_df, character(), keys, id = "unit_id")
-          top1 <- NA_real_
-          top2 <- NA_real_
-          if (identical(cs$statistics, "number") && !is.na(agg$min_v[[1L]]) && agg$min_v[[1L]] >= 0) {
-            # Pre-sum per unit in DuckDB: dominance_shares sums each unit's rows first.
-            dom_df <- DBI::dbGetQuery(
-              con,
-              "SELECT unit_id, SUM(val) AS val FROM _src_col WHERE val IS NOT NULL GROUP BY unit_id"
-            )
-            if (nrow(dom_df) > 0L) {
-              dom <- dominance_shares(dom_df, character(), "val", id = "unit_id")
-              top1 <- as.double(dom$top_1_share[[1L]])
-              top2 <- as.double(dom$top_2_share[[1L]])
-            }
-          }
-          rflag <- if (is_integer) "discrete_outcome" else NA_character_
-          stats_parts[[length(stats_parts) + 1L]] <- data.frame(
-            table = c("describe", "describe"),
-            year = c(NA_integer_, NA_integer_),
-            group_1 = c(src_name, src_name),
-            group_2 = c(cs$name, cs$name),
-            statistic = c("mean", "sd"),
-            n_true = c(u_cc$n_true[[1L]], u_cc$n_true[[1L]]),
-            n_key = c(u_cc$n_key[[1L]], u_cc$n_key[[1L]]),
-            top_1_share = c(top1, NA_real_),
-            top_2_share = c(top2, NA_real_),
-            review_flag = c(rflag, rflag),
-            value = c(as.double(agg$mean_v[[1L]]), as.double(agg$sd_v[[1L]])),
-            stringsAsFactors = FALSE
-          )
-        }
-
-        # Five quantiles: non-missing, non-zero for numbers; non-missing for dates.
-        q_where <- if (identical(cs$statistics, "number")) {
-          "val IS NOT NULL AND val <> 0"
-        } else {
-          "val IS NOT NULL"
-        }
-        q_fn <- if (is_integer || identical(cs$statistics, "date")) {
-          "quantile_disc"
-        } else {
-          "quantile_cont"
-        }
-        q_res <- DBI::dbGetQuery(
-          con,
-          paste0(
-            "SELECT ",
-            "CAST(", q_fn, "(val, 0.10) AS DOUBLE) AS p10, ",
-            "CAST(", q_fn, "(val, 0.25) AS DOUBLE) AS p25, ",
-            "CAST(", q_fn, "(val, 0.50) AS DOUBLE) AS p50, ",
-            "CAST(", q_fn, "(val, 0.75) AS DOUBLE) AS p75, ",
-            "CAST(", q_fn, "(val, 0.90) AS DOUBLE) AS p90, ",
-            "COUNT(*) AS n_rows FROM _src_col WHERE ", q_where
-          )
-        )
-        if (nrow(q_res) == 1L && !is.na(q_res$n_rows[[1L]]) && q_res$n_rows[[1L]] > 0) {
-          qu_df <- DBI::dbGetQuery(con, paste0("SELECT DISTINCT unit_id FROM _src_col WHERE ", q_where))
-          qu_cc <- cell_counts(qu_df, character(), keys, id = "unit_id")
-          rflag <- if (is_integer) "discrete_outcome" else NA_character_
-          quantiles_parts[[length(quantiles_parts) + 1L]] <- data.frame(
-            table = "describe",
-            year = NA_integer_,
-            group_1 = src_name,
-            variable = cs$name,
-            n_true = qu_cc$n_true[[1L]],
-            n_key = qu_cc$n_key[[1L]],
-            review_flag = rflag,
-            p10 = as.double(q_res$p10[[1L]]),
-            p25 = as.double(q_res$p25[[1L]]),
-            p50 = as.double(q_res$p50[[1L]]),
-            p75 = as.double(q_res$p75[[1L]]),
-            p90 = as.double(q_res$p90[[1L]]),
-            stringsAsFactors = FALSE
-          )
-        }
-      }
     }
   }
 
-  # ---- Combine tables and check caps before gate ----------------------------------
+  # ---- Combine tables and check row and uncompressed rewrite size caps ------------
   counts_df <- if (length(counts_parts)) do.call(rbind, counts_parts) else empty_counts()
   stats_df <- if (length(stats_parts)) do.call(rbind, stats_parts) else NULL
   quantiles_df <- if (length(quantiles_parts)) do.call(rbind, quantiles_parts) else NULL
@@ -2167,13 +2648,23 @@ run_describe <- function() {
   if (!is.null(stats_df)) result_list[["statistics.parquet"]] <- stats_df
   if (!is.null(quantiles_df)) result_list[["quantiles.parquet"]] <- quantiles_df
   tables <- release_tables(result_list)
+  schema_doc <- jsonlite::read_json(schema_path)
 
-  for (fname in names(tables)) {
+  for (file_spec in schema_doc$files) {
+    fname <- file_spec$name
     tbl <- tables[[fname]]
     if (!is.null(tbl) && nrow(tbl) > max_rows) {
       stop(
         "describe staging exceeds policy max_rows (", max_rows, ") on ", fname,
         " (", nrow(tbl), " rows); largest contributors: ", top_contributors(tbl)
+      )
+    }
+    rewrite_sz <- estimate_rewrite_bytes(tbl, file_spec)
+    if (!is.na(rewrite_sz) && rewrite_sz > max_file_bytes) {
+      stop(
+        "describe export exceeds policy max_file_bytes (", max_file_bytes, ") on ", fname,
+        " (uncompressed rewrite ", rewrite_sz, " bytes); largest contributors: ",
+        top_contributors(tbl, by_bytes = TRUE)
       )
     }
   }
@@ -2186,7 +2677,8 @@ run_describe <- function() {
       unlink(staging_dir, recursive = TRUE)
       stop(
         "describe staging exceeds policy max_file_bytes (", max_file_bytes, ") on ", fname,
-        " (", sz, " bytes); largest contributors: ", top_contributors(tables[[fname]])
+        " (", sz, " bytes); largest contributors: ",
+        top_contributors(tables[[fname]], by_bytes = TRUE)
       )
     }
   }
@@ -2199,12 +2691,21 @@ run_describe <- function() {
       policy = policy_path,
       source = source_tree
     )
+    receipt <- file_hash_raw(file.path(export_dir, "receipt.json"))
+    gate_review <- file.path(out_dir, ".diagnostics", "export_gate_review.json")
+    reviewed <- tryCatch(
+      {
+        found <- if (file.exists(gate_review)) jsonlite::read_json(gate_review)
+        if (identical(found$receipt, receipt) && is.null(found$baseline)) found else NULL
+      },
+      error = function(e) NULL
+    )
     copies_ok <- tryCatch(
       {
         unlink(review_dir, recursive = TRUE)
         copies <- new.env()
         sys.source(file.path("src", "review.R"), envir = copies)
-        copies$write_review_copies(export_dir, NULL, NULL, schema_path, review_dir)
+        copies$write_review_copies(export_dir, NULL, reviewed, schema_path, review_dir)
         TRUE
       },
       error = function(e) {
@@ -2214,6 +2715,9 @@ run_describe <- function() {
     )
     say("export:", export_dir, "| reading copies:", review_dir)
     say("==== SOURCE ID:", substr(source_tree, 1L, 8L), "====")
+    if (is.null(reviewed)) {
+      say("==== WARNING: gate review unavailable; review.flags omitted from reading copies ====")
+    }
     if (!copies_ok) {
       say("==== REVIEW COPIES NOT WRITTEN: read the tables in", export_dir, "====")
     }

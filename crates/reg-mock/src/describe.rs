@@ -9,7 +9,10 @@ use reg_core::project::{Binding, ColumnType, ProjectData, Source, StatisticsClas
 use serde::Serialize;
 use serde_json::Value;
 
-use crate::compile::{Answers, Built, Context, Order, apply_file_delivery, check_steward_delivery};
+use crate::compile::{
+    Answers, Built, CatalogSemanticClass, Context, Order, apply_file_delivery, check_answers_hash,
+    check_file_uniqueness, check_project, check_steward_delivery,
+};
 use crate::spec::{Attribute, Layout, SpecProject};
 use crate::{Refusal, Warning};
 
@@ -48,6 +51,14 @@ pub struct DescribeSpec {
     pub files: Vec<DescribeFile>,
 }
 
+/// Declared delimited text layout options baked in from `delivery.layout`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct DescribeTextLayout {
+    pub header: bool,
+    pub missing: String,
+    pub quote: String,
+}
+
 /// One expected delivered file.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct DescribeFile {
@@ -59,6 +70,9 @@ pub struct DescribeFile {
     pub year: Option<i32>,
     /// Expected file format extension (`parquet`, `dta`, `csv`, `txt`, `tsv`, `dat`).
     pub format: String,
+    /// Declared delimited text layout (`delivery.layout`), when present in `project_data.json`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub layout: Option<DescribeTextLayout>,
 }
 
 /// One project source's expectations inside a delivered file.
@@ -100,35 +114,15 @@ pub struct DescribeOutput {
 /// # Errors
 ///
 /// Every located refusal at once: invalid project, stale answers, steward delivery facts
-/// repeated in the project, `statistics` override on an identifier, held löpnummer or
-/// unit key, conflicting delivery facts, or unknown `unit_key` / `delivery.period` /
-/// `delivery.files` names.
+/// repeated in the project, `statistics` override on an identifier, held löpnummer, key or
+/// packed column, period binding to an identifier or key, colliding file paths or stored
+/// column names (including Stata aliases), conflicting delivery facts, or unknown
+/// `unit_key` / `delivery.period` / `delivery.files` names.
 #[allow(clippy::too_many_lines)]
 pub fn describe(project: &Value, answers: &Answers) -> Result<DescribeOutput, Vec<Refusal>> {
     let mut refusals = Vec::new();
-    let project = match reg_core::project::check(project) {
-        Ok(project) => project,
-        Err(result) => {
-            return Err(result
-                .issues
-                .into_iter()
-                .map(|i| Refusal::new("project_invalid", i.path, i.message))
-                .collect());
-        }
-    };
-    let hash = reg_core::project::project_hash(&project);
-    let answered = match &answers.order {
-        Order::Logical(order) => &order.project.project_hash,
-        Order::Delivery(manifest) => &manifest.provenance.project.project_hash,
-    };
-    if *answered != hash {
-        return Err(vec![Refusal::new(
-            "answers_stale",
-            "order",
-            "the saved order answer is for another version of the project: save the \
-             answers again for this project_data.json",
-        )]);
-    }
+    let project = check_project(project)?;
+    let hash = check_answers_hash(&project, answers).map_err(|r| vec![r])?;
     let format = project.extract_format;
     let ctx = Context {
         project: &project,
@@ -162,25 +156,20 @@ pub fn describe(project: &Value, answers: &Answers) -> Result<DescribeOutput, Ve
     let mut runner_sources: BTreeSet<String> = BTreeSet::new();
     let mut seen_override_warnings: BTreeSet<(String, String)> = BTreeSet::new();
     let mut seen_id_refusals: BTreeSet<(String, usize)> = BTreeSet::new();
+    let mut seen_packed_refusals: BTreeSet<(String, usize)> = BTreeSet::new();
+    let mut seen_period_refusals: BTreeSet<(String, String)> = BTreeSet::new();
     let mut warnings: Vec<Warning> = Vec::new();
-    let mut files: Vec<DescribeFile> = Vec::new();
 
-    for Built {
-        mut file,
-        column_sources,
-        column_refs,
-        column_has_value_set,
-        manual: _,
-        runner_file,
-        has_row_filter,
-    } in built
-    {
-        let orig_name = file.name.clone();
+    // Pass 1: apply delivery facts, compute file sources, and run compile's file and
+    // physical-column uniqueness checks (including Stata aliases) before rendering.
+    let mut file_sources_list: Vec<Vec<String>> = Vec::with_capacity(built.len());
+    for b in &mut built {
+        let orig_name = b.file.name.clone();
         let file_sources: Vec<String> = {
-            let set: BTreeSet<&String> = column_sources.iter().flatten().collect();
+            let set: BTreeSet<&String> = b.column_sources.iter().flatten().collect();
             set.into_iter().cloned().collect()
         };
-        if runner_file {
+        if b.runner_file {
             for s in &file_sources {
                 runner_sources.insert(s.clone());
             }
@@ -189,31 +178,88 @@ pub fn describe(project: &Value, answers: &Answers) -> Result<DescribeOutput, Ve
             .iter()
             .filter_map(|s| source_by_name.get(s.as_str()).copied())
             .collect();
-        if !runner_file {
+        if !b.runner_file {
             apply_file_delivery(
-                &mut file,
+                &mut b.file,
                 &orig_name,
                 &project_sources,
                 &mut matched_delivery_files,
                 &mut refusals,
             );
         }
-        let ext = file
-            .text
-            .as_ref()
-            .map_or_else(|| format.as_str(), |t| t.extension.as_str())
-            .to_owned();
-        let rel_path = match &file.path {
-            Some(dir) => format!("{dir}/{}.{ext}", file.name),
-            None => format!("{}.{ext}", file.name),
-        };
+        file_sources_list.push(file_sources);
+    }
+
+    let spec_files: Vec<_> = built.iter().map(|b| b.file.clone()).collect();
+    check_file_uniqueness(&spec_files, format, &mut refusals);
+
+    // Pass 2: propagate key/identifier protection across every physical column, source
+    // sharing a file, and file belonging to a source.
+    let mut file_col_protected: Vec<Vec<bool>> = Vec::with_capacity(built.len());
+    let mut protected_in_source: BTreeSet<(String, String)> = BTreeSet::new();
+    for (file_idx, b) in built.iter().enumerate() {
+        let file_sources = &file_sources_list[file_idx];
+        let mut col_prot = vec![false; b.file.columns.len()];
+        for (idx, col) in b.file.columns.iter().enumerate() {
+            let meta = b.column_meta[idx];
+            let mut is_prot = meta.protected
+                || col.identifier
+                || col.lopnr
+                || col.dtype == ColumnType::Identifier;
+            let col_srcs = &b.column_sources[idx];
+            for src_name in file_sources {
+                if !col_srcs.iter().any(|s| s == src_name) {
+                    continue;
+                }
+                if let Some(&src) = source_by_name.get(src_name.as_str())
+                    && src.unit_key() == Some(col.name.as_str())
+                {
+                    is_prot = true;
+                }
+            }
+            col_prot[idx] = is_prot;
+            if is_prot {
+                let folded = reg_core::fold_identity(&col.name);
+                let folded_stata = col.stata_name.as_deref().map(reg_core::fold_identity);
+                for src_name in col_srcs {
+                    protected_in_source.insert((src_name.clone(), folded.clone()));
+                    if let Some(ref fs) = folded_stata {
+                        protected_in_source.insert((src_name.clone(), fs.clone()));
+                    }
+                }
+            }
+        }
+        file_col_protected.push(col_prot);
+    }
+
+    // Pass 3: classify each file's columns from its own authorized bindings, refusing
+    // overrides and period bindings on protected columns.
+    let mut files: Vec<DescribeFile> = Vec::with_capacity(built.len());
+    for (file_idx, b) in built.into_iter().enumerate() {
+        let Built {
+            file,
+            column_sources,
+            column_refs,
+            column_meta,
+            manual: _,
+            runner_file: _,
+            has_row_filter,
+        } = b;
+        let file_sources = &file_sources_list[file_idx];
+        let ext = file.extension(format).to_owned();
+        let rel_path = format!("{}.{ext}", file.display_stem());
         let year = match file.years.as_slice() {
             [y] => Some(*y),
             _ => None,
         };
+        let text_layout = file.text.as_ref().map(|t| DescribeTextLayout {
+            header: t.header,
+            missing: t.missing.as_str().to_owned(),
+            quote: t.quote.as_str().to_owned(),
+        });
 
         let mut describe_sources = Vec::with_capacity(file_sources.len());
-        for src_name in &file_sources {
+        for src_name in file_sources {
             let Some(&src) = source_by_name.get(src_name.as_str()) else {
                 continue;
             };
@@ -234,23 +280,73 @@ pub fn describe(project: &Value, answers: &Answers) -> Result<DescribeOutput, Ve
                 if is_unit_key {
                     matched_unit_key.insert(src_name.clone());
                 }
-                let is_key = is_unit_key
-                    || col.identifier
-                    || col.lopnr
-                    || col.dtype == ColumnType::Identifier;
+                let folded_name = reg_core::fold_identity(&col.name);
+                let is_key = file_col_protected[file_idx][idx]
+                    || is_unit_key
+                    || protected_in_source.contains(&(src_name.clone(), folded_name))
+                    || col.stata_name.as_deref().is_some_and(|sn| {
+                        protected_in_source
+                            .contains(&(src_name.clone(), reg_core::fold_identity(sn)))
+                    });
 
                 let mut is_period =
                     matches!(col.attribute, Some(Attribute::Year | Attribute::YearEnd));
                 let mut period_encoding = col.encoding;
+                if is_period && is_key {
+                    let at = format!("{rel_path}/{}", col.name);
+                    if seen_period_refusals.insert((src_name.clone(), at.clone())) {
+                        refusals.push(Refusal::new(
+                            "identifier_period",
+                            at,
+                            format!(
+                                "{} is an identifier, lopnummer or key column and cannot be \
+                                 used as a period column",
+                                col.name
+                            ),
+                        ));
+                    }
+                    is_period = false;
+                    period_encoding = None;
+                }
                 if let Some(dp) = delivery_period {
                     if dp.column == col.name {
-                        is_period = true;
-                        period_encoding = Some(dp.encoding);
                         matched_period_col.insert(src_name.clone());
+                        if is_key {
+                            let at = format!("/sources/{src_name}/delivery/period/column");
+                            if seen_period_refusals.insert((src_name.clone(), at.clone())) {
+                                refusals.push(Refusal::new(
+                                    "identifier_period",
+                                    at,
+                                    format!(
+                                        "{} is an identifier, lopnummer or key column and \
+                                         cannot be used as delivery.period.column",
+                                        col.name
+                                    ),
+                                ));
+                            }
+                        } else {
+                            is_period = true;
+                            period_encoding = Some(dp.encoding);
+                        }
                     } else if dp.end_column.as_deref() == Some(col.name.as_str()) {
-                        is_period = true;
-                        period_encoding = Some(dp.encoding);
                         matched_period_end.insert(src_name.clone());
+                        if is_key {
+                            let at = format!("/sources/{src_name}/delivery/period/end_column");
+                            if seen_period_refusals.insert((src_name.clone(), at.clone())) {
+                                refusals.push(Refusal::new(
+                                    "identifier_period",
+                                    at,
+                                    format!(
+                                        "{} is an identifier, lopnummer or key column and \
+                                         cannot be used as delivery.period.end_column",
+                                        col.name
+                                    ),
+                                ));
+                            }
+                        } else {
+                            is_period = true;
+                            period_encoding = Some(dp.encoding);
+                        }
                     }
                 }
 
@@ -285,6 +381,7 @@ pub fn describe(project: &Value, answers: &Answers) -> Result<DescribeOutput, Ve
                          overrides in project_data.json: give them the same",
                     ));
                 }
+                let meta = column_meta[idx];
                 let statistics = if let Some(&override_class) = distinct_overrides.first() {
                     if is_key {
                         for &(b, _) in &overrides {
@@ -293,9 +390,24 @@ pub fn describe(project: &Value, answers: &Answers) -> Result<DescribeOutput, Ve
                                     "identifier_statistics",
                                     format!("/sources/{src_name}/bindings/{b}/statistics"),
                                     format!(
-                                        "{} is an identifier, lopnummer or unit key column \
+                                        "{} is an identifier, lopnummer or key column \
                                          and takes no statistics override: its values must \
                                          not be exported",
+                                        col.name
+                                    ),
+                                ));
+                            }
+                        }
+                        DescribeStatistics::None
+                    } else if col.packed.is_some() {
+                        for &(b, _) in &overrides {
+                            if seen_packed_refusals.insert((src_name.clone(), b)) {
+                                refusals.push(Refusal::new(
+                                    "packed_statistics",
+                                    format!("/sources/{src_name}/bindings/{b}/statistics"),
+                                    format!(
+                                        "{} is a packed column holding multiple codes in one \
+                                         cell and takes no statistics override",
                                         col.name
                                     ),
                                 ));
@@ -318,15 +430,15 @@ pub fn describe(project: &Value, answers: &Answers) -> Result<DescribeOutput, Ve
                         }
                         DescribeStatistics::from(override_class)
                     }
-                } else if is_key {
+                } else if is_key || col.packed.is_some() {
                     DescribeStatistics::None
-                } else if column_has_value_set[idx] || !col.codes.is_empty() {
+                } else if meta.has_codes {
                     DescribeStatistics::Code
                 } else {
-                    match col.dtype {
-                        ColumnType::Integer | ColumnType::Decimal => DescribeStatistics::Number,
-                        ColumnType::Date | ColumnType::Datetime => DescribeStatistics::Date,
-                        _ => DescribeStatistics::None,
+                    match meta.catalog_type_class {
+                        Some(CatalogSemanticClass::Number) => DescribeStatistics::Number,
+                        Some(CatalogSemanticClass::Date) => DescribeStatistics::Date,
+                        None => DescribeStatistics::None,
                     }
                 };
 
@@ -334,7 +446,7 @@ pub fn describe(project: &Value, answers: &Answers) -> Result<DescribeOutput, Ve
                     name: col.name.clone(),
                     stata_name: col.stata_name.clone(),
                     statistics,
-                    integer: col.dtype == ColumnType::Integer,
+                    integer: meta.semantic_integer,
                     key: is_key,
                     lopnr: col.lopnr,
                     period: is_period,
@@ -354,6 +466,7 @@ pub fn describe(project: &Value, answers: &Answers) -> Result<DescribeOutput, Ve
             sources: describe_sources,
             year,
             format: ext,
+            layout: text_layout,
         });
     }
 
