@@ -11,9 +11,10 @@ import { Skeleton } from "./ui/Skeleton";
 import { StatusRow } from "./ui/StatusRow";
 import { useCatalogRead } from "./use_store_read";
 
-/** regkit.se's start page (frontend/DESIGN.md → "Start page"): the title,
- * the data holders, the toolkit's three parts and the install commands, as
- * panes on one centred grid. Static markup apart from the data holders. */
+/** regkit.se's start page (frontend/DESIGN.md → "Home"): the title, the data
+ * holders, how the toolkit's three parts work together, what the export gate
+ * checks and the install commands, on one centred grid. Static markup apart
+ * from the data holders. */
 export function Landing() {
   return (
     <article className={styles.page}>
@@ -25,6 +26,7 @@ export function Landing() {
       </header>
       <DataHolders />
       <Parts />
+      <GateChecks />
       <Install />
     </article>
   );
@@ -36,6 +38,7 @@ function DataHolders() {
   const root = useCatalogRead(catalogRootChildren, undefined);
   return (
     <section
+      id="holders"
       className={styles.pane}
       aria-labelledby="holders-title"
       aria-busy={root.loading || undefined}
@@ -77,24 +80,21 @@ function DataHolders() {
  * in a row where they fit and a column on a phone. */
 function Parts() {
   return (
-    <section aria-labelledby="parts">
-      <h2 id="parts" className="visually-hidden">
-        Three parts
-      </h2>
+    <section className={styles.how} aria-labelledby="how-title">
+      <h2 id="how-title">How it works</h2>
       <div className={styles.parts}>
         <section className={`${styles.pane} ${styles.part}`}>
-          <h3>Catalog</h3>
+          <h3>Find data in the catalog</h3>
           <p>
-            Metadata and documentation from SCB, Socialstyrelsen and other
-            providers: registers, variables, value codes and years. It holds no
-            personal data.
+            Registers, variables, value codes and years from SCB,
+            Socialstyrelsen and other data holders, with their documentation. It
+            holds no personal data.
           </p>
           <p>
-            Search it from the field at the top of the page, or browse a data
-            holder above.
+            Agents read it over MCP, at <code>https://regkit.se/mcp</code>.
           </p>
           <p className={styles.more}>
-            For agents, the MCP server: <code>https://regkit.se/mcp</code>
+            <a href="#holders">Browse the catalog</a>
           </p>
         </section>
         <div className={styles.edge}>
@@ -102,15 +102,15 @@ function Parts() {
           <span className={styles.arrow} aria-hidden="true" />
         </div>
         <section className={`${styles.pane} ${styles.part}`}>
-          <h3>Your computer</h3>
+          <h3>Write code on mock data</h3>
           <p>
-            The plugin sets up a project folder around the data order,{" "}
-            <code>project_data.json</code>, and makes mock data with the same
-            tables, columns and codes as the real delivery.
+            On your computer, the plugin sets up a project folder around your
+            data order, <code>project_data.json</code>, and makes mock data with
+            the same tables, columns and codes as the real delivery.
           </p>
           <p>
-            Your agent builds and tests the analysis on it and never sees the
-            real data.
+            Your agent writes and tests the analysis on the mock data. It never
+            sees the real data.
           </p>
           <p className={styles.more}>
             <a href="#install">Install</a>
@@ -126,24 +126,14 @@ function Parts() {
           <span>approved results</span>
         </div>
         <section className={`${styles.pane} ${styles.part}`}>
-          <h3>Data server</h3>
+          <h3>Run it where the data is</h3>
           <p>
-            A human runs the code where the data is: on MONA, or on a private
-            research server with the toolkit's runner.
+            A person runs the code on MONA. On a private research server, the
+            toolkit's runner runs it.
           </p>
           <p>
-            The export gate checks the results before anything leaves, and a
-            human reviews them. Only approximate, aggregate results leave the
-            server.
-          </p>
-          <p className={styles.more}>
-            The gate follows the{" "}
-            <a href="https://securedatagroup.org/sdc-handbook/">
-              <cite>
-                Handbook on Statistical Disclosure Control for Outputs
-              </cite>
-            </a>
-            .
+            The export gate checks the results. Only what a person then approves
+            leaves the server.
           </p>
         </section>
       </div>
@@ -151,7 +141,36 @@ function Parts() {
   );
 }
 
-/** One tab per agent: its commands, and a line under them where needed. */
+/** The gate's rules, under the three parts so the panes stay short. */
+function GateChecks() {
+  return (
+    <section
+      className={`${styles.pane} ${styles.gate}`}
+      aria-labelledby="gate-title"
+    >
+      <h2 id="gate-title">What the export gate checks</h2>
+      <p>The gate checks the results and writes what can be exported:</p>
+      <ul className={styles.checks}>
+        <li>Only tables and columns declared beforehand pass.</li>
+        <li>Nothing shaped like a personal identity number passes.</li>
+        <li>
+          By default, figures about fewer than 10 people are left out, counts
+          get a little noise and statistics are rounded.
+        </li>
+      </ul>
+      <p>If a check fails, nothing is exported.</p>
+      <p>
+        The gate follows the{" "}
+        <a href="https://securedatagroup.org/sdc-handbook/">
+          <cite>Handbook on Statistical Disclosure Control for Outputs</cite>
+        </a>
+        .
+      </p>
+    </section>
+  );
+}
+
+/** The plugin, one tab per agent, then the local tools. */
 function Install() {
   return (
     <section
@@ -159,10 +178,7 @@ function Install() {
       className={styles.pane}
       aria-labelledby="install-title"
     >
-      <div className={styles.paneHead}>
-        <h2 id="install-title">Install</h2>
-        <p>The agent installs anything else it needs.</p>
-      </div>
+      <h2 id="install-title">Install</h2>
       <Tabs>
         <TabList aria-label="Agent" className={styles.tabList}>
           <Tab id="claude" className={styles.tab}>
@@ -205,13 +221,59 @@ function Install() {
           </p>
         </TabPanel>
       </Tabs>
+      <Tools />
     </section>
   );
 }
 
-/** A block of commands, one `<code>` per command with no text between them:
- * each is a line of its own, and a copy still reads as one line per command.
- * A command never wraps (a break at a hyphen reads as two words): the block
+/** The local tools, for where the agent cannot install them itself: Homebrew,
+ * then the release's installer (the commands of plugins/regkit/README.md →
+ * "Local tools"). */
+function Tools() {
+  return (
+    <section className={styles.tools} aria-labelledby="tools-title">
+      <h3 id="tools-title">Tools</h3>
+      <p>
+        <code>reg-mock</code> makes mock data, <code>reg-run</code> runs
+        projects on a private research server and <code>reg-export-gate</code>{" "}
+        is the export gate that <code>reg-run</code> uses. With the plugin, your
+        agent installs them or gives you the command. A sandboxed agent without
+        access to GitHub cannot install them, so install them before it starts.
+      </p>
+      <p>With Homebrew, on macOS (Apple silicon) and Linux:</p>
+      <Commands label="Homebrew install command">
+        <code>brew install adamaltmejd/tap/regkit</code>
+      </Commands>
+      <p>
+        Update them with <code>brew upgrade regkit</code>.
+      </p>
+      <p>
+        Without Homebrew, this installs or updates them in{" "}
+        <code>~/.local/bin</code> and checks each file against the release's{" "}
+        <code>SHA256SUMS</code>:
+      </p>
+      <Commands label="Installer commands">
+        <code>f=$(mktemp) &amp;&amp;</code>
+        <code>
+          {
+            '  curl -fsSLo "$f" https://github.com/adamaltmejd/registry-research-toolkit/releases/latest/download/install.sh &&'
+          }
+        </code>
+        <code>{'  sh "$f"'}</code>
+      </Commands>
+      <p>
+        On Windows only <code>reg-mock</code> is available:{" "}
+        <a href="https://github.com/adamaltmejd/registry-research-toolkit#mock-data">
+          download it from GitHub
+        </a>
+        .
+      </p>
+    </section>
+  );
+}
+
+/** A block of commands, one `<code>` per line with no text between them:
+ * a copy reads as the lines shown. A command never wraps (a break at a hyphen reads as two words): the block
  * scrolls, so it is a named, focusable region a keyboard can scroll (axe
  * scrollable-region-focusable). */
 function Commands({ label, children }: { label: string; children: ReactNode }) {

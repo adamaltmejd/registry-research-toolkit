@@ -562,19 +562,38 @@ The shell is a top bar and two browse columns beside a detail pane, not a rail.
   the page: it starts empty when another register opens. A filter that matches nothing
   says so in an `EmptyState` in the list's place (implementer proposals).
 - **Home (`/`):** on a steward site, after the design system's Cover, with no hero,
-  cards or counters: the product name in `display` type, the deployment's
-  description (`steward.json` `description`: what the site is and, for a deployment like
-  SWECOV, what holds the data) in `text-muted`, with inline emphasis and `https` links
-  (Operator lane brief 2026-11-10, PR #2391; any other scheme stays text). The register
-  column is beside it and the project box is in the top bar, so there is no link into
-  either. On regkit.se it is the toolkit's start page (`Landing`), on the paper (`bg`)
-  with no columns, centred on the window at every width, in one order (maintainer
-  rulings 2026-12-17): the name and lead, the catalog's data holders (each a link, with
-  its register count, then Classifications), the toolkit's three parts as three panes
-  joined by arrows, and the install tabs; the site footer follows it. `/catalog` is no
-  page: it redirects here in place (`history.replaceState`, no reload, its query and hash dropped), since
-  the columns stand beside every page (maintainer 2026-11-11, #2403). A cold load
-  reaches it through the edge's SPA fallback.
+  cards or counters: the product name in `display` type, the deployment's description
+  (`steward.json` `description`: what the site is and, for a deployment like SWECOV,
+  what holds the data) in `text-muted`, with inline emphasis and `https` links (Operator
+  lane brief 2026-11-10, PR #2391; any other scheme stays text). The register column is
+  beside it and the project box is in the top bar, so there is no link into either. On
+  regkit.se it is the toolkit's start page (`Landing`), on the paper (`bg`) with no
+  columns, centred on the window at every width, in one order (maintainer rulings
+  2026-12-17): the name and lead, the catalog's data holders (each a link, with its
+  register count, then Classifications), "How it works", the "What the export gate
+  checks" pane and the Install pane; the site footer follows it. "How it works" is a
+  visible `h2` on the paper, set apart from the data holders so on a phone the first
+  part does not read as one more of them (maintainer dogfooding, 2026-12-18, #2927). Its
+  `h1` size, above the three part headings, the `h3` size of "Tools" under "Install" and
+  the `spacing.4` added above it are proposed by the implementer. Under it the toolkit's
+  three parts are three panes joined by arrows, headed by what the reader does in each:
+  "Find data in the catalog" (its foot link "Browse the catalog" goes to the data
+  holders), "Write code on mock data" (foot link "Install") and "Run it where the data
+  is" (#2927; the headings and the wording are proposed by the implementer). Each pane
+  stays a few lines, so no pane's height leaves the others mostly empty: the third says
+  who runs the code, that the export gate checks the results and that a person approves
+  what leaves. The gate's rules are in their own full-width pane under the three, headed
+  "What the export gate checks", which ends with the handbook reference at the panes'
+  body size, not as small print (maintainer, 2026-12-21, relayed by OPS on PR #2995).
+  The Install pane holds one tab per agent, then under a `border` rule an `h3` "Tools":
+  when to install them by hand, Homebrew first and the release's installer second (#2928
+  comment, 2026-12-18), and where Windows users get `reg-mock`. Command blocks never
+  wrap a line; each scrolls on its own and takes focus. A command or file name in prose
+  does not break at a hyphen, and the three panes form a row only from 55rem, where a
+  pane holds the MCP URL (new rules, proposed by the implementer). `/catalog` is no
+  page: it redirects here in place (`history.replaceState`, no reload, its query and
+  hash dropped), since the columns stand beside every page (maintainer 2026-11-11,
+  #2403). A cold load reaches it through the edge's SPA fallback.
 - **Site footer (regkit.se):** under the shell on every page, on the paper (`bg`) under
   a `border` rule, as wide as the window, in `body-sm` `text-muted`. Its lines are
   centred on the window, each its own centred line within `content-max` plus the pane's
@@ -1483,15 +1502,16 @@ grow new visual language meanwhile.
   is proposed by the implementer. Where `/api/context` answers `feedback: true`, the foot
   of the detail pane, under a `border` hairline, reads "Something wrong or missing on
   this page?" in `body-sm` `text-muted` with a ghost "Report a problem". It opens a form
-  dialog: one line saying the report goes by email to the toolkit's maintainer with the
-  page and catalog version and asking for no personal data; the page's address and the
+  dialog: one line saying the report is sent with the page and catalog version and asking
+  for no personal data; the page's address and the
   catalog version as `micro-label` terms beside `mono` values on one baseline; "What is
   wrong or missing?", a text area capped at 2,000 characters with a `mono` `text-muted`
   count under it; "Your email, if you want a reply (optional)"; then a plain link "Open a
   public GitHub issue instead", prefilled with the text (its first 700 characters: a
   longer link is refused), the page and the version, at the row's start, and Cancel with
   the `primary` "Send report" as one pair at its end. Sent, the form gives way to an
-  `ok` `StatusRow` "Sent. A person reads every report." and Close. A failure is an
+  `ok` `StatusRow` "Sent." and Close. No text in the dialog says who receives a report or
+  how (#2925). A failure is an
   `error` `StatusRow` in plain words, never a browser's or the server's own: "The report
   could not reach the server", "Too many reports have come in. Try again later", or, for
   a refused email, "A reply cannot go to that email address" with that field marked

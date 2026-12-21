@@ -91,8 +91,8 @@ A failed call is an MCP tool error carrying `{error, meta}`, where `error` is
 
 ## Feedback
 
-The global catalog has a `feedback` tool: a short note to the toolkit's maintainer, read
-by a person. A steward's catalog has none.
+The global catalog has a `feedback` tool: a short note about the toolkit. A steward's
+catalog has none.
 
 - Offer it when a tool answer looks wrong, a variable or value code is missing, or a
   skill step did not work.

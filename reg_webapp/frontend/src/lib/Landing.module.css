@@ -1,4 +1,4 @@
-/* regkit.se's start page (frontend/DESIGN.md → "Start page"): the detail pane's
+/* regkit.se's start page (frontend/DESIGN.md → "Home"): the detail pane's
    grid on the paper (`bg`), each section a `surface` pane with a `border`
    hairline and `radius`, no shadow. The site's reading size, 1rem, where catalog
    panes are 14px. */
@@ -20,6 +20,10 @@
 .page pre {
   font-family: var(--font-mono);
   font-size: var(--text-mono);
+}
+/* A name or command in prose does not break at its hyphen. */
+.page p code {
+  white-space: nowrap;
 }
 
 .hero {
@@ -54,7 +58,8 @@
   scroll-margin-top: calc(var(--top-bar-height, 0px) + var(--space-4));
 }
 .pane h2,
-.pane h3 {
+.pane h3,
+.how h2 {
   margin: 0;
   font-size: var(--text-h2);
   font-weight: var(--heading-weight);
@@ -74,14 +79,42 @@
   font-size: var(--text-sm);
 }
 
+/* "How it works" sits on the paper, set off from the data holders above, so
+   the first part never reads as one more of them. */
+.how {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+/* The section's heading ranks above its parts', and "Tools" below Install's. */
+.how h2 {
+  font-size: var(--text-h1);
+}
+.pane .tools h3 {
+  font-size: var(--text-h3);
+}
+
 /* The three parts: panes joined by arrows, a row where three fit. */
 .parts {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   justify-items: stretch;
 }
-.part p {
+.part p,
+.gate p,
+.checks {
+  max-width: 60ch;
   font-size: 0.9375rem;
+}
+/* What the export gate checks, one rule a line. */
+.checks {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding-left: var(--space-5);
+  text-wrap: pretty;
 }
 /* The part's one link sits at the pane's foot, so the three line up. */
 .page .more {
@@ -135,7 +168,8 @@
   border-bottom-color: var(--text-muted);
 }
 
-@media (min-width: 52rem) {
+/* Below this a part pane is narrower than the MCP URL, which cannot wrap. */
+@media (min-width: 55rem) {
   .parts {
     grid-template-columns: minmax(0, 1fr) 6.5rem minmax(0, 1fr) 6.5rem minmax(
         0,
@@ -236,9 +270,23 @@
   border-radius: var(--radius-sm);
   box-shadow: var(--focus-ring);
 }
-.panel > p {
+.panel > p,
+.tools > p {
   font-size: var(--text-sm);
   color: var(--text-muted);
+}
+.tools > p {
+  max-width: 60ch;
+}
+
+/* The local tools, under the install pane's section rule. */
+.tools {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border);
 }
 /* The commands' box scrolls sideways rather than wrap a command, and takes
    focus so a keyboard can scroll it. */
@@ -252,7 +300,7 @@
   outline: none;
   box-shadow: var(--focus-ring);
 }
-.panel pre {
+.commands pre {
   width: max-content;
   margin: 0;
   padding: var(--space-3);
@@ -262,7 +310,7 @@
   user-select: all;
   -webkit-user-select: all;
 }
-.panel pre code {
+.commands pre code {
   display: block;
   font-size: inherit;
 }

@@ -138,7 +138,7 @@ export function ReportProblem({
         {sending === "sent" ? (
           <div className={styles.form}>
             <StatusRow tone="ok" live="status">
-              Sent. A person reads every report.
+              Sent.
             </StatusRow>
             <div className={styles.actions}>
               <Button variant="primary" onPress={() => setOpen(false)}>
@@ -155,9 +155,8 @@ export function ReportProblem({
             noValidate
           >
             <p className={styles.note}>
-              Your report goes by email to the toolkit's maintainer, with this
-              page and the catalog version. Leave out personal data and anything
-              about a person.
+              Your report is sent with this page and the catalog version. Leave
+              out personal data and anything about a person.
             </p>
             <dl className={styles.context}>
               <div>
