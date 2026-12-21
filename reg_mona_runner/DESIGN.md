@@ -57,10 +57,12 @@ with the orders. Run steps are in [README.md](README.md).
   helpers (configuration, Driver 18, console, package install, SQL quoting and
   `sql_batch`) live in `shared.R`, copied between `shared.R: begin` and `shared.R: end`
   marker lines; their shared per-value SQL fact expressions (storage classes, dialect
-  type maps and named shims, `period_key`, `year_expr`, `key_expr`, key-shape and
-  date-encoding predicates, `null_predicate`, `lopnr_storage_ok`) live in `facts.R`,
-  copied between `facts.R: begin` and `facts.R: end` marker lines (`facts.R` emits plain
-  SQL; `extract.R` and `census.R` double quotes for dynamic SQL at their own calls). The
+  type maps and named shims for T-SQL and DuckDB, `period_key`, `year_expr`, `key_expr`,
+  key-shape and date-encoding predicates, `null_predicate`, `lopnr_storage_ok`) live in
+  `facts.R`, copied between `facts.R: begin` and `facts.R: end` marker lines into
+  `extract.R`, `census.R` and `crates/reg-mock/src/describe_data.R` (`facts.R` emits
+  plain SQL; `extract.R` and `census.R` double quotes for dynamic SQL at their own calls;
+  dialect agreement is checked against `tests/testthat/facts-dialect-corpus.json`). The
   xtask test `runner_shared` checks every copy and fails when any differs, and
   `gate.sh regen` (`REG_META_BLESS=1`) rewrites them. The shipped scripts stay one
   download each; a sourced common file would add a second upload and the risk of a

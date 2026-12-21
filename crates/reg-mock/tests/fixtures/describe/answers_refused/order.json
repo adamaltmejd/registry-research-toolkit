@@ -1,0 +1,37 @@
+{
+  "data": {
+    "project": { "project_hash": "50f0a574eaee768d2774f4b6a0978bb1da82f69a546fdb8262a0f6aca63e68af" },
+    "entries": [
+      {
+        "source": "lisa",
+        "binding": 0,
+        "table": "scb/lisa/individer",
+        "release": null,
+        "variable": "scb/lisa/personnr",
+        "period": { "start": "2021-01-01", "end": "2022-01-01" },
+        "spelling": "PersonNr"
+      },
+      {
+        "source": "lisa",
+        "binding": 1,
+        "table": "scb/lisa/individer",
+        "release": null,
+        "variable": "scb/lisa/inkomst",
+        "period": { "start": "2021-01-01", "end": "2022-01-01" },
+        "spelling": "Inkomst"
+      }
+    ],
+    "row_keys": [
+      {
+        "source": "lisa",
+        "table": "scb/lisa/individer",
+        "release": null,
+        "period": { "start": "2021-01-01", "end": "2022-01-01" },
+        "columns": [
+          { "variable": "scb/lisa/personnr", "spelling": "PersonNr" }
+        ]
+      }
+    ]
+  },
+  "meta": { "generation": "g1" }
+}

@@ -26,7 +26,15 @@ PINS <- c(
   "cell_key.R" = "9a107425471989e8b7d7ad4a5f76cd045684751e42745d6ffa09bd07540435c9"
 )
 # Every package the run loads. Locally the same names are in rproject.toml (rv).
-PACKAGES <- c("targets", "arrow", "jsonlite", "openssl")
+PACKAGES <- c(
+  "targets",
+  "arrow",
+  "jsonlite",
+  "openssl",
+  "data.table",
+  "haven",
+  "duckdb"
+)
 # -----------------------------------------------------------------------------
 
 say <- function(...) cat(format(Sys.time(), "%H:%M:%S"), ..., "\n")

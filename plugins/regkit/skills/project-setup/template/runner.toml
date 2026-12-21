@@ -23,6 +23,13 @@ cpus = 4
 memory = "32G"
 timeout = "12h"
 
+# Describe a delivery through the gate (`reg-mock describe --out describe_data.R`).
+[jobs.describe]
+run = "Rscript describe_data.R"
+cpus = 4
+memory = "32G"
+timeout = "4h"
+
 # A job that builds row-level files for other projects on the server and exports
 # nothing sets export = false: it writes $REG_OUTPUT (which needs output = true at the
 # top of this file), the gate does not run, and a run that succeeds ends finished. A

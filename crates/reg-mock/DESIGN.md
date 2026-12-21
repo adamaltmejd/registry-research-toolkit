@@ -484,3 +484,36 @@ between releases), each file and column draws from its own stream keyed by its n
 **Refreshing the demography.** `data/refresh.sh` (bash, curl and jq) fetches the tables
 from SCB's statistical database API (CC0) and rewrites both CSVs. Run it by hand at
 release time when SCB publishes a new year; the diff is the review.
+
+## Describe (`reg-mock describe`)
+
+`reg-mock describe --project FILE --answers DIR --out FILE` (#2984) writes one ASCII-only
+`describe_data.R` with the project's spec baked in from `project_data.json` and the saved
+catalog answers (`fetch`), needing no `mock_rules.json` or compiled mock spec. The R
+template lives at `crates/reg-mock/src/describe_data.R` (embedded via `include_str!`) and
+carries `reg_mona_runner/facts.R` verbatim between marker lines (checked by xtask's
+`runner_shared`).
+
+- **Statistics class (ruling 7).** Columns with a catalog value set or project codes get
+  `code`; integer and decimal columns get `number`; date and datetime columns get `date`;
+  everything else, and every identifier, held löpnummer (`lopnr`) and `unit_key` column,
+  gets structure only (`none`). A binding's `statistics` override is refused as
+  `identifier_statistics` on a catalog identifier, held löpnummer or `unit_key`, and
+  otherwise emits a `statistics_override` warning on stdout naming the column and stating
+  that its values will appear as labels in the export.
+- **Execution.** Lives at the project root beside `run.R` (MONA) or `runner.toml`
+  (reg-run), never in `src/`. Uses one in-process DuckDB connection over Parquet,
+  delimited text (`data.table::fread` head detection with explicit DuckDB `read_csv`
+  options; key and period columns forced to `VARCHAR`; any parse warning or failure
+  becomes `undetermined` with no header line, column names or statistics) and
+  `.dta`/`.sas7bdat` (`haven`, Stata `""` to missing, `duckdb_register`), reusing the
+  project's `src/cell_key.R`, `src/disclosure.R` (`prepare_keys`, `cell_counts`,
+  `dominance_shares`, `release_tables`) and `src/staging.R` (`write_staging`) and the
+  shared key store. Stages into `aggregates` v5 (`counts.parquet`, `quantiles.parquet`,
+  `statistics.parquet`): structure rows carry null truths; data-derived dimensions
+  (codes, coverage years) are floored at the policy's `min_cell_count`; codes are capped
+  at 1,000 per column with `(other)`; pre-gate checks enforce policy `max_rows` and
+  `max_file_bytes` with value-free diagnostics. On reg-run it stops after staging; on
+  MONA it verifies `run.R`'s `PINS`, calls `export_gate()` into `output/describe/export`,
+  and renders review copies with `src/review.R`. `reg-mock` never reads the exported
+  package.

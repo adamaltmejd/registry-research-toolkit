@@ -1,0 +1,76 @@
+{
+  "description": "Dialect agreement corpus for reg_mona_runner/facts.R: per-value key shapes, key_expr, period_key, date_predicates and year_expr. Oracle: extract.R's SQL Server reading.",
+  "text_keys": [
+    { "value": "12345", "key": "12345", "not_bigint": false, "leading_zeros": false, "spaces": false, "not_digits": false },
+    { "value": "00123", "key": "123", "not_bigint": false, "leading_zeros": true, "spaces": false, "not_digits": false },
+    { "value": "-0", "key": "0", "not_bigint": false, "leading_zeros": true, "spaces": false, "not_digits": false },
+    { "value": "-007", "key": "-7", "not_bigint": false, "leading_zeros": true, "spaces": false, "not_digits": false },
+    { "value": "0", "key": "0", "not_bigint": false, "leading_zeros": false, "spaces": false, "not_digits": false },
+    { "value": " 123", "key": null, "not_bigint": false, "leading_zeros": false, "spaces": true, "not_digits": false },
+    { "value": "123 ", "key": null, "not_bigint": false, "leading_zeros": false, "spaces": true, "not_digits": false },
+    { "value": "", "key": null, "not_bigint": true, "leading_zeros": false, "spaces": false, "not_digits": true },
+    { "value": "   ", "key": null, "not_bigint": true, "leading_zeros": false, "spaces": true, "not_digits": true },
+    { "value": "+123", "key": null, "not_bigint": false, "leading_zeros": false, "spaces": false, "not_digits": true },
+    { "value": "01X", "key": null, "not_bigint": true, "leading_zeros": false, "spaces": false, "not_digits": true },
+    { "value": "0-1", "key": null, "not_bigint": true, "leading_zeros": false, "spaces": false, "not_digits": true },
+    { "value": "1_000", "key": null, "not_bigint": true, "leading_zeros": false, "spaces": false, "not_digits": true },
+    { "value": "000000000000000000000000000000000000000001", "key": "1", "not_bigint": false, "leading_zeros": true, "spaces": false, "not_digits": false },
+    { "value": "9223372036854775807", "key": "9223372036854775807", "not_bigint": false, "leading_zeros": false, "spaces": false, "not_digits": false },
+    { "value": "9223372036854775808", "key": null, "not_bigint": true, "leading_zeros": false, "spaces": false, "not_digits": false },
+    { "value": "-9223372036854775808", "key": "-9223372036854775808", "not_bigint": false, "leading_zeros": false, "spaces": false, "not_digits": false },
+    { "value": null, "key": null, "not_bigint": false, "leading_zeros": false, "spaces": false, "not_digits": false }
+  ],
+  "exact_keys": [
+    { "sql_literal": "CAST(12345.00 AS DECIMAL(22, 2))", "key": "12345", "not_bigint": false, "not_whole": false },
+    { "sql_literal": "CAST(12345.50 AS DECIMAL(22, 2))", "key": null, "not_bigint": false, "not_whole": true },
+    { "sql_literal": "CAST(-7.50 AS DECIMAL(22, 2))", "key": null, "not_bigint": false, "not_whole": true },
+    { "sql_literal": "CAST(9223372036854775807.50 AS DECIMAL(22, 2))", "key": null, "not_bigint": false, "not_whole": true },
+    { "sql_literal": "CAST(9223372036854775808.00 AS DECIMAL(22, 2))", "key": null, "not_bigint": true, "not_whole": false },
+    { "sql_literal": "CAST(NULL AS DECIMAL(22, 2))", "key": null, "not_bigint": false, "not_whole": false }
+  ],
+  "double_keys": [
+    { "sql_literal": "CAST(12345.0 AS DOUBLE)", "key": "12345", "not_bigint": false, "not_whole": false, "beyond_exact": false },
+    { "sql_literal": "CAST(12345.5 AS DOUBLE)", "key": null, "not_bigint": false, "not_whole": true, "beyond_exact": false },
+    { "sql_literal": "CAST(9007199254740992.0 AS DOUBLE)", "key": null, "not_bigint": false, "not_whole": false, "beyond_exact": true },
+    { "sql_literal": "CAST(1e20 AS DOUBLE)", "key": null, "not_bigint": true, "not_whole": false, "beyond_exact": true },
+    { "sql_literal": "CAST(NULL AS DOUBLE)", "key": null, "not_bigint": false, "not_whole": false, "beyond_exact": false }
+  ],
+  "float_keys": [
+    { "sql_literal": "CAST(16777215.0 AS FLOAT)", "key": null, "not_bigint": false, "not_whole": false, "beyond_exact": false },
+    { "sql_literal": "CAST(16777216.0 AS FLOAT)", "key": null, "not_bigint": false, "not_whole": false, "beyond_exact": true }
+  ],
+  "text_periods": [
+    { "value": "2020-01-15", "date_ok": true, "year_ok": false, "yyyymm_ok": false, "yyyymmdd_ok": false, "not_year4": true, "year_from_date": 2020, "year_from_year": null, "year_from_yyyymm": null, "year_from_yyyymmdd": null },
+    { "value": "2020-02-30", "date_ok": false, "year_ok": false, "yyyymm_ok": false, "yyyymmdd_ok": false, "not_year4": true, "year_from_date": null, "year_from_year": null, "year_from_yyyymm": null, "year_from_yyyymmdd": null },
+    { "value": "20200115", "date_ok": false, "year_ok": true, "yyyymm_ok": false, "yyyymmdd_ok": true, "not_year4": true, "year_from_date": null, "year_from_year": null, "year_from_yyyymm": null, "year_from_yyyymmdd": 2020 },
+    { "value": "20200230", "date_ok": false, "year_ok": true, "yyyymm_ok": false, "yyyymmdd_ok": false, "not_year4": true, "year_from_date": null, "year_from_year": null, "year_from_yyyymm": null, "year_from_yyyymmdd": null },
+    { "value": "202001", "date_ok": false, "year_ok": true, "yyyymm_ok": true, "yyyymmdd_ok": false, "not_year4": true, "year_from_date": null, "year_from_year": null, "year_from_yyyymm": 2020, "year_from_yyyymmdd": null },
+    { "value": "202013", "date_ok": false, "year_ok": true, "yyyymm_ok": false, "yyyymmdd_ok": false, "not_year4": true, "year_from_date": null, "year_from_year": null, "year_from_yyyymm": null, "year_from_yyyymmdd": null },
+    { "value": "0201801", "date_ok": false, "year_ok": true, "yyyymm_ok": false, "yyyymmdd_ok": false, "not_year4": true, "year_from_date": null, "year_from_year": null, "year_from_yyyymm": null, "year_from_yyyymmdd": null },
+    { "value": "2020", "date_ok": false, "year_ok": true, "yyyymm_ok": false, "yyyymmdd_ok": false, "not_year4": false, "year_from_date": null, "year_from_year": 2020, "year_from_yyyymm": null, "year_from_yyyymmdd": null },
+    { "value": "02019", "date_ok": false, "year_ok": true, "yyyymm_ok": false, "yyyymmdd_ok": false, "not_year4": true, "year_from_date": null, "year_from_year": null, "year_from_yyyymm": null, "year_from_yyyymmdd": null },
+    { "value": " 2020 ", "date_ok": false, "year_ok": true, "yyyymm_ok": false, "yyyymmdd_ok": false, "not_year4": false, "year_from_date": null, "year_from_year": 2020, "year_from_yyyymm": null, "year_from_yyyymmdd": null },
+    { "value": "", "date_ok": false, "year_ok": false, "yyyymm_ok": false, "yyyymmdd_ok": false, "not_year4": true, "year_from_date": null, "year_from_year": null, "year_from_yyyymm": null, "year_from_yyyymmdd": null },
+    { "value": "   ", "date_ok": false, "year_ok": false, "yyyymm_ok": false, "yyyymmdd_ok": false, "not_year4": true, "year_from_date": null, "year_from_year": null, "year_from_yyyymm": null, "year_from_yyyymmdd": null },
+    { "value": null, "date_ok": false, "year_ok": false, "yyyymm_ok": false, "yyyymmdd_ok": false, "not_year4": false, "year_from_date": null, "year_from_year": null, "year_from_yyyymm": null, "year_from_yyyymmdd": null }
+  ],
+  "bigint_periods": [
+    { "sql_literal": "CAST(2020 AS BIGINT)", "year_ok": true, "yyyymm_ok": false, "yyyymmdd_ok": false, "not_year4": false, "year_from_year": 2020, "year_from_yyyymm": null, "year_from_yyyymmdd": null },
+    { "sql_literal": "CAST(202001 AS BIGINT)", "year_ok": true, "yyyymm_ok": true, "yyyymmdd_ok": false, "not_year4": true, "year_from_year": null, "year_from_yyyymm": 2020, "year_from_yyyymmdd": null },
+    { "sql_literal": "CAST(202013 AS BIGINT)", "year_ok": true, "yyyymm_ok": false, "yyyymmdd_ok": false, "not_year4": true, "year_from_year": null, "year_from_yyyymm": null, "year_from_yyyymmdd": null },
+    { "sql_literal": "CAST(20200115 AS BIGINT)", "year_ok": true, "yyyymm_ok": false, "yyyymmdd_ok": true, "not_year4": true, "year_from_year": null, "year_from_yyyymm": null, "year_from_yyyymmdd": 2020 },
+    { "sql_literal": "CAST(20200230 AS BIGINT)", "year_ok": true, "yyyymm_ok": false, "yyyymmdd_ok": false, "not_year4": true, "year_from_year": null, "year_from_yyyymm": null, "year_from_yyyymmdd": null },
+    { "sql_literal": "CAST(999 AS BIGINT)", "year_ok": true, "yyyymm_ok": false, "yyyymmdd_ok": false, "not_year4": true, "year_from_year": null, "year_from_yyyymm": null, "year_from_yyyymmdd": null },
+    { "sql_literal": "CAST(NULL AS BIGINT)", "year_ok": false, "yyyymm_ok": false, "yyyymmdd_ok": false, "not_year4": false, "year_from_year": null, "year_from_yyyymm": null, "year_from_yyyymmdd": null }
+  ],
+  "decimal_periods": [
+    { "sql_literal": "CAST(2020.00 AS DECIMAL(12, 2))", "year_ok": true, "yyyymm_ok": false, "yyyymmdd_ok": false, "not_year4": false, "year_from_year": 2020, "year_from_yyyymm": null, "year_from_yyyymmdd": null },
+    { "sql_literal": "CAST(2020.50 AS DECIMAL(12, 2))", "year_ok": false, "yyyymm_ok": false, "yyyymmdd_ok": false, "not_year4": true, "year_from_year": null, "year_from_yyyymm": null, "year_from_yyyymmdd": null },
+    { "sql_literal": "CAST(20200115.00 AS DECIMAL(12, 2))", "year_ok": true, "yyyymm_ok": false, "yyyymmdd_ok": true, "not_year4": true, "year_from_year": null, "year_from_yyyymm": null, "year_from_yyyymmdd": 2020 },
+    { "sql_literal": "CAST(20200115.50 AS DECIMAL(12, 2))", "year_ok": false, "yyyymm_ok": false, "yyyymmdd_ok": false, "not_year4": true, "year_from_year": null, "year_from_yyyymm": null, "year_from_yyyymmdd": null }
+  ],
+  "date_periods": [
+    { "sql_literal": "DATE '2020-06-15'", "date_ok": true, "year_from_date": 2020 },
+    { "sql_literal": "CAST(NULL AS DATE)", "date_ok": false, "year_from_date": null }
+  ]
+}

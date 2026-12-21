@@ -107,7 +107,8 @@ results/   approved exports: MONA by date, committed; runner by run, ignored but
 5. **R tooling.** None of it goes to MONA; on a runner server the lockfile is what the
    server's environment is built from.
    - Packages with [rv](https://github.com/A2-ai/rv): in the project folder,
-     `rv init --add targets --add arrow --add jsonlite --add openssl`, then `rv sync`.
+     `rv init --add targets --add arrow --add jsonlite --add openssl --add data.table --add haven --add duckdb`,
+     then `rv sync`.
      `rv init` takes its repositories from R's `repos` option; when that is empty it
      writes `repositories = []` and the sync fails. Then set one repository in
      `rproject.toml` before the sync:
@@ -281,7 +282,7 @@ Never delete a file the user has not agreed to delete.
 Setup ends with the data, in this order:
 
 1. The `project-data` skill writes `project_data.json`. If the data is delivered, it
-   starts from a data summary made on the server (on a runner server, by its human); if
+   starts from `describe_data.R` run through the export gate on the server; if
    not, from the first order.
 2. The `mock-data` skill writes mock files shaped like the delivery, in
    `.regkit/mock-data/` laid out as the server's input folder is.

@@ -464,6 +464,7 @@ pub fn compile(
         project: &project,
         answers,
         format,
+        allow_unsupported_types: false,
     };
     let (layout, built) = match &answers.order {
         Order::Logical(order) => (Layout::Standard, ctx.standard_files(order, &mut refusals)),
@@ -547,7 +548,11 @@ fn check_rule_sources(project: &ProjectData, rules: &Rules, refusals: &mut Vec<R
 /// A steward's order file already names every catalog source's files, format and stored
 /// columns; refuse any `delivery` or `stored` fact the manifest also gives (including
 /// `delivery.period` when any materialized file of the source carries a `row_filter`).
-fn check_steward_delivery(project: &ProjectData, built: &[Built], refusals: &mut Vec<Refusal>) {
+pub(crate) fn check_steward_delivery(
+    project: &ProjectData,
+    built: &[Built],
+    refusals: &mut Vec<Refusal>,
+) {
     let row_filtered: BTreeSet<&str> = built
         .iter()
         .filter(|b| b.has_row_filter)
@@ -568,10 +573,13 @@ fn check_steward_delivery(project: &ProjectData, built: &[Built], refusals: &mut
     }
 }
 
-struct Context<'a> {
-    project: &'a ProjectData,
-    answers: &'a Answers,
-    format: ExtractFormat,
+pub(crate) struct Context<'a> {
+    pub(crate) project: &'a ProjectData,
+    pub(crate) answers: &'a Answers,
+    pub(crate) format: ExtractFormat,
+    /// When true (`describe`), types that mock generation does not synthesize (geometry,
+    /// uuid, binary, unknown) are kept as structure-only rather than refused.
+    pub(crate) allow_unsupported_types: bool,
 }
 
 /// A physical column's name and its references.
@@ -600,7 +608,11 @@ struct Column<'a> {
 impl<'a> Context<'a> {
     /// One file per table and year (or one for a timeless table): the source's
     /// requested columns, then the table's row keys, each name resolved once.
-    fn standard_files(&self, order: &'a LogicalOrder, refusals: &mut Vec<Refusal>) -> Vec<Built> {
+    pub(crate) fn standard_files(
+        &self,
+        order: &'a LogicalOrder,
+        refusals: &mut Vec<Refusal>,
+    ) -> Vec<Built> {
         // Keyed by table, not by file name: two tables whose names collide stay two
         // files, and check_files refuses the shared name.
         let mut files: BTreeMap<FileKey<'a>, Vec<NamedRefs<'a>>> = BTreeMap::new();
@@ -690,10 +702,10 @@ impl<'a> Context<'a> {
             built.file.code_filter =
                 self.code_filter(&built.file.name, &resolved_columns, refusals);
             for (name, refs) in resolved_columns {
-                if let Some(column) =
+                if let Some((column, has_value_set)) =
                     self.resolve(&built.file.name, name, &refs, None, false, false, refusals)
                 {
-                    built.push_with(column, &refs);
+                    built.push_with(column, &refs, has_value_set);
                 }
             }
             built_files.push(built);
@@ -704,7 +716,11 @@ impl<'a> Context<'a> {
     /// The order file's files and columns, as named; each column resolved once over
     /// the file's years, which the runner reads every column over.
     #[allow(clippy::too_many_lines)]
-    fn delivery_files(&self, manifest: &'a Manifest, refusals: &mut Vec<Refusal>) -> Vec<Built> {
+    pub(crate) fn delivery_files(
+        &self,
+        manifest: &'a Manifest,
+        refusals: &mut Vec<Refusal>,
+    ) -> Vec<Built> {
         let mut files = Vec::new();
         for file in &manifest.files {
             let mut built = Built::new(file.name.clone(), Vec::new());
@@ -786,8 +802,12 @@ impl<'a> Context<'a> {
                     scale: Some(0),
                 };
                 let manual = column.role == manifest::Role::Manual;
-                let spec_column = if manual {
+                let resolved = if manual {
                     self.held_manual(&file.name, column, &bigint, refusals)
+                        .map(|c| {
+                            let has_codes = !c.codes.is_empty();
+                            (c, has_codes)
+                        })
                 } else {
                     self.resolve(
                         &file.name,
@@ -803,11 +823,13 @@ impl<'a> Context<'a> {
                         refusals,
                     )
                 };
-                let Some(mut spec_column) = spec_column else {
+                let Some((mut spec_column, has_value_set)) = resolved else {
                     continue;
                 };
                 spec_column.stata_name.clone_from(&column.stata_name);
-                if !packed(column, &refs, self.format, &mut spec_column, refusals) {
+                if !self.allow_unsupported_types
+                    && !packed(column, &refs, self.format, &mut spec_column, refusals)
+                {
                     continue;
                 }
                 spec_column.label = column.stata_name.as_ref().map(|_| column.name.clone());
@@ -830,7 +852,7 @@ impl<'a> Context<'a> {
                 if manual {
                     built.manual.push(column.name.clone());
                 }
-                built.push_with(spec_column, &refs);
+                built.push_with(spec_column, &refs, has_value_set);
             }
             files.push(built);
         }
@@ -945,7 +967,7 @@ impl<'a> Context<'a> {
         lopnr: bool,
         delivery_column: bool,
         refusals: &mut Vec<Refusal>,
-    ) -> Option<SpecColumn> {
+    ) -> Option<(SpecColumn, bool)> {
         let at = format!("{file}/{name}");
         // None for an SCB löpnummer, whose `storage` the caller made bigint.
         let overrides = if lopnr {
@@ -1018,6 +1040,15 @@ impl<'a> Context<'a> {
             });
         let (dtype, held) = match resolved {
             Ok(resolved) => resolved.expect("a segment per reference"),
+            Err(code) if self.allow_unsupported_types && code != "column_types_disagree" => {
+                // Structure-only for unsupported or unknown catalog types when describing.
+                let fallback = overrides
+                    .first()
+                    .copied()
+                    .or_else(|| primary.dtype.as_deref().and_then(ColumnType::parse))
+                    .unwrap_or(ColumnType::Text);
+                (fallback, false)
+            }
             Err(code) => {
                 refusals.push(Refusal::new(
                     code,
@@ -1035,6 +1066,7 @@ impl<'a> Context<'a> {
             .iter()
             .filter_map(|s| s.value_set.as_ref().map(|v| v.hash.as_str()))
             .collect();
+        let has_value_set = !hashes.is_empty();
         for hash in hashes {
             let Some(set) = self.answers.values.get(hash) else {
                 refusals.push(Refusal::new(
@@ -1062,28 +1094,31 @@ impl<'a> Context<'a> {
         } else {
             held.then(|| storage.cloned()).flatten()
         };
-        Some(SpecColumn {
-            name: name.to_owned(),
-            label: stata_name.as_ref().map(|_| name.to_owned()),
-            stata_name,
-            dtype,
-            storage: column_storage,
-            length: primary.length,
-            codes,
-            attribute: None,
-            key: None,
-            key_attribute: None,
-            map: BTreeMap::new(),
-            encoding: None,
-            spell: Vec::new(),
-            years: Vec::new(),
-            identifier: primary.identifier.unwrap_or(false),
-            lopnr,
-            project_codes: false,
-            null_rate: None,
-            zero_rate: None,
-            packed: None,
-        })
+        Some((
+            SpecColumn {
+                name: name.to_owned(),
+                label: stata_name.as_ref().map(|_| name.to_owned()),
+                stata_name,
+                dtype,
+                storage: column_storage,
+                length: primary.length,
+                codes,
+                attribute: None,
+                key: None,
+                key_attribute: None,
+                map: BTreeMap::new(),
+                encoding: None,
+                spell: Vec::new(),
+                years: Vec::new(),
+                identifier: primary.identifier.unwrap_or(false),
+                lopnr,
+                project_codes: false,
+                null_rate: None,
+                zero_rate: None,
+                packed: None,
+            },
+            has_value_set,
+        ))
     }
 
     /// The project's distinct `stored.type` values for the variables a column delivers.
@@ -1151,17 +1186,23 @@ impl<'a> Context<'a> {
     /// names (in the delivery layout the order file places them, [`Self::held_manual`]);
     /// a manual source gets files of its own, one per year of its period (one for
     /// `_default`), named after the source.
-    fn manual_files(&self, layout: Layout, built: &mut Vec<Built>, refusals: &mut Vec<Refusal>) {
+    pub(crate) fn manual_files(
+        &self,
+        layout: Layout,
+        built: &mut Vec<Built>,
+        refusals: &mut Vec<Refusal>,
+    ) {
         for source in &self.project.sources {
             let name = source.name();
             match source {
                 Source::Catalog(_) if layout == Layout::Delivery => {}
                 Source::Catalog(catalog) => {
-                    let manual: Vec<&ManualBinding> = catalog
+                    let manual: Vec<(usize, &ManualBinding)> = catalog
                         .bindings
                         .iter()
-                        .filter_map(|b| match b {
-                            Binding::Manual(m) => Some(m),
+                        .enumerate()
+                        .filter_map(|(idx, b)| match b {
+                            Binding::Manual(m) => Some((idx, m)),
                             Binding::Catalog(_) => None,
                         })
                         .collect();
@@ -1172,8 +1213,8 @@ impl<'a> Context<'a> {
                         .iter_mut()
                         .filter(|f| f.column_sources.iter().flatten().any(|s| s == name))
                     {
-                        for binding in &manual {
-                            self.push_manual(file, name, binding, refusals);
+                        for &(idx, binding) in &manual {
+                            self.push_manual(file, name, idx, binding, refusals);
                         }
                     }
                 }
@@ -1208,8 +1249,8 @@ impl<'a> Context<'a> {
                         };
                         let mut file = Built::new(file_name, year.into_iter().collect());
                         file.file.manual = true;
-                        for binding in &manual.bindings {
-                            self.push_manual(&mut file, name, binding, refusals);
+                        for (idx, binding) in manual.bindings.iter().enumerate() {
+                            self.push_manual(&mut file, name, idx, binding, refusals);
                         }
                         built.push(file);
                     }
@@ -1224,6 +1265,7 @@ impl<'a> Context<'a> {
         &self,
         file: &mut Built,
         source: &str,
+        binding_idx: usize,
         binding: &ManualBinding,
         refusals: &mut Vec<Refusal>,
     ) {
@@ -1250,7 +1292,11 @@ impl<'a> Context<'a> {
                 if file.file.source.is_empty() {
                     source.clone_into(&mut file.file.source);
                 }
+                let has_codes = !column.codes.is_empty();
                 file.column_sources.push(vec![source.to_owned()]);
+                file.column_refs
+                    .push(vec![(source.to_owned(), Some(binding_idx))]);
+                file.column_has_value_set.push(has_codes);
                 file.manual.push(column.name.clone());
                 file.file.columns.push(column);
             }
@@ -1259,6 +1305,7 @@ impl<'a> Context<'a> {
                     if !file.column_sources[i].iter().any(|s| s == source) {
                         file.column_sources[i].push(source.to_owned());
                     }
+                    file.column_refs[i].push((source.to_owned(), Some(binding_idx)));
                 } else {
                     refusals.push(Refusal::new(
                         "column_types_disagree",
@@ -1375,6 +1422,7 @@ impl<'a> Context<'a> {
     ) -> Option<SpecColumn> {
         let (dtype, _) = match resolve_type(Some(manual.column_type), None, None) {
             Ok(resolved) => resolved,
+            Err(_) if self.allow_unsupported_types => (manual.column_type, false),
             Err(code) => {
                 refusals.push(Refusal::new(
                     code,
@@ -1593,16 +1641,20 @@ fn open_period(source: &str, variable: &str) -> Refusal {
 }
 
 /// A file under construction, with each column's project source.
-struct Built {
-    file: SpecFile,
+pub(crate) struct Built {
+    pub(crate) file: SpecFile,
     /// Each column's sources: several where sources share a column.
-    column_sources: Vec<Vec<String>>,
+    pub(crate) column_sources: Vec<Vec<String>>,
+    /// Each column's `(source, binding_index)` references.
+    pub(crate) column_refs: Vec<Vec<(String, Option<usize>)>>,
+    /// Whether each column has a catalog value set or project codes.
+    pub(crate) column_has_value_set: Vec<bool>,
     /// The names of the columns entered by hand.
-    manual: Vec<String>,
+    pub(crate) manual: Vec<String>,
     /// True for files materialized from a steward's order manifest.
-    runner_file: bool,
+    pub(crate) runner_file: bool,
     /// True when the steward's manifest file already carries a `row_filter`.
-    has_row_filter: bool,
+    pub(crate) has_row_filter: bool,
 }
 
 impl Built {
@@ -1623,6 +1675,8 @@ impl Built {
                 manual: false,
             },
             column_sources: Vec::new(),
+            column_refs: Vec::new(),
+            column_has_value_set: Vec::new(),
             manual: Vec::new(),
             runner_file: false,
             has_row_filter: false,
@@ -1630,23 +1684,29 @@ impl Built {
     }
 
     /// A column with the sources of its references.
-    fn push_with(&mut self, column: SpecColumn, refs: &[Column<'_>]) {
+    fn push_with(&mut self, column: SpecColumn, refs: &[Column<'_>], has_value_set: bool) {
         let mut sources: Vec<String> = Vec::new();
+        let mut col_refs: Vec<(String, Option<usize>)> = Vec::with_capacity(refs.len());
         for r in refs {
             if !sources.iter().any(|s| s == r.source) {
                 sources.push(r.source.to_owned());
             }
+            col_refs.push((r.source.to_owned(), r.binding));
         }
         if let (true, Some(first)) = (self.file.source.is_empty(), sources.first()) {
             self.file.source.clone_from(first);
         }
         self.column_sources.push(sources);
+        self.column_refs.push(col_refs);
+        self.column_has_value_set.push(has_value_set);
         self.file.columns.push(column);
     }
 
     /// A column no source names (the period column): no rules reach it.
     fn push_unsourced(&mut self, column: SpecColumn) {
         self.column_sources.push(Vec::new());
+        self.column_refs.push(Vec::new());
+        self.column_has_value_set.push(false);
         self.file.columns.push(column);
     }
 }
@@ -1854,7 +1914,7 @@ fn resolve_source_units(
 
 /// Apply `delivery` (`path`, `file`, `files`, `layout`) from `project_data.json` to a
 /// non-runner file (standard layout or manual source).
-fn apply_file_delivery(
+pub(crate) fn apply_file_delivery(
     file: &mut SpecFile,
     orig_name: &str,
     project_sources: &[&Source],
@@ -1980,6 +2040,8 @@ fn apply_rules(
     for Built {
         mut file,
         column_sources,
+        column_refs: _,
+        column_has_value_set: _,
         manual,
         runner_file,
         has_row_filter,

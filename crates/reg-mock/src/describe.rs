@@ -1,0 +1,494 @@
+//! `reg-mock describe`: renders one self-contained `describe_data.R` with the project's
+//! spec baked in from `project_data.json` and the saved catalog answers (`reg-mock fetch`).
+//! Needs no `mock_rules.json` or compiled mock spec.
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use reg_core::manifest::Encoding;
+use reg_core::project::{Binding, ColumnType, ProjectData, Source, StatisticsClass, Unit};
+use serde::Serialize;
+use serde_json::Value;
+
+use crate::compile::{Answers, Built, Context, Order, apply_file_delivery, check_steward_delivery};
+use crate::spec::{Attribute, Layout, SpecProject};
+use crate::{Refusal, Warning};
+
+/// Baked spec schema version embedded inside `describe_data.R`.
+pub const DESCRIBE_SPEC_VERSION: u32 = 1;
+
+const TEMPLATE: &str = include_str!("describe_data.R");
+const SPEC_PLACEHOLDER: &str = "\"__REG_DESCRIBE_SPEC_JSON__\"";
+
+/// The statistics class `describe_data.R` computes on a column.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum DescribeStatistics {
+    Code,
+    Number,
+    Date,
+    None,
+}
+
+impl From<StatisticsClass> for DescribeStatistics {
+    fn from(value: StatisticsClass) -> Self {
+        match value {
+            StatisticsClass::Code => Self::Code,
+            StatisticsClass::Number => Self::Number,
+            StatisticsClass::Date => Self::Date,
+        }
+    }
+}
+
+/// The project spec baked into `describe_data.R`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct DescribeSpec {
+    pub version: u32,
+    pub project: SpecProject,
+    pub catalog_generation: String,
+    pub files: Vec<DescribeFile>,
+}
+
+/// One expected delivered file.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct DescribeFile {
+    /// Relative path inside the data folder, forward slashes.
+    pub path: String,
+    /// Project sources sharing this file.
+    pub sources: Vec<DescribeFileSource>,
+    /// File's single year, if yearly; `None` for timeless or multi-year pooled files.
+    pub year: Option<i32>,
+    /// Expected file format extension (`parquet`, `dta`, `csv`, `txt`, `tsv`, `dat`).
+    pub format: String,
+}
+
+/// One project source's expectations inside a delivered file.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct DescribeFileSource {
+    pub source: String,
+    pub unit: Option<Unit>,
+    pub unit_key: Option<String>,
+    pub columns: Vec<DescribeColumn>,
+}
+
+/// One expected column in a delivered file.
+#[allow(clippy::struct_excessive_bools)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct DescribeColumn {
+    pub name: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub stata_name: Option<String>,
+    pub statistics: DescribeStatistics,
+    pub integer: bool,
+    pub key: bool,
+    pub lopnr: bool,
+    pub period: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub period_encoding: Option<Encoding>,
+}
+
+/// Output of [`describe`]: the rendered ASCII-only `describe_data.R`, its baked spec, and
+/// any advisory warnings (such as `statistics` overrides).
+pub struct DescribeOutput {
+    pub spec: DescribeSpec,
+    pub script: String,
+    pub warnings: Vec<Warning>,
+}
+
+/// Build the describe spec and render `describe_data.R` from `project_data.json` and the
+/// saved catalog answers.
+///
+/// # Errors
+///
+/// Every located refusal at once: invalid project, stale answers, steward delivery facts
+/// repeated in the project, `statistics` override on an identifier, held löpnummer or
+/// unit key, conflicting delivery facts, or unknown `unit_key` / `delivery.period` /
+/// `delivery.files` names.
+#[allow(clippy::too_many_lines)]
+pub fn describe(project: &Value, answers: &Answers) -> Result<DescribeOutput, Vec<Refusal>> {
+    let mut refusals = Vec::new();
+    let project = match reg_core::project::check(project) {
+        Ok(project) => project,
+        Err(result) => {
+            return Err(result
+                .issues
+                .into_iter()
+                .map(|i| Refusal::new("project_invalid", i.path, i.message))
+                .collect());
+        }
+    };
+    let hash = reg_core::project::project_hash(&project);
+    let answered = match &answers.order {
+        Order::Logical(order) => &order.project.project_hash,
+        Order::Delivery(manifest) => &manifest.provenance.project.project_hash,
+    };
+    if *answered != hash {
+        return Err(vec![Refusal::new(
+            "answers_stale",
+            "order",
+            "the saved order answer is for another version of the project: save the \
+             answers again for this project_data.json",
+        )]);
+    }
+    let format = project.extract_format;
+    let ctx = Context {
+        project: &project,
+        answers,
+        format,
+        allow_unsupported_types: true,
+    };
+    let (layout, mut built) = match &answers.order {
+        Order::Logical(order) => (Layout::Standard, ctx.standard_files(order, &mut refusals)),
+        Order::Delivery(manifest) => (
+            Layout::Delivery,
+            ctx.delivery_files(manifest, &mut refusals),
+        ),
+    };
+    ctx.manual_files(layout, &mut built, &mut refusals);
+    if layout == Layout::Delivery {
+        check_steward_delivery(&project, &built, &mut refusals);
+    }
+
+    let source_by_name: BTreeMap<&str, &Source> =
+        project.sources.iter().map(|s| (s.name(), s)).collect();
+    let row_filtered_sources: BTreeSet<String> = built
+        .iter()
+        .filter(|b| b.has_row_filter)
+        .flat_map(|b| b.column_sources.iter().flatten().cloned())
+        .collect();
+    let mut matched_unit_key: BTreeSet<String> = BTreeSet::new();
+    let mut matched_delivery_files: BTreeSet<(String, String)> = BTreeSet::new();
+    let mut matched_period_col: BTreeSet<String> = BTreeSet::new();
+    let mut matched_period_end: BTreeSet<String> = BTreeSet::new();
+    let mut runner_sources: BTreeSet<String> = BTreeSet::new();
+    let mut seen_override_warnings: BTreeSet<(String, String)> = BTreeSet::new();
+    let mut seen_id_refusals: BTreeSet<(String, usize)> = BTreeSet::new();
+    let mut warnings: Vec<Warning> = Vec::new();
+    let mut files: Vec<DescribeFile> = Vec::new();
+
+    for Built {
+        mut file,
+        column_sources,
+        column_refs,
+        column_has_value_set,
+        manual: _,
+        runner_file,
+        has_row_filter,
+    } in built
+    {
+        let orig_name = file.name.clone();
+        let file_sources: Vec<String> = {
+            let set: BTreeSet<&String> = column_sources.iter().flatten().collect();
+            set.into_iter().cloned().collect()
+        };
+        if runner_file {
+            for s in &file_sources {
+                runner_sources.insert(s.clone());
+            }
+        }
+        let project_sources: Vec<&Source> = file_sources
+            .iter()
+            .filter_map(|s| source_by_name.get(s.as_str()).copied())
+            .collect();
+        if !runner_file {
+            apply_file_delivery(
+                &mut file,
+                &orig_name,
+                &project_sources,
+                &mut matched_delivery_files,
+                &mut refusals,
+            );
+        }
+        let ext = file
+            .text
+            .as_ref()
+            .map_or_else(|| format.as_str(), |t| t.extension.as_str())
+            .to_owned();
+        let rel_path = match &file.path {
+            Some(dir) => format!("{dir}/{}.{ext}", file.name),
+            None => format!("{}.{ext}", file.name),
+        };
+        let year = match file.years.as_slice() {
+            [y] => Some(*y),
+            _ => None,
+        };
+
+        let mut describe_sources = Vec::with_capacity(file_sources.len());
+        for src_name in &file_sources {
+            let Some(&src) = source_by_name.get(src_name.as_str()) else {
+                continue;
+            };
+            let unit = src.unit();
+            let unit_key = src.unit_key().map(str::to_owned);
+            let delivery_period = (!has_row_filter)
+                .then(|| src.delivery().and_then(|d| d.period.as_ref()))
+                .flatten();
+
+            let mut columns = Vec::new();
+            for (idx, col) in file.columns.iter().enumerate() {
+                let col_srcs = &column_sources[idx];
+                let unsourced_year = col_srcs.is_empty() && col.attribute == Some(Attribute::Year);
+                if !unsourced_year && !col_srcs.iter().any(|s| s == src_name) {
+                    continue;
+                }
+                let is_unit_key = unit_key.as_deref() == Some(col.name.as_str());
+                if is_unit_key {
+                    matched_unit_key.insert(src_name.clone());
+                }
+                let is_key = is_unit_key
+                    || col.identifier
+                    || col.lopnr
+                    || col.dtype == ColumnType::Identifier;
+
+                let mut is_period =
+                    matches!(col.attribute, Some(Attribute::Year | Attribute::YearEnd));
+                let mut period_encoding = col.encoding;
+                if let Some(dp) = delivery_period {
+                    if dp.column == col.name {
+                        is_period = true;
+                        period_encoding = Some(dp.encoding);
+                        matched_period_col.insert(src_name.clone());
+                    } else if dp.end_column.as_deref() == Some(col.name.as_str()) {
+                        is_period = true;
+                        period_encoding = Some(dp.encoding);
+                        matched_period_end.insert(src_name.clone());
+                    }
+                }
+
+                // Collect `statistics` overrides from bindings referencing this column in
+                // this source.
+                let mut overrides: Vec<(usize, StatisticsClass)> = Vec::new();
+                for &(ref ref_src, binding_idx) in &column_refs[idx] {
+                    if ref_src != src_name {
+                        continue;
+                    }
+                    let Some(b) = binding_idx else {
+                        continue;
+                    };
+                    if let Some(stat) = binding_statistics(&project, src_name, b) {
+                        overrides.push((b, stat));
+                    }
+                }
+                let distinct_overrides: Vec<StatisticsClass> = {
+                    let mut v = Vec::new();
+                    for &(_, s) in &overrides {
+                        if !v.contains(&s) {
+                            v.push(s);
+                        }
+                    }
+                    v
+                };
+                if distinct_overrides.len() > 1 {
+                    refusals.push(Refusal::new(
+                        "column_statistics_disagree",
+                        format!("{rel_path}/{}", col.name),
+                        "the bindings delivering this column state different `statistics` \
+                         overrides in project_data.json: give them the same",
+                    ));
+                }
+                let statistics = if let Some(&override_class) = distinct_overrides.first() {
+                    if is_key {
+                        for &(b, _) in &overrides {
+                            if seen_id_refusals.insert((src_name.clone(), b)) {
+                                refusals.push(Refusal::new(
+                                    "identifier_statistics",
+                                    format!("/sources/{src_name}/bindings/{b}/statistics"),
+                                    format!(
+                                        "{} is an identifier, lopnummer or unit key column \
+                                         and takes no statistics override: its values must \
+                                         not be exported",
+                                        col.name
+                                    ),
+                                ));
+                            }
+                        }
+                        DescribeStatistics::None
+                    } else {
+                        if seen_override_warnings.insert((src_name.clone(), col.name.clone())) {
+                            warnings.push(Warning {
+                                code: "statistics_override",
+                                at: format!("/sources/{src_name}/{}", col.name),
+                                message: format!(
+                                    "column {} of source {} overrides statistics to '{}': \
+                                     its values will appear as labels in the export",
+                                    col.name,
+                                    src_name,
+                                    override_class.as_str()
+                                ),
+                            });
+                        }
+                        DescribeStatistics::from(override_class)
+                    }
+                } else if is_key {
+                    DescribeStatistics::None
+                } else if column_has_value_set[idx] || !col.codes.is_empty() {
+                    DescribeStatistics::Code
+                } else {
+                    match col.dtype {
+                        ColumnType::Integer | ColumnType::Decimal => DescribeStatistics::Number,
+                        ColumnType::Date | ColumnType::Datetime => DescribeStatistics::Date,
+                        _ => DescribeStatistics::None,
+                    }
+                };
+
+                columns.push(DescribeColumn {
+                    name: col.name.clone(),
+                    stata_name: col.stata_name.clone(),
+                    statistics,
+                    integer: col.dtype == ColumnType::Integer,
+                    key: is_key,
+                    lopnr: col.lopnr,
+                    period: is_period,
+                    period_encoding,
+                });
+            }
+            describe_sources.push(DescribeFileSource {
+                source: src_name.clone(),
+                unit,
+                unit_key,
+                columns,
+            });
+        }
+
+        files.push(DescribeFile {
+            path: rel_path,
+            sources: describe_sources,
+            year,
+            format: ext,
+        });
+    }
+
+    for source in &project.sources {
+        let name = source.name();
+        if source.unit() == Some(Unit::Person) && source.unit_key().is_none() {
+            warnings.push(Warning {
+                code: "unit_key_missing",
+                at: format!("/sources/{name}"),
+                message: format!(
+                    "person source {name} has no unit_key in project_data.json: \
+                     describe_data.R will report structure only until unit_key is set"
+                ),
+            });
+        }
+        if source.unit_key().is_some() && !matched_unit_key.contains(name) {
+            refusals.push(Refusal::new(
+                "unit_key_unknown",
+                format!("/sources/{name}/unit_key"),
+                "no file of this source has a column of this name",
+            ));
+        }
+        if !runner_sources.contains(name)
+            && let Some(map) = source.delivery().and_then(|d| d.files.as_ref())
+        {
+            for year in map.keys() {
+                if !matched_delivery_files.contains(&(name.to_owned(), year.clone())) {
+                    refusals.push(Refusal::new(
+                        "delivery_file_unknown",
+                        format!("/sources/{name}/delivery/files/{year}"),
+                        "this source emits no file for this year",
+                    ));
+                }
+            }
+        }
+        if !row_filtered_sources.contains(name)
+            && let Some(period) = source.delivery().and_then(|d| d.period.as_ref())
+        {
+            if !matched_period_col.contains(name) {
+                refusals.push(Refusal::new(
+                    "delivery_period_column_unknown",
+                    format!("/sources/{name}/delivery/period/column"),
+                    "no file of this source has a column of this name",
+                ));
+            }
+            if period.end_column.is_some() && !matched_period_end.contains(name) {
+                refusals.push(Refusal::new(
+                    "delivery_period_column_unknown",
+                    format!("/sources/{name}/delivery/period/end_column"),
+                    "no file of this source has a column of this name",
+                ));
+            }
+        }
+    }
+
+    if !refusals.is_empty() {
+        return Err(refusals);
+    }
+
+    let spec = DescribeSpec {
+        version: DESCRIBE_SPEC_VERSION,
+        project: SpecProject {
+            name: project.name,
+            hash,
+        },
+        catalog_generation: answers.generation.clone(),
+        files,
+    };
+    let script = render_script(&spec);
+    Ok(DescribeOutput {
+        spec,
+        script,
+        warnings,
+    })
+}
+
+fn binding_statistics(
+    project: &ProjectData,
+    source_name: &str,
+    binding_idx: usize,
+) -> Option<StatisticsClass> {
+    let source = project.sources.iter().find(|s| s.name() == source_name)?;
+    match source {
+        Source::Catalog(c) => match c.bindings.get(binding_idx)? {
+            Binding::Catalog(b) => b.statistics,
+            Binding::Manual(b) => b.statistics,
+        },
+        Source::Manual(m) => m.bindings.get(binding_idx)?.statistics,
+    }
+}
+
+/// Render `describe_data.R` with `spec` baked in as an ASCII-only R string literal.
+fn render_script(spec: &DescribeSpec) -> String {
+    let json = serde_json::to_string(spec).expect("describe spec serializes");
+    let ascii_json = json_to_ascii(&json);
+    let r_literal = r_string_literal(&ascii_json);
+    let rendered = TEMPLATE.replacen(SPEC_PLACEHOLDER, &r_literal, 1);
+    debug_assert!(
+        rendered.is_ascii(),
+        "describe_data.R must be strictly ASCII"
+    );
+    rendered
+}
+
+/// Escape every non-ASCII character in a JSON string as JSON `\uXXXX` (UTF-16 code units).
+fn json_to_ascii(json: &str) -> String {
+    let mut out = String::with_capacity(json.len());
+    for ch in json.chars() {
+        if ch.is_ascii() {
+            out.push(ch);
+        } else {
+            let mut buf = [0u16; 2];
+            for unit in ch.encode_utf16(&mut buf) {
+                use std::fmt::Write as _;
+                let _ = write!(out, "\\u{unit:04x}");
+            }
+        }
+    }
+    out
+}
+
+/// Format an ASCII string as an R double-quoted string literal.
+fn r_string_literal(s: &str) -> String {
+    let mut out = String::with_capacity(s.len() + 16);
+    out.push('"');
+    for ch in s.chars() {
+        match ch {
+            '\\' => out.push_str("\\\\"),
+            '"' => out.push_str("\\\""),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            c => out.push(c),
+        }
+    }
+    out.push('"');
+    out
+}

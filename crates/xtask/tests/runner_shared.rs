@@ -13,7 +13,11 @@ const BLOCKS: &[(&str, &[&str])] = &[
     ),
     (
         "reg_mona_runner/facts.R",
-        &["reg_mona_runner/extract.R", "reg_mona_runner/census.R"],
+        &[
+            "reg_mona_runner/extract.R",
+            "reg_mona_runner/census.R",
+            "crates/reg-mock/src/describe_data.R",
+        ],
     ),
 ];
 
