@@ -109,10 +109,14 @@ pub(crate) fn check_output_paths(
             refusals.push(Refusal::new("delivery_path_invalid", name, reason));
             path_ok = false;
         }
+        let display_stem = match rel_opt {
+            Some(rel) if path_ok => format!("{rel}/{name}"),
+            _ => name.to_owned(),
+        };
         let name_ok = match reg_core::manifest::safe_file_name(name) {
             Ok(()) => true,
             Err(reason) => {
-                refusals.push(Refusal::new("file_name_invalid", name, reason));
+                refusals.push(Refusal::new("file_name_invalid", &display_stem, reason));
                 false
             }
         };
@@ -131,7 +135,7 @@ pub(crate) fn check_output_paths(
             if !seen_stems.insert((folded_dir.clone(), name.to_lowercase())) {
                 refusals.push(Refusal::new(
                     "file_name_collision",
-                    name,
+                    &display_stem,
                     "two files would share this name (case ignored)",
                 ));
             }
@@ -218,13 +222,13 @@ pub fn write_all(
     if let Some(refusal) = path_refusals.into_iter().next() {
         return Err(refusal);
     }
-    for (file, (name, table)) in spec.files.iter().zip(tables) {
+    for (file, (_, table)) in spec.files.iter().zip(tables) {
         let text_layout = file
             .text
             .as_ref()
             .or((spec.format == ExtractFormat::Csv).then_some(&default_layout));
         if let Some(layout) = text_layout {
-            validate_csv(name, &file.columns, table, layout)?;
+            validate_csv(&file.display_stem(), &file.columns, table, layout)?;
         }
     }
     std::fs::create_dir_all(dir)
@@ -245,10 +249,17 @@ pub fn write_all(
             std::fs::File::create(&path)
                 .map_err(|e| Refusal::new("io", at.clone(), e.to_string()))?,
         );
+        let display_stem = file.display_stem();
         let result = match &file.text {
-            Some(layout) => csv(&mut out, name, &file.columns, table, layout),
+            Some(layout) => csv(&mut out, &display_stem, &file.columns, table, layout),
             None => match spec.format {
-                ExtractFormat::Csv => csv(&mut out, name, &file.columns, table, &default_layout),
+                ExtractFormat::Csv => csv(
+                    &mut out,
+                    &display_stem,
+                    &file.columns,
+                    table,
+                    &default_layout,
+                ),
                 ExtractFormat::Parquet => parquet(&mut out, &file.columns, table)
                     .map_err(|message| Refusal::new("write_failed", at.clone(), message)),
                 ExtractFormat::Dta => dta(&mut out, &file.columns, table)
@@ -274,6 +285,16 @@ pub fn write_all(
             serde_json::json!({"file": format!("{name}.{extension}"), "rows": table.rows.len()}),
         );
     }
+    write_manifests(spec, dir, seed, persons, by_folder)
+}
+
+fn write_manifests(
+    spec: &Spec,
+    dir: &Path,
+    seed: u64,
+    persons: u64,
+    mut by_folder: std::collections::BTreeMap<Option<&str>, Vec<serde_json::Value>>,
+) -> Result<(), Refusal> {
     if by_folder.is_empty() {
         by_folder.insert(None, Vec::new());
     }
@@ -702,6 +723,7 @@ fn arrow_column<'a>(
 pub fn dta(out: impl Write + Seek, columns: &[SpecColumn], table: &Table) -> Result<(), String> {
     let err = |e: &dyn std::fmt::Display| e.to_string();
     let mut schema = DtaSchema::builder();
+    let mut seen_names = std::collections::BTreeSet::new();
     for (i, (column, kind)) in columns.iter().zip(&table.kinds).enumerate() {
         let variable_type = match dta_storage(*kind) {
             DtaStorage::Long => VariableType::Long,
@@ -717,6 +739,11 @@ pub fn dta(out: impl Write + Seek, columns: &[SpecColumn], table: &Table) -> Res
             _ => "%tc".to_owned(),
         };
         let name = column.stata_name.as_deref().unwrap_or(&column.name);
+        if !seen_names.insert(reg_core::fold_identity(name)) {
+            return Err(format!(
+                "two columns share the Stata variable name {name:?} (case ignored)"
+            ));
+        }
         let mut variable = Variable::builder(variable_type, name).format(format);
         if let Some(label) = &column.label {
             variable = variable.label(label.clone());

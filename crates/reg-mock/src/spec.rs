@@ -134,6 +134,17 @@ impl SpecFile {
             .as_ref()
             .map_or_else(|| default.as_str(), |t| t.extension.as_str())
     }
+
+    /// The file's relative stem for diagnostics (`<path>/<name>` when nested, else
+    /// `<name>`), preserving root locations while distinguishing same-stem files in
+    /// different folders.
+    #[must_use]
+    pub fn display_stem(&self) -> String {
+        match &self.path {
+            Some(rel) => format!("{rel}/{}", self.name),
+            None => self.name.clone(),
+        }
+    }
 }
 
 /// Which units a register holds in a year. Absent bounds mean no limit.

@@ -20,17 +20,16 @@ drives it lives in `plugins/regkit`.
 
 - `mock_rules.json` (`rules.rs`, version 3): mock-only choices written by the agent and
   reviewed by the researcher. Project-wide `keys` (key pools: simulated event entities
-  below the unit, with per-instance attributes) and, per project source: optional `unit`
-  (when `project_data.json` omits `source.unit`; must match if both state it), the
-  population (age bounds, whether departed units stay), rows per unit and year (or per
-  instance of a key pool via `per_key`) with a stated reason, and column rules (a unit
-  attribute such as birth year or sex, a key pool id `key` or pool attribute
-  `key_attribute`, its code map, a missing rate, a share of zeros, the delivery's own
-  codes, or a project CSV lookup file supplying them). Delivery facts (`unit`, `unit_key`,
-  delivered file names and subfolders `delivery.{path,file,files}`, delimited text
-  `delivery.layout`, `delivery.period`, and per-binding `stored` names and types) live in
-  `project_data.json` (schema 10.0.0), not in `mock_rules.json`; `rename` and `layout`
-  were removed in rules version 3 (#2597).
+  below the unit, each stating its `unit`, `mean`, `reason` and per-instance attributes)
+  and, per project source: the population (age bounds, whether departed units stay), rows
+  per unit and year (or per instance of a key pool via `per_key`) with a stated reason,
+  and column rules (a unit attribute such as birth year or sex, a key pool id `key` or
+  pool attribute `key_attribute`, its code map, a missing rate, a share of zeros, the
+  delivery's own codes, or a project CSV lookup file supplying them). Delivery facts
+  (`unit`, `unit_key`, delivered file names and subfolders `delivery.{path,file,files}`,
+  delimited text `delivery.layout`, `delivery.period`, and per-binding `stored` names and
+  types) live in `project_data.json` (schema 10.0.0), not in `mock_rules.json`; source
+  `unit`, `rename` and `layout` were removed in rules version 3 (#2597).
 - `mock_spec.json` (`spec.rs`): everything `generate` reads, compiled. Committed in the
   project so a reviewer sees exactly what is generated.
 
@@ -209,8 +208,12 @@ layout and storage once known.
 
 **Types** (#2071, G8/G10, `resolve_type`): the binding's `type` in `project_data.json`
 wins; else the held storage's type (`reg_core::manifest::StorageFamily`, split into
-date/datetime and boolean); else the catalog's type. With an override, the column drops
-its storage: it is written in the override's type. An unknown type, and geometry, uuid
+date/datetime and boolean); else the catalog's type. A semantic `binding.type` override
+drops a steward's held storage so the column is written in the override's type; by
+contrast, an explicit `binding.stored.type` in `project_data.json` records the delivered
+physical storage and is kept alongside any semantic `binding.type` override (so fixing an
+inexact `float32` key on a non-runner file changes or removes `stored.type`, whereas on a
+runner file changing `binding.type` drops the held `real` storage). An unknown type, and geometry, uuid
 or binary (maintainer, 2026-11-05), is refused, never guessed. An SCB löpnummer (the order
 file's `lopnr`) is written as `bigint` storage whatever the override or its held
 storage, as the runner writes it (#2648). The identifier flag comes

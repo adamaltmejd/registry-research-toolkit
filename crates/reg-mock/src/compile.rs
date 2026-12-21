@@ -1908,33 +1908,34 @@ fn apply_file_delivery(
         [y] => Some(y.to_string()),
         _ => None,
     };
-    let mut resolved_names: Vec<Option<String>> = Vec::with_capacity(project_sources.len());
+    let mut resolved_names: Vec<String> = Vec::with_capacity(project_sources.len());
+    let mut pattern_failed = false;
     for source in project_sources {
         let delivery = source.delivery();
         if let (Some(yk), Some(map)) = (&year_key, delivery.and_then(|d| d.files.as_ref()))
             && let Some(stem) = map.get(yk)
         {
             matched_delivery_files.insert((source.name().to_owned(), yk.clone()));
-            resolved_names.push(Some(stem.clone()));
+            resolved_names.push(stem.clone());
             continue;
         }
         if let Some(pattern) = delivery.and_then(|d| d.file.as_deref()) {
             match expand_file_pattern(pattern, &file.years) {
-                Ok(expanded) => resolved_names.push(Some(expanded)),
+                Ok(expanded) => resolved_names.push(expanded),
                 Err(message) => {
                     refusals.push(Refusal::new(
                         "delivery_file_pattern",
                         orig_name.to_owned(),
                         message,
                     ));
-                    resolved_names.push(None);
+                    pattern_failed = true;
                 }
             }
         } else {
-            resolved_names.push(None);
+            resolved_names.push(orig_name.to_owned());
         }
     }
-    if let Some(first_name) = resolved_names.first() {
+    if !pattern_failed && let Some(first_name) = resolved_names.first() {
         if resolved_names.iter().skip(1).any(|n| n != first_name) {
             refusals.push(Refusal::new(
                 "delivery_disagrees",
@@ -1943,9 +1944,7 @@ fn apply_file_delivery(
                  same for each",
             ));
         }
-        if let Some(name) = first_name {
-            file.name.clone_from(name);
-        }
+        file.name.clone_from(first_name);
     }
 }
 
@@ -2039,40 +2038,43 @@ fn apply_rules(
                 refusals,
             );
         }
-        // Apply `delivery.period` when no materialized file of its sources already carries
-        // a `row_filter` (row-filtered sources' `delivery.period` is refused in
-        // `check_steward_delivery`).
-        let any_row_filtered = has_row_filter
-            || project_sources
+        // Apply `delivery.period` on unfiltered files, resolving it only among sources
+        // eligible to supply `delivery.period` (excluding sources whose other files carry
+        // a manifest `row_filter`, which are forbidden from stating `delivery.period`).
+        if !has_row_filter {
+            let period_sources: Vec<&Source> = project_sources
                 .iter()
-                .any(|s| row_filtered_sources.contains(s.name()));
-        if !any_row_filtered && let Some(&first_src) = project_sources.first() {
-            let period = first_src.delivery().and_then(|d| d.period.as_ref());
-            if project_sources
-                .iter()
-                .skip(1)
-                .any(|s| s.delivery().and_then(|d| d.period.as_ref()) != period)
-            {
-                refusals.push(Refusal::new(
-                    "delivery_period_disagrees",
-                    orig_name.clone(),
-                    "the sources this file delivers state different delivery.period values: \
-                     state the same for each",
-                ));
-            }
-            if let Some(period) = period {
-                for column in &mut file.columns {
-                    if column.name == period.column {
-                        column.attribute = Some(Attribute::Year);
-                        column.encoding = Some(period.encoding);
-                        for s in &project_sources {
-                            matched_period_col.insert(s.name().to_owned());
-                        }
-                    } else if period.end_column.as_deref() == Some(column.name.as_str()) {
-                        column.attribute = Some(Attribute::YearEnd);
-                        column.encoding = Some(period.encoding);
-                        for s in &project_sources {
-                            matched_period_end.insert(s.name().to_owned());
+                .copied()
+                .filter(|s| !row_filtered_sources.contains(s.name()))
+                .collect();
+            if let Some(&first_src) = period_sources.first() {
+                let period = first_src.delivery().and_then(|d| d.period.as_ref());
+                if period_sources
+                    .iter()
+                    .skip(1)
+                    .any(|s| s.delivery().and_then(|d| d.period.as_ref()) != period)
+                {
+                    refusals.push(Refusal::new(
+                        "delivery_period_disagrees",
+                        orig_name.clone(),
+                        "the sources this file delivers state different delivery.period values: \
+                         state the same for each",
+                    ));
+                }
+                if let Some(period) = period {
+                    for column in &mut file.columns {
+                        if column.name == period.column {
+                            column.attribute = Some(Attribute::Year);
+                            column.encoding = Some(period.encoding);
+                            for s in &period_sources {
+                                matched_period_col.insert(s.name().to_owned());
+                            }
+                        } else if period.end_column.as_deref() == Some(column.name.as_str()) {
+                            column.attribute = Some(Attribute::YearEnd);
+                            column.encoding = Some(period.encoding);
+                            for s in &period_sources {
+                                matched_period_end.insert(s.name().to_owned());
+                            }
                         }
                     }
                 }
@@ -2094,6 +2096,7 @@ fn apply_rules(
                 ));
             }
             if let Some(key_col) = unit_key {
+                let file_at = file.display_stem();
                 let key_attr = match file.unit {
                     Unit::Person => Attribute::PersonKey,
                     Unit::Firm => Attribute::FirmKey,
@@ -2105,7 +2108,7 @@ fn apply_rules(
                         {
                             refusals.push(Refusal::new(
                                 "key_column_conflict",
-                                format!("{}/{}", file.name, column.name),
+                                format!("{file_at}/{}", column.name),
                                 "unit_key column also has another attribute (such as \
                                  delivery.period)",
                             ));
@@ -2119,6 +2122,7 @@ fn apply_rules(
                 }
             }
         }
+        let file_at = file.display_stem();
         for (column, sources) in file.columns.iter_mut().zip(&column_sources) {
             let entered = manual.contains(&column.name);
             let mut loaded_codes: Option<&Vec<Code>> = None;
@@ -2140,7 +2144,7 @@ fn apply_rules(
             if stated.iter().any(|(_, other)| *other != column_rules) {
                 refusals.push(Refusal::new(
                     "column_rules_disagree",
-                    format!("{}/{}", file.name, column.name),
+                    format!("{file_at}/{}", column.name),
                     "the sources sharing this column state different rules for it: state the \
                      same for each",
                 ));
@@ -2713,7 +2717,7 @@ fn check_packed(
     format: ExtractFormat,
     refusals: &mut Vec<Refusal>,
 ) {
-    let at = || format!("{}/{}", file.name, column.name);
+    let at = || format!("{}/{}", file.display_stem(), column.name);
     if !packed_text(column, format) {
         refusals.push(Refusal::new(
             "packed_type",
@@ -2744,9 +2748,10 @@ fn check_draws(
     file: &SpecFile,
     column: &SpecColumn,
     format: ExtractFormat,
+    runner_file: bool,
     refusals: &mut Vec<Refusal>,
 ) {
-    let at = || format!("{}/{}", file.name, column.name);
+    let at = || format!("{}/{}", file.display_stem(), column.name);
     if column.zero_rate.is_some() && !amount(column) {
         refusals.push(Refusal::new(
             "zero_rate_not_amount",
@@ -2778,13 +2783,16 @@ fn check_draws(
             )
         );
     if key && format == ExtractFormat::Parquet && Kind::of(column, format) == Ok(Kind::Float32) {
-        refusals.push(Refusal::new(
-            "key_inexact",
-            at(),
+        let message = if runner_file {
             "a key in `real` storage is written as Parquet float32, which cannot hold it \
              exactly, so a join would match another unit: give the binding an exact `type` \
-             (identifier or integer) in project_data.json",
-        ));
+             (identifier or integer) in project_data.json"
+        } else {
+            "a key with `stored.type` `float32` is written as Parquet float32, which cannot \
+             hold it exactly, so a join would match another unit: change `stored.type` to an \
+             exact type (`int64`, `int32` or `text`) or remove `stored.type` in project_data.json"
+        };
+        refusals.push(Refusal::new("key_inexact", at(), message));
     }
 }
 
@@ -2803,6 +2811,7 @@ fn amount(column: &SpecColumn) -> bool {
 /// - `key_unmarked`: an unmarked column named like another file's `person_key` or
 ///   `firm_key` column (case ignored) draws a random value and will not join (#2961).
 #[must_use]
+#[allow(clippy::too_many_lines)]
 pub fn key_warnings(spec: &Spec) -> Vec<Warning> {
     let mut warnings: Vec<Warning> = spec
         .files
@@ -2816,7 +2825,7 @@ pub fn key_warnings(spec: &Spec) -> Vec<Warning> {
                 .collect();
             (keys.len() > 1).then(|| Warning {
                 code: "person_keys",
-                at: file.name.clone(),
+                at: file.display_stem(),
                 message: format!(
                     "{} are all person_key, so each holds the row's own person id: mark only \
                      the row's own id person_key, a parent's id mother_key or father_key, \
@@ -2826,9 +2835,10 @@ pub fn key_warnings(spec: &Spec) -> Vec<Warning> {
             })
         })
         .collect();
-    let mut person_key_files: BTreeMap<String, Vec<(usize, &str)>> = BTreeMap::new();
-    let mut firm_key_files: BTreeMap<String, Vec<(usize, &str)>> = BTreeMap::new();
+    let mut person_key_files: BTreeMap<String, Vec<(usize, String)>> = BTreeMap::new();
+    let mut firm_key_files: BTreeMap<String, Vec<(usize, String)>> = BTreeMap::new();
     for (i, file) in spec.files.iter().enumerate() {
+        let stem = file.display_stem();
         for column in &file.columns {
             let folded = reg_core::fold_identity(&column.name);
             match column.attribute {
@@ -2836,19 +2846,20 @@ pub fn key_warnings(spec: &Spec) -> Vec<Warning> {
                     person_key_files
                         .entry(folded)
                         .or_default()
-                        .push((i, file.name.as_str()));
+                        .push((i, stem.clone()));
                 }
                 Some(Attribute::FirmKey) => {
                     firm_key_files
                         .entry(folded)
                         .or_default()
-                        .push((i, file.name.as_str()));
+                        .push((i, stem.clone()));
                 }
                 _ => {}
             }
         }
     }
     for (i, file) in spec.files.iter().enumerate() {
+        let stem = file.display_stem();
         for column in &file.columns {
             if column.attribute.is_some() || column.key.is_some() || column.key_attribute.is_some()
             {
@@ -2857,11 +2868,11 @@ pub fn key_warnings(spec: &Spec) -> Vec<Warning> {
             let folded = reg_core::fold_identity(&column.name);
             let person_match = person_key_files
                 .get(&folded)
-                .and_then(|v| v.iter().find(|&&(other, _)| other != i));
+                .and_then(|v| v.iter().find(|(other, _)| *other != i));
             let firm_match = firm_key_files
                 .get(&folded)
-                .and_then(|v| v.iter().find(|&&(other, _)| other != i));
-            if let Some(&(_, other_file)) = person_match {
+                .and_then(|v| v.iter().find(|(other, _)| *other != i));
+            if let Some((_, other_file)) = person_match {
                 let message = if file.unit == Unit::Person {
                     format!(
                         "{} has the same name as a person_key column in {other_file} but is \
@@ -2881,20 +2892,31 @@ pub fn key_warnings(spec: &Spec) -> Vec<Warning> {
                 };
                 warnings.push(Warning {
                     code: "key_unmarked",
-                    at: format!("{}/{}", file.name, column.name),
+                    at: format!("{stem}/{}", column.name),
                     message,
                 });
-            } else if let Some(&(_, other_file)) = firm_match {
-                warnings.push(Warning {
-                    code: "key_unmarked",
-                    at: format!("{}/{}", file.name, column.name),
-                    message: format!(
+            } else if let Some((_, other_file)) = firm_match {
+                let message = if file.unit == Unit::Firm {
+                    format!(
                         "{} has the same name as a firm_key column in {other_file} but is \
                          unmarked, so it draws a random value and will not join: set `unit_key` \
                          in project_data.json (or \"attribute\": \"firm_key\" in the rules) if \
                          it is a firm id",
                         column.name
-                    ),
+                    )
+                } else {
+                    format!(
+                        "{} has the same name as a firm_key column in {other_file} but is \
+                         unmarked, so it draws a random value and will not join: set \
+                         \"attribute\": \"firm_key\" in the rules if it is the person's \
+                         employer id",
+                        column.name
+                    )
+                };
+                warnings.push(Warning {
+                    code: "key_unmarked",
+                    at: format!("{stem}/{}", column.name),
+                    message,
                 });
             }
         }
@@ -3023,11 +3045,13 @@ fn check_files(
     crate::write::check_output_paths(&output_entries, refusals);
     let (_, last) = crate::spec::window(files);
     for (file_idx, file) in files.iter().enumerate() {
-        if spec_layout == Layout::Delivery && !file.manual {
+        let file_at = file.display_stem();
+        let runner_file = spec_layout == Layout::Delivery && !file.manual;
+        if runner_file {
             if file.text.is_some() {
                 refusals.push(Refusal::new(
                     "layout_on_runner_files",
-                    file.name.clone(),
+                    file_at.clone(),
                     "a steward's delivery layout uses the extract runner's files as \
                      materialized: remove `text` from the spec",
                 ));
@@ -3035,7 +3059,7 @@ fn check_files(
             if file.path.is_some() {
                 refusals.push(Refusal::new(
                     "path_on_runner_files",
-                    file.name.clone(),
+                    file_at.clone(),
                     "a steward's delivery layout uses the extract runner's files as \
                      materialized: remove `path` from the spec",
                 ));
@@ -3047,26 +3071,41 @@ fn check_files(
         {
             refusals.push(Refusal::new(
                 "layout_decimal_separator",
-                file.name.clone(),
+                file_at.clone(),
                 "a comma decimal mark cannot be used with a comma separator: choose \
                  another separator or decimal mark",
             ));
         }
+        let file_format = file.effective_format(format);
         let mut seen_cols = BTreeSet::new();
+        let mut seen_stata = BTreeSet::new();
         for column in &file.columns {
+            let col_at = format!("{file_at}/{}", column.name);
             if !seen_cols.insert(reg_core::fold_identity(&column.name)) {
                 refusals.push(Refusal::new(
                     "column_name_collision",
-                    format!("{}/{}", file.name, column.name),
+                    col_at,
                     "two columns of this file share a name (case ignored)",
                 ));
+            } else if file_format == ExtractFormat::Dta {
+                let effective = column.stata_name.as_deref().unwrap_or(&column.name);
+                if !seen_stata.insert(reg_core::fold_identity(effective)) {
+                    refusals.push(Refusal::new(
+                        "column_name_collision",
+                        col_at,
+                        format!(
+                            "two columns of this .dta file share the Stata variable name \
+                             {effective:?} (case ignored): rename one in project_data.json"
+                        ),
+                    ));
+                }
             }
         }
         // JSON holds no NaN.
         if file.rows_per_unit <= 0.0 {
             refusals.push(Refusal::new(
                 "rate_invalid",
-                file.name.clone(),
+                file_at.clone(),
                 "rows_per_unit must be above 0",
             ));
         }
@@ -3074,7 +3113,7 @@ fn check_files(
             match keys.get(pool_name) {
                 None => refusals.push(Refusal::new(
                     "key_unknown",
-                    file.name.clone(),
+                    file_at.clone(),
                     format!(
                         "rows_per_unit.per_key names key pool {pool_name:?}, which is not \
                          defined under `keys`"
@@ -3082,7 +3121,7 @@ fn check_files(
                 )),
                 Some(pool) if pool.unit != file.unit => refusals.push(Refusal::new(
                     "key_unit",
-                    file.name.clone(),
+                    file_at.clone(),
                     format!(
                         "key pool {pool_name:?} is for a different unit than this file: give \
                          them the same unit"
@@ -3096,7 +3135,7 @@ fn check_files(
         {
             refusals.push(Refusal::new(
                 "population_invalid",
-                file.name.clone(),
+                file_at.clone(),
                 "age_min is above age_max",
             ));
         }
@@ -3108,7 +3147,7 @@ fn check_files(
         {
             refusals.push(Refusal::new(
                 "filter_column_missing",
-                file.name.clone(),
+                file_at.clone(),
                 format!(
                     "the code filter's column {} is not a column of the file",
                     filter.column
@@ -3116,9 +3155,8 @@ fn check_files(
             ));
         }
         let emitted_years = crate::spec::file_years(file, last);
-        let file_format = file.effective_format(format);
         for column in &file.columns {
-            let at = format!("{}/{}", file.name, column.name);
+            let at = format!("{file_at}/{}", column.name);
             if column.attribute.is_none()
                 && column.key_attribute.is_none()
                 && !column.map.is_empty()
@@ -3272,7 +3310,7 @@ fn check_files(
                     "a rate is between 0 and 1",
                 ));
             }
-            check_draws(file, column, file_format, refusals);
+            check_draws(file, column, file_format, runner_file, refusals);
             check_period_encoding(file, column, &emitted_years, file_format, refusals);
             if let Some(separator) = &column.packed {
                 check_packed(file, column, separator, file_format, refusals);
@@ -3284,9 +3322,32 @@ fn check_files(
     }
 }
 
+/// Whether `key` in a period column's `map` can be produced for any year in `years`
+/// under `encoding`.
+fn period_key_reachable(key: &str, encoding: Option<Encoding>, years: &BTreeSet<i32>) -> bool {
+    let year_ok = |s: &str| s.parse::<i32>().is_ok_and(|y| years.contains(&y));
+    match encoding {
+        Some(Encoding::Yyyymm) => {
+            key.len() == 6
+                && key.bytes().all(|b| b.is_ascii_digit())
+                && year_ok(&key[..4])
+                && matches!(key[4..6].parse::<u8>(), Ok(1..=12))
+        }
+        Some(Encoding::Yyyymmdd | Encoding::Date) => {
+            key.len() == 8
+                && key.bytes().all(|b| b.is_ascii_digit())
+                && year_ok(&key[..4])
+                && reg_core::iso_day_number(&format!("{}-{}-{}", &key[..4], &key[4..6], &key[6..8]))
+                    .is_some()
+        }
+        Some(Encoding::Year) | None => year_ok(key),
+    }
+}
+
 /// Check that a `Year` or `YearEnd` column's encoding is compatible with its effective
-/// storage kind and output format (e.g. `yyyymmdd` cannot survive Parquet `float32`, and
-/// `year` cannot be written on `date` storage).
+/// storage kind and output format (independently of `column.map`, e.g. `yyyymmdd` cannot
+/// survive Parquet `float32` and `year` cannot be written on `date` storage), and that
+/// any reachable mapped value is also held accurately.
 fn check_period_encoding(
     file: &SpecFile,
     column: &SpecColumn,
@@ -3305,11 +3366,10 @@ fn check_period_encoding(
     } else {
         &column.years
     };
-    let holds = |raw: &str| {
-        let value = column.map.get(raw).map_or(raw, String::as_str);
-        crate::generate::holds_exact(column, format, value)
-    };
-    let ok = match column.encoding {
+    let holds = |raw: &str| crate::generate::holds_exact(column, format, raw);
+    // Check storage compatibility independently of `column.map`: a map covering a subset
+    // of days (such as Dec 31) cannot make an inexact storage hold all reachable dates.
+    let storage_ok = match column.encoding {
         Some(Encoding::Date) => match kind {
             Kind::Date | Kind::DateTime => true,
             Kind::Text => years.iter().all(|&y| holds(&format!("{y:04}1231"))),
@@ -3333,11 +3393,32 @@ fn check_period_encoding(
             _ => years.iter().all(|&y| holds(&y.to_string())),
         },
     };
-    if !ok {
+    let map_ok =
+        if !storage_ok || matches!(kind, Kind::Date | Kind::DateTime) || column.map.is_empty() {
+            true
+        } else {
+            let mut reachable: BTreeSet<i32> = years.iter().copied().collect();
+            for range in &column.spell {
+                if let Some(y) = range
+                    .from
+                    .as_deref()
+                    .and_then(|s| s.get(..4))
+                    .and_then(|s| s.parse::<i32>().ok())
+                {
+                    reachable.insert(y);
+                }
+            }
+            column
+                .map
+                .iter()
+                .filter(|(k, _)| period_key_reachable(k, column.encoding, &reachable))
+                .all(|(_, v)| holds(v))
+        };
+    if !storage_ok || !map_ok {
         let encoding = column.encoding.map_or("year", Encoding::as_str);
         refusals.push(Refusal::new(
             "period_encoding_incompatible",
-            format!("{}/{}", file.name, column.name),
+            format!("{}/{}", file.display_stem(), column.name),
             format!(
                 "period encoding `{encoding}` cannot be held accurately by this column's \
                  storage type in `{}` format: fix delivery.period.encoding or stored.type",
@@ -3351,7 +3432,7 @@ fn check_period_encoding(
 /// (`spell_range_invalid`): a bound read as open would widen the range. Every file year
 /// has a range a spell starting in it can overlap (`spell_year`).
 fn check_spell(file: &SpecFile, column: &SpecColumn, refusals: &mut Vec<Refusal>) {
-    let at = || format!("{}/{}", file.name, column.name);
+    let at = || format!("{}/{}", file.display_stem(), column.name);
     let day = |bound: &Option<String>| bound.as_deref().map(reg_core::iso_day_number);
     for range in &column.spell {
         let (from, to) = (day(&range.from), day(&range.to));
@@ -3389,10 +3470,11 @@ fn check_spell(file: &SpecFile, column: &SpecColumn, refusals: &mut Vec<Refusal>
 /// A spec's code filter has the shape the project validator requires of a binding's:
 /// at least one entry, each well formed ([`manifest::CodeFilter::entry_ok`]).
 fn check_filter(file: &SpecFile, filter: &manifest::CodeFilter, refusals: &mut Vec<Refusal>) {
+    let file_at = file.display_stem();
     if filter.codes.is_empty() && filter.prefixes.is_empty() {
         refusals.push(Refusal::new(
             "filter_empty",
-            file.name.clone(),
+            file_at.clone(),
             "the code filter needs at least one code or prefix",
         ));
     }
@@ -3404,7 +3486,7 @@ fn check_filter(file: &SpecFile, filter: &manifest::CodeFilter, refusals: &mut V
     {
         refusals.push(Refusal::new(
             "filter_entry_invalid",
-            file.name.clone(),
+            file_at,
             format!(
                 "the code filter entry {entry:?} is not a non-blank string of at most \
                  {} printable ASCII characters",

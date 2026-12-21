@@ -162,13 +162,13 @@ pub fn plan(spec: &Spec, seed: u64, persons: u64, allow_large: bool) -> Result<P
     }
     // The years the demography can be stretched to; outside them a spec is a typo.
     let years = spec.files.iter().flat_map(|f| {
+        let stem = f.display_stem();
         f.years
             .iter()
-            .map(move |y| (y, f.name.clone()))
+            .map(move |y| (y, stem.clone()))
             .chain(f.columns.iter().flat_map(move |c| {
-                c.years
-                    .iter()
-                    .map(move |y| (y, format!("{}/{}", f.name, c.name)))
+                let col_at = format!("{}/{}", f.display_stem(), c.name);
+                c.years.iter().map(move |y| (y, col_at.clone()))
             }))
     });
     for (year, at) in years {
@@ -420,7 +420,7 @@ fn tables(
                 Kind::of(c, format).map_err(|sql| {
                     Refusal::new(
                         "storage_unsupported",
-                        format!("{}/{}", file.name, c.name),
+                        format!("{}/{}", file.display_stem(), c.name),
                         format!("the runner writes no {sql} column"),
                     )
                 })
@@ -465,16 +465,30 @@ fn rows(
     seed: u64,
     last: i32,
 ) -> Result<Vec<Vec<Cell>>, Refusal> {
-    let file_label = match &file.path {
-        Some(rel) => format!("{rel}/{}", file.name),
-        None => file.name.clone(),
+    let (mut rng, mut columns): (Rng, Vec<Rng>) = match &file.path {
+        Some(rel) => {
+            let rel_stem = format!("{rel}/{}", file.name);
+            let file_rng = Rng::new(seed, &format!("file/{rel_stem}"));
+            let col_rngs = file
+                .columns
+                .iter()
+                .map(|c| {
+                    Rng::new(
+                        seed,
+                        &format!("nested_column/{}:{rel_stem}/{}", rel_stem.len(), c.name),
+                    )
+                })
+                .collect();
+            (file_rng, col_rngs)
+        }
+        None => (
+            Rng::new(seed, &format!("file/{}", file.name)),
+            file.columns
+                .iter()
+                .map(|c| Rng::new(seed, &format!("column/{}/{}", file.name, c.name)))
+                .collect(),
+        ),
     };
-    let mut rng = Rng::new(seed, &format!("file/{file_label}"));
-    let mut columns: Vec<Rng> = file
-        .columns
-        .iter()
-        .map(|c| Rng::new(seed, &format!("column/{file_label}/{}", c.name)))
-        .collect();
     let format = file.effective_format(spec.format);
     let pools: Vec<Pool<'_>> = file
         .columns
@@ -493,7 +507,7 @@ fn rows(
     let count_overflow = || {
         Refusal::new(
             "size_too_large",
-            file.name.clone(),
+            file.display_stem(),
             "row count overflows bounds: lower rows_per_unit",
         )
     };
@@ -508,7 +522,11 @@ fn rows(
                 let rate = column.null_rate.unwrap_or(spec.null_rate);
                 let (value, code) = cell(file, column, *kind, pool, unit, rate, crng)?;
                 if !fits(column, &value) {
-                    return Err(not_numeric(format!("{}/{}", file.name, column.name)));
+                    return Err(not_numeric(format!(
+                        "{}/{}",
+                        file.display_stem(),
+                        column.name
+                    )));
                 }
                 if let Some((filter, i, integer)) = filtered
                     && i == row.len()
@@ -762,7 +780,7 @@ fn cell<'a>(
     null_rate: f64,
     rng: &mut Rng,
 ) -> Result<(Cell, Option<&'a str>), Refusal> {
-    let at = || format!("{}/{}", file.name, column.name);
+    let at = || format!("{}/{}", file.display_stem(), column.name);
     if !column.years.is_empty() && !column.years.contains(&unit.year) {
         return Ok((Cell::Null, None));
     }
