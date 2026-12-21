@@ -1079,6 +1079,9 @@ anything derived from all of them lives no longer than its phase.**
   population whose rows disagree gets each as an alternative; resolve reports either as
   F6. A row's "no codes" beside another row's set is not an alternative (the set
   stands), and a set named by a row without a population is left out with a warning.
+  A curated code list (`set value_set`, or an asserted list) replaces that placeholder:
+  the occurrence is coded again, unless the same statement sets `coded` (a second
+  statement setting it is a `curation-overlap`).
 - **SCB flags.** `UnikaRegisterVariabler` states a column's flags by register,
   variant, variable and column name (register names are one-to-one with `RegisterId`);
   they apply to every occurrence of that column, whatever its release (its version range

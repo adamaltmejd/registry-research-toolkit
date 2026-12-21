@@ -1,5 +1,6 @@
 //! Apply source-shaped curation before the ordinary resolver sees the frame.
 
+use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 
 use reg_core::Interval;
@@ -1297,6 +1298,15 @@ fn apply_fields(
         }
         selected = true;
         let kind = text(&before, "kind").expect("record kind");
+        // A curated code list replaces the placeholder that made the source column not
+        // coded; a `coded` the statement states itself wins (crates/DESIGN.md).
+        let mut fields = Cow::Borrowed(&fields);
+        if fields.contains_key("value_set") && before["coded"] == false {
+            fields
+                .to_mut()
+                .entry("coded".to_owned())
+                .or_insert(Value::Bool(true));
+        }
         for field in fields.keys() {
             let supported = match kind {
                 "occurrence" => matches!(
@@ -1351,7 +1361,7 @@ fn apply_fields(
             }
             _ => Vec::new(),
         };
-        for (field, winning) in &fields {
+        for (field, winning) in fields.iter() {
             match field.as_str() {
                 "classification" if !windows.is_empty() => {
                     let Record::Occurrence(row) = record else {
@@ -1501,7 +1511,7 @@ fn apply_fields(
             Some(span(&after, records, context)?)
         };
         let first_change = out.changes.len();
-        for (field, winning) in &fields {
+        for (field, winning) in fields.iter() {
             if field == "classification" && !windows.is_empty() {
                 for part in &windows {
                     out.changes.push(change(
@@ -1851,8 +1861,20 @@ fn attach_valueset(
             "value_set",
             &value["valueset"],
             &Value::Null,
-            Some(original),
+            Some(original.clone()),
         )?);
+        // As `set value_set`: the code list replaces the source placeholder.
+        if value["coded"] == false {
+            value["coded"] = json!(true);
+            out.changes.push(change(
+                &context,
+                &value,
+                "coded",
+                &value["coded"],
+                &json!(false),
+                Some(original),
+            )?);
+        }
         output.push(decode(value)?);
         attached = true;
     }
