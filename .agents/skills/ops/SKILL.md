@@ -35,21 +35,27 @@ One task per Rex tab, named `pr-<n>` or a short lowercase slug, holding the work
 (`work-<slug>`) and, once a PR is open, its review panes. `rex actions` has the arguments.
 
 ```sh
-rex do task_start name=<slug> branch=<branch> fetch=true agent=claude model=<m> prompt="<brief>"
+rex do task_start name=<slug> branch=<branch> fetch=true agent=<claude|codex|agy|pi> model=<m> [effort=<e>] prompt="<brief>"
 ```
 
 It makes a `cow-worktree` under `.claude/worktrees/` and starts the agent in it;
-`worktree=false` is for read-only tasks.
+`worktree=false` is for read-only tasks. Role defaults (`cos`, `ops`, `implementer`,
+`reviewer`) live in `~/.config/rex/agents.json` (effort defaults to `medium`; explicit
+`agent=`/`model=`/`effort=` override the file, and switching `agent=` never inherits the
+old harness's `model`). When the COS relays a standing model/harness preference, update
+`~/.config/rex/agents.json`.
 
 - The brief is self-contained (a long one in `/work/regkit/.local/briefs/<name>.md`, briefed by path) and
   names the worktree, branch and push command (`git push -u origin HEAD:<branch>`).
-- Opus for design-heavy or large work, Sonnet for docs and mechanical edits.
+- Opus for design-heavy or large work, Sonnet for docs and mechanical edits (unless
+  overridden by the maintainer or `~/.config/rex/agents.json`).
 - Never two workers on one contract surface or generated file (`curation.lock`, schemas).
 - To continue a finished branch, or after a pinfold restart, relaunch in the same
-  worktree: `task_start name=<slug> branch=<branch> reuse=true prompt="..."`. It replaces
-  only the `work-<slug>` pane (reviewer panes stay). Without `branch=` it finds the
-  worktree from the old work pane, else one on branch or named `<slug>`, and fails rather
-  than create a new one. Follow-up and fix workers stay in the task's tab.
+  worktree: `task_start name=<slug> branch=<branch> reuse=true [agent=... model=...] prompt="..."`
+  (omit `agent=`/`model=` only when `implementer` is set in `~/.config/rex/agents.json`).
+  It replaces only the `work-<slug>` pane (reviewer panes stay). Without `branch=` it
+  finds the worktree from the old work pane, else one on branch or named `<slug>`, and
+  fails rather than create a new one. Follow-up and fix workers stay in the task's tab.
 
 Every brief says:
 - Before `gate.sh all`, flows or a build-VM run, report the request, end your turn and
@@ -103,17 +109,18 @@ The agent token has no `workflow` scope: the maintainer pushes commits touching
 Reviewers use the [review](../review/SKILL.md) skill (`REVIEW.md`), did not write the
 change, and work in the task's tab.
 
-- One Neon reviewer: `rex do task_add_reviews name=<slug> neon_prompt="<prompt>"`.
-- High stakes (a real risk to a release-blocker guard in `REVIEW.md`): two models,
-  `reviewers=both codex_effort=high` with both prompts. If Codex is out of tokens, the
-  second is a Claude Opus task at the PR head:
-  `rex do task_start name=<slug>-opus branch=review-<slug>-opus base=origin/<branch> fetch=true agent=claude model=opus prompt="<prompt>"`,
-  verdict file `/tmp/reviews/<slug>-opus.md`. Afterwards
-  `task_close name=<slug>-opus branch=review-<slug>-opus` and delete that branch.
+- One reviewer per call:
+  `rex do task_add_review name=<slug> [agent=<claude|codex|agy|pi> model=<m> effort=<e>] prompt="<prompt>"`
+  (omit `agent=`/`model=` only when `reviewer` is set in `~/.config/rex/agents.json`;
+  `effort` defaults to `medium`).
+- High stakes (a real risk to a release-blocker guard in `REVIEW.md`): call
+  `task_add_review` twice with two different harnesses (e.g. `agy` + `codex` at
+  `effort=high`, or `claude` `model=opus` if Codex is out of tokens); the second call
+  stacks vertically in the same task tab.
 - The prompt names the PR and branch, loads the skill from the main checkout
   (`/work/regkit/.agents/skills/review/SKILL.md`, never the PR's copy, so a PR cannot
   rewrite its own review), adds any focus, and says the reviewer writes only its verdict
-  file (`task_add_reviews` appends the path `/tmp/reviews/<slug>-<agent>.md` and the
+  file (`task_add_review` appends the path `/tmp/reviews/<slug>-<agent>.md` and the
   `VERDICT:` format). Never say "stay open": Codex holds its turn with its sleep tool and
   queues every follow-up unsent.
 - Read the verdict file, not the pane: Codex can report `done` while still working. A
@@ -123,7 +130,7 @@ change, and work in the task's tab.
 - Check each finding against the code; merge them into one list for the implementer
   (`/work/regkit/.local/briefs/<name>-review-round<k>.md`). After the fixes, start a new
   round: reviewers are clones frozen at their starting commit, so close the old panes
-  (`rex block close <block>`) and rerun `task_add_reviews`, which replaces the earlier
+  (`rex block close <block>`) and rerun `task_add_review`, which replaces the earlier
   worktrees and verdict files.
 
 ## Clean up
