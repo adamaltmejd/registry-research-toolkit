@@ -6,11 +6,11 @@
 #     bash scripts/gate.sh regen          # then commit the diff
 #
 # Each named step runs its commands in order from the repository root and stops at the
-# first failure. `all` runs g0, rust, flows and frontend; `lint` and `crates` are g0's
-# static checks and Rust part, for CI's `lint` and `rust` jobs; `regen` runs only when
-# named. CI calls `lint`, `crates`, `rust`, `frontend` and `flows`. `rust` also runs the
-# release checks on the synthetic artifact, so the Rust binaries are built once per job.
-# `regen` also blesses the plugin project schema.
+# first failure. `all` runs g0, rust, flows, frontend and r; `lint` and `crates` are
+# g0's static checks and Rust part, for CI's `lint` and `rust` jobs; `regen` runs only
+# when named. CI calls `lint`, `crates`, `rust`, `frontend`, `flows` and `r`. `rust`
+# also runs the release checks on the synthetic artifact, so the Rust binaries are built
+# once per job. `regen` also blesses the plugin project schema.
 #
 # No `set -e`: a failing command ends its step, and the summary still prints. Output also
 # goes to a fresh log file, named on the first and the FAILED line.
@@ -30,7 +30,12 @@ fi
 FRONTEND=$ROOT/reg_webapp/frontend
 # The binaries `cargo build --workspace` writes; a per-worktree CARGO_TARGET_DIR moves them.
 BIN=${CARGO_TARGET_DIR:-$ROOT/target}/debug
-ALL="g0 rust flows frontend"
+ALL="g0 rust flows frontend r"
+# Pinned R (CI installs this patch; local runs must match its minor, as rv pins in
+# scripts/r/rproject.toml) and rv binary version.
+R_VERSION=4.5.0
+RV_VERSION=0.24.0
+R_ENV=$ROOT/scripts/r
 # The builder's CI fixture (crates/reg-build/fixture), built twice and restamped by `rust`.
 FIXTURE=$ROOT/crates/reg-build/fixture
 # The SPA's reg-core .wasm, gzipped (crates/DESIGN.md, "Crates and run modes"). Over
@@ -90,6 +95,28 @@ need_wasm_bindgen() {
 # The tools the SPA steps call: bun, and wasm-bindgen through `bun run gen:wasm`.
 need_spa() {
 	need bun "https://bun.sh (curl -fsSL https://bun.sh/install | bash)" && need_wasm_bindgen
+}
+
+# Rscript matching the minor of R_VERSION (what rv's rproject.toml and rv.lock pin).
+need_r() {
+	need Rscript "rig or https://cran.r-project.org (CI pins R $R_VERSION)" || return 1
+	local want_minor=${R_VERSION%.*} have
+	have=$(Rscript --version 2>&1 | awk '{for(i=1;i<=NF;i++) if($i ~ /^[0-9]+\.[0-9]+\.[0-9]+$/) {print $i; exit}}')
+	case "$have" in
+	"$want_minor".*) ;;
+	*)
+		fail "R ${want_minor}.x not found (found: ${have:-none}; CI pins $R_VERSION); install it with rig or https://cran.r-project.org"
+		return 1
+		;;
+	esac
+}
+
+# The rv CLI pinned at RV_VERSION.
+need_rv() {
+	local have
+	have=$(rv --version 2>/dev/null)
+	[ "$have" = "rv $RV_VERSION" ] ||
+		fail "rv $RV_VERSION not found (found: ${have:-none}); install it: https://github.com/A2-ai/rv/releases/tag/v$RV_VERSION"
 }
 
 crates() {
@@ -188,6 +215,37 @@ frontend() {
 		run_in "$FRONTEND" git diff --exit-code -- "$generated"
 }
 
+r() {
+	need_r && need_rv || return 1
+	# Sync the locked R environment. P3M serves prebuilt binaries on x86_64 Linux and
+	# macOS; MAKEFLAGS, USE_BUNDLED_LIBUV and NOT_CRAN cover source fallback on Linux aarch64.
+	local jobs
+	jobs=$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 1)
+	run env "MAKEFLAGS=${MAKEFLAGS:--j$jobs}" USE_BUNDLED_LIBUV=1 NOT_CRAN=true \
+		rv -c "$R_ENV/rproject.toml" sync --locked || return 1
+	local r_lib
+	r_lib=$(rv -c "$R_ENV/rproject.toml" library) || {
+		fail "rv library path failed"
+		return 1
+	}
+	# Isolate R to the rv-synced library + base packages (never host site-library or
+	# ~/.Renviron / ~/.Rprofile) so child Rscript processes (reg_mona_runner,
+	# reg-mock's describe) load only locked packages.
+	local r_env=(
+		env -u REG_EXPORT_GATE
+		"R_ENVIRON=/dev/null"
+		"R_ENVIRON_USER=/dev/null"
+		"R_PROFILE_USER=/dev/null"
+		"R_LIBS_USER=$r_lib"
+		"R_LIBS_SITE=$r_lib"
+	)
+	run "${r_env[@]}" Rscript -e 'testthat::test_dir("reg_export_gate/tests/testthat", stop_on_failure = TRUE)' &&
+		run "${r_env[@]}" Rscript -e 'testthat::test_dir("reg_mona_runner/tests/testthat", stop_on_failure = TRUE)' &&
+		run "${r_env[@]}" cargo test -p reg-mock --test describe --locked -- --ignored &&
+		run cargo build -p reg-export-gate --locked &&
+		run "${r_env[@]}" Rscript "$ROOT/reg_export_gate/tests/parity.R" "$BIN/reg-export-gate"
+}
+
 regen() {
 	run cargo build --workspace --locked &&
 		run env REG_META_BLESS=1 cargo test -p reg-meta --test openapi_snapshot &&
@@ -202,7 +260,7 @@ regen() {
 }
 
 usage() {
-	echo "usage: gate.sh {lint|g0|crates|rust|flows|frontend|regen|all}..." >&2
+	echo "usage: gate.sh {lint|g0|crates|rust|flows|frontend|r|regen|all}..." >&2
 	exit 2
 }
 
@@ -214,7 +272,7 @@ for step in "$@"; do
 		# shellcheck disable=SC2206 # ALL is a fixed word list
 		names+=($ALL)
 		;;
-	lint | g0 | crates | rust | flows | frontend | regen) names+=("$step") ;;
+	lint | g0 | crates | rust | flows | frontend | r | regen) names+=("$step") ;;
 	*) usage ;;
 	esac
 done

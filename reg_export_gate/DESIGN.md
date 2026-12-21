@@ -2632,12 +2632,19 @@ human's, on the server or in the runner's review page.
 
 ## Case corpus
 
-`tests/cases/<case>/case.json`, one behavior per case, run by hand through
-`tests/testthat/` (neither the gate nor CI runs it; with `REG_EXPORT_GATE` naming a
-`reg-export-gate` binary it runs each case through both gates) and by the Rust crate's
-`corpus` test, which also runs `check-config` on each case that names both files: it
-refuses `setup` with the case's findings where the case refuses on its schema or policy,
-and passes otherwise. It is data: every expectation is in the JSON.
+`tests/cases/<case>/case.json`, one behavior per case, run by `scripts/gate.sh r` (and
+CI's `r` job) through `tests/testthat/` for the R gate and `tests/parity.R` for direct
+R-vs-Rust cross-checks, and by the Rust crate's `corpus` test (which also runs
+`check-config` on each case that names both files: it refuses `setup` with the case's
+findings where the case refuses on its schema or policy, and passes otherwise). Manual
+runs of `tests/testthat/` also accept `REG_EXPORT_GATE` naming a `reg-export-gate`
+binary to run both gates under the same per-case assertions. `tests/parity.R` compares
+both gates directly over every corpus case (outcome, located findings, report caps and
+staged file sizes/rows, every published Parquet file's schema, Arrow types, null
+validity and cell values across all columns, receipt modulo gate identity, source key
+and per-file Parquet hashes, review modulo gate identity and receipt hashes, plus
+`source-hash.json`), failing on any disagreement or skipped case. It is data: every
+expectation is in the JSON.
 
 - `description`: the behavior, and so the regression that breaks it.
 - `schema`, `policy`: paths relative to the case folder, or null for "not given". The

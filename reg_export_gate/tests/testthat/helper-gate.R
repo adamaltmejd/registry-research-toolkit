@@ -6,10 +6,29 @@
 # to a reg-export-gate binary, each case also runs through it, under the same
 # assertions: the two gates' agreement is the oracle.
 
-gate_dir <- normalizePath(file.path(testthat::test_path(), "..", ".."))
+if (!exists("gate_dir", inherits = FALSE)) {
+  gate_dir <- normalizePath(file.path(testthat::test_path(), "..", ".."))
+}
 cases_dir <- file.path(gate_dir, "tests", "cases")
 gate <- new.env()
 sys.source(file.path(gate_dir, "export_gate.R"), envir = gate)
+
+gate_versions <- new.env(parent = emptyenv())
+gate_version <- function(gate_bin) {
+  if (identical(gate_bin, "R")) {
+    return(gate$EXPORT_GATE_VERSION)
+  }
+  if (!exists(gate_bin, envir = gate_versions, inherits = FALSE)) {
+    line <- system2(gate_bin, "--version", stdout = TRUE, stderr = FALSE)
+    status <- attr(line, "status")
+    if (!is.null(status) && status != 0L) {
+      stop("reg-export-gate --version failed")
+    }
+    ver <- sub("^reg-export-gate ", "", trimws(line[[1L]]))
+    assign(gate_bin, ver, envir = gate_versions)
+  }
+  get(gate_bin, envir = gate_versions, inherits = FALSE)
+}
 
 ARROW_TYPES <- list(
   int32 = arrow::int32(),
@@ -295,6 +314,7 @@ run_case <- function(name, gate_bin = "R") {
   report_path <- file.path(root, ".diagnostics", "export_gate_report.json")
   review_path <- file.path(root, ".diagnostics", "export_gate_review.json")
   list(
+    root = root,
     case = case,
     code = code,
     staging = staging,
@@ -367,7 +387,7 @@ expect_review <- function(run, gate_bin, declared) {
     format_version = 3L,
     gate = list(
       implementation = if (gate_bin == "R") "R" else "rust",
-      version = gate$EXPORT_GATE_VERSION
+      version = gate_version(gate_bin)
     ),
     receipt = unname(tools::sha256sum(file.path(run$output, "receipt.json"))),
     baseline = if (!is.null(want$baseline)) {
@@ -481,7 +501,7 @@ expect_case <- function(name, gate_bin = "R") {
   )
   if (expect$result == "refused") {
     expect_identical(run$code, expect$code)
-    expect_identical(run$report$gate_version, gate$EXPORT_GATE_VERSION)
+    expect_identical(run$report$gate_version, gate_version(gate_bin))
     expect_identical(run$report$result, "refused")
     expect_identical(run$report$code, expect$code)
     expect_false(file.exists(run$review_path))
@@ -497,7 +517,7 @@ expect_case <- function(name, gate_bin = "R") {
     return(invisible())
   }
   expect_identical(run$code, "pass")
-  expect_identical(run$report$gate_version, gate$EXPORT_GATE_VERSION)
+  expect_identical(run$report$gate_version, gate_version(gate_bin))
   expect_identical(run$report$result, "pass")
   expect_null(run$report$code)
   expect_length(run$report$findings, 0L)
@@ -553,8 +573,9 @@ expect_case <- function(name, gate_bin = "R") {
     receipt$source,
     if (gate_bin == "R") list(tree = source_of(run$case)) else list(commit = source_of(run$case))
   )
-  # The R gate's version is the binary version it imitates.
-  expect_identical(receipt$gate$version, gate$EXPORT_GATE_VERSION)
+  # Each gate records its own version (the R gate's EXPORT_GATE_VERSION, or the
+  # Rust binary's --version, which can advance on a Rust-only dependency bump).
+  expect_identical(receipt$gate$version, gate_version(gate_bin))
   expect_identical(
     receipt$schema$sha256,
     unname(tools::sha256sum(run$schema))

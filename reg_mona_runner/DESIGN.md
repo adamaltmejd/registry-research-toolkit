@@ -849,12 +849,13 @@ definitions with `sys.source()` into another.
 
 ## Tests
 
-Process-level, run by hand
-(`Rscript -e 'testthat::test_dir("reg_mona_runner/tests/testthat")'`; neither the gate
-nor CI runs it): the script runs under `Rscript` against an export root with no
-database, and tests read the exit code, the console and the export folder. The suite has one case per
-refusal code that fires before the database (2 to 6) and needs no SQL Server.
-`census.R`'s two cases are described under "Census".
+Process-level, run by `scripts/gate.sh r` and CI's `r` job (or narrowed by hand with
+`Rscript -e 'testthat::test_dir("reg_mona_runner/tests/testthat")'`): the script runs
+under `Rscript` against an export root with no database, and tests read the exit code,
+the console and the export folder. The suite has one case per refusal code that fires
+before the database (2 to 6) and needs no SQL Server. `census.R`'s two cases are
+described under "Census", and `test-facts-dialect.R` checks `facts.R`'s DuckDB shims
+against `facts-dialect-corpus.json`.
 
 Extraction is not in the automated suite: no test requires a SQL Server. It is verified
 by a manual run on MONA with real code and real orders, covering the formats, the

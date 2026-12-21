@@ -11,6 +11,9 @@ dist/
 # Cargo workspace build output (root Cargo.toml)
 /target/
 
+# rv-synced CI R library (recreated from scripts/r/rv.lock by `scripts/gate.sh r`)
+/scripts/r/rv/
+
 # IDE
 .idea/
 .vscode/

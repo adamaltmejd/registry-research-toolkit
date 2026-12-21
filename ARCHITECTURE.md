@@ -297,8 +297,13 @@ gate's own receipt for the run.
    `reg-webapp-flows` runs the production-build smoke and the user journeys
    (`reg_webapp/dev/journeys.sh`, agent-browser) against source-built synthetic
    fixtures, at desktop width except one narrow journey at 375 px; the four-width review
-   is the design-review skill's. Each frontend job has a 6-minute timeout. A job that
-   exceeds its budget fails.
+   is the design-review skill's. Each frontend job has a 6-minute timeout. The `r` job
+   (path-filtered to R code, the template, the pinned gate files, `reg_export_gate/tests`,
+   `reg-mock`'s `describe` and `crates/reg-export-gate`) installs pinned R and `rv`,
+   restores the `rv` library/cache keyed on OS, R version and `scripts/r/rv.lock`, and
+   runs `gate.sh r` (`reg_export_gate` and `reg_mona_runner` testthat suites, `reg-mock`'s
+   `describe` end-to-end test, and R/Rust gate parity over `reg_export_gate/tests/cases`),
+   with a 10-minute timeout. A job that exceeds its budget fails.
 3. **Artifact (maintainer or release gate).** Run
    `REG_ARTIFACT_DIR=/path/to/catalog cargo test -p reg-conformance --test release`
    (plus `REG_CATALOG=<steward>` for a pair) against a release-built `reg-meta`
@@ -317,11 +322,10 @@ gate's own receipt for the run.
 
 Budgets are what a lean suite for the package needs, derived from its boundaries, not
 from the suite's current size. Local is wall time with `cargo test` (or `bun run test`,
-or the conformance lines of `gate.sh rust`) on a 10-core developer Mac; CI is the job's
-`timeout-minutes` in `ci.yml` on `ubuntu-latest`, including setup. A suite over budget
-is a finding for the `test-audit` skill, not a reason to raise the number. The R
-packages (`reg_mona_runner`, `reg_export_gate`) have no tier: their testthat suites are
-run by hand, not by the gate or CI.
+or the conformance lines of `gate.sh rust`, or `gate.sh r` with a warm `rv` library) on a
+10-core developer Mac; CI is the job's `timeout-minutes` in `ci.yml` on `ubuntu-latest`,
+including setup. A suite over budget is a finding for the `test-audit` skill, not a
+reason to raise the number.
 
   | Suite                                | Local | CI job | Rationale                                                                                                                     |
   | ------------------------------------ | ----- | ------ | ----------------------------------------------------------------------------------------------------------------------------- |
@@ -330,6 +334,7 @@ run by hand, not by the gate or CI.
   | frontend (`bun run test`)            | 15 s  | 6 min  | Pure-TS shell and utility contracts in jsdom. The CI job also installs, builds WASM, type-checks, lints and builds.           |
   | flows (`scripts/gate.sh flows`)      | —     | 6 min  | Production-build smoke and seven agent-browser user journeys; the job also builds the Rust server, WASM and the fixtures.     |
   | runner (`reg-run`)                   | 20 s  | 15 min | Real local git, sockets, a subprocess job and the real gate; its own step, sharing the `rust` job. |
+  | R (`scripts/gate.sh r`)              | 120 s | 10 min | `reg_export_gate` and `reg_mona_runner` testthat suites, `reg-mock`'s `describe` e2e test, and R/Rust gate parity over `reg_export_gate/tests/cases`; packages locked with `rv`. |
 
 The `rust` job budget is 15 minutes: a cold cache after a lock change rebuilds every crate plus aws-lc-sys, the C TLS backend ureq 3.6 brought in, in about 13 minutes, and the cache saves only when the job finishes.
 
