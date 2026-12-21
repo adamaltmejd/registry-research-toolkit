@@ -3284,7 +3284,15 @@ fn check_files(
                 ));
             }
             check_draws(file, column, file_format, runner_file, refusals);
-            check_date_precision(file, column, keys, &emitted_years, file_format, refusals);
+            check_date_precision(
+                file,
+                column,
+                keys,
+                &emitted_years,
+                file_format,
+                runner_file,
+                refusals,
+            );
             if let Some(separator) = &column.packed {
                 check_packed(file, column, separator, file_format, refusals);
             }
@@ -3527,6 +3535,7 @@ fn check_date_precision(
     keys: &BTreeMap<String, SpecKeyPool>,
     emitted_years: &[i32],
     format: ExtractFormat,
+    runner_file: bool,
     refusals: &mut Vec<Refusal>,
 ) {
     let Ok(kind) = Kind::of(column, format) else {
@@ -3584,13 +3593,18 @@ fn check_date_precision(
         Some(Attribute::BirthDate | Attribute::DeathDate)
     ) {
         if !date_storage_holds(column, kind, years, format, Some(Encoding::Yyyymmdd), true) {
+            let fix = if runner_file {
+                "give the binding a compatible `type` override (e.g. `date`, `integer` or \
+                 `text`) in project_data.json or choose a different column rule"
+            } else {
+                "change stored.type (e.g. `date`, `int32` or `text`) or remove stored.type"
+            };
             refusals.push(Refusal::new(
                 "date_storage_incompatible",
                 at(),
                 format!(
                     "date attribute cannot be held accurately as YYYYMMDD by this column's \
-                     storage type in `{}` format: change stored.type (e.g. `date`, `int32` or \
-                     `text`) or remove stored.type",
+                     storage type in `{}` format: {fix}",
                     format.as_str()
                 ),
             ));
