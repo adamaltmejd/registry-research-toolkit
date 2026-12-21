@@ -639,7 +639,9 @@ carries `reg_mona_runner/facts.R` verbatim between marker lines (checked by xtas
   is estimated from the first million rows of each file, with a quarter added and 10 GiB for the
   spill, and logged in whole GiB. Too little free space costs the source its figures
   (`query_failed`), before the parts are written. R cannot read free space, so DuckDB's own
-  spill limit gives it; where that fails, a failed write names the need. On MONA an
+  spill limit gives it; where that fails, the log says what a full disk needs after a failed
+  write. The 10 GiB do not cover quantiles of a column whose values nearly all differ (51 GiB
+  for 1.5 billion of them); that spill can fail later, for its source only. On MONA an
   optional `TEMP_DIR` in `run.R` moves the folder to another disk, into a subfolder named
   by a hash of the project's path so that clearing it touches no other project.
 - **A failed source.** A query that fails while a source is described costs that source

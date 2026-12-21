@@ -1806,20 +1806,12 @@ split_source <- function(con, src_name, entries, columns, n_parts, temp) {
   for (i in seq_along(entries)) {
     e <- entries[[i]]
     out <- file.path(dir, e$rec$tbl)
-    tryCatch(
-      db_exec_safe(
-        con,
-        paste0(
-          "COPY (", select(i), ") TO ", sql_str(out),
-          " (FORMAT parquet, PARTITION_BY (", part_col, "))"
-        ),
-        ctx(i)
+    db_exec_safe(
+      con,
+      paste0(
+        "COPY (", select(i), ") TO ", sql_str(out), " (FORMAT parquet, PARTITION_BY (", part_col, "))"
       ),
-      describe_query_failed = function(e) {
-        stop(describe_failure(
-          paste0(conditionMessage(e), " (", ask, "; if the disk is full, ", temp$advice, ")")
-        ))
-      }
+      ctx(i)
     )
     entries[[i]]$tables <- vapply(seq_len(n_parts), function(part) {
       folder <- file.path(out, paste0(part_col, "=", part - 1L))
@@ -3131,6 +3123,9 @@ run_describe <- function() {
           "source:", src_name, "status: query_failed", conditionMessage(e),
           "files:", paste(files, collapse = ", ")
         )
+        if (grepl("type=(io|out_of_memory)", conditionMessage(e))) {
+          say("if the disk with", temp_dir, "is full:", temp_advice)
+        }
         failed[[src_name]] <<- e
         list(files = lapply(sources[[src_name]], file_structure_row, status = "query_failed"))
       }
