@@ -118,12 +118,22 @@ fn run_fetch(mut args: impl Iterator<Item = String>) -> ! {
     let out = PathBuf::from(out);
     let order_file = order_file.map(PathBuf::from);
     let catalog = Catalog::from_env(&catalog).unwrap_or_else(|r| refuse(&[r]));
+    let started = std::time::Instant::now();
     let saved =
         fetch(&catalog, &project, mode, &out, order_file.as_deref()).unwrap_or_else(|r| refuse(&r));
-    eprintln!("saved {saved} answers into {}", out.display());
     if let Some(path) = order_file {
         eprintln!("wrote the order file to {}", path.display());
     }
+    eprintln!(
+        "saved {} answers into {} ({} kept from the last fetch): {} calls, {} s waiting on \
+         the rate limit, {:.1} s in total",
+        saved.answers,
+        out.display(),
+        saved.kept,
+        catalog.calls(),
+        catalog.rate_limit_wait().as_secs(),
+        started.elapsed().as_secs_f64()
+    );
     std::process::exit(0);
 }
 
@@ -163,8 +173,9 @@ fn run_compile(mut args: impl Iterator<Item = String>) -> ! {
         )])
     });
     let answers = load_answers(&answers).unwrap_or_else(|r| refuse(&[r]));
-    let spec = compile(&project, &rules, rules_dir, &answers).unwrap_or_else(|r| refuse(&r));
-    let mut warnings = key_warnings(&spec);
+    let (spec, mut warnings) =
+        compile(&project, &rules, rules_dir, &answers).unwrap_or_else(|r| refuse(&r));
+    warnings.extend(key_warnings(&spec));
     warnings.extend(reg_mock::size::row_warnings(&spec));
     if !warnings.is_empty() {
         println!("{}", json!({ "warnings": warnings }));

@@ -1,0 +1,40 @@
+{
+  "data": {
+    "items": [
+      {
+        "variable": "scb/grundskola-ak9/klassbeteckning",
+        "table": "scb/grundskola-ak9/grundskolan-betyg-ak9",
+        "period": {
+          "end": "1997-07-01",
+          "start": "1993-07-01"
+        },
+        "type": "text",
+        "identifier": true
+      },
+      {
+        "variable": "scb/grundskola-ak9/personnr",
+        "table": "scb/grundskola-ak9/grundskolan-betyg-ak9",
+        "period": {
+          "end": "2016-07-01",
+          "start": "1987-07-01"
+        },
+        "type": "text",
+        "identifier": true
+      },
+      {
+        "variable": "scb/grundskola-ak9/klassbeteckning",
+        "table": "scb/grundskola-ak9/grundskolan-betyg-ak9",
+        "period": {
+          "end": "2026-07-01",
+          "start": "1997-07-01"
+        },
+        "type": "text",
+        "identifier": true
+      }
+    ],
+    "next_cursor": null
+  },
+  "meta": {
+    "generation": "f8d2f8e6b7ac51882b119157d6a21d21296c674284a86811654a2cb9429d9a5c"
+  }
+}

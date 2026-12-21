@@ -1,0 +1,11 @@
+{
+  "version": 3,
+  "sources": {
+    "grundskola": {
+      "rows_per_unit": {
+        "mean": 1,
+        "reason": "x"
+      }
+    }
+  }
+}

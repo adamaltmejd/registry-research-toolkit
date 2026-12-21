@@ -1,0 +1,65 @@
+{
+  "data": {
+    "project": {
+      "project_hash": "63d26e90657bfc8d7c7b6be2a2e16f088b09aa96a55dac96203a3e2c131ce529"
+    },
+    "entries": [
+      {
+        "source": "grundskola",
+        "binding": 0,
+        "table": "scb/grundskola-ak9/grundskolan-betyg-ak9",
+        "release": null,
+        "variable": "scb/grundskola-ak9/personnr",
+        "period": {
+          "end": "1998-01-01",
+          "start": "1997-01-01"
+        },
+        "spelling": "PersonNr"
+      },
+      {
+        "source": "grundskola",
+        "binding": 1,
+        "table": "scb/grundskola-ak9/grundskolan-betyg-ak9",
+        "release": null,
+        "variable": "scb/grundskola-ak9/klassbeteckning",
+        "period": {
+          "end": "1997-07-01",
+          "start": "1997-01-01"
+        },
+        "spelling": "KlBet"
+      },
+      {
+        "source": "grundskola",
+        "binding": 1,
+        "table": "scb/grundskola-ak9/grundskolan-betyg-ak9",
+        "release": null,
+        "variable": "scb/grundskola-ak9/klassbeteckning",
+        "period": {
+          "end": "1998-01-01",
+          "start": "1997-07-01"
+        },
+        "spelling": "Klass"
+      }
+    ],
+    "row_keys": [
+      {
+        "source": "grundskola",
+        "table": "scb/grundskola-ak9/grundskolan-betyg-ak9",
+        "release": null,
+        "period": {
+          "end": "1998-01-01",
+          "start": "1997-01-01"
+        },
+        "columns": [
+          {
+            "variable": "scb/grundskola-ak9/personnr",
+            "spelling": "PersonNr"
+          }
+        ]
+      }
+    ]
+  },
+  "meta": {
+    "generation": "f8d2f8e6b7ac51882b119157d6a21d21296c674284a86811654a2cb9429d9a5c"
+  }
+}

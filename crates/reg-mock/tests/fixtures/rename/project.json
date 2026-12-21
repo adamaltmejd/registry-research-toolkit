@@ -1,0 +1,26 @@
+{
+  "schema_version": "10.0.0",
+  "regkit_version": "0.119.0",
+  "catalog": "global",
+  "name": "kl",
+  "extract_format": "parquet",
+  "sources": [
+    {
+      "name": "grundskola",
+      "table": "scb/grundskola-ak9/grundskolan-betyg-ak9",
+      "period": {
+        "from": 1997,
+        "to": 1997
+      },
+      "unit": "person",
+      "bindings": [
+        {
+          "variable": "scb/grundskola-ak9/personnr"
+        },
+        {
+          "variable": "scb/grundskola-ak9/klassbeteckning"
+        }
+      ]
+    }
+  ]
+}

@@ -41,7 +41,13 @@ pub struct Answers {
     pub segments: Vec<Segment>,
     /// Value set hash → its codes, in the catalog's order.
     pub values: BTreeMap<String, Vec<Code>>,
+    /// The project `fetch` sent for them ([`FETCHED_PROJECT`]); `None` for answers saved
+    /// by hand.
+    pub sent: Option<ProjectData>,
 }
+
+/// The file beside the saved answers that holds the project they were fetched for.
+pub(crate) const FETCHED_PROJECT: &str = "fetched_project.json";
 
 /// Read a directory of saved answers: `order.json` (`POST /api/project/order`) or
 /// `manifest.json` (`POST /api/project/materialize`), and every page under
@@ -137,7 +143,15 @@ pub fn load_answers(dir: &Path) -> Result<Answers, Refusal> {
         order,
         segments,
         values,
+        sent: read_sent(&dir.join(FETCHED_PROJECT)),
     })
+}
+
+/// The project `fetch` saved beside its answers. One that cannot be read leaves only the
+/// order answer's own hash to match ([`check_answers_hash`]).
+fn read_sent(path: &Path) -> Option<ProjectData> {
+    let value = serde_json::from_slice(&std::fs::read(path).ok()?).ok()?;
+    reg_core::project::check(&value).ok()
 }
 
 /// Every bound an ISO day, so later reads of the periods cannot fail.
@@ -423,7 +437,35 @@ pub(crate) fn check_project(project: &Value) -> Result<ProjectData, Vec<Refusal>
     })
 }
 
-/// Compute `project_hash` and verify the saved order answer matches this project version.
+/// `project`'s hash without what the catalog's answers never depend on: the facts about
+/// the delivered files (`unit`, `unit_key`, `delivery`, `stored`) and the `statistics`
+/// classes, which only `compile` and `describe` read. Any other field counts.
+fn answer_basis(project: &ProjectData) -> String {
+    let mut project = project.clone();
+    for source in &mut project.sources {
+        match source {
+            Source::Catalog(source) => {
+                (source.unit, source.unit_key, source.delivery) = (None, None, None);
+                for binding in &mut source.bindings {
+                    match binding {
+                        Binding::Catalog(b) => (b.stored, b.statistics) = (None, None),
+                        Binding::Manual(b) => (b.stored, b.statistics) = (None, None),
+                    }
+                }
+            }
+            Source::Manual(source) => {
+                (source.unit, source.unit_key, source.delivery) = (None, None, None);
+                for b in &mut source.bindings {
+                    (b.stored, b.statistics) = (None, None);
+                }
+            }
+        }
+    }
+    reg_core::project::project_hash(&project)
+}
+
+/// Compute `project_hash` and verify the saved order answer is for this project: its own
+/// version, or one [`answer_basis`] cannot tell from it.
 pub(crate) fn check_answers_hash(
     project: &ProjectData,
     answers: &Answers,
@@ -433,7 +475,13 @@ pub(crate) fn check_answers_hash(
         Order::Logical(order) => &order.project.project_hash,
         Order::Delivery(manifest) => &manifest.provenance.project.project_hash,
     };
-    if *answered != hash {
+    let same_basis = || {
+        answers.sent.as_ref().is_some_and(|sent| {
+            reg_core::project::project_hash(sent) == *answered
+                && answer_basis(sent) == answer_basis(project)
+        })
+    };
+    if *answered != hash && !same_basis() {
         return Err(Refusal::new(
             "answers_stale",
             "order",
@@ -459,8 +507,9 @@ pub fn compile(
     rules: &Rules,
     rules_dir: &Path,
     answers: &Answers,
-) -> Result<Spec, Vec<Refusal>> {
+) -> Result<(Spec, Vec<Warning>), Vec<Refusal>> {
     let mut refusals = Vec::new();
+    let mut warnings = Vec::new();
     let project = check_project(project)?;
     check_version(rules.version.into()).map_err(|r| vec![r])?;
     check_rule_sources(&project, rules, &mut refusals);
@@ -473,7 +522,10 @@ pub fn compile(
         allow_unsupported_types: false,
     };
     let (layout, built) = match &answers.order {
-        Order::Logical(order) => (Layout::Standard, ctx.standard_files(order, &mut refusals)),
+        Order::Logical(order) => (
+            Layout::Standard,
+            ctx.standard_files(order, &mut refusals, &mut warnings),
+        ),
         Order::Delivery(manifest) => (
             Layout::Delivery,
             ctx.delivery_files(manifest, &mut refusals),
@@ -514,7 +566,7 @@ pub fn compile(
     if !refusals.is_empty() {
         return Err(refusals);
     }
-    Ok(Spec {
+    let spec = Spec {
         version: SPEC_VERSION,
         format,
         layout,
@@ -526,7 +578,8 @@ pub fn compile(
         null_rate,
         keys,
         files,
-    })
+    };
+    Ok((spec, warnings))
 }
 
 /// A rules entry for each project source, and none for another.
@@ -620,6 +673,7 @@ impl<'a> Context<'a> {
         &self,
         order: &'a LogicalOrder,
         refusals: &mut Vec<Refusal>,
+        warnings: &mut Vec<Warning>,
     ) -> Vec<Built> {
         // Keyed by table, not by file name: two tables whose names collide stay two
         // files, and check_files refuses the shared name.
@@ -687,6 +741,7 @@ impl<'a> Context<'a> {
         for ((table, year, release), mut groups) in files {
             join_case_spellings(&mut groups);
             let name = standard_file_name(table, year, release);
+            self.join_renamed(&name, &mut groups, warnings);
             let mut built = Built::new(name, year.into_iter().collect());
             let mut resolved_columns: Vec<NamedRefs<'a>> = Vec::with_capacity(groups.len());
             for (_, refs) in groups {
@@ -724,6 +779,67 @@ impl<'a> Context<'a> {
             built_files.push(built);
         }
         built_files
+    }
+
+    /// Join the columns of one variable in a standard file under the `stored.name` the
+    /// project states for it: a variable renamed within the year (`KlBet`, then `Klass`)
+    /// is one delivered column then. Without one they stay apart, with a warning, since
+    /// the catalog cannot say which name the delivery used.
+    fn join_renamed(
+        &self,
+        file: &str,
+        groups: &mut Vec<NamedRefs<'a>>,
+        warnings: &mut Vec<Warning>,
+    ) {
+        let only = |(_, refs): &NamedRefs<'a>| {
+            let first = refs[0].variable;
+            refs.iter().all(|r| r.variable == first).then_some(first)
+        };
+        let mut seen = BTreeSet::new();
+        let mut i = 0;
+        while i < groups.len() {
+            let Some(variable) = only(&groups[i]).filter(|v| seen.insert(*v)) else {
+                i += 1;
+                continue;
+            };
+            let same: Vec<usize> = (i..groups.len())
+                .filter(|&j| only(&groups[j]) == Some(variable))
+                .collect();
+            let stored: BTreeSet<&str> = same
+                .iter()
+                .flat_map(|&j| &groups[j].1)
+                .filter_map(|r| self.binding_stored(r)?.name.as_deref())
+                .collect();
+            match (same.len(), stored.len()) {
+                (1, _) => {}
+                (_, 0) => {
+                    let names: Vec<&str> = same
+                        .iter()
+                        .map(|&j| latest_spelling(&groups[j].1))
+                        .collect();
+                    warnings.push(Warning {
+                        code: "column_renamed",
+                        at: format!("{file}/{variable}"),
+                        message: format!(
+                            "{variable} is delivered under the names {} in this file, so it \
+                             gets a column for each: if the delivery has one column, state its \
+                             name as the binding's `stored.name` in project_data.json",
+                            names.join(" and ")
+                        ),
+                    });
+                }
+                (_, 1) => {
+                    // From the last, so the earlier indices still hold.
+                    for &j in same[1..].iter().rev() {
+                        let (_, refs) = groups.remove(j);
+                        groups[i].1.extend(refs);
+                    }
+                }
+                // Different stated names are different columns.
+                _ => {}
+            }
+            i += 1;
+        }
     }
 
     /// The order file's files and columns, as named; each column resolved once over
