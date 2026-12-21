@@ -302,9 +302,10 @@ export gate (`aggregates` schema 5, one policy, same key store as research runs)
      too little, that source gets `query_failed` and the log says what to do. On
      MONA the files lie in the project's `.regkit/tmp-describe/`. To use a larger disk, set
      `TEMP_DIR <- "<existing folder>"` in `run.R`, below `DATA_DIR`, and upload `run.R`
-     again. The folder must be one that only the project's members can read, since the
-     files hold rows. They are deleted when the run ends, and after a killed run at the
-     next start.
+     again; a local mock run ignores it. The folder must be one that only the project's
+     members can read, since the files hold rows. They are deleted when the run ends, and
+     after a killed run at the next start. If `TEMP_DIR` changes after a killed run, the
+     user deletes the project's `regkit-describe-*` folder in the old place by hand.
 3. **Read the approved package and propose edits.** `reg-mock` never reads the package
    directly. Read the approved `counts.parquet`, `quantiles.parquet` and
    `statistics.parquet`:

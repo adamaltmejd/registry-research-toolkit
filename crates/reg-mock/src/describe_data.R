@@ -2438,7 +2438,8 @@ run_describe <- function() {
   # A killed run leaves its temporary files behind. On a runner this folder is new in every
   # run, and the runner removes a killed job's.
   clear_temp(temp_dir, stop)
-  if (mona_mode && !is.null(cfg$TEMP_DIR)) {
+  # A folder on the server: the same run.R makes the local mock run.
+  if (mona_mode && !mock && !is.null(cfg$TEMP_DIR)) {
     temp_dir <- other_temp_dir(cfg$TEMP_DIR, c(cfg$DATA_DIR, "output"))
     clear_temp(temp_dir, stop)
   }
@@ -3040,7 +3041,11 @@ run_describe <- function() {
           e <- sources[[src_name]][[i]]
           ctx <- paste0("file=", e$rec$rel, " source=", src_name, " table=unit_ids")
           rows <- db_query_safe(
-            con, paste0("SELECT CAST(COUNT(*) AS DOUBLE) AS n FROM ", e$rec$tbl), ctx
+            con,
+            paste0(
+              "SELECT CAST(COUNT(*) AS DOUBLE) AS n FROM ", e$rec$tbl, " WHERE ", e$uk_sql$where
+            ),
+            ctx
           )$n
           sources[[src_name]][[i]]$rows <- rows
           n_shares <- groups_for(rows)
